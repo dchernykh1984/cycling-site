@@ -78,7 +78,8 @@ rider's track file.
 4. **Given** a key, **Then** it works until a week after its event's last day and margin, worked out from the
    event's dates each time it is used, so a postponed event keeps its keys; until its member takes it back -- from the
    phone (`DELETE /api/v1/tracker/keys/current`), the cabinet's "Tracker phones" or `DELETE
-   /api/v1/tracking/keys/{id}` --; or until its entry is deleted.
+   /api/v1/tracking/keys/{id}` --; or until its entry is deleted. The cabinet and `GET /api/v1/tracking/keys` list
+   only the keys that still send, each phone by the first letters of its id.
 5. **Given** the site's settings `TRACKER_APP_PACKAGE` and `TRACKER_APP_CERT_SHA256`, **Then**
    `/.well-known/assetlinks.json` names the app, so the tracker's links open it; without them it is 404.
 
@@ -187,7 +188,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 4. **Given** a call, **Then** the thread mails the event's author once, in their language, with the rider, the place
    and its time and the time of the call, trying again until it goes; an event with no author has no one to mail,
    and the call stays on the administrators' banner. When that mail told no place, or one older than a minute at the
-   press, the first newer place sends one more mail, while the call is open.
+   press, the first newer place sends one more mail, while the call is open. A call called off before its mail sends
+   none; one called off after it sends that it was called off, once. Every moment names its clock.
 
 ### Story 7 -- An editor adds a rider's track file (P2)
 

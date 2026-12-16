@@ -271,7 +271,8 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   `GET .../tracking/positions` every 15 s while the page is seen; a rider's track is fetched when their mark is
   opened, thinned on the site to a few hundred points. Full screen: the Fullscreen API where the browser has
   it for an element, else the map fixed over the page -- an iPhone's Safari has none. The gates' editor is the
-  site's own small script on the same map: two taps for a line, a tap and a radius for a circle, handles to move.
+  site's own small script on the same map: two taps for a line, a tap and a radius for a circle; a gate's place is
+  set again by its taps after "Change" (no handles to drag), and a tap on a gate shows its name, setting no place.
 - **Weighed**: Leaflet.draw -- a dependency for three shapes.
 
 ## R12. Calls for help
@@ -293,9 +294,12 @@ yet reached, and any stretch the site holds no positions for, is unknown.
     until it is sent (`mailed_at`). The site has no other named organizers of an event; administrators see the
     banner. An event with no author -- the account deleted, `submitted_by` set null -- has no one to mail: the call's
     `mailed_at` is set with nothing sent, so the thread stops trying, and the call stays on the banner of the
-    administrators, who may edit every event. The mail gives the place's time; when it told no place, or one older
-    than a minute at the press, the first newer place sends one more mail with it, while the call is open
-    (`mailed_place_at`, `remailed_at`).
+    administrators, who may edit every event. The mail gives the place's time and the call's, each with its clock
+    named; when it told no place, or one older than a minute at the press, the first newer place sends one more mail
+    with it, while the call is open (`mailed_place_at`, `remailed_at`). A call its rider called off before its mail
+    sends none; one called off after it sends that it was called off, once (`off_mailed_at`).
+  - **The banner** is drawn with the page, its open calls on the reader's clock, a call not today's with its day;
+    its script redraws it only when the calls change, so nothing below moves once the page is drawn.
   - **The map's mark** through R10 like any mark.
 - **Why**: the maintainer's answers (second and third rounds).
 
