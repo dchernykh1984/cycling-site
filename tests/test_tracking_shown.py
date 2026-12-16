@@ -70,6 +70,7 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         self._build()
         data = self._positions().json()
         self.assertEqual(data["late_s"], DELAY_S)
+        self.assertEqual(data["silent_after_s"], self.tracking.silent_after_s)  # which riders the map marks silent
         rider = data["riders"][0]
         self.assertLessEqual(rider["at"], int(time.time() * 1000) - DELAY_S * 1000)
         self.assertNotIn("silent_s", rider)

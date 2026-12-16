@@ -397,10 +397,16 @@ def positions(request, competition_id: int, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     competition, seen = _seen_event(request.auth, competition_id)
     marks = _marks(competition, seen)
+    # how long a rider is silent before the map marks them, as the event's page gives every reader (FR-037); none for
+    # an editor's event not set up yet
+    silent_after = (
+        EventTracking.objects.filter(competition=competition).values_list("silent_after_s", flat=True).first()
+    )
     return {
         "as_of": int(marks.built_at.timestamp() * 1000) if marks else None,
         "late_s": seen.delay_s,
         "moving_only": seen.moving_only,
+        "silent_after_s": silent_after,
         "riders": marks.riders if marks else [],
     }
 
