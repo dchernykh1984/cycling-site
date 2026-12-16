@@ -32,8 +32,9 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 
 ## The riders (readers the event's setting lets see them)
 
-- `GET /positions` -> `{ as_of, late_s, moving_only, riders: [ { registration, fields: {name?, bib?, group?,
-  team?, city?}, lat, lon, at?, silent_s?, finished?, stopped?, help? } ] }`.
+- `GET /positions` -> `{ as_of, late_s, moving_only, silent_after_s, riders: [ { registration, fields: {name?, bib?,
+  group?, team?, city?}, lat, lon, at?, silent_s?, finished?, stopped?, help? } ] }` -- `silent_after_s` the event's
+  limit past which a rider's `silent_s` is marked, as the map marks it.
   - An editor gets every rider with a track, where they are now, `late_s` 0, with `at` and `silent_s`.
   - Any other reader gets only riders whose window has opened by their shown moment (from 500 m of a start gate
     of their group; a rider whose group has none is not given) and who are not hidden, each where they were at
