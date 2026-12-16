@@ -6,6 +6,7 @@ import datetime
 import time
 import uuid
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
@@ -15,7 +16,7 @@ from api.tests import ApiTestMixin
 from calendar_app.models import Competition
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
 from tracking import analysis, recount, shown
-from tracking.models import Audience, Gate, GateKind, HelpCall, Track
+from tracking.models import Audience, EventTracking, Gate, GateKind, HelpCall, Track
 
 DELAY_S = 600
 
@@ -88,6 +89,29 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         self._build()
         rider = self._positions().json()["riders"][0]
         self.assertNotIn("at", rider)
+
+    # riders are the entries not rejected (R9, FR-003)
+    def test_a_rejected_rider_is_given_to_readers_no_more_and_editors_still_see_them(self):
+        self._build()
+        self.assertEqual(len(self._positions().json()["riders"]), 1)
+        self.entry.is_rejected = True
+        with self.captureOnCommitCallbacks(execute=True):
+            self.entry.save()
+        self.assertIsNotNone(EventTracking.objects.get(pk=self.tracking.pk).shown_asked_at)  # after the days too
+        self._build()
+        self.assertEqual(self._positions().json()["riders"], [])
+        self.assertEqual(len(self._positions(self.author).json()["riders"]), 1)
+
+    def test_no_file_of_a_rejected_entry_is_taken(self):
+        self.entry.is_rejected = True
+        self.entry.save()
+        url = f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}/file"
+        sent = self.client.post(
+            url,
+            {"file": SimpleUploadedFile("ride.gpx", b"<gpx/>")},
+            HTTP_AUTHORIZATION=f"Bearer {self.author.api_token}",
+        )
+        self.assertEqual(sent.status_code, 409)
 
     def test_a_hidden_rider_and_one_with_no_start_gate_are_not_given_to_readers(self):
         Track.objects.update(hidden_at=timezone.now())

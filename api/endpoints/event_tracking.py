@@ -559,6 +559,8 @@ def upload_file(request, competition_id: int, registration: int, file: UploadedF
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
     if entry.user_id is None:
         raise HttpError(HTTPStatus.CONFLICT, "A rider without an account is outside timing by tracks")
+    if entry.is_rejected:
+        raise HttpError(HTTPStatus.CONFLICT, "A rejected entry is outside timing by tracks")
     if (file.size or 0) > files.MAX_BYTES:
         raise HttpError(HTTPStatus.BAD_REQUEST, f"The file is too large (max {files.MAX_BYTES} bytes)")
     if not has_room(file.size or 0):

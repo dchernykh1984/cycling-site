@@ -68,6 +68,25 @@ def category_after(sender, instance, created, **kwargs):
         mark_event(instance.competition_id)
 
 
+@receiver(pre_save, sender=CompetitionRegistration, dispatch_uid="tracking_rejected_before")
+def rejected_before(sender, instance, **kwargs):
+    if instance.pk:
+        instance._tracking_rejected_was = (
+            CompetitionRegistration.objects.filter(pk=instance.pk).values_list("is_rejected", flat=True).first()
+        )
+
+
+@receiver(post_save, sender=CompetitionRegistration, dispatch_uid="tracking_rejected_after")
+def rejected_after(sender, instance, created, **kwargs):
+    """An entry rejected or let in again: readers' marks built again, also after the event's days -- riders are the
+    entries not rejected (R9)."""
+    was = instance.__dict__.pop("_tracking_rejected_was", instance.is_rejected)
+    if created or was == instance.is_rejected:
+        return
+    competition_id = instance.competition_id
+    transaction.on_commit(lambda: shown.ask(competition_id))
+
+
 @receiver(pre_save, sender=Competition, dispatch_uid="tracking_event_window_before")
 def event_window_before(sender, instance, **kwargs):
     if instance.pk:
