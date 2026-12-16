@@ -34,12 +34,13 @@ const PowerLock = {
   },
   toggle() {
     if (this.planHere()) {
-      if (!Trainer.canErg()) return;
+      if (!Trainer.canErg()) { sayAway(); return; }
       this.plan = !this.plan; Trainer.last = -10; renderLock(); toast(this.plan ? t('erg.on') : t('erg.off'), 3);
       return;
     }
     if (this.on) { this.off(); toast(t('lock.offSaid')); return; }
-    if (!this.where() || !Trainer.canErg()) return;
+    if (!this.where()) return;
+    if (!Trainer.canErg()) { sayAway(); return; }
     // the last seconds of the ride's own clock: a pause's seconds are not the power ridden now
     const recent = this.seen.filter(s => clockT - s[0] <= LOCK_AVG_S), time = recent.reduce((a, s) => a + s[2], 0);
     const avg = time > 0 ? recent.reduce((a, s) => a + s[1] * s[2], 0) / time : 0;
@@ -65,6 +66,8 @@ const PowerLock = {
 // the rider's trainer away for a moment, on its way back (bluetooth.js onDisc): the lock waits for it, as a workout's ERG
 // does -- dropped then, the trainer came back riding the grade with nothing said (review, 2026-12-16)
 function trainerAway() { const d = Sensors.trainer(); return !!d && (d.status === 'reconnecting' || d.status === 'connecting'); }
+// a press while it is away is said, not lost without a word (review, 2026-12-17)
+function sayAway() { if (trainerAway()) toast(t('dev.lost', { name: Sensors.trainer().name }), 3.5); }
 // the lock over the power's plate wherever a trainer holds a power, and while it is away a moment on its way back -- the
 // lock keeps its place then, in a workout as in a ride: the HUD jumped 50 px and back (review, 2026-12-16) -- but only a
 // trainer that held a power when last online: one that holds none showed a lock it never had at every dropout, the

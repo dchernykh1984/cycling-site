@@ -12,7 +12,7 @@ from tests.e2e.test_virtual_ride import _PHONE_FRAME, _trainer_in_its_menu
 # a trainer that holds a power, all it is told kept; `ergo` its range of watts, or none for one that holds no power
 _TRAINER = """([mode, ergo]) => {
     window.told = [];
-    const trainer = { ctrl: true, ergRange: ergo, status: 'online', roles: new Set(['trainer', 'power']),
+    const trainer = { name: 'KICKR', ctrl: true, ergRange: ergo, status: 'online', roles: new Set(['trainer', 'power']),
                       powerV: 0, at: { p: 0 }, setPower: async w => { told.push(['power', w]); return true; },
                       setGrade: async g => { told.push(['grade', Math.round(g * 10) / 10]); return true; } };
     window.theTrainer = trainer; Sensors.trainer = () => trainer;
@@ -313,3 +313,13 @@ def test_a_trainer_that_holds_no_power_shows_no_lock_when_it_drops_out(page: Pag
     expect(page.locator("#btnLock")).to_be_hidden()
     assert page.evaluate(_FIGURES) == figures
     assert "lockable" not in (page.locator(".pbox").get_attribute("class") or "")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_press_while_the_trainer_is_away_says_so(page: Page, live_server):
+    """A press was lost without a word while the trainer reconnected (review, 2026-12-17)."""
+    _riding(page, live_server, 180)
+    page.evaluate("() => { theTrainer.status = 'reconnecting'; theTrainer.ctrl = false; updateModeUI(); }")
+    page.locator("#btnLock").click()
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('dev.lost', { name: theTrainer.name })"))
+    assert page.evaluate("PowerLock.on") is False
