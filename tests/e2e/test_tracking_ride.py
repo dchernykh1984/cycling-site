@@ -93,3 +93,31 @@ def test_on_a_phone_the_cabinets_tracker_phone_is_taken_back_with_a_tap(
     expect(button).to_be_visible()
     box = button.bounding_box()
     assert box and box["height"] >= 44, box
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_rider_with_two_entries_chooses_one_by_a_finger(page: Page, live_server, rider, approved_competition, lang):
+    """The event page's list of their entries and the app's sign-in's choice of them each take a finger, 44 px."""
+    from trainer.app_tokens import s256
+
+    CompetitionRegistration.objects.create(
+        competition=approved_competition,
+        user=rider,
+        first_name="Ivan",
+        last_name="Petrov",
+        birth_date=datetime.date(1990, 6, 15),
+        gender="M",
+    )
+    inject_session(page, live_server, rider)
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/{lang}/calendar/{approved_competition.pk}/")
+    box = page.locator("#ride-entry").bounding_box()
+    assert box and box["height"] >= 44, box
+    query = f"?challenge={s256('v' * 43)}&installation={'a' * 32}&state={'s' * 22}"
+    page.goto(f"{live_server.url}/{lang}/tracker/sign-in/{query}")
+    choices = page.locator(".tracker-sign-in .tracking-check").all()
+    assert len(choices) == 2
+    for choice in choices:
+        box = choice.bounding_box()
+        assert box and box["height"] >= 44, box

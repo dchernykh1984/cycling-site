@@ -903,6 +903,11 @@ main .event-photo-preview img { object-fit: contain; }
     border-color: var(--bs-secondary-color);
 }
 /* What saying no means stands under the words, in line with them. */
+/* Timing by tracks' fields and lists (issue #447): a finger's 44 px whatever height a skin gives them. */
+.tracking-settings .form-control, .tracking-settings .form-select,
+.ride-with-tracker .form-select, .tracker-hand-over .form-control {
+    min-height: 2.75rem;
+}
 .privacy-consent-hint, .tracking-check-hint {
     margin-left: calc(1em + 0.5rem);
 }
