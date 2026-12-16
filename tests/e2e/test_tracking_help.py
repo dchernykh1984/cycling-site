@@ -56,6 +56,20 @@ def test_its_editor_finds_the_call_at_the_top_of_a_page_and_opens_it(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["kk", "en"])
+def test_the_banner_tells_an_older_calls_day_on_the_24_hour_clock(page: Page, live_server, organizer, called, lang):
+    """In the page's language, whatever the browser's: a call two days old is not read as this morning's."""
+    HelpCall.objects.update(at=timezone.now() - datetime.timedelta(days=2))
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/{lang}/calendar/")
+    banner = page.locator("#tracking-help-banner")
+    expect(banner).to_be_visible()
+    text = banner.inner_text()
+    day = str((timezone.localtime() - datetime.timedelta(days=2)).day)
+    assert day in text.split(",")[-1] and "AM" not in text and "PM" not in text, text
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_banner_reads_in_this_skin(page: Page, live_server, organizer, called):
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/en/calendar/")

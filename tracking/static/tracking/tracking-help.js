@@ -5,6 +5,17 @@
 
   var banner = document.getElementById('tracking-help-banner');
   var EVERY_MS = 30000;
+  // the page's language, not the browser's: English with the day before the month and the 24-hour clock
+  var LOCALES = { en: 'en-GB' };
+  var locale = LOCALES[document.documentElement.lang] || document.documentElement.lang || undefined;
+
+  // a call's moment on the 24-hour clock, with its day when it is not today's: an open call stays a week
+  function when(ms) {
+    var moment = new Date(ms);
+    var options = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+    if (moment.toDateString() !== new Date().toDateString()) { options.day = 'numeric'; options.month = 'long'; }
+    return moment.toLocaleString(locale, options);
+  }
 
   function show(calls) {
     banner.textContent = '';
@@ -13,9 +24,8 @@
       var link = document.createElement('a');
       link.href = banner.dataset.settings.replace('/0/', '/' + call.event + '/') + '#tracking-help';
       link.className = 'alert-link';
-      var when = new Date(call.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       link.textContent = banner.dataset.title + ': ' + [call.name, call.bib].filter(Boolean).join(' ') +
-        ' — ' + call.event_title + ', ' + when;
+        ' — ' + call.event_title + ', ' + when(call.at);
       line.appendChild(link);
       banner.appendChild(line);
     });
