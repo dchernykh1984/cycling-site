@@ -178,11 +178,12 @@ window.addEventListener('keydown', e => {
   if (e.key === 'v' || e.key === 'м') $('#btnView').click();
   if ((e.key === 'p' || e.key === 'з') && !e.repeat) snapshot(); // P held takes one, not a burst (review)
   // the power held (js/lock.js): E, as ERG, locks and lets go -- L is the app's headlight (review) --, + and - move
-  // it; a key held moves it once, and a browser's own Ctrl/Cmd + and - (its zoom) not at all
+  // it; a key held moves it once, and a browser's own Ctrl/Cmd + and - (its zoom) not at all. The keys by their place,
+  // not their letter: a Kazakh layout types other letters there, and Caps Lock another case (review, 2026-12-16)
   const plain = !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat;
-  if (plain && (e.key === 'e' || e.key === 'у')) PowerLock.toggle();
-  if (plain && (e.key === '+' || e.key === '=')) PowerLock.step(1);
-  if (plain && (e.key === '-' || e.key === '_')) PowerLock.step(-1);
+  if (plain && e.code === 'KeyE') PowerLock.toggle();
+  if (plain && (e.code === 'Equal' || e.code === 'NumpadAdd')) PowerLock.step(1);
+  if (plain && (e.code === 'Minus' || e.code === 'NumpadSubtract')) PowerLock.step(-1);
   if (e.key === ' ' && (phase === 'race' || phase === 'countdown')) { e.preventDefault(); paused ? $('#btnResume').click() : $('#btnPause').click(); }
 });
 // A hidden page rides on, every ride (js/loop.js hiddenTicks; the maintainer, 2026-12-05): it pauses for no one
