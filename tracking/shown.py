@@ -212,10 +212,13 @@ def _kept(
 ) -> dict | None:
     """While its analysis is set back, a rider as last built -- nothing new until it catches up, and no vanishing
     from the map for the minutes it takes --, cut at the earlier of then and their shown moment now, so a delay raised
-    meanwhile holds (R10). None by movement: that moment is the analysis's alone to know."""
+    meanwhile holds (R10); none once that moment falls before the window opened -- the way from home is never shown.
+    None by movement: that moment is the analysis's alone to know."""
     if tracking.delay_moving_only:
         return None
     cut = min(was_at, _ms(now - datetime.timedelta(seconds=tracking.delay_s)))
+    if cut < opened:
+        return None
     rider = {name: value for name, value in was.items() if name != "silent_s"}
     if cut < was_at:
         here = _where(track, _moment(cut), ahead_too=True)
