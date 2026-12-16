@@ -270,8 +270,8 @@ trainer holds the workout's power. The power's plate is
 ringed in ERG's green while the trainer holds a power -- not on a workout's step of no power, where it rides the grade.
 Stopped, the trainer lets go and takes the power back as ERG does, and what it holds is chosen the same way
 (`settings.ergBy`). A race and a time trial have no lock: a race is ridden on the road. Either lock waits through the
-dropout of a trainer that held a power when last online, shown where it was, and the trainer back is told the power
-again; a trainer that holds none shows no lock at its dropout.
+dropout of a trainer that held a power when last online, shown where it was -- a press then says the trainer is
+reconnecting --, and the trainer back is told the power again; a trainer that holds none shows no lock at its dropout.
 The lock goes with its ride, and with a
 trainer back that holds no power, which is said. On a 320 x 568 phone held upright the words said in a workout keep
 clear of the step's box (`js/lock.js`, `tests/e2e/test_virtual_ride_lock.py`).
