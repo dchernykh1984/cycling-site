@@ -48,6 +48,14 @@ class RiderPagesTest(TestCase):
         self.client.force_login(self.rider)
         self.assertNotContains(self.client.get(self.detail), self.ride)
 
+    def test_another_phones_address_is_a_field_with_a_name(self):
+        """A screen reader names the read-only address by its heading, as the settings page's secret link."""
+        self.client.force_login(self.rider)
+        page = self.client.post(self.ride, {"entry": self.entry.pk}).content.decode()
+        self.assertIn('id="tracker-link-title"', page)
+        self.assertIn('readonly value="http://testserver/en/tracker/open/?code=', page)
+        self.assertIn('aria-labelledby="tracker-link-title"', page)
+
     def test_the_button_hands_a_code_over_privately(self):
         self.client.force_login(self.rider)
         resp = self.client.post(self.ride, {"entry": self.entry.pk})
