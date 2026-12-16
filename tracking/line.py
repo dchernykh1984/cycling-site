@@ -68,6 +68,14 @@ def _better_spans(track: Track, source: TrackSource, first, last) -> list[tuple[
     return [(_ms(a), _ms(b)) for a, b in rows if a is not None and b is not None]
 
 
+def covered_by_better(track: Track, source: TrackSource, row: Piece) -> bool:
+    """The better phones' held pieces cover the whole of this one: the line and the analysis read none of it."""
+    if row.t_first is None or row.t_last is None:
+        return False
+    better = _better_spans(track, source, row.t_first, row.t_last)
+    return bool(better) and _covered(better, _ms(row.t_first), _ms(row.t_last))
+
+
 def on_held(track: Track, source: TrackSource, row: Piece, found) -> None:
     """A piece just held, under its track's lock: its line appended, or left to the thread to build again."""
     if row.t_first is None or row.t_last is None:
