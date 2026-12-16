@@ -5,13 +5,15 @@ import datetime
 import json
 import uuid
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
 
 from api.tests import ApiTestMixin, _registration, _user
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
-from tracking import exchange, keys
+from tracking import exchange, keys, watch
 from tracking.models import Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
 
@@ -127,3 +129,20 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
         self.client.post(revoke)
         key.refresh_from_db()
         self.assertIsNotNone(key.revoked_at)
+
+    def test_each_rider_costs_the_watch_one_query_whatever_their_pieces(self):
+        """An event of hundreds of riders is watched at a read of each rider's pieces, not seven reads each (speed)."""
+
+        def reads():
+            with CaptureQueriesContext(connection) as seen:
+                watch.riders(self.tracking)
+            return len(seen)
+
+        before = reads()
+        for n in range(5):
+            entry = _registration(self.comp, user=_user(f"more{n}"))
+            track = Track.objects.create(tracking=self.tracking, registration=entry, user=entry.user)
+            source = TrackSource.objects.create(track=track, source=f"phone{n}")
+            for seq in (1, 3):
+                Piece.objects.create(track=track, source=source, seq=seq, state=PieceState.HELD, mocked=1)
+        self.assertLessEqual(reads() - before, 5)
