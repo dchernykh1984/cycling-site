@@ -695,7 +695,7 @@ def test_a_ride_s_power_plate_shows_the_mean_chosen_not_the_figure_of_the_moment
 
 
 # A power meter as a browser gives one: its power service with the measurement and the control point, which answers a
-# zero asked for (0x0C) as `answer` says -- the bytes after 0x20, 0x0C -- or not at all (None)
+# zero asked for (0x0C) as `answer` says -- the bytes after 0x20, 0x0C -- or not at all (None), after meterWait ms (30)
 _METER = """async (answer) => {
   const written = [], heard = [];
   const point = {
@@ -707,7 +707,7 @@ _METER = """async (answer) => {
       if (answer) setTimeout(() => {
         const value = new DataView(new Uint8Array([0x20, 0x0C, ...answer]).buffer);
         heard.slice().forEach(fn => fn({ target: { value } }));
-      }, 30);
+      }, globalThis.meterWait || 30);
     } };
   const measure = { addEventListener() {}, async startNotifications() {} };
   const power = { async getCharacteristic(uuid) { return uuid === 0x2A66 ? point : measure; } };
@@ -718,23 +718,53 @@ _METER = """async (answer) => {
   await meter.connect();
   globalThis.meter = meter; globalThis.meterWritten = written; globalThis.meterHeard = heard;
 }"""
+_NAME = "Stages 30183"
+
+
+def _said(page: Page, key: str, **values) -> str:
+    """A text of the page's, its values put in (js/i18n.js t)."""
+    return page.evaluate("([key, values]) => t(key, values)", [key, values])
+
+
+def _card_line(page: Page, key: str, **values) -> re.Pattern:
+    """A meter card's line of its last calibration, its time any 24-hour clock's."""
+    words = _said(page, key, time="@@", **values)
+    return re.compile("^" + re.escape(words).replace("@@", r"\d{2}:\d{2}") + "$")
+
+
+def _calibrate_button(page: Page):
+    return page.locator("#devList li", has_text=_NAME).get_by_role("button", name=page.evaluate("t('dev.zero')"))
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_power_meter_is_calibrated_from_the_devices_list_and_says_how_it_went(page: Page, live_server):
-    """(the maintainer, 2026-12-13) as a bike computer's Calibrate: a press, the cranks set upright, and the meter's
-    own answer -- its zero offset, or that it failed, or that it takes no such command."""
+def test_a_power_meter_is_calibrated_in_a_window_of_its_own_which_says_how_it_went(page: Page, live_server):
+    """(the maintainer, 2026-12-13) as a bike computer's Calibrate: a press, the cranks set upright, and the meter's own
+    answer -- (2026-12-16) in a window of its own, the devices' hint under the list being out of sight, and on the
+    meter's card after: when, and its zero offset."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_METER, [1, 0x63, 0x03])  # done, offset 867
-    row = page.locator("#devList li", has_text="Stages 30183")
-    calibrate = row.get_by_role("button", name=page.evaluate("t('dev.zero')"))
-    expect(calibrate).to_be_visible()
+    row = page.locator("#devList li", has_text=_NAME)
     expect(row.get_by_role("button", name=page.evaluate("t('dev.disconnect')"))).to_be_visible()
-    calibrate.click()
-    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('zero.doneAt', { name: 'Stages 30183', v: 867 })"))
+    window = page.locator("#zeroM")
+    expect(window).to_be_hidden()  # not ticked to be offered: nothing opens by itself
+    _calibrate_button(page).click()
+    expect(window).to_be_visible()
+    expect(page.locator("#zeroTitle")).to_have_text(_said(page, "zero.title", name=_NAME))
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.ready"))
+    start = page.locator("#btnZeroGo")
+    expect(start).to_have_text(_said(page, "zero.start"))
+    expect(start).to_be_focused()
+    assert page.evaluate("meterWritten") == []  # nothing asked of the meter until Start
+    start.click()
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_NAME, v=867))
+    expect(page.locator("#zeroWhat")).not_to_have_class(re.compile(r"\bwarn\b"))
+    expect(start).to_have_text(_said(page, "zero.again"))
     assert page.evaluate("meterWritten") == [[0x0C]]
     assert page.evaluate("meterHeard.length") == 0  # it listens for the answer no longer
-    expect(row.get_by_role("button", name=page.evaluate("t('dev.zero')"))).to_be_enabled()
+    expect(row.locator(".zero-said")).to_have_text(_card_line(page, "zero.cardDoneAt", v=867))
+    page.locator("#btnZeroClose").click()
+    expect(window).to_be_hidden()
+    expect(_calibrate_button(page)).to_be_focused()  # back where the member was, the list drawn anew meanwhile
 
 
 @pytest.mark.django_db(transaction=True)
@@ -742,12 +772,14 @@ def test_a_power_meter_is_calibrated_from_the_devices_list_and_says_how_it_went(
 def test_a_calibration_that_did_not_go_says_why_in_a_warning(page: Page, live_server, answer, words):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_METER, answer)
-    page.locator("#devList li", has_text="Stages 30183").get_by_role(
-        "button", name=page.evaluate("t('dev.zero')")
-    ).click()
-    hint = page.locator("#btHint")
-    expect(hint).to_have_text(page.evaluate(f"t('{words}', {{ name: 'Stages 30183' }})"))
-    expect(hint).to_have_class(re.compile(r"\bwarn\b"))
+    _calibrate_button(page).click()
+    page.locator("#btnZeroGo").click()
+    said = page.locator("#zeroWhat")
+    expect(said).to_have_text(_said(page, words, name=_NAME))
+    expect(said).to_have_class(re.compile(r"\bwarn\b"))
+    line = page.locator("#devList li", has_text=_NAME).locator(".zero-said")
+    expect(line).to_have_text(_card_line(page, "zero.cardFailed"))
+    expect(line).to_have_class(re.compile(r"\bwarn\b"))
 
 
 @pytest.mark.django_db(transaction=True)
@@ -759,17 +791,21 @@ def test_a_meter_that_never_answers_a_calibration_is_not_waited_for_for_ever(pag
 
 
 @pytest.mark.django_db(transaction=True)
-def test_calibrate_pressed_from_the_keyboard_keeps_the_focus_and_its_news_is_read_out(page: Page, live_server):
-    """The list is drawn anew as a calibration starts and ends: the focus fell to the page, and a screen reader heard
-    neither what to do nor how it went (review, 2026-12-13)."""
+def test_the_calibration_window_is_worked_from_the_keyboard_and_its_news_is_read_out(page: Page, live_server):
+    """Calibrate pressed from the keyboard: the window takes the focus, Enter starts, how it went is read out (its words
+    polite to a screen reader), Escape closes it, and the focus is back on the button that opened it (review,
+    2026-12-13: the list drawn anew, the focus fell to the page)."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_METER, [1, 0x63, 0x03])
-    row = page.locator("#devList li", has_text="Stages 30183")
-    row.get_by_role("button", name=page.evaluate("t('dev.zero')")).focus()
+    _calibrate_button(page).focus()
     page.keyboard.press("Enter")
-    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('zero.doneAt', { name: 'Stages 30183', v: 867 })"))
-    expect(row.get_by_role("button", name=page.evaluate("t('dev.zero')"))).to_be_focused()
-    expect(page.locator("#btHint")).to_have_attribute("aria-live", "polite")
+    expect(page.locator("#btnZeroGo")).to_be_focused()
+    expect(page.locator("#zeroWhat")).to_have_attribute("aria-live", "polite")
+    page.keyboard.press("Enter")
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_NAME, v=867))
+    page.keyboard.press("Escape")
+    expect(page.locator("#zeroM")).to_be_hidden()
+    expect(_calibrate_button(page)).to_be_focused()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -777,34 +813,119 @@ def test_calibrate_pressed_from_the_keyboard_keeps_the_focus_and_its_news_is_rea
 def test_a_meter_that_names_no_offset_is_calibrated_without_a_number(page: Page, live_server, answer):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_METER, answer)
-    page.locator("#devList li", has_text="Stages 30183").get_by_role(
-        "button", name=page.evaluate("t('dev.zero')")
-    ).click()
-    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('zero.done', { name: 'Stages 30183' })"))
+    _calibrate_button(page).click()
+    page.locator("#btnZeroGo").click()
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.done", name=_NAME))
+    expect(page.locator("#devList li", has_text=_NAME).locator(".zero-said")).to_have_text(
+        _card_line(page, "zero.cardDone")
+    )
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_calibration_ends_with_its_meter_s_link_and_says_nothing_of_a_meter_gone(page: Page, live_server):
+def test_a_calibration_ends_with_its_meter_s_link_and_says_so_not_that_it_was_silent(page: Page, live_server):
     """A meter that dropped, or was disconnected, mid-way was waited for half a minute, its button dead, and then
-    warned of as silent (review, 2026-12-13)."""
+    warned of as silent (review, 2026-12-13): the window says the link dropped, at once."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_METER, None)
-    hint = page.locator("#btHint")
-    page.locator("#devList li", has_text="Stages 30183").get_by_role(
-        "button", name=page.evaluate("t('dev.zero')")
-    ).click()
-    expect(hint).to_have_text(page.evaluate("t('zero.doing', { name: 'Stages 30183' })"))
+    _calibrate_button(page).click()
+    page.locator("#btnZeroGo").click()
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doing", name=_NAME))
     page.evaluate("meter.manual = true, meter.onDisc()")  # the link gone, as the browser tells it
     page.wait_for_function("!meter.zeroing", polling=50, timeout=3000)
-    # no warning of silence, and no word left of a calibration no longer under way
-    expect(hint).to_have_text(page.evaluate("t('bt.default')"))
-    expect(hint).not_to_have_class(re.compile(r"\bwarn\b"))
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.gone", name=_NAME))
+    expect(page.locator("#btnZeroGo")).to_be_disabled()
     assert page.evaluate("meterHeard.length") == 0
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_trainer_and_a_sensor_without_a_control_point_have_no_calibrate_button(page: Page, live_server):
+def test_a_trainer_and_a_sensor_without_a_control_point_have_no_calibration(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER)
     expect(page.locator("#devList li.dev").first).to_be_visible()
     assert page.locator("#devList").get_by_role("button", name=page.evaluate("t('dev.zero')")).count() == 0
+    assert page.locator("#devList .zero-ask").count() == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_meter_ticked_so_offers_its_calibration_each_time_it_connects_but_not_as_it_wakes(page: Page, live_server):
+    """(the maintainer, 2026-12-16) a box on the meter's card, kept with the member's settings: each connection opens
+    the window by itself -- the member's or the page's --, not the meter's waking from sleep, which comes each time its
+    cranks stop a while."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    ask = page.locator("#devList li", has_text=_NAME).get_by_role("checkbox", name=_said(page, "zero.ask"))
+    expect(ask).not_to_be_checked()
+    ask.check()
+    assert page.evaluate("settings.zeroOnConnect") == [_NAME]
+    assert page.evaluate("JSON.parse(localStorage.getItem('virtual-ride:settings')).zeroOnConnect") == [_NAME]
+    # disconnected, and connected again: the window opens
+    page.evaluate("Sensors.remove(meter)")
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    expect(page.locator("#zeroM")).to_be_visible()
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.ready"))
+    page.locator("#btnZeroClose").click()
+    # its link dropped and back, as a meter asleep wakes: no window
+    page.evaluate("meter.connect()")
+    page.wait_for_timeout(300)
+    expect(page.locator("#zeroM")).to_be_hidden()
+    expect(
+        page.locator("#devList li", has_text=_NAME).get_by_role("checkbox", name=_said(page, "zero.ask"))
+    ).to_be_checked()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ticked_meter_that_connects_in_a_ride_is_offered_on_the_pause_not_in_the_ride(page: Page, live_server):
+    """(the maintainer, 2026-12-16) no window in a ride, the rider pedalling: the screen says it, and the pause offers
+    the calibration until it is done."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"settings.zeroOnConnect = ['{_NAME}']")
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    expect(page.locator("#zeroM")).to_be_hidden()
+    expect(page.locator("#toast")).to_have_text(_said(page, "zero.later", name=_NAME))
+    page.click("#btnPause")
+    offer = page.locator("#pauseZero").get_by_role("button", name=_said(page, "zero.pause", name=_NAME))
+    expect(offer).to_be_visible()
+    offer.click()
+    expect(page.locator("#zeroM")).to_be_visible()  # over the pause
+    page.locator("#btnZeroGo").click()
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_NAME, v=867))
+    page.locator("#btnZeroClose").click()
+    expect(page.locator("#pauseZero")).to_be_hidden()  # calibrated: offered no more
+    expect(page.locator("#pauseM")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_started_with_the_window_open_closes_it_and_says_how_the_calibration_went(page: Page, live_server):
+    """(the maintainer, 2026-12-16) a ride's start waits for nothing: the window closes, a calibration under way goes
+    on, and how it went is said on the screen once the ride is under way. The member's Start lies under the window: a
+    ride that starts by itself does it -- a group race at its time."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("globalThis.meterWait = 1500")
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    page.click("#modeSeg [data-mode='free']")
+    _calibrate_button(page).click()
+    page.locator("#btnZeroGo").click()
+    page.evaluate("startRace()")  # as a group race starts at its time
+    expect(page.locator("#zeroM")).to_be_hidden()
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    expect(page.locator("#toast")).to_have_text(_said(page, "zero.doneAt", name=_NAME, v=867), timeout=10000)
+    assert page.evaluate("meterWritten") == [[0x0C]]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_calibration_window_fits_a_narrow_phone_in_every_language(page: Page, live_server, lang):
+    """The interface's rules: nothing sideways at 320 px, the window's buttons a finger's tap, the card's box too."""
+    page.set_viewport_size({"width": 320, "height": 640})
+    _trainer_in_its_menu(page, live_server, lang)
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    _calibrate_button(page).click()
+    page.locator("#btnZeroGo").click()
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_NAME, v=867))
+    for sel in ("#btnZeroGo", "#btnZeroClose", "#devList .zero-ask"):
+        box = page.locator(sel).bounding_box()
+        assert box is not None and box["height"] >= 44 and box["x"] >= 0 and box["x"] + box["width"] <= 320, (sel, box)
+    assert page.evaluate("document.documentElement.scrollWidth") <= 320

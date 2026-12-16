@@ -127,6 +127,7 @@ function startRace() {
   $('#music').pause(); // the menu's music is the menu's: the ride's begins with its countdown
   ErgMatch.reset(); // each ride measures its trainer against its power anew
   readSettings();
+  Calib.close(); // a meter's calibration window, open as the ride starts: a calibration under way goes on, said on the screen
   rideMode = groupRide ? 'race' : settings.mode;
   rideWind = groupRide ? groupRide.wind : ownWind(); // in a group race, its host's: everyone in it rides in one air
   const route = ROUTES.find(r => r.id === routeSel);
@@ -206,6 +207,7 @@ function startRace() {
     $('#btnPhoto').classList.toggle('hidden', !!groupRide);
     raceT = 0; pausedT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
     playMusic(); // the ride's music, at its own volume, from the countdown
+    Calib.sayLeft(); // a meter's news that came while the ride was built: calibrated, or to be from the pause
     $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#count').classList.remove('hidden');
     applyLook('clean'); setView(settings.view, true); Trainer.sent = Trainer.held = null; drawProfileBase(); updateModeUI(); showLoading(false);
     trainerSaid = null; // each ride says once why its trainer does not ride the route

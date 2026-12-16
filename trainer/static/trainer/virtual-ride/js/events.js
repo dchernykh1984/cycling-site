@@ -124,7 +124,10 @@ function sureToLeave(btn) {
   return false;
 }
 function notLeaving() { leaveArmed = null; $('#pauseLeave').classList.add('hidden'); $('#pauseLeave').textContent = ''; }
-$('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; pauseButtons(); $('#pauseM').classList.remove('hidden'); pauseFind(); } };
+$('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; pauseButtons(); $('#pauseM').classList.remove('hidden'); pauseFind(); renderPauseZero(); } };
+// a power meter's calibration window (js/bluetooth.js Calib): Start, and Close -- Escape too, the ride's keys asleep
+$('#btnZeroGo').onclick = () => Calib.run();
+$('#btnZeroClose').onclick = () => Calib.close();
 $('#btnResume').onclick = () => { paused = false; $('#pauseM').classList.add('hidden'); };
 $('#btnFinish').onclick = e => {
   if (phase !== 'race') return;
@@ -162,6 +165,7 @@ bindSl('#pFov', 'fov', true); bindSl('#pDist', 'dist'); bindSl('#pCA', 'ca'); bi
 $('#pStamp').addEventListener('change', e => $('#stamp').classList.toggle('hidden', !e.target.checked));
 $('#pHud').addEventListener('change', e => $('#hud').classList.toggle('hidden', !e.target.checked));
 window.addEventListener('keydown', e => {
+  if (!$('#zeroM').classList.contains('hidden')) { if (e.key === 'Escape') Calib.close(); return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   // a hundredth of the slider a key, as fine as it is where the power stands
   if (e.key === 'ArrowUp' || e.key === 'w') setDemo(+$('#demoP').value + 10);
