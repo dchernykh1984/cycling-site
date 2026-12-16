@@ -227,8 +227,9 @@ yet reached, and any stretch the site holds no positions for, is unknown.
     bibs and references today; a start-list upload sets back only the tracks of the riders whose start it changed --
     their line's time shift, laps, group or bib, or the line added or removed --, compared with the lists held before
     (R14) -- the group's start where the site knows one -- the group's line in the event's group-times streams, the online judge's `GroupStart` among them at
-    the tracks' priority, of the device of the smallest priority number -- two devices of that number: the first
-    line in the streams' order, devices by id, as the generator takes it --, as the protocol generator chooses it (a
+    the tracks' priority, of the smallest priority number among the devices that give that group, chosen a group at
+    a time -- two devices of that number: the first line in the streams' order, devices by id, as the generator takes
+    it --, as the protocol generator chooses it (a
     line the site cannot place in time is not used; another device's line is read as the event's zone's standard
     time -- its offset without the summer hour --, as the generator reads a chronometer's mark (its R7), the online
     judge's and a virtual race's own lines as the event's wall time, as `clock` writes them; a chronometer whose
@@ -351,7 +352,8 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   `analysed_to` and the window (`shown_from`, `shown_to`) with a compare-and-set on the version it read -- a value
   alone would not tell two clears apart --; a set-back meanwhile wins, and the thread works the track again from
   what is now held.
-- **What is worked out again**: a change of the event's gates, of a rider's category, of the event's days or
+- **What is worked out again**: a change of the event's gates -- a gate's timing point changed alone marks its old
+  and its new point --, of a rider's category, of the event's days, its place (whose zone the days are in) or its
   margin, and a recount set the analysis back -- of every track of the event, or of the one track --
   to its beginning (`analysed_to` cleared); so do a group's start that moves (a `GroupStart`, or the group's line
   in another device's group-times stream) and a change of a category's laps, for that category's tracks; a start-list upload, for the tracks of the riders
