@@ -98,24 +98,29 @@ def newest_place(track: Track) -> dict | None:
     return _where(track, None, ahead_too=True)
 
 
-def _where(track: Track, until: datetime.datetime | None, ahead_too: bool) -> dict | None:
-    """The rider's last position at or before ``until`` (now when None): of the line, the pieces' ends and, where
-    allowed, the positions ahead of the track -- never one stamped ahead of the site's clock, a phone's wrong clock,
-    held in a piece or not."""
+def _where(
+    track: Track, until: datetime.datetime | None, ahead_too: bool, since: datetime.datetime | None = None
+) -> dict | None:
+    """The rider's last position at or before ``until`` (now when None) and, for a reader, at or after ``since``,
+    the window's opening -- the way from home is never shown, not one thinned step of it: of the line, the pieces'
+    ends and, where allowed, the positions ahead of the track -- never one stamped ahead of the site's clock, a
+    phone's wrong clock, held in a piece or not."""
     latest = timezone.now() + pieces.CLOCK_LEAD
     until = latest if until is None else min(until, latest)
     found: list[tuple[int, float, float]] = []
     points = LinePoint.objects.filter(track=track, moment__lte=until)
+    held = Piece.objects.filter(track=track, state=PieceState.HELD, last__isnull=False, t_last__lte=until)
+    if since is not None:
+        points, held = points.filter(moment__gte=since), held.filter(t_last__gte=since)
     last = points.order_by("-moment").first()
     if last is not None:
         found.append((_ms(last.moment), last.lat, last.lon))
-    held = Piece.objects.filter(track=track, state=PieceState.HELD, last__isnull=False, t_last__lte=until)
     newest = held.order_by("-t_last").first()
     if newest is not None and newest.last:
         found.append((newest.last["t"], newest.last["lat"] / 1e6, newest.last["lon"] / 1e6))
     if ahead_too:
-        limit = _ms(until)
-        found += [(p["t"], p["lat"] / 1e6, p["lon"] / 1e6) for p in track.ahead if p["t"] <= limit]
+        low, high = _ms(since) if since is not None else 0, _ms(until)
+        found += [(p["t"], p["lat"] / 1e6, p["lon"] / 1e6) for p in track.ahead if low <= p["t"] <= high]
     if not found:
         return None
     t, lat, lon = max(found)
@@ -225,7 +230,7 @@ def _kept(
         return None
     rider = {name: value for name, value in was.items() if name != "silent_s"}
     if cut < was_at:
-        here = _where(track, _moment(cut), ahead_too=True)
+        here = _where(track, _moment(cut), ahead_too=True, since=_moment(opened))
         if here is None:
             return None
         rider |= {"lat": here["lat"], "lon": here["lon"], "at": here["t"], "finished": False, "stopped": False}
@@ -277,7 +282,7 @@ def _for_reader(
         ahead = _finish_ahead(track, gates)
         if ahead is not None:
             until = min(until, ahead)
-    here = _where(track, until, ahead_too=not tracking.delay_moving_only)
+    here = _where(track, until, ahead_too=not tracking.delay_moving_only, since=track.shown_from)
     if here is None:
         return None
     rider = {

@@ -244,6 +244,15 @@ class SetBackTest(TrackedRiderCase, ApiTestMixin):
         self.assertEqual(self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions").json()["riders"], [])
         self.assertEqual(self.get(self.url).status_code, 404)
 
+    def test_a_reader_is_never_given_a_place_from_before_the_window_opened(self):
+        """A shown moment just after the opening: the line's last point before it lies on the way from home."""
+        self.tracking.delay_s = int(timezone.now().timestamp() - self.opened / 1000) - 10
+        self.tracking.save(update_fields=["delay_s"])
+        shown.build(self.tracking)
+        event_tracking._kept.clear()
+        for rider in self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions").json()["riders"]:
+            self.assertGreaterEqual(rider["at"], self.opened)
+
     def test_a_delay_raised_while_set_back_holds_for_the_kept_rider(self):
         """The kept rider is cut at their shown moment now, never shown nearer than the delay now asks (R10)."""
         riders = f"/api/v1/competitions/{self.comp.pk}/tracking/positions"
