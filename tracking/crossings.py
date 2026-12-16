@@ -117,21 +117,24 @@ def point_of(gate: Gate, forward: bool) -> int | None:
 
 
 def count_passings(track: Track, gate: Gate) -> set[int]:
-    """Which of the track's crossings of the gate count; returns the timing points whose counted crossings changed."""
+    """Which of the track's crossings of the gate count -- of each passing, crossings within the least pause of its
+    first, the best phone's; each timing point's passings apart, so a line passed either way as two points loses no
+    way back made within the pause --; returns the timing points whose counted crossings changed."""
     rows = list(
         Crossing.objects.filter(track=track, gate=gate).select_related("source").order_by("at", "source__rank", "pk")
     )
     pause = datetime.timedelta(seconds=gate.pause_s)
     counts: set[int] = set()
-    passing: list[Crossing] = []
-    for row in [*rows, None]:
-        if row is not None and passing and row.at - passing[0].at <= pause:
-            passing.append(row)
-            continue
-        if passing:
-            best = min(passing, key=lambda c: (c.source.rank, c.at, c.pk))
-            counts.add(best.pk)
-        passing = [row] if row is not None else []
+    for point in {point_of(gate, row.forward) for row in rows}:
+        passing: list[Crossing] = []
+        for row in [*(r for r in rows if point_of(gate, r.forward) == point), None]:
+            if row is not None and passing and row.at - passing[0].at <= pause:
+                passing.append(row)
+                continue
+            if passing:
+                best = min(passing, key=lambda c: (c.source.rank, c.at, c.pk))
+                counts.add(best.pk)
+            passing = [row] if row is not None else []
     changed = [row for row in rows if row.counted != (row.pk in counts)]
     for row in changed:
         row.counted = row.pk in counts

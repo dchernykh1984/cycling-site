@@ -117,6 +117,13 @@ class CrossingsTest(TrackedRiderCase):
         self._send(_piece(2, later))
         self.assertEqual(len(self._counted()), 2)  # past the pause: a passing of its own
 
+    def test_a_line_passed_either_way_as_two_points_counts_a_way_back_made_within_the_pause(self):
+        self.gate.point_back = 5
+        self.gate.save(update_fields=["point_back"])
+        back = [(4, LINE_LAT - 100, 0), (5, LINE_LAT - 200, 0)]  # a turn just past the line, back within the pause
+        self._send(_piece(1, SOUTH + NORTH + back))
+        self.assertEqual(sorted(self._counted()), [False, True])  # each point's passing its own
+
     def test_of_two_phones_the_first_seen_counts(self):
         self._send(_piece(1, SOUTH + NORTH, source=OTHER_PHONE[:12]), phone=OTHER_PHONE)
         self._send(_piece(1, [(0, LINE_LAT - 200, 0), (1, LINE_LAT - 90, 0), (2, LINE_LAT + 100, 0)]))
