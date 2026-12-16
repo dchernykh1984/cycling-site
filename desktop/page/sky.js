@@ -144,7 +144,7 @@ export function startSky(clock = { now: () => new Date() }) {
   }));
   stars.renderOrder = -8; stars.frustumCulled = false; stars.name = 'stars'; scene.add(stars);
   const top = new THREE.Color(), hor = new THREE.Color(), bot = new THREE.Color(), c = new THREE.Color();
-  let at = 0, light = null, last = null;
+  let at = 0, light = null, last = null, built = null;
 
   function apply() {
     const { lat, lon } = place(), seen = skyAt(clock.now(), lat, lon);
@@ -188,7 +188,8 @@ export function startSky(clock = { now: () => new Date() }) {
   }
 
   appHooks.frame.push(() => {
-    if (Date.now() - at > EVERY_MS || !light) { at = Date.now(); apply(); }
+    // and at once on another world: a kids' map's night dome left on a real map's countdown, or the other way (review)
+    if (Date.now() - at > EVERY_MS || !light || world !== built) { at = Date.now(); built = world; apply(); }
     moon.position.copy(camera.position).addScaledVector(moonDir, MOON_DISTANCE);
     moon.lookAt(camera.position);
   });
