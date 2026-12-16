@@ -9,15 +9,18 @@ never a rider whose entry is deleted or whom an editor hid.
 """
 
 import datetime
+import itertools
 
 from django.db.models import Q
 from django.utils import timezone
 
 from event_photos.bindings import line_bibs
 
-from . import pieces
+from . import crossings, pieces
 from .models import (
+    FINISH_POINT,
     EventTracking,
+    Gate,
     HelpCall,
     LinePoint,
     MarkField,
@@ -149,6 +152,7 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
         )
     )
     bibs = line_bibs(registration_id__in=[t.registration_id for t in tracks])
+    gates = list(Gate.objects.filter(tracking=tracking).prefetch_related("categories"))
     calling = set(
         HelpCall.objects.filter(track__in=tracks, called_off_at__isnull=True, answered_at__isnull=True).values_list(
             "track_id", flat=True
@@ -175,7 +179,7 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
                 }
             )
         key = str(track.registration_id)
-        rider = _for_reader(track, tracking, now, fields)
+        rider = _for_reader(track, tracking, now, fields, crossings.serving(track, gates))
         if rider is None and built is not None and _set_back(track) and key in last and key in built.opened_at:
             rider = _kept(track, tracking, now, fields, last[key], built.shown_at[key], built.opened_at[key])
         if rider is not None:
@@ -230,7 +234,33 @@ def _kept(
     return rider | {"fields": fields, "_moment": cut, "_from": opened}
 
 
-def _for_reader(track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict) -> dict | None:
+def _finish_ahead(track: Track, gates: list[Gate]) -> datetime.datetime | None:
+    """The first finish among the positions ahead of the track, each with the one before it, coarsely, as they come:
+    a reader is shown nothing past it until the analysis has read the piece that holds it (R10) -- a lap's crossing
+    too, for that minute. A start gate's crossing within its pause of the window's opening is the rider rolling over
+    the line at the start."""
+    finishes = [gate for gate in gates if FINISH_POINT in gate.points()]
+    if not finishes or not track.ahead:
+        return None
+    seam = _where(track, None, ahead_too=False)
+    chain = [crossings.Point(seam["t"], seam["lat"], seam["lon"], 0)] if seam is not None else []
+    chain += sorted((crossings.Point.brief(p) for p in track.ahead), key=lambda p: p.t)
+    opened = _ms(track.shown_from) if track.shown_from is not None else None
+    for first, second in itertools.pairwise(chain):
+        for gate in finishes:
+            crossed = crossings.found(gate, first, second)
+            if crossed is None or crossings.point_of(gate, crossed.forward) != FINISH_POINT:
+                continue
+            at = int(first.t + crossed.fraction * (second.t - first.t))
+            if gate.is_start and opened is not None and at - opened <= gate.pause_s * 1000:
+                continue
+            return _moment(at)
+    return None
+
+
+def _for_reader(
+    track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict, gates: list[Gate]
+) -> dict | None:
     if track.hidden_at is not None or _rejected(track):
         return None
     moment = shown_moment(track, tracking, now)
@@ -243,6 +273,10 @@ def _for_reader(track: Track, tracking: EventTracking, now: datetime.datetime, f
         until = finish  # the finish line is no secret, and nothing after it is shown
     elif track.shown_to is not None:
         until = min(moment, track.shown_to)
+    if not finished and not tracking.delay_moving_only:
+        ahead = _finish_ahead(track, gates)
+        if ahead is not None:
+            until = min(until, ahead)
     here = _where(track, until, ahead_too=not tracking.delay_moving_only)
     if here is None:
         return None

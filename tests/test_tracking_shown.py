@@ -3,6 +3,7 @@ once, any other reader only riders whose window has opened by their shown moment
 never a moment more than that."""
 
 import datetime
+import json
 import time
 import uuid
 
@@ -14,7 +15,7 @@ from django.utils.translation import override
 from api.endpoints import event_tracking
 from api.tests import ApiTestMixin
 from calendar_app.models import Competition
-from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
+from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking import analysis, recount, shown
 from tracking.models import (
     GROUP_STARTS_POINT,
@@ -266,3 +267,44 @@ class SetBackTest(TrackedRiderCase, ApiTestMixin):
         self.tracking.save(update_fields=["delay_s", "delay_moving_only"])
         self._set_back()
         self.assertEqual(self.get(riders).json()["riders"], [])  # by movement: the analysis alone knows the moment
+
+
+class AheadFinishTest(TrackedRiderCase, ApiTestMixin):
+    """The positions ahead of the track are looked through for the rider's finish as they come: a reader is never
+    shown one past it, before the piece that holds it is read (R10)."""
+
+    def setUp(self):
+        super().setUp()
+        Gate.objects.create(
+            tracking=self.tracking,
+            kind=GateKind.CIRCLE,
+            lat=(LINE_LAT - 2000) / 1e6,
+            lon=LON / 1e6,
+            radius_m=50,
+            is_start=True,
+        )
+        self.tracking.audience = Audience.EVERYONE
+        self.tracking.save(update_fields=["audience"])
+        # ten minutes ago south of the start, a position a minute north, the last 100 short of the finish line
+        self._send(_piece(1, [(-600 + 60 * i, LINE_LAT - 2500 + 300 * i, 0) for i in range(9)]))
+        recount.run_once()
+        recount.run_once()
+
+    def _now(self, seconds, lat):
+        t = int(timezone.now().timestamp() * 1000) + 1000 * seconds
+        self.client.post(
+            "/api/v1/tracker/exchange",
+            json.dumps({"v": 1, "now": {"t": t, "lat": lat, "lon": LON}}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.secrets[PHONE]}",
+        )
+
+    def test_a_finish_among_the_positions_ahead_shows_no_reader_a_place_past_it(self):
+        self._now(-60, LINE_LAT + 1000)  # over the finish line, no piece yet
+        self._now(-5, LINE_LAT + 5000)  # and on, home
+        recount.run_once()
+        event_tracking._kept.clear()
+        rider = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions").json()["riders"][0]
+        self.assertLessEqual(rider["lat"], LINE_LAT / 1e6)
+        track = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}").json()
+        self.assertTrue(all(point[0] <= LINE_LAT / 1e6 for point in track["line"] + track["points"]))

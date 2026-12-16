@@ -152,10 +152,12 @@ def mark_changed(tracking: EventTracking, points) -> None:
         StreamChange.objects.update_or_create(tracking=tracking, point=point, defaults={"asked_at": now})
 
 
-def serving(track: Track) -> list[Gate]:
-    """The event's gates that time the track's rider: those of their category, or of every category."""
+def serving(track: Track, gates=None) -> list[Gate]:
+    """The event's gates that time the track's rider: those of their category, or of every category -- out of
+    ``gates`` when the event's were read already (their categories with them)."""
     category = track.registration.category_id if track.registration is not None else None
-    gates = Gate.objects.filter(tracking_id=track.tracking_id).prefetch_related("categories")
+    if gates is None:
+        gates = Gate.objects.filter(tracking_id=track.tracking_id).prefetch_related("categories")
     return [g for g in gates if not g.categories.all() or category in {c.pk for c in g.categories.all()}]
 
 
