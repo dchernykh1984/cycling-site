@@ -243,7 +243,7 @@ made it, a trainer holding a workout's power is riding as asked, and a bike that
 control point) is not warned: its resistance is set by hand. A box on the setup page is ticked from its
 box and its words, not from the empty row beside them. A trainer whose Fitness Machine Feature says it holds a
 power (Power Target Setting) is set to
-a workout step's power instead of the grade, within the range it reports, while the lock under the HUD's plates is
+a workout step's power instead of the grade, within the range it reports, while the lock -- the power's plate -- is
 shut (FTMS Set Target Power) -- shut at every workout's start, whatever the last one ended with (the maintainer,
 2026-12-16: the workout's ERG switch moved into the power's lock, one button for every power held); open, it goes back
 to the grade and the rider holds the power by feel. What ERG
@@ -255,21 +255,24 @@ the trainer's own power leads.
 A rider not yet off, paused, or stopped for 2 s rides a flat road instead of that power, and ERG takes it back
 after 3 s of pedalling: holding a power, a trainer brakes a slow flywheel as hard as it can, and getting going
 against it is a fight (the maintainer, 2026-12-02).
-The power held (the maintainer, 2026-12-16): in a ride free or together under way -- not its countdown --, on such a
-trainer, the same lock has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 20 W (a
-child rides at some 40 W) and within what the trainer holds; below 20 W it asks for pedalling and holds nothing --
-whatever the road, its - and +
-either side of it moving it 5 W (E, + and - too, taken by their place on the keyboard; a key held moves it once, Ctrl or
-Cmd with them is the browser's); pressed again the trainer rides the road again. Its name says the power held first,
-then what it does; aria-pressed whether it holds. In a workout the lock shows from the countdown, with no power on it
-and no - and +: the steps set the power, and its name says the trainer holds the workout's power. The power's plate is
+The power held (the maintainer, 2026-12-16): the lock is the power's whole plate -- a lock in a line of its own under
+the plates did not say what it held, and a small one by the power's unit was too small to hit while riding --, its sign
+at the plate's right as tall as the figures. In a ride free or together under way -- not its countdown --, on such a
+trainer, pressed anywhere it has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 20 W
+(a child rides at some 40 W) and within what the trainer holds; below 20 W it asks for pedalling and holds nothing --
+whatever the road. While it holds, the power held and its - and + either side, moving it 5 W, stand in a line under
+the plate, their middle under the plate's (E, + and - too, taken by their place on the keyboard; a key held moves it
+once, Ctrl or Cmd with them is the browser's); pressed again the trainer rides the road again. The plate is wider where
+the lock may stand, its neighbours a little narrower, and its figures keep the sign's room from a ride's countdown on,
+so that nothing moves when the lock shows at the start. Its name says what it does; aria-pressed whether it holds. In a
+workout the lock shows from the countdown, with no line under it: the steps set the power, and its name says the
+trainer holds the workout's power. The power's plate is
 ringed in ERG's green while the trainer holds a power -- not on a workout's step of no power, where it rides the grade.
 Stopped, the trainer lets go and takes the power back as ERG does, and what it holds is chosen the same way
 (`settings.ergBy`). A race and a time trial have no lock: a race is ridden on the road. Either lock waits through a
 trainer's dropout, shown where it was, and the trainer back is told the power again; it goes with its ride, and with a
-trainer back that holds no power, which is said. On a 320 x 568 phone held upright the words said in a workout lie over
-the step's box for their seconds: the screen has no room under the lock's line (`js/lock.js`,
-`tests/e2e/test_virtual_ride_lock.py`).
+trainer back that holds no power, which is said. On a 320 x 568 phone held upright the words said in a workout keep
+clear of the step's box (`js/lock.js`, `tests/e2e/test_virtual_ride_lock.py`).
 Back on the setup page a trainer is set to a flat road, not left holding a power. The plan screen
 offers the member's own plan by gears and cadence and, once they connected intervals.icu, the cycling
 workouts planned there for today and the next seven days (issue #471). A picked workout is read in

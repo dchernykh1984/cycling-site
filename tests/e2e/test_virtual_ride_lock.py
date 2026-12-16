@@ -1,8 +1,8 @@
-"""The power held (the maintainer, 2026-12-16): a lock under the ride's power -- in a ride free or together, on a
-trainer that holds a power, pressed it has the trainer hold the power ridden, its last 3 s' average in 5 W from 20 W
-within what the trainer holds; - and + move it 5 W, and pressed again the trainer rides the road again. In a workout it
-is the workout's ERG, shut at every start. Races, time trials and a ride's countdown have none; it waits through a
-trainer's dropout."""
+"""The power held (the maintainer, 2026-12-16): the power's whole plate is a lock -- in a ride free or together, on a
+trainer that holds a power, pressed anywhere it has the trainer hold the power ridden, its last 3 s' average in 5 W from
+20 W within what the trainer holds; under the plate then the power held, - and + either side moving it 5 W, and
+pressed again the trainer rides the road again. In a workout it is the workout's ERG, shut at every start. Races, time
+trials and a ride's countdown have none; it waits through a trainer's dropout."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -27,7 +27,8 @@ def _riding(page: Page, live_server, watts: int, mode: str = "free", ergo=(0, 20
     page.evaluate(_TRAINER, [mode, list(ergo) if ergo else None])
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("updateModeUI()")
-    expect(page.locator("#lockRow")).to_be_hidden()  # a countdown keeps no power to hold yet
+    expect(page.locator("#btnLock")).to_be_hidden()  # a countdown keeps no power to hold yet
+    page.evaluate(f"window.countdownFigures = {_FIGURES}")
     page.evaluate(f"() => {{ phase = 'race'; cdT = -1; demoP = {watts}; updateModeUI(); }}")
     _ride(page, 5)
 
@@ -42,21 +43,44 @@ def _told(page: Page):
     return page.evaluate("told[told.length - 1]")
 
 
+# where the power's figures stand in its plate: their room, whatever the figures
+_FIGURES = "(() => { const r = $('.pbox .rv').getBoundingClientRect(); return r.left + ' ' + r.width; })()"
+
+
+# the lock over the whole of the power's plate, its sign at the right clear of the figures and as tall as they are
+_ON_THE_PLATE = """(() => {
+    const b = $('#btnLock').getBoundingClientRect(), p = $('.pbox').getBoundingClientRect(),
+          sign = $('#btnLock .lki').getBoundingClientRect(), v = $('#vPower').getBoundingClientRect();
+    return Math.abs(b.left - p.left) < 1 && Math.abs(b.right - p.right) < 1 && Math.abs(b.top - p.top) < 1
+        && Math.abs(b.bottom - p.bottom) < 1 && sign.left >= v.right && sign.height >= v.height;
+})()"""
+
+
 @pytest.mark.django_db(transaction=True)
-def test_the_lock_holds_the_power_ridden_moves_it_5_w_a_step_and_lets_go(page: Page, live_server):
+def test_the_power_s_plate_is_its_lock_holds_the_power_ridden_moves_it_5_w_a_step_and_lets_go(page: Page, live_server):
     _riding(page, live_server, 203)
     lock = page.locator("#btnLock")
     expect(lock).to_have_attribute("aria-pressed", "false")
     expect(lock).to_have_attribute("aria-label", page.evaluate("t('lock.on')"))
+    # the whole plate: its small sign by the unit was too small to hit while riding (the maintainer, 2026-12-16); the
+    # figures kept its room from the countdown, nothing moved when it showed
+    assert page.evaluate(_ON_THE_PLATE)
+    assert page.evaluate(f"{_FIGURES} === window.countdownFigures")
     box = lock.bounding_box()
     assert box is not None
-    lock.click()
+    page.mouse.click(box["x"] + 12, box["y"] + box["height"] / 2)  # on the figures, far from the sign
     _ride(page, 2)
     assert _told(page) == ["power", 205]  # 203 W over its last 3 s, in 5 W
     expect(lock).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#lockW")).to_have_text(page.evaluate("'205 ' + t('u.w')"))
-    # the words on it first, then what it does; aria-pressed says it holds
-    expect(lock).to_have_attribute("aria-label", page.evaluate("'205 ' + t('u.w') + ', ' + t('lock.on')"))
+    expect(lock).to_have_attribute("aria-label", page.evaluate("t('lock.on')"))  # aria-pressed says it holds
+    # the power held and its steps in a line under the plate, their middle under its middle
+    mid = page.evaluate(
+        """() => { const p = $('.pbox').getBoundingClientRect(), d = $('#lockDown').getBoundingClientRect(),
+                          u = $('#lockUp').getBoundingClientRect();
+                   return [p.left + p.width / 2, (d.left + u.right) / 2, d.top - p.bottom]; }"""
+    )
+    assert abs(mid[0] - mid[1]) < 1 and mid[2] > 0, mid
     page.locator("#lockUp").click()
     page.locator("#lockUp").click()
     page.locator("#lockDown").click()
@@ -66,14 +90,14 @@ def test_the_lock_holds_the_power_ridden_moves_it_5_w_a_step_and_lets_go(page: P
     page.keyboard.press("ControlOrMeta+=")  # the browser's zoom, not the lock's step
     _ride(page, 2)
     assert _told(page) == ["power", 205]
-    # the lock stays under the finger: its steps appear either side of it, its middle where it was
+    # the lock stays under the finger: the power held appears under it, the plate where it was
     held = lock.bounding_box()
     assert held is not None
     assert abs((held["x"] + held["width"] / 2) - (box["x"] + box["width"] / 2)) < 1, (box, held)
     lock.click()  # let go: the road's gradient again
     _ride(page, 2)
     assert _told(page)[0] == "grade", page.evaluate("told.slice(-3)")
-    expect(page.locator("#lockUp")).to_be_hidden()
+    expect(page.locator("#lockRow")).to_be_hidden()
     expect(lock).to_have_attribute("aria-pressed", "false")
 
 
@@ -111,7 +135,9 @@ def test_below_20_w_the_lock_asks_for_pedalling_a_child_s_40_w_it_holds_and_abov
 @pytest.mark.parametrize(("mode", "ergo"), [("race", (0, 2000)), ("free", None)])
 def test_no_lock_in_a_race_nor_on_a_trainer_that_holds_no_power(page: Page, live_server, mode, ergo):
     _riding(page, live_server, 200, mode, ergo)
-    expect(page.locator("#lockRow")).to_be_hidden()
+    expect(page.locator("#btnLock")).to_be_hidden()
+    # no room kept for it: the figures in the plate's middle
+    assert "lockable" not in (page.locator(".pbox").get_attribute("class") or "")
     page.keyboard.press("e")
     _ride(page, 2)
     assert page.evaluate("PowerLock.on") is False
@@ -126,6 +152,7 @@ def test_e_locks_the_lock_waits_through_a_dropout_and_goes_with_a_trainer_that_h
     # a dropout (bluetooth.js onDisc): the lock waits, shown, and the trainer back is told the power again
     page.evaluate("() => { theTrainer.status = 'reconnecting'; theTrainer.ctrl = false; updateModeUI(); }")
     assert page.evaluate("PowerLock.on") is True
+    expect(page.locator("#btnLock")).to_be_visible()
     expect(page.locator("#lockRow")).to_be_visible()
     page.evaluate(
         "() => { theTrainer.status = 'online'; theTrainer.ctrl = true; Trainer.sent = Trainer.held = null;"
@@ -137,6 +164,7 @@ def test_e_locks_the_lock_waits_through_a_dropout_and_goes_with_a_trainer_that_h
     page.evaluate("() => { theTrainer.ergRange = null; updateModeUI(); }")
     assert page.evaluate("PowerLock.on") is False
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('lock.lost')"))
+    expect(page.locator("#btnLock")).to_be_hidden()
     expect(page.locator("#lockRow")).to_be_hidden()
     page.evaluate("() => { theTrainer.ergRange = [0, 2000]; updateModeUI(); }")
     page.keyboard.press("e")
@@ -146,24 +174,43 @@ def test_e_locks_the_lock_waits_through_a_dropout_and_goes_with_a_trainer_that_h
 
 
 @pytest.mark.django_db(transaction=True)
-def test_on_a_320_px_phone_the_lock_and_its_steps_fit_under_the_plates_in_kazakh(page: Page, live_server):
-    """In the power's plate the steps ran 17 px off a 320 px phone, its words under the + (review, 2026-12-16)."""
-    page.set_viewport_size(_PHONE_FRAME)
+@pytest.mark.parametrize(("size", "watts"), [(_PHONE_FRAME, 205), ({"width": 360, "height": 740}, 1205)])
+def test_on_a_phone_in_kazakh_the_plate_holds_its_lock_beside_its_figures_and_the_power_held_its_line_under_it(
+    page: Page, live_server, size, watts
+):
+    """In the power's plate the steps ran 17 px off a phone, its words under the + (review, 2026-12-16): the plate is
+    the lock, wider for its sign, the sign clear of the figures, every plate's figures within it and the plate no
+    taller for it; the power held and its steps a line under it, on the screen."""
+    page.set_viewport_size(size)
     _trainer_in_its_menu(page, live_server, lang="kk")
     page.evaluate(_TRAINER, ["free", [0, 2000]])
     page.wait_for_function("phase === 'countdown'", polling=100)
-    page.evaluate(
-        "() => { phase = 'race'; cdT = -1; demoP = 1205; $('#hrBox').classList.remove('hidden'); updateModeUI(); }"
-    )
+    page.evaluate(f"() => {{ phase = 'race'; cdT = -1; demoP = {watts}; updateModeUI(); }}")
     _ride(page, 4)
+    fit = page.evaluate(
+        """() => {
+            $('#hrBox').classList.remove('hidden');  // three plates, the heart rate's too
+            const plate = $('.pbox'), tall = plate.getBoundingClientRect().height;
+            plate.classList.remove('lockable'); const bare = plate.getBoundingClientRect().height;
+            plate.classList.add('lockable');
+            const within = [...document.querySelectorAll('.reads > .panel:not(.hidden)')].every(p => {
+                const r = p.getBoundingClientRect();
+                return [...p.querySelectorAll('.rv > *')].every(e => { const q = e.getBoundingClientRect();
+                    return q.left >= r.left && q.right <= r.right; }); });
+            return { lock: ON_THE_PLATE, still: tall === bare, within };
+        }""".replace("ON_THE_PLATE", _ON_THE_PLATE)
+    )
+    assert fit == {"lock": True, "still": True, "within": True}, fit
     page.locator("#btnLock").click()
-    width = _PHONE_FRAME["width"]
-    down, lock, up = (page.locator(sel).bounding_box() for sel in ("#lockDown", "#btnLock", "#lockUp"))
-    assert down is not None and lock is not None and up is not None
-    assert down["x"] >= 0 and up["x"] + up["width"] <= width, (down, lock, up)
-    assert down["x"] + down["width"] <= lock["x"] and lock["x"] + lock["width"] <= up["x"], (down, lock, up)
-    # the power held whole on its button: no word under its neighbour
-    assert page.evaluate("(() => { const b = $('#btnLock'); return b.scrollWidth <= b.clientWidth; })()")
+    width = size["width"]
+    down, held, up = (page.locator(sel).bounding_box() for sel in ("#lockDown", "#lockW", "#lockUp"))
+    plate = page.locator(".pbox").bounding_box()
+    assert down is not None and held is not None and up is not None and plate is not None
+    assert down["x"] >= 0 and up["x"] + up["width"] <= width, (down, held, up)
+    assert down["x"] + down["width"] <= held["x"] and held["x"] + held["width"] <= up["x"], (down, held, up)
+    assert down["y"] >= plate["y"] + plate["height"], (plate, down)
+    # the power held whole: no word under its neighbour
+    assert page.evaluate("(() => { const b = $('#lockW'); return b.scrollWidth <= b.clientWidth; })()")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -227,7 +274,7 @@ def test_a_workout_starts_its_lock_shut_the_trainer_holding_its_steps_and_open_o
     lock = page.locator("#btnLock")
     expect(lock).to_have_attribute("aria-pressed", "true")  # shut from its countdown
     expect(lock).to_have_attribute("aria-label", page.evaluate("t('lock.plan')"))
-    expect(page.locator("#lockUp")).to_be_hidden()  # the steps set the power, not - and +
+    expect(page.locator("#lockRow")).to_be_hidden()  # the steps set the power, not - and +
     page.evaluate("() => { phase = 'race'; cdT = -1; }")
     _ride(page, 5)
     assert _told(page) == ["power", 200]
@@ -238,3 +285,20 @@ def test_a_workout_starts_its_lock_shut_the_trainer_holding_its_steps_and_open_o
     page.evaluate("startMenu()")
     _workout(page)  # the next workout: shut again
     expect(lock).to_have_attribute("aria-pressed", "true")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_320_x_568_phone_a_workout_s_words_keep_clear_of_the_step_s_box(page: Page, live_server):
+    """With the lock a line of its own under the plates, the words its press said lay over the step's box for their
+    seconds (review, 2026-12-16); the lock the power's plate, they keep clear of it."""
+    page.set_viewport_size({"width": 320, "height": 568})
+    _trainer_in_its_menu(page, live_server, lang="kk")
+    _workout(page)
+    page.evaluate("() => { phase = 'race'; cdT = -1; updateModeUI(); }")
+    _ride(page, 3)
+    page.locator("#btnLock").click()
+    clear = page.evaluate(
+        """() => { const a = $('#toast').getBoundingClientRect(), box = $('#target').getBoundingClientRect();
+                   return $('#toast').textContent === t('erg.off') && (a.top >= box.bottom || a.bottom <= box.top); }"""
+    )
+    assert clear

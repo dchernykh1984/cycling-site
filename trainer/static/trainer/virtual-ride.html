@@ -281,9 +281,12 @@
            each device's own, in the member's order -- a device fallen silent keeps its place with a dash, so that the
            order never changes under the eye (the maintainer, 2026-12-05) -->
       <div class="reads">
+        <!-- the power held (js/lock.js; the maintainer, 2026-12-16): the whole power's plate is the lock -- a small lock by
+             its unit was too small to hit while riding --, its sign at the plate's right as tall as the figures -->
         <div class="panel pbox">
           <div class="rv"><b id="vPower">0</b><span id="uPower" data-t="u.w"></span></div>
           <ul class="srcs hidden" id="srcPower"></ul>
+          <button class="lk hidden" id="btnLock" type="button" aria-pressed="false" data-t-label="lock.on"><span class="lki"><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg><svg class="shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></button>
         </div>
         <div class="panel rbox" id="cadBox">
           <div class="rv"><b id="vCad">—</b><span data-t="u.rpm"></span></div>
@@ -297,13 +300,12 @@
         <div class="panel rbox gear hidden" id="gearBox" role="group" data-t-label="role.gear">
           <div class="rv"><b id="vGear">—</b><span id="uGear"></span></div>
         </div>
-        <!-- the power held (js/lock.js; the maintainer, 2026-12-16): the lock, and while it holds the power held and its
-             steps either side, the lock staying where it was pressed -- a line of its own under the plates: on a phone the
-             power's plate had no room for it (review) -->
+        <!-- while the lock holds: the power held and its steps either side, under the power's plate -- a line of its own:
+             on a phone the plate has no room for them (review, 2026-12-16) -->
         <div class="lockrow hidden" id="lockRow">
-          <button class="lk hidden" id="lockDown" type="button" data-t-label="lock.down">&minus;</button>
-          <button class="lk" id="btnLock" type="button" aria-pressed="false" data-t-label="lock.on"><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg><svg class="shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="lockW"></span></button>
-          <button class="lk hidden" id="lockUp" type="button" data-t-label="lock.up">+</button>
+          <button class="lk" id="lockDown" type="button" data-t-label="lock.down">&minus;</button>
+          <b id="lockW"></b>
+          <button class="lk" id="lockUp" type="button" data-t-label="lock.up">+</button>
         </div>
       </div>
     </div>
