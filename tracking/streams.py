@@ -23,12 +23,18 @@ def _model(point: int):
 
 def lines(tracking: EventTracking, point: int) -> list[str]:
     """The point's lines from its counted crossings: of the gates timing it, forward, or back where the gate times
-    its way back as this point."""
+    its way back as this point -- of entries not rejected: riders are the entries not rejected (R9)."""
     timing = Q(gate__point=point) & (Q(forward=True) | Q(gate__point_back__isnull=True)) | Q(
         gate__point_back=point, forward=False
     )
     rows = list(
-        Crossing.objects.filter(timing, gate__tracking=tracking, counted=True, track__registration__isnull=False)
+        Crossing.objects.filter(
+            timing,
+            gate__tracking=tracking,
+            counted=True,
+            track__registration__isnull=False,
+            track__registration__is_rejected=False,
+        )
         .order_by("at", "pk")
         .values_list("track__registration_id", "at")
     )

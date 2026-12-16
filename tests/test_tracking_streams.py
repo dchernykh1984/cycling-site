@@ -120,3 +120,31 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
             **self.auth(self.author),
         )
         self.assertIsNotNone(EventTracking.objects.get().recount_asked_at)
+
+    def _reject(self, rider, rejected=True):
+        """Riders are the entries not rejected (R9): the entry rejected or let in again, its on-commit work run."""
+        entry = rider[0].registration
+        entry.is_rejected = rejected
+        with self.captureOnCommitCallbacks(execute=True):
+            entry.save()
+        streams.write_marked(self.tracking)
+
+    def test_a_rejected_entrys_crossings_leave_the_streams(self):
+        ann, bob = self._rider("ann", "7"), self._rider("bob", "12")
+        self._crossed(ann, self.finish, 10)
+        self._crossed(bob, self.finish, 30)
+        self._crossed(bob, self.cp, 20)
+        streams.write_marked(self.tracking)
+        self._reject(bob)
+        self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["7"])
+        cp = RemotePointUpload.objects.get(competition=self.comp, device_id=ONLINE_JUDGE_DEVICE, point_number=2)
+        self.assertEqual(cp.items, [])
+
+    def test_an_entry_let_in_again_comes_back(self):
+        ann, bob = self._rider("ann", "7"), self._rider("bob", "12")
+        self._crossed(ann, self.finish, 10)
+        self._crossed(bob, self.finish, 30)
+        streams.write_marked(self.tracking)
+        self._reject(bob)
+        self._reject(bob, rejected=False)
+        self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["7", "12"])
