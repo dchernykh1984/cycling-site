@@ -30,6 +30,13 @@ def test_on_a_phone_the_organizer_switches_timing_by_tracks_on(
         box = control.bounding_box()
         if box and min(round(box["height"], 1), round(box["width"], 1)) < 44:
             small.append((control.inner_text(), box))
+    # each box and its words one row a finger takes: who sees the riders is not chosen by a mis-tap
+    rows = page.locator(".tracking-settings .tracking-check:visible").all()
+    assert rows
+    for row in rows:
+        box = row.bounding_box()
+        if box and round(box["height"], 1) < 44:
+            small.append((row.inner_text(), box))
     assert not small, small
     # Pressed from the keyboard: a click aimed while the page still scrolls lands wherever the scroll left it
     page.locator("#tracking-settings-form .btn").press("Enter")

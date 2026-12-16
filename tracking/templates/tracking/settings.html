@@ -177,15 +177,12 @@
       <fieldset class="mb-3">
         <legend class="form-label fs-6 mb-1">{% trans "Groups it serves (none: every group)" %}</legend>
         {% for category in categories %}
-        <div class="form-check"><input class="form-check-input" type="checkbox" name="categories" value="{{ category.pk }}" id="gate-category-{{ category.pk }}">
-          <label class="form-check-label" for="gate-category-{{ category.pk }}">{{ category.name }}</label></div>
+        <label class="tracking-check" for="gate-category-{{ category.pk }}"><input class="form-check-input" type="checkbox" name="categories" value="{{ category.pk }}" id="gate-category-{{ category.pk }}"><span>{{ category.name }}</span></label>
         {% endfor %}
       </fieldset>
       {% endif %}
-      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="is_start" id="gate-is-start">
-        <label class="form-check-label" for="gate-is-start">{% trans "Its groups start here" %}</label></div>
-      <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="starts_groups" id="gate-starts-groups">
-        <label class="form-check-label" for="gate-starts-groups">{% trans "It gives its groups their starts" %}</label></div>
+      <label class="tracking-check" for="gate-is-start"><input class="form-check-input" type="checkbox" name="is_start" id="gate-is-start"><span>{% trans "Its groups start here" %}</span></label>
+      <label class="tracking-check mb-3" for="gate-starts-groups"><input class="form-check-input" type="checkbox" name="starts_groups" id="gate-starts-groups"><span>{% trans "It gives its groups their starts" %}</span></label>
       <div class="row g-2">
         <div class="col-6 mb-3"><label class="form-label" for="gate-burst-s">{% trans "Burst, seconds" %}</label>
           <input class="form-control" id="gate-burst-s" name="burst_s" type="number" min="1" max="3600" value="60" inputmode="numeric"></div>
