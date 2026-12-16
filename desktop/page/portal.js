@@ -16,13 +16,16 @@ export function startPortal(sky) {
   // a material of the portal's given the glow: the runes' face where its texture is a rune's colour -- their green over
   // their red; the stone is grey --, and that much of it marked a light; the stones, moss and vines all of it, faintly
   const glowing = (material, runes) => {
-    material.onBeforeCompile = shader => {
+    // after what the app did to its shader before, as glow.js does
+    const before = material.onBeforeCompile, key = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
+    material.onBeforeCompile = (shader, renderer) => {
+      if (before) before.call(material, shader, renderer);
       Object.assign(shader.uniforms, { portalGlow: glow, portalShine: shine });
       shader.fragmentShader = 'uniform float portalGlow; uniform float portalShine;\n' + shader.fragmentShader.replace('#include <dithering_fragment>', runes
         ? `#include <dithering_fragment>\n\tvec4 carved = texture2D(map, vMapUv); float rune = clamp((carved.g - carved.r) * 3.0, 0.0, 1.0);\n\tgl_FragColor.rgb += vec3(${colour}) * rune * portalGlow; gl_FragColor.a = 1.0 - portalShine * rune;`
         : `#include <dithering_fragment>\n\tgl_FragColor.rgb += vec3(${colour}) * ${STONES} * portalGlow; gl_FragColor.a = 1.0 - portalShine * ${STONES};`);
     };
-    material.customProgramCacheKey = () => (runes ? 'portal runes' : 'portal stones');
+    material.customProgramCacheKey = () => `${key} ${runes ? 'portal runes' : 'portal stones'}`;
     material.needsUpdate = true;
   };
   appHooks.frame.push(() => {
