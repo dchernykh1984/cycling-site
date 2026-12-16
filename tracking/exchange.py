@@ -282,21 +282,16 @@ def holding(key: TrackerKey, tracking: EventTracking) -> dict:
         "refused": pieces.ranges(by_state[PieceState.REFUSED]),
         "waiting": pieces.ranges(by_state[PieceState.WAITING]),
         "finished": source is not None and source.finished_pieces is not None,
-        "whole": source is not None and _whole(source, tracking, rows),
+        "whole": source is not None and whole(source, tracking, rows),
         "ends_at": _ms(tracking.window()[1]),
         "server_time": _ms(timezone.now()),
     }
 
 
-def whole(source: TrackSource, tracking: EventTracking) -> bool:
+def whole(source: TrackSource, tracking: EventTracking, rows: Sequence[Mapping[str, Any]]) -> bool:
     """The phone said its recording ended, and every piece up to its word is held, refused for good, or waiting while
-    every position of it stays outside the event's days as they are now -- the phone's answer and the watch alike."""
-    return _whole(
-        source, tracking, list(Piece.objects.filter(source=source).values("seq", "state", "t_first", "t_last"))
-    )
-
-
-def _whole(source: TrackSource, tracking: EventTracking, rows: Sequence[Mapping[str, Any]]) -> bool:
+    every position of it stays outside the event's days as they are now -- the phone's answer and the watch alike;
+    ``rows`` are the source's pieces as read."""
     if source.finished_pieces is None:
         return False
     start, end = tracking.window()
