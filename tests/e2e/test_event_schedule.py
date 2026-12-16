@@ -67,8 +67,9 @@ def test_an_organizer_fills_the_schedule_and_its_start_stands_on_the_event_s_fir
     start.get_by_label(time, exact=True).fill("07:00")
     start.get_by_label(start_mark, exact=True).check()
     expect(meeting.get_by_label(start_mark, exact=True)).not_to_be_checked()
-    # a row added by mistake goes outright with its "x"
-    page.get_by_role("button", name=_ru("Add an item", "a schedule's row")).click()
+    # a row added by mistake goes outright with its "x" -- added from the keyboard too: the check above still scrolls
+    # Safari on a phone to its box, and a tap aimed meanwhile adds no row (CI, 2026-12-16)
+    page.get_by_role("button", name=_ru("Add an item", "a schedule's row")).press("Enter")
     rows.nth(2).get_by_label(time, exact=True).fill("12:00")
     rows.nth(2).get_by_role("button", name=_ru("Remove")).click()
     expect(rows).to_have_count(2)
