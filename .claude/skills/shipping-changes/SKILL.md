@@ -142,6 +142,18 @@ deliberately out of scope. Say what you measured rather than what you assume.
 Then **stop**. Merging is the maintainer's; when they do merge, it is `--rebase` so every commit
 survives and the history stays linear.
 
+## More than 99 commits
+
+GitHub's "Rebase and merge" takes at most 100 commits: over that it refuses, and says the branch "cannot be rebased
+due to conflicts" (`gh api repos/<owner>/<repo>/pulls/<n> --jq .rebaseable` is `false`) though nothing conflicts. So
+a pull request holds at most 99 commits (the maintainer, 2026-12-16). Count `git log --oneline <base>..HEAD` before
+each push; the 100th commit starts the next branch from the current tip -- `<branch>-2`, then `-3` -- with a pull
+request whose base is the previous pull request's branch, so the pull requests form a chain, and later commits go on
+the newest branch. A branch already past 99 is split without rewriting it: a branch at its 99th commit with a pull
+request into `main`, and the old pull request's base moved onto it (#666 and #657). Each body says its part ("Part 2
+of 3") and the order: the first into `main` by rebase; then the next one's base becomes `main`, it is rebased on it,
+and so on. Review cycles still cover the whole change: the top branch against `main`.
+
 ## After the merge
 
 A merged change reaches the site at night: a Render Cron Job (`render.yaml`) runs
