@@ -160,13 +160,20 @@ A pulse under 25 bpm from any sensor is no heart's -- a strap's dropout, somethi
 taken, the pulse before it standing; 0 is a strap off the chest (the maintainer's ride of 2026-12-12: 1-2 bpm for a
 second every two minutes in its track).
 
-A power meter connected over Bluetooth that has a control point (Cycling Power Control Point) is calibrated from the
-devices' list, as a bike computer does it: Calibrate beside its Disconnect asks it to set its zero (offset
-compensation), the hint says what to do meanwhile -- cranks upright, feet off the pedals, the bike left alone -- and
-then how it went: done, with the zero offset the meter names, or failed, or that the meter takes no such command, or
-that it never answered (30 s), or the browser's own refusal. A smart trainer has no such button -- its spin-down is its
-maker's own procedure -- nor has a sensor heard over ANT+, which the page only listens to
-(`tests/e2e/test_virtual_ride_sources.py`).
+A power meter connected over Bluetooth that has a control point (Cycling Power Control Point) is calibrated as a bike
+computer does it, in a window of its own -- on the web and in the desktop app alike: what to do -- cranks upright, feet
+off the pedals, the bike left alone --, Start, which asks the meter to set its zero (offset compensation), and how it
+went: done, with the zero offset the meter names, or failed, or that the meter takes no such command, or that it never
+answered (30 s), or that its link dropped, or the browser's own refusal; Again and Close. The meter's card keeps its
+last result on the visit -- when, and its offset or that it failed -- under its tags (the maintainer, 2026-12-16: said
+in the devices' hint under the list, it went unseen). Calibrate beside its Disconnect opens the window; and a box on
+the card, "offer calibration when it connects", kept with the member's settings and so with the account, opens it by
+itself each time the meter connects -- a connection the member or the page made, not the meter's waking from sleep.
+In a ride it does not open, the rider pedalling: the screen says the meter connected and can be calibrated from the
+pause, whose card offers it until it is done; a ride being built counts as a ride, its news said at the countdown. A
+ride that starts with the window open closes it; a calibration under way goes on and how it went is said on the
+screen. A smart trainer has no such window -- its spin-down is its maker's own procedure -- nor has a sensor heard over
+ANT+, which the page only listens to (`tests/e2e/test_virtual_ride_sources.py`).
 
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, read only; a smart
 trainer is driven over Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that
