@@ -1,7 +1,8 @@
-"""The power held (the maintainer, 2026-12-16): a lock under the ride's power, as Zwift's Watt Lock -- in a ride free
-or together, on a trainer that holds a power, pressed it has the trainer hold the power ridden, its last 3 s' average
-in 5 W within what the trainer holds; - and + move it 5 W, and pressed again the trainer rides the road again. Races,
-time trials, workouts and a ride's countdown have none; it waits through a trainer's dropout."""
+"""The power held (the maintainer, 2026-12-16): a lock under the ride's power -- in a ride free or together, on a
+trainer that holds a power, pressed it has the trainer hold the power ridden, its last 3 s' average in 5 W within what
+the trainer holds; - and + move it 5 W, and pressed again the trainer rides the road again. In a workout it is the
+workout's ERG, shut at every start. Races, time trials and a ride's countdown have none; it waits through a trainer's
+dropout."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -184,3 +185,45 @@ def test_the_lock_stands_in_a_ride_together_and_not_in_a_group_race_nor_a_time_t
         }"""
     )
     assert kinds == {"together": True, "race": False, "itt": False}
+
+
+# a workout of one 200 W step, on a trainer that holds a power, all it is told kept
+_WORKOUT = """() => {
+    window.told = [];
+    const trainer = { ctrl: true, ergRange: [0, 2000], status: 'online', roles: new Set(['trainer', 'power']),
+                      powerV: 0, at: { p: 0 }, setPower: async w => { told.push(['power', w]); return true; },
+                      setGrade: async g => { told.push(['grade', Math.round(g * 10) / 10]); return true; } };
+    Sensors.trainer = () => trainer;
+    Records.me = { authenticated: true, intervals_connected: true };
+    settings.mode = 'plan'; settings.planIcu = 9;
+    Icu.plan = { name: 'Steady', ftp: 250, cues: [], steps: [{ min: 30, w: 200, w2: 200, cad: null }] };
+    startRace();
+}"""
+
+
+def _workout(page: Page) -> None:
+    page.evaluate(_WORKOUT)
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("updateModeUI()")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_starts_its_lock_shut_the_trainer_holding_its_steps_and_open_on_the_road(page: Page, live_server):
+    """The workout's ERG is the lock (the maintainer, 2026-12-16): shut at every workout's start, whatever the last
+    one ended with; open, the rider holds the step's power and the trainer rides the road's grade."""
+    _trainer_in_its_menu(page, live_server)
+    _workout(page)
+    lock = page.locator("#btnLock")
+    expect(lock).to_have_attribute("aria-pressed", "true")  # shut from its countdown
+    expect(lock).to_have_attribute("aria-label", page.evaluate("t('lock.plan')"))
+    expect(page.locator("#lockUp")).to_be_hidden()  # the steps set the power, not - and +
+    page.evaluate("() => { phase = 'race'; cdT = -1; }")
+    _ride(page, 5)
+    assert _told(page) == ["power", 200]
+    lock.click()
+    _ride(page, 2)
+    assert _told(page)[0] == "grade", page.evaluate("told.slice(-3)")
+    expect(lock).to_have_attribute("aria-pressed", "false")
+    page.evaluate("startMenu()")
+    _workout(page)  # the next workout: shut again
+    expect(lock).to_have_attribute("aria-pressed", "true")

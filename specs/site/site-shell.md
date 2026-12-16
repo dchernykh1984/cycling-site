@@ -243,8 +243,10 @@ made it, a trainer holding a workout's power is riding as asked, and a bike that
 control point) is not warned: its resistance is set by hand. A box on the setup page is ticked from its
 box and its words, not from the empty row beside them. A trainer whose Fitness Machine Feature says it holds a
 power (Power Target Setting) is set to
-a workout step's power instead of the grade, within the range it reports, while the HUD's ERG switch
-is on (FTMS Set Target Power); off, it goes back to the grade and the rider holds the power by feel. What ERG
+a workout step's power instead of the grade, within the range it reports, while the lock under the HUD's plates is
+shut (FTMS Set Target Power) -- shut at every workout's start, whatever the last one ended with (the maintainer,
+2026-12-16: the workout's ERG switch moved into the power's lock, one button for every power held); open, it goes back
+to the grade and the rider holds the power by feel. What ERG
 holds is chosen beside the trainer's difficulty (`settings.ergBy`, the maintainer, 2026-12-03): the trainer's power, its
 own measure, as before; or the leading power -- the one "Readings" gives, a power meter's say --
 the trainer then told the target scaled by its own power over the leading one, both averaged over 10 s (`ErgMatch`):
@@ -253,16 +255,16 @@ the trainer's own power leads.
 A rider not yet off, paused, or stopped for 2 s rides a flat road instead of that power, and ERG takes it back
 after 3 s of pedalling: holding a power, a trainer brakes a slow flywheel as hard as it can, and getting going
 against it is a fight (the maintainer, 2026-12-02).
-The power held (the maintainer, 2026-12-16), as Zwift's Watt Lock: in a ride free or together under way -- not its
-countdown --, on such a trainer, a lock in a line of its own under the HUD's plates has the trainer hold the power
-ridden -- its last 3 s' average by time, in 5 W, from 50 W and within what the trainer holds; below 50 W it asks for
-pedalling and holds nothing -- whatever the road, its - and + either side of it moving it 5 W (E, + and - too; a key
-held moves it once, Ctrl or Cmd with them is the browser's), the power's plate ringed in ERG's green; pressed again the
-trainer rides the road again. Its name says the power held first, then what it does; aria-pressed whether it holds.
-Stopped, the trainer lets go and takes the power back as a workout's ERG does, and what it holds is chosen the same way
-(`settings.ergBy`). A race, a time trial and a workout have no lock: a race is ridden on the road, a workout holds its
-own steps. The lock waits through a trainer's dropout and is told it again; it goes with its ride, and with a trainer
-back that holds no power, which is said (`js/lock.js`, `tests/e2e/test_virtual_ride_lock.py`).
+The power held (the maintainer, 2026-12-16): in a ride free or together under way -- not its countdown --, on such a
+trainer, the same lock has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 50 W and
+within what the trainer holds; below 50 W it asks for pedalling and holds nothing -- whatever the road, its - and +
+either side of it moving it 5 W (E, + and - too, taken by their place on the keyboard; a key held moves it once, Ctrl or
+Cmd with them is the browser's), the power's plate ringed in ERG's green; pressed again the trainer rides the road
+again. In a workout it shows no - and +: the steps set the power. Its name says the power held first, then what it does;
+aria-pressed whether it holds. Stopped, the trainer lets go and takes the power back as ERG does, and what it holds is
+chosen the same way (`settings.ergBy`). A race and a time trial have no lock: a race is ridden on the road. The lock
+waits through a trainer's dropout and is told it again; it goes with its ride, and with a trainer back that holds no
+power, which is said (`js/lock.js`, `tests/e2e/test_virtual_ride_lock.py`).
 Back on the setup page a trainer is set to a flat road, not left holding a power. The plan screen
 offers the member's own plan by gears and cadence and, once they connected intervals.icu, the cycling
 workouts planned there for today and the next seven days (issue #471). A picked workout is read in
