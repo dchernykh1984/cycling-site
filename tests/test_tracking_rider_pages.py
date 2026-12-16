@@ -16,6 +16,7 @@ from trainer.app_tokens import s256
 
 PHONE = "0123456789abcdef0123456789abcdef"
 VERIFIER = "v" * 43
+STATE = "s" * 22
 CODE_IN_LINK = re.compile(r"/tracker/open/\?code=([A-Za-z0-9_\-]+)")
 
 
@@ -71,16 +72,33 @@ class RiderPagesTest(TestCase):
         self.assertFalse(TrackerCode.objects.exists())
 
     def test_the_apps_sign_in_gives_a_code_its_verifier_opens(self):
-        query = f"?challenge={s256(VERIFIER)}&installation={PHONE}"
+        query = f"?challenge={s256(VERIFIER)}&installation={PHONE}&state={STATE}"
         self.assertEqual(self.client.get(self.sign_in + query).status_code, 302)  # to sign in first
         self.client.force_login(self.rider)
         self.assertEqual(self.client.get(self.sign_in + "?challenge=x&installation=" + PHONE).status_code, 400)
         self.assertContains(self.client.get(self.sign_in + query), f'value="{self.entry.pk}"')
         page = self.client.post(self.sign_in + query, {"entry": self.entry.pk}).content.decode()
         code = CODE_IN_LINK.search(page).group(1)
+        self.assertIn(
+            f"/tracker/open/?code={code}&amp;state={STATE}", page
+        )  # the app knows the code wants its verifier
         body = {"code": code, "installation": PHONE, "verifier": VERIFIER}
         self.assertEqual(self.client.post("/api/v1/tracker/keys", body, "application/json").status_code, 200)
         self.assertEqual(TrackerKey.objects.get().registration, self.entry)
+
+    def test_the_apps_sign_in_without_its_state_is_not_the_apps(self):
+        """The state is what tells the app a code wants its verifier: a sign-in without one is refused (R2)."""
+        self.client.force_login(self.rider)
+        base = f"?challenge={s256(VERIFIER)}&installation={PHONE}"
+        self.assertEqual(self.client.get(self.sign_in + base).status_code, 400)
+        self.assertEqual(self.client.get(self.sign_in + base + "&state=short").status_code, 400)
+
+    @override_settings(TRACKER_APP_PACKAGE="team.example.tracker")
+    def test_the_landing_hands_the_app_its_state_and_drops_one_it_cannot_have_made(self):
+        page = self.client.get(self.landing + f"?code=abc&state={STATE}").content.decode()
+        self.assertIn(f"/tracker/open/?code=abc&amp;state={STATE}#Intent", page)
+        page = self.client.get(self.landing + '?code=abc&state="><script>').content.decode()
+        self.assertIn('href="intent://testserver/en/tracker/open/?code=abc#Intent', page)
 
     def test_the_links_landing_says_what_to_do_and_keeps_the_code_private(self):
         resp = self.client.get(self.landing + "?code=abc")
