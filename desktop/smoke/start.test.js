@@ -281,6 +281,14 @@ describe('the app with no site', () => {
     const asked = async () => { await page.evaluate(() => window.desktop.stopSearch()); return app.evaluate(() => globalThis.fullScreens); };
     const section = page.locator('#menu section.box').first(), { height } = await section.boundingBox();
     await section.dblclick({ position: { x: 8, y: Math.round(height / 2) } }); // a section's own margin
+    // a control whose first click uncovers what has none -- as Start shows the loading screen -- keeps the second (review)
+    await page.evaluate(() => {
+      const button = Object.assign(document.createElement('button'), { id: 'uncovers', type: 'button', textContent: 'Start', onclick: () => showLoading(true) });
+      button.style.cssText = 'position:fixed;left:40px;top:40px;z-index:40;padding:20px';
+      document.body.append(button);
+    });
+    await page.dblclick('#uncovers');
+    await page.evaluate(() => { showLoading(false); document.getElementById('uncovers').remove(); });
     assert.deepEqual(await asked(), []);
     await page.dblclick('#menu .lead'); // the menu's words outside its sections
     assert.deepEqual(await asked(), [true]);
