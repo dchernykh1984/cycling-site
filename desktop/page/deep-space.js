@@ -114,7 +114,7 @@ export function startDeepSpace(sky, face = 1024) {
     ball.geometry.dispose(); ball.material.dispose();
     made = true;
   };
-  const turn = scene.getObjectByName('stars').material.uniforms.turn; // the stars' own turn: the picture turns with them
+  const turn = sky.turn; // the stars' own turn, the picture turns with them -- not by the name 'stars', a kids' map's prizes' too
   const show = { value: 0 }, moonDir = { value: new THREE.Vector3(0, -1, 0) }, pixels = { value: Math.min(window.devicePixelRatio || 1, 2) };
   // the picture: a ball round the camera, added to the sky after it and before the moon and the stars (renderOrder);
   // dimmed to nothing towards the horizon's haze, and none of it on the moon's disc, whose dark side is the sky's
