@@ -27,9 +27,14 @@
     if (rider.help) {
       words = '! ' + note.dataset.help + ': ' + words + (data.late_min ? ' \u2014 ' + note.dataset.helpLate : '');
     }
+    var silent = typeof rider.silent_s === 'number' && rider.silent_s >= data.silent_after_s;
     if (rider.finished) { words += ' — ' + note.dataset.finished; }
     else if (rider.stopped) { words += ' — ' + note.dataset.stopped; }
-    if (typeof rider.silent_s === 'number' && rider.silent_s >= data.silent_after_s) {
+    else if (!silent && typeof rider.at === 'number') {
+      var ago = Math.floor((Date.now() - rider.at) / 60000);  // how long ago the place was (FR-035)
+      if (ago >= 1) { words += ' — ' + ago + ' ' + note.dataset.ago; }
+    }
+    if (silent) {
       words = '! ' + words + ' — ' + note.dataset.silent + ' ' + Math.floor(rider.silent_s / 60);  // FR-037
     }
     return words;

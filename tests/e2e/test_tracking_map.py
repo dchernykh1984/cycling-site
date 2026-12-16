@@ -6,6 +6,7 @@ import datetime
 
 import pytest
 from django.utils import timezone
+from django.utils.translation import override, pgettext
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
@@ -163,3 +164,17 @@ def test_a_tap_on_a_riders_own_mark_opens_their_track_whoever_rides_beside_them(
     with page.expect_request(lambda request: "/tracking/tracks/" in request.url) as asked:
         page.mouse.click(ax + (bx - ax) * edge, ay + (by - ay) * edge)
     assert asked.value.url.endswith(f"/tracks/{first['registration']}"), asked.value.url
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_riders_mark_tells_how_long_ago_its_place_was(page: Page, live_server, ridden, lang):
+    """FR-035: a phone gone quiet twelve minutes ago -- under the silent limit -- reads as twelve minutes old."""
+    marks = ShownMarks.objects.get()
+    marks.riders[0]["at"] = int((timezone.now() - datetime.timedelta(minutes=12)).timestamp() * 1000)
+    marks.save(update_fields=["riders"])
+    page.goto(f"{live_server.url}/{lang}/calendar/{ridden.pk}/")
+    with override(lang):
+        expect(page.locator(".leaflet-tooltip", has_text="77")).to_contain_text(
+            f"12 {pgettext('a position', 'min ago')}"
+        )
