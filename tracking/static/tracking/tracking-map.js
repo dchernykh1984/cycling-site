@@ -16,6 +16,8 @@
   var opened = null;
   var fitted = false;
   var EVERY_MS = 15000;
+  // half a finger's 44 px: a rider's mark is drawn smaller, and opens their track across the whole of it
+  var REACH_PX = 22;
 
   function label(rider) {
     var words = Object.keys(rider.fields).map(function (k) { return rider.fields[k]; }).filter(Boolean).join(' ');
@@ -59,6 +61,9 @@
     marks.clearLayers();
     var bounds = [];
     answer.riders.forEach(function (rider) {
+      var reach = L.circleMarker([rider.lat, rider.lon], { radius: REACH_PX, stroke: false, fillOpacity: 0 });
+      reach.on('click', function () { open(rider.registration); });
+      reach.addTo(marks);
       var mark = L.circleMarker([rider.lat, rider.lon], {
         radius: rider.help ? 14 : 9, color: colour, weight: rider.help ? 5 : 3, fillOpacity: 0.6,
       });
