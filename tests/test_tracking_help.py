@@ -124,6 +124,17 @@ class HelpForEditorsTest(_Calls, TrackedRiderCase):
         self.client.post(answer)
         self.assertFalse(HelpCall.objects.get().open)
 
+    def test_a_calls_place_is_written_with_a_point_in_every_language_as_a_map_reads_it(self):
+        call = HelpCall.objects.get()
+        with override("ru"):
+            page = reverse("tracking_settings", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(page), f"{call.lat:.5f}, {call.lon:.5f}")
+        self.author.preferred_language = "ru"
+        self.author.save(update_fields=["preferred_language"])
+        help_calls.mail_calls()
+        self.assertIn(f"{call.lat}, {call.lon}", mail.outbox[0].body)
+
     @override_settings(MAP_LINK_SERVICES=["osm"])
     def test_a_calls_place_opens_in_the_map_services_the_site_offers(self):
         with override("en"):

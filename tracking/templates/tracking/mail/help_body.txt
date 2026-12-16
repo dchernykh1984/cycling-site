@@ -1,6 +1,6 @@
-{% load i18n %}{% autoescape off %}{% blocktrans with name=name event=event %}{{ name }} called for help at {{ when }} during {{ event }}.{% endblocktrans %}
+{% load i18n l10n %}{% autoescape off %}{% blocktrans with name=name event=event %}{{ name }} called for help at {{ when }} during {{ event }}.{% endblocktrans %}
 {% if bib %}{% blocktrans %}Bib: {{ bib }}{% endblocktrans %}
-{% endif %}{% if lat is not None %}{% blocktrans %}Their place then: {{ lat }}, {{ lon }}{% endblocktrans %}
+{% endif %}{% if lat is not None %}{% blocktrans with lat=lat|unlocalize lon=lon|unlocalize %}Their place then: {{ lat }}, {{ lon }}{% endblocktrans %}
 {% for link in links %}{{ link.label }}: {{ link.url }}
 {% endfor %}{% else %}{% trans "The phone told no place with the call." %}
 {% endif %}
