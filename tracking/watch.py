@@ -57,6 +57,8 @@ def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now) -
         "last_piece_at": _ms(pieces.aggregate(last=Max("received_at"))["last"]),
         "newest_at": _ms(newest),
         "silent_s": int((now - newest).total_seconds()) if newest is not None else None,
+        # past the event's limit (FR-037): marked on the page and the map
+        "silent": newest is not None and (now - newest).total_seconds() >= tracking.silent_after_s,
         "missing": missing(track) if track is not None else [],
         "battery": _battery(track) if track is not None else None,
         "phones": [

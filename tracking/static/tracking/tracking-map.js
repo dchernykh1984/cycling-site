@@ -24,8 +24,8 @@
     }
     if (rider.finished) { words += ' — ' + note.dataset.finished; }
     else if (rider.stopped) { words += ' — ' + note.dataset.stopped; }
-    if (typeof rider.silent_s === 'number' && rider.silent_s >= 300) {
-      words += ' — ' + note.dataset.silent + ' ' + Math.floor(rider.silent_s / 60);
+    if (typeof rider.silent_s === 'number' && rider.silent_s >= data.silent_after_s) {
+      words = '! ' + words + ' — ' + note.dataset.silent + ' ' + Math.floor(rider.silent_s / 60);  // FR-037
     }
     return words;
   }

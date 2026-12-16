@@ -93,7 +93,7 @@
         <div><strong>{{ rider.name }}</strong>{% if rider.bib %} &middot; {{ rider.bib }}{% endif %}{% if rider.group %} &middot; {{ rider.group }}{% endif %}</div>
         <div>
           {% if rider.registration is None %}{% trans "entry deleted" %} &middot; {% endif %}
-          {% if rider.silent_min is not None %}{% blocktrans with minutes=rider.silent_min %}last heard {{ minutes }} min ago{% endblocktrans %}{% else %}{% trans "nothing heard yet" %}{% endif %}
+          {% if rider.silent %}<strong>! {% trans "silent, minutes" %} {{ rider.silent_min }}</strong>{% elif rider.silent_min is not None %}{% blocktrans with minutes=rider.silent_min %}last heard {{ minutes }} min ago{% endblocktrans %}{% else %}{% trans "nothing heard yet" %}{% endif %}
           {% if rider.battery is not None %} &middot; {% blocktrans with battery=rider.battery %}battery {{ battery }}%{% endblocktrans %}{% endif %}
           {% if rider.missing %} &middot; {% blocktrans count holes=rider.missing|length %}{{ holes }} hole{% plural %}{{ holes }} holes{% endblocktrans %}{% endif %}
           {% if rider.mocked %} &middot; {% blocktrans with mocked=rider.mocked %}{{ mocked }} positions called mocked{% endblocktrans %}{% endif %}

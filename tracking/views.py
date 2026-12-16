@@ -203,7 +203,8 @@ def link_of(request, tracking: EventTracking) -> str:
 
 def riders_map(request, competition) -> dict | None:
     """What the event page's map needs for its riders' layer, or None where the asker sees no rider (R9, R11)."""
-    if not EventTracking.objects.filter(competition=competition, enabled=True).exists():
+    tracking = EventTracking.objects.filter(competition=competition, enabled=True).first()
+    if tracking is None:
         return None  # every event's page asks: the one query first
     seen = access.view(request.user, competition)
     if seen.level == access.Level.NONE:
@@ -214,6 +215,7 @@ def riders_map(request, competition) -> dict | None:
         "tracks": f"{base}/tracks/",
         "late_min": seen.delay_s // 60,
         "moving_only": seen.moving_only,
+        "silent_after_s": tracking.silent_after_s,
     }
 
 
