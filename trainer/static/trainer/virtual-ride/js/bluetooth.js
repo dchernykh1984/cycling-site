@@ -827,7 +827,9 @@ function pauseFind() {
 // rider pedalling and a zero set then wrong: said on the screen, it waits on the pause. A ride started with the window
 // open closes it; a calibration under way goes on, and how it went is said on the screen.
 const Calib = {
-  d: null, got: null, back: null, unsaid: [], sayT: 0,
+  // last: each meter's last calibration on the visit, by its name -- connected anew, a meter is a new device, and its
+  // card lost the line (review, 2026-12-16)
+  d: null, got: null, back: null, unsaid: [], sayT: 0, last: {},
   // the member in the menu or on a ride's results, the window free to open there by itself -- a meter that connected
   // on the results was offered nowhere --, or a ride being built from either, the phase kept until its countdown:
   // Again builds the next ride from the results (review, 2026-12-16)
@@ -889,7 +891,10 @@ const Calib = {
     this.got = null; d.zeroing = true; renderDevs(); this.render();
     const got = await d.setZero();
     d.zeroing = false;
-    if (got.why !== 'gone') { d.zeroed = { ...got, at: Date.now() }; if (!got.why) d.zeroAsk = false; }
+    if (got.why !== 'gone') {
+      d.zeroed = { ...got, at: Date.now() }; if (!got.why) d.zeroAsk = false;
+      if (d.dev.name) this.last[nameKey(d.dev.name)] = d.zeroed;
+    }
     renderDevs(); renderPauseZero();
     if (this.d === d) {
       this.got = got; this.render();
@@ -928,7 +933,7 @@ const zeroWords = (d, got) => got.why === 'gone' ? [t('zero.gone', { name: d.nam
 const zeroAt = at => new Date(at).toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 function zeroCard(d) {
   if (d.zeroing) return [t('zero.cardDoing'), false];
-  const z = d.zeroed; if (!z) return null;
+  const z = d.zeroed || (d.dev.name && Calib.last[nameKey(d.dev.name)]); if (!z) return null;
   if (z.why) return [t('zero.cardFailed', { time: zeroAt(z.at) }), true];
   return [z.offset == null ? t('zero.cardDone', { time: zeroAt(z.at) }) : t('zero.cardDoneAt', { time: zeroAt(z.at), v: z.offset }), false];
 }
