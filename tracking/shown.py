@@ -149,8 +149,7 @@ def ask(competition_id: int) -> None:
 
 def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None:
     """Both levels' marks of the event, saved for its readers' polls."""
-    began = timezone.now()
-    now = now or began
+    now = now or timezone.now()
     tracks = list(
         Track.objects.filter(tracking=tracking, registration__isnull=False).select_related(
             "registration__category", "registration__team"
@@ -201,8 +200,9 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
             level=level,
             defaults={"built_at": now, "riders": riders, "shown_at": moments, "opened_at": openings},
         )
-    # an ask that came while this was built is built again next round
-    EventTracking.objects.filter(pk=tracking.pk, shown_asked_at__lte=began).update(shown_asked_at=None)
+    # only the ask this row was read with is spent: one that came after -- a setting changed while the round built
+    # other events first -- is built again next round, from the row as it is then
+    EventTracking.objects.filter(pk=tracking.pk, shown_asked_at=tracking.shown_asked_at).update(shown_asked_at=None)
 
 
 def _set_back(track: Track) -> bool:

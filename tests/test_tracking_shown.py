@@ -427,6 +427,19 @@ class AfterTheDaysTest(TrackedRiderCase, ApiTestMixin):
                 fields = self.get(self.positions).json()["riders"][0]["fields"]
                 self.assertIn(value, fields[shown_as])
 
+    def test_a_setting_changed_while_a_round_builds_is_built_again(self):
+        """The round read the event's row before the change: the change's ask is not spent on the old settings."""
+        self._rounds()
+        read = EventTracking.objects.get(pk=self.tracking.pk)
+        later = timezone.now() + datetime.timedelta(days=3)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            EventTracking.objects.filter(pk=self.tracking.pk).update(mark_fields=["name"])
+            shown.ask(self.comp.pk)
+            shown.build(read)
+            self._rounds()
+            fields = self.get(self.positions).json()["riders"][0]["fields"]
+        self.assertEqual(list(fields), ["name"])
+
     def test_a_call_answered_after_the_days_leaves_the_riders_mark(self):
         now_ms = int(timezone.now().timestamp() * 1000)
         self.client.post(
