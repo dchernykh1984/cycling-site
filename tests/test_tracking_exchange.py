@@ -193,6 +193,18 @@ class ExchangeTest(TestCase):
         self._send({"now": far})
         self.assertEqual(Track.objects.get().ahead, [])
 
+    def test_a_position_from_a_phones_clock_ahead_of_the_sites_is_not_the_riders_newest(self):
+        """Inside the event's days, but ten minutes ahead of the site's clock: neither the newest position nor a
+        call's place, which a true fix after it could then never replace."""
+        ahead = {"t": _ms(timezone.now() + datetime.timedelta(minutes=10)), "lat": 43_238_900, "lon": 76_945_600}
+        self._send({"now": ahead, "help": {"id": "z", "t": self.now}})
+        track = Track.objects.get()
+        self.assertEqual((track.ahead, track.newest_at), ([], None))
+        self.assertIsNone(HelpCall.objects.get().place_at)
+        true = {"t": _ms(timezone.now()), "lat": 43_239_000, "lon": 76_945_600}
+        self._send({"now": true, "help": {"id": "z", "t": self.now}})
+        self.assertEqual(round(HelpCall.objects.get().lat * 1e6), 43_239_000)
+
     def test_a_request_too_large_unreadable_or_of_another_version_is_400(self):
         self.assertEqual(self._send({"pad": "x" * 17_000}).status_code, 400)
         self.assertEqual(self._send({"v": 2}).status_code, 400)
