@@ -220,6 +220,7 @@ def riders_map(request, competition) -> dict | None:
     return {
         "positions": f"{base}/positions",
         "tracks": f"{base}/tracks/",
+        "gates": f"{base}/gates",
         "late_min": math.ceil(seen.delay_s / 60),  # half a minute late is late: never told as "as they ride"
         "moving_only": seen.moving_only,
         "silent_after_s": tracking.silent_after_s,

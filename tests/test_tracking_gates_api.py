@@ -5,7 +5,7 @@ from django.test import TestCase
 from accounts.models import User
 from api.tests import ApiTestMixin, _competition, _user
 from registrations.models import RegistrationCategory
-from tracking.models import EventTracking, Gate
+from tracking.models import Audience, EventTracking, Gate
 
 FINISH = {"kind": "line_either", "a": [43.0, 76.0], "b": [43.0, 76.001], "point": 0, "name": {"en": "Finish"}}
 
@@ -83,6 +83,20 @@ class GatesApiTest(TestCase, ApiTestMixin):
         stranger = _user("stranger")
         self.assertEqual(self.get(self.url, user=stranger).status_code, 404)
         self.assertEqual(self.post(self.url, FINISH, user=stranger).status_code, 404)
+        self.assertEqual(self.delete(f"{self.url}/{gate['id']}", user=stranger).status_code, 404)
+
+    def test_readers_the_event_lets_see_the_riders_read_its_gates_and_change_none(self):
+        """FR-033: who sees the riders sees the gates -- a visitor too where everyone may; editors alone change them."""
+        gate = self._add(FINISH).json()
+        EventTracking.objects.filter(competition=self.comp).update(enabled=True, audience=Audience.EVERYONE)
+        self.client.logout()
+        listed = self.client.get(self.url)
+        self.assertEqual(listed.status_code, 200, listed.content)
+        self.assertEqual([g["id"] for g in listed.json()], [gate["id"]])
+        self.assertEqual(listed["Cache-Control"], "no-store")
+        stranger = _user("stranger")
+        self.assertEqual(self.get(self.url, user=stranger).status_code, 200)
+        self.assertNotEqual(self.post(self.url, FINISH, user=stranger).status_code, 200)
         self.assertEqual(self.delete(f"{self.url}/{gate['id']}", user=stranger).status_code, 404)
 
     def test_a_category_of_another_event_is_refused(self):

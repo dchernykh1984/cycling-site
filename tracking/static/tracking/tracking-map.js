@@ -11,6 +11,7 @@
   var button = document.getElementById('tracking-full-screen');
   var frame = document.getElementById('competition-map-frame');
   var colour = getComputedStyle(document.body).getPropertyValue('--bs-primary').trim() || undefined;
+  var gates = L.layerGroup().addTo(map);  // under the riders: a tap on a rider is never a gate's
   var marks = L.layerGroup().addTo(map);
   var trackLayer = L.layerGroup().addTo(map);
   var opened = null;
@@ -48,6 +49,20 @@
     });
     if (run.length) { L.polyline(run, { color: colour }).addTo(trackLayer); }
     answer.points.forEach(function (p) { L.circleMarker([p[0], p[1]], { radius: 3, color: colour }).addTo(trackLayer); });
+  }
+
+  // the event's gates, as those who see the riders see them (FR-033): each named on a tap, as on the settings page
+  function drawGates(list) {
+    var lang = document.documentElement.lang;
+    list.forEach(function (gate) {
+      var name = gate.name[lang] || gate.name.ru || gate.name.en || gate.name.kk || '';
+      var look = { color: colour, dashArray: '6', className: 'tracking-gate-shape', bubblingMouseEvents: false };
+      var shape = gate.kind === 'circle'
+        ? L.circle(gate.centre, Object.assign({ radius: gate.radius_m }, look))
+        : L.polyline([gate.a, gate.b], Object.assign({ weight: 4 }, look));
+      if (name) { shape.bindTooltip(asText(name)); }
+      shape.addTo(gates);
+    });
   }
 
   function open(registration) {
@@ -103,6 +118,9 @@
   document.addEventListener('fullscreenchange', function () { fullScreen(!!document.fullscreenElement); });
   document.addEventListener('visibilitychange', poll);
 
+  fetch(data.gates, { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (list) { if (list) { drawGates(list); } });
   poll();
   setInterval(poll, EVERY_MS);
 })();
