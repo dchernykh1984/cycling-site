@@ -112,20 +112,22 @@ def test_all_of_them_go_into_the_folder_chosen_and_a_file_there_keeps_its_name(p
 
 
 @pytest.mark.django_db(transaction=True)
-def test_leaving_from_the_pause_with_snapshots_unsaved_asks_a_second_press(page: Page, live_server):
+@pytest.mark.parametrize("phase", ["race", "countdown"])
+def test_leaving_from_the_pause_with_snapshots_unsaved_asks_a_second_press(page: Page, live_server, phase):
     _trainer_in_its_menu(page, live_server)
     _riding(page)
     _snap(page)
+    page.evaluate(f"phase = '{phase}'")  # on a start line, its countdown, there is no Finish to keep them with
     page.locator("#btnPause").click()
     page.keyboard.press("p")  # in the pause none is taken: its window is not the ride
     page.wait_for_timeout(300)
     assert page.evaluate("Shots.list.length") == 1
     page.locator("#btnQuit").click()
-    expect(page.locator("#pauseLeave")).to_have_text(
-        page.evaluate(
-            "t('shots.unsaved', { n: 1, button: $('#btnQuit').textContent, finish: $('#btnFinish').textContent })"
-        )
-    )
+    said = {
+        "race": "t('shots.unsaved', { n: 1, button: $('#btnQuit').textContent, finish: $('#btnFinish').textContent })",
+        "countdown": "t('shots.unsavedLeave', { n: 1, button: $('#btnQuit').textContent })",
+    }[phase]
+    expect(page.locator("#pauseLeave")).to_have_text(page.evaluate(said))
     assert page.evaluate("phase") != "menu"
     page.wait_for_timeout(page.evaluate("LEAVE_SURE_MS") + 100)
     page.locator("#btnQuit").click()

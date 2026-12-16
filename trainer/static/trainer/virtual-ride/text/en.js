@@ -447,6 +447,7 @@ const TEXT_EN = {
     "shots.full": "No more than {n} snapshots fit in a ride",
     "shots.strava": "Strava takes no pictures from apps — add them to the activity on Strava yourself.",
     "shots.unsaved": "Unsaved snapshots: {n} — they will be lost. To leave, press “{button}” again; to keep them, press “{finish}”.",
+    "shots.unsavedLeave": "Unsaved snapshots: {n} — they will be lost. To leave, press “{button}” again.",
     "boot.noThree": "Could not load the 3D engine. Check your internet connection and reload the page.",
     "boot.failed": "Could not start 3D: {msg}",
     "boot.noWebGL2": "3D needs WebGL2, which this browser or device does not support. Try another browser, or update this one.",
