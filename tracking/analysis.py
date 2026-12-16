@@ -18,7 +18,18 @@ from protocols.streams import group_name, one_line
 
 from . import crossings, line
 from .crossings import Point
-from .models import STAY_LEAST_S, Crossing, Gate, GateKind, Piece, PieceState, SourceKind, Track, TrackSource
+from .models import (
+    FINISH_POINT,
+    STAY_LEAST_S,
+    Crossing,
+    Gate,
+    GateKind,
+    Piece,
+    PieceState,
+    SourceKind,
+    Track,
+    TrackSource,
+)
 
 #: A stay: a stretch of at least STAY_LEAST_S in which every position lies within this of the stretch's first.
 STAY_RADIUS_M = 100.0
@@ -165,11 +176,11 @@ def finish_of(track: Track) -> datetime.datetime | None:
     start = start_of(track)
     if start is None:
         return None
-    finishes = [g for g in _gates_of(track) if g.point == 0]
+    finishes = [g for g in _gates_of(track) if FINISH_POINT in g.points()]
     passes = []
     for row in Crossing.objects.filter(track=track, counted=True, gate__in=finishes, at__gt=start).order_by("at"):
-        if row.gate.point_back is not None and not row.forward:
-            continue  # the way back of a line passed either way times another point
+        if crossings.point_of(row.gate, row.forward) != FINISH_POINT:
+            continue  # the other way of a line passed either way as two points times another point
         if row.gate.is_start and row.at - start <= datetime.timedelta(seconds=row.gate.pause_s):
             continue
         passes.append(row.at)

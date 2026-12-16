@@ -358,6 +358,8 @@ class Gate(models.Model):
 
 #: The timing point of the groups' starts in a StreamChange (R6, R7).
 GROUP_STARTS_POINT = -1
+#: The timing point of the finish: its lines are the finish times' stream, the others a remote point's (R6).
+FINISH_POINT = 0
 
 
 class Crossing(models.Model):
