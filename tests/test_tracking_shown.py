@@ -207,3 +207,22 @@ class SetBackTest(TrackedRiderCase, ApiTestMixin):
         self._set_back()
         self.assertEqual(self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions").json()["riders"], [])
         self.assertEqual(self.get(self.url).status_code, 404)
+
+    def test_a_delay_raised_while_set_back_holds_for_the_kept_rider(self):
+        """The kept rider is cut at their shown moment now, never shown nearer than the delay now asks (R10)."""
+        riders = f"/api/v1/competitions/{self.comp.pk}/tracking/positions"
+        newest = self.get(riders).json()["riders"][0]["lat"]
+        self.tracking.delay_s = 1200  # twenty minutes: before the rider's finish, ten minutes ago
+        self.tracking.save(update_fields=["delay_s"])
+        self._set_back()
+        kept = self.get(riders).json()["riders"][0]
+        self.assertLess(kept["lat"], newest)  # back on the way north
+        self.assertLessEqual(kept["at"], int(timezone.now().timestamp() * 1000) - 1_200_000)
+        self.assertFalse(kept["finished"])
+        self.assertNotIn("silent_s", kept)
+        line = self.get(self.url).json()["line"]
+        self.assertTrue(all(point[2] <= kept["at"] for point in line))
+        self.tracking.delay_moving_only = True
+        self.tracking.save(update_fields=["delay_moving_only"])
+        self._set_back()
+        self.assertEqual(self.get(riders).json()["riders"], [])  # by movement: the analysis alone knows the moment

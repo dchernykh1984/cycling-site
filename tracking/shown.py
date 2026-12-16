@@ -177,9 +177,7 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
         key = str(track.registration_id)
         rider = _for_reader(track, tracking, now, fields)
         if rider is None and built is not None and _set_back(track) and key in last and key in built.opened_at:
-            # while its analysis is set back, readers keep what was last built: nothing new until it catches up,
-            # and the rider does not vanish from the map for the minutes it takes (R10)
-            rider = dict(last[key]) | {"fields": fields, "_moment": built.shown_at[key], "_from": built.opened_at[key]}
+            rider = _kept(track, tracking, now, fields, last[key], built.shown_at[key], built.opened_at[key])
         if rider is not None:
             rider["help"] = track.pk in calling  # to everyone who sees the rider (FR-042)
             readers.append(rider)
@@ -202,6 +200,26 @@ def _set_back(track: Track) -> bool:
     """The track's analysis was set back and has not caught up again: its window and shown moment are unknown, not
     gone -- a hidden rider is never kept."""
     return track.analysed_to is None and track.hidden_at is None
+
+
+def _kept(
+    track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict, was: dict, was_at: int, opened: int
+) -> dict | None:
+    """While its analysis is set back, a rider as last built -- nothing new until it catches up, and no vanishing
+    from the map for the minutes it takes --, cut at the earlier of then and their shown moment now, so a delay raised
+    meanwhile holds (R10). None by movement: that moment is the analysis's alone to know."""
+    if tracking.delay_moving_only:
+        return None
+    cut = min(was_at, _ms(now - datetime.timedelta(seconds=tracking.delay_s)))
+    rider = {name: value for name, value in was.items() if name != "silent_s"}
+    if cut < was_at:
+        here = _where(track, _moment(cut), ahead_too=True)
+        if here is None:
+            return None
+        rider |= {"lat": here["lat"], "lon": here["lon"], "at": here["t"], "finished": False, "stopped": False}
+    if not tracking.delay_s and track.newest_at is not None:
+        rider["silent_s"] = int((now - track.newest_at).total_seconds())
+    return rider | {"fields": fields, "_moment": cut, "_from": opened}
 
 
 def _for_reader(track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict) -> dict | None:
