@@ -176,6 +176,7 @@ refused --, the reason of a refusal, and, for one that differs, the overlap and 
 | mailed_at | datetime, null | the e-mail went (FR-046) |
 | mailed_place_at | datetime, null | the time of the place that e-mail told; none when it told none |
 | remailed_at | datetime, null | the one more e-mail a newer place sends, when the first told none or one older than a minute at the press, went |
+| off_mailed_at | datetime, null | the e-mail that its rider called it off went -- or none was due: a call called off before its first e-mail raises no alarm |
 
 ## TrackerKey -- a phone's key
 
