@@ -416,7 +416,7 @@ describe('a ride with the headlight', () => {
     // in them reached no test
     const seen = await page.evaluate(async () => {
       const { pictureShader } = await import('./../../app/deep-space.js'), { glowingPortal } = await import('./../../app/portal.js');
-      const stage = new THREE.Scene(), eye = new THREE.PerspectiveCamera(90, 1, 0.1, 10), target = new THREE.WebGLRenderTarget(8, 8);
+      const stage = new THREE.Scene(), eye = new THREE.PerspectiveCamera(90, 1, 0.1, 2000), target = new THREE.WebGLRenderTarget(8, 8), before = renderer.info.programs.length;
       stage.add(new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false,
         vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: pictureShader() })));
       const map = new THREE.DataTexture(new Uint8Array([140, 240, 220, 255]), 1, 1); map.needsUpdate = true;
@@ -424,12 +424,15 @@ describe('a ride with the headlight', () => {
       [glowingPortal(new THREE.MeshBasicMaterial({ map }), true, amount), glowingPortal(new THREE.MeshLambertMaterial({ vertexColors: true }), false, amount)].forEach(m => {
         const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), m); box.position.z = -2; stage.add(box);
       });
+      // and deep space as the sky draws it, the picture's ball and its stars, their own materials
+      ['deep space', 'deep space stars'].forEach(name => { const o = scene.getObjectByName(name).clone(); o.visible = true; stage.add(o); });
       renderer.setRenderTarget(target); renderer.render(stage, eye); renderer.setRenderTarget(null);
       const keys = []; Object.values(world.arches).flat().forEach(g => g && g.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => keys.push(m.customProgramCacheKey())); }));
-      return { broken: renderer.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).map(p => p.name), portal: renderer.info.programs.filter(p => /portal (runes|stones)/.test(p.cacheKey || '')).length, keys };
+      return { broken: renderer.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).map(p => p.name), portal: renderer.info.programs.filter(p => /portal (runes|stones)/.test(p.cacheKey || '')).length, made: renderer.info.programs.length - before, keys };
     });
     assert.deepEqual(seen.broken, []);
     assert.ok(seen.portal >= 2, JSON.stringify(seen)); // the runes' and the stones' drawn
+    assert.ok(seen.made >= 5, JSON.stringify(seen)); // and the picture's, its ball's and its stars'
     assert.ok(seen.keys.length > 0);
     assert.equal(seen.keys.filter(k => k.includes('portal')).length, 0);
   });
