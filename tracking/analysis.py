@@ -8,7 +8,7 @@ import datetime
 import math
 import zoneinfo
 
-from django.db.models import F, Max
+from django.db.models import F, Max, Q
 
 from event_photos.bindings import parse_line
 from event_photos.models import IssuedBib
@@ -208,6 +208,9 @@ def _recording_end(track: Track) -> datetime.datetime | None:
 def analyse(track: Track) -> bool:
     """The track's stays and window worked on from where they were left; False when a set-back came meanwhile."""
     version = track.analysis_version
+    # as far as the held pieces reach, whatever the runs keep: a worse phone's piece past a better one's end is read
+    # by no run, and left behind it would be asked for again every round
+    newest = Piece.objects.filter(track=track, state=PieceState.HELD).aggregate(last=Max("t_last"))["last"]
     runs = line.best_runs(track, since=track.analysed_to)
     points = [p for _piece, pts in runs for p in pts if track.analysed_to is None or p.t > _ms(track.analysed_to)]
     stays, candidate = stays_step(track.stays, track.stay_candidate, points)
@@ -218,7 +221,8 @@ def analyse(track: Track) -> bool:
         shown_from = _moment(opening.t) if opening is not None else None
     finished = finish_of(track)
     ends = [m for m in (finished, _recording_end(track), track.tracking.window()[1]) if m is not None]
-    analysed_to = _moment(points[-1].t) if points else track.analysed_to
+    reached = [m for m in (_moment(points[-1].t) if points else None, newest, track.analysed_to) if m is not None]
+    analysed_to = max(reached) if reached else None
     return bool(
         Track.objects.filter(pk=track.pk, analysis_version=version).update(
             stays=stays,
@@ -246,8 +250,10 @@ def set_back(tracks) -> int:
 
 
 def to_analyse(tracking_ids=None):
-    """The tracks with something new: never analysed, or held positions past where the analysis was left."""
-    tracks = Track.objects.annotate(newest=Max("pieces__t_last", filter=None)).filter(tracking__enabled=True)
+    """The tracks with something new: never analysed, or held positions past where the analysis was left -- a piece
+    waiting outside the days is not held."""
+    held = Q(pieces__state=PieceState.HELD)
+    tracks = Track.objects.annotate(newest=Max("pieces__t_last", filter=held)).filter(tracking__enabled=True)
     if tracking_ids is not None:
         tracks = tracks.filter(tracking_id__in=tracking_ids)
     return (

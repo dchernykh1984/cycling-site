@@ -11,11 +11,11 @@ from event_photos.bindings import parse_line, shift_seconds
 from event_photos.models import IssuedBib
 from protocols.models import GroupTimesUpload, StartListUpload
 from registrations.models import RegistrationCategory
-from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
+from tests.test_tracking_crossings import LINE_LAT, LON, OTHER_PHONE, PHONE, TrackedRiderCase, _piece
 from tracking import analysis, recount
 from tracking.analysis import _line_moment, stays_step
 from tracking.crossings import Point
-from tracking.models import Gate, GateKind, Piece, SourceKind, Track, TrackSource
+from tracking.models import Gate, GateKind, Piece, PieceState, SourceKind, Track, TrackSource
 
 
 def _still(seconds, lat=43.0):
@@ -97,6 +97,24 @@ class AnalysisTest(TrackedRiderCase):
         track.refresh_from_db()
         self.assertIsNotNone(track.shown_from)
         self.assertEqual(track.shown_to, Piece.objects.get().t_last)
+
+    def test_a_track_is_analysed_once_with_a_worse_phones_piece_past_the_better_ones_and_one_waiting(self):
+        self._send(_piece(1, [(0, LINE_LAT - 3000, 0), (60, LINE_LAT - 2900, 0)]))
+        # the second phone's piece overlaps the first's and runs on past it: no run reads it
+        self._send(_piece(1, [(30, LINE_LAT - 2950, 0), (120, LINE_LAT - 2800, 0)]), phone=OTHER_PHONE)
+        track = Track.objects.get()
+        source = TrackSource.objects.get(track=track, source=PHONE[:12])
+        Piece.objects.create(  # a piece a year after the event: waiting, with its moments
+            track=track,
+            source=source,
+            seq=2,
+            state=PieceState.WAITING,
+            t_first=timezone.now() + datetime.timedelta(days=365),
+            t_last=timezone.now() + datetime.timedelta(days=365),
+        )
+        self.assertEqual(list(analysis.to_analyse()), [track])
+        self.assertTrue(analysis.analyse(analysis.to_analyse().get()))
+        self.assertEqual(list(analysis.to_analyse()), [])
 
     def test_a_categorys_laps_count_the_crossings_to_the_finish(self):
         two = RegistrationCategory.objects.create(competition=self.comp, name="Long", laps=2)
