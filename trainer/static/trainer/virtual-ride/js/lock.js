@@ -1,9 +1,10 @@
 'use strict';
 /* ---------------- The power held (the maintainer, 2026-12-16) ---------------- */
-// One lock under the ride's power for every power a trainer holds (ERG):
+// One lock, the power's whole plate, for every power a trainer holds (ERG):
 // - in a ride free or together, pressed it has the trainer hold the power ridden -- its last 3 s' average, in 5 W, from
 //   20 W (a child rides at some 40 W; the maintainer, 2026-12-16), within what the trainer holds -- whatever the road;
-//   - and + move it 5 W, and pressed again the trainer rides the road again;
+//   under the plate then the power held, and - and + either side move it 5 W; pressed again the trainer rides the road
+//   again;
 // - in a workout of power steps it is the workout's ERG: shut at every workout's start, whatever the last one ended
 //   with -- the trainer holds each step's power --, open the rider holds it, the trainer on the road's grade.
 // Stopped, the trainer lets go and takes the power back once the rider pedals (ErgRest). Races and time trials have
@@ -18,8 +19,10 @@ const PowerLock = {
     this.seen.push([t, P, dt]);
     while (t - this.seen[0][0] > LOCK_AVG_S) this.seen.shift();
   },
-  // a ride under way, free or together; its countdown keeps no power to hold yet (review)
-  where() { return phase === 'race' && (rideTogether() || (!groupRide && rideMode === 'free')); },
+  // a ride free or together, the lock's own: not a group race, a time trial nor a workout
+  freeRide() { return rideTogether() || (!groupRide && rideMode === 'free'); },
+  // one under way; its countdown keeps no power to hold yet (review)
+  where() { return phase === 'race' && this.freeRide(); },
   // a workout of power steps, from its countdown on: a group ride is never one (race.js: its rideMode is 'race')
   planHere() { return (phase === 'race' || phase === 'countdown') && rideMode === 'plan' && Work.active && Work.steps.some(s => s.w != null); },
   // the watts the trainer is to hold now, or null for the road's grade
@@ -62,25 +65,38 @@ const PowerLock = {
 // the rider's trainer away for a moment, on its way back (bluetooth.js onDisc): the lock waits for it, as a workout's ERG
 // does -- dropped then, the trainer came back riding the grade with nothing said (review, 2026-12-16)
 function trainerAway() { const d = Sensors.trainer(); return !!d && (d.status === 'reconnecting' || d.status === 'connecting'); }
-// the lock's row under the readings, a line of its own: on a phone the power's plate had no room for it (review); the
-// lock in its middle, and in a ride free or together the power held on it and its steps either side while it holds
+// the lock over the power's plate wherever a trainer holds a power, and while it is away a moment on its way back -- the
+// lock keeps its place then, in a workout as in a ride: the HUD jumped 50 px and back (review, 2026-12-16); the plate's
+// figures keep its room from a ride's countdown on, so that they stay put when it shows at the start; and while it
+// holds in a ride free or together, the power held and its steps in a line under the plate
 function renderLock() {
-  const plan = PowerLock.planHere(), where = PowerLock.where(), can = Trainer.canErg();
-  if (PowerLock.on && (!where || (!can && !trainerAway()))) {
+  const plan = PowerLock.planHere(), where = PowerLock.where(), can = Trainer.canErg(), away = trainerAway();
+  if (PowerLock.on && (!where || (!can && !away))) {
     PowerLock.on = false; Trainer.last = -10;
     if (where) toast(t('lock.lost')); // the trainer back holds no power: said, not dropped unseen
   }
-  const on = PowerLock.on, shut = plan ? PowerLock.plan : on, btn = $('#btnLock'), held = on ? PowerLock.w + ' ' + t('u.w') : '';
-  // a trainer away for a moment keeps the row where it was, in a workout as in a ride: the HUD jumped 50 px and back
-  const away = trainerAway();
-  $('#lockRow').classList.toggle('hidden', !(plan ? can || away : where && (can || on)));
-  btn.setAttribute('aria-pressed', shut ? 'true' : 'false');
-  // the words on it first, then what it does; whether it holds, aria-pressed says
-  btn.setAttribute('aria-label', plan ? t('lock.plan') : on ? held + ', ' + t('lock.on') : t('lock.on'));
-  $('#lockW').textContent = held;
-  $('#lockDown').classList.toggle('hidden', !on); $('#lockUp').classList.toggle('hidden', !on);
-  $('#vPower').closest('.pbox').classList.toggle('held', PowerLock.holding);
+  const on = PowerLock.on, btn = $('#btnLock'), plate = $('#vPower').closest('.pbox'), may = can || away;
+  const room = plan || ((phase === 'race' || phase === 'countdown') && PowerLock.freeRide());
+  plate.classList.toggle('lockable', room && may);
+  btn.classList.toggle('hidden', !((plan || where) && may));
+  btn.setAttribute('aria-pressed', (plan ? PowerLock.plan : on) ? 'true' : 'false');
+  // what it does; whether it holds, aria-pressed says, and the power held is the line's under the plate
+  btn.setAttribute('aria-label', plan ? t('lock.plan') : t('lock.on'));
+  $('#lockW').textContent = on ? PowerLock.w + ' ' + t('u.w') : '';
+  $('#lockRow').classList.toggle('hidden', !on);
+  placeSteps();
+  plate.classList.toggle('held', PowerLock.holding);
 }
+// the power held and its steps right under the power's plate, their middle under its middle as far as their line allows
+// (on a phone they are wider than the plate)
+function placeSteps() {
+  const row = $('#lockRow');
+  if (row.classList.contains('hidden')) return;
+  const plate = $('#vPower').closest('.pbox').getBoundingClientRect(), line = row.getBoundingClientRect();
+  const wide = row.lastElementChild.getBoundingClientRect().right - row.firstElementChild.getBoundingClientRect().left;
+  row.style.paddingLeft = clamp(plate.left + (plate.width - wide) / 2 - line.left, 0, Math.max(0, line.width - wide)) + 'px';
+}
+new ResizeObserver(placeSteps).observe($('#vPower').closest('.pbox'));
 $('#btnLock').onclick = () => PowerLock.toggle();
 $('#lockDown').onclick = () => PowerLock.step(-1);
 $('#lockUp').onclick = () => PowerLock.step(1);

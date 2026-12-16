@@ -45,7 +45,7 @@ function updateModeUI() {
   // (review, 2026-12-11: a tap moved the gear ridden away from the bike's until its next shift)
   const told = shifterTells(); $('#gUp').disabled = told; $('#gDown').disabled = told;
   renderGearWarn();
-  renderLock(); // the lock under the power, where it may hold: a ride free or together, a workout's power steps
+  renderLock(); // the lock over the power's plate, where it may hold: a ride free or together, a workout's power steps
   if (phase === 'menu') renderStartSum();
 }
 const ZONE_BG = ['', 'rgba(110,125,140,.82)', 'rgba(61,123,182,.85)', 'rgba(76,124,85,.86)', 'rgba(214,140,40,.9)', 'rgba(195,50,59,.92)'];

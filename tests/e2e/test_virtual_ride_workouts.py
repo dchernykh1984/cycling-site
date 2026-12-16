@@ -276,7 +276,7 @@ def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, l
     assert places[1:] == places[:1] * 2, places
     expect(page.locator("#plItems li")).to_have_count(2)
     # no trainer that holds a power is connected: no lock to hold the workout's power with
-    expect(page.locator("#lockRow")).to_be_hidden()
+    expect(page.locator("#btnLock")).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)
