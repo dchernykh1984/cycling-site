@@ -213,6 +213,17 @@ class AnalysisTest(TrackedRiderCase):
         self._send(_piece(3, [(-200, LINE_LAT - 2800, 0), (-100, LINE_LAT - 2700, 0)]))
         self.assertIsNotNone(Track.objects.get().analysed_to)  # not set back
 
+    def test_a_worse_phones_piece_a_better_one_covers_sets_nothing_back_unless_it_crosses_a_gate(self):
+        """A second phone's minute the first one already gave changes nothing the analysis read; one that crosses a
+        gate may move the start or the finish."""
+        self._send(_piece(1, [(-600, LINE_LAT - 3000, 0), (-300, LINE_LAT - 2950, 0), (-60, LINE_LAT - 2900, 0)]))
+        recount.run_once()
+        self.assertIsNotNone(Track.objects.get().analysed_to)
+        self._send(_piece(1, [(-500, LINE_LAT - 2990, 0), (-400, LINE_LAT - 2970, 0)]), phone=OTHER_PHONE)
+        self.assertIsNotNone(Track.objects.get().analysed_to)  # covered, no gate: not set back
+        self._send(_piece(2, [(-250, LINE_LAT - 100, 0), (-240, LINE_LAT + 100, 0)]), phone=OTHER_PHONE)
+        self.assertIsNone(Track.objects.get().analysed_to)  # over the finish line: worked out again
+
     def test_a_piece_behind_the_analysis_sets_it_back(self):
         self._send(_piece(2, [(-20, LINE_LAT - 3000, 0), (-10, LINE_LAT - 3100, 0)]))
         recount.run_once()

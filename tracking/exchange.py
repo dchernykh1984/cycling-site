@@ -234,10 +234,16 @@ def _take_locked(key: TrackerKey, tracking: EventTracking, track: Track, piece: 
     row.offset = store.append(track, data)
     row.state, row.code = PieceState.HELD, ""
     row.save()
-    crossings.on_held(track, source, row, found)
+    crossed = crossings.on_held(track, source, row, found)
     line.on_held(track, source, row, found)
-    if track.analysed_to is not None and row.t_first <= track.analysed_to:
-        analysis.set_back(Track.objects.filter(pk=track.pk))  # a hole filled behind the analysis (R14)
+    if (
+        track.analysed_to is not None
+        and row.t_first <= track.analysed_to
+        and (crossed or not line.covered_by_better(track, source, row))
+    ):
+        # a hole filled behind the analysis (R14); a worse phone's piece a better one covers, crossing no gate,
+        # changes nothing it read
+        analysis.set_back(Track.objects.filter(pk=track.pk))
     if TrackSource.objects.filter(track=track, kind=SourceKind.FILE).exists():
         # a rider's file among the sources: which crossings count is the recount's rule (R5, R13)
         Track.objects.filter(pk=track.pk).update(recount_asked_at=timezone.now())

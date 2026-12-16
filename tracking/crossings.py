@@ -165,11 +165,12 @@ def _neighbour(source: TrackSource, seq: int) -> Piece | None:
     return Piece.objects.filter(source=source, seq=seq, state=PieceState.HELD).first()
 
 
-def on_held(track: Track, source: TrackSource, row: Piece, positions: list[pieces.Position]) -> None:
-    """A piece just held, in its own transaction under the track's lock: its crossings found and counted."""
+def on_held(track: Track, source: TrackSource, row: Piece, positions: list[pieces.Position]) -> bool:
+    """A piece just held, in its own transaction under the track's lock: its crossings found and counted. Whether it
+    crossed a gate -- which may move the rider's start or finish."""
     gates = serving(track)
     if not gates:
-        return
+        return False
     before = _neighbour(source, row.seq - 1)
     after = _neighbour(source, row.seq + 1)
     points = [Point.of(p) for p in positions]
@@ -184,3 +185,4 @@ def on_held(track: Track, source: TrackSource, row: Piece, positions: list[piece
     for gate in {c.gate for c in found_rows}:
         changed |= count_passings(track, gate)
     mark_changed(track.tracking, changed)
+    return bool(found_rows)
