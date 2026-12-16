@@ -354,16 +354,19 @@ def test_a_double_click_on_the_plate_presses_its_lock_once(page: Page, live_serv
 
 @pytest.mark.django_db(transaction=True)
 def test_a_workout_s_lock_is_coloured_by_the_worse_of_its_step_s_power_and_cadence(page: Page, live_server):
-    """(the maintainer, 2026-12-17) green, yellow or red as the figures against the step's power and its cadence."""
+    """(the maintainer, 2026-12-17) green, yellow or red as the figures against the step's power and its cadence; no
+    cadence read counts for nothing -- it kept the plate red through the step (review, 2026-12-17)."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_WORKOUT)
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("() => { phase = 'race'; cdT = -1; updateModeUI(); }")
-    _ride(page, 2)
+    _ride(page, 4)
+    # frame by frame while the trainer holds the step's 200 W: the demo's rider rides the power held, green
+    expect(page.locator(".pbox")).to_have_attribute("data-hold", "act-ok")
     kept = page.evaluate(
         """() => { Work.steps[0].cad = 90; const seen = [];
-            for (const [P, cad] of [[200, 90], [200, 82], [200, 70], [230, 90]]) {
+            for (const [P, cad] of [[200, 90], [200, 82], [200, 70], [230, 90], [200, null]]) {
                 PowerLock.keeps(P, cad); seen.push($('.pbox').dataset.hold); }
             return seen; }"""
     )
-    assert kept == ["act-ok", "act-near", "act-off", "act-off"], kept
+    assert kept == ["act-ok", "act-near", "act-off", "act-off", "act-ok"], kept
