@@ -34,6 +34,7 @@ from news.models import NewsArticle, NewsIndexPage, NewsPage
 from protocols.models import Protocol
 from registrations.wagtail_hooks import TeamViewSet
 from stats.counting import is_team
+from tracking.models import EventTracking
 
 KINDS = ("visitor", "guest", "participant", "organizer", "admin", "owner", "superuser")
 
@@ -60,6 +61,9 @@ EVENTS = {
     "moderation banner":            "n       n     n         y         y       y       y",
     # the repeat card of someone else's public event (calendar_app.repeat), and whether its copy is published at once
     "repeat another's event":       "302     302   200:n     200:n     200:y   200:y   200:y",
+    # timing by tracks' settings page (issue #447): its event's editors -- its author whatever their role, or a manager
+    "own event: tracking settings": "-       200   200       200       200     200     200",
+    "another's tracking settings":  "403     403   403       403       200     200     200",
 }
 
 EVENTS_API = {
@@ -78,6 +82,9 @@ EVENTS_API = {
     "race for another's event":     "401     403   403       403       201     201     201",
     # a copy of someone else's public event: it waits for review unless its maker may edit the original
     "repeat another's event":       "401     403   201:pend  201:pend  201:appr 201:appr 201:appr",
+    # timing by tracks (issue #447): the settings, and the riders of an event that shows them to its editors alone
+    "another's tracking settings":  "401     404   404       404       200     200     200",
+    "another's riders, editors'":   "404     404   404       404       200     200     200",
 }
 
 NEWS_AND_KNOWLEDGE = {
@@ -287,6 +294,16 @@ def own_timing_config(site, v):
     return str(v.browser.get(f"/en/calendar/{event.pk}/fpg-config/").status_code)
 
 
+def own_tracking_settings(site, v):
+    if not v.user.is_authenticated:
+        return "-"
+    return str(v.browser.get(f"/en/calendar/{v.own_event(site).pk}/tracking/").status_code)
+
+
+def others_tracking_settings(site, v):
+    return str(v.browser.get(f"/en/calendar/{site.public.pk}/tracking/").status_code)
+
+
 def event_visibility(site, v):
     listed = listed_for(Competition.objects.filter(pk=site.hidden.pk), v.user).exists()
     return _yn(
@@ -359,6 +376,15 @@ def api_own_timing_config(site, v):
     event = v.own_event(site)
     Competition.objects.filter(pk=event.pk).update(registration_enabled=True)
     return str(v.program.get(f"/api/v1/competitions/{event.pk}/fpg-config", **v.headers).status_code)
+
+
+def api_others_tracking_settings(site, v):
+    return str(v.program.get(f"/api/v1/competitions/{site.public.pk}/tracking/", **v.headers).status_code)
+
+
+def api_others_riders(site, v):
+    EventTracking.objects.get_or_create(competition=site.public, defaults={"enabled": True})
+    return str(v.program.get(f"/api/v1/competitions/{site.public.pk}/tracking/positions", **v.headers).status_code)
 
 
 def api_invite_only_protocols(site, v):
@@ -688,6 +714,8 @@ class RoleMatrixTests(TestCase):
                 "event visibility": event_visibility,
                 "moderation banner": moderation_banner,
                 "repeat another's event": repeat_others_event,
+                "own event: tracking settings": own_tracking_settings,
+                "another's tracking settings": others_tracking_settings,
             },
             EVENTS,
         )
@@ -705,6 +733,8 @@ class RoleMatrixTests(TestCase):
                 "race for own event": api_race_for("own"),
                 "race for another's event": api_race_for("another's"),
                 "repeat another's event": api_repeat_others_event,
+                "another's tracking settings": api_others_tracking_settings,
+                "another's riders, editors'": api_others_riders,
             },
             EVENTS_API,
         )
