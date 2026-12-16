@@ -12,7 +12,7 @@ from api.endpoints import event_tracking
 from api.tests import ApiTestMixin
 from calendar_app.models import Competition
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
-from tracking import analysis, recount
+from tracking import analysis, recount, shown
 from tracking.models import Audience, Gate, GateKind, HelpCall, Track
 
 DELAY_S = 600
@@ -171,9 +171,30 @@ class SetBackTest(TrackedRiderCase, ApiTestMixin):
         self.opened = int(Track.objects.get().shown_from.timestamp() * 1000)
         self.url = f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}"
 
+    def _set_back(self):
+        analysis.set_back(Track.objects.all())
+        shown.build(self.tracking)  # a round's marks come before its analysis
+        event_tracking._kept.clear()
+
     def test_a_readers_track_never_starts_before_the_window_opened_while_set_back(self):
         line = self.get(self.url).json()["line"]
         self.assertTrue(line and all(point[2] >= self.opened for point in line))
         analysis.set_back(Track.objects.all())  # the marks are those built before
         line = self.get(self.url).json()["line"]
         self.assertTrue(line and all(point[2] >= self.opened for point in line))
+
+    def test_a_rider_set_back_stays_on_readers_maps_as_last_built(self):
+        before = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions").json()["riders"]
+        self._set_back()
+        after = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions").json()["riders"]
+        self.assertEqual(
+            [(r["registration"], r["lat"]) for r in after], [(r["registration"], r["lat"]) for r in before]
+        )
+        line = self.get(self.url).json()["line"]
+        self.assertTrue(line and all(point[2] >= self.opened for point in line))
+
+    def test_a_rider_hidden_while_set_back_is_not_kept(self):
+        Track.objects.update(hidden_at=timezone.now())
+        self._set_back()
+        self.assertEqual(self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions").json()["riders"], [])
+        self.assertEqual(self.get(self.url).status_code, 404)
