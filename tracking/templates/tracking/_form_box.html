@@ -8,5 +8,7 @@
       <label class="form-check-label fw-semibold" for="timing_by_tracks">{% trans "Timing by tracks" %}</label>
     </div>
   </div>
-  <div class="card-body small" id="timing_by_tracks_hint">{% trans "The riders' phones time the event by their tracks. Its gates and who sees the riders are set on the event's page once it is saved." %}</div>
+  {% comment %}Where its settings are, said under the box (the maintainer, 2026-12-16): an event being edited links its page.{% endcomment %}
+  <div class="card-body small" id="timing_by_tracks_hint">{% trans "The riders' phones time the event by their tracks." %}
+    {% if settings_of %}{% url 'tracking_settings' settings_of.pk as settings_url %}{% blocktrans trimmed %}Its gates and who sees the riders are set on the <a href="{{ settings_url }}">Timing by tracks</a> page, also linked at the bottom of the event's page, under "Timing system token".{% endblocktrans %}{% else %}{% blocktrans trimmed %}Once it is saved, its gates and who sees the riders are set at the bottom of the event's page, under "Timing system token".{% endblocktrans %}{% endif %}</div>
 </div>

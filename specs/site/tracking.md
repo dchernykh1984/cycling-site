@@ -55,7 +55,9 @@ rider's track file.
    with the reason for a value out of bounds.
 3. **Given** an organizer (or higher) on the event's form, new or edited, **Then** a "Timing by tracks" box below the
    registration's switches it on and off as the settings page does, its other settings left as they are; a member
-   who is not an organizer has no box. An event never switched on gets no row from an unticked box.
+   who is not an organizer has no box. An event never switched on gets no row from an unticked box. Under the box a
+   line says where its gates and who sees the riders are set: on an edited event, a link to its settings page, also
+   linked at the bottom of the event's page, under "Timing system token"; on a new one, that place once it is saved.
 4. **Given** the event assistant, **Then** it reads and sets the box (`timing_by_tracks`, true or false and nothing
    else) and, for an event of several days or of a discipline an administrator marked "offers timing by tracks"
    (`Discipline.suggests_tracking`, in Wagtail's disciplines), asks once whether it is wanted unless it is ticked.
