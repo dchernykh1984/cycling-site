@@ -7465,8 +7465,8 @@ msgstr "%(name)s %(when)s уақытта «%(event)s» іс-шарасында �
 msgid "Bib: %(bib)s"
 msgstr "Нөмір: %(bib)s"
 
-msgid "Their place then: %(lat)s, %(lon)s"
-msgstr "Шақыру кезіндегі орны: %(lat)s, %(lon)s"
+msgid "Their place at %(place_when)s: %(lat)s, %(lon)s"
+msgstr "%(place_when)s уақыттағы орны: %(lat)s, %(lon)s"
 
 msgid "The phone told no place with the call."
 msgstr "Телефон шақырумен бірге орнын бермеді."
@@ -7521,3 +7521,16 @@ msgstr "Қақпа өрістерінде тек бүтін сандар."
 
 msgid "The gate was not saved."
 msgstr "Қақпа сақталмады."
+
+#: tracking/templates/tracking/mail/help_subject.txt:1
+msgid "A newer place: %(name)s, %(event)s"
+msgstr "Жаңа орын: %(name)s, %(event)s"
+
+#: tracking/templates/tracking/mail/help_body.txt:1
+msgid "%(name)s called for help at %(when)s during %(event)s; the phone has told a newer place."
+msgstr "%(name)s %(when)s уақытта «%(event)s» іс-шарасында көмекке шақырды; телефон жаңарақ орнын берді."
+
+#: tracking/templates/tracking/settings.html:56
+msgctxt "a call's place"
+msgid "as of %(time)s"
+msgstr "%(time)s уақыты бойынша"

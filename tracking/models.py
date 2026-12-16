@@ -493,8 +493,9 @@ class ShownMarks(models.Model):
 
 
 class HelpCall(models.Model):
-    """A rider's call for help (R12, FR-041): made once for the phone's own id of the call, with the place the same
-    exchange tells; open until an editor answers it or its rider calls it off, and kept either way."""
+    """A rider's call for help (R12, FR-041): made once for the phone's own id of the call, keeping the newest place
+    its requests tell, with that place's own time; open until an editor answers it or its rider calls it off, and
+    kept either way."""
 
     objects: ClassVar[models.Manager[HelpCall]]
 
@@ -506,6 +507,8 @@ class HelpCall(models.Model):
     at = models.DateTimeField()
     lat = models.FloatField(null=True, blank=True)
     lon = models.FloatField(null=True, blank=True)
+    # the place's own time: a later request with a newer place replaces it
+    place_at = models.DateTimeField(null=True, blank=True)
     received_at = models.DateTimeField(auto_now_add=True)
     called_off_at = models.DateTimeField(null=True, blank=True)
     answered_at = models.DateTimeField(null=True, blank=True)
@@ -514,6 +517,10 @@ class HelpCall(models.Model):
     )
     # the e-mail to the event's organizer went (FR-046), or there was no one to send it to
     mailed_at = models.DateTimeField(null=True, blank=True)
+    # the time of the place that mail told, none when it told none
+    mailed_place_at = models.DateTimeField(null=True, blank=True)
+    # the one more mail a newer place sends, when the first told none or an old one, went (or was given up)
+    remailed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints: ClassVar[list] = [

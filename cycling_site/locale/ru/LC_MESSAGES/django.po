@@ -7486,8 +7486,8 @@ msgstr "%(name)s вызвал(а) помощь в %(when)s на мероприя
 msgid "Bib: %(bib)s"
 msgstr "Номер: %(bib)s"
 
-msgid "Their place then: %(lat)s, %(lon)s"
-msgstr "Место в момент вызова: %(lat)s, %(lon)s"
+msgid "Their place at %(place_when)s: %(lat)s, %(lon)s"
+msgstr "Место на %(place_when)s: %(lat)s, %(lon)s"
 
 msgid "The phone told no place with the call."
 msgstr "Телефон не передал место вместе с вызовом."
@@ -7542,3 +7542,16 @@ msgstr "В полях ворот — только целые числа."
 
 msgid "The gate was not saved."
 msgstr "Ворота не сохранены."
+
+#: tracking/templates/tracking/mail/help_subject.txt:1
+msgid "A newer place: %(name)s, %(event)s"
+msgstr "Новое место: %(name)s, %(event)s"
+
+#: tracking/templates/tracking/mail/help_body.txt:1
+msgid "%(name)s called for help at %(when)s during %(event)s; the phone has told a newer place."
+msgstr "%(name)s вызвал(а) помощь в %(when)s на мероприятии «%(event)s»; телефон передал более новое место."
+
+#: tracking/templates/tracking/settings.html:56
+msgctxt "a call's place"
+msgid "as of %(time)s"
+msgstr "на %(time)s"

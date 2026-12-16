@@ -53,7 +53,7 @@
       <li class="border-top py-2 tracking-help-call">
         <div><strong>{{ call.name }}</strong>{% if call.bib %} &middot; {{ call.bib }}{% endif %}</div>
         <div>
-          {% if call.lat is not None %}{{ call.lat|floatformat:"5u" }}, {{ call.lon|floatformat:"5u" }}{% for link in call.links %} &middot; <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>{% endfor %}{% else %}{% trans "no place told" %}{% endif %}
+          {% if call.lat is not None %}{{ call.lat|floatformat:"5u" }}, {{ call.lon|floatformat:"5u" }}{% if call.place_when %} &middot; {% blocktrans context "a call's place" with time=call.place_when %}as of {{ time }}{% endblocktrans %}{% endif %}{% for link in call.links %} &middot; <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>{% endfor %}{% else %}{% trans "no place told" %}{% endif %}
           {% if call.called_off_at %} &middot; {% trans "called off by the rider" %}{% elif call.answered_at %} &middot; {% blocktrans with name=call.answered_by %}answered by {{ name }}{% endblocktrans %}{% endif %}
         </div>
         {% if not call.called_off_at and not call.answered_at %}

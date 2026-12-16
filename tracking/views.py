@@ -268,10 +268,12 @@ def help_answer(request, pk: int, call_id: int):
 
 
 def _calls_with_links(tracking: EventTracking) -> list[dict]:
-    """The event's calls as the page shows them: each place with the map services the deployment offers."""
+    """The event's calls as the page shows them: each place with its time, on the event's clock, and the map services
+    the deployment offers."""
     rows = calls.of_event(tracking) if tracking.pk else []
     for row in rows:
         row["links"] = point_links(row["lat"], row["lon"], row["name"]) if row["lat"] is not None else []
+        row["place_when"] = calls.clock(row["place_at"], tracking.competition.timezone, calls.PAGE_MOMENT)
     return rows
 
 
