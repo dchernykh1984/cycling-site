@@ -11,7 +11,7 @@
 // trainer back that holds no power, which is said.
 const LOCK_AVG_S = 3, LOCK_STEP_W = 5, LOCK_MIN_W = 50, LOCK_MAX_W = 2000;
 const PowerLock = {
-  on: false, w: 0, seen: [], plan: true,
+  on: false, w: 0, seen: [], plan: true, holding: false,
   // the ride's power step by step, each its seconds, its last seconds kept for the average: a frame's or a hidden
   // page's tick each count for their time, not one apiece (review, 2026-12-16)
   feed(t, P, dt) {
@@ -32,7 +32,7 @@ const PowerLock = {
   toggle() {
     if (this.planHere()) {
       if (!Trainer.canErg()) return;
-      this.plan = !this.plan; Trainer.last = -10; renderLock(); toast(this.plan ? t('erg.on') : t('erg.off'));
+      this.plan = !this.plan; Trainer.last = -10; renderLock(); toast(this.plan ? t('erg.on') : t('erg.off'), 3);
       return;
     }
     if (this.on) { this.off(); toast(t('lock.offSaid')); return; }
@@ -53,6 +53,9 @@ const PowerLock = {
   },
   // let go; the power ridden kept, for a lock pressed again at once -- old seconds fall out of the average by their time
   off() { this.on = false; Trainer.last = -10; renderLock(); },
+  // whether the trainer holds a power this frame (js/loop.js): the plate's ring says so -- not on a workout's step of no
+  // power, where it rides the grade, nor while the trainer is away (review, 2026-12-16)
+  holds(on) { if (on !== this.holding) { this.holding = on; renderLock(); } },
   // a ride's start and its end: nothing of the last ride's power kept, and a workout's lock shut again
   reset() { this.seen = []; this.plan = true; this.off(); },
 };
@@ -68,13 +71,15 @@ function renderLock() {
     if (where) toast(t('lock.lost')); // the trainer back holds no power: said, not dropped unseen
   }
   const on = PowerLock.on, shut = plan ? PowerLock.plan : on, btn = $('#btnLock'), held = on ? PowerLock.w + ' ' + t('u.w') : '';
-  $('#lockRow').classList.toggle('hidden', !(plan ? can : where && (can || on)));
+  // a trainer away for a moment keeps the row where it was, in a workout as in a ride: the HUD jumped 50 px and back
+  const away = trainerAway();
+  $('#lockRow').classList.toggle('hidden', !(plan ? can || away : where && (can || on)));
   btn.setAttribute('aria-pressed', shut ? 'true' : 'false');
   // the words on it first, then what it does; whether it holds, aria-pressed says
   btn.setAttribute('aria-label', plan ? t('lock.plan') : on ? held + ', ' + t('lock.on') : t('lock.on'));
   $('#lockW').textContent = held;
   $('#lockDown').classList.toggle('hidden', !on); $('#lockUp').classList.toggle('hidden', !on);
-  $('#vPower').closest('.pbox').classList.toggle('held', shut && (plan ? can : true));
+  $('#vPower').closest('.pbox').classList.toggle('held', PowerLock.holding);
 }
 $('#btnLock').onclick = () => PowerLock.toggle();
 $('#lockDown').onclick = () => PowerLock.step(-1);
