@@ -60,6 +60,14 @@ class TrackingSettingsApiTest(TestCase, ApiTestMixin):
         self.assertEqual((data["enabled"], data["priority"], data["silent_after_s"]), (True, 70, 600))
         self.assertEqual(EventTracking.objects.get().priority, 70)
 
+    def test_what_readers_are_shown_is_built_again_when_its_settings_change_after_the_days_too(self):
+        self.put({"enabled": True}, self.author)
+        EventTracking.objects.update(shown_asked_at=None)
+        self.put({"silent_after_s": 900}, self.author)  # the watch's alone
+        self.assertIsNone(EventTracking.objects.get().shown_asked_at)
+        self.put({"mark_fields": ["name", "bib"]}, self.author)  # the name on the mark now
+        self.assertIsNotNone(EventTracking.objects.get().shown_asked_at)
+
     def test_a_marks_fields_come_in_their_own_order_each_once(self):
         resp = self.put({"mark_fields": ["team", "name", "team"]}, self.author)
         self.assertEqual(resp.json()["mark_fields"], ["name", "team"])

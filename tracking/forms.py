@@ -9,7 +9,7 @@ from django.utils.translation import gettext_lazy as _
 
 from registrations.models import RegistrationCategory
 
-from . import crossings, streams
+from . import crossings, shown, streams
 from .models import RADIUS_MAX_M, RADIUS_MIN_M, STAY_LEAST_S, EventTracking, Gate, GateKind, MarkField
 
 SETTINGS_FIELDS = [
@@ -22,6 +22,10 @@ SETTINGS_FIELDS = [
     "silent_after_s",
     "margin_h",
 ]
+
+
+#: The settings that change what readers are given: the marks are built again when one changes, after the days too.
+SHOWN_FIELDS = {"enabled", "audience", "mark_fields", "delay_s", "delay_moving_only"}
 
 
 class TrackingSettingsForm(forms.ModelForm):
@@ -64,7 +68,8 @@ class TrackingSettingsForm(forms.ModelForm):
     def save(self, commit=True):
         """The settings saved, with what a change of them sets going: a new priority rewrites every stream of the
         online judge with a raised revision (R6); a new margin counts the tracks again, positions now in or out of
-        the days (R14). Only the settings are written: the secret link's key and the thread's queues, changed by
+        the days (R14); what readers are shown -- who, how late, the mark's words -- is built again, after the
+        event's days too. Only the settings are written: the secret link's key and the thread's queues, changed by
         others meanwhile, are left as they are."""
         tracking = super().save(commit=False)
         if commit:
@@ -73,6 +78,8 @@ class TrackingSettingsForm(forms.ModelForm):
             crossings.mark_changed(tracking, streams.all_points(tracking))
         if commit and "margin_h" in self.changed_data:
             EventTracking.objects.filter(pk=tracking.pk).update(recount_asked_at=timezone.now())
+        if commit and set(self.changed_data) & SHOWN_FIELDS:
+            shown.ask(tracking.competition_id)
         return tracking
 
     def clean(self):
