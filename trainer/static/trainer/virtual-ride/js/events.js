@@ -174,7 +174,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'ArrowDown' || e.key === 's') setDemo(+$('#demoP').value - 10);
   if (e.key === ']') $('#gUp').click(); if (e.key === '[') $('#gDown').click();
   if (e.key === 'v' || e.key === 'м') $('#btnView').click();
-  if (e.key === 'p' || e.key === 'з') snapshot();
+  if ((e.key === 'p' || e.key === 'з') && !e.repeat) snapshot(); // P held takes one, not a burst (review)
   if (e.key === ' ' && (phase === 'race' || phase === 'countdown')) { e.preventDefault(); paused ? $('#btnResume').click() : $('#btnPause').click(); }
 });
 // A hidden page rides on, every ride (js/loop.js hiddenTicks; the maintainer, 2026-12-05): it pauses for no one
