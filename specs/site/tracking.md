@@ -149,8 +149,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    one. An editor replaces the link (`POST .../tracking/link`): those who came by the old one see the riders no more.
    Who sees the riders sees the event's gates too (FR-033): on the event's map, each named on a tap, and through
    `GET .../tracking/gates`; editors alone change them. Riders are the entries not rejected: a rejected entry's rider
-   is given to readers no more, its marks built again then, after the event's days too, and no file of theirs is
-   taken (409). `GET .../tracking/positions` carries the event's `silent_after_s` with the riders.
+   is given to readers no more, its marks built again then, after the event's days too, its crossings leave the
+   online judge's streams -- back when it is let in again --, and no file of theirs is taken (409). `GET .../tracking/positions` carries the event's `silent_after_s` with the riders.
 2. **Given** a track, **Then** the thread keeps it thinned for the maps (a point every 250 m or five minutes, and at each
    break or hole, the best phone's where it has positions), works out its stays (five minutes within 100 m) and the
    window a reader sees it in -- opened at the rider's first position within 500 m of a start gate of their group, a
@@ -174,7 +174,9 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    while the page is seen, a rider's track on a tap across a finger's 44 px, a rider's own mark taking the tap over a
    neighbour's reach, no line across a break, a worse phone's positions only where no better phone has any -- says how
    late it is (by movement: counting only the time they move), and goes full screen with its way back on the screen.
-   A change of who sees the riders, how late or what their marks say builds the marks again, after the days too.
+   A change of who sees the riders, how late or what their marks say builds the marks again, after the days too, as
+   does what the thread lands for a track then -- a line, a recount, a file, a finish -- and a call answered or called
+   off. A rider, or an open track, the site gives the reader no more leaves the map at its next poll.
 5. **Given** the event's editor, **Then** the settings page and `GET .../tracking/riders` watch every entry with a key
    or a track and every track whose entry is gone, the silent first -- one silent past the event's limit marked `!`
    with how long, on the page, in `silent` and on the map --, with holes, battery, phones and mocked positions;
