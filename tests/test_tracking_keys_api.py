@@ -8,6 +8,7 @@ from django.utils import timezone
 from accounts.models import User
 from api.tests import ApiTestMixin, _competition, _registration, _user
 from calendar_app.models import Competition
+from event_photos.models import IssuedBib
 from tracking import keys
 from tracking.models import EventTracking, TrackerCode, TrackerKey
 from trainer.app_tokens import s256
@@ -51,6 +52,16 @@ class TrackerKeysApiTest(TestCase, ApiTestMixin):
         self.assertEqual((data["rider"]["name"], data["rider"]["entry"]), ("Petrov Ivan", self.entry.pk))
         key = TrackerKey.objects.get()
         self.assertNotEqual(key.digest, data["key"])  # only its hash is kept
+
+    def test_the_phone_is_given_the_lines_own_bib_never_a_stages_or_one_under_review(self):
+        for bib, state in (
+            ("100", IssuedBib.State.ACTIVE),
+            ("99", IssuedBib.State.ACTIVE),
+            ("7", IssuedBib.State.REVIEW),
+        ):
+            IssuedBib.objects.create(registration=self.entry, competition=self.comp, bib=bib, state=state)
+        data = self._exchange(self._code().json()["code"]).json()
+        self.assertEqual(data["rider"]["bib"], "99")
 
     def test_a_code_is_good_once_and_for_five_minutes(self):
         code = self._code().json()["code"]
