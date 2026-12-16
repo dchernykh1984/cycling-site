@@ -1,12 +1,13 @@
 """What else changes the online judge's lines (issue #447, research R6, R14): an entry or an account deleted, a rider
-moved to another category, the event's bibs. Each marks the event's points after its commit, so the thread writes
-them from what is then held."""
+moved to another category, the event's bibs, its days or its place. Each marks the event's points, or asks its
+recount, after its commit, so the thread works from what is then held."""
 
 from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+from calendar_app.models import Competition
 from registrations.models import CompetitionRegistration, RegistrationCategory
 
 from . import analysis, crossings, shown, streams
@@ -65,6 +66,28 @@ def category_after(sender, instance, created, **kwargs):
         return
     if Track.objects.filter(registration=instance).update(recount_asked_at=timezone.now()):
         mark_event(instance.competition_id)
+
+
+@receiver(pre_save, sender=Competition, dispatch_uid="tracking_event_window_before")
+def event_window_before(sender, instance, **kwargs):
+    if instance.pk:
+        instance._tracking_window_was = (
+            Competition.objects.filter(pk=instance.pk).values_list("date_start", "date_end", "location_id").first()
+        )
+
+
+@receiver(post_save, sender=Competition, dispatch_uid="tracking_event_window_after")
+def event_window_after(sender, instance, created, **kwargs):
+    """The event's days or its place -- whose zone the days are in -- changed: its window moved, so its tracks are
+    counted again, positions now in or out of it (R14), as a new margin does."""
+    now = (instance.date_start, instance.date_end, instance.location_id)
+    was = instance.__dict__.pop("_tracking_window_was", now)
+    if created or was == now:
+        return
+    competition_id = instance.pk
+    transaction.on_commit(
+        lambda: EventTracking.objects.filter(competition_id=competition_id).update(recount_asked_at=timezone.now())
+    )
 
 
 @receiver(pre_save, sender=RegistrationCategory, dispatch_uid="tracking_category_name_before")

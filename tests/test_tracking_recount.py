@@ -1,6 +1,7 @@
 """Timing by tracks' background rounds (issue #447, research R6, R14): the marked streams written, tracks counted again
 where a gate, a rider's category or the event's bibs changed, and what an entry deleted leaves out."""
 
+import datetime
 import uuid
 from unittest import mock
 
@@ -107,6 +108,17 @@ class RecountTest(TrackedRiderCase, ApiTestMixin):
         with self.captureOnCommitCallbacks(execute=True):
             recompute_bibs(self.comp)
         self.assertEqual(list(StreamChange.objects.values_list("point", flat=True)), [0])
+
+    def test_the_events_days_or_place_changed_count_its_tracks_again(self):
+        """Its window moved: positions now in or out of it (R14), as a new margin does."""
+        self.comp.title_en = "Brevet, renamed"
+        with self.captureOnCommitCallbacks(execute=True):
+            self.comp.save()
+        self.assertIsNone(EventTracking.objects.get(pk=self.tracking.pk).recount_asked_at)
+        self.comp.date_start = self.comp.date_start - datetime.timedelta(days=1)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.comp.save()
+        self.assertIsNotNone(EventTracking.objects.get(pk=self.tracking.pk).recount_asked_at)
 
     def test_its_editor_asks_a_recount(self):
         resp = self.client.post(
