@@ -95,7 +95,7 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   // back from a start line before its start: the ride waits for the member again, by itself or their button -- but not
   // in its last seconds, when it would take them straight back
   if (phase === 'countdown' && groupRide && typeof MP !== 'undefined' && groupRide.startAt - Date.now() > MP_ENTER_BEFORE_MS) MP.started.delete(groupRide.gid);
-  phase = 'menu'; paused = false; Segs.stop(); shotsClear(); PowerLock.off(); // a ride's snapshots go with it: the results were their place; its lock too
+  phase = 'menu'; paused = false; Segs.stop(); shotsClear(); PowerLock.reset(); // a ride's snapshots go with it: the results were their place; its lock too
   // a ride's words end with it, those kept to be read whole and the one on screen: one kept came back in the next ride
   // (review, 2026-12-16)
   toastKept = []; toastNow = null; toastT = 0; $('#toast').classList.remove('show');
@@ -130,7 +130,7 @@ function startRace() {
   $('#music').pause(); // the menu's music is the menu's: the ride's begins with its countdown
   ErgMatch.reset(); // each ride measures its trainer against its power anew
   shotsClear(); // and takes its own snapshots
-  PowerLock.off(); // its power held by its own lock, if any
+  PowerLock.reset(); // its power held by its own lock, if any
   readSettings();
   Calib.close(false); // a meter's calibration window, open as the ride starts: a calibration under way goes on, said on the screen
   rideMode = groupRide ? 'race' : settings.mode;
