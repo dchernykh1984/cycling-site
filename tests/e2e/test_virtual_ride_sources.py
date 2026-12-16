@@ -803,6 +803,18 @@ def test_the_calibration_window_is_worked_from_the_keyboard_and_its_news_is_read
     page.keyboard.press("Enter")
     expect(page.locator("#btnZeroGo")).to_be_focused()
     expect(page.locator("#zeroWhat")).to_have_attribute("aria-live", "polite")
+    # its words are its description, heard as the focus comes in (review, 2026-12-16)
+    expect(page.get_by_role("dialog", name=_said(page, "zero.title", name=_NAME))).to_have_attribute(
+        "aria-describedby", "zeroWhat"
+    )
+    # Tab goes round the window's own buttons, never on to the page under it
+    page.keyboard.press("Tab")
+    expect(page.locator("#btnZeroClose")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(page.locator("#btnZeroGo")).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(page.locator("#btnZeroClose")).to_be_focused()
+    page.keyboard.press("Shift+Tab")
     page.keyboard.press("Enter")
     expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_NAME, v=867))
     page.keyboard.press("Escape")
@@ -927,6 +939,21 @@ def test_a_ticked_meter_that_connects_on_a_ride_s_results_gets_its_window_over_t
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_window_that_opened_by_itself_gives_the_focus_back_where_it_was(page: Page, live_server):
+    """Closed, it left the focus nowhere (review, 2026-12-16); a meter disconnected meanwhile closes it."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"settings.zeroOnConnect = ['{_NAME}']")
+    page.locator("#btnConnect").focus()
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    expect(page.locator("#btnZeroGo")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(page.locator("#btnConnect")).to_be_focused()
+    _calibrate_button(page).click()
+    page.evaluate("Sensors.remove(meter)")
+    expect(page.locator("#zeroM")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
     """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
     _trainer_in_its_menu(page, live_server)
@@ -965,6 +992,7 @@ def test_a_ticked_meter_that_connects_in_a_ride_is_offered_on_the_pause_not_in_t
     page.locator("#btnZeroClose").click()
     expect(page.locator("#pauseZero")).to_be_hidden()  # calibrated: offered no more
     expect(page.locator("#pauseM")).to_be_visible()
+    expect(page.locator("#btnResume")).to_be_focused()  # its offer gone, the focus on the pause, not the page
 
 
 @pytest.mark.django_db(transaction=True)

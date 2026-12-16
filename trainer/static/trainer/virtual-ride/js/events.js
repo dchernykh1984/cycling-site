@@ -165,7 +165,16 @@ bindSl('#pFov', 'fov', true); bindSl('#pDist', 'dist'); bindSl('#pCA', 'ca'); bi
 $('#pStamp').addEventListener('change', e => $('#stamp').classList.toggle('hidden', !e.target.checked));
 $('#pHud').addEventListener('change', e => $('#hud').classList.toggle('hidden', !e.target.checked));
 window.addEventListener('keydown', e => {
-  if (!$('#zeroM').classList.contains('hidden')) { if (e.key === 'Escape') Calib.close(); return; }
+  if (!$('#zeroM').classList.contains('hidden')) {
+    if (e.key === 'Escape') Calib.close();
+    // the window holds the focus (aria-modal): Tab goes round its buttons, not on to the page under it, where its
+    // meter could be disconnected behind it (review, 2026-12-16)
+    else if (e.key === 'Tab') {
+      const keys = [$('#btnZeroGo'), $('#btnZeroClose')].filter(b => !b.disabled), at = keys.indexOf(document.activeElement);
+      e.preventDefault(); keys[(at + (e.shiftKey ? keys.length - 1 : 1)) % keys.length].focus();
+    }
+    return;
+  }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   // a hundredth of the slider a key, as fine as it is where the power stands
   if (e.key === 'ArrowUp' || e.key === 'w') setDemo(+$('#demoP').value + 10);

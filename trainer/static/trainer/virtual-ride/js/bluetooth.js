@@ -541,7 +541,7 @@ const Sensors = {
     await this.pick(sought.length && names.length === sought.length ? { filters: names.map(name => ({ name })), optionalServices: SERVICES } : ANY_SENSOR);
     this.devs.forEach(d => { if (d.status !== 'online') d.wakeUp(); });
   },
-  remove(d) { d.disconnect(); this.left.add(d.dev.id); if (d.dev.name) this.left.add(nameKey(d.dev.name)); this.devs = this.devs.filter(x => x !== d); Shown.forget(devKey(d)); this.changed(); },
+  remove(d) { if (Calib.d === d) Calib.close(); d.disconnect(); this.left.add(d.dev.id); if (d.dev.name) this.left.add(nameKey(d.dev.name)); this.devs = this.devs.filter(x => x !== d); Shown.forget(devKey(d)); this.changed(); },
   tick(now) { this.devs.forEach(d => d.tick(now)); },
   // устройство, которое переподключается, остаётся источником данных (с нулями), чтобы заезд не переключался в демо-режим
   live(role) { return this.devs.filter(d => d.roles.has(role)); },
@@ -865,6 +865,8 @@ const Calib = {
   // from: the button that opened it, where the focus goes back as it closes
   open(d, from) {
     this.d = d; this.got = null; this.back = from ? { key: devKey(d), list: from.closest('#devList, #pauseZero') } : null; d.zeroShown = true;
+    this.was = document.activeElement; // where the focus was, for a window that opened by itself
+    $('#zeroWhat').textContent = ''; // its words said anew, the same ones too, as it opens again
     $('#zeroM').classList.remove('hidden'); this.render(); $('#btnZeroGo').focus();
   },
   // the window as its meter stands: ready, measuring, how this window's calibration went, or the meter not connected
@@ -888,11 +890,15 @@ const Calib = {
     if (got.why !== 'gone') this.say(...zeroWords(d, got));
   },
   close() {
-    const back = this.back, key = this.d && devKey(this.d);
-    $('#zeroM').classList.add('hidden'); this.d = null; this.got = null; this.back = null;
-    // the focus back on the button that opened it, drawn anew meanwhile
+    const back = this.back, key = this.d && devKey(this.d), was = this.was;
+    $('#zeroM').classList.add('hidden'); this.d = null; this.got = null; this.back = null; this.was = null;
+    // the focus back on the button that opened it, drawn anew meanwhile; else where it was before a window that opened
+    // by itself, or on the pause's Resume -- its offer gone once calibrated, the focus fell to the page (review,
+    // 2026-12-16)
     const again = back && back.list && [...back.list.querySelectorAll('[data-zero]')].find(b => b.dataset.zero === key);
     if (again) again.focus();
+    else if (was && was.isConnected && was.offsetParent !== null && !$('#zeroM').contains(was)) was.focus();
+    else if (!$('#pauseM').classList.contains('hidden')) $('#btnResume').focus();
     // another meter ticked so that connected while this window was open: its own window next -- it was offered on the
     // pause alone (review, 2026-12-16)
     const next = this.stopped() && Sensors.devs.find(x => x.zeroAsk && !x.zeroShown && x.zero && x.status === 'online');
