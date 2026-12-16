@@ -7577,3 +7577,9 @@ msgstr "Орынның ендігі -90-нан 90-ға дейін, бойлығ�
 msgctxt "a position"
 msgid "min ago"
 msgstr "мин бұрын"
+
+#: tracking/templates/tracking/_riders_controls.html:12
+msgid "The map shows the riders %(minutes)s minute behind, counting only the time they move."
+msgid_plural "The map shows the riders %(minutes)s minutes behind, counting only the time they move."
+msgstr[0] "Карта қатысушыларды %(minutes)s минут кешігіп көрсетеді — тек қозғалыстағы уақыт есептеледі."
+msgstr[1] "Карта қатысушыларды %(minutes)s минут кешігіп көрсетеді — тек қозғалыстағы уақыт есептеледі."

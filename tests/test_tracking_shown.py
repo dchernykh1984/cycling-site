@@ -94,6 +94,12 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         self.assertContains(page, "The map shows the riders 1 minute late.")
         self.assertNotContains(page, "as they ride")
 
+    def test_a_delay_by_movement_is_told_as_such_under_the_map(self):
+        self._delay(DELAY_S, moving_only=True)
+        with override("en"):
+            page = self.client.get(reverse("competition_detail", args=[self.comp.pk]))
+        self.assertContains(page, "The map shows the riders 10 minutes behind, counting only the time they move.")
+
     def test_by_movement_a_reader_is_told_no_moment(self):
         self._delay(DELAY_S, moving_only=True)
         self._build()
