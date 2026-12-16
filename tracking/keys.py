@@ -25,6 +25,9 @@ KEY_AFTER_EVENT = datetime.timedelta(days=7)
 KEY_USE_EVERY = datetime.timedelta(minutes=15)
 #: The phone's own id: 32 lowercase hex digits.
 INSTALLATION = re.compile(r"[0-9a-f]{32}")
+#: The app's own random word for one sign-in, given back in its return link: the app sends its verifier only with a
+#: code that carries it, as the page's button gives a code with none (research R2).
+STATE = re.compile(r"[A-Za-z0-9_-]{16,128}")
 
 
 class Refusal(enum.Enum):

@@ -102,10 +102,11 @@ def _private(response):
     return response
 
 
-def _links(request, code: str) -> dict:
-    """The tracker's link for a code, and the way to hand it to the app on an explicit tap: an Android intent address
-    naming the app, with the link itself where the app is not installed (contracts/tracker-api.md)."""
-    path = reverse("tracker_open") + "?" + urlencode({"code": code})
+def _links(request, code: str, state: str = "") -> dict:
+    """The tracker's link for a code -- with the app's own sign-in, its ``state`` too --, and the way to hand it to the
+    app on an explicit tap: an Android intent address naming the app, with the link itself where the app is not
+    installed (contracts/tracker-api.md)."""
+    path = reverse("tracker_open") + "?" + urlencode({"code": code} | ({"state": state} if state else {}))
     link = request.build_absolute_uri(path)
     app = link
     if settings.TRACKER_APP_PACKAGE:
@@ -141,7 +142,10 @@ def sign_in(request):
     """The app's own sign-in (R2): the member chooses one of their entries, and the app gets its code by PKCE."""
     challenge = request.GET.get("challenge", "")
     installation = request.GET.get("installation", "")
-    if not CHALLENGE.fullmatch(challenge) or not keys.INSTALLATION.fullmatch(installation):
+    state = request.GET.get("state", "")
+    if not (
+        CHALLENGE.fullmatch(challenge) and keys.INSTALLATION.fullmatch(installation) and keys.STATE.fullmatch(state)
+    ):
         return HttpResponseBadRequest(gettext("This sign-in was not begun by the tracker app."))
     entries = keys.sending_entries(request.user)
     title = gettext("Ride with the tracker")
@@ -150,7 +154,7 @@ def sign_in(request):
         if entry is not None:
             code = keys.issue_code(request.user, entry, challenge=challenge)
             context = {"entry": entry, "another_phone": False, "meta_title": title}
-            return _private(render(request, "tracking/hand_over.html", context | _links(request, code)))
+            return _private(render(request, "tracking/hand_over.html", context | _links(request, code, state)))
     return _private(render(request, "tracking/sign_in.html", {"entries": entries, "meta_title": title}))
 
 
@@ -158,7 +162,9 @@ def sign_in(request):
 def tracker_open(request):
     """Where the tracker's link lands when the app did not take it: what to do, and the app's way once more."""
     code = request.GET.get("code", "")
-    context = {"meta_title": gettext("The tracker app")} | (_links(request, code) if code else {})
+    state = request.GET.get("state", "")
+    state = state if keys.STATE.fullmatch(state) else ""
+    context = {"meta_title": gettext("The tracker app")} | (_links(request, code, state) if code else {})
     return _private(render(request, "tracking/open.html", context))
 
 
