@@ -22,6 +22,7 @@ One row an event that ever had it on.
 | margin_h | int 0-72 | hours before the first day and after the last in which pieces are taken (FR-003); 24 by default |
 | recount_asked_at | datetime, null | the recount's queue (R14): cleared by the thread only if unchanged since it began |
 | recount_started_at | datetime, null | set by the thread as a recount begins, cleared as it ends: "waiting" is asked and not begun, "running" begun |
+| shown_asked_at | datetime, null | what readers are shown, to be built again however long the event is over (R10): a setting, a rider hidden or shown, an entry or an account gone, a name, a group or a team put right, the thread's work on a track, a call made, answered or called off; a build spends only the ask it read |
 
 ## StreamChange -- a timing point whose lines are to be written
 
@@ -72,8 +73,13 @@ one event do not share a timing point for the same group; two gates that give st
 | analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14, advanced by the thread with a compare-and-set on `analysis_version` |
 | analysis_version | int | raised by every set-back of the analysis (R14) |
 | recount_asked_at | datetime, null | a recount of this track alone (a rider moved to another category, R14): cleared by the thread only if unchanged since it began |
+| finish_asked_at | datetime, null | the finish and the window's end to be worked out again from rows alone -- a start list, a group's start, a category's laps (R14): cleared by the thread only if unchanged since it began |
+| finished_at | datetime, null | the rider's finish (R10) |
+| line_dirty | bool | the thinned line to be built again by the thread: a piece came behind it, or a better phone's over a worse's |
+| stay_candidate | JSON, null | the stretch looked at for a stay: its first position and the last within 100 m of it (R10) |
 
-The file: `<TRACKS_DIR>/<event id>/<track id>.log`, framed records (R3), removed with the row. The row is the
+The file: `<TRACKS_DIR>/<event id>/<track id>.log`, framed records (R3), removed from the disk with the row -- the
+account's deletion or the event's -- once the deletion holds. The row is the
 lock (`FOR NO KEY UPDATE`) of everything that changes the track.
 
 An entry can be deleted by its manager at any time, and the site deletes it outright. Its keys go with it, so
@@ -108,8 +114,10 @@ Editors get every point; a reader the points of their window up to their shown m
 | covers_from, covers_to | datetime, null | the time a file covers |
 | finished_pieces | int, null | the phone's word that its recording is over and how many pieces it has |
 
-A file source also keeps the upload itself until it is read: its name, its state -- reading, added, differs,
-refused --, the reason of a refusal, and, for one that differs, the overlap and the median distance.
+A file source also keeps the upload itself, at `<TRACKS_DIR>/<event id>/files/<source id>.<kind>`, removed from
+the disk with the row: its name (`file_name`), its kind (`file_kind`), its state (`file_state`) -- reading, added,
+differs, refused --, the reason of a refusal (`file_reason`), and, for one that differs, the overlap (`overlap_s`)
+and the median distance (`median_m`).
 
 ## Piece -- the index of the file
 

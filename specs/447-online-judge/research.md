@@ -366,9 +366,10 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 - **What is worked out again**: a change of the event's gates -- a gate's timing point changed alone marks its old
   and its new point --, of a rider's category, of the event's days, its place (whose zone the days are in) or its
   margin, and a recount set the analysis back -- of every track of the event, or of the one track --
-  to its beginning (`analysed_to` cleared); so do a group's start that moves (a `GroupStart`, or the group's line
-  in another device's group-times stream) and a change of a category's laps, for that category's tracks; a start-list upload, for the tracks of the riders
-  whose start it changed (R10); a
+  to its beginning (`analysed_to` cleared). A group's start that moves (a `GroupStart`, or the group's line in
+  another device's group-times stream) and a start-list upload, for the event's tracks, and a change of a category's
+  laps, for that category's tracks, work out only the finish and the window's end again (`Track.finish_asked_at`),
+  from rows, reading no track's file (R10); a
   category renamed marks the groups' starts as changed (point -1), its name being in their lines. A change of a
   gate (but its names and its order on the page), of the event's days, its margin (the tracking settings) or its
   place (whose zone moves the days' bounds in UTC) also asks a recount of the event (`recount_asked_at`), positions now in or out of the days being counted again; a rider

@@ -159,7 +159,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    in the most trusted group-times stream and their own start delay, else their first crossing of a start gate), every
    phone's word that the recording ended, or the event's end -- and works it again where a gate, a category, the days
    or a piece behind it change; a start list or a group's start moved works out only the finish and the window's end
-   again, of every rider of the event, from rows, reading no track's file. It reads only positions inside the
+   again, of every rider of the event, from rows, reading no track's file -- a category's laps changed, of its
+   riders. It reads only positions inside the
    event's days as they are now and none stamped ahead of the site's clock; a worse phone's piece a better one covers,
    crossing no gate, sets nothing back. The positions ahead of the pieces are looked through for the rider's finish as
    they come: a reader is shown none past it -- nor any place from before the window opened.
@@ -176,7 +177,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    late it is (by movement: counting only the time they move), and goes full screen with its way back on the screen.
    A change of who sees the riders, how late or what their marks say builds the marks again, after the days too, as
    does what the thread lands for a track then -- a line, a recount, a file, a finish -- and a call answered or called
-   off. A rider, or an open track, the site gives the reader no more leaves the map at its next poll.
+   off, an account deleted, a name, a group or a team put right. A rider, or an open track, the site says the reader
+   may see no more (404, 403) leaves the map at its next poll; a passing refusal -- a limit, a fault -- keeps them.
 5. **Given** the event's editor, **Then** the settings page and `GET .../tracking/riders` watch every entry with a key
    or a track and every track whose entry is gone, the silent first -- one silent past the event's limit marked `!`
    with how long, on the page, in `silent` and on the map --, with holes, battery, phones and mocked positions;
@@ -232,7 +234,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 - **TrackerKey**: member, entry, the secret's hash, the phone's installation id, when made, last used, taken back.
 - **TrackerCode**: member, entry, the code's hash, the PKCE challenge (empty for the page's), when made.
 - **Track**: event's tracking, entry (kept null when deleted), rider, the newest positions ahead of the pieces, the
-  newest moment, the file's size; one an entry.
+  newest moment, the file's size; one an entry. Its file and its uploaded files leave the disk with it -- the rider's
+  account deleted, or the event (FR-012).
 - **TrackSource**: track, the phone's source (its installation id's first 12 digits), kind, its newest key, rank,
   how many pieces it said it has.
 - **Piece**: track, source, number, held / refused / waiting and why, where its record lies, its checksum and length

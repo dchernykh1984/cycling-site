@@ -88,7 +88,8 @@ class EventTracking(models.Model):
     # the recount's queue (R14): set by a change that moves what counts, cleared by the thread only if unchanged
     # since it began
     recount_asked_at = models.DateTimeField(null=True, blank=True)
-    # what readers are shown, to be built again however long the event is over: a rider hidden or shown, an entry gone
+    # what readers are shown, to be built again however long the event is over: anything that changes what they say
+    # (a setting, a rider hidden, an entry or an account gone, a name put right, the thread's work, a call)
     shown_asked_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
@@ -192,7 +193,7 @@ class Track(models.Model):
     analysed_to = models.DateTimeField(null=True, blank=True)
     analysis_version = models.PositiveIntegerField(default=0)
     # the rider's finish and the window's end to be worked out again, from rows alone: their start list, a group's
-    # start moved (R14); cleared by the thread only if unchanged since it began
+    # start moved, their category's laps (R14); cleared by the thread only if unchanged since it began
     finish_asked_at = models.DateTimeField(null=True, blank=True)
     # stretches without movement, [from, to, lat, lon] in milliseconds and millionths of a degree
     stays = models.JSONField(default=list)
