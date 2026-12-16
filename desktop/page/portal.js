@@ -8,12 +8,15 @@ import { crystalGlow, CRYSTAL_HALO } from './crystals.js';
 export const RUNES = [140 / 255, 240 / 255, 220 / 255];
 // how much of it the stones give off to the runes' whole, a breath's seconds and how much of the glow it takes away
 const STONES = 0.14, BREATH_S = 6, BREATH = 0.2;
+// the light given off added, and its share of the pixel marked a light
+const GIVEN = '\n\tgl_FragColor.rgb += given; gl_FragColor.a = 1.0 - portalShine * clamp(dot(given, vec3(1.0)) / max(dot(gl_FragColor.rgb, vec3(1.0)), 1e-4), 0.0, 1.0);';
 // the glow by the night (0 day, 1 night) and the moment (seconds): the crystals' own, breathing
 export const portalGlow = (night, seconds) => crystalGlow(night) * (1 - BREATH * (0.5 + 0.5 * Math.sin(seconds * 2 * Math.PI / BREATH_S)));
 
 // A material of the portal's given the glow, { glow, shine } its amount and the share of it marked a light: the runes'
 // face where its texture is a rune's colour -- their green over their red; the stone is grey --, the stones, moss and
-// vines all of it, faintly. Returns the material.
+// vines all of it, faintly. Only the light it gives off is marked, as its share of the pixel: a stone lit white by the
+// headlight is a lit surface, which never glows (glow.js; review, 2026-12-16). Returns the material.
 export function glowingPortal(material, runes, { glow, shine }) {
   const colour = RUNES.map(x => x.toFixed(4)).join(', ');
   // after what the app did to its shader before, as glow.js does
@@ -22,8 +25,8 @@ export function glowingPortal(material, runes, { glow, shine }) {
     if (before) before.call(material, shader, renderer);
     Object.assign(shader.uniforms, { portalGlow: glow, portalShine: shine });
     shader.fragmentShader = 'uniform float portalGlow; uniform float portalShine;\n' + shader.fragmentShader.replace('#include <dithering_fragment>', runes
-      ? `#include <dithering_fragment>\n\tvec4 carved = texture2D(map, vMapUv); float rune = clamp((carved.g - carved.r) * 3.0, 0.0, 1.0);\n\tgl_FragColor.rgb += vec3(${colour}) * rune * portalGlow; gl_FragColor.a = 1.0 - portalShine * rune;`
-      : `#include <dithering_fragment>\n\tgl_FragColor.rgb += vec3(${colour}) * ${STONES} * portalGlow; gl_FragColor.a = 1.0 - portalShine * ${STONES};`);
+      ? `#include <dithering_fragment>\n\tvec4 carved = texture2D(map, vMapUv); vec3 given = vec3(${colour}) * clamp((carved.g - carved.r) * 3.0, 0.0, 1.0) * portalGlow;${GIVEN}`
+      : `#include <dithering_fragment>\n\tvec3 given = vec3(${colour}) * ${STONES} * portalGlow;${GIVEN}`);
   };
   material.customProgramCacheKey = () => `${key} ${runes ? 'portal runes' : 'portal stones'}`;
   material.needsUpdate = true;
