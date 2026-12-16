@@ -23,10 +23,6 @@ from .models import EventTracking, HelpCall, Piece, PieceState, SourceKind, Trac
 
 #: How many of the newest positions a track keeps ahead of its pieces.
 AHEAD_MAX = 200
-#: A newest position stamped further ahead of the site's clock than this is a phone's wrong clock, never the rider's
-#: newest place: a satellite fix is not ahead, but the contract lets a fix without the satellites' time carry the
-#: phone's own clock, and a place from the future would stand against every true one after it.
-CLOCK_LEAD = datetime.timedelta(minutes=1)
 #: How long a request waits for a track another one is writing before it answers ``later``, ``busy``.
 LOCK_WAIT = "3s"
 
@@ -370,8 +366,8 @@ def _newest_place(track: Track, now) -> tuple[float, float, datetime.datetime] |
 
 
 def _not_ahead(t: int) -> bool:
-    """A position's moment is no further ahead of the site's clock than a phone's true one can be (``CLOCK_LEAD``)."""
-    return _moment(t) <= timezone.now() + CLOCK_LEAD
+    """A position's moment is no further ahead of the site's clock than a phone's true one can be."""
+    return _moment(t) <= timezone.now() + pieces.CLOCK_LEAD
 
 
 def _call(found: HelpCall) -> dict:
