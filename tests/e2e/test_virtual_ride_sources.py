@@ -878,9 +878,9 @@ def test_a_meter_ticked_so_offers_its_calibration_each_time_it_connects_but_not_
     expect(page.locator("#zeroM")).to_be_visible()
     expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.ready"))
     page.locator("#btnZeroClose").click()
-    # its link dropped and back, as a meter asleep wakes: no window
-    page.evaluate("meter.connect()")
-    page.wait_for_timeout(300)
+    # its link dropped and back, as a meter asleep wakes (the page's own reconnecting, BLEDev.onDisc): no window
+    page.evaluate("meter.onDisc()")
+    page.wait_for_function("meter.status === 'online' && !meter.reconnecting", polling=100, timeout=10000)
     expect(page.locator("#zeroM")).to_be_hidden()
     expect(
         page.locator("#devList li", has_text=_NAME).get_by_role("checkbox", name=_said(page, "zero.ask"))
