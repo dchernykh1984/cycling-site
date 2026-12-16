@@ -198,16 +198,16 @@ class SegmentsApiTests(MemberClientMixin, TestCase):
     def test_real_and_virtual_ride_segments_both_come_and_a_run_does_not(self, call):
         """Strava types a segment "Ride" or "Run", a road's and a virtual world's alike (2026-11-29): every one
         ridden comes, the page keeping those on its route."""
-        zwift = {
+        virtual = {
             "id": 104,
-            "name": "Watopia sprint",
+            "name": "Island sprint",
             "activity_type": "Ride",
             "distance": 400.0,
             "average_grade": 0.5,
             "start_latlng": [-11.64, 166.95],
             "end_latlng": [-11.64, 166.96],
         }
-        call.return_value = _answer(200, [*_starred(), zwift])
+        call.return_value = _answer(200, [*_starred(), virtual])
         listed = self.client_m.get(f"{API}/strava/segments").json()
         self.assertEqual([seg["id"] for seg in listed], [101, 104])
 

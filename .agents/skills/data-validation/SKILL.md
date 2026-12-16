@@ -58,7 +58,7 @@ are `locations`; reaching production is `production-access`.
   re-pointed with the admin token.
 - **When the organizer names only the town or village, keep the catch-all**: it already shows the
   town, and a venue at the town's centre would claim a precision nobody gave. An online event (a
-  MyWhoosh or Zwift race) has no location.
+  virtual race) has no location.
 - **Several starts for one event** (a trail festival with a start per distance) go into the
   description; do not invent a single venue.
 
