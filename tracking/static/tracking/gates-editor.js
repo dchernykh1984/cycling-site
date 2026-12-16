@@ -64,11 +64,12 @@
       var shape = gate.kind === 'circle'
         ? L.circle(gate.centre, { radius: gate.radius_m, color: colour })
         : L.polyline([gate.a, gate.b], { color: colour, weight: 4 });
-      shape.bindTooltip(label(gate)).addTo(shapes);
-      var row = document.createElement('li');
-      row.className = 'd-flex flex-wrap align-items-center gap-2 mb-2 tracking-gate';
       var words = document.createElement('span');
       words.textContent = label(gate);
+      // Leaflet sets a string as HTML: the gate's name is an editor's words, given as text
+      shape.bindTooltip(words.cloneNode(true)).addTo(shapes);
+      var row = document.createElement('li');
+      row.className = 'd-flex flex-wrap align-items-center gap-2 mb-2 tracking-gate';
       row.appendChild(words);
       row.appendChild(button(list.dataset.change, 'btn-outline-primary', function () { edit(gate); }));
       row.appendChild(button(list.dataset.delete, 'btn-outline-primary', function () { remove(gate); }));
