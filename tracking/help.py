@@ -177,7 +177,7 @@ def _send(call: HelpCall, kind: Mail) -> bool:
     """Mails ``call`` to its event's author: True when it went; False when it did not -- tried again next round -- or
     when there is no one to send it to, which is marked done so that it is not tried again."""
     author = call.track.tracking.competition.submitted_by
-    if author is None or not author.email:
+    if author is None or not author.email or not author.is_active:  # an account switched off reads no mail
         HelpCall.objects.filter(pk=call.pk).update(**{kind.value: timezone.now()})
         return False
     try:

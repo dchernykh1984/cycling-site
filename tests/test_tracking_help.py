@@ -339,6 +339,14 @@ class HelpMailTest(_Calls, TrackedRiderCase):
         self.assertEqual(mail.outbox, [])
         self.assertIsNotNone(HelpCall.objects.get().mailed_at)
 
+    def test_an_author_whose_account_is_switched_off_is_mailed_nothing(self):
+        """As an event with no author: the call stays on the administrators' banner."""
+        type(self.comp.submitted_by).objects.filter(pk=self.comp.submitted_by_id).update(is_active=False)
+        self._exchange(self._call())
+        self.assertEqual(help_calls.mail_calls(), 0)
+        self.assertEqual(mail.outbox, [])
+        self.assertIsNotNone(HelpCall.objects.get().mailed_at)
+
     def test_a_mail_that_does_not_go_is_tried_again(self):
         self._exchange(self._call())
         with mock.patch("tracking.help.send_mail", side_effect=OSError("down")):
