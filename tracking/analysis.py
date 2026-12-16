@@ -213,7 +213,15 @@ def analyse(track: Track) -> bool:
     # by no run, and left behind it would be asked for again every round
     newest = Piece.objects.filter(track=track, state=PieceState.HELD).aggregate(last=Max("t_last"))["last"]
     runs = line.best_runs(track, since=track.analysed_to)
-    points = [p for _piece, pts in runs for p in pts if track.analysed_to is None or p.t > _ms(track.analysed_to)]
+    # inside the event's days as they are now: a piece held whole keeps positions of days since moved, which open no
+    # window and close none
+    start, end = (_ms(m) for m in track.tracking.window())
+    points = [
+        p
+        for _piece, pts in runs
+        for p in pts
+        if (track.analysed_to is None or p.t > _ms(track.analysed_to)) and start <= p.t <= end
+    ]
     stays, candidate = stays_step(track.stays, track.stay_candidate, points)
     shown_from = track.shown_from
     if shown_from is None:

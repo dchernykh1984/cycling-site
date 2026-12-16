@@ -317,3 +317,20 @@ class AheadFinishTest(TrackedRiderCase, ApiTestMixin):
         self.assertLessEqual(rider["lat"], LINE_LAT / 1e6)
         track = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}").json()
         self.assertTrue(all(point[0] <= LINE_LAT / 1e6 for point in track["line"] + track["points"]))
+
+    def test_after_the_days_moved_the_old_days_positions_open_no_window(self):
+        """Postponed by a week: what the rider rode on the old day -- past its finish, home -- is no rider of the new
+        days."""
+        self._send(_piece(2, [(-60, LINE_LAT - 100, 0), (-40, LINE_LAT + 1000, 0), (-1, LINE_LAT + 5000, 0)]))
+        for _ in range(3):
+            recount.run_once()
+        self.assertIsNotNone(Track.objects.get().finished_at)  # over the finish line, and on home
+        with self.captureOnCommitCallbacks(execute=True):
+            self.comp.date_start = timezone.localdate() + datetime.timedelta(days=7)
+            self.comp.save()
+        for _ in range(6):
+            recount.run_once()
+        self.tracking.refresh_from_db()
+        shown.build(self.tracking, now=timezone.now() + datetime.timedelta(days=7))
+        event_tracking._kept.clear()
+        self.assertEqual(self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions").json()["riders"], [])
