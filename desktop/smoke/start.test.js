@@ -411,6 +411,29 @@ describe('a ride with the headlight', () => {
     assert.notEqual(seen.top, 0x040310); // the kids' night's violet black (sky.js PALETTES.deep)
   });
 
+  test('the kids\' deep space and glowing portal draw, and a real map\'s arches are left as they were', async () => {
+    // (review, 2026-12-16) no kids' map is built here: their shaders are drawn once, small, apart from the ride -- a fault
+    // in them reached no test
+    const seen = await page.evaluate(async () => {
+      const { pictureShader } = await import('./../../app/deep-space.js'), { glowingPortal } = await import('./../../app/portal.js');
+      const stage = new THREE.Scene(), eye = new THREE.PerspectiveCamera(90, 1, 0.1, 10), target = new THREE.WebGLRenderTarget(8, 8);
+      stage.add(new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false,
+        vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: pictureShader() })));
+      const map = new THREE.DataTexture(new Uint8Array([140, 240, 220, 255]), 1, 1); map.needsUpdate = true;
+      const amount = { glow: { value: 1 }, shine: { value: 1 } };
+      [glowingPortal(new THREE.MeshBasicMaterial({ map }), true, amount), glowingPortal(new THREE.MeshLambertMaterial({ vertexColors: true }), false, amount)].forEach(m => {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), m); box.position.z = -2; stage.add(box);
+      });
+      renderer.setRenderTarget(target); renderer.render(stage, eye); renderer.setRenderTarget(null);
+      const keys = []; Object.values(world.arches).flat().forEach(g => g && g.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => keys.push(m.customProgramCacheKey())); }));
+      return { broken: renderer.info.programs.filter(p => p.diagnostics && !p.diagnostics.runnable).map(p => p.name), portal: renderer.info.programs.filter(p => /portal (runes|stones)/.test(p.cacheKey || '')).length, keys };
+    });
+    assert.deepEqual(seen.broken, []);
+    assert.ok(seen.portal >= 2, JSON.stringify(seen)); // the runes' and the stones' drawn
+    assert.ok(seen.keys.length > 0);
+    assert.equal(seen.keys.filter(k => k.includes('portal')).length, 0);
+  });
+
   test('a chosen moment arriving with an account\'s settings in a ride leaves the ride\'s sky as it was, and is the menu\'s after it', async () => {
     // (review, 2026-12-14) a member's account refusing a save mid-ride sends its copy back: the sky jumped back to it
     const seen = await page.evaluate(async () => {
