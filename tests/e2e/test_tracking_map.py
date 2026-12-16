@@ -178,3 +178,22 @@ def test_a_riders_mark_tells_how_long_ago_its_place_was(page: Page, live_server,
         expect(page.locator(".leaflet-tooltip", has_text="77")).to_contain_text(
             f"12 {pgettext('a position', 'min ago')}"
         )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_riders_no_longer_to_be_seen_leave_the_map(page: Page, live_server, ridden):
+    """Once the event lets this reader see the riders no more, the next poll takes the marks and the open track off,
+    never leaving them as if live."""
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
+    marks = page.locator("#competition-map path.leaflet-interactive:not(.tracking-gate-shape)")
+    boxes = [box for box in (m.bounding_box() for m in marks.all()) if box]
+    box = min(boxes, key=lambda b: b["width"])
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    drawn = page.locator("#competition-map path:not(.leaflet-interactive)")
+    expect(drawn).not_to_have_count(0)
+    EventTracking.objects.filter(competition=ridden).update(audience=Audience.EDITORS)
+    page.wait_for_timeout(5500)  # the process's copy of the marks, a few seconds old
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the map asks again
+    expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(0)
+    expect(drawn).to_have_count(0)

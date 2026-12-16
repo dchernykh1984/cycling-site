@@ -72,11 +72,17 @@
     });
   }
 
+  // what the site no longer gives is taken off the map, never left standing as if live
+  function close() { opened = null; trackLayer.clearLayers(); }
+
   function open(registration) {
     opened = registration;
     fetch(data.tracks + registration, { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (answer) { if (answer && opened === registration) { drawTrack(answer); } });
+      .then(function (answer) {
+        if (opened !== registration) { return; }
+        if (answer) { drawTrack(answer); } else { close(); }  // the rider hidden, or no longer to be seen
+      });
   }
 
   function draw(answer) {
@@ -98,14 +104,18 @@
       bounds.push([rider.lat, rider.lon]);
     });
     if (!fitted && bounds.length) { map.fitBounds(bounds, { maxZoom: 15, padding: [30, 30] }); fitted = true; }
-    if (opened !== null) { open(opened); }
+    var given = answer.riders.some(function (rider) { return rider.registration === opened; });
+    if (opened !== null && given) { open(opened); } else if (opened !== null) { close(); }
   }
 
   function poll() {
     if (document.hidden) { return; }
     fetch(data.positions, { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (answer) { if (answer) { draw(answer); } });
+      .then(function (r) { return r.ok ? r.json() : (r.status >= 400 && r.status < 500 ? false : null); })
+      .then(function (answer) {
+        if (answer) { draw(answer); }
+        else if (answer === false) { marks.clearLayers(); close(); }  // no longer to be seen: nothing left as live
+      });
   }
 
   function fullScreen(on) {
