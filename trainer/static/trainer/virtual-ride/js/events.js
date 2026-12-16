@@ -146,7 +146,9 @@ $('#btnFinish').onclick = e => {
 $('#btnQuit').onclick = e => {
   // a race left, or snapshots that would go with the ride unsaved (the maintainer, 2026-12-16), ask a second press
   const leaving = leavesRace(), unsaved = Shots.list.length, button = e.currentTarget.textContent; // none is saved before the results
-  const words = [leaving && t('pause.leaveRace', { button }), unsaved && t('shots.unsaved', { n: unsaved, button, finish: $('#btnFinish').textContent })];
+  // Finish keeps them, in a ride; on the start line, its countdown, there is no Finish to name (review)
+  const kept = phase === 'race' ? t('shots.unsaved', { n: unsaved, button, finish: $('#btnFinish').textContent }) : t('shots.unsavedLeave', { n: unsaved, button });
+  const words = [leaving && t('pause.leaveRace', { button }), unsaved && kept];
   if ((leaving || unsaved) && !sureToLeave(e.currentTarget, words.filter(Boolean).join(' '))) return;
   notLeaving();
   // a ride together left unsaved keeps what the browser kept of it: its card's "Continue" carries it on, track and all
