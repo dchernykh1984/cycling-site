@@ -157,6 +157,7 @@ refused --, the reason of a refusal, and, for one that differs, the overlap and 
 | built_at | datetime | |
 | riders | JSON | every rider that level is given, as `GET /positions` gives them (R10) |
 | shown_at | JSON | each rider's shown moment for that level, never served: `GET /tracks` cuts the line at it |
+| opened_at | JSON | each rider's window opening as built, never served: `GET /tracks` cuts the line from it -- a track's own is cleared while its analysis is set back (R10) |
 
 ## HelpCall
 

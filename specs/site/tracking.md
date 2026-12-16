@@ -127,8 +127,9 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    active bibs (of a line's stage bibs, the line's own number), a rider without one waiting -- as the device `online-judge` of the finish-times or remote-points stream,
    at the event's tracks' priority, while the event has its upload token, is approved, not deleted, and has timing by
    tracks on; a mark moved meanwhile outlives the writing. A new priority rewrites every stream with a raised revision.
-4. **Given** a gate added, moved or removed, the margin changed, or `POST .../tracking/recount`, **Then** every track of
-   the event is counted again from what it holds, a few seconds a round; a rider moved to another category has their
+4. **Given** a gate added, moved or removed, the event's days, place or margin changed, or `POST .../tracking/recount`,
+   **Then** every track of the event is counted again from what it holds, a few seconds a round; a gate's timing point
+   changed alone moves its lines from the old point to the new; a rider moved to another category has their
    track counted again; the event's bibs changed, an entry or an account deleted mark every point. The settings say
    `recount`: `waiting` until it is done, then `idle`.
 5. **Given** a start gate that gives its groups their starts, **Then** each group it serves -- its categories, else
