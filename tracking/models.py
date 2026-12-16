@@ -482,6 +482,9 @@ class ShownMarks(models.Model):
     riders = models.JSONField(default=list)
     # each rider's shown moment for that level, by registration, never served: GET /tracks cuts the line at it
     shown_at = models.JSONField(default=dict)
+    # each rider's window opening as built, by registration, never served: GET /tracks cuts the line from it -- a
+    # track's own is cleared while its analysis is set back, and what came before it is never shown (R10)
+    opened_at = models.JSONField(default=dict)
 
     class Meta:
         constraints: ClassVar[list] = [

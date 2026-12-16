@@ -12,7 +12,7 @@ from api.endpoints import event_tracking
 from api.tests import ApiTestMixin
 from calendar_app.models import Competition
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
-from tracking import recount
+from tracking import analysis, recount
 from tracking.models import Audience, Gate, GateKind, HelpCall, Track
 
 DELAY_S = 600
@@ -144,3 +144,36 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         call.save(update_fields=["answered_at"])
         self._build()
         self.assertFalse(self._positions().json()["riders"][0]["help"])
+
+
+class SetBackTest(TrackedRiderCase, ApiTestMixin):
+    """While a track's analysis is set back -- a recount, a hole filled, a rider's file -- readers keep what was last
+    built of the rider, and are never given what came before the window's opening (R10)."""
+
+    def setUp(self):
+        super().setUp()
+        Gate.objects.create(
+            tracking=self.tracking,
+            kind=GateKind.CIRCLE,
+            lat=(LINE_LAT - 2000) / 1e6,
+            lon=LON / 1e6,
+            radius_m=50,
+            is_start=True,
+        )
+        self.tracking.audience = Audience.EVERYONE
+        self.tracking.save(update_fields=["audience"])
+        # from home, two kilometres south of the start, a position a minute towards it and past it
+        rows = [(-1800 + 60 * i, LINE_LAT - 20000 + 1000 * i, 0) for i in range(31)]
+        self._send(_piece(1, rows))
+        recount.run_once()
+        recount.run_once()
+        event_tracking._kept.clear()
+        self.opened = int(Track.objects.get().shown_from.timestamp() * 1000)
+        self.url = f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}"
+
+    def test_a_readers_track_never_starts_before_the_window_opened_while_set_back(self):
+        line = self.get(self.url).json()["line"]
+        self.assertTrue(line and all(point[2] >= self.opened for point in line))
+        analysis.set_back(Track.objects.all())  # the marks are those built before
+        line = self.get(self.url).json()["line"]
+        self.assertTrue(line and all(point[2] >= self.opened for point in line))
