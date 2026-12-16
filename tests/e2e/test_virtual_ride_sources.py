@@ -1004,6 +1004,25 @@ def test_words_kept_to_be_read_come_back_after_others_and_end_with_their_ride(pa
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("kept", ["'Stages 30183'", "{ a: 1 }", "[null, 7, 'Stages 30183']"])
+def test_a_ticked_list_of_any_shape_from_the_account_leaves_the_devices_list_whole(page: Page, live_server, kept):
+    """The settings come back from the account as any JSON: a list of something else broke the devices' list (review,
+    2026-12-16). Names in it still count."""
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"replaceSettings({{ ...settings, zeroOnConnect: {kept} }}, {{}})")
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    ask = page.locator("#devList li", has_text=_NAME).get_by_role("checkbox", name=_said(page, "zero.ask"))
+    expect(ask).to_be_visible()
+    if kept.startswith("["):
+        expect(ask).to_be_checked()
+    else:
+        expect(ask).not_to_be_checked()
+    assert errors == []
+
+
+@pytest.mark.django_db(transaction=True)
 def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
     """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
     _trainer_in_its_menu(page, live_server)
