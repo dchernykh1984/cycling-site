@@ -16,7 +16,7 @@ from cycling_site.storage import NO_ROOM
 from event_photos.models import IssuedBib
 from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
-from tracking import files, recount
+from tracking import files, recount, store
 from tracking.models import Crossing, FileState, Piece, SourceKind, Track, TrackSource
 
 
@@ -55,6 +55,27 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
 
     def _file(self):
         return TrackSource.objects.get(kind=SourceKind.FILE)
+
+    def _both_files(self):
+        """The track's own file of the phone's pieces, and a file uploaded for the rider."""
+        self._send(_piece(1, [(-600, LINE_LAT, 0), (-590, LINE_LAT + 10, 0)]))
+        self.assertEqual(self._upload("ride.gpx", _gpx(CROSSING)).status_code, 200)
+        found = store.path_of(Track.objects.get()), files.path_of(self._file())
+        self.assertTrue(all(path.exists() for path in found))
+        return found
+
+    def test_the_track_files_leave_the_disk_with_the_riders_account(self):
+        """FR-012: tracks are removed with the rider's account -- their files too, not the rows alone."""
+        found = self._both_files()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.rider.delete()
+        self.assertFalse(any(path.exists() for path in found))
+
+    def test_the_track_files_leave_the_disk_with_their_event(self):
+        found = self._both_files()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.comp.delete()
+        self.assertFalse(any(path.exists() for path in found))
 
     def test_a_file_with_no_track_held_is_added_and_its_crossings_count(self):
         resp = self._upload("ride.gpx", _gpx(CROSSING))
