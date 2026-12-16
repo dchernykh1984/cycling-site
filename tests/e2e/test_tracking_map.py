@@ -39,6 +39,7 @@ def ridden(approved_competition):
         built_at=now,
         riders=[{"registration": entry.pk, "fields": {"bib": "77"}, "lat": 43.208, "lon": 76.9, "finished": False}],
         shown_at={str(entry.pk): int(now.timestamp() * 1000)},
+        opened_at={str(entry.pk): int((now - datetime.timedelta(minutes=6)).timestamp() * 1000)},  # the window opened
     )
     return approved_competition
 
