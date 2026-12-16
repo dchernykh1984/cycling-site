@@ -32,7 +32,9 @@ def _riding(page: Page, live_server, watts: int, mode: str = "free", ergo=(0, 20
 
 
 def _ride(page: Page, seconds: int) -> None:
-    page.evaluate(f"() => {{ for (let i = 0; i < {seconds * 10}; i++) drawFrame(100); }}")
+    # frames of half a second: each one draws the scene, in software on a runner, and a test of a hundred of them
+    # kept the page from answering a click for a minute under load
+    page.evaluate(f"() => {{ for (let i = 0; i < {seconds * 2}; i++) drawFrame(500); }}")
 
 
 def _told(page: Page):
@@ -150,3 +152,35 @@ def test_on_a_320_px_phone_the_lock_and_its_steps_fit_under_the_plates_in_kazakh
     assert down["x"] + down["width"] <= lock["x"] and lock["x"] + lock["width"] <= up["x"], (down, lock, up)
     # the power held whole on its button: no word under its neighbour
     assert page.evaluate("(() => { const b = $('#btnLock'); return b.scrollWidth <= b.clientWidth; })()")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_power_held_is_the_last_seconds_by_their_time_not_by_their_frames(page: Page, live_server):
+    """2 s at 100 W in frames of 250 ms, then 1 s at 300 W in frames of 50 ms: some 167 W by their time, some 243 W by
+    their frames (review, 2026-12-16)."""
+    _riding(page, live_server, 100)
+    page.evaluate(
+        "() => { for (let i = 0; i < 8; i++) drawFrame(250); demoP = 300; for (let i = 0; i < 20; i++) drawFrame(50); }"
+    )
+    page.locator("#btnLock").click()
+    _ride(page, 1)
+    told = _told(page)
+    assert told[0] == "power" and 150 <= told[1] <= 170, told
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_lock_stands_in_a_ride_together_and_not_in_a_group_race_nor_a_time_trial(page: Page, live_server):
+    _riding(page, live_server, 200)
+    kinds = page.evaluate(
+        """() => {
+            const seen = {};
+            const kinds = [['together', { kind: 'ride' }], ['race', { kind: 'race', race: { mode: 'group' } }],
+                           ['itt', { kind: 'race', race: { mode: 'itt' } }]];
+            for (const [name, ride] of kinds) {
+                groupRide = ride; seen[name] = PowerLock.where();
+            }
+            groupRide = null;
+            return seen;
+        }"""
+    )
+    assert kinds == {"together": True, "race": False, "itt": False}
