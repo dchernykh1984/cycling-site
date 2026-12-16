@@ -1039,6 +1039,19 @@ main .article-body h3 {
     align-items: center;
     justify-content: center;
 }
+/* The calls' banner's Answer in the dark mode: Bootstrap's dark outline drew near-black words on the
+   banner's dark red, 1.5:1; there it takes the banner's own words' colour, filled with it under the
+   pointer. The light mode keeps its look. */
+[data-bs-theme="dark"] .tracking-help-banner .btn-outline-dark {
+    --bs-btn-color: var(--bs-alert-color);
+    --bs-btn-border-color: var(--bs-alert-color);
+    --bs-btn-hover-color: var(--bs-alert-bg);
+    --bs-btn-hover-bg: var(--bs-alert-color);
+    --bs-btn-hover-border-color: var(--bs-alert-color);
+    --bs-btn-active-color: var(--bs-alert-bg);
+    --bs-btn-active-bg: var(--bs-alert-color);
+    --bs-btn-active-border-color: var(--bs-alert-color);
+}
 /* The gates' map on the timing-by-tracks settings page (issue #447): the event map's own height. */
 #gates-map { height: 320px; border-radius: 0.375rem; }
 /* The event map in full screen where the browser has no Fullscreen API for it (an iPhone): fixed over the page. */
