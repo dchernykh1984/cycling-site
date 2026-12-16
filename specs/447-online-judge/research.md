@@ -195,7 +195,11 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   pieces are kept, the latest two hundred of them (`Track.ahead`), and dropped as pieces cover them. They are
   looked through for the rider's start and finish gates as they come, each with the one before it -- coarsely,
   a position an exchange --: a finish found there closes the window at once, until the pieces put its moment
-  right, and a reader is never shown a position ahead of the track past it.
+  right, and a reader is never shown a position ahead of the track past it. A lap's crossing of a finish line
+  holds a reader's view there too, for the minute until its piece is read; a start gate's crossing within its pause
+  of the window's opening is the rider rolling over the line at the start. The analysis reads only positions inside
+  the event's days as they are now -- a postponed event's old day opens no window -- and none stamped ahead of the
+  site's clock; a reader is never given a place from before the window's opening.
 - **The shown moment** for a reader: now less the delay; with "movement only", the latest moment at which the
   rider's moving time, counted from the window's opening, was at least the delay less than it is at the end of what
   is analysed -- always inside the track. A reader is given a rider only once the shown moment has reached the
