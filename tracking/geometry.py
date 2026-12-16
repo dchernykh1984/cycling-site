@@ -37,8 +37,9 @@ def _side(a, b, p) -> float:
 
 
 def line(a: Place, b: Place, first: Place, second: Place) -> Crossed | None:
-    """The step's crossing of the segment a-b. A position on the line itself counts with the side it leaves for,
-    so a step that ends on the line and the next that leaves it make one crossing, not two or none."""
+    """The step's crossing of the segment a-b. A position exactly on the line counts as on its right: a passing
+    through it is one crossing either way; one that only touches the line from the left and goes back is a crossing
+    and its way back at the same moment, one passing where the line is one timing point (``crossings``)."""
     at = _plane(a)
     pa, pb, p1, p2 = at(a), at(b), at(first), at(second)
     s1, s2 = _side(pa, pb, p1), _side(pa, pb, p2)
