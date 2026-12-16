@@ -35,11 +35,14 @@ def missing(track: Track) -> list[list[int]]:
 
 
 def _battery(track: Track) -> int | None:
-    if track.ahead and isinstance(track.ahead[-1].get("battery"), int):
-        return track.ahead[-1]["battery"]
+    """The battery of the rider's newest position that has a reading, by its own time: of the positions ahead of the
+    track and the last held piece's end -- -1 is a phone that has none (the contract)."""
+    known = [(p.get("t", 0), p.get("battery")) for p in track.ahead]
     last = Piece.objects.filter(track=track, state=PieceState.HELD).order_by("-t_last").first()
-    battery = last.last.get("battery") if last is not None and last.last else None
-    return battery if isinstance(battery, int) and battery >= 0 else None
+    if last is not None and last.last:
+        known.append((last.last.get("t", 0), last.last.get("battery")))
+    readings = [(t, battery) for t, battery in known if isinstance(battery, int) and battery >= 0]
+    return max(readings)[1] if readings else None
 
 
 def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now) -> dict:
