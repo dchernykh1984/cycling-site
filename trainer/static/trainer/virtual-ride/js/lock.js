@@ -12,7 +12,7 @@
 // trainer back that holds no power, which is said.
 const LOCK_AVG_S = 3, LOCK_STEP_W = 5, LOCK_MIN_W = 20, LOCK_MAX_W = 2000;
 const PowerLock = {
-  on: false, w: 0, seen: [], plan: true, holding: false,
+  on: false, w: 0, seen: [], plan: true, holding: false, could: false,
   // the ride's power step by step, each its seconds, its last seconds kept for the average: a frame's or a hidden
   // page's tick each count for their time, not one apiece (review, 2026-12-16)
   feed(t, P, dt) {
@@ -66,16 +66,20 @@ const PowerLock = {
 // does -- dropped then, the trainer came back riding the grade with nothing said (review, 2026-12-16)
 function trainerAway() { const d = Sensors.trainer(); return !!d && (d.status === 'reconnecting' || d.status === 'connecting'); }
 // the lock over the power's plate wherever a trainer holds a power, and while it is away a moment on its way back -- the
-// lock keeps its place then, in a workout as in a ride: the HUD jumped 50 px and back (review, 2026-12-16); the plate's
-// figures keep its room from a ride's countdown on, so that they stay put when it shows at the start; and while it
-// holds in a ride free or together, the power held and its steps in a line under the plate
+// lock keeps its place then, in a workout as in a ride: the HUD jumped 50 px and back (review, 2026-12-16) -- but only a
+// trainer that held a power when last online: one that holds none showed a lock it never had at every dropout, the
+// plates moving for it (review, 2026-12-17); the plate's figures keep its room from a ride's countdown on, so that they
+// stay put when it shows at the start; and while it holds in a ride free or together, the power held and its steps in a
+// line under the plate
 function renderLock() {
   const plan = PowerLock.planHere(), where = PowerLock.where(), can = Trainer.canErg(), away = trainerAway();
-  if (PowerLock.on && (!where || (!can && !away))) {
+  if (!away) PowerLock.could = can;
+  const may = away ? PowerLock.could : can;
+  if (PowerLock.on && (!where || !may)) {
     PowerLock.on = false; Trainer.last = -10;
     if (where) toast(t('lock.lost')); // the trainer back holds no power: said, not dropped unseen
   }
-  const on = PowerLock.on, btn = $('#btnLock'), plate = $('#vPower').closest('.pbox'), may = can || away;
+  const on = PowerLock.on, btn = $('#btnLock'), plate = $('#vPower').closest('.pbox');
   const room = plan || ((phase === 'race' || phase === 'countdown') && PowerLock.freeRide());
   plate.classList.toggle('lockable', room && may);
   btn.classList.toggle('hidden', !((plan || where) && may));

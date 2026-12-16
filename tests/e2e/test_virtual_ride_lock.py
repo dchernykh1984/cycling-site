@@ -302,3 +302,14 @@ def test_on_a_320_x_568_phone_a_workout_s_words_keep_clear_of_the_step_s_box(pag
                    return $('#toast').textContent === t('erg.off') && (a.top >= box.bottom || a.bottom <= box.top); }"""
     )
     assert clear
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_trainer_that_holds_no_power_shows_no_lock_when_it_drops_out(page: Page, live_server):
+    """Its every dropout showed a lock it never had, the plates moving for it (review, 2026-12-17)."""
+    _riding(page, live_server, 180, ergo=None)
+    figures = page.evaluate(_FIGURES)
+    page.evaluate("() => { theTrainer.status = 'reconnecting'; theTrainer.ctrl = false; updateModeUI(); }")
+    expect(page.locator("#btnLock")).to_be_hidden()
+    assert page.evaluate(_FIGURES) == figures
+    assert "lockable" not in (page.locator(".pbox").get_attribute("class") or "")
