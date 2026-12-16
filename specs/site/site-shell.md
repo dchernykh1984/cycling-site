@@ -163,22 +163,22 @@ second every two minutes in its track).
 A power meter connected over Bluetooth that has a control point (Cycling Power Control Point) is calibrated as a bike
 computer does it, in a window of its own -- on the web and in the desktop app alike: what to do -- cranks upright, feet
 off the pedals, the bike left alone --, Start, which asks the meter to set its zero (offset compensation), and how it
-went: done, with the zero offset the meter names -- a 0 names none: Stages sends 0 over Bluetooth after every
-calibration, its own value going over ANT+ alone (the maintainer, 2026-12-16) --, or failed, or that the meter takes no
-such command, or that it never answered (30 s), or that its link dropped, or the browser's own refusal; Again and
-Close. The meter's card keeps its
-last result on the visit -- when, and its offset or that it failed -- under its tags (the maintainer, 2026-12-16: said
-in the devices' hint under the list, it went unseen) -- kept, with the box below, while the meter sleeps. Calibrate
-beside its Disconnect opens the window; and a box on the card, "offer calibration when it connects", kept with the
-member's settings and so with the account, opens it by itself each time the meter connects -- a connection the member
-or the page made, not the meter's waking from sleep; in the menu or on a ride's results, two meters in turn, and a
-meter that connected before the account's copy came once it comes. In a ride it does not open, the rider pedalling:
-the screen says the meter connected and can be calibrated from the pause, whose card offers it until it is done; a
-ride being built counts as a ride. A ride that starts with the window open closes it; a calibration under way goes on
-and how it went is said on the screen. Such news waits for the countdown's digits and is kept to be read whole, coming
-back after words that took its place. The window holds the focus, its words its description, and gives the focus back
-to the button that opened it, else to where it was, else to the pause's Resume. A smart trainer has no such window -- its spin-down is its maker's own procedure -- nor has a sensor heard over
-ANT+, which the page only listens to (`tests/e2e/test_virtual_ride_sources.py`).
+went: done, with the zero offset the meter names -- a 0 names none (the maintainer, 2026-12-16): Stages' users report a
+0 over Bluetooth after every calibration, and the maintainer's Stages gave 0 here while their Garmin, over ANT+, showed
+914 --, or failed, or that the meter takes no such command, or that it never answered (30 s), or that its link dropped,
+or the browser's own refusal; Again and Close. The meter's card keeps its last result on the visit -- when, and its
+offset or that it failed -- under its tags (the maintainer, 2026-12-16: said in the devices' hint under the list, it
+went unseen) -- kept, with the box below, while the meter sleeps. Calibrate beside its Disconnect opens the window; and
+a box on the card, "offer calibration when it connects", kept with the member's settings and so with the account, opens
+it by itself each time the meter connects -- a connection the member or the page made, not the meter's waking from
+sleep; in the menu or on a ride's results, two meters in turn, and a meter that connected before the account's copy came
+once it comes. In a ride it does not open, the rider pedalling: the screen says the meter connected and can be
+calibrated from the pause, whose card offers it until it is done; a ride being built counts as a ride. A ride that
+starts with the window open closes it; a calibration under way goes on and how it went is said on the screen. Such news
+waits for the countdown's digits and is kept to be read whole, coming back after words that took its place. The window
+holds the focus, its words its description, and gives the focus back to the button that opened it, else to where it was,
+else to the pause's Resume. A smart trainer has no such window -- its spin-down is its maker's own procedure -- nor has
+a sensor heard over ANT+, which the page only listens to (`tests/e2e/test_virtual_ride_sources.py`).
 
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, read only; a smart
 trainer is driven over Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that
