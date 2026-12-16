@@ -241,8 +241,10 @@ class BLEDev {
       const v = await Promise.race([answer, gone, new Promise(resolve => { timer = setTimeout(() => resolve(null), wait); })]);
       if (!v) return { why: v === null ? 'silent' : 'gone' };
       const how = v.getUint8(2);
-      // the offset it found, a signed 16-bit value; all its bits set stands for none to tell (CP_NO_OFFSET)
-      const told = v.byteLength >= 5 && v.getUint16(3, true) !== CP_NO_OFFSET;
+      // the offset it found, a signed 16-bit value; all its bits set stands for none to tell (CP_NO_OFFSET), and so does
+      // a 0: Stages sends 0 there over Bluetooth after every calibration -- its value (some 890 points) goes over ANT+
+      // alone --, and "zero offset 0" read as a number that meant something (the maintainer, 2026-12-16)
+      const raw = v.byteLength >= 5 ? v.getUint16(3, true) : CP_NO_OFFSET, told = raw !== CP_NO_OFFSET && raw !== 0;
       return how === CP_DONE ? { offset: told ? v.getInt16(3, true) : null } : { why: how === CP_UNKNOWN ? 'unknown' : 'failed' };
     } catch (e) { return { why: 'refused', msg: e && e.message ? e.message : String(e) }; } finally { clearTimeout(timer); this.zeroEnds = null; point.removeEventListener('characteristicvaluechanged', heard); }
   }

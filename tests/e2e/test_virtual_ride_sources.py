@@ -828,7 +828,7 @@ def test_the_calibration_window_is_worked_from_the_keyboard_and_its_news_is_read
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("answer", [[1], [1, 0xFF, 0xFF]])
+@pytest.mark.parametrize("answer", [[1], [1, 0xFF, 0xFF], [1, 0, 0]])  # a 0, as Stages sends it over Bluetooth
 def test_a_meter_that_names_no_offset_is_calibrated_without_a_number(page: Page, live_server, answer):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_METER, answer)
