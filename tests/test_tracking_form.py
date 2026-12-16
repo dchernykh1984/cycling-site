@@ -45,7 +45,8 @@ class FormBoxTest(TestCase):
         saved yet, says where they will be -- at the bottom of the event's page, under its timing token."""
         settings_page = in_language(reverse("tracking_settings", args=[self.event.pk]), "en")
         edited = self.client.get(self.edit)
-        self.assertContains(edited, f'<a href="{settings_page}">Timing by tracks</a>', html=False)
+        # in a tab of its own: the form's edits not saved yet stay
+        self.assertContains(edited, f'<a href="{settings_page}" target="_blank" rel="noopener">Timing by tracks</a>')
         self.assertContains(edited, 'under "Timing system token"')
         new = self.client.get(in_language(reverse("calendar_submit"), "en") + "?new=1")
         self.assertContains(new, "Once it is saved, its gates and who sees the riders are set at the bottom")
