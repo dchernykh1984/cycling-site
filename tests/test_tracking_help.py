@@ -9,7 +9,7 @@ from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import override
+from django.utils.translation import gettext, override
 
 from api.tests import _user
 from locations.maps import point_links
@@ -36,6 +36,15 @@ class _Calls:
             "now": {"t": now_ms, "lat": LINE_LAT, "lon": LON},
         }
 
+    def _call_placed(self, place_age_s, lat=LINE_LAT, pressed_s_ago=0):
+        """The same call, its press ``pressed_s_ago`` seconds ago, with a place ``place_age_s`` seconds old -- or none
+        for ``None``."""
+        now_ms = int(timezone.now().timestamp() * 1000)
+        body = {"help": {"id": "c0ffee01", "t": now_ms - pressed_s_ago * 1000, "called_off": False}}
+        if place_age_s is not None:
+            body["now"] = {"t": now_ms - place_age_s * 1000, "lat": lat, "lon": LON}
+        return body
+
 
 class HelpTest(_Calls, TrackedRiderCase):
     def test_a_call_is_taken_once_with_the_place_its_exchange_tells(self):
@@ -45,6 +54,21 @@ class HelpTest(_Calls, TrackedRiderCase):
         call = HelpCall.objects.get()
         self.assertEqual((round(call.lat * 1e6), round(call.lon * 1e6)), (LINE_LAT, LON))
         self.assertTrue(call.open)
+
+    def test_a_later_request_puts_a_newer_place_with_its_time_never_an_older_one(self):
+        """A call pressed with an old place, or none, is put right by the fresh fix that follows (tracker R7)."""
+        self._exchange(self._call_placed(None))
+        self.assertIsNone(HelpCall.objects.get().lat)
+        self._exchange(self._call_placed(600, lat=LINE_LAT - 1000))  # ten minutes old
+        call = HelpCall.objects.get()
+        self.assertEqual(round(call.lat * 1e6), LINE_LAT - 1000)
+        old_at = call.place_at
+        self._exchange(self._call_placed(1))
+        call = HelpCall.objects.get()
+        self.assertEqual(round(call.lat * 1e6), LINE_LAT)
+        self.assertGreater(call.place_at, old_at)
+        self._exchange(self._call_placed(1200, lat=LINE_LAT - 2000))  # an older one from the other sender
+        self.assertEqual(round(HelpCall.objects.get().lat * 1e6), LINE_LAT)
 
     def test_its_rider_calls_it_off_and_it_stays(self):
         self._exchange(self._call())
@@ -135,6 +159,16 @@ class HelpForEditorsTest(_Calls, TrackedRiderCase):
         help_calls.mail_calls()
         self.assertIn(f"{call.lat}, {call.lon}", mail.outbox[0].body)
 
+    def test_the_settings_page_and_the_api_tell_the_places_time(self):
+        call = HelpCall.objects.get()
+        with override("en"):
+            page = reverse("tracking_settings", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        moment = timezone.localtime(call.place_at, self.comp.timezone).strftime(help_calls.PAGE_MOMENT)
+        self.assertContains(self.client.get(page), f"as of {moment}")
+        listed = self._get(self.base, self.author).json()[0]
+        self.assertEqual(listed["place_at"], int(call.place_at.timestamp() * 1000))
+
     @override_settings(MAP_LINK_SERVICES=["osm"])
     def test_a_calls_place_opens_in_the_map_services_the_site_offers(self):
         with override("en"):
@@ -179,6 +213,49 @@ class HelpMailTest(_Calls, TrackedRiderCase):
         for link in links:
             self.assertIn(link.url, message.body)
         self.assertNotIn("&amp;", message.body)
+
+    def test_the_mail_tells_how_old_the_place_is(self):
+        self._exchange(self._call_placed(300))
+        help_calls.mail_calls()
+        call = HelpCall.objects.get()
+        moment = timezone.localtime(call.place_at, self.comp.timezone).strftime(help_calls.MAIL_MOMENT)
+        self.assertIn(moment, mail.outbox[0].body)
+
+    def test_a_mail_that_told_no_place_is_followed_by_one_with_the_newer_place_once(self):
+        self._exchange(self._call_placed(None))
+        self.assertEqual(help_calls.mail_calls(), 1)
+        self.assertEqual(help_calls.mail_calls(), 0)  # nothing newer yet
+        self._exchange(self._call_placed(2))
+        self.assertEqual(help_calls.mail_calls(), 1)
+        newer = mail.outbox[1]
+        with override(self.comp.submitted_by.preferred_language or "ru"):
+            self.assertIn(gettext("A newer place: %(name)s, %(event)s").split(":")[0], newer.subject)
+        self.assertIn(f"{LINE_LAT / 1e6}", newer.body)
+        self._exchange(self._call_placed(1, lat=LINE_LAT + 500))
+        self.assertEqual(help_calls.mail_calls(), 0)  # once
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_a_mail_that_told_an_old_place_is_followed_by_the_newer_one(self):
+        self._exchange(self._call_placed(3600, lat=LINE_LAT - 1000))  # an hour before the press
+        help_calls.mail_calls()
+        self._exchange(self._call_placed(2))
+        self.assertEqual(help_calls.mail_calls(), 1)
+        self.assertIn(f"{LINE_LAT / 1e6}", mail.outbox[1].body)
+
+    def test_a_mail_that_told_a_fresh_place_is_not_followed(self):
+        self._exchange(self._call_placed(10))
+        help_calls.mail_calls()
+        self._exchange(self._call_placed(1, lat=LINE_LAT + 500))
+        self.assertEqual(help_calls.mail_calls(), 0)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_a_call_answered_or_called_off_sends_no_more_mail(self):
+        self._exchange(self._call_placed(None))
+        help_calls.mail_calls()
+        HelpCall.objects.update(answered_at=timezone.now())
+        self._exchange(self._call_placed(2))
+        self.assertEqual(help_calls.mail_calls(), 0)
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_with_no_author_nothing_is_sent_and_nothing_tried_again(self):
         type(self.comp).objects.filter(pk=self.comp.pk).update(submitted_by=None)

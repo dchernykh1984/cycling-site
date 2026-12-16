@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any, TypeIs
 
 from django.db import OperationalError, connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext
 
@@ -309,27 +310,48 @@ def is_call(call: object) -> TypeIs[dict]:
 
 def take_help(key: TrackerKey, tracking: EventTracking, call, now) -> dict | None:
     """A call for help, or its calling off (R12): taken whenever the key is good -- timing by tracks off, outside the
-    days, the event closed --, once for its own id, with the place the same exchange tells, else the newest known."""
+    days, the event closed --, once for its own id. Each of its requests may bring a newer place: the newest, by the
+    place's own time, is kept -- the same exchange's position or the newest the site holds."""
     if not is_call(call):
         return None
     call_id, at = call["id"], call["t"]
     with transaction.atomic():
         track = _track(key, tracking)
         source = _source(track, key)
-        lat = lon = None
-        if isinstance(now, dict) and pieces.is_place(now.get("lat"), now.get("lon")):
-            lat, lon = now["lat"] / 1e6, now["lon"] / 1e6
-        elif track.ahead:
-            lat, lon = track.ahead[-1]["lat"] / 1e6, track.ahead[-1]["lon"] / 1e6
-        found, _ = HelpCall.objects.get_or_create(
+        place = _newest_place(track, now)
+        lat, lon, place_at = place if place is not None else (None, None, None)
+        found, made = HelpCall.objects.get_or_create(
             track=track,
             call_id=call_id,
-            defaults={"key": key, "source": source, "at": _moment(at), "lat": lat, "lon": lon},
+            defaults={
+                "key": key,
+                "source": source,
+                "at": _moment(at),
+                "lat": lat,
+                "lon": lon,
+                "place_at": place_at,
+            },
         )
+        if not made and place_at is not None:
+            # compared in the update itself: two senders of one call never put an older place over a newer
+            HelpCall.objects.filter(pk=found.pk).filter(Q(place_at__isnull=True) | Q(place_at__lt=place_at)).update(
+                lat=lat, lon=lon, place_at=place_at
+            )
         if call.get("called_off") is True and found.called_off_at is None:
             found.called_off_at = timezone.now()
             found.save(update_fields=["called_off_at"])
     return _call(found)
+
+
+def _newest_place(track: Track, now) -> tuple[float, float, datetime.datetime] | None:
+    """The newest place a call can be given, with its own time: the request's position or the newest the site holds."""
+    known = list(track.ahead[-1:])
+    if isinstance(now, dict) and pieces.is_moment(now.get("t")) and pieces.is_place(now.get("lat"), now.get("lon")):
+        known.append(now)
+    if not known:
+        return None
+    newest = max(known, key=lambda p: p["t"])
+    return newest["lat"] / 1e6, newest["lon"] / 1e6, _moment(newest["t"])
 
 
 def _call(found: HelpCall) -> dict:

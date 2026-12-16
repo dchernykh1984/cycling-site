@@ -1,1 +1,1 @@
-{% load i18n %}{% autoescape off %}{% blocktrans with name=name event=event %}A call for help: {{ name }}, {{ event }}{% endblocktrans %}{% endautoescape %}
+{% load i18n %}{% autoescape off %}{% if newer %}{% blocktrans with name=name event=event %}A newer place: {{ name }}, {{ event }}{% endblocktrans %}{% else %}{% blocktrans with name=name event=event %}A call for help: {{ name }}, {{ event }}{% endblocktrans %}{% endif %}{% endautoescape %}
