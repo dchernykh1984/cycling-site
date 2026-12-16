@@ -275,7 +275,7 @@
         </div>
       </div>
 
-      {% if is_organizer_plus %}{% include "tracking/_form_box.html" with reg_form=reg_form %}{% endif %}
+      {% if is_organizer_plus %}{% include "tracking/_form_box.html" with reg_form=reg_form settings_of=competition %}{% endif %}
 
       {% include "calendar_app/_upload_on_pick.html" %}
       {% include "calendar_app/_files_together.html" %}

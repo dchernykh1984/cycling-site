@@ -4,6 +4,7 @@ import datetime
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.translation import gettext, override
 
 from accounts.models import User
 from assistant import fields
@@ -38,6 +39,20 @@ class FormBoxTest(TestCase):
         self.assertContains(self.client.get(self.edit), 'id="timing_by_tracks"')
         self._save()
         self.assertFalse(EventTracking.objects.get(competition=self.event).enabled)
+
+    def test_the_box_says_where_its_settings_are_and_an_edited_event_links_them(self):
+        """Under the box (the maintainer, 2026-12-16): an event being edited links its settings page; a new one, not
+        saved yet, says where they will be -- at the bottom of the event's page, under its timing token."""
+        settings_page = in_language(reverse("tracking_settings", args=[self.event.pk]), "en")
+        edited = self.client.get(self.edit)
+        self.assertContains(edited, f'<a href="{settings_page}">Timing by tracks</a>', html=False)
+        self.assertContains(edited, 'under "Timing system token"')
+        new = self.client.get(in_language(reverse("calendar_submit"), "en") + "?new=1")
+        self.assertContains(new, "Once it is saved, its gates and who sees the riders are set at the bottom")
+        self.assertNotContains(new, "/tracking/")
+        with override("ru"):
+            russian = self.client.get(in_language(reverse("competition_edit", args=[self.event.pk]), "ru"))
+            self.assertContains(russian, gettext("Timing system token"))
 
     def test_an_event_never_switched_on_gets_no_row(self):
         self._save()

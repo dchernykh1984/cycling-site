@@ -7506,8 +7506,17 @@ msgstr "Оның уақытына тректі ауыстыру"
 msgid "Drop the file"
 msgstr "Файлды жою"
 
-msgid "The riders' phones time the event by their tracks. Its gates and who sees the riders are set on the event's page once it is saved."
-msgstr "Қатысушылардың телефондары уақытты олардың тректері бойынша белгілейді. Қақпалар мен қатысушыларды кім көретіні сақталғаннан кейін іс-шара бетінде бапталады."
+#: tracking/templates/tracking/_form_box.html:11
+msgid "The riders' phones time the event by their tracks."
+msgstr "Қатысушылардың телефондары уақытты олардың тректері бойынша белгілейді."
+
+#: tracking/templates/tracking/_form_box.html:11
+msgid "Its gates and who sees the riders are set on the <a href=\"%(settings_url)s\">Timing by tracks</a> page, also linked at the bottom of the event's page, under \"Timing system token\"."
+msgstr "Қақпалар мен қатысушыларды кім көретіні <a href=\"%(settings_url)s\">«Трек бойынша хронометраж»</a> бетінде бапталады; оған сілтеме іс-шара бетінің төменгі жағында, «Хронометраж жүйесінің токені» блогында да бар."
+
+#: tracking/templates/tracking/_form_box.html:11
+msgid "Once it is saved, its gates and who sees the riders are set at the bottom of the event's page, under \"Timing system token\"."
+msgstr "Сақталғаннан кейін қақпалар мен қатысушыларды кім көретіні іс-шара бетінің төменгі жағында, «Хронометраж жүйесінің токені» блогында бапталады."
 
 msgid "Choose a rider with an account and their file."
 msgstr "Тіркелгісі бар қатысушыны және оның файлын таңдаңыз."
