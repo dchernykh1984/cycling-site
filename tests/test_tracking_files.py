@@ -74,6 +74,17 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
         TrackSource.objects.filter(kind=SourceKind.FILE).delete()
         self.assertEqual(self._upload("photo.jpg", b"\xff\xd8").json()["reason"], "format")
 
+    def test_a_route_with_no_moments_is_refused_as_keeping_no_times(self):
+        """A GPX of where to ride, its points with no times: no times, not no positions."""
+        route = (
+            b'<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'
+            b'<trkpt lat="43.238" lon="76.94"/><trkpt lat="43.239" lon="76.94"/><trkpt lat="43.24" lon="76.94"/>'
+            b"</trkseg></trk></gpx>"
+        )
+        self._upload("route.gpx", route)
+        self._rounds()
+        self.assertEqual((self._file().file_state, self._file().file_reason), (FileState.REFUSED, "no_times"))
+
     def test_a_cut_file_is_refused_once_and_never_read_again(self):
         self._upload("ride.gpx", _gpx(CROSSING)[:-40])  # cut short in the middle of its last position
         self._rounds(1)
