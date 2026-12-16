@@ -7572,3 +7572,8 @@ msgstr "%(phone)s телефоны"
 #: tracking/forms.py:149
 msgid "A place is a latitude from -90 to 90 and a longitude from -180 to 180."
 msgstr "Орынның ендігі -90-нан 90-ға дейін, бойлығы -180-нен 180-ге дейін болады."
+
+#: tracking/templates/tracking/_riders_controls.html:11
+msgctxt "a position"
+msgid "min ago"
+msgstr "мин бұрын"

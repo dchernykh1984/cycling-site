@@ -7593,3 +7593,8 @@ msgstr "телефон %(phone)s"
 #: tracking/forms.py:149
 msgid "A place is a latitude from -90 to 90 and a longitude from -180 to 180."
 msgstr "Широта места — от -90 до 90, долгота — от -180 до 180."
+
+#: tracking/templates/tracking/_riders_controls.html:11
+msgctxt "a position"
+msgid "min ago"
+msgstr "мин назад"
