@@ -114,7 +114,7 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    the groups it serves (none: every group), its least pause, whether its groups start there and whether it gives
    them their starts with the burst's seconds and share; `GET`/`POST`/`PATCH`/`DELETE
    /api/v1/competitions/{id}/tracking/gates` do the same. Refused with the reason: a line without both ends, a circle
-   without a radius of 5-5000 m, a way back's point but on a line passed either way, a gate without a point that gives
+   without a radius of 5-5000 m, a place off the earth, a way back's point but on a line passed either way, a gate without a point that gives
    no starts, a point two gates time for one group, a group given starts by two gates. A W and P of the burst unset
    are 60 s and 50 per cent.
 2. **Given** a piece held, **Then** in its own transaction the crossings of the gates serving the rider are found
@@ -147,6 +147,10 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    everyone, its riders and their mentors, those who came by its secret link (`/<lang>/calendar/<id>/tracking/open/
    <key>/`, signed in, the key gone from the address; on an invite-only event only those it already lets in), or no
    one. An editor replaces the link (`POST .../tracking/link`): those who came by the old one see the riders no more.
+   Who sees the riders sees the event's gates too (FR-033): on the event's map, each named on a tap, and through
+   `GET .../tracking/gates`; editors alone change them. Riders are the entries not rejected: a rejected entry's rider
+   is given to readers no more, its marks built again then, after the event's days too, and no file of theirs is
+   taken (409). `GET .../tracking/positions` carries the event's `silent_after_s` with the riders.
 2. **Given** a track, **Then** the thread keeps it thinned for the maps (a point every 250 m or five minutes, and at each
    break or hole, the best phone's where it has positions), works out its stays (five minutes within 100 m) and the
    window a reader sees it in -- opened at the rider's first position within 500 m of a start gate of their group, a
@@ -189,7 +193,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    and its time and the time of the call, trying again until it goes; an event with no author has no one to mail,
    and the call stays on the administrators' banner. When that mail told no place, or one older than a minute at the
    press, the first newer place sends one more mail, while the call is open. A call called off before its mail sends
-   none; one called off after it sends that it was called off, once. Every moment names its clock.
+   none; one called off after it sends that it was called off, once. Every moment names its clock. An author whose
+   account is switched off is mailed nothing, as an event with no author.
 
 ### Story 7 -- An editor adds a rider's track file (P2)
 
