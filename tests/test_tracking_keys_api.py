@@ -1,6 +1,8 @@
 """A phone's key (issue #447, research R2, contracts/tracker-api.md): the code, its exchange, the key's life."""
 
 import datetime
+import gzip
+import json
 
 from django.test import TestCase
 from django.utils import timezone
@@ -52,6 +54,22 @@ class TrackerKeysApiTest(TestCase, ApiTestMixin):
         self.assertEqual((data["rider"]["name"], data["rider"]["entry"]), ("Petrov Ivan", self.entry.pk))
         key = TrackerKey.objects.get()
         self.assertNotEqual(key.digest, data["key"])  # only its hash is kept
+
+    def test_a_gzipped_request_gets_its_key_as_the_app_sends_every_body(self):
+        code = self._code().json()["code"]
+        body = gzip.compress(json.dumps({"code": code, "installation": PHONE}).encode())
+        got = self.client.post(
+            "/api/v1/tracker/keys", body, content_type="application/json", HTTP_CONTENT_ENCODING="gzip"
+        )
+        self.assertEqual(got.status_code, 200, got.content)
+        self.assertEqual(got.json()["rider"]["entry"], self.entry.pk)
+
+    def test_a_gzip_bomb_is_refused_not_unpacked(self):
+        bomb = gzip.compress(b"[" + b"0," * 2_000_000 + b"0]")
+        got = self.client.post(
+            "/api/v1/tracker/keys", bomb, content_type="application/json", HTTP_CONTENT_ENCODING="gzip"
+        )
+        self.assertEqual(got.status_code, 400)
 
     def test_the_phone_is_given_the_lines_own_bib_never_a_stages_or_one_under_review(self):
         for bib, state in (

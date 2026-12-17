@@ -1,6 +1,9 @@
+import json
 import re
+import zlib
 from http import HTTPStatus
 
+from django.conf import settings
 from ninja import NinjaAPI
 from ninja.errors import HttpError
 from ninja.parser import Parser
@@ -30,15 +33,34 @@ class _UnstorableTextError(ValueError):
     parse request body"; `_http_error` answers it as the 422 it is."""
 
 
+#: How large a gzipped body may grow unpacked when Django sets no limit of its own (its default).
+_UNPACKED_DEFAULT = 2_621_440
+
+
+def _gunzip(body: bytes) -> bytes:
+    """A body sent gzipped (``Content-Encoding: gzip``) -- the tracker app sends every body so, as its contract
+    says --, unpacked no larger than Django lets a body be read into memory: a bomb is refused, not unpacked."""
+    limit = settings.DATA_UPLOAD_MAX_MEMORY_SIZE or _UNPACKED_DEFAULT
+    unpacker = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    raw = unpacker.decompress(body, limit + 1)
+    if len(raw) > limit or unpacker.unconsumed_tail:
+        raise ValueError("The request is too large unpacked")
+    return raw
+
+
 class _TextParser(Parser):
-    """Ninja's parser, refusing the NUL character and the lone surrogate no text column can hold.
+    """Ninja's parser, reading a gzipped body unpacked and refusing the NUL character and the lone surrogate no
+    text column can hold.
 
     Neither can be saved, so a title that carried one came back as a 500 instead of a 422; the site's
     own forms refuse NUL field by field (Django's ProhibitNullCharactersValidator).
     """
 
     def parse_body(self, request):
-        data = super().parse_body(request)
+        if request.headers.get("Content-Encoding", "").lower() == "gzip":
+            data = json.loads(_gunzip(request.body))
+        else:
+            data = super().parse_body(request)
         if _carries_unstorable(data):
             raise _UnstorableTextError(UNSTORABLE_TEXT)
         return data
