@@ -294,7 +294,8 @@ the box keeping its size and the reading plates by it their place through the pl
 quiet or not --,
 the cadence it asks for, its cues as messages on the way, the time spent on the target -- the power's figure green
 within 5 % of the step's power and yellow within 10 %, never closer than 5 W and 10 W (5 % of a child's 40 W is 2 W,
-less than a reading jumps; the maintainer, 2026-12-17), and the time on the target counted by that green --; a
+less than a reading jumps; the maintainer, 2026-12-17) -- and the time on the target, counted on the power as read
+within the same 5 % and 5 W (the figure is graded on the power as shown, a mean of the seconds chosen if one is); a
 rider without a smart trainer sees the target over their estimated power, and the demo rides it.
 Only the picked workout's id is kept in the browser, and a workout that did not load holds the start
 until it loads or another plan is picked (`tests/e2e/test_virtual_ride_workouts.py`). Under the plan screen
