@@ -10,6 +10,7 @@
   <p class="mb-3">{{ entry.display_name }}</p>
   <p class="small mb-2">{% trans "On the phone you will ride with: the tracker app opens, tied to this entry. The button works once, for five minutes." %}</p>
   <a class="btn btn-primary mb-4" href="{{ app_link }}">{% trans "Open the tracker app" %}</a>
+  {% if another_phone and download %}<p class="small mb-4">{% trans "No tracker app on this phone yet?" %} <a href="{{ download }}">{% trans "Download the tracker app" %}</a></p>{% endif %}
   {% if another_phone %}
   <h2 class="h5" id="tracker-link-title">{% trans "Another phone" %}</h2>
   <p class="small mb-2" id="tracker-link-hint">{% trans "Open this address on the phone that will ride, within five minutes." %}</p>

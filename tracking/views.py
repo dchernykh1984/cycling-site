@@ -117,7 +117,7 @@ def _links(request, code: str, state: str = "") -> dict:
             f"intent://{request.get_host()}{path}#Intent;scheme=https;package={settings.TRACKER_APP_PACKAGE};"
             f"S.browser_fallback_url={quote(link, safe='')};end"
         )
-    return {"link": link, "app_link": app}
+    return {"link": link, "app_link": app, "download": settings.TRACKER_APP_DOWNLOAD_URL}
 
 
 def _qr(link: str):
@@ -176,7 +176,8 @@ def tracker_open(request):
     code = request.GET.get("code", "")
     state = request.GET.get("state", "")
     state = state if keys.STATE.fullmatch(state) else ""
-    context = {"meta_title": gettext("The tracker app")} | (_links(request, code, state) if code else {})
+    context = {"meta_title": gettext("The tracker app"), "download": settings.TRACKER_APP_DOWNLOAD_URL}
+    context |= _links(request, code, state) if code else {}
     return _private(render(request, "tracking/open.html", context))
 
 

@@ -7227,6 +7227,15 @@ msgstr "Другой телефон"
 msgid "Open this address on the phone that will ride, within five minutes."
 msgstr "Откройте этот адрес на телефоне, с которым поедете, в течение пяти минут."
 
+msgid "The app is for Android phones for now."
+msgstr "Приложение пока только для телефонов на Android."
+
+msgid "Download the tracker app"
+msgstr "Скачать приложение-трекер"
+
+msgid "No tracker app on this phone yet?"
+msgstr "На этом телефоне ещё нет приложения-трекера?"
+
 msgid "Or point that phone's camera at this code: it opens the same address."
 msgstr "Или наведите на этот код камеру того телефона: он откроет тот же адрес."
 

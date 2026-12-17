@@ -70,6 +70,23 @@ class RiderPagesTest(TestCase):
         self.assertIn('readonly value="http://testserver/en/tracker/open/?code=', page)
         self.assertIn('aria-labelledby="tracker-link-title"', page)
 
+    @override_settings(TRACKER_APP_DOWNLOAD_URL="https://example.test/tracker/releases")
+    def test_the_block_the_hand_over_and_the_landing_say_where_the_android_app_is_downloaded(self):
+        download = 'href="https://example.test/tracker/releases"'
+        self.client.force_login(self.rider)
+        block = self.client.get(self.detail).content.decode()
+        self.assertIn("The app is for Android phones for now.", block)
+        self.assertIn(download, block)
+        self.assertIn(download, self.client.post(self.ride, {"entry": self.entry.pk}).content.decode())
+        self.assertIn(download, self.client.get(self.landing + "?code=abc").content.decode())
+        self.assertIn(download, self.client.get(self.landing).content.decode())  # a link that lost its code
+
+    @override_settings(TRACKER_APP_DOWNLOAD_URL="")
+    def test_no_download_address_no_link(self):
+        self.client.force_login(self.rider)
+        self.assertNotIn("Download the tracker app", self.client.get(self.detail).content.decode())
+        self.assertNotIn("Download the tracker app", self.client.get(self.landing + "?code=abc").content.decode())
+
     def test_another_phone_gets_the_address_as_a_qr_code_too(self):
         """The phone that will ride opens the address by its camera: the code is the address the field shows."""
         self.client.force_login(self.rider)
@@ -116,6 +133,7 @@ class RiderPagesTest(TestCase):
             f"/tracker/open/?code={code}&amp;state={STATE}", page
         )  # the app knows the code wants its verifier
         self.assertNotIn("tracker-qr", page)  # the app's own sign-in is on the phone itself: no code for another
+        self.assertNotIn("No tracker app on this phone yet?", page)  # nor a download: the app is what asked
         body = {"code": code, "installation": PHONE, "verifier": VERIFIER}
         self.assertEqual(self.client.post("/api/v1/tracker/keys", body, "application/json").status_code, 200)
         self.assertEqual(TrackerKey.objects.get().registration, self.entry)
