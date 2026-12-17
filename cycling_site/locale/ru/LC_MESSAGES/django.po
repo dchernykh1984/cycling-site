@@ -7199,8 +7199,8 @@ msgstr "Где вы едете, увидят участники мероприя
 msgid "Those the organizer gave the event's secret link will see where you ride."
 msgstr "Где вы едете, увидят те, кому организатор дал секретную ссылку мероприятия."
 
-msgid "Ride with the tracker"
-msgstr "Ехать с трекером"
+msgid "Record with the tracker"
+msgstr "Начать запись с трекером"
 
 msgid "The tracker app"
 msgstr "Приложение-трекер"
@@ -7208,8 +7208,8 @@ msgstr "Приложение-трекер"
 msgid "This sign-in was not begun by the tracker app."
 msgstr "Этот вход начат не из приложения-трекера."
 
-msgid "Record your ride with the tracker app: the organizers time it by your track."
-msgstr "Запишите заезд приложением-трекером: организаторы засекут время по вашему треку."
+msgid "Record your race with the tracker app: the organizers time it by your track."
+msgstr "Запишите своё выступление приложением-трекером: организаторы засекут время по вашему треку."
 
 msgctxt "a rider's registration"
 msgid "Entry"
@@ -7230,8 +7230,8 @@ msgstr "Откройте этот адрес на телефоне, с кото�
 msgid "This link is for the tracker app on an Android phone. If you see this page, the phone did not hand the link to the app, or the app is not installed on it."
 msgstr "Эта ссылка — для приложения-трекера на телефоне с Android. Если вы видите эту страницу, телефон не передал ссылку приложению или приложение на нём не установлено."
 
-msgid "If nothing opens, install the tracker app on this phone and tap \"Ride with the tracker\" on the event page again."
-msgstr "Если ничего не открылось, установите на этот телефон приложение-трекер и снова нажмите «Ехать с трекером» на странице мероприятия."
+msgid "If nothing opens, install the tracker app on this phone and tap \"Record with the tracker\" on the event page again."
+msgstr "Если ничего не открылось, установите на этот телефон приложение-трекер и снова нажмите «Начать запись с трекером» на странице мероприятия."
 
 msgid "Which entry will the app send for?"
 msgstr "Для какой заявки приложение будет отправлять трек?"
