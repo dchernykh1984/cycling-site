@@ -146,15 +146,22 @@ def event_window_before(sender, instance, **kwargs):
 @receiver(post_save, sender=Competition, dispatch_uid="tracking_event_window_after")
 def event_window_after(sender, instance, created, **kwargs):
     """The event's days or its place -- whose zone the days are in -- changed: its window moved, so its tracks are
-    counted again, positions now in or out of it (R14), as a new margin does."""
+    counted again, positions now in or out of it (R14), as a new margin does. A new place also writes every line
+    anew: their clock is its zone's, the crossings unchanged."""
     now = (instance.date_start, instance.date_end, instance.location_id)
     was = instance.__dict__.pop("_tracking_window_was", now)
     if created or was == now:
         return
     competition_id = instance.pk
-    transaction.on_commit(
-        lambda: EventTracking.objects.filter(competition_id=competition_id).update(recount_asked_at=timezone.now())
-    )
+    place_moved = was[2] != now[2]
+
+    def after():
+        EventTracking.objects.filter(competition_id=competition_id).update(recount_asked_at=timezone.now())
+        tracking = EventTracking.objects.filter(competition_id=competition_id).first()
+        if place_moved and tracking is not None:
+            crossings.mark_changed(tracking, streams.all_points(tracking) | {GROUP_STARTS_POINT})
+
+    transaction.on_commit(after)
 
 
 @receiver(pre_save, sender=RegistrationCategory, dispatch_uid="tracking_category_name_before")
