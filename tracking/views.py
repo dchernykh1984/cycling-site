@@ -3,6 +3,7 @@
 import math
 from urllib.parse import quote, urlencode
 
+import segno
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -12,6 +13,7 @@ from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -118,6 +120,13 @@ def _links(request, code: str, state: str = "") -> dict:
     return {"link": link, "app_link": app}
 
 
+def _qr(link: str):
+    """The address as a QR code a phone's camera reads from the screen: an inline SVG, black on white whatever the
+    skin, its quiet zone around it, as a scanner needs (FR-011)."""
+    svg = segno.make_qr(link).svg_inline(scale=1, border=4, dark="#000", light="#fff", omitsize=True)
+    return mark_safe(svg)  # noqa: S308 -- segno's own markup: the address is only in its squares
+
+
 def _entry(request, entries: list[CompetitionRegistration]) -> CompetitionRegistration | None:
     chosen = request.POST.get("entry", "")
     return next((entry for entry in entries if str(entry.pk) == chosen), None)
@@ -133,8 +142,10 @@ def ride(request, pk: int):
     if entry is None:
         raise PermissionDenied
     code = keys.issue_code(request.user, entry)
+    links = _links(request, code)
     context = {"entry": entry, "another_phone": True, "meta_title": gettext("Record with the tracker")}
-    return _private(render(request, "tracking/hand_over.html", context | _links(request, code)))
+    context |= links | {"qr": _qr(links["link"])}
+    return _private(render(request, "tracking/hand_over.html", context))
 
 
 @never_cache

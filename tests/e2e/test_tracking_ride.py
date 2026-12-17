@@ -46,6 +46,9 @@ def test_on_a_phone_a_rider_opens_the_tracker_from_the_events_page(
     assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
     box = page.locator(".tracker-hand-over .btn").bounding_box()
     assert box and min(round(box["height"], 1), round(box["width"], 1)) >= 44, box
+    # The address's QR code: square, large enough to scan from the screen, within the phone's width.
+    qr = page.locator(".tracker-qr svg").bounding_box()
+    assert qr and 160 <= round(qr["width"]) == round(qr["height"]) and qr["x"] + qr["width"] <= 360, qr
 
 
 @pytest.mark.django_db(transaction=True)

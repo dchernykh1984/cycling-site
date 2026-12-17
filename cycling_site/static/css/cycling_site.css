@@ -908,6 +908,17 @@ main .event-photo-preview img { object-fit: contain; }
 .ride-with-tracker .form-select, .tracker-hand-over .form-control {
     min-height: 2.75rem;
 }
+/* The tracker's address as a QR code (tracking/views.py _qr): its own white quiet zone, large enough to scan from a
+   screen, never wider than a phone. */
+.tracker-qr {
+    width: 100%;
+    max-width: 15rem;
+}
+.tracker-qr svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
 .privacy-consent-hint, .tracking-check-hint {
     margin-left: calc(1em + 0.5rem);
 }

@@ -44,6 +44,7 @@ pyjwt==2.15.1
 pypdf==6.21.4
 pyyaml==6.0.3
 requests==2.34.2
+segno==1.6.6
 soupsieve==4.1
 sqlparse==0.6.0
 telepath==0.3.1
