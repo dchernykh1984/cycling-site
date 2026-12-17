@@ -63,14 +63,14 @@ const PowerLock = {
   // grade, nor while the trainer is away (review, 2026-12-16)
   holds(on) { this.holding = on; },
   // how it keeps it, as the HUD shows the power and the cadence (js/hud.js): nothing while it holds none, else as a
-  // workout's figures against their target -- the power within 5 % and 10 %, and a workout's step's cadence within 5 and
-  // 10 rpm where a cadence is read, the worse of the two (the maintainer, 2026-12-17): with none read the plate stayed
-  // red through the step (review)
+  // workout's figures against their target -- the power within 5 % and 10 %, at least 5 and 10 W (js/workout.js
+  // powerOnTarget), and a workout's step's cadence within 5 and 10 rpm where a cadence is read, the worse of the two
+  // (the maintainer, 2026-12-17): with none read the plate stayed red through the step (review)
   keeps(P, cad) {
     let state = '';
     if (this.holding) {
       const w = this.held(), s = rideMode === 'plan' ? Work.steps[Math.max(Work.idx, 0)] : null;
-      state = onTarget(P || 0, w, w * .05, w * .1);
+      state = powerOnTarget(P, w);
       if (s && s.cad && cad != null) { const c = onTarget(Math.round(cad), s.cad, 5, 10); if (HOLD_RANK.indexOf(c) > HOLD_RANK.indexOf(state)) state = c; }
     }
     if (state !== this.hold) { this.hold = state; $('#vPower').closest('.pbox').dataset.hold = state; }

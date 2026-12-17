@@ -260,8 +260,8 @@ the plates did not say what it held, and a small one by the power's unit was too
 at the plate's right as tall as the figures and their unit (a list of the plate's devices under them keeps the whole
 width), and a double click on it a single press. While the trainer holds a power the sign and a ring round the plate
 are coloured by how it keeps it, as a workout's figures against their target -- green within 5 % of the power, yellow
-within 10 %, red past it, and in a workout's step that asks a cadence the worse of that and the cadence within 5 and 10
-rpm where a cadence is read --, grey as the other plates while the lock is open (the maintainer, 2026-12-17); under the
+within 10 %, never closer than 5 W and 10 W, red past it, and in a workout's step that asks a cadence the worse of that
+and the cadence within 5 and 10 rpm where a cadence is read --, grey as the other plates while the lock is open (the maintainer, 2026-12-17); under the
 pointer a coloured sign keeps its colour. In a ride free or together under
 way -- not its countdown --, on such a
 trainer, pressed anywhere it has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 20 W
@@ -292,7 +292,9 @@ other) -- a line for each, the power's saying who holds it ("ERG: the trainer ho
 the cadence's under it (the maintainer, 2026-12-02: on one line, "the trainer holds it" read as holding the cadence),
 the box keeping its size and the reading plates by it their place through the plan, ERG on or off, a strap gone
 quiet or not --,
-the cadence it asks for, its cues as messages on the way, the time spent on the target; a
+the cadence it asks for, its cues as messages on the way, the time spent on the target -- the power's figure green
+within 5 % of the step's power and yellow within 10 %, never closer than 5 W and 10 W (5 % of a child's 40 W is 2 W,
+less than a reading jumps; the maintainer, 2026-12-17), and the time on the target counted by that green --; a
 rider without a smart trainer sees the target over their estimated power, and the demo rides it.
 Only the picked workout's id is kept in the browser, and a workout that did not load holds the start
 until it loads or another plan is picked (`tests/e2e/test_virtual_ride_workouts.py`). Under the plan screen
