@@ -1,5 +1,5 @@
 """E2E for the rider's way into the tracker app (issue #447, FR-011): on a phone, in every language, a rider with an
-entry taps "Ride with the tracker" on the event's page and gets the page that hands the code to the app; nothing
+entry taps "Record with the tracker" on the event's page and gets the page that hands the code to the app; nothing
 scrolls sideways and its button takes a tap; in every skin it reads."""
 
 import datetime
