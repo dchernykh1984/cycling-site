@@ -135,6 +135,11 @@ def test_below_20_w_the_lock_asks_for_pedalling_a_child_s_40_w_it_holds_and_abov
     page.locator("#btnLock").click()
     _ride(page, 2)
     assert _told(page) == ["power", 40]
+    # coloured within 5 W and 10 W of it, not 2 W and 4 W: a reading jumps more than that (the maintainer, 2026-12-17)
+    for watts, kept in ((44, "act-ok"), (48, "act-near"), (52, "act-off"), (40, "act-ok")):
+        page.evaluate(f"() => {{ demoP = {watts}; updateModeUI(); }}")
+        _ride(page, 1)
+        expect(page.locator(".pbox")).to_have_attribute("data-hold", kept)
     for _ in range(5):
         page.keyboard.press("-")
     _ride(page, 2)

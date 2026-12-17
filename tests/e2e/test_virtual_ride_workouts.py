@@ -418,6 +418,36 @@ def test_the_power_target_fits_the_hud_on_a_phone_in_kazakh(page: Page, live_ser
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_child_s_power_is_on_its_target_within_5_w_and_near_it_within_10(page: Page, live_server):
+    """5 % of a child's 40 W is 2 W, less than a reading jumps: the figure's colour and the step's time on its target
+    count within 5 W and 10 W of it at the least (the maintainer, 2026-12-17)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            // a power meter's figures: the demo rides a workout's target itself
+            const meter = new BLEDev({ name: 'Assioma', id: 'Assioma' }); meter.status = 'online';
+            meter.roles.add('power'); meter.powerV = 44; meter.at = { p: performance.now() };
+            Sensors.devs.push(meter); window.meter = meter;
+            Records.me = { authenticated: true, intervals_connected: true };
+            settings.mode = 'plan'; settings.planIcu = 9;
+            Icu.plan = { name: 'Kids', ftp: 80, cues: [], steps: [{ min: 5, w: 40, w2: 40, cad: null }] };
+            startRace();
+        }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; cdT = -1; }")
+    for watts, kept in ((44, "act-ok"), (48, "act-near"), (52, "act-off")):
+        page.evaluate(
+            f"() => {{ meter.powerV = {watts}; for (let i = 0; i < 4; i++) {{ meter.at = {{ p: performance.now() }};"
+            " drawFrame(500); } }"
+        )
+        expect(page.locator("#vPower")).to_have_class(kept)
+    # 44 W for its seconds counted on the target, 48 and 52 W not
+    on, aimed = page.evaluate("[Work.ss[0].zone, Work.ss[0].aimed]")
+    assert aimed > 5 and abs(on - aimed / 3) < 0.6, (on, aimed)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_without_targets_tells_no_time_on_target(page: Page, live_server):
     """A workout by heart rate comes without power: no "0 % on target" for a rider who was never given one."""
     _trainer_in_its_menu(page, live_server)

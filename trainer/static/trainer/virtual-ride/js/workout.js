@@ -13,6 +13,8 @@ const stepSub = (k, time) => { const s = Work.steps[k], nx = Work.steps[k + 1];
   return !nx ? t('plan.leftLast', { t: time }) : s.f != null ? t('plan.leftNext', { t: time, c: nx.cad }) : t('plan.leftThen', { t: time, what: stepWhat(nx) }); };
 // how near a figure is to its target: within near, within far, or off
 const onTarget = (v, aim, near, far) => { const d = Math.abs(v - aim); return d <= near ? 'act-ok' : d <= far ? 'act-near' : 'act-off'; };
+// a power against its target, by the ride's bands (js/ride.js powerOn, powerNear): its figure's colour and the lock's
+const powerOnTarget = (P, w) => onTarget(P || 0, w, powerOn(w), powerNear(w));
 // the share of the time with a target that was spent on it, in per cent
 const zonePct = ss => { const aimed = ss.reduce((a, x) => a + x.aimed, 0); return aimed ? Math.round(ss.reduce((a, x) => a + x.zone, 0) / aimed * 100) : 0; };
 // whether a plan sets any target at all: a workout by heart rate comes without power, and has no time on target to tell
@@ -36,7 +38,7 @@ function updatePlanHUD(cad, P) {
   const cadLine = s.f == null && w != null && s.cad, room = Work.steps.some(x => x.f == null && x.w != null && x.cad), el = $('#tCad');
   el.classList.toggle('hidden', !room); el.style.visibility = cadLine ? '' : 'hidden'; el.textContent = cadLine ? t('plan.cadLine', { c: s.cad }) : '\u00a0'; // a line's height, kept by a space that does not collapse
   $('#tProg').style.width = clamp((dur - left) / dur * 100, 0, 100).toFixed(1) + '%';
-  $('#vPower').className = w != null ? onTarget(P || 0, w, w * .05, w * .1) : '';
+  $('#vPower').className = w != null ? powerOnTarget(P, w) : '';
   $('#vCad').className = s.cad ? onTarget(Math.round(cad || 0), s.cad, 5, 10) : '';
   // the title and the line under it keep the room of the widest the plan may show -- ERG's title too while a trainer that
   // holds a power is connected, the time left in zeros as long as its step (no font's figures are all of one width): the

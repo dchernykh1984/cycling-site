@@ -116,8 +116,9 @@ const Work = {
     }
     const s = this.steps[i], st = this.ss[i], w = this.target();
     st.time += dt; st.sumP += (P || 0) * dt; if (cad > 0) { st.sumCad += cad * dt; st.n += dt; }
-    // the time on the step's target: the power within 5 % of it, or else the cadence within 5 rpm of it
-    if (w != null) { st.aimed += dt; if (Math.abs((P || 0) - w) <= w * .05) st.zone += dt; }
+    // the time on the step's target: the power on it (powerOn), as its figure's green says, or else the cadence within
+    // 5 rpm of it
+    if (w != null) { st.aimed += dt; if (Math.abs((P || 0) - w) <= powerOn(w)) st.zone += dt; }
     else if (s.cad) { st.aimed += dt; if (Math.abs((cad || 0) - s.cad) <= 5) st.zone += dt; }
     while (this.cue < this.cues.length && this.cues[this.cue].at_s <= this.t) rideEvent('planCue', this.cues[this.cue++].text);
     const left = this.ends[i] - this.t, nx = this.steps[i + 1];
@@ -173,6 +174,11 @@ const pedalling = inp => inp.P > 0 || inp.cad > 0 || inp.wheelKmh > 0;
 // the start at once, stopped after ERG_STILL_S without pedalling, the rider rides a flat road; ERG takes the power back
 // after ERG_BACK_S of pedalling, the flywheel spinning by then
 const ERG_STILL_S = 2, ERG_BACK_S = 3;
+// a power on its target: within 5 % of it, near it within 10 %, but never closer than 5 W and 10 W -- 5 % of a child's
+// 40 W is 2 W, less than a reading jumps from one turn of the cranks to the next (the maintainer, 2026-12-17). A step's
+// time on its target counts by it, and its figure's colour and the lock's (js/workout.js powerOnTarget)
+const POWER_ON_W = 5, POWER_NEAR_W = 10;
+const powerOn = w => Math.max(w * .05, POWER_ON_W), powerNear = w => Math.max(w * .1, POWER_NEAR_W);
 const ErgRest = {
   off: true, still: 0, going: 0,
   // this frame's input, dt seconds after the last one, while the ride is under way (riding) or not
