@@ -7208,6 +7208,12 @@ msgstr "Басқа телефон"
 msgid "Open this address on the phone that will ride, within five minutes."
 msgstr "Бұл мекенжайды жарысқа алып шығатын телефонда бес минут ішінде ашыңыз."
 
+msgid "Or point that phone's camera at this code: it opens the same address."
+msgstr "Немесе сол телефонның камерасын осы кодқа бағыттаңыз: ол сол мекенжайды ашады."
+
+msgid "The same address as a QR code"
+msgstr "Сол мекенжай QR-код түрінде"
+
 msgid "This link is for the tracker app on an Android phone. If you see this page, the phone did not hand the link to the app, or the app is not installed on it."
 msgstr "Бұл сілтеме Android телефонындағы трекер қосымшасына арналған. Бұл бетті көріп тұрсаңыз, телефон сілтемені қосымшаға бермеді немесе қосымша онда орнатылмаған."
 

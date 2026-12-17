@@ -68,7 +68,8 @@ rider's track file.
    ago, **Then** the event's page offers "Record with the tracker" (with a choice among their entries when they have
    several); it gives a one-time code good for five minutes and a page that hands it to the app by an explicit tap:
    an Android intent address naming the app (`TRACKER_APP_PACKAGE`) with the tracker's link,
-   `/<lang>/tracker/open/?code=...`, where the app is not installed; for another phone the page shows that link.
+   `/<lang>/tracker/open/?code=...`, where the app is not installed; for another phone the page shows that link as
+   text and as a QR code (an inline SVG, black on white in every skin) that phone's camera opens.
 2. **Given** the app's own "Sign in", **Then** `/<lang>/tracker/sign-in/?challenge=<S256>&installation=<id>&state=<word>`,
    once the member is signed in, lists their entries that may send and hands the chosen one's code back the same way
    with the app's `state` in the link, the code then needing the app's PKCE verifier; a sign-in without a `state` is
@@ -257,7 +258,7 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 
 ## Not built yet
 
-- A code to scan for another phone: the page shows the link as text.
+- Nothing of this area's plan.
 
 ## Local assumptions
 
@@ -272,7 +273,5 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 - The burst's W and P have no default in the feature's spec: 60 s and 50 per cent were chosen while building.
 - `recount` says `waiting` or `idle`; `running`, begun but not done, needs the moment a recount began kept.
 
-- A code to scan for another phone needs a QR encoder the site does not have: a new dependency, the maintainer's
-  choice.
 - Whether a tap on the site's own page hands the tracker's link to the app on the Android versions it runs on is to
   be tried on phones; until then the pages hand it over by an intent address.

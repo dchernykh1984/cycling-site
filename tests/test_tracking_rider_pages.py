@@ -2,9 +2,11 @@
 sign-in, the link's landing and the app's assetlinks.json."""
 
 import datetime
+import html
 import json
 import re
 
+import segno
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -68,6 +70,16 @@ class RiderPagesTest(TestCase):
         self.assertIn('readonly value="http://testserver/en/tracker/open/?code=', page)
         self.assertIn('aria-labelledby="tracker-link-title"', page)
 
+    def test_another_phone_gets_the_address_as_a_qr_code_too(self):
+        """The phone that will ride opens the address by its camera: the code is the address the field shows."""
+        self.client.force_login(self.rider)
+        page = self.client.post(self.ride, {"entry": self.entry.pk}).content.decode()
+        link = html.unescape(re.search(r'readonly value="([^"]+)"', page).group(1))
+        qr = segno.make_qr(link).svg_inline(scale=1, border=4, dark="#000", light="#fff", omitsize=True)
+        self.assertIn(
+            f'<div class="tracker-qr mb-4" role="img" aria-label="The same address as a QR code">{qr}</div>', page
+        )
+
     def test_the_button_hands_a_code_over_privately(self):
         self.client.force_login(self.rider)
         resp = self.client.post(self.ride, {"entry": self.entry.pk})
@@ -103,6 +115,7 @@ class RiderPagesTest(TestCase):
         self.assertIn(
             f"/tracker/open/?code={code}&amp;state={STATE}", page
         )  # the app knows the code wants its verifier
+        self.assertNotIn("tracker-qr", page)  # the app's own sign-in is on the phone itself: no code for another
         body = {"code": code, "installation": PHONE, "verifier": VERIFIER}
         self.assertEqual(self.client.post("/api/v1/tracker/keys", body, "application/json").status_code, 200)
         self.assertEqual(TrackerKey.objects.get().registration, self.entry)
