@@ -30,7 +30,7 @@ because a list arrived.
 
 ## Limits
 
-`accounts/roles.py`: an admin or an owner adds any number, an organizer 1000, a participant 10, a
+`accounts/roles.py`: an admin or an owner adds any number, an organizer 1000, a participant 100, a
 guest none. `GET /api/v1/virtual-members/` answers `consented`, `limit` (null for any number),
 `room` (how many more) and `people`.
 
