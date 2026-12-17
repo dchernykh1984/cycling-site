@@ -3,6 +3,7 @@
 <div class="mt-4 pt-3 mb-4 border-top ride-with-tracker">
   <h2 class="h5">{% trans "Timing by tracks" %}</h2>
   <p class="small mb-2">{% trans "Record your race with the tracker app: the organizers time it by your track." %}</p>
+  {% if download %}<p class="small mb-2">{% trans "The app is for Android phones for now." %} <a href="{{ download }}">{% trans "Download the tracker app" %}</a></p>{% endif %}
   <form method="post" action="{% url 'tracking_ride' competition.pk %}">
     {% csrf_token %}
     {% if entries|length == 1 %}

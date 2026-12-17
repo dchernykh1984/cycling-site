@@ -69,7 +69,10 @@ rider's track file.
    several); it gives a one-time code good for five minutes and a page that hands it to the app by an explicit tap:
    an Android intent address naming the app (`TRACKER_APP_PACKAGE`) with the tracker's link,
    `/<lang>/tracker/open/?code=...`, where the app is not installed; for another phone the page shows that link as
-   text and as a QR code (an inline SVG, black on white in every skin) that phone's camera opens.
+   text and as a QR code (an inline SVG, black on white in every skin) that phone's camera opens. The event page's
+   block says the app is for Android phones for now and links where it is downloaded (`TRACKER_APP_DOWNLOAD_URL`, its
+   releases); the hand-over page for another phone and the tracker's link landing in a browser, where the app is not
+   installed, link there too; empty, no link is given.
 2. **Given** the app's own "Sign in", **Then** `/<lang>/tracker/sign-in/?challenge=<S256>&installation=<id>&state=<word>`,
    once the member is signed in, lists their entries that may send and hands the chosen one's code back the same way
    with the app's `state` in the link, the code then needing the app's PKCE verifier; a sign-in without a `state` is

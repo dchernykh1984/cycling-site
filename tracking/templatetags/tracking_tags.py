@@ -1,4 +1,5 @@
 from django import template
+from django.conf import settings
 
 from accounts import cabinet
 from tracking import keys
@@ -9,7 +10,8 @@ register = template.Library()
 @register.inclusion_tag("tracking/_ride_button.html", takes_context=True)
 def ride_with_tracker(context, competition):
     """The event page's "Record with the tracker" for a member with an entry that may send there (FR-011)."""
-    return {"competition": competition, "entries": keys.sending_entries(context["request"].user, competition)}
+    entries = keys.sending_entries(context["request"].user, competition)
+    return {"competition": competition, "entries": entries, "download": settings.TRACKER_APP_DOWNLOAD_URL}
 
 
 @register.inclusion_tag("tracking/_cabinet_phones.html", takes_context=True)

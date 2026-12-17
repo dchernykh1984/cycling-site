@@ -612,6 +612,10 @@ ORGANIZATION_SHORT_NAME = env("ORGANIZATION_SHORT_NAME", default="")
 # tracker open that app and no other; empty, the file is not served and the links open in the browser.
 TRACKER_APP_PACKAGE = env("TRACKER_APP_PACKAGE", default="")
 TRACKER_APP_CERT_SHA256 = env.list("TRACKER_APP_CERT_SHA256", default=[])
+# Where a rider downloads the tracker app: its releases. Empty, the site's pages give no download link.
+TRACKER_APP_DOWNLOAD_URL = env(
+    "TRACKER_APP_DOWNLOAD_URL", default="https://github.com/dchernykh1984/RaceGPSTracker/releases"
+)
 ORGANIZATION_AREA = env("ORGANIZATION_AREA", default="")
 ORGANIZATION_SAME_AS = env.list("ORGANIZATION_SAME_AS", default=[])
 
