@@ -82,7 +82,7 @@ COUNTED_AS_TEAM = Role.ADMIN
 # member's role; from admins up, any number. A member below the least role here adds nobody, and the
 # people beyond a limit sign up and ask to be managed through the member's link.
 VIRTUAL_MEMBERS_UNLIMITED = Role.ADMIN
-VIRTUAL_MEMBER_LIMITS = ((Role.ORGANIZER, 1000), (Role.PARTICIPANT, 10))
+VIRTUAL_MEMBER_LIMITS = ((Role.ORGANIZER, 1000), (Role.PARTICIPANT, 100))
 
 
 def rank(user) -> int:

@@ -46,7 +46,7 @@ class LimitTests(TestCase):
             limits,
             {
                 User.Role.GUEST: 0,
-                User.Role.PARTICIPANT: 10,
+                User.Role.PARTICIPANT: 100,
                 User.Role.ORGANIZER: 1000,
                 User.Role.ADMIN: None,
                 User.Role.OWNER: None,
@@ -58,7 +58,7 @@ class LimitTests(TestCase):
         coach = make_user("coach")
         for n in range(3):
             _added(coach, first=f"Kid{n}")
-        self.assertEqual(virtual_members.room(coach), 7)
+        self.assertEqual(virtual_members.room(coach), 97)
         self.assertIsNone(virtual_members.room(make_user("boss", role=User.Role.ADMIN)))
 
     def test_consent_is_given_once_and_kept(self):
@@ -327,11 +327,11 @@ class ProfileCardTests(TestCase):
         again = self._add(last_name="IVANOVA", first_name=" dana ")
         self.assertEqual(again.status_code, 200)
         self.assertTrue(again.context["virtual"]["form"].errors)
-        for n in range(9):
+        for n in range(99):
             _added(self.coach, first=f"Kid{n}")
-        refused = self._add(first_name="Eleventh")
+        refused = self._add(first_name="Hundredfirst")
         self.assertIn("as many people as you may", " ".join(refused.context["virtual"]["form"].non_field_errors()))
-        self.assertEqual(VirtualMember.objects.count(), 10)
+        self.assertEqual(VirtualMember.objects.count(), 100)
 
     def test_the_form_to_add_a_person_is_folded_until_asked_for_and_comes_back_open_with_mistakes(self):
         virtual_members.consent(self.coach)
@@ -453,7 +453,7 @@ class ApiTests(TestCase):
         wrong = self._post("", {"people": [self._row(0), self._row(1, birth_date=future)]})
         self.assertEqual(wrong.status_code, 422)
         self.assertEqual([row["row"] for row in wrong.json()["rows"]], [1])
-        too_many = self._post("", {"people": [self._row(n) for n in range(11)]})
+        too_many = self._post("", {"people": [self._row(n) for n in range(101)]})
         self.assertEqual(too_many.status_code, 422)
         self.assertFalse(VirtualMember.objects.exists())
 
@@ -479,7 +479,7 @@ class ApiTests(TestCase):
         virtual_members.consent(self.coach)
         _added(self.coach)
         listed = self.client.get("/api/v1/virtual-members/", **self.auth).json()
-        self.assertEqual((listed["consented"], listed["limit"], listed["room"]), (True, 10, 9))
+        self.assertEqual((listed["consented"], listed["limit"], listed["room"]), (True, 100, 99))
         self.assertEqual([p["last_name"] for p in listed["people"]], ["Ivanova"])
 
     def test_a_strava_link_is_added_changed_and_refused_when_it_is_no_link(self):

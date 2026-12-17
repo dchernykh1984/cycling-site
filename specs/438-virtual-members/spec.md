@@ -24,7 +24,7 @@ Taken with the maintainer on 2026-11-05.
 3. **The member's word.** Until the member presses "I am authorized to handle their personal data"
    the card holds only what it is for and that button; the API takes the same word. It cannot be
    taken back.
-4. **Limits by role.** Admins and owners add any number, organizers 1000, participants 10 ("the
+4. **Limits by role.** Admins and owners add any number, organizers 1000, participants 100 (10 until 2026-12-17, raised on the maintainer's word for a coach of 19 athletes; at first "the
    others sign up themselves and join as managed members"). A section usually has up to a hundred.
 5. **Deleting.** A person deleted -- alone, or with the member's account -- takes their entries in
    races to come with them; entries in past races stay in the results.

@@ -137,7 +137,7 @@ PLACES_HOME_ACCOUNTS = {
 PEOPLE_WITHOUT_ACCOUNTS = {
     #                                visitor guest particip. organizer admin   owner   superuser
     # how many people without accounts one may add (issue #438)
-    "limit":                        "-       0     10        1000      any     any     any",
+    "limit":                        "-       0     100       1000      any     any     any",
     # shown with the managing card, to whoever needs no address confirmed
     "profile: their card":          "302     200:n 200:y     200:y     200:y   200:y   200:y",
     "API: the word":                "401     403   204       204       204     204     204",
