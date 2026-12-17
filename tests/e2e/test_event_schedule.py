@@ -65,7 +65,10 @@ def test_an_organizer_fills_the_schedule_and_its_start_stands_on_the_event_s_fir
     expect(rows).to_have_count(2)
     start = rows.nth(1)
     start.get_by_label(time, exact=True).fill("07:00")
-    start.get_by_label(start_mark, exact=True).check()
+    # its start mark set from the keyboard too: the time just typed still scrolls Safari on a phone to its field, and a
+    # tap aimed meanwhile landed on the row's fields, the mark left as it was (CI, 2026-12-17)
+    start.get_by_label(start_mark, exact=True).press("Space")
+    expect(start.get_by_label(start_mark, exact=True)).to_be_checked()
     expect(meeting.get_by_label(start_mark, exact=True)).not_to_be_checked()
     # a row added by mistake goes outright with its "x" -- added from the keyboard too: the check above still scrolls
     # Safari on a phone to its box, and a tap aimed meanwhile adds no row (CI, 2026-12-16)
