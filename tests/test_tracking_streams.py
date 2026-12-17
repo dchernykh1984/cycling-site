@@ -3,6 +3,7 @@ written as one more device, at the event's tracks' priority, only while the site
 
 import datetime
 from unittest import mock
+from zoneinfo import ZoneInfo
 
 from django.test import TestCase
 from django.utils import timezone
@@ -10,7 +11,9 @@ from django.utils import timezone
 from accounts.models import User
 from api.tests import ApiTestMixin, _competition, _registration, _user
 from event_photos.models import IssuedBib
+from locations.models import Location
 from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, RemotePointUpload
+from protocols.streams import clock
 from tracking import crossings, streams
 from tracking.models import Crossing, EventTracking, Gate, GateKind, StreamChange, Track, TrackSource
 
@@ -111,6 +114,19 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         self.assertGreater(after.client_revision, before.client_revision)
         answer = self.get(f"/api/v1/finish-times/?competition_token={self.comp.upload_token}").json()
         self.assertEqual([(d["device_id"], d["priority"]) for d in answer["devices"]], [(ONLINE_JUDGE_DEVICE, 70)])
+
+    def test_a_new_place_writes_the_lines_in_its_zone(self):
+        """The lines' clock is the event's place's zone: a place set or moved writes them anew, crossings unchanged."""
+        self._crossed(self._rider("ann", "7"), self.finish, 10)
+        streams.write_marked(self.tracking)
+        before = self._finish_items().items
+        self.comp.location = Location.add_root(name_ru="Tokyo", name_en="Tokyo", lat="35.689500", lng="139.691700")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.comp.save()
+        streams.write_marked(self.tracking)
+        moment = clock(self.noon + datetime.timedelta(seconds=10), ZoneInfo("Asia/Tokyo"))
+        self.assertEqual(self._finish_items().items, [f"7#{moment}#nextLap#"])
+        self.assertNotEqual(self._finish_items().items, before)
 
     def test_a_new_margin_counts_the_tracks_again(self):
         self.client.put(
