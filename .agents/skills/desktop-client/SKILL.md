@@ -49,6 +49,12 @@ and `filled` -- the setup page's fields filled anew, as when an account's copy o
 `window.desktop`; shared code checks `window.desktop` only where the app does something else (the bridge, sign-in links,
 kept rides, the protocol check). `quality()` is `low` on the web. A change that would alter the web's look is checked
 with the route screenshots (`baseline2.py` in the issue's notes: the page's and three.js's `Math.random` as two streams).
+`appHooks.detail` cuts the kids' round shapes finer; `appHooks.wide` (`desktop/page/scenery.js`, FR-DSK-074) carries
+the scenery seen far on past the web's band, `OUTER_THICK` as thick there -- the web's 1 leaves its loops and its
+random numbers as they were. More scenery costs frames: measure a place's frames before and after, uncapped
+(`--disable-frame-rate-limit --disable-gpu-vsync` on the app's command line), at its densest -- a kids' jungle,
+the Cosmostation's woods -- and the worst frame too: a kids' tree far off is its whole model, and the near trees are
+worked out anew every 40 m.
 
 ## The window
 
