@@ -542,8 +542,9 @@ opens on a list of the three and Guest, and each picks their own.
   under the land, never seen through from below (`desktop/page/rocks.js` `rimDrop`).
 - **FR-DSK-073**: In a ride the app MUST write each control's key small on it -- the view, the headlight, a snapshot,
   the pause, the power lock, the gears and the demo's power --, the word for Space in the page's language, and tell a
-  screen reader the keys (`aria-keyshortcuts`); the web's page MUST stay as it was (the maintainer, 2026-12-18;
-  `desktop/page/keys.js`).
+  screen reader the keys (`aria-keyshortcuts`); a key written on a control MUST work on any keyboard layout, by its
+  place where a layout types another letter there (`e.code`); the web's page MUST look as it did (the maintainer,
+  2026-12-18; `desktop/page/keys.js`).
 
 ### Key Entities
 
