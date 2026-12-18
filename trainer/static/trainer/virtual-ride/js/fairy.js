@@ -266,8 +266,11 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
           // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
           // kept off by its middle alone (review, 2026-12-06)
           if (fairyInRiver(b, s, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
-          // one past the band no nearer any leg of the road than the band reaches, nor in the river of the leg it lies by
-          if (outer && (closest.d < W / 2 + far || [1, -1].some(sign => fairyInRiver(b, closest.s, sign * closest.d, 1.5 + (def.room || 0) * sc)))) continue;
+          // one past the band no nearer any leg of the road than the band reaches, nor in the river of the leg it lies by;
+          // a house or a big thing past where the biome's animals and eggs may be: none of them is to stand in it, and
+          // it is kept out of fair.bigs, which they read -- one they kept off moved the day's dragons (review, 2026-12-19)
+          const big = def.face || (def.room || 0) >= FAIRY_BIG_ROOM, gap = outer ? routeGap(T, x, z) : 0;
+          if (outer && (gap < W / 2 + far || (big && gap - (def.room || 0) * sc < W / 2 + fairyHerdReach(b)) || [1, -1].some(sign => fairyInRiver(b, closest.s, sign * closest.d, 1.5 + (def.room || 0) * sc)))) continue;
           if (tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
           let foot = def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z);
           if (def.face) {
@@ -284,7 +287,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
           if (def.float) foot = fairyFoot(stand, x, z, def.room * sc, Math.max) + def.float * sc;
           const y = foot - (def.sink != null ? def.sink : .05);
           if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
-          if (def.face || (def.room || 0) >= FAIRY_BIG_ROOM) fair.bigs.push({ x, z, r: (def.room || 0) * sc }); // no animal stands in it
+          if (big && !outer) fair.bigs.push({ x, z, r: (def.room || 0) * sc }); // no animal stands in it
           // past the band in chunks of their own, a side's apart: with the band's, they took a chunk's sphere out over
           // kilometres, and the band's plants were drawn from as far whatever the view (review, 2026-12-19)
           const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M) + (outer ? ':' + side : '');
@@ -845,6 +848,12 @@ function fairyClouds(fair, grp, lms) {
 }
 // whether a place s metres along the route, lateral metres right of the road's middle, is in its biome's river: one
 // that crosses the road (river.cross: metres into the biome, under a bridge there) runs on its other side after it
+// how far off the road's middle, past its half, a biome's animals may walk and its eggs lie: the farthest of their
+// entries' places (an animal's 4-24 m when its entry gives none) with its walk -- a line up to 20 m, a circle to 11 m
+function fairyHerdReach(b) {
+  const walks = (b.animals || []).filter(a => !a.in).map(a => (a.off ? a.off[1] : 24) + 25);
+  return Math.max(0, ...walks, b.eggs && b.eggs.off ? b.eggs.off[1] + 5 : 0);
+}
 function fairyInRiver(b, s, lateral, spare) {
   const R = b.river; if (!R) return false;
   if (R.cross == null) return Math.abs(lateral - R.off) < R.w / 2 + spare;
