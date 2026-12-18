@@ -162,6 +162,10 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 
 ## Traps
 
+- The sun's shadows hold the sun till it has turned a degree (`shadows.js` `heldSun`; the maintainer, 2026-12-18): the
+  sky sets the sun every two seconds, and each set turned the shadows' picture a little -- every edge drawn anew a
+  little elsewhere, the shadows of the barriers and everything else jumped every second. A light that follows the sky
+  each frame for the shadows brings the jumps back.
 - The page, its files and the keys it keeps in the browser are named for the ride, `virtual-ride`, no place's (the
   maintainer, 2026-12-15): it was `alatau` until then. What a member kept under `alatau:` -- settings, devices,
   records, a ride to resume -- moves to `virtual-ride:` once (`js/helpers.js`); `main.js` reads Guest's settings

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { SHADOW, shadowMiddle } from '../page/shadows.js';
+import { SHADOW, heldSun, shadowMiddle } from '../page/shadows.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
@@ -28,4 +28,16 @@ test('the shadows\' square stands ahead of the rider the way the camera looks, a
   assert.ok(shadowMiddle(at, [0, 0, -1], sun)[2] < at[2] - SHADOW.reach * SHADOW.ahead + 2 * point);
   // the sun straight overhead has no across of its own: still a square, still by whole points
   assert.ok(shadowMiddle(at, [1, 0, 0], [0, 1, 0]).every(Number.isFinite));
+});
+
+test('the shadows hold the sun till it has turned a degree: the sky setting it every two seconds moves them not', () => {
+  const unit = a => { const n = Math.hypot(...a); return a.map(v => v / n); }, turned = deg => unit([Math.sin(deg * Math.PI / 180), 1, 0]);
+  const first = heldSun(null, turned(0));
+  assert.deepEqual(first, turned(0));
+  // two seconds of the sun's own turn, and ten minutes', from a sun near 45 degrees up
+  assert.equal(heldSun(first, unit([0.0003, 1, 0])), first);
+  assert.equal(heldSun(first, turned(0.9)), first);
+  const moved = heldSun(first, turned(1.1));
+  assert.notEqual(moved, first);
+  assert.deepEqual(moved, turned(1.1));
 });
