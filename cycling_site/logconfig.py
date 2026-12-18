@@ -16,6 +16,16 @@ class SkipUnavailableResponses(logging.Filter):
         return getattr(record, "status_code", None) != HTTPStatus.SERVICE_UNAVAILABLE or bool(record.exc_info)
 
 
+class SkipLostConnections(logging.Filter):
+    """Log a visitor's connection lost on the way without mailing it: Gunicorn already keeps quiet about one reset
+    or broken, and one whose write timed out (a page sent to a peer that stopped answering, 2026-12-18) is the same
+    visitor gone, not the site's fault."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        error = record.exc_info[1] if record.exc_info else None
+        return record.name != "gunicorn.error" or not isinstance(error, ConnectionError | TimeoutError)
+
+
 def build_logging_config(log_dir: Path) -> dict:
     """Build the production logging config writing to ``log_dir/django.log``.
 
@@ -31,6 +41,7 @@ def build_logging_config(log_dir: Path) -> dict:
                 "()": "django.utils.log.RequireDebugFalse",
             },
             "skip_unavailable_responses": {"()": "cycling_site.logconfig.SkipUnavailableResponses"},
+            "skip_lost_connections": {"()": "cycling_site.logconfig.SkipLostConnections"},
         },
         "formatters": {
             "verbose": {
@@ -54,7 +65,7 @@ def build_logging_config(log_dir: Path) -> dict:
             "mail_admins": {
                 "class": "django.utils.log.AdminEmailHandler",
                 "level": "ERROR",
-                "filters": ["require_debug_false", "skip_unavailable_responses"],
+                "filters": ["require_debug_false", "skip_unavailable_responses", "skip_lost_connections"],
                 "include_html": True,
             },
         },

@@ -163,6 +163,47 @@ assert len(mail.outbox) == 1
             )
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_a_visitors_connection_lost_on_the_way_is_logged_not_mailed(self):
+        """A page written to a peer that stopped answering mailed the admins a TimeoutError (2026-12-18)."""
+        script = """
+import logging
+from pathlib import Path
+import sys
+from django.conf import settings
+from cycling_site.logconfig import build_logging_config
+settings.configure(
+    DEBUG=False, SECRET_KEY='test', ADMINS=['ops@example.com'],
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    LOGGING=build_logging_config(Path(sys.argv[1])),
+)
+import django
+django.setup()
+from django.core import mail
+mail.get_connection()
+for error in (TimeoutError(110, 'Connection timed out'), ConnectionAbortedError(103, 'Software caused abort')):
+    try:
+        raise error
+    except OSError:
+        logging.getLogger('gunicorn.error').exception('Socket error processing request.')
+assert len(mail.outbox) == 0, mail.outbox
+assert (Path(sys.argv[1]) / 'django.log').read_text().count('Socket error processing request.') == 2
+try:
+    raise TimeoutError(110, 'Connection timed out')
+except TimeoutError:
+    logging.getLogger('django.request').exception('Internal Server Error: /x', extra={'status_code': 500})
+assert len(mail.outbox) == 1
+try:
+    raise OSError(24, 'Too many open files')
+except OSError:
+    logging.getLogger('gunicorn.error').exception('Socket error processing request.')
+assert len(mail.outbox) == 2
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(  # noqa: S603 -- fixed script and current interpreter
+                [sys.executable, "-c", script, directory], capture_output=True, text=True, timeout=15
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_file_handler_writes_under_given_log_dir(self):
         # Logs must live under BASE_DIR (=/www in prod) so they are reachable via `cr download`.
         cfg = build_logging_config(Path("/www/logs"))
