@@ -187,10 +187,13 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    may see no more (404, 403) leaves the map at its next poll; a passing refusal -- a limit, a fault -- keeps them.
    Its "By time" (issue #679) opens a slider of the moment, with a day to pick where the riders' ways span more than
    one day of the reader's clock: every rider stands where they were then, drawn between two points of their way by
-   the time and never across a break, from `GET .../tracking/history` -- each rider `positions` gives the asker, with
-   their way as `GET .../tracking/tracks/{registration}` cuts it, at once; a map late by movement alone has no
-   moments to give, so no slider (`moments` false, no riders). It opens at the riders' last place, the live marks
-   waiting till it is closed, and the slider and its day take a finger's 44 px.
+   the time and never across a break or a hole of more than six minutes in the coverage, from
+   `GET .../tracking/history` -- each rider `positions` gives the asker, with their way as
+   `GET .../tracking/tracks/{registration}` cuts it and ending where their mark stands, at once; a map late by
+   movement alone has no moments to give, so no slider (`moments` false, no riders). It opens at the riders' last
+   moment -- its minutes counted back from it --, the moment in the 24-hour clock and read out as words, the live
+   marks waiting till it is closed; a rider the site gives the reader no more leaves it at the next poll, and the
+   slider and its day take a finger's 44 px.
 5. **Given** the event's editor, **Then** the settings page and `GET .../tracking/riders` watch every entry with a key
    or a track and every track whose entry is gone, the silent first -- one silent past the event's limit marked `!`
    with how long, on the page, in `silent` and on the map --, with holes, battery, phones and mocked positions;
