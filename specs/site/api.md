@@ -160,7 +160,8 @@ and protocols with the event's upload token. The API has no language prefix.
    `at_ms` in Unix milliseconds, `last` for the finish), each written once into the event's timing streams while the event has its
    upload token, and gives each rider beside them with their bib, category, drag area and height, and how long
    before `server_now` their page read their state (`age_s`, `tests/test_virtual_ride_sample_time.py`); a race's results name
-   each finisher's category, places counted within it (`tests/test_virtual_race.py`).
+   each finisher's category, places counted within it (`tests/test_virtual_race.py`); a ride in demo mode is not among
+   them and takes no place, the field still counting every member who joined.
    A ride and a group race carry the wind they were ridden in (`wind_ms`, `wind_from_deg`; 0: none; a ride of a
    group race takes the race's, whatever the page sends): a ride with wind counts for power and, in a wind of up to
    10 m/s, for its time on the route, but sets no top speed. Each also carries where it started along its route (`start_m`, metres past the route's own
