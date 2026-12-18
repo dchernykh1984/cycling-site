@@ -32,7 +32,9 @@ _BUILT = """([id, seed, wide]) => {
         a.kind, a.move, Math.round(a.s), Math.round(a.x * 100), Math.round(a.z * 100),
         Math.round((a.r || 0) * 100), Math.round((a.len || 0) * 100),
       ].join(':')).join() : '',
-      eggs: fair && fair.eggs ? fair.eggs.places.map(p => Math.round(p.s)).join() : '',
+      eggs: fair && fair.eggs ? fair.eggs.places.map(p => Math.round(p.x * 100) + ':' + Math.round(p.z * 100)).join()
+        : '',
+      stars: fair && fair.stars ? fair.stars.list.map(p => Math.round(p.s * 100)).join() : '',
     };
 }"""
 
@@ -47,7 +49,7 @@ def test_the_app_s_wider_scenery_leaves_the_day_s_world_as_every_rider_has_it(pa
     # every kids' route on five days -- dragon-volcano's fourth moved 15 of its 81 dragons once (review, 2026-12-19)
     for route, seed in [(r, s) for r in kids for s in range(1, 6)] + [("kosmostantsiya", 1), ("medeu", 1)]:
         web, app = (page.evaluate(_BUILT, [route, seed, wide]) for wide in (1, 4))
-        assert app["animals"] == web["animals"] and app["eggs"] == web["eggs"], (route, seed)
+        assert [app["animals"], app["eggs"], app["stars"]] == [web["animals"], web["eggs"], web["stars"]], (route, seed)
         assert set(web["at"]) <= set(app["at"]), (route, seed, len(set(web["at"]) - set(app["at"])))
         assert len(app["at"]) > len(web["at"]), (route, seed)  # and more past the band
         if route in ("kosmostantsiya", "medeu"):  # a real map's wood by the road: the web's trees, no more
