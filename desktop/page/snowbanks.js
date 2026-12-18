@@ -25,6 +25,28 @@ const bankHeight = (s, side) => {
   return BANK_LOW_M + (BANK_HIGH_M - BANK_LOW_M) * (.5 + .5 * wave);
 };
 
+// A run of banks as a body closed all round: the profiles' strip, its floor from the land behind back to the road's
+// foot, and a cap at either end -- a strip alone was hollow, seen under from a turn below or from far off past a bend
+// (the maintainer, 2026-12-18). rings: the run's profiles, each the same number of points [x, y, z], first at the
+// road's foot. Gives the points, the triangles over them and, for each point, the profile point it is (its colour);
+// the floor and the caps have points of their own, their light their own.
+export function closedRun(rings) {
+  const P = [], I = [], from = [], m = rings[0].length;
+  const put = (p, n) => { P.push(p[0], p[1], p[2]); from.push(n); return P.length / 3 - 1; };
+  const strip = rings.map(r => r.map((p, n) => put(p, n)));
+  for (let k = 1; k < rings.length; k++) for (let n = 0; n < m - 1; n++) {
+    const a = strip[k - 1][n], c = strip[k][n];
+    I.push(a, c, a + 1, a + 1, c, c + 1);
+  }
+  const floor = rings.map(r => [put(r[m - 1], m - 1), put(r[0], 0)]);
+  for (let k = 1; k < rings.length; k++) { const [a, b] = floor[k - 1], [c, d] = floor[k]; I.push(a, c, b, b, c, d); }
+  [[rings[0], true], [rings[rings.length - 1], false]].forEach(([r, first]) => {
+    const cap = r.map((p, n) => put(p, n));
+    for (let n = 1; n < m - 1; n++) I.push(...(first ? [cap[0], cap[n + 1], cap[n]] : [cap[0], cap[n], cap[n + 1]]));
+  });
+  return { P, I, from };
+}
+
 function banksOf(T) {
   const THREE = window.THREE, route = T.route, W = route.width;
   const meets = roadsNear(T, route.roads), circles = turningCircles(T, route), o = {};
@@ -50,14 +72,18 @@ function banksOf(T) {
     for (let i = 0; i < spots.length; i++) {
       if (!spots[i]) continue;
       let j = i; while (j + 1 < spots.length && spots[j + 1]) j++;
-      if (j > i) for (let k = i; k <= j; k++) {
-        const b = spots[k], taper = Math.min(1, (k - i) / BANK_TAPER, (j - k) / BANK_TAPER), h = b.h * taper;
-        // the ploughed face a little uneven, as a blade leaves it
-        const face = W / 2 + .35 + .12 * Math.sin(b.s / 3.1 + side), at = d => [b.x + b.rx * d, b.z + b.rz * d];
-        const profile = [[W / 2 + .15, b.y - .25], [face, b.y + h * .92], [face + .55, b.y + h], [W / 2 + 2, b.y + h * .8], [W / 2 + BANK_OUT_M, b.land - .4]];
-        const base = P.length / 3;
-        profile.forEach(([d, y], n) => { const [x, z] = at(d); P.push(x, Math.max(y, b.y - .25), z); colour.setHex(cols[n]); C.push(colour.r, colour.g, colour.b); });
-        if (k > i) for (let n = 0; n < 4; n++) { const a = base - 5 + n, c = base + n; I.push(a, c, a + 1, a + 1, c, c + 1); }
+      if (j > i) {
+        const rings = [];
+        for (let k = i; k <= j; k++) {
+          const b = spots[k], taper = Math.min(1, (k - i) / BANK_TAPER, (j - k) / BANK_TAPER), h = b.h * taper;
+          // the ploughed face a little uneven, as a blade leaves it
+          const face = W / 2 + .35 + .12 * Math.sin(b.s / 3.1 + side), at = d => [b.x + b.rx * d, b.z + b.rz * d];
+          const profile = [[W / 2 + .15, b.y - .25], [face, b.y + h * .92], [face + .55, b.y + h], [W / 2 + 2, b.y + h * .8], [W / 2 + BANK_OUT_M, b.land - .4]];
+          rings.push(profile.map(([d, y]) => { const [x, z] = at(d); return [x, Math.max(y, b.y - .25), z]; }));
+        }
+        const run = closedRun(rings), base = P.length / 3;
+        P.push(...run.P); run.I.forEach(n => I.push(base + n));
+        run.from.forEach(n => { colour.setHex(cols[n]); C.push(colour.r, colour.g, colour.b); });
       }
       i = j;
     }
