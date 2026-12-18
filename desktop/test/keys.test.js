@@ -8,19 +8,20 @@ const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const page = read('../../trainer/static/trainer/virtual-ride.html');
 const events = read('../../trainer/static/trainer/virtual-ride/js/events.js');
 const headlight = read('../page/headlight.js');
-// how each key is heard: the page's handler, the headlight's
+// how each key is heard: the page's handler (its letter, or its place on another alphabet's layout), the headlight's
 const heard = {
-  V: "e.key === 'v'", P: "e.key === 'p'", Space: "e.key === ' '", '[': "e.code === 'BracketLeft'", ']': "e.code === 'BracketRight'",
+  V: "k === 'v'", P: "k === 'p'", Space: "e.key === ' '", '[': "k === '['", ']': "k === ']'",
   '-': "e.code === 'Minus'", '+': "e.code === 'Equal'",
 };
-
 // what each control's key does there: its own button pressed, or the same thing done
 const does = {
   '#btnView': "$('#btnView').click()", '#btnPhoto': 'snapshot()', '#btnPause': "$('#btnPause').click()",
   '#gDown': "$('#gDown').click()", '#gUp': "$('#gUp').click()", '#lockDown': 'PowerLock.step(-1)', '#lockUp': 'PowerLock.step(1)',
 };
-// the page's handler cut at each `if`: a key and what it does stand in one piece -- [ and ] swapped fail
-const pieces = events.slice(events.indexOf("window.addEventListener('keydown'")).split(/\bif \(/);
+// the page's keydown handler, to its end, cut at each `if`: a key and what it does stand in one piece -- [ and ]
+// swapped, W and S swapped fail
+const from = events.indexOf("window.addEventListener('keydown'"), handler = events.slice(from, events.indexOf('\n});', from));
+const pieces = handler.split(/\bif \(/);
 const works = (key, action) => pieces.some(piece => piece.includes(key) && piece.includes(action));
 
 test('every key written on a control is the one that works it (2026-12-18)', () => {
@@ -31,9 +32,18 @@ test('every key written on a control is the one that works it (2026-12-18)', () 
   });
   assert.ok(works(heard.Space, "$('#btnResume').click()"), 'Space, the pause window shut');
   SAID.forEach(([selector]) => assert.ok(page.includes(`id="${selector.slice(1)}"`), selector));
-  assert.ok(events.includes(`e.code === 'Key${LOCK_KEY}'`), 'the lock');
-  // by their place: a Russian or a Kazakh layout types other letters on W and S
-  DEMO_KEYS.split('/').forEach(k => assert.ok(events.includes(`e.code === 'Key${k}'`), k));
+  assert.ok(works(`e.code === 'Key${LOCK_KEY}'`, 'PowerLock.toggle()'), 'the lock');
+  const [up, down] = DEMO_KEYS.toLowerCase().split('/');
+  assert.ok(works(`k === '${up}'`, "setDemo(+$('#demoP').value + 10)"), up);
+  assert.ok(works(`k === '${down}'`, "setDemo(+$('#demoP').value - 10)"), down);
+});
+
+test('a written letter is found by its place where a layout types another alphabet there', () => {
+  // KEY_PLACES in the page's handler: each letter written on a control, and the brackets
+  const places = events.slice(events.indexOf('const KEY_PLACES'), events.indexOf('\n', events.indexOf('const KEY_PLACES')));
+  [...KEYS.map(([, key]) => key).filter(key => /^[A-Z]$/.test(key) && key !== 'L'), ...DEMO_KEYS.split('/')]
+    .forEach(key => assert.ok(places.includes(`Key${key}: '${key.toLowerCase()}'`), key));
+  assert.ok(places.includes("BracketLeft: '['") && places.includes("BracketRight: ']'"));
 });
 
 test('the app starts the hints', () => {
