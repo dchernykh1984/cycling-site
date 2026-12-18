@@ -368,7 +368,9 @@ does not.
 - **FR-020**: A gate MAY give the starts of the groups it serves; an event MAY have several such gates.
 - **FR-021**: A group's start from a gate MUST be the first crossing of the first burst -- a stretch of W
   seconds in which at least P per cent of the group's riders with the app passed the gate --, W and P the
-  gate's settings: a rider warming up through it starts no group, and the start is the first rider's.
+  gate's settings: a rider warming up through it starts no group, and the start is the first rider's. A race of
+  days starts its groups every day: the burst is found each day of the event's zone, and the stream gives each group
+  its latest day's start; a reader's window is a day's too, from that day's start to its finish (issue #680).
 - **FR-022**: Gates MUST be set, changed and removed on the event's map by those who may edit the event, and
   through the API.
 

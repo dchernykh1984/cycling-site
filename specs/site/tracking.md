@@ -142,7 +142,9 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 5. **Given** a start gate that gives its groups their starts, **Then** each group it serves -- its categories, else
    every category, else the one group `1` of an event without them -- starts at the first crossing of the first
    stretch of the gate's burst seconds in which at least its share of the group's riders with a track passed it, each
-   rider once; the starts are written by the thread as `group#time#` lines of the online judge's group-times stream,
+   rider once -- each day of the event's zone apart, as a race of days starts its groups every morning --; the latest
+   day's start is written by the thread, one `group#time#` line a group of the online judge's group-times stream (the
+   protocol generator takes a group's first line and reads a group named twice as a slip),
    again when the gate's crossings, its burst, its categories or whether it gives starts change, it is removed, or a
    category is renamed.
 
@@ -159,11 +161,13 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    online judge's streams -- back when it is let in again --, and no file of theirs is taken (409). `GET .../tracking/positions` carries the event's `silent_after_s` with the riders.
 2. **Given** a track, **Then** the thread keeps it thinned for the maps (a point every 250 m or five minutes, and at each
    break or hole, the best phone's where it has positions), works out its stays (five minutes within 100 m) and the
-   window a reader sees it in -- opened at the rider's first position within 500 m of a start gate of their group, a
-   rider whose group has none never shown to readers; closed at their finish (as many counted crossings of the finish
-   line after their start as their laps: the start-list line's, else their category's; their start their group's line
-   in the most trusted group-times stream and their own start delay, else their first crossing of a start gate), every
-   phone's word that the recording ended, or the event's end -- and works it again where a gate, a category, the days
+   window a reader sees it in, a window a day of the event's zone -- opened at the rider's first position that day
+   within 500 m of a start gate of their group, a rider whose group has none never shown to readers; closed at that
+   day's finish (as many counted crossings of the finish line after that day's start as their laps: the start-list
+   line's, else their category's; their start their group's line of that day in the most trusted group-times stream
+   and their own start delay, else their first crossing of a start gate that day), every phone's word that the
+   recording ended, the day's end or the event's end; a race of days shows readers the day being raced --, and works
+   it again where a gate, a category, the days
    or a piece behind it change; a start list or a group's start moved works out only the finish and the window's end
    again, of every rider of the event, from rows, reading no track's file -- a category's laps changed, of its
    riders. It reads only positions inside the
