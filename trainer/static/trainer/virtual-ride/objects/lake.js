@@ -3,8 +3,9 @@
    turquoise unless given) flat at the lowest of the land round its shore, and the land inside the shore laid under
    it (a pad) -- the ground's cells, tens of metres across, would show through it where SRTM's lake is not flat. */
 // its shore: the land rising LAKE_SHORE_SLOPE a metre from the ring's line, below the water inside down to LAKE_FLOOR_M
-// under it, a land's cell and a half from its line at most (js/world.js sinkUnderPad)
-const LAKE_SHORE_SLOPE = .05, LAKE_FLOOR_M = 2.5;
+// under it, a land's cell and a half from its line at most (js/world.js sinkUnderPad) -- as steep as a mountain lake's
+// bank: at 5 cm a metre the land round Big Almaty Lake lay as a flat beach 60 m wide under a wall (review)
+const LAKE_SHORE_SLOPE = .5, LAKE_FLOOR_M = 30;
 const lakeLevel = (lm, T) => {
   if (lm.level != null) return lm.level;
   lm.ring = lm.outline.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; });
