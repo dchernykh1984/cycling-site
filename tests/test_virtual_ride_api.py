@@ -799,6 +799,19 @@ class GroupRaceTests(MemberClientMixin, TestCase):
         places = dict(VirtualRide.objects.filter(group_id=group_id).values_list("user_id", "place"))
         self.assertEqual(places, {self.guest.pk: 1, self.host.pk: 2})
 
+    def test_a_ride_in_demo_mode_takes_no_place_in_a_group_race_and_is_not_among_its_results(self):
+        # its power set by hand, it counts among the others no more than in its rider's records (the maintainer)
+        group_id = self.create().json()["id"]
+        self.post(self.client_g, f"/groups/{group_id}/join")
+        self.post(self.client_h, "/rides", _ride(group_id=group_id, duration_s=1520))
+        demo = self.post(
+            self.client_g, "/rides", _ride(group_id=group_id, duration_s=1490, power_source="demo", place=1)
+        ).json()["ride"]
+        self.assertEqual((demo["place"], demo["field_size"]), (None, None))
+        self.assertEqual(VirtualRide.objects.get(user=self.host).place, 1)
+        results = self.client_h.get(f"{API}/groups/{group_id}/results").json()
+        self.assertEqual([r["user_id"] for r in results["finished"]], [self.host.pk])
+
     def test_a_time_trial_under_way_keeps_its_order(self):
         # a rider gone from it would bring every later rider's start forward, some into the past
         trial = GroupRide.objects.create(

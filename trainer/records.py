@@ -194,6 +194,10 @@ def rank_group(group) -> None:
     if group.kind == GroupRide.Kind.RIDE:
         group.rides.exclude(place=None, field_size=None).update(place=None, field_size=None)
         return
+    # a ride in demo mode had its power set by hand: it takes no place, whatever its page claimed
+    group.rides.filter(power_source=VirtualRide.PowerSource.DEMO).exclude(place=None, field_size=None).update(
+        place=None, field_size=None
+    )
     finishers = group_results(group)
     if not group.competition_id:
         _place(finishers, max(group.memberships.count(), len(finishers)))
@@ -219,9 +223,12 @@ def categories_of(group) -> dict[int, str]:
 
 
 def group_results(group) -> list[VirtualRide]:
-    """The finished rides of a group race, fastest first; one per member (their first finish)."""
+    """The finished rides of a group race, fastest first; one per member (their first finish). None in demo mode: its
+    power set by hand, it counts among the others no more than in the member's own records (the maintainer,
+    2026-12-18)."""
     first: dict[int, VirtualRide] = {}
-    for ride in group.rides.filter(kind=VirtualRide.Kind.RACE).select_related("user").order_by("finished_at"):
+    rides = group.rides.filter(kind=VirtualRide.Kind.RACE).exclude(power_source=VirtualRide.PowerSource.DEMO)
+    for ride in rides.select_related("user").order_by("finished_at"):
         first.setdefault(ride.user_id, ride)
     return sorted(first.values(), key=lambda r: r.duration_s)
 
