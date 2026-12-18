@@ -90,7 +90,20 @@ def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.d
             at = latest_start(passes, riders, gate.burst_s, gate.burst_percent, zone)
             if at is not None:
                 found[(gate.pk, category.pk if category is not None else None)] = at
-    return found
+    return one_a_group(found, zone)
+
+
+def one_a_group(
+    found: dict[tuple[int, int | None], datetime.datetime], zone
+) -> dict[tuple[int, int | None], datetime.datetime]:
+    """One start a group whatever gates serve it: the latest day's -- a stage started at another gate -- and of one
+    day's the earliest, the line the generator would have taken first."""
+    kept: dict[int | None, tuple[int, datetime.datetime]] = {}
+    for (gate, category), at in sorted(found.items(), key=lambda item: item[1]):
+        held = kept.get(category)
+        if held is None or at.astimezone(zone).date() > held[1].astimezone(zone).date():
+            kept[category] = (gate, at)
+    return {(gate, category): at for category, (gate, at) in kept.items()}
 
 
 def keep(tracking: EventTracking) -> list[GroupStart]:
