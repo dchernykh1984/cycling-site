@@ -56,7 +56,8 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   in reach; `desktop/page/keys.js`): V the view, L the headlight, P a snapshot, Space (its word in the page's
   language, one line across the button's top) the pause, E on the power plate's padlock, - and + its steps, [ and ]
   the gears, W/S by the demo's power; `aria-keyshortcuts` tells a screen reader. The web's page stays as it was. The
-  brackets, W and S go by their letter or their place (`e.code`): a Russian layout types other letters there. A new key in
+  brackets, W, S, V and P go by their letter, and by their place where a layout types another alphabet's
+  letter there (`keyLetter` in `js/events.js`): a sign is never taken by its place. A new key in
   `js/events.js` gets its hint there too: a test holds each written key to its handler.
 - A double click where the page has no control -- the scene, the loading screen, the menu outside its sections -- turns
   the window full screen or back, as a video player's (the maintainer, 2026-12-16): `desktop/page/app.js` asks the main
