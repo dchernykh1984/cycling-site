@@ -2464,6 +2464,21 @@ def test_the_menu_s_music_starts_silent_plays_once_raised_and_waits_out_a_ride(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_space_shuts_the_pause_window_of_a_ride_going_on(page: Page, live_server):
+    # (review, 2026-12-19) a group ride's pause window opens with the ride going on, paused false: Space pressed the
+    # pause button again and the window stayed open, the rider reaching for the mouse
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.keyboard.press("Space")
+    expect(page.locator("#pauseM")).to_be_visible()
+    page.evaluate("paused = false")  # as a group ride leaves it: the window open, the ride going on
+    page.keyboard.press("Space")
+    expect(page.locator("#pauseM")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_child_rides_from_10_kg_and_70_cm(page: Page, live_server):
     # (the maintainer, 2026-11-29) their son weighs 27 kg: the weight stopped at 35 kg and the height at 120 cm
     _trainer_in_its_menu(page, live_server)
