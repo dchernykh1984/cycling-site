@@ -21,7 +21,7 @@ const STYLE = `
 .pbox .lki .key-hint { left: 4px; top: 3px }
 #demo .key-hint { position: static; margin-left: 6px; font-size: 10px }
 #lockDown, #lockUp { position: relative }
-.ib.light[data-mode="on"] .key-hint { opacity: .95 }
+.ib.light[data-mode="on"] .key-hint { color: #241703; opacity: 1 } /* white on its amber was 2.9:1, this 6:1 (review) */
 /* a word for a key -- Space, Probel, Bos oryn -- on one line across the top of its button, small enough for 44 px */
 .key-hint.word { left: 0; right: 0; text-align: center; font-size: 7px }
 `;
