@@ -4,7 +4,7 @@
 // stays as it was.
 export const KEYS = [
   ['#btnView', 'V'], ['#btnLight', 'L'], ['#btnPhoto', 'P'], ['#btnPause', 'Space'],
-  ['#gDown', '['], ['#gUp', ']'],
+  ['#gDown', '['], ['#gUp', ']'], ['#lockDown', '-'], ['#lockUp', '+'],
 ];
 // the power plate's lock (js/lock.js): E, on its padlock
 export const LOCK_KEY = 'E';
@@ -20,6 +20,7 @@ const STYLE = `
 .pbox .lki { position: relative }
 .pbox .lki .key-hint { left: 4px; top: 3px }
 #demo .key-hint { position: static; margin-left: 6px; font-size: 10px }
+#lockDown, #lockUp { position: relative }
 `;
 
 const hint = words => {
