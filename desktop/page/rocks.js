@@ -56,7 +56,8 @@ export const keepOff = (half, reach) => half + CLEAR_M + reach;
 export const driftHeight = r => Math.min(4, Math.max(0.3, r * 0.2));
 // How much lower a drift lies so all its rim is under the land: laid along the slope at its middle, on land that bends
 // its rim stood off the slope, up to 9 m on the Cosmostation's descent, and the hollow dome was seen through from under
-// it (review, 2026-12-18). rim: the rim's points' heights over the land under each; null where it would have to sink
+// it (review, 2026-12-18). rim: the rim's points' heights over the land under each, a point a metre of it; null where
+// it would have to sink
 // past most of its height -- such a spot gets no drift.
 export const RIM_UNDER_M = 0.05;
 export function rimDrop(rim, high) {
@@ -161,8 +162,11 @@ export function startRocks() {
         const high = driftHeight(d.r);
         S.set(d.r, high, d.r * 0.62); P.set(d.x, d.y, d.z).addScaledVector(d.n, -0.3 * high);
         const over = [];
-        for (let k = 0; k < 24; k++) {
-          const a = k / 24 * Math.PI * 2;
+        // a point a metre of the rim, 24 at least: 24 alone missed the land's creases -- its grid's edges, the land sunk
+        // under the road -- and a rim stood 0.4 m over one (review)
+        const points = Math.max(24, Math.ceil(2 * Math.PI * d.r));
+        for (let k = 0; k < points; k++) {
+          const a = k / points * Math.PI * 2;
           rim.set(Math.cos(a), 0, Math.sin(a)).multiply(S).applyQuaternion(Q).add(P);
           over.push(rim.y - ground(rim.x, rim.z));
         }
