@@ -141,14 +141,19 @@
   var said = document.getElementById('tracking-time-said');
   var lang = document.documentElement.lang;
   var past = null;  // while the slider is open: each rider's { registration, words, way }
+  var HOLE_MS = 360000;  // a way's points are 5 min apart at most (a line point a 250 m or 5 min): more is a hole
   var STEP_MS = 60000;  // the slider's step, a minute
   var first = 0;
   var last = 0;
 
+  // the line's points, then the positions ahead of it, in time; a point after a break, or after a hole in the coverage
+  // -- an hour in a gorge with no network --, is cut from the one before: the rider never slides across it
   function wayOf(rider) {
     var way = rider.line.map(function (p, i) { return { lat: p[0], lon: p[1], t: p[2], cut: rider.breaks.indexOf(i) !== -1 }; });
     rider.points.forEach(function (p) { way.push({ lat: p[0], lon: p[1], t: p[2], cut: false }); });
-    return way.sort(function (a, b) { return a.t - b.t; });
+    way.sort(function (a, b) { return a.t - b.t; });
+    way.forEach(function (p, i) { if (i && p.t - way[i - 1].t > HOLE_MS) { p.cut = true; } });
+    return way;
   }
 
   function placeAt(way, t) {
