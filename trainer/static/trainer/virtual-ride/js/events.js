@@ -168,7 +168,11 @@ window.addEventListener('keydown', e => {
     }
     return;
   }
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  // a text field or a list keeps its keys; the demo's slider in hand keeps the ride's -- its W, S and the rest did
+  // nothing once the slider was dragged --, its arrows the ride's hundredth, not the slider's own thousandth (review)
+  const demoInHand = e.target.id === 'demoP';
+  if ((e.target.tagName === 'INPUT' && !demoInHand) || e.target.tagName === 'SELECT') return;
+  if (demoInHand && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
   // a hundredth of the slider a key, as fine as it is where the power stands
   // W, S and the brackets by their place, not their letter: a Russian or a Kazakh layout types other letters there,
   // and the keys written on the app's controls did nothing (review)
