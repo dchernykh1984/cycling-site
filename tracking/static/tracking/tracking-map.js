@@ -1,7 +1,7 @@
 /* The riders of timing by tracks on the event's map (issue #447, research R11): their marks polled every 15 s while
-   the page is seen, a rider's track drawn when their mark is tapped -- no line across a break --, and full screen,
-   by the browser's own where it has it, else the map fixed over the page. What a reader is given is the site's to
-   say: nothing here asks for more. */
+   the page is seen, a rider's track drawn when their mark is tapped -- no line across a break --, full screen, by
+   the browser's own where it has it, else the map fixed over the page, and a time slider (issue #679). What a reader
+   is given is the site's to say: nothing here asks for more. */
 (function () {
   'use strict';
 
@@ -22,8 +22,13 @@
   // a track drawn takes no tap: the marks under it are still the riders'
   var LINE = { color: colour, interactive: false };
 
+  // what the organizer chose a mark to say: bib, name, team
+  function fieldWords(rider) {
+    return Object.keys(rider.fields).map(function (k) { return rider.fields[k]; }).filter(Boolean).join(' ');
+  }
+
   function label(rider) {
-    var words = Object.keys(rider.fields).map(function (k) { return rider.fields[k]; }).filter(Boolean).join(' ');
+    var words = fieldWords(rider);
     if (rider.help) {
       words = '! ' + note.dataset.help + ': ' + words + (data.late_min ? ' \u2014 ' + note.dataset.helpLate : '');
     }
@@ -89,27 +94,137 @@
       });
   }
 
-  function draw(answer) {
+  // each { registration, at: [lat, lon], words, help }
+  function drawMarks(list) {
     marks.clearLayers();
-    var bounds = [];
     // every reach first, every mark over them: a tap on a rider's own mark is that rider's, whoever is near
-    answer.riders.forEach(function (rider) {
-      var reach = L.circleMarker([rider.lat, rider.lon], { radius: REACH_PX, stroke: false, fillOpacity: 0 });
-      reach.on('click', function () { open(rider.registration); });
+    list.forEach(function (m) {
+      var reach = L.circleMarker(m.at, { radius: REACH_PX, stroke: false, fillOpacity: 0 });
+      reach.on('click', function () { open(m.registration); });
       reach.addTo(marks);
     });
-    answer.riders.forEach(function (rider) {
-      var mark = L.circleMarker([rider.lat, rider.lon], {
-        radius: rider.help ? 14 : 9, color: colour, weight: rider.help ? 5 : 3, fillOpacity: 0.6,
-      });
-      mark.bindTooltip(asText(label(rider)), { permanent: true, direction: 'right' });
-      mark.on('click', function () { open(rider.registration); });
+    list.forEach(function (m) {
+      var mark = L.circleMarker(m.at, { radius: m.help ? 14 : 9, color: colour, weight: m.help ? 5 : 3, fillOpacity: 0.6 });
+      mark.bindTooltip(asText(m.words), { permanent: true, direction: 'right' });
+      mark.on('click', function () { open(m.registration); });
       mark.addTo(marks);
-      bounds.push([rider.lat, rider.lon]);
     });
+  }
+
+  function draw(answer) {
+    if (past) { return; }  // the slider's moment is on the map: the live marks wait till it is closed
+    var list = answer.riders.map(function (rider) {
+      return { registration: rider.registration, at: [rider.lat, rider.lon], words: label(rider), help: rider.help };
+    });
+    drawMarks(list);
+    var bounds = list.map(function (m) { return m.at; });
     if (!fitted && bounds.length) { map.fitBounds(bounds, { maxZoom: 15, padding: [30, 30] }); fitted = true; }
     var given = answer.riders.some(function (rider) { return rider.registration === opened; });
     if (opened !== null && given) { open(opened); } else if (opened !== null) { close(); }
+  }
+
+  // The time slider (issue #679): every rider where they were at the moment picked, from the ways the site gives the
+  // reader -- an editor's whole, anyone else's from their window's opening to their shown moment, no later --; between
+  // two points of a way the place is drawn on the straight line by the time, never across a break
+  var timeButton = document.getElementById('tracking-time');
+  var timePanel = document.getElementById('tracking-time-panel');
+  var range = document.getElementById('tracking-time-range');
+  var daySelect = document.getElementById('tracking-time-day');
+  var said = document.getElementById('tracking-time-said');
+  var lang = document.documentElement.lang;
+  var past = null;  // while the slider is open: each rider's { registration, words, way }
+  var first = 0;
+  var last = 0;
+
+  function wayOf(rider) {
+    var way = rider.line.map(function (p, i) { return { lat: p[0], lon: p[1], t: p[2], cut: rider.breaks.indexOf(i) !== -1 }; });
+    rider.points.forEach(function (p) { way.push({ lat: p[0], lon: p[1], t: p[2], cut: false }); });
+    return way.sort(function (a, b) { return a.t - b.t; });
+  }
+
+  function placeAt(way, t) {
+    if (!way.length || t < way[0].t) { return null; }  // their window not open yet
+    var lo = 0;
+    var hi = way.length - 1;
+    while (lo < hi) {
+      var mid = (lo + hi + 1) >> 1;
+      if (way[mid].t <= t) { lo = mid; } else { hi = mid - 1; }
+    }
+    var a = way[lo];
+    var b = way[lo + 1];
+    if (!b || b.cut || b.t === a.t) { return [a.lat, a.lon]; }  // the last place known by then
+    var k = (t - a.t) / (b.t - a.t);
+    return [a.lat + (b.lat - a.lat) * k, a.lon + (b.lon - a.lon) * k];
+  }
+
+  // a day of the reader's own clock, and the next one's first moment
+  function dayOf(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function nextDay(day) { var d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
+
+  function drawPast() {
+    var t = +range.value;
+    var list = [];
+    past.forEach(function (rider) {
+      var at = placeAt(rider.way, t);
+      if (at) { list.push({ registration: rider.registration, at: at, words: rider.words, help: false }); }
+    });
+    drawMarks(list);
+    var many = daySelect.options.length > 1;
+    said.textContent = new Intl.DateTimeFormat(lang, many
+      ? { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }
+      : { hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+  }
+
+  function showDay(day, at) {
+    range.min = String(Math.max(day, first));
+    range.max = String(Math.min(nextDay(day) - 1, last));
+    range.value = String(Math.min(Math.max(at, +range.min), +range.max));
+    drawPast();
+  }
+
+  function openPast(answer) {
+    past = answer.riders.map(function (rider) {
+      return { registration: rider.registration, words: fieldWords(rider), way: wayOf(rider) };
+    }).filter(function (rider) { return rider.way.length; });
+    if (!past.length) { closePast(); return; }
+    first = Math.min.apply(null, past.map(function (rider) { return rider.way[0].t; }));
+    last = Math.max.apply(null, past.map(function (rider) { return rider.way[rider.way.length - 1].t; }));
+    daySelect.textContent = '';
+    for (var day = dayOf(first); day <= last; day = nextDay(day)) {
+      var option = document.createElement('option');
+      option.value = String(day);
+      option.textContent = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(new Date(day));
+      daySelect.appendChild(option);
+    }
+    daySelect.hidden = daySelect.options.length < 2;
+    daySelect.value = String(dayOf(last));
+    showDay(dayOf(last), last);  // it opens where the riders were last: nothing jumps
+  }
+
+  function closePast() {
+    past = null;
+    timeButton.setAttribute('aria-expanded', 'false');
+    timePanel.hidden = true;
+    poll();
+  }
+
+  if (timeButton) {
+    timeButton.addEventListener('click', function () {
+      if (timeButton.getAttribute('aria-expanded') === 'true') { closePast(); return; }
+      timeButton.setAttribute('aria-expanded', 'true');
+      timePanel.hidden = false;
+      fetch(data.history, { credentials: 'same-origin' })
+        .then(given)
+        .then(function (answer) {
+          if (timeButton.getAttribute('aria-expanded') !== 'true') { return; }  // closed meanwhile
+          if (answer && answer.moments) { openPast(answer); } else { closePast(); }
+        });
+    });
+    range.addEventListener('input', drawPast);
+    daySelect.addEventListener('change', function () {
+      var day = +daySelect.value;
+      showDay(day, nextDay(day) - 1);  // the day's last moment the riders were seen
+    });
   }
 
   function poll() {
@@ -118,7 +233,11 @@
       .then(given)
       .then(function (answer) {
         if (answer) { draw(answer); }
-        else if (answer === false) { marks.clearLayers(); close(); }  // no longer to be seen: nothing left as live
+        else if (answer === false) {  // no longer to be seen: nothing left as live, nor as it was
+          if (past) { past = null; timeButton.setAttribute('aria-expanded', 'false'); timePanel.hidden = true; }
+          marks.clearLayers();
+          close();
+        }
       });
   }
 

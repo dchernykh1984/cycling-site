@@ -1074,6 +1074,8 @@ main .article-body h3 {
     flex: 1 1 auto; height: auto !important; border-radius: 0 !important;
 }
 .tracking-riders-controls .btn { min-height: 2.75rem; display: inline-flex; align-items: center; }
+/* The time slider's day and moment (issue #679): a finger's 44 px. */
+#tracking-time-day, #tracking-time-range { min-height: 2.75rem; }
 .service-account-pick,
 .virtual-rides-demo,
 .tracking-check {
