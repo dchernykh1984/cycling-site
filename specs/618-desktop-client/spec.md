@@ -529,6 +529,10 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-070**: A snapshot in the app MUST be its window as it is -- the scene and everything over it in the ride --,
   photographed by the app, not drawn anew; "Save all" MUST ask for a folder in the system's window and write there only
   the ride's JPEGs under their own names, never over a file the folder has (the maintainer, 2026-12-16).
+- **FR-DSK-071**: The sun's shadows MUST stand still while the sun has turned less than a degree from the light they
+  were cast by: the sky setting the sun every two seconds made every shadow jump a little each time (the maintainer,
+  2026-12-18, Cosmostation above the Big Almaty Lake viewpoint at 11 in the morning; `desktop/page/shadows.js`
+  `heldSun`). A moment picked anew moves them at once.
 
 ### Key Entities
 
