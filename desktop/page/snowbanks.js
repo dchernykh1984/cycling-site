@@ -78,7 +78,7 @@ function banksOf(T) {
           const b = spots[k], taper = Math.min(1, (k - i) / BANK_TAPER, (j - k) / BANK_TAPER), h = b.h * taper;
           // the ploughed face a little uneven, as a blade leaves it
           const face = W / 2 + .35 + .12 * Math.sin(b.s / 3.1 + side), at = d => [b.x + b.rx * d, b.z + b.rz * d];
-          const profile = [[W / 2 + .15, b.y - .25], [face, b.y + h * .92], [face + .55, b.y + h], [W / 2 + 2, b.y + h * .8], [W / 2 + BANK_OUT_M, b.land - .4]];
+          const profile = [[W / 2 + .15, b.y - .25], [face, b.y + h * .92], [face + .55, b.y + h], [W / 2 + 2, b.y + h * .8], [W / 2 + BANK_OUT_M, Math.min(b.land - .4, b.y + h * .8)]];
           rings.push(profile.map(([d, y]) => { const [x, z] = at(d); return [x, Math.max(y, b.y - .25), z]; }));
         }
         const run = closedRun(rings), base = P.length / 3;
