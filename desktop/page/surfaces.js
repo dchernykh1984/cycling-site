@@ -16,10 +16,11 @@ export const DETAIL_MEAN = 0.8;
 // racetrack's run-off, a kids' path's -- gravel (js/world.js: a town is no gorge and no steppe, a racetrack a steppe)
 export const detailOf = scenery => (['gorge', 'steppe', 'racetrack'].includes(scenery) ? 'gravel' : 'pavers');
 // a shader's source with the detail: each point's place on the ground in the photo's sides, its colour -- vertex
-// colours too, a biome's verge -- times the photo's shade there over its mean
+// colours too, a biome's verge -- times the photo's shade there over its mean; null where three's shader has no place
+// for it (its chunks renamed): the shoulder then keeps the web's colour rather than the frame failing
 export function withDetail(vertex, fragment, side) {
   const v = '#include <begin_vertex>', f = '#include <color_fragment>';
-  if (!vertex.includes(v) || !fragment.includes(f)) throw new Error("the shader has no place for the shoulder's detail");
+  if (!vertex.includes(v) || !fragment.includes(f)) return null;
   return {
     vertex: 'varying vec2 vDetailAt;\n' + vertex.replace(v, `${v}\n  vDetailAt = (modelMatrix * vec4(transformed, 1.0)).xz / ${side.toFixed(3)};`),
     fragment: 'uniform sampler2D detailMap;\nvarying vec2 vDetailAt;\n' + fragment.replace(f, `${f}\n  diffuseColor.rgb *= texture2D(detailMap, vDetailAt).r / ${DETAIL_MEAN.toFixed(3)};`),
@@ -63,8 +64,10 @@ export function startSurfaces() {
       if (!detailed.has(o.material)) {
         const copy = o.material.clone();
         copy.onBeforeCompile = shader => {
+          const detail = withDetail(shader.vertexShader, shader.fragmentShader, side);
+          if (!detail) return;
           shader.uniforms.detailMap = { value: details[kind] };
-          ({ vertex: shader.vertexShader, fragment: shader.fragmentShader } = withDetail(shader.vertexShader, shader.fragmentShader, side));
+          shader.vertexShader = detail.vertex; shader.fragmentShader = detail.fragment;
         };
         copy.customProgramCacheKey = () => `shoulder:${kind}`;
         detailed.set(o.material, copy);

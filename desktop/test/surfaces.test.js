@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 import { DETAILS, DETAIL_MEAN, detailOf, startSurfaces, withDetail } from '../page/surfaces.js';
 
 // the page's globals surfaces.js reads, as the app's page has them; what it loads and what it asks the app for
@@ -51,8 +52,13 @@ test('a shoulder\'s grain lies by the ground\'s metres and keeps its colour, a b
   // after the colour, vertex colours and all, times the shade over its mean: the web's colour on average
   assert.ok(f.includes(`#include <color_fragment>\n  diffuseColor.rgb *= texture2D(detailMap, vDetailAt).r / ${DETAIL_MEAN.toFixed(3)};`), f);
   assert.ok(f.startsWith('uniform sampler2D detailMap;\nvarying vec2 vDetailAt;'));
-  // a shader with nowhere to put it says so rather than drawing a shoulder black
-  assert.throws(() => withDetail('void main() {}', fragment, 2), /no place/);
+  // a shader with nowhere to put it is left as it is -- the shoulder the web's colour -- rather than failing each frame
+  assert.equal(withDetail('void main() {}', fragment, 2), null);
+});
+
+test('the shoulders\' grain has its place in three\'s own Lambert shader, the one the app carries', () => {
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert;
+  assert.ok(withDetail(vertexShader, fragmentShader, 2));
 });
 
 test('the shoulders\' pictures are credited: Poly Haven\'s, under CC0', () => {
