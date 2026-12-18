@@ -6,6 +6,7 @@ import { startDeepSpace } from './deep-space.js';
 import { startDragons } from './dragons.js';
 import { startGrass } from './grass.js';
 import { startHeadlight } from './headlight.js';
+import { startKeys } from './keys.js';
 import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
 import { startPortal } from './portal.js';
@@ -56,6 +57,7 @@ startRails();
 window.appRocks = startRocks(); // a mountain road's stones and drifts of snow
 window.appVolcano = startVolcano(window.appSky); // a kids' map's volcano as a mountain of rock, its lava alight
 window.appGrass = startGrass(); // tufts of grass round the rider on a real map's green land
+startKeys(); // the ride's keys written small on its controls
 // a double click where the page has no control -- the scene, the loading screen, the menu outside its sections --
 // turns the window full screen or back, as a video player's (the maintainer, 2026-12-16); a control, a section, a
 // window over the page and the ride's own controls keep their double clicks. Both clicks count: a control's first may
