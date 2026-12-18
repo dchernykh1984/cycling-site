@@ -31,19 +31,21 @@ export function startSurfaces() {
   const THREE = window.THREE;
   if (quality() === 'low') return { on: () => false };
   const url = new URL('./textures/asphalt_nor.jpg', import.meta.url).href;
-  // its copies made once it has loaded: a copy made before has no picture yet, and three said so on every frame
-  let loaded = false;
-  const normals = new THREE.TextureLoader().load(url, () => { loaded = true; });
+  // its copies made once it has loaded, and the shoulders' pictures with it: a copy made before has no picture yet --
+  // three said so on every frame, and a shoulder drew black till its picture came (review, 2026-12-19)
+  let waiting = 1 + Object.keys(DETAILS).length;
+  const arrived = () => { waiting--; };
+  const normals = new THREE.TextureLoader().load(url, arrived);
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping; normals.colorSpace = THREE.NoColorSpace; normals.anisotropy = 8;
   const done = new WeakSet();
   const details = Object.fromEntries(Object.entries(DETAILS).map(([kind, { file }]) => {
-    const t = new THREE.TextureLoader().load(new URL(`./textures/${file}`, import.meta.url).href);
+    const t = new THREE.TextureLoader().load(new URL(`./textures/${file}`, import.meta.url).href, arrived);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     return [kind, t];
   }));
   let built = null, on = false;
   appHooks.frame.push(() => {
-    if (built === world || !loaded) return;
+    if (built === world || waiting) return;
     built = world; on = false;
     if (!world || !world.T || !scenery) return;
     // the ribbon's texture spans the road's width across and 9 m along (js/world.js ribbon)
