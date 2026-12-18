@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { gravelHeights, normalsOf, startSurfaces } from '../page/surfaces.js';
+import { DETAILS, DETAIL_MEAN, detailOf, startSurfaces, withDetail } from '../page/surfaces.js';
 
 // the page's globals surfaces.js reads, as the app's page has them; what it loads and what it asks the app for
 function start(preset) {
@@ -21,12 +21,12 @@ function start(preset) {
   return { loaded, asked };
 }
 
-test('the road\'s asphalt on medium and high is the app\'s own picture, no pack asked for; on low none is loaded', () => {
+test('the road\'s asphalt and the shoulders\' grain on medium and high are the app\'s own pictures, no pack asked for; on low none is loaded', () => {
   for (const preset of ['medium', 'high']) {
     const { loaded, asked } = start(preset);
-    assert.equal(loaded.length, 1, preset);
-    // a file the app carries, there to be read
-    assert.ok(readFileSync(fileURLToPath(loaded[0])).length > 100000, preset);
+    assert.equal(loaded.length, 1 + Object.keys(DETAILS).length, preset);
+    // files the app carries, there to be read
+    loaded.forEach(url => assert.ok(readFileSync(fileURLToPath(url)).length > 100000, url));
     assert.deepEqual(asked, [], preset);
   }
   assert.deepEqual(start('low'), { loaded: [], asked: [] });
@@ -39,16 +39,23 @@ test('the app\'s asphalt is the file the surfaces pack pins: Poly Haven\'s, unde
   assert.deepEqual([own, pinned.licence], [pinned.sha256, 'CC0-1.0']);
 });
 
-test('the shoulders\' gravel is made by its seed: pebbles of many heights, meeting itself at its edges, its normals a picture', () => {
-  const seeded = () => { let a = 5; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; };
-  const h = gravelHeights(seeded(), 64, 200), again = gravelHeights(seeded(), 64, 200);
-  assert.deepEqual(Array.from(h), Array.from(again));
-  assert.ok(h.every(v => v >= 0 && v <= 1) && h.some(v => v > 0.8) && h.some(v => v === 0));
-  const px = normalsOf(h, 64);
-  assert.equal(px.length, 64 * 64 * 4);
-  // flat ground faces straight up: (0, 0, 1) as (127 or 128, 127 or 128, 255); a pebble's side leans
-  const flat = h.findIndex((v, i) => v === 0 && h[(i + 1) % h.length] === 0 && h[(i + h.length - 1) % h.length] === 0 && h[(i + 64) % h.length] === 0 && h[(i + h.length - 64) % h.length] === 0);
-  assert.ok(flat >= 0);
-  assert.deepEqual([Math.round(px[flat * 4] / 2), Math.round(px[flat * 4 + 1] / 2), px[flat * 4 + 2], px[flat * 4 + 3]], [64, 64, 255, 255]);
-  assert.ok(px.some((v, i) => i % 4 === 0 && Math.abs(v - 127.5) > 40));
+test('a town\'s shoulders are its pavement\'s paving stones, every other road\'s gravel (2026-12-18)', () => {
+  assert.deepEqual(['gorge', 'steppe', 'racetrack', 'city', undefined].map(detailOf), ['gravel', 'gravel', 'gravel', 'pavers', 'pavers']);
+});
+
+test('a shoulder\'s grain lies by the ground\'s metres and keeps its colour, a biome\'s verge too', () => {
+  const vertex = 'void main() {\n#include <begin_vertex>\n}', fragment = 'void main() {\n#include <color_fragment>\n}';
+  const { vertex: v, fragment: f } = withDetail(vertex, fragment, 2);
+  // its place on the ground, not its texture coordinates: the roads going on have none
+  assert.ok(v.startsWith('varying vec2 vDetailAt;') && v.includes('vDetailAt = (modelMatrix * vec4(transformed, 1.0)).xz / 2.000;'), v);
+  // after the colour, vertex colours and all, times the shade over its mean: the web's colour on average
+  assert.ok(f.includes(`#include <color_fragment>\n  diffuseColor.rgb *= texture2D(detailMap, vDetailAt).r / ${DETAIL_MEAN.toFixed(3)};`), f);
+  assert.ok(f.startsWith('uniform sampler2D detailMap;\nvarying vec2 vDetailAt;'));
+  // a shader with nowhere to put it says so rather than drawing a shoulder black
+  assert.throws(() => withDetail('void main() {}', fragment, 2), /no place/);
+});
+
+test('the shoulders\' pictures are credited: Poly Haven\'s, under CC0', () => {
+  const credits = readFileSync(new URL('../CREDITS.txt', import.meta.url), 'utf8');
+  for (const source of ['https://polyhaven.com/a/gravel_road', 'https://polyhaven.com/a/patterned_concrete_pavers']) assert.ok(credits.includes(source), source);
 });

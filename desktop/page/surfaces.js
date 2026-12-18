@@ -4,31 +4,26 @@
 // the road is the web's.
 const TILE_M = 3; // the asphalt photo's side on the road, metres
 const ROADS = new Set(['road', 'onward']), SHOULDERS = new Set(['shoulders', 'onward shoulders']);
-const GRAVEL_PX = 256, GRAVEL_STONES = 1500;
-
-// The shoulders' gravel: stones of many sizes as a height, 0 to 1, GRAVEL_PX square and meeting itself at its edges --
-// made here by a seed, the same on every computer, no picture carried. next() gives 0 to 1.
-export function gravelHeights(next, size = GRAVEL_PX, stones = GRAVEL_STONES) {
-  const h = new Float32Array(size * size);
-  for (let n = 0; n < stones; n++) {
-    const cx = next() * size, cy = next() * size, r = 1.5 + next() ** 2 * 6, top = 0.35 + 0.65 * next();
-    for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
-      const d = Math.hypot(x - cx, y - cy) / r;
-      if (d >= 1) continue;
-      const i = ((y % size) + size) % size * size + ((x % size) + size) % size;
-      h[i] = Math.max(h[i], top * Math.sqrt(1 - d * d)); // a pebble's round back
-    }
-  }
-  return h;
-}
-// its normals, as a picture's bytes (RGBA): which way each point of the gravel faces
-export function normalsOf(h, size, depth = 2.2) {
-  const px = new Uint8ClampedArray(size * size * 4), at = (x, y) => h[((y + size) % size) * size + (x + size) % size];
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dx = (at(x - 1, y) - at(x + 1, y)) * depth, dy = (at(x, y - 1) - at(x, y + 1)) * depth, len = Math.hypot(dx, dy, 1), i = (y * size + x) * 4;
-    px[i] = 127.5 + 127.5 * dx / len; px[i + 1] = 127.5 + 127.5 * dy / len; px[i + 2] = 127.5 + 127.5 / len; px[i + 3] = 255;
-  }
-  return px;
+// The shoulders on medium and high: a photo's grain over the web's own colour -- a town's pavement paving stones,
+// every other road's gravel, a kids' map's in each biome's colour (the maintainer, 2026-12-18: a shoulder was a strip
+// of one colour) -- laid by the ground's own metres, so the shoulders of the roads going on, which have no texture
+// coordinates, have it too. The photo's brightness alone, its mean DETAIL_MEAN: the shoulder keeps the web's colour,
+// and no relief -- a pebble's shimmered on a long straight road at a low sun (the maintainer on Kyrbaltabay,
+// 2026-12-12). Poly Haven's (CC0, desktop/CREDITS.txt), carried by the app; side: the photo's side on the ground.
+export const DETAILS = { gravel: { file: 'shoulder_gravel.jpg', side: 2 }, pavers: { file: 'shoulder_pavers.jpg', side: 1.8 } };
+export const DETAIL_MEAN = 0.8;
+// which a route's shoulders have: a town's its pavement's, every other road's -- a mountain's, a steppe's, a
+// racetrack's run-off, a kids' path's -- gravel (js/world.js: a town is no gorge and no steppe, a racetrack a steppe)
+export const detailOf = scenery => (['gorge', 'steppe', 'racetrack'].includes(scenery) ? 'gravel' : 'pavers');
+// a shader's source with the detail: each point's place on the ground in the photo's sides, its colour -- vertex
+// colours too, a biome's verge -- times the photo's shade there over its mean
+export function withDetail(vertex, fragment, side) {
+  const v = '#include <begin_vertex>', f = '#include <color_fragment>';
+  if (!vertex.includes(v) || !fragment.includes(f)) throw new Error("the shader has no place for the shoulder's detail");
+  return {
+    vertex: 'varying vec2 vDetailAt;\n' + vertex.replace(v, `${v}\n  vDetailAt = (modelMatrix * vec4(transformed, 1.0)).xz / ${side.toFixed(3)};`),
+    fragment: 'uniform sampler2D detailMap;\nvarying vec2 vDetailAt;\n' + fragment.replace(f, `${f}\n  diffuseColor.rgb *= texture2D(detailMap, vDetailAt).r / ${DETAIL_MEAN.toFixed(3)};`),
+  };
 }
 
 export function startSurfaces() {
@@ -40,10 +35,11 @@ export function startSurfaces() {
   const normals = new THREE.TextureLoader().load(url, () => { loaded = true; });
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping; normals.colorSpace = THREE.NoColorSpace; normals.anisotropy = 8;
   const done = new WeakSet();
-  // the gravel of the shoulders: its stones lighter and darker over the shoulder's own colour
-  const heights = gravelHeights(rng(5));
-  const shade = new THREE.DataTexture(Uint8ClampedArray.from({ length: GRAVEL_PX * GRAVEL_PX * 4 }, (_, i) => (i % 4 === 3 ? 255 : 214 + 41 * heights[i >> 2])), GRAVEL_PX, GRAVEL_PX);
-  for (const t of [shade]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.repeat.set(1.3, 4.3); t.needsUpdate = true; }
+  const details = Object.fromEntries(Object.entries(DETAILS).map(([kind, { file }]) => {
+    const t = new THREE.TextureLoader().load(new URL(`./textures/${file}`, import.meta.url).href);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return [kind, t];
+  }));
   let built = null, on = false;
   appHooks.frame.push(() => {
     if (built === world || !loaded) return;
@@ -60,21 +56,20 @@ export function startSurfaces() {
         on = true;
       }
     });
-    // gravel beside a mountain's or a steppe's road; a town's pavement and a racetrack's run-off are no gravel
-    const gravelly = ['gorge', 'steppe'].includes(world.T.route.scenery), gravelled = new Map();
+    // every shoulder, the roads' going on too, on a copy of its material: the web shares one among its worlds' roads
+    const kind = detailOf(world.T.route.scenery), { side } = DETAILS[kind], detailed = new Map();
     scenery.traverse(o => {
-      if (!gravelly || !o.isMesh || !SHOULDERS.has(o.name) || !o.geometry.attributes.uv) return;
-      // on a copy of the shoulder's material: the web shares it with the shoulders of the roads going on, which have no
-      // texture coordinates and would be drawn with one point of the gravel, a flat tone beside it
-      if (Array.isArray(o.material) || !o.material.isMeshLambertMaterial || o.material.map) return;
-      if (!gravelled.has(o.material)) {
+      if (!o.isMesh || !SHOULDERS.has(o.name) || Array.isArray(o.material) || !o.material.isMeshLambertMaterial || o.material.map) return;
+      if (!detailed.has(o.material)) {
         const copy = o.material.clone();
-        // its pebbles as shades alone, no relief: lit along a long straight road at a low angle, their relief shimmered
-        // and stood in bands as the rider moved (the maintainer on Kyrbaltabay, 2026-12-12)
-        copy.map = shade;
-        gravelled.set(o.material, copy);
+        copy.onBeforeCompile = shader => {
+          shader.uniforms.detailMap = { value: details[kind] };
+          ({ vertex: shader.vertexShader, fragment: shader.fragmentShader } = withDetail(shader.vertexShader, shader.fragmentShader, side));
+        };
+        copy.customProgramCacheKey = () => `shoulder:${kind}`;
+        detailed.set(o.material, copy);
       }
-      o.material = gravelled.get(o.material);
+      o.material = detailed.get(o.material);
     });
   });
   return { on: () => on };
