@@ -266,6 +266,8 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
           // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
           // kept off by its middle alone (review, 2026-12-06)
           if (fairyInRiver(b, s, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
+          // one past the band no nearer any leg of the road than the band reaches, nor in the river of the leg it lies by
+          if (outer && (closest.d < W / 2 + far || [1, -1].some(sign => fairyInRiver(b, closest.s, sign * closest.d, 1.5 + (def.room || 0) * sc)))) continue;
           if (tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
           let foot = def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z);
           if (def.face) {
