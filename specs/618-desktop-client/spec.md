@@ -533,8 +533,9 @@ opens on a list of the three and Guest, and each picks their own.
   setting the sun every two seconds made every shadow jump a little each time (the maintainer, 2026-12-18, Cosmostation
   above the Big Almaty Lake viewpoint at 11 in the morning), and a light held for a degree -- two of the sun's own
   breadths -- left a setting sun's shadows standing while it set (the maintainer). The shadows' picture MUST be laid on a
-  grid counted from near the rider, not the world's origin, and moved there without moving an edge; a moment picked
-  anew, or another place, is taken at once (`desktop/page/shadows.js`, `desktop/page/post.js`).
+  grid counted from near the rider, not the world's origin, and moved there without moving an edge; a turn of more than
+  two degrees -- a moment picked far off, another place -- is taken at once, a nearer one within the next two seconds
+  (`desktop/page/shadows.js`, `desktop/page/post.js`).
 
 ### Key Entities
 
