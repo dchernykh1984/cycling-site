@@ -529,13 +529,12 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-070**: A snapshot in the app MUST be its window as it is -- the scene and everything over it in the ride --,
   photographed by the app, not drawn anew; "Save all" MUST ask for a folder in the system's window and write there only
   the ride's JPEGs under their own names, never over a file the folder has (the maintainer, 2026-12-16).
-- **FR-DSK-071**: The sun's shadows MUST stand still while the sun has turned less than a degree from the light they
-  were cast by: the sky setting the sun every two seconds made every shadow jump a little each time (the maintainer,
-  2026-12-18, Cosmostation above the Big Almaty Lake viewpoint at 11 in the morning; `desktop/page/shadows.js`
-  `heldSun`); let go, the light MUST glide to the new sun over a few seconds, never in one frame (`glide`): a low sun's
-  shadows grow a tenth and more for a degree, and the shadows' grid MUST be counted from the rider where the sun was
-  let go, not the world's origin, or every edge is drawn anew in every frame of the glide. A moment picked a degree or
-  more away is let go to at once, the light gliding to it.
+- **FR-DSK-071**: The sun's shadows MUST follow the sun smoothly, a little every frame -- never in steps: the sky
+  setting the sun every two seconds made every shadow jump a little each time (the maintainer, 2026-12-18, Cosmostation
+  above the Big Almaty Lake viewpoint at 11 in the morning), and a light held for a degree -- two of the sun's own
+  breadths -- left a setting sun's shadows standing while it set (the maintainer). The shadows' picture MUST be laid on a
+  grid counted from near the rider, not the world's origin, and moved there without moving an edge; a moment picked
+  anew, or another place, is taken at once (`desktop/page/shadows.js`, `desktop/page/post.js`).
 
 ### Key Entities
 
