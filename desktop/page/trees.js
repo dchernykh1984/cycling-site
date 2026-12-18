@@ -293,6 +293,7 @@ export function startTrees() {
       // REPART_M they took a frame of 80 ms with a wider scenery's trees (2026-12-19)
       nears.forEach((near, which) => {
         near.count = filled[which];
+        if (!filled[which]) return; // none to send: a range of none is read by WebGL 2 as the whole buffer (review)
         near.instanceMatrix.clearUpdateRanges(); near.instanceMatrix.addUpdateRange(0, 16 * filled[which]); near.instanceMatrix.needsUpdate = true;
         if (near.instanceColor) { near.instanceColor.clearUpdateRanges(); near.instanceColor.addUpdateRange(0, 3 * filled[which]); near.instanceColor.needsUpdate = true; }
         near.computeBoundingSphere();
