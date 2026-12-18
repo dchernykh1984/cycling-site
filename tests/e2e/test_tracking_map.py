@@ -3,6 +3,7 @@ finds their marks with their words, opens a rider's track with a tap, and takes 
 scrolls sideways and the controls take a tap; in every skin the words under the map read."""
 
 import datetime
+import re
 
 import pytest
 from django.utils import timezone
@@ -195,6 +196,30 @@ def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Pag
     before_the_hole = _settled_mark(page)
     page.evaluate(_SLIDE, start + 1_860_000)  # half an hour into the hole
     assert abs(_settled_mark(page)["y"] - before_the_hole["y"]) < 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_of_days_picks_its_day_by_numbers_in_kazakh_too(page: Page, live_server, ridden):
+    """Chrome has no Kazakh month names: the day read "M12 15", its numbers month first (review): 17.12 by hand."""
+    now = int(timezone.now().timestamp() * 1000)
+    entry = CompetitionRegistration.objects.get(competition=ridden).pk
+    way = {
+        "line": [[43.20, 76.9, now - 86_400_000], [43.201, 76.9, now - 86_340_000], [43.208, 76.9, now]],
+        "points": [],
+        "breaks": [],
+    }
+    page.route(
+        "**/tracking/history",
+        lambda route: route.fulfill(
+            json={"moments": True, "riders": [{"registration": entry, "fields": {"bib": "77"}, **way}]}
+        ),
+    )
+    page.goto(f"{live_server.url}/kk/calendar/{ridden.pk}/")
+    expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
+    _open_the_slider(page)
+    days = page.locator("#tracking-time-day option").all_inner_texts()
+    assert len(days) >= 2 and all(re.fullmatch(r"\d{2}\.\d{2}", day) for day in days), days
+    assert not re.search(r"[A-Za-z]", page.locator("#tracking-time-said").inner_text())
 
 
 @pytest.mark.django_db(transaction=True)
