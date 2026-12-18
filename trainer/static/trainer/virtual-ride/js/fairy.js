@@ -849,14 +849,18 @@ function fairyClouds(fair, grp, lms) {
   g.name = 'clouds'; g.userData.puffs = puffs; g.userData.tick = t => { g.position.x = Math.sin(t / 240) * FAIRY_DRIFT_M[0]; g.position.z = Math.cos(t / 310) * FAIRY_DRIFT_M[1]; };
   grp.add(g);
 }
+// how far off the road's middle, past its half, a biome's animals may go and its eggs lie: the farthest of their
+// entries' places (an animal's 4-24 m when its entry gives none) with its way -- a walk's line up to 20 m or circle to
+// 11 m and a flight from the rider of up to 25 m, a flier's circle (its loop, else 30-90 m)
+function fairyHerdReach(b) {
+  const ways = (b.animals || []).filter(a => !a.in).map(a => {
+    const def = FAIRY_ANIMALS[a.k] || {};
+    return (a.off ? a.off[1] : 24) + (def.fly ? (def.loop ? def.loop[1] : 90) : 50);
+  });
+  return Math.max(0, ...ways, b.eggs && b.eggs.off ? b.eggs.off[1] + 5 : 0);
+}
 // whether a place s metres along the route, lateral metres right of the road's middle, is in its biome's river: one
 // that crosses the road (river.cross: metres into the biome, under a bridge there) runs on its other side after it
-// how far off the road's middle, past its half, a biome's animals may walk and its eggs lie: the farthest of their
-// entries' places (an animal's 4-24 m when its entry gives none) with its walk -- a line up to 20 m, a circle to 11 m
-function fairyHerdReach(b) {
-  const walks = (b.animals || []).filter(a => !a.in).map(a => (a.off ? a.off[1] : 24) + 25);
-  return Math.max(0, ...walks, b.eggs && b.eggs.off ? b.eggs.off[1] + 5 : 0);
-}
 function fairyInRiver(b, s, lateral, spare) {
   const R = b.river; if (!R) return false;
   if (R.cross == null) return Math.abs(lateral - R.off) < R.w / 2 + spare;
