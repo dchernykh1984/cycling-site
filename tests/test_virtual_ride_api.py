@@ -765,6 +765,13 @@ class GroupRaceTests(MemberClientMixin, TestCase):
         self.assertEqual(self.client_g.delete(f"{API}/rides/{winner}").status_code, 204)
         self.assertEqual(VirtualRide.objects.get(user=self.host).place, 1)
 
+    def test_a_rides_twelve_peaks_go_round_through_the_api(self):
+        # the lengths interval sessions are made of (the maintainer, 2026-12-18): sent, kept, given back, summed up
+        saved = self.post(self.client_h, "/rides", _ride(peak_10s_w=777, peak_8m_w=301, peak_60m_w=222)).json()["ride"]
+        self.assertEqual((saved["peak_10s_w"], saved["peak_8m_w"], saved["peak_60m_w"]), (777, 301, 222))
+        peaks = self.client_h.get(f"{API}/records").json()["peaks"]
+        self.assertEqual((peaks["peak_10s_w"], peaks["peak_8m_w"], peaks["peak_60m_w"]), (777, 301, 222))
+
     def test_a_shared_link_leads_to_the_site_s_page_which_hands_out_the_cookie_to_join(self):
         # the trainer file opened on its own has no CSRF cookie, and a newcomer could not join from it
         for client in (self.client, self.client_g):
