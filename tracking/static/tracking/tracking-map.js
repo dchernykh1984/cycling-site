@@ -133,6 +133,7 @@
   var said = document.getElementById('tracking-time-said');
   var lang = document.documentElement.lang;
   var past = null;  // while the slider is open: each rider's { registration, words, way }
+  var STEP_MS = 60000;  // the slider's step, a minute
   var first = 0;
   var last = 0;
 
@@ -175,10 +176,14 @@
       : { hour: '2-digit', minute: '2-digit' }).format(new Date(t));
   }
 
+  // the day's moments by whole minutes back from its last: the slider reaches the riders' last moment -- a minimum off
+  // the minute rounded the maximum down, a minute behind them
   function showDay(day, at) {
-    range.min = String(Math.max(day, first));
-    range.max = String(Math.min(nextDay(day) - 1, last));
-    range.value = String(Math.min(Math.max(at, +range.min), +range.max));
+    var hi = Math.min(nextDay(day) - 1, last);
+    var lo = Math.max(day, first);
+    range.min = String(hi - Math.ceil((hi - lo) / STEP_MS) * STEP_MS);
+    range.max = String(hi);
+    range.value = String(Math.min(Math.max(at, +range.min), hi));
     drawPast();
   }
 
