@@ -66,7 +66,7 @@ class GroupStartsTest(TestCase, ApiTestMixin):
         )
         self.noon = timezone.now().replace(microsecond=0)
 
-    def _rider(self, name, category, *passes):
+    def _rider(self, name, category, *passes, gate=None):
         entry = _registration(self.comp, user=_user(name), category=category)
         track = Track.objects.create(tracking=self.tracking, registration=entry, user=entry.user)
         source = TrackSource.objects.create(track=track, source=name[:12])
@@ -74,7 +74,7 @@ class GroupStartsTest(TestCase, ApiTestMixin):
             Crossing.objects.create(
                 track=track,
                 source=source,
-                gate=self.gate,
+                gate=gate or self.gate,
                 at=self.noon + datetime.timedelta(seconds=seconds),
                 counted=True,
             )
@@ -104,6 +104,33 @@ class GroupStartsTest(TestCase, ApiTestMixin):
         lines = self._lines()
         self.assertEqual(len(lines), 1)
         self.assertEqual(lines[0], f"1#{streams.clock(self.noon, self.comp.timezone)}#")
+
+    def _second_start_gate(self):
+        return Gate.objects.create(
+            tracking=self.tracking,
+            kind=GateKind.CIRCLE,
+            lat=44,
+            lon=77,
+            radius_m=30,
+            is_start=True,
+            starts_groups=True,
+            burst_s=60,
+            burst_percent=50,
+        )
+
+    def test_a_stage_started_at_another_gate_gives_its_group_one_line_the_latest_days(self):
+        # day one's burst at the first gate, day two's at the second (review)
+        second = self._second_start_gate()
+        self._rider("a", None, -86400)
+        self._rider("b", None, 0, gate=second)
+        self.assertEqual(self._lines(), [f"1#{streams.clock(self.noon, self.comp.timezone)}#"])
+
+    def test_two_start_gates_of_one_day_give_their_group_the_earlier_start(self):
+        second = self._second_start_gate()
+        self._rider("a", None, 0, gate=second)
+        self._rider("b", None, -60)
+        start = self.noon - datetime.timedelta(seconds=60)
+        self.assertEqual(self._lines(), [f"1#{streams.clock(start, self.comp.timezone)}#"])
 
     def test_an_event_without_categories_has_one_group(self):
         self._rider("a", None, 100)
