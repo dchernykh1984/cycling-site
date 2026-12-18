@@ -457,7 +457,9 @@ function buildWorld(route, seed) {
     for (const side of [-1, 1]) { let s = r() * 6; while (s < T.L) { const o = sampleAt(T, s, {}), off = W / 2 + 6.5 + r() * .8, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; if (!againAt(s) && !tooClose(x, z, W / 2 + 4)) trees.push({ x, z, y: ground(x, z) - ROOT_M, k: 'p', s: .85 + r() * .4 }); s += 7 + r() * 4; } }
     for (let i = 0; i < 1400; i++) { const s = r() * T.L, o = sampleAt(T, s, {}), side = r() < .5 ? -1 : 1, off = W / 2 + 40 + r() * 600, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; if (!tooClose(x, z, W / 2 + 30)) trees.push({ x, z, y: ground(x, z) - ROOT_M, k: r() < .5 ? 'p' : 'd', s: .7 + r() * .5 }); }
   } else {
-    for (let i = 0; i < 5200; i++) { const s = r() * T.L, o = sampleAt(T, s, {}), side = r() < .5 ? -1 : 1, off = W / 2 + 7 + Math.pow(r(), 1.6) * 650, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; const h = ground(x, z); if (h > 2700 || tooClose(x, z, W / 2 + 5)) continue; trees.push({ x, z, y: h - ROOT_M, k: s < 2500 && r() < .6 ? 'd' : 's', s: .7 + r() * .7 }); }
+    // on past 650 m on the desktop app's higher presets (appHooks.wide), OUTER_THICK as thick, short of the land's edge
+    const band = Math.min(650 * (appHooks.wide || 1), 1490), many = 5200 + Math.round(5200 * OUTER_THICK * (band - 650) / 650);
+    for (let i = 0; i < many; i++) { const s = r() * T.L, o = sampleAt(T, s, {}), side = r() < .5 ? -1 : 1, off = W / 2 + 7 + (i < 5200 ? Math.pow(r(), 1.6) * 650 : 650 + r() * (band - 650)), x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; const h = ground(x, z); if (h > 2700 || tooClose(x, z, W / 2 + 5)) continue; trees.push({ x, z, y: h - ROOT_M, k: s < 2500 && r() < .6 ? 'd' : 's', s: .7 + r() * .7 }); }
   }
   // one planted where a road's bank lies over the land stands on the bank, as trees grow on a fill: on the land, it was
   // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03)
@@ -514,6 +516,10 @@ function wetAt(T) {
   return (x, z) => rivers(x, z, 2) || lakes.some(ring => insideRing(ring, x, z));
 }
 function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
+  // the desktop app's higher presets (appHooks.wide) keep more of the woods past NEAR_TREES_M, OUTER_THICK as many
+  // again for each band as wide as the web's: by the road a thick wood, past it scattered trees (the maintainer,
+  // 2026-12-18)
+  const wide = appHooks.wide || 1, kept = OWN_TREES * (1 + OUTER_THICK * (wide - 1));
   const at = p => proj(p[0], p[1], T.origin), clear = T.route.scenery === 'racetrack' ? 30 : 4, gorge = T.route.scenery === 'gorge';
   const broad = () => r() < .75 ? 'd' : 'p';
   const add = (x, z, kind = broad) => {
@@ -551,8 +557,8 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
     }
   });
   const near = places.filter(p => p.near).length, far = places.length - near;
-  const nearOnes = Math.min(near, OWN_TREES * NEAR_SHARE), keepNear = nearOnes / Math.max(1, near);
-  const keepFar = clamp((OWN_TREES - nearOnes) / Math.max(1, far), 0, 1);
+  const nearOnes = Math.min(near, kept * NEAR_SHARE), keepNear = nearOnes / Math.max(1, near);
+  const keepFar = clamp((kept - nearOnes) / Math.max(1, far), 0, 1);
   places.forEach(p => { if (r() < (p.near ? keepNear : keepFar)) add(p.x, p.z, p.kind); });
 }
 // A route's turning circles (turn_on_road.py's "circles", [[lat, lon, radius]]): each at its road's height, a ring
