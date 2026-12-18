@@ -2,7 +2,8 @@
 
 For each category a gate that gives starts serves: among the counted crossings of that gate by the category's riders
 who have a track, in time order, the first stretch of W seconds in which at least P per cent of them passed it; the
-start is that stretch's first crossing. A rider warming up through the gate starts no group. Worked out by the
+start is that stretch's first crossing, each day of the event's zone apart -- a race of days starts its groups every
+morning --, the latest day's kept. A rider warming up through the gate starts no group. Worked out by the
 background thread when a start gate's crossings or settings changed, never in a request, where two riders' pieces
 would race on one start; written as ``group#time#`` in the online judge's group-times stream.
 """
@@ -44,9 +45,31 @@ def _groups(tracking: EventTracking, gate: Gate) -> list[RegistrationCategory | 
     return served or [None]
 
 
+def by_day(
+    passes: list[tuple[datetime.datetime, int]], zone
+) -> dict[datetime.date, list[tuple[datetime.datetime, int]]]:
+    """The passes of each day of the event's zone, in time order: a race of days starts its groups every day."""
+    days: dict[datetime.date, list[tuple[datetime.datetime, int]]] = {}
+    for moment, rider in passes:
+        days.setdefault(moment.astimezone(zone).date(), []).append((moment, rider))
+    return days
+
+
+def latest_start(passes: list[tuple[datetime.datetime, int]], riders: int, window_s: int, percent: int, zone):
+    """The group's start of the latest day of the event's zone that holds a burst; None while none does. One start a
+    group: the protocol generator takes a group's first line and reads a group named twice as a slip, so the stream
+    carries the day being raced -- each morning's burst replaces the day before's."""
+    for _day, day_passes in sorted(by_day(passes, zone).items(), reverse=True):
+        start = burst_start(day_passes, riders, window_s, percent)
+        if start is not None:
+            return start
+    return None
+
+
 def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.datetime]:
-    """Every group's start the event's start gates give, by (gate, category)."""
+    """Every group's start the event's start gates give, by (gate, category): its latest day's."""
     found = {}
+    zone = tracking.competition.timezone
     for gate in Gate.objects.filter(tracking=tracking, is_start=True, starts_groups=True).prefetch_related(
         "categories"
     ):
@@ -64,7 +87,7 @@ def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.d
                 .order_by("at", "pk")
                 .values_list("at", "track_id")
             )
-            at = burst_start(passes, riders, gate.burst_s, gate.burst_percent)
+            at = latest_start(passes, riders, gate.burst_s, gate.burst_percent, zone)
             if at is not None:
                 found[(gate.pk, category.pk if category is not None else None)] = at
     return found
