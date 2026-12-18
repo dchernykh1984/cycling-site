@@ -465,6 +465,7 @@ const TEXT_EN = {
     "headlight.auto": "By itself at dusk",
     "headlight.on": "On",
     "headlight.off": "Off",
+    "keys.space": "Space",
     "headlight.now": "Headlight: {mode}",
     "lamps.label": "Lamps along the route",
     "lamps.auto": "Lit at night",

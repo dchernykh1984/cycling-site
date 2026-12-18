@@ -465,6 +465,7 @@ const TEXT_RU = {
     "headlight.auto": "Сама в сумерках",
     "headlight.on": "Включена",
     "headlight.off": "Выключена",
+    "keys.space": "Пробел",
     "headlight.now": "Фара: {mode}",
     "lamps.label": "Фонари вдоль трассы",
     "lamps.auto": "Сами ночью",
