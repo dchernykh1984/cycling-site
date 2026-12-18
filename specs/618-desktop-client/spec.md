@@ -545,6 +545,13 @@ opens on a list of the three and Guest, and each picks their own.
   screen reader the keys (`aria-keyshortcuts`); a key written on a control MUST work by its letter and, where a
   Russian or a Kazakh layout types another letter there, by its place (`e.code`); the web's page MUST look as it did (the maintainer,
   2026-12-18; `desktop/page/keys.js`).
+- **FR-DSK-074**: On medium and high the scenery seen across the land MUST stand on past the web's band, `appHooks.wide`
+  times as far off the road -- twice on medium, four times on high --, a third as thick there (`OUTER_THICK`): a kids'
+  map's plants seen from 600 m (trees, dunes, cactuses, boulders, houses) and its biome's land with them, a real map's
+  woods past 150 m of the road, Medeu's spruces to the land's edge and a mountain road's outcrops; the band by the road
+  MUST stay as the web's, low MUST keep the web's scenery, and the web's MUST stay as it was (the maintainer,
+  2026-12-18: "by the road some things, past them emptiness"; `desktop/page/scenery.js`). As thick as in the band, a
+  kids' jungle drew 36 frames a second for 115 (2026-12-19).
 
 ### Key Entities
 
