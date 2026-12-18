@@ -1,7 +1,8 @@
 """Give the rides their peak powers from their tracks: each peak a ride keeps no value for -- the durations added on
 2026-12-18 above all --, the best average power over that many of its seconds. A track has a point a second while
 its rider rides and none while they pause, so its points' power is the ride's second by second, as its page counted
-its peaks (js/records.js). A peak a ride has keeps it; a ride in demo mode keeps no track to read.
+its peaks (js/records.js) -- and as far as the ride's own time: a race's track runs on through its cool-down, which
+its page leaves out of its peaks (review). A peak a ride has keeps it; a ride in demo mode keeps no track to read.
 
     manage.py peaks_from_tracks [--dry-run]
 """
@@ -49,7 +50,7 @@ class Command(BaseCommand):
             if read is None:
                 self.stdout.write(f"ride {ride.pk}: its track file cannot be read")
                 continue
-            watts = [point[POWER_W] for point in read[0]]
+            watts = [point[POWER_W] for point in read[0]][: int(ride.duration_s)]
             found = {}
             for seconds in records.PEAK_SECONDS:
                 field = records.peak_field(seconds)
