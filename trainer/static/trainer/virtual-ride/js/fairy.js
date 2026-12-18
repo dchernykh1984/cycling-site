@@ -170,6 +170,8 @@ function fairyMaterials() {
 // each drawn within its kind's distance of the camera.
 const FAIRY_ROCK = new THREE.Color(0x8a8178), FAIRY_SNOW = new THREE.Color(0xf4f8fb);
 const FAIRY_BLEND_M = 50, FAIRY_NEAR_M = 160, FAIRY_FAR_M = 500, FAIRY_CHUNK_M = 400, FAIRY_SEEN_M = 600;
+// none past the land's edge: it is drawn 1.6 km beyond the route, a thing further out stood over the plain on its edge
+const FAIRY_EDGE_M = 1450;
 // which biome a route's distance s lies in
 function fairyBiome(route, L, s) {
   const B = route.biomes; s = ((s % L) + L) % L;
@@ -289,7 +291,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         }
       };
       sow(n, rnd, r => W / 2 + near + Math.pow(r(), 1.4) * (far - near), false);
-      const reach = far * wide;
+      const reach = Math.min(far * wide, FAIRY_EDGE_M);
       // a band of no width -- near as far -- has no thickness to carry on
       if (wide > 1 && (def.far || 300) >= FAIRY_SEEN_M && reach > far && far - near >= 1) {
         sow(Math.round(n * OUTER_THICK * (reach - far) / (far - near)), outerRnd, r => W / 2 + far + r() * (reach - far), true);
