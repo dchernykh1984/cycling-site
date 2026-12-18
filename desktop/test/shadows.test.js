@@ -51,3 +51,11 @@ test('let go, the light glides to the new sun, unit long all the way, never in o
   assert.ok(mid[0] > 0 && mid[0] < to[0]);
   assert.ok(glide(from, to, 0.05)[0] < to[0] * 0.05, 'eased at its start');
 });
+
+test('the grid is counted from its anchor: the rider and the anchor moved together, the square moves with them (review)', () => {
+  const sun = [0.3, 0.9, 0.3].map(v => v / Math.hypot(0.3, 0.9, 0.3)), look = [0, 0, 1], step = [20600.37, 0, -1234.89];
+  const near = [1.5, 0, 2.5], moved = near.map((v, k) => v + step[k]);
+  const a = shadowMiddle(near, look, sun, SHADOW.reach, SHADOW.ahead, SHADOW.size, near);
+  const b = shadowMiddle(moved, look, sun, SHADOW.reach, SHADOW.ahead, SHADOW.size, moved);
+  b.forEach((v, k) => assert.ok(Math.abs(v - (a[k] + step[k])) < 1e-6, `axis ${k}: ${v} vs ${a[k] + step[k]}`));
+});

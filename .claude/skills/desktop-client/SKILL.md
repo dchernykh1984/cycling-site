@@ -165,8 +165,10 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 - The sun's shadows hold the sun till it has turned a degree (`shadows.js` `heldSun`; the maintainer, 2026-12-18): the
   sky sets the sun every two seconds, and each set turned the shadows' picture a little -- every edge drawn anew a
   little elsewhere, the shadows of the barriers and everything else jumped every two seconds. Let go, the light glides
-  to the new sun over three seconds (`glide`): a low sun's shadows grew a tenth and more in one frame. A light that
-  follows the sky each frame for the shadows brings the jumps back.
+  to the new sun over three seconds (`glide`): a low sun's shadows grew a tenth and more in one frame. The shadows'
+  grid is counted from the rider where it was let go (`shadowMiddle`'s anchor): from the world's origin, 20 km off,
+  every frame of the glide moved it tens of points. A light that follows the sky each frame for the shadows brings the
+  jumps back.
 - The page, its files and the keys it keeps in the browser are named for the ride, `virtual-ride`, no place's (the
   maintainer, 2026-12-15): it was `alatau` until then. What a member kept under `alatau:` -- settings, devices,
   records, a ride to resume -- moves to `virtual-ride:` once (`js/helpers.js`); `main.js` reads Guest's settings
