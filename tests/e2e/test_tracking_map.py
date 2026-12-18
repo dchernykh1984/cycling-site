@@ -124,7 +124,11 @@ def test_on_a_phone_a_reader_moves_the_riders_back_in_time_and_back_to_now(page:
     expect(button).to_have_attribute("aria-expanded", "true")
     slider = page.locator("#tracking-time-range")
     expect(page.locator("#tracking-time-said")).not_to_be_empty()
-    # it opens where the rider was last: on their live place
+    # it opens at the riders' last moment, reached by whole minutes back from it: on their live place
+    assert page.evaluate(
+        "(() => { const r = document.getElementById('tracking-time-range');"
+        " return +r.value === +r.max && (r.max - r.min) % 60000 === 0; })()"
+    )
     last = _settled_mark(page)
     assert abs(last["y"] - live["y"]) < 2, (last, live)
     page.evaluate(
