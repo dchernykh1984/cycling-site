@@ -4,16 +4,24 @@
 // looks: 270 m, where they were drawn 55 m round the rider and were seen being drawn on the way to them (the
 // maintainer, 2026-12-13: three to five times further). A picture four times as large keeps a shadow's edge as fine,
 // 8 cm a point for 5.4.
-export const SHADOW = { size: 4096, reach: 165, ahead: 0.65, from: 420, turn: Math.PI / 180 };
+export const SHADOW = { size: 4096, reach: 165, ahead: 0.65, from: 420, turn: Math.PI / 180, glideMs: 3000 };
 // The sun the shadows are cast from: the one held until the true sun has turned `turn` from it, then the true one. The
 // sky sets the sun every two seconds, and each set turned the shadows' picture a little -- every edge drawn anew a
-// little elsewhere: the shadows of the barriers and everything else jumped every second or two (the maintainer,
-// 2026-12-18, Cosmostation at 11 in the morning). Held, the picture stands; the sun turns a degree in four minutes,
-// and a moment picked anew moves it at once. held and sun are [x, y, z], unit long.
+// little elsewhere: the shadows of the barriers and everything else jumped every two seconds (the maintainer,
+// 2026-12-18, Cosmostation at 11 in the morning). Held, the picture stands; the sun turns a degree in about four
+// minutes, and a moment picked a degree or more away moves it at once. held and sun are [x, y, z], unit long.
 export function heldSun(held, sun, turn = SHADOW.turn) {
   if (!held) return sun.slice();
   const cos = held[0] * sun[0] + held[1] * sun[1] + held[2] * sun[2];
   return cos < Math.cos(turn) ? sun.slice() : held;
+}
+// The light the shadows have between a held sun and the next: from `from` to `to` as k goes 0 to 1, eased at both
+// ends, unit long -- the held sun let go, a low sun's shadows grew a tenth and more in one frame (review): over
+// SHADOW.glideMs they grow as the sun goes.
+export function glide(from, to, k) {
+  const e = k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k), v = from.map((f, i) => f + (to[i] - f) * e);
+  const n = Math.hypot(...v) || 1;
+  return v.map(x => x / n);
 }
 // Where the shadows' square has its middle: `ahead` of the camera's look from the rider, moved on by whole points of
 // the picture alone, across the sun's light -- a square that slides by less redraws every edge a little elsewhere,

@@ -6,7 +6,7 @@
 // a lit surface, however bright -- and nothing until the glow of the sunset has gone.
 import { GLOW_PASS, glowNight } from './glow.js';
 import { UnrealBloomPass } from './vendor/three-addons/0.187.0/postprocessing/UnrealBloomPass.js';
-import { SHADOW, heldSun, shadowMiddle } from './shadows.js';
+import { SHADOW, glide, heldSun, shadowMiddle } from './shadows.js';
 
 const BLOOM = { strength: 0.6, radius: 0.4 };
 export function startPost(sky) {
@@ -19,7 +19,7 @@ export function startPost(sky) {
   sun.castShadow = true; sun.shadow.mapSize.set(SHADOW.size, SHADOW.size); sun.shadow.bias = -0.0004 * 440 / (SHADOW.from * 2); sun.shadow.normalBias = 0.05; // as far off a caster, in metres, as when the light stood 220 m away
   Object.assign(sun.shadow.camera, { left: -SHADOW.reach, right: SHADOW.reach, top: SHADOW.reach, bottom: -SHADOW.reach, near: 1, far: SHADOW.from * 2 });
   sun.shadow.camera.updateProjectionMatrix(); scene.add(sun.target);
-  let size = '', built = null, night = 0, held = null;
+  let size = '', built = null, night = 0, held = null, gone = null, since = 0;
   const look = new THREE.Vector3(), lit = new THREE.Vector3();
   // the world's: everything but the road casts -- the land too, on purpose: a hill's shade at a low sun
   const shadowed = () => {
@@ -41,10 +41,14 @@ export function startPost(sky) {
     sun.shadow.autoUpdate = !light || light.sun > 0;
     // the shadows' square ahead of the rider the way the camera looks, the sun's light from where it stands -- held till
     // it has turned a degree, or the shadows jump each time the sky sets it (shadows.js heldSun)
-    held = heldSun(held, sky.sunDirection().toArray());
-    const at = playerAvatar.g.position, to = lit.fromArray(held);
+    // and let go, the light glides to the new one over a few seconds (shadows.js glide)
+    const next = heldSun(held, sky.sunDirection().toArray());
+    if (next !== held) { gone = held; held = next; since = performance.now(); }
+    const from = gone ? glide(gone, held, (performance.now() - since) / SHADOW.glideMs) : held;
+    if (gone && performance.now() - since >= SHADOW.glideMs) gone = null;
+    const at = playerAvatar.g.position, to = lit.fromArray(from);
     camera.getWorldDirection(look); look.y = 0; if (look.lengthSq() < 1e-6) look.set(0, 0, 1); look.normalize();
-    sun.target.position.fromArray(shadowMiddle(at.toArray(), look.toArray(), held));
+    sun.target.position.fromArray(shadowMiddle(at.toArray(), look.toArray(), from));
     sun.position.copy(sun.target.position).addScaledVector(to, SHADOW.from);
   });
   appHooks.render = u => {
