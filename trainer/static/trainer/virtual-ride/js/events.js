@@ -184,7 +184,9 @@ window.addEventListener('keydown', e => {
   if (plain && e.code === 'KeyE') PowerLock.toggle();
   if (plain && (e.code === 'Equal' || e.code === 'NumpadAdd')) PowerLock.step(1);
   if (plain && (e.code === 'Minus' || e.code === 'NumpadSubtract')) PowerLock.step(-1);
-  if (e.key === ' ' && (phase === 'race' || phase === 'countdown')) { e.preventDefault(); paused ? $('#btnResume').click() : $('#btnPause').click(); }
+  // Space shuts the pause window whenever it is open: a group ride's opens with the ride going on, paused false, and
+  // Space pressed the pause button again -- the window stayed, the rider reaching for the mouse (review)
+  if (e.key === ' ' && (phase === 'race' || phase === 'countdown')) { e.preventDefault(); paused || !$('#pauseM').classList.contains('hidden') ? $('#btnResume').click() : $('#btnPause').click(); }
 });
 // A hidden page rides on, every ride (js/loop.js hiddenTicks; the maintainer, 2026-12-05): it pauses for no one
 document.addEventListener('visibilitychange', () => {
