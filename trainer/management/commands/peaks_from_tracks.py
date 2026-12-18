@@ -4,9 +4,9 @@ its rider rides and none while they pause, so its points' power is the ride's se
 its peaks (js/records.js) -- a race's as far as its finish line: its track runs on through its cool-down, which its
 page leaves out of its peaks, and a point is a little more than a second, so a race's own time reached into the
 cool-down's first seconds -- its sprint through the line (review). The line is where the track's distance reaches the
-race's, kept to ten metres (js/records.js); a race whose track never reaches it -- ridden on another device, resumed
-here after the line -- gives no peaks, as its page gives none. A peak a ride has keeps it; a ride in demo mode keeps
-no track to read.
+race's, kept to ten metres (js/records.js); a track that never reaches it -- a ride together or a race left midway,
+saved where it stood, its last point up to a second short of it -- has no cool-down in it, and is read whole (review).
+A peak a ride has keeps it; a ride in demo mode keeps no track to read.
 
     manage.py peaks_from_tracks [--dry-run]
 """
@@ -30,7 +30,7 @@ def raced(points: list, ride: VirtualRide) -> list:
     for i, point in enumerate(points):
         if point[DISTANCE_M] >= ride.distance_m - LINE_SLACK_M:
             return points[: i + 1]
-    return []
+    return points
 
 
 def best_average(watts: list[int], seconds: int) -> int | None:

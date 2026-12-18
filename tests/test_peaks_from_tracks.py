@@ -64,12 +64,13 @@ class CommandTests(TestCase):
         self.assertEqual((ride.peak_10s_w, ride.peak_30s_w, ride.peak_10m_w), (250, 250, 250))
         self.assertIsNone(ride.peak_20m_w)  # no 20 minutes raced
 
-    def test_a_race_whose_track_never_reaches_its_line_gives_no_peaks(self):
-        # resumed on this device after the line: its track is cool-down alone, and its page sent no peaks
-        ride = self.ride([700] * 120, kind="race", duration_s=900, distance_m=7200)
+    def test_a_race_saved_where_it_stood_short_of_its_distance_is_read_whole(self):
+        # a ride together or a race left midway: its distance is where it stood, rounded to ten metres, and its last
+        # point up to a second short of it -- no cool-down in its track, every second of it its own (review)
+        ride = self.ride([300] * 120, kind="race", duration_s=120, distance_m=120 * 8.0 + 12)
         self.run_it()
         ride.refresh_from_db()
-        self.assertIsNone(ride.peak_10s_w)
+        self.assertEqual((ride.peak_10s_w, ride.peak_2m_w), (300, 300))
 
     def test_a_dry_run_writes_nothing_and_a_demo_ride_is_left_alone(self):
         ride = self.ride([300] * 60)
