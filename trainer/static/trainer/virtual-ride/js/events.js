@@ -178,6 +178,8 @@ window.addEventListener('keydown', e => {
   const demoInHand = e.target.id === 'demoP';
   if ((e.target.tagName === 'INPUT' && !demoInHand) || e.target.tagName === 'SELECT') return;
   if (demoInHand && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
+  // a button of the pause window takes its Space as a button does: Space on Finish resumed the ride (review)
+  if (e.key === ' ' && e.target.tagName === 'BUTTON' && e.target.closest('#pauseM')) return;
   // a hundredth of the slider a key, as fine as it is where the power stands
   const k = keyLetter(e);
   if (e.key === 'ArrowUp' || k === 'w') setDemo(+$('#demoP').value + 10);
