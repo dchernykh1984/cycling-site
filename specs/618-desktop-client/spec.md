@@ -557,7 +557,8 @@ opens on a list of the three and Guest, and each picks their own.
   36 frames a second for 115 (2026-12-19). A route without OpenStreetMap trees -- none today -- keeps the web's.
 - **FR-DSK-075**: On medium and high a road's shoulders -- the route's and the roads' going on -- MUST show a photo's
   grain over the web's own colour: a town's pavement paving stones, every other road's gravel (a mountain's, a
-  steppe's, a racetrack's run-off, a kids' path's, there in each biome's colour), laid by the ground's metres; the
+  steppe's, a racetrack's run-off, a kids' path's in its own colour -- each biome's verge, or a route's one path
+  colour where its look gives one), laid by the ground's metres; the
   photo's brightness alone, so the shoulder keeps the web's colour and no relief shimmers at a low sun (the maintainer,
   2026-12-18: "the shoulder is a strip of one colour"; `desktop/page/surfaces.js`, Poly Haven's CC0 pictures).
 
