@@ -37,7 +37,8 @@ export function startKeys() {
   KEYS.forEach(([selector, key]) => {
     const control = document.querySelector(selector);
     if (!control) return;
-    control.setAttribute('aria-keyshortcuts', key);
+    // ARIA joins a shortcut's keys with a plus: the plus key itself is "Plus" (review)
+    control.setAttribute('aria-keyshortcuts', key === '+' ? 'Plus' : key);
     const words = hint(key === 'Space' ? t('keys.space') : key);
     if (key === 'Space') { words.dataset.t = 'keys.space'; words.classList.add('word'); } // a word, in the page's language
     control.appendChild(words);
