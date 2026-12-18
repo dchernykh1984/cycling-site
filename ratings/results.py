@@ -347,13 +347,18 @@ def _demo(competitions: set[int]) -> set[int]:
 def _without(
     rows: list[tuple[str, int | None]], registrations: dict, dropped: set[int]
 ) -> list[tuple[str, int | None]]:
-    """The rows less those of the entries ``dropped``."""
+    """The rows less those of the entries ``dropped``, the others moved up: a place is one more than the places kept
+    ahead of it, ties kept."""
 
     def entry(bib: str) -> int | None:
         registration = registrations.get(normalize_bib(bib)) if bib else None
         return registration.pk if registration is not None else None
 
-    return [(bib, place) for bib, place in rows if entry(bib) not in dropped]
+    kept = [(bib, place) for bib, place in rows if entry(bib) not in dropped]
+    if len(kept) == len(rows):
+        return rows
+    places = [place for _bib, place in kept if place is not None]
+    return [(bib, None if place is None else 1 + sum(other < place for other in places)) for bib, place in kept]
 
 
 def _read(

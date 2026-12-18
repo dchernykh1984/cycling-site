@@ -206,7 +206,7 @@ class WhatCountsTest(_World):
         # its power set by hand (the maintainer, 2026-12-18): no "3rd of 2" on Cid's card (review)
         (_ann, bob, cid), _rides = self._virtual_race_with_a_demo_rider()
         finishers = results.collect(TODAY)[0][0].race.finishers
-        self.assertEqual([f.person for f in finishers], [f"u{bob.pk}", f"u{cid.pk}"])
+        self.assertEqual([(f.person, f.place) for f in finishers], [(f"u{bob.pk}", 1), (f"u{cid.pk}", 2)])
 
     def test_a_demo_ride_deleted_still_leaves_its_row_out(self):
         (ann, bob, cid), rides = self._virtual_race_with_a_demo_rider()
