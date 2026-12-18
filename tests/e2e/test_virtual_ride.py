@@ -2527,6 +2527,20 @@ def test_the_ride_s_keys_go_by_letter_and_on_another_alphabet_by_place(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_space_presses_the_pause_window_s_button_in_hand(page: Page, live_server):
+    # (review, 2026-12-19) Space on the window's Leave or Finish resumed the ride instead of pressing it
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.keyboard.press("Space")
+    expect(page.locator("#pauseM")).to_be_visible()
+    page.focus("#btnQuit")
+    page.keyboard.press("Space")
+    expect(page.locator("#menu")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_child_rides_from_10_kg_and_70_cm(page: Page, live_server):
     # (the maintainer, 2026-11-29) their son weighs 27 kg: the weight stopped at 35 kg and the height at 120 cm
     _trainer_in_its_menu(page, live_server)
