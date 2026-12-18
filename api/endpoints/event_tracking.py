@@ -431,20 +431,52 @@ def track(request, competition_id: int, registration: int, response: HttpRespons
     response["Cache-Control"] = "no-store"
     competition, seen = _seen_event(request.auth, competition_id)
     found = Track.objects.filter(tracking__competition=competition, registration_id=registration).first()
-    if found is None:
+    way = _way(found, seen, _marks(competition, seen)) if found is not None else None
+    if way is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    return way
+
+
+def _way(found: Track, seen: View, marks: ShownMarks | None) -> dict | None:
+    """The rider's line as the asker may see it, None where it is not given them: an editor every position, a reader
+    their window up to their shown moment."""
     if seen.level == Level.EDITOR:
         return _line_out(found, None, None, ahead_until=None, moments=True)
-    marks = _marks(competition, seen)
-    until_ms = (marks.shown_at if marks else {}).get(str(registration))
-    since_ms = (marks.opened_at if marks else {}).get(str(registration))
+    until_ms = (marks.shown_at if marks else {}).get(str(found.registration_id))
+    since_ms = (marks.opened_at if marks else {}).get(str(found.registration_id))
     if until_ms is None or since_ms is None:
-        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+        return None
     # both from the marks as built: the track's own opening is cleared while its analysis is set back (R10)
     until = datetime.fromtimestamp(until_ms / 1000, tz=UTC)
     since = datetime.fromtimestamp(since_ms / 1000, tz=UTC)
     ahead = None if seen.moving_only else until_ms
     return _line_out(found, since, until, ahead_until=ahead, moments=not seen.moving_only)
+
+
+@router.get("/{competition_id}/tracking/history", auth=reader_auth, summary="The riders' ways for the map's slider")
+def history(request, competition_id: int, response: HttpResponse):
+    """Each rider ``positions`` gives the asker, with their way as ``tracks`` gives it, at once: the map's time slider
+    sets every mark where its rider was at a moment (issue #679). A map late by movement alone gives no moments --
+    they would say where the riders are now --, so no slider: ``moments`` false and no riders."""
+    response["Cache-Control"] = "no-store"
+    competition, seen = _seen_event(request.auth, competition_id)
+    if seen.moving_only and seen.level != Level.EDITOR:
+        return {"moments": False, "riders": []}
+    marks = _marks(competition, seen)
+    given = marks.riders if marks else []
+    tracks = {
+        track.registration_id: track
+        for track in Track.objects.filter(
+            tracking__competition=competition, registration_id__in=[rider["registration"] for rider in given]
+        )
+    }
+    riders = []
+    for rider in given:
+        found = tracks.get(rider["registration"])
+        way = _way(found, seen, marks) if found is not None else None
+        if way is not None:
+            riders.append({"registration": rider["registration"], "fields": rider["fields"], **way})
+    return {"moments": True, "riders": riders}
 
 
 def _line_out(found: Track, since, until, *, ahead_until: int | None, moments: bool) -> dict:

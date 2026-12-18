@@ -7629,3 +7629,17 @@ msgid_plural "The map shows the riders %(minutes)s minutes behind, counting only
 msgstr[0] "Карта показывает участников с отставанием на %(minutes)s минуту — считается только время в движении."
 msgstr[1] "Карта показывает участников с отставанием на %(minutes)s минуты — считается только время в движении."
 msgstr[2] "Карта показывает участников с отставанием на %(minutes)s минут — считается только время в движении."
+
+#: tracking/templates/tracking/_riders_controls.html
+msgctxt "the riders on the map"
+msgid "By time"
+msgstr "По времени"
+
+#: tracking/templates/tracking/_riders_controls.html
+msgctxt "the riders on the map"
+msgid "Day"
+msgstr "День"
+
+#: tracking/templates/tracking/_riders_controls.html
+msgid "Moment on the map"
+msgstr "Момент на карте"

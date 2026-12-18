@@ -186,6 +186,46 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         self.assertGreater(len(full), len(line))
         self.assertEqual(self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/999999").status_code, 404)
 
+    def _history(self, user=None):
+        resp = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/history", user=user)
+        if resp.status_code == 200:
+            self.assertEqual(resp["Cache-Control"], "no-store")
+        return resp
+
+    def test_the_slider_gives_each_rider_seen_their_way_cut_as_their_track_is(self):
+        # issue #679: a reader's ways stop at their shown moment, an editor's run to now
+        self._delay(DELAY_S)
+        self._build()
+        url = f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}"
+        reader = self._history().json()
+        self.assertTrue(reader["moments"])
+        [rider] = reader["riders"]
+        self.assertEqual((rider["registration"], rider["fields"]), (self.entry.pk, {"bib": ""}))
+        self.assertEqual({k: rider[k] for k in ("line", "points", "breaks")}, self.get(url).json())
+        cut = int(time.time() * 1000) - DELAY_S * 1000
+        self.assertTrue(rider["line"] and all(point[2] <= cut for point in rider["line"] + rider["points"]))
+        [whole] = self._history(self.author).json()["riders"]
+        self.assertEqual({k: whole[k] for k in ("line", "points", "breaks")}, self.get(url, user=self.author).json())
+
+    def test_a_map_late_by_movement_gives_the_slider_no_moments_and_its_editor_all(self):
+        self._delay(DELAY_S, moving_only=True)
+        self._build()
+        self.assertEqual(self._history().json(), {"moments": False, "riders": []})
+        self.assertTrue(self._history(self.author).json()["moments"])
+        with override("en"):
+            page = self.client.get(reverse("competition_detail", args=[self.comp.pk]))
+        self.assertNotContains(page, 'id="tracking-time"')
+
+    def test_a_rider_hidden_or_where_no_one_is_shown_is_not_on_the_slider(self):
+        self._days_over()
+        hide = f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}/hide"
+        self.assertEqual(self.post(hide, {}, user=self.author).status_code, 204)
+        self._build()
+        self.assertEqual(self._history().json()["riders"], [])
+        self.tracking.audience = Audience.EDITORS
+        self.tracking.save(update_fields=["audience"])
+        self.assertEqual(self._history().status_code, 404)
+
     def test_a_riders_open_call_is_on_their_mark_for_everyone_who_sees_them(self):
         track = Track.objects.get()
         call = HelpCall.objects.create(

@@ -81,6 +81,57 @@ def test_on_a_phone_a_reader_sees_the_riders_opens_a_track_and_goes_full_screen(
     assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
 
 
+def _mark_box(page: Page):
+    # the rider's mark: the smallest of the riders' shapes, a reach around it a finger's 44 px -- in the map's own
+    # place, whatever the page scrolled
+    paths = page.locator("#competition-map path.leaflet-interactive:not(.tracking-gate-shape)")
+    boxes = [box for box in (p.bounding_box() for p in paths.all()) if box and box["width"]]
+    box = min(boxes, key=lambda b: b["width"])
+    frame = page.locator("#competition-map").bounding_box()
+    assert frame
+    return {**box, "x": box["x"] - frame["x"], "y": box["y"] - frame["y"]}
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_on_a_phone_a_reader_moves_the_riders_back_in_time_and_back_to_now(page: Page, live_server, ridden, lang):
+    """Issue #679: the slider sets the mark where the rider was at the moment picked; closed, the live mark is back."""
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/{lang}/calendar/{ridden.pk}/")
+    expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
+    live = _mark_box(page)
+    button = page.locator("#tracking-time")
+    button.press("Enter")
+    expect(button).to_have_attribute("aria-expanded", "true")
+    slider = page.locator("#tracking-time-range")
+    expect(slider).to_be_visible()
+    expect(page.locator("#tracking-time-said")).not_to_be_empty()
+    # one mark's words: the live one's fade out (Leaflet's 200 ms) and leave
+    expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(1)
+    last = _mark_box(page)  # it opens where the rider was last: on their live place
+    assert abs(last["y"] - live["y"]) < 2, (last, live)
+    page.evaluate(
+        "() => { const r = document.getElementById('tracking-time-range');"
+        " r.value = String(+r.max - 60000); r.dispatchEvent(new Event('input')); }"
+    )
+    earlier = _mark_box(page)
+    assert earlier["y"] > last["y"] + 5, (earlier, last)  # a minute before, further south
+    for control in (button, slider):
+        box = control.bounding_box()
+        assert box and round(box["height"], 1) >= 44, box
+    assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
+    button.press("Enter")
+    expect(button).to_have_attribute("aria-expanded", "false")
+    expect(slider).to_be_hidden()
+    # the live mark back in its place
+    page.wait_for_function(
+        "(y) => { const top = document.getElementById('competition-map').getBoundingClientRect().top;"
+        " return [...document.querySelectorAll('#competition-map path.leaflet-interactive:not(.tracking-gate-shape)')]"
+        ".some(p => { const r = p.getBoundingClientRect(); return r.width < 40 && Math.abs(r.top - top - y) < 2; }); }",
+        arg=live["y"],
+    )
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_riders_words_on_the_map_are_shown_as_text(page: Page, live_server, ridden):
     """A name a rider typed is text by their mark, never markup run in the reader's page."""
@@ -99,6 +150,8 @@ def test_a_riders_words_on_the_map_are_shown_as_text(page: Page, live_server, ri
 def test_the_words_under_the_map_read_in_this_skin(page: Page, live_server, ridden):
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
     page.add_style_tag(content=NO_FADES)
+    page.locator("#tracking-time").press("Enter")  # the time slider's words too (issue #679)
+    expect(page.locator("#tracking-time-said")).not_to_be_empty()
     shortfalls = []
     for control in page.locator(".tracking-riders-controls .btn, .tracking-riders-controls .small").all():
         for state in ("rest", "hover", "focus"):
