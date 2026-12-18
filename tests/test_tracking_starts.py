@@ -64,7 +64,8 @@ class GroupStartsTest(TestCase, ApiTestMixin):
             burst_s=60,
             burst_percent=50,
         )
-        self.noon = timezone.now().replace(microsecond=0)
+        # noon of the event's day, so a crossing a few seconds on never falls on the next day
+        self.noon = timezone.now().astimezone(self.comp.timezone).replace(hour=12, minute=0, second=0, microsecond=0)
 
     def _rider(self, name, category, *passes, gate=None):
         entry = _registration(self.comp, user=_user(name), category=category)
