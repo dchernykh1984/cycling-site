@@ -1564,3 +1564,57 @@ def test_a_checkpoint_built_from_its_way_back_keeps_its_booth_on_its_side(page: 
     }"""
     )
     assert gap is not None and gap < 0.01, gap
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lake_s_water_meets_the_land_along_its_outline(page: Page, live_server):
+    # the land laid level under a lake inside its outline and left as it was outside cut the water at its 40 m cells'
+    # corners: Big Almaty Lake's shore ran in squares seen from the road (the maintainer, 2026-12-18) -- 43 % of its
+    # water within 40 m of the shore lay under the land. Inside every lake, a point every 4 m: under 5 % of them near
+    # the shore under the land, none further in
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const land = kids.find(m => m.isMesh && m.geometry.type === 'PlaneGeometry' && m.material.vertexColors);
+        const lakes = [];
+        kids.forEach(k => k.traverse(o => { if (o.isMesh && o.name === 'water' && o.userData.deep) lakes.push(o); }));
+        if (!lakes.length) return;
+        out.push('seen:' + r.id);
+        const g = land.geometry; g.computeBoundingBox();
+        const b = g.boundingBox, drawn = groundOf(g.attributes.position, b.min.x, b.min.z, b.max.x, b.max.z,
+          g.parameters.widthSegments, g.parameters.heightSegments);
+        lakes.forEach(lake => {
+          const at = new THREE.Vector3(); lake.getWorldPosition(at);
+          const p = lake.geometry.attributes.position, ring = [];
+          for (let i = 0; i < p.count; i++) ring.push([at.x + p.getX(i), at.z + p.getZ(i)]);
+          const inside = (x, z) => {
+            let c = false;
+            for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+              const [xi, zi] = ring[i], [xj, zj] = ring[j];
+              if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+            }
+            return c;
+          };
+          const edge = (x, z) => {
+            let d = Infinity;
+            for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+              d = Math.min(d, segDist(x, z, ring[j][0], ring[j][1], ring[i][0], ring[i][1]));
+            }
+            return d;
+          };
+          const xs = ring.map(q => q[0]), zs = ring.map(q => q[1]);
+          let near = 0, nearOver = 0, deepOver = 0;
+          for (let x = Math.min(...xs); x <= Math.max(...xs); x += 4)
+          for (let z = Math.min(...zs); z <= Math.max(...zs); z += 4) {
+            if (x <= b.min.x || x >= b.max.x || z <= b.min.z || z >= b.max.z || !inside(x, z)) continue;
+            const over = drawn(x, z) > at.y + .01;
+            if (edge(x, z) < 40) { near++; if (over) nearOver++; } else if (over) deepOver++;
+          }
+          if (nearOver > near * .05 || deepOver) {
+            out.push(r.id + ': ' + nearOver + ' of ' + near + ' near the shore, ' + deepOver + ' further in');
+          }
+        });
+        """,
+    )
+    assert not faults, faults
