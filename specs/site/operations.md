@@ -76,7 +76,8 @@ restored, locally or onto production.
 1. **Given** the maintainer's SSH access, **Then** a shell on the running container runs management
    scripts; the application log of the current container is at `logs/django.log`; HTTP access logs
    are in Render's dashboard.
-2. **Given** a server error, **Then** it is mailed to the admins (not in debug).
+2. **Given** a server error, **Then** it is mailed to the admins (not in debug); a visitor's connection lost on the way -- reset, broken or
+   timed out while its page was written -- is only logged (`cycling_site/logconfig.py`).
 
 ### Edge Cases
 
