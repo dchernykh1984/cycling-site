@@ -250,10 +250,13 @@ def analyse(track: Track) -> bool:
     starts = [g for g in _gates_of(track) if g.is_start]
     # a window a day: it opens at the day's first position near a start gate, so a race of days shows each stage
     shown_day = _day(shown_from, zone) if shown_from is not None else None
+    # the next day's first moment, worked out once a window rather than for each of a day's thousands of points
+    next_day = _ms(_day_end(shown_day, zone)) if shown_day is not None else None
     for point in points if starts else ():
-        moment = _moment(point.t)
-        if (shown_day is None or _day(moment, zone) > shown_day) and _near_start(starts, point):
-            shown_from, shown_day = moment, _day(moment, zone)
+        if (next_day is None or point.t >= next_day) and _near_start(starts, point):
+            shown_from = _moment(point.t)
+            shown_day = _day(shown_from, zone)
+            next_day = _ms(_day_end(shown_day, zone))
     finished = finish_of(track, shown_day)
     reached = [m for m in (_moment(points[-1].t) if points else None, newest, track.analysed_to) if m is not None]
     analysed_to = max(reached) if reached else None
