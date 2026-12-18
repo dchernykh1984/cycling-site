@@ -2479,6 +2479,25 @@ def test_space_shuts_the_pause_window_of_a_ride_going_on(page: Page, live_server
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_ride_s_keys_work_with_the_demo_slider_in_hand(page: Page, live_server):
+    # (review, 2026-12-19) dragged, the slider kept the focus and the ride's keys did nothing -- W and S written by it
+    # among them --, its arrows moving it a thousandth instead of the ride's hundredth
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    slider = page.locator("#demoP")
+    slider.focus()
+    before = int(slider.input_value())
+    page.keyboard.press("w")
+    assert int(slider.input_value()) == before + 10
+    page.keyboard.press("ArrowUp")
+    assert int(slider.input_value()) == before + 20
+    page.keyboard.press("s")
+    assert int(slider.input_value()) == before + 10
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_child_rides_from_10_kg_and_70_cm(page: Page, live_server):
     # (the maintainer, 2026-11-29) their son weighs 27 kg: the weight stopped at 35 kg and the height at 120 cm
     _trainer_in_its_menu(page, live_server)
