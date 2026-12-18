@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { SHADOW, glide, heldSun, shadowMiddle } from '../page/shadows.js';
+import { SHADOW, between, jumped, shadowMiddle } from '../page/shadows.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
@@ -30,26 +30,15 @@ test('the shadows\' square stands ahead of the rider the way the camera looks, a
   assert.ok(shadowMiddle(at, [1, 0, 0], [0, 1, 0]).every(Number.isFinite));
 });
 
-test('the shadows hold the sun till it has turned a degree: the sky setting it every two seconds moves them not', () => {
-  const unit = a => { const n = Math.hypot(...a); return a.map(v => v / n); }, turned = deg => unit([Math.sin(deg * Math.PI / 180), 1, 0]);
-  const first = heldSun(null, turned(0));
-  assert.deepEqual(first, turned(0));
-  // two seconds of the sun's own turn, and about three and a half minutes', from the sun straight up
-  assert.equal(heldSun(first, unit([0.0003, 1, 0])), first);
-  assert.equal(heldSun(first, turned(0.9)), first);
-  const moved = heldSun(first, turned(1.1));
-  assert.notEqual(moved, first);
-  assert.deepEqual(moved, turned(1.1));
-});
-
-test('let go, the light glides to the new sun, unit long all the way, never in one frame (review)', () => {
-  const from = [0, 1, 0], to = [Math.sin(0.02), Math.cos(0.02), 0];
-  assert.deepEqual(glide(from, to, 0), from);
-  assert.deepEqual(glide(from, to, 1).map(v => +v.toFixed(12)), to.map(v => +v.toFixed(12)));
-  const mid = glide(from, to, 0.5);
+test('the light goes from the sky\'s last sun to its newest a little a frame, unit long, never a step (2026-12-18)', () => {
+  const from = [0, 1, 0], to = [Math.sin(0.00015), Math.cos(0.00015), 0]; // two seconds of the sun's own turn
+  assert.deepEqual(between(from, to, 0), from);
+  const mid = between(from, to, 0.5);
   assert.ok(Math.abs(Math.hypot(...mid) - 1) < 1e-12);
-  assert.ok(mid[0] > 0 && mid[0] < to[0]);
-  assert.ok(glide(from, to, 0.05)[0] < to[0] * 0.05, 'eased at its start');
+  assert.ok(Math.abs(mid[0] - to[0] / 2) < 1e-9, 'evenly: the sun turns at its own pace');
+  assert.deepEqual(between(from, to, 2).map(v => +v.toFixed(12)), to.map(v => +v.toFixed(12)));
+  assert.equal(jumped(from, to), false);
+  assert.equal(jumped(from, [Math.sin(0.05), Math.cos(0.05), 0]), true, 'a moment picked anew is taken at once');
 });
 
 test('the grid is counted from its anchor: the rider and the anchor moved together, the square moves with them (review)', () => {
