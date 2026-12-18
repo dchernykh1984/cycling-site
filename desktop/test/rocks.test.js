@@ -71,7 +71,7 @@ test('a drift lies low enough for its whole rim to be under the land, or is not 
 
 test('outcrops up a mountain road stand on past the band of the web, a third as thick, short of the edge of the land (2026-12-18)', () => {
   assert.deepEqual(bands(1, 1 / 3), { far: 480, past: 0 }); // the web's scale: one a spot, to 480 m
-  assert.deepEqual(bands(2, 1 / 3), { far: 960, past: 0 }); // medium: the band wider, still one
+  assert.deepEqual(bands(2, 1 / 3), { far: 960, past: 0 }); // medium: none past 480 m -- its stones as the web's scale
   assert.deepEqual(bands(4, 1 / 3), { far: 1500, past: 1 }); // high: to the land's edge, one more past 480 m
   assert.deepEqual(bands(4, 1), { far: 1500, past: 3 }); // as thick, three
 });
