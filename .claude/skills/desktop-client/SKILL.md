@@ -200,6 +200,10 @@ worked out anew every 40 m.
   that and nothing else: an opaque light marks itself with `asLight` (a lamp's head, a headlight), one added to what
   lies behind it with `asAddedLight` (the moon, a flame). A new light that should glow is marked so; a bloom that
   reads brightness again brings the blots back.
+- A surface the web draws in one colour gets its grain from a photo's brightness alone, over the web's colour
+  (`surfaces.js` `withDetail`: the shoulders' gravel and paving stones, FR-DSK-075) -- a photo's own colours would
+  part it from the route's palette and a kids' biome's -- laid by the ground's metres where a mesh has no texture
+  coordinates (the roads going on); no relief on a long flat strip: a pebble's shimmered at a low sun.
 - `r128`'s look: colour management off, linear output, lights times `LEGACY_LIGHT`; `farHaze` uses `vFogDepth`. A
   glTF's colours are linear light: shown as the page's are only after `pow(1 / 2.2)` (`props.js` shown), and its
   pictures need `NoColorSpace`.
