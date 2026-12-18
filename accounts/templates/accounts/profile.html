@@ -307,10 +307,9 @@
                 {% endif %}
                 <h3 class="h6">{% trans "Peak power" %}</h3>
                 <ul class="list-inline small mb-3">
-                    <li class="list-inline-item">{% trans "5 s" %}: <b>{% if virtual_ride.peaks.peak_5s_w %}{{ virtual_ride.peaks.peak_5s_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
-                    <li class="list-inline-item">{% trans "1 min" %}: <b>{% if virtual_ride.peaks.peak_1m_w %}{{ virtual_ride.peaks.peak_1m_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
-                    <li class="list-inline-item">{% trans "5 min" %}: <b>{% if virtual_ride.peaks.peak_5m_w %}{{ virtual_ride.peaks.peak_5m_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
-                    <li class="list-inline-item">{% trans "20 min" %}: <b>{% if virtual_ride.peaks.peak_20m_w %}{{ virtual_ride.peaks.peak_20m_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
+                    {% for label, watts in virtual_ride.peak_list %}
+                    <li class="list-inline-item">{{ label }}: <b>{% if watts %}{{ watts }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
+                    {% endfor %}
                 </ul>
                 <h3 class="h6">{% trans "Recent rides" %}</h3>
                 <ul class="list-unstyled small mb-0">

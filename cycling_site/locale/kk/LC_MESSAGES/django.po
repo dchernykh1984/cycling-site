@@ -7621,3 +7621,8 @@ msgstr "Күн"
 #: tracking/templates/tracking/_riders_controls.html
 msgid "Moment on the map"
 msgstr "Картадағы сәт"
+
+#: trainer/records.py
+#, python-format
+msgid "%(seconds)s s"
+msgstr "%(seconds)s с"
