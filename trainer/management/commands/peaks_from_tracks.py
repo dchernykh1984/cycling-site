@@ -1,0 +1,65 @@
+"""Give the rides their peak powers from their tracks: each peak a ride keeps no value for -- the durations added on
+2026-12-18 above all --, the best average power over that many of its seconds. A track has a point a second while
+its rider rides and none while they pause, so its points' power is the ride's second by second, as its page counted
+its peaks (js/records.js). A peak a ride has keeps it; a ride in demo mode keeps no track to read.
+
+    manage.py peaks_from_tracks [--dry-run]
+"""
+
+from django.core.management.base import BaseCommand
+from django.db.models import Q
+
+from trainer import records, tracks
+from trainer.models import VirtualRide
+
+# a track's point: ... whole watts (js/ride.js trackPoint)
+POWER_W = 6
+
+
+def best_average(watts: list[int], seconds: int) -> int | None:
+    """The best average of ``seconds`` seconds running, None for a ride shorter than them."""
+    if len(watts) < seconds:
+        return None
+    window = top = sum(watts[:seconds])
+    for i in range(seconds, len(watts)):
+        window += watts[i] - watts[i - seconds]
+        top = max(top, window)
+    return round(top / seconds)
+
+
+class Command(BaseCommand):
+    help = "Fill the peak powers each ride keeps no value for from its track."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--dry-run", action="store_true", help="Say what would be written, write nothing.")
+
+    def handle(self, *args, dry_run=False, **options):
+        missing = Q()
+        for field in records.PEAK_FIELDS:
+            missing |= Q(**{f"{field}__isnull": True})
+        rides = (
+            VirtualRide.objects.filter(missing, track__isnull=False)
+            .exclude(power_source=VirtualRide.PowerSource.DEMO)
+            .select_related("track")
+            .order_by("pk")
+        )
+        given = 0
+        for ride in rides.iterator():
+            read = tracks.read(ride.track)
+            if read is None:
+                self.stdout.write(f"ride {ride.pk}: its track file cannot be read")
+                continue
+            watts = [point[POWER_W] for point in read[0]]
+            found = {}
+            for seconds in records.PEAK_SECONDS:
+                field = records.peak_field(seconds)
+                value = best_average(watts, seconds) if getattr(ride, field) is None else None
+                if value:
+                    found[field] = value
+            if not found:
+                continue
+            given += 1
+            self.stdout.write(f"ride {ride.pk}: " + ", ".join(f"{field}={value}" for field, value in found.items()))
+            if not dry_run:
+                VirtualRide.objects.filter(pk=ride.pk).update(**found)
+        self.stdout.write(f"{given} ride(s) {'would be given' if dry_run else 'given'} peaks")
