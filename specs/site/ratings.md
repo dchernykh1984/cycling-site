@@ -102,7 +102,9 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    (or the account has no name and its entries name two people), or its sex, or its year of birth more than a year
    apart, is not the account's -- a child entered under a parent's account; such an entry is a person of its own
    (`u<id>-<digest>`), which the admins see on its card. A row nobody can be named by -- no such bib, the account or the person deleted -- holds its place in the
-   field and gets no rating; a DNF, a DNS or a DSQ counts for nothing. Categories of the entries riding different
+   field and gets no rating; a DNF, a DNS or a DSQ counts for nothing, and so does a virtual race's row whose
+   rider saved their ride of it in demo mode, its power set by hand -- the others move up as if it never raced (the
+   maintainer, 2026-12-18; `ratings/results.py`). Categories of the entries riding different
    numbers of laps (`RegistrationCategory.laps`) are different races; the entries of a category that tells none
    are then one more race together, and a row without an entry holds a place in none of them.
 3. **Given** a race, **Then** it rates in the group of its kind of event when one rates on its own (a virtual

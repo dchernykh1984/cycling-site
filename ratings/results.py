@@ -27,6 +27,7 @@ from event_photos.models import IssuedBib
 from protocols.models import Protocol, ProtocolSection
 from ratings import strength
 from ratings.models import RatingGroup
+from trainer.models import VirtualRide
 
 #: The generator of a cup's standings: its protocols add up races the rating reads already
 CUP_GENERATOR = "CupProtocolGenerator"
@@ -330,14 +331,37 @@ def _entries(competitions: set[int]) -> dict[int, dict[str, Any]]:
     return entries
 
 
+def _demo(competitions: set[int]) -> set[tuple[int, int]]:
+    """(event, account) of each virtual race ridden in demo mode: its power set by hand, its row counts for nothing.
+    shortcut: read from the saved ride, so a rider who never saved theirs still counts; a page that sent its crossings
+    marked would close that."""
+    return set(
+        VirtualRide.objects.filter(
+            group__competition_id__in=competitions, power_source=VirtualRide.PowerSource.DEMO
+        ).values_list("group__competition_id", "user_id")
+    )
+
+
 def _read(
-    protocol: Protocol, group_id: int, registrations: dict, people: dict[str, Person], ambiguous: set[int]
+    protocol: Protocol,
+    group_id: int,
+    registrations: dict,
+    people: dict[str, Person],
+    ambiguous: set[int],
+    demo: set[tuple[int, int]],
 ) -> list[Rated]:
     competition = protocol.competition
     meta = RaceMeta(competition.pk, competition.date_start, competition.location.path if competition.location else "")
     rated = []
     for index, table in enumerate(_tables(protocol.document or {})):
-        for race_key, rows in _distances(f"p{protocol.pk}t{index}", _rows(table), registrations):
+        # a row ridden in demo mode is left out, the others moving up as if it never raced
+        raced = [
+            (bib, place)
+            for bib, place in _rows(table)
+            if (competition.pk, getattr(registrations.get(normalize_bib(bib)) if bib else None, "user_id", None))
+            not in demo
+        ]
+        for race_key, rows in _distances(f"p{protocol.pk}t{index}", raced, registrations):
             finishers = []
             for bib, place in rows:
                 registration = registrations.get(normalize_bib(bib)) if bib else None
@@ -363,6 +387,7 @@ def collect(today: datetime.date) -> tuple[list[Rated], dict[str, Person]]:
     }
     entries = _entries(competitions)
     ambiguous = _ambiguous(entries)
+    demo = _demo(competitions)
     people: dict[str, Person] = {}
     rated: list[Rated] = []
     for (competition_id, section), protocol in chosen.items():
@@ -371,5 +396,5 @@ def collect(today: datetime.date) -> tuple[list[Rated], dict[str, Person]]:
         )
         registrations = entries.get(competition_id, {})
         if group_id is not None and registrations:
-            rated += _read(protocol, group_id, registrations, people, ambiguous)
+            rated += _read(protocol, group_id, registrations, people, ambiguous, demo)
     return rated, people
