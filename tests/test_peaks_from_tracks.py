@@ -13,9 +13,9 @@ from trainer.management.commands.peaks_from_tracks import best_average
 from trainer.models import VirtualRide
 
 
-def _points(watts: list[int]) -> list:
-    """A track a point a second, each its power: seconds, lat, lon, height, metres, m/s, watts, rpm, beats."""
-    return [[i + 1.0, 43.0, 76.0, 0.0, i * 8.0, 8.0, w, 90, 140] for i, w in enumerate(watts)]
+def _points(watts: list[int], step_s: float = 1.0) -> list:
+    """A track a point a step, each its power: seconds, lat, lon, height, metres, m/s, watts, rpm, beats."""
+    return [[(i + 1) * step_s, 43.0, 76.0, 0.0, i * 8.0 * step_s, 8.0, w, 90, 140] for i, w in enumerate(watts)]
 
 
 def test_the_best_average_runs_over_every_window_and_none_for_a_shorter_ride():
@@ -32,10 +32,10 @@ class CommandTests(TestCase):
         self.addCleanup(settings.disable)
         self.user = _user("anna")
 
-    def ride(self, watts, **fields) -> VirtualRide:
+    def ride(self, watts, step_s=1.0, **fields) -> VirtualRide:
         values = {"route": "center", "kind": "free", "duration_s": len(watts), "distance_m": len(watts) * 8.0}
         ride = VirtualRide.objects.create(user=self.user, **{**values, **fields})
-        tracks.keep(ride, _points(watts), [])
+        tracks.keep(ride, _points(watts, step_s), [])
         return ride
 
     def run_it(self, *more) -> str:
@@ -54,12 +54,22 @@ class CommandTests(TestCase):
         self.assertEqual(records.summary(self.user)["peaks"]["peak_30s_w"], 600)
 
     def test_a_races_peaks_leave_out_its_cool_down_as_its_page_does(self):
-        # fifteen minutes raced at 250 W, then the cool-down a race's track runs on through: a 10 s sprint at 700 W
-        ride = self.ride([250] * 900 + [700] * 10 + [120] * 300, kind="race", duration_s=900)
+        # fifteen minutes raced at 250 W to the line at 7200 m, then the cool-down a race's track runs on through: a
+        # 10 s sprint at 700 W; a point a little more than a second, as the page writes them -- fewer than its seconds
+        ride = self.ride(
+            [250] * 885 + [700] * 10 + [120] * 300, step_s=1.017, kind="race", duration_s=900, distance_m=7200
+        )
         self.run_it()
         ride.refresh_from_db()
         self.assertEqual((ride.peak_10s_w, ride.peak_30s_w, ride.peak_10m_w), (250, 250, 250))
         self.assertIsNone(ride.peak_20m_w)  # no 20 minutes raced
+
+    def test_a_race_whose_track_never_reaches_its_line_gives_no_peaks(self):
+        # resumed on this device after the line: its track is cool-down alone, and its page sent no peaks
+        ride = self.ride([700] * 120, kind="race", duration_s=900, distance_m=7200)
+        self.run_it()
+        ride.refresh_from_db()
+        self.assertIsNone(ride.peak_10s_w)
 
     def test_a_dry_run_writes_nothing_and_a_demo_ride_is_left_alone(self):
         ride = self.ride([300] * 60)
