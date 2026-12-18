@@ -32,7 +32,8 @@ export function startPost(sky) {
     cast.add(g); g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   };
   appHooks.frame.push(() => {
-    if (built !== world) { built = world; shadowed(); }
+    // a new scene, its own place's sun at once: no glide from the last ride's place (review)
+    if (built !== world) { built = world; shadowed(); held = null; gone = null; }
     casting(playerAvatar.g);
     bots.forEach(b => { const m = riderModels.get(b); if (m) casting(m.g); });
     const light = sky.light();
@@ -45,8 +46,10 @@ export function startPost(sky) {
     // shadows' grid counted from the rider where it was let go (shadowMiddle's anchor)
     const at = playerAvatar.g.position, next = heldSun(held, sky.sunDirection().toArray()), now = performance.now();
     if (next !== held) {
-      gone = gone ? glide(gone, held, (now - since) / SHADOW.glideMs) : held;
-      held = next; since = now; anchor = at.toArray();
+      const drawn = gone ? glide(gone, held, (now - since) / SHADOW.glideMs) : held;
+      // the new anchor the rider put onto the grid drawn this frame: taken raw, it moved every edge once (review)
+      anchor = drawn ? shadowMiddle(at.toArray(), [0, 0, 1], drawn, SHADOW.reach, 0, SHADOW.size, anchor) : at.toArray();
+      gone = drawn; held = next; since = now;
     }
     const from = gone ? glide(gone, held, (now - since) / SHADOW.glideMs) : held;
     if (gone && now - since >= SHADOW.glideMs) gone = null;
