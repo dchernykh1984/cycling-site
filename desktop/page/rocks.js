@@ -7,6 +7,15 @@ const STEP_M = 14, REACH_M = 130, FAR_M = 480, CLEAR_M = 4.5, DRIFTS_UNDER_M = 2
 const ROCK_TINTS = [0xa39f97, 0x8f897f, 0xb0a99d, 0x857f76, 0x9b9184], SNOW = 0xf2f5f8, SKY_FILL = 0x3c4654;
 // by a spot of the road, on each side: so many beside it (within NEAR_M), so many up the slope
 const PER_SPOT = { medium: [16, 12], high: [40, 30] }, NEAR_M = 26;
+// none past the land's edge: it is drawn 1.6 km beyond the route (js/world.js), a stone further out hung in the air
+const EDGE_M = 1500;
+// how far up the slope a spot's far stones -- outcrops, patches of snow, seen across the valley -- lie: one from
+// REACH_M to FAR_M, as on the web's scale, and on past it `wide` times as far (appHooks.wide, the maintainer,
+// 2026-12-18), short of the land's edge, OUTER_THICK as thick there. The scree near the road stays as it is.
+export function bands(wide, thick = OUTER_THICK) {
+  const far = Math.max(FAR_M, Math.min(FAR_M * wide, EDGE_M));
+  return { far, past: Math.round(thick * (far - FAR_M) / (FAR_M - REACH_M)) };
+}
 
 // how thick the stones and the drifts lie at a height, each 0 to 1: stones from where the grass thins, fewer where the
 // snow lies whole (they stand through it); drifts from under the snow line, whole above it
@@ -97,6 +106,7 @@ export function startRocks() {
     const parts = new Map(); // a stretch of the road's stones and drifts, STRETCH_M of it, by its number
     const part = s0 => { const k = Math.floor(s0 / STRETCH_M); if (!parts.has(k)) parts.set(k, { small: [], big: [], domes: [] }); return parts.get(k); };
     const half = (T.route.width || 8) / 2, [beside, beyond] = PER_SPOT[quality()] || PER_SPOT.medium, per = beside + beyond;
+    const { far: farM, past } = bands(appHooks.wide || 1);
     for (let s = 0; s < T.L; s += STEP_M) {
       sampleAt(T, s, o);
       if (o.y < limits.rockFrom - 150) continue;
@@ -108,9 +118,9 @@ export function startRocks() {
       seen.add(cell);
       const { small, big, domes } = part(s);
       for (const side of [-1, 1]) {
-        for (let k = 0; k < per + 1; k++) {
-          const far = k === per; // one a spot far up the slope, large: an outcrop or a patch of snow seen across the valley
-          const off = far ? REACH_M + next() * (FAR_M - REACH_M) : k < beside ? half + CLEAR_M + next() * NEAR_M : half + CLEAR_M + NEAR_M + next() ** 1.5 * (REACH_M - NEAR_M);
+        for (let k = 0; k < per + 1 + past; k++) {
+          const far = k >= per; // one a spot far up the slope, large: an outcrop or a patch of snow seen across the valley
+          const off = k > per ? FAR_M + next() * (farM - FAR_M) : far ? REACH_M + next() * (FAR_M - REACH_M) : k < beside ? half + CLEAR_M + next() * NEAR_M : half + CLEAR_M + NEAR_M + next() ** 1.5 * (REACH_M - NEAR_M);
           const along = (next() - 0.5) * STEP_M, pick = next(), size = next(), turn = next() * Math.PI * 2, kind = next(), tint = Math.floor(next() * ROCK_TINTS.length);
           const x = o.x + o.rx * off * side + o.rz * along, z = o.z + o.rz * off * side - o.rx * along;
           const stone = kind < (far ? 0.5 : 0.8);
