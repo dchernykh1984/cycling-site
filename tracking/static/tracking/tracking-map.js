@@ -117,6 +117,7 @@
       // reader no more (hidden, rejected) leaves the slider too, and their open track with them
       var given = answer.riders.map(function (rider) { return rider.registration; });
       var kept = past.filter(function (rider) { return given.indexOf(rider.registration) !== -1; });
+      if (!kept.length) { closePast(); return; }  // nobody left on it
       if (kept.length !== past.length) { past = kept; drawPast(); }
       if (opened !== null && given.indexOf(opened) === -1) { close(); }
       return;
@@ -145,6 +146,8 @@
   var STEP_MS = 60000;  // the slider's step, a minute
   var first = 0;
   var last = 0;
+  var floor = 0;  // the day's first moment shown
+  var asked = 0;  // the latest fetch of the ways: an older one's answer comes to nothing
 
   // the line's points, then the positions ahead of it, in time; a point after a break, or after a hole in the coverage
   // -- an hour in a gorge with no network --, is cut from the one before: the rider never slides across it
@@ -185,7 +188,7 @@
 
   function drawPast() {
     if (!past) { return; }  // the ways not come yet
-    var t = +range.value;
+    var t = Math.max(+range.value, floor);  // the slider's left end, under a minute before the day: the day's first
     var list = [];
     past.forEach(function (rider) {
       var at = placeAt(rider.way, t);
@@ -203,6 +206,7 @@
   function showDay(day, at) {
     var hi = Math.min(nextDay(day) - 1, last);
     var lo = Math.max(day, first);
+    floor = lo;
     range.min = String(hi - Math.ceil((hi - lo) / STEP_MS) * STEP_MS);
     range.max = String(hi);
     range.value = String(Math.min(Math.max(at, +range.min), hi));
@@ -232,6 +236,7 @@
     past = null;
     timeButton.setAttribute('aria-expanded', 'false');
     timePanel.hidden = true;
+    map.invalidateSize();  // the panel gone, the map has its height back
     poll();
   }
 
@@ -240,13 +245,14 @@
       if (timeButton.getAttribute('aria-expanded') === 'true') { closePast(); return; }
       timeButton.setAttribute('aria-expanded', 'true');
       timePanel.hidden = false;
+      map.invalidateSize();  // the panel took some of the map's height: full screen's foot is seen
       range.disabled = true;  // till the ways come: a moment picked before them was nobody's
-      fetch(data.history, { credentials: 'same-origin' })
-        .then(given)
-        .then(function (answer) {
-          if (timeButton.getAttribute('aria-expanded') !== 'true') { return; }  // closed meanwhile
-          if (answer && answer.moments) { range.disabled = false; openPast(answer); } else { closePast(); }
-        }, closePast);
+      var mine = ++asked;
+      var done = function (answer) {
+        if (mine !== asked || timeButton.getAttribute('aria-expanded') !== 'true') { return; }  // closed or asked again
+        if (answer && answer.moments) { range.disabled = false; openPast(answer); } else { closePast(); }
+      };
+      fetch(data.history, { credentials: 'same-origin' }).then(given).then(done, function () { done(null); });
     });
     range.addEventListener('input', drawPast);
     daySelect.addEventListener('change', function () {
