@@ -174,11 +174,11 @@ window.addEventListener('keydown', e => {
   if ((e.target.tagName === 'INPUT' && !demoInHand) || e.target.tagName === 'SELECT') return;
   if (demoInHand && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
   // a hundredth of the slider a key, as fine as it is where the power stands
-  // W, S and the brackets by their place, not their letter: a Russian or a Kazakh layout types other letters there,
-  // and the keys written on the app's controls did nothing (review)
-  if (e.key === 'ArrowUp' || e.code === 'KeyW') setDemo(+$('#demoP').value + 10);
-  if (e.key === 'ArrowDown' || e.code === 'KeyS') setDemo(+$('#demoP').value - 10);
-  if (e.code === 'BracketRight') $('#gUp').click(); if (e.code === 'BracketLeft') $('#gDown').click();
+  // W, S and the brackets by their letter or by their place: a Russian or a Kazakh layout types other letters there,
+  // and AZERTY's W and a German [ (AltGr+8) are typed on other keys (review)
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.code === 'KeyW') setDemo(+$('#demoP').value + 10);
+  if (e.key === 'ArrowDown' || e.key === 's' || e.code === 'KeyS') setDemo(+$('#demoP').value - 10);
+  if (e.key === ']' || e.code === 'BracketRight') $('#gUp').click(); if (e.key === '[' || e.code === 'BracketLeft') $('#gDown').click();
   if (e.key === 'v' || e.key === 'м') $('#btnView').click();
   if ((e.key === 'p' || e.key === 'з') && !e.repeat) snapshot(); // P held takes one, not a burst (review)
   // the power held (js/lock.js): E, as ERG, locks and lets go -- L is the app's headlight (review) --, + and - move
