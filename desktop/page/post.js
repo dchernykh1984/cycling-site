@@ -49,7 +49,11 @@ export function startPost(sky) {
     const from = between(prev, cur, (now - setAt) / span);
     // the grid counted from the rider a few seconds ago, put onto the grid as drawn: no edge moves at the change
     if (!anchor || drawn === null) { anchor = at.toArray(); anchoredAt = now; }
-    else if (now - anchoredAt >= SHADOW.anchorMs) { anchor = shadowMiddle(at.toArray(), [0, 0, 1], from, SHADOW.reach, 0, SHADOW.size, anchor); anchoredAt = now; }
+    // and at once when the rider is far from it -- started again further on, resumed mid-route: from kilometres off the
+    // grid crept a fraction of a point every frame till the next move (review)
+    else if (now - anchoredAt >= SHADOW.anchorMs || Math.hypot(at.x - anchor[0], at.z - anchor[2]) > SHADOW.reach) {
+      anchor = shadowMiddle(at.toArray(), [0, 0, 1], from, SHADOW.reach, 0, SHADOW.size, anchor); anchoredAt = now;
+    }
     const to = lit.fromArray(from);
     camera.getWorldDirection(look); look.y = 0; if (look.lengthSq() < 1e-6) look.set(0, 0, 1); look.normalize();
     sun.target.position.fromArray(shadowMiddle(at.toArray(), look.toArray(), from, SHADOW.reach, SHADOW.ahead, SHADOW.size, anchor));
