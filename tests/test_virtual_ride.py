@@ -84,7 +84,11 @@ class VirtualRideTests(TestCase):
         self.assertEqual(set(texts), {"ru", "kk", "en"})
         self.assertEqual(set(texts["kk"]), set(texts["ru"]))
         self.assertEqual(set(texts["en"]), set(texts["ru"]))
-        used = set(re.findall(r"\bt[rn]?\('([\w.]+)'", source)) | set(
+        # the desktop app's own part of the page asks for the page's words too (desktop/page/keys.js: the Space key's)
+        app = "\n".join(
+            p.read_text(encoding="utf-8") for p in sorted((settings.BASE_DIR / "desktop" / "page").glob("*.js"))
+        )
+        used = set(re.findall(r"\bt[rn]?\('([\w.]+)'", source + app)) | set(
             re.findall(r'data-t(?:-label|-alt)?="([\w.]+)"', source)
         )
         self.assertEqual(used - set(texts["ru"]), set(), "a text the page asks for is missing")
