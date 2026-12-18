@@ -197,6 +197,11 @@ try:
 except OSError:
     logging.getLogger('gunicorn.error').exception('Socket error processing request.')
 assert len(mail.outbox) == 2
+try:
+    raise TimeoutError('timed out')
+except TimeoutError:
+    logging.getLogger('gunicorn.error').exception('Unhandled exception in main loop')
+assert len(mail.outbox) == 3
 """
         with tempfile.TemporaryDirectory() as directory:
             result = subprocess.run(  # noqa: S603 -- fixed script and current interpreter

@@ -17,13 +17,14 @@ class SkipUnavailableResponses(logging.Filter):
 
 
 class SkipLostConnections(logging.Filter):
-    """Log a visitor's connection lost on the way without mailing it: Gunicorn already keeps quiet about one reset
-    or broken, and one whose write timed out (a page sent to a peer that stopped answering, 2026-12-18) is the same
-    visitor gone, not the site's fault."""
+    """Log the connection a page was written to and lost without mailing it: the peer -- Render's proxy, the visitor
+    behind it -- stopped answering or refused (a write timed out, 2026-12-18), nothing of the site's. Only Gunicorn's
+    own line for a socket's error: its master's crash or a worker's failed boot is mailed whatever the exception."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         error = record.exc_info[1] if record.exc_info else None
-        return record.name != "gunicorn.error" or not isinstance(error, ConnectionError | TimeoutError)
+        lost = record.msg == "Socket error processing request." and isinstance(error, ConnectionError | TimeoutError)
+        return record.name != "gunicorn.error" or not lost
 
 
 def build_logging_config(log_dir: Path) -> dict:
