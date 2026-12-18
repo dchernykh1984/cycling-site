@@ -59,3 +59,13 @@ test('the grid is counted from its anchor: the rider and the anchor moved togeth
   const b = shadowMiddle(moved, look, sun, SHADOW.reach, SHADOW.ahead, SHADOW.size, moved);
   b.forEach((v, k) => assert.ok(Math.abs(v - (a[k] + step[k])) < 1e-6, `axis ${k}: ${v} vs ${a[k] + step[k]}`));
 });
+
+test('an anchor moved onto the grid drawn moves no edge: let go, the shadows stand that frame (review)', () => {
+  const sun = [0.2, 0.95, 0.24].map(v => v / Math.hypot(0.2, 0.95, 0.24)), look = [0.6, 0, 0.8];
+  const old = [11.17, 0, -3.41], rider = [20600.37, 4.2, -1234.89], later = [20610.52, 4.6, -1230.07];
+  const anchor = shadowMiddle(rider, [0, 0, 1], sun, SHADOW.reach, 0, SHADOW.size, old);
+  const before = shadowMiddle(later, look, sun, SHADOW.reach, SHADOW.ahead, SHADOW.size, old);
+  const after = shadowMiddle(later, look, sun, SHADOW.reach, SHADOW.ahead, SHADOW.size, anchor);
+  after.forEach((v, k) => assert.ok(Math.abs(v - before[k]) < 1e-6, `axis ${k}: ${v} vs ${before[k]}`));
+  assert.ok(Math.hypot(...anchor.map((v, k) => v - rider[k])) < 0.1, 'and it stays by the rider');
+});
