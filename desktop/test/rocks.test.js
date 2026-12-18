@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { RIM_UNDER_M, STONE_OUT, driftHeight, fieldAt, keepOff, rimDrop, sharesAt, stoneShape } from '../page/rocks.js';
+import { RIM_UNDER_M, STONE_OUT, bands, driftHeight, fieldAt, keepOff, rimDrop, sharesAt, stoneShape } from '../page/rocks.js';
 
 const limits = { rockFrom: 2600, rockWhole: 2800, snowFrom: 3000, snowWhole: 3200 };
 
@@ -67,4 +67,11 @@ test('a drift lies low enough for its whole rim to be under the land, or is not 
   assert.ok(rim.every(h => h - drop <= -RIM_UNDER_M + 1e-9), 'every point under the land');
   assert.equal(rimDrop([-0.2, -0.1], 1), 0, 'already under: laid as it was');
   assert.equal(rimDrop([9.3, 0], 3), null, 'a rim 9 m off a spot that bends so: no drift there');
+});
+
+test('outcrops up a mountain road stand on past the band of the web, a third as thick, short of the edge of the land (2026-12-18)', () => {
+  assert.deepEqual(bands(1, 1 / 3), { far: 480, past: 0 }); // the web's scale: one a spot, to 480 m
+  assert.deepEqual(bands(2, 1 / 3), { far: 960, past: 0 }); // medium: the band wider, still one
+  assert.deepEqual(bands(4, 1 / 3), { far: 1500, past: 1 }); // high: to the land's edge, one more past 480 m
+  assert.deepEqual(bands(4, 1), { far: 1500, past: 3 }); // as thick, three
 });
