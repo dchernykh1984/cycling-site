@@ -92,23 +92,40 @@ def _mark_box(page: Page):
     return {**box, "x": box["x"] - frame["x"], "y": box["y"] - frame["y"]}
 
 
+def _settled_mark(page: Page):
+    # the mark once the map stands still: the first poll's fit may still be zooming when its words show
+    before = None
+    for _ in range(20):
+        now = _mark_box(page)
+        if before and abs(now["x"] - before["x"]) < 0.5 and abs(now["y"] - before["y"]) < 0.5:
+            return now
+        before = now
+        page.wait_for_timeout(300)
+    return before
+
+
+def _open_the_slider(page: Page):
+    page.locator("#tracking-time").press("Enter")
+    expect(page.locator("#tracking-time-range")).to_be_enabled()
+    expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(1)
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 def test_on_a_phone_a_reader_moves_the_riders_back_in_time_and_back_to_now(page: Page, live_server, ridden, lang):
     """Issue #679: the slider sets the mark where the rider was at the moment picked; closed, the live mark is back."""
     page.set_viewport_size({"width": 360, "height": 800})
     page.goto(f"{live_server.url}/{lang}/calendar/{ridden.pk}/")
+    page.add_style_tag(content=NO_FADES)
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
-    live = _mark_box(page)
+    live = _settled_mark(page)
     button = page.locator("#tracking-time")
-    button.press("Enter")
+    _open_the_slider(page)
     expect(button).to_have_attribute("aria-expanded", "true")
     slider = page.locator("#tracking-time-range")
-    expect(slider).to_be_visible()
     expect(page.locator("#tracking-time-said")).not_to_be_empty()
-    # one mark's words: the live one's fade out (Leaflet's 200 ms) and leave
-    expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(1)
-    last = _mark_box(page)  # it opens where the rider was last: on their live place
+    # it opens where the rider was last: on their live place
+    last = _settled_mark(page)
     assert abs(last["y"] - live["y"]) < 2, (last, live)
     page.evaluate(
         "() => { const r = document.getElementById('tracking-time-range');"
