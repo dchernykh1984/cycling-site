@@ -474,8 +474,14 @@ def history(request, competition_id: int, response: HttpResponse):
     for rider in given:
         found = tracks.get(rider["registration"])
         way = _way(found, seen, marks) if found is not None else None
-        if way is not None:
-            riders.append({"registration": rider["registration"], "fields": rider["fields"], **way})
+        if way is None:
+            continue
+        # the way ends where the mark stands: the mark may be a held piece's own last place, which the thinned line
+        # need not keep and the positions ahead no longer hold -- 250 m behind it, the slider moved the rider back
+        last = max((point[2] for point in way["line"] + way["points"]), default=None)
+        if "at" in rider and (last is None or rider["at"] > last):
+            way["points"].append([rider["lat"], rider["lon"], rider["at"]])
+        riders.append({"registration": rider["registration"], "fields": rider["fields"], **way})
     return {"moments": True, "riders": riders}
 
 
