@@ -171,7 +171,7 @@ function fairyMaterials() {
 const FAIRY_ROCK = new THREE.Color(0x8a8178), FAIRY_SNOW = new THREE.Color(0xf4f8fb);
 const FAIRY_BLEND_M = 50, FAIRY_NEAR_M = 160, FAIRY_FAR_M = 500, FAIRY_CHUNK_M = 400, FAIRY_SEEN_M = 600;
 // none past the land's edge: it is drawn 1.6 km beyond the route, a thing further out stood over the plain on its edge
-const FAIRY_EDGE_M = 1450;
+const FAIRY_EDGE_M = 1450, FAIRY_EDGE_FADE_M = 150;
 // which biome a route's distance s lies in
 function fairyBiome(route, L, s) {
   const B = route.biomes; s = ((s % L) + L) % L;
@@ -207,8 +207,10 @@ function fairyWorld(T, route, seed) {
         if (near < FAIRY_BLEND_M) out.lerp(tone((k + (back < ahead ? B.length - 1 : 1)) % B.length, x, z, c2), .5 * (1 - near / FAIRY_BLEND_M));
       }
       // a biome's own land as far as its things past the band stand (appHooks.wide): on the plain's green a cactus
-      // or a pyramid of the desert stood out (review, 2026-12-19)
-      out.lerp(land, clamp((n.d - ((appHooks.wide || 1) > 1 ? FAIRY_EDGE_M : FAIRY_NEAR_M)) / FAIRY_FAR_M, 0, 1));
+      // or a pyramid of the desert stood out (review, 2026-12-19); faded out by the land's own edge, 1.6 km off, where
+      // the plain's green goes on -- over 500 m it still stood 70 % the biome's there (review, 2026-12-19)
+      const wider = (appHooks.wide || 1) > 1;
+      out.lerp(land, clamp((n.d - (wider ? FAIRY_EDGE_M : FAIRY_NEAR_M)) / (wider ? FAIRY_EDGE_FADE_M : FAIRY_FAR_M), 0, 1));
       if (look.peaks && h != null) {
         const up = h - n.y;
         out.lerp(FAIRY_ROCK, clamp((up - look.peaks[0]) / 60, 0, 1) * .85).lerp(FAIRY_SNOW, clamp((up - look.peaks[1]) / 40, 0, 1));
