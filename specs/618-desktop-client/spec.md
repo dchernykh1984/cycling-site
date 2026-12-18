@@ -533,7 +533,9 @@ opens on a list of the three and Guest, and each picks their own.
   were cast by: the sky setting the sun every two seconds made every shadow jump a little each time (the maintainer,
   2026-12-18, Cosmostation above the Big Almaty Lake viewpoint at 11 in the morning; `desktop/page/shadows.js`
   `heldSun`); let go, the light MUST glide to the new sun over a few seconds, never in one frame (`glide`): a low sun's
-  shadows grow a tenth and more for a degree. A moment picked a degree or more away moves them at once.
+  shadows grow a tenth and more for a degree, and the shadows' grid MUST be counted from the rider where the sun was
+  let go, not the world's origin, or every edge is drawn anew in every frame of the glide. A moment picked a degree or
+  more away is let go to at once, the light gliding to it.
 
 ### Key Entities
 
