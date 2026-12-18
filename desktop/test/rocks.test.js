@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { STONE_OUT, driftHeight, fieldAt, keepOff, sharesAt, stoneShape } from '../page/rocks.js';
+import { RIM_UNDER_M, STONE_OUT, driftHeight, fieldAt, keepOff, rimDrop, sharesAt, stoneShape } from '../page/rocks.js';
 
 const limits = { rockFrom: 2600, rockWhole: 2800, snowFrom: 3000, snowWhole: 3200 };
 
@@ -57,4 +57,14 @@ test('a drift stands out of the land whatever its width: a wide patch far up the
     assert.ok(high >= 0.3 && high <= 4, `r ${r}: ${high}`);
     assert.ok(high - 0.3 * high > 0.2, `r ${r} shows ${high * 0.7} m`); // what is left above the land after its rim is sunk
   }
+});
+
+test('a drift lies low enough for its whole rim to be under the land, or is not laid (review, 2026-12-18)', () => {
+  // its rim on land that bends: two points of it stood 0.4 and 1.2 m over the land
+  const rim = [-0.3, 0.4, -0.1, 1.2, -0.5];
+  const drop = rimDrop(rim, 3);
+  assert.ok(Math.abs(drop - (1.2 + RIM_UNDER_M)) < 1e-9);
+  assert.ok(rim.every(h => h - drop <= -RIM_UNDER_M + 1e-9), 'every point under the land');
+  assert.equal(rimDrop([-0.2, -0.1], 1), 0, 'already under: laid as it was');
+  assert.equal(rimDrop([9.3, 0], 3), null, 'a rim 9 m off a spot that bends so: no drift there');
 });

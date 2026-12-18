@@ -54,6 +54,15 @@ export const STONE_OUT = 1.22;
 export const keepOff = (half, reach) => half + CLEAR_M + reach;
 // a drift's height by its half-width: a fifth of it, and a wide patch far up the slope four metres at most
 export const driftHeight = r => Math.min(4, Math.max(0.3, r * 0.2));
+// How much lower a drift lies so all its rim is under the land: laid along the slope at its middle, on land that bends
+// its rim stood off the slope, up to 9 m on the Cosmostation's descent, and the hollow dome was seen through from under
+// it (review, 2026-12-18). rim: the rim's points' heights over the land under each; null where it would have to sink
+// past most of its height -- such a spot gets no drift.
+export const RIM_UNDER_M = 0.05;
+export function rimDrop(rim, high) {
+  const drop = Math.max(0, Math.max(...rim) + RIM_UNDER_M);
+  return drop > high * 0.6 ? null : drop;
+}
 // stones lie in fields, not evenly: how thick here, 0.1 to 1, the same for every rider
 export const fieldAt = (x, z) => 0.1 + 0.9 * (0.5 + 0.5 * Math.sin(x / 41 + 1.3) * Math.cos(z / 57 - 0.4)) * (0.6 + 0.4 * Math.sin((x + z) / 19));
 
@@ -144,16 +153,25 @@ export function startRocks() {
         mesh.name = 'stones'; mesh.castShadow = lit && size === 1; mesh.receiveShadow = lit; mesh.computeBoundingSphere();
         stretch.add(mesh);
       }));
-      if (domes.length) {
-        const mesh = new THREE.InstancedMesh(dome, snow, domes.length);
-        domes.forEach((d, i) => {
-          Q.setFromUnitVectors(up, d.n).multiply(spin.setFromAxisAngle(up, d.turn));
-          // as high as a fifth of its width, a wide patch no higher than a rider's knee by much; its rim just under the
-          // land all round: sunk by its width, a patch far up the slope lay wholly under it
-          const high = driftHeight(d.r);
-          mesh.setMatrixAt(i, M.compose(P.set(d.x, d.y, d.z).addScaledVector(d.n, -0.3 * high), Q, S.set(d.r, high, d.r * 0.62)));
-          box.expandByPoint(P);
-        });
+      // each drift as high as a fifth of its width, a wide patch no higher than a rider's knee by much, laid along the
+      // slope and lowered till its whole rim is under the land (rimDrop): a spot whose land bends too much gets none
+      const laid = [], rim = new THREE.Vector3();
+      domes.forEach(d => {
+        Q.setFromUnitVectors(up, d.n).multiply(spin.setFromAxisAngle(up, d.turn));
+        const high = driftHeight(d.r);
+        S.set(d.r, high, d.r * 0.62); P.set(d.x, d.y, d.z).addScaledVector(d.n, -0.3 * high);
+        const over = [];
+        for (let k = 0; k < 24; k++) {
+          const a = k / 24 * Math.PI * 2;
+          rim.set(Math.cos(a), 0, Math.sin(a)).multiply(S).applyQuaternion(Q).add(P);
+          over.push(rim.y - ground(rim.x, rim.z));
+        }
+        const drop = rimDrop(over, high);
+        if (drop !== null) laid.push(M.clone().compose(P.clone().setY(P.y - drop), Q.clone(), S.clone()));
+      });
+      if (laid.length) {
+        const mesh = new THREE.InstancedMesh(dome, snow, laid.length);
+        laid.forEach((m, i) => { mesh.setMatrixAt(i, m); box.expandByPoint(P.setFromMatrixPosition(m)); });
         mesh.name = 'drifts'; mesh.receiveShadow = lit; mesh.computeBoundingSphere();
         stretch.add(mesh);
       }
