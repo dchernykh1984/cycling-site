@@ -126,10 +126,22 @@ def _line_moment(text: str, zone, wall: bool) -> datetime.datetime | None:
     return (local - standard).replace(tzinfo=datetime.UTC)
 
 
-def group_start(track: Track) -> datetime.datetime | None:
+def _day(moment: datetime.datetime, zone) -> datetime.date:
+    """The day of the event's zone a moment falls on: a race of days is a window a day."""
+    return moment.astimezone(zone).date()
+
+
+def _day_end(day: datetime.date, zone) -> datetime.datetime:
+    return datetime.datetime.combine(day + datetime.timedelta(days=1), datetime.time(), tzinfo=zone).astimezone(
+        datetime.UTC
+    )
+
+
+def group_start(track: Track, day: datetime.date | None = None) -> datetime.datetime | None:
     """The rider's group's start where the site knows one: its line in the event's group-times streams, of the
     smallest priority number among the streams that give that group -- chosen a group at a time, as the generator
-    chooses --, the first in the streams' order where two share it."""
+    chooses --, the first in the streams' order where two share it; with ``day``, only a start on that day of the
+    event's zone -- the day before's start is no start of today's stage."""
     entry = track.registration
     if entry is None:
         return None
@@ -142,35 +154,40 @@ def group_start(track: Track) -> datetime.datetime | None:
             fields = item.split("#")
             if len(fields) > 1 and one_line(fields[0]) == group:
                 moment = _line_moment(fields[1], zone, wall)
-                if moment is not None:
+                if moment is not None and (day is None or _day(moment, zone) == day):
                     return moment
     return None
 
 
-def start_of(track: Track) -> datetime.datetime | None:
+def start_of(track: Track, day: datetime.date | None = None) -> datetime.datetime | None:
     """The rider's start: their group's start and their own start delay, else their first counted crossing of a
-    start gate of their group -- a start at will."""
-    start = group_start(track)
+    start gate of their group -- a start at will; with ``day``, that day's of the event's zone."""
+    start = group_start(track, day)
     if start is not None:
         found = _start_list_line(track)
         return start + datetime.timedelta(seconds=found.shift_s if found is not None else 0)
-    first = (
-        Crossing.objects.filter(track=track, counted=True, gate__in=[g for g in _gates_of(track) if g.is_start])
-        .order_by("at")
-        .first()
-    )
+    rows = Crossing.objects.filter(track=track, counted=True, gate__in=[g for g in _gates_of(track) if g.is_start])
+    if day is not None:
+        zone = track.tracking.competition.timezone
+        begins = datetime.datetime.combine(day, datetime.time(), tzinfo=zone).astimezone(datetime.UTC)
+        rows = rows.filter(at__gte=begins, at__lt=_day_end(day, zone))
+    first = rows.order_by("at").first()
     return first.at if first is not None else None
 
 
-def finish_of(track: Track) -> datetime.datetime | None:
+def finish_of(track: Track, day: datetime.date | None = None) -> datetime.datetime | None:
     """The rider's finish: as many counted crossings of their finish line after their start as their laps. A crossing
-    within the pause after the start, where the finish gate is a start gate too, is the rider rolling over the line."""
-    start = start_of(track)
+    within the pause after the start, where the finish gate is a start gate too, is the rider rolling over the line.
+    With ``day``, that day's of the event's zone: each stage's laps counted from its own start."""
+    start = start_of(track, day)
     if start is None:
         return None
     finishes = [g for g in _gates_of(track) if FINISH_POINT in g.points()]
+    rows = Crossing.objects.filter(track=track, counted=True, gate__in=finishes, at__gt=start)
+    if day is not None:
+        rows = rows.filter(at__lt=_day_end(day, track.tracking.competition.timezone))
     passes = []
-    for row in Crossing.objects.filter(track=track, counted=True, gate__in=finishes, at__gt=start).order_by("at"):
+    for row in rows.order_by("at"):
         if crossings.point_of(row.gate, row.forward) != FINISH_POINT:
             continue  # the other way of a line passed either way as two points times another point
         if row.gate.is_start and row.at - start <= datetime.timedelta(seconds=row.gate.pause_s):
@@ -228,12 +245,16 @@ def analyse(track: Track) -> bool:
         if (track.analysed_to is None or p.t > _ms(track.analysed_to)) and start <= p.t <= end
     ]
     stays, candidate = stays_step(track.stays, track.stay_candidate, points)
+    zone = track.tracking.competition.timezone
     shown_from = track.shown_from
-    if shown_from is None:
-        starts = [g for g in _gates_of(track) if g.is_start]
-        opening = next((p for p in points if starts and _near_start(starts, p)), None)
-        shown_from = _moment(opening.t) if opening is not None else None
-    finished = finish_of(track)
+    starts = [g for g in _gates_of(track) if g.is_start]
+    # a window a day: it opens at the day's first position near a start gate, so a race of days shows each stage
+    shown_day = _day(shown_from, zone) if shown_from is not None else None
+    for point in points if starts else ():
+        moment = _moment(point.t)
+        if (shown_day is None or _day(moment, zone) > shown_day) and _near_start(starts, point):
+            shown_from, shown_day = moment, _day(moment, zone)
+    finished = finish_of(track, shown_day)
     reached = [m for m in (_moment(points[-1].t) if points else None, newest, track.analysed_to) if m is not None]
     analysed_to = max(reached) if reached else None
     return bool(
@@ -241,16 +262,20 @@ def analyse(track: Track) -> bool:
             stays=stays,
             stay_candidate=candidate,
             shown_from=shown_from,
-            shown_to=_window_end(track, finished) if shown_from is not None else None,
+            shown_to=_window_end(track, finished, shown_day) if shown_from is not None else None,
             finished_at=finished,
             analysed_to=analysed_to,
         )
     )
 
 
-def _window_end(track: Track, finished: datetime.datetime | None) -> datetime.datetime:
-    """The window closes at the rider's finish, every phone's word that the recording ended, or the event's end."""
-    return min(m for m in (finished, _recording_end(track), track.tracking.window()[1]) if m is not None)
+def _window_end(track: Track, finished: datetime.datetime | None, day: datetime.date | None) -> datetime.datetime:
+    """The window closes at the rider's finish, every phone's word that the recording ended, the day's end -- the
+    next day's stage opens a window of its own -- or the event's end."""
+    ends = [finished, _recording_end(track), track.tracking.window()[1]]
+    if day is not None:
+        ends.append(_day_end(day, track.tracking.competition.timezone))
+    return min(m for m in ends if m is not None)
 
 
 def ask_finish(tracks) -> int:
@@ -271,11 +296,12 @@ def refinish(track: Track) -> bool:
     """The rider's finish and the window's end from the rows as they are now; written only if neither a set-back nor
     another ask came meanwhile -- a set-back works them out with the rest."""
     asked, version = track.finish_asked_at, track.analysis_version
-    finished = finish_of(track)
+    day = _day(track.shown_from, track.tracking.competition.timezone) if track.shown_from is not None else None
+    finished = finish_of(track, day)
     return bool(
         Track.objects.filter(pk=track.pk, analysis_version=version, finish_asked_at=asked).update(
             finished_at=finished,
-            shown_to=_window_end(track, finished) if track.shown_from is not None else None,
+            shown_to=_window_end(track, finished, day) if track.shown_from is not None else None,
             finish_asked_at=None,
         )
     )
