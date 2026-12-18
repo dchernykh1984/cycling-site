@@ -11,6 +11,7 @@ const headlight = read('../page/headlight.js');
 // how each key is heard: the page's handler, the headlight's
 const heard = {
   V: "e.key === 'v'", P: "e.key === 'p'", Space: "e.key === ' '", '[': "e.code === 'BracketLeft'", ']': "e.code === 'BracketRight'",
+  '-': "e.code === 'Minus'", '+': "e.code === 'Equal'",
 };
 
 test('every key written on a control is the one that works it (2026-12-18)', () => {
