@@ -1027,6 +1027,14 @@ def _time_on_its_route(ride: VirtualRide, said: float | None, named: bool, laps:
         ride.save(update_fields=["route_time_s", "route_laps"])
 
 
+def _mark_demo(member: GroupRideMember, power_source: str) -> None:
+    """A ride of a group race saved in demo mode, its power set by hand, marks the rider's membership: deleting the
+    ride leaves the mark, by which the participants' rating counts the race's row for nothing (ratings/results.py)."""
+    if power_source == VirtualRide.PowerSource.DEMO and not member.rode_demo:
+        member.rode_demo = True
+        member.save(update_fields=["rode_demo"])
+
+
 @router.post(
     "/rides",
     response={HTTPStatus.CREATED: SavedRideOut, HTTPStatus.OK: SavedRideOut},
@@ -1052,6 +1060,7 @@ def save_ride(request, payload: RideIn):
             raise HttpError(HTTPStatus.FORBIDDEN, "You did not ride in this group race")
         # a group race is ridden in its host's wind and from its start, whatever a page says
         data.update(wind_ms=joined.wind_ms, wind_from_deg=joined.wind_from_deg, start_m=joined.start_m)
+        _mark_demo(mine, data["power_source"])
         # and to its finish -- but by one who left it by hand: their ride is their own, out of its places, ended where
         # they left it
         if mine.left_at is None:

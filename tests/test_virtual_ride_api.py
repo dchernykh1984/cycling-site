@@ -811,6 +811,10 @@ class GroupRaceTests(MemberClientMixin, TestCase):
         self.assertEqual(VirtualRide.objects.get(user=self.host).place, 1)
         results = self.client_h.get(f"{API}/groups/{group_id}/results").json()
         self.assertEqual([r["user_id"] for r in results["finished"]], [self.host.pk])
+        # the race keeps the mark where deleting the ride leaves it: the participants' rating reads it
+        self.assertEqual(self.client_g.delete(f"{API}/rides/{demo['id']}").status_code, 204)
+        self.assertTrue(GroupRideMember.objects.get(group_id=group_id, user=self.guest).rode_demo)
+        self.assertFalse(GroupRideMember.objects.get(group_id=group_id, user=self.host).rode_demo)
 
     def test_a_time_trial_under_way_keeps_its_order(self):
         # a rider gone from it would bring every later rider's start forward, some into the past

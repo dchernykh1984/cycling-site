@@ -198,6 +198,9 @@ class GroupRideMember(models.Model):
     # maintainer, 2026-12-07): as telling its judges "I'm done", it is over for them -- did not finish in its protocol,
     # their bib and crossings kept, no way back into it (trainer.live.abandons)
     left_at = models.DateTimeField(null=True, blank=True)
+    # a ride of this race saved in demo mode, its power set by hand: kept here, where deleting the ride leaves it, for
+    # the participants' rating to count the race's row for nothing (ratings/results.py)
+    rode_demo = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         constraints = (models.UniqueConstraint(fields=("group", "user"), name="unique_group_ride_member"),)
