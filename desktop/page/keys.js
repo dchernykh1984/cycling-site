@@ -15,8 +15,6 @@ export const DEMO_KEYS = 'W/S';
 const STYLE = `
 .ib { position: relative }
 .key-hint { position: absolute; left: 5px; top: 4px; font: 600 9px/1 var(--display); letter-spacing: .02em; opacity: .7; pointer-events: none; white-space: nowrap }
-/* a word for a key -- Space, Probel, Bos oryn -- on one line across the top of its button */
-.key-hint.word { left: 0; right: 0; text-align: center; font-size: 8px }
 #gear button { position: relative }
 #gear .key-hint { left: 4px; top: 3px }
 .pbox .lki { position: relative }
@@ -24,6 +22,8 @@ const STYLE = `
 #demo .key-hint { position: static; margin-left: 6px; font-size: 10px }
 #lockDown, #lockUp { position: relative }
 .ib.light[data-mode="on"] .key-hint { opacity: .95 }
+/* a word for a key -- Space, Probel, Bos oryn -- on one line across the top of its button, small enough for 44 px */
+.key-hint.word { left: 0; right: 0; text-align: center; font-size: 7px }
 `;
 
 const hint = words => {
