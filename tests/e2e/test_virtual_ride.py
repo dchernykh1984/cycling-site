@@ -2497,6 +2497,35 @@ def test_the_ride_s_keys_work_with_the_demo_slider_in_hand(page: Page, live_serv
     assert int(slider.input_value()) == before + 10
 
 
+# keys as layouts send them: [key, code] -- a Russian layout's letters on W and the bracket, a Japanese [ typed where
+# ] stands, a German + where ] stands and its [ by AltGr+8, Caps Lock's V (letters built from code points: ASCII)
+_LAYOUT_KEYS = """([key, code]) => {
+    gearR = 3; setDemo(500); // a gear either way, room for the power
+    const before = [gearR, +document.getElementById('demoP').value, viewMode];
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true }));
+    return [gearR - before[0], +document.getElementById('demoP').value - before[1], viewMode !== before[2]];
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ride_s_keys_go_by_letter_and_on_another_alphabet_by_place(page: Page, live_server):
+    # (review, 2026-12-19) by place alone a Japanese [ pressed both gears and a German + a gear; by letter alone a
+    # Russian layout's W and brackets and Caps Lock's V did nothing
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    for keys, moved in (
+        ((chr(0x445), "BracketLeft"), [-1, 0, False]),
+        (("[", "BracketRight"), [-1, 0, False]),
+        (("+", "BracketRight"), [0, 0, False]),
+        (("[", "Digit8"), [-1, 0, False]),
+        ((chr(0x446), "KeyW"), [0, 10, False]),
+        (("V", "KeyV"), [0, 0, True]),
+    ):
+        assert page.evaluate(_LAYOUT_KEYS, list(keys)) == moved, keys
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_child_rides_from_10_kg_and_70_cm(page: Page, live_server):
     # (the maintainer, 2026-11-29) their son weighs 27 kg: the weight stopped at 35 kg and the height at 120 cm

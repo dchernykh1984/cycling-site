@@ -157,6 +157,11 @@ $('#btnAgain').onclick = () => { $('#resM').classList.add('hidden'); groupRide =
 $('#btnMenu').onclick = () => { startMenu(); renderMenu(); };
 $('#btnPhoto').onclick = snapshot; // a snapshot at once, the ride going on (js/shots.js)
 $('#btnView').onclick = () => setView(nextView(viewMode)); // first person, steady, near, far, first person again
+// The letter a key stands for: its own where it types a Latin one, in either case -- Caps Lock, Shift --, else its
+// place's where it types another alphabet's (a Russian or a Kazakh layout); a sign is its own and never its place's --
+// a German + typed where [ ] stand, a Japanese [ typed where ] stands, pressed a gear (review, 2026-12-19)
+const KEY_PLACES = { KeyW: 'w', KeyS: 's', KeyV: 'v', KeyP: 'p', BracketLeft: '[', BracketRight: ']' };
+const keyLetter = e => /^[a-z[\]]$/i.test(e.key) ? e.key.toLowerCase() : /^\p{L}$/u.test(e.key) ? KEY_PLACES[e.code] || null : null;
 window.addEventListener('keydown', e => {
   if (!$('#zeroM').classList.contains('hidden')) {
     if (e.key === 'Escape') Calib.close();
@@ -174,13 +179,12 @@ window.addEventListener('keydown', e => {
   if ((e.target.tagName === 'INPUT' && !demoInHand) || e.target.tagName === 'SELECT') return;
   if (demoInHand && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
   // a hundredth of the slider a key, as fine as it is where the power stands
-  // W, S and the brackets by their letter or by their place: a Russian or a Kazakh layout types other letters there,
-  // and AZERTY's W and a German [ (AltGr+8) are typed on other keys (review)
-  if (e.key === 'ArrowUp' || e.key === 'w' || e.code === 'KeyW') setDemo(+$('#demoP').value + 10);
-  if (e.key === 'ArrowDown' || e.key === 's' || e.code === 'KeyS') setDemo(+$('#demoP').value - 10);
-  if (e.key === ']' || e.code === 'BracketRight') $('#gUp').click(); if (e.key === '[' || e.code === 'BracketLeft') $('#gDown').click();
-  if (e.key === 'v' || e.key === 'м') $('#btnView').click();
-  if ((e.key === 'p' || e.key === 'з') && !e.repeat) snapshot(); // P held takes one, not a burst (review)
+  const k = keyLetter(e);
+  if (e.key === 'ArrowUp' || k === 'w') setDemo(+$('#demoP').value + 10);
+  if (e.key === 'ArrowDown' || k === 's') setDemo(+$('#demoP').value - 10);
+  if (k === ']') $('#gUp').click(); if (k === '[') $('#gDown').click();
+  if (k === 'v') $('#btnView').click();
+  if (k === 'p' && !e.repeat) snapshot(); // P held takes one, not a burst (review)
   // the power held (js/lock.js): E, as ERG, locks and lets go -- L is the app's headlight (review) --, + and - move
   // it; a key held moves it once, and a browser's own Ctrl/Cmd + and - (its zoom) not at all. The keys by their place,
   // not their letter: a Kazakh layout types other letters there, and Caps Lock another case (review, 2026-12-16)
