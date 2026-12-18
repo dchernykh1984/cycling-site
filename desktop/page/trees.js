@@ -289,9 +289,12 @@ export function startTrees() {
       }
       far.instanceMatrix.needsUpdate = true;
       if (trunks) trunks.instanceMatrix.needsUpdate = true;
+      // only the near trees drawn go to the graphics card: their buffers are sized for every tree, and sent whole each
+      // REPART_M they took a frame of 80 ms with a wider scenery's trees (2026-12-19)
       nears.forEach((near, which) => {
-        near.count = filled[which]; near.instanceMatrix.needsUpdate = true;
-        if (near.instanceColor) near.instanceColor.needsUpdate = true;
+        near.count = filled[which];
+        near.instanceMatrix.clearUpdateRanges(); near.instanceMatrix.addUpdateRange(0, 16 * filled[which]); near.instanceMatrix.needsUpdate = true;
+        if (near.instanceColor) { near.instanceColor.clearUpdateRanges(); near.instanceColor.addUpdateRange(0, 3 * filled[which]); near.instanceColor.needsUpdate = true; }
         near.computeBoundingSphere();
       });
     });
