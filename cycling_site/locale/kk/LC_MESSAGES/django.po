@@ -7626,3 +7626,8 @@ msgstr "Картадағы сәт"
 #, python-format
 msgid "%(seconds)s s"
 msgstr "%(seconds)s с"
+
+#: trainer/records.py
+#, python-format
+msgid "%(hours)s h"
+msgstr "%(hours)s сағ"

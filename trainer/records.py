@@ -37,10 +37,12 @@ PEAK_FIELDS = tuple(peak_field(seconds) for seconds in PEAK_SECONDS)
 
 
 def peak_label(seconds: int) -> str:
-    """A peak's duration as the cabinet writes it: 30 s, 8 min."""
+    """A peak's duration as the cabinet writes it, as the ride page does (js/i18n.js durLabel): 30 s, 8 min, 1 h."""
     if seconds < 60:
         return _("%(seconds)s s") % {"seconds": seconds}
-    return _("%(minutes)s min") % {"minutes": seconds // 60}
+    if seconds < 3600:
+        return _("%(minutes)s min") % {"minutes": seconds // 60}
+    return _("%(hours)s h") % {"hours": seconds // 3600}
 
 
 # the longest search for a route's name the page of all rides and the API take
