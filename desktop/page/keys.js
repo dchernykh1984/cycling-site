@@ -40,7 +40,7 @@ export function startKeys() {
     // ARIA joins a shortcut's keys with a plus: the plus key itself is "Plus" (review)
     control.setAttribute('aria-keyshortcuts', key === '+' ? 'Plus' : key);
     const words = hint(key === 'Space' ? t('keys.space') : key);
-    if (key === 'Space') { words.dataset.t = 'keys.space'; words.classList.add('word'); } // a word, in the page's language
+    if (key === 'Space') words.classList.add('word'); // a word, in the page's language: a new language reloads the page
     control.appendChild(words);
   });
   const lock = document.querySelector('.pbox .lki'), lockButton = document.getElementById('btnLock');
