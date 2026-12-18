@@ -171,6 +171,14 @@
     return [a.lat + (b.lat - a.lat) * k, a.lon + (b.lon - a.lon) * k];
   }
 
+  // a day in words: Chrome has no Kazakh month names ("M12 15") and puts a Kazakh day's numbers month first ("12-17")
+  // -- a Kazakh day is written as Kazakhstan writes it, 17.12; the others by the browser (review)
+  function dayWords(t) {
+    var d = new Date(t);
+    if (lang === 'kk') { return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2); }
+    return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(d);
+  }
+
   // a day of the reader's own clock, and the next one's first moment
   function dayOf(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
   function nextDay(day) { var d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
@@ -185,9 +193,8 @@
     });
     drawMarks(list);
     var many = daySelect.options.length > 1;
-    said.textContent = new Intl.DateTimeFormat(lang, many
-      ? { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
-      : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
+    var time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
+    said.textContent = many ? dayWords(t) + ' ' + time : time;
     range.setAttribute('aria-valuetext', said.textContent);  // a moment read out, not its milliseconds
   }
 
@@ -213,7 +220,7 @@
     for (var day = dayOf(first); day <= last; day = nextDay(day)) {
       var option = document.createElement('option');
       option.value = String(day);
-      option.textContent = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(new Date(day));
+      option.textContent = dayWords(day);
       daySelect.appendChild(option);
     }
     daySelect.hidden = daySelect.options.length < 2;
