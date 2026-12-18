@@ -457,9 +457,14 @@ function buildWorld(route, seed) {
     for (const side of [-1, 1]) { let s = r() * 6; while (s < T.L) { const o = sampleAt(T, s, {}), off = W / 2 + 6.5 + r() * .8, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; if (!againAt(s) && !tooClose(x, z, W / 2 + 4)) trees.push({ x, z, y: ground(x, z) - ROOT_M, k: 'p', s: .85 + r() * .4 }); s += 7 + r() * 4; } }
     for (let i = 0; i < 1400; i++) { const s = r() * T.L, o = sampleAt(T, s, {}), side = r() < .5 ? -1 : 1, off = W / 2 + 40 + r() * 600, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; if (!tooClose(x, z, W / 2 + 30)) trees.push({ x, z, y: ground(x, z) - ROOT_M, k: r() < .5 ? 'p' : 'd', s: .7 + r() * .5 }); }
   } else {
-    // on past 650 m on the desktop app's higher presets (appHooks.wide), OUTER_THICK as thick, short of the land's edge
-    const band = Math.min(650 * (appHooks.wide || 1), 1490), many = 5200 + Math.round(5200 * OUTER_THICK * (band - 650) / 650);
-    for (let i = 0; i < many; i++) { const s = r() * T.L, o = sampleAt(T, s, {}), side = r() < .5 ? -1 : 1, off = W / 2 + 7 + (i < 5200 ? Math.pow(r(), 1.6) * 650 : 650 + r() * (band - 650)), x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; const h = ground(x, z); if (h > 2700 || tooClose(x, z, W / 2 + 5)) continue; trees.push({ x, z, y: h - ROOT_M, k: s < 2500 && r() < .6 ? 'd' : 's', s: .7 + r() * .7 }); }
+    // a spruce at random: its place's distance off the road from offOf, its numbers from rr; one past the band no
+    // nearer any leg of the road than the band reaches -- by a serpentine's next bend it stood among the web's
+    const spruce = (rr, offOf, past) => { const s = rr() * T.L, o = sampleAt(T, s, {}), side = rr() < .5 ? -1 : 1, off = W / 2 + 7 + offOf(rr), x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; const h = ground(x, z); if (h > 2700 || tooClose(x, z, W / 2 + 5) || (past && routeGap(T, x, z) < W / 2 + 7 + 650)) return; trees.push({ x, z, y: h - ROOT_M, k: s < 2500 && rr() < .6 ? 'd' : 's', s: .7 + rr() * .7 }); };
+    for (let i = 0; i < 5200; i++) spruce(r, rr => Math.pow(rr(), 1.6) * 650);
+    // on past 650 m on the desktop app's higher presets (appHooks.wide), OUTER_THICK as thick, short of the land's
+    // edge, from a stream of their own: the web's spruces stay, the same for every rider
+    const band = Math.min(650 * (appHooks.wide || 1), 1490), past = Math.round(5200 * OUTER_THICK * (band - 650) / 650), rr = rng((route.id.length * 977 + 13) ^ 0x5bd1e995);
+    for (let i = 0; i < past; i++) spruce(rr, q => 650 + q() * (band - 650), true);
   }
   // one planted where a road's bank lies over the land stands on the bank, as trees grow on a fill: on the land, it was
   // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03)
