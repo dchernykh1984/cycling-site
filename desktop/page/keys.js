@@ -42,6 +42,7 @@ export function startKeys() {
   const lock = document.querySelector('.pbox .lki'), lockButton = document.getElementById('btnLock');
   if (lock) lock.appendChild(hint(LOCK_KEY));
   if (lockButton) lockButton.setAttribute('aria-keyshortcuts', LOCK_KEY);
+  // the demo's keys in its label's line, beside its word: after it, in the row's middle, they read as nobody's (review)
   const demo = document.querySelector('#demo .row span');
-  if (demo) demo.after(hint(DEMO_KEYS));
+  if (demo) demo.appendChild(hint(DEMO_KEYS));
 }
