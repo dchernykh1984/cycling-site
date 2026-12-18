@@ -235,52 +235,64 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
   const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
   const o = {}, at = {}, chunks = new Map(), models = {}, bounds = {};
   // the desktop app's higher presets (appHooks.wide) carry what is seen across the land -- trees, boulders, houses, a
-  // kind drawn FAIRY_SEEN_M off and further -- on past its band, `wide` times as far off the road, OUTER_THICK as thick
-  // there: by the road a few things, then nothing (the maintainer, 2026-12-18); a tuft of grass far off no one sees
-  const wide = appHooks.wide || 1;
+  // kind drawn FAIRY_SEEN_M off and further -- on past its band, to `wide` times as far off the road, short of the
+  // land's edge, OUTER_THICK as thick there: by the road a few things, then nothing (the maintainer, 2026-12-18); a tuft
+  // of grass far off no one sees. Past the band from a stream of its own: the day's world -- every later kind's band,
+  // the animals, the stars -- stays the web's, the same for every rider (2026-12-07)
+  const wide = appHooks.wide || 1, outerRnd = rng((fair.seed ^ 0x3c6ef372) >>> 0);
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
     (b.plants || []).forEach(([kind, per100, near, far, times = 1]) => {
       const def = FAIRY_PLANTS[kind]; if (!def) return;
       const n = Math.round(per100 * len / 100), size = (def.size || [.8, 1.2]).map(v => v * times), clump = def.clump || 1;
-      const beyond = wide > 1 && (def.far || 300) >= FAIRY_SEEN_M ? Math.round(n * OUTER_THICK * far * (wide - 1) / Math.max(1, far - near)) : 0;
-      let cs = 0, cside = 1, coff = 0, cpick = 0;
-      for (let i = 0; i < n + beyond; i++) {
-        if (i % clump === 0) { cs = s0 + rnd() * len; cside = rnd() < .5 ? -1 : 1; coff = i < n ? W / 2 + near + Math.pow(rnd(), 1.4) * (far - near) : W / 2 + far * (1 + rnd() * (wide - 1)); cpick = rnd(); }
-        const spread = clump > 1 ? 2.5 * times : 0, s = cs + (rnd() - .5) * spread * 2, side = cside, off = Math.max(W / 2 + near, coff + (rnd() - .5) * spread * 2);
-        sampleAt(T, s, o);
-        const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side, sc = size[0] + rnd() * (size[1] - size[0]);
-        const turnAny = rnd() * Math.PI * 2, lean = (rnd() - .5) * (def.lean || 0), pick = clump > 1 ? cpick : rnd();
-        if (s < s0 || s >= s1) continue;
-        const closest = routeNearest(T, x, z);
-        if (fairyBiome(route, T.L, closest.s) !== k) continue; // across a bend, another biome's ground
-        // a house turned with its door to the road nearest it, a little askew -- by a hairpin, not to where it was set
-        // beside (Thumbelina's notch, 2026-12-06); its nearest point sought a metre at a time 40 m round the coarse one,
-        // 32 m apart past 16 m from the road: doors stood up to 58 degrees off (review, 2026-12-06); anything else any way
-        const rot = def.face ? (fairyNearestOn(T, x, z, closest.s, at), Math.atan2(at.x - x, at.z - z) + (turnAny / Math.PI - 1) * .25) : turnAny;
-        // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
-        // kept off by its middle alone (review, 2026-12-06)
-        if (fairyInRiver(b, s, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
-        if (tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
-        let foot = def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z);
-        if (def.face) {
-          // a house at its door's ground, its plinth (its model's, FAIRY_PLINTH_M deep) down to the ground behind it:
-          // at the lowest ground round it, its door faced the road's bank or a slope up to it, buried up to 2.2 m
-          // (review, 2026-12-06); where the land falls further than its plinth goes, no house
-          const f = def.room * sc, dx = Math.sin(rot), dz = Math.cos(rot);
-          const door = Math.max(stand(x + dx * f * .6, z + dz * f * .6), stand(x + dx * f, z + dz * f));
-          if (door - foot > FAIRY_PLINTH_M * sc) continue;
-          foot = door;
+      // count plants of this entry, their random numbers from r, a clump's middle offOf(r) off the road's middle
+      const sow = (count, r, offOf, outer) => {
+        let cs = 0, cside = 1, coff = 0, cpick = 0;
+        for (let i = 0; i < count; i++) {
+          if (i % clump === 0) { cs = s0 + r() * len; cside = r() < .5 ? -1 : 1; coff = offOf(r); cpick = r(); }
+          const spread = clump > 1 ? 2.5 * times : 0, s = cs + (r() - .5) * spread * 2, side = cside, off = Math.max(W / 2 + near, coff + (r() - .5) * spread * 2);
+          sampleAt(T, s, o);
+          const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side, sc = size[0] + r() * (size[1] - size[0]);
+          const turnAny = r() * Math.PI * 2, lean = (r() - .5) * (def.lean || 0), pick = clump > 1 ? cpick : r();
+          if (s < s0 || s >= s1) continue;
+          const closest = routeNearest(T, x, z);
+          if (fairyBiome(route, T.L, closest.s) !== k) continue; // across a bend, another biome's ground
+          // a house turned with its door to the road nearest it, a little askew -- by a hairpin, not to where it was set
+          // beside (Thumbelina's notch, 2026-12-06); its nearest point sought a metre at a time 40 m round the coarse one,
+          // 32 m apart past 16 m from the road: doors stood up to 58 degrees off (review, 2026-12-06); anything else any way
+          const rot = def.face ? (fairyNearestOn(T, x, z, closest.s, at), Math.atan2(at.x - x, at.z - z) + (turnAny / Math.PI - 1) * .25) : turnAny;
+          // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
+          // kept off by its middle alone (review, 2026-12-06)
+          if (fairyInRiver(b, s, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
+          if (tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
+          let foot = def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z);
+          if (def.face) {
+            // a house at its door's ground, its plinth (its model's, FAIRY_PLINTH_M deep) down to the ground behind it:
+            // at the lowest ground round it, its door faced the road's bank or a slope up to it, buried up to 2.2 m
+            // (review, 2026-12-06); where the land falls further than its plinth goes, no house
+            const f = def.room * sc, dx = Math.sin(rot), dz = Math.cos(rot);
+            const door = Math.max(stand(x + dx * f * .6, z + dz * f * .6), stand(x + dx * f, z + dz * f));
+            if (door - foot > FAIRY_PLINTH_M * sc) continue;
+            foot = door;
+          }
+          // a low cloud over the highest ground under its spread: 5 m over the lowest, a big one lay 10 m deep in a
+          // hillside (review, 2026-12-06)
+          if (def.float) foot = fairyFoot(stand, x, z, def.room * sc, Math.max) + def.float * sc;
+          const y = foot - (def.sink != null ? def.sink : .05);
+          if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
+          if (def.face || (def.room || 0) >= FAIRY_BIG_ROOM) fair.bigs.push({ x, z, r: (def.room || 0) * sc }); // no animal stands in it
+          // past the band in chunks of their own, a side's apart: with the band's, they took a chunk's sphere out over
+          // kilometres, and the band's plants were drawn from as far whatever the view (review, 2026-12-19)
+          const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M) + (outer ? ':' + side : '');
+          if (!chunks.has(key)) chunks.set(key, { kind, list: [] });
+          chunks.get(key).list.push({ x, y, z, sc, rot, lean, pick });
         }
-        // a low cloud over the highest ground under its spread: 5 m over the lowest, a big one lay 10 m deep in a
-        // hillside (review, 2026-12-06)
-        if (def.float) foot = fairyFoot(stand, x, z, def.room * sc, Math.max) + def.float * sc;
-        const y = foot - (def.sink != null ? def.sink : .05);
-        if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
-        if (def.face || (def.room || 0) >= FAIRY_BIG_ROOM) fair.bigs.push({ x, z, r: (def.room || 0) * sc }); // no animal stands in it
-        const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M);
-        if (!chunks.has(key)) chunks.set(key, { kind, list: [] });
-        chunks.get(key).list.push({ x, y, z, sc, rot, lean, pick });
+      };
+      sow(n, rnd, r => W / 2 + near + Math.pow(r(), 1.4) * (far - near), false);
+      const reach = far * wide;
+      // a band of no width -- near as far -- has no thickness to carry on
+      if (wide > 1 && (def.far || 300) >= FAIRY_SEEN_M && reach > far && far - near >= 1) {
+        sow(Math.round(n * OUTER_THICK * (reach - far) / (far - near)), outerRnd, r => W / 2 + far + r() * (reach - far), true);
       }
     });
   });
