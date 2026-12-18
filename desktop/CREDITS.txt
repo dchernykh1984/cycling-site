@@ -25,6 +25,7 @@ Textures
   medium and high, carried by the app; changed: its brightness alone, its contrast raised
 - Patterned Concrete Pavers, Amal Kumar, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/patterned_concrete_pavers: a
   town's pavement on medium and high, carried by the app; changed: its brightness alone, its contrast raised
+  (both made by scripts/virtual_ride/shoulder_details.py)
 
 Models the trees of the high preset are drawn from (Poly Haven, CC0 1.0; changed: put together into whole trees and
 drawn into pictures by scripts/virtual_ride/bake_trees.py, the pictures carried by the app)
