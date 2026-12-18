@@ -228,6 +228,7 @@
       daySelect.appendChild(option);
     }
     daySelect.hidden = daySelect.options.length < 2;
+    map.invalidateSize();  // the day's choice, come with the ways, took some more of the map's height
     daySelect.value = String(dayOf(last));
     showDay(dayOf(last), last);  // it opens where the riders were last: nothing jumps
   }
@@ -268,7 +269,7 @@
       .then(function (answer) {
         if (answer) { draw(answer); }
         else if (answer === false) {  // no longer to be seen: nothing left as live, nor as it was
-          if (past) { past = null; timeButton.setAttribute('aria-expanded', 'false'); timePanel.hidden = true; }
+          if (past) { past = null; timeButton.setAttribute('aria-expanded', 'false'); timePanel.hidden = true; map.invalidateSize(); }
           marks.clearLayers();
           close();
         }
