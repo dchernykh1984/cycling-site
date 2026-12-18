@@ -23,6 +23,7 @@ const STYLE = `
 .pbox .lki .key-hint { left: 4px; top: 3px }
 #demo .key-hint { position: static; margin-left: 6px; font-size: 10px }
 #lockDown, #lockUp { position: relative }
+.ib.light[data-mode="on"] .key-hint { opacity: .95 }
 `;
 
 const hint = words => {
