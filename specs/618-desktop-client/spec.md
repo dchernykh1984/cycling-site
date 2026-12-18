@@ -536,6 +536,9 @@ opens on a list of the three and Guest, and each picks their own.
   grid counted from near the rider, not the world's origin, and moved there without moving an edge; a turn of more than
   two degrees -- a moment picked far off, another place -- is taken at once, a nearer one within the next two seconds
   (`desktop/page/shadows.js`, `desktop/page/post.js`).
+- **FR-DSK-072**: The snow banks on a road's sides MUST be closed all round -- their ploughed face, their floor to the
+  land behind and both ends --, so a bank seen from a turn below or from far off past a bend is snow, never a hollow
+  shell (the maintainer, 2026-12-18; `desktop/page/snowbanks.js` `closedRun`).
 
 ### Key Entities
 

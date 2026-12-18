@@ -168,6 +168,9 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   stood while it set. The picture's grid is counted from near the rider (`shadowMiddle`'s anchor, moved every few
   seconds onto the grid as drawn, so no edge moves): from the world's origin, 20 km off, a turn of a thousandth of a
   degree moved every edge. A turn of more than two degrees -- a moment picked anew, another place -- is taken at once.
+- A thing a rider can see round, from a turn below or from far off past a bend, is a body closed all round: the snow
+  banks were a strip, its face to the road alone, and hollow seen from anywhere else (the maintainer, 2026-12-18;
+  `snowbanks.js` `closedRun`, a test counts every edge twice). On Cosmostation the strip had 3190 open edges.
 - The page, its files and the keys it keeps in the browser are named for the ride, `virtual-ride`, no place's (the
   maintainer, 2026-12-15): it was `alatau` until then. What a member kept under `alatau:` -- settings, devices,
   records, a ride to resume -- moves to `virtual-ride:` once (`js/helpers.js`); `main.js` reads Guest's settings
