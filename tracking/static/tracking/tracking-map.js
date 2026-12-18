@@ -176,6 +176,7 @@
   function nextDay(day) { var d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
 
   function drawPast() {
+    if (!past) { return; }  // the ways not come yet
     var t = +range.value;
     var list = [];
     past.forEach(function (rider) {
@@ -185,8 +186,9 @@
     drawMarks(list);
     var many = daySelect.options.length > 1;
     said.textContent = new Intl.DateTimeFormat(lang, many
-      ? { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }
-      : { hour: '2-digit', minute: '2-digit' }).format(new Date(t));
+      ? { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+      : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
+    range.setAttribute('aria-valuetext', said.textContent);  // a moment read out, not its milliseconds
   }
 
   // the day's moments by whole minutes back from its last: the slider reaches the riders' last moment -- a minimum off
@@ -231,12 +233,13 @@
       if (timeButton.getAttribute('aria-expanded') === 'true') { closePast(); return; }
       timeButton.setAttribute('aria-expanded', 'true');
       timePanel.hidden = false;
+      range.disabled = true;  // till the ways come: a moment picked before them was nobody's
       fetch(data.history, { credentials: 'same-origin' })
         .then(given)
         .then(function (answer) {
           if (timeButton.getAttribute('aria-expanded') !== 'true') { return; }  // closed meanwhile
-          if (answer && answer.moments) { openPast(answer); } else { closePast(); }
-        });
+          if (answer && answer.moments) { range.disabled = false; openPast(answer); } else { closePast(); }
+        }, closePast);
     });
     range.addEventListener('input', drawPast);
     daySelect.addEventListener('change', function () {
