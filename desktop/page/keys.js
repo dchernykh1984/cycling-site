@@ -6,6 +6,8 @@ export const KEYS = [
   ['#btnView', 'V'], ['#btnLight', 'L'], ['#btnPhoto', 'P'], ['#btnPause', 'Space'],
   ['#gDown', '['], ['#gUp', ']'], ['#lockDown', '-'], ['#lockUp', '+'],
 ];
+// told to a screen reader only: the demo's power and the pause window's way back
+export const SAID = [['#demoP', 'W S ArrowUp ArrowDown'], ['#btnResume', 'Space']];
 // the power plate's lock (js/lock.js): E, on its padlock
 export const LOCK_KEY = 'E';
 // the demo's power, its slider: W and S, or the arrows
@@ -45,4 +47,5 @@ export function startKeys() {
   // the demo's keys in its label's line, beside its word: after it, in the row's middle, they read as nobody's (review)
   const demo = document.querySelector('#demo .row span');
   if (demo) demo.appendChild(hint(DEMO_KEYS));
+  SAID.forEach(([selector, keys]) => { const control = document.querySelector(selector); if (control) control.setAttribute('aria-keyshortcuts', keys); });
 }
