@@ -155,6 +155,11 @@ summit itself one 30 m fine: between points 150 m apart Kok-Tobe's wheel stood i
 
 ## Mistakes made on earlier routes -- look for each on a new one
 
+- **A lake's shore in squares.** The land under a lake was laid level below its water inside the outline and left as
+  it was outside: the land's cells, 40 m across, then cut the water at their own corners, and Big Almaty Lake's shore
+  ran in squares seen from the road (the maintainer, 2026-12-18). A lake's pad has a shore (`objects/lake.js`,
+  `sinkUnderPad` in `js/world.js`): the land on a slope through the water's level by its distance from the outline,
+  so the water meets it along the outline. Look at a new lake from above.
 Each was found by the maintainer riding a route; the engine or a tool now avoids it, and a test pins it.
 
 - **Turning back.** A loop round twice the road's width was drawn as a ring where the road goes straight on

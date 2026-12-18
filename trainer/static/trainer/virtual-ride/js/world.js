@@ -146,15 +146,23 @@ function sinkUnderRoad(T, pos, x0, z0, x1, z1, nx, nz, wide) {
 }
 // The ground under a sight that lies flat on it (PADS, js/landmarks.js): inside its ring and within its margin, no
 // higher than its level -- a rink in a valley's bowl, where the land had covered its ice by up to 22 m.
+// A pad with a shore (pad.slope, a lake's): the land on the slope through the water's level, pad.level, the ring's
+// distance away on either side -- below it inside, down to pad.y, above it outside for a cell and a half of the land
+// -- so the land's cells, tens of metres across, cut the water along the ring; laid level under it inside, they cut it
+// at their own corners, and Big Almaty Lake's shore ran in squares (the maintainer, 2026-12-18)
 function sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, pad) {
-  const xs = pad.ring.map(p => p[0]), zs = pad.ring.map(p => p[1]), m = pad.margin, n = pad.ring.length;
+  const shore = pad.slope ? 1.5 * Math.max((x1 - x0) / nx, (z1 - z0) / nz) : 0;
+  const xs = pad.ring.map(p => p[0]), zs = pad.ring.map(p => p[1]), m = Math.max(pad.margin, shore), n = pad.ring.length;
   const inside = (x, z) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [xi, zi] = pad.ring[i], [xj, zj] = pad.ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
   const edge = (x, z) => { let d = Infinity; for (let i = 0, j = n - 1; i < n; j = i++) d = Math.min(d, segDist(x, z, pad.ring[j][0], pad.ring[j][1], pad.ring[i][0], pad.ring[i][1])); return d; };
   const lx = Math.min(...xs) - m, hx = Math.max(...xs) + m, lz = Math.min(...zs) - m, hz = Math.max(...zs) + m;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     if (x < lx || x > hx || z < lz || z > hz) continue;
-    if (pos.getY(i) > pad.y && (inside(x, z) || edge(x, z) <= m)) pos.setY(i, pad.y);
+    if (shore) {
+      const d = inside(x, z) ? -edge(x, z) : edge(x, z), y = Math.max(pad.y, pad.level + pad.slope * d);
+      if (d <= shore && pos.getY(i) > y) pos.setY(i, y);
+    } else if (pos.getY(i) > pad.y && (inside(x, z) || edge(x, z) <= m)) pos.setY(i, pad.y);
   }
 }
 // A gorge's rivers run down: each along its OpenStreetMap way, which runs with the stream (turned round where it starts
