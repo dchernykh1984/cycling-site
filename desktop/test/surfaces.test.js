@@ -13,9 +13,9 @@ function start(preset) {
   globalThis.quality = () => preset;
   globalThis.appHooks = { frame: [] };
   globalThis.renderer = { capabilities: { getMaxAnisotropy: () => 16 } };
-  globalThis.rng = seed => { let a = seed; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; };
   globalThis.window = {
-    THREE: { TextureLoader: class { load(url) { loaded.push(url); return {}; } }, DataTexture: class { constructor() { this.repeat = { set() {} }; } }, RepeatWrapping: 1000, NoColorSpace: '' },
+    // a picture that has come at once
+    THREE: { TextureLoader: class { load(url, done) { loaded.push(url); if (done) done(); return {}; } }, RepeatWrapping: 1000, NoColorSpace: '' },
     desktop: { asset: () => null, fetchPacks: ids => asked.push(ids) },
   };
   startSurfaces();
@@ -59,6 +59,33 @@ test('a shoulder\'s grain lies by the ground\'s metres and keeps its colour, a b
 test('the shoulders\' grain has its place in three\'s own Lambert shader, the one the app carries', () => {
   const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert;
   assert.ok(withDetail(vertexShader, fragmentShader, 2));
+});
+
+test('every shoulder -- the roads\' going on too -- draws with a copy of its material, a town\'s paving stones, else gravel', () => {
+  const lambert = () => ({ isMeshLambertMaterial: true, clone() { return { ...this, copy: true }; } });
+  for (const [scenery, kind] of [['city', 'pavers'], ['steppe', 'gravel'], ['racetrack', 'gravel']]) {
+    start('high');
+    const shared = lambert(), mapped = { ...lambert(), map: {} }, several = [lambert()];
+    const meshes = [
+      { isMesh: true, name: 'shoulders', material: shared }, { isMesh: true, name: 'onward shoulders', material: shared },
+      { isMesh: true, name: 'shoulders', material: mapped }, { isMesh: true, name: 'shoulders', material: several },
+      { isMesh: true, name: 'land', material: lambert() },
+    ];
+    globalThis.world = { T: { route: { scenery, width: 8 } } };
+    globalThis.scenery = { traverse: f => meshes.forEach(f) };
+    appHooks.frame.forEach(hook => hook());
+    const [a, b, c, d, land] = meshes.map(m => m.material);
+    // the two sharing one material share one copy; the web's own is left as it was
+    assert.ok(a.copy && a === b && !shared.copy && shared.onBeforeCompile === undefined, scenery);
+    assert.equal(a.customProgramCacheKey(), `shoulder:${kind}`, scenery);
+    // one with a picture of its own, or several materials, and what is no shoulder: as the web draws them
+    assert.ok(c === mapped && d === several && !land.copy, scenery);
+    // the copy's shader takes the picture: three's own Lambert shader, as it hands it over
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
+    a.onBeforeCompile(shader);
+    assert.ok(shader.uniforms.detailMap && shader.vertexShader.includes('vDetailAt') && shader.fragmentShader.includes('detailMap'), scenery);
+  }
+  delete globalThis.world; delete globalThis.scenery;
 });
 
 test('the shoulders\' pictures are credited: Poly Haven\'s, under CC0', () => {
