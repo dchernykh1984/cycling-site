@@ -516,16 +516,13 @@ function wetAt(T) {
   return (x, z) => rivers(x, z, 2) || lakes.some(ring => insideRing(ring, x, z));
 }
 function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
-  // the desktop app's higher presets (appHooks.wide) keep more of the woods past NEAR_TREES_M, OUTER_THICK as many
-  // again for each band as wide as the web's: by the road a thick wood, past it scattered trees (the maintainer,
-  // 2026-12-18)
-  const wide = appHooks.wide || 1, kept = OWN_TREES * (1 + OUTER_THICK * (wide - 1));
   const at = p => proj(p[0], p[1], T.origin), clear = T.route.scenery === 'racetrack' ? 30 : 4, gorge = T.route.scenery === 'gorge';
-  const broad = () => r() < .75 ? 'd' : 'p';
-  const add = (x, z, kind = broad) => {
+  // a tree's kind and size drawn from rr: the world's own numbers, or the more trees' own stream
+  const broad = (y, rr) => rr() < .75 ? 'd' : 'p';
+  const add = (x, z, kind = broad, rr = r) => {
     if (routeGap(T, x, z) >= 1500 || tooClose(x, z, W / 2 + clear)) return;
-    const y = ground(x, z), k = kind(y);
-    if (k) trees.push({ x, z, y: y - ROOT_M, k, s: .7 + r() * .5 });
+    const y = ground(x, z), k = kind(y, rr);
+    if (k) trees.push({ x, z, y: y - ROOT_M, k, s: .7 + rr() * .5 });
   };
   (own.pts || []).forEach(p => { const q = at(p); add(q.x, q.z); });
   (own.rows || []).forEach(row => {
@@ -536,8 +533,8 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
     }
   });
   const kinds = {
-    woods: gorge ? y => y > TREES_TO_M ? null : y > FIRS_FROM_M ? 's' : broad() : broad,
-    firs: () => 's', broad, mixed: () => r() < .5 ? 's' : broad()
+    woods: gorge ? (y, rr) => y > TREES_TO_M ? null : y > FIRS_FROM_M ? 's' : broad(y, rr) : broad,
+    firs: () => 's', broad, mixed: (y, rr) => rr() < .5 ? 's' : broad(y, rr)
   };
   const woods = Object.keys(kinds).flatMap(key => (own[key] || []).map(wood => {
     const ring = wood.map(at).map(p => [p.x, p.z]);
@@ -557,9 +554,18 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
     }
   });
   const near = places.filter(p => p.near).length, far = places.length - near;
-  const nearOnes = Math.min(near, kept * NEAR_SHARE), keepNear = nearOnes / Math.max(1, near);
-  const keepFar = clamp((kept - nearOnes) / Math.max(1, far), 0, 1);
-  places.forEach(p => { if (r() < (p.near ? keepNear : keepFar)) add(p.x, p.z, p.kind); });
+  const nearOnes = Math.min(near, OWN_TREES * NEAR_SHARE), keepNear = nearOnes / Math.max(1, near);
+  const keepFar = clamp((OWN_TREES - nearOnes) / Math.max(1, far), 0, 1);
+  places.forEach(p => { p.kept = r() < (p.near ? keepNear : keepFar); if (p.kept) add(p.x, p.z, p.kind); });
+  // the desktop app's higher presets (appHooks.wide) keep more of the woods past NEAR_TREES_M -- those far off
+  // OUTER_THICK as many again for each band as wide as the web's --, from a stream of their own: the web's trees, the
+  // same for every rider, stay, the wood by the road too; past it more than scattered trees (the maintainer, 2026-12-18)
+  const wide = appHooks.wide || 1;
+  if (wide > 1 && keepFar < 1) {
+    const more = clamp((OWN_TREES - nearOnes) * (1 + OUTER_THICK * (wide - 1)) / Math.max(1, far), 0, 1), also = (more - keepFar) / (1 - keepFar);
+    const rr = rng((T.route.id.length * 977 + 13) ^ 0x68e31da4);
+    places.forEach(p => { if (!p.near && !p.kept && rr() < also) add(p.x, p.z, p.kind, rr); });
+  }
 }
 // A route's turning circles (turn_on_road.py's "circles", [[lat, lon, radius]]): each at its road's height, a ring
 // round it for the land to sink under
