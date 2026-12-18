@@ -532,7 +532,8 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-071**: The sun's shadows MUST stand still while the sun has turned less than a degree from the light they
   were cast by: the sky setting the sun every two seconds made every shadow jump a little each time (the maintainer,
   2026-12-18, Cosmostation above the Big Almaty Lake viewpoint at 11 in the morning; `desktop/page/shadows.js`
-  `heldSun`). A moment picked anew moves them at once.
+  `heldSun`); let go, the light MUST glide to the new sun over a few seconds, never in one frame (`glide`): a low sun's
+  shadows grow a tenth and more for a degree. A moment picked a degree or more away moves them at once.
 
 ### Key Entities
 
