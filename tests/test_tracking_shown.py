@@ -207,6 +207,22 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         [whole] = self._history(self.author).json()["riders"]
         self.assertEqual({k: whole[k] for k in ("line", "points", "breaks")}, self.get(url, user=self.author).json())
 
+    def test_the_slider_way_ends_where_the_riders_mark_stands(self):
+        # the mark may be a held piece's own last place, which the thinned line need not keep: the way ended up to
+        # 250 m behind it, and opening the slider moved the rider back (review)
+        self._build()
+        before = self._history(self.author).json()["riders"][0]
+        newest = max(point[2] for point in before["line"] + before["points"])
+        # the held piece's last place a minute past the line's last point, as thinning leaves it
+        marks = ShownMarks.objects.get(tracking=self.tracking, level=ShownLevel.EDITOR)
+        marks.riders[0].update(lat=43.1, lon=76.1, at=newest + 60_000)
+        marks.save(update_fields=["riders"])
+        event_tracking._kept.clear()
+        rider = self._history(self.author).json()["riders"][0]
+        self.assertEqual(
+            max(rider["line"] + rider["points"], key=lambda point: point[2]), [43.1, 76.1, newest + 60_000]
+        )
+
     def test_a_map_late_by_movement_gives_the_slider_no_moments_and_its_editor_all(self):
         self._delay(DELAY_S, moving_only=True)
         self._build()
