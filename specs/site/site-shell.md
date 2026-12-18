@@ -923,7 +923,10 @@ from Granfondo); a building OpenStreetMap
 outlines may be one, drawn to its outline and height with its name lit on its roof (the Royal Tulip hotel by
 Medeu's way). Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride.py`, `tests/e2e/test_virtual_ride_surroundings.py`,
-`tests/e2e/test_virtual_ride_points.py`.
+`tests/e2e/test_virtual_ride_points.py`. A lake drawn from its outline (`objects/lake.js`) is
+flat at the lowest of the land round its shore, and the land meets it along the outline: within a cell and a half of
+the land's grid it rises through the water's level by its distance from the outline (`sinkUnderPad`), where it lay
+level under the water before and its 40 m cells cut the shore into squares (the maintainer, 2026-12-18).
 
 ## User Scenarios
 
