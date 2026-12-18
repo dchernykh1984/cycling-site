@@ -208,6 +208,18 @@ class WhatCountsTest(_World):
         finishers = results.collect(TODAY)[0][0].race.finishers
         self.assertEqual([(f.person, f.place) for f in finishers], [(f"u{bob.pk}", 1), (f"u{cid.pk}", 2)])
 
+    def test_a_row_without_a_place_keeps_its_own_after_a_demo_row_goes(self):
+        # 1 Ann (demo), 2 Bob, a row with no place, 4 Dan: the row and Dan were tied once Ann went (review)
+        self._virtual_race_with_a_demo_rider()
+        dan = self._rider("Dan Eve")
+        protocol = results.Protocol.objects.get()
+        protocol.delete()
+        event = GroupRide.objects.get().competition
+        self._enter(event, dan, "4")
+        self._protocol(event, [("1", 1, None), ("2", 2, None), ("3", None, None), ("4", 4, None)])
+        finishers = results.collect(TODAY)[0][0].race.finishers
+        self.assertEqual([f.place for f in finishers], [1, 2, 3])
+
     def test_a_demo_ride_deleted_still_leaves_its_row_out(self):
         (ann, bob, cid), rides = self._virtual_race_with_a_demo_rider()
         GroupRideMember.objects.filter(user=ann).update(rode_demo=True)  # as saving it marks the membership
