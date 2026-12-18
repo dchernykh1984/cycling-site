@@ -110,6 +110,12 @@ def _open_the_slider(page: Page):
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(1)
 
 
+_SLIDE = (
+    "(at) => { const r = document.getElementById('tracking-time-range');"
+    " r.value = String(at); r.dispatchEvent(new Event('input')); }"
+)
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 def test_on_a_phone_a_reader_moves_the_riders_back_in_time_and_back_to_now(page: Page, live_server, ridden, lang):
@@ -163,6 +169,32 @@ def test_a_rider_the_site_gives_no_more_leaves_the_slider_too(page: Page, live_s
     page.route("**/tracking/positions", lambda route: route.fulfill(json={"riders": [], "late_s": 0}))
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the poll, at once
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Page, live_server, ridden):
+    """An hour with no network: the rider stands at their last place before it, never on the straight line (review)."""
+    start = int(timezone.now().timestamp() * 1000) - 7_200_000
+    entry = CompetitionRegistration.objects.get(competition=ridden).pk
+    way = {
+        "line": [[43.20, 76.9, start], [43.201, 76.9, start + 60_000], [43.209, 76.9, start + 3_660_000]],
+        "points": [],
+        "breaks": [],
+    }
+    page.route(
+        "**/tracking/history",
+        lambda route: route.fulfill(
+            json={"moments": True, "riders": [{"registration": entry, "fields": {"bib": "77"}, **way}]}
+        ),
+    )
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    page.add_style_tag(content=NO_FADES)
+    expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
+    _open_the_slider(page)
+    page.evaluate(_SLIDE, start + 60_000)
+    before_the_hole = _settled_mark(page)
+    page.evaluate(_SLIDE, start + 1_860_000)  # half an hour into the hole
+    assert abs(_settled_mark(page)["y"] - before_the_hole["y"]) < 1
 
 
 @pytest.mark.django_db(transaction=True)
