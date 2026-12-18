@@ -16,6 +16,7 @@ import { startPuffs } from './puffs.js';
 import { startRails } from './rails.js';
 import { startRiders } from './riders.js';
 import { startRocks } from './rocks.js';
+import { startScenery } from './scenery.js';
 import { startSky } from './sky.js';
 import { startSkyTime } from './sky-time.js';
 import { startSnowBanks } from './snowbanks.js';
@@ -30,6 +31,7 @@ import { startWater } from './water.js';
 import { startWindows } from './windows.js';
 
 window.appPuffs = startPuffs(); // smoke and flame as puffs that rise and thin: the volcano's, the fumaroles', a dragon's
+startScenery(); // first of all: how wide the scenery stands is read as a world is built
 startCreatures(); // first: the kids' creatures are cut as their world is built
 startDragons(); // and its dragons dressed as the creatures pack's models
 window.appProps = startProps(); // and its cupcakes, cactuses and palms as the pack's
