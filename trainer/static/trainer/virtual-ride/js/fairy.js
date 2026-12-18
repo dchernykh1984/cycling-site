@@ -169,7 +169,7 @@ function fairyMaterials() {
 // own land from FAIRY_NEAR_M off the road over FAIRY_FAR_M; plants are kept in chunks of FAIRY_CHUNK_M of the route,
 // each drawn within its kind's distance of the camera.
 const FAIRY_ROCK = new THREE.Color(0x8a8178), FAIRY_SNOW = new THREE.Color(0xf4f8fb);
-const FAIRY_BLEND_M = 50, FAIRY_NEAR_M = 160, FAIRY_FAR_M = 500, FAIRY_CHUNK_M = 400;
+const FAIRY_BLEND_M = 50, FAIRY_NEAR_M = 160, FAIRY_FAR_M = 500, FAIRY_CHUNK_M = 400, FAIRY_SEEN_M = 600;
 // which biome a route's distance s lies in
 function fairyBiome(route, L, s) {
   const B = route.biomes; s = ((s % L) + L) % L;
@@ -204,7 +204,8 @@ function fairyWorld(T, route, seed) {
         const back = s - from, ahead = to - s, near = Math.min(back, ahead);
         if (near < FAIRY_BLEND_M) out.lerp(tone((k + (back < ahead ? B.length - 1 : 1)) % B.length, x, z, c2), .5 * (1 - near / FAIRY_BLEND_M));
       }
-      out.lerp(land, clamp((n.d - FAIRY_NEAR_M) / FAIRY_FAR_M, 0, 1));
+      // a biome's own land as far as its plants stand (appHooks.wide): on the plain's green its cactuses stood out
+      out.lerp(land, clamp((n.d - FAIRY_NEAR_M * (appHooks.wide || 1)) / FAIRY_FAR_M, 0, 1));
       if (look.peaks && h != null) {
         const up = h - n.y;
         out.lerp(FAIRY_ROCK, clamp((up - look.peaks[0]) / 60, 0, 1) * .85).lerp(FAIRY_SNOW, clamp((up - look.peaks[1]) / 40, 0, 1));
@@ -233,14 +234,19 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
   });
   const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
   const o = {}, at = {}, chunks = new Map(), models = {}, bounds = {};
+  // the desktop app's higher presets (appHooks.wide) carry what is seen across the land -- trees, boulders, houses, a
+  // kind drawn FAIRY_SEEN_M off and further -- on past its band, `wide` times as far off the road, OUTER_THICK as thick
+  // there: by the road a few things, then nothing (the maintainer, 2026-12-18); a tuft of grass far off no one sees
+  const wide = appHooks.wide || 1;
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
     (b.plants || []).forEach(([kind, per100, near, far, times = 1]) => {
       const def = FAIRY_PLANTS[kind]; if (!def) return;
       const n = Math.round(per100 * len / 100), size = (def.size || [.8, 1.2]).map(v => v * times), clump = def.clump || 1;
+      const beyond = wide > 1 && (def.far || 300) >= FAIRY_SEEN_M ? Math.round(n * OUTER_THICK * far * (wide - 1) / Math.max(1, far - near)) : 0;
       let cs = 0, cside = 1, coff = 0, cpick = 0;
-      for (let i = 0; i < n; i++) {
-        if (i % clump === 0) { cs = s0 + rnd() * len; cside = rnd() < .5 ? -1 : 1; coff = W / 2 + near + Math.pow(rnd(), 1.4) * (far - near); cpick = rnd(); }
+      for (let i = 0; i < n + beyond; i++) {
+        if (i % clump === 0) { cs = s0 + rnd() * len; cside = rnd() < .5 ? -1 : 1; coff = i < n ? W / 2 + near + Math.pow(rnd(), 1.4) * (far - near) : W / 2 + far * (1 + rnd() * (wide - 1)); cpick = rnd(); }
         const spread = clump > 1 ? 2.5 * times : 0, s = cs + (rnd() - .5) * spread * 2, side = cside, off = Math.max(W / 2 + near, coff + (rnd() - .5) * spread * 2);
         sampleAt(T, s, o);
         const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side, sc = size[0] + rnd() * (size[1] - size[0]);
