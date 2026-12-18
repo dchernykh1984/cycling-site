@@ -112,7 +112,15 @@
   }
 
   function draw(answer) {
-    if (past) { return; }  // the slider's moment is on the map: the live marks wait till it is closed
+    if (past) {
+      // the slider's moment is on the map, the live marks waiting till it is closed -- but a rider the site gives this
+      // reader no more (hidden, rejected) leaves the slider too, and their open track with them
+      var given = answer.riders.map(function (rider) { return rider.registration; });
+      var kept = past.filter(function (rider) { return given.indexOf(rider.registration) !== -1; });
+      if (kept.length !== past.length) { past = kept; drawPast(); }
+      if (opened !== null && given.indexOf(opened) === -1) { close(); }
+      return;
+    }
     var list = answer.riders.map(function (rider) {
       return { registration: rider.registration, at: [rider.lat, rider.lon], words: label(rider), help: rider.help };
     });
