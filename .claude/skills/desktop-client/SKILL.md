@@ -171,6 +171,10 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 - A thing a rider can see round, from a turn below or from far off past a bend, is a body closed all round: the snow
   banks were a strip, its face to the road alone, and hollow seen from anywhere else (the maintainer, 2026-12-18;
   `snowbanks.js` `closedRun`, a test counts every edge twice). On Cosmostation the strip had 3190 open edges.
+- A drift on a slope (`rocks.js`) lies low enough for its whole rim to be under the land (`rimDrop`, 24 points of it):
+  laid along the slope at its middle, on land that bends its rim stood off the slope -- up to 9 m on the Cosmostation's
+  descent -- and the dome, drawn from outside alone, was seen through from under it (review, 2026-12-18). A spot that
+  bends so that it would sink past most of its height gets no drift.
 - The page, its files and the keys it keeps in the browser are named for the ride, `virtual-ride`, no place's (the
   maintainer, 2026-12-15): it was `alatau` until then. What a member kept under `alatau:` -- settings, devices,
   records, a ride to resume -- moves to `virtual-ride:` once (`js/helpers.js`); `main.js` reads Guest's settings

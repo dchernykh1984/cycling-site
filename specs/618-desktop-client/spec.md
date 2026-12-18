@@ -538,7 +538,8 @@ opens on a list of the three and Guest, and each picks their own.
   (`desktop/page/shadows.js`, `desktop/page/post.js`).
 - **FR-DSK-072**: The snow banks on a road's sides MUST be closed all round -- their ploughed face, their floor to the
   land behind and both ends --, so a bank seen from a turn below or from far off past a bend is snow, never a hollow
-  shell (the maintainer, 2026-12-18; `desktop/page/snowbanks.js` `closedRun`).
+  shell (the maintainer, 2026-12-18; `desktop/page/snowbanks.js` `closedRun`); a drift on a slope MUST have its whole rim
+  under the land, never seen through from below (`desktop/page/rocks.js` `rimDrop`).
 
 ### Key Entities
 
