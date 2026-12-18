@@ -6,6 +6,7 @@ import tempfile
 
 from django.core.management import call_command
 from django.test import TestCase, override_settings
+from django.utils import translation
 
 from tests.test_virtual_ride_api import _user
 from trainer import records, tracks
@@ -21,6 +22,7 @@ def _points(watts: list[int], step_s: float = 1.0) -> list:
 def test_the_best_average_runs_over_every_window_and_none_for_a_shorter_ride():
     assert best_average([100, 300, 200, 100], 2) == 250
     assert best_average([100, 300], 3) is None
+    assert best_average([100, 101], 2) == 101  # a half up, as the page's Math.round
 
 
 class CommandTests(TestCase):
@@ -83,3 +85,11 @@ class CommandTests(TestCase):
         self.run_it()
         demo.refresh_from_db()
         self.assertIsNone(demo.peak_10s_w)
+
+    def test_the_cabinet_names_the_twelve_peaks_as_the_ride_page_does(self):
+        with translation.override("en"):
+            labels = [label for label, _watts in records.profile_context(self.user)["peak_list"]]
+        self.assertEqual(
+            labels,
+            ["5 s", "10 s", "30 s", "1 min", "2 min", "3 min", "5 min", "8 min", "10 min", "20 min", "30 min", "1 h"],
+        )

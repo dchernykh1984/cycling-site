@@ -11,6 +11,8 @@ A peak a ride has keeps it; a ride in demo mode keeps no track to read.
     manage.py peaks_from_tracks [--dry-run]
 """
 
+import math
+
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 
@@ -19,7 +21,9 @@ from trainer.models import VirtualRide
 
 # a track's point: ... metres ridden, ..., whole watts (js/ride.js trackPoint)
 DISTANCE_M, POWER_W = 4, 6
-# a race's distance is kept to ten metres (js/records.js): its line is reached that close
+# a race's distance is kept to ten metres (js/records.js): its line lies within half of that of it. Cut ten metres short
+# of it the track never reaches into the cool-down -- at half, the first point past the line came in -- though a last
+# second or so before the line may stay out (review)
 LINE_SLACK_M = 10.0
 
 
@@ -41,7 +45,7 @@ def best_average(watts: list[int], seconds: int) -> int | None:
     for i in range(seconds, len(watts)):
         window += watts[i] - watts[i - seconds]
         top = max(top, window)
-    return round(top / seconds)
+    return math.floor(top / seconds + 0.5)  # as the page's Math.round: a half up, never to the even
 
 
 class Command(BaseCommand):
