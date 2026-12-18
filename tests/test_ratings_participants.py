@@ -21,7 +21,7 @@ from ratings import participants, results
 from ratings.models import AgeGroup, RatingGroup
 from registrations.models import RegistrationCategory
 from registrations.tests import make_competition, make_registration, make_user
-from trainer.models import GroupRide, VirtualRide
+from trainer.models import GroupRide, GroupRideMember, VirtualRide
 
 TODAY = timezone.localdate()
 BORN = datetime.date(1990, 1, 1)
@@ -184,20 +184,36 @@ class WhatCountsTest(_World):
         self.assertEqual([f.person for f in finishers], [f"u{ann.pk}", None, None, None])
         self.assertEqual([f.place for f in finishers], [1, 2, 3, 4])
 
-    def test_a_virtual_races_row_ridden_in_demo_mode_counts_for_nothing(self):
-        # its power set by hand (the maintainer, 2026-12-18): the others move up as if it never raced
+    def _virtual_race_with_a_demo_rider(self):
+        """Ann, Bob and Cid finished first to third; Ann rode the race in demo mode, Bob with a power meter."""
         event = self._event(self.road, types=[self.virtual])
         ann, bob, cid = self._rider("Ann Bell"), self._rider("Bob Card"), self._rider("Cid Dale")
-        for bib, rider in enumerate((ann, bob, cid), start=1):
-            self._enter(event, rider, str(bib))
+        entries = [self._enter(event, rider, str(bib)) for bib, rider in enumerate((ann, bob, cid), start=1)]
         self._protocol(event, [("1", 1, None), ("2", 2, None), ("3", 3, None)])
         race = GroupRide.objects.create(route="center", host=cid, competition=event, start_at=timezone.now())
-        for rider, source in ((ann, VirtualRide.PowerSource.DEMO), (bob, VirtualRide.PowerSource.MEASURED)):
-            VirtualRide.objects.create(
+        rides = {}
+        for rider, entry, source in (
+            (ann, entries[0], VirtualRide.PowerSource.DEMO),
+            (bob, entries[1], VirtualRide.PowerSource.MEASURED),
+        ):
+            GroupRideMember.objects.create(group=race, user=rider, registration=entry)
+            rides[rider] = VirtualRide.objects.create(
                 user=rider, group=race, route="center", duration_s=1500, distance_m=10000, power_source=source
             )
-        rated, _people = results.collect(TODAY)
-        self.assertEqual([f.person for f in rated[0].race.finishers], [f"u{bob.pk}", f"u{cid.pk}"])
+        return (ann, bob, cid), rides
+
+    def test_a_virtual_races_row_ridden_in_demo_mode_counts_for_nothing_the_others_moving_up(self):
+        # its power set by hand (the maintainer, 2026-12-18): no "3rd of 2" on Cid's card (review)
+        (_ann, bob, cid), _rides = self._virtual_race_with_a_demo_rider()
+        finishers = results.collect(TODAY)[0][0].race.finishers
+        self.assertEqual([f.person for f in finishers], [f"u{bob.pk}", f"u{cid.pk}"])
+
+    def test_a_demo_ride_deleted_still_leaves_its_row_out(self):
+        (ann, bob, cid), rides = self._virtual_race_with_a_demo_rider()
+        GroupRideMember.objects.filter(user=ann).update(rode_demo=True)  # as saving it marks the membership
+        rides[ann].delete()
+        finishers = results.collect(TODAY)[0][0].race.finishers
+        self.assertEqual([f.person for f in finishers], [f"u{bob.pk}", f"u{cid.pk}"])
 
     def test_a_person_without_an_account_and_an_entry_made_in_another_name(self):
         event = self._event()

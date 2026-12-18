@@ -4,7 +4,8 @@ Only what the site draws itself and can tie to its own entries counts (the maint
 structured document, never an HTML file; final, not live; not a cup's standings, which add up races already
 counted; of an approved event that is neither deleted nor hidden -- an invite-only one counts. A row is a person's
 only through its bib, the one a start list gave their entry (``IssuedBib``): somebody it cannot tie holds a place in
-the field and gets no rating, and a DNF, a DNS or a DSQ counts for nothing.
+the field and gets no rating, and a DNF, a DNS or a DSQ counts for nothing; so does a virtual race's row ridden in
+demo mode, its power set by hand, the others moving up (the maintainer, 2026-12-18).
 
 Which rating a result goes to is data (``RatingGroup``): a kind of event that rates on its own -- a virtual race --
 first; then the event's disciplines, when they all rate in one group; then the discipline the organizer chose for
@@ -21,13 +22,15 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
+from django.db.models import F, Q
+
 from calendar_app.models import Competition
 from event_photos.index import normalize_bib
 from event_photos.models import IssuedBib
 from protocols.models import Protocol, ProtocolSection
 from ratings import strength
 from ratings.models import RatingGroup
-from trainer.models import VirtualRide
+from trainer.models import GroupRideMember, VirtualRide
 
 #: The generator of a cup's standings: its protocols add up races the rating reads already
 CUP_GENERATOR = "CupProtocolGenerator"
@@ -331,15 +334,26 @@ def _entries(competitions: set[int]) -> dict[int, dict[str, Any]]:
     return entries
 
 
-def _demo(competitions: set[int]) -> set[tuple[int, int]]:
-    """(event, account) of each virtual race ridden in demo mode: its power set by hand, its row counts for nothing.
-    shortcut: read from the saved ride, so a rider who never saved theirs still counts; a page that sent its crossings
+def _demo(competitions: set[int]) -> set[int]:
+    """The entries whose virtual race of an event was ridden in demo mode, its power set by hand: their rows count for
+    nothing. The race's membership keeps the mark, where deleting the ride leaves it; a ride saved before the mark was
+    kept tells it too. shortcut: a rider who never saved their ride still counts; a page that sent its crossings
     marked would close that."""
-    return set(
-        VirtualRide.objects.filter(
-            group__competition_id__in=competitions, power_source=VirtualRide.PowerSource.DEMO
-        ).values_list("group__competition_id", "user_id")
-    )
+    members = GroupRideMember.objects.filter(group__competition_id__in=competitions, registration__isnull=False)
+    rode = Q(rode_demo=True) | Q(group__rides__user=F("user"), group__rides__power_source=VirtualRide.PowerSource.DEMO)
+    return set(members.filter(rode).values_list("registration_id", flat=True))
+
+
+def _without(
+    rows: list[tuple[str, int | None]], registrations: dict, dropped: set[int]
+) -> list[tuple[str, int | None]]:
+    """The rows less those of the entries ``dropped``."""
+
+    def entry(bib: str) -> int | None:
+        registration = registrations.get(normalize_bib(bib)) if bib else None
+        return registration.pk if registration is not None else None
+
+    return [(bib, place) for bib, place in rows if entry(bib) not in dropped]
 
 
 def _read(
@@ -348,19 +362,13 @@ def _read(
     registrations: dict,
     people: dict[str, Person],
     ambiguous: set[int],
-    demo: set[tuple[int, int]],
+    demo: set[int],
 ) -> list[Rated]:
     competition = protocol.competition
     meta = RaceMeta(competition.pk, competition.date_start, competition.location.path if competition.location else "")
     rated = []
     for index, table in enumerate(_tables(protocol.document or {})):
-        # a row ridden in demo mode is left out, the others moving up as if it never raced
-        raced = [
-            (bib, place)
-            for bib, place in _rows(table)
-            if (competition.pk, getattr(registrations.get(normalize_bib(bib)) if bib else None, "user_id", None))
-            not in demo
-        ]
+        raced = _without(_rows(table), registrations, demo)  # a row ridden in demo mode, as if it never raced
         for race_key, rows in _distances(f"p{protocol.pk}t{index}", raced, registrations):
             finishers = []
             for bib, place in rows:
