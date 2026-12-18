@@ -198,9 +198,17 @@ class RideIn(Schema):
     place: int | None = Field(None, ge=1, le=10_000)
     field_size: int | None = Field(None, ge=1, le=10_000)
     peak_5s_w: int | None = Field(None, ge=0, le=3000)
+    peak_10s_w: int | None = Field(None, ge=0, le=3000)
+    peak_30s_w: int | None = Field(None, ge=0, le=3000)
     peak_1m_w: int | None = Field(None, ge=0, le=3000)
+    peak_2m_w: int | None = Field(None, ge=0, le=3000)
+    peak_3m_w: int | None = Field(None, ge=0, le=3000)
     peak_5m_w: int | None = Field(None, ge=0, le=3000)
+    peak_8m_w: int | None = Field(None, ge=0, le=3000)
+    peak_10m_w: int | None = Field(None, ge=0, le=3000)
     peak_20m_w: int | None = Field(None, ge=0, le=3000)
+    peak_30m_w: int | None = Field(None, ge=0, le=3000)
+    peak_60m_w: int | None = Field(None, ge=0, le=3000)
     track: list[list[float]] | None = Field(None, max_length=_MAX_TRACK)
     # the rider's RR intervals, ms, when their page wrote them ("Write HRV"); kept with the track only
     rr: list[int] | None = Field(None, max_length=_MAX_RR)
@@ -270,9 +278,17 @@ class RideOut(Schema):
     place: int | None
     field_size: int | None
     peak_5s_w: int | None
+    peak_10s_w: int | None
+    peak_30s_w: int | None
     peak_1m_w: int | None
+    peak_2m_w: int | None
+    peak_3m_w: int | None
     peak_5m_w: int | None
+    peak_8m_w: int | None
+    peak_10m_w: int | None
     peak_20m_w: int | None
+    peak_30m_w: int | None
+    peak_60m_w: int | None
     wind_ms: float
     wind_from_deg: int
     start_m: int

@@ -1,6 +1,6 @@
 'use strict';
 /* ---------------- Рекорды с сайта: подписи, пики мощности и сводка личного кабинета ---------------- */
-const RECORD_LABELS = { route_first: t('rec.firstLabel'), route_best: t('rec.bestLabel'), peak_5s_w: t('rec.peakLabel', { d: durLabel(5) }), peak_1m_w: t('rec.peakLabel', { d: durLabel(60) }), peak_5m_w: t('rec.peakLabel', { d: durLabel(300) }), peak_20m_w: t('rec.peakLabel', { d: durLabel(1200) }), max_speed_kmh: t('rec.maxSpeedLabel') };
+const RECORD_LABELS = { route_first: t('rec.firstLabel'), route_best: t('rec.bestLabel'), ...Object.fromEntries(PEAKS.map(([, sec, label]) => [peakField(sec), t('rec.peakLabel', { d: label })])), max_speed_kmh: t('rec.maxSpeedLabel') };
 function bestPeaks(powerLog) {
   const out = {};
   PEAKS.forEach(([k, sec]) => {
@@ -12,7 +12,7 @@ function bestPeaks(powerLog) {
 }
 // Ответ сервера о рекордах заменяет местный: он сравнивает со всеми заездами в личном кабинете
 function showServerRecords(keys, ride, peaks) {
-  const W = ' ' + t('u.w'), val = { route_first: fmtTime(ride.routeTime ?? ride.time), route_best: fmtTime(ride.routeTime ?? ride.time), peak_5s_w: peaks.p5 + W, peak_1m_w: peaks.p60 + W, peak_5m_w: peaks.p300 + W, peak_20m_w: peaks.p1200 + W, max_speed_kmh: fmt1(ride.maxSpeed) + ' ' + t('u.kmh') };
+  const W = ' ' + t('u.w'), val = { route_first: fmtTime(ride.routeTime ?? ride.time), route_best: fmtTime(ride.routeTime ?? ride.time), ...Object.fromEntries(PEAKS.map(([k, sec]) => [peakField(sec), peaks[k] + W])), max_speed_kmh: fmt1(ride.maxSpeed) + ' ' + t('u.kmh') };
   const items = (keys || []).filter(k => RECORD_LABELS[k]).map(k => RECORD_LABELS[k] + ': ' + val[k]);
   const box = $('#resRec');
   box.innerHTML = items.length ? '<b>' + t('rec.newInProfile') + '</b><ul>' + items.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '';
@@ -25,7 +25,7 @@ const historyEntry = h => ({ id: h.id != null ? 's' + h.id : 'c' + h.client_id, 
 function recordsFromServer(sum, rides, plan) {
   const routes = {};
   (sum.routes || []).forEach(r => { routes[r.route] = { time: r.duration_s, date: Date.parse(r.finished_at), attempts: r.attempts, avgPower: r.best_avg_power_w }; });
-  const keyOf = { peak_5s_w: 'p5', peak_1m_w: 'p60', peak_5m_w: 'p300', peak_20m_w: 'p1200' }, peaks = {};
+  const keyOf = Object.fromEntries(PEAKS.map(([k, sec]) => [peakField(sec), k])), peaks = {};
   Object.keys(keyOf).forEach(k => { if (sum.peaks && sum.peaks[k]) peaks[keyOf[k]] = { w: sum.peaks[k] }; });
   return {
     v: 1, routes, peaks, plan,

@@ -15,13 +15,34 @@ from pathlib import Path
 from django.conf import settings
 from django.db.models import Count, F, Max, Min, Q, Sum
 from django.db.models.functions import Greatest
+from django.utils.translation import gettext as _
 
 from cycling_site.text_search import search_words
 
 from . import race
 from .models import AppToken, GroupRide, GroupRideMember, VirtualRide
 
-PEAK_FIELDS = ("peak_5s_w", "peak_1m_w", "peak_5m_w", "peak_20m_w")
+# The peak powers a ride keeps, in seconds (the maintainer, 2026-12-18: 10 s, 30 s, 10 and 30 min at least, and the
+# lengths interval sessions are made of): a sprint's, the short and the long, VO2max sets' 2 to 3 min, 5 min, the 8
+# min of 3 x 8 and 4 x 8, threshold's 10 and 20, the half hour and the hour
+PEAK_SECONDS = (5, 10, 30, 60, 120, 180, 300, 480, 600, 1200, 1800, 3600)
+
+
+def peak_field(seconds: int) -> str:
+    """A peak's field on the ride: ``peak_5s_w`` for 5 s, ``peak_1m_w`` for a minute."""
+    return f"peak_{seconds}s_w" if seconds < 60 else f"peak_{seconds // 60}m_w"
+
+
+PEAK_FIELDS = tuple(peak_field(seconds) for seconds in PEAK_SECONDS)
+
+
+def peak_label(seconds: int) -> str:
+    """A peak's duration as the cabinet writes it: 30 s, 8 min."""
+    if seconds < 60:
+        return _("%(seconds)s s") % {"seconds": seconds}
+    return _("%(minutes)s min") % {"minutes": seconds // 60}
+
+
 # the longest search for a route's name the page of all rides and the API take
 QUERY_MAX = 100
 # the trainer page's maps, a folder each: its map.js hands addMap() the map's data, its routes' names among it
@@ -302,6 +323,7 @@ def profile_context(user, recent: int = 5) -> dict:
     for best in data["routes"]:
         best.time_label = duration_label(best.duration_s)  # type: ignore[attr-defined]
     data["time_label"] = duration_label(data["time_s"])
+    data["peak_list"] = [(peak_label(seconds), data["peaks"][peak_field(seconds)]) for seconds in PEAK_SECONDS]
     data["recent"] = labelled(list(history(user)[:recent]))
     # every ride kept, demo ones too: the card lists them and offers the rest, though its totals leave them out
     data["saved"] = VirtualRide.objects.filter(user=user).count()

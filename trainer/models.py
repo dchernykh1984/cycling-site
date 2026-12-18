@@ -47,9 +47,17 @@ class VirtualRide(models.Model):
     place = models.PositiveIntegerField(null=True, blank=True)
     field_size = models.PositiveIntegerField(null=True, blank=True)
     peak_5s_w = models.PositiveIntegerField(null=True, blank=True)
+    peak_10s_w = models.PositiveIntegerField(null=True, blank=True)
+    peak_30s_w = models.PositiveIntegerField(null=True, blank=True)
     peak_1m_w = models.PositiveIntegerField(null=True, blank=True)
+    peak_2m_w = models.PositiveIntegerField(null=True, blank=True)
+    peak_3m_w = models.PositiveIntegerField(null=True, blank=True)
     peak_5m_w = models.PositiveIntegerField(null=True, blank=True)
+    peak_8m_w = models.PositiveIntegerField(null=True, blank=True)
+    peak_10m_w = models.PositiveIntegerField(null=True, blank=True)
     peak_20m_w = models.PositiveIntegerField(null=True, blank=True)
+    peak_30m_w = models.PositiveIntegerField(null=True, blank=True)
+    peak_60m_w = models.PositiveIntegerField(null=True, blank=True)
     # The wind the ride was ridden in (0: none) and the bearing it blew from: a wind behind the rider is no record
     # of theirs, so a ride with wind sets no top speed, and a time on its route only in a wind of up to
     # records.ROUTE_TIME_WIND_MS (trainer/records.py).

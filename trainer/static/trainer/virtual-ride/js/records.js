@@ -1,6 +1,10 @@
 'use strict';
 /* ---------------- Рекорды: личный кабинет на сайте (для вошедших) или этот браузер ---------------- */
-const PEAKS = [5, 60, 300, 1200].map(sec => ['p' + sec, sec, durLabel(sec)]);
+// the peak powers a ride keeps, seconds, as the site keeps them (trainer/records.py PEAK_SECONDS): a sprint's, the
+// short and the long, and the lengths interval sessions are made of (the maintainer, 2026-12-18)
+const PEAKS = [5, 10, 30, 60, 120, 180, 300, 480, 600, 1200, 1800, 3600].map(sec => ['p' + sec, sec, durLabel(sec)]);
+// a peak's field on the site: peak_5s_w, peak_1m_w...
+const peakField = sec => 'peak_' + (sec < 60 ? sec + 's' : sec / 60 + 'm') + '_w';
 // the strongest wind a ride's time on its route counts in, m/s: the site's own limit (trainer/records.py), where why
 const ROUTE_TIME_WIND_MS = 10;
 const fmtDate = d => d ? new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
@@ -71,7 +75,7 @@ const Records = {
       avg_speed_kmh: clamp(ride.avgSpeed || 0, 0, MAX_SPEED_KMH), max_speed_kmh: clamp(ride.maxSpeed || 0, 0, MAX_SPEED_KMH), avg_power_w: num(ride.avgPower, 0, 3000),
       avg_cadence_rpm: num(ride.avgCad, 0, 250), avg_hr_bpm: num(ride.avgHR, 0, 260), max_hr_bpm: ride.maxHR != null ? num(ride.maxHR, 0, 260) : me && me.stats && me.stats.maxHR ? num(me.stats.maxHR, 0, 260) : null,
       power_source: ride.demo ? 'demo' : ride.real ? 'measured' : 'estimated', place: ride.of > 1 ? ride.place : null, field_size: ride.of > 1 ? ride.of : null,
-      peak_5s_w: num(peaks.p5, 0, 3000), peak_1m_w: num(peaks.p60, 0, 3000), peak_5m_w: num(peaks.p300, 0, 3000), peak_20m_w: num(peaks.p1200, 0, 3000),
+      ...Object.fromEntries(PEAKS.map(([k, sec]) => [peakField(sec), num(peaks[k], 0, 3000)])),
       track: !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null,
       rr: !ride.demo && me && me.track && me.track.length > 1 && me.rr && me.rr.length ? me.rr : null,
       wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0,

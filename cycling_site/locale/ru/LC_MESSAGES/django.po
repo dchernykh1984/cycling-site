@@ -7643,3 +7643,8 @@ msgstr "День"
 #: tracking/templates/tracking/_riders_controls.html
 msgid "Moment on the map"
 msgstr "Момент на карте"
+
+#: trainer/records.py
+#, python-format
+msgid "%(seconds)s s"
+msgstr "%(seconds)s с"
