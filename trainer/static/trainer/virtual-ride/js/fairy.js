@@ -206,8 +206,9 @@ function fairyWorld(T, route, seed) {
         const back = s - from, ahead = to - s, near = Math.min(back, ahead);
         if (near < FAIRY_BLEND_M) out.lerp(tone((k + (back < ahead ? B.length - 1 : 1)) % B.length, x, z, c2), .5 * (1 - near / FAIRY_BLEND_M));
       }
-      // a biome's own land as far as its plants stand (appHooks.wide): on the plain's green its cactuses stood out
-      out.lerp(land, clamp((n.d - FAIRY_NEAR_M * (appHooks.wide || 1)) / FAIRY_FAR_M, 0, 1));
+      // a biome's own land as far as its things past the band stand (appHooks.wide): on the plain's green a cactus
+      // or a pyramid of the desert stood out (review, 2026-12-19)
+      out.lerp(land, clamp((n.d - ((appHooks.wide || 1) > 1 ? FAIRY_EDGE_M : FAIRY_NEAR_M)) / FAIRY_FAR_M, 0, 1));
       if (look.peaks && h != null) {
         const up = h - n.y;
         out.lerp(FAIRY_ROCK, clamp((up - look.peaks[0]) / 60, 0, 1) * .85).lerp(FAIRY_SNOW, clamp((up - look.peaks[1]) / 40, 0, 1));
