@@ -61,3 +61,9 @@ test('a plant drawn in parts is heard once: one mesh a kind of each stretch\'s',
   assert.deepEqual(soundingMeshes([rock, glow, fern, vent], { lavapool: {}, fumarole: {} }), [rock, vent]);
   assert.deepEqual(soundingMeshes([mesh('lavapool', false)], { lavapool: {} }), []);
 });
+
+test('a kids\' river is heard where it runs on every lap, not on the first alone: the ride\'s metres counted round the loop', () => {
+  const river = { off: 26, w: 14, cross: 700 }, from = 2780, to = 4170, L = 12000;
+  assert.deepEqual(riverPlace(river, from, to, 3000 + L, L), { s: 3000, off: 26 }); // lap 2: it was placed 1 km off
+  assert.deepEqual(riverPlace(river, from, to, 3600 + 3 * L, L), { s: 3600, off: -26 });
+});
