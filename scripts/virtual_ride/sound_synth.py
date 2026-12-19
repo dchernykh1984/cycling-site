@@ -196,7 +196,7 @@ def chimes(seed: int, seconds: float = 30) -> np.ndarray:
 
 def flap(seed: int, seconds: float = 0.7, low: float = 70, high: float = 420) -> np.ndarray:
     """A wing's downstroke: a deep whoosh with the flutter of its skin, its loudest a fifteenth of a second in; mono,
-    played as a wing drawn starts down (desktop/page/sounds.js flapsDue), never as a loop of a beat of its own -- a
+    played as a wing drawn starts down (desktop/page/sounds.js beatsDue), never as a loop of a beat of its own -- a
     dragon's loop of wings beat out of step with the wings drawn (the maintainer, 2026-12-19)."""
     rng = _rng(seed)
     m = int(seconds * RATE)
