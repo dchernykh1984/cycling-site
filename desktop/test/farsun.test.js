@@ -134,6 +134,36 @@ test("a field begun for a sun that jumped -- the sky's time changed -- is begun 
   assert.equal(page.seen(22), 0, 'east of the ridge, in its shade');
 });
 
+test('at night the field is kept for the morning: off while the sun is down, on at once at sunrise', t => {
+  const page = startPage(t);
+  page.frame();
+  assert.equal(page.shade.on(), true);
+  assert.deepEqual([page.seen(0), page.seen(16)], [255, 0], 'far off in the sun, behind the ridge in its shade');
+  const kept = Array.from(FAR_SUN_UNIFORMS.farSunMap1.value.image.data);
+  Object.assign(page.sun, sunAt(-5));
+  page.frame();
+  assert.equal(page.shade.on(), false);
+  Object.assign(page.sun, sunAt(5));
+  page.frame();
+  assert.equal(page.shade.on(), true);
+  assert.deepEqual(Array.from(FAR_SUN_UNIFORMS.farSunMap1.value.image.data), kept);
+});
+
+test('a new field fades in over its seconds, and none is begun till the last one has (review)', t => {
+  const page = startPage(t);
+  page.frame(); // the first field, round the rider at 0
+  playerAvatar.g.position.x = 4000; // ridden on past FAR_SUN.move
+  page.clock.now += FAR_SUN.fadeMs / 2;
+  page.frame();
+  assert.equal(FAR_SUN_UNIFORMS.farSunMix.value, 0.5);
+  assert.equal(FAR_SUN_UNIFORMS.farSunBox1.value[0], -FAR_SUN.side / 2, 'still the first field');
+  page.clock.now += FAR_SUN.fadeMs / 2;
+  page.frame();
+  const boxes = [FAR_SUN_UNIFORMS.farSunBox0.value[0], FAR_SUN_UNIFORMS.farSunBox1.value[0]];
+  assert.deepEqual(boxes, [-FAR_SUN.side / 2, 4000 - FAR_SUN.side / 2], 'the first field the older, the new round the rider');
+  assert.equal(FAR_SUN_UNIFORMS.farSunMix.value, 0, 'the new one fading in');
+});
+
 test("what a module started after the shade adds on a world's first frame is hooked before that frame is drawn (review)", t => {
   const page = startPage(t);
   const late = new THREE.MeshLambertMaterial();
