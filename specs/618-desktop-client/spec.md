@@ -596,9 +596,11 @@ opens on a list of the three and Guest, and each picks their own.
   trees' rustle as loud as the wind and as many trees as stand within 40 m. What each says is the page's table
   (`audio/zones.js` "animals" and "things"); its files are the sounds pack's, fetched once (FR-DSK-062): a thing whose
   sound has not come is silent, as on the web. One volume, the page's. A route may be heard at a scale of its own
-  (`audio/zones.js` "routes"; the maintainer, 2026-12-19): on Thumbelina's, whose rider is a thumb tall, its animals
-  and things sound an octave lower and twice as slow and are heard from twice as far -- a bee a big thing's buzz --,
-  and its butterflies' wings beat as something big's do, a snail squelching as it crawls.
+  (`audio/zones.js` "routes"; the maintainer, 2026-12-19): on Thumbelina's, whose rider is a thumb tall, its zones,
+  animals and things sound an octave lower and twice as slow, its things heard from twice as far -- a bee a big thing's
+  buzz --, and its butterflies' wings beat as something big's do, a snail squelching as it crawls. A hidden window's
+  things fade out (its camera stands where it hid); the pack is fetched once the member raises the volume; the Credits
+  menu names every sound's source (`desktop/CREDITS.txt`, written by `scripts/virtual_ride/sounds.py`).
 
 ### Key Entities
 
