@@ -98,7 +98,9 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 - **The NPS sound gallery** (www.nps.gov/subjects/sound/gallery.htm): public domain, short clips (2-30 s) for calls.
 - **Make what is noise**: wind, leaves, bamboo, fizz, cave drips, a wing's downstroke and a dragon's fire, a
   volcano's rumble, a windmill's sail and creak, ice cracking, distant traffic, chimes --
-  `scripts/virtual_ride/sound_synth.py`, seeded, the site's (CC0).
+  `scripts/virtual_ride/sound_synth.py`, seeded, the site's (CC0). A made swell keeps no pace and never falls near
+  silence (`_gusts`): a wind swelling every 4.5 s from almost nothing was heard as surf on a mountain road (the
+  maintainer, 2026-12-19) -- measure a bed's swings (dB) and how regular they are against `waves`.
 
 ## Making a file
 
