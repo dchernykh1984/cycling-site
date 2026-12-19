@@ -50,8 +50,9 @@ export const ANIMALS = {
   snail: [{ file: 'snail.glb' }],
   duck: [{ file: 'duck.glb', sway: 0.05 }, { file: 'mallard.glb', sway: 0.05 }],
   crab: [{ file: 'crab.glb', sway: 0.07, bob: 0.03 }],
-  // its head at its file's +x: turned a quarter the other way it flew backwards
-  parrot: [{ file: 'parrot-flying.glb', skew: -Math.PI / 2, flap: [0.4, 10] }],
+  // its head at its file's +x: turned a quarter the other way it flew backwards; its feathers are pieces of their own,
+  // each beating whole with its side (pieces: 'feathers')
+  parrot: [{ file: 'parrot-flying.glb', skew: -Math.PI / 2, flap: [0.4, 10], pieces: 'feathers' }],
   // an eagle flying in its own clip (Google Data Arts Team's); a gull for the small birds and over a pond; a gummy bear
   eagle: [{ file: 'eagle.glb', clip: 'eagle_flyA' }],
   bird: [{ file: 'seagull.glb', flap: [0.35, 9] }],
@@ -105,6 +106,29 @@ export function placed(THREE, model, spec) {
   return turned;
 }
 
+// A bird's wings of feathers, each a piece of its own: every piece whose middle lies past the body's thin middle, with
+// that side, whole -- cut by faces, the body's sides beat and a feather crossing the line tore in two. pos, from, to:
+// as wingPieces'. Gives each side's faces by their numbers.
+export function featherPieces(pos, from, to) {
+  const n = pos.length / 9, root = Array.from({ length: n }, (_, i) => i), first = new Map(), near = (to - from) * 1e-6;
+  const find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+  for (let f = 0; f < n; f++) for (let k = 0; k < 9; k += 3) {
+    const key = Math.round(pos[f * 9 + k] / near) + ',' + Math.round(pos[f * 9 + k + 1] / near) + ',' + Math.round(pos[f * 9 + k + 2] / near);
+    const was = first.get(key);
+    if (was == null) first.set(key, f); else root[find(f)] = find(was);
+  }
+  const pieces = new Map();
+  for (let f = 0; f < n; f++) { const r = find(f); if (!pieces.has(r)) pieces.set(r, []); pieces.get(r).push(f); }
+  const body = (to - from) * 0.035, out = { left: [], right: [] };
+  for (const faces of pieces.values()) {
+    let x = 0;
+    for (const f of faces) for (let k = 0; k < 9; k += 3) x += pos[f * 9 + k];
+    x /= faces.length * 3;
+    if (x > body) out.right.push(...faces); else if (x < -body) out.left.push(...faces);
+  }
+  return out;
+}
+
 // Where a whole wing beats on: its inner end, at the height and depth of its own corners there -- a wing raised in its
 // file had the middle of its box well over its root, and its root slid in and out of the body at every beat (review).
 // pos: the wing's corners, three numbers each; right: whether it is the right one, its inner end at its least x.
@@ -136,7 +160,9 @@ export function winged(THREE, turned, wide, pieces, file = '') {
   const shapes = meshes.map(mesh => (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld)));
   const all = new THREE.Box3();
   shapes.forEach(s => { s.computeBoundingBox(); all.union(s.boundingBox); });
-  const found = pieces ? shapes.map(s => wingPieces(corners(s.attributes.position), all.min.x, all.max.x, (all.min.y + all.max.y) / 2)) : null;
+  const cut = pieces === 'feathers' ? s => featherPieces(corners(s.attributes.position), all.min.x, all.max.x)
+    : s => wingPieces(corners(s.attributes.position), all.min.x, all.max.x, (all.min.y + all.max.y) / 2);
+  const found = pieces ? shapes.map(cut) : null;
   // a side without a wing piece: cut as any flier's, said in the console -- its legs beat again
   const whole = found && found.some(c => c.left.length) && found.some(c => c.right.length);
   if (found && !whole && !warned.has(file)) { warned.add(file); console.warn(`${file}: a flier whose wings are pieces has none on a side, cut as any flier's`); }
@@ -164,8 +190,9 @@ export function winged(THREE, turned, wide, pieces, file = '') {
     const middle = part(sides[1]);
     mesh.parent.remove(mesh); turned.add(middle);
   });
-  // a whole wing beats on its root (wingRoot) -- on the body's line, it swung round the body
-  if (whole) [left, right].forEach((g, i) => {
+  // a whole wing beats on its root (wingRoot) -- on the body's line, it swung round the body; a bird's feathers on
+  // the body's line, as a bird's wing does
+  if (whole && pieces === true) [left, right].forEach((g, i) => {
     const [x, y, z] = wingRoot(Float32Array.from(g.children.flatMap(m => Array.from(corners(m.geometry.attributes.position)))), i === 1);
     g.children.forEach(m => m.geometry.translate(-x, -y, -z));
     g.position.set(x, y, z);
