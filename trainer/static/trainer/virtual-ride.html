@@ -92,6 +92,9 @@
     <!-- Strava live segments: the member's starred segments on the route, raced against their own times (js/segments.js) -->
     <label class="chk"><input type="checkbox" id="segOn" aria-describedby="segHint"> <span data-t="seg.on"></span></label>
     <p class="hint" id="segHint" data-t="seg.hint"></p>
+    <!-- the route's lap in the same window, against the member's best lap and this ride's laps (task 26) -->
+    <label class="chk"><input type="checkbox" id="segLaps" aria-describedby="segLapsHint"> <span data-t="seg.laps"></span></label>
+    <p class="hint" id="segLapsHint" data-t="seg.lapsHint"></p>
     <div id="segOpts" class="hidden">
       <p class="hint" id="segState" role="status"></p>
       <fieldset class="seg-fields"><legend data-t="seg.fields"></legend><div id="segFields"></div></fieldset>

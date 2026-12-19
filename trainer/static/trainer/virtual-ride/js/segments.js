@@ -44,8 +44,11 @@ const SEG_ONE_UNDER_TARGET = window.matchMedia('(max-height:799px)');
 const SEG_CATEGORY = { 1: '4', 2: '3', 3: '2', 4: '1', 5: 'HC' };
 const SEG_MIN_M = 50;      // a segment shorter than this is no stretch to race
 const SEG_PACE_M = 10;     // a try's pace is kept this finely: the ghost a later lap races, should it be the best
+const SEG_SAID_S = 5;      // a try's result said this long
 const SEG_AT_START_M = SEG_STEP_M; // a ride begun this close past a segment's start, as finely as it is found, is on it
 const segOn = () => !!(settings.segments && settings.segments.on);
+// the route's lap as a segment of its own, beside the Strava ones (the maintainer, 2026-12-19, task 26)
+const lapsOn = () => !!(settings.segments && settings.segments.laps);
 const segField = k => { const f = (settings.segments && settings.segments.fields) || {}; return k in f ? !!f[k] : SEG_FIELDS.find(x => x[0] === k)[2]; };
 const segAllowed = () => !!(Records.me && Records.me.authenticated && Records.me.strava_segments);
 const segLength = m => m >= 1000 ? fmt1(m / 1000) + ' ' + t('u.km') : Math.round(m) + ' ' + t('u.m');
@@ -91,8 +94,9 @@ function segPlaces(T, seg) {
   if (runS != null) pass(runS);
   return out;
 }
-// today on the rider's clock, as Strava writes a day: YYYY-MM-DD
-const segToday = () => { const n = new Date(), z = v => String(v).padStart(2, '0'); return n.getFullYear() + '-' + z(n.getMonth() + 1) + '-' + z(n.getDate()); };
+// a day on the rider's clock, as Strava writes one: YYYY-MM-DD -- today, or that of a moment in milliseconds (a
+// record's date)
+const segToday = (ms = Date.now()) => { const n = new Date(ms), z = v => String(v).padStart(2, '0'); return n.getFullYear() + '-' + z(n.getMonth() + 1) + '-' + z(n.getDate()); };
 // the best effort's time d metres into the segment, from its pace; without it its time spread evenly; null without one
 function segBestAt(m, d) {
   const b = m.d.best, total = b ? b.elapsed_s : m.seg.pr_s; if (!total) return null;
@@ -109,6 +113,28 @@ function segBestDist(m, t) {
   const a = T[i - 1], c = T[i], f = clamp((t - a[1]) / ((c[1] - a[1]) || 1), 0, 1);
   return a[0] + (c[0] - a[0]) * f;
 }
+// The route's lap as a segment: from the route's own line, as long as a race on it runs (world.onceLenM, the lap the
+// route's record times), in the same window without Strava's mark, against the member's best lap -- the route's
+// record, theirs or this browser's -- and, as a segment's tries do, this ride's laps; its profile the route's heights.
+// No efforts' list: the record keeps the best and the laps' count alone, so no place among them.
+function lapSegment(w) {
+  // world.onceLenM, worked out here: startRace sets it after it asks for the segments
+  const T = w.T, from = w.S00, len = T.L - lineBack(T, from), rec = Records.data && Records.data.routes[w.route.id];
+  if (len < SEG_MIN_M) return null;
+  const points = [], o = {}, step = Math.max(10, len / 200);
+  let maxGrade = 0;
+  for (let d = 0; d <= len; d += step) {
+    sampleAt(T, from + d, o); points.push([0, 0, o.y, d]); maxGrade = Math.max(maxGrade, gradeAt(T, from + d) * 100);
+  }
+  return {
+    lap: true, n: 0, s0: ((from % T.L) + T.L) % T.L, len, Ls: len, scale: 1, run: null,
+    seg: { name: '', pr_s: Records.best(w.route.id), pr_date: rec && rec.date ? segToday(rec.date) : null,
+      effort_count: rec ? rec.attempts || 0 : 0, maximum_grade: maxGrade, average_grade: 0 },
+    d: { points, distance_m: len, best: null }
+  };
+}
+// the window's name: a segment's own, a lap's number -- the one ridden, just ridden or coming
+const segName = p => !p.m.lap ? p.m.seg.name : t('seg.lapN', { n: p.kind === 'result' ? p.res.n : p.kind === 'soon' ? p.m.n + 1 : p.m.n });
 const Segs = {
   list: null, listing: null, failed: null, details: new Map(), places: new Map(), tracks: new Map(),
   on: [], gen: 0, result: null, results: [],
@@ -135,6 +161,8 @@ const Segs = {
   // the segments the route about to be ridden takes, timed from its start
   async prepare(w) {
     const gen = ++this.gen; this.on = []; this.result = null; this.results = []; this.fresh = true;
+    const lap = lapsOn() ? lapSegment(w) : null;
+    if (lap) this.on.push(lap);
     if (!segOn() || !segAllowed()) return;
     const list = await this.starred(true); if (gen !== this.gen || !list) return;
     const found = await this.onRoute(w.route, w.T, list);
@@ -167,6 +195,7 @@ const Segs = {
         if ((from < at || begun) && to >= at && ds > 0) {
           const part = begun ? 1 : (to - at) / ds;
           m.run = { at, t: dt * part, sumP: (inp.P || 0) * dt * part, times: [[0, 0]] };
+          if (m.lap) m.n++;
         }
       }
     }
@@ -174,21 +203,20 @@ const Segs = {
   },
   finish(m, r) {
     const best = m.d.best ? m.d.best.elapsed_s : m.seg.pr_s, efforts = m.d.efforts;
-    this.result = { m, t: r.t, best, place: efforts ? 1 + efforts.filter(e => e < r.t).length : null, of: efforts ? efforts.length + 1 : null,
+    this.result = { m, n: m.n, t: r.t, best, place: efforts ? 1 + efforts.filter(e => e < r.t).length : null, of: efforts ? efforts.length + 1 : null,
       power: r.t > 0 ? r.sumP / r.t : 0, speed: r.t > 0 ? m.Ls / r.t : 0, until: raceT + SEG_RESULT_S };
     this.results.push(this.result); // two finishing together -- one inside the other -- each keep their window
-    const words = { name: m.seg.name, t: fmtTime(r.t) };
-    const said = !best ? t('seg.done', words)
-      : r.t < best ? t('seg.doneFaster', Object.assign(words, { d: fmtTime(Math.round(best - r.t)) }))
-      : t('seg.doneSlower', Object.assign(words, { d: fmtTime(Math.round(r.t - best)) }));
+    const words = { name: m.seg.name, n: m.n, t: fmtTime(r.t) }, d = best ? fmtTime(Math.round(Math.abs(best - r.t))) : '';
+    const said = m.lap ? (!best ? t('seg.lapDone', words) : r.t < best ? t('seg.lapFaster', Object.assign(words, { d })) : t('seg.lapSlower', Object.assign(words, { d })))
+      : !best ? t('seg.done', words) : r.t < best ? t('seg.doneFaster', Object.assign(words, { d })) : t('seg.doneSlower', Object.assign(words, { d }));
     // the results of one step -- segments ending together at a climb's top -- said together, a line each: the second
     // took the first's place in the same frame (review, 2026-12-08)
     const el = $('#toast'), along = this.saidAt === raceT && el.classList.contains('show');
-    toast(along ? el.textContent + '\n' + said : said, 5); this.saidAt = raceT;
+    toast(along ? el.textContent + '\n' + said : said, SEG_SAID_S); this.saidAt = raceT;
     // the try counts for the rest of the visit, kept in the page alone: among the member's efforts, in their count, and
     // as their best -- its own pace the ghost -- when it beat it, so a loop's next lap races it
     if (Array.isArray(m.d.efforts)) m.d.efforts = [...m.d.efforts, r.t].sort((a, b) => a - b);
-    if (m.seg.effort_count) m.seg.effort_count++;
+    if (m.seg.effort_count != null) m.seg.effort_count++; // a lap's count of none counts its first
     if (!best || r.t < best) m.d.best = { elapsed_s: r.t, date: segToday(), times: [...r.times, [m.Ls, r.t]] };
   },
   // what the windows show now, `room` of them at most, each segment once: the tries under way in the order they began,
@@ -209,10 +237,11 @@ const Segs = {
 // the rows of the window for what it shows: [label, value, how it reads (ahead, behind or plain)]
 function segRows(p) {
   const m = p.m, rows = [], best = m.d.best ? m.d.best.elapsed_s : m.seg.pr_s, efforts = m.d.efforts;
-  const add = (k, v, c) => { if (segField(k) && v != null) rows.push([SEG_FIELDS.find(x => x[0] === k)[1](), v, c || '']); };
+  const add = (k, v, c) => { if (segField(k) && v != null) rows.push([m.lap && k === 'time' ? t('seg.lapTime') : SEG_FIELDS.find(x => x[0] === k)[1](), v, c || '']); };
   if (p.kind === 'soon') {
-    rows.push([t('seg.soon'), segLength(p.ahead), 'big']);
-    rows.push([t('seg.length'), segLength(m.Ls) + ', ' + fmtPct(m.seg.average_grade), '']);
+    rows.push([m.lap ? t('seg.lapSoon') : t('seg.soon'), segLength(p.ahead), 'big']);
+    // a lap's grade is none: it ends where it began
+    rows.push(m.lap ? [t('seg.lapLength'), segLength(m.Ls), ''] : [t('seg.length'), segLength(m.Ls) + ', ' + fmtPct(m.seg.average_grade), '']);
     add('maxGrade', m.seg.maximum_grade != null ? fmtPct(m.seg.maximum_grade) : null);
     add('category', SEG_CATEGORY[m.seg.climb_category] || null);
     add('best', best ? fmtTime(best) : efforts === null ? t('seg.noSub') : t('seg.noBest'));
@@ -225,7 +254,7 @@ function segRows(p) {
   }
   if (p.kind === 'result') {
     const res = p.res;
-    rows.push([t('seg.finished'), fmtTime(res.t), 'big']);
+    rows.push([m.lap ? t('seg.lapFinished') : t('seg.finished'), fmtTime(res.t), 'big']);
     // against the best it raced, not the one it may have just become
     if (res.best) add('gapBest', segGap(res.t - res.best), res.t < res.best ? 'ahead' : 'behind');
     if (res.place) add('place', t('seg.placeOf', { p: res.place, n: res.of }));
@@ -276,7 +305,7 @@ function segHUD() {
   // over, the row's classes as they were -- a second coming moved it 165 px, from beside the first to over their row
   // (review, 2026-12-08); the first comes as it always did, the line then beside it
   const said = before.length > 0 && $('#toast').classList.contains('show'), room = said ? Math.min(segRoom(), before.length) : segRoom();
-  const picked = world && segOn() ? Segs.picks(room) : [];
+  const picked = world && (segOn() || lapsOn()) ? Segs.picks(room) : [];
   // each window keeps its place while its segment is shown, the new ones after them: a segment ending where the next
   // begins swapped the two, its result coming up in the other's window (review, 2026-12-08)
   const list = [...before.map(m => picked.find(p => p.m === m)).filter(Boolean), ...picked.filter(p => !before.includes(p.m))];
@@ -291,7 +320,8 @@ function segHUD() {
   }
   plates.forEach((el, i) => el.classList.toggle('hidden', i >= list.length));
   list.forEach((p, i) => {
-    const el = plates[i]; el.querySelector('.sgh b').textContent = p.m.seg.name;
+    const el = plates[i]; el.querySelector('.sgh b').textContent = segName(p);
+    el.querySelector('.sgh svg').classList.toggle('hidden', !!p.m.lap); // a lap is no Strava segment
     el.querySelector('dl').innerHTML = segRows(p).map(r => '<div class="' + r[2] + '"><dt>' + escapeHTML(r[0]) + '</dt><dd>' + escapeHTML(r[1]) + '</dd></div>').join('');
     const cv = el.querySelector('canvas'); cv.classList.toggle('hidden', !prof); if (prof) segProfile(cv, p);
   });
@@ -315,8 +345,9 @@ function segSayMissing() {
 
 /* ---- the setup: the box, its fields, and whether the member's Strava lets it work ---- */
 function renderSegments() {
-  const s = settings.segments || {}; $('#segOn').checked = !!s.on;
-  $('#segOpts').classList.toggle('hidden', !s.on);
+  const s = settings.segments || {}; $('#segOn').checked = !!s.on; $('#segLaps').checked = !!s.laps;
+  // the fields serve both windows, a Strava segment's and a lap's
+  $('#segOpts').classList.toggle('hidden', !(s.on || s.laps));
   const box = $('#segFields');
   if (!box.children.length) box.innerHTML = SEG_FIELDS.map(f => '<label class="chk"><input type="checkbox" data-seg="' + f[0] + '"> <span>' + escapeHTML(f[1]()) + '</span></label>').join('');
   box.querySelectorAll('input').forEach(i => { i.checked = segField(i.dataset.seg); });
@@ -324,7 +355,7 @@ function renderSegments() {
 }
 function readSegments() {
   const fields = {}; $('#segFields').querySelectorAll('input').forEach(i => { fields[i.dataset.seg] = i.checked; });
-  settings.segments = { on: $('#segOn').checked, fields };
+  settings.segments = { on: $('#segOn').checked, laps: $('#segLaps').checked, fields };
 }
 // a line under the box: what the member needs first, or how many of their segments the chosen route takes
 function renderSegState() {
