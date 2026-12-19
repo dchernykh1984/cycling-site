@@ -115,7 +115,7 @@ def _open_the_slider(page: Page):
 
 _SLIDE = (
     "(at) => { const r = document.getElementById('tracking-time-range');"
-    " r.value = String(at); r.dispatchEvent(new Event('input')); }"
+    " r.value = String(at); r.dispatchEvent(new Event('input')); return +r.value; }"
 )
 
 
@@ -198,9 +198,9 @@ def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Pag
     page.add_style_tag(content=NO_FADES)
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
     _open_the_slider(page)
-    page.evaluate(_SLIDE, start + 60_000)
+    assert page.evaluate(_SLIDE, start + 60_000) == start + 60_000  # a clamped slide would measure nothing (review)
     before_the_hole = _settled_mark(page)
-    page.evaluate(_SLIDE, start + 1_860_000)  # half an hour into the hole
+    assert page.evaluate(_SLIDE, start + 1_860_000) == start + 1_860_000  # half an hour into the hole
     assert abs(_settled_mark(page)["y"] - before_the_hole["y"]) < 1
 
 
