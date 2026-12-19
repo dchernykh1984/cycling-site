@@ -207,8 +207,9 @@ def test_a_movement_drawn_sounds_its_beats_as_it_makes_them_never_a_loop_of_a_rh
     assert not [name for name, about in table["sounds"].items() if "loop" in about]
     beating = {**table["animals"], **table["routes"]["thumbelina"]["animals"]}
     assert beating["dragon"].get("flap") and not beating["dragon"].get("loop")
-    # its wings heard nearer than its roar: a flock's wings 280 m round beat each in its own step (review, 2026-12-19)
-    assert beating["dragon"]["beats"][0] < beating["dragon"]["range"]
+    # a dragon heard as a big thing: its wings from 300 m and more, whole within 30 m -- heard within 120 m, at its gain
+    # within 10 m, it was "a little more than an eagle" (the maintainer, 2026-12-19)
+    assert beating["dragon"]["range"] >= 300 and beating["dragon"]["ref"] >= 30
     assert beating["butterfly"].get("flap") and not beating["butterfly"].get("loop")
     windmill = table["things"]["windmill"]
     assert windmill.get("sail") and windmill.get("creak") and not windmill.get("loop")

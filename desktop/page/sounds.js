@@ -15,9 +15,10 @@ const POND_FROM_M = 10; // a pond as small as a geyser's foot is no pond
 const WAYS_MEET_M = 1; // two ways of a river whose ends are this close meet there
 // A movement's beats as it is drawn (the maintainer, 2026-12-19: a dragon's wings and their sound out of step): a wing
 // turned over once it is back BEAT_TURN of its swing from its turn; its swing forgotten by BEAT_FORGET a stroke as it
-// beats smaller; the BEATS_NEAR nearest beating things heard at once -- four dragons' wings, each in its own step,
-// beat as none of them did (review, 2026-12-19)
-const BEAT_TURN = 0.15, BEAT_FORGET = 0.9, BEATS_NEAR = 3;
+// beats smaller; the BEATS_NEAR loudest beating things heard at once -- four dragons' wings, each in its own step,
+// beat as none of them did (review, 2026-12-19) --, each coming in and going out over HEAR_S as it gains or loses its
+// place: cut at full loudness, a flock's wings came and went in jumps (the maintainer, 2026-12-19)
+const BEAT_TURN = 0.15, BEAT_FORGET = 0.9, BEATS_NEAR = 2, HEAR_S = 2;
 const SAILS = 4; // a windmill's
 
 // How much of the night it is, 0 by day and 1 at night, by the sky's light (sky.js lightOf): the dusk's glow counts as
@@ -119,13 +120,10 @@ export function sailBeat(st, turned, speed, lead = 0) {
   return out;
 }
 
-// How far a thing's beats are heard and within what they are at their gain: its "beats" [range, ref] where it has
-// them -- a dragon's wings heard much nearer than its roar --, else its own
-export const beatReach = s => s.beats || [s.range, s.ref];
-
 // The beats of what sounds as it moves -- a flier's wings, a windmill's sails --, as they are drawn this frame: the
-// BEATS_NEAR nearest within their ranges heard, none while the sound sleeps (awake false); shoot(source, sound, share,
-// metres off). dt: the frame's seconds; each source's lead its sound's start to its loudest; late the seconds the
+// BEATS_NEAR loudest within their ranges heard -- by how loud each would be, at its gain within its ref and quieter
+// past it as far again --, each one's share coming in or going out over HEAR_S as it gains or loses its place, none
+// while the sound sleeps (awake false); shoot(source, sound, share, metres off). dt: the frame's seconds; each source's lead its sound's start to its loudest; late the seconds the
 // sound's way out adds -- a Bluetooth headset's tenth or quarter of a second, heard after the wing it marks (review);
 // a stroke's beat comes no earlier than its turn is told, a quick wing's delay made up only in part.
 // One out of range or not drawn starts over as it comes back, and so does a wing whose model has come in place of its
@@ -134,10 +132,10 @@ export function beatsDue(sources, cam, awake, shoot, dt = 0, late = 0) {
   const heard = [];
   for (const s of sources) {
     if (!s.wing && !s.sails) continue;
-    const p = s.at({}), d = p ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : Infinity, range = beatReach(s)[0];
+    const p = s.at({}), d = p ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : Infinity;
     const from = s.animal ? s.animal.wing : undefined;
-    if (!(d < range) || (s.beat && s.beat.from !== from)) s.beat = null;
-    if (!(d < range)) continue;
+    if (!(d < s.range)) { s.beat = null; s.hear = undefined; continue; }
+    if (s.beat && s.beat.from !== from) s.beat = null;
     s.beat ||= { from };
     let got = [];
     if (s.sails) got = sailBeat(s.beat, s.sails.turned(), s.sails.speed, (s.lead || 0) + late).map(k => [s[k], 1]);
@@ -146,17 +144,34 @@ export function beatsDue(sources, cam, awake, shoot, dt = 0, late = 0) {
       if (beat === 'down') got = [[s.flap, 1]];
       else if (beat === 'up' && s.up) got = [[s.flap, s.up]];
     }
-    heard.push({ s, d, got });
+    const ref = s.ref || 8;
+    heard.push({ s, d, got, level: (s.gain ?? 1) * ref / Math.max(d, ref) });
   }
-  // the nearest beating things, whether or not each beats this very frame: a farther one waits its turn among them
-  if (awake) heard.sort((x, y) => x.d - y.d).slice(0, BEATS_NEAR).forEach(({ s, d, got }) => got.forEach(([name, share]) => shoot(s, name, share, d)));
+  // the loudest beating things, whether or not each beats this very frame: a quieter one waits its turn among them,
+  // one come into range taking its place at once -- its range's edge brings it in softly
+  heard.sort((x, y) => y.level - x.level).forEach(({ s, d, got }, k) => {
+    const want = k < BEATS_NEAR ? 1 : 0, was = s.hear ?? want;
+    s.hear = want > was ? Math.min(want, was + dt / HEAR_S) : Math.max(want, was - dt / HEAR_S);
+    if (awake && s.hear > 0.02) got.forEach(([name, share]) => shoot(s, name, share * s.hear, d));
+  });
 }
 
 // A thing's sound at a route's scale (audio/zones.js "routes"; the maintainer, 2026-12-19): on Thumbelina's, a rider a
 // thumb tall hears a bee as a big thing -- lower and slower by the scale, heard from as many times as far
 export function scaled(def, scale = 1) {
   if (scale === 1) return def;
-  return { ...def, rate: scale, range: def.range / scale, ref: (def.ref || 8) / scale, ...(def.beats ? { beats: def.beats.map(m => m / scale) } : {}) };
+  return { ...def, rate: (def.rate || 1) * scale, range: def.range / scale, ref: (def.ref || 8) / scale };
+}
+
+// An animal heard by its size (the maintainer, 2026-12-19: a dragon "a little more than an eagle", and the volcano's
+// giants and their leader, four and nine times a dragon, heard nowhere from the road): its sounds carry as much
+// further as the square root of how many times its kind's middle size it is, and are as much lower -- a giant's wings
+// deep and slow, its roar and its fire heard from the road
+export function bySize(def, a) {
+  const size = a.def && a.def.size, kind = size ? (size[0] + size[1]) / 2 : 0, big = kind && a.sc ? a.sc / kind : 1;
+  if (!def || Math.abs(big - 1) < 0.05) return def;
+  const far = Math.sqrt(big);
+  return { ...def, range: def.range * far, ref: (def.ref || 8) * far, rate: (def.rate || 1) / far ** 0.7 };
 }
 
 // An animal's sound, or null for one that says nothing -- a sleeper, a kind with no sound in the table. Its loop all
@@ -238,7 +253,7 @@ export function startSounds(sky) {
     const out = [], T = w.T, route = T.route, fair = w.fair, o = {}, own = (SOUND_TABLE.routes || {})[route.id] || {};
     const scale = own.scale || 1, heard = { ...animals, ...(own.animals || {}) };
     if (fair) {
-      fair.animals.forEach(a => { const s = animalSource(a, heard[a.kind]); if (s) out.push(s); });
+      fair.animals.forEach(a => { const s = animalSource(a, bySize(heard[a.kind], a)); if (s) out.push(s); });
       // a pond fizzes as it is drawn, lemonade or water, each its own -- its biome's other pond is not (review)
       fair.ponds.forEach(pd => {
         if (pd.nohome || pd.r < POND_FROM_M) return;
@@ -301,8 +316,7 @@ export function startSounds(sky) {
     // a frame of it the picture's own way to the screen
     const late = Math.max(0, ((Sound.ctx && Sound.ctx.outputLatency) || 0) - 1 / 60);
     beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share, d) => {
-      const [range, ref] = beatReach(s);
-      soundShot(name, s.at({}), s.gain * share * soundEdge(d, range), ref, s.animal ? s : null, s.rate, true);
+      soundShot(name, s.at({}), s.gain * share * soundEdge(d, s.range), s.ref, s.animal ? s : null, s.rate, true);
     }, dt, late);
     // the trees' rustle, its count taken a few times a second
     const leaves = things.leaves;
