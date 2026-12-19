@@ -1135,7 +1135,7 @@ const FAIRY_PLATE_SAID_M = 40;
 function fairyRidden(w, from, to) {
   const fair = w.fair, st = fair.stars, L = fair.T.L, passes = s => { const at = s + Math.floor((to - s) / L) * L; return at > from && at <= to; };
   if (!(to > from)) return;
-  if (st) st.list.forEach(p => { if (passes(p.s)) fair.starsGot++; });
+  if (st) st.list.forEach(p => { if (passes(p.s)) { fair.starsGot++; soundEvent('star'); } });
   fair.plates.forEach(p => { if (passes(p.s - FAIRY_PLATE_SAID_M)) rideHooks.sight({ name: p.name, side: p.side, said: p.side }); });
 }
 // Where an animal stands at (x, z): on the ground as drawn, or a road's bank -- and on the road or its shoulder, one

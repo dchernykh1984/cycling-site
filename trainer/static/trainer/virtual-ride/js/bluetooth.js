@@ -254,14 +254,14 @@ class BLEDev {
     this.zero = null; this.ctrl = false; this.wheelRpm = this.crankRpm = this.hrV = this.powerV = 0; this.pw = this.pc = null; this.hrFrom = null;
     if (this.manual || this.reconnecting) return;
     this.reconnecting = true; this.status = 'reconnecting'; if (this.offSince == null) this.offSince = performance.now(); Sensors.changed();
-    if (phase === 'race') toast(t('dev.lost', { name: this.name }), 3.5);
+    if (phase === 'race') { toast(t('dev.lost', { name: this.name }), 3.5); soundEvent('lost'); }
     while (!this.manual) {
       // the next try at once when the member has just searched (wakeUp): the browser reaches the device now
       await new Promise(r => { this.wake = r; setTimeout(r, Math.min(1000 + this.retries * 1000, 5000)); });
       this.wake = null;
       if (this.manual) break;
       this.retries++;
-      try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; btSay(t('dev.back', { name: this.name })); break; } catch (e) {
+      try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; btSay(t('dev.back', { name: this.name })); if (phase === 'race') soundEvent('back'); break; } catch (e) {
         // the browser says nothing of why a link dropped, only why a try to connect again failed: its words, for diagnosis
         this.err = errWords(e); Sensors.changed(); console.warn('[trainer] ' + this.name + ' did not connect again: ' + this.err);
         if (this.retries === 1 && phase === 'race') toast(window.desktop ? t('dev.lostWhyApp', { name: this.name, msg: this.err }) : t('dev.lostWhy', { name: this.name, msg: this.err }), 6);
@@ -894,7 +894,7 @@ const Calib = {
     if (held) $('#btnZeroClose').focus();
     this.got = null; d.zeroing = true; renderDevs(); this.render();
     const got = await d.setZero();
-    d.zeroing = false;
+    d.zeroing = false; soundEvent(got.why ? 'zeroFailed' : 'zeroDone');
     if (got.why !== 'gone') {
       d.zeroed = { ...got, at: Date.now() }; if (!got.why) d.zeroAsk = false;
       if (d.dev.name) this.last[nameKey(d.dev.name)] = d.zeroed;

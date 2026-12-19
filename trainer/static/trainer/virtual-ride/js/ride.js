@@ -17,7 +17,8 @@ let rideMode = 'race';  // режим текущего заезда: race | plan
 let rideWind = null; // the wind of the ride under way, { ms, from }: a group race's, else the rider's own when on
 // what the page does when something happens in the ride: go, lap, sight, finish, planStep, planSoon, planDone
 const rideHooks = {};
-function rideEvent(type, ...args) { const f = rideHooks[type]; if (f) f(...args); }
+// each heard too, the moments that have a sound (audio/sound.js; none where the ride's files run alone, in a test)
+function rideEvent(type, ...args) { const f = rideHooks[type]; if (f) f(...args); if (typeof soundEvent === 'function') soundEvent(type); }
 // rho and draft are the air a rider is in: sea level and no wake until the ride's step sets them (airAround)
 function newRider(name, color, mass, s, lane) { return { name, color, mass, v: 0, s, lane, CdA: PHYS.CdA, rho: airDensity(0), draft: 0, phase: Math.random() * 6, finishT: null, P: 0 }; }
 // The bikes as drawn (js/riders.js) are 1.71 m from tyre to tyre: two riders' points that far apart leave no gap
