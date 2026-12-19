@@ -87,6 +87,13 @@ class TrackingSettingsApiTest(TestCase, ApiTestMixin):
                 self.assertEqual(self.put(bad, self.author).status_code, 422)
         self.assertFalse(EventTracking.objects.exists())
 
+    def test_a_new_margin_answers_that_the_tracks_wait_to_be_counted_again(self):
+        self.assertEqual(self.put({"enabled": True}, self.author).status_code, 200)
+        EventTracking.objects.update(recount_asked_at=None)
+        resp = self.put({"margin_h": 12}, self.author)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["recount"], "waiting")
+
     def test_a_delay_by_movement_needs_a_stays_length(self):
         resp = self.put({"delay_s": 300, "delay_moving_only": True}, self.author)
         self.assertEqual(resp.status_code, 200)

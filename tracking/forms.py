@@ -77,7 +77,9 @@ class TrackingSettingsForm(forms.ModelForm):
         if commit and "priority" in self.changed_data:
             crossings.mark_changed(tracking, streams.all_points(tracking))
         if commit and "margin_h" in self.changed_data:
-            EventTracking.objects.filter(pk=tracking.pk).update(recount_asked_at=timezone.now())
+            # on the instance too: the answer the API gives from it says the recount is waiting
+            tracking.recount_asked_at = timezone.now()
+            EventTracking.objects.filter(pk=tracking.pk).update(recount_asked_at=tracking.recount_asked_at)
         if commit and set(self.changed_data) & SHOWN_FIELDS:
             shown.ask(tracking.competition_id)
         return tracking
