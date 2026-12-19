@@ -73,8 +73,8 @@ class TrackingSettingsForm(forms.ModelForm):
             "silent_after_s": _("A rider whose phone sends nothing this long is marked silent for you."),
             "margin_h": _("Tracks are taken in the event's days and this many hours round them."),
             "stages_by_day": _(
-                "Each day its own start, its own window for readers, its own finish and results. Off: the event is "
-                "one race, through midnight too."
+                "Each day its own start, its own window for readers and its own finish. Off: the event is one race, "
+                "through midnight too."
             ),
         }
 
