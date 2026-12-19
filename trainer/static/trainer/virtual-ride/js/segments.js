@@ -190,7 +190,9 @@ const Segs = {
   resumed() {
     const m = this.on.find(x => x.lap), took = me.stats.routeT;
     const windy = typeof rideWind !== 'undefined' && rideWind && rideWind.ms > ROUTE_TIME_WIND_MS;
-    if (m && took != null && !me.stats.noRoute && !windy && !(m.seg.pr_s && m.seg.pr_s <= took)) m.seg.pr_s = took;
+    if (!m || took == null || me.stats.noRoute || windy) return;
+    m.seg.effort_count += me.stats.routeLaps || 0; // its laps counted, as the window had before the page went off
+    if (!(m.seg.pr_s && m.seg.pr_s <= took)) Object.assign(m.seg, { pr_s: took, pr_date: segToday() });
   },
   // the next start of a segment after the route's metre s: each lap's
   next(m, s) { const T = world.T; return m.s0 + (Math.floor((s - m.s0) / T.L) + 1) * T.L; },

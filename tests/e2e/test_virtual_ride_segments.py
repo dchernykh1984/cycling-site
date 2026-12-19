@@ -946,12 +946,37 @@ def test_while_a_line_is_said_two_windows_keep_the_lap_s_beside_a_segment_s(page
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize(("record", "raced"), [(600, 100), (50, 50)])
-def test_a_page_come_back_mid_ride_races_its_ride_s_best_lap_if_better(page: Page, live_server, record, raced):
-    # the ride's own best lap comes back with its sums: forgotten, a slower lap was said faster than the best (review)
-    _ride_with_the_lap(page, live_server, lambda _length: {"time": record, "date": None, "attempts": 3})
-    page.evaluate("() => { me.stats.routeT = 100; Segs.resumed(); }")
-    assert page.evaluate("Segs.on[0].seg.pr_s") == raced
+@pytest.mark.parametrize(
+    ("record", "kept", "raced"),
+    [
+        (600, "{ routeT: 100, routeLaps: 2 }", [100, True, 5]),
+        (50, "{ routeT: 100, routeLaps: 2 }", [50, False, 5]),
+        (600, "{ routeT: 100, routeLaps: 2, noRoute: true }", [600, False, 3]),
+        (600, "{ routeT: 100, routeLaps: 2, windy: true }", [600, False, 3]),
+    ],
+    ids=["better", "slower", "from-another-browser", "in-a-strong-wind"],
+)
+def test_a_page_come_back_mid_ride_races_its_ride_s_best_lap_if_better(page: Page, live_server, record, kept, raced):
+    # a ride together's page come back mid-ride: its own best lap and laps come back with its sums (mpResume) --
+    # forgotten, a slower lap was said faster than the best; none of a ride begun elsewhere or in a strong wind (review)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("rec => { Records.data.routes.center = rec; }", {"time": record, "date": None, "attempts": 3})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segLaps").check()
+    page.evaluate(
+        f"""() => {{ const k = {kept};
+            mpResume = s => {{ me.s = s;
+                Object.assign(me.stats, {{ routeT: k.routeT, routeLaps: k.routeLaps, noRoute: !!k.noRoute }}); }};
+            // a ride together rides in its host's wind (js/race.js)
+            groupRide = {{ gid: 'g', kind: 'ride', startAt: Date.now() + 60000, startM: 0, resumeM: 3000,
+                wind: k.windy ? {{ from: 0, ms: 11 }} : null }};
+            settings.mode = 'free'; startRace(); }}"""
+    )
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
+    got = page.evaluate(
+        "() => { const s = Segs.on[0].seg; return [s.pr_s, s.pr_date === segToday(), s.effort_count]; }"
+    )
+    assert got == raced, got
 
 
 @pytest.mark.django_db(transaction=True)
