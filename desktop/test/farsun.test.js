@@ -133,3 +133,11 @@ test("a field begun for a sun that jumped -- the sky's time changed -- is begun 
   assert.equal(page.seen(16), 255, 'west of the ridge, in the western sun');
   assert.equal(page.seen(22), 0, 'east of the ridge, in its shade');
 });
+
+test("what a module started after the shade adds on a world's first frame is hooked before that frame is drawn (review)", t => {
+  const page = startPage(t);
+  const late = new THREE.MeshLambertMaterial();
+  appHooks.frame.push(() => { if (!scene.children.length) scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), late)); });
+  page.frame(); // the frame hooks, then the placed ones: js/loop.js draws the frame after both
+  assert.ok(late.customProgramCacheKey().endsWith('|farSun'));
+});

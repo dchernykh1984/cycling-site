@@ -172,8 +172,6 @@ export function startFarSun(sky) {
       U.farSunOn.value = 0; U.farSunMix.value = 1; U.farSunBox0.value = [0, 0, 0, 0]; U.farSunBox1.value = [0, 0, 0, 0];
     }
     if (!world || !world.T || !scenery || typeof playerAvatar === 'undefined') return;
-    // at once on a new world, before its materials are first drawn: hooked then, compiled once
-    if (Date.now() - sweptAt > FAR_SUN.sweepMs) { sweptAt = Date.now(); sweep(); }
     U.farSunMix.value = Math.min(1, (performance.now() - fadeAt) / FAR_SUN.fadeMs);
     const sun = sky.sunDirection();
     // the sun down: nothing to take its light from; the field kept for the morning
@@ -186,6 +184,11 @@ export function startFarSun(sky) {
     const far = !field || Math.hypot(at.x - field.cx, at.z - field.cz) > FAR_SUN.move;
     if (!job && (far || turned(sun, field.sun)) && U.farSunMix.value >= 1) job = start(far ? at.x : field.cx, far ? at.z : field.cz, sun);
     if (job && step(job)) { show(job); job = null; U.farSunOn.value = 1; }
+  });
+  // after every module's frame hook, before the frame is drawn: what they add on a new world's first frame is hooked
+  // before its first compiling, once -- from the frame hook, those started after this one were compiled twice (review)
+  appHooks.placed.push(() => {
+    if (Date.now() - sweptAt > FAR_SUN.sweepMs) { sweptAt = Date.now(); sweep(); }
   });
   return { on: () => U.farSunOn.value > 0, uniforms: U, seenAt: (x, z) => {
     if (!field) return 1;
