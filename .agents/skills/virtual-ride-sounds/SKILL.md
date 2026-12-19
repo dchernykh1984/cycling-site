@@ -1,0 +1,93 @@
+---
+name: virtual-ride-sounds
+description: The virtual ride's sounds - the one volume, a route's zones with their beds and calls, the desktop app's night and things, where free sounds can be had and how to fetch them politely, how each file is made, credited and checked. Read before adding a route (it comes with its sounds), an animal or a thing that sounds, or changing a sound.
+---
+
+# The virtual ride's sounds
+
+The maintainer asked for it on 2026-12-19 (tmp/tasks.txt task 25): every biome and every real route heard, the
+things that sound in nature heard where they stand, real stereo layered, one zone fading into the next as the rider
+rides from one into the other. **A route is added with its sounds** -- a biome without a zone fails
+`tests/test_virtual_ride_sounds.py`.
+
+## What plays where
+
+- **One volume** (`settings.musicVol`, 0 for a new member, the web's and the app's alike): the menu's music in the
+  menu, the world's sounds through a ride, no music in a ride. The same slider moves into the pause while it is open.
+  Nothing is made for a volume of 0, not even an `AudioContext`: the maintainer hates pages that sound unasked.
+- **The table** is `trainer/static/trainer/virtual-ride/audio/zones.js`, apart from the drawing: a sound changes there
+  and in its file, a map's look elsewhere. It is JSON inside `const SOUND_TABLE = ...;` (the Python tests read it):
+  - `sounds`: a name's file and gain; `pack: true` for the desktop app's alone; `fly: true` for a call that crosses.
+  - `zones`: `day` and `night` beds `[[sound, gain], ...]`, `spots` (calls) by day and by night, `every` [s, s].
+    A zone's day is the web's own files -- the web has neither a sky clock nor the pack.
+  - `biomes`: a kids' biome's zone by its English name as a slug (`Knights' Meadow` -> `knights-meadow`).
+  - `land`: a real route's zone by its `scenery`; `built` the zone that rises with the road's buildings (a town's).
+  - `animals` and `things`: what the desktop app hears where it stands (`desktop/page/sounds.js`).
+  - `routes`: a route heard at a scale of its own -- Thumbelina's rider is a thumb tall: its animals and things at
+    `scale` 0.5 sound an octave lower, twice as slow, heard twice as far, and its own `animals` sound there alone (a
+    butterfly's wings as something big's, a snail). Its zones are its own too (`tiny-*`: insects close and loud).
+  - `events`: a ride's moments, a quiet synthesized sound each on the web too -- the countdown, the start, a lap and
+    a lap record (`Records.lapRecord`), a segment and its best, a checkpoint, the finish, a workout's step, a star, a
+    device away and back, a snapshot, a calibration. A new moment: its `rideEvent` or `soundEvent('name')` and its line.
+- **The engine** is `audio/sound.js` (Web Audio): a zone's beds looped with 3 s equal-power seams, faded into the next
+  zone's over 150 m either side of where it begins; its calls panned left or right; the app's things through panners,
+  the nearest ten loops at a time. `soundState()` tells a test what is heard.
+- **The app** adds a zone's night by the sky (`nightOf`), its things (animals, geysers bursting, dragons' fire, rivers
+  along their ways, ponds, lava, fumaroles, windmills, the volcano) and the trees' rustle by the wind and the trees near.
+
+## Adding a route, an animal or a thing
+
+1. Each biome gets the zone that sounds like it; a new zone only for a new kind of place. Its day beds and calls must
+   be web files.
+2. A new animal that makes a sound in nature goes into `animals`; a silent one (a butterfly, a snail, a giraffe, a
+   kangaroo, a gummy bear) is left out, and is silent. A sleeper is silent whatever it is.
+3. A new thing that sounds (water, fire, a machine) goes into `things` and is read in `desktop/page/sounds.js`.
+4. New files: a recipe in `scripts/virtual_ride/sounds.py`, then `python scripts/virtual_ride/sounds.py <cache>
+   --only <names>`, `--publish` for pack files (uploads to the release `desktop-pack-sources`, pins
+   `desktop/packs/sources.json`). Commit the files, `audio/CREDITS.txt` and `sources.json`.
+5. Run `tests/test_virtual_ride_sounds.py`, `tests/e2e/test_virtual_ride_sounds.py` and `desktop/test/sounds.test.js`.
+
+## Where free sounds can be had (what was learned on 2026-12-19)
+
+- **Licences**: public domain, CC0, CC BY (credited); never SA, NC or ND (FR-DSK-041). Xeno-canto's are mostly
+  BY-NC-SA: skip that category whole.
+- **Freesound**: its robots.txt disallows `/search/` and ClaudeBot entirely; its API needs a member's key. Not used
+  without the maintainer's own key.
+- **OpenGameArt**: its robots.txt refuses Claude agents by name. **BigSoundBank** answers 403 to a script.
+  **Internet Archive** timed out from here.
+- **Wikimedia Commons** works through its API (`/w/api.php`, `list=categorymembers`; its search answered "too
+  busy"): one request every 6 s with a plain client name (no one's personal data), or it answers 429; its media
+  downloads (upload.wikimedia.org) answer 429 too while the API is walked -- fetch after. Read each file's
+  `LicenseShortName` and refuse anything SA, NC or ND. The categories worth walking:
+  - `Sounds of nature` (and its rivers, waterfalls, rainforest), `Audio files of animal sounds` (by genus inside),
+    `Cat sounds`, `Sounds of fire`, `Sounds of wind`;
+  - `PDsounds.org` (public domain ambiences: fields, beaches, night villages, rainforest);
+  - `Yellowstone sound library` (public domain, the NPS's: long stereo geysers, mud pots, hot springs, birds, bears);
+  - the British Library's African and other recordings (CC BY 4.0, credited "British Library").
+  - Walk a category one level deep, by the animal's genus (`Audio files of Loxodonta`, `Audio files of Felis
+    silvestris catus`): `Audio files of animal sounds` two levels deep is a thousand categories, hours at a request
+    every 6 s. Cache every answer, so a walk stopped goes on where it was.
+  - Not found free on 2026-12-19: a camel (silent), a zebra (a donkey's bray, its nearest kin, a little higher), a
+    mouse's squeak (a guinea pig's, higher; a mouse's own are mostly beyond hearing), a macaw (all BY-SA).
+- **The NPS sound gallery** (www.nps.gov/subjects/sound/gallery.htm): public domain, short clips (2-30 s) for calls.
+- **Make what is noise**: wind, leaves, bamboo, fizz, cave drips, a dragon's wings and fire, a volcano's rumble, a
+  windmill, ice cracking, distant traffic, chimes -- `scripts/virtual_ride/sound_synth.py`, seeded, the site's (CC0).
+
+## Making a file
+
+- `sounds.py` recipes: `parts` [{`src`, `at`: seconds, `"loud"` (round its loudest moment) or `"steady"` /
+  `"steady2"` (its most even stretches, no handling noise), `dur`, `gain` dB, `speed` (slower is lower: a dragon's
+  roar is a grizzly's at 0.62), `hp`/`lp` Hz, `place`, `pan`}] or `synth`.
+- One format: MP3 at 44.1 kHz -- beds stereo at 96 kbit/s (30-40 s), calls and things mono at 64 kbit/s. Beds at
+  -22 LUFS, calls at -18; the table's gains mix them. All the web's files are some 10 MB; a ride fetches its zones'.
+- Real stereo where the recording is; a mono recording in a bed is laid twice, from two stretches, panned apart.
+- **No one listened while choosing**: an agent cannot hear. Sounds were picked by description, by loudness tracks and
+  by checks of level and stereo spread. Ask the maintainer to listen, and say so in the pull request.
+
+## Checks
+
+- `tests/test_virtual_ride_sounds.py`: every biome has a zone, every sound its file, every file its credit, the pack
+  pinned with licences it may ship, the day the web's own.
+- `tests/e2e/test_virtual_ride_sounds.py`: one volume and its place in the pause, an old ride volume dropped, zones
+  shared round a border, a town rising with its buildings, nothing made at volume 0, a ride heard and falling quiet.
+- `desktop/test/sounds.test.js`: the night's share, the leaves', a river's nearest point, a kids' river's side.

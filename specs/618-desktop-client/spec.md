@@ -585,6 +585,20 @@ opens on a list of the three and Guest, and each picks their own.
   for a sun that jumped a degree -- the sky's time changed --, so a slow computer finishes it; a field shown for a sun
   since jumped shades nothing, the new one fading in from none. The near shadows stay
   the shadow map's, on high.
+- **FR-DSK-077**: A ride MUST be heard as the page hears it (`specs/site/site-shell.md`, its zones' beds and calls by
+  day) and more (the maintainer, 2026-12-19, tmp/tasks.txt task 25; `desktop/page/sounds.js`): a zone's night beds and
+  calls by the sky's clock -- the day's birds falling quiet and the night's crickets, frogs and owls coming in as the
+  light goes, the dusk's glow counted as some day --; each thing that sounds in nature where it stands, panned as the
+  camera hears it and quieter as it is further off, the nearest ten loops at a time -- a kids' map's animals by their
+  kinds (a dragon's wings as it flies, its roar now and then and its fire as it breathes it; an elephant's trumpet; a
+  cat's meow; a sleeper silent), a geyser as it bursts, a windmill's sails, a lava pool, a fumarole, a pond (lemonade
+  fizzing), a river of water or of chocolate, the volcano's rumble, a real map's rivers along their ways --; and the
+  trees' rustle as loud as the wind and as many trees as stand within 40 m. What each says is the page's table
+  (`audio/zones.js` "animals" and "things"); its files are the sounds pack's, fetched once (FR-DSK-062): a thing whose
+  sound has not come is silent, as on the web. One volume, the page's. A route may be heard at a scale of its own
+  (`audio/zones.js` "routes"; the maintainer, 2026-12-19): on Thumbelina's, whose rider is a thumb tall, its animals
+  and things sound an octave lower and twice as slow and are heard from twice as far -- a bee a big thing's buzz --,
+  and its butterflies' wings beat as something big's do, a snail squelching as it crawls.
 
 ### Key Entities
 
