@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
 import { hookMaterial } from '../page/farsun.js';
-import { GLSL, POOLS, POOL_STOPS, lampLit, nearestPools, poolShare } from '../page/lamplight.js';
+import { POOLS, STOPS_GLSL, lampLit, nearestPools, poolShare } from '../page/lamplight.js';
 
 test('a lamp\'s pool is brightest under it, a third of that by half way out and nothing at its rim, with no step anywhere', () => {
   assert.equal(poolShare(0), 0.9);
@@ -28,8 +28,10 @@ test('the pools lit are the nearest the camera, nearest first, as many as the sh
   assert.deepEqual(nearestPools([], 0, 0), []);
 });
 
-test('the shaders\' pool is made from the same stops as the pool here: each stop\'s place and brightness in it', () => {
-  for (const [r, a] of POOL_STOPS) assert.ok(GLSL.includes(r.toFixed(3)) && GLSL.includes(a.toFixed(3)), String(r));
+test('the shaders\' pool between its stops is the pool here: their own code run at every hundredth of the way out', () => {
+  const mix = (x, y, t) => (Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * t) : x + (y - x) * t), vec3 = (...v) => v;
+  const run = new Function('r', 'mix', 'vec3', `let a = 0, c = [0, 0, 0]; ${STOPS_GLSL.replace(/float t/g, 'let t')}; return a;`);
+  for (let r = 0; r < 1; r += 0.01) assert.ok(Math.abs(run(r, mix, vec3) - poolShare(r)) < 1e-9, String(r));
 });
 
 test('a baked tree keeps the far ridge\'s shade and loses its real lights, whichever of the two patches comes first', () => {
@@ -43,7 +45,8 @@ test('a baked tree keeps the far ridge\'s shade and loses its real lights, which
     const f = sh.fragmentShader, how = lampsFirst ? 'the lamps first' : 'the ridge first';
     assert.ok(f.includes('directLight.color *= farSunAt( vFarSunXZ );'), how); // the ridge's shade kept
     assert.ok(!f.includes('NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )') && !f.includes('NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )'), how);
-    assert.ok(f.includes('diffuseColor.rgb * lampPoolLight(vLampAt)') && sh.vertexShader.includes('vLampAt ='), how);
+    // its pools kept near the tree's foot, not each pixel's own height: a crown over 6 m up took none (review)
+    assert.ok(f.includes('diffuseColor.rgb * lampPoolLight(vLampAt, vLampFoot)') && sh.vertexShader.includes('vLampFoot ='), how);
   }
   // the ground's: added to its light, its real lights kept, its own hook run first
   const ground = new THREE.MeshLambertMaterial();
@@ -51,5 +54,5 @@ test('a baked tree keeps the far ridge\'s shade and loses its real lights, which
   lampLit(THREE, ground);
   const sh = shader();
   ground.onBeforeCompile(sh, null);
-  assert.ok(sh.marked && sh.fragmentShader.includes('outgoingLight += lampPoolLight(vLampAt)') && sh.fragmentShader.includes('#include <lights_fragment_begin>'));
+  assert.ok(sh.marked && sh.fragmentShader.includes('outgoingLight += lampPoolLight(vLampAt, vLampAt.y)') && sh.fragmentShader.includes('#include <lights_fragment_begin>'));
 });

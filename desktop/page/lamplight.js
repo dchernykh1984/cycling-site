@@ -29,7 +29,7 @@ export function nearestPools(pools, x, z, n = POOLS) {
 
 const num = v => v.toFixed(3), vec3 = c => `vec3(${c.map(num).join(', ')})`;
 // a pool's brightness a and colour c r of the way out, between POOL_STOPS
-const STOPS_GLSL = POOL_STOPS.slice(1).map(([r1, a1, c1], k) => {
+export const STOPS_GLSL = POOL_STOPS.slice(1).map(([r1, a1, c1], k) => {
   const [r0, a0, c0] = POOL_STOPS[k];
   return `if (r < ${num(r1)}) { float t = (r - ${num(r0)}) / ${num(r1 - r0)}; a = mix(${num(a0)}, ${num(a1)}, t); c = mix(${vec3(c0)}, ${vec3(c1)}, t); }`;
 }).join(' else ');
@@ -38,7 +38,9 @@ export const GLSL = `
 uniform vec4 lampPoolAt[LAMP_POOLS];
 uniform float lampPoolGlow;
 varying vec3 vLampAt;
-vec3 lampPoolLight(vec3 at) {
+varying float vLampFoot;
+// the pools' light at a place; level: the height its pools are kept near -- the ground's own, a tree's foot
+vec3 lampPoolLight(vec3 at, float level) {
   vec3 sum = vec3(0.0);
   if (lampPoolGlow <= 0.0) return sum;
   for (int i = 0; i < LAMP_POOLS; i++) {
@@ -50,7 +52,7 @@ vec3 lampPoolLight(vec3 at) {
     float r = sqrt(r2) / p.w, a = 0.0;
     vec3 c = vec3(0.0);
     ${STOPS_GLSL}
-    sum += c * a * (1.0 - smoothstep(${POOL_DY_M[0].toFixed(1)}, ${POOL_DY_M[1].toFixed(1)}, abs(at.y - p.y)));
+    sum += c * a * (1.0 - smoothstep(${POOL_DY_M[0].toFixed(1)}, ${POOL_DY_M[1].toFixed(1)}, abs(level - p.y)));
   }
   return sum * lampPoolGlow;
 }
@@ -82,20 +84,23 @@ export function lampLit(THREE, material, { albedo = false, strength = 1 } = {}) 
   material.onBeforeCompile = (shader, renderer) => {
     if (before) before.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = `varying vec3 vLampAt;\n${shader.vertexShader}`.replace('#include <project_vertex>', [
+    // where each point is, and its thing's foot: a tree is lit by the pools round the ground it stands on, its crown
+    // too -- kept near the pixel's own height, a crown more than 6 m over the road took none (review, 2026-12-19)
+    shader.vertexShader = `varying vec3 vLampAt;\nvarying float vLampFoot;\n${shader.vertexShader}`.replace('#include <project_vertex>', [
       '#include <project_vertex>',
-      '  { vec4 lampAt = vec4(transformed, 1.0);',
+      '  { vec4 lampAt = vec4(transformed, 1.0), lampFoot = vec4(0.0, 0.0, 0.0, 1.0);',
       '  #ifdef USE_INSTANCING',
-      '    lampAt = instanceMatrix * lampAt;',
+      '    lampAt = instanceMatrix * lampAt; lampFoot = instanceMatrix * lampFoot;',
       '  #endif',
-      '    vLampAt = (modelMatrix * lampAt).xyz; }',
+      '    vLampAt = (modelMatrix * lampAt).xyz; vLampFoot = (modelMatrix * lampFoot).y; }',
     ].join('\n'));
     let f = `${GLSL}\n${shader.fragmentShader}`;
     // without its point and spot lights: three.js writes their numbers in for their names, so a #define cannot
     if (albedo) f = withoutRealLights(f, THREE.ShaderChunk.lights_fragment_begin);
     shader.fragmentShader = f.replace('#include <opaque_fragment>', albedo
-      ? `outgoingLight += diffuseColor.rgb * lampPoolLight(vLampAt) * ${strength.toFixed(2)};\n#include <opaque_fragment>`
-      : `outgoingLight += lampPoolLight(vLampAt) * ${strength.toFixed(2)};\n#include <opaque_fragment>`);
+      // a crown over the lamp's head less as it rises, as the lamp's own light left it: whole to 9 m, 0.3 by 20 m
+      ? `outgoingLight += diffuseColor.rgb * lampPoolLight(vLampAt, vLampFoot) * (1.0 - 0.7 * smoothstep(9.0, 20.0, vLampAt.y - vLampFoot)) * ${strength.toFixed(2)};\n#include <opaque_fragment>`
+      : `outgoingLight += lampPoolLight(vLampAt, vLampAt.y) * ${strength.toFixed(2)};\n#include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => `${key}|lamp-pools-${albedo ? 'albedo' : 'added'}-${strength}`;
   material.needsUpdate = true;
