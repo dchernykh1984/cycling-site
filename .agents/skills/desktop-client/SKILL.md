@@ -167,9 +167,11 @@ worked out anew every 40 m.
 - Its shorts run across the cleft between its buttocks, as cycling shorts do (the maintainer, 2026-12-19: the halves
   stood too far apart): standing, before the seat, `bridge_cleft` draws the back's points between each height's two
   buttock tops out to the line between them (`CLEFT_*`; the build prints how many and how far), from 20 cm under the
-  hip joints -- lower, it drew the inner thighs into a notch by the saddle -- up to the shorts' waist, and no point
-  more than 3 cm: the cleft's own are 2 cm deep at the most, the crotch's 8-9 cm, and those folded faces inside out
-  over the saddle (review); seated, the man's cleft still
+  hip joints -- lower, it drew the inner thighs into a notch by the saddle -- up to the shorts' waist. As built, the
+  cleft's points lie up to 5 cm deep and 7-9 cm behind the hip joints, the crotch's 0.3-3 cm behind them and 8-9 cm
+  deep: the crotch, nearer than 5 cm behind the joints, is left as it is -- drawn out, it folded faces inside out over
+  the saddle (review) --, and so is a point deeper than 6 cm, the move fading to none over its last centimetre: a
+  point skipped beside one moved all the way creased the cleft's bottom (review). Seated, the man's cleft still
   shows a little, folded by the skin's blend as one leg rises and one falls. Tried and dropped: bridging it again seated
   and taking each point's way back through its bones (the waistband went jagged), the cleft given to the pelvis (the
   shorts tore at the side), both thighs' weights evened across it (no change).
