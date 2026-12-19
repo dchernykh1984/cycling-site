@@ -222,6 +222,16 @@ test("a flier stands in its figure as the app stands it: the parrot's head ahead
   assert.deepEqual(at(0, 0, 8), [4.2, 0, 0]);
 });
 
+test("a flier askew in its file is as large as its figure, measured on its own corners (review)", () => {
+  // a flat diamond 10 long and 2 wide, turned as the bee is: its meshes' turned boxes are larger than it is
+  const model = meshes([[-5, 0, 0, 0, 0, 1, 5, 0, 0], [-5, 0, 0, 5, 0, 0, 0, 0, -1], [-5, 0, 0, 0, 0.5, 0, 5, 0, 0]]);
+  const figure = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 2, 1));
+  const { wrap } = fitted(THREE, model, ANIMALS.bee.find(m => m.file === 'bee.glb'), figure);
+  wrap.updateMatrixWorld(true);
+  const size = new THREE.Box3().setFromObject(wrap, true).getSize(new THREE.Vector3());
+  assert.ok(Math.abs(Math.max(size.x, size.y, size.z) - 2) < 1e-6, size.toArray().join());
+});
+
 test("a bird's feathers beat on its body's line: the cut as the app makes it, its body in a mesh of its own, its groups not moved to a root", t => {
   const said = t.mock.method(console, 'warn', () => {});
   // its body and a flank's feather in one mesh, its wing feathers in another, as the parrot's materials part them: the
