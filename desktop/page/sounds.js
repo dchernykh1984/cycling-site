@@ -14,13 +14,12 @@ const RIVER_EVERY_M = 4; // a river's nearest point found again once the camera 
 const POND_FROM_M = 10; // a pond as small as a geyser's foot is no pond
 const WAYS_MEET_M = 1; // two ways of a river whose ends are this close meet there
 // A movement's beats as it is drawn (the maintainer, 2026-12-19: a dragon's wings and their sound out of step): a wing
-// turned over once it is back BEAT_TURN of its swing from its top -- its whoosh's loudest then a sixth of a stroke on,
-// mid-way down --, a stroke counted when it is BEAT_LEAST of the wing's swings, the swings forgotten by BEAT_FORGET a
+// turned over once it is back BEAT_TURN of its swing from its turn, a stroke counted when it is BEAT_LEAST of the
+// wing's swings, the swings forgotten by BEAT_FORGET a
 // stroke as a wing beats smaller; the BEATS_NEAR nearest beating things heard at once -- four dragons' wings, each in
 // its own step, beat as none of them did (review, 2026-12-19)
 const BEAT_TURN = 0.15, BEAT_LEAST = 0.5, BEAT_FORGET = 0.9, BEATS_NEAR = 3;
-// a windmill's sails, and how far into its file its sail's whoosh is at its loudest: measured, its quiet start trimmed
-const SAILS = 4, SAIL_LEAD_S = 0.39;
+const SAILS = 4; // a windmill's
 
 // How much of the night it is, 0 by day and 1 at night, by the sky's light (sky.js lightOf): the dusk's glow counts as
 // some day, so that the day's birds fall quiet and the night's crickets come in as the light goes
@@ -83,24 +82,36 @@ export function wingUp(a) {
   return w ? w.rotation.z : null;
 }
 
-// A wing's beat from how high it stands, frame by frame (st: its own state, {} at first): 'down' as it starts down,
-// 'up' as it starts up, null between -- each when it is back BEAT_TURN of its swing from its turn, so that a wiggle
-// within a stroke is none. Its swing is learnt from its strokes: the first counted as it comes
-export function wingBeat(st, up) {
-  if (st.top == null) { st.top = st.low = up; st.rising = true; st.most = 0; return null; }
-  if (st.rising ? up >= st.top : up <= st.low) { if (st.rising) st.top = up; else st.low = up; return null; }
-  const turn = BEAT_TURN * st.most;
-  if (st.rising ? up > st.top - turn : up < st.low + turn) return null;
-  const stroke = st.top - st.low, beat = stroke > 0 && stroke >= BEAT_LEAST * st.most ? (st.rising ? 'down' : 'up') : null;
-  st.most = Math.max(stroke, st.most * BEAT_FORGET);
-  if (st.rising) { st.rising = false; st.low = up; } else { st.rising = true; st.top = up; }
+// A wing's beats from how high it stands, frame by frame (st: its own state, {} at first; dt: seconds since the last
+// frame; lead: seconds from its sound's start to its loudest, at its pace): 'down' timed for its whoosh to be loudest
+// mid-way down its stroke, where the wing is quickest, 'up' the same on its way up, null between -- told at the turn,
+// a slow figure's whoosh came a quarter of a second early and a butterfly's at the bottom (review, 2026-12-19). A
+// stroke is told by its turn, once the wing is back BEAT_TURN of its swing (a wiggle within a stroke is none); its
+// middle lies half its last swing on, reached as fast as the wing goes: its beat starts lead before, or at once if
+// that has gone by. Its swing is learnt from its strokes, the first counted as it comes
+export function wingBeat(st, up, dt = 0, lead = 0) {
+  if (st.top == null) { Object.assign(st, { top: up, low: up, rising: true, most: 0, was: up, due: null }); return null; }
+  const v = dt > 0 ? (up - st.was) / dt : 0;
+  st.was = up;
+  if (st.rising ? up >= st.top : up <= st.low) { if (st.rising) st.top = up; else st.low = up; }
+  else if (st.rising ? up <= st.top - BEAT_TURN * st.most : up >= st.low + BEAT_TURN * st.most) {
+    const stroke = st.top - st.low;
+    st.due = stroke > 0 && stroke >= BEAT_LEAST * st.most ? { beat: st.rising ? 'down' : 'up', mid: (st.top + st.low) / 2 } : null;
+    st.most = Math.max(stroke, st.most * BEAT_FORGET);
+    if (st.rising) { st.rising = false; st.low = up; } else { st.rising = true; st.top = up; }
+  }
+  if (!st.due) return null;
+  const { beat, mid } = st.due, past = beat === 'down' ? mid - up : up - mid, speed = beat === 'down' ? -v : v;
+  if (past < 0 && !(speed > 0 && -past / speed <= lead)) return null;
+  st.due = null;
   return beat;
 }
 
-// A windmill's beats as its sails turn (turned: radians gone round, on and on; speed: radians a second): 'sail' as one
-// sweeps past the bottom -- its whoosh begun SAIL_LEAD_S before, at its loudest as it passes -- and 'creak' once a turn
-export function sailBeat(st, turned, speed) {
-  const sail = Math.floor((turned + SAIL_LEAD_S * speed) / (2 * Math.PI / SAILS)), round = Math.floor(turned / (2 * Math.PI));
+// A windmill's beats as its sails turn (turned: radians gone round, on and on; speed: radians a second; lead: seconds
+// from its whoosh's start to its loudest): 'sail' as one sweeps past the bottom -- its whoosh begun lead before, at its
+// loudest as it passes -- and 'creak' once a turn
+export function sailBeat(st, turned, speed, lead = 0) {
+  const sail = Math.floor((turned + lead * speed) / (2 * Math.PI / SAILS)), round = Math.floor(turned / (2 * Math.PI));
   const out = [];
   if (st.sail != null && sail !== st.sail) out.push('sail');
   if (st.round != null && round !== st.round) out.push('creak');
@@ -114,9 +125,9 @@ export const beatReach = s => s.beats || [s.range, s.ref];
 
 // The beats of what sounds as it moves -- a flier's wings, a windmill's sails --, as they are drawn this frame: the
 // BEATS_NEAR nearest within their ranges heard, none while the sound sleeps (awake false); shoot(source, sound, share,
-// metres off). One out of range or not drawn starts over as it comes back, and so does a wing whose model has come in
+// metres off); dt the frame's seconds, each source's lead its sound's start to its loudest. One out of range or not drawn starts over as it comes back, and so does a wing whose model has come in
 // place of its figure: its swing was learnt in another measure (review, 2026-12-19)
-export function beatsDue(sources, cam, awake, shoot) {
+export function beatsDue(sources, cam, awake, shoot, dt = 0) {
   const heard = [];
   for (const s of sources) {
     if (!s.wing && !s.sails) continue;
@@ -126,9 +137,9 @@ export function beatsDue(sources, cam, awake, shoot) {
     if (!(d < range)) continue;
     s.beat ||= { from };
     let got = [];
-    if (s.sails) got = sailBeat(s.beat, s.sails.turned(), s.sails.speed).map(k => [s[k], 1]);
+    if (s.sails) got = sailBeat(s.beat, s.sails.turned(), s.sails.speed, s.lead || 0).map(k => [s[k], 1]);
     else {
-      const up = s.wing(), beat = up == null ? null : wingBeat(s.beat, up);
+      const up = s.wing(), beat = up == null ? null : wingBeat(s.beat, up, dt, s.lead || 0);
       if (beat === 'down') got = [[s.flap, 1]];
       else if (beat === 'up' && s.up) got = [[s.flap, s.up]];
     }
@@ -263,7 +274,9 @@ export function startSounds(sky) {
         return p;
       } });
     });
-    return out.map(s => scaled(s, scale));
+    // a beat's sound started its lead before the moment it marks: its loudest (audio/zones.js "peak") at its pace
+    const peak = name => (SOUND_TABLE.sounds[name] || {}).peak || 0;
+    return out.map(s => scaled(s, scale)).map(s => (s.flap || s.sail ? { ...s, lead: peak(s.flap || s.sail) / (s.rate || 1) } : s));
   }
   // the trees in cells, counted round the camera as it goes
   function treesOf() {
@@ -271,7 +284,7 @@ export function startSounds(sky) {
     return (x, z) => treesNear(cells, x, z);
   }
   let treesAt = 0;
-  function frame() {
+  function frame(dt) {
     if (!world || !scenery) return;
     if (world !== built) {
       built = world; Sound.sources = sourcesOf(world); trees = treesOf();
@@ -284,7 +297,7 @@ export function startSounds(sky) {
     beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share, d) => {
       const [range, ref] = beatReach(s);
       soundShot(name, s.at({}), s.gain * share * soundEdge(d, range), ref, s.animal ? s : null, s.rate, true);
-    });
+    }, dt);
     // the trees' rustle, its count taken a few times a second
     const leaves = things.leaves;
     if (leaves && trees && ++treesAt % 10 === 0) {
@@ -293,5 +306,5 @@ export function startSounds(sky) {
     }
   }
   // a fault here never stops the ride drawing, as the page's own sound's never does (soundTick): told once (review)
-  appHooks.frame.push(() => { try { frame(); } catch (e) { if (!Sound.fault) { Sound.fault = true; console.warn('sound:', e); } } });
+  appHooks.frame.push(dt => { try { frame(dt); } catch (e) { if (!Sound.fault) { Sound.fault = true; console.warn('sound:', e); } } });
 }

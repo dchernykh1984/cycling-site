@@ -357,7 +357,7 @@ SOUNDS: dict[str, dict[str, Any]] = {
     "volcano": {"kind": "loop", "synth": lambda: synth.rumble(20)},
     # a wing's downstroke, played as the wing drawn starts down: a dragon's, a butterfly's to a thumb
     "flap": {"kind": "call", "synth": lambda: synth.flap(8)},
-    "flap-light": {"kind": "call", "synth": lambda: synth.flap(18, seconds=0.45, low=140, high=900)},
+    "flap-light": {"kind": "call", "synth": lambda: synth.flap(18, seconds=0.45, low=140, high=900, attack=0.03)},
     "squelch": {"kind": "loop", "synth": lambda: synth.squelch(19)},  # a snail's, to a thumb
     "fire": {"kind": "call", "synth": lambda: synth.fire(9)},
     # a dragon's roar: a grizzly's and a lion's together, both slowed -- lower, bigger

@@ -143,26 +143,29 @@ test('a dragon\'s fire is heard once a breath and a geyser once a burst, near th
   assert.equal(shots.length, 3);
 });
 
-test('a wing is heard starting down once a stroke, mid-way down its stroke, and starting up as it turns, a wiggle never', () => {
-  const st = {}, beats = [], f = 1.2, fps = 60;
-  for (let i = 0; i < 5 * fps; i++) {
-    const t = i / fps, wiggle = 0.02 * Math.sin(2 * Math.PI * 9 * t); // a model's small shake within its stroke
-    const b = wingBeat(st, Math.sin(2 * Math.PI * f * t) + wiggle);
-    if (b) beats.push([b, t]);
-  }
-  const downs = beats.filter(([b]) => b === 'down').map(([, t]) => t), ups = beats.filter(([b]) => b === 'up');
-  assert.equal(downs.length, 6); // its six tops in five seconds, the first one too
-  assert.equal(ups.length, 6);
-  downs.slice(1).forEach(t => {
-    const after = ((t * f - 0.25) % 1 + 1) % 1; // how far past its top, in strokes
-    assert.ok(after > 0.05 && after < 0.2, `${t}: ${after}`); // within the first fifth of its way down
-  });
+test('a wing\'s whoosh is loudest mid-way down its stroke, where it is quickest, once a stroke, and so on its way up', () => {
+  const run = lead => {
+    const st = {}, beats = [], f = 1.2, fps = 60;
+    for (let i = 0; i < 5 * fps; i++) {
+      const t = i / fps, wiggle = 0.02 * Math.sin(2 * Math.PI * 9 * t); // a model's small shake within its stroke
+      const b = wingBeat(st, Math.sin(2 * Math.PI * f * t) + wiggle, 1 / fps, lead);
+      if (b) beats.push([b, ((t * f - 0.25) % 1 + 1) % 1]); // how far past its top, in strokes
+    }
+    return beats;
+  };
+  const at = run(0), downs = at.filter(([b]) => b === 'down').map(([, x]) => x), ups = at.filter(([b]) => b === 'up').map(([, x]) => x);
+  assert.equal(downs.length, 6); // its six strokes down in five seconds, the first one too
+  assert.equal(ups.length, 5); // the sixth up comes as the five seconds end
+  downs.slice(1).forEach(x => assert.ok(Math.abs(x - 0.25) < 0.03, String(x))); // the middle of its way down
+  ups.forEach(x => assert.ok(Math.abs(x - 0.75) < 0.03, String(x))); // and of its way up
+  // its sound's loudest a tenth of a second in: begun that much before the middle
+  run(0.1).filter(([b]) => b === 'down').slice(1).forEach(([, x]) => assert.ok(x > 0.1 && x < 0.2, String(x)));
 });
 
 test('a windmill\'s sails are heard as each sweeps past the bottom, a creak once a turn, at the windmill\'s own pace', () => {
   for (const speed of [0.5, 1]) {
     const st = {}, heard = [];
-    for (let i = 0; i <= 60 * 2 * Math.PI / speed + 2; i++) heard.push(...sailBeat(st, speed * i / 60 + 1e-6, speed)); // a turn and a little
+    for (let i = 0; i <= 60 * 2 * Math.PI / speed + 2; i++) heard.push(...sailBeat(st, speed * i / 60 + 1e-6, speed, 0.39)); // a turn and a little
     assert.equal(heard.filter(k => k === 'sail').length, 4, String(speed));
     assert.equal(heard.filter(k => k === 'creak').length, 1, String(speed));
   }

@@ -7,7 +7,8 @@
      (desktop/packs/sources.json) --, its gain, "fly": a call crossing from one side to the other as it sounds. A
      sound of a movement drawn -- a wing's beat, a sail's sweep -- is one beat, played as the movement drawn makes it
      (desktop/page/sounds.js), never a loop of a rhythm of its own: a dragon's loop of wings beat out of step with the
-     wings drawn (the maintainer, 2026-12-19).
+     wings drawn (the maintainer, 2026-12-19). Its "peak": seconds into its file to its loudest, measured -- started so
+     long before the moment it marks (a wing mid-way down, a sail at the bottom).
    zones: what a stretch of a route hears -- "day" and "night" its beds, [[sound, gain], ...], looped, faded into the
      next zone's; "spots" its calls now and then, left or right, by day and by night, "every" [s, s] between them.
      A zone's night is the desktop app's alone (the web has no sky clock): where its night's beds cannot be had, the
@@ -99,12 +100,12 @@ const SOUND_TABLE = {
     "lemonade": {"file": "lemonade.mp3", "gain": 1, "pack": true},
     "geyser-pool": {"file": "geyser-pool.mp3", "gain": 1, "pack": true},
     "geyser-burst": {"file": "geyser-burst.mp3", "gain": 1, "pack": true},
-    "sail": {"file": "sail.mp3", "gain": 1, "pack": true},
+    "sail": {"file": "sail.mp3", "gain": 1, "pack": true, "peak": 0.38},
     "creak": {"file": "creak.mp3", "gain": 0.6, "pack": true},
     "lava": {"file": "lava.mp3", "gain": 1, "pack": true},
     "fumarole": {"file": "fumarole.mp3", "gain": 1, "pack": true},
     "volcano": {"file": "volcano.mp3", "gain": 1, "pack": true},
-    "flap": {"file": "flap.mp3", "gain": 1, "pack": true},
+    "flap": {"file": "flap.mp3", "gain": 1, "pack": true, "peak": 0.06},
     "fire": {"file": "fire.mp3", "gain": 1, "pack": true},
     "roar": {"file": "roar.mp3", "gain": 1, "pack": true},
     "baby-roar": {"file": "baby-roar.mp3", "gain": 1, "pack": true},
@@ -124,7 +125,7 @@ const SOUND_TABLE = {
     "swallow": {"file": "swallow.mp3", "gain": 1, "pack": true},
     "snuffle": {"file": "snuffle.mp3", "gain": 1, "pack": true},
     "squeak": {"file": "squeak.mp3", "gain": 1, "pack": true},
-    "flap-light": {"file": "flap-light.mp3", "gain": 1, "pack": true},
+    "flap-light": {"file": "flap-light.mp3", "gain": 1, "pack": true, "peak": 0.03},
     "buzz-big": {"file": "buzz-big.mp3", "gain": 1, "pack": true},
     "squelch": {"file": "squelch.mp3", "gain": 1, "pack": true},
     "beep": {"file": "moment-beep.mp3", "gain": 0.6},

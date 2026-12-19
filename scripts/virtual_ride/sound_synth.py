@@ -194,14 +194,15 @@ def chimes(seed: int, seconds: float = 30) -> np.ndarray:
     return _norm(_reverb(out, rng, 1.6, 0.35, 9000), 0.7)
 
 
-def flap(seed: int, seconds: float = 0.7, low: float = 70, high: float = 420) -> np.ndarray:
-    """A wing's downstroke: a deep whoosh with the flutter of its skin, its loudest a fifteenth of a second in; mono,
-    played as a wing drawn starts down (desktop/page/sounds.js beatsDue), never as a loop of a beat of its own -- a
-    dragon's loop of wings beat out of step with the wings drawn (the maintainer, 2026-12-19)."""
+def flap(seed: int, seconds: float = 0.7, low: float = 70, high: float = 420, attack: float = 0.07) -> np.ndarray:
+    """A wing's downstroke: a deep whoosh with the flutter of its skin, its loudest `attack` seconds in; mono, played
+    for that loudest to come mid-way down a wing drawn (desktop/page/sounds.js beatsDue), never as a loop of a beat of
+    its own -- a dragon's loop of wings beat out of step with the wings drawn (the maintainer, 2026-12-19). A quick
+    wing's is quick to rise: a butterfly's, played at half pace on Thumbelina's, came at the bottom of its stroke."""
     rng = _rng(seed)
     m = int(seconds * RATE)
     t = np.arange(m) / RATE
-    a = 0.07
+    a = attack
     shape = (t / a) * np.exp(1 - t / a)
     body = _band(rng.standard_normal(m), low, high) * shape
     skin = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 26 * t))
