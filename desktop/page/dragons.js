@@ -130,7 +130,7 @@ export function birdBody(poses, near) {
 export function fitted(THREE, model, spec, figure) {
   const turned = placed(THREE, model, spec), wrap = new THREE.Group();
   wrap.add(turned); wrap.updateMatrixWorld(true);
-  const own = new THREE.Box3().setFromObject(turned), size = own.getSize(new THREE.Vector3()), had = figure.getSize(new THREE.Vector3());
+  const own = new THREE.Box3().setFromObject(turned, true), size = own.getSize(new THREE.Vector3()), had = figure.getSize(new THREE.Vector3());
   const scale = (spec.size || 1) * Math.max(had.x, had.y, had.z) / Math.max(size.x, size.y, size.z, 1e-6);
   if (!(scale > 0 && Number.isFinite(scale))) return null;
   const mid = own.getCenter(new THREE.Vector3());
