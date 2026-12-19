@@ -7659,5 +7659,5 @@ msgid "Every day is a stage"
 msgstr "Каждый день — отдельный этап"
 
 #: tracking/forms.py
-msgid "Each day its own start, its own window for readers, its own finish and results. Off: the event is one race, through midnight too."
-msgstr "У каждого дня свой старт, своё окно для зрителей, свой финиш и результаты. Выключено: мероприятие — одна гонка, в том числе через полночь."
+msgid "Each day its own start, its own window for readers and its own finish. Off: the event is one race, through midnight too."
+msgstr "У каждого дня свой старт, своё окно для зрителей и свой финиш. Выключено: мероприятие — одна гонка, в том числе через полночь."
