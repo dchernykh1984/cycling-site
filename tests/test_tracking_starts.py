@@ -99,8 +99,13 @@ class GroupStartsTest(TestCase, ApiTestMixin):
         self.assertEqual([line.split("#")[0] for line in lines], ["Women 1", "Men"])
         self.assertEqual(GroupTimesUpload.objects.get(device_id=ONLINE_JUDGE_DEVICE).priority, 90)
 
-    def _stages(self):
+    def _stages(self, first=-1, last=0):
+        """Every day a stage, of an event from ``first`` to ``last`` days off the crossings' day in its zone."""
         EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=True)
+        day = self.noon.date()
+        type(self.comp).objects.filter(pk=self.comp.pk).update(
+            date_start=day + datetime.timedelta(days=first), date_end=day + datetime.timedelta(days=last)
+        )
         self.tracking.refresh_from_db()
 
     def test_a_race_of_days_writes_each_group_once_with_the_latest_days_start(self):
@@ -133,6 +138,14 @@ class GroupStartsTest(TestCase, ApiTestMixin):
         start = self.noon - datetime.timedelta(seconds=82800)
         self.assertEqual(self._lines(), [f"1#{streams.clock(start, self.comp.timezone)}#"])
 
+    def test_a_race_of_days_takes_no_start_from_a_margins_day(self):
+        # the event's last stage today: a rider's phone still recording passes the start gate tomorrow, inside the
+        # margin -- the group's start stays today's (review)
+        self._stages(first=0, last=0)
+        self._rider("a", None, 0)
+        self._rider("b", None, 10, 86400 + 600)
+        self.assertEqual(self._lines(), [f"1#{streams.clock(self.noon, self.comp.timezone)}#"])
+
     def test_switching_every_day_a_stage_writes_the_groups_starts_anew(self):
         # a start a day or the race's one: the switch moves no crossing, so the recount left the other way's start in
         # the stream (review)
@@ -140,6 +153,9 @@ class GroupStartsTest(TestCase, ApiTestMixin):
         self._rider("b", None, 0)
         yesterday = self.noon - datetime.timedelta(seconds=86400)
         self.assertEqual(self._lines(), [f"1#{streams.clock(yesterday, self.comp.timezone)}#"])  # one race: its first
+        self._stages()  # the event's days yesterday and today, the setting still off on the form's instance
+        EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=False)
+        self.tracking.refresh_from_db()
         form = TrackingSettingsForm(settings_of(self.tracking) | {"stages_by_day": True}, instance=self.tracking)
         self.assertTrue(form.is_valid(), form.errors)
         form.save()
