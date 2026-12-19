@@ -212,3 +212,6 @@ def test_a_movement_drawn_sounds_its_beats_as_it_makes_them_never_a_loop_of_a_rh
     assert beating["butterfly"].get("flap") and not beating["butterfly"].get("loop")
     windmill = table["things"]["windmill"]
     assert windmill.get("sail") and windmill.get("creak") and not windmill.get("loop")
+    # each started its loudest's seconds before the moment it marks: a slow wing's came early, a quick one's late
+    for name in (beating["dragon"]["flap"], beating["butterfly"]["flap"], windmill["sail"]):
+        assert 0 < table["sounds"][name]["peak"] < 1, name
