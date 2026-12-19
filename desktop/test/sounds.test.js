@@ -50,7 +50,7 @@ test('an animal is heard all the while it is seen -- a bee as it flutters, a sna
   assert.equal(bee.loop, 'buzz'); // its loop kept: only a flier's was, and no bee was ever heard (review, 2026-12-19)
   assert.deepEqual(bee.at(), { x: 1, y: 2, z: 3 });
   assert.equal(animalSource({ move: 'walk', g }, { loop: 'squelch' }).loop, 'squelch');
-  assert.equal(animalSource({ move: 'sleep', g }, { loop: 'wings' }), null);
+  assert.equal(animalSource({ move: 'sleep', g }, { flap: 'flap', up: 0.35 }), null); // a sleeping dragon: silent
   assert.equal(animalSource({ move: 'hop', g }, undefined), null); // a bunny: no sound of its own
   assert.equal(animalSource({ move: 'flutter', g: { visible: false } }, { loop: 'buzz' }).at(), null); // out of sight: silent
 });
@@ -195,4 +195,12 @@ test('a wing\'s height is its model\'s where the app draws one, else the web fig
   assert.equal(wingUp({ g: { userData: { parts: { head: {} } } } }), null);
   assert.equal(animalSource({ g, move: 'fly' }, { flap: 'flap', range: 80 }).wing(), 0.4);
   assert.equal(animalSource({ g, move: 'fly' }, { loop: 'buzz', range: 12 }).wing, undefined);
+});
+
+test('a beat is told how far off it is, for its range\'s edge', () => {
+  const shots = [];
+  let up = 0;
+  const s = { wing: () => up, flap: 'flap', range: 100, at: () => ({ x: 70, y: 0, z: 0 }) };
+  for (let i = 0; i < 120; i++) { up = Math.sin(i / 60 * 2 * Math.PI); beatsDue([s], { x: 0, y: 0, z: 0 }, true, (src, name, share, d) => shots.push(d)); }
+  assert.ok(shots.length >= 1 && shots.every(d => d === 70));
 });
