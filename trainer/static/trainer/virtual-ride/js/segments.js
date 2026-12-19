@@ -185,6 +185,13 @@ const Segs = {
     });
   },
   stop() { this.gen++; this.on = []; this.result = null; this.results = []; },
+  // a page come back mid-ride: its ride's own best lap, kept with its sums (mpResume), raced as the best if better
+  // than the record's -- forgotten, a slower lap was said faster than the best (review)
+  resumed() {
+    const m = this.on.find(x => x.lap), took = me.stats.routeT;
+    const windy = typeof rideWind !== 'undefined' && rideWind && rideWind.ms > ROUTE_TIME_WIND_MS;
+    if (m && took != null && !me.stats.noRoute && !windy && !(m.seg.pr_s && m.seg.pr_s <= took)) m.seg.pr_s = took;
+  },
   // the next start of a segment after the route's metre s: each lap's
   next(m, s) { const T = world.T; return m.s0 + (Math.floor((s - m.s0) / T.L) + 1) * T.L; },
   // the rider went from `from` to `to` in dt seconds: their tries on the segments, started, timed and finished -- on
