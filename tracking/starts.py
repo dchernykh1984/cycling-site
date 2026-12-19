@@ -55,11 +55,22 @@ def by_day(
     return days
 
 
-def latest_start(passes: list[tuple[datetime.datetime, int]], riders: int, window_s: int, percent: int, zone):
+def latest_start(
+    passes: list[tuple[datetime.datetime, int]],
+    riders: int,
+    window_s: int,
+    percent: int,
+    zone,
+    days: tuple[datetime.date, datetime.date] | None = None,
+):
     """The group's start of the latest day of the event's zone that holds a burst; None while none does. One start a
     group: the protocol generator takes a group's first line and reads a group named twice as a slip, so the stream
-    carries the day being raced -- each morning's burst replaces the day before's."""
-    for _day, day_passes in sorted(by_day(passes, zone).items(), reverse=True):
+    carries the day being raced -- each morning's burst replaces the day before's. ``days``, the event's first and
+    last: a margin's day starts nothing -- a phone left recording past the start town gave the group a start after
+    its last stage (review)."""
+    for day, day_passes in sorted(by_day(passes, zone).items(), reverse=True):
+        if days is not None and not days[0] <= day <= days[1]:
+            continue
         start = burst_start(day_passes, riders, window_s, percent)
         if start is not None:
             return start
@@ -69,7 +80,8 @@ def latest_start(passes: list[tuple[datetime.datetime, int]], riders: int, windo
 def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.datetime]:
     """Every group's start the event's start gates give, by (gate, category): its latest day's."""
     found = {}
-    zone = tracking.competition.timezone
+    event = tracking.competition
+    zone, days = event.timezone, (event.date_start, event.date_end or event.date_start)
     for gate in Gate.objects.filter(tracking=tracking, is_start=True, starts_groups=True).prefetch_related(
         "categories"
     ):
@@ -89,7 +101,7 @@ def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.d
             )
             # a race of days starts its groups every morning; one race, once
             at = (
-                latest_start(passes, riders, gate.burst_s, gate.burst_percent, zone)
+                latest_start(passes, riders, gate.burst_s, gate.burst_percent, zone, days)
                 if tracking.stages_by_day
                 else burst_start(passes, riders, gate.burst_s, gate.burst_percent)
             )
