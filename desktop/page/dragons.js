@@ -113,9 +113,10 @@ export function placed(THREE, model, spec) {
 }
 
 // A bird's body: the largest piece of all its meshes -- its sides, and its wings' line a quarter of its height over its
-// middle. The parrot's body is coated in small feathers past its thin middle: those under the line (its flanks) and
-// those within its sides (its back, on one side alone) beat, sliding over it (review). poses: each mesh's corners as
-// featherPieces' pos; near: how close two corners lie to be one. Gives { left, right, line }.
+// middle. The parrot's body is coated in small feathers past its thin middle, which stay on it now: cut by the thin
+// middle alone, those under the line (its flanks) and those within its sides (its back, on one side alone) beat,
+// sliding over it (review). poses: each mesh's corners as featherPieces' pos; near: how close two corners lie to be
+// one. Gives { left, right, line }.
 export function birdBody(poses, near) {
   let most = [], at = null;
   for (const pos of poses) for (const faces of piecesOf(pos, near)) if (faces.length > most.length) { most = faces; at = pos; }
