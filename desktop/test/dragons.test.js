@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { ANIMALS, PARTS, breathe, partOf, startDragons } from '../page/dragons.js';
+import { ANIMALS, PARTS, breathe, partOf, startDragons, wingPieces } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -69,4 +69,31 @@ test('the creatures pack is asked for on every ride with dragons, kept or not, s
     for (const hook of appHooks.frame) hook(0.016);
     assert.deepEqual(asked, [['creatures']], keeps ? 'kept' : 'none kept');
   }
+});
+
+// A bee as its model is built (Poly's bumblebee, 2026-12-19): a body across the middle, six legs hanging on its sides,
+// feelers from its head across its middle line, and a flat wing above it on each side -- each a piece of its own
+const quad = (x0, x1, y, z0 = -1, z1 = 1) => [[x0, y, z0, x1, y, z0, x1, y, z1], [x0, y, z0, x1, y, z1, x0, y, z1]];
+const BEE = {
+  // its top and bottom joined by a side's triangle
+  body: [...quad(-1, 1, 1), ...quad(-1, 1, -1), [-1, 1, -1, -1, -1, -1, -1, -1, 1]],
+  legs: [[2, -1.5, 0, 3, -2, 0, 2.5, -3, 0], [-2, -1.5, 0, -3, -2, 0, -2.5, -3, 0]],
+  feelers: [[-0.1, 0.8, 2, 2, 0.9, 2, 2, 0.7, 2.5]],
+  wings: [...quad(1.5, 5, 1.6), ...quad(-5, -1.5, 1.6)],
+};
+
+test("a bee's wings are cut whole, its legs and feelers and body left on it (the maintainer and their son, 2026-12-19)", () => {
+  const faces = [...BEE.body, ...BEE.legs, ...BEE.feelers, ...BEE.wings], pos = new Float32Array(faces.flat());
+  const wing = faces.length - BEE.wings.length; // the wings' first face's number
+  const { left, right } = wingPieces(pos, 10, 0);
+  assert.deepEqual(right.sort(), [wing, wing + 1]);
+  assert.deepEqual(left.sort(), [wing + 2, wing + 3]);
+});
+
+test("a bee's legs beat no more with its wings: no piece below the middle nor across the body's line is a wing", () => {
+  // the legs wholly to the sides, the feelers above the middle: neither is cut
+  const pos = new Float32Array([...BEE.legs, ...BEE.feelers].flat());
+  assert.deepEqual(wingPieces(pos, 10, 0), { left: [], right: [] });
+  assert.ok(ANIMALS.bee.every(m => m.pieces && m.flap)); // both bees' wings cut whole; the other fliers as before
+  assert.ok(['butterfly', 'parrot', 'bird', 'swallow'].every(k => ANIMALS[k].every(m => !m.pieces)));
 });
