@@ -271,8 +271,13 @@ export function startRiders() {
     let model;
     try { model = real(R.ch); } catch (e) {
       failed = true; console.error('riders: the model could not be made, the page\'s figures stay', e);
-      // and the kits' pictures theirs, in the page's own view: nearer, it cut their heads
-      if (pageView) { for (const end of ['from', 'at']) KIT_THUMB_VIEW[end] = [...pageView[end]]; kitThumbs.clear(); }
+      // and the kits' pictures theirs, in the page's own view: nearer, it cut their heads -- the list being drawn too, its
+      // camera made before this picture's rider (review)
+      if (pageView) {
+        for (const end of ['from', 'at']) KIT_THUMB_VIEW[end] = [...pageView[end]];
+        kitThumbs.clear();
+        if (typeof kitThumbGL !== 'undefined' && kitThumbGL) { kitThumbGL.c.position.set(...pageView.from); kitThumbGL.c.lookAt(...pageView.at); }
+      }
       return;
     }
     const far = new THREE.Group(); [...R.g.children].forEach(o => far.add(o));
