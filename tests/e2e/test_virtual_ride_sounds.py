@@ -1,0 +1,169 @@
+"""A ride's world heard (the maintainer, 2026-12-19, tmp/tasks.txt task 25): one volume for the menu's music and the
+ride's sounds, no music in a ride; a kids' route heard in its biomes' zones, one fading into the next as the rider rides
+from one into the other; a real route by its land, a town's sounds rising with its buildings; nothing made at all for a
+member who never raised the volume (audio/sound.js, audio/zones.js)."""
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e.test_virtual_ride import _REACH, _in_a_ride_paused, _trainer_in_its_menu
+
+# what a place on a route hears, [[zone, share], ...], by its zones' code alone
+_ZONES = """([id, places]) => {
+    const route = ROUTES.find(r => r.id === id);
+    const T = route.biomes ? { route, L: buildTrack(route).L } : buildTrack(route);
+    const at = route.biomes ? soundBiomeZones(T) : soundLandZones(T);
+    // a place below 0 counts back from the loop's end
+    const round = f => Math.round(f * 1000) / 1000;
+    return places.map(s => Object.fromEntries(at(s < 0 ? T.L + s : s).map(([z, f]) => [z, round(f)])));
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_one_volume_sounds_the_menu_s_music_and_the_ride_s_world_its_slider_in_the_pause_too(page: Page, live_server):
+    """The menu's slider is the page's one: in the pause the same slider, moved there, named in words; the ride plays
+    no music; set in the pause, it is what the menu shows back in it."""
+    _trainer_in_its_menu(page, live_server)
+    page.locator("#musicVol").press("ArrowRight")
+    _in_a_ride_paused(page)
+    volume = page.get_by_role("slider", name="Sound: volume of the menu's music and the ride's sounds", exact=True)
+    expect(volume).to_be_visible()
+    expect(page.locator("#pauseM #musicVol")).to_have_count(1)
+    expect(page.locator(".topbar #musicVol")).to_have_count(0)
+    expect(page.locator("#rideMusicVol, #rideMusic")).to_have_count(0)  # the ride's music is gone, and its volume
+    shape = "v => [...v.children].map(c => c.tagName.toLowerCase() + ':' + c.textContent.trim())"
+    assert page.locator("#pauseM .vol").evaluate(shape) == ["svg:", "span:Sound", "input:"]
+    expect(volume).to_have_value("5")
+    wide, high = volume.evaluate(_REACH)
+    assert wide >= 44 and high >= 44, (wide, high)
+    assert page.locator("#music").evaluate("m => m.paused")
+    volume.press("ArrowRight")
+    expect(volume).to_have_value("10")
+    assert page.evaluate("settings.musicVol") == 10
+    page.click("#btnQuit")
+    expect(page.locator("#menu")).to_be_visible()
+    page.evaluate("drawFrame(16)")
+    expect(page.locator(".topbar #musicVol")).to_have_value("10")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_music_volume_kept_from_before_goes_and_the_menu_s_stays_the_one(page: Page, live_server):
+    page.add_init_script(
+        "localStorage.setItem('virtual-ride:settings', JSON.stringify({ musicVol: 10, rideMusicVol: 40 }))"
+    )
+    _trainer_in_its_menu(page, live_server)
+    assert page.evaluate("[settings.musicVol, 'rideMusicVol' in settings]") == [10, False]
+    expect(page.locator("#musicVol")).to_have_value("10")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_route_is_heard_in_its_biome_s_zone_and_round_a_border_in_both(page: Page, live_server):
+    """Dragon Volcano: its meadow, then the dark forest from 2200 m -- the two shared over 150 m either side of it, the
+    one falling as the other rises -- and its lair fading into the meadow again round the loop's start."""
+    _trainer_in_its_menu(page, live_server)
+    heard = page.evaluate(_ZONES, ["dragon-volcano", [1000, 2125, 2200, 2275, 2350, -10]])
+    assert heard[0] == {"meadow": 1}
+    assert heard[1] == {"meadow": 0.75, "forest-dark": 0.25}
+    assert heard[2] == {"meadow": 0.5, "forest-dark": 0.5}
+    assert heard[3] == {"meadow": 0.25, "forest-dark": 0.75}
+    assert heard[4] == {"forest-dark": 1}
+    assert heard[5] == {"lair": 0.533, "meadow": 0.467}  # 10 m before the loop's end, fading into its start
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_real_route_is_heard_by_its_land_and_a_town_rises_with_its_buildings(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    centre = page.evaluate(_ZONES, ["center", list(range(0, 6000, 250))])
+    assert all(abs(sum(z.values()) - 1) < 0.002 for z in centre), centre
+    assert {z for place in centre for z in place} <= {"park", "town"}
+    assert max(place.get("town", 0) for place in centre) > 0.9  # among its blocks, the town's sounds
+    steppe = page.evaluate(_ZONES, ["kyrbaltabay-tuganbay", [0, 3000, 9000]])
+    assert all("steppe" in place for place in steppe), steppe
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_new_member_s_ride_makes_no_sound_at_all(page: Page, live_server):
+    # silent for a new one, the web's and the app's alike: not even a sound context is made (the maintainer, 2026-12-19)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('dragon-volcano'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.mouse.click(5, 5)
+    for _ in range(5):
+        page.evaluate("drawFrame(16)")
+    assert page.evaluate("soundState()") == {
+        "ctx": None,
+        "riding": False,
+        "beds": {},
+        "shots": 0,
+        "things": 0,
+        "moments": 0,
+    }
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_sounds_its_zone_once_the_volume_is_up_and_falls_quiet_back_in_the_menu(
+    page: Page, live_server, browser_name: str
+):
+    if browser_name != "chromium":
+        pytest.skip("Chromium is seen to play the MP3s; another browser here only asked")
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(10):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate("() => { pickRoute('dragon-volcano'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { me.s = 1000; for (let i = 0; i < 5; i++) drawFrame(16); }")
+    state = page.evaluate("soundState()")
+    assert state["riding"] and state["ctx"] in ("running", "suspended"), state
+    # the meadow's beds by day, at their table's gains: its birds, its grasshoppers, its wind
+    assert state["beds"] == {"birds-meadow": 1, "grasshoppers": 0.45, "wind": 0.3}, state
+    page.wait_for_function(
+        "() => { drawFrame(16); return [...Sound.beds.values()].every(b => b.buf); }", polling=200, timeout=20000
+    )
+    page.evaluate("() => { me.s = 2200; drawFrame(16); }")  # at the forest's edge: both, the forest's rising
+    beds = page.evaluate("soundState().beds")
+    assert beds["birds-meadow"] < 1 and beds["leaves"] > 0, beds
+    page.evaluate("startMenu()")
+    page.evaluate("() => { for (let i = 0; i < 130; i++) drawFrame(16); }")
+    assert page.evaluate("soundState()")["beds"] == {}
+    assert page.evaluate("soundState().riding") is False
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lap_faster_than_the_route_s_best_is_a_lap_record_told_as_it_is_ridden(page: Page, live_server):
+    """Faster than the member's kept best on the route, or than a lap of this ride's, in a wind its time counts in; a
+    first lap ever beats nothing (js/records.js lapRecord). Told on the screen, a sound of its own heard with it."""
+    _trainer_in_its_menu(page, live_server)
+    said = page.evaluate(
+        """() => {
+            Records.data = Object.assign(Records.data || {}, { routes: { kept: { time: 600 } } });
+            const r = (id, took, today, wind) => Records.lapRecord(id, took, today, wind);
+            return [r('kept', 590, null, null), r('kept', 610, null, null), r('kept', 590, 580, null),
+                    r('kept', 590, null, { ms: 12 }), r('kept', 590, null, { ms: 8 }), r('none', 500, null, null),
+                    r('none', 500, 520, null)];
+        }"""
+    )
+    assert said == [True, False, False, False, True, False, True]
+    page.evaluate("rideHooks.lapRecord(612.4)")
+    expect(page.locator("#toast")).to_have_text("Lap record: 10:12")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_countdown_s_last_seconds_and_the_start_are_heard(page: Page, live_server, browser_name: str):
+    if browser_name != "chromium":
+        pytest.skip("Chromium is seen to play the MP3s; another browser here only asked")
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(4):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    # the page's clock is the test's, the sound's its own: real time between the frames, as a ride has it -- the three
+    # beeps drawn at once would be one, the same sound twice within 0.12 s heard once
+    for _ in range(20):
+        if page.evaluate("phase") != "countdown":
+            break
+        page.evaluate("drawFrame(250)")
+        page.wait_for_timeout(120)
+    assert page.evaluate("phase") == "race"
+    # three beeps -- 3, 2, 1 -- and the start's own, once their files have come
+    page.wait_for_function("Sound.moments >= 4", polling=200, timeout=15000)
+    assert page.evaluate("Sound.moments") == 4
