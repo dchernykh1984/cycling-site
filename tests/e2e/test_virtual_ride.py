@@ -2497,6 +2497,38 @@ def test_the_ride_s_keys_work_with_the_demo_slider_in_hand(page: Page, live_serv
     assert int(slider.input_value()) == before + 10
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_ride_s_keys_are_written_on_its_controls_where_a_mouse_is(page: Page, live_server, lang):
+    # (the maintainer, 2026-12-19) the app's hints on the web too, where a mouse -- and a keyboard with it -- is; a
+    # phone's or a tablet's finger has no keys to press, and its controls stay as they were
+    _trainer_in_its_menu(page, live_server, lang)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    if not page.evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches"):
+        expect(page.locator(".key-hint")).to_have_count(0)
+        assert page.locator("[aria-keyshortcuts]").count() == 0
+        return
+    for control, key in (("#btnView", "V"), ("#btnPhoto", "P"), ("#gDown", "["), ("#gUp", "]")):
+        expect(page.locator(f"{control} .key-hint")).to_have_text(key)
+        expect(page.locator(control)).to_have_attribute("aria-keyshortcuts", key)
+    space = page.evaluate("t('keys.space')")
+    expect(page.locator("#btnPause .key-hint")).to_have_text(space)
+    # each hint inside its control, whole: the word for Space in one line across the pause button's top
+    for hint in page.locator(".key-hint").all():
+        if not hint.is_visible():
+            continue  # the headlight's, in the app alone
+        box, frame = hint.bounding_box(), hint.locator("xpath=..").bounding_box()
+        assert box and frame, hint.inner_text()
+        assert frame["x"] - 0.5 <= box["x"] and box["x"] + box["width"] <= frame["x"] + frame["width"] + 0.5, (
+            hint.inner_text(),
+            box,
+            frame,
+        )
+        assert box["height"] < 14, hint.inner_text()
+
+
 # keys as layouts send them: [key, code] -- a Russian layout's letters on W and the bracket, a Japanese [ typed where
 # ] stands, a German + where ] stands and its [ by AltGr+8, Caps Lock's V (letters built from code points: ASCII)
 _LAYOUT_KEYS = """([key, code]) => {

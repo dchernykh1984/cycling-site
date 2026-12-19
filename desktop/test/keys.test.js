@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { DEMO_KEYS, KEYS, LOCK_KEY, SAID } from '../page/keys.js';
+import { DEMO_KEYS, KEYS, LOCK_KEY, SAID } from '../../trainer/static/trainer/virtual-ride/js/keys.js';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const page = read('../../trainer/static/trainer/virtual-ride.html');
@@ -46,7 +46,8 @@ test('a written letter is found by its place where a layout types another alphab
   assert.ok(places.includes("BracketLeft: '['") && places.includes("BracketRight: ']'"));
 });
 
-test('the app starts the hints', () => {
-  const app = read('../page/app.js');
-  assert.ok(app.includes("import { startKeys } from './keys.js';") && /^startKeys\(\);/m.test(app));
+test('the page starts the hints once, in the app and on the web (2026-12-19)', () => {
+  const boot = read('../../trainer/static/trainer/virtual-ride/js/boot.js'), app = read('../page/app.js');
+  assert.ok(boot.includes("import('./keys.js').then(keys => keys.startKeys())"));
+  assert.ok(!app.includes('keys.js') && !app.includes('startKeys'));
 });

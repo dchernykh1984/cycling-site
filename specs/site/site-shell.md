@@ -614,6 +614,11 @@ apps but its partners': where the results say the ride goes to Strava, they say 
 app photographs its own window; a browser lets no page do that, so the web page draws itself into a picture with
 html2canvas-pro (`vendor/`), loaded with a visit's first snapshot. They took the place of the photo mode, its camera
 round the rider, its looks and its sliders (`tests/e2e/test_virtual_ride_shots.py`).
+Where a mouse is (`(hover: hover) and (pointer: fine)`), and so a keyboard, each of the ride's controls has its key
+written small in its corner, as the desktop app writes it (the maintainer, 2026-12-19; `js/keys.js`): V the view, P a
+snapshot, Space -- its word in the page's language -- the pause, E on the power plate's padlock, - and + its steps, [
+and ] the gears, W/S by the demo's power; `aria-keyshortcuts` tells a screen reader. A phone's or a tablet's finger has
+no keys to press: there none is written (`tests/e2e/test_virtual_ride.py`).
 A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
 have one word for both), and her figure -- in the menu's preview and on the road, and on the other members' pages as she
 rides beside them -- is a woman's, narrower in the shoulders, wider in the hips, slimmer in the arms and legs, with a
