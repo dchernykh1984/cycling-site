@@ -16,7 +16,7 @@ from tests.test_tracking_crossings import LINE_LAT, LON, OTHER_PHONE, PHONE, Tra
 from tracking import analysis, recount, signals
 from tracking.analysis import _line_moment, stays_step
 from tracking.crossings import Point
-from tracking.models import Gate, GateKind, Piece, PieceState, SourceKind, Track, TrackSource
+from tracking.models import EventTracking, Gate, GateKind, Piece, PieceState, SourceKind, Track, TrackSource
 
 
 def _still(seconds, lat=43.0):
@@ -90,7 +90,46 @@ class AnalysisTest(TrackedRiderCase):
         self.assertEqual(track.shown_to, track.finished_at)
         self.assertIsNotNone(track.analysed_to)
 
+    def _stages(self):
+        EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=True)
+
+    def _through_midnight(self):
+        """Into the start circle ten minutes before the event zone's midnight, over the finish line nine minutes
+        after it: one race through midnight, as a brevet or a race of 24 hours is ridden."""
+        zone = self.comp.timezone
+        today = timezone.now().astimezone(zone).date()
+        type(self.comp).objects.filter(pk=self.comp.pk).update(
+            date_start=today - datetime.timedelta(days=1), date_end=today
+        )
+        midnight = datetime.datetime.combine(today, datetime.time(), tzinfo=zone)
+        # after midnight 555 m off the start on either side of the line, so no day's start comes near
+        rows = [
+            (-1800, LINE_LAT - 3000, 0),
+            (-1790, LINE_LAT - 2100, 0),
+            (-720, LINE_LAT - 7000, 0),
+            (-600, LINE_LAT + 3000, 0),
+        ]
+        with mock.patch("django.utils.timezone.now", return_value=midnight + datetime.timedelta(minutes=20)):
+            self._send(_piece(1, rows))
+            recount.run_once()
+        return Track.objects.get(), midnight
+
+    def test_one_race_runs_its_window_and_its_finish_on_through_midnight(self):
+        # an event of days is one race unless every day is a stage (the maintainer, 2026-12-19)
+        track, midnight = self._through_midnight()
+        self.assertLess(track.shown_from, midnight)
+        self.assertGreater(track.finished_at, midnight)
+        self.assertEqual(track.shown_to, track.finished_at)
+
+    def test_a_race_of_days_closes_a_days_window_at_its_midnight(self):
+        self._stages()
+        track, midnight = self._through_midnight()
+        self.assertLess(track.shown_from, midnight)
+        self.assertIsNone(track.finished_at)  # the line crossed after midnight finishes no stage of the day before
+        self.assertEqual(track.shown_to, midnight)
+
     def test_a_race_of_days_opens_a_window_a_day_and_counts_each_days_finish_from_its_start(self):
+        self._stages()
         noon = timezone.now().replace(hour=12, minute=0, second=0, microsecond=0)
         today = noon.date()
         type(self.comp).objects.filter(pk=self.comp.pk).update(

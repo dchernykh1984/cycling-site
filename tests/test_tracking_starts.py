@@ -98,8 +98,13 @@ class GroupStartsTest(TestCase, ApiTestMixin):
         self.assertEqual([line.split("#")[0] for line in lines], ["Women 1", "Men"])
         self.assertEqual(GroupTimesUpload.objects.get(device_id=ONLINE_JUDGE_DEVICE).priority, 90)
 
+    def _stages(self):
+        EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=True)
+        self.tracking.refresh_from_db()
+
     def test_a_race_of_days_writes_each_group_once_with_the_latest_days_start(self):
         # the generator takes a group's first line and reads a group named twice as a slip
+        self._stages()
         self._rider("a", None, -86400, 0)
         self._rider("b", None, -86390, 15)
         lines = self._lines()
@@ -119,8 +124,17 @@ class GroupStartsTest(TestCase, ApiTestMixin):
             burst_percent=50,
         )
 
+    def test_one_race_keeps_its_groups_first_start_through_the_next_morning(self):
+        # an event of days is one race unless every day is a stage: its riders setting off together the next morning,
+        # after a night's stop, start nothing (the maintainer, 2026-12-19)
+        self._rider("a", None, -82800, 0)
+        self._rider("b", None, -82790, 15)
+        start = self.noon - datetime.timedelta(seconds=82800)
+        self.assertEqual(self._lines(), [f"1#{streams.clock(start, self.comp.timezone)}#"])
+
     def test_a_stage_started_at_another_gate_gives_its_group_one_line_the_latest_days(self):
         # day one's burst at the first gate, day two's at the second (review)
+        self._stages()
         second = self._second_start_gate()
         self._rider("a", None, -86400)
         self._rider("b", None, 0, gate=second)

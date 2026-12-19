@@ -87,21 +87,26 @@ def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.d
                 .order_by("at", "pk")
                 .values_list("at", "track_id")
             )
-            at = latest_start(passes, riders, gate.burst_s, gate.burst_percent, zone)
+            # a race of days starts its groups every morning; one race, once
+            at = (
+                latest_start(passes, riders, gate.burst_s, gate.burst_percent, zone)
+                if tracking.stages_by_day
+                else burst_start(passes, riders, gate.burst_s, gate.burst_percent)
+            )
             if at is not None:
                 found[(gate.pk, category.pk if category is not None else None)] = at
-    return one_a_group(found, zone)
+    return one_a_group(found, zone, tracking.stages_by_day)
 
 
 def one_a_group(
-    found: dict[tuple[int, int | None], datetime.datetime], zone
+    found: dict[tuple[int, int | None], datetime.datetime], zone, by_day: bool = True
 ) -> dict[tuple[int, int | None], datetime.datetime]:
     """One start a group whatever gates serve it: the latest day's -- a stage started at another gate -- and of one
-    day's the earliest, the line the generator would have taken first."""
+    day's the earliest, the line the generator would have taken first; one race (not ``by_day``), its earliest."""
     kept: dict[int | None, tuple[int, datetime.datetime]] = {}
     for (gate, category), at in sorted(found.items(), key=lambda item: item[1]):
         held = kept.get(category)
-        if held is None or at.astimezone(zone).date() > held[1].astimezone(zone).date():
+        if held is None or (by_day and at.astimezone(zone).date() > held[1].astimezone(zone).date()):
             kept[category] = (gate, at)
     return {(gate, category): at for category, (gate, at) in kept.items()}
 

@@ -21,11 +21,15 @@ SETTINGS_FIELDS = [
     "delay_moving_only",
     "silent_after_s",
     "margin_h",
+    "stages_by_day",
 ]
+
+#: The settings that change what counts: the tracks are counted again when one changes (R14)
+RECOUNT_FIELDS = {"margin_h", "stages_by_day"}
 
 
 #: The settings that change what readers are given: the marks are built again when one changes, after the days too.
-SHOWN_FIELDS = {"enabled", "audience", "mark_fields", "delay_s", "delay_moving_only"}
+SHOWN_FIELDS = {"enabled", "audience", "mark_fields", "delay_s", "delay_moving_only", "stages_by_day"}
 
 
 class TrackingSettingsForm(forms.ModelForm):
@@ -41,6 +45,7 @@ class TrackingSettingsForm(forms.ModelForm):
         fields = SETTINGS_FIELDS
         widgets = {  # noqa: RUF012 -- Django reads it as the class's
             "enabled": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "stages_by_day": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "delay_moving_only": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "audience": forms.RadioSelect(attrs={"class": "form-check-input"}),
             "priority": forms.NumberInput(attrs={"class": "form-control", "inputmode": "numeric"}),
@@ -58,6 +63,10 @@ class TrackingSettingsForm(forms.ModelForm):
             "delay_moving_only": _("Readers see a rider who stopped only once the delay has passed his stop."),
             "silent_after_s": _("A rider whose phone sends nothing this long is marked silent for you."),
             "margin_h": _("Tracks are taken in the event's days and this many hours round them."),
+            "stages_by_day": _(
+                "Each day its own start, its own window for readers, its own finish and results. Off: the event is "
+                "one race, through midnight too."
+            ),
         }
 
     def clean_mark_fields(self) -> list[str]:
@@ -76,7 +85,7 @@ class TrackingSettingsForm(forms.ModelForm):
             tracking.save(update_fields=SETTINGS_FIELDS if tracking.pk else None)
         if commit and "priority" in self.changed_data:
             crossings.mark_changed(tracking, streams.all_points(tracking))
-        if commit and "margin_h" in self.changed_data:
+        if commit and set(self.changed_data) & RECOUNT_FIELDS:
             # on the instance too: the answer the API gives from it says the recount is waiting
             tracking.recount_asked_at = timezone.now()
             EventTracking.objects.filter(pk=tracking.pk).update(recount_asked_at=tracking.recount_asked_at)

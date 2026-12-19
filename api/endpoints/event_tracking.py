@@ -56,6 +56,7 @@ class TrackingOut(Schema):
     delay_moving_only: bool
     silent_after_s: int
     margin_h: int
+    stages_by_day: bool
 
 
 class TrackingIn(Schema):
@@ -69,6 +70,7 @@ class TrackingIn(Schema):
     delay_moving_only: bool | None = None
     silent_after_s: int | None = None
     margin_h: int | None = None
+    stages_by_day: bool | None = None
 
 
 def _edited_event(user, competition_id: int) -> Competition:

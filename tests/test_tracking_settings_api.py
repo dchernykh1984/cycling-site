@@ -87,6 +87,16 @@ class TrackingSettingsApiTest(TestCase, ApiTestMixin):
                 self.assertEqual(self.put(bad, self.author).status_code, 422)
         self.assertFalse(EventTracking.objects.exists())
 
+    def test_every_day_a_stage_is_off_until_set_and_set_counts_the_tracks_again(self):
+        # the site cannot tell a race of days from one race through midnight by the dates (the maintainer, 2026-12-19)
+        self.assertEqual(self.get(self.url, user=self.author).json()["stages_by_day"], False)
+        self.assertEqual(self.put({"enabled": True}, self.author).status_code, 200)
+        EventTracking.objects.update(recount_asked_at=None)
+        resp = self.put({"stages_by_day": True}, self.author)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual((resp.json()["stages_by_day"], resp.json()["recount"]), (True, "waiting"))
+        self.assertTrue(EventTracking.objects.get().stages_by_day)
+
     def test_a_new_margin_answers_that_the_tracks_wait_to_be_counted_again(self):
         self.assertEqual(self.put({"enabled": True}, self.author).status_code, 200)
         EventTracking.objects.update(recount_asked_at=None)

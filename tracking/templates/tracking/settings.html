@@ -23,6 +23,7 @@
     {% include "tracking/_check.html" with field=form.enabled %}
     {% include "tracking/_number.html" with field=form.priority %}
     {% include "tracking/_number.html" with field=form.margin_h %}
+    {% include "tracking/_check.html" with field=form.stages_by_day %}
     {% include "tracking/_number.html" with field=form.silent_after_s %}
     <h2 class="h5 mt-4">{% trans "The riders on the event's map" %}</h2>
     {% include "tracking/_choices.html" with field=form.audience %}
