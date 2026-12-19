@@ -10,7 +10,16 @@ from django.utils.translation import gettext_lazy as _
 from registrations.models import RegistrationCategory
 
 from . import crossings, shown, streams
-from .models import RADIUS_MAX_M, RADIUS_MIN_M, STAY_LEAST_S, EventTracking, Gate, GateKind, MarkField
+from .models import (
+    GROUP_STARTS_POINT,
+    RADIUS_MAX_M,
+    RADIUS_MIN_M,
+    STAY_LEAST_S,
+    EventTracking,
+    Gate,
+    GateKind,
+    MarkField,
+)
 
 SETTINGS_FIELDS = [
     "enabled",
@@ -89,6 +98,10 @@ class TrackingSettingsForm(forms.ModelForm):
             # on the instance too: the answer the API gives from it says the recount is waiting
             tracking.recount_asked_at = timezone.now()
             EventTracking.objects.filter(pk=tracking.pk).update(recount_asked_at=tracking.recount_asked_at)
+        if commit and "stages_by_day" in self.changed_data:
+            # the groups' starts worked out anew, a day's or the race's one: the switch moves no crossing, so the
+            # recount marks none and the stream kept the other way's start (review)
+            crossings.mark_changed(tracking, streams.all_points(tracking) & {GROUP_STARTS_POINT})
         if commit and set(self.changed_data) & SHOWN_FIELDS:
             shown.ask(tracking.competition_id)
         return tracking
