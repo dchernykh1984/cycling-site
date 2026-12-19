@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { ANIMALS, PARTS, breathe, partOf, startDragons, wingPieces, wingRoot, winged } from '../page/dragons.js';
+import { ANIMALS, PARTS, breathe, partOf, placed, startDragons, wingPieces, wingRoot, winged } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -151,4 +151,20 @@ test('a bee with a wing piece on one side alone is cut as any flier, said once f
     assert.deepEqual([left.position.toArray(), right.position.toArray()], [[0, 0, 0], [0, 0, 0]]);
   }
   assert.equal(said.mock.callCount(), 1);
+});
+
+test("a flier lying askew in its file is turned inside its model, its wings cut across its body (review, 2026-12-19)", () => {
+  // the parrot's head at its file's +x: turned inside a quarter the other way it faces the figure's +z, as the web's
+  // parrot does; outside, a quarter the first way, it flew backwards with its head and tail cut as wings
+  const parrot = ANIMALS.parrot[0], model = new THREE.Group(), turned = placed(THREE, model, parrot);
+  turned.updateMatrixWorld(true);
+  const round = v => v.toArray().map(c => Math.round(c * 1e6) / 1e6);
+  // in the frame its wings are cut in (the outer group's own): its head ahead, its wings across
+  assert.deepEqual(round(new THREE.Vector3(1, 0, 0).applyMatrix4(model.matrix)), [0, 0, 1]);
+  assert.deepEqual(round(new THREE.Vector3(0, 0, 1).applyMatrix4(model.matrix)), [-1, 0, 0]);
+  assert.equal(turned.rotation.y, 0);
+  // the bee's wing roots lie 27.3 degrees off its file's x: turned inside, across its body; the bumblebee straight
+  const bee = ANIMALS.bee.find(m => m.file === 'bee.glb'), across = new THREE.Vector3(0.0615, 0, -0.0318).applyEuler(new THREE.Euler(0, bee.skew, 0));
+  assert.ok(Math.abs(across.z) < 0.001 && across.x > 0, across.toArray().join());
+  assert.equal(ANIMALS.bee.find(m => m.file === 'bumblebee.glb').skew, undefined);
 });

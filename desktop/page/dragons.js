@@ -24,7 +24,10 @@ export const ANIMALS = {
   // of balls and cones read as far too plain): the web moves the figure, the model rides in it and is given a little
   // life here -- it rocks and bobs as it walks (sway, bob: of a radian, of its height), a flier's wings beat (flap:
   // how far, radians, and how fast, radians a second). turn: what brings its file's front round to the figure's;
-  // tint: the colour its light parts are painted (a bear of one colour made a polar bear).
+  // skew: the same for a flier, done inside the model before its wings are cut, so they are cut across its body and
+  // beat along its line -- turned outside, a bird lying along its file's x was cut along its length and beat its head
+  // and tail (review, 2026-12-19); tint: the colour its light parts are painted (a bear of one colour made a polar
+  // bear).
   elephant: [{ file: 'elephant.glb', turn: Math.PI, sway: 0.03, bob: 0.012 }],
   giraffe: [{ file: 'giraffe.glb', sway: 0.025, bob: 0.01 }],
   camel: [{ file: 'camel.glb', sway: 0.035, bob: 0.015 }],
@@ -39,14 +42,16 @@ export const ANIMALS = {
   // a bee's wings are pieces of their own, cut whole (pieces): the faces past a thin middle took its legs, feelers and
   // the sides of its body too, all beating with its wings (the maintainer and their son, 2026-12-19: "jerky", "grass
   // sticking out of its chin")
-  bee: [{ file: 'bee.glb', flap: [0.5, 70], pieces: true }, { file: 'bumblebee.glb', flap: [0.45, 70], pieces: true }],
+  // the bee lies 27 degrees askew in its file: it flew a little sideways, its wings beating off its body's line
+  bee: [{ file: 'bee.glb', skew: -0.477, flap: [0.5, 70], pieces: true }, { file: 'bumblebee.glb', flap: [0.45, 70], pieces: true }],
   cat: [{ file: 'cat.glb', sway: 0.04, bob: 0.02 }, { file: 'kitten.glb', sway: 0.04, bob: 0.02 }],
   bunny: [{ file: 'rabbit.glb', turn: Math.PI }],
   mouse: [{ file: 'mouse.glb', sway: 0.05, bob: 0.03 }],
   snail: [{ file: 'snail.glb' }],
   duck: [{ file: 'duck.glb', sway: 0.05 }, { file: 'mallard.glb', sway: 0.05 }],
   crab: [{ file: 'crab.glb', sway: 0.07, bob: 0.03 }],
-  parrot: [{ file: 'parrot-flying.glb', turn: Math.PI / 2, flap: [0.4, 10] }],
+  // its head at its file's +x: turned a quarter the other way it flew backwards
+  parrot: [{ file: 'parrot-flying.glb', skew: -Math.PI / 2, flap: [0.4, 10] }],
   // an eagle flying in its own clip (Google Data Arts Team's); a gull for the small birds and over a pond; a gummy bear
   eagle: [{ file: 'eagle.glb', clip: 'eagle_flyA' }],
   bird: [{ file: 'seagull.glb', flap: [0.35, 9] }],
@@ -88,6 +93,16 @@ export function wingPieces(pos, from, to, middle) {
     else if (x1 < -body && x0 <= from + 0.1 * wide) out.left.push(...faces);
   }
   return out;
+}
+
+// A still model in its figure's frame: turned inside by its part's skew, outside by its turn (PARTS); gives the
+// outer group, the one its wings are cut in.
+export function placed(THREE, model, spec) {
+  const turned = new THREE.Group();
+  model.rotation.y = spec.skew || 0;
+  turned.rotation.y = spec.turn || 0;
+  turned.add(model);
+  return turned;
 }
 
 // Where a whole wing beats on: its inner end, at the height and depth of its own corners there -- a wing raised in its
@@ -260,8 +275,8 @@ export function startDragons() {
   // figure's largest measure, its feet on the figure's. A flier's wings are cut from it to beat; one of a single
   // colour is painted.
   function stand({ g, a }, spec, gltf) {
-    const figure = box(g), model = gltf.scene.clone(true), turned = new THREE.Group(), wrap = new THREE.Group();
-    turned.rotation.y = spec.turn || 0; turned.add(model); wrap.add(turned); wrap.updateMatrixWorld(true);
+    const figure = box(g), model = gltf.scene.clone(true), turned = placed(THREE, model, spec), wrap = new THREE.Group();
+    wrap.add(turned); wrap.updateMatrixWorld(true);
     const own = new THREE.Box3().setFromObject(turned), size = own.getSize(new THREE.Vector3()), had = figure.getSize(new THREE.Vector3());
     const scale = (spec.size || 1) * Math.max(had.x, had.y, had.z) / Math.max(size.x, size.y, size.z, 1e-6);
     if (!(scale > 0 && Number.isFinite(scale))) return;
