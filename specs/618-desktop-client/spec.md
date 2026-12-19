@@ -588,25 +588,28 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-077**: A ride MUST be heard as the page hears it (`specs/site/site-shell.md`, its zones' beds and calls by
   day) and more (the maintainer, 2026-12-19, tmp/tasks.txt task 25; `desktop/page/sounds.js`): a zone's night beds and
   calls by the sky's clock -- the day's birds falling quiet and the night's crickets, frogs and owls coming in as the
-  light goes, the dusk's glow counted as some day --; each thing that sounds in nature where it stands, panned as the
-  camera hears it and quieter as it is further off, the nearest ten loops at a time -- a kids' map's animals by their
-  kinds (a dragon's wings as it flies, each downstroke loudest mid-way down the wings drawn -- started as much earlier
-  as the sound's way out is late, a Bluetooth headset's --, its upstroke softer, heard within 120 m and three beating
-  things at a time, its roar now and then and its fire as it breathes it; an elephant's trumpet; a cat's meow; a
-  sleeper silent), a geyser as it bursts, a windmill's sails as each sweeps past the bottom of its own turn and its
-  wood once a turn, a lava pool, a fumarole, a pond (lemonade fizzing where it is lemonade), a river of water or of
-  chocolate, the volcano's rumble, a real map's rivers along their ways, each heard once, its ways joined where they
-  meet --; and the trees' rustle as loud as the wind and as many trees as stand within 40 m, counted where they stand
-  on every preset. What each says is the page's table (`audio/zones.js` "animals" and "things"); its files are the
-  sounds pack's, downloaded once and asked for each ride (FR-DSK-062): a thing whose sound has not come is silent, as
-  on the web. One volume, the page's. A route may be heard at a scale of its own (`audio/zones.js` "routes"; the
-  maintainer, 2026-12-19): on Thumbelina's, whose rider is a thumb tall, its zones, animals and things sound an octave
-  lower and twice as slow, its things heard from twice as far -- a bee a big thing's buzz --, and its butterflies'
-  wings beat as something big's do, beat by beat as they are drawn, a snail squelching as it crawls. A hidden window's
-  things fade out (its camera stands where it hid); the pack is asked for each ride once the member's volume is up;
-  the Credits menu names every sound's source (`desktop/CREDITS.txt`, written by `scripts/virtual_ride/sounds.py`). A
-  sound of a movement drawn is played by the movement, a beat at a time, never looped at a pace of its own: a dragon's
-  looped wings beat out of step with the wings drawn (the maintainer, 2026-12-19).
+  light goes, the dusk's glow counted as some day --; each thing that sounds in nature where it stands, placed round
+  the head as the camera hears it (HRTF: a dragon passing over heard over the head, not thrown from ear to ear) and
+  quieter as it is further off, the nearest ten loops at a time -- a kids' map's animals by their kinds (a dragon's
+  wings as it flies, each downstroke loudest mid-way down the wings drawn -- started as much earlier as the sound's
+  way out is late, a Bluetooth headset's --, its upstroke softer, its wings, roar and fire heard from 300 m and whole
+  within 30 m, a larger dragon further and lower by its size -- the volcano's giants from the road --, the two loudest
+  beating things at a time, each coming and going softly over two seconds, its roar now and then and its fire as it
+  breathes it; an elephant's trumpet; a cat's meow; a sleeper silent), a geyser as it bursts, a windmill's sails as
+  each sweeps past the bottom of its own turn and its wood once a turn, a lava pool, a fumarole, a pond (lemonade
+  fizzing where it is lemonade), a river of water or of chocolate, the volcano's rumble, a real map's rivers along
+  their ways, each heard once, its ways joined where they meet --; and the trees' rustle as loud as the wind and as
+  many trees as stand within 40 m, counted where they stand on every preset. What each says is the page's table
+  (`audio/zones.js` "animals" and "things"); its files are the sounds pack's, downloaded once and asked for each ride
+  (FR-DSK-062): a thing whose sound has not come is silent, as on the web. One volume, the page's. A route may be
+  heard at a scale of its own (`audio/zones.js` "routes"; the maintainer, 2026-12-19): on Thumbelina's, whose rider is
+  a thumb tall, its zones, animals and things sound an octave lower and twice as slow, its things heard from twice as
+  far -- a bee a big thing's buzz --, and its butterflies' wings beat as something big's do, beat by beat as they are
+  drawn, a snail squelching as it crawls. A hidden window's things fade out (its camera stands where it hid); the pack
+  is asked for each ride once the member's volume is up; the Credits menu names every sound's source
+  (`desktop/CREDITS.txt`, written by `scripts/virtual_ride/sounds.py`). A sound of a movement drawn is played by the
+  movement, a beat at a time, never looped at a pace of its own: a dragon's looped wings beat out of step with the
+  wings drawn (the maintainer, 2026-12-19).
 
 ### Key Entities
 
