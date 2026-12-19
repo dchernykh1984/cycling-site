@@ -48,6 +48,21 @@ export function scaled(def, scale = 1) {
   return scale === 1 ? def : { ...def, rate: scale, range: def.range / scale, ref: (def.ref || 8) / scale };
 }
 
+// An animal's sound, or null for one that says nothing -- a sleeper, a kind with no sound in the table. Its loop all
+// the while it is seen: a bee's buzz as it flutters, a snail's squelch as it crawls, a dragon's wings (a dragon flies
+// or sleeps); its calls now and then
+export function animalSource(a, def) {
+  if (!def || a.move === 'sleep') return null;
+  return { ...def, animal: a, at: () => (a.g.visible ? a.g.position : null) };
+}
+
+// The meshes of a stretch's plants of the kinds that sound, one a kind: a plant drawn in parts -- a lava pool's rock and
+// its glow -- has a mesh a part, its plants standing in each, and was heard once a part, twice as loud
+export function soundingMeshes(meshes, kinds) {
+  const seen = new Set();
+  return meshes.filter(m => m.isInstancedMesh && kinds[m.userData.kind] && !seen.has(m.userData.kind) && seen.add(m.userData.kind));
+}
+
 export function startSounds(sky) {
   if (typeof Sound === 'undefined' || typeof SOUND_TABLE === 'undefined') return null;
   Sound.night = () => nightOf(sky.light());
@@ -60,11 +75,7 @@ export function startSounds(sky) {
     const out = [], T = w.T, route = T.route, fair = w.fair, o = {}, own = (SOUND_TABLE.routes || {})[route.id] || {};
     const scale = own.scale || 1, heard = { ...animals, ...(own.animals || {}) };
     if (fair) {
-      fair.animals.forEach(a => {
-        const def = heard[a.kind];
-        if (!def || a.move === 'sleep') return; // a sleeper says nothing
-        out.push({ ...def, animal: a, loop: a.move === 'fly' ? def.loop : null, at: () => (a.g.visible ? a.g.position : null) });
-      });
+      fair.animals.forEach(a => { const s = animalSource(a, heard[a.kind]); if (s) out.push(s); });
       fair.ponds.forEach(pd => {
         const b = route.biomes[pd.biome];
         if (pd.nohome || pd.r < POND_FROM_M || !b) return;
@@ -80,10 +91,8 @@ export function startSounds(sky) {
           return p;
         } });
       });
-      fair.chunks.forEach(c => c.meshes.forEach(m => {
-        const def = things[m.userData.kind];
-        if (!def || !m.isInstancedMesh) return;
-        const M = new THREE.Matrix4(), P = new THREE.Vector3();
+      fair.chunks.forEach(c => soundingMeshes(c.meshes, things).forEach(m => {
+        const def = things[m.userData.kind], M = new THREE.Matrix4(), P = new THREE.Vector3();
         for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); P.setFromMatrixPosition(M); out.push(still(def, P.x, P.y, P.z)); }
       }));
     }
