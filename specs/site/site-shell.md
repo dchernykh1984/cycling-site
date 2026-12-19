@@ -375,7 +375,9 @@ alike (the maintainer, 2026-12-19): the countdown's last three seconds and the s
 lap's own window saying a lap faster than its best before it, one that counts as the route's record has it (no demo
 mode in it, no wind over the record's) --, a Strava segment ridden and one ridden faster than its best, a checkpoint, the
 finish, a workout's next step and its warning ten seconds before, a kids' map's star, a device lost in a ride and back,
-a snapshot, a calibration done or failed; one sound once in 0.12 s, so that a run of stars is a sparkle. Every biome
+a snapshot, a calibration done or failed; one sound once in 0.12 s, so that a run of stars is a sparkle, and moments
+told together heard as the one that matters most (the finish over its line's checkpoint, a record over its lap); the
+sound sleeps while no ride is heard, a moment waking it till it is over. Every biome
 of every route has its zone: a route is added with its sounds. The files are MP3, one format, made by `scripts/virtual_ride/sounds.py` from public domain, CC0 and CC BY
 recordings and the site's own synthesis (`scripts/virtual_ride/sound_synth.py`), each credited in `audio/CREDITS.txt`
 (`tests/e2e/test_virtual_ride_sounds.py`, `tests/test_virtual_ride_sounds.py`). The pause's three buttons keep one row
