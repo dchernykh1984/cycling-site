@@ -93,7 +93,7 @@ def test_an_old_choice_over_a_skin_with_templates_of_its_own_draws_the_page_agai
     # WebKit at times fails that reload with an internal error (a CI trace), and the load goto waits for by default
     # never comes: goto waits for the first answer, and a reload WebKit failed is made again here
     news = f"{live_server.url}/ru/news/"
-    with page.expect_request(its_own_reload) as reload:
+    with page.expect_request(its_own_reload, timeout=10_000) as reload:  # a page that never asks fails in seconds
         page.goto(news, wait_until="commit")
     if reload.value.response() is None:
         page.goto(news)
