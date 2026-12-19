@@ -177,7 +177,9 @@ def test_a_rider_the_site_gives_no_more_leaves_the_slider_too(page: Page, live_s
 @pytest.mark.django_db(transaction=True)
 def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Page, live_server, ridden):
     """An hour with no network: the rider stands at their last place before it, never on the straight line (review)."""
-    start = int(timezone.now().timestamp() * 1000) - 7_200_000
+    # ten in the morning of the site's day: across a midnight the slider opens on the last day, both slides fall on its
+    # first moment and the test passed unmeasured (review)
+    start = int(timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0).timestamp() * 1000)
     entry = CompetitionRegistration.objects.get(competition=ridden).pk
     # near the live mark the map fits on at zoom 15 and keeps for the slider: 43.201 lay ~220 px below it, off the
     # 300 px map, where Leaflet draws an empty path (CI)
