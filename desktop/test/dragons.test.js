@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { ANIMALS, PARTS, birdBody, breathe, featherPieces, fitted, partOf, placed, posedEvery, startDragons, wingPieces, wingRoot, winged } from '../page/dragons.js';
+import { ANIMALS, PARTS, acrossOf, birdBody, breathe, featherPieces, fitted, partOf, placed, posedEvery, posing, startDragons, wingPieces, wingRoot, winged } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -251,4 +251,18 @@ test('a model is posed every frame while it is big enough on the screen to be se
   assert.equal(posedEvery(1700, 8.6 * 16 * 2), 1); // their leader, its model twice its figure
   assert.equal(posedEvery(300, 1.2), 4); // a bird 300 m off: too small to be seen stutter
   assert.equal(posedEvery(50, 1.2), 1);
+});
+
+test('a model posed every fourth frame is posed with four frames\' time, and waits between', () => {
+  const dt = 1 / 60;
+  assert.equal(posing(5, 600, 20, dt), dt); // near enough: every frame, a frame's time
+  assert.equal(posing(5, 2500, 13, dt), null); // far: it waits...
+  assert.equal(posing(8, 2500, 13, dt), 4 * dt); // ...and is posed with the four frames' time, its pace kept
+});
+
+test('a model is as large as its figure\'s largest measure times its part\'s own size', () => {
+  const figure = { x: 7.86, y: 4.59, z: 9.24 }; // the web's dragon figure at scale 1
+  assert.equal(acrossOf(figure, {}), 9.24);
+  assert.equal(acrossOf(figure, { size: 2 }), 18.48); // the volcano's leader: its model twice its figure
+  assert.ok(Math.abs(acrossOf(figure, { size: 0.6 }) - 5.544) < 1e-9); // the sleeper
 });
