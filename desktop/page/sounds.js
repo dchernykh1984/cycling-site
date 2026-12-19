@@ -36,9 +36,10 @@ export function nearestOnLine(line, x, z) {
 }
 
 // Where a kids' biome's river runs past the road at s metres: { s, off } -- its stretch from 30 m into the biome to 30 m
-// before its end, on its side till it crosses the road and on the other side after (js/fairy.js fairyInRiver)
-export function riverPlace(river, from, to, s) {
-  const at = Math.min(to - 30, Math.max(from + 30, s));
+// before its end, on its side till it crosses the road and on the other side after (js/fairy.js fairyInRiver). s is the
+// ride's, counting on over its laps, L the loop's length: a lap past the first heard its river 1 km off (review)
+export function riverPlace(river, from, to, s, L = Infinity) {
+  const at = Math.min(to - 30, Math.max(from + 30, Number.isFinite(L) ? ((s % L) + L) % L : s));
   return { s: at, off: river.cross != null && at >= from + river.cross ? -river.off : river.off };
 }
 
@@ -86,7 +87,7 @@ export function startSounds(sky) {
         if (!b.river || b.river.w >= SEA_FROM_M) return; // an island's sea is its zone's waves
         const from = b.m, to = k + 1 < route.biomes.length ? route.biomes[k + 1].m : T.L, choc = lookOf(parseInt(String(b.river.c || '#2fa8d8').slice(1), 16)) === 'chocolate';
         out.push({ ...(choc ? things.chocolate : things.river), at: p => {
-          const r = riverPlace(b.river, from, to, (me.vis || me).s);
+          const r = riverPlace(b.river, from, to, me.s, T.L);
           sampleAt(T, r.s, o); p.x = o.x + o.rx * r.off; p.y = o.y; p.z = o.z + o.rz * r.off;
           return p;
         } });
@@ -136,8 +137,9 @@ export function startSounds(sky) {
     if (!world || !scenery) return;
     if (world !== built) {
       built = world; Sound.sources = sourcesOf(world); trees = treesOf();
-      if (!asked) { asked = true; window.desktop.fetchPacks(['sounds']); }
     }
+    // the pack fetched once the member raises the volume: none of its 4 MB for one who never does (review)
+    if (!asked && soundVolume() > 0) { asked = true; window.desktop.fetchPacks(['sounds']); }
     // a dragon's fire as it breathes it, a geyser's burst as it rises: each once, where it is, within its range
     const cam = camera.position, near = (p, s) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range;
     Sound.sources.forEach(s => {
