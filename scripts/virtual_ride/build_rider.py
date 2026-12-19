@@ -206,10 +206,11 @@ SLEEVE = 0.72  # how far down the upper arm a short sleeve comes
 # The cleft between the buttocks bridged as cycling shorts stretch across it: the figure's skin dipped deep there, the
 # shorts down in it, the halves far apart (the maintainer, 2026-12-19). Standing, before the seat: at each height over
 # the seat, the back's points between the buttocks' tops -- each side's back-most point within CLEFT_M of the
-# middle -- are drawn back to the straight line between those tops; the underside, facing down, is left as it is, and so
-# is a point deeper than CLEFT_DEEP_M under the line: below the buttocks the gap between the thighs, which a line across
-# them would have closed with a web.
-CLEFT_M, CLEFT_BELOW_M, CLEFT_ABOVE_M, CLEFT_DEEP_M = 0.12, 0.2, 0.2, 0.09
+# middle -- are drawn back to the straight line between those tops, from CLEFT_BELOW_M under the hip joints up to the
+# shorts' waist; the underside, facing down, is left as it is, and so is a point deeper than CLEFT_DEEP_M under the
+# line: the cleft's own are 2 cm deep at the most, the crotch's under it 8-9 cm, and drawn out alone they folded faces
+# inside out over the saddle (review).
+CLEFT_M, CLEFT_BELOW_M, CLEFT_DEEP_M = 0.12, 0.2, 0.03
 
 
 def bridge_cleft(body, rig, who):
@@ -224,10 +225,11 @@ def bridge_cleft(body, rig, who):
     # the file's figure is not of a person's size yet (seat() makes it so): its metres are its height's share
     m = float(pts[:, 2].max() - pts[:, 2].min()) / who["tall"]
     hips = (rig.head("thigh.L") + rig.head("thigh.R")) / 2  # the back is +y: the bars are in front, at the least y
+    waist = hips.z + 0.1 * (rig.head("neck1").z - hips.z)  # where dress() begins the jersey
     side = np.sign(pts[:, 0] - hips.x)
     # the cleft's own walls face sideways: anything behind the hips but the underside
     back = (pts[:, 1] > hips.y) & (normals[:, 2] > -0.75)
-    band = (pts[:, 2] > hips.z - CLEFT_BELOW_M * m) & (pts[:, 2] < hips.z + CLEFT_ABOVE_M * m)
+    band = (pts[:, 2] > hips.z - CLEFT_BELOW_M * m) & (pts[:, 2] < waist)
     near = back & band & (np.abs(pts[:, 0] - hips.x) < CLEFT_M * m)
     moved, most = 0, 0.0
     for i in np.nonzero(near)[0]:
