@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { ANIMALS, PARTS, breathe, partOf, startDragons, wingPieces, wingRoot } from '../page/dragons.js';
+import { ANIMALS, PARTS, breathe, partOf, startDragons, wingPieces, wingRoot, winged } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -78,7 +78,8 @@ const BEE = {
   // its top and bottom joined by a side's triangle, and a flank face above its middle wholly on its right and out to
   // its side, joined to its top at a corner: alone, it would be a wing
   body: [...quad(-1, 1, 1), ...quad(-1, 1, -1), [-1, 1, -1, -1, -1, -1, -1, -1, 1], [1, 1, -1, 4.5, 1.2, -1, 4.5, 1.2, 0.5]],
-  legs: [[2, -1.5, 0, 3, -2, 0, 2.5, -3, 0], [-2, -1.5, 0, -3, -2, 0, -2.5, -3, 0]],
+  // the third out to the model's side below its middle: the middle alone keeps it still (review)
+  legs: [[2, -1.5, 0, 3, -2, 0, 2.5, -3, 0], [-2, -1.5, 0, -3, -2, 0, -2.5, -3, 0], [3, -1.5, 0, 4.8, -2, 0, 4, -3, 0]],
   feelers: [[-0.1, 0.8, 2, 2, 0.9, 2, 2, 0.7, 2.5]],
   wings: [...quad(1.5, 5, 1.6), ...quad(-5, -1.5, 1.6)],
 };
@@ -114,4 +115,40 @@ test("a wing raised in its file beats on its root, at its inner end's height -- 
   assert.deepEqual([x, y, z].map(v => Math.round(v * 100) / 100), [1.5, 1.6, 0]);
   const mirrored = wing.map((v, i) => (i % 3 === 0 ? -v : v));
   assert.equal(wingRoot(mirrored, false)[0], -1.5);
+});
+
+// the bee standing in a model as the app stands one, its faces in one mesh
+function beeModel(parts) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(parts.flat(2)), 3));
+  const turned = new THREE.Group();
+  turned.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+  return turned;
+}
+const facesOf = g => g.children.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+
+test("a bee's wings beat on their roots, the rest of it in its body: the cut as the app makes it (review)", () => {
+  const turned = beeModel([BEE.body, BEE.legs, BEE.feelers, BEE.wings]);
+  const [left, right] = winged(THREE, turned, 10, true, 'bee.glb');
+  assert.deepEqual([facesOf(left), facesOf(right)], [2, 2]);
+  const kept = turned.children.filter(o => o !== left && o !== right);
+  assert.equal(kept.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0), BEE.body.length + BEE.legs.length + BEE.feelers.length);
+  const near = v => v.toArray().map(c => Math.round(c * 1000) / 1000); // a float32 corner's 1.6 is 1.6000000238
+  assert.deepEqual(near(left.position), [-1.5, 1.6, 0]);
+  assert.deepEqual(near(right.position), [1.5, 1.6, 0]);
+  // the wing drawn where it was: its corners moved by its root, the group put back on it
+  const tip = new THREE.Vector3().fromBufferAttribute(right.children[0].geometry.attributes.position, 1).add(right.position);
+  assert.deepEqual(near(tip), [5, 1.6, -1]);
+});
+
+test('a bee with a wing piece on one side alone is cut as any flier, said once for its file (review)', t => {
+  const said = t.mock.method(console, 'warn', () => {});
+  for (let k = 0; k < 2; k++) {
+    const turned = beeModel([BEE.body, BEE.legs, BEE.feelers, BEE.wings.slice(0, 2)]);
+    const [left, right] = winged(THREE, turned, 10, true, 'one-winged.glb');
+    // the old cut: faces past a thin middle, its legs among them, on the body's line
+    assert.ok(facesOf(left) > 0 && facesOf(right) > 2);
+    assert.deepEqual([left.position.toArray(), right.position.toArray()], [[0, 0, 0], [0, 0, 0]]);
+  }
+  assert.equal(said.mock.callCount(), 1);
 });
