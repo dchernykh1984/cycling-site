@@ -106,7 +106,6 @@ function showLoading(on) {
 // the page silent, the page working on.
 // shortcut: iOS ignores an element's volume, so on an iPhone the slider only turns the menu's music on and off (the
 // world's sounds go through Web Audio and follow it); send the music through Web Audio too if iPhone riders ask
-const RIDING = ['countdown', 'race', 'done'];
 function playMusic() {
   const music = $('#music'), v = phase === 'menu' ? soundVolume() : 0;
   music.volume = v;
