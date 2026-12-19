@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { ANIMALS, PARTS, breathe, featherPieces, partOf, placed, startDragons, wingLine, wingPieces, wingRoot, winged } from '../page/dragons.js';
+import { ANIMALS, PARTS, breathe, featherPieces, fitted, partOf, placed, startDragons, wingLine, wingPieces, wingRoot, winged } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -193,6 +193,19 @@ test("a flier lying askew in its file is turned inside its model, its wings cut 
   const bee = ANIMALS.bee.find(m => m.file === 'bee.glb'), across = new THREE.Vector3(0.0615, 0, -0.0318).applyEuler(new THREE.Euler(0, bee.skew, 0));
   assert.ok(Math.abs(across.z) < 0.001 && across.x > 0, across.toArray().join());
   assert.equal(ANIMALS.bee.find(m => m.file === 'bumblebee.glb').skew, undefined);
+});
+
+test("a flier stands in its figure as the app stands it: the parrot's head ahead of it, its wings across (review)", () => {
+  // the parrot's file: its head at +x, its tail at -x, its wings out along z -- stood in a figure 2 long along z
+  const parrot = meshes([[10, 0, 0, -10, 0, 0, 0, 1, 0], [0, 0, -8, 0, 0, 8, 0, 1, 0]]);
+  const figure = new THREE.Box3(new THREE.Vector3(4, 0, -1), new THREE.Vector3(6, 2, 1));
+  const { wrap } = fitted(THREE, parrot, ANIMALS.parrot[0], figure);
+  wrap.updateMatrixWorld(true);
+  const at = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(parrot.children[0].matrixWorld).toArray().map(c => Math.round(c * 1e6) / 1e6);
+  // the head at the figure's front (+z, as the web's figures face), over its middle; a wing's tip out to its side
+  assert.deepEqual(at(10, 0, 0), [5, 0, 1]);
+  assert.deepEqual(at(-10, 0, 0), [5, 0, -1]);
+  assert.deepEqual(at(0, 0, 8), [4.2, 0, 0]);
 });
 
 test("a bird's feathers beat on its body's line: the cut as the app makes it, its body in a mesh of its own, its groups not moved to a root", t => {
