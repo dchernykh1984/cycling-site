@@ -698,6 +698,347 @@
           "credit": "Tower, Quaternius, Poly Pizza; as it is"
         }
       ]
+    },
+    "sounds": {
+      "version": 1,
+      "files": [
+        {
+          "name": "baby-roar.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-baby-roar-1984647fac82.mp3",
+          "sha256": "1984647fac821f93423686023071637e0d96758dcdf0283914a8baaeceeb0337",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://www.nps.gov/subjects/sound/gallery.htm",
+          "credit": "Bear with cubs, Denali National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "buzz.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-buzz-69144ff0e163.mp3",
+          "sha256": "69144ff0e163c503f307d0ee1915d69c88fea63903cfcdad4dc0011f833ca290",
+          "licence": "CC-BY-3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne%2C_Germany_-_reinsamba.wav",
+          "credit": "Bee sounds near Cologne, Germany - reinsamba.wav, reinsamba, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne%2C_Germany_-_reinsamba.wav -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "buzz-big.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-buzz-big-31c96e5da517.mp3",
+          "sha256": "31c96e5da5177f41a56d9064c6c80dee81ab13c9aee795a12bf0b075f624ba9c",
+          "licence": "CC-BY-3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne%2C_Germany_-_reinsamba.wav",
+          "credit": "Bee sounds near Cologne, Germany - reinsamba.wav, reinsamba, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne%2C_Germany_-_reinsamba.wav -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "chocolate.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-chocolate-fd56d87c168d.mp3",
+          "sha256": "fd56d87c168db95b46d56fa8c05948b01f1dd08302305655adaa8ad8af08c60f",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Artist_Paint_Pots_-_001.mp3",
+          "credit": "Yellowstone sound library - Artist Paint Pots - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Artist_Paint_Pots_-_001.mp3 -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "coyote.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-coyote-e02325dfd73b.mp3",
+          "sha256": "e02325dfd73b994d1fd5d4a391b077d8e402f456a634c3d379142ee18d4f1bce",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://www.nps.gov/subjects/sound/gallery.htm",
+          "credit": "Coyotes, Mojave National Preserve, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "crickets.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-crickets-72d923fb4a04.mp3",
+          "sha256": "72d923fb4a04e3197aac89dcb7844ed8481104649a2b6bbb4e8c4ab6b42727d7",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://www.nps.gov/subjects/sound/gallery.htm",
+          "credit": "Crickets, Mojave National Preserve, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm; Country night noise.ogg, hc (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Country_night_noise.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "croak.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-croak-31c8c4d87f42.mp3",
+          "sha256": "31c8c4d87f42a74b0aef515ec56961f5911efe780cd8ad11d8d08f7601bc7e12",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://www.nps.gov/subjects/sound/gallery.htm",
+          "credit": "Green treefrog, Everglades National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "eagle.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-eagle-071966c24202.mp3",
+          "sha256": "071966c242026ddb753afda437ba821760e9bd1a93beed1546550fbc19a93bd2",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://www.nps.gov/subjects/sound/gallery.htm",
+          "credit": "Bald eagle, Yellowstone National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "fire.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-fire-b34425b6e853.mp3",
+          "sha256": "b34425b6e853007ba307bb51b03efcad14857118876438f3428c0f2504d73b91",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "frogs.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-frogs-dbf1b0250809.mp3",
+          "sha256": "dbf1b025080983485ed60f4f9669caa3753b47952892e042c50633ba7e057c41",
+          "licence": "CC0-1.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Pseudacris_triseriata_chorus.wav",
+          "credit": "Pseudacris triseriata chorus.wav, Dawn VanDeman, CC0-1.0, https://commons.wikimedia.org/wiki/File:Pseudacris_triseriata_chorus.wav -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "fumarole.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-fumarole-959490252df4.mp3",
+          "sha256": "959490252df47188f2038d9147c7065b9929cf258e6d75ccde1d6c8667af4d7c",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beryl_Spring_-_001.mp3",
+          "credit": "Yellowstone sound library - Beryl Spring - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beryl_Spring_-_001.mp3 -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "geyser-burst.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-geyser-burst-8bc9c7c32e05.mp3",
+          "sha256": "8bc9c7c32e05d04a1b64806d738899f57fd9af032726e187db360410b092d94a",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beehive_Geyser_-_001.mp3",
+          "credit": "Yellowstone sound library - Beehive Geyser - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beehive_Geyser_-_001.mp3 -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "geyser-pool.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-geyser-pool-8b16110365c8.mp3",
+          "sha256": "8b16110365c81f48d5e7a86c515e8e35ae188653d1f50de96a8e5539c2486f3c",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beryl_Spring_-_001.mp3",
+          "credit": "Yellowstone sound library - Beryl Spring - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beryl_Spring_-_001.mp3 -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "growl.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-growl-c8553078a40c.mp3",
+          "sha256": "c8553078a40cdd8b66d42d07801e1a4902288de08b6fec8b146ef19eb4fa5279",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bear_vocalizations_-_001.mp3",
+          "credit": "Yellowstone sound library - Grizzly Bear vocalizations - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bear_vocalizations_-_001.mp3 -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "hyena.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-hyena-09de1882458e.mp3",
+          "sha256": "09de1882458ed4d3453096b5113d4f4248bf9d955aeaf54acb7bd030631ad57b",
+          "licence": "CC-BY-4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Spotted_Hyaena_%28Crocuta_crocuta%29_%28W1CDR0000381_BD12%29.ogg",
+          "credit": "Spotted Hyaena (Crocuta crocuta) (W1CDR0000381 BD12).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Spotted_Hyaena_%28Crocuta_crocuta%29_%28W1CDR0000381_BD12%29.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "lava.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-lava-9795750777b9.mp3",
+          "sha256": "9795750777b9895aa0235ec330e4f83c49adc7427f3ba96c808cb561878f0ed4",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Artist_Paint_Pots_-_001.mp3",
+          "credit": "Yellowstone sound library - Artist Paint Pots - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Artist_Paint_Pots_-_001.mp3 -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "lemonade.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-lemonade-66192df3aba9.mp3",
+          "sha256": "66192df3aba9f2160075905145f06f7f92cb99f6198b83821bd25a0a12e37672",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "loon.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-loon-3187518317b5.mp3",
+          "sha256": "3187518317b5a6f47efe92274d5805131c8ca49e13816775f3e9a63b3d989e4c",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Loon_-_001.mp3",
+          "credit": "Yellowstone sound library - Common Loon - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Loon_-_001.mp3 -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "meow.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-meow-e04481768557.mp3",
+          "sha256": "e0448176855798e3552eeafd9d0b236397e648faefce649d96f524cbcda13b16",
+          "licence": "CC0-1.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg",
+          "credit": "Maullido de gata hembra joven.ogg, George Miquilena, CC0-1.0, https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "nightjar.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-nightjar-53c9d7a314bb.mp3",
+          "sha256": "53c9d7a314bb6f5ac4c0486dbdf068d00d898a41f6b3b4cc6d531a7c89748475",
+          "licence": "CC0-1.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Caprimulgus_europaeus.ogg",
+          "credit": "Caprimulgus europaeus.ogg, ElsaDono, CC0-1.0, https://commons.wikimedia.org/wiki/File:Caprimulgus_europaeus.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "owl.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-owl-67f2a3e5e094.mp3",
+          "sha256": "67f2a3e5e094c1aed5466c16140cd4712cf5ebf2e2826ea3ec57b4f7545e451a",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://www.nps.gov/subjects/sound/gallery.htm",
+          "credit": "Spotted owl, Yosemite National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "parrot.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-parrot-f40b06dab6f6.mp3",
+          "sha256": "f40b06dab6f681557f6b2e3f7b7a5d2c4e339c82dd3aba66d5b7fc689f95566f",
+          "licence": "CC-BY-4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Kea_%28Nestor_notabilis%29_song.ogg",
+          "credit": "Kea (Nestor notabilis) song.ogg, Department of Conservation, New Zealand, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Kea_%28Nestor_notabilis%29_song.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "penguin.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-penguin-8ced9e1e3a24.mp3",
+          "sha256": "8ced9e1e3a24a04681a562efdf372312afe7d939966030c829d0923071d92e77",
+          "licence": "CC-BY-4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Vocal-individuality-cues-in-the-African-penguin-%28Spheniscus-demersus%29-a-source-filter-theory-srep17255-s2.oga",
+          "credit": "Vocal-individuality-cues-in-the-African-penguin-(Spheniscus-demersus)-a-source-filter-theory-srep17255-s2.oga, Favaro L, Gamba M, Alfieri C, Pessani D, McElligott A, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Vocal-individuality-cues-in-the-African-penguin-%28Spheniscus-demersus%29-a-source-filter-theory-srep17255-s2.oga -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "pond.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-pond-4bb00f0e5d81.mp3",
+          "sha256": "4bb00f0e5d81b5231f704f7a6dfc3031052f822236c14d9916c40f2b996aa352",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg",
+          "credit": "On a pebble beach.ogg, earthcalling (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "pond-night.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-pond-night-b278eaafea87.mp3",
+          "sha256": "b278eaafea878627be30150e7efb0bdabd3633ba54c9ada110f302e44cebefc5",
+          "licence": "CC-BY-3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Nature_sounds_ambience_in_a_Dordogne_pond.ogg",
+          "credit": "Nature sounds ambience in a Dordogne pond.ogg, Glaneur de sons, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Nature_sounds_ambience_in_a_Dordogne_pond.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "purr.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-purr-1ccf98b77d01.mp3",
+          "sha256": "1ccf98b77d0166384ad55be8f172369de603c2849f685955c4570ff74edd896c",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Purr_%2810_sec_loopable%29.ogg",
+          "credit": "Purr (10 sec loopable).ogg, Insanejeff at English Wikipedia, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Purr_%2810_sec_loopable%29.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "quack.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-quack-1ddeaeb222bd.mp3",
+          "sha256": "1ddeaeb222bd20f09e949bf53e9c22ba77970e2e2365bf2712bc7ed3934de607",
+          "licence": "CC0-1.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Ducks_snatching.ogg",
+          "credit": "Ducks snatching.ogg, Bert76, CC0-1.0, https://commons.wikimedia.org/wiki/File:Ducks_snatching.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "river.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-river-8753c10144a6.mp3",
+          "sha256": "8753c10144a689993b93dbb8bdb4bb4ac883d4ec6e22f0f57d9b1ec98855e781",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Shallow_small_river_with_stony_riverbed.ogg",
+          "credit": "Shallow small river with stony riverbed.ogg, stephan (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Shallow_small_river_with_stony_riverbed.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "roar.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-roar-d34883fb3374.mp3",
+          "sha256": "d34883fb33748d73ae91b75b39520253d5f3035c79acccbb100c9967624b7f23",
+          "licence": "CC-BY-4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3",
+          "credit": "Yellowstone sound library - Grizzly Bears Roar - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3; Lionroar.wav, Growcott J, Lobora A, Markham A, Searle CE, Wahlstrom J, Wijers M, Simmons BI, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Lionroar.wav -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "scops-owl.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-scops-owl-58daf57273b3.mp3",
+          "sha256": "58daf57273b34aa1069ea897b23f4942361083a3ecf8c69b02ab63cc57d342c4",
+          "licence": "CC-BY-4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:African_Scops_Owl_%28Otus_senegalensis%29_%28022A-WA03044X0041-0006M0%29.ogg",
+          "credit": "African Scops Owl (Otus senegalensis) (022A-WA03044X0041-0006M0).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:African_Scops_Owl_%28Otus_senegalensis%29_%28022A-WA03044X0041-0006M0%29.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "snuffle.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-snuffle-302248bc0a74.mp3",
+          "sha256": "302248bc0a74ab7a3259c09173703d29e8f89eb87bb228dad16ac75a0ba853c5",
+          "licence": "CC0-1.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Hedgehog_O.ogg",
+          "credit": "Hedgehog O.ogg, Ullus, CC0-1.0, https://commons.wikimedia.org/wiki/File:Hedgehog_O.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "song.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-song-6eb895688302.mp3",
+          "sha256": "6eb895688302662d49d83d4b06c261d1d31328ca6e8233c5584ebcba69f53585",
+          "licence": "LicenseRef-Public-Domain",
+          "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Lazuli_Bunting_-_001.mp3",
+          "credit": "Yellowstone sound library - Lazuli Bunting - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Lazuli_Bunting_-_001.mp3 -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "squeak.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-squeak-35389693dfe0.mp3",
+          "sha256": "35389693dfe0d3367dcd647d05156da4a1f71e3570583b5d9eadf96e1f831622",
+          "licence": "CC-BY-3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Guinea_Pig_Defense_Sound.ogg",
+          "credit": "Guinea Pig Defense Sound.ogg, Guineapigmanual, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Guinea_Pig_Defense_Sound.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "squelch.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-squelch-5ad48723a51a.mp3",
+          "sha256": "5ad48723a51a7a774073ef1c7408211033a9f8b5746ecebd61be59835b302fa4",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "swallow.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-swallow-671aece6c961.mp3",
+          "sha256": "671aece6c961f08941a1f8e628e8e91789d4c9485fb048f2c17cc70c415a36de",
+          "licence": "CC-BY-4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Lesser_Striped_Swallow_%28Cecropis_abyssinica%29_%28022A-WA03044X0032-0002M0%29.ogg",
+          "credit": "Lesser Striped Swallow (Cecropis abyssinica) (022A-WA03044X0032-0002M0).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Lesser_Striped_Swallow_%28Cecropis_abyssinica%29_%28022A-WA03044X0032-0002M0%29.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "trumpet.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-trumpet-189375bafdab.mp3",
+          "sha256": "189375bafdab303421ae764df581cb6614e65ef40aa56e29016fab63e097808b",
+          "licence": "CC0-1.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
+          "credit": "Elephant voice - trumpeting.ogg, \u0ba4\u0b95\u0bb5\u0bb2\u0bc1\u0bb4\u0bb5\u0ba9\u0bcd, CC0-1.0, https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "volcano.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-volcano-53c76405f161.mp3",
+          "sha256": "53c76405f16194f3e600d58f1896d440cf4e59a32ae7260043d8eec8af884fd0",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "whinny.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-whinny-8c7d7ed51b1b.mp3",
+          "sha256": "8c7d7ed51b1b2eb21169dc01353c2ccb85991bcd1a9dc8c749152b2f3c70bbaf",
+          "licence": "CC-BY-4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga",
+          "credit": "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga, Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "windmill.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-windmill-944b7ec4bc67.mp3",
+          "sha256": "944b7ec4bc67ea5689ed8191befcd5ee26090067287233642b37876e3d800f9f",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "wings.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-wings-3df0b4d0dee6.mp3",
+          "sha256": "3df0b4d0dee6fa959fd3abd8bb31386ad7dc7c19a064105d52a1caa422f1a3b3",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "wings-light.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-wings-light-7123b53b7ebd.mp3",
+          "sha256": "7123b53b7ebdf7fc4ef84a04bd8ab0f16f3dc5fdcdfe9371858f40a2b5459d68",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "zebra.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-zebra-272d722bd31e.mp3",
+          "sha256": "272d722bd31eba526baaf9b21102d79764531a57978666740d7892b8fff69b3e",
+          "licence": "CC0-1.0",
+          "source": "https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav",
+          "credit": "157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav, Felix Blume, CC0-1.0, https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav -- cut, mixed and made as loud as the others"
+        }
+      ]
     }
   }
 }
