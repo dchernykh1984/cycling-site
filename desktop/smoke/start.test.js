@@ -519,6 +519,27 @@ describe('a ride with the headlight', () => {
     assert.ok(seen.during >= 0 && seen.during < 5000, JSON.stringify(seen));
     assert.deepEqual([seen.after, seen.date, seen.jumped], ['at', '2026-06-21', true]);
   });
+
+  test('the kits\' list left open is drawn again on a bike chosen mid-ride once back in the menu, and not in the ride', async () => {
+    // (review, 2026-12-19) all its pictures drawn at once would stall the ride; and the menu's first frame never drew it:
+    // poseRider's own phase, the pedals', hid the page's
+    await page.evaluate(() => { if (phase !== 'menu') startMenu(); }); // the block's ride, where it is still on
+    await page.waitForFunction(() => phase === 'menu' && appRiders.on(), null, { timeout: 120000 });
+    await page.click('#kitBtn');
+    await page.evaluate(() => startRace());
+    await page.waitForFunction(() => phase === 'countdown' && !!world, null, { timeout: 240000 });
+    const before = await page.evaluate(() => appRiders.pictures());
+    // another bike, its files not yet here, as an account's settings arriving mid-ride would bring it
+    await page.evaluate(() => { settings.bikeType = 'gravel'; setPreview(settings.char); });
+    await page.waitForFunction(() => appRiders.pictured() === 'bike_gravel/drops-high', null, { timeout: 120000 });
+    const inRide = await page.evaluate(() => appRiders.pictures());
+    await page.evaluate(() => startMenu());
+    await page.waitForFunction(was => appRiders.pictures() > was, inRide, { timeout: 60000 });
+    const seen = await page.evaluate(was => ({ drawn: appRiders.pictures() - was, shown: document.querySelectorAll('#kitPick .kit img').length }), inRide);
+    await page.click('#kitBtn');
+    assert.equal(inRide, before); // none in the ride
+    assert.ok(seen.shown > 0 && seen.drawn === seen.shown, JSON.stringify(seen)); // all at the menu's first frames
+  });
 });
 
 describe('the app with members kept on this computer', () => {

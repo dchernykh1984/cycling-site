@@ -344,21 +344,22 @@ export function startRiders() {
   // rider keeps the page's figure, whose look the page goes on changing
   const changed = R => { let yes = false; R.g.traverse(o => { if (o.isMesh && (o.userData.own || (o.material && o.material.opacity < 1))) yes = true; }); return yes; };
   const at = new THREE.Vector3();
-  window.poseRider = function (R, phase) {
+  // crank: the page's phase of the pedals -- not the page's own phase, the menu's or a ride's, which it hid here (review)
+  window.poseRider = function (R, crank) {
     // a rider made before the models came gets its model now, once
     if (R && !R.real && ready && !R.asked) { R.asked = true; if (!changed(R)) upgrade(R); }
     if (stale && phase === 'menu' && typeof prev !== 'undefined' && prev && R === prev.model) drawPictures(); // back from a ride
     const m = R && R.real;
-    if (!m) return pagePose.call(this, R, phase);
+    if (!m) return pagePose.call(this, R, crank);
     // in another picture than the ride's -- the menu's turning figure -- always the model
     const near = !R.g.parent || R.g.parent !== scene || R.g.getWorldPosition(at).distanceTo(camera.position) < NEAR_M;
     m.g.visible = near; m.far.visible = !near;
-    if (!near) return pagePose.call(this, R, phase);
-    m.mixer.setTime(turnOf(phase) * m.long * 0.9999);
-    const turn = crankAt(phase);
+    if (!near) return pagePose.call(this, R, crank);
+    m.mixer.setTime(turnOf(crank) * m.long * 0.9999);
+    const turn = crankAt(crank);
     if (m.crank) m.crank.rotation.x = turn;
     m.pedals.forEach(p => { p.rotation.x = -turn; }); // a pedal stays level under its foot
-    m.wheels.forEach(w => { w.rotation.x = phase * GEAR; });
+    m.wheels.forEach(w => { w.rotation.x = crank * GEAR; });
   };
   // a race's number on the model's back as on the page's figure's: one plate with each of the two
   const hang = R => {
