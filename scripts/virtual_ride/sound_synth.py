@@ -194,16 +194,33 @@ def chimes(seed: int, seconds: float = 30) -> np.ndarray:
     return _norm(_reverb(out, rng, 1.6, 0.35, 9000), 0.7)
 
 
-def wings(seed: int, seconds: float = 8, period: float = 1.15, low: float = 70, high: float = 420) -> np.ndarray:
+def _wrap(out: np.ndarray, at: int, sound: np.ndarray) -> None:
+    """Adds a sound going round the loop's end to its start: a loop as long as its beats, seamless."""
+    n = len(out)
+    for k in range(0, len(sound), n):
+        piece = sound[k : k + n]
+        start = (at + k) % n
+        first = min(len(piece), n - start)
+        out[start : start + first] += piece[:first]
+        out[: len(piece) - first] += piece[first:]
+
+
+def _tiled(loop: np.ndarray, extra_s: float = 1.0) -> np.ndarray:
+    """A seamless loop and a second more of itself: the page loops a whole period from inside it (audio/zones.js
+    "loop"), clear of a file's ends and an MP3's padding there."""
+    return np.concatenate([loop, loop[: int(extra_s * RATE)]])
+
+
+def wings(seed: int, seconds: float = 8, beats: int = 7, low: float = 70, high: float = 420) -> np.ndarray:
     """A dragon's wings: each downstroke a deep whoosh with the flutter of its skin, the upstroke softer; mono, heard
-    where the dragon flies."""
+    where the dragon flies. Its beats even through the loop -- a beat a period, the loop whole periods -- so that its
+    seam beats as the rest does: faded over seconds, a seam doubled a beat (review, 2026-12-19)."""
     rng = _rng(seed)
-    n = int(seconds * RATE)
+    n, period = int(seconds * RATE), seconds / beats
     out = np.zeros(n)
     m = int(0.7 * RATE)
     t = np.arange(m) / RATE
-    at = 0.0
-    while at < seconds:
+    for j in range(beats):
         for up, size in ((0.0, 1.0), (period / 2, 0.35)):
             a = 0.07
             shape = (t / a) * np.exp(1 - t / a)
@@ -214,9 +231,8 @@ def wings(seed: int, seconds: float = 8, period: float = 1.15, low: float = 70, 
                 * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 26 * t)))
                 * 0.25
             )
-            _add(out, int((at + up) * RATE), (body + flutter) * size * rng.uniform(0.85, 1.0))
-        at += period * rng.uniform(0.95, 1.05)
-    return _norm(out, 0.85)
+            _wrap(out, int((j * period + up) * RATE), (body + flutter) * size * rng.uniform(0.85, 1.0))
+    return _tiled(_norm(out, 0.85))
 
 
 def fire(seed: int, seconds: float = 2.9) -> np.ndarray:
@@ -254,27 +270,27 @@ def rumble(seed: int, seconds: float = 40) -> np.ndarray:
 
 def windmill(seed: int, seconds: float = 14, sails: int = 4, turn_s: float = 7.0) -> np.ndarray:
     """A windmill: its sails sweeping past one after another, a soft whoosh each, and its wood creaking once a turn;
-    mono."""
+    mono, the loop whole turns, so its seam sweeps as the rest does."""
     rng = _rng(seed)
-    n = int(seconds * RATE)
+    n, turns = int(seconds * RATE), round(seconds / turn_s)
     out = np.zeros(n)
     m = int(0.9 * RATE)
     whoosh = np.hanning(m)
-    at = 0.0
-    while at < seconds:
-        _add(out, int(at * RATE), _band(rng.standard_normal(m), 140, 900) * whoosh * rng.uniform(0.7, 1.0))
-        at += turn_s / sails
+    for j in range(turns * sails):
+        _wrap(
+            out,
+            int(j * turn_s / sails * RATE),
+            _band(rng.standard_normal(m), 140, 900) * whoosh * rng.uniform(0.7, 1.0),
+        )
     k = int(0.5 * RATE)
     at = rng.uniform(0, turn_s)
-    while at < seconds:
+    for i in range(turns):
         # stick and slip: a train of ticks some 40 a second, uneven, through the wood's ring
         ticks = np.zeros(k)
         pos = np.cumsum(rng.uniform(RATE / 52, RATE / 36, 40)).astype(int)
         ticks[pos[pos < k]] = rng.uniform(0.5, 1, np.sum(pos < k))
-        creak = _band(ticks, 350, 1600, 4) * np.hanning(k) * 2.5
-        _add(out, int(at * RATE), creak)
-        at += turn_s
-    return _norm(out, 0.8)
+        _wrap(out, int((at + i * turn_s) * RATE), _band(ticks, 350, 1600, 4) * np.hanning(k) * 2.5)
+    return _tiled(_norm(out, 0.8))
 
 
 def ice(seed: int) -> np.ndarray:

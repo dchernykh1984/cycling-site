@@ -4,7 +4,8 @@
    neither touches the other. audio/sound.js plays it; the desktop app's things (desktop/page/sounds.js) read "animals"
    and "things"; scripts/virtual_ride/sounds.py makes every file from its sources (credited in audio/CREDITS.txt).
    sounds: a name's file -- in audio/sounds/ for the web and the app alike, or ("pack") in the app's sounds pack alone
-     (desktop/packs/sources.json) --, its gain, and "fly": a call crossing from one side to the other as it sounds.
+     (desktop/packs/sources.json) --, its gain, "fly": a call crossing from one side to the other as it sounds, and
+     "loop": [s, s], a rhythm's exact period inside its file, looped seamless -- a dragon's wings beat even through it.
    zones: what a stretch of a route hears -- "day" and "night" its beds, [[sound, gain], ...], looped, faded into the
      next zone's; "spots" its calls now and then, left or right, by day and by night, "every" [s, s] between them.
      A zone's night is the desktop app's alone (the web has no sky clock): where its night's beds cannot be had, the
@@ -93,11 +94,11 @@ const SOUND_TABLE = {
     "lemonade": {"file": "lemonade.mp3", "gain": 1, "pack": true},
     "geyser-pool": {"file": "geyser-pool.mp3", "gain": 1, "pack": true},
     "geyser-burst": {"file": "geyser-burst.mp3", "gain": 1, "pack": true},
-    "windmill": {"file": "windmill.mp3", "gain": 1, "pack": true},
+    "windmill": {"file": "windmill.mp3", "gain": 1, "pack": true, "loop": [0.5, 14.5]},
     "lava": {"file": "lava.mp3", "gain": 1, "pack": true},
     "fumarole": {"file": "fumarole.mp3", "gain": 1, "pack": true},
     "volcano": {"file": "volcano.mp3", "gain": 1, "pack": true},
-    "wings": {"file": "wings.mp3", "gain": 1, "pack": true},
+    "wings": {"file": "wings.mp3", "gain": 1, "pack": true, "loop": [0.5, 8.5]},
     "fire": {"file": "fire.mp3", "gain": 1, "pack": true},
     "roar": {"file": "roar.mp3", "gain": 1, "pack": true},
     "baby-roar": {"file": "baby-roar.mp3", "gain": 1, "pack": true},
@@ -117,7 +118,7 @@ const SOUND_TABLE = {
     "swallow": {"file": "swallow.mp3", "gain": 1, "pack": true},
     "snuffle": {"file": "snuffle.mp3", "gain": 1, "pack": true},
     "squeak": {"file": "squeak.mp3", "gain": 1, "pack": true},
-    "wings-light": {"file": "wings-light.mp3", "gain": 1, "pack": true},
+    "wings-light": {"file": "wings-light.mp3", "gain": 1, "pack": true, "loop": [0.5, 6.5]},
     "buzz-big": {"file": "buzz-big.mp3", "gain": 1, "pack": true},
     "squelch": {"file": "squelch.mp3", "gain": 1, "pack": true},
     "beep": {"file": "moment-beep.mp3", "gain": 0.6},
