@@ -12,6 +12,7 @@
    sound only once it is touched, so the page's sound is made on a touch with the volume above 0. */
 const SOUND_BLEND_M = 150; // a zone fades into the next over this either side of where it begins
 const SOUND_LOOP_S = 3; // a bed's round overlaps the next by this, the one fading out as the other fades in
+const SOUND_FIRST_S = .4; // a bed's first round fades in over this, whenever its file comes
 const SOUND_FADE_S = .8; // the world's sounds rise as a ride starts and fall as it ends
 const SOUND_LOOPS = 10; // things' own loops at a time, the nearest
 const SOUND_SHOTS = 10; // calls and one-off sounds at a time
@@ -198,7 +199,8 @@ function soundRounds(b, out, now) {
     const src = c.createBufferSource(), g = c.createGain(), first = !b.rounds.length && !b.started;
     const off = first ? Math.random() * Math.max(0, d - 3 * x) : 0, len = d - off, t0 = b.at;
     src.buffer = b.buf; src.playbackRate.value = pace; src.connect(g); g.connect(out);
-    if (!first) g.gain.setValueCurveAtTime(SOUND_IN, t0, x); else g.gain.value = 1;
+    // the first round faded in too: a file come late -- a slow network, one asked for again -- came in at once (review)
+    g.gain.setValueCurveAtTime(SOUND_IN, t0, first ? Math.min(SOUND_FIRST_S, x) : x);
     g.gain.setValueCurveAtTime(SOUND_OUT, t0 + len - x, x);
     src.start(t0, off * pace); src.stop(t0 + len + .05);
     src.onended = () => g.disconnect();
@@ -210,10 +212,12 @@ function soundRounds(b, out, now) {
 // into itself over seconds, a dragon's wings beat twice at every seam (review, 2026-12-19)
 function soundPeriod(b, out, now) {
   if (b.rounds.length) return;
-  const c = Sound.ctx, src = c.createBufferSource(), [from, to] = b.def.loop;
+  const c = Sound.ctx, src = c.createBufferSource(), g = c.createGain(), [from, to] = b.def.loop, t0 = now + .02;
   src.buffer = b.buf; src.loop = true; src.loopStart = from; src.loopEnd = Math.min(to, b.buf.duration);
-  src.playbackRate.value = b.rate || 1; src.connect(out);
-  src.start(now + .02, from + Math.random() * (src.loopEnd - from));
+  src.playbackRate.value = b.rate || 1; src.connect(g); g.connect(out);
+  g.gain.setValueCurveAtTime(SOUND_IN, t0, SOUND_FIRST_S); // faded in, as a bed's first round is
+  src.start(t0, from + Math.random() * (src.loopEnd - from));
+  src.onended = () => g.disconnect();
   b.rounds.push({ src, end: Infinity });
 }
 function soundBedStop(b) {
@@ -403,7 +407,11 @@ function soundStep() {
   const v = soundVolume(), now = c.currentTime;
   if (v !== Sound.volume) { Sound.out.gain.setTargetAtTime(v, now, .03); Sound.volume = v; }
   const riding = v > 0 && !!world && SOUND_HEARD.includes(phase);
-  if (riding !== Sound.riding) { Sound.bus.gain.setTargetAtTime(riding ? 1 : 0, now, SOUND_FADE_S / 3); Sound.riding = riding; }
+  if (riding !== Sound.riding) {
+    Sound.bus.gain.setTargetAtTime(riding ? 1 : 0, now, SOUND_FADE_S / 3); Sound.riding = riding;
+    // the moments' files fetched as a ride starts: the countdown's first beep came a fetch and a decode late (review)
+    if (riding) new Set(Object.values(SOUND_TABLE.events)).forEach(soundLoad);
+  }
   // a ride heard from its start: the menu's frames put the sound to sleep after Start's touch had woken it (review)
   if (riding && c.state === 'suspended') c.resume().catch(() => {});
   if (world !== Sound.world) { // another ride's world: none of the last one's goes on; heard at its route's scale
@@ -412,7 +420,7 @@ function soundStep() {
   }
   soundCountdown();
   // let go of what nothing has asked for in a while, its memory with it: a bed's and a thing's loop's kept while they play
-  const live = new Set([...Sound.voices.values()].map(v => v.name));
+  const live = new Set([...Sound.voices.values()].map(v => v.name).concat(Object.values(SOUND_TABLE.events))); // a moment's few kept
   Sound.buffers.forEach((e, name) => { if (e.buf && now - e.used > SOUND_DROP_S && !Sound.beds.has(name) && !live.has(name)) Sound.buffers.delete(name); });
   if (!riding) {
     // no ride heard: its world let go once faded, then no work for the computer -- a moment that comes, a
