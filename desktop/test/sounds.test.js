@@ -204,3 +204,15 @@ test('a beat is told how far off it is, for its range\'s edge', () => {
   for (let i = 0; i < 120; i++) { up = Math.sin(i / 60 * 2 * Math.PI); beatsDue([s], { x: 0, y: 0, z: 0 }, true, (src, name, share, d) => shots.push(d)); }
   assert.ok(shots.length >= 1 && shots.every(d => d === 70));
 });
+
+test('a wing starts over as its model comes in its figure\'s place: its strokes heard at once, in its new measure', () => {
+  const a = {}, shots = [];
+  let up = 0;
+  const s = { animal: a, wing: () => (a.wing ? a.wing() : up), flap: 'flap', range: 100, at: () => ({ x: 70, y: 0, z: 0 }) };
+  const frames = (n, value) => { for (let i = 0; i < n; i++) { up = value(i); beatsDue([s], { x: 0, y: 0, z: 0 }, true, () => shots.push(1)); } };
+  frames(120, i => 1.4 * Math.sin(i / 60 * 2 * Math.PI)); // the figure's wing, its turn in radians
+  a.wing = () => 0.2 * Math.sin(up); // its model come: its wing tip's height, a much smaller measure
+  shots.length = 0;
+  frames(180, i => i / 60 * 2 * Math.PI);
+  assert.ok(shots.length >= 2, String(shots.length)); // its figure's swing would have kept it silent for good
+});
