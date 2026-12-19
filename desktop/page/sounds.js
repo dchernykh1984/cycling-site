@@ -160,7 +160,7 @@ export function beatsDue(sources, cam, awake, shoot, dt = 0, late = 0) {
 // thumb tall hears a bee as a big thing -- lower and slower by the scale, heard from as many times as far
 export function scaled(def, scale = 1) {
   if (scale === 1) return def;
-  return { ...def, rate: (def.rate || 1) * scale, range: def.range / scale, ref: (def.ref || 8) / scale };
+  return { ...def, rate: (def.rate || 1) * scale, range: def.range / scale, ref: (def.ref || 8) / scale, ...(def.fireRate ? { fireRate: def.fireRate * scale } : {}) };
 }
 
 // An animal heard by its size (the maintainer, 2026-12-19: a dragon "a little more than an eagle", and the volcano's
@@ -171,7 +171,8 @@ export function bySize(def, a) {
   const size = a.def && a.def.size, kind = size ? (size[0] + size[1]) / 2 : 0, big = kind && a.sc ? a.sc / kind : 1;
   if (!def || Math.abs(big - 1) < 0.05) return def;
   const far = Math.sqrt(big);
-  return { ...def, range: def.range * far, ref: (def.ref || 8) * far, rate: (def.rate || 1) / far ** 0.7 };
+  // its fire lowered half as much: a giant's still roars as a fire (fireHow)
+  return { ...def, range: def.range * far, ref: (def.ref || 8) * far, rate: (def.rate || 1) / far ** 0.7, fireRate: (def.rate || 1) / far ** 0.35 };
 }
 
 // An animal's sound, or null for one that says nothing -- a sleeper, a kind with no sound in the table. Its loop all
@@ -223,21 +224,31 @@ export function treesNear(cells, x, z) {
 }
 
 // A dragon's fire as it breathes it, a geyser's burst as it rises: each once as it starts, where it is, within its
-// range of the camera, and none while the sound sleeps (awake false); shoot(source, sound, place) plays it. A breath
-// begun out of range is not heard as the rider comes near: its start was
+// range of the camera -- a fire's its own, fireHow --, and none while the sound sleeps (awake false); shoot(source,
+// sound, place, { far: its ref and range as many times its own, rate }) plays it. A breath begun out of range is not
+// heard as the rider comes near: its start was
 export function shotsDue(sources, cam, awake, shoot) {
-  const near = (p, s) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range;
+  const near = (p, s, far = 1) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range * far;
   sources.forEach(s => {
     if (s.animal && s.animal.fire) {
-      const on = s.animal.fire.visible && s.animal.g.visible;
-      if (on && !s.firing && awake && near(s.animal.g.position, s)) shoot(s, s.fire, s.animal.g.position);
+      const on = s.animal.fire.visible && s.animal.g.visible, how = fireHow(s);
+      if (on && !s.firing && awake && near(s.animal.g.position, s, how.far)) shoot(s, s.fire, s.animal.g.position, how);
       s.firing = on;
     } else if (s.geyser) {
       const up = (s.geyser.userData.burst || 0) > 0.05;
-      if (up && !s.bursting && awake && near(s.at(), s)) shoot(s, s.burst, s.at());
+      if (up && !s.bursting && awake && near(s.at(), s)) shoot(s, s.burst, s.at(), { far: 1, rate: s.rate || 1 });
       s.bursting = up;
     }
   });
+}
+
+// How a dragon's fire is heard (the maintainer, 2026-12-19: "the flame should be much louder" -- the volcano's leader's
+// was not heard, or not told for a flame, from a road 0.7 to 1.7 km off it): "fireReach" times as far as the dragon
+// itself, at its gain within as many times its ref, and lowered by its size half as much as its wings and roar
+// (bySize's fireRate, at a route's scale as the rest): lowered as they are, it came 1.1 octaves down, 6 s of hum for
+// a 2.6 s flame -- now a fire's roar of some 4 s, its tail still a second past the flame
+export function fireHow(s) {
+  return { far: s.fireReach || 1, rate: s.fireRate ?? s.rate ?? 1 };
 }
 
 export function startSounds(sky) {
@@ -310,7 +321,7 @@ export function startSounds(sky) {
     }
     askPack(me, soundVolume());
     // a dragon's fire follows it as it flies; a geyser's burst stands where it rose
-    shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p) => soundShot(name, p, s.gain, s.ref, s.animal ? s : null, s.rate));
+    shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p, how) => soundShot(name, p, s.gain, s.ref * how.far, s.animal ? s : null, how.rate));
     // a wing's beat, a sail's sweep, as they are drawn: following a flier as it flies, softer toward its range's edge
     // as a call is -- coming in with a jump at it (review) --, started as much earlier as the sound's way out is late,
     // a frame of it the picture's own way to the screen

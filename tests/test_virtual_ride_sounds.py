@@ -210,6 +210,9 @@ def test_a_movement_drawn_sounds_its_beats_as_it_makes_them_never_a_loop_of_a_rh
     # a dragon heard as a big thing: its wings from 300 m and more, whole within 30 m -- heard within 120 m, at its gain
     # within 10 m, it was "a little more than an eagle" (the maintainer, 2026-12-19)
     assert beating["dragon"]["range"] >= 300 and beating["dragon"]["ref"] >= 30
+    # its fire louder and further still: the volcano's leader's, 0.7 to 1.7 km from the road, was not heard, or not told
+    # for a flame (the maintainer, 2026-12-19)
+    assert beating["dragon"]["fireReach"] >= 6
     assert beating["butterfly"].get("flap") and not beating["butterfly"].get("loop")
     windmill = table["things"]["windmill"]
     assert windmill.get("sail") and windmill.get("creak") and not windmill.get("loop")
