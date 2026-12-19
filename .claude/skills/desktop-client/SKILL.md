@@ -168,6 +168,10 @@ worked out anew every 40 m.
   and was all holes before the eyes; 30 % is whole. So a bike carries its bars twice: `bars` at 4 % for every
   rider near, `barsNear` at 30 % for the eyes alone (`real()` drops it from the riders' copies). A bike rebuilt
   goes through the first person's wide lens too.
+- The bike stands upright on the riders' middle (the maintainer, 2026-12-19: a rider sat to the right of the saddle's
+  middle). Its source leans 0.84 degrees to its left, its saddle 1.5 cm off: `build_bike.py` turns it upright by its
+  frame's middle across, slice by slice up its height, and puts the saddle's top on the middle. A rebuilt bike is
+  followed by the figures rebuilt on it (`build_rider.py`): they take their hands from its bars.
 - A rider's figure pedals as a rider does (the maintainer, 2026-12-13; `scripts/virtual_ride/build_rider.py`): the
   seat still on the saddle -- the pelvis holds the body's points round the hips, `steady_hips`, and the build prints
   how far they stray over a turn (`SEAT strays`, centimetres: 0.4 for the man, 0.6 for the woman) -- and each leg in one plane, the knee never thrown out
