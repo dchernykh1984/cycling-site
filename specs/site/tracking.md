@@ -148,8 +148,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    every morning; else once for the event, so a ride on through midnight or a morning's ride out after a night's
    stop starts no group again --; the latest day's start (one race's one start) is written by the thread, one `group#time#` line a group of the online judge's group-times stream (the
    protocol generator takes a group's first line and reads a group named twice as a slip),
-   again when the gate's crossings, its burst, its categories or whether it gives starts change, it is removed, or a
-   category is renamed.
+   again when the gate's crossings, its burst, its categories or whether it gives starts change, it is removed, a
+   category is renamed, or whether every day is a stage changes.
 
 ### Story 5 -- Where everyone rides, on the event's map (P2)
 

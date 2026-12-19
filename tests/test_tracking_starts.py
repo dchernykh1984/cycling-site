@@ -12,6 +12,7 @@ from api.tests import ApiTestMixin, _competition, _registration, _user
 from protocols.models import ONLINE_JUDGE_DEVICE, GroupTimesUpload
 from registrations.models import RegistrationCategory
 from tracking import streams
+from tracking.forms import TrackingSettingsForm, settings_of
 from tracking.models import (
     GROUP_STARTS_POINT,
     Crossing,
@@ -131,6 +132,20 @@ class GroupStartsTest(TestCase, ApiTestMixin):
         self._rider("b", None, -82790, 15)
         start = self.noon - datetime.timedelta(seconds=82800)
         self.assertEqual(self._lines(), [f"1#{streams.clock(start, self.comp.timezone)}#"])
+
+    def test_switching_every_day_a_stage_writes_the_groups_starts_anew(self):
+        # a start a day or the race's one: the switch moves no crossing, so the recount left the other way's start in
+        # the stream (review)
+        self._rider("a", None, -86400)
+        self._rider("b", None, 0)
+        yesterday = self.noon - datetime.timedelta(seconds=86400)
+        self.assertEqual(self._lines(), [f"1#{streams.clock(yesterday, self.comp.timezone)}#"])  # one race: its first
+        form = TrackingSettingsForm(settings_of(self.tracking) | {"stages_by_day": True}, instance=self.tracking)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        streams.write_marked(self.tracking)
+        items = GroupTimesUpload.objects.get(competition=self.comp, device_id=ONLINE_JUDGE_DEVICE).items
+        self.assertEqual(items, [f"1#{streams.clock(self.noon, self.comp.timezone)}#"])  # stages: the latest day's
 
     def test_a_stage_started_at_another_gate_gives_its_group_one_line_the_latest_days(self):
         # day one's burst at the first gate, day two's at the second (review)
