@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { leavesShare, nearestOnLine, nightOf, riverPlace, scaled } from '../page/sounds.js';
+import { animalSource, leavesShare, nearestOnLine, nightOf, riverPlace, scaled, soundingMeshes } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -42,4 +42,22 @@ test('on a route of a thumb\'s scale a thing sounds lower and slower and is hear
   assert.deepEqual(scaled(bee, 0.5), { loop: 'buzz', range: 24, ref: 2, gain: 0.6, rate: 0.5 });
   assert.equal(scaled(bee), bee); // a route at its own size: as it is
   assert.equal(scaled({ calls: ['croak'], range: 35 }, 0.5).ref, 16); // a thing with no ref of its own: the panner's 8
+});
+
+test('an animal is heard all the while it is seen -- a bee as it flutters, a snail as it crawls -- and a sleeper not', () => {
+  const g = { visible: true, position: { x: 1, y: 2, z: 3 } };
+  const bee = animalSource({ move: 'flutter', g }, { loop: 'buzz', range: 12 });
+  assert.equal(bee.loop, 'buzz'); // its loop kept: only a flier's was, and no bee was ever heard (review, 2026-12-19)
+  assert.deepEqual(bee.at(), { x: 1, y: 2, z: 3 });
+  assert.equal(animalSource({ move: 'walk', g }, { loop: 'squelch' }).loop, 'squelch');
+  assert.equal(animalSource({ move: 'sleep', g }, { loop: 'wings' }), null);
+  assert.equal(animalSource({ move: 'hop', g }, undefined), null); // a bunny: no sound of its own
+  assert.equal(animalSource({ move: 'flutter', g: { visible: false } }, { loop: 'buzz' }).at(), null); // out of sight: silent
+});
+
+test('a plant drawn in parts is heard once: one mesh a kind of each stretch\'s', () => {
+  const mesh = (kind, inst = true) => ({ isInstancedMesh: inst, userData: { kind } });
+  const rock = mesh('lavapool'), glow = mesh('lavapool'), fern = mesh('fern'), vent = mesh('fumarole');
+  assert.deepEqual(soundingMeshes([rock, glow, fern, vent], { lavapool: {}, fumarole: {} }), [rock, vent]);
+  assert.deepEqual(soundingMeshes([mesh('lavapool', false)], { lavapool: {} }), []);
 });
