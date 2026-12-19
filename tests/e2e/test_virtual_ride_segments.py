@@ -40,11 +40,13 @@ _STUB = (
         : p === '/strava/segments/9' ? Promise.resolve(SEG_DETAIL) : get(p);
 }"""
 )
-# the rider rides on at 10 m/s, a metre a step, to `upto` metres along the route or until the try is over
+# the rider rides on at 10 m/s, a metre a step, to `upto` metres along the route or until the try is over -- the ride's
+# clock and distance moving on with each step, as a ride's do (js/ride.js)
 _RIDE_ON = """upto => {
     let s = me.s;
     while (Segs.on[0].run && s < upto) {
-        const to = Math.min(upto, s + 1); Segs.step(s, to, (to - s) / 10, { P: 250 }); s = to;
+        const to = Math.min(upto, s + 1), dt = (to - s) / 10;
+        raceT += dt; me.stats.dist += to - s; Segs.step(s, to, dt, { P: 250 }); s = to;
     }
     me.s = s; segHUD();
 }"""
@@ -586,9 +588,10 @@ def test_a_lap_segment_s_result_keeps_its_window_before_the_next_lap_s_try(page:
     # try took the window: its result never came up there
     _ride_with(page, live_server, [[51, "Lap", 800, 1800]])
     kinds = page.evaluate(
-        """() => { const m = Segs.on[0]; Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 });
-            const end = m.run.at + m.len; Segs.step(end - .5, end + .5, .15, { P: 250 });
-            m.run = { at: end, t: 0, sumP: 0, times: [[0, 0]] }; // the next lap's try, begun where the last ended
+        """() => { const m = Segs.on[0]; raceT += .15; Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 });
+            const end = m.run.at + m.len; raceT += 100; Segs.step(end - .5, end + .5, .15, { P: 250 });
+            // the next lap's try, begun where the last ended
+            m.run = { at: end, t0: raceT, t: 0, sumP: 0, times: [[0, 0]] };
             return Segs.picks(3).map(p => p.kind); }"""
     )
     assert kinds == ["result"], kinds
@@ -600,9 +603,9 @@ def test_segments_ending_together_say_both_results(page: Page, live_server):
     # step: the second's result took the first's place in the same frame
     _ride_with(page, live_server, [[52, "Climb", 800, 1800], [53, "Top", 1300, 1800]])
     page.evaluate(
-        """() => { const [a, b] = Segs.on; Segs.step(a.s0 - 1, a.s0 + .5, .15, { P: 250 });
-            Segs.step(b.s0 - 1, b.s0 + .5, .15, { P: 250 }); const end = a.run.at + a.len;
-            Segs.step(end - .5, end + .5, .15, { P: 250 }); }"""
+        """() => { const [a, b] = Segs.on; raceT += .15; Segs.step(a.s0 - 1, a.s0 + .5, .15, { P: 250 });
+            raceT += 50; Segs.step(b.s0 - 1, b.s0 + .5, .15, { P: 250 }); const end = a.run.at + a.len;
+            raceT += 50; Segs.step(end - .5, end + .5, .15, { P: 250 }); }"""
     )
     assert page.evaluate("Segs.results.length") == 2
     said = page.evaluate("$('#toast').textContent").split("\n")
@@ -632,8 +635,15 @@ _LAP_LEN = (
 # the rider rides on at 10 m/s, a metre a step, to `upto` metres along the route: a lap's try ends where the next begins
 _RIDE_LAPS = """upto => {
     let s = me.s;
-    while (s < upto) { const to = Math.min(upto, s + 1); Segs.step(s, to, (to - s) / 10, { P: 250 }); s = to; }
+    while (s < upto) {
+        const to = Math.min(upto, s + 1), dt = (to - s) / 10;
+        raceT += dt; me.stats.dist += to - s; Segs.step(s, to, dt, { P: 250 }); s = to;
+    }
     me.s = s; segHUD();
+}"""
+# the ride's first step from the line, a metre ridden on power in 0.1 s
+_FIRST_STEP = """() => {
+    raceT += .1; Segs.step(world.S0, world.S0 + 1, .1, { P: 250 }); me.s = world.S0 + 1; me.stats.dist += 1; segHUD();
 }"""
 # the window's rows by their words
 _ROWS = (
@@ -642,10 +652,11 @@ _ROWS = (
 )
 
 
-def _ride_with_the_lap(page: Page, live_server, record) -> float:
+def _ride_with_the_lap(page: Page, live_server, record, before: str = "() => {}") -> float:
     """A free ride on the centre's loop with the lap box alone on, the route's record `record(length)` -- its date a
-    day's ISO words --; returns the lap's length."""
+    day's ISO words --, `before` run on the page first; returns the lap's length."""
     _trainer_in_its_menu(page, live_server)
+    page.evaluate(before)
     length = page.evaluate(_LAP_LEN)
     page.evaluate(
         "rec => { Records.data.routes.center = { ...rec, date: rec.date ? Date.parse(rec.date) : null }; }",
@@ -655,6 +666,7 @@ def _ride_with_the_lap(page: Page, live_server, record) -> float:
     page.locator("#segLaps").check()
     page.evaluate("() => { settings.mode = 'free'; startRace(); }")
     page.wait_for_function("phase === 'countdown' && Segs.on.length === 1 && Segs.on[0].lap", polling=100)
+    page.evaluate("() => { phase = 'race'; }")
     return length
 
 
@@ -669,16 +681,18 @@ def test_a_lap_begun_at_the_line_is_timed_from_the_start_and_the_next_races_it_a
         lambda length: {"time": round(length / 10) + 20, "date": "2026-12-01T10:00:00", "attempts": 4},
     )
     best = round(length / 10) + 20
-    # the ride itself sets off from the line
-    page.evaluate("() => { phase = 'race'; me.v = 10; drawFrame(100); drawFrame(100); segHUD(); }")
+    # its first step from the line, ridden on power (a page's own frames ride in demo mode, whose laps the record
+    # leaves out: tested apart below)
+    page.evaluate(_FIRST_STEP)
     assert page.evaluate("Segs.on[0].run && Segs.on[0].run.at") == pytest.approx(page.evaluate("world.S00"), abs=0.01)
     box = page.locator("#segBox")
     expect(box).to_be_visible()
     expect(box.locator("#segName")).to_have_text(page.evaluate("t('seg.lapN', { n: 1 })"))
     expect(box.locator(".sgh svg")).to_be_hidden()  # a lap is no Strava segment
     expect(box).to_contain_text(page.evaluate("t('seg.lapTime')"))
-    # the whole lap at 10 m/s: 20 s faster than the record, said with the lap's number
-    page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len + 5)")
+    # the whole lap at 10 m/s: 20 s faster than the record, said with the lap's number (ridden to its end, the step
+    # that ends it the ride's own word of a lap's too)
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len + .001)")
     lap = page.evaluate("() => ({ t: Segs.results[0].t, n: Segs.results[0].n, best: Segs.on[0].d.best.elapsed_s })")
     assert lap["n"] == 1 and lap["t"] == pytest.approx(length / 10, abs=0.5) and lap["best"] == lap["t"], lap
     said = page.evaluate(
@@ -693,16 +707,27 @@ def test_a_lap_begun_at_the_line_is_timed_from_the_start_and_the_next_races_it_a
     page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len / 2)")
     expect(box.locator("#segName")).to_have_text(page.evaluate("t('seg.lapN', { n: 2 })"))
     rows = page.evaluate(_ROWS)
-    assert rows[page.evaluate("t('seg.f.gapBest')")] in ("0:00", f"{MINUS}0:00"), rows
+    # within a second of it: the two laps' starts a step's fraction apart on the ride's clock
+    assert rows[page.evaluate("t('seg.f.gapBest')")] in ("0:00", "+0:00", f"{MINUS}0:00"), rows
     assert rows[page.evaluate("t('seg.f.best')")] == page.evaluate("fmtTime", lap["t"]), rows
     assert page.evaluate("Segs.on[0].seg.effort_count") == 5  # the record's four laps and this ride's first
 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_ride_begun_mid_lap_counts_down_to_the_line_with_the_record_and_its_laps(page: Page, live_server):
-    # begun further on: the lap's window comes up before the line, as a segment's does, with what the record holds
-    _ride_with_the_lap(page, live_server, lambda _length: {"time": 600, "date": None, "attempts": 3})
-    page.evaluate("() => { phase = 'race'; me.s = Segs.next(Segs.on[0], world.S00 + 100) - 300; segHUD(); }")
+    # begun a kilometre on, as the member may choose: the lap's window comes up before the line, as a segment's does,
+    # with what the record holds, and the lap it counts down to is the first
+    _ride_with_the_lap(
+        page,
+        live_server,
+        lambda _length: {"time": 600, "date": None, "attempts": 3},
+        before="() => { settings.start = { from: 'km' }; settings.startKm = { center: 1 }; }",
+    )
+    assert page.evaluate("world.S0 - world.S00") == 1000
+    # the ride's first step, then on to 300 m before the line: no lap under way from a start past the line
+    page.evaluate(f"({_RIDE_LAPS})(world.S0 + 1)")
+    assert page.evaluate("Segs.on[0].run") is None
+    page.evaluate(f"({_RIDE_LAPS})(Segs.next(Segs.on[0], me.s) - 300)")
     box = page.locator("#segBox")
     expect(box.locator("#segName")).to_have_text(page.evaluate("t('seg.lapN', { n: 1 })"))
     rows = page.evaluate(_ROWS)
@@ -733,3 +758,57 @@ def test_the_lap_box_and_its_words_never_push_the_setup_sideways_on_a_narrow_pho
     expect(page.locator("#segFields")).to_be_visible()
     wide, room, sticking_out = page.evaluate(_SIDEWAYS)
     assert wide <= room and not sticking_out, (wide, room, sticking_out)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lap_counts_the_seconds_stood_after_the_go_and_a_pause_as_the_record_does(page: Page, live_server):
+    # the record times a lap on the ride's clock, from the go: 5 s stood at the line before the first pedal stroke and
+    # a pause of 40 s in a ride together (its clock the real one) are in it, and so in the window's lap (review)
+    length = _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})
+    page.evaluate("() => { raceT += 5; Segs.step(world.S0, world.S0, 5, { P: 0 }); }")
+    assert page.evaluate("Segs.on[0].run && Math.round(Segs.on[0].run.t)") == 5
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len / 2)")
+    page.evaluate("() => { raceT += 40; }")  # no step meanwhile
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len + 5)")
+    assert page.evaluate("Segs.results[0].t") == pytest.approx(length / 10 + 45, abs=0.5)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_page_come_back_mid_ride_numbers_its_laps_on(page: Page, live_server):
+    # a ride together's page come back in its fourth lap: the lap's window counts from the ride's distance, as its own
+    # word of a lap does, not from 1 again (review)
+    _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})
+    page.evaluate(
+        """() => { const L = world.T.L; Segs.fresh = false;
+                   me.s = world.S00 + 3 * L - .5; me.stats.dist = 3 * L - .5; }"""
+    )
+    page.evaluate(f"({_RIDE_LAPS})(me.s + 1)")
+    expect(page.locator("#segBox #segName")).to_have_text(page.evaluate("t('seg.lapN', { n: 4 })"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_begun_just_past_the_line_leaves_that_lap_untimed_as_the_record_does(page: Page, live_server):
+    # begun 2 m on, the record counts its first lap for nothing (world.onceFromM): so does the window (review)
+    _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})
+    page.evaluate("() => { world.S0 = world.S00 + 2; me.s = world.S0; }")
+    page.evaluate(f"({_RIDE_LAPS})(world.S0 + 5)")
+    assert page.evaluate("Segs.on[0].run") is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lap_with_demo_mode_in_it_counts_for_nothing_as_in_the_record(page: Page, live_server):
+    # the record leaves out a lap with a second of demo mode in it: the window's best and laps' count do too (review)
+    _ride_with_the_lap(page, live_server, lambda _length: {"time": 9999, "date": None, "attempts": 2})
+    page.evaluate(_FIRST_STEP)
+    page.evaluate("() => { me.stats.demoT += 1; }")
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len + 5)")
+    kept = page.evaluate("() => [Segs.results.length, Segs.on[0].d.best, Segs.on[0].seg.effort_count]")
+    assert kept == [1, None, 2], kept
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lap_begun_at_the_line_is_under_way_from_the_ride_s_own_first_step(page: Page, live_server):
+    # the ride's own frames, not the test's steps: its first step from the line starts the first lap
+    _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})
+    page.evaluate("() => { me.v = 10; drawFrame(100); drawFrame(100); }")
+    assert page.evaluate("Segs.on[0].run && Segs.on[0].run.at") == pytest.approx(page.evaluate("world.S00"), abs=0.01)

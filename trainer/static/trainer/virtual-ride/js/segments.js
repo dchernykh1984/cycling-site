@@ -133,8 +133,11 @@ function lapSegment(w) {
     d: { points, distance_m: len, best: null }
   };
 }
+// the lap a ride is on, as its own word of a lap counts them: the first whole lap from the route's line 1, none before
+// it -- kept by the ride's distance, so a page come back mid-ride counts on (review)
+const lapNumber = () => Math.floor((me.stats.dist - world.onceFromM) / world.T.L) + 1;
 // the window's name: a segment's own, a lap's number -- the one ridden, just ridden or coming
-const segName = p => !p.m.lap ? p.m.seg.name : t('seg.lapN', { n: p.kind === 'result' ? p.res.n : p.kind === 'soon' ? p.m.n + 1 : p.m.n });
+const segName = p => !p.m.lap ? p.m.seg.name : t('seg.lapN', { n: p.kind === 'result' ? p.res.n : p.kind === 'soon' ? lapNumber() + 1 : p.m.n });
 const Segs = {
   list: null, listing: null, failed: null, details: new Map(), places: new Map(), tracks: new Map(),
   on: [], gen: 0, result: null, results: [],
@@ -175,7 +178,9 @@ const Segs = {
   stop() { this.gen++; this.on = []; this.result = null; this.results = []; },
   // the next start of a segment after the route's metre s: each lap's
   next(m, s) { const T = world.T; return m.s0 + (Math.floor((s - m.s0) / T.L) + 1) * T.L; },
-  // the rider went from `from` to `to` in dt seconds: their tries on the segments, started, timed and finished
+  // the rider went from `from` to `to` in dt seconds: their tries on the segments, started, timed and finished -- on
+  // the ride's clock, as the route's record times a lap: a pause in a ride together and a frozen page's gap count,
+  // where the steps' own seconds left them out (review)
   step(from, to, dt, inp) {
     const ds = to - from;
     for (const m of this.on) {
@@ -183,23 +188,26 @@ const Segs = {
       if (r && to < r.at) m.run = null; // brought back to the start of a route: that try is off
       else if (r) {
         const end = r.at + m.len, part = to >= end && ds > 0 ? (end - from) / ds : 1;
-        r.t += dt * part; r.sumP += (inp.P || 0) * dt * part;
+        r.t = raceT - dt * (1 - part) - r.t0; r.sumP += (inp.P || 0) * dt * part;
         const d = clamp((Math.min(to, end) - r.at) / m.scale, 0, m.Ls);
         if (d - r.times[r.times.length - 1][0] >= SEG_PACE_M) r.times.push([d, r.t]);
         if (to >= end) { this.finish(m, r); m.run = null; }
       }
       if (!m.run) {
-        // a ride begun on a segment's start -- a lap's line, the route's start -- is on it from its first metre: the
-        // start crossed no start, and a first lap begun at the line went untimed (the maintainer, 2026-12-19)
-        const at = this.next(m, this.fresh ? from - SEG_AT_START_M : from), begun = this.fresh && at <= from;
-        if ((from < at || begun) && to >= at && ds > 0) {
+        // a ride begun on a segment's start -- a lap's line, the route's start -- is on it from its first moment,
+        // standing too: the start crossed no start, and a first lap begun at the line went untimed (the maintainer,
+        // 2026-12-19). A lap from the line itself alone, as the record: begun a metre on, it counts that lap for
+        // nothing (review)
+        const reach = m.lap ? 0 : SEG_AT_START_M;
+        const at = this.next(m, this.fresh ? from - reach - 1e-6 : from), begun = this.fresh && at <= from;
+        if (begun || (from < at && to >= at && ds > 0)) {
           const part = begun ? 1 : (to - at) / ds;
-          m.run = { at, t: dt * part, sumP: (inp.P || 0) * dt * part, times: [[0, 0]] };
-          if (m.lap) m.n++;
+          m.run = { at, t0: raceT - dt * part, t: dt * part, sumP: (inp.P || 0) * dt * part, times: [[0, 0]], demo: me.stats.demoT };
+          if (m.lap) m.n = lapNumber();
         }
       }
     }
-    if (ds > 0) this.fresh = false;
+    this.fresh = false;
   },
   finish(m, r) {
     const best = m.d.best ? m.d.best.elapsed_s : m.seg.pr_s, efforts = m.d.efforts;
@@ -213,6 +221,9 @@ const Segs = {
     // took the first's place in the same frame (review, 2026-12-08)
     const el = $('#toast'), along = this.saidAt === raceT && el.classList.contains('show');
     toast(along ? el.textContent + '\n' + said : said, SEG_SAID_S); this.saidAt = raceT;
+    // a lap with demo mode's seconds in it, or ridden in a wind over the record's, counts for nothing, as the route's
+    // record has it (review); a Strava segment's try always counts
+    if (m.lap && (me.stats.demoT !== r.demo || (typeof rideWind !== 'undefined' && rideWind && rideWind.ms > ROUTE_TIME_WIND_MS))) return;
     // the try counts for the rest of the visit, kept in the page alone: among the member's efforts, in their count, and
     // as their best -- its own pace the ghost -- when it beat it, so a loop's next lap races it
     if (Array.isArray(m.d.efforts)) m.d.efforts = [...m.d.efforts, r.t].sort((a, b) => a - b);
