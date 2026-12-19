@@ -567,11 +567,12 @@ opens on a list of the three and Guest, and each picks their own.
   2026-12-18: "the shoulder is a strip of one colour"; `desktop/page/surfaces.js`, Poly Haven's CC0 pictures).
 - **FR-DSK-076**: On medium and high, where the sun's disc is behind the land kilometres off -- a far ridge across the
   valley at a low sun --, the sun's light MUST be taken from the land and from all that stands on it there, as much as
-  of the disc is hidden, its edge as soft as the sun is wide (0.53 degrees): no lit slope and no rider's shadow in a
-  ridge's shade. Worked out on a field 12 km a side round the rider from the land as drawn and the far range's relief,
-  out to 20 km toward the sun, anew as the sun turns a tenth of a degree or the rider rides 2 km, a row a frame; the
-  frames as before it (the maintainer, 2026-12-19; `desktop/page/farsun.js`). The near shadows stay the shadow map's,
-  on high.
+  of the disc is hidden, its edge as soft as the sun is wide (0.53 degrees): no lit slope, no rider's shadow and no
+  glint on the water in a ridge's shade. Worked out on a field 24 km a side round the rider, fading out over its outer
+  2 km, from the land and the far range's relief as drawn, out to 20 km toward the sun; anew as the sun turns a tenth of
+  a degree or the rider rides 3 km, a millisecond of work a frame, a new field fading in over 3 s (the maintainer,
+  2026-12-19; `desktop/page/farsun.js`). Its cost: the frames on high as before it, on medium some 8 % (233 to 212
+  fps uncapped on the Cosmostation). The near shadows stay the shadow map's, on high.
 
 ### Key Entities
 
