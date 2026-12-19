@@ -184,7 +184,10 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    silent; any other reader only riders whose window has opened by their shown moment -- now less the event's delay,
    or by movement the moment their moving time was the delay less than now --, each where they were then, never a
    rider an editor hid; with a delay no silence, by movement no moment; finished once the delay has passed the finish,
-   the track to the finish. A rider's track is cut to the reader's window and shown moment.
+   the track to the finish. A rider's track is cut to the reader's window and shown moment. Where every day is a stage,
+   a delay leaves a rider off such readers' map each morning, from the day's window opening till their shown moment
+   reaches it: the day before's window is not kept (NEEDS CLARIFICATION: the maintainer's choice, raised in review of
+   #682).
 4. **Given** the event's page, **Then** its map shows the riders the asker may see -- the words the organizer chose by
    each mark as text, and how many minutes ago its place was where the moment is given (FR-035), polled every 15 s
    while the page is seen, a rider's track on a tap across a finger's 44 px, a rider's own mark taking the tap over a
