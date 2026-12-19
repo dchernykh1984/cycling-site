@@ -411,14 +411,14 @@ opens on a list of the three and Guest, and each picks their own.
   own, one that meets it or one under it --, in a tunnel or twice where a road is ridden again; on a bridge it
   stands on the parapet. A street lamp's pool of light is wide enough for a lit street's lamps to leave no dark
   stretch between them. The pools are worked out where they fall, pixel by pixel, on the land and the roads under
-  the nearest 64 lamps -- laid as a mesh over the ground, every kerb and bank cut them into steps, triangles and
-  squares (the maintainer, 2026-12-19) --, and a tree's picture on high takes their light on its colour by how near
-  it stands, lit neither by the lamps' nor by the headlight's real lights: lit so as flat squares, each square
-  showed as a lit rectangle. They and lit windows are drawn on medium and high. The lamps -- a map's and the
-  children's routes' lanterns alike -- MUST have on, auto and off, set in the settings before a ride and not
-  switched during one; auto, where they start, lights them at night. A children's route's lanterns are in its own
-  style -- a candy cane, a caged flame, a flower, a glowing toadstool, a globe -- and a route that names none has
-  the globe.
+  the 64 lamps nearest a point 300 m ahead of where the camera looks -- laid as a mesh over the ground, every kerb
+  and bank cut them into steps, triangles and squares (the maintainer, 2026-12-19) --, and a tree's picture on high
+  takes their light on its colour by how near its foot stands, its crown less as it rises over the lamp's head, lit
+  neither by the lamps' nor by the headlight's real lights: lit so as flat squares, each square showed as a lit
+  rectangle. They and lit windows are drawn on medium and high. The lamps -- a map's and the children's routes'
+  lanterns alike -- MUST have on, auto and off, set in the settings before a ride and not switched during one; auto,
+  where they start, lights them at night. A children's route's lanterns are in its own style -- a candy cane, a
+  caged flame, a flower, a glowing toadstool, a globe -- and a route that names none has the globe.
 - **FR-DSK-033**: The headlight MUST have on, auto and off; auto lights it at dusk; it MUST be set in the settings and
   switched during a ride; it starts on auto. Auto lights it while the sun is under 2 degrees above the horizon and
   puts it out above 4 (a gap, so it does not flicker). Its state travels in presence (an optional field the site stores and
