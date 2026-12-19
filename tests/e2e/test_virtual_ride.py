@@ -2499,14 +2499,17 @@ def test_the_ride_s_keys_work_with_the_demo_slider_in_hand(page: Page, live_serv
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
-def test_the_ride_s_keys_are_written_on_its_controls_where_a_mouse_is(page: Page, live_server, lang):
+def test_the_ride_s_keys_are_written_on_its_controls_where_a_mouse_is(
+    page: Page, live_server, lang, browser_context_args
+):
     # (the maintainer, 2026-12-19) the app's hints on the web too, where a mouse -- and a keyboard with it -- is; a
-    # phone's or a tablet's finger has no keys to press, and its controls stay as they were
+    # phone's or a tablet's finger has no keys to press, and its controls stay as they were. Which this run is, the
+    # suite's device says -- its phones come with a touch screen --, not the page's own question (review)
     _trainer_in_its_menu(page, live_server, lang)
     page.click("#modeSeg [data-mode='free']")
     page.click("#btnStart")
     page.wait_for_function("phase === 'countdown'", polling=100)
-    if not page.evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches"):
+    if browser_context_args.get("has_touch"):
         expect(page.locator(".key-hint")).to_have_count(0)
         assert page.locator("[aria-keyshortcuts]").count() == 0
         return
