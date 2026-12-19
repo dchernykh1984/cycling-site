@@ -200,7 +200,9 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    off, an account deleted, a name, a group or a team put right. A rider, or an open track, the site says the reader
    may see no more (404, 403) leaves the map at its next poll; a passing refusal -- a limit, a fault -- keeps them.
    Its "By time" (issue #679) opens a slider of the moment, with a day to pick where the riders' ways span more than
-   one day of the reader's clock: every rider stands where they were then, drawn between two points of their way by
+   one day of the reader's clock (where every day is a stage, a reader other than an editor has the day being raced
+   alone -- their way is cut to that day's window; NEEDS CLARIFICATION: the maintainer's choice, raised in review of
+   #682): every rider stands where they were then, drawn between two points of their way by
    the time and never across a break or a hole of more than six minutes in the coverage, from
    `GET .../tracking/history` -- each rider `positions` gives the asker, with their way as
    `GET .../tracking/tracks/{registration}` cuts it and ending where their mark stands, at once; a map late by
