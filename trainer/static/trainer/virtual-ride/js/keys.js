@@ -1,7 +1,9 @@
 // The ride's keys written small on its controls (the maintainer, 2026-12-18: in a ride the mouse is not always in
 // reach), in the app and on the web where a mouse is (2026-12-19): each control the key that works it, in its corner,
 // and a screen reader told it by aria-keyshortcuts. The keys are the page's own (js/events.js) and the app's
-// headlight's (desktop/page/headlight.js: its button shows in the app alone). js/boot.js starts it for both.
+// headlight's (desktop/page/headlight.js: its button shows in the app alone). The page names it as a module after its
+// own scripts (virtual-ride.html), for the app and the web alike: imported by a hashed script, it would have been
+// whatever version the server had (cycling_site/storage.py; review).
 export const KEYS = [
   ['#btnView', 'V'], ['#btnLight', 'L'], ['#btnPhoto', 'P'], ['#btnPause', 'Space'],
   ['#gDown', '['], ['#gUp', ']'], ['#lockDown', '-'], ['#lockUp', '+'],
@@ -56,3 +58,7 @@ export function startKeys() {
   if (demo) demo.appendChild(hint(DEMO_KEYS));
   SAID.forEach(([selector, keys]) => { const control = document.querySelector(selector); if (control) control.setAttribute('aria-keyshortcuts', keys); });
 }
+
+// started as the page loads, its own scripts having run; imported where there is no page -- the app's tests in node --
+// it only names its keys
+if (typeof document !== 'undefined') startKeys();
