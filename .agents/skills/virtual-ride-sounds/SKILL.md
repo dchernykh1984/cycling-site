@@ -110,6 +110,9 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   volume dropped, zones shared round a border and a shared bed as loud there, a town rising with its buildings, nothing
   made at volume 0, a ride heard and falling quiet, the countdown heard, a lap or segment record, a step's moments heard
   as one and a ride's own telling heard, a menu moment heard whole, a hidden page's zone, quiet results, Thumbelina's
-  scale, a sound and a bed asked for again after a refusal.
+  scale, a sound and a bed asked for again after a refusal, the ten things nearest the camera and their range's edge,
+  a lost device heard from its own link's path, Bluetooth or ANT+.
 - `desktop/test/sounds.test.js`: the night's share, the leaves', a river's nearest point, a kids' river's side on every
-  lap, the scale (`scaled`), an animal's sound (`animalSource`), a stretch's sounding plants (`soundingChunk`).
+  lap, the scale (`scaled`), an animal's sound (`animalSource`), a stretch's sounding plants (`soundingChunk`), the pack
+  asked for each ride (`packAsker`), the trees counted where they stand on high too (`treeCells`, `treesNear`), a real
+  river's ways joined (`joinedWays`), a dragon's fire and a geyser's burst once each (`shotsDue`).
