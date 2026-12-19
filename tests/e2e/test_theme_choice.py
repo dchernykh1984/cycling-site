@@ -83,7 +83,21 @@ def test_an_old_choice_over_a_skin_with_templates_of_its_own_draws_the_page_agai
     # colours: a member whose session ran out met a mix of the two.
     settings.DEFAULT_SKIN = "orange"
     page.add_init_script("localStorage.setItem('theme', 'dark')")
-    page.goto(f"{live_server.url}/ru/news/")
+    documents = []
+
+    def its_own_reload(request):  # the second document asked for: the first, then the one the page reloads
+        if request.is_navigation_request():
+            documents.append(request)
+        return len(documents) == 2
+
+    # WebKit at times fails that reload with an internal error (a CI trace), and the load goto waits for by default
+    # never comes: goto waits for the first answer, and a reload WebKit failed is made again here
+    news = f"{live_server.url}/ru/news/"
+    with page.expect_request(its_own_reload) as reload:
+        page.goto(news, wait_until="commit")
+    if reload.value.response() is None:
+        page.goto(news)
+    page.wait_for_load_state()  # nothing of the page still on its way when it closes
     expect(page.locator("html")).to_have_attribute("data-skin", "dark")
     expect(page.locator("link[href*='skins/orange/']")).to_have_count(0)
 
