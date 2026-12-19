@@ -203,6 +203,55 @@ SHOWN = {
 SLEEVE = 0.72  # how far down the upper arm a short sleeve comes
 
 
+# The cleft between the buttocks bridged as cycling shorts stretch across it: the figure's skin dipped deep there, the
+# shorts down in it, the halves far apart (the maintainer, 2026-12-19). Standing, before the seat: at each height over
+# the seat, the back's points between the buttocks' tops -- each side's back-most point within CLEFT_M of the
+# middle -- are drawn back to the straight line between those tops; the underside, facing down, is left as it is, and so
+# is a point deeper than CLEFT_DEEP_M under the line: below the buttocks the gap between the thighs, which a line across
+# them would have closed with a web.
+CLEFT_M, CLEFT_BELOW_M, CLEFT_ABOVE_M, CLEFT_DEEP_M = 0.12, 0.2, 0.2, 0.09
+
+
+def bridge_cleft(body, rig, who):
+    """draws the back's points between the buttocks' tops out to the line between them; gives how many moved and how
+    far, the most, in metres of the rider as built"""
+    pts = world_points(body)
+    mesh = body.data
+    normals = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get("normal", normals)
+    normals = normals.reshape(-1, 3) @ np.array(body.matrix_world)[:3, :3].T
+    normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)
+    # the file's figure is not of a person's size yet (seat() makes it so): its metres are its height's share
+    m = float(pts[:, 2].max() - pts[:, 2].min()) / who["tall"]
+    hips = (rig.head("thigh.L") + rig.head("thigh.R")) / 2  # the back is +y: the bars are in front, at the least y
+    side = np.sign(pts[:, 0] - hips.x)
+    # the cleft's own walls face sideways: anything behind the hips but the underside
+    back = (pts[:, 1] > hips.y) & (normals[:, 2] > -0.75)
+    band = (pts[:, 2] > hips.z - CLEFT_BELOW_M * m) & (pts[:, 2] < hips.z + CLEFT_ABOVE_M * m)
+    near = back & band & (np.abs(pts[:, 0] - hips.x) < CLEFT_M * m)
+    moved, most = 0, 0.0
+    for i in np.nonzero(near)[0]:
+        level = near & (np.abs(pts[:, 2] - pts[i, 2]) < 0.008 * m)
+        tops = []
+        for sign in (-1, 1):
+            at = np.nonzero(level & (side == sign))[0]
+            if len(at):
+                top = at[np.argmax(pts[at, 1])]
+                tops.append((float(pts[top, 0]), float(pts[top, 1])))
+        if len(tops) < 2:
+            continue
+        (x0, y0), (x1, y1) = tops
+        if not x0 < pts[i, 0] < x1:
+            continue  # outside the tops: the buttocks' own round
+        line = y0 + (y1 - y0) * (pts[i, 0] - x0) / (x1 - x0)
+        out = line - pts[i, 1]
+        if 0 < out < CLEFT_DEEP_M * m:
+            mesh.vertices[i].co.y += out / body.matrix_world.to_scale().y
+            moved, most = moved + 1, max(most, out / m)
+    mesh.update()
+    return moved, most
+
+
 def dress(body, rig):  # noqa: C901 -- one pass over the faces, a branch for each part of the body
     """each face its part's material, its place in the part's picture as the page lays that picture out
 
@@ -875,6 +924,7 @@ def build(key, who):
     body.modifiers.move(len(body.modifiers) - 1, 0)  # before the skeleton bends it
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.modifier_apply(modifier=smooth.name)
+    print("CLEFT bridged", *bridge_cleft(body, rig, who), "(points, the most in metres)")
     dress(body, rig)
     seat_pts = steady_hips(body, rig)
     seat(rig, who, bike)
