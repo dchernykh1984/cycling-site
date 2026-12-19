@@ -2,17 +2,20 @@
 // kilometres off -- the ridge across the valley at sunset --, its light is taken from the land and from all on it, the
 // edge as soft as the sun is wide. The near shadows (post.js, high alone) are cast within SHADOW.reach of the rider;
 // this is the land's own, from FAR_SUN.from out to FAR_SUN.reach, worked out on a field round the rider and read by
-// every lit material: its sun, the first directional light, times what of its disc a point sees.
+// every lit material -- its sun, the first directional light, times what of its disc a point sees -- and by the
+// water's own glint (water.js, streams.js).
 import { drawnLand, landGrid } from './rocks.js';
 
-// side: the field's square round the rider, metres, of cells a side; from, reach: the land looked at on the way to the
-// sun, its first step and how it grows, never past grid, the heights' own cells -- grown on, its steps passed over a
-// ridge's top 5 km off and shaded nothing; disc: the sun's width; turn, move: how far the sun turns (every 24 s or so),
-// the rider rides, before the field is worked out anew; rows: the field's rows worked out a frame -- three cost a frame
-// on high 2.5 ms (152 fps to 116 uncapped), one 0.8
+// side: the field's square round the rider, metres, of cells a side -- at 12 km its edge stood as a straight seam on
+// the slopes 6 km off at a low sun, and it fades out over its outer `edge` share (review); from, reach: the land looked
+// at on the way to the sun, its first step and how it grows, never past grid, the heights' own cells -- grown on, its
+// steps passed over a ridge's top 5 km off and shaded nothing; disc: the sun's width; turn, move: how far the sun turns
+// (some 24 s), the rider rides, before the field is worked out anew; budgetMs: its work a frame -- three rows at once
+// cost a frame on high 2.5 ms, a strip's first heights up to 9 ms (review); fadeMs: a new field taking the old one's
+// place, never at once: its soft edge stepped by a fifth of the sun's light every 24 s (review)
 export const FAR_SUN = {
-  side: 12000, cells: 192, from: 150, reach: 20000, step: 50, growth: 1.04, grid: 100, disc: 0.53 * Math.PI / 180,
-  turn: 0.1 * Math.PI / 180, move: 2000, rows: 1, sweepMs: 500,
+  side: 24000, cells: 256, edge: 0.08, from: 150, reach: 20000, step: 50, growth: 1.04, grid: 100,
+  disc: 0.53 * Math.PI / 180, turn: 0.1 * Math.PI / 180, move: 3000, budgetMs: 1, fadeMs: 3000, sweepMs: 500,
 };
 
 // What of the sun's disc a point sees past the land toward it, 0 to 1: the land's highest angle on the way against
@@ -49,17 +52,39 @@ export function lazyGrid(fn, x0, z0, cell, n) {
   };
 }
 
-// the world's ground as drawn, (x, z) => its height: the land within its grid, the far range's relief past it (drawn
-// lower with the earth's curve, js/world.js addRelief), none where neither is
+// the world's ground as drawn, (x, z) => its height: the land within its grid, the far range's relief past it as drawn
+// (js/world.js farReliefAt: its own grid, lower with the earth's curve), none where neither is
 function groundAt(T, land) {
   const near = land && drawnLand(land), g = land && landGrid(land);
   const [xa, xb, za, zb] = g ? [Math.min(g.x0, g.x1), Math.max(g.x0, g.x1), Math.min(g.z0, g.z1), Math.max(g.z0, g.z1)] : [0, -1, 0, -1];
-  return (x, z) => {
-    if (near && x >= xa && x <= xb && z >= za && z <= zb) return near(x, z);
-    const far = typeof reliefAt === 'function' ? reliefAt(T, x, z) : null;
-    return far == null ? null : far - (x * x + z * z) / (2 * EARTH_R) * REFRACTION;
-  };
+  return (x, z) => (near && x >= xa && x <= xb && z >= za && z <= zb ? near(x, z) : typeof farReliefAt === 'function' ? farReliefAt(T, x, z) : null);
 }
+
+// The field as every shader reads it: two fields, the older fading into the newer (farSunMix), each its texture and
+// its box [x0, z0, 1/side, 1/side] -- a box of no size none --, and whether the sun is up to be shaded at all. Made
+// once, shared by every material; startFarSun gives them their values.
+export const FAR_SUN_UNIFORMS = {
+  farSunMap0: { value: null }, farSunBox0: { value: [0, 0, 0, 0] }, farSunMap1: { value: null }, farSunBox1: { value: [0, 0, 0, 0] },
+  farSunMix: { value: 1 }, farSunOn: { value: 0 },
+};
+// what of the sun a point at (x, z) on the ground sees, for any shader: 1 off the fields, fading to 1 over their edge
+export const FIELD_GLSL = `uniform sampler2D farSunMap0;
+uniform sampler2D farSunMap1;
+uniform vec4 farSunBox0;
+uniform vec4 farSunBox1;
+uniform float farSunMix;
+uniform float farSunOn;
+float farSunField( sampler2D map, vec4 box, vec2 xz ) {
+  vec2 uv = ( xz - box.xy ) * box.zw;
+  if ( box.z <= 0.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ) return 1.0;
+  float edge = min( min( uv.x, uv.y ), min( 1.0 - uv.x, 1.0 - uv.y ) );
+  return mix( 1.0, texture2D( map, uv ).r, smoothstep( 0.0, ${FAR_SUN.edge.toFixed(3)}, edge ) );
+}
+float farSunAt( vec2 xz ) {
+  if ( farSunOn < 0.5 ) return 1.0;
+  return mix( farSunField( farSunMap0, farSunBox0, xz ), farSunField( farSunMap1, farSunBox1, xz ), farSunMix );
+}
+`;
 
 // the shader's part: each point's place on the ground, and the sun's light times what of it the field says it sees
 const VERTEX_PLACE = `
@@ -71,79 +96,96 @@ vec4 farSunWorld = vec4( transformed, 1.0 );
   farSunWorld = instanceMatrix * farSunWorld;
 #endif
 vFarSunXZ = ( modelMatrix * farSunWorld ).xz;`;
-const FRAGMENT_HEAD = `uniform sampler2D farSunMap;
-uniform vec4 farSunBox;
-uniform float farSunOn;
-varying vec2 vFarSunXZ;
-float farSunSeen() {
-  vec2 uv = ( vFarSunXZ - farSunBox.xy ) * farSunBox.zw;
-  if ( farSunOn < 0.5 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ) return 1.0;
-  return texture2D( farSunMap, uv ).r;
-}
-`;
 export const SUN_INFO = 'getDirectionalLightInfo( directionalLight, directLight );';
-// sh: a lit material's shader as onBeforeCompile gives it; uniforms: the field's, shared by every material; lights:
-// three's lights_fragment_begin. The sun is the first directional light: the first casting a shadow on high, the first
-// put into the scene (js/render.js) on medium, before the moon's (sky.js).
-export function patchShader(sh, uniforms, lights) {
-  Object.assign(sh.uniforms, { farSunMap: uniforms.map, farSunBox: uniforms.box, farSunOn: uniforms.on });
+// sh: a lit material's shader as onBeforeCompile gives it; lights: three's lights_fragment_begin. The sun is the first
+// directional light: the first casting a shadow on high, the first put into the scene (js/render.js) on medium, before
+// the moon's (sky.js).
+export function patchShader(sh, lights) {
+  Object.assign(sh.uniforms, FAR_SUN_UNIFORMS);
   sh.vertexShader = 'varying vec2 vFarSunXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + VERTEX_PLACE);
-  const seen = lights.replace(SUN_INFO, `${SUN_INFO}\n\t\t#if ( UNROLLED_LOOP_INDEX == 0 )\n\t\tdirectLight.color *= farSunSeen();\n\t\t#endif`);
-  sh.fragmentShader = FRAGMENT_HEAD + sh.fragmentShader.replace('#include <lights_fragment_begin>', seen);
+  const seen = lights.replace(SUN_INFO, `${SUN_INFO}\n\t\t#if ( UNROLLED_LOOP_INDEX == 0 )\n\t\tdirectLight.color *= farSunAt( vFarSunXZ );\n\t\t#endif`);
+  sh.fragmentShader = FIELD_GLSL + 'varying vec2 vFarSunXZ;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', seen);
+}
+
+// A lit material made to read the field: its own hook first, with itself for `this`; its program kept apart from the
+// same material's without the field. Gives whether it was hooked now (never twice, never a material not lit).
+export function hookMaterial(m, THREE, hooked) {
+  const lit = m && m.lights !== false && (m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial);
+  if (!lit || hooked.has(m)) return false;
+  hooked.add(m);
+  const prior = m.onBeforeCompile, priorText = prior.toString();
+  const ownKey = m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+  m.onBeforeCompile = function (sh, renderer) { prior.call(this, sh, renderer); patchShader(sh, THREE.ShaderChunk.lights_fragment_begin); };
+  m.customProgramCacheKey = () => (ownKey ? ownKey() : priorText) + '|farSun';
+  return true;
 }
 
 export function startFarSun(sky) {
   const THREE = window.THREE;
   if (quality() === 'low') return { on: () => false };
-  const n = FAR_SUN.cells, data = new Uint8Array(n * n).fill(255);
-  const map = new THREE.DataTexture(data, n, n, THREE.RedFormat, THREE.UnsignedByteType);
-  map.magFilter = map.minFilter = THREE.LinearFilter; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.needsUpdate = true;
-  const uniforms = { map: { value: map }, box: { value: new THREE.Vector4(0, 0, 0, 0) }, on: { value: 0 } };
-  const lit = m => m && m.lights !== false && (m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial);
-  const hooked = new WeakSet(), defaultKey = THREE.Material.prototype.customProgramCacheKey;
-  // a lit material reads the field: its own hook first, its program kept apart from the same material's without it
-  const hook = m => {
-    if (!lit(m) || hooked.has(m)) return;
-    hooked.add(m);
-    const prior = m.onBeforeCompile, ownKey = m.customProgramCacheKey !== defaultKey ? m.customProgramCacheKey.bind(m) : null, priorText = prior.toString();
-    m.onBeforeCompile = function (sh, renderer) { prior.call(this, sh, renderer); patchShader(sh, uniforms, THREE.ShaderChunk.lights_fragment_begin); };
-    m.customProgramCacheKey = () => (ownKey ? ownKey() : priorText) + '|farSun';
-    m.needsUpdate = true;
+  const n = FAR_SUN.cells, U = FAR_SUN_UNIFORMS, cell = FAR_SUN.side / n;
+  const texture = () => {
+    const t = new THREE.DataTexture(new Uint8Array(n * n).fill(255), n, n, THREE.RedFormat, THREE.UnsignedByteType);
+    t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+    return t;
   };
-  let built = null, ground = null, field = null, job = null, sweptAt = 0;
-  const work = new Uint8Array(n * n);
-  // the field anew round (cx, cz) for the sun as it stands: a few rows a frame, shown once whole
+  U.farSunMap0.value = texture(); U.farSunMap1.value = texture();
+  const hooked = new WeakSet();
+  // a material compiled before it was hooked is compiled again; one not drawn yet only once, with the field
+  const sweep = () => scene.traverse(o => {
+    if (!o.isMesh) return;
+    [].concat(o.material).forEach(m => { if (hookMaterial(m, THREE, hooked) && renderer.properties.get(m).currentProgram) m.needsUpdate = true; });
+  });
+  let built = null, ground = null, field = null, job = null, sweptAt = 0, fadeAt = -Infinity, heights = null;
+  const work = new Uint8Array(n * n), turned = (a, b) => Math.acos(Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z)) > FAR_SUN.turn;
+  // the field anew round (cx, cz) for the sun as it stands, its heights kept while its middle stays: worked out for a
+  // millisecond a frame, shown once whole
   const start = (cx, cz, sun) => {
-    const reach = FAR_SUN.side / 2 + FAR_SUN.reach, cells = Math.ceil(2 * reach / FAR_SUN.grid) + 1;
-    const heights = lazyGrid(ground, cx - reach, cz - reach, FAR_SUN.grid, cells), cell = FAR_SUN.side / n;
-    const x0 = cx - FAR_SUN.side / 2, z0 = cz - FAR_SUN.side / 2, s = { x: sun.x, y: sun.y, z: sun.z };
-    return { cx, cz, sun: s, x0, z0, row: 0, step: () => {
-      for (let r = 0; r < FAR_SUN.rows && job.row < n; r++, job.row++) {
-        for (let i = 0; i < n; i++) work[job.row * n + i] = Math.round(255 * sunSeen(heights, x0 + (i + 0.5) * cell, z0 + (job.row + 0.5) * cell, s));
-      }
-      return job.row >= n;
-    } };
+    const reach = FAR_SUN.side / 2 + FAR_SUN.reach;
+    if (!heights || heights.cx !== cx || heights.cz !== cz) heights = { cx, cz, at: lazyGrid(ground, cx - reach, cz - reach, FAR_SUN.grid, Math.ceil(2 * reach / FAR_SUN.grid) + 1) };
+    return { cx, cz, sun: { x: sun.x, y: sun.y, z: sun.z }, x0: cx - FAR_SUN.side / 2, z0: cz - FAR_SUN.side / 2, k: 0 };
+  };
+  const step = j => {
+    const until = performance.now() + FAR_SUN.budgetMs;
+    do {
+      const i = j.k % n, r = Math.floor(j.k / n);
+      work[j.k] = Math.round(255 * sunSeen(heights.at, j.x0 + (i + 0.5) * cell, j.z0 + (r + 0.5) * cell, j.sun));
+      j.k++;
+    } while (j.k < n * n && performance.now() < until);
+    return j.k >= n * n;
+  };
+  // the newer field becomes the older, the one worked out the newer: the older's texture filled anew
+  const show = j => {
+    const older = U.farSunMap1.value, newer = U.farSunMap0.value;
+    newer.image.data.set(work); newer.needsUpdate = true;
+    U.farSunMap0.value = older; U.farSunBox0.value = U.farSunBox1.value;
+    U.farSunMap1.value = newer; U.farSunBox1.value = [j.x0, j.z0, 1 / FAR_SUN.side, 1 / FAR_SUN.side];
+    U.farSunMix.value = 0; fadeAt = performance.now(); field = j;
   };
   appHooks.frame.push(() => {
-    if (built !== world) { built = world; field = null; job = null; uniforms.on.value = 0; ground = null; }
+    if (built !== world) {
+      built = world; field = null; job = null; ground = null; heights = null; sweptAt = 0;
+      U.farSunOn.value = 0; U.farSunMix.value = 1; U.farSunBox0.value = [0, 0, 0, 0]; U.farSunBox1.value = [0, 0, 0, 0];
+    }
     if (!world || !world.T || !scenery || typeof playerAvatar === 'undefined') return;
-    if (Date.now() - sweptAt > FAR_SUN.sweepMs) { sweptAt = Date.now(); scene.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(hook); }); }
+    // at once on a new world, before its materials are first drawn: hooked then, compiled once
+    if (Date.now() - sweptAt > FAR_SUN.sweepMs) { sweptAt = Date.now(); sweep(); }
+    U.farSunMix.value = Math.min(1, (performance.now() - fadeAt) / FAR_SUN.fadeMs);
     const sun = sky.sunDirection();
-    if (sun.y < -0.02) { uniforms.on.value = 0; return; } // the sun down: nothing to take its light from
+    // the sun down: nothing to take its light from; the field kept for the morning
+    U.farSunOn.value = sun.y >= -0.02 && field ? 1 : 0;
+    if (sun.y < -0.02) { job = null; return; }
     if (!ground) { let land = null; scenery.traverse(o => { if (o.isMesh && o.name === 'land') land = o; }); ground = groundAt(world.T, land); }
     const at = playerAvatar.g.position;
-    const stale = !field || Math.acos(Math.min(1, sun.x * field.sun.x + sun.y * field.sun.y + sun.z * field.sun.z)) > FAR_SUN.turn
-      || Math.hypot(at.x - field.cx, at.z - field.cz) > FAR_SUN.move;
-    if (!job && stale) job = start(at.x, at.z, sun);
-    if (job && job.step()) {
-      data.set(work); map.needsUpdate = true;
-      uniforms.box.value.set(job.x0, job.z0, 1 / FAR_SUN.side, 1 / FAR_SUN.side);
-      field = job; job = null; uniforms.on.value = 1;
-    }
+    // a field begun for a sun since moved on -- the sky's time changed -- is begun again
+    if (job && turned(sun, job.sun)) job = null;
+    const far = !field || Math.hypot(at.x - field.cx, at.z - field.cz) > FAR_SUN.move;
+    if (!job && (far || turned(sun, field.sun)) && U.farSunMix.value >= 1) job = start(far ? at.x : field.cx, far ? at.z : field.cz, sun);
+    if (job && step(job)) { show(job); job = null; U.farSunOn.value = 1; }
   });
-  return { on: () => uniforms.on.value > 0, uniforms, seenAt: (x, z) => {
+  return { on: () => U.farSunOn.value > 0, uniforms: U, seenAt: (x, z) => {
     if (!field) return 1;
-    const i = Math.floor((x - field.x0) / (FAR_SUN.side / n)), j = Math.floor((z - field.z0) / (FAR_SUN.side / n));
-    return i < 0 || j < 0 || i >= n || j >= n ? 1 : data[j * n + i] / 255;
+    const i = Math.floor((x - field.x0) / cell), j = Math.floor((z - field.z0) / cell);
+    return i < 0 || j < 0 || i >= n || j >= n ? 1 : U.farSunMap1.value.image.data[j * n + i] / 255;
   } };
 }
