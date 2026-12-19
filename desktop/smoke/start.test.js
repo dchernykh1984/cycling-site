@@ -173,16 +173,23 @@ describe('the app with no site', () => {
     // given back gives back its model's own pictures alone: its shapes, every rider's, given back with it, the turning
     // figure loaded them anew
     await page.waitForFunction(() => appRiders.on() && prev && prev.model && prev.model.real, null, { timeout: 120000 });
-    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-    // the list opened and its pictures drawn in one go, the turning figure's renderer read before its next frame
     const seen = await page.evaluate(() => {
-      const shapes = prev.r.info.memory.geometries, drawn = appRiders.pictures();
-      document.querySelector('#kitBtn').click();
-      return { shapes: [shapes, prev.r.info.memory.geometries], drawn: appRiders.pictures() - drawn, shown: document.querySelectorAll('#kitPick .kit img').length };
+      // every shape of both figures' models, as the pictures draw them, watched for being given back
+      let given = 0; const shapes = new Set(), count = () => { given++; };
+      for (const female of [false, true]) {
+        const m = makeRider(Object.assign(kitted(PLAYER_CH, ownKit()), { female, size: 1 }));
+        m.real.g.traverse(o => { if (o.geometry) shapes.add(o.geometry); });
+        dropKitRider(m);
+      }
+      shapes.forEach(shape => shape.addEventListener('dispose', count));
+      const drawn = appRiders.pictures();
+      document.querySelector('#kitBtn').click(); // the list opened and its pictures drawn in one go
+      shapes.forEach(shape => shape.removeEventListener('dispose', count));
+      return { given, shapes: shapes.size, drawn: appRiders.pictures() - drawn, shown: document.querySelectorAll('#kitPick .kit img').length };
     });
     await page.click('#kitBtn');
     assert.ok(seen.shown > 0 && seen.drawn === seen.shown, JSON.stringify(seen));
-    assert.equal(seen.shapes[1], seen.shapes[0], JSON.stringify(seen));
+    assert.ok(seen.shapes > 0 && seen.given === 0, JSON.stringify(seen));
   });
 
   test('the kits\' list follows the bike chosen: drawn again on it, the man\'s head in his picture however upright he sits', async () => {
