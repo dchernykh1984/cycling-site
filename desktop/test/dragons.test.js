@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { ANIMALS, PARTS, breathe, featherPieces, fitted, partOf, placed, startDragons, wingLine, wingPieces, wingRoot, winged } from '../page/dragons.js';
+import { ANIMALS, PARTS, birdBody, breathe, featherPieces, fitted, partOf, placed, startDragons, wingPieces, wingRoot, winged } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -158,24 +158,26 @@ test('a bee with a wing piece on one side alone is cut as any flier, said once f
   assert.equal(said.mock.callCount(), 1);
 });
 
-// A bird of feathers, as the parrot's model is built: a body along its line, its largest piece, from y -1 to 1; wing
-// feathers above it, each a piece of its own, out to each side -- the innermost crossing into the body's thin middle;
-// and a small feather of its coat low on its flank, past the thin middle
+// A bird of feathers, as the parrot's model is built: a body along its line, its largest piece, x and y from -1 to 1;
+// wing feathers above it, each a piece of its own, out to each side -- the innermost crossing into the body's thin
+// middle; and small feathers of its coat past the thin middle: one low on its flank, one high on its back
 const FEATHERS = {
   body: [[-1, -1, -3, 1, -1, -3, 1, 1, 3], [-1, -1, -3, 1, 1, 3, -1, 1, 3], [-1, 1, 3, 1, 1, 3, 0, 1, -3], [-1, -1, -3, 0, 1, -3, -1, 1, 3]],
   // its first face alone in the body's middle (its own middle at x 0.17), joined to the second at a corner
   right: [[-0.3, 0.8, 0, 0.5, 0.8, 0, 0.3, 0.9, 1], [0.5, 0.8, 0, 6, 1.2, 0, 6, 1.2, 1]],
   left: [[-0.2, 0.8, 0, -3, 1, 0, -3, 1, 1], [-3, 1, 0, -6, 1.2, 0, -6, 1.2, 1]],
   flank: [[2, -0.8, 0, 3, -0.8, 0, 2.5, -0.6, 1], [3, -0.8, 0, 2.5, -0.6, 1, 3.2, -0.7, 1]],
+  // its middle at x 0.78, y 0.88: past the thin middle and over the line, within the body's side
+  back: [[0.5, 0.8, -1, 0.9, 0.8, -1, 0.7, 1, -2], [0.9, 0.8, -1, 0.7, 1, -2, 0.95, 0.9, -2]],
 };
 
-test("a bird's feathers beat whole with their side, its body and its flanks' low feathers left on it (review, 2026-12-19)", () => {
-  const pos = new Float32Array([...FEATHERS.body, ...FEATHERS.right, ...FEATHERS.left, ...FEATHERS.flank].flat());
-  const line = wingLine([pos], 12e-6);
-  assert.equal(line, 0.5); // a quarter of the body's height over its middle
-  const { left, right } = featherPieces(pos, -6, 6, line);
-  // each feather whole by its middle, the face in the body's thin middle with its own; the body's faces stay, and the
-  // flank's feather, past the thin middle but under the line
+test("a bird's feathers beat whole with their side, its body and its coat's feathers left on it (review, 2026-12-19)", () => {
+  const pos = new Float32Array([...FEATHERS.body, ...FEATHERS.right, ...FEATHERS.left, ...FEATHERS.flank, ...FEATHERS.back].flat());
+  const body = birdBody([pos], 12e-6);
+  assert.deepEqual(body, { left: -1, right: 1, line: 0.5 }); // its sides; a quarter of its height over its middle
+  const { left, right } = featherPieces(pos, -6, 6, body);
+  // each feather whole by its middle, the face in the body's thin middle with its own; the body's faces stay, the
+  // flank's feather under the line and the back's within the body's side
   assert.deepEqual([[...left].sort((a, b) => a - b), [...right].sort((a, b) => a - b)], [[6, 7], [4, 5]]);
 });
 
@@ -224,7 +226,7 @@ test("a bird's feathers beat on its body's line: the cut as the app makes it, it
   const said = t.mock.method(console, 'warn', () => {});
   // its body and a flank's feather in one mesh, its wing feathers in another, as the parrot's materials part them: the
   // wings' line is its body's, not the largest feather's of their own mesh
-  const turned = meshes([...FEATHERS.body, ...FEATHERS.flank], [...FEATHERS.right, ...FEATHERS.left]);
+  const turned = meshes([...FEATHERS.body, ...FEATHERS.flank, ...FEATHERS.back], [...FEATHERS.right, ...FEATHERS.left]);
   const [left, right] = winged(THREE, turned, 12, 'feathers', 'parrot.glb');
   assert.deepEqual([facesOf(left), facesOf(right)], [2, 2]);
   assert.deepEqual([left.position.toArray(), right.position.toArray()], [[0, 0, 0], [0, 0, 0]]);
