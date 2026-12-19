@@ -573,7 +573,8 @@ opens on a list of the three and Guest, and each picks their own.
   a degree or the rider rides 3 km, a millisecond of work a frame, a new field fading in over 3 s (the maintainer,
   2026-12-19; `desktop/page/farsun.js`). Its cost, uncapped on the Cosmostation: on high some 3 % of the frames (148
   to 143 fps), the same while a field is worked out; on medium some 9 % (233 to 212). A field begun is begun again only
-  for a sun that jumped a degree -- the sky's time changed --, so a slow computer finishes it. The near shadows stay
+  for a sun that jumped a degree -- the sky's time changed --, so a slow computer finishes it; a field shown for a sun
+  since jumped shades nothing, the new one fading in from none. The near shadows stay
   the shadow map's, on high.
 
 ### Key Entities
