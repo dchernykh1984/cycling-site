@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { ANIMALS, PARTS, birdBody, breathe, featherPieces, fitted, partOf, placed, startDragons, wingPieces, wingRoot, winged } from '../page/dragons.js';
+import { ANIMALS, PARTS, birdBody, breathe, featherPieces, fitted, partOf, placed, posedEvery, startDragons, wingPieces, wingRoot, winged } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -241,4 +241,13 @@ test("a bird's feathers beat on its body's line: the cut as the app makes it, it
   assert.deepEqual([facesOf(left), facesOf(right)], [2, 2]);
   assert.deepEqual([left.position.toArray(), right.position.toArray()], [[0, 0, 0], [0, 0, 0]]);
   assert.equal(said.mock.callCount(), 0);
+});
+
+test('a model is posed every frame while it looks as big as a figure near, a giant as far again as it is larger', () => {
+  assert.equal(posedEvery(200, 2), 1); // an ordinary dragon near
+  assert.equal(posedEvery(300, 2), 4); // and far: every fourth frame, its time made up then
+  assert.equal(posedEvery(400, 7), 1); // a volcano's giant, four times a dragon, 400 m off: as big as one 126 m off
+  assert.equal(posedEvery(900, 7), 4);
+  assert.equal(posedEvery(500, 16), 1); // their leader, nine times, 500 m up: every frame -- it flapped at a quarter
+  assert.equal(posedEvery(260), 4); // a small one, its scale unsaid
 });

@@ -68,6 +68,12 @@ export function partOf(kind, move, leader) {
   return leader ? 'leader' : move === 'sleep' ? 'sleeper' : 'flyer';
 }
 const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4, LOOK_EVERY = 30; // a walking baby's bob, of its size; far ones posed every few frames
+const NEAR_SCALE = 2.2; // the largest of a kind's own sizes (a dragon's 1.4 to 2.2): a figure larger is near as far again
+
+// How often a model is posed: every frame while it looks as big as a figure within NEAR_M would -- one larger than
+// NEAR_SCALE near as many times further --, else every FAR_EVERY frames, its time made up then. The volcano's giants
+// and their leader, 300 to 500 m off and filling the sky, flapped at a quarter of the frames (the maintainer, 2026-12-19)
+export const posedEvery = (distance, scale = 1) => (distance <= NEAR_M * Math.max(1, scale / NEAR_SCALE) ? 1 : FAR_EVERY);
 const WING_SAMPLES = 16; // moments of a clip looked at for the wing tip that beats the most
 
 // The pieces of a mesh: its faces joined at their corners, each piece its faces' numbers. pos: the faces' corners in a
@@ -277,14 +283,18 @@ export function startDragons() {
     if (world && world.fair && frame % LOOK_EVERY === 0) dress(world);
     frame++;
     for (const r of riding) {
-      if (!r.g.visible || !r.g.parent || (frame % FAR_EVERY && r.g.position.distanceTo(camera.position) > NEAR_M)) continue;
-      if (r.still) { alive(r, dt); continue; }
+      if (!r.g.visible || !r.g.parent) continue;
+      const every = posedEvery(r.g.position.distanceTo(camera.position), r.g.scale.x);
+      if (frame % every) continue;
+      // its time made up when posed only every few frames: a far bird's or butterfly's wings beat at a quarter of
+      // their pace, its time a frame's at each fourth frame (review, 2026-12-19)
+      if (r.still) { alive(r, dt * every); continue; }
       if (r.baby) { // a baby walking bobs as it goes; standing, it looks round as its clip has it
         const moved = r.last ? Math.hypot(r.g.position.x - r.last.x, r.g.position.z - r.last.z) : 0;
         r.walk += moved; r.model.position.y = r.y0 + (moved > 1e-4 ? Math.abs(Math.sin(r.walk * 6)) * BABY_HOP * r.size : 0);
         r.last ||= {}; r.last.x = r.g.position.x; r.last.z = r.g.position.z;
       }
-      r.mixer.update(dt * (frame % FAR_EVERY || r.g.position.distanceTo(camera.position) <= NEAR_M ? 1 : FAR_EVERY));
+      r.mixer.update(dt * every);
     }
   });
 
