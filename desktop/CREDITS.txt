@@ -104,8 +104,9 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
 - Each file with its sources: trainer/static/trainer/virtual-ride/audio/CREDITS.txt (in the app under
   trainer/virtual-ride/audio/); all cut, mixed and made as loud as the others by
   scripts/virtual_ride/sounds.py
-- The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, fizz, drips,
-  chimes, a dragon's wings and fire, a volcano, a windmill, ice, a town's traffic, a ride's moments
+- The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, bamboo knocking,
+  fizz, drips, chimes, a dragon's wings and fire, a butterfly's wings and a snail's squelch to a thumb, a
+  volcano, a windmill, ice, a town's traffic, a ride's moments
 - CC-BY-3.0: https://creativecommons.org/licenses/by/3.0/ -- CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/ -- CC0-1.0: https://creativecommons.org/publicdomain/zero/1.0/
 - Short nature soundscape, Lamington National Park, Australia.ogg, ssimple (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Short_nature_soundscape%2C_Lamington_National_Park%2C_Australia.ogg: australia.mp3
 - Bear with cubs, Denali National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: baby-roar.mp3

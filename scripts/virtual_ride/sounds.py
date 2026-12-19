@@ -349,17 +349,17 @@ SOUNDS: dict[str, dict[str, Any]] = {
     "lemonade": {"kind": "loop", "synth": lambda: synth.fizz(15).mean(axis=1)},
     "geyser-pool": {"kind": "loop", "seconds": 30, "parts": [part("beryl-spring", 30, "steady", lp=6000)]},
     "geyser-burst": {"kind": "call", "parts": [part("beehive-geyser", 6, "loud", fade=1.5)]},
-    "windmill": {"kind": "loop", "synth": lambda: synth.windmill(11)},
+    # a rhythm made as long as the period the page loops of it (audio/zones.js "loop"): its two never apart
+    "windmill": {"kind": "loop", "synth": lambda: synth.windmill(11, loop_seconds("windmill"))},
     "lava": {"kind": "loop", "seconds": 30, "parts": [part("paint-pots", 40, "steady2", speed=0.6, lp=1800)]},
     "fumarole": {"kind": "loop", "seconds": 30, "parts": [part("beryl-spring", 30, "steady2", hp=400)]},
     "volcano": {"kind": "loop", "synth": lambda: synth.rumble(20)},
-    "wings": {"kind": "loop", "synth": lambda: synth.wings(8, 8, beats=7)},
+    "wings": {"kind": "loop", "synth": lambda: synth.wings(8, loop_seconds("wings"), beats=7)},
     "wings-light": {
         "kind": "loop",
-        "synth": lambda: synth.wings(18, 6, beats=14, low=140, high=900),
+        "synth": lambda: synth.wings(18, loop_seconds("wings-light"), beats=14, low=140, high=900),
     },  # a butterfly's, to a thumb
-    # a butterfly to a thumb
-    "squelch": {"kind": "loop", "synth": lambda: synth.squelch(19)},
+    "squelch": {"kind": "loop", "synth": lambda: synth.squelch(19)},  # a snail's, to a thumb
     "fire": {"kind": "call", "synth": lambda: synth.fire(9)},
     # a dragon's roar: a grizzly's and a lion's together, both slowed -- lower, bigger
     "roar": {
@@ -607,8 +607,8 @@ def finish(x: np.ndarray, kind: str) -> np.ndarray:
 
 def encode(x: np.ndarray, path: Path) -> None:
     """The MP3: a crackle's or a jaw's sharp peak overshoots in it, so it is read back and made again quieter where its
-    peaks would clip."""
-    for _ in range(3):
+    peaks would clip; one that still would, after a few times, stops the build rather than ship clipped."""
+    for _ in range(4):
         with tempfile.TemporaryDirectory() as tmp:
             wav, back = Path(tmp) / "x.wav", Path(tmp) / "back.wav"
             soundfile.write(wav, x, RATE, subtype="FLOAT")
@@ -639,6 +639,13 @@ def encode(x: np.ndarray, path: Path) -> None:
         if peak <= 0.97:
             return
         x = x * 0.95 / peak
+    raise SystemExit(f"{path.name}: its MP3 still clips (peak {peak:.2f}) after four tries")
+
+
+def loop_seconds(name: str) -> float:
+    """The period the page loops of a rhythm's file (audio/zones.js "loop"), the length the rhythm is made to."""
+    start, end = table()["sounds"][name]["loop"]
+    return end - start
 
 
 def table() -> dict:
@@ -713,8 +720,9 @@ def write_app_credits(sounds: dict) -> None:
         "- Each file with its sources: trainer/static/trainer/virtual-ride/audio/CREDITS.txt (in the app under",
         "  trainer/virtual-ride/audio/); all cut, mixed and made as loud as the others by",
         "  scripts/virtual_ride/sounds.py",
-        "- The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, fizz, drips,",
-        "  chimes, a dragon's wings and fire, a volcano, a windmill, ice, a town's traffic, a ride's moments",
+        "- The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, bamboo knocking,",
+        "  fizz, drips, chimes, a dragon's wings and fire, a butterfly's wings and a snail's squelch to a thumb, a",
+        "  volcano, a windmill, ice, a town's traffic, a ride's moments",
         "- " + LICENCES,
     ]
     for key, files in uses.items():
