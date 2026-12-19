@@ -137,6 +137,7 @@ def test_a_lap_or_a_segment_faster_than_its_best_is_heard_as_a_record(page: Page
     heard = page.evaluate(
         """() => {
             const heard = []; window.soundEvent = type => heard.push(type); rideWind = null;
+            me.stats = me.stats || { demoT: 0 }; // a ride's figures, as its start makes them
             const kept = best => ({ best: best ? { elapsed_s: best } : null });
             const lap = best => ({ lap: true, n: 2, Ls: 1000, seg: { name: 'Lap' }, d: kept(best) });
             const seg = best => ({ lap: false, Ls: 1000, seg: { name: 'Hill', pr_s: best }, d: { best: null } });
