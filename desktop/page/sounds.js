@@ -129,15 +129,16 @@ export function startSounds(sky) {
       built = world; Sound.sources = sourcesOf(world); trees = treesOf();
       if (!asked) { asked = true; window.desktop.fetchPacks(['sounds']); }
     }
-    // a dragon's fire as it breathes it, a geyser's burst as it rises: each once, where it is
+    // a dragon's fire as it breathes it, a geyser's burst as it rises: each once, where it is, within its range
+    const cam = camera.position, near = (p, s) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range;
     Sound.sources.forEach(s => {
       if (s.animal && s.animal.fire) {
         const on = s.animal.fire.visible && s.animal.g.visible;
-        if (on && !s.firing && Sound.ctx) soundShot(s.fire, s.animal.g.position, s.gain, s.ref, s, s.rate);
+        if (on && !s.firing && Sound.ctx && near(s.animal.g.position, s)) soundShot(s.fire, s.animal.g.position, s.gain, s.ref, s, s.rate);
         s.firing = on;
       } else if (s.geyser) {
         const up = (s.geyser.userData.burst || 0) > 0.05;
-        if (up && !s.bursting && Sound.ctx) soundShot(s.burst, s.at(), s.gain, s.ref, null, s.rate);
+        if (up && !s.bursting && Sound.ctx && near(s.at(), s)) soundShot(s.burst, s.at(), s.gain, s.ref, null, s.rate);
         s.bursting = up;
       }
     });
