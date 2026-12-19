@@ -188,6 +188,29 @@ class AnalysisTest(TrackedRiderCase):
         again = Track.objects.get()
         self.assertEqual((again.finished_at, again.shown_to), (track.finished_at, track.finished_at))
 
+    def test_a_race_of_days_opens_no_window_past_its_last_day(self):
+        # a phone left recording past the event's days -- by the start town's hotel the next morning, inside the
+        # margin -- shows the rider to readers on no day of racing, their last stage's finish kept (review)
+        self._stages()
+        noon = timezone.now().replace(hour=12, minute=0, second=0, microsecond=0)
+        today = noon.date()
+        self._days(today - datetime.timedelta(days=1), today - datetime.timedelta(days=1))
+        ride = [
+            (-200, LINE_LAT - 3000, 0),
+            (-190, LINE_LAT - 2100, 0),
+            (-180, LINE_LAT - 1000, 0),
+            (-170, LINE_LAT + 500, 0),
+        ]
+        morning = [(-200, LINE_LAT - 3000, 0), (-190, LINE_LAT - 2100, 0), (-100, LINE_LAT - 2500, 0)]
+        with mock.patch("django.utils.timezone.now", return_value=noon):
+            self._send(_piece(1, [(s - 86400, lat, flags) for s, lat, flags in ride]))  # the last stage, yesterday
+            self._send(_piece(2, _after_a_night(morning)))  # near the start today, the event over
+            recount.run_once()
+        track = Track.objects.get()
+        self.assertEqual(track.shown_from.date(), today - datetime.timedelta(days=1))
+        self.assertIsNotNone(track.finished_at)
+        self.assertEqual(track.shown_to, track.finished_at)
+
     def test_the_window_closes_where_the_phone_ended_its_recording_a_riders_file_beside_it(self):
         self._send(_piece(1, [(0, LINE_LAT - 3000, 0), (10, LINE_LAT - 2100, 0)]))  # into the start circle, no finish
         track = Track.objects.get()
