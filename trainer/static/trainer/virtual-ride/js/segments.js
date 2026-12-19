@@ -331,7 +331,10 @@ function segHUD() {
   // over, the row's classes as they were -- a second coming moved it 165 px, from beside the first to over their row
   // (review, 2026-12-08); the first comes as it always did, the line then beside it
   const said = before.length > 0 && $('#toast').classList.contains('show'), room = said ? Math.min(segRoom(), before.length) : segRoom();
-  const picked = world && (segOn() || lapsOn()) ? Segs.picks(room) : [];
+  // while it is said, the windows shown keep their places -- the lap's too, which a segment coming up took for the
+  // line's seconds since it gives way to them (review) --, a phone's one window giving way as ever
+  const all = world && (segOn() || lapsOn()) ? Segs.picks(said ? segRoom() : room) : [];
+  const kept = said ? all.filter(p => before.includes(p.m)) : all, picked = kept.length ? kept : said ? Segs.picks(room) : kept;
   // each window keeps its place while its segment is shown, the new ones after them: a segment ending where the next
   // begins swapped the two, its result coming up in the other's window (review, 2026-12-08)
   const list = [...before.map(m => picked.find(p => p.m === m)).filter(Boolean), ...picked.filter(p => !before.includes(p.m))];

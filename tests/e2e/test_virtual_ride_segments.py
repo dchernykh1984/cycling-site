@@ -893,3 +893,26 @@ def test_a_sight_waits_for_a_lap_s_result_and_its_number_said_together(page: Pag
     together = page.evaluate("$('#toast').textContent")
     page.evaluate("() => { clockT += 3; rideHooks.sight({ name: 'Test sight', side: 'left' }); }")
     expect(page.locator("#toast")).to_have_text(together)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_while_a_line_is_said_the_lap_s_window_keeps_its_place_and_a_segment_coming_up_waits(page: Page, live_server):
+    # the lap gives way to the segments, but not in the middle of a line said beside its window: a segment coming up
+    # took its window for the line's seconds and gave it back beside it (review)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUB, {"route": "center", "a": 800, "b": 1800})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.locator("#segLaps").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 2", polling=100)
+    page.evaluate("() => { phase = 'race'; }")
+    page.evaluate(_FIRST_STEP)
+    order = "() => segHUD.order.map(m => !!m.lap)"
+    assert page.evaluate(order) == [True]
+    page.evaluate("() => toast('Test words said', 5)")
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[1].s0 - 300)")
+    assert page.evaluate(order) == [True], "a segment coming up took the lap's window while a line was said"
+    page.evaluate("() => { $('#toast').classList.remove('show'); segHUD(); }")
+    assert page.evaluate(order) == [True, False]  # the line over: the segment's window after the lap's
