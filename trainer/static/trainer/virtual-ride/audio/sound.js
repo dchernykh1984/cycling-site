@@ -165,16 +165,16 @@ function soundBed(name, now) {
 // that no codec's padding nor a recording's ends is heard; the first from anywhere in it
 // a thing heard at a route's scale plays slower (rate below 1): its rounds as long as it plays, not as its buffer is
 function soundRounds(b, out, now) {
-  const c = Sound.ctx, r = b.rate || 1, d = b.buf.duration / r, x = Math.min(SOUND_LOOP_S, d / 4);
+  const c = Sound.ctx, pace = b.rate || 1, d = b.buf.duration / pace, x = Math.min(SOUND_LOOP_S, d / 4);
   if (!b.at) b.at = now + .05;
   b.rounds = b.rounds.filter(r => r.end > now);
   while (b.at < now + 1) {
     const src = c.createBufferSource(), g = c.createGain(), first = !b.rounds.length && !b.started;
     const off = first ? Math.random() * Math.max(0, d - 3 * x) : 0, len = d - off, t0 = b.at;
-    src.buffer = b.buf; src.playbackRate.value = r; src.connect(g); g.connect(out);
+    src.buffer = b.buf; src.playbackRate.value = pace; src.connect(g); g.connect(out);
     if (!first) g.gain.setValueCurveAtTime(SOUND_IN, t0, x); else g.gain.value = 1;
     g.gain.setValueCurveAtTime(SOUND_OUT, t0 + len - x, x);
-    src.start(t0, off * r); src.stop(t0 + len + .05);
+    src.start(t0, off * pace); src.stop(t0 + len + .05);
     src.onended = () => g.disconnect();
     b.rounds.push({ src, end: t0 + len }); b.started = true;
     b.at = t0 + len - x;
@@ -348,7 +348,8 @@ function soundTick() {
   if (!riding) {
     Sound.idle += 1;
     if (Sound.idle === 120) soundStopAll(); // its fade done, a second or two on
-    if (!v && c.state === 'running' && Sound.idle > 120) c.suspend().catch(() => {}); // silent: no work for the computer
+    // no ride heard: no work for the computer -- a moment that comes, a calibration's end in the menu, wakes it
+    if (c.state === 'running' && Sound.idle > 120) c.suspend().catch(() => {});
     return;
   }
   Sound.idle = 0;
