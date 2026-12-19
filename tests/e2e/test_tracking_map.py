@@ -84,9 +84,11 @@ def test_on_a_phone_a_reader_sees_the_riders_opens_a_track_and_goes_full_screen(
 
 def _mark_box(page: Page):
     # the rider's mark: the smallest of the riders' shapes, a reach around it a finger's 44 px -- in the map's own
-    # place, whatever the page scrolled
-    paths = page.locator("#competition-map path.leaflet-interactive:not(.tracking-gate-shape)")
+    # place, whatever the page scrolled; a shape off the view is Leaflet's empty "M0 0", to which Chromium still gives
+    # a stroke's 3 px box: never a mark (review)
+    paths = page.locator("#competition-map path.leaflet-interactive:not(.tracking-gate-shape):not([d='M0 0'])")
     boxes = [box for box in (p.bounding_box() for p in paths.all()) if box and box["width"]]
+    assert boxes, "no rider's mark inside the map's view"
     box = min(boxes, key=lambda b: b["width"])
     frame = page.locator("#competition-map").bounding_box()
     assert frame
