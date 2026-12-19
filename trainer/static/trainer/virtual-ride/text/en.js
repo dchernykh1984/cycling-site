@@ -640,7 +640,7 @@ const TEXT_EN = {
     "seg.on": "Strava live segments",
     "seg.hint": "Your starred Strava segments on the route, in a window beside it with your time and gap. You race your own results only.",
     "seg.laps": "The lap as a live segment",
-    "seg.lapsHint": "Each lap of the route in the same window, against your best lap and this ride's laps. No Strava needed.",
+    "seg.lapsHint": "Each lap of the route in the same window, against your best lap and this ride's laps. The figures come from your rides on the site.",
     "seg.lapN": "Lap {n}",
     "seg.lapSoon": "Lap in",
     "seg.lapLength": "Lap length",
