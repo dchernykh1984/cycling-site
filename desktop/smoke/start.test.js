@@ -185,6 +185,32 @@ describe('the app with no site', () => {
     assert.equal(seen.shapes[1], seen.shapes[0], JSON.stringify(seen));
   });
 
+  test('the kits\' list follows the bike chosen: drawn again on it, the man\'s head in his picture however upright he sits', async () => {
+    // (review, 2026-12-19) the pictures kept the bike they were first drawn on under a turning figure on another, and
+    // one nearer view for every bike cut the upright riders' heads: a full-suspension bike's rider, the highest, chosen
+    // with the list open before its files are here
+    await page.click('#kitBtn');
+    const drawn = await page.evaluate(() => appRiders.pictures());
+    await page.selectOption('#bikeType', 'fs');
+    await page.waitForFunction(() => appRiders.pictured() === 'bike_fs/flat-fs', null, { timeout: 120000 });
+    const seen = await page.evaluate(async drawn => {
+      // the first man's picture: its highest drawn row, as a share of the picture's height
+      const img = document.querySelector("#kitPick .kit[data-figure='male'] img");
+      if (!img.complete) await new Promise(done => { img.onload = done; });
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let top = -1;
+      for (let y = 0; y < c.height && top < 0; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { top = y / c.height; break; }
+      return { drawn: appRiders.pictures() - drawn, shown: document.querySelectorAll('#kitPick .kit img').length, top };
+    }, drawn);
+    await page.click('#kitBtn');
+    await page.selectOption('#bikeType', 'road');
+    assert.ok(seen.shown > 0 && seen.drawn === seen.shown, JSON.stringify(seen)); // all drawn again, on the new bike
+    // his head in it, near its top as the page's figure's was (5 %): at the top row, it was cut
+    assert.ok(seen.top > 0 && seen.top < 0.1, JSON.stringify(seen));
+  });
+
   test('the graphics are a section of their own after the web\'s -- how the app draws, the sky\'s date and time, the lamps -- and the rider keeps the headlight', async () => {
     // (the maintainer, 2026-12-14) they stood in the rider's section
     const seen = await page.evaluate(() => {
