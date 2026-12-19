@@ -2,7 +2,7 @@
 // "lamps"), and lanterns along a kids' route. Lit by themselves at night, or always, or never, as the setup says before
 // a ride (the maintainer, 2026-12-12). Drawn on medium and high; low is the web's scenery.
 import { asLight } from './glow.js';
-import { drawnLand, topOf } from './rocks.js';
+import { lampLit, lampPoolUniforms, nearestPools } from './lamplight.js';
 
 export const LAMP_MODES = ['auto', 'on', 'off'];
 // how brightly the lamps glow, 0 to 1: by the night on auto, full when on, none when off
@@ -12,8 +12,7 @@ export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0
 const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 14, near: 6, light: 26, every: 1000, side: 1.5, apart: 0.8, parapet: 0.3, past: 20, pastStep: 2 };
 const LANTERN = { step: 45, side: 2.5, pool: 5.4 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
-// what a pool of light lies on, over the land: by the meshes' names -- those whose points are in the scene's own
-// places when the lamps are built (a turning circle is moved to its place as a whole; the side roads' banks come later)
+// what a pool of light lies on besides the land: by the meshes' names (lamplight.js lights them where it falls)
 const LIT_GROUND = new Set(['road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'roads']);
 // A kids' route's lanterns, each route its own (the maintainer, 2026-12-13: beautiful ones, in the route's style): a
 // candy cane with a sweet for its light, a post with an iron cage and a flame in it by the dragons, a flower's bell
@@ -91,35 +90,6 @@ export function litAlong(route, length) {
   return out;
 }
 
-// A lamp's pool of light laid on what lies under it: a square 2 * half across, cells x cells, each point at the
-// surface's height there and a hand over it -- the road, its shoulder, the land beside it, whatever their slopes. A
-// flat square at the road's level cut through a climbing road and hung in the air over land that falls away (the
-// maintainer, 2026-12-13). surface(x, z) gives the height, or null where nothing lies: there the lamp's own level.
-// Returns the points [x, y, z, ...], their places in the pool's picture [u, v, ...] and the triangles.
-// A cell whose corners lie more than POOL_DROP_M apart in height is left out: the edge of a bridge's deck over the
-// land far below, a retaining wall -- the pool would hang down it as a lit sheet (review, 2026-12-13).
-export const POOL_CELLS = 12, POOL_OVER_M = 0.06, POOL_DROP_M = 3;
-export function poolGrid(cx, cz, half, level, surface, cells = POOL_CELLS) {
-  const at = [], uv = [], index = [], row = cells + 1, h = k => at[3 * k + 1];
-  for (let j = 0; j <= cells; j++) for (let i = 0; i <= cells; i++) {
-    const x = cx + half * (2 * i / cells - 1), z = cz + half * (2 * j / cells - 1), y = surface(x, z);
-    at.push(x, (y == null || !Number.isFinite(y) ? level : y) + POOL_OVER_M, z); uv.push(i / cells, j / cells);
-  }
-  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
-    const k = j * row + i, corners = [h(k), h(k + 1), h(k + row), h(k + row + 1)];
-    if (Math.max(...corners) - Math.min(...corners) <= POOL_DROP_M) index.push(k, k + row, k + 1, k + 1, k + row, k + row + 1);
-  }
-  return { at, uv, index };
-}
-// a soft round pool of light on the road, brightest under the lamp
-function poolTexture(THREE) {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  r.addColorStop(0, 'rgba(255,214,160,0.9)'); r.addColorStop(0.45, 'rgba(255,200,140,0.35)'); r.addColorStop(1, 'rgba(255,190,130,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(c);
-}
-
 // the lamps' places in the scene: { x, y (the road's), z, tx, tz (towards the road), base (the ground's), kid, past
 // (how far past the road's edge it had to stand, where not at it) } -- a
 // kids' route's lanterns; a lit route's lamps (its "lit") at its road's edge; else the map's own lamps beside the
@@ -182,10 +152,11 @@ export function startLamps(sky) {
   appHooks.filled.push(() => { $('#lamps').value = mode(); }); // an account's copy of the settings, arriving later
   $('#lamps').addEventListener('change', e => { settings.lamps = e.target.value; saveSettings(); });
   // a lit head is a light: it glows on high, as much as it is lit (glow.js)
-  const shine = { value: 0 }, pool = poolTexture(THREE), head = asLight(new THREE.MeshBasicMaterial({ color: HEAD_DAY }), shine), headNight = new THREE.Color(HEAD_NIGHT);
+  const shine = { value: 0 }, head = asLight(new THREE.MeshBasicMaterial({ color: HEAD_DAY }), shine), headNight = new THREE.Color(HEAD_NIGHT);
+  const poolsLit = lampPoolUniforms(THREE);
   // none on low, where no lamp is drawn (FR-DSK-032): three.js works every light into every lit pixel, at noon too
   const lights = quality() === 'low' ? [] : Array.from({ length: LAMP.near }, () => { const l = new THREE.PointLight(0xffd29a, 0, LAMP.light, 2); scene.add(l); return l; });
-  let built = null, group = null, spots = [], at = 0, glowing = [HEAD_DAY, HEAD_NIGHT];
+  let built = null, group = null, spots = [], pools = [], at = 0, glowing = [HEAD_DAY, HEAD_NIGHT];
   // a lantern's parts as one shape, each point its part's colour (LANTERN_LOOKS)
   const shaped = parts => {
     const places = [], normals = [], colours = [], c = new THREE.Color();
@@ -215,7 +186,8 @@ export function startLamps(sky) {
       group.userData.own.forEach(m => m.dispose());
       group = null;
     }
-    spots = [];
+    spots = []; pools = []; at = 0;
+    poolsLit.lampPoolAt.value.forEach(v => v.set(0, 0, 0, 0)); // none of another world's
     if (!w || !w.T || quality() === 'low') return;
     const list = lampPlaces(w);
     if (!list.length) return;
@@ -228,16 +200,9 @@ export function startLamps(sky) {
     const heads = new THREE.InstancedMesh(lampHead, head, list.length);
     glowing = look ? look.glow : [HEAD_DAY, HEAD_NIGHT];
     poles.castShadow = !!look;
-    // the pools of light, all one mesh, each laid on the surfaces under its lamp: the land as drawn and what lies over
-    // it -- the route's road and its shoulders, its banks, the roads beside it
-    const land = scenery.getObjectByName('land'), drawn = land ? drawnLand(land) : null, over = [];
-    scenery.traverse(o => { if (o.isMesh && LIT_GROUND.has(o.name)) over.push(topOf(o)); });
-    const surface = (x, z) => { let y = drawn ? drawn(x, z) : null; for (const top of over) { const v = top(x, z); if (v != null && (y == null || v > y)) y = v; } return y; };
-    const lit = { at: [], uv: [], index: [] };
-    const pools = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({
-      map: pool, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2,
-    }));
-    pools.name = 'lamps'; // light on the road, not a thing: post.js's shadows pass it by -- three's own ignore its opacity
+    // the pools of light where they fall, pixel by pixel (lamplight.js): on the land as drawn and what lies over it --
+    // the route's road and its shoulders, its banks, the roads beside it
+    scenery.traverse(o => { if (o.isMesh && (o.name === 'land' || LIT_GROUND.has(o.name))) [].concat(o.material).forEach(m => lampLit(THREE, m)); });
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     list.forEach((l, i) => {
       const tall = look ? look.at[1] : LAMP.pole, reach = look ? look.at[0] : LAMP.arm;
@@ -252,18 +217,14 @@ export function startLamps(sky) {
         heads.setMatrixAt(i, M.compose(P.set(hx, top - 0.1, hz), Q, S.set(1, 1, 1)));
         poles.setMatrixAt(i, M.compose(P.set(l.x, (base + top) / 2, l.z), Q.identity(), S.set(1, top - base, 1)));
       }
-      // a lamp standing past a road beside the route's lights as far into the route's own as one at its edge: a wider
-      // pool, of cells as small
-      const half = l.kid ? LANTERN.pool : LAMP.pool + (l.past || 0);
-      const one = poolGrid(hx, hz, half, l.y, surface, Math.ceil(POOL_CELLS * Math.max(1, half / LAMP.pool))), first = lit.at.length / 3;
-      lit.at.push(...one.at); lit.uv.push(...one.uv); for (const k of one.index) lit.index.push(first + k);
+      // its pool round the ground under its head: a lamp standing past a road beside the route's lights as far into the
+      // route's own as one at its edge, the wider
+      pools.push({ x: hx, y: l.y, z: hz, half: l.kid ? LANTERN.pool : LAMP.pool + (l.past || 0) });
       // its light as strong on the ground under it as a street lamp's: a lantern's, lower, by its height squared
       spots.push(Object.assign(new THREE.Vector3(hx, top - (look ? 0 : 0.3), hz), { power: (tall / LAMP.pole) ** 2 }));
     });
-    pools.geometry.setAttribute('position', new THREE.Float32BufferAttribute(lit.at, 3)); pools.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(lit.uv, 2)); pools.geometry.setIndex(lit.index);
-    pools.frustumCulled = false;
-    group.add(poles, heads, pools); if (arms) group.add(arms);
-    group.userData.pools = pools; group.userData.own = [metal, pools.material];
+    group.add(poles, heads); if (arms) group.add(arms);
+    group.userData.own = [metal];
     (typeof scenery !== 'undefined' && scenery ? scenery : scene).add(group);
   }
 
@@ -271,11 +232,12 @@ export function startLamps(sky) {
     if (built !== world) { built = world; build(world); }
     const light = sky.light(), night = lampGlow(mode(), light ? 1 - Math.max(light.day, light.dusk * 0.4) : 0);
     head.color.set(glowing[0]).lerp(headNight.set(glowing[1]), night); shine.value = night;
-    // not drawn while they give no light: a lit city's pools are a hundred thousand triangles, by day too
-    if (group) { group.userData.pools.material.opacity = 0.55 * night; group.userData.pools.visible = night > 0; }
-    // a few real lights, on the lamps nearest the camera, for what passes under them
+    poolsLit.lampPoolGlow.value = 0.55 * night; // none worked out by day
+    // a few real lights, on the lamps nearest the camera, for what passes under them, and the nearest pools
     if (Date.now() - at < LAMP.every) return;
     at = Date.now();
+    const lit = nearestPools(pools, camera.position.x, camera.position.z);
+    poolsLit.lampPoolAt.value.forEach((v, i) => { const p = lit[i]; if (p) v.set(p.x, p.y, p.z, p.half); else v.set(0, 0, 0, 0); });
     const near = spots.map(p => [p.distanceToSquared(camera.position), p]).sort((a, b) => a[0] - b[0]).slice(0, LAMP.near);
     lights.forEach((l, i) => { const s = near[i]; l.intensity = s && night > 0.05 ? 60 * night * s[1].power : 0; if (s) l.position.copy(s[1]); });
   });
