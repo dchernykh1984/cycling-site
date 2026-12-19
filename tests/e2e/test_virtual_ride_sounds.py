@@ -129,22 +129,26 @@ def test_a_ride_sounds_its_zone_once_the_volume_is_up_and_falls_quiet_back_in_th
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_lap_faster_than_the_route_s_best_is_a_lap_record_told_as_it_is_ridden(page: Page, live_server):
-    """Faster than the member's kept best on the route, or than a lap of this ride's, in a wind its time counts in; a
-    first lap ever beats nothing (js/records.js lapRecord). Told on the screen, a sound of its own heard with it."""
+def test_a_lap_or_a_segment_faster_than_its_best_is_heard_as_a_record(page: Page, live_server):
+    """The lap's own window and a Strava segment's say their results (js/segments.js): one faster than its best before
+    it is heard as a record -- a lap only where it counts, as the route's record has it --, a segment's other result
+    as a segment ridden; a lap's other result is heard as its lap is (rideEvent 'lap')."""
     _trainer_in_its_menu(page, live_server)
-    said = page.evaluate(
+    heard = page.evaluate(
         """() => {
-            Records.data = Object.assign(Records.data || {}, { routes: { kept: { time: 600 } } });
-            const r = (id, took, today, wind) => Records.lapRecord(id, took, today, wind);
-            return [r('kept', 590, null, null), r('kept', 610, null, null), r('kept', 590, 580, null),
-                    r('kept', 590, null, { ms: 12 }), r('kept', 590, null, { ms: 8 }), r('none', 500, null, null),
-                    r('none', 500, 520, null)];
+            const heard = []; window.soundEvent = type => heard.push(type); rideWind = null;
+            const kept = best => ({ best: best ? { elapsed_s: best } : null });
+            const lap = best => ({ lap: true, n: 2, Ls: 1000, seg: { name: 'Lap' }, d: kept(best) });
+            const seg = best => ({ lap: false, Ls: 1000, seg: { name: 'Hill', pr_s: best }, d: { best: null } });
+            const run = t => ({ t, sumP: 0, times: [[0, 0]], demo: me.stats.demoT });
+            Segs.finish(lap(600), run(590)); Segs.finish(lap(600), run(610)); Segs.finish(lap(null), run(600));
+            // in a wind the record refuses: said, and no record's sound
+            rideWind = { ms: 12, from: 0 }; Segs.finish(lap(600), run(580)); rideWind = null;
+            Segs.finish(seg(300), run(290)); Segs.finish(seg(300), run(310));
+            return heard;
         }"""
     )
-    assert said == [True, False, False, False, True, False, True]
-    page.evaluate("rideHooks.lapRecord(612.4)")
-    expect(page.locator("#toast")).to_have_text("Lap record: 10:12")
+    assert heard == ["lapRecord", "segmentBest", "segment"]
 
 
 @pytest.mark.django_db(transaction=True)
