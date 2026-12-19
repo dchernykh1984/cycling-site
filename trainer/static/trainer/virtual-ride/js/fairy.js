@@ -783,7 +783,7 @@ function fairyGeysers(fair, grp, W, stand, b, s0, s1) {
     const puffs = [0, 1, 2].map(j => { const p = fairyFigure(kit => kit.ball(.9, 0xffffff, 0, 0, 0, 1, .8, 1), null, mats); g.add(p); return p; });
     g.userData.tick = t => {
       const u = ((t + ph) % period + period) % period, burst = u < 3 ? Math.sin(Math.PI * u / 3) : 0, h = .15 + top * burst;
-      column.scale.set(1, h, 1);
+      column.scale.set(1, h, 1); g.userData.burst = burst; // how high it bursts now, for its sound (desktop/page/sounds.js)
       puffs.forEach((p, j) => { const f = ((t * .25 + j / 3) % 1 + 1) % 1; p.position.set(Math.sin(j * 2.1) * .6, 1.2 + h + f * 6, Math.cos(j * 2.1) * .6); p.scale.setScalar((.4 + f * 1.6) * (.4 + burst * .8)); });
     };
     g.userData.tick(0); grp.add(g);
