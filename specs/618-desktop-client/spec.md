@@ -571,8 +571,10 @@ opens on a list of the three and Guest, and each picks their own.
   glint on the water in a ridge's shade. Worked out on a field 24 km a side round the rider, fading out over its outer
   2 km, from the land and the far range's relief as drawn, out to 20 km toward the sun; anew as the sun turns a tenth of
   a degree or the rider rides 3 km, a millisecond of work a frame, a new field fading in over 3 s (the maintainer,
-  2026-12-19; `desktop/page/farsun.js`). Its cost: the frames on high as before it, on medium some 8 % (233 to 212
-  fps uncapped on the Cosmostation). The near shadows stay the shadow map's, on high.
+  2026-12-19; `desktop/page/farsun.js`). Its cost, uncapped on the Cosmostation: on high some 3 % of the frames (148
+  to 143 fps), the same while a field is worked out; on medium some 9 % (233 to 212). A field begun is begun again only
+  for a sun that jumped a degree -- the sky's time changed --, so a slow computer finishes it. The near shadows stay
+  the shadow map's, on high.
 
 ### Key Entities
 
