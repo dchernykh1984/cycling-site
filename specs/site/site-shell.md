@@ -378,7 +378,9 @@ finish, a workout's next step and its warning ten seconds before, a kids' map's 
 a snapshot, a calibration done or failed; one sound once in 0.12 s, so that a run of stars is a sparkle, and moments
 told together heard as the one that matters most (the finish over its line's checkpoint, a record over its lap); the
 sound sleeps while no ride is heard, a moment waking it till it is over. Every biome
-of every route has its zone: a route is added with its sounds. The files are MP3, one format, made by `scripts/virtual_ride/sounds.py` from public domain, CC0 and CC BY
+of every route has its zone: a route is added with its sounds, and a route may be heard at a scale of its own -- on
+Thumbelina's, whose rider is a thumb tall, its zones' beds and calls an octave lower and twice as slow (`audio/zones.js`
+"routes"). The page's credits line names the sounds' kinds and links their authors (`audio/CREDITS.txt`). The files are MP3, one format, made by `scripts/virtual_ride/sounds.py` from public domain, CC0 and CC BY
 recordings and the site's own synthesis (`scripts/virtual_ride/sound_synth.py`), each credited in `audio/CREDITS.txt`
 (`tests/e2e/test_virtual_ride_sounds.py`, `tests/test_virtual_ride_sounds.py`). The pause's three buttons keep one row
 on a 360 px phone in every language (a modal's card wider there and its buttons' words at 13 px; "Back to the menu"

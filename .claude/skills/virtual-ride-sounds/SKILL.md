@@ -23,9 +23,10 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   - `biomes`: a kids' biome's zone by its English name as a slug (`Knights' Meadow` -> `knights-meadow`).
   - `land`: a real route's zone by its `scenery`; `built` the zone that rises with the road's buildings (a town's).
   - `animals` and `things`: what the desktop app hears where it stands (`desktop/page/sounds.js`).
-  - `routes`: a route heard at a scale of its own -- Thumbelina's rider is a thumb tall: its animals and things at
-    `scale` 0.5 sound an octave lower, twice as slow, heard twice as far, and its own `animals` sound there alone (a
-    butterfly's wings as something big's, a snail). Its zones are its own too (`tiny-*`: insects close and loud).
+  - `routes`: a route heard at a scale of its own -- Thumbelina's rider is a thumb tall: at `scale` 0.5 its zones'
+    beds and calls (the web's too) and the app's things sound an octave lower and twice as slow, the things heard twice
+    as far, and its own `animals` sound there alone (a butterfly's wings as something big's, a snail, a bumblebee).
+    Its zones are its own too (`tiny-*`: insects close and loud). A file is never pre-lowered for it: lowered twice.
   - `events`: a ride's moments, a quiet synthesized sound each on the web too -- the countdown, the start, a lap and
     a lap record (the lap's own window, `js/segments.js`), a segment and its best, a checkpoint, the finish, a workout's step, a star, a
     device away and back, a snapshot, a calibration. A new moment: its `rideEvent` or `soundEvent('name')` and its line.
@@ -87,6 +88,12 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 - Real stereo where the recording is; a mono recording in a bed is laid twice, from two stretches, panned apart.
 - **No one listened while choosing**: an agent cannot hear. Sounds were picked by description, by loudness tracks and
   by checks of level and stereo spread. Ask the maintainer to listen, and say so in the pull request.
+- Credits: `sounds.py` writes `audio/CREDITS.txt` (each file and its sources; the page's credits line links it) and
+  the sounds section of `desktop/CREDITS.txt` (every source: the app's Credits menu opens that file) -- a CC BY
+  author named where a reader reads it.
+- Checked by signal: a mono recording's two channels alike make no stereo (lay two stretches, or one turned round,
+  panned apart); a crackle's sharp peaks are rounded rather than the whole made quieter; an MP3 is read back and
+  made again quieter where its peaks would clip.
 
 ## Checks
 
