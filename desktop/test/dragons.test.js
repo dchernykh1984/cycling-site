@@ -195,6 +195,18 @@ test("a flier lying askew in its file is turned inside its model, its wings cut 
   assert.equal(ANIMALS.bee.find(m => m.file === 'bumblebee.glb').skew, undefined);
 });
 
+test("a bird with wing feathers on one side alone is cut as any flier, said once for its file (review)", t => {
+  const said = t.mock.method(console, 'warn', () => {});
+  for (let k = 0; k < 2; k++) {
+    const turned = meshes([...FEATHERS.body, ...FEATHERS.flank, ...FEATHERS.right]);
+    const [left, right] = winged(THREE, turned, 12, 'feathers', 'one-sided-bird.glb');
+    // the old cut by faces past a thin middle: a body's face on the left; the feather's outer face and the flank's two
+    assert.deepEqual([facesOf(left), facesOf(right)], [1, 3]);
+    assert.deepEqual([left.position.toArray(), right.position.toArray()], [[0, 0, 0], [0, 0, 0]]);
+  }
+  assert.equal(said.mock.callCount(), 1);
+});
+
 test("a flier stands in its figure as the app stands it: the parrot's head ahead of it, its wings across (review)", () => {
   // the parrot's file: its head at +x, its tail at -x, its wings out along z -- stood in a figure 2 long along z
   const parrot = meshes([[10, 0, 0, -10, 0, 0, 0, 1, 0], [0, 0, -8, 0, 0, 8, 0, 1, 0]]);
