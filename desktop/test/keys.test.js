@@ -46,8 +46,11 @@ test('a written letter is found by its place where a layout types another alphab
   assert.ok(places.includes("BracketLeft: '['") && places.includes("BracketRight: ']'"));
 });
 
-test('the page starts the hints once, in the app and on the web (2026-12-19)', () => {
+test('the page names the hints as a module after its scripts and nothing else starts them (2026-12-19)', () => {
   const boot = read('../../trainer/static/trainer/virtual-ride/js/boot.js'), app = read('../page/app.js');
-  assert.ok(boot.includes("import('./keys.js').then(keys => keys.startKeys())"));
-  assert.ok(!app.includes('keys.js') && !app.includes('startKeys'));
+  const keys = read('../../trainer/static/trainer/virtual-ride/js/keys.js');
+  const tag = page.indexOf('<script type="module" src="virtual-ride/js/keys.js"></script>');
+  assert.ok(tag > page.lastIndexOf('<script defer src='), 'after the page\'s own scripts');
+  assert.ok(/^if \(typeof document !== 'undefined'\) startKeys\(\);$/m.test(keys));
+  [boot, app].forEach(code => assert.ok(!code.includes('keys.js') && !code.includes('startKeys')));
 });
