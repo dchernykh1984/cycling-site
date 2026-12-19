@@ -353,11 +353,12 @@ SOUNDS: dict[str, dict[str, Any]] = {
     "lava": {"kind": "loop", "seconds": 30, "parts": [part("paint-pots", 40, "steady2", speed=0.6, lp=1800)]},
     "fumarole": {"kind": "loop", "seconds": 30, "parts": [part("beryl-spring", 30, "steady2", hp=400)]},
     "volcano": {"kind": "loop", "synth": lambda: synth.rumble(20)},
-    "wings": {"kind": "loop", "synth": lambda: synth.wings(8)},
+    "wings": {"kind": "loop", "synth": lambda: synth.wings(8, 8, beats=7)},
     "wings-light": {
         "kind": "loop",
-        "synth": lambda: synth.wings(18, 6, period=0.42, low=140, high=900),
-    },  # a butterfly to a thumb
+        "synth": lambda: synth.wings(18, 6, beats=14, low=140, high=900),
+    },  # a butterfly's, to a thumb
+    # a butterfly to a thumb
     "squelch": {"kind": "loop", "synth": lambda: synth.squelch(19)},
     "fire": {"kind": "call", "synth": lambda: synth.fire(9)},
     # a dragon's roar: a grizzly's and a lion's together, both slowed -- lower, bigger
@@ -678,8 +679,9 @@ def _title(src: dict) -> str:
 
 def write_credits(sounds: dict) -> None:
     lines = [
-        "The virtual ride's sounds, whose each is (tmp/tasks.txt task 25; scripts/virtual_ride/sounds.py makes them).",
+        "The virtual ride's sounds and whose each is: made by scripts/virtual_ride/sounds.py (tmp/tasks.txt task 25).",
         "Public domain, CC0 or CC BY; the site's own made by scripts/virtual_ride/sound_synth.py (CC0).",
+        LICENCES,
         "",
     ]
     lines += [
@@ -689,6 +691,11 @@ def write_credits(sounds: dict) -> None:
 
 
 APP_CREDITS = ROOT / "desktop" / "CREDITS.txt"
+# the licences' own words, as CC BY asks a credit to point to them
+LICENCES = (
+    "CC-BY-3.0: https://creativecommons.org/licenses/by/3.0/ -- CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/"
+    " -- CC0-1.0: https://creativecommons.org/publicdomain/zero/1.0/"
+)
 APP_SOUNDS_HEAD = "Sounds (the page's and the sounds pack's"
 
 
@@ -708,6 +715,7 @@ def write_app_credits(sounds: dict) -> None:
         "  scripts/virtual_ride/sounds.py",
         "- The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, fizz, drips,",
         "  chimes, a dragon's wings and fire, a volcano, a windmill, ice, a town's traffic, a ride's moments",
+        "- " + LICENCES,
     ]
     for key, files in uses.items():
         src = next(s for name in SOUNDS for s in credits_of(name) if s["page"] + "|" + s["url"] == key)
