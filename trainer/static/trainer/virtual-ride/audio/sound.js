@@ -19,6 +19,14 @@ const SOUND_KEEP_S = 20; // a bed quiet this long is let go, and a sound not ask
 const SOUND_DROP_S = 90;
 const SOUND_SPOT_MIN = .15; // a zone's calls are heard where it is at least this much of what is heard
 const SOUND_DIR = 'virtual-ride/audio/sounds/';
+const SOUND_PACK_AGAIN_MS = 10000; // a pack's file still coming is asked for again in this long
+const SOUND_RETRY_MS = 30000; // a sound that failed to come -- a phone's network blinking -- is asked for again after this
+const SOUND_GONE_S = 2; // a thing's loop out of its range, faded, is let go after this
+const SOUND_QUIET_S = 2; // no ride heard and no moment sounding this long: the world's sounds let go, the sound asleep
+const SOUND_EVERY = [6, 20]; // seconds between a thing's calls where its table names none
+// the world heard from a ride's countdown to its finish, quiet over its results (the slider is in neither the results
+// nor a pause there)
+const SOUND_HEARD = ['countdown', 'race'];
 // a zone counts its buildings within this of the road, every SOUND_STEP_M: a town's sounds rise with them
 const SOUND_TOWN_R = 150, SOUND_STEP_M = 25, SOUND_TOWN_FROM = 3, SOUND_TOWN_FULL = 25, SOUND_TOWN_SMOOTH_M = 150;
 
@@ -26,8 +34,9 @@ const Sound = {
   ctx: null, out: null, bus: null, ui: null, // the page's context; the volume; the world's sounds, faded in and out with a
   // ride; a ride's moments, heard whenever they come (the menu's calibration too)
   beds: new Map(), spots: new Map(), voices: new Map(), shots: new Set(), buffers: new Map(), urls: new Map(),
-  zonesOf: new WeakMap(), world: null, idle: 0, volume: -1, riding: null, said: new Map(), count: null, moments: 0,
+  zonesOf: new WeakMap(), world: null, quietAt: 0, volume: -1, riding: null, said: new Map(), count: null, moments: 0,
   moment: null, playing: 0, last: null, // the latest moment told, the moments sounding now, the latest one heard
+  frame: 0, scale: 1, // the frames ticked (a step's moments are one frame's); the route's scale (audio/zones.js routes)
   // the desktop app's: how much of the night it is (0 day, 1 night), its pack's file's address, the things that sound,
   // and beds of its own with their gains (the trees' rustle, by the wind and the trees round the camera)
   night: () => 0, pack: null, sources: [], layers: new Map()
@@ -37,7 +46,8 @@ const soundCurve = up => Float32Array.from({ length: 33 }, (_, i) => up ? Math.s
 const SOUND_IN = soundCurve(true), SOUND_OUT = soundCurve(false); // equal power: a bed's loudness holds through its seam
 const soundRand = ([a, b]) => a + Math.random() * (b - a);
 
-// the page's sound, made on a touch with the volume above 0; and woken by one, a browser having put it to sleep
+// the page's sound, made on a touch with the volume above 0; and woken by one, a browser having put it to sleep -- kept
+// awake SOUND_QUIET_S, so that keys typed in the menu do not open and shut the speakers at each (review, 2026-12-19)
 function soundStart() {
   if (!soundVolume()) return null;
   if (!Sound.ctx) {
@@ -52,9 +62,11 @@ function soundStart() {
     Sound.bus.connect(limit); Sound.ui.connect(limit); limit.connect(Sound.out); Sound.out.connect(c.destination);
   }
   if (Sound.ctx.state === 'suspended') Sound.ctx.resume().catch(() => {});
+  Sound.quietAt = Sound.ctx.currentTime;
   return Sound.ctx;
 }
-['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { if (soundVolume()) soundStart(); }, true));
+// a touch lets a page sound on its release (pointerup, touchend: an iPhone's), a mouse and a key on their press
+['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(type => document.addEventListener(type, () => { if (soundVolume()) soundStart(); }, true));
 
 // A sound's address: the page's own folder, or the desktop app's pack (null till it has the pack, or on the web)
 function soundUrl(name) {
@@ -63,7 +75,7 @@ function soundUrl(name) {
   if (!def.pack) return SOUND_DIR + def.file;
   if (!Sound.pack) return null;
   const kept = Sound.urls.get(name), now = performance.now();
-  if (kept && (kept.url || now - kept.at < 10000)) return kept.url; // a pack still coming is asked again in a while
+  if (kept && (kept.url || now - kept.at < SOUND_PACK_AGAIN_MS)) return kept.url; // a pack still coming: asked again in a while
   const url = Sound.pack(def.file);
   Sound.urls.set(name, { url, at: now });
   return url;
@@ -72,14 +84,15 @@ function soundUrl(name) {
 function soundLoad(name) {
   const c = Sound.ctx;
   let e = Sound.buffers.get(name);
+  if (e && e.failedAt && performance.now() - e.failedAt > SOUND_RETRY_MS) e = null; // one that failed: asked for again
   if (!e) {
     const url = soundUrl(name);
     if (!url) return Promise.resolve(null);
-    e = { buf: null, used: 0 };
-    e.p = fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))
+    const got = { buf: null, used: 0, failedAt: 0 };
+    got.p = fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))
       .then(data => new Promise((ok, no) => c.decodeAudioData(data, ok, no)))
-      .then(buf => (e.buf = buf), () => null);
-    Sound.buffers.set(name, e);
+      .then(buf => (got.buf = buf), () => { got.failedAt = performance.now(); return null; });
+    Sound.buffers.set(name, e = got);
   }
   e.used = c.currentTime;
   return e.p;
@@ -141,8 +154,7 @@ function soundBeds(zones, night, now) {
   zones.forEach(([z, share]) => {
     const zone = SOUND_TABLE.zones[z];
     if (!zone) return;
-    // a night of its own only where every bed of it can be had: else the day's all round the clock
-    const dark = zone.night && zone.night.every(([name]) => soundUrl(name)) ? night : 0, g = Math.sqrt(share);
+    const dark = soundDark(zone, night), g = Math.sqrt(share);
     (zone.day || []).forEach(([name, gain]) => add(name, g * Math.cos(dark * Math.PI / 2) * gain));
     if (dark) zone.night.forEach(([name, gain]) => add(name, g * Math.sin(dark * Math.PI / 2) * gain));
   });
@@ -156,8 +168,11 @@ function soundBeds(zones, night, now) {
     if (b.buf) soundRounds(b, b.gain, now);
   });
 }
+// a zone's night of its own only where every bed of it can be had (the app's pack come): else the day's round the clock,
+// its calls too -- the night's are the pack's
+const soundDark = (zone, night) => zone.night && zone.night.every(([name]) => soundUrl(name)) ? night : 0;
 function soundBed(name, now) {
-  const c = Sound.ctx, b = { name, def: SOUND_TABLE.sounds[name], gain: c.createGain(), buf: null, at: 0, rounds: [], target: 0, loud: now };
+  const c = Sound.ctx, b = { name, def: SOUND_TABLE.sounds[name], gain: c.createGain(), buf: null, at: 0, rounds: [], target: 0, loud: now, rate: Sound.scale };
   b.gain.gain.value = 0; b.gain.connect(Sound.bus);
   soundLoad(name).then(buf => { b.buf = buf; });
   Sound.beds.set(name, b);
@@ -195,7 +210,7 @@ function soundSpots(zones, night, now) {
     if (at == null) { Sound.spots.set(z, now + soundRand(spots.every) * Math.random()); return; }
     if (now < at) return;
     Sound.spots.set(z, now + soundRand(spots.every) / share);
-    const list = Math.random() < night ? spots.night : spots.day; // none of the day's at night: birds sleep
+    const list = Math.random() < soundDark(zone, night) ? spots.night : spots.day; // none of the day's at night: birds sleep
     if (list && list.length) soundCall(list[Math.floor(Math.random() * list.length)], share);
   });
 }
@@ -206,15 +221,16 @@ function soundCall(name, share) {
     const c = Sound.ctx;
     if (!buf || !Sound.riding || Sound.shots.size >= SOUND_SHOTS) return;
     const src = c.createBufferSource(), g = c.createGain(), t0 = c.currentTime + .02, side = Math.random() < .5 ? -1 : 1, pan = side * (.25 + Math.random() * .6);
-    src.buffer = buf; g.gain.value = def.gain * share * (.6 + Math.random() * .4);
+    const rate = Sound.scale, long = buf.duration / rate; // at the route's scale: Thumbelina's birds as big as a thumb hears them
+    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = def.gain * share * (.6 + Math.random() * .4);
     let tail = g;
     if (c.createStereoPanner) {
       const p = c.createStereoPanner(); p.pan.value = pan;
-      if (def.fly) { p.pan.setValueAtTime(-pan, t0); p.pan.linearRampToValueAtTime(pan, t0 + buf.duration); }
+      if (def.fly) { p.pan.setValueAtTime(-pan, t0); p.pan.linearRampToValueAtTime(pan, t0 + long); }
       g.connect(p); tail = p;
     }
     src.connect(g); tail.connect(Sound.bus); src.start(t0);
-    const shot = { src, end: t0 + buf.duration }; Sound.shots.add(shot);
+    const shot = { src, end: t0 + long }; Sound.shots.add(shot);
     src.onended = () => { Sound.shots.delete(shot); tail.disconnect(); if (tail !== g) g.disconnect(); };
   });
 }
@@ -241,28 +257,29 @@ function soundListen() {
 }
 // how loud at d metres of its range: whole within three quarters of it, none at its edge, so none comes in with a jump
 const soundEdge = (d, range) => Math.min(1, Math.max(0, (range - d) / (range * .25)));
-function soundThings(now) {
+// quiet: a hidden page's, whose camera stands where it hid -- its things fade out rather than sound from there
+function soundThings(now, quiet) {
   const L = camera.position, near = [];
-  Sound.sources.forEach(s => {
-    const p = s.at(SOUND_AT);
-    if (!p) return;
-    const d = Math.hypot(p.x - L.x, p.y - L.y, p.z - L.z);
+  if (!quiet) Sound.sources.forEach(s => {
+    const p = s.at(SOUND_AT), d = p ? Math.hypot(p.x - L.x, p.y - L.y, p.z - L.z) : Infinity;
     if (d < s.range) near.push({ d, s, p: { x: p.x, y: p.y, z: p.z } });
+    else s.next = null; // out of range: its next call counted anew as it comes back, not spent on its range's edge
   });
   near.sort((a, b) => a.d - b.d);
   const kept = new Set();
   let loops = 0;
   near.forEach(({ d, s, p }) => {
     if (s.loop && loops < SOUND_LOOPS && soundUrl(s.loop)) { loops++; kept.add(s); soundLoopAt(s, p, d, now); }
-    if (s.calls && now >= (s.next || 0)) {
-      if (s.next) soundShot(s.calls[Math.floor(Math.random() * s.calls.length)], p, s.gain * soundEdge(d, s.range), s.ref, s, s.rate);
-      s.next = now + soundRand(s.every || [6, 20]);
+    if (s.calls && s.next == null) s.next = now + soundRand(s.every || SOUND_EVERY) * Math.random();
+    else if (s.calls && now >= s.next) {
+      soundShot(s.calls[Math.floor(Math.random() * s.calls.length)], p, s.gain * soundEdge(d, s.range), s.ref, s, s.rate);
+      s.next = now + soundRand(s.every || SOUND_EVERY);
     }
   });
   Sound.voices.forEach((v, s) => {
     if (kept.has(s)) return;
     v.gain.gain.setTargetAtTime(0, now, .3);
-    if (now - v.heard > 2) { soundBedStop(v); v.panner.disconnect(); Sound.voices.delete(s); }
+    if (now - v.heard > SOUND_GONE_S) { soundBedStop(v); v.panner.disconnect(); Sound.voices.delete(s); }
   });
   Sound.shots.forEach(shot => { if (shot.s && shot.panner) { const p = shot.s.at(SOUND_AT); if (p) soundPlace(shot.panner, p); } });
 }
@@ -302,30 +319,36 @@ const SOUND_AGAIN_S = .12;
 // moments told together -- in one step of the ride -- are heard as the one that matters most: the finish over its line's
 // checkpoint, a lap record over its lap (review, 2026-12-19)
 const SOUND_TOGETHER_S = .3;
-const SOUND_RANK = { finish: 5, planDone: 5, lapRecord: 4, segmentBest: 4, lap: 3, segment: 3, control: 2, crossing: 2 };
+// a workout's next step over a lap told with it: the one to act on (review, 2026-12-19)
+const SOUND_RANK = { finish: 5, planDone: 5, lapRecord: 4, segmentBest: 4, planStep: 4, lap: 3, segment: 3, control: 2, crossing: 2, planSoon: 2 };
 function soundEvent(type) {
   const name = SOUND_TABLE.events[type], c = Sound.ctx;
   if (!name || !c || !soundVolume()) return;
   if (c.state === 'suspended') c.resume().catch(() => {});
-  Sound.idle = 0; // woken for it: not put to sleep again under it
   const now = c.currentTime, rank = SOUND_RANK[type] || 1, last = Sound.moment;
+  Sound.quietAt = now; // woken for it: not put to sleep again under it
   if (now - (Sound.said.get(name) ?? -1) < SOUND_AGAIN_S) return;
-  if (last && now - last.at < SOUND_TOGETHER_S) {
+  if (last && last.frame === Sound.frame && now - last.at < SOUND_TOGETHER_S) { // told in the same step
     if (rank <= last.rank) return;
     last.cancelled = true;
-    if (last.src) { try { last.src.stop(); } catch (e) { /* ended */ } }
+    if (last.src) { last.g.gain.setTargetAtTime(0, now, .01); try { last.src.stop(now + .06); } catch (e) { /* ended */ } } // no click
   }
   Sound.said.set(name, now);
-  const def = SOUND_TABLE.sounds[name], m = { rank, at: now, src: null, cancelled: false };
+  const def = SOUND_TABLE.sounds[name], m = { rank, at: now, frame: Sound.frame, src: null, g: null, cancelled: false };
   Sound.moment = m;
   soundLoad(name).then(buf => {
     if (!buf || !Sound.ctx || m.cancelled) return;
     const src = c.createBufferSource(), g = c.createGain();
     src.buffer = buf; g.gain.value = def.gain; src.connect(g); g.connect(Sound.ui); src.start();
-    m.src = src; Sound.playing++; Sound.moments++; Sound.last = name;
+    m.src = src; m.g = g; Sound.playing++; Sound.moments++; Sound.last = name;
     src.onended = () => { g.disconnect(); Sound.playing--; };
   });
 }
+// a ride's moments heard as the ride tells them (js/ride.js rideEvent, through its hooks): each hook kept, the sound after it
+Object.keys(SOUND_TABLE.events).forEach(type => {
+  const told = rideHooks[type];
+  rideHooks[type] = (...args) => { if (told) told(...args); soundEvent(type); };
+});
 // the countdown's last three seconds, a beep each, as its number on the screen changes
 function soundCountdown() {
   const k = phase === 'countdown' && typeof cdT === 'number' ? Math.ceil(cdT) : null;
@@ -351,27 +374,33 @@ function soundTick() {
   const c = Sound.ctx;
   if (!c) return;
   const v = soundVolume(), now = c.currentTime;
+  Sound.frame++;
   if (v !== Sound.volume) { Sound.out.gain.setTargetAtTime(v, now, .03); Sound.volume = v; }
-  const riding = v > 0 && !!world && RIDING.includes(phase);
+  const riding = v > 0 && !!world && SOUND_HEARD.includes(phase);
   if (riding !== Sound.riding) { Sound.bus.gain.setTargetAtTime(riding ? 1 : 0, now, SOUND_FADE_S / 3); Sound.riding = riding; }
   // a ride heard from its start: the menu's frames put the sound to sleep after Start's touch had woken it (review)
   if (riding && c.state === 'suspended') c.resume().catch(() => {});
-  if (world !== Sound.world) { soundStopAll(); Sound.world = world; } // another ride's world: none of the last one's goes on
+  if (world !== Sound.world) { // another ride's world: none of the last one's goes on; heard at its route's scale
+    soundStopAll(); Sound.world = world;
+    Sound.scale = world ? ((SOUND_TABLE.routes || {})[world.T.route.id] || {}).scale || 1 : 1;
+  }
   soundCountdown();
-  // let go of what no ride has asked for in a while, its memory with it
-  Sound.buffers.forEach((e, name) => { if (e.buf && now - e.used > SOUND_DROP_S && !Sound.beds.has(name)) Sound.buffers.delete(name); });
+  // let go of what nothing has asked for in a while, its memory with it: a bed's and a thing's loop's kept while they play
+  const live = new Set([...Sound.voices.values()].map(v => v.name));
+  Sound.buffers.forEach((e, name) => { if (e.buf && now - e.used > SOUND_DROP_S && !Sound.beds.has(name) && !live.has(name)) Sound.buffers.delete(name); });
   if (!riding) {
-    Sound.idle += 1;
-    if (Sound.idle === 120) soundStopAll(); // its fade done, a second or two on
-    // no ride heard: no work for the computer -- a moment that comes, a calibration's end in the menu, wakes it
-    if (c.state === 'running' && Sound.idle > 120 && !Sound.playing) c.suspend().catch(() => {});
+    // no ride heard: its world let go once faded, then no work for the computer -- a moment that comes, a
+    // calibration's end in the menu, a touch, wakes it, and it sleeps again SOUND_QUIET_S after
+    if (Sound.beds.size || Sound.voices.size) { if (now - Sound.quietAt > SOUND_FADE_S * 2) soundStopAll(); }
+    else if (c.state === 'running' && now - Sound.quietAt > SOUND_QUIET_S && !Sound.playing) c.suspend().catch(() => {});
     return;
   }
-  Sound.idle = 0;
-  const night = Math.min(1, Math.max(0, Sound.night() || 0)), zones = soundZonesAt(world, (me.vis || me).s);
+  Sound.quietAt = now;
+  // where the rider is (me.s: a hidden page draws no frame, its rider's drawn place standing where it hid)
+  const night = Math.min(1, Math.max(0, Sound.night() || 0)), zones = soundZonesAt(world, me.s);
   soundBeds(zones, night, now);
   soundSpots(zones, night, now);
-  if (Sound.sources.length) { soundListen(); soundThings(now); }
+  if (Sound.sources.length || Sound.voices.size) { if (!document.hidden) soundListen(); soundThings(now, document.hidden); }
 }
 // what is heard now, for the tests: the beds with their gains, the calls and things sounding
 function soundState() {
