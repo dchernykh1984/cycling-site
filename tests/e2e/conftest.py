@@ -1,4 +1,5 @@
 import base64
+import contextlib
 import datetime
 import os
 import re
@@ -148,7 +149,9 @@ def _cdn_files_from_memory(page):
                     break
                 except PlaywrightError:
                     if attempt == 2:
-                        route.abort()
+                        # the page closed while its file was fetched, a test that ends quickly: nothing left to abort
+                        with contextlib.suppress(PlaywrightError):
+                            route.abort()
                         return
             if response.status != 200:
                 route.fulfill(response=response)  # a missing file stays missing, for the page to show
