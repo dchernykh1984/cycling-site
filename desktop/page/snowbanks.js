@@ -80,7 +80,11 @@ export function closedRun(rings) {
 }
 
 function banksOf(T) {
-  const THREE = window.THREE, route = T.route, W = route.width, ground = drawnGround(T);
+  const THREE = window.THREE, route = T.route, W = route.width;
+  // the ground as drawn, made once a bank stands: a world with none -- a kids' map, a road under the snow line -- makes
+  // no index over its fills (review)
+  let drawn = null;
+  const ground = (x, z) => (drawn || (drawn = drawnGround(T)))(x, z);
   const meets = roadsNear(T, route.roads), circles = turningCircles(T, route), o = {};
   const P = [], C = [], I = [], colour = new THREE.Color(), cols = [DIRTY, SNOW, SNOW, SNOW, SHADE];
   // whether s is the road's first pass where it stands: a road ridden out and back gets its banks once
