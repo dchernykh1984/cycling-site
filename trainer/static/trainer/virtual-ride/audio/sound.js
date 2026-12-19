@@ -1,0 +1,365 @@
+'use strict';
+/* ---------------- Sound: the world a ride is heard in (the maintainer, 2026-12-19, tmp/tasks.txt task 25) ----------------
+   One volume, the menu's slider (settings.musicVol, 0 for a new member: a page that sounds unasked is the maintainer's
+   bane, and the web and the app keep one value): the menu's music in the menu (js/menu.js playMusic), the world's
+   sounds through a ride -- no music in a ride. The slider stands in the pause too, the same one moved there.
+   What is heard where is audio/zones.js's, apart from the drawing: a stretch of a route is a zone -- a kids' map's
+   biome, a real map's land by its scenery and its buildings -- with its beds, real stereo looped, faded into the next
+   zone's over SOUND_BLEND_M either side of where it begins, the one falling as the other rises, and its calls now and
+   then, left or right. The desktop app adds its own (desktop/page/sounds.js): a zone's night beds by the sky's clock,
+   and what each thing on the map says where it stands -- a river, a geyser, a dragon -- from its sounds pack.
+   Web Audio plays it on its own thread: a few beds and calls at a time, the nearest of the things. A browser lets a page
+   sound only once it is touched, so the page's sound is made on a touch with the volume above 0. */
+const SOUND_BLEND_M = 150; // a zone fades into the next over this either side of where it begins
+const SOUND_LOOP_S = 3; // a bed's round overlaps the next by this, the one fading out as the other fades in
+const SOUND_FADE_S = .8; // the world's sounds rise as a ride starts and fall as it ends
+const SOUND_LOOPS = 10; // things' own loops at a time, the nearest
+const SOUND_SHOTS = 10; // calls and one-off sounds at a time
+const SOUND_KEEP_S = 20; // a bed quiet this long is let go, and a sound not asked for in SOUND_DROP_S its buffer
+const SOUND_DROP_S = 90;
+const SOUND_SPOT_MIN = .15; // a zone's calls are heard where it is at least this much of what is heard
+const SOUND_DIR = 'virtual-ride/audio/sounds/';
+// a zone counts its buildings within this of the road, every SOUND_STEP_M: a town's sounds rise with them
+const SOUND_TOWN_R = 150, SOUND_STEP_M = 25, SOUND_TOWN_FROM = 3, SOUND_TOWN_FULL = 25, SOUND_TOWN_SMOOTH_M = 150;
+
+const Sound = {
+  ctx: null, out: null, bus: null, ui: null, // the page's context; the volume; the world's sounds, faded in and out with a
+  // ride; a ride's moments, heard whenever they come (the menu's calibration too)
+  beds: new Map(), spots: new Map(), voices: new Map(), shots: new Set(), buffers: new Map(), urls: new Map(),
+  zonesOf: new WeakMap(), world: null, idle: 0, volume: -1, riding: null, said: new Map(), count: null, moments: 0,
+  // the desktop app's: how much of the night it is (0 day, 1 night), its pack's file's address, the things that sound,
+  // and beds of its own with their gains (the trees' rustle, by the wind and the trees round the camera)
+  night: () => 0, pack: null, sources: [], layers: new Map()
+};
+const soundVolume = () => Math.min(100, Math.max(0, +settings.musicVol || 0)) / 100;
+const soundCurve = up => Float32Array.from({ length: 33 }, (_, i) => up ? Math.sin(i / 32 * Math.PI / 2) : Math.cos(i / 32 * Math.PI / 2));
+const SOUND_IN = soundCurve(true), SOUND_OUT = soundCurve(false); // equal power: a bed's loudness holds through its seam
+const soundRand = ([a, b]) => a + Math.random() * (b - a);
+
+// the page's sound, made on a touch with the volume above 0; and woken by one, a browser having put it to sleep
+function soundStart() {
+  if (!soundVolume()) return null;
+  if (!Sound.ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { Sound.ctx = new AC(); } catch (e) { return null; }
+    const c = Sound.ctx, limit = c.createDynamicsCompressor();
+    // many sounds at once never clip: a gentle limiter over the world's
+    limit.threshold.value = -12; limit.knee.value = 12; limit.ratio.value = 6; limit.attack.value = .01; limit.release.value = .3;
+    Sound.out = c.createGain(); Sound.out.gain.value = soundVolume(); Sound.volume = soundVolume();
+    Sound.bus = c.createGain(); Sound.bus.gain.value = 0; Sound.ui = c.createGain();
+    Sound.bus.connect(limit); Sound.ui.connect(limit); limit.connect(Sound.out); Sound.out.connect(c.destination);
+  }
+  if (Sound.ctx.state === 'suspended') Sound.ctx.resume().catch(() => {});
+  return Sound.ctx;
+}
+['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { if (soundVolume()) soundStart(); }, true));
+
+// A sound's address: the page's own folder, or the desktop app's pack (null till it has the pack, or on the web)
+function soundUrl(name) {
+  const def = SOUND_TABLE.sounds[name];
+  if (!def) return null;
+  if (!def.pack) return SOUND_DIR + def.file;
+  if (!Sound.pack) return null;
+  const kept = Sound.urls.get(name), now = performance.now();
+  if (kept && (kept.url || now - kept.at < 10000)) return kept.url; // a pack still coming is asked again in a while
+  const url = Sound.pack(def.file);
+  Sound.urls.set(name, { url, at: now });
+  return url;
+}
+// A sound's buffer, fetched and decoded once and kept while it is asked for: a promise of it, or of null
+function soundLoad(name) {
+  const c = Sound.ctx;
+  let e = Sound.buffers.get(name);
+  if (!e) {
+    const url = soundUrl(name);
+    if (!url) return Promise.resolve(null);
+    e = { buf: null, used: 0 };
+    e.p = fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))
+      .then(data => new Promise((ok, no) => c.decodeAudioData(data, ok, no)))
+      .then(buf => (e.buf = buf), () => null);
+    Sound.buffers.set(name, e);
+  }
+  e.used = c.currentTime;
+  return e.p;
+}
+
+// ---- zones: what of each a place on the route hears, [[zone, share], ...], the shares summing to 1 ----
+// A kids' biome's zone by its name in English: Knights' Meadow is knights-meadow, as its point is (js/maps.js)
+const soundSlug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function soundZonesAt(w, s) {
+  let at = Sound.zonesOf.get(w);
+  if (!at) { at = w.T.route.biomes ? soundBiomeZones(w.T) : soundLandZones(w.T); Sound.zonesOf.set(w, at); }
+  return at(s);
+}
+// a kids' route: its biome's zone, and round where the next begins the two shared, the one falling as the other rises
+function soundBiomeZones(T) {
+  const B = T.route.biomes, L = T.L, loop = !!T.route.loop, zone = k => SOUND_TABLE.biomes[soundSlug(B[k].name && B[k].name.en)] || SOUND_TABLE.land.steppe;
+  return s => {
+    s = loop ? ((s % L) + L) % L : Math.min(Math.max(s, 0), L);
+    let k = 0; while (k + 1 < B.length && B[k + 1].m <= s) k++;
+    const start = B[k].m, end = k + 1 < B.length ? B[k + 1].m : L, out = new Map(), add = (z, f) => out.set(z, (out.get(z) || 0) + f);
+    const next = k + 1 < B.length ? k + 1 : loop ? 0 : -1, prev = k > 0 ? k - 1 : loop ? B.length - 1 : -1;
+    const toNext = next >= 0 && end - s < SOUND_BLEND_M ? .5 * (1 - (end - s) / SOUND_BLEND_M) : 0;
+    const fromPrev = prev >= 0 && s - start < SOUND_BLEND_M ? .5 * (1 - (s - start) / SOUND_BLEND_M) : 0;
+    add(zone(k), 1 - toNext - fromPrev);
+    if (toNext) add(zone(next), toNext);
+    if (fromPrev) add(zone(prev), fromPrev);
+    return [...out];
+  };
+}
+// a real route: its land by its scenery, and a town's sounds as its buildings near the road rise
+function soundLandZones(T) {
+  const route = T.route, land = SOUND_TABLE.land, base = land[route.scenery] || land.steppe, town = land.built;
+  const n = Math.max(1, Math.ceil(T.L / SOUND_STEP_M)), counts = new Float32Array(n + 1), o = {}, grid = new Map(), C = 100;
+  (route.buildings || []).forEach(b => {
+    const c = b.pts.reduce((a, p) => { const q = proj(p[0], p[1], T.origin); a.x += q.x / b.pts.length; a.z += q.z / b.pts.length; return a; }, { x: 0, z: 0 });
+    const key = Math.floor(c.x / C) + ',' + Math.floor(c.z / C);
+    (grid.get(key) || grid.set(key, []).get(key)).push(c);
+  });
+  if (grid.size) for (let i = 0; i <= n; i++) {
+    sampleAt(T, Math.min(i * SOUND_STEP_M, T.L), o);
+    const gx = Math.floor(o.x / C), gz = Math.floor(o.z / C);
+    let k = 0;
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) (grid.get((gx + dx) + ',' + (gz + dz)) || []).forEach(c => { if (Math.hypot(c.x - o.x, c.z - o.z) < SOUND_TOWN_R) k++; });
+    counts[i] = Math.min(1, Math.max(0, (k - SOUND_TOWN_FROM) / (SOUND_TOWN_FULL - SOUND_TOWN_FROM)));
+  }
+  // smoothed along the road, so that a house or two coming and going does not stir it
+  const half = Math.round(SOUND_TOWN_SMOOTH_M / SOUND_STEP_M), built = new Float32Array(n + 1);
+  for (let i = 0; i <= n; i++) { let a = 0, m = 0; for (let j = i - half; j <= i + half; j++) if (j >= 0 && j <= n) { a += counts[j]; m++; } built[i] = a / m; }
+  return s => {
+    const f = T.L > 0 ? built[Math.min(n, Math.max(0, Math.round((((s % T.L) + T.L) % T.L) / SOUND_STEP_M)))] : 0;
+    if (!town || f < .01 || town === base) return [[base, 1]];
+    return f > .99 ? [[town, 1]] : [[base, 1 - f], [town, f]];
+  };
+}
+
+// ---- beds: each zone's loops, by day and by night, their gains set as the rider rides ----
+function soundBeds(zones, night, now) {
+  const want = new Map(), add = (name, g) => want.set(name, (want.get(name) || 0) + g);
+  zones.forEach(([z, share]) => {
+    const zone = SOUND_TABLE.zones[z];
+    if (!zone) return;
+    // a night of its own only where every bed of it can be had: else the day's all round the clock
+    const dark = zone.night && zone.night.every(([name]) => soundUrl(name)) ? night : 0, g = Math.sqrt(share);
+    (zone.day || []).forEach(([name, gain]) => add(name, g * Math.cos(dark * Math.PI / 2) * gain));
+    if (dark) zone.night.forEach(([name, gain]) => add(name, g * Math.sin(dark * Math.PI / 2) * gain));
+  });
+  Sound.layers.forEach((g, name) => add(name, g));
+  want.forEach((g, name) => { if (g > .01 && !Sound.beds.has(name) && soundUrl(name)) soundBed(name, now); });
+  Sound.beds.forEach((b, name) => {
+    const g = want.get(name) || 0;
+    if (Math.abs(b.target - g) > .005) { b.gain.gain.setTargetAtTime(g * b.def.gain, now, .5); b.target = g; }
+    if (g > .01) b.loud = now;
+    else if (now - b.loud > SOUND_KEEP_S) { soundBedStop(b); Sound.beds.delete(name); return; }
+    if (b.buf) soundRounds(b, b.gain, now);
+  });
+}
+function soundBed(name, now) {
+  const c = Sound.ctx, b = { name, def: SOUND_TABLE.sounds[name], gain: c.createGain(), buf: null, at: 0, rounds: [], target: 0, loud: now };
+  b.gain.gain.value = 0; b.gain.connect(Sound.bus);
+  soundLoad(name).then(buf => { b.buf = buf; });
+  Sound.beds.set(name, b);
+}
+// A loop's rounds a second ahead, each overlapping the next by SOUND_LOOP_S: the seam faded out as it is faded in, so
+// that no codec's padding nor a recording's ends is heard; the first from anywhere in it
+// a thing heard at a route's scale plays slower (rate below 1): its rounds as long as it plays, not as its buffer is
+function soundRounds(b, out, now) {
+  const c = Sound.ctx, r = b.rate || 1, d = b.buf.duration / r, x = Math.min(SOUND_LOOP_S, d / 4);
+  if (!b.at) b.at = now + .05;
+  b.rounds = b.rounds.filter(r => r.end > now);
+  while (b.at < now + 1) {
+    const src = c.createBufferSource(), g = c.createGain(), first = !b.rounds.length && !b.started;
+    const off = first ? Math.random() * Math.max(0, d - 3 * x) : 0, len = d - off, t0 = b.at;
+    src.buffer = b.buf; src.playbackRate.value = r; src.connect(g); g.connect(out);
+    if (!first) g.gain.setValueCurveAtTime(SOUND_IN, t0, x); else g.gain.value = 1;
+    g.gain.setValueCurveAtTime(SOUND_OUT, t0 + len - x, x);
+    src.start(t0, off * r); src.stop(t0 + len + .05);
+    src.onended = () => g.disconnect();
+    b.rounds.push({ src, end: t0 + len }); b.started = true;
+    b.at = t0 + len - x;
+  }
+}
+function soundBedStop(b) {
+  b.rounds.forEach(r => { try { r.src.stop(); } catch (e) { /* not started yet, or ended */ } });
+  b.rounds = []; b.gain.disconnect();
+}
+
+// ---- calls: each zone's now and then, left or right; a flier's crossing from one side to the other ----
+function soundSpots(zones, night, now) {
+  zones.forEach(([z, share]) => {
+    const zone = SOUND_TABLE.zones[z], spots = zone && zone.spots;
+    if (!spots || share < SOUND_SPOT_MIN) return;
+    const at = Sound.spots.get(z);
+    if (at == null) { Sound.spots.set(z, now + soundRand(spots.every) * Math.random()); return; }
+    if (now < at) return;
+    Sound.spots.set(z, now + soundRand(spots.every) / share);
+    const list = Math.random() < night ? spots.night : spots.day; // none of the day's at night: birds sleep
+    if (list && list.length) soundCall(list[Math.floor(Math.random() * list.length)], share);
+  });
+}
+function soundCall(name, share) {
+  if (Sound.shots.size >= SOUND_SHOTS) return;
+  const def = SOUND_TABLE.sounds[name];
+  soundLoad(name).then(buf => {
+    const c = Sound.ctx;
+    if (!buf || !Sound.riding || Sound.shots.size >= SOUND_SHOTS) return;
+    const src = c.createBufferSource(), g = c.createGain(), t0 = c.currentTime + .02, side = Math.random() < .5 ? -1 : 1, pan = side * (.25 + Math.random() * .6);
+    src.buffer = buf; g.gain.value = def.gain * share * (.6 + Math.random() * .4);
+    let tail = g;
+    if (c.createStereoPanner) {
+      const p = c.createStereoPanner(); p.pan.value = pan;
+      if (def.fly) { p.pan.setValueAtTime(-pan, t0); p.pan.linearRampToValueAtTime(pan, t0 + buf.duration); }
+      g.connect(p); tail = p;
+    }
+    src.connect(g); tail.connect(Sound.bus); src.start(t0);
+    const shot = { src, end: t0 + buf.duration }; Sound.shots.add(shot);
+    src.onended = () => { Sound.shots.delete(shot); tail.disconnect(); if (tail !== g) g.disconnect(); };
+  });
+}
+
+// ---- things: the desktop app's, each where it stands, the nearest heard ----
+// A thing (Sound.sources): { at() -> { x, y, z } or null, range: metres it is heard within, ref: metres it is at its
+// gain within, gain, loop: a sound it makes all the while, calls: sounds it makes now and then, every: [s, s] between }
+const SOUND_AT = { x: 0, y: 0, z: 0 }, SOUND_DIR3 = new THREE.Vector3();
+function soundPanner(p, ref) {
+  const c = Sound.ctx, n = c.createPanner();
+  n.panningModel = 'equalpower'; n.distanceModel = 'inverse'; n.refDistance = ref || 8; n.rolloffFactor = 1; n.maxDistance = 20000;
+  soundPlace(n, p);
+  return n;
+}
+function soundPlace(n, p) {
+  if (n.positionX) { n.positionX.value = p.x; n.positionY.value = p.y; n.positionZ.value = p.z; } else n.setPosition(p.x, p.y, p.z);
+}
+function soundListen() {
+  const l = Sound.ctx.listener, p = camera.position, f = camera.getWorldDirection(SOUND_DIR3);
+  if (l.positionX) {
+    l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z;
+    l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0;
+  } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, 0, 1, 0); }
+}
+// how loud at d metres of its range: whole within three quarters of it, none at its edge, so none comes in with a jump
+const soundEdge = (d, range) => Math.min(1, Math.max(0, (range - d) / (range * .25)));
+function soundThings(now) {
+  const L = camera.position, near = [];
+  Sound.sources.forEach(s => {
+    const p = s.at(SOUND_AT);
+    if (!p) return;
+    const d = Math.hypot(p.x - L.x, p.y - L.y, p.z - L.z);
+    if (d < s.range) near.push({ d, s, p: { x: p.x, y: p.y, z: p.z } });
+  });
+  near.sort((a, b) => a.d - b.d);
+  const kept = new Set();
+  let loops = 0;
+  near.forEach(({ d, s, p }) => {
+    if (s.loop && loops < SOUND_LOOPS && soundUrl(s.loop)) { loops++; kept.add(s); soundLoopAt(s, p, d, now); }
+    if (s.calls && now >= (s.next || 0)) {
+      if (s.next) soundShot(s.calls[Math.floor(Math.random() * s.calls.length)], p, s.gain * soundEdge(d, s.range), s.ref, s, s.rate);
+      s.next = now + soundRand(s.every || [6, 20]);
+    }
+  });
+  Sound.voices.forEach((v, s) => {
+    if (kept.has(s)) return;
+    v.gain.gain.setTargetAtTime(0, now, .3);
+    if (now - v.heard > 2) { soundBedStop(v); v.panner.disconnect(); Sound.voices.delete(s); }
+  });
+  Sound.shots.forEach(shot => { if (shot.s && shot.panner) { const p = shot.s.at(SOUND_AT); if (p) soundPlace(shot.panner, p); } });
+}
+function soundLoopAt(s, p, d, now) {
+  let v = Sound.voices.get(s);
+  if (!v) {
+    const c = Sound.ctx;
+    v = { name: s.loop, def: SOUND_TABLE.sounds[s.loop], gain: c.createGain(), panner: soundPanner(p, s.ref), buf: null, at: 0, rounds: [], heard: now, rate: s.rate || 1 };
+    v.gain.gain.value = 0; v.gain.connect(v.panner); v.panner.connect(Sound.bus);
+    soundLoad(s.loop).then(buf => { v.buf = buf; });
+    Sound.voices.set(s, v);
+  }
+  v.heard = now; soundPlace(v.panner, p);
+  v.gain.gain.setTargetAtTime(v.def.gain * (s.gain ?? 1) * soundEdge(d, s.range), now, .3);
+  if (v.buf) soundRounds(v, v.gain, now);
+}
+// A sound once, where it is (a dragon's fire, a geyser's burst, an animal's call): heard within its range alone
+function soundShot(name, p, gain, ref, s, rate = 1) {
+  if (!Sound.riding || Sound.shots.size >= SOUND_SHOTS || !soundUrl(name)) return;
+  const def = SOUND_TABLE.sounds[name];
+  soundLoad(name).then(buf => {
+    const c = Sound.ctx;
+    if (!buf || !Sound.riding || Sound.shots.size >= SOUND_SHOTS) return;
+    const src = c.createBufferSource(), g = c.createGain(), panner = soundPanner(p, ref);
+    src.buffer = buf; src.playbackRate.value = rate; g.gain.value = def.gain * (gain ?? 1) * (.75 + Math.random() * .25);
+    src.connect(g); g.connect(panner); panner.connect(Sound.bus); src.start();
+    const shot = { src, panner, s }; Sound.shots.add(shot);
+    src.onended = () => { Sound.shots.delete(shot); g.disconnect(); panner.disconnect(); };
+  });
+}
+
+// ---- a ride's moments: a quiet sound each (audio/zones.js "events"), whenever it comes ----
+// A countdown's seconds and the start, a lap, a record, a checkpoint, the finish, a workout's step, a star, a device away
+// and back, a snapshot, a calibration's end (js/ride.js rideEvent and the places that tell of the rest): heard over the
+// world, never over each other -- one sound once in SOUND_AGAIN_S, a run of stars a sparkle, not a clatter
+const SOUND_AGAIN_S = .12;
+function soundEvent(type) {
+  const name = SOUND_TABLE.events[type], c = Sound.ctx;
+  if (!name || !c || !soundVolume()) return;
+  if (c.state === 'suspended') c.resume().catch(() => {});
+  if (c.currentTime - (Sound.said.get(name) ?? -1) < SOUND_AGAIN_S) return;
+  Sound.said.set(name, c.currentTime);
+  const def = SOUND_TABLE.sounds[name];
+  soundLoad(name).then(buf => {
+    if (!buf || !Sound.ctx) return;
+    const src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buf; g.gain.value = def.gain; src.connect(g); g.connect(Sound.ui); src.start();
+    src.onended = () => g.disconnect();
+    Sound.moments++;
+  });
+}
+// the countdown's last three seconds, a beep each, as its number on the screen changes
+function soundCountdown() {
+  const k = phase === 'countdown' && typeof cdT === 'number' ? Math.ceil(cdT) : null;
+  if (k != null && k !== Sound.count && k >= 1 && k <= 3) soundEvent('count');
+  Sound.count = k;
+}
+
+// ---- every frame (js/loop.js), and every tick of a hidden page's ----
+function soundStopAll() {
+  Sound.beds.forEach(soundBedStop); Sound.beds.clear();
+  Sound.voices.forEach(v => { soundBedStop(v); v.panner.disconnect(); }); Sound.voices.clear();
+  Sound.shots.forEach(shot => { try { shot.src.stop(); } catch (e) { /* ended */ } }); Sound.shots.clear();
+  Sound.spots.clear();
+}
+// The one slider where the member is: in the pause while it is open, else in the menu's corner
+function soundSlider() {
+  const vol = $('#vol'), slot = $('#pauseM').classList.contains('hidden') ? $('#topVol') : $('#pauseVol');
+  if (vol && slot && vol.parentNode !== slot) slot.appendChild(vol);
+}
+// as the pause opens and shuts, whichever way: its button, Space, a ride's end
+new MutationObserver(soundSlider).observe($('#pauseM'), { attributes: true, attributeFilter: ['class'] });
+function soundTick() {
+  const c = Sound.ctx;
+  if (!c) return;
+  const v = soundVolume(), now = c.currentTime;
+  if (v !== Sound.volume) { Sound.out.gain.setTargetAtTime(v, now, .03); Sound.volume = v; }
+  const riding = v > 0 && !!world && RIDING.includes(phase);
+  if (riding !== Sound.riding) { Sound.bus.gain.setTargetAtTime(riding ? 1 : 0, now, SOUND_FADE_S / 3); Sound.riding = riding; }
+  if (world !== Sound.world) { soundStopAll(); Sound.world = world; } // another ride's world: none of the last one's goes on
+  soundCountdown();
+  // let go of what no ride has asked for in a while, its memory with it
+  Sound.buffers.forEach((e, name) => { if (e.buf && now - e.used > SOUND_DROP_S && !Sound.beds.has(name)) Sound.buffers.delete(name); });
+  if (!riding) {
+    Sound.idle += 1;
+    if (Sound.idle === 120) soundStopAll(); // its fade done, a second or two on
+    if (!v && c.state === 'running' && Sound.idle > 120) c.suspend().catch(() => {}); // silent: no work for the computer
+    return;
+  }
+  Sound.idle = 0;
+  const night = Math.min(1, Math.max(0, Sound.night() || 0)), zones = soundZonesAt(world, (me.vis || me).s);
+  soundBeds(zones, night, now);
+  soundSpots(zones, night, now);
+  if (Sound.sources.length) { soundListen(); soundThings(now); }
+}
+// what is heard now, for the tests: the beds with their gains, the calls and things sounding
+function soundState() {
+  const beds = {};
+  Sound.beds.forEach((b, name) => { beds[name] = Math.round(b.target * 1000) / 1000; });
+  return { ctx: Sound.ctx ? Sound.ctx.state : null, riding: !!Sound.riding, beds, shots: Sound.shots.size, things: Sound.voices.size, moments: Sound.moments };
+}

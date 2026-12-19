@@ -89,7 +89,7 @@ function readSettings() {
   readSegments();
   saveSettings();
 }
-function fillSettings() { $('#graphicsBox').classList.toggle('hidden', !window.desktop); $('#quality').value = quality(); renderWheel(); $('#trainer').value = settings.trainer; $('#mass').value = settings.mass; $('#height').value = settings.height || 178; $('#bikeType').innerHTML = Object.keys(BIKE_TYPES).map(k => '<option value="' + k + '">' + BIKE_TYPES[k].name + ', ≈' + fmt1(BIKE_TYPES[k].kg) + ' ' + t('u.kg') + '</option>').join(''); $('#bikeType').value = BIKE_TYPES[settings.bikeType] ? settings.bikeType : 'road'; $('#bikeKg').value = settings.bikeKg || bikeType().kg; renderBodyHint(); $('#bots').value = settings.bots; $('#level').value = settings.level; $('#difficulty').value = settings.difficulty; $('#hrmax').value = settings.hrmax; $('#view').value = settings.view; $('#cadSpeed').value = settings.cadSpeed || 'physics'; $('#musicVol').value = settings.musicVol || 0; $('#rideMusicVol').value = settings.rideMusicVol || 0; $('#ergBy').value = settings.ergBy === 'lead' ? 'lead' : 'trainer'; renderWind(); renderSegments(); $('#mpDiscord').checked = !!settings.discordRoom; $('#mpEvent').checked = !!settings.mpEvent; $('#hrvOn').checked = !!settings.hrv; renderKits(); Folds.render(); appHooks.filled.forEach(hook => hook()); }
+function fillSettings() { $('#graphicsBox').classList.toggle('hidden', !window.desktop); $('#quality').value = quality(); renderWheel(); $('#trainer').value = settings.trainer; $('#mass').value = settings.mass; $('#height').value = settings.height || 178; $('#bikeType').innerHTML = Object.keys(BIKE_TYPES).map(k => '<option value="' + k + '">' + BIKE_TYPES[k].name + ', ≈' + fmt1(BIKE_TYPES[k].kg) + ' ' + t('u.kg') + '</option>').join(''); $('#bikeType').value = BIKE_TYPES[settings.bikeType] ? settings.bikeType : 'road'; $('#bikeKg').value = settings.bikeKg || bikeType().kg; renderBodyHint(); $('#bots').value = settings.bots; $('#level').value = settings.level; $('#difficulty').value = settings.difficulty; $('#hrmax').value = settings.hrmax; $('#view').value = settings.view; $('#cadSpeed').value = settings.cadSpeed || 'physics'; $('#musicVol').value = settings.musicVol || 0; $('#ergBy').value = settings.ergBy === 'lead' ? 'lead' : 'trainer'; renderWind(); renderSegments(); $('#mpDiscord').checked = !!settings.discordRoom; $('#mpEvent').checked = !!settings.mpEvent; $('#hrvOn').checked = !!settings.hrv; renderKits(); Folds.render(); appHooks.filled.forEach(hook => hook()); }
 // the wind's box, kept with the other settings: its direction and speed shown while it is on
 function renderWind() {
   const w = settings.wind || {}; $('#windOn').checked = !!w.on; $('#windFrom').value = String(w.from || 0); $('#windMs').value = w.ms || 5;
@@ -100,18 +100,15 @@ function showLoading(on) {
   if (on) $('#loading').textContent = ROUTES.some(r => r.id === routeSel) ? t('loadingRoute', { route: routeName(routeSel) }) : t('loading');
   $('#loading').classList.toggle('hidden', !on);
 }
-// The page's two musics, each at the volume of its own slider (the maintainer, 2026-12-03): the menu's while the menu
-// is on screen, the ride's from a ride's countdown to its results -- the pause's slider -- and the other quiet. Each
-// plays while its volume is above 0. A browser lets a page sound only once it is touched -- a slider is -- and one
-// that refuses to play it leaves the page silent, the page working on.
-// shortcut: iOS ignores an element's volume, so on an iPhone a slider only turns its music on and off; send the
-// music through a Web Audio gain if iPhone riders ask for more
+// The menu's music, at the page's one volume (settings.musicVol, the menu's slider): while the menu is on screen, quiet
+// through a ride -- whose sounds are its world's (the maintainer, 2026-12-19; audio/sound.js). It plays while the volume is
+// above 0. A browser lets a page sound only once it is touched -- a slider is -- and one that refuses to play it leaves
+// the page silent, the page working on.
+// shortcut: iOS ignores an element's volume, so on an iPhone the slider only turns the menu's music on and off (the
+// world's sounds go through Web Audio and follow it); send the music through Web Audio too if iPhone riders ask
 const RIDING = ['countdown', 'race', 'done'];
 function playMusic() {
-  const riding = RIDING.includes(phase);
-  [['#music', '#musicVol', phase === 'menu'], ['#rideMusic', '#rideMusicVol', riding]].forEach(([id, slider, here]) => {
-    const music = $(id), v = here ? $(slider).value / 100 : 0;
-    music.volume = v;
-    if (v) music.play().catch(() => {}); else music.pause();
-  });
+  const music = $('#music'), v = phase === 'menu' ? soundVolume() : 0;
+  music.volume = v;
+  if (v) music.play().catch(() => {}); else music.pause();
 }

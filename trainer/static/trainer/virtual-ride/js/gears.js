@@ -69,6 +69,9 @@ function fitSettings() {
   // and is kept by whoever picks it again
   if (!settings.cadPhysics) { settings.cadSpeed = 'physics'; settings.cadPhysics = true; }
   settings.char = 'me'; // выбор героев убран: игрок всегда в форме UBT
+  // one volume for the menu's music and a ride's sounds (the maintainer, 2026-12-19): the menu's slider's is kept, the
+  // ride's music's own gone with that music
+  delete settings.rideMusicVol;
   // the one kilometre every route once shared goes to the route chosen now; each route keeps its own since
   if (settings.start && typeof settings.start.km === 'number') {
     const { km, ...rest } = settings.start;

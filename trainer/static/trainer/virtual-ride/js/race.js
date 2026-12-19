@@ -127,7 +127,7 @@ function renderStartSum() {
 const HEAVY_SCENERY = 800, heavyRoute = r => (r.buildings || []).length + (r.roads || []).length > HEAVY_SCENERY;
 // страница 2: заезд
 function startRace() {
-  $('#music').pause(); // the menu's music is the menu's: the ride's begins with its countdown
+  $('#music').pause(); // the menu's music is the menu's: a ride is heard in its world's sounds (audio/sound.js)
   ErgMatch.reset(); // each ride measures its trainer against its power anew
   shotsClear(); // and takes its own snapshots
   PowerLock.reset(); // its power held by its own lock, if any
@@ -210,7 +210,7 @@ function startRace() {
       if (me.finishT != null) coolDownOn(); // back in a race over, its cool-down going on (mpResume)
     }
     raceT = 0; pausedT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
-    playMusic(); // the ride's music, at its own volume, from the countdown
+    playMusic(); // the menu's music quiet from the countdown: the ride's world sounds instead (audio/sound.js)
     $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#count').classList.remove('hidden');
     applyLook('clean'); setView(settings.view, true); Trainer.sent = Trainer.held = null; drawProfileBase(); updateModeUI(); showLoading(false);
     trainerSaid = null; // each ride says once why its trainer does not ride the route
