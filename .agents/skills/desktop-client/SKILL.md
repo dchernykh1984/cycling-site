@@ -16,6 +16,7 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 | The page's way to the app (`window.desktop`) | `desktop/preload.cjs` (CommonJS: a sandboxed preload) |
 | Rules as pure functions, each with a node test | `desktop/lib/*.js`, `desktop/test/*.test.js` |
 | The app's own part of the page (sky and stars, clouds, water, headlight, lamps, surfaces, grass, trees, buildings' fronts, riders, the kids' maps' creatures and things, post-processing) | `desktop/page/*.js`, loaded by `js/boot.js` |
+| Its sounds: a zone's night, each thing's sound where it stands, the trees' rustle (the page plays the zones by day) | `desktop/page/sounds.js`, the sounds pack; the `virtual-ride-sounds` skill |
 | Models and pictures the app carries, and how each is made | `desktop/page/models/` (the riders' bike and figures: `scripts/virtual_ride/build_bike.py`, `build_rider.py`), `desktop/page/textures/trees/` (`scripts/virtual_ride/bake_trees.py`) -- Blender run without its window, `blender -b -P <script> -- ...` (`build_rider.py` with node on the PATH: its hands are `hands.js`'s); the shoulders' pictures by `scripts/virtual_ride/shoulder_details.py`, plain Python; every maker in `desktop/CREDITS.txt` |
 | Vendored libraries, each with its README and licence | `desktop/page/vendor/`, `trainer/static/trainer/vendor/` |
 | Fonts the app carries | `desktop/fonts/` |

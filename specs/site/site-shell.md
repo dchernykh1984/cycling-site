@@ -350,18 +350,35 @@ the button, a finger's 44 px, its chevron down while the section is open and asi
 section is its header alone; each is open until folded, and the folded ones are kept with the settings -- in the
 browser and with a member's account. A section the page opens to show what is in it -- the friends' one on a group's
 link, the mode's when a workout from intervals.icu has not loaded and holds the start -- is open for that visit alone
-(`tests/e2e/test_virtual_ride.py`). The right corner of its top bar holds the volume of the menu's music (`data/menu-music.mp3`,
-looped), above My records on a phone, which leaves it no room beside (the records close by their Close button or by a
-click on the dimmed page beside their card): its volume is kept with the member's settings,
-as their height is -- 0, silent, for a new one, a kept one sounding from the page's first touch --, the music
-plays while the setup page is on screen and its volume is above 0 -- from the first touch of the slider, as a browser
-lets a page sound -- and stops for a ride; a browser that refuses to play it stays silent, and on an
-iPhone, whose volume a page cannot set, the slider only turns it on and off. A ride has music of its own (the
-maintainer, 2026-12-03; the menu's song for now, a playlist of its own later), from its countdown to its results, at a
-volume of its own (`rideMusicVol`), kept the same way and 0 for a new member: its slider is in the pause, over the line
-"The ride and the menu each keep their own music volume.". The two sliders are drawn alike -- a speaker, the word of
-their place, "Menu" or "Ride", and the slider, named "Menu: music volume" and "Ride: music volume" -- so a volume that
-differs between the menu and a ride reads as two settings, not one that jumps. The pause's three buttons keep one row
+(`tests/e2e/test_virtual_ride.py`). The right corner of its top bar holds the page's one volume (the maintainer, 2026-12-19): the menu's music
+(`data/menu-music.mp3`, looped) while the setup page is on screen, and a ride's world's sounds through a ride -- no
+music in a ride (`audio/sound.js`). It sits above My records on a phone, which leaves it no room beside (the records
+close by their Close button or by a click on the dimmed page beside their card); its volume is kept with the member's
+settings (`musicVol`), as their height is -- 0, silent, for a new one, the web's and the app's alike (a page that sounds
+unasked is the maintainer's bane), a kept one sounding from the page's first touch. The music plays while the setup page
+is on screen and the volume is above 0 -- from the first touch of the slider, as a browser lets a page sound -- and
+stops for a ride; a browser that refuses to play it stays silent, and on an iPhone, which lets no page set an element's
+volume, the slider only turns the music on and off (the world's sounds go through Web Audio and follow it). The same
+slider is moved into the pause while the pause is open, so a ride's sounds are set there too: a speaker, the word
+"Sound" and the slider, named "Sound: volume of the menu's music and the ride's sounds". A ride music volume kept from
+before (`rideMusicVol`) goes as the settings load, the menu's kept as the one.
+A ride's world is heard (the maintainer, 2026-12-19, tmp/tasks.txt task 25). Each stretch of a route is a zone -- a
+kids' map's biome by its name, a real map's land by its scenery (a city's park, a gorge's mountain, the steppe), a
+town's sounds rising as the buildings within 150 m of the road do -- with its beds, real stereo, looped (each round
+overlapping the next by 3 s, faded at equal power, so that no seam is heard), faded into the next zone's over 150 m
+either side of where it begins, the one falling as the other rises, and its calls now and then, left or right. What is
+heard where is `audio/zones.js`'s, apart from the drawing: a sound and a map's look are changed apart. Nothing is made
+for a member whose volume is 0 -- not even the page's sound context -- and the world falls quiet as a ride ends. The
+web plays a zone's day; the desktop app adds its night by the sky's clock and each thing's sound where it stands
+(`specs/618-desktop-client/spec.md` FR-DSK-077). A ride's moments have a quiet sound each, on the web and in the app
+alike (the maintainer, 2026-12-19): the countdown's last three seconds and the start, a lap, a lap record -- a lap
+faster than the member's best on the route, kept or ridden earlier that day, in a wind its time counts in, told on the
+screen as "Lap record: 10:12" too --, a Strava segment ridden and one ridden faster than its best, a checkpoint, the
+finish, a workout's next step and its warning ten seconds before, a kids' map's star, a device lost in a ride and back,
+a snapshot, a calibration done or failed; one sound once in 0.12 s, so that a run of stars is a sparkle. Every biome
+of every route has its zone: a route is added with its sounds. The files are MP3, one format, made by `scripts/virtual_ride/sounds.py` from public domain, CC0 and CC BY
+recordings and the site's own synthesis (`scripts/virtual_ride/sound_synth.py`), each credited in `audio/CREDITS.txt`
+(`tests/e2e/test_virtual_ride_sounds.py`, `tests/test_virtual_ride_sounds.py`). The pause's three buttons keep one row
 on a 360 px phone in every language (a modal's card wider there and its buttons' words at 13 px; "Back to the menu"
 was cut off at its edge) and take two rows on a 320 px one. Their words say what each does (the maintainer,
 2026-12-04: "Back to the menu" kept nothing of a free ride, and nothing said so), and the pause offers the same three
