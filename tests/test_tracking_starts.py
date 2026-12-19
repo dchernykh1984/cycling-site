@@ -146,6 +146,21 @@ class GroupStartsTest(TestCase, ApiTestMixin):
         self._rider("b", None, 10, 86400 + 600)
         self.assertEqual(self._lines(), [f"1#{streams.clock(self.noon, self.comp.timezone)}#"])
 
+    def test_the_event_s_days_changed_write_a_race_of_days_starts_anew(self):
+        # the last day struck off after the race: its start is a margin's now, though no crossing moved (review)
+        self._stages()
+        self._rider("a", None, -86400)
+        self._rider("b", None, 0)
+        self.assertEqual(self._lines(), [f"1#{streams.clock(self.noon, self.comp.timezone)}#"])
+        with self.captureOnCommitCallbacks(execute=True):
+            self.comp.refresh_from_db()
+            self.comp.date_end = self.comp.date_start
+            self.comp.save()
+        streams.write_marked(EventTracking.objects.get(pk=self.tracking.pk))  # as the thread reads it, its days new
+        yesterday = self.noon - datetime.timedelta(seconds=86400)
+        items = GroupTimesUpload.objects.get(competition=self.comp, device_id=ONLINE_JUDGE_DEVICE).items
+        self.assertEqual(items, [f"1#{streams.clock(yesterday, self.comp.timezone)}#"])
+
     def test_switching_every_day_a_stage_writes_the_groups_starts_anew(self):
         # a start a day or the race's one: the switch moves no crossing, so the recount left the other way's start in
         # the stream (review)
