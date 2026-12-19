@@ -660,8 +660,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       let fill = null;
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), r = at(edge), a = at(from), first = at(from + .5);
       if (!onOnward(i) && room[k][i] >= 1 && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
-        // where the land beside the road lies under it
-        if (ground(first.x, first.z) < top - BANK_MIN_M) {
+        // where the land beside the road lies under it: under the shoulder's height, as before the shelf sank under
+        // it -- measured from the shelf, the land 15 to 23 cm under the shoulder lost its bank (review)
+        if (ground(first.x, first.z) < (meets ? top : o.y + lift - BANK_UNDER_M) - BANK_MIN_M) {
           let end = null, last = null, step = null;
           // out to the land; past the middle to another stretch, down to its bank -- a road ridden out and back is its
           // own neighbour, which roomBeside counts: not here
