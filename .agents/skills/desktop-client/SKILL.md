@@ -189,7 +189,8 @@ worked out anew every 40 m.
   casting a shadow on high, the first put into the scene on medium -- in every lit material, through an
   `onBeforeCompile` it adds to each (its program's key kept apart from the same material's without it) and a sweep that
   hooks a material added later. A new directional light put before the sun would be shaded in its stead; a new kind of
-  lit material (not Lambert, Phong, Standard or Toon) is not hooked.
+  lit material (not Lambert, Phong, Standard or Toon) is not hooked, and a shader of its own that draws the sun --
+  the water's glint (`water.js`, `streams.js`) -- reads the field itself (`FAR_SUN_UNIFORMS`, `FIELD_GLSL`).
 - A thing laid beside the road lies on the ground as drawn -- the land, or the fills of its banks and cuttings
   (`rocks.js` `drawnGround`) --, never on `terrainH` or the road's height: past a shoulder an embankment's fill falls
   away, and the snow banks' outer foot, kept at the road's foot, hung off the shoulder (the maintainer, 2026-12-19;
