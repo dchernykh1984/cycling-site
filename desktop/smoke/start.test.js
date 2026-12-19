@@ -218,7 +218,7 @@ describe('the app with no site', () => {
     for (const one of seen) {
       assert.ok(one.shown > 0 && one.drawn === one.shown, JSON.stringify(one)); // all drawn again, on the new bike
       // his head in it, near its top as the page's figure's was (5 %): at the top row it was cut; the page's own view
-      // left him 13 % down on the road bike
+      // left him 14 % down on the road bike
       assert.ok(one.top > 0 && one.top < 0.1, JSON.stringify(one));
     }
   });
