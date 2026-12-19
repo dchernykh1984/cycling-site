@@ -8,9 +8,9 @@ let last = performance.now(), clockT = 0;
 // (macOS's does), and only the real one shows the sleep then; a minute and more of it counts (review, 2026-12-05) --
 // none where a test drives the page's clock itself (tests/e2e/test_virtual_ride.py _trainer_in_its_menu)
 let lastWall = Date.now(), asleepS = 60;
-// how long a lap's number is said, and when it last was
+// how long a lap's number is said, and until when it last was -- longer under a lap's result
 const LAP_SAID_S = 2.5;
-let lapSaidAt = -Infinity;
+let lapSaidTo = -Infinity;
 // how long a sight is said, and when the one said last is over
 const SIGHT_SAID_S = 4.5;
 let sightSaidTo = -Infinity;
@@ -18,9 +18,10 @@ Object.assign(rideHooks, {
   // the pause stays open over a group's start, which it does not stop: its Save comes alive with it
   go: () => { updateModeUI(); pauseButtons(); },
   lap: n => {
-    lapSaidAt = clockT;
-    // a lap's own window said its result in this step: the new lap's number said under it, not in its place (task 26)
+    // a lap's own window said its result in this step: the new lap's number said under it, not in its place (task 26),
+    // and a sight waits for both (review)
     const el = $('#toast'), along = Segs.saidAt === raceT && el.classList.contains('show'), said = t('hud.lapToast', { n });
+    lapSaidTo = clockT + (along ? SEG_SAID_S : LAP_SAID_S);
     toast(along ? el.textContent + '\n' + said : said, along ? SEG_SAID_S : LAP_SAID_S);
   },
   // a sight is said once the lap's number and the sight before it have been: said at once, it took their place before
@@ -28,7 +29,7 @@ Object.assign(rideHooks, {
   sight: l => {
     const name = l.name, text = l.said === 'ahead' ? t('sight.ahead', { name }) : l.said === 'mountains' ? t('sight.mountains', { name })
       : l.side === 'right' ? t('sight.right', { name }) : t('sight.left', { name });
-    const at = Math.max(clockT, lapSaidAt + LAP_SAID_S, sightSaidTo), said = () => toast(text, SIGHT_SAID_S);
+    const at = Math.max(clockT, lapSaidTo, sightSaidTo), said = () => toast(text, SIGHT_SAID_S);
     sightSaidTo = at + SIGHT_SAID_S;
     // one still waiting when the ride ends is not said over its results
     if (at > clockT) setTimeout(() => { if (phase === 'race') said(); }, (at - clockT) * 1000); else said();
