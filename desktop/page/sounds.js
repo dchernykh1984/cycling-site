@@ -73,8 +73,9 @@ export function riverPlace(river, from, to, s, L = Infinity) {
   return { s: at, off: river.cross != null && at >= from + river.cross ? -river.off : river.off };
 }
 
-// How high an animal's wing stands as it is drawn: its model's wing tip where the app draws one (dragons.js sets a.wing),
-// else the web's figure's left wing, turned up about its body (js/fairy.js fairyPose); null for a figure without wings
+// How high an animal's wing stands as it is drawn: its model's wing tip where the app draws one (dragons.js sets
+// a.wing), else the web's figure's left wing, turned up about its body (js/fairy.js fairyPose); null for a figure
+// without wings
 export function wingUp(a) {
   if (a.wing) return a.wing();
   const parts = a.g.userData.parts, w = parts && parts.wingL;
@@ -264,7 +265,8 @@ export function startSounds(sky) {
       else if (g.name === 'windmill') { g.getWorldPosition(P); out.push(still(things.windmill, P.x, P.y + 8, P.z, { sails: g.userData.sails })); }
       else if (g.userData.volcano) { g.getWorldPosition(P); out.push(still(things.volcano, P.x, P.y + g.userData.volcano.h * 0.6, P.z)); }
     });
-    // a real map's rivers, along their ways joined: each heard from its point nearest the camera, found again as it moves
+    // a real map's rivers, along their ways joined: each heard from its point nearest the camera, found again as it
+    // moves
     const ways = (route.water || []).filter(wt => !wt.area && wt.pts && wt.pts.length >= 2)
       .map(wt => ({ line: wt.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; }), w: wt.w || 4 }));
     joinedWays(ways).forEach(({ line, w }) => {
