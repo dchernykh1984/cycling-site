@@ -3,7 +3,10 @@
   "licences": [
     "CC0-1.0",
     "CC-BY-4.0",
-    "CC-BY-3.0"
+    "CC-BY-3.0",
+    "LicenseRef-Public-Domain",
+    "CC-BY-2.5",
+    "CC-BY-3.0-DE"
   ],
   "packs": {
     "surfaces": {

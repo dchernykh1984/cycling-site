@@ -99,3 +99,13 @@ too; CC BY 3.0: https://creativecommons.org/licenses/by/3.0/)
 - Iceberg 1, S. Paul Michael (CC BY 3.0) -- https://poly.pizza/m/edgjUwbVVtl
 - Crystal, iPoly3D (CC0 1.0) -- https://poly.pizza/m/WzWPKHFMkL
 - Big Leaf Plant, reyshapes (CC0 1.0) -- https://poly.pizza/m/aKIm5k6l5F
+
+Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks.txt task 25)
+- Every file with its sources, their authors and licences: trainer/static/trainer/virtual-ride/audio/CREDITS.txt,
+  carried by the app as trainer/virtual-ride/audio/CREDITS.txt; each cut, mixed and made as loud as the others by
+  scripts/virtual_ride/sounds.py
+- Recordings from Wikimedia Commons -- the Yellowstone sound library (NPS & MSU Acoustic Atlas, public domain), PDSounds
+  (public domain), the British Library's (CC BY 4.0) and the others named there -- and from the National Park Service's
+  sound gallery (public domain)
+- The rest made by the site itself: wind, leaves, fizz, drips, chimes, a dragon's wings and fire, a volcano, a
+  windmill, ice, a town's traffic, a ride's moments (scripts/virtual_ride/sound_synth.py, CC0)
