@@ -106,8 +106,10 @@ export const SUN_INFO = 'getDirectionalLightInfo( directionalLight, directLight 
 export function patchShader(sh, lights) {
   Object.assign(sh.uniforms, FAR_SUN_UNIFORMS);
   sh.vertexShader = 'varying vec2 vFarSunXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + VERTEX_PLACE);
-  const seen = lights.replace(SUN_INFO, `${SUN_INFO}\n\t\t#if ( UNROLLED_LOOP_INDEX == 0 )\n\t\tdirectLight.color *= farSunAt( vFarSunXZ );\n\t\t#endif`);
-  sh.fragmentShader = FIELD_GLSL + 'varying vec2 vFarSunXZ;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', seen);
+  // the lighting's text written in where it is still an include, then its sun's line: another patch of the same text
+  // (lamplight.js, a baked tree's) may have written it in first, and a replace of the include found nothing (review)
+  const include = '#include <lights_fragment_begin>', text = sh.fragmentShader.includes(include) ? sh.fragmentShader.replace(include, lights) : sh.fragmentShader;
+  sh.fragmentShader = FIELD_GLSL + 'varying vec2 vFarSunXZ;\n' + text.replace(SUN_INFO, `${SUN_INFO}\n\t\t#if ( UNROLLED_LOOP_INDEX == 0 )\n\t\tdirectLight.color *= farSunAt( vFarSunXZ );\n\t\t#endif`);
 }
 
 // A lit material made to read the field: its own hook first, with itself for `this`; its program kept apart from the
