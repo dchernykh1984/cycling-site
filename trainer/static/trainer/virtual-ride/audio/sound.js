@@ -19,7 +19,6 @@ const SOUND_KEEP_S = 20; // a bed quiet this long is let go, and a sound not ask
 const SOUND_DROP_S = 90;
 const SOUND_SPOT_MIN = .15; // a zone's calls are heard where it is at least this much of what is heard
 const SOUND_DIR = 'virtual-ride/audio/sounds/';
-const SOUND_PACK_AGAIN_MS = 10000; // a pack's file still coming is asked for again in this long
 const SOUND_RETRY_MS = 30000; // a sound that failed to come -- a phone's network blinking -- is asked for again after this
 const SOUND_GONE_S = 2; // a thing's loop out of its range, faded, is let go after this
 const SOUND_QUIET_S = 2; // no ride heard and no moment sounding this long: the world's sounds let go, the sound asleep
@@ -75,11 +74,10 @@ function soundUrl(name) {
   if (!def) return null;
   if (!def.pack) return SOUND_DIR + def.file;
   if (!Sound.pack) return null;
-  const kept = Sound.urls.get(name), now = performance.now();
-  if (kept && (kept.url || now - kept.at < SOUND_PACK_AGAIN_MS)) return kept.url; // a pack still coming: asked again in a while
-  const url = Sound.pack(def.file);
-  Sound.urls.set(name, { url, at: now });
-  return url;
+  // the app's answer kept, a file it lacks too, till its pack has come (desktop/page/sounds.js clears them): each asking
+  // is a synchronous call into the app, and a missing pack's were asked for every few seconds (review, 2026-12-19)
+  if (!Sound.urls.has(name)) Sound.urls.set(name, Sound.pack(def.file));
+  return Sound.urls.get(name);
 }
 // A sound's buffer, fetched and decoded once and kept while it is asked for: a promise of it, or of null
 function soundLoad(name) {
@@ -194,7 +192,7 @@ function soundBed(name, now) {
 function soundRounds(b, out, now) {
   const c = Sound.ctx, pace = b.rate || 1, d = b.buf.duration / pace, x = Math.min(SOUND_LOOP_S, d / 4);
   if (b.def.loop) { soundPeriod(b, out, now); return; }
-  if (!b.at) b.at = now + .05;
+  if (!b.at || b.at < now) b.at = now + .05; // a gap with no tick (a page hidden with no worker): from now, not from then
   b.rounds = b.rounds.filter(r => r.end > now);
   while (b.at < now + 1) {
     const src = c.createBufferSource(), g = c.createGain(), first = !b.rounds.length && !b.started;
@@ -346,7 +344,7 @@ const SOUND_RANK = { finish: 5, planDone: 5, lapRecord: 4, segmentBest: 4, planS
 function soundEvent(type) {
   const name = SOUND_TABLE.events[type], c = Sound.ctx;
   if (!name || !c || !soundVolume()) return;
-  if (c.state === 'suspended') c.resume().catch(() => {});
+  c.resume().catch(() => {}); // whatever it reads: a sleep asked for a moment ago reads running till it is done (review)
   const now = c.currentTime, rank = SOUND_RANK[type] || 1, last = Sound.moment;
   Sound.quietAt = now; // woken for it: not put to sleep again under it
   if (now - (Sound.said.get(name) ?? -1) < SOUND_AGAIN_S) return;
@@ -397,6 +395,9 @@ if (window.desktop) $('#attrSounds').classList.add('hidden');
 // as the pause opens and shuts, whichever way: its button, Space, a ride's end
 new MutationObserver(soundSlider).observe($('#pauseM'), { attributes: true, attributeFilter: ['class'] });
 function soundTick() {
+  try { soundStep(); } catch (e) { if (!Sound.fault) { Sound.fault = true; console.warn('sound:', e); } } // the ride drawn on
+}
+function soundStep() {
   const c = Sound.ctx;
   if (!c) return;
   const v = soundVolume(), now = c.currentTime;
@@ -416,6 +417,7 @@ function soundTick() {
   if (!riding) {
     // no ride heard: its world let go once faded, then no work for the computer -- a moment that comes, a
     // calibration's end in the menu, a touch, wakes it, and it sleeps again SOUND_QUIET_S after
+    if (Sound.playing && c.state === 'suspended') c.resume().catch(() => {}); // a moment put to sleep under it, woken
     if (Sound.beds.size || Sound.voices.size) { if (now - Sound.quietAt > SOUND_FADE_S * 2) soundStopAll(); }
     else if (c.state === 'running' && now - Sound.quietAt > SOUND_QUIET_S && !Sound.playing) c.suspend().catch(() => {});
     return;
