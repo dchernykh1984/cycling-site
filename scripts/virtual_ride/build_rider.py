@@ -231,7 +231,7 @@ def bridge_cleft(body, rig, who):
     back = (pts[:, 1] > hips.y) & (normals[:, 2] > -0.75)
     band = (pts[:, 2] > hips.z - CLEFT_BELOW_M * m) & (pts[:, 2] < waist)
     near = back & band & (np.abs(pts[:, 0] - hips.x) < CLEFT_M * m)
-    moved, most = 0, 0.0
+    moved, most, inward = 0, 0.0, body.matrix_world.inverted().to_3x3()
     for i in np.nonzero(near)[0]:
         level = near & (np.abs(pts[:, 2] - pts[i, 2]) < 0.008 * m)
         tops = []
@@ -248,7 +248,7 @@ def bridge_cleft(body, rig, who):
         line = y0 + (y1 - y0) * (pts[i, 0] - x0) / (x1 - x0)
         out = line - pts[i, 1]
         if 0 < out < CLEFT_DEEP_M * m:
-            mesh.vertices[i].co.y += out / body.matrix_world.to_scale().y
+            mesh.vertices[i].co += inward @ Vector((0.0, out, 0.0))  # back in the world, however the body stands
             moved, most = moved + 1, max(most, out / m)
     mesh.update()
     return moved, most
