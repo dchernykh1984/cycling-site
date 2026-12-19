@@ -243,3 +243,14 @@ test('a beat is started as much earlier as the sound\'s way out is late, as far 
   assert.ok(both >= 2);
   for (let k = 1; k < both; k++) { const early = plain[k] - headset[k]; assert.ok(early > 0.12 && early < 0.25, String(early)); } // a stroke's beat, the first's apart
 });
+
+test('a wing\'s hitch on its way is no beat, and the full stroke after it is still heard', () => {
+  const st = {}, beats = [];
+  // a full beat, then up to the top, a dip to 0.3 and up again, then the whole way down
+  const path = [[0, -1], [1, 1], [2, -1], [3, 1], [3.6, 0.3], [4.2, 1], [5.2, -1]];
+  const at = t => { for (let k = 1; k < path.length; k++) if (t <= path[k][0]) { const [t0, y0] = path[k - 1], [t1, y1] = path[k]; return y0 + (y1 - y0) * (t - t0) / (t1 - t0); } return path.at(-1)[1]; };
+  for (let i = 0; i <= 5.2 * 60; i++) { const b = wingBeat(st, at(i / 60), 1 / 60, 0); if (b) beats.push([b, Math.round(i / 6) / 10]); }
+  const downs = beats.filter(([b]) => b === 'down').map(([, t]) => t);
+  assert.ok(downs.some(t => t > 4.4 && t < 5), JSON.stringify(beats)); // the stroke down after the hitch, mid-way
+  assert.ok(!downs.some(t => t > 3 && t < 3.6), JSON.stringify(beats)); // the dip itself none
+});

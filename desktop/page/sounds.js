@@ -14,11 +14,10 @@ const RIVER_EVERY_M = 4; // a river's nearest point found again once the camera 
 const POND_FROM_M = 10; // a pond as small as a geyser's foot is no pond
 const WAYS_MEET_M = 1; // two ways of a river whose ends are this close meet there
 // A movement's beats as it is drawn (the maintainer, 2026-12-19: a dragon's wings and their sound out of step): a wing
-// turned over once it is back BEAT_TURN of its swing from its turn, a stroke counted when it is BEAT_LEAST of the
-// wing's swings, the swings forgotten by BEAT_FORGET a
-// stroke as a wing beats smaller; the BEATS_NEAR nearest beating things heard at once -- four dragons' wings, each in
-// its own step, beat as none of them did (review, 2026-12-19)
-const BEAT_TURN = 0.15, BEAT_LEAST = 0.5, BEAT_FORGET = 0.9, BEATS_NEAR = 3;
+// turned over once it is back BEAT_TURN of its swing from its turn; its swing forgotten by BEAT_FORGET a stroke as it
+// beats smaller; the BEATS_NEAR nearest beating things heard at once -- four dragons' wings, each in its own step,
+// beat as none of them did (review, 2026-12-19)
+const BEAT_TURN = 0.15, BEAT_FORGET = 0.9, BEATS_NEAR = 3;
 const SAILS = 4; // a windmill's
 
 // How much of the night it is, 0 by day and 1 at night, by the sky's light (sky.js lightOf): the dusk's glow counts as
@@ -87,17 +86,17 @@ export function wingUp(a) {
 // mid-way down its stroke, where the wing is quickest, 'up' the same on its way up, null between -- told at the turn,
 // a slow figure's whoosh came a quarter of a second early and a butterfly's at the bottom (review, 2026-12-19). A
 // stroke is told by its turn, once the wing is back BEAT_TURN of its swing (a wiggle within a stroke is none); its
-// middle lies half its last swing on, reached as fast as the wing goes: its beat starts lead before, or at once if
-// that has gone by. Its swing is learnt from its strokes, the first counted as it comes
+// middle lies half the wing's swing on, reached as fast as the wing goes: its beat starts lead before, or at once if
+// that has gone by -- a stroke that turns back short of it, a hitch, is none, and the full stroke after it is still
+// heard: judged by the half-stroke before, it was not (review, 2026-12-19). Its swing is learnt from its strokes
 export function wingBeat(st, up, dt = 0, lead = 0) {
   if (st.top == null) { Object.assign(st, { top: up, low: up, rising: true, most: 0, was: up, due: null }); return null; }
   const v = dt > 0 ? (up - st.was) / dt : 0;
   st.was = up;
   if (st.rising ? up >= st.top : up <= st.low) { if (st.rising) st.top = up; else st.low = up; }
   else if (st.rising ? up <= st.top - BEAT_TURN * st.most : up >= st.low + BEAT_TURN * st.most) {
-    const stroke = st.top - st.low;
-    st.due = stroke > 0 && stroke >= BEAT_LEAST * st.most ? { beat: st.rising ? 'down' : 'up', mid: (st.top + st.low) / 2 } : null;
-    st.most = Math.max(stroke, st.most * BEAT_FORGET);
+    st.most = Math.max(st.top - st.low, st.most * BEAT_FORGET);
+    st.due = st.most > 0 ? { beat: st.rising ? 'down' : 'up', mid: st.rising ? st.top - st.most / 2 : st.low + st.most / 2 } : null;
     if (st.rising) { st.rising = false; st.low = up; } else { st.rising = true; st.top = up; }
   }
   if (!st.due) return null;
