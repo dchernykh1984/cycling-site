@@ -107,6 +107,11 @@ worked out anew every 40 m.
   stays for the web, for the lower presets and until the model has loaded. As large as the figure, unless its part
   says otherwise (`dragons.js` PARTS `size`): the volcano's leader is twice its figure, its fire too (the maintainer,
   2026-12-14), a sleeping dragon smaller.
+- A still model's wings are cut from it to beat (`dragons.js` `winged`): by default every face past a thin middle,
+  right for a butterfly's or a gull's; a bee's took its legs, feelers and the sides of its body too, all beating with
+  its wings (the maintainer and their son, 2026-12-19). Where the wings are pieces of their own -- faces joined to
+  nothing else, wholly to one side, above the model's middle -- a part says `pieces: true` and they alone beat, each
+  on its root (`wingPieces`). Look at a new flier's pieces before choosing: a model's islands, by side and height.
 - The kids' maps' crystals glow in the dark, each in its own colour (the maintainer and their daughter, 2026-12-12):
   too faintly to see by day, ever more visible as the sun sets, lights of many colours at night -- the page's own
   figures and the pack's models alike (`desktop/page/crystals.js`; a model's `glow: true` in `props.js`). Replacing

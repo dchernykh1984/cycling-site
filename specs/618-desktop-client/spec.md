@@ -427,7 +427,9 @@ opens on a list of the three and Guest, and each picks their own.
 **Graphics**
 - **FR-DSK-040**: On high the app MUST draw: the fairy creatures as detailed textured models with today's behaviour,
   the volcano's leader twice as large as the web's figure and its fire with it, a giant over the others (the
-  maintainer, 2026-12-14);
+  maintainer, 2026-12-14); a model still in its file given its life by the app -- a walker's rock and bob, a flier's
+  wings beating --, a bee's wings alone beating, each on its root, its legs, feelers and body still (the maintainer
+  and their son, 2026-12-19: its legs beat with its wings, "jerky", "grass sticking out of its chin");
   the children's maps' things -- sweets, houses, rocks, plants -- as models where the creatures pack has one, each
   where the web's figure stands and as large;
   trees by species and seed, the same for every rider; textured grass and surfaces; buildings with floors, windows
