@@ -193,9 +193,9 @@ once; confirming the address unlocks everything that writes.
 4. **Given** a member picks a skin, **Then** it is kept in their profile (see [skins](skins.md)).
 5. **Given** a member has finished rides on the virtual ride page, **Then** the profile shows their
    totals, best time per route with attempts -- every whole lap ridden on the route, two in one ride two attempts
-   (the maintainer, 2026-12-14) --, peak power over 5, 10 and 30 s, 1, 2, 3, 5, 8, 10, 20,
-   30 and 60 min (the maintainer, 2026-12-18: the lengths interval sessions are made of; rides saved before them
-   given theirs from their tracks by `manage.py peaks_from_tracks`) and the
+   (the maintainer, 2026-12-14) --, peak power over 5, 10 and 30 s, 1, 2, 3, 4, 5, 8, 10, 15, 20,
+   30 and 60 min (the maintainer, 2026-12-18: the lengths interval sessions are made of; 4 and 15 min, 2026-12-19;
+   rides saved before them given theirs from their tracks by `manage.py peaks_from_tracks`) and the
    latest rides -- no top speed, which a second of a steep descent makes and says nothing of the rider (the
    maintainer, 2026-12-13; the ride page's own records keep it) --, each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
    together, a group race, a time trial, an event's race with the event's title in quotes; demo rides are listed

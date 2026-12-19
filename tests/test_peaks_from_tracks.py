@@ -1,8 +1,11 @@
-"""The peaks of rides saved before the twelve durations (the maintainer, 2026-12-18): worked out from their tracks by
-``manage.py peaks_from_tracks``, each peak a ride keeps no value for, a point's power a second of the ride."""
+"""The peaks of rides saved before their durations were kept (the maintainer, 2026-12-18; 4 and 15 min, 2026-12-19):
+worked out from their tracks by ``manage.py peaks_from_tracks``, each peak a ride keeps no value for, a point's power a
+second of the ride."""
 
 import io
+import re
 import tempfile
+from pathlib import Path
 
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -86,10 +89,34 @@ class CommandTests(TestCase):
         demo.refresh_from_db()
         self.assertIsNone(demo.peak_10s_w)
 
-    def test_the_cabinet_names_the_twelve_peaks_as_the_ride_page_does(self):
+    def test_the_cabinet_names_every_peak_as_the_ride_page_does(self):
         with translation.override("en"):
             labels = [label for label, _watts in records.profile_context(self.user)["peak_list"]]
         self.assertEqual(
             labels,
-            ["5 s", "10 s", "30 s", "1 min", "2 min", "3 min", "5 min", "8 min", "10 min", "20 min", "30 min", "1 h"],
+            [
+                *("5 s", "10 s", "30 s", "1 min", "2 min", "3 min", "4 min", "5 min", "8 min", "10 min", "15 min"),
+                *("20 min", "30 min", "1 h"),
+            ],
         )
+
+    def test_a_ride_with_the_older_peaks_is_given_the_4_and_15_minute_ones_alone(self):
+        # the rides peaks_from_tracks gave the twelve durations of 2026-12-18 keep them; the two added since are read
+        # from the track: a 4 x 4 session's best 4 min and its best quarter of an hour
+        older = {field: 100 for field in records.PEAK_FIELDS if field not in ("peak_4m_w", "peak_15m_w")}
+        ride = self.ride(([180] * 120 + [350] * 240) * 4, **older)
+        said = self.run_it()
+        ride.refresh_from_db()
+        self.assertEqual((ride.peak_4m_w, ride.peak_15m_w), (350, round((350 * 660 + 180 * 240) / 900)))  # 305
+        self.assertEqual({field: getattr(ride, field) for field in older}, older)
+        self.assertIn(f"ride {ride.pk}: peak_4m_w=350, peak_15m_w=", said)
+
+
+def test_the_ride_page_keeps_the_peaks_the_site_keeps():
+    """The page counts a ride's peaks (js/records.js PEAKS) and the site keeps them: the same durations, in order."""
+    page = (
+        Path(__file__).resolve().parent.parent / "trainer" / "static" / "trainer" / "virtual-ride" / "js" / "records.js"
+    )
+    found = re.search(r"const PEAKS = \[([\d, ]+)\]", page.read_text(encoding="utf-8"))
+    assert found, "PEAKS not found in records.js"
+    assert tuple(int(n) for n in found.group(1).split(",")) == records.PEAK_SECONDS

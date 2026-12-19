@@ -1,8 +1,9 @@
 'use strict';
 /* ---------------- Рекорды: личный кабинет на сайте (для вошедших) или этот браузер ---------------- */
 // the peak powers a ride keeps, seconds, as the site keeps them (trainer/records.py PEAK_SECONDS): a sprint's, the
-// short and the long, and the lengths interval sessions are made of (the maintainer, 2026-12-18)
-const PEAKS = [5, 10, 30, 60, 120, 180, 300, 480, 600, 1200, 1800, 3600].map(sec => ['p' + sec, sec, durLabel(sec)]);
+// short and the long, and the lengths interval sessions are made of (the maintainer, 2026-12-18; 4 and 15 min,
+// 2026-12-19)
+const PEAKS = [5, 10, 30, 60, 120, 180, 240, 300, 480, 600, 900, 1200, 1800, 3600].map(sec => ['p' + sec, sec, durLabel(sec)]);
 // a peak's field on the site: peak_5s_w, peak_1m_w...
 const peakField = sec => 'peak_' + (sec < 60 ? sec + 's' : sec / 60 + 'm') + '_w';
 // the strongest wind a ride's time on its route counts in, m/s: the site's own limit (trainer/records.py), where why

@@ -23,9 +23,10 @@ from . import race
 from .models import AppToken, GroupRide, GroupRideMember, VirtualRide
 
 # The peak powers a ride keeps, in seconds (the maintainer, 2026-12-18: 10 s, 30 s, 10 and 30 min at least, and the
-# lengths interval sessions are made of): a sprint's, the short and the long, VO2max sets' 2 to 3 min, 5 min, the 8
-# min of 3 x 8 and 4 x 8, threshold's 10 and 20, the half hour and the hour
-PEAK_SECONDS = (5, 10, 30, 60, 120, 180, 300, 480, 600, 1200, 1800, 3600)
+# lengths interval sessions are made of; 4 and 15 min, 2026-12-19): a sprint's, the short and the long, VO2max sets'
+# 2 to 4 min (4 x 4), 5 min, the 8 min of 3 x 8 and 4 x 8, threshold's 10, 15 (2 x 15, 3 x 15) and 20, the half hour
+# and the hour
+PEAK_SECONDS = (5, 10, 30, 60, 120, 180, 240, 300, 480, 600, 900, 1200, 1800, 3600)
 
 
 def peak_field(seconds: int) -> str:
