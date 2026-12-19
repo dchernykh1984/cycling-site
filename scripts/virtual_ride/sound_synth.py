@@ -1,0 +1,410 @@
+"""The virtual ride's sounds it makes itself (tmp/tasks.txt task 25): what is noise in nature -- wind, leaves, fizz,
+drips, a dragon's wings and fire, a volcano's rumble, a windmill's sails, ice cracking, a town's distant traffic -- and
+a kids' map's chimes, made from seeded noise so that every build gives the same file. The site's own work (CC0).
+
+Each maker returns float32 samples at RATE, shaped (n, 2) for a bed heard all round, (n,) for a thing heard where it
+stands (the page pans it). scripts/virtual_ride/sounds.py writes them out with the recordings.
+"""
+
+import numpy as np
+from scipy import signal
+
+RATE = 44100
+
+
+def _rng(seed: int) -> np.random.Generator:
+    return np.random.default_rng(seed)
+
+
+def _noise(rng: np.random.Generator, n: int, colour: str = "white") -> np.ndarray:
+    """Noise of n samples, unit spread: white, pink (1/f) or brown (1/f^2)."""
+    white = rng.standard_normal(n)
+    if colour == "white":
+        return white
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    f[0] = f[1]
+    spec = np.fft.rfft(white) / (np.sqrt(f) if colour == "pink" else f)
+    out = np.fft.irfft(spec, n)
+    return out / (np.std(out) or 1)
+
+
+def _band(x: np.ndarray, lo: float | None, hi: float | None, order: int = 2) -> np.ndarray:
+    if lo and hi:
+        sos = signal.butter(order, [lo, hi], "bandpass", fs=RATE, output="sos")
+    elif lo:
+        sos = signal.butter(order, lo, "highpass", fs=RATE, output="sos")
+    else:
+        sos = signal.butter(order, hi, "lowpass", fs=RATE, output="sos")
+    return signal.sosfilt(sos, x, axis=0)
+
+
+def _envelope(rng: np.random.Generator, n: int, every_s: float, lo: float, hi: float) -> np.ndarray:
+    """A slow random envelope: a value between lo and hi every every_s seconds, smoothly joined."""
+    k = int(n / (every_s * RATE)) + 4
+    pts = rng.uniform(lo, hi, k)
+    x = np.arange(n) / (every_s * RATE)
+    i = np.floor(x).astype(int)
+    t = x - i
+    t = t * t * (3 - 2 * t)
+    return pts[i] * (1 - t) + pts[i + 1] * t
+
+
+def _pan(mono: np.ndarray, pan: float) -> np.ndarray:
+    """Equal-power: -1 left, 1 right."""
+    a = (pan + 1) * np.pi / 4
+    return np.stack([mono * np.cos(a), mono * np.sin(a)], axis=1)
+
+
+def _add(out: np.ndarray, at: int, sound: np.ndarray) -> None:
+    end = min(len(out), at + len(sound))
+    if at < end:
+        out[at:end] += sound[: end - at]
+
+
+def _reverb(x: np.ndarray, rng: np.random.Generator, seconds: float, wet: float, lowpass: float = 6000) -> np.ndarray:
+    """A plain room: each channel convolved with its own decaying noise."""
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    out = np.empty_like(x)
+    for ch in range(x.shape[1]):
+        ir = _band(rng.standard_normal(n), None, lowpass) * np.exp(-6.9 * t / seconds)
+        ir /= np.sqrt(np.sum(ir**2)) or 1
+        out[:, ch] = x[:, ch] * (1 - wet) + signal.fftconvolve(x[:, ch], ir)[: len(x)] * wet
+    return out
+
+
+def _grains(rng: np.random.Generator, n: int, rate: np.ndarray, lengths_ms: tuple, lo: float, hi: float) -> np.ndarray:
+    """Many tiny bursts of noise -- a leaf's tick, a bubble's pop -- as dense as rate (per second) says, sample by
+    sample: impulses of random size convolved with a few short decaying kernels."""
+    p = np.clip(rate / RATE, 0, 1)
+    hits = rng.random(n) < p
+    amps = np.where(hits, rng.lognormal(0, 0.6, n), 0.0)
+    out = np.zeros(n)
+    kernels = 6
+    which = rng.integers(0, kernels, n)
+    for k in range(kernels):
+        length = int(rng.uniform(*lengths_ms) / 1000 * RATE) + 8
+        t = np.arange(length) / length
+        kern = _band(rng.standard_normal(length), lo, hi) * np.exp(-5 * t)
+        out += signal.fftconvolve(np.where(which == k, amps, 0.0), kern)[:n]
+    return out
+
+
+def _norm(x: np.ndarray, peak: float = 0.9) -> np.ndarray:
+    return (x / (np.max(np.abs(x)) or 1) * peak).astype(np.float32)
+
+
+def wind(seed: int, seconds: float = 40, strength: float = 1.0, whistle: float = 0.0, sand: float = 0.0) -> np.ndarray:
+    """Wind in the open, gusting: a low roar and a hiss that rise with each gust, the two ears a little apart; a cold
+    wind's whistle round edges, a desert's sand grains."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    gust = _envelope(rng, n, 4.5, 0.2, 1.0) ** 1.6
+    out = np.zeros((n, 2))
+    for ch in range(2):
+        g = gust * _envelope(rng, n, 1.7, 0.8, 1.2)
+        roar = _band(_noise(rng, n, "brown"), 50, 380)
+        hiss = _band(_noise(rng, n, "pink"), 380, 2600)
+        out[:, ch] = roar * (0.35 + 0.65 * g) + hiss * g**1.5 * 0.55 * strength
+        if whistle:
+            # a narrow band drifting with the gusts, done a block at a time
+            pink = _noise(rng, n, "pink")
+            block, y, zi = 4096, np.zeros(n), None
+            centre = 700 + 600 * _envelope(rng, n, 6, 0, 1)
+            for a in range(0, n, block):
+                c = float(centre[a])
+                sos = signal.butter(2, [c * 0.94, c * 1.06], "bandpass", fs=RATE, output="sos")
+                if zi is None:
+                    zi = signal.sosfilt_zi(sos) * 0
+                y[a : a + block], zi = signal.sosfilt(sos, pink[a : a + block], zi=zi)
+            out[:, ch] += y / (np.std(y) or 1) * g**2 * 0.35 * whistle
+        if sand:
+            out[:, ch] += _grains(rng, n, 900 * g**2 * sand, (1, 4), 3000, 12000) * 0.08
+    return _norm(out, 0.8)
+
+
+def leaves(seed: int, seconds: float = 30, density: float = 1.0, dry: float = 0.0) -> np.ndarray:
+    """Leaves in the wind: a rustle of countless small ticks, thicker with each gust, over a soft hiss; dry, a
+    bamboo's or a reed's: fewer and sharper."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    gust = _envelope(rng, n, 3.2, 0.15, 1.0) ** 1.4
+    out = np.zeros((n, 2))
+    for ch in range(2):
+        g = gust * _envelope(rng, n, 1.1, 0.75, 1.25)
+        ticks = _grains(rng, n, 320 * density * g**2, (2, 14 if not dry else 6), 1500, 9000)
+        hiss = _band(_noise(rng, n, "pink"), 1800, 8000) * g * 0.25
+        out[:, ch] = ticks + hiss
+    return _norm(out, 0.8)
+
+
+def fizz(seed: int, seconds: float = 25) -> np.ndarray:
+    """A pond of lemonade: bubbles rising and popping, a fine crackle and now and then a bigger pop."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    out = np.zeros((n, 2))
+    for ch in range(2):
+        swell = _envelope(rng, n, 2.0, 0.6, 1.0)
+        out[:, ch] = _grains(rng, n, 1400 * swell, (0.6, 3), 3500, 14000)
+    t = np.arange(int(0.02 * RATE)) / RATE
+    for _ in range(int(seconds * 5)):
+        f0 = rng.uniform(1200, 2600)
+        pop = np.sin(2 * np.pi * f0 * (1 + 8 * t) * t) * np.exp(-t / 0.004) * rng.uniform(0.2, 0.6)
+        _add(out, int(rng.uniform(0, n)), _pan(pop, rng.uniform(-0.8, 0.8)))
+    return _norm(_band(out, 1500, 15000), 0.8)
+
+
+def drips(seed: int, seconds: float = 40) -> np.ndarray:
+    """A cave: water dripping here and there, each drop's plink rising as it falls into a pool, in a long echo, over
+    the cave's low breath."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    out = np.zeros((n, 2))
+    t = np.arange(int(0.12 * RATE)) / RATE
+    at = 0.0
+    while at < seconds:
+        at += rng.exponential(0.9)
+        f0 = rng.uniform(650, 1700)
+        phase = 2 * np.pi * np.cumsum(f0 * (1 + 1.4 * np.minimum(t / 0.015, 1))) / RATE
+        drop = np.sin(phase) * np.exp(-t / 0.03) * rng.uniform(0.2, 1.0)
+        _add(out, int(at * RATE), _pan(drop, rng.uniform(-0.9, 0.9)))
+    out = _reverb(out, rng, 2.2, 0.55, 5000)
+    for ch in range(2):
+        out[:, ch] += _band(_noise(rng, n, "brown"), 30, 160) * 0.05
+    return _norm(out, 0.8)
+
+
+def chimes(seed: int, seconds: float = 30) -> np.ndarray:
+    """A kids' sweet land's sparkle: small bells of a five-note scale, now one, now a few, left and right."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    out = np.zeros((n, 2))
+    scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]
+    t = np.arange(int(3.5 * RATE)) / RATE
+    at = 0.0
+    while at < seconds:
+        at += rng.exponential(0.9)
+        f0 = 1046.5 * 2 ** (scale[rng.integers(len(scale))] / 12) * rng.uniform(0.998, 1.002)
+        bell = sum(
+            a * np.sin(2 * np.pi * f0 * r * t) * np.exp(-t / d)
+            for r, a, d in ((1, 1, 1.6), (2.756, 0.45, 0.8), (5.404, 0.22, 0.4), (8.933, 0.1, 0.2))
+        )
+        bell *= np.minimum(t / 0.002, 1) * rng.uniform(0.15, 0.5)
+        _add(out, int(at * RATE), _pan(bell, rng.uniform(-0.85, 0.85)))
+    return _norm(_reverb(out, rng, 1.6, 0.35, 9000), 0.7)
+
+
+def wings(seed: int, seconds: float = 8, period: float = 1.15, low: float = 70, high: float = 420) -> np.ndarray:
+    """A dragon's wings: each downstroke a deep whoosh with the flutter of its skin, the upstroke softer; mono, heard
+    where the dragon flies."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    out = np.zeros(n)
+    m = int(0.7 * RATE)
+    t = np.arange(m) / RATE
+    at = 0.0
+    while at < seconds:
+        for up, size in ((0.0, 1.0), (period / 2, 0.35)):
+            a = 0.07
+            shape = (t / a) * np.exp(1 - t / a)
+            body = _band(rng.standard_normal(m), low, high) * shape
+            flutter = (
+                _band(rng.standard_normal(m), 300, 1400)
+                * shape
+                * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 26 * t)))
+                * 0.25
+            )
+            _add(out, int((at + up) * RATE), (body + flutter) * size * rng.uniform(0.85, 1.0))
+        at += period * rng.uniform(0.95, 1.05)
+    return _norm(out, 0.85)
+
+
+def fire(seed: int, seconds: float = 2.9) -> np.ndarray:
+    """A dragon's fire: a roar rising over a third of a second, its flame's turbulence and crackle, falling away over
+    as long at its end (js/fairy.js FAIRY_FIRE_ON_S); mono."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    env = np.minimum(1, np.minimum(t / 0.3, (seconds - t) / 0.35)).clip(0, 1)
+    flutter = 1 + 0.35 * _band(rng.standard_normal(n), None, 18) / 0.08
+    roar = _band(_noise(rng, n, "pink"), 120, 2200) * flutter.clip(0.3, 2)
+    low = _band(_noise(rng, n, "brown"), 30, 160) * 0.8
+    crackle = _grains(rng, n, np.full(n, 45.0), (1, 6), 1200, 7000) * 0.6
+    return _norm((roar + low + crackle) * env, 0.9)
+
+
+def rumble(seed: int, seconds: float = 40) -> np.ndarray:
+    """A volcano: a deep rumble swelling and settling, and now and then a boom from inside; mono."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    out = _band(_noise(rng, n, "brown"), 18, 110) * _envelope(rng, n, 6, 0.35, 1.0)
+    t = np.arange(int(2 * RATE)) / RATE
+    at = rng.uniform(2, 8)
+    while at < seconds:
+        f0 = rng.uniform(32, 55)
+        boom = (
+            (np.sin(2 * np.pi * f0 * t) + 0.6 * _band(rng.standard_normal(len(t)), None, 220))
+            * np.exp(-t / 0.6)
+            * rng.uniform(1.2, 2.2)
+        )
+        _add(out, int(at * RATE), boom)
+        at += rng.uniform(6, 15)
+    return _norm(out, 0.9)
+
+
+def windmill(seed: int, seconds: float = 14, sails: int = 4, turn_s: float = 7.0) -> np.ndarray:
+    """A windmill: its sails sweeping past one after another, a soft whoosh each, and its wood creaking once a turn;
+    mono."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    out = np.zeros(n)
+    m = int(0.9 * RATE)
+    whoosh = np.hanning(m)
+    at = 0.0
+    while at < seconds:
+        _add(out, int(at * RATE), _band(rng.standard_normal(m), 140, 900) * whoosh * rng.uniform(0.7, 1.0))
+        at += turn_s / sails
+    k = int(0.5 * RATE)
+    at = rng.uniform(0, turn_s)
+    while at < seconds:
+        # stick and slip: a train of ticks some 40 a second, uneven, through the wood's ring
+        ticks = np.zeros(k)
+        pos = np.cumsum(rng.uniform(RATE / 52, RATE / 36, 40)).astype(int)
+        ticks[pos[pos < k]] = rng.uniform(0.5, 1, np.sum(pos < k))
+        creak = _band(ticks, 350, 1600, 4) * np.hanning(k) * 2.5
+        _add(out, int(at * RATE), creak)
+        at += turn_s
+    return _norm(out, 0.8)
+
+
+def ice(seed: int) -> np.ndarray:
+    """Ice cracking: a snap and the cold whistle that runs along a sheet of it, falling in pitch; mono."""
+    rng = _rng(seed)
+    n = int(1.2 * RATE)
+    t = np.arange(n) / RATE
+    out = _band(rng.standard_normal(n), 2000, None) * np.exp(-t / 0.004) * 0.8
+    for _ in range(int(rng.integers(2, 4))):
+        f0, f1, d = rng.uniform(2500, 4200), rng.uniform(300, 600), rng.uniform(0.18, 0.4)
+        f = f1 + (f0 - f1) * np.exp(-t / (d / 3))
+        pew = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-t / d) * rng.uniform(0.3, 0.7)
+        _add(out, int(rng.uniform(0, 0.05) * RATE), pew)
+    out += np.sin(2 * np.pi * 90 * t) * np.exp(-t / 0.12) * 0.3
+    return _norm(_reverb(out[:, None], rng, 0.8, 0.3, 8000)[:, 0], 0.9)
+
+
+def knocks(seed: int, seconds: float = 30) -> np.ndarray:
+    """Bamboo in the wind: hollow stems knocking together now and then, left and right, over their leaves."""
+    rng = _rng(seed)
+    out = leaves(seed + 1, seconds, density=0.45, dry=1.0) * 0.6
+    t = np.arange(int(0.15 * RATE)) / RATE
+    at = 0.0
+    while at < seconds:
+        at += rng.exponential(1.4)
+        f0 = rng.uniform(380, 900)
+        knock = (
+            (np.sin(2 * np.pi * f0 * t) + 0.5 * np.sin(2 * np.pi * f0 * 2.3 * t))
+            * np.exp(-t / 0.035)
+            * rng.uniform(0.3, 0.8)
+        )
+        pan = rng.uniform(-0.9, 0.9)
+        _add(out, int(at * RATE), _pan(knock, pan))
+        if rng.random() < 0.5:  # its neighbour knocks back
+            _add(out, int((at + rng.uniform(0.08, 0.2)) * RATE), _pan(knock * 0.7, pan))
+    return _norm(out, 0.8)
+
+
+def town(seed: int, seconds: float = 45) -> np.ndarray:
+    """A town heard from a street: its traffic's distant hum, and a car going by now and then, from one side to the
+    other."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    out = np.zeros((n, 2))
+    for ch in range(2):
+        out[:, ch] = _band(_noise(rng, n, "brown"), 35, 420) * 0.5 + _band(_noise(rng, n, "pink"), 300, 1400) * 0.12
+        out[:, ch] *= _envelope(rng, n, 5, 0.7, 1.0)
+    at = rng.uniform(0, 4)
+    while at < seconds:
+        d = rng.uniform(3, 6)
+        m = int(d * RATE)
+        t = np.linspace(-1, 1, m)
+        shape = np.exp(-(t**2) * 6)
+        car = _band(rng.standard_normal(m), 120, 1800) * shape * rng.uniform(0.3, 0.7)
+        side = rng.choice([-1, 1])
+        a = (side * t * 0.8 + 1) * np.pi / 4
+        _add(out, int(at * RATE), np.stack([car * np.cos(a), car * np.sin(a)], axis=1))
+        at += rng.uniform(2.5, 9)
+    return _norm(out, 0.8)
+
+
+# ---- a ride's moments (the maintainer, 2026-12-19): quiet, short, soft at both ends, nothing shrill ----
+def _bell(
+    f0: float, seconds: float, decay: float, partials: tuple = ((1, 1.0), (2.0, 0.25), (3.0, 0.08))
+) -> np.ndarray:
+    t = np.arange(int(seconds * RATE)) / RATE
+    tone = sum(a * np.sin(2 * np.pi * f0 * r * t) * np.exp(-t * r / decay) for r, a in partials)
+    return tone * np.minimum(1, t / 0.006)  # no click as it starts
+
+
+def _notes(notes: list[tuple[float, float, float, float]], seconds: float) -> np.ndarray:
+    """Notes [(start s, Hz, decay s, gain)], one after another or together, in one mono sound."""
+    out = np.zeros(int(seconds * RATE))
+    for at, f0, decay, gain in notes:
+        _add(out, int(at * RATE), _bell(f0, seconds - at, decay) * gain)
+    return out
+
+
+def moment(name: str) -> np.ndarray:
+    """A ride's moment's sound, by its name in the page's table (audio/zones.js "events")."""
+    c5, e5, g5, a5, b5, c6, e6, g6 = 523.25, 659.25, 783.99, 880.0, 987.77, 1046.5, 1318.5, 1568.0
+    makers = {
+        "beep": lambda: _notes([(0, a5, 0.06, 1)], 0.25),  # a countdown's second
+        "go": lambda: _notes([(0, e6, 0.25, 1), (0, a5 * 2, 0.2, 0.4)], 0.7),  # the start: higher and longer
+        "lap": lambda: _notes([(0, g5, 0.35, 1)], 0.9),  # a lap, a segment ridden
+        "record": lambda: _notes(
+            [(0, e5, 0.3, 0.8), (0.09, b5, 0.3, 0.8), (0.18, e6, 0.6, 1)], 1.4
+        ),  # faster than ever
+        "checkpoint": lambda: _notes([(0, a5, 0.25, 1)], 0.7),
+        "finish": lambda: _notes(
+            [(0, c5, 0.4, 0.8), (0.12, e5, 0.4, 0.8), (0.24, g5, 0.45, 0.8), (0.36, c6, 0.9, 1)], 2.2
+        ),
+        "step": lambda: _notes([(0, e5, 0.08, 1), (0.14, e5, 0.08, 1)], 0.45),  # a workout's next step
+        "soon": lambda: _notes([(0, b5, 0.05, 0.7)], 0.2),  # its next step in ten seconds
+        "star": lambda: _notes([(0, c6 * 2, 0.08, 0.6), (0.04, e6 * 2, 0.08, 0.6), (0.08, g6 * 2, 0.12, 0.7)], 0.45),
+        "lost": lambda: _notes([(0, e5, 0.18, 1), (0.22, c5, 0.3, 1)], 0.8),  # a device away: falling
+        "back": lambda: _notes([(0, c5, 0.18, 1), (0.22, g5, 0.3, 1)], 0.8),  # and back: rising
+        "done": lambda: _notes([(0, g5, 0.25, 0.9), (0.12, c6, 0.45, 1)], 0.9),  # a calibration done
+        "warn": lambda: _notes(
+            [(0, 392.0, 0.25, 1), (0.24, 349.23, 0.35, 1)], 0.9
+        ),  # and one that failed: low, falling
+    }
+    if name == "shutter":  # a snapshot: a camera's shutter, two small clicks and the thump between
+        rng = _rng(31)
+        out = np.zeros(int(0.18 * RATE))
+        for at in (0.0, 0.07):
+            k = int(0.012 * RATE)
+            click = _band(rng.standard_normal(k), 1800, 6500) * np.exp(-np.arange(k) / (0.0025 * RATE))
+            _add(out, int(at * RATE), click)
+        t = np.arange(len(out)) / RATE
+        out += np.sin(2 * np.pi * 140 * t) * np.exp(-t / 0.02) * 0.25
+        return _norm(out, 0.8)
+    return _norm(_band(makers[name](), None, 6000), 0.8)
+
+
+def squelch(seed: int, seconds: float = 12) -> np.ndarray:
+    """A snail crawling as a rider of a thumb's height hears it: slow wet squelches and the small pops of its slime;
+    mono."""
+    rng = _rng(seed)
+    n = int(seconds * RATE)
+    out = np.zeros(n)
+    at = 0.0
+    while at < seconds:
+        m = int(rng.uniform(0.08, 0.22) * RATE)
+        t = np.arange(m) / m
+        blob = _band(rng.standard_normal(m), 140, 700) * np.sin(np.pi * t) ** 2 * rng.uniform(0.4, 1)
+        _add(out, int(at * RATE), blob)
+        k = int(0.03 * RATE)
+        tk = np.arange(k) / RATE
+        pop = np.sin(2 * np.pi * rng.uniform(280, 620) * tk) * np.exp(-tk / 0.008) * rng.uniform(0.2, 0.5)
+        _add(out, int((at + m / RATE * rng.uniform(0.3, 0.9)) * RATE), pop)
+        at += rng.uniform(0.4, 1.2)
+    return _norm(out, 0.8)
