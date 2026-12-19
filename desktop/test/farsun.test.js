@@ -150,19 +150,34 @@ test("a field worked out for a sun since jumped shades nothing at once, the new 
   assert.equal(page.seen(16), 255, 'the high sun seen past the ridge');
 });
 
-test('at night the field is kept for the morning: off while the sun is down, on at once at sunrise', t => {
+test('below the horizon the field shades nothing, and shades again a sun come back where it was', t => {
   const page = startPage(t);
+  Object.assign(page.sun, sunAt(-0.9)); // on the horizon's line, its light not yet gone
   page.frame();
   assert.equal(page.shade.on(), true);
-  assert.deepEqual([page.seen(0), page.seen(16)], [255, 0], 'far off in the sun, behind the ridge in its shade');
   const kept = Array.from(FAR_SUN_UNIFORMS.farSunMap1.value.image.data);
-  Object.assign(page.sun, sunAt(-5));
+  Object.assign(page.sun, sunAt(-1.5)); // down, nearer the field's sun than a jump
   page.frame();
   assert.equal(page.shade.on(), false);
-  Object.assign(page.sun, sunAt(5));
+  Object.assign(page.sun, sunAt(-0.9)); // the sky's time set back
   page.frame();
   assert.equal(page.shade.on(), true);
   assert.deepEqual(Array.from(FAR_SUN_UNIFORMS.farSunMap1.value.image.data), kept);
+});
+
+test('a field renewed as the sun goes on keeps the shade on, the old field fading out (review)', t => {
+  const page = startPage(t, { step: 0.25 });
+  for (let f = 0; f < 3000 && !page.shade.on(); f++) page.frame();
+  const first = FAR_SUN_UNIFORMS.farSunMap1.value, box = FAR_SUN_UNIFORMS.farSunBox1.value;
+  page.clock.now += FAR_SUN.fadeMs; // its fading in over
+  Object.assign(page.sun, sunAt(5.2)); // past the step a field is renewed at, short of a jump
+  let frames = 0;
+  for (; frames < 3000 && FAR_SUN_UNIFORMS.farSunMap1.value === first; frames++) {
+    page.frame();
+    assert.equal(page.shade.on(), true, `the shade off ${frames} frames into the renewal`);
+  }
+  assert.notEqual(FAR_SUN_UNIFORMS.farSunMap1.value, first, 'the field renewed');
+  assert.equal(FAR_SUN_UNIFORMS.farSunBox0.value, box, 'the old field the one fading out');
 });
 
 test('a new field fades in over its seconds, and none is begun till the last one has (review)', t => {
