@@ -258,6 +258,9 @@ test('a model posed every fourth frame is posed with four frames\' time, and wai
   assert.equal(posing(5, 600, 20, dt), dt); // near enough: every frame, a frame's time
   assert.equal(posing(5, 2500, 13, dt), null); // far: it waits...
   assert.equal(posing(8, 2500, 13, dt), 4 * dt); // ...and is posed with the four frames' time, its pace kept
+  const bee = PARTS.bee[0].flap[1], butterfly = PARTS.butterfly[0].flap[1];
+  assert.equal(posing(5, 100, 0.7, dt, bee), dt); // a bee far off: every frame, its wings not seen beating backwards
+  assert.equal(posing(5, 100, 0.7, dt, butterfly), null); // a butterfly's slower wings: every fourth frame will do
 });
 
 test('a model is as large as its figure\'s largest measure times its part\'s own size', () => {

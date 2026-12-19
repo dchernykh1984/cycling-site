@@ -79,9 +79,11 @@ const NEAR_ANGLE = 0.01;
 export const posedEvery = (distance, size) => (size >= NEAR_ANGLE * distance ? 1 : FAR_EVERY);
 
 // The time a model is posed with this frame, or null while it waits: a frame's at every frame, FAR_EVERY frames' at
-// each FAR_EVERY-th -- its time made up, a far bird's wings beating at their own pace, not a quarter of it (review)
-export function posing(frame, distance, size, dt) {
-  const every = posedEvery(distance, size);
+// each FAR_EVERY-th -- its time made up, a far bird's wings beating at their own pace, not a quarter of it (review).
+// Wings beating faster (pace: radians a second) than half a turn between two such poses are posed every frame: a bee's,
+// at 70, seemed to beat backwards at a third of their pace (review)
+export function posing(frame, distance, size, dt, pace = 0) {
+  const every = pace * dt * FAR_EVERY > Math.PI ? 1 : posedEvery(distance, size);
   return frame % every ? null : dt * every;
 }
 
@@ -298,7 +300,7 @@ export function startDragons() {
     frame++;
     for (const r of riding) {
       if (!r.g.visible || !r.g.parent) continue;
-      const t = posing(frame, r.g.position.distanceTo(camera.position), r.across * r.g.scale.x, dt);
+      const t = posing(frame, r.g.position.distanceTo(camera.position), r.across * r.g.scale.x, dt, r.wings ? r.spec.flap[1] : 0);
       if (t === null) continue;
       if (r.still) { alive(r, t); continue; }
       if (r.baby) { // a baby walking bobs as it goes; standing, it looks round as its clip has it
