@@ -125,9 +125,12 @@ class VirtualRideTests(TestCase):
         self.assertEqual([name for name, count in names.items() if count > 1], [])
 
     def test_the_trainer_talks_to_the_site_in_one_place(self):
-        # a ride is ridden in the browser: what reaches the site goes through Site.req, to the trainer's API
+        # a ride is ridden in the browser: what reaches the site goes through Site.req, to the trainer's API; the one
+        # other fetch is the sound's, of the page's own files or the desktop app's pack (audio/sound.js soundUrl)
         code = "\n".join(trainer_page.scripts())
-        self.assertEqual(re.findall(r"\bfetch\(", code), ["fetch("])
+        self.assertEqual(re.findall(r"\bfetch\(([^,)]+)", code), ["API_BASE + path", "url"])
+        self.assertRegex(code, r"const url = soundUrl\(name\);\n\s+if \(!url\) return Promise\.resolve\(null\);")
+        self.assertIn("if (!def.pack) return SOUND_DIR + def.file;", code)
         self.assertIsNone(re.search(r"sendBeacon|XMLHttpRequest|WebSocket|EventSource", code))
         self.assertIn("const API_BASE = '/api/v1/virtual-ride';", code)
 

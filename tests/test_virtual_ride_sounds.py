@@ -1,0 +1,181 @@
+"""The virtual ride's sounds (tmp/tasks.txt task 25): every route comes with its sounds, every sound with its file.
+
+The table of what is heard where is the page's (trainer/static/trainer/virtual-ride/audio/zones.js), apart from its
+drawing; the files are made by scripts/virtual_ride/sounds.py -- the web's in audio/sounds/, the desktop app's pack's
+pinned in desktop/packs/sources.json -- and credited in audio/CREDITS.txt.
+"""
+
+import json
+import re
+from pathlib import Path
+
+from django.conf import settings
+
+from tests.trainer_page import PAGE, maps
+
+AUDIO = PAGE.parent / "virtual-ride" / "audio"
+SOURCES = Path(settings.BASE_DIR) / "desktop" / "packs" / "sources.json"
+APP_SOUNDS = Path(settings.BASE_DIR) / "desktop" / "page" / "sounds.js"
+
+
+def _table() -> dict:
+    text = (AUDIO / "zones.js").read_text(encoding="utf-8")
+    found = re.search(r"const SOUND_TABLE = (\{.*\});\s*$", text, re.DOTALL)
+    assert found, "audio/zones.js is one SOUND_TABLE of JSON"
+    return json.loads(found.group(1))
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def _routes():
+    for found in maps().values():
+        yield from found["routes"]
+
+
+def test_every_kids_biome_is_heard_in_a_zone_of_its_own_kind():
+    # a route is added with its sounds: a new biome without a zone fails here (the maintainer, 2026-12-19)
+    table = _table()
+    missing = [
+        f"{route['id']}: {biome['name']['en']}"
+        for route in _routes()
+        for biome in route.get("biomes", [])
+        if table["biomes"].get(_slug(biome["name"]["en"])) not in table["zones"]
+    ]
+    assert not missing, missing
+
+
+def test_every_real_route_is_heard_by_its_scenery_and_a_town_by_its_buildings():
+    table = _table()
+    sceneries = {route.get("scenery") for route in _routes() if not route.get("biomes")}
+    assert sceneries, "no real route"
+    missing = sorted(str(s) for s in sceneries if table["land"].get(s) not in table["zones"])
+    assert not missing, missing
+    assert table["land"]["built"] in table["zones"]
+
+
+def test_no_zone_names_a_biome_no_route_has():
+    # a biome renamed leaves its old line behind: it would be silent, its new name heard as the steppe
+    biomes = {_slug(b["name"]["en"]) for route in _routes() for b in route.get("biomes", [])}
+    assert set(_table()["biomes"]) == biomes
+
+
+def test_every_sound_a_zone_animal_or_thing_names_is_in_the_table():
+    table = _table()
+    sounds = table["sounds"]
+    named = []
+    for zone in table["zones"].values():
+        named += [name for name, _ in zone.get("day", []) + zone.get("night", [])]
+        spots = zone.get("spots") or {}
+        named += spots.get("day", []) + spots.get("night", [])
+    for kind in ("animals", "things"):
+        for what in table[kind].values():
+            named += [what[k] for k in ("loop", "fire", "burst", "bed") if what.get(k)] + what.get("calls", [])
+    named += list(table["events"].values())
+    for own in table["routes"].values():
+        for what in own.get("animals", {}).values():
+            named += [what[k] for k in ("loop", "fire") if what.get(k)] + what.get("calls", [])
+    missing = sorted({n for n in named if n not in sounds})
+    assert not missing, missing
+    unheard = sorted(set(sounds) - set(named))
+    assert not unheard, f"sounds no zone, animal or thing plays: {unheard}"
+
+
+def test_a_zone_s_day_is_the_web_s_own_and_its_night_and_things_may_be_the_pack_s():
+    # the web has no sky clock and no pack: a zone's day beds and day calls are its own files (2026-12-19)
+    table = _table()
+    sounds = table["sounds"]
+    packed = sorted(
+        {
+            name
+            for zone in table["zones"].values()
+            for name in [n for n, _ in zone.get("day", [])] + (zone.get("spots") or {}).get("day", [])
+            if sounds[name].get("pack")
+        }
+    )
+    assert not packed, packed
+
+
+def test_every_web_sound_has_its_file_and_every_file_its_sound():
+    sounds = _table()["sounds"]
+    files = {p.name for p in (AUDIO / "sounds").iterdir()}
+    web = {s["file"] for s in sounds.values() if not s.get("pack")}
+    assert web - files == set(), sorted(web - files)
+    assert files - web == set(), f"files no sound names: {sorted(files - web)}"
+    assert all(name.endswith(".mp3") for name in files)  # one format for every sound
+
+
+def test_every_pack_sound_is_pinned_in_the_app_s_sounds_pack_with_a_licence_it_may_ship():
+    sounds = _table()["sounds"]
+    sources = json.loads(SOURCES.read_text(encoding="utf-8"))
+    pinned = {f["name"]: f for f in sources["packs"]["sounds"]["files"]}
+    packed = {s["file"] for s in sounds.values() if s.get("pack")}
+    assert set(pinned) == packed, sorted(set(pinned) ^ packed)
+    assert all(f["licence"] in sources["licences"] and f["credit"] for f in pinned.values())
+
+
+def test_every_sound_file_is_credited():
+    sounds = _table()["sounds"]
+    credits = (AUDIO / "CREDITS.txt").read_text(encoding="utf-8")
+    missing = sorted(s["file"] for s in sounds.values() if f"\n{s['file']}: " not in credits)
+    assert not missing, missing
+
+
+def test_the_animals_that_sound_are_animals_a_map_has():
+    kinds = {a["k"] for route in _routes() for b in route.get("biomes", []) for a in b.get("animals", [])}
+    strays = sorted(set(_table()["animals"]) - kinds)
+    assert not strays, strays
+
+
+def test_the_things_the_app_hears_are_the_table_s():
+    # the app reads things by these names (desktop/page/sounds.js): one renamed in the table falls silent
+    code = APP_SOUNDS.read_text(encoding="utf-8")
+    used = set(re.findall(r"things\.([a-z]+)", code)) | {"lavapool", "fumarole"}  # and the plants it reads by kind
+    missing = sorted(used - set(_table()["things"]))
+    assert not missing, missing
+
+
+def _moments_told() -> set[str]:
+    """The moments the trainer's code tells: each rideEvent and soundEvent by its name, and the countdown's seconds."""
+    code = "\n".join(p.read_text(encoding="utf-8") for p in (PAGE.parent / "virtual-ride").rglob("*.js"))
+    told = set(re.findall(r"rideEvent\('([a-zA-Z]+)'", code))
+    for call in re.findall(r"soundEvent\(([^)]*)\)", code):  # a call may choose between two: each counts
+        told |= set(re.findall(r"'([a-zA-Z]+)'", call))
+    return told | {"count"}  # the countdown's seconds, told by audio/sound.js itself
+
+
+def test_every_moment_told_with_a_sound_is_one_the_code_tells_and_each_is_heard_on_the_web():
+    # a ride's moments, a quiet sound each on the web and in the app (the maintainer, 2026-12-19)
+    table = _table()
+    told = _moments_told()
+    stray = sorted(set(table["events"]) - told)
+    assert not stray, f"moments no code tells: {stray}"
+    for wanted in (
+        "count",
+        "go",
+        "lap",
+        "lapRecord",
+        "finish",
+        "lost",
+        "back",
+        "star",
+        "planStep",
+        "shot",
+        "segmentBest",
+    ):
+        assert wanted in table["events"], wanted
+    packed = sorted(n for n in table["events"].values() if table["sounds"][n].get("pack"))
+    assert not packed, packed
+
+
+def test_a_route_heard_at_a_scale_of_its_own_is_a_route_and_its_own_animals_live_on_it():
+    # Thumbelina's: a rider a thumb tall hears a butterfly's wings as something big's (the maintainer, 2026-12-19)
+    table = _table()
+    routes = {route["id"]: route for route in _routes()}
+    for route_id, own in table["routes"].items():
+        assert route_id in routes, route_id
+        assert 0 < own.get("scale", 1) <= 1, (route_id, own)
+        kinds = {a["k"] for b in routes[route_id].get("biomes", []) for a in b.get("animals", [])}
+        assert set(own.get("animals", {})) <= kinds, (route_id, sorted(set(own.get("animals", {})) - kinds))
+    assert table["routes"]["thumbelina"]["scale"] < 1 and "butterfly" in table["routes"]["thumbelina"]["animals"]
