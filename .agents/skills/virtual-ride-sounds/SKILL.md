@@ -103,8 +103,13 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 
 ## Checks
 
-- `tests/test_virtual_ride_sounds.py`: every biome has a zone, every sound its file, every file its credit, the pack
-  pinned with licences it may ship, the day the web's own.
-- `tests/e2e/test_virtual_ride_sounds.py`: one volume and its place in the pause, an old ride volume dropped, zones
-  shared round a border, a town rising with its buildings, nothing made at volume 0, a ride heard and falling quiet.
-- `desktop/test/sounds.test.js`: the night's share, the leaves', a river's nearest point, a kids' river's side.
+- `tests/test_virtual_ride_sounds.py`: every biome has a zone, every sound its file and its credit, the pack pinned with
+  licences it may ship, the day the web's own, the moments the code tells, the routes' scale, the sources' licences, the
+  app's credits naming every source, a rhythm made as long as the period the page loops of it.
+- `tests/e2e/test_virtual_ride_sounds.py`: one volume and its place in the pause (shut by Resume or Quit), an old ride
+  volume dropped, zones shared round a border and a shared bed as loud there, a town rising with its buildings, nothing
+  made at volume 0, a ride heard and falling quiet, the countdown heard, a lap or segment record, a step's moments heard
+  as one and a ride's own telling heard, a menu moment heard whole, a hidden page's zone, quiet results, Thumbelina's
+  scale, a sound and a bed asked for again after a refusal.
+- `desktop/test/sounds.test.js`: the night's share, the leaves', a river's nearest point, a kids' river's side on every
+  lap, the scale (`scaled`), an animal's sound (`animalSource`), a stretch's sounding plants (`soundingChunk`).
