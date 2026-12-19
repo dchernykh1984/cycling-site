@@ -49,6 +49,17 @@ def _envelope(rng: np.random.Generator, n: int, every_s: float, lo: float, hi: f
     return pts[i] * (1 - t) + pts[i + 1] * t
 
 
+def _gusts(rng: np.random.Generator, n: int, lo: float) -> np.ndarray:
+    """Gusts at no one pace: noise smoothed into swells of eight seconds and more with quicker ones over them, between
+    lo and 1 -- an envelope of a value every so many seconds swells at that pace, and a wind's did as surf does."""
+    k = int(n / RATE * 20) + 8  # twenty values a second, smoothed and then spread over the samples
+    slow = signal.sosfiltfilt(signal.butter(2, 0.12, "low", fs=20, output="sos"), rng.standard_normal(k))
+    quick = signal.sosfiltfilt(signal.butter(2, 0.45, "low", fs=20, output="sos"), rng.standard_normal(k))
+    g = slow / (np.std(slow) or 1) + 0.5 * quick / (np.std(quick) or 1)
+    g = (g - g.min()) / ((g.max() - g.min()) or 1)
+    return lo + (1 - lo) * np.interp(np.arange(n) / RATE * 20, np.arange(k), g)
+
+
 def _pan(mono: np.ndarray, pan: float) -> np.ndarray:
     """Equal-power: -1 left, 1 right."""
     a = (pan + 1) * np.pi / 4
@@ -96,16 +107,18 @@ def _norm(x: np.ndarray, peak: float = 0.9) -> np.ndarray:
 
 def wind(seed: int, seconds: float = 40, strength: float = 1.0, whistle: float = 0.0, sand: float = 0.0) -> np.ndarray:
     """Wind in the open, gusting: a low roar and a hiss that rise with each gust, the two ears a little apart; a cold
-    wind's whistle round edges, a desert's sand grains."""
+    wind's whistle round edges, a desert's sand grains. Its gusts keep no pace (_gusts) and never fall near
+    silence: swelling every 4.5 s from almost nothing, 18 dB up and down where the sea's own surf moves 6, the wind
+    was heard as surf (the maintainer, 2026-12-19)."""
     rng = _rng(seed)
     n = int(seconds * RATE)
-    gust = _envelope(rng, n, 4.5, 0.2, 1.0) ** 1.6
+    gust = _gusts(rng, n, 0.35)
     out = np.zeros((n, 2))
     for ch in range(2):
-        g = gust * _envelope(rng, n, 1.7, 0.8, 1.2)
+        g = gust * _envelope(rng, n, 1.7, 0.9, 1.1)
         roar = _band(_noise(rng, n, "brown"), 50, 380)
         hiss = _band(_noise(rng, n, "pink"), 380, 2600)
-        out[:, ch] = roar * (0.35 + 0.65 * g) + hiss * g**1.5 * 0.55 * strength
+        out[:, ch] = roar * (0.5 + 0.5 * g) + hiss * g * 0.55 * strength
         if whistle:
             # a narrow band drifting with the gusts, done a block at a time
             pink = _noise(rng, n, "pink")
