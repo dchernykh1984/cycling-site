@@ -3,13 +3,16 @@
 // figure as the page lays them on its own), its legs turning the cranks, its wheels rolling. The models are
 // desktop/page/models/ (scripts/virtual_ride/build_bike.py and build_rider.py; their makers in CREDITS.txt). Further
 // off, and below high, a rider is the page's own figure: a pack of many is drawn as light as before. So is a ghost
-// or a rider away made before the models came, and a kit's thumbnail.
+// or a rider away made before the models came. A kit's picture in the list is the model, as the turning figure.
 import { makeScreen, secondLine } from './computer.js';
 import { GRIPS, cross, handFrame, makeHands, unit } from './hands.js';
 
 export const NEAR_M = 90, GEAR = 2.7;
 // a race's number: how far up the back from its small to the neck's foot, how far out of it
 const BIB_UP = 0.42, BIB_OUT = 0.1;
+// the models sit lower on their bikes than the page's figure -- the man's top at 0.92 of its height, 1.585 m to 1.716 m
+// (2026-12-19): a kit's picture is seen from as much nearer, so the man fills his as the page's figure did
+export const KIT_VIEW_NEAR = 0.92;
 // The page's turn of the cranks (poseRider: at 0 the right foot is at the top) as the share of the figure's one turn
 export const turnOf = phase => ((phase / (2 * Math.PI)) % 1 + 1) % 1;
 // the cranks' angle about the bike's axle for a phase: the model's stand with the right pedal forward, a quarter on
@@ -182,8 +185,8 @@ export function startRiders() {
   const THREE = window.THREE;
   if (quality() !== 'high' || typeof window.makeRider !== 'function') return { on: () => false };
   let ready = null, clone = null, fetched = null;
-  const asked = {}, models = {}, grips = {}, pageMake = window.makeRider, pagePose = window.poseRider, pageBib = window.setBib, pageRemove = window.removeRiderModel, pageChar = window.setPlayerChar, pageThumb = window.kitThumb;
-  let thumb = false, failed = false;
+  const asked = {}, models = {}, grips = {}, pageMake = window.makeRider, pagePose = window.poseRider, pageBib = window.setBib, pageRemove = window.removeRiderModel, pageChar = window.setPlayerChar, pageDrop = window.dropKitRider;
+  let failed = false, pictures = 0;
   Promise.all([import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js'), import('./vendor/three-addons/0.187.0/utils/SkeletonUtils.js')]).then(([gltf, skeletons]) => {
     clone = skeletons.clone;
     const loader = new gltf.GLTFLoader();
@@ -199,6 +202,13 @@ export function startRiders() {
   }).then(() => {
     ready = true;
     if (typeof playerAvatar !== 'undefined' && playerAvatar) setPlayerChar(settings.char); // the rider's own figure, made before the models came; the others at their next pose
+    // the kits' pictures drawn before the models came are the page's figures: drawn again, at once where the list is open
+    if (typeof kitThumbs !== 'undefined') {
+      for (const end of ['from', 'at']) KIT_THUMB_VIEW[end] = KIT_THUMB_VIEW[end].map(v => v * KIT_VIEW_NEAR);
+      kitThumbs.clear();
+      const list = document.getElementById('kitPick');
+      if (list && !list.classList.contains('hidden')) renderKits();
+    }
   }).catch(e => console.error('riders: the models did not load', e));
 
   const finer = make => {
@@ -274,12 +284,17 @@ export function startRiders() {
   };
   window.makeRider = function (ch) {
     const R = pageMake.call(this, ch);
-    if (ready && !thumb) upgrade(R);
+    if (ready) upgrade(R);
     return R;
   };
-  // a kit's thumbnail keeps the page's figure: it is drawn once by a renderer of its own and thrown away with its
-  // shapes, which are every model's
-  if (typeof pageThumb === 'function') window.kitThumb = function (...args) { thumb = true; try { return pageThumb.apply(this, args); } finally { thumb = false; } };
+  // a kit's picture in the list is the model on its bike, as the turning figure over the list -- the page's own figures
+  // stood there (the maintainer, 2026-12-19). The page draws it (js/kits.js kitThumb) and gives back what it drew: the
+  // model's own pictures here, its shapes every rider's, kept -- given back, the turning figure and every next picture
+  // loaded them anew
+  if (typeof pageDrop === 'function') window.dropKitRider = function (m) {
+    if (m.real) { m.real.g.removeFromParent(); free(m.real); pictures++; }
+    return pageDrop.call(this, m);
+  };
   if (typeof pageRemove === 'function') window.removeRiderModel = function (b) {
     const R = riderModels.get(b);
     pageRemove.call(this, b);
@@ -305,7 +320,7 @@ export function startRiders() {
   const at = new THREE.Vector3();
   window.poseRider = function (R, phase) {
     // a rider made before the models came gets its model now, once
-    if (R && !R.real && ready && !R.asked && !thumb) { R.asked = true; if (!changed(R)) upgrade(R); }
+    if (R && !R.real && ready && !R.asked) { R.asked = true; if (!changed(R)) upgrade(R); }
     const m = R && R.real;
     if (!m) return pagePose.call(this, R, phase);
     // in another picture than the ride's -- the menu's turning figure -- always the model
@@ -408,5 +423,5 @@ export function startRiders() {
       catch (e) { screenFailed = true; console.error('riders: the computer\'s screen could not be drawn, it stays as it is', e); }
     }
   });
-  return { on: () => !!ready, bars: () => shownBars, deck: () => (cockpit ? cockpit.deck : null), screen: () => (screen ? screen.shown() : '') };
+  return { on: () => !!ready, pictures: () => pictures, bars: () => shownBars, deck: () => (cockpit ? cockpit.deck : null), screen: () => (screen ? screen.shown() : '') };
 }

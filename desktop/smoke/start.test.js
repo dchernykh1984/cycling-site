@@ -168,6 +168,23 @@ describe('the app with no site', () => {
     }
   });
 
+  test('the kits\' list shows each kit on the model, as the turning figure over it does, and the models\' shapes stay', async () => {
+    // (the maintainer, 2026-12-19) the list's pictures were the page's figures beside the model; a picture drawn and
+    // given back gives back its model's own pictures alone: its shapes, every rider's, given back with it, the turning
+    // figure loaded them anew
+    await page.waitForFunction(() => appRiders.on() && prev && prev.model && prev.model.real, null, { timeout: 120000 });
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    // the list opened and its pictures drawn in one go, the turning figure's renderer read before its next frame
+    const seen = await page.evaluate(() => {
+      const shapes = prev.r.info.memory.geometries, drawn = appRiders.pictures();
+      document.querySelector('#kitBtn').click();
+      return { shapes: [shapes, prev.r.info.memory.geometries], drawn: appRiders.pictures() - drawn, shown: document.querySelectorAll('#kitPick .kit img').length };
+    });
+    await page.click('#kitBtn');
+    assert.ok(seen.shown > 0 && seen.drawn === seen.shown, JSON.stringify(seen));
+    assert.equal(seen.shapes[1], seen.shapes[0], JSON.stringify(seen));
+  });
+
   test('the graphics are a section of their own after the web\'s -- how the app draws, the sky\'s date and time, the lamps -- and the rider keeps the headlight', async () => {
     // (the maintainer, 2026-12-14) they stood in the rider's section
     const seen = await page.evaluate(() => {
