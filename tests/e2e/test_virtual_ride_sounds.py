@@ -97,6 +97,7 @@ def test_a_new_member_s_ride_makes_no_sound_at_all(page: Page, live_server):
         "shots": 0,
         "things": 0,
         "moments": 0,
+        "last": None,
     }
 
 
@@ -113,7 +114,9 @@ def test_a_ride_sounds_its_zone_once_the_volume_is_up_and_falls_quiet_back_in_th
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("() => { me.s = 1000; for (let i = 0; i < 5; i++) drawFrame(16); }")
     state = page.evaluate("soundState()")
-    assert state["riding"] and state["ctx"] in ("running", "suspended"), state
+    assert state["riding"], state
+    # awake from the ride's start: the menu's frames had put it to sleep after Start's touch (review, 2026-12-19)
+    page.wait_for_function("() => { drawFrame(16); return Sound.ctx.state === 'running'; }", polling=100, timeout=5000)
     # the meadow's beds by day, at their table's gains: its birds, its grasshoppers, its wind
     assert state["beds"] == {"birds-meadow": 1, "grasshoppers": 0.45, "wind": 0.3}, state
     page.wait_for_function(
@@ -172,3 +175,32 @@ def test_a_countdown_s_last_seconds_and_the_start_are_heard(page: Page, live_ser
     # three beeps -- 3, 2, 1 -- and the start's own, once their files have come
     page.wait_for_function("Sound.moments >= 4", polling=200, timeout=15000)
     assert page.evaluate("Sound.moments") == 4
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_moment_in_the_menu_is_heard_whole_and_moments_told_together_heard_as_the_one_that_matters_most(
+    page: Page, live_server, browser_name: str
+):
+    """A calibration's end in the menu wakes the sound and keeps it awake till its sound is over -- the menu's frames
+    put it to sleep at once (review, 2026-12-19); a finish's line told with its checkpoint is heard as the finish, a lap
+    with its record as the record."""
+    if browser_name != "chromium":
+        pytest.skip("Chromium is seen to play the MP3s; another browser here only asked")
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(4):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate("() => { for (let i = 0; i < 130; i++) drawFrame(16); }")
+    page.wait_for_function("Sound.ctx.state === 'suspended'", polling=100, timeout=5000)
+    page.evaluate("soundEvent('zeroDone')")
+    page.wait_for_function("Sound.playing > 0", polling=50, timeout=15000)
+    page.evaluate("() => { for (let i = 0; i < 130; i++) drawFrame(16); }")
+    assert page.evaluate("Sound.ctx.state") == "running"  # still sounding: not put to sleep under it
+    page.wait_for_function("Sound.playing === 0", polling=100, timeout=5000)
+    heard = page.evaluate("Sound.moments")
+    page.evaluate("() => { soundEvent('crossing'); soundEvent('finish'); }")
+    page.wait_for_function(f"Sound.moments > {heard}", polling=50, timeout=15000)
+    page.wait_for_timeout(400)
+    assert page.evaluate("[Sound.moments, Sound.last]") == [heard + 1, "finish"]
+    page.wait_for_timeout(400)  # apart from the finish by more than a step's moments
+    page.evaluate("() => { soundEvent('lap'); soundEvent('lapRecord'); }")
+    page.wait_for_function("Sound.last === 'record'", polling=50, timeout=15000)
