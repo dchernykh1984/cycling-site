@@ -18,6 +18,9 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 - **The table** is `trainer/static/trainer/virtual-ride/audio/zones.js`, apart from the drawing: a sound changes there
   and in its file, a map's look elsewhere. It is JSON inside `const SOUND_TABLE = ...;` (the Python tests read it):
   - `sounds`: a name's file and gain; `pack: true` for the desktop app's alone; `fly: true` for a call that crosses.
+    A rhythm's loop (a dragon's wings, a windmill) is made exactly periodic -- whole beats, added round its end
+    (`sound_synth._wrap`), a second more of itself after it (`_tiled`) -- and `loop: [s, s]` names a whole period
+    inside the file: the page loops that alone. Faded into itself over 3 s like a bed, its seam beat twice.
   - `zones`: `day` and `night` beds `[[sound, gain], ...]`, `spots` (calls) by day and by night, `every` [s, s].
     A zone's day is the web's own files -- the web has neither a sky clock nor the pack.
   - `biomes`: a kids' biome's zone by its English name as a slug (`Knights' Meadow` -> `knights-meadow`).
@@ -33,8 +36,11 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 - **The engine** is `audio/sound.js` (Web Audio): a zone's beds looped with 3 s equal-power seams, faded into the next
   zone's over 150 m either side of where it begins; its calls panned left or right; the app's things through panners,
   the nearest ten loops at a time. `soundState()` tells a test what is heard.
+- **A bed of two zones** is summed by power (`sqrt(sum share*gain^2)`): as loud at their border as inside either.
 - **The app** adds a zone's night by the sky (`nightOf`), its things (animals, geysers bursting, dragons' fire, rivers
   along their ways, ponds, lava, fumaroles, windmills, the volcano) and the trees' rustle by the wind and the trees near.
+  A kids' stretch of plants keeps its `kind` (js/fairy.js): the app's volcano swaps a fire field's meshes for its own,
+  and the sounds read the lava pools and fumaroles by the stretch's kind, never by a mesh's.
 
 ## Adding a route, an animal or a thing
 
