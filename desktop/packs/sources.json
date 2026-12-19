@@ -4,9 +4,7 @@
     "CC0-1.0",
     "CC-BY-4.0",
     "CC-BY-3.0",
-    "LicenseRef-Public-Domain",
-    "CC-BY-2.5",
-    "CC-BY-3.0-DE"
+    "LicenseRef-Public-Domain"
   ],
   "packs": {
     "surfaces": {
@@ -700,7 +698,7 @@
       ]
     },
     "sounds": {
-      "version": 2,
+      "version": 3,
       "files": [
         {
           "name": "baby-roar.mp3",
@@ -1008,24 +1006,24 @@
         },
         {
           "name": "windmill.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-windmill-944b7ec4bc67.mp3",
-          "sha256": "944b7ec4bc67ea5689ed8191befcd5ee26090067287233642b37876e3d800f9f",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-windmill-edc3b7af59c8.mp3",
+          "sha256": "edc3b7af59c8d06677d9b050d6673c04d24543c2a3ff254b5e204dc27a676478",
           "licence": "CC0-1.0",
           "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
           "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
         },
         {
           "name": "wings.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-wings-3df0b4d0dee6.mp3",
-          "sha256": "3df0b4d0dee6fa959fd3abd8bb31386ad7dc7c19a064105d52a1caa422f1a3b3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-wings-09503e3dfbbb.mp3",
+          "sha256": "09503e3dfbbbde3e25720763f41b4905ebaaf94b149aa4acbb4c3cb2b965b075",
           "licence": "CC0-1.0",
           "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
           "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
         },
         {
           "name": "wings-light.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-wings-light-7123b53b7ebd.mp3",
-          "sha256": "7123b53b7ebdf7fc4ef84a04bd8ab0f16f3dc5fdcdfe9371858f40a2b5459d68",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-wings-light-c0586ef70591.mp3",
+          "sha256": "c0586ef705910c3fe05b5c547a4eff797530c519108086fd1cfb100f93b6c853",
           "licence": "CC0-1.0",
           "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
           "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
