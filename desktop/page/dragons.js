@@ -124,6 +124,22 @@ export function wingLine(poses, near) {
   return (lo + hi) / 2 + (hi - lo) / 4;
 }
 
+// A still model stood in its figure's box (a Box3): turned as its part says (placed), as large as the figure times its
+// part's size, its feet on the figure's floor, its middle over the figure's. Gives its outer group, its turned group
+// and its size before the scale; null for a model of no size.
+export function fitted(THREE, model, spec, figure) {
+  const turned = placed(THREE, model, spec), wrap = new THREE.Group();
+  wrap.add(turned); wrap.updateMatrixWorld(true);
+  const own = new THREE.Box3().setFromObject(turned), size = own.getSize(new THREE.Vector3()), had = figure.getSize(new THREE.Vector3());
+  const scale = (spec.size || 1) * Math.max(had.x, had.y, had.z) / Math.max(size.x, size.y, size.z, 1e-6);
+  if (!(scale > 0 && Number.isFinite(scale))) return null;
+  const mid = own.getCenter(new THREE.Vector3());
+  turned.position.set(-mid.x, -own.min.y, -mid.z);
+  wrap.scale.setScalar(scale);
+  wrap.position.set((figure.min.x + figure.max.x) / 2, figure.min.y, (figure.min.z + figure.max.z) / 2);
+  return { wrap, turned, size };
+}
+
 // A bird's wings of feathers, each a piece of its own: every piece whose middle lies past the body's thin middle and
 // above its wings' line (wingLine), with that side, whole -- cut by faces, the body's sides beat and a feather crossing
 // the line tore in two. pos, from, to: as wingPieces'; above: the wings' line. Gives each side's faces by their numbers.
@@ -314,15 +330,9 @@ export function startDragons() {
   // figure's largest measure, its feet on the figure's. A flier's wings are cut from it to beat; one of a single
   // colour is painted.
   function stand({ g, a }, spec, gltf) {
-    const figure = box(g), model = gltf.scene.clone(true), turned = placed(THREE, model, spec), wrap = new THREE.Group();
-    wrap.add(turned); wrap.updateMatrixWorld(true);
-    const own = new THREE.Box3().setFromObject(turned), size = own.getSize(new THREE.Vector3()), had = figure.getSize(new THREE.Vector3());
-    const scale = (spec.size || 1) * Math.max(had.x, had.y, had.z) / Math.max(size.x, size.y, size.z, 1e-6);
-    if (!(scale > 0 && Number.isFinite(scale))) return;
-    const mid = own.getCenter(new THREE.Vector3());
-    turned.position.set(-mid.x, -own.min.y, -mid.z);
-    wrap.scale.setScalar(scale);
-    wrap.position.set((figure.min.x + figure.max.x) / 2, figure.min.y, (figure.min.z + figure.max.z) / 2);
+    const model = gltf.scene.clone(true), fit = fitted(THREE, model, spec, box(g));
+    if (!fit) return;
+    const { wrap, turned, size } = fit;
     if (spec.tint != null) model.traverse(o => {
       // its light parts alone: a bear's eyes and nose stay dark
       if (!o.isMesh) return;
