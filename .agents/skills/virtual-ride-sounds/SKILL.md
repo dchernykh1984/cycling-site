@@ -18,9 +18,14 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 - **The table** is `trainer/static/trainer/virtual-ride/audio/zones.js`, apart from the drawing: a sound changes there
   and in its file, a map's look elsewhere. It is JSON inside `const SOUND_TABLE = ...;` (the Python tests read it):
   - `sounds`: a name's file and gain; `pack: true` for the desktop app's alone; `fly: true` for a call that crosses.
-    A rhythm's loop (a dragon's wings, a windmill) is made exactly periodic -- whole beats, added round its end
-    (`sound_synth._wrap`), a second more of itself after it (`_tiled`) -- and `loop: [s, s]` names a whole period
-    inside the file: the page loops that alone. Faded into itself over 3 s like a bed, its seam beat twice.
+    **A sound of a movement drawn is one beat, played by the movement** -- never a loop of a rhythm of its own. A
+    dragon's wings looped at their own pace beat out of step with the wings drawn (the maintainer, 2026-12-19), and a
+    windmill's loop turned at one pace where each windmill turns at its own. So a wing's downstroke (`flap`, with its
+    upstroke's share `up`) and a sail's sweep (`sail`, `creak` once a turn) are each a short file, and
+    `desktop/page/sounds.js` plays one as the drawing makes it: `wingBeat` turns a wing's height frame by frame into
+    its starts down and up (a model's wing tip that beats most through its clip, `dragons.js wingTip`; a figure's
+    left wing; a still model's cut wings), `sailBeat` a windmill's sails' turn into their sweeps past the bottom.
+    Whatever new moves and sounds -- hooves, a pump, a paddle -- is heard the same way, from what is drawn.
   - `zones`: `day` and `night` beds `[[sound, gain], ...]`, `spots` (calls) by day and by night, `every` [s, s].
     A zone's day is the web's own files -- the web has neither a sky clock nor the pack.
   - `biomes`: a kids' biome's zone by its English name as a slug (`Knights' Meadow` -> `knights-meadow`).
@@ -81,8 +86,9 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   - Not found free on 2026-12-19: a camel (silent), a zebra (a donkey's bray, its nearest kin, a little higher), a
     mouse's squeak (a guinea pig's, higher; a mouse's own are mostly beyond hearing), a macaw (all BY-SA).
 - **The NPS sound gallery** (www.nps.gov/subjects/sound/gallery.htm): public domain, short clips (2-30 s) for calls.
-- **Make what is noise**: wind, leaves, bamboo, fizz, cave drips, a dragon's wings and fire, a volcano's rumble, a
-  windmill, ice cracking, distant traffic, chimes -- `scripts/virtual_ride/sound_synth.py`, seeded, the site's (CC0).
+- **Make what is noise**: wind, leaves, bamboo, fizz, cave drips, a wing's downstroke and a dragon's fire, a
+  volcano's rumble, a windmill's sail and creak, ice cracking, distant traffic, chimes --
+  `scripts/virtual_ride/sound_synth.py`, seeded, the site's (CC0).
 
 ## Making a file
 
@@ -105,7 +111,7 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 
 - `tests/test_virtual_ride_sounds.py`: every biome has a zone, every sound its file and its credit, the pack pinned with
   licences it may ship, the day the web's own, the moments the code tells, the routes' scale, the sources' licences, the
-  app's credits naming every source, a rhythm made as long as the period the page loops of it.
+  app's credits naming every source, a movement's sound played beat by beat and never looped.
 - `tests/e2e/test_virtual_ride_sounds.py`: one volume and its place in the pause (shut by Resume or Quit), an old ride
   volume dropped, zones shared round a border and a shared bed as loud there, a town rising with its buildings, nothing
   made at volume 0, a ride heard and falling quiet, the countdown heard, a lap or segment record, a step's moments heard
@@ -115,4 +121,6 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 - `desktop/test/sounds.test.js`: the night's share, the leaves', a river's nearest point, a kids' river's side on every
   lap, the scale (`scaled`), an animal's sound (`animalSource`), a stretch's sounding plants (`soundingChunk`), the pack
   asked for each ride (`packAsker`), the trees counted where they stand on high too (`treeCells`, `treesNear`), a real
-  river's ways joined (`joinedWays`), a dragon's fire and a geyser's burst once each (`shotsDue`).
+  river's ways joined (`joinedWays`), a dragon's fire and a geyser's burst once each (`shotsDue`), a wing heard
+  starting down once a stroke and mid-way down (`wingBeat`), a windmill's sails and creak at its own pace
+  (`sailBeat`), the four nearest beating things (`beatsDue`), a wing's height drawn (`wingUp`).
