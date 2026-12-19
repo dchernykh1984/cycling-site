@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { leavesShare, nearestOnLine, nightOf, riverPlace, scaled } from '../page/sounds.js';
+
+test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
+  assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
+  assert.equal(nightOf({ day: 0, dusk: 0 }), 1);
+  const dusk = nightOf({ day: 0.1, dusk: 1 });
+  assert.ok(dusk > 0.5 && dusk < 0.7, dusk); // the dusk's glow counts as some day: the crickets come in before the dark
+  assert.equal(nightOf(null), 0); // no sky yet: day
+});
+
+test('the trees rustle as the wind blows and as many trees stand near: a breath of it with no wind set', () => {
+  assert.equal(leavesShare(8, 25), 1);
+  assert.equal(leavesShare(16, 50), 1); // no louder than whole
+  assert.equal(leavesShare(4, 25), 0.5);
+  assert.equal(leavesShare(0, 25), 0.15); // no wind set: still a breath
+  assert.equal(leavesShare(8, 0), 0); // no trees: no rustle
+  assert.ok(Math.abs(leavesShare(8, 5) - 0.2) < 1e-9);
+});
+
+test('a river is heard from its point nearest the camera, along its way, never past its ends', () => {
+  const line = [[0, 0], [100, 0], [100, 100]];
+  assert.deepEqual(nearestOnLine(line, 30, 12), { x: 30, z: 0, d: 12 });
+  assert.deepEqual(nearestOnLine(line, 110, 40), { x: 100, z: 40, d: 10 });
+  const past = nearestOnLine(line, -50, 0);
+  assert.deepEqual([past.x, past.z, past.d], [0, 0, 50]);
+});
+
+test('a kids\' river runs past the road within its stretch, on its side till it crosses and on the other after', () => {
+  const river = { off: 26, w: 14, cross: 700 }, from = 2780, to = 4170;
+  assert.deepEqual(riverPlace(river, from, to, 3000), { s: 3000, off: 26 });
+  assert.deepEqual(riverPlace(river, from, to, 3600), { s: 3600, off: -26 }); // past its crossing, 700 m in
+  assert.deepEqual(riverPlace(river, from, to, 1000), { s: 2810, off: 26 }); // a rider before its stretch hears its start
+  assert.deepEqual(riverPlace(river, from, to, 9000), { s: 4140, off: -26 }); // and after it its end
+  assert.deepEqual(riverPlace({ off: -60, w: 20 }, 0, 1000, 500), { s: 500, off: -60 }); // one that never crosses
+});
+
+test('on a route of a thumb\'s scale a thing sounds lower and slower and is heard from as many times as far', () => {
+  const bee = { loop: 'buzz', range: 12, ref: 1, gain: 0.6 };
+  assert.deepEqual(scaled(bee, 0.5), { loop: 'buzz', range: 24, ref: 2, gain: 0.6, rate: 0.5 });
+  assert.equal(scaled(bee), bee); // a route at its own size: as it is
+  assert.equal(scaled({ calls: ['croak'], range: 35 }, 0.5).ref, 16); // a thing with no ref of its own: the panner's 8
+});

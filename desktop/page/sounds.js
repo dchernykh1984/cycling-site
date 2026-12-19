@@ -1,0 +1,152 @@
+// The app's own sounds (the maintainer, 2026-12-19, tmp/tasks.txt task 25): what the web does not hear. The page plays a
+// ride's zones by day (trainer/.../audio/sound.js); here a zone's night beds come in by the sky's clock, and each thing
+// on the map sounds where it stands -- a kids' map's animals by their kinds, a dragon's wings and its fire as it breathes
+// it, a geyser as it bursts, a windmill, lava pools and fumaroles, a pond, a river and the volcano, a real map's rivers
+// along their OpenStreetMap ways -- and the trees rustle as loud as the wind and as many of them as stand round the
+// camera. What each says is the page's table (audio/zones.js "animals" and "things"); the files come in the sounds pack,
+// fetched once: a thing whose sound has not come yet is silent, as on the web.
+import { lookOf, SEA_FROM_M } from './streams.js';
+
+const TREES_CELL_M = 20, TREES_NEAR_M = 40, TREES_FULL = 25; // the trees counted round the camera, as many as rustle fully
+const RIVER_EVERY_M = 4; // a river's nearest point found again once the camera has moved this far
+const POND_FROM_M = 10; // a pond as small as a geyser's foot is no pond
+
+// How much of the night it is, 0 by day and 1 at night, by the sky's light (sky.js lightOf): the dusk's glow counts as
+// some day, so that the day's birds fall quiet and the night's crickets come in as the light goes
+export function nightOf(light) {
+  return light ? Math.min(1, Math.max(0, 1 - Math.max(light.day, light.dusk * 0.4))) : 0;
+}
+
+// The trees' rustle's share: as the wind blows (a breath of it when none is set) and as many trees stand near
+export function leavesShare(windMs, trees) {
+  const wind = Math.min(1, Math.max(0.15, (windMs || 0) / 8));
+  return wind * Math.min(1, trees / TREES_FULL);
+}
+
+// The point of a line ([[x, z], ...]) nearest to (x, z): { x, z, d }
+export function nearestOnLine(line, x, z) {
+  let best = { x: line[0][0], z: line[0][1], d: Infinity };
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [ax, az] = line[i], [bx, bz] = line[i + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+    const t = l2 ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l2)) : 0, px = ax + dx * t, pz = az + dz * t;
+    const d = Math.hypot(x - px, z - pz);
+    if (d < best.d) best = { x: px, z: pz, d };
+  }
+  return best;
+}
+
+// Where a kids' biome's river runs past the road at s metres: { s, off } -- its stretch from 30 m into the biome to 30 m
+// before its end, on its side till it crosses the road and on the other side after (js/fairy.js fairyInRiver)
+export function riverPlace(river, from, to, s) {
+  const at = Math.min(to - 30, Math.max(from + 30, s));
+  return { s: at, off: river.cross != null && at >= from + river.cross ? -river.off : river.off };
+}
+
+// A thing's sound at a route's scale (audio/zones.js "routes"; the maintainer, 2026-12-19): on Thumbelina's, a rider a
+// thumb tall hears a bee as a big thing -- lower and slower by the scale, heard from as many times as far
+export function scaled(def, scale = 1) {
+  return scale === 1 ? def : { ...def, rate: scale, range: def.range / scale, ref: (def.ref || 8) / scale };
+}
+
+export function startSounds(sky) {
+  if (typeof Sound === 'undefined' || typeof SOUND_TABLE === 'undefined') return null;
+  Sound.night = () => nightOf(sky.light());
+  Sound.pack = file => window.desktop.asset('sounds', file);
+  let built = null, asked = false, trees = null;
+  const things = SOUND_TABLE.things, animals = SOUND_TABLE.animals;
+  // a thing standing still: its place once
+  const still = (def, x, y, z, extra) => { const p = { x, y, z }; return { ...def, ...extra, at: () => p }; };
+  function sourcesOf(w) {
+    const out = [], T = w.T, route = T.route, fair = w.fair, o = {}, own = (SOUND_TABLE.routes || {})[route.id] || {};
+    const scale = own.scale || 1, heard = { ...animals, ...(own.animals || {}) };
+    if (fair) {
+      fair.animals.forEach(a => {
+        const def = heard[a.kind];
+        if (!def || a.move === 'sleep') return; // a sleeper says nothing
+        out.push({ ...def, animal: a, loop: a.move === 'fly' ? def.loop : null, at: () => (a.g.visible ? a.g.position : null) });
+      });
+      fair.ponds.forEach(pd => {
+        const b = route.biomes[pd.biome];
+        if (pd.nohome || pd.r < POND_FROM_M || !b) return;
+        const lemonade = (b.ponds || []).some(p => p.drink);
+        out.push(still(lemonade ? things.lemonade : things.pond, pd.x, pd.water, pd.z));
+      });
+      route.biomes.forEach((b, k) => {
+        if (!b.river || b.river.w >= SEA_FROM_M) return; // an island's sea is its zone's waves
+        const from = b.m, to = k + 1 < route.biomes.length ? route.biomes[k + 1].m : T.L, choc = lookOf(parseInt(String(b.river.c || '#2fa8d8').slice(1), 16)) === 'chocolate';
+        out.push({ ...(choc ? things.chocolate : things.river), at: p => {
+          const r = riverPlace(b.river, from, to, (me.vis || me).s);
+          sampleAt(T, r.s, o); p.x = o.x + o.rx * r.off; p.y = o.y; p.z = o.z + o.rz * r.off;
+          return p;
+        } });
+      });
+      fair.chunks.forEach(c => c.meshes.forEach(m => {
+        const def = things[m.userData.kind];
+        if (!def || !m.isInstancedMesh) return;
+        const M = new THREE.Matrix4(), P = new THREE.Vector3();
+        for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); P.setFromMatrixPosition(M); out.push(still(def, P.x, P.y, P.z)); }
+      }));
+    }
+    scenery.traverse(g => {
+      const P = new THREE.Vector3();
+      if (g.name === 'geyser') { g.getWorldPosition(P); out.push(still(things.geyser, P.x, P.y + 1, P.z, { geyser: g })); }
+      else if (g.name === 'windmill') { g.getWorldPosition(P); out.push(still(things.windmill, P.x, P.y + 8, P.z)); }
+      else if (g.userData.volcano) { g.getWorldPosition(P); out.push(still(things.volcano, P.x, P.y + g.userData.volcano.h * 0.6, P.z)); }
+    });
+    // a real map's rivers, along their ways: each heard from its point nearest the camera, found again as it moves
+    (route.water || []).forEach(wt => {
+      if (wt.area || !wt.pts || wt.pts.length < 2) return;
+      const line = wt.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; });
+      let seen = null, near = null;
+      out.push({ ...things.river, gain: things.river.gain * Math.min(1.2, Math.max(0.4, (wt.w || 4) / 8)), at: p => {
+        const c = camera.position;
+        if (!seen || Math.hypot(c.x - seen.x, c.z - seen.z) > RIVER_EVERY_M) { seen = { x: c.x, z: c.z }; near = nearestOnLine(line, c.x, c.z); }
+        p.x = near.x; p.y = c.y - 3; p.z = near.z;
+        return p;
+      } });
+    });
+    return out.map(s => scaled(s, scale));
+  }
+  // the trees in cells, counted round the camera as it goes
+  function treesOf() {
+    const im = scenery && scenery.getObjectByName('trunks'), cells = new Map(), M = new THREE.Matrix4(), P = new THREE.Vector3();
+    if (im) for (let i = 0; i < im.count; i++) {
+      im.getMatrixAt(i, M); P.setFromMatrixPosition(M);
+      const key = Math.floor(P.x / TREES_CELL_M) + ',' + Math.floor(P.z / TREES_CELL_M);
+      cells.set(key, (cells.get(key) || 0) + 1);
+    }
+    return (x, z) => {
+      const r = Math.ceil(TREES_NEAR_M / TREES_CELL_M), gx = Math.floor(x / TREES_CELL_M), gz = Math.floor(z / TREES_CELL_M);
+      let n = 0;
+      for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) n += cells.get((gx + dx) + ',' + (gz + dz)) || 0;
+      return n * Math.PI * TREES_NEAR_M * TREES_NEAR_M / ((2 * r + 1) * TREES_CELL_M) ** 2; // the square's count as the circle's
+    };
+  }
+  let treesAt = 0;
+  appHooks.frame.push(() => {
+    if (!world || !scenery) return;
+    if (world !== built) {
+      built = world; Sound.sources = sourcesOf(world); trees = treesOf();
+      if (!asked) { asked = true; window.desktop.fetchPacks(['sounds']); }
+    }
+    // a dragon's fire as it breathes it, a geyser's burst as it rises: each once, where it is
+    Sound.sources.forEach(s => {
+      if (s.animal && s.animal.fire) {
+        const on = s.animal.fire.visible && s.animal.g.visible;
+        if (on && !s.firing && Sound.ctx) soundShot(s.fire, s.animal.g.position, s.gain, s.ref, s, s.rate);
+        s.firing = on;
+      } else if (s.geyser) {
+        const up = (s.geyser.userData.burst || 0) > 0.05;
+        if (up && !s.bursting && Sound.ctx) soundShot(s.burst, s.at(), s.gain, s.ref, null, s.rate);
+        s.bursting = up;
+      }
+    });
+    // the trees' rustle, its count taken a few times a second
+    const leaves = things.leaves;
+    if (leaves && trees && ++treesAt % 10 === 0) {
+      const c = camera.position, wind = typeof rideWind !== 'undefined' && rideWind ? rideWind.ms : 0;
+      Sound.layers.set(leaves.bed, leaves.gain * leavesShare(wind, trees(c.x, c.z)));
+    }
+  });
+  return { sourcesOf: () => Sound.sources.length };
+}
