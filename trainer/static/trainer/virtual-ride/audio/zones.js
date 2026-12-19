@@ -24,7 +24,8 @@
      butterfly is: "loop" a sound all the while, "calls" now and then, "every" [s, s], "range" metres it is heard
      within, "ref" metres within which it is at its gain; "flap" a wing's downstroke as its wings drawn start down,
      "up" its upstroke's share of it as they start up (none without); a dragon's "fire" as it breathes it, heard
-     "fireReach" times as far as the dragon and lowered by its size half as much (desktop/page/sounds.js fireHow).
+     at its gain within "fireRef" times the dragon's ref, heard within "fireRange" times its range, softer toward that
+     edge, and lowered by its size half as much (desktop/page/sounds.js fireHow).
      An animal larger than its kind's middle size is heard further and lower, as the square root of how many times
      larger it is (desktop/page/sounds.js bySize): the volcano's giant dragons from the road.
    things: the same for what stands on a map and sounds: a river, a pond, a geyser and its "burst", a windmill -- its
@@ -199,7 +200,7 @@ const SOUND_TABLE = {
     "control": "checkpoint", "crossing": "checkpoint", "finish": "finish", "planDone": "finish", "planStep": "step",
     "planSoon": "soon", "star": "star", "lost": "lost", "back": "back", "shot": "shutter", "zeroDone": "done", "zeroFailed": "warn"},
   "animals": {
-    "dragon": {"flap": "flap", "up": 0.35, "calls": ["roar"], "every": [14, 32], "range": 300, "ref": 30, "gain": 1, "fire": "fire", "fireReach": 8},
+    "dragon": {"flap": "flap", "up": 0.35, "calls": ["roar"], "every": [14, 32], "range": 300, "ref": 30, "gain": 1, "fire": "fire", "fireRef": 8, "fireRange": 3},
     "babydragon": {"calls": ["baby-roar"], "every": [8, 20], "range": 70, "ref": 5, "gain": 0.8},
     "bee": {"loop": "buzz", "range": 12, "ref": 1, "gain": 0.6},
     "bird": {"calls": ["song"], "every": [5, 14], "range": 70, "ref": 5, "gain": 0.8},

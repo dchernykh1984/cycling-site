@@ -225,31 +225,38 @@ export function treesNear(cells, x, z) {
 
 // A dragon's fire as it breathes it, a geyser's burst as it rises: each once as it starts, where it is, within its
 // range of the camera -- a fire's its own, fireHow --, and none while the sound sleeps (awake false); shoot(source,
-// sound, place, { ref: metres within which it is at its gain, rate }) plays it, as handed: a ref put together by the
-// caller went untested (review). A breath begun out of range is not heard as the rider comes near: its start was
+// sound, place, { ref: metres within which it is at its gain, range, rate, d: how far it is }) plays it, as handed --
+// a ref put together by the caller went untested (review) --, softer toward its range's edge as a call is. A breath
+// begun out of range is not heard as the rider comes near: its start was
 export function shotsDue(sources, cam, awake, shoot) {
-  const near = (p, range) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < range;
+  const away = p => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z);
   sources.forEach(s => {
     if (s.animal && s.animal.fire) {
-      const on = s.animal.fire.visible && s.animal.g.visible, how = fireHow(s);
-      if (on && !s.firing && awake && near(s.animal.g.position, how.range)) shoot(s, s.fire, s.animal.g.position, how);
+      const on = s.animal.fire.visible && s.animal.g.visible;
+      if (on && !s.firing && awake) {
+        const how = fireHow(s), d = away(s.animal.g.position);
+        if (d < how.range) shoot(s, s.fire, s.animal.g.position, { ...how, d });
+      }
       s.firing = on;
     } else if (s.geyser) {
       const up = (s.geyser.userData.burst || 0) > 0.05;
-      if (up && !s.bursting && awake && near(s.at(), s.range)) shoot(s, s.burst, s.at(), { ref: s.ref, rate: s.rate || 1 });
+      if (up && !s.bursting && awake) {
+        const p = s.at(), d = away(p);
+        if (d < s.range) shoot(s, s.burst, p, { ref: s.ref, range: s.range, rate: s.rate || 1, d });
+      }
       s.bursting = up;
     }
   });
 }
 
 // How a dragon's fire is heard (the maintainer, 2026-12-19: "the flame should be much louder" -- the volcano's leader's
-// was not heard, or not told for a flame, from a road 0.7 to 1.7 km off it): "fireReach" times as far as the dragon
-// itself, at its gain within as many times its ref, and lowered by its size half as much as its wings and roar
-// (bySize's fireRate, at a route's scale as the rest): lowered as they are, it came 1.1 octaves down, 6 s of hum for
-// a 2.6 s flame -- now a fire's roar of some 4 s, its tail still a second past the flame
+// was not heard, or not told for a flame, from a road 0.7 to 1.7 km off it): at its gain within "fireRef" times the
+// dragon's own ref, heard within "fireRange" times its range -- the volcano's side of the loop; as far as its ref, the
+// leader's roar every 9 s reached the start and the dark forest, the whole loop (review) --, and lowered by its size
+// half as much as its wings and roar (bySize's fireRate, at a route's scale as the rest): lowered as they are, it came
+// 1.1 octaves down, 6 s of hum for a 2.6 s flame -- now a fire's roar of some 4 s, its tail still a second past it
 export function fireHow(s) {
-  const reach = s.fireReach || 1;
-  return { ref: (s.ref || 8) * reach, range: s.range * reach, rate: s.fireRate ?? s.rate ?? 1 };
+  return { ref: (s.ref || 8) * (s.fireRef || 1), range: s.range * (s.fireRange || 1), rate: s.fireRate ?? s.rate ?? 1 };
 }
 
 export function startSounds(sky) {
@@ -322,7 +329,7 @@ export function startSounds(sky) {
     }
     askPack(me, soundVolume());
     // a dragon's fire follows it as it flies; a geyser's burst stands where it rose
-    shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p, how) => soundShot(name, p, s.gain, how.ref, s.animal ? s : null, how.rate));
+    shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p, how) => soundShot(name, p, s.gain * soundEdge(how.d, how.range), how.ref, s.animal ? s : null, how.rate));
     // a wing's beat, a sail's sweep, as they are drawn: following a flier as it flies, softer toward its range's edge
     // as a call is -- coming in with a jump at it (review) --, started as much earlier as the sound's way out is late,
     // a frame of it the picture's own way to the screen
