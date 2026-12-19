@@ -68,6 +68,7 @@ export function partOf(kind, move, leader) {
   return leader ? 'leader' : move === 'sleep' ? 'sleeper' : 'flyer';
 }
 const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4, LOOK_EVERY = 30; // a walking baby's bob, of its size; far ones posed every few frames
+const WING_SAMPLES = 16; // moments of a clip looked at for the wing tip that beats the most
 
 // The pieces of a mesh: its faces joined at their corners, each piece its faces' numbers. pos: the faces' corners in a
 // row, nine numbers a face; near: how close two corners lie to be one.
@@ -323,6 +324,7 @@ export function startDragons() {
     const mixer = new THREE.AnimationMixer(model), clip = clipOf(gltf, spec), action = mixer.clipAction(clip);
     if (spec.pingpong) action.setLoop(THREE.LoopPingPong, Infinity);
     action.timeScale = spec.speed || 1; action.play();
+    if (a) a.wing = wingTip(model, mixer, clip); // its wings' beat heard as its clip beats them (sounds.js), not the figure's
     mixer.setTime(((a ? a.ph : 0) * 7.3) % clip.duration); // each its own moment: a flock flapped as one
     riding.push({ g, mixer, model, baby: !a || a.kind === 'babydragon', y0: model.position.y, walk: 0, last: null, size: size.y });
   }
@@ -345,6 +347,25 @@ export function startDragons() {
     wrap.traverse(o => { o.userData.dragonModel = true; });
     g.add(wrap); g.updateMatrixWorld(true);
     riding.push({ g, still: true, model: turned, wings, spec, y0: turned.position.y, tall: size.y, long: Math.max(size.z, size.x), walk: 0, beat: (a ? a.ph : 0) * 7.3, last: null });
+    // its wings' beat heard as they beat (sounds.js): the right one's turn, up as it opens (alive), the left's its mirror
+    if (a && wings) a.wing = () => wings[1].rotation.z;
+  }
+  // The tip of a model's wing as its clip beats it, for its beat to be heard as it is drawn (sounds.js wingUp): of its
+  // nodes named a wing -- a tail's fins apart -- the one that rises and falls the most through the clip, sampled before
+  // it plays; how high it stands in the model's own frame, whatever way the model flies. null for one without wings
+  function wingTip(model, mixer, clip) {
+    const nodes = [], v = new THREE.Vector3();
+    model.traverse(o => { if (/wing/i.test(o.name) && !/tail/i.test(o.name)) nodes.push(o); });
+    if (!nodes.length) return null;
+    const lo = nodes.map(() => Infinity), hi = nodes.map(() => -Infinity);
+    for (let k = 0; k < WING_SAMPLES; k++) {
+      mixer.setTime(k * clip.duration / WING_SAMPLES); model.updateMatrixWorld(true);
+      nodes.forEach((o, i) => { const y = model.worldToLocal(o.getWorldPosition(v)).y; lo[i] = Math.min(lo[i], y); hi[i] = Math.max(hi[i], y); });
+    }
+    let best = 0;
+    nodes.forEach((_, i) => { if (hi[i] - lo[i] > hi[best] - lo[best]) best = i; });
+    const tip = nodes[best];
+    return () => model.worldToLocal(tip.getWorldPosition(v)).y;
   }
   // A still model's life this frame: its wings' beat; its walk's rock and bob, by the way its figure has gone
   function alive(r, dt) {

@@ -71,11 +71,12 @@ def test_every_sound_a_zone_animal_or_thing_names_is_in_the_table():
         named += spots.get("day", []) + spots.get("night", [])
     for kind in ("animals", "things"):
         for what in table[kind].values():
-            named += [what[k] for k in ("loop", "fire", "burst", "bed") if what.get(k)] + what.get("calls", [])
+            named += [what[k] for k in ("loop", "fire", "burst", "bed", "flap", "sail", "creak") if what.get(k)]
+            named += what.get("calls", [])
     named += list(table["events"].values())
     for own in table["routes"].values():
         for what in own.get("animals", {}).values():
-            named += [what[k] for k in ("loop", "fire") if what.get(k)] + what.get("calls", [])
+            named += [what[k] for k in ("loop", "fire", "flap") if what.get(k)] + what.get("calls", [])
     missing = sorted({n for n in named if n not in sounds})
     assert not missing, missing
     unheard = sorted(set(sounds) - set(named))
@@ -199,12 +200,13 @@ def test_the_app_s_credits_name_every_source_of_its_sounds():
     assert pages and not missing, missing
 
 
-def test_a_rhythm_is_made_as_long_as_the_period_the_page_loops_of_it():
-    # a dragon's wings or a windmill looped on a period apart from the one they were made to beat twice at the seam
+def test_a_movement_drawn_sounds_its_beats_as_it_makes_them_never_a_loop_of_a_rhythm_of_its_own():
+    # a dragon's loop of wings beat out of step with the wings drawn (the maintainer, 2026-12-19): a wing's beat, a
+    # sail's sweep is one sound played as the movement drawn makes it (desktop/page/sounds.js beatsDue)
     table = _table()
-    maker = (Path(settings.BASE_DIR) / "scripts" / "virtual_ride" / "sounds.py").read_text(encoding="utf-8")
-    loops = {name: about["loop"] for name, about in table["sounds"].items() if "loop" in about}
-    assert loops, "no rhythm"
-    for name, (start, end) in loops.items():
-        assert 0.3 <= start < end, (name, start, end)  # clear of a file's start and an MP3's padding
-        assert f'loop_seconds("{name}")' in maker, name
+    assert not [name for name, about in table["sounds"].items() if "loop" in about]
+    beating = {**table["animals"], **table["routes"]["thumbelina"]["animals"]}
+    assert beating["dragon"].get("flap") and not beating["dragon"].get("loop")
+    assert beating["butterfly"].get("flap") and not beating["butterfly"].get("loop")
+    windmill = table["things"]["windmill"]
+    assert windmill.get("sail") and windmill.get("creak") and not windmill.get("loop")

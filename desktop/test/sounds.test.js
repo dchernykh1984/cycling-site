@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { animalSource, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, scaled, shotsDue, soundingChunk, treeCells, treesNear } from '../page/sounds.js';
+import { animalSource, beatsDue, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, sailBeat, scaled, shotsDue, soundingChunk, treeCells, treesNear, wingBeat, wingUp } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -141,4 +141,58 @@ test('a dragon\'s fire is heard once a breath and a geyser once a burst, near th
   fire.visible = false; frame(); g.position = { x: 500, y: 0, z: 0 }; fire.visible = true; frame();
   g.position = { x: 30, y: 10, z: 0 }; frame();
   assert.equal(shots.length, 3);
+});
+
+test('a wing is heard starting down once a stroke, mid-way down its stroke, and starting up as it turns, a wiggle never', () => {
+  const st = {}, beats = [], f = 1.2, fps = 60;
+  for (let i = 0; i < 5 * fps; i++) {
+    const t = i / fps, wiggle = 0.02 * Math.sin(2 * Math.PI * 9 * t); // a model's small shake within its stroke
+    const b = wingBeat(st, Math.sin(2 * Math.PI * f * t) + wiggle);
+    if (b) beats.push([b, t]);
+  }
+  const downs = beats.filter(([b]) => b === 'down').map(([, t]) => t), ups = beats.filter(([b]) => b === 'up');
+  assert.equal(downs.length, 6); // its six tops in five seconds, the first one too
+  assert.equal(ups.length, 6);
+  downs.slice(1).forEach(t => {
+    const after = ((t * f - 0.25) % 1 + 1) % 1; // how far past its top, in strokes
+    assert.ok(after > 0.05 && after < 0.2, `${t}: ${after}`); // within the first fifth of its way down
+  });
+});
+
+test('a windmill\'s sails are heard as each sweeps past the bottom, a creak once a turn, at the windmill\'s own pace', () => {
+  for (const speed of [0.5, 1]) {
+    const st = {}, heard = [];
+    for (let i = 0; i <= 60 * 2 * Math.PI / speed + 2; i++) heard.push(...sailBeat(st, speed * i / 60 + 1e-6, speed)); // a turn and a little
+    assert.equal(heard.filter(k => k === 'sail').length, 4, String(speed));
+    assert.equal(heard.filter(k => k === 'creak').length, 1, String(speed));
+  }
+});
+
+test('the beats of the four nearest beating things are heard, none past a range nor while the sound sleeps', () => {
+  const cam = { x: 0, y: 0, z: 0 }, at = d => () => ({ x: d, y: 0, z: 0 });
+  let up = 0;
+  const wings = [10, 20, 30, 40, 50].map(d => ({ wing: () => up, flap: 'flap', up: 0.35, range: 100, at: at(d), d }));
+  const far = { wing: () => up, flap: 'flap', range: 100, at: at(150), d: 150 };
+  const mill = { sails: { turned: () => up * 10, speed: 1 }, sail: 'sail', creak: 'creak', range: 100, at: at(5), d: 5 };
+  const shots = [];
+  const run = (awake = true) => {
+    for (let i = 0; i < 120; i++) { up = Math.sin(i / 60 * 2 * Math.PI); beatsDue([...wings, far, mill], cam, awake, (s, name, share) => shots.push([s.d, name, share])); }
+  };
+  run();
+  const who = new Set(shots.map(([d]) => d));
+  assert.deepEqual([...who].sort((a, b) => a - b), [5, 10, 20, 30]); // the nearest four: the windmill and three wings
+  assert.ok(shots.some(([d, name, share]) => d === 10 && name === 'flap' && share === 0.35)); // its upstroke, softer
+  assert.ok(shots.some(([d, name]) => d === 5 && name === 'sail'));
+  shots.length = 0; run(false);
+  assert.equal(shots.length, 0);
+  assert.equal(far.beat, null); // out of range: starts over as it comes back
+});
+
+test('a wing\'s height is its model\'s where the app draws one, else the web figure\'s left wing, none without wings', () => {
+  const g = { userData: { parts: { wingL: { rotation: { z: 0.4 } } } } };
+  assert.equal(wingUp({ g }), 0.4);
+  assert.equal(wingUp({ g, wing: () => 7 }), 7);
+  assert.equal(wingUp({ g: { userData: { parts: { head: {} } } } }), null);
+  assert.equal(animalSource({ g, move: 'fly' }, { flap: 'flap', range: 80 }).wing(), 0.4);
+  assert.equal(animalSource({ g, move: 'fly' }, { loop: 'buzz', range: 12 }).wing, undefined);
 });

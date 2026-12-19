@@ -18,6 +18,7 @@ cicadas.mp3: Walking in a mediterran.ogg, aldor (PDSounds), LicenseRef-Public-Do
 cisticola.mp3: Wailing Cisticola (Cisticola lais) (W1CDR0001145 BD25).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Wailing_Cisticola_%28Cisticola_lais%29_%28W1CDR0001145_BD25%29.ogg -- cut, mixed and made as loud as the others
 coyote.mp3: Coyotes, Mojave National Preserve, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
 crane.mp3: Yellowstone sound library - Sandhill Crane - 002.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Sandhill_Crane_-_002.mp3 -- cut, mixed and made as loud as the others
+creak.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 creek.mp3: Forest lawn creek.ogg, Dsw4, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Forest_lawn_creek.ogg -- cut, mixed and made as loud as the others
 crickets.mp3: Crickets, Mojave National Preserve, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm; Country night noise.ogg, hc (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Country_night_noise.ogg -- cut, mixed and made as loud as the others
 croak.mp3: Green treefrog, Everglades National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
@@ -27,6 +28,8 @@ eagle.mp3: Bald eagle, Yellowstone National Park, National Park Service, License
 fire-crackle.mp3: Campfire sound ambience.ogg, Glaneur de sons, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg -- cut, mixed and made as loud as the others
 fire.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 fizz.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+flap-light.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+flap.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 flicker.mp3: Northern flicker, Yosemite National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
 frogs.mp3: Pseudacris triseriata chorus.wav, Dawn VanDeman, CC0-1.0, https://commons.wikimedia.org/wiki/File:Pseudacris_triseriata_chorus.wav -- cut, mixed and made as loud as the others
 fumarole.mp3: Yellowstone sound library - Beryl Spring - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beryl_Spring_-_001.mp3 -- cut, mixed and made as loud as the others
@@ -86,6 +89,7 @@ roar.mp3: Yellowstone sound library - Grizzly Bears Roar - 001.mp3, NPS & MSU Ac
 robin.mp3: American robin, Yellowstone National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
 rooster.mp3: Chickens, Minute Man National Historical Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
 rumble.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+sail.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 savanna.mp3: Royal Natal National Park dawn chorus (W1CDR0001146 BD3).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Royal_Natal_National_Park_dawn_chorus_%28W1CDR0001146_BD3%29.ogg -- cut, mixed and made as loud as the others
 scops-owl.mp3: African Scops Owl (Otus senegalensis) (022A-WA03044X0041-0006M0).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:African_Scops_Owl_%28Otus_senegalensis%29_%28022A-WA03044X0041-0006M0%29.ogg -- cut, mixed and made as loud as the others
 sheep.mp3: Sheep bleating.ogg, earthcalling (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg -- cut, mixed and made as loud as the others
@@ -106,7 +110,4 @@ whinny.mp3: Segregation-of-information-about-emotional-arousal-and-valence-in-ho
 wind-cold.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 wind-sand.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 wind.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
-windmill.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
-wings-light.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
-wings.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 zebra.mp3: 157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav, Felix Blume, CC0-1.0, https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav -- cut, mixed and made as loud as the others

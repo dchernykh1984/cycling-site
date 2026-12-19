@@ -4,8 +4,10 @@
    neither touches the other. audio/sound.js plays it; the desktop app's things (desktop/page/sounds.js) read "animals"
    and "things"; scripts/virtual_ride/sounds.py makes every file from its sources (credited in audio/CREDITS.txt).
    sounds: a name's file -- in audio/sounds/ for the web and the app alike, or ("pack") in the app's sounds pack alone
-     (desktop/packs/sources.json) --, its gain, "fly": a call crossing from one side to the other as it sounds, and
-     "loop": [s, s], a rhythm's exact period inside its file, looped seamless -- a dragon's wings beat even through it.
+     (desktop/packs/sources.json) --, its gain, "fly": a call crossing from one side to the other as it sounds. A
+     sound of a movement drawn -- a wing's beat, a sail's sweep -- is one beat, played as the movement drawn makes it
+     (desktop/page/sounds.js), never a loop of a rhythm of its own: a dragon's loop of wings beat out of step with the
+     wings drawn (the maintainer, 2026-12-19).
    zones: what a stretch of a route hears -- "day" and "night" its beds, [[sound, gain], ...], looped, faded into the
      next zone's; "spots" its calls now and then, left or right, by day and by night, "every" [s, s] between them.
      A zone's night is the desktop app's alone (the web has no sky clock): where its night's beds cannot be had, the
@@ -19,9 +21,10 @@
      a snail, a bumblebee droning past as something heavy does.
    animals: what a kids' map's animal says where it is (the desktop app's), by its kind; one missing is silent, as a
      butterfly is: "loop" a sound all the while, "calls" now and then, "every" [s, s], "range" metres it is heard
-     within, "ref" metres within which it is at its gain; a dragon's "fire" as it breathes it.
-   things: the same for what stands on a map and sounds: a river, a pond, a geyser and its "burst", a windmill, a lava
-     pool, a fumarole, a volcano; "leaves" the trees' rustle, as loud as the wind and the trees round the camera.
+     within, "ref" metres within which it is at its gain; "flap" a wing's downstroke as its wings drawn start down,
+     "up" its upstroke's share of it as they start up (none without); a dragon's "fire" as it breathes it.
+   things: the same for what stands on a map and sounds: a river, a pond, a geyser and its "burst", a windmill -- its
+     "sail" as each sail drawn sweeps past the bottom, its "creak" once a turn --, a lava pool, a fumarole, a volcano; "leaves" the trees' rustle, as loud as the wind and the trees round the camera.
    events: a ride's moments, each a quiet sound of its own on the web and in the app (the maintainer, 2026-12-19): a
      countdown's seconds and the start, a lap and a lap record, a segment and a best on it, a checkpoint, the finish, a
      workout's next step and its warning, a kids' map's star, a device away and back, a snapshot, a calibration. */
@@ -94,11 +97,12 @@ const SOUND_TABLE = {
     "lemonade": {"file": "lemonade.mp3", "gain": 1, "pack": true},
     "geyser-pool": {"file": "geyser-pool.mp3", "gain": 1, "pack": true},
     "geyser-burst": {"file": "geyser-burst.mp3", "gain": 1, "pack": true},
-    "windmill": {"file": "windmill.mp3", "gain": 1, "pack": true, "loop": [0.5, 14.5]},
+    "sail": {"file": "sail.mp3", "gain": 1, "pack": true},
+    "creak": {"file": "creak.mp3", "gain": 0.6, "pack": true},
     "lava": {"file": "lava.mp3", "gain": 1, "pack": true},
     "fumarole": {"file": "fumarole.mp3", "gain": 1, "pack": true},
     "volcano": {"file": "volcano.mp3", "gain": 1, "pack": true},
-    "wings": {"file": "wings.mp3", "gain": 1, "pack": true, "loop": [0.5, 8.5]},
+    "flap": {"file": "flap.mp3", "gain": 1, "pack": true},
     "fire": {"file": "fire.mp3", "gain": 1, "pack": true},
     "roar": {"file": "roar.mp3", "gain": 1, "pack": true},
     "baby-roar": {"file": "baby-roar.mp3", "gain": 1, "pack": true},
@@ -118,7 +122,7 @@ const SOUND_TABLE = {
     "swallow": {"file": "swallow.mp3", "gain": 1, "pack": true},
     "snuffle": {"file": "snuffle.mp3", "gain": 1, "pack": true},
     "squeak": {"file": "squeak.mp3", "gain": 1, "pack": true},
-    "wings-light": {"file": "wings-light.mp3", "gain": 1, "pack": true, "loop": [0.5, 6.5]},
+    "flap-light": {"file": "flap-light.mp3", "gain": 1, "pack": true},
     "buzz-big": {"file": "buzz-big.mp3", "gain": 1, "pack": true},
     "squelch": {"file": "squelch.mp3", "gain": 1, "pack": true},
     "beep": {"file": "moment-beep.mp3", "gain": 0.6},
@@ -186,12 +190,12 @@ const SOUND_TABLE = {
     "valley-of-tea-geysers": "geysers", "gingerbread-village": "gingerbread", "sweet-drinks": "fizz", "ice-cream-mountains": "icecream"
   },
   "land": {"city": "park", "gorge": "mountain", "steppe": "steppe", "racetrack": "steppe", "built": "town"},
-  "routes": {"thumbelina": {"scale": 0.5, "animals": {"butterfly": {"loop": "wings-light", "range": 18, "ref": 2, "gain": 0.7}, "snail": {"loop": "squelch", "range": 8, "ref": 1, "gain": 0.6}, "bee": {"loop": "buzz-big", "range": 28, "ref": 3, "gain": 1}}}},
+  "routes": {"thumbelina": {"scale": 0.5, "animals": {"butterfly": {"flap": "flap-light", "range": 18, "ref": 2, "gain": 0.7}, "snail": {"loop": "squelch", "range": 8, "ref": 1, "gain": 0.6}, "bee": {"loop": "buzz-big", "range": 28, "ref": 3, "gain": 1}}}},
   "events": {"count": "beep", "go": "go", "lap": "lap", "lapRecord": "record", "segment": "lap", "segmentBest": "record",
     "control": "checkpoint", "crossing": "checkpoint", "finish": "finish", "planDone": "finish", "planStep": "step",
     "planSoon": "soon", "star": "star", "lost": "lost", "back": "back", "shot": "shutter", "zeroDone": "done", "zeroFailed": "warn"},
   "animals": {
-    "dragon": {"loop": "wings", "calls": ["roar"], "every": [14, 32], "range": 280, "ref": 25, "gain": 1, "fire": "fire"},
+    "dragon": {"flap": "flap", "up": 0.35, "calls": ["roar"], "every": [14, 32], "range": 280, "ref": 25, "gain": 1, "fire": "fire"},
     "babydragon": {"calls": ["baby-roar"], "every": [8, 20], "range": 70, "ref": 5, "gain": 0.8},
     "bee": {"loop": "buzz", "range": 12, "ref": 1, "gain": 0.6},
     "bird": {"calls": ["song"], "every": [5, 14], "range": 70, "ref": 5, "gain": 0.8},
@@ -216,7 +220,7 @@ const SOUND_TABLE = {
     "pond": {"loop": "pond", "calls": ["croak"], "every": [5, 14], "range": 40, "ref": 3, "gain": 0.7},
     "lemonade": {"loop": "lemonade", "range": 30, "ref": 3, "gain": 0.8},
     "geyser": {"loop": "geyser-pool", "burst": "geyser-burst", "range": 140, "ref": 8, "gain": 1},
-    "windmill": {"loop": "windmill", "range": 80, "ref": 8, "gain": 0.8},
+    "windmill": {"sail": "sail", "creak": "creak", "range": 80, "ref": 8, "gain": 0.8},
     "lavapool": {"loop": "lava", "range": 40, "ref": 3, "gain": 0.9},
     "fumarole": {"loop": "fumarole", "range": 50, "ref": 4, "gain": 0.9},
     "volcano": {"loop": "volcano", "range": 2600, "ref": 300, "gain": 1},
