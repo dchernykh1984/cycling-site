@@ -676,7 +676,8 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
                 // fill reaching them still over that bank ends at the last step clear of them, at the bank's height
                 // there, steeper than FILL_SLOPE -- it lay over the shoulder and the road of the stretch below on the
                 // Cosmostation's serpentines (the maintainer, 2026-12-02)
-                const sp = roadSpan(T, n.s), keep = Math.max(-sp.lo, sp.hi) + shelfAt(n.s, q.x, q.z) + KEEP_CLEAR_M, bank = g2 => n.y + lift - BANK_UNDER_M - Math.max(0, g2 - keep) / FILL_SLOPE;
+                // that stretch's bank from its shelf's height, SHELF_UNDER_M under its shoulder (review)
+                const sp = roadSpan(T, n.s), keep = Math.max(-sp.lo, sp.hi) + shelfAt(n.s, q.x, q.z) + KEEP_CLEAR_M, bank = g2 => n.y + lift - SHELF_UNDER_M - Math.max(0, g2 - keep) / FILL_SLOPE;
                 const theirs = bank(gap);
                 // reached them at once, the step before is the last one clear of them
                 if (gap < keep && !last && step) last = { ...step, theirs: bank(routeGap(T, step.x, step.z)) };
@@ -725,6 +726,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       if (floor[i] < ground(p.x, p.z) - .3) return null; // down its own cutting, between its walls
       const wide = line && line.sides ? line.sides[k][i] : sideWide || 0;
       const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, out = r.w / 2 + wide;
+      // from its shoulder's outer edge, with no shelf under the shoulder: at SHELF_UNDER_M a slit would open under it
       const nx = -(b.z - a.z) / L * side, nz = (b.x - a.x) / L * side, x = p.x + nx * out, z = p.z + nz * out, top = ys[i] + (wide ? lift : .05) - BANK_UNDER_M;
       if (overRoute(x, z)) return null; // over the route's own road where that is drawn, which has its own banks there
       return ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz) : null;
