@@ -192,7 +192,6 @@ function soundBed(name, now) {
 // a thing heard at a route's scale plays slower (rate below 1): its rounds as long as it plays, not as its buffer is
 function soundRounds(b, out, now) {
   const c = Sound.ctx, pace = b.rate || 1, d = b.buf.duration / pace, x = Math.min(SOUND_LOOP_S, d / 4);
-  if (b.def.loop) { soundPeriod(b, out, now); return; }
   if (!b.at || b.at < now) b.at = now + .05; // a gap with no tick (a page hidden with no worker): from now, not from then
   b.rounds = b.rounds.filter(r => r.end > now);
   while (b.at < now + 1) {
@@ -207,18 +206,6 @@ function soundRounds(b, out, now) {
     b.rounds.push({ src, end: t0 + len }); b.started = true;
     b.at = t0 + len - x;
   }
-}
-// A rhythm's loop (audio/zones.js "loop"): its exact period inside its file looped as one, from anywhere in it -- faded
-// into itself over seconds, a dragon's wings beat twice at every seam (review, 2026-12-19)
-function soundPeriod(b, out, now) {
-  if (b.rounds.length) return;
-  const c = Sound.ctx, src = c.createBufferSource(), g = c.createGain(), [from, to] = b.def.loop, t0 = now + .02;
-  src.buffer = b.buf; src.loop = true; src.loopStart = from; src.loopEnd = Math.min(to, b.buf.duration);
-  src.playbackRate.value = b.rate || 1; src.connect(g); g.connect(out);
-  g.gain.setValueCurveAtTime(SOUND_IN, t0, SOUND_FIRST_S); // faded in, as a bed's first round is
-  src.start(t0, from + Math.random() * (src.loopEnd - from));
-  src.onended = () => g.disconnect();
-  b.rounds.push({ src, end: Infinity });
 }
 function soundBedStop(b) {
   b.rounds.forEach(r => { try { r.src.stop(); } catch (e) { /* not started yet, or ended */ } });
