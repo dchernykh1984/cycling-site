@@ -160,6 +160,10 @@ def event_window_after(sender, instance, created, **kwargs):
         tracking = EventTracking.objects.filter(competition_id=competition_id).first()
         if place_moved and tracking is not None:
             crossings.mark_changed(tracking, streams.all_points(tracking) | {GROUP_STARTS_POINT})
+        elif tracking is not None:
+            # the groups' starts worked out anew: a race of days takes them from the event's own days alone, and new
+            # days move no crossing a margin still holds (review)
+            crossings.mark_changed(tracking, streams.all_points(tracking) & {GROUP_STARTS_POINT})
 
     transaction.on_commit(after)
 
