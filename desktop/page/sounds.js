@@ -125,9 +125,12 @@ export const beatReach = s => s.beats || [s.range, s.ref];
 
 // The beats of what sounds as it moves -- a flier's wings, a windmill's sails --, as they are drawn this frame: the
 // BEATS_NEAR nearest within their ranges heard, none while the sound sleeps (awake false); shoot(source, sound, share,
-// metres off); dt the frame's seconds, each source's lead its sound's start to its loudest. One out of range or not drawn starts over as it comes back, and so does a wing whose model has come in
-// place of its figure: its swing was learnt in another measure (review, 2026-12-19)
-export function beatsDue(sources, cam, awake, shoot, dt = 0) {
+// metres off). dt: the frame's seconds; each source's lead its sound's start to its loudest; late the seconds the
+// sound's way out adds -- a Bluetooth headset's tenth or quarter of a second, heard after the wing it marks (review);
+// a stroke's beat comes no earlier than its turn is told, a quick wing's delay made up only in part.
+// One out of range or not drawn starts over as it comes back, and so does a wing whose model has come in place of its
+// figure: its swing was learnt in another measure (review, 2026-12-19)
+export function beatsDue(sources, cam, awake, shoot, dt = 0, late = 0) {
   const heard = [];
   for (const s of sources) {
     if (!s.wing && !s.sails) continue;
@@ -137,9 +140,9 @@ export function beatsDue(sources, cam, awake, shoot, dt = 0) {
     if (!(d < range)) continue;
     s.beat ||= { from };
     let got = [];
-    if (s.sails) got = sailBeat(s.beat, s.sails.turned(), s.sails.speed, s.lead || 0).map(k => [s[k], 1]);
+    if (s.sails) got = sailBeat(s.beat, s.sails.turned(), s.sails.speed, (s.lead || 0) + late).map(k => [s[k], 1]);
     else {
-      const up = s.wing(), beat = up == null ? null : wingBeat(s.beat, up, dt, s.lead || 0);
+      const up = s.wing(), beat = up == null ? null : wingBeat(s.beat, up, dt, (s.lead || 0) + late);
       if (beat === 'down') got = [[s.flap, 1]];
       else if (beat === 'up' && s.up) got = [[s.flap, s.up]];
     }
@@ -293,11 +296,13 @@ export function startSounds(sky) {
     // a dragon's fire follows it as it flies; a geyser's burst stands where it rose
     shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p) => soundShot(name, p, s.gain, s.ref, s.animal ? s : null, s.rate));
     // a wing's beat, a sail's sweep, as they are drawn: following a flier as it flies, softer toward its range's edge
-    // as a call is -- coming in with a jump at it (review)
+    // as a call is -- coming in with a jump at it (review) --, started as much earlier as the sound's way out is late,
+    // a frame of it the picture's own way to the screen
+    const late = Math.max(0, ((Sound.ctx && Sound.ctx.outputLatency) || 0) - 1 / 60);
     beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share, d) => {
       const [range, ref] = beatReach(s);
       soundShot(name, s.at({}), s.gain * share * soundEdge(d, range), ref, s.animal ? s : null, s.rate, true);
-    }, dt);
+    }, dt, late);
     // the trees' rustle, its count taken a few times a second
     const leaves = things.leaves;
     if (leaves && trees && ++treesAt % 10 === 0) {
