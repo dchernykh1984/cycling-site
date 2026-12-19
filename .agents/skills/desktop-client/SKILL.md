@@ -186,9 +186,12 @@ worked out anew every 40 m.
 - A kit's picture in the setup page's list is the model on its bike, as the turning figure over the list (the
   maintainer, 2026-12-19: the pictures were the page's figures). The page draws it (`js/kits.js` `kitThumb`) and gives
   back what it drew through `dropKitRider`, which the app wraps to give back the model's own pictures alone: its
-  shapes are every rider's, and given back with each picture they were loaded anew for the turning figure. The models
-  sit lower on their bikes than the page's figure, so the pictures' view comes nearer (`KIT_VIEW_NEAR`); pictures drawn
-  before the models came are drawn again when they come.
+  shapes are every rider's, and given back with each picture they were loaded anew for the turning figure. The pictures
+  show the bike and seat the turning figure has (`framePictures`), once that bike and both its figures are here, the
+  view brought as much nearer as the man's model sits lower than the page's figure, measured: 0.82 of it on a time trial
+  bike, as high upright on a mountain bike -- one ratio for every bike cut the upright heads (review). Pictures on
+  another bike, or the page's figures drawn before the models came, are drawn again, in the menu alone: a list left
+  open in a ride is drawn at the menu's first frame.
 - A figure's hands are the first person's gloves (`hands.js`), closed round its bike's own bar where its seat holds it
   and riding on the hand's bone; the figure's own open hands are taken away (the maintainer, 2026-12-15: fingers spread
   beside the bar). Where a hand holds is one rule for both views (`riders.js` `holdOn`, `onBar`, which `build_rider.py`
