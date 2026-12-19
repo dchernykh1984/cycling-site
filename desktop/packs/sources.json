@@ -698,7 +698,7 @@
       ]
     },
     "sounds": {
-      "version": 5,
+      "version": 6,
       "files": [
         {
           "name": "baby-roar.mp3",
@@ -782,8 +782,8 @@
         },
         {
           "name": "flap.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-flap-651f9db8abec.mp3",
-          "sha256": "651f9db8abec3a71ae07410579197563fee1136f825db8a285531d46d94c55fa",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-flap-b941a028ee70.mp3",
+          "sha256": "b941a028ee70810cb944f7c31960236600e77efc02d5da4760802eb4ad482e60",
           "licence": "CC0-1.0",
           "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
           "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"

@@ -105,7 +105,7 @@ const SOUND_TABLE = {
     "lava": {"file": "lava.mp3", "gain": 1, "pack": true},
     "fumarole": {"file": "fumarole.mp3", "gain": 1, "pack": true},
     "volcano": {"file": "volcano.mp3", "gain": 1, "pack": true},
-    "flap": {"file": "flap.mp3", "gain": 1, "pack": true, "peak": 0.06},
+    "flap": {"file": "flap.mp3", "gain": 1, "pack": true, "peak": 0.15},
     "fire": {"file": "fire.mp3", "gain": 1, "pack": true},
     "roar": {"file": "roar.mp3", "gain": 1, "pack": true},
     "baby-roar": {"file": "baby-roar.mp3", "gain": 1, "pack": true},

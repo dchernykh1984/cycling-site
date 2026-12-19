@@ -194,20 +194,36 @@ def chimes(seed: int, seconds: float = 30) -> np.ndarray:
     return _norm(_reverb(out, rng, 1.6, 0.35, 9000), 0.7)
 
 
-def flap(seed: int, seconds: float = 0.7, low: float = 70, high: float = 420, attack: float = 0.07) -> np.ndarray:
+def flap(
+    seed: int,
+    seconds: float = 0.7,
+    low: float = 70,
+    high: float = 420,
+    attack: float = 0.07,
+    thump: float = 0.0,
+    flutter_hz: float = 26,
+) -> np.ndarray:
     """A wing's downstroke: a deep whoosh with the flutter of its skin, its loudest `attack` seconds in; mono, played
     for that loudest to come mid-way down a wing drawn (desktop/page/sounds.js beatsDue), never as a loop of a beat of
     its own -- a dragon's loop of wings beat out of step with the wings drawn (the maintainer, 2026-12-19). A quick
-    wing's is quick to rise: a butterfly's, played at half pace on Thumbelina's, came at the bottom of its stroke."""
+    wing's is quick to rise: a butterfly's, played at half pace on Thumbelina's, came at the bottom of its stroke. A
+    great wing's (thump) pushes the air down with a deep thud under it, its skin fluttering slower: a dragon's was
+    "a little more than an eagle's" (the maintainer, 2026-12-19)."""
     rng = _rng(seed)
     m = int(seconds * RATE)
     t = np.arange(m) / RATE
     a = attack
     shape = (t / a) * np.exp(1 - t / a)
     body = _band(rng.standard_normal(m), low, high) * shape
-    skin = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 26 * t))
+    skin = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * flutter_hz * t))
     flutter = _band(rng.standard_normal(m), 300, 1400) * shape * skin * 0.25
-    return _norm(body + flutter, 0.85)
+    out = body + flutter
+    if thump:
+        # the thud gliding down from 55 to 35 Hz, swelling with the stroke a little after the whoosh and dying away
+        hz = 55 - 20 * np.minimum(1, t / 0.4)
+        k = t / (attack * 1.2)
+        out = out + thump * np.max(np.abs(out)) * np.sin(2 * np.pi * np.cumsum(hz) / RATE) * k * np.exp(1 - k)
+    return _norm(out, 0.85)
 
 
 def fire(seed: int, seconds: float = 2.9) -> np.ndarray:
