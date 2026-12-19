@@ -700,7 +700,7 @@
       ]
     },
     "sounds": {
-      "version": 1,
+      "version": 2,
       "files": [
         {
           "name": "baby-roar.mp3",
@@ -720,8 +720,8 @@
         },
         {
           "name": "buzz-big.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-buzz-big-31c96e5da517.mp3",
-          "sha256": "31c96e5da5177f41a56d9064c6c80dee81ab13c9aee795a12bf0b075f624ba9c",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-buzz-big-3b985513a72b.mp3",
+          "sha256": "3b985513a72b3157ca0ca1c4133a57c85812c2bf278b3910af70921bdb589773",
           "licence": "CC-BY-3.0",
           "source": "https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne%2C_Germany_-_reinsamba.wav",
           "credit": "Bee sounds near Cologne, Germany - reinsamba.wav, reinsamba, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne%2C_Germany_-_reinsamba.wav -- cut, mixed and made as loud as the others"

@@ -13,9 +13,9 @@
      with its sounds -- a biome without a zone fails tests/test_virtual_ride_sounds.py.
    land: a real map's zone by its scenery; "built" the zone that rises as the road's buildings do, a town's.
    routes: a route heard at a scale of its own (the maintainer, 2026-12-19: on Thumbelina's the rider is a thumb tall):
-     its animals and things "scale" times as high and as fast -- an octave lower at 0.5 -- and heard as many times
-     as far, and "animals" of its own that sound there alone -- a butterfly's wings as something big's, a snail, a
-     bumblebee droning past as something heavy does.
+     its zones, animals and things "scale" times as high and as fast -- an octave lower at 0.5 --, its things heard
+     as many times as far, and "animals" of its own that sound there alone -- a butterfly's wings as something big's,
+     a snail, a bumblebee droning past as something heavy does.
    animals: what a kids' map's animal says where it is (the desktop app's), by its kind; one missing is silent, as a
      butterfly is: "loop" a sound all the while, "calls" now and then, "every" [s, s], "range" metres it is heard
      within, "ref" metres within which it is at its gain; a dragon's "fire" as it breathes it.
@@ -30,7 +30,6 @@ const SOUND_TABLE = {
     "birds-forest": {"file": "birds-forest.mp3", "gain": 1},
     "grasshoppers": {"file": "grasshoppers.mp3", "gain": 1},
     "bees": {"file": "bees.mp3", "gain": 1},
-    "bees-low": {"file": "bees-low.mp3", "gain": 1},
     "wind": {"file": "wind.mp3", "gain": 1},
     "wind-cold": {"file": "wind-cold.mp3", "gain": 1},
     "wind-sand": {"file": "wind-sand.mp3", "gain": 1},
@@ -149,8 +148,8 @@ const SOUND_TABLE = {
     "pond": {"day": [["marsh", 1], ["birds-meadow", 0.3]], "night": [["pond-night", 1], ["frogs", 0.6]], "spots": {"every": [8, 20], "day": ["blackbird", "geese", "crane"], "night": ["loon"]}},
     "village": {"day": [["birds-meadow", 0.7], ["leaves", 0.3]], "night": [["crickets", 1]], "spots": {"every": [7, 18], "day": ["rooster", "robin", "sparrow"], "night": ["owl"]}},
     "gingerbread": {"day": [["birds-meadow", 0.5], ["chimes", 0.35], ["fire-crackle", 0.25]], "night": [["crickets", 0.8], ["fire-crackle", 0.3]], "spots": {"every": [9, 22], "day": ["rooster", "robin"]}},
-    "tiny": {"day": [["grasshoppers", 1.1], ["bees-low", 0.5], ["leaves", 0.35]], "night": [["crickets", 1.2]], "spots": {"every": [8, 20], "day": ["warbler", "sparrow"]}},
-    "tiny-flowers": {"day": [["bees-low", 1], ["grasshoppers", 0.5], ["birds-meadow", 0.3], ["wind", 0.2]], "night": [["crickets", 1.1]], "spots": {"every": [8, 20], "day": ["robin", "warbler"]}},
+    "tiny": {"day": [["grasshoppers", 1.1], ["bees", 0.5], ["leaves", 0.35]], "night": [["crickets", 1.2]], "spots": {"every": [8, 20], "day": ["warbler", "sparrow"]}},
+    "tiny-flowers": {"day": [["bees", 1], ["grasshoppers", 0.5], ["birds-meadow", 0.3], ["wind", 0.2]], "night": [["crickets", 1.1]], "spots": {"every": [8, 20], "day": ["robin", "warbler"]}},
     "tiny-forest": {"day": [["drips", 0.7], ["leaves", 0.35], ["birds-forest", 0.35]], "night": [["crickets", 0.7], ["drips", 0.5]], "spots": {"every": [8, 20], "day": ["nuthatch", "thrush"], "night": ["owl"]}},
     "tiny-pond": {"day": [["marsh", 0.7], ["drips", 0.3], ["birds-meadow", 0.2]], "night": [["pond-night", 1], ["frogs", 0.8]], "spots": {"every": [8, 20], "day": ["blackbird"], "night": ["loon"]}},
     "tiny-field": {"day": [["wind", 0.7], ["grasshoppers", 0.7], ["birds-meadow", 0.3]], "night": [["crickets", 1]], "spots": {"every": [8, 20], "day": ["killdeer", "sparrow"], "night": ["owl"]}},
