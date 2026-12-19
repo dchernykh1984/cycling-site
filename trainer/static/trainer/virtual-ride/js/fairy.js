@@ -327,7 +327,8 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
     const b = bounds[kind] || (bounds[kind] = fairyBounds(parts)), tilt = (def.lean || 0) / 2;
     let y0 = Infinity, y1 = -Infinity, sc = 0; list.forEach(p => { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); sc = Math.max(sc, p.sc); });
     const lo = y0 + (b.lo - tilt * b.reach) * sc, hi = y1 + (b.hi + tilt * b.reach) * sc, wide = r + (b.reach + tilt * Math.max(b.hi, -b.lo)) * sc;
-    fair.chunks.push({ meshes, x: cx, z: cz, r: r + 10, far: def.far || 300, y: (lo + hi) / 2, R: Math.hypot(wide, (hi - lo) / 2) });
+    // its kind kept with it: the app swaps a fire field's meshes for its own (desktop/page/volcano.js), its sounds read it
+    fair.chunks.push({ meshes, kind, x: cx, z: cz, r: r + 10, far: def.far || 300, y: (lo + hi) / 2, R: Math.hypot(wide, (hi - lo) / 2) });
   });
 }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { animalSource, leavesShare, nearestOnLine, nightOf, riverPlace, scaled, soundingMeshes } from '../page/sounds.js';
+import { animalSource, leavesShare, nearestOnLine, nightOf, riverPlace, scaled, soundingChunk } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -55,11 +55,14 @@ test('an animal is heard all the while it is seen -- a bee as it flutters, a sna
   assert.equal(animalSource({ move: 'flutter', g: { visible: false } }, { loop: 'buzz' }).at(), null); // out of sight: silent
 });
 
-test('a plant drawn in parts is heard once: one mesh a kind of each stretch\'s', () => {
+test('a stretch\'s plants that sound are read by its kind, from its first mesh: once a plant, whatever drew them', () => {
   const mesh = (kind, inst = true) => ({ isInstancedMesh: inst, userData: { kind } });
-  const rock = mesh('lavapool'), glow = mesh('lavapool'), fern = mesh('fern'), vent = mesh('fumarole');
-  assert.deepEqual(soundingMeshes([rock, glow, fern, vent], { lavapool: {}, fumarole: {} }), [rock, vent]);
-  assert.deepEqual(soundingMeshes([mesh('lavapool', false)], { lavapool: {} }), []);
+  const rock = mesh('lavapool'), glow = mesh('lavapool'), field = mesh(undefined);
+  assert.equal(soundingChunk({ kind: 'lavapool', meshes: [rock, glow] }, { lavapool: {} }), rock);
+  // the app's fire field put in its place, carrying no kind of its own: still heard (review, 2026-12-19)
+  assert.equal(soundingChunk({ kind: 'fumarole', meshes: [field] }, { fumarole: {} }), field);
+  assert.equal(soundingChunk({ kind: 'fern', meshes: [mesh('fern')] }, { lavapool: {} }), null);
+  assert.equal(soundingChunk({ kind: 'lavapool', meshes: [mesh('lavapool', false)] }, { lavapool: {} }), null);
 });
 
 test('a kids\' river is heard where it runs on every lap, not on the first alone: the ride\'s metres counted round the loop', () => {
