@@ -145,9 +145,11 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    every category, else the one group `1` of an event without them -- starts at the first crossing of the first
    stretch of the gate's burst seconds in which at least its share of the group's riders with a track passed it, each
    rider once -- where every day is a stage, each of the event's days in its zone apart (none of the margin's), as a
-   race of days starts its groups every morning; else once for the event, so a ride on through midnight or a morning's ride out after a night's
-   stop starts no group again --; the latest day's start (one race's one start) is written by the thread, one `group#time#` line a group of the online judge's group-times stream (the
-   protocol generator takes a group's first line and reads a group named twice as a slip),
+   race of days starts its groups every morning, the share counted of every rider of the group with a track (a stage
+   after many have left the race may want the gate's share made smaller); else once for the event, so a ride on
+   through midnight or a morning's ride out after a night's stop starts no group again --; the latest day's start
+   (one race's one start) is written by the thread, one `group#time#` line a group of the online judge's group-times
+   stream (the protocol generator takes a group's first line and reads a group named twice as a slip),
    again when the gate's crossings, its burst, its categories or whether it gives starts change, it is removed, a
    category is renamed, or whether every day is a stage changes.
 
