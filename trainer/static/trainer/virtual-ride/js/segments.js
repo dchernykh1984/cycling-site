@@ -232,7 +232,7 @@ const Segs = {
     toast(along ? el.textContent + '\n' + said : said, SEG_SAID_S); this.saidAt = raceT;
     // a lap with demo mode's seconds in it, or ridden in a wind over the record's, counts for nothing, as the route's
     // record has it (review); a Strava segment's try always counts
-    if (m.lap && (me.stats.demoT !== r.demo || (typeof rideWind !== 'undefined' && rideWind && rideWind.ms > ROUTE_TIME_WIND_MS))) return;
+    if (m.lap && (me.stats.noRoute || me.stats.demoT !== r.demo || (typeof rideWind !== 'undefined' && rideWind && rideWind.ms > ROUTE_TIME_WIND_MS))) return;
     // the try counts for the rest of the visit, kept in the page alone: among the member's efforts, in their count, and
     // as their best -- its own pace the ghost -- when it beat it, so a loop's next lap races it
     if (Array.isArray(m.d.efforts)) m.d.efforts = [...m.d.efforts, r.t].sort((a, b) => a - b);

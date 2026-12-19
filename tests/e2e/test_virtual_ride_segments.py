@@ -796,11 +796,21 @@ def test_a_ride_begun_just_past_the_line_leaves_that_lap_untimed_as_the_record_d
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_lap_with_demo_mode_in_it_counts_for_nothing_as_in_the_record(page: Page, live_server):
-    # the record leaves out a lap with a second of demo mode in it: the window's best and laps' count do too (review)
+@pytest.mark.parametrize(
+    "spoiled",
+    [
+        "() => { me.stats.demoT += 1; }",
+        "() => { rideWind = { from: 0, ms: 11 }; }",
+        "() => { me.stats.noRoute = true; }",
+    ],
+    ids=["demo-mode", "strong-wind", "from-another-browser"],
+)
+def test_a_lap_the_record_leaves_out_counts_for_nothing_in_the_window(page: Page, live_server, spoiled):
+    # the record leaves out a lap with a second of demo mode in it, one ridden in a wind over its limit, and those of a
+    # ride come from another browser: the window's best and laps' count do too (review)
     _ride_with_the_lap(page, live_server, lambda _length: {"time": 9999, "date": None, "attempts": 2})
     page.evaluate(_FIRST_STEP)
-    page.evaluate("() => { me.stats.demoT += 1; }")
+    page.evaluate(spoiled)
     page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len + 5)")
     kept = page.evaluate("() => [Segs.results.length, Segs.on[0].d.best, Segs.on[0].seg.effort_count]")
     assert kept == [1, None, 2], kept
