@@ -924,6 +924,28 @@ def test_while_a_line_is_said_the_lap_s_window_keeps_its_place_and_a_segment_com
 
 
 @pytest.mark.django_db(transaction=True)
+def test_while_a_line_is_said_two_windows_keep_the_lap_s_beside_a_segment_s(page: Page, live_server):
+    # a screen of two windows, a segment's try and the lap's shown: a second segment coming up while a line is said
+    # took the lap's place, cut off behind the two segments before the windows shown were kept (review)
+    page.set_viewport_size({"width": 760, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUBS, {"route": "center", "segs": [[61, "First", 800, 1300], [62, "Second", 1600, 2100]]})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.locator("#segLaps").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 3", polling=100)
+    page.evaluate("() => { phase = 'race'; }")
+    page.evaluate(_FIRST_STEP)
+    order = "() => segHUD.order.map(m => m.lap ? 'lap' : m.seg.name)"
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[1].s0 + 10)")
+    assert page.evaluate(order) == ["lap", "First"]
+    page.evaluate("() => toast('Test words said', 5)")
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[2].s0 - 300)")
+    assert page.evaluate(order) == ["lap", "First"], "the second segment took the lap's place while a line was said"
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(("record", "raced"), [(600, 100), (50, 50)])
 def test_a_page_come_back_mid_ride_races_its_ride_s_best_lap_if_better(page: Page, live_server, record, raced):
     # the ride's own best lap comes back with its sums: forgotten, a slower lap was said faster than the best (review)

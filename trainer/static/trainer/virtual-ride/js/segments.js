@@ -340,7 +340,8 @@ function segHUD() {
   const said = before.length > 0 && $('#toast').classList.contains('show'), room = said ? Math.min(segRoom(), before.length) : segRoom();
   // while it is said, the windows shown keep their places -- the lap's too, which a segment coming up took for the
   // line's seconds since it gives way to them (review) --, a phone's one window giving way as ever
-  const all = world && (segOn() || lapsOn()) ? Segs.picks(said ? segRoom() : room) : [];
+  // (all of them looked at: cut to the room first, a shown lap's window fell off behind two segments)
+  const all = world && (segOn() || lapsOn()) ? Segs.picks(said ? (segRoom() > 1 ? Infinity : 1) : room) : [];
   const kept = said ? all.filter(p => before.includes(p.m)) : all, picked = kept.length ? kept : said ? Segs.picks(room) : kept;
   // each window keeps its place while its segment is shown, the new ones after them: a segment ending where the next
   // begins swapped the two, its result coming up in the other's window (review, 2026-12-08)
