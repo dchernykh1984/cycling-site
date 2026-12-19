@@ -3,7 +3,12 @@
 // Cosmostation's top show them. None where the land drops away beside the road (the web's rails stand there,
 // RAIL_DROP_M), across a road meeting it or round a turning circle, and one bank for a road ridden twice. Their heights
 // along the road are a guess: the photos show walls of about half a metre to two.
-const BANK_STEP_M = 2, BANK_TAPER = 4, BANK_LOW_M = .5, BANK_HIGH_M = 1.9, BANK_OUT_M = 3.2, PASS_CHECK_M = 10, PASS_SLACK_M = 30;
+import { drawnGround } from './rocks.js';
+
+export const BANK_STEP_M = 2, BANK_TAPER = 4, BANK_LOW_M = .5, BANK_HIGH_M = 1.9, BANK_OUT_M = 3.2, PASS_CHECK_M = 10, PASS_SLACK_M = 30;
+// a run of banks whose crest stays under a hand's height is no bank but a sheet of white lying on the shoulder: none
+// (the maintainer, 2026-12-19: banks hung off the shoulder; the flat ones lay on it as white rectangles)
+export const BANK_SEEN_M = .3;
 // a grey line of the road's dirt at its foot, then white; the sky's blue in its shade (the material's emissive)
 const DIRTY = 0xc9c6bf, SNOW = 0xf4f6f8, SHADE = 0xe8eef4, SKY_FILL = 0x46505e;
 
@@ -24,6 +29,33 @@ const bankHeight = (s, side) => {
   const wave = .6 * Math.sin(s / 23 + side * 1.7) + .4 * Math.sin(s / 7.3 + side * .4);
   return BANK_LOW_M + (BANK_HIGH_M - BANK_LOW_M) * (.5 + .5 * wave);
 };
+
+// how high a bank stands for its place in its run, 0 to 1: its ends taper to nothing over BANK_TAPER spots
+export const taperAt = (fromFirst, toLast) => Math.min(1, fromFirst / BANK_TAPER, toLast / BANK_TAPER);
+
+// The runs of spots banks stand on, each [first, last]: a spot alone is none, nor a run whose crest -- its spots'
+// heights as they taper -- stays under BANK_SEEN_M. spots: { h } where a bank may stand, null where none may.
+export function bankRuns(spots) {
+  const runs = [];
+  for (let i = 0; i < spots.length; i++) {
+    if (!spots[i]) continue;
+    let j = i; while (j + 1 < spots.length && spots[j + 1]) j++;
+    let crest = 0; for (let k = i; k <= j; k++) crest = Math.max(crest, spots[k].h * taperAt(k - i, j - k));
+    if (j > i && crest >= BANK_SEEN_M) runs.push([i, j]);
+    i = j;
+  }
+  return runs;
+}
+
+// A bank's profile across its roadside, [metres from the road's middle, height], from its foot by the road out: the
+// ploughed face, its crest, its back, and its outer foot under the ground drawn there (land, the ground under it) --
+// past a shoulder an embankment's fill falls away, and a foot kept at the road's height hung a white slab over it (the
+// maintainer, 2026-12-19) --; the others no lower than the road's foot, where a run's ends taper to nothing.
+// half: the road's half width, y: the road's height, h: the bank's, face: where its face stands.
+export function bankProfile(half, y, h, face, land) {
+  const profile = [[half + .15, y - .25], [face, y + h * .92], [face + .55, y + h], [half + 2, y + h * .8], [half + BANK_OUT_M, Math.min(land - .4, y + h * .8)]];
+  return profile.map(([d, at], n) => [d, n === profile.length - 1 ? at : Math.max(at, y - .25)]);
+}
 
 // A run of banks as a body closed all round: the profiles' strip, its floor from the land behind back to the road's
 // foot, and a cap at either end -- a strip alone was hollow, seen under from a turn below or from far off past a bend
@@ -48,7 +80,7 @@ export function closedRun(rings) {
 }
 
 function banksOf(T) {
-  const THREE = window.THREE, route = T.route, W = route.width;
+  const THREE = window.THREE, route = T.route, W = route.width, ground = drawnGround(T);
   const meets = roadsNear(T, route.roads), circles = turningCircles(T, route), o = {};
   const P = [], C = [], I = [], colour = new THREE.Color(), cols = [DIRTY, SNOW, SNOW, SNOW, SHADE];
   // whether s is the road's first pass where it stands: a road ridden out and back gets its banks once
@@ -67,25 +99,20 @@ function banksOf(T) {
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side });
       const look = at(W / 2 + RAIL_LOOK_M), edge = at(W / 2 + .35), out = at(W / 2 + BANK_OUT_M);
       const stands = h > .15 && terrainH(T, look.x, look.z) >= o.y - RAIL_DROP_M && free(edge.x, edge.z) && free(out.x, out.z) && firstPass(s);
-      spots.push(stands ? { s, h, y: o.y, x: o.x, z: o.z, rx: o.rx * side, rz: o.rz * side, land: Math.max(o.y, terrainH(T, out.x, out.z)) } : null);
+      // the ground as drawn under its outer foot: an embankment's fill past the shoulder, a cutting's slope
+      spots.push(stands ? { s, h, y: o.y, x: o.x, z: o.z, rx: o.rx * side, rz: o.rz * side, land: ground(out.x, out.z) } : null);
     }
-    for (let i = 0; i < spots.length; i++) {
-      if (!spots[i]) continue;
-      let j = i; while (j + 1 < spots.length && spots[j + 1]) j++;
-      if (j > i) {
-        const rings = [];
-        for (let k = i; k <= j; k++) {
-          const b = spots[k], taper = Math.min(1, (k - i) / BANK_TAPER, (j - k) / BANK_TAPER), h = b.h * taper;
-          // the ploughed face a little uneven, as a blade leaves it
-          const face = W / 2 + .35 + .12 * Math.sin(b.s / 3.1 + side), at = d => [b.x + b.rx * d, b.z + b.rz * d];
-          const profile = [[W / 2 + .15, b.y - .25], [face, b.y + h * .92], [face + .55, b.y + h], [W / 2 + 2, b.y + h * .8], [W / 2 + BANK_OUT_M, Math.min(b.land - .4, b.y + h * .8)]];
-          rings.push(profile.map(([d, y]) => { const [x, z] = at(d); return [x, Math.max(y, b.y - .25), z]; }));
-        }
-        const run = closedRun(rings), base = P.length / 3;
-        P.push(...run.P); run.I.forEach(n => I.push(base + n));
-        run.from.forEach(n => { colour.setHex(cols[n]); C.push(colour.r, colour.g, colour.b); });
+    for (const [i, j] of bankRuns(spots)) {
+      const rings = [];
+      for (let k = i; k <= j; k++) {
+        const b = spots[k], h = b.h * taperAt(k - i, j - k);
+        // the ploughed face a little uneven, as a blade leaves it
+        const face = W / 2 + .35 + .12 * Math.sin(b.s / 3.1 + side), at = d => [b.x + b.rx * d, b.z + b.rz * d];
+        rings.push(bankProfile(W / 2, b.y, h, face, b.land).map(([d, y]) => { const [x, z] = at(d); return [x, y, z]; }));
       }
-      i = j;
+      const run = closedRun(rings), base = P.length / 3;
+      P.push(...run.P); run.I.forEach(n => I.push(base + n));
+      run.from.forEach(n => { colour.setHex(cols[n]); C.push(colour.r, colour.g, colour.b); });
     }
   }
   if (!I.length) return null;
