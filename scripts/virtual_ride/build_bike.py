@@ -130,6 +130,28 @@ ground = rear[:, 2].min()
 to_page = Matrix(((0, k, 0, 0), (-k, 0, 0, k * rear_mid[0] - REAR_Z), (0, 0, k, -k * ground), (0, 0, 0, 1)))
 for o in parts.values():
     o.data.transform(to_page)
+# Upright: the source's bike leans 0.84 degrees to its left -- its frame's middle across rises with its height, 1.5 cm
+# at the saddle -- and the riders, built upright on the middle, sat to the right of their saddle's middle (the
+# maintainer, 2026-12-19). The frame's middle across, slice by slice up its height, gives the lean; the bike is turned
+# upright about its length at the ground, its middle put on the page's.
+frame_pts = world_points(parts["Frame"])
+mids = []
+for h in np.arange(frame_pts[:, 2].min() + 0.02, frame_pts[:, 2].max() - 0.02, 0.04):
+    band = frame_pts[np.abs(frame_pts[:, 2] - h) < 0.02]
+    if len(band) > 20:
+        mids.append((h, (band[:, 0].min() + band[:, 0].max()) / 2))
+lean, across = np.polyfit([m[0] for m in mids], [m[1] for m in mids], 1)
+upright = Matrix.Translation((-across, 0, 0)) @ Matrix.Rotation(-math.atan(lean), 4, "Y")
+for o in parts.values():
+    o.data.transform(upright)
+# and its saddle's top on the middle, the post with it: the source's saddle sits 3 mm off its own post, and the
+# rider's seat is on the middle
+seat_pts = world_points(parts["Seat"])
+seat_top = seat_pts[seat_pts[:, 2] > seat_pts[:, 2].max() - 0.04]
+seat_off = (seat_top[:, 0].min() + seat_top[:, 0].max()) / 2
+parts["Seat"].data.transform(Matrix.Translation((-seat_off, 0, 0)))
+print(f"upright: it leaned {math.degrees(math.atan(lean)):.2f} degrees, {across * 100:+.2f} cm across at the ground;")
+print(f"  its saddle then {seat_off * 100:+.2f} cm off the middle, put on it")
 radius = (rear[:, 2].max() - ground) * k / 2
 axle = {"rear": Vector((0, -REAR_Z, radius)), "front": Vector((0, -FRONT_Z, radius))}
 
