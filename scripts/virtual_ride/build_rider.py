@@ -207,10 +207,12 @@ SLEEVE = 0.72  # how far down the upper arm a short sleeve comes
 # shorts down in it, the halves far apart (the maintainer, 2026-12-19). Standing, before the seat: at each height over
 # the seat, the back's points between the buttocks' tops -- each side's back-most point within CLEFT_M of the
 # middle -- are drawn back to the straight line between those tops, from CLEFT_BELOW_M under the hip joints up to the
-# shorts' waist; the underside, facing down, is left as it is, and so is a point deeper than CLEFT_DEEP_M under the
-# line: the cleft's own are 2 cm deep at the most, the crotch's under it 8-9 cm, and drawn out alone they folded faces
-# inside out over the saddle (review).
-CLEFT_M, CLEFT_BELOW_M, CLEFT_DEEP_M = 0.12, 0.2, 0.03
+# shorts' waist. Left as they are: the underside, facing down; the crotch, less than CLEFT_BEHIND_M behind the hip
+# joints -- its points, 8-9 cm under the line, drawn out alone folded faces inside out over the saddle (review); and a
+# point deeper than CLEFT_DEEP_M, the move fading to none over its last CLEFT_FADE_M -- a point skipped beside one moved
+# all the way creased the cleft's bottom (review). As built, the cleft's points lie up to 5 cm deep, 7-9 cm behind the
+# joints, the crotch's 0.3-3 cm behind them.
+CLEFT_M, CLEFT_BELOW_M, CLEFT_BEHIND_M, CLEFT_DEEP_M, CLEFT_FADE_M = 0.12, 0.2, 0.05, 0.06, 0.01
 
 
 def bridge_cleft(body, rig, who):
@@ -228,7 +230,7 @@ def bridge_cleft(body, rig, who):
     waist = hips.z + 0.1 * (rig.head("neck1").z - hips.z)  # where dress() begins the jersey
     side = np.sign(pts[:, 0] - hips.x)
     # the cleft's own walls face sideways: anything behind the hips but the underside
-    back = (pts[:, 1] > hips.y) & (normals[:, 2] > -0.75)
+    back = (pts[:, 1] > hips.y + CLEFT_BEHIND_M * m) & (normals[:, 2] > -0.75)
     band = (pts[:, 2] > hips.z - CLEFT_BELOW_M * m) & (pts[:, 2] < waist)
     near = back & band & (np.abs(pts[:, 0] - hips.x) < CLEFT_M * m)
     moved, most, inward = 0, 0.0, body.matrix_world.inverted().to_3x3()
@@ -247,9 +249,10 @@ def bridge_cleft(body, rig, who):
             continue  # outside the tops: the buttocks' own round
         line = y0 + (y1 - y0) * (pts[i, 0] - x0) / (x1 - x0)
         out = line - pts[i, 1]
-        if 0 < out < CLEFT_DEEP_M * m:
-            mesh.vertices[i].co += inward @ Vector((0.0, out, 0.0))  # back in the world, however the body stands
-            moved, most = moved + 1, max(most, out / m)
+        fade = min(1.0, max(0.0, (CLEFT_DEEP_M * m - out) / (CLEFT_FADE_M * m)))
+        if out > 0 and fade > 0:
+            mesh.vertices[i].co += inward @ Vector((0.0, out * fade, 0.0))  # back in the world, however the body stands
+            moved, most = moved + 1, max(most, out * fade / m)
     mesh.update()
     return moved, most
 
