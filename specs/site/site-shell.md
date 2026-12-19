@@ -371,9 +371,9 @@ heard where is `audio/zones.js`'s, apart from the drawing: a sound and a map's l
 for a member whose volume is 0 -- not even the page's sound context -- and the world falls quiet as a ride ends. The
 web plays a zone's day; the desktop app adds its night by the sky's clock and each thing's sound where it stands
 (`specs/618-desktop-client/spec.md` FR-DSK-077). A ride's moments have a quiet sound each, on the web and in the app
-alike (the maintainer, 2026-12-19): the countdown's last three seconds and the start, a lap, a lap record -- a lap
-faster than the member's best on the route, kept or ridden earlier that day, in a wind its time counts in, told on the
-screen as "Lap record: 10:12" too --, a Strava segment ridden and one ridden faster than its best, a checkpoint, the
+alike (the maintainer, 2026-12-19): the countdown's last three seconds and the start, a lap, a lap record -- the
+lap's own window saying a lap faster than its best before it, one that counts as the route's record has it (no demo
+mode in it, no wind over the record's) --, a Strava segment ridden and one ridden faster than its best, a checkpoint, the
 finish, a workout's next step and its warning ten seconds before, a kids' map's star, a device lost in a ride and back,
 a snapshot, a calibration done or failed; one sound once in 0.12 s, so that a run of stars is a sparkle. Every biome
 of every route has its zone: a route is added with its sounds. The files are MP3, one format, made by `scripts/virtual_ride/sounds.py` from public domain, CC0 and CC BY

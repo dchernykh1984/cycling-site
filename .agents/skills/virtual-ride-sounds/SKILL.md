@@ -27,7 +27,7 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     `scale` 0.5 sound an octave lower, twice as slow, heard twice as far, and its own `animals` sound there alone (a
     butterfly's wings as something big's, a snail). Its zones are its own too (`tiny-*`: insects close and loud).
   - `events`: a ride's moments, a quiet synthesized sound each on the web too -- the countdown, the start, a lap and
-    a lap record (`Records.lapRecord`), a segment and its best, a checkpoint, the finish, a workout's step, a star, a
+    a lap record (the lap's own window, `js/segments.js`), a segment and its best, a checkpoint, the finish, a workout's step, a star, a
     device away and back, a snapshot, a calibration. A new moment: its `rideEvent` or `soundEvent('name')` and its line.
 - **The engine** is `audio/sound.js` (Web Audio): a zone's beds looped with 3 s equal-power seams, faded into the next
   zone's over 150 m either side of where it begins; its calls panned left or right; the app's things through panners,
@@ -67,6 +67,10 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   - Walk a category one level deep, by the animal's genus (`Audio files of Loxodonta`, `Audio files of Felis
     silvestris catus`): `Audio files of animal sounds` two levels deep is a thousand categories, hours at a request
     every 6 s. Cache every answer, so a walk stopped goes on where it was.
+  - A WAV or FLAC original can be 80 MB, and upload.wikimedia.org refuses it to a script (429): fetch Commons's
+    own MP3 of it, `.../wikipedia/commons/transcoded/<a>/<ab>/<File>/<File>.mp3` (`sounds.py` `commons()` does).
+  - upload.wikimedia.org answers Python's own requests with 429 where curl's, with the same plain name, get the file:
+    `sounds.py` fetches with curl, a few seconds apart, and waits two minutes after a 429 (some still come).
   - Not found free on 2026-12-19: a camel (silent), a zebra (a donkey's bray, its nearest kin, a little higher), a
     mouse's squeak (a guinea pig's, higher; a mouse's own are mostly beyond hearing), a macaw (all BY-SA).
 - **The NPS sound gallery** (www.nps.gov/subjects/sound/gallery.htm): public domain, short clips (2-30 s) for calls.
