@@ -51,14 +51,7 @@ COMMONS = "https://upload.wikimedia.org/wikipedia/commons/"
 NPS = "https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/"
 
 # Each source: its address, its licence as sources.json names it, its author, where a reader finds it
-PD, CC0, BY3, BY4, BY25, BY3DE = (
-    "LicenseRef-Public-Domain",
-    "CC0-1.0",
-    "CC-BY-3.0",
-    "CC-BY-4.0",
-    "CC-BY-2.5",
-    "CC-BY-3.0-DE",
-)
+PD, CC0, BY3, BY4 = "LicenseRef-Public-Domain", "CC0-1.0", "CC-BY-3.0", "CC-BY-4.0"
 YS = "NPS & MSU Acoustic Atlas, Yellowstone sound library"
 BL = "British Library"
 
@@ -243,11 +236,6 @@ SOUNDS: dict[str, dict[str, Any]] = {
         "parts": [part("grasshopper", 36, 120, hp=1500, pan=-0.6), part("grasshopper", 36, 300, hp=1500, pan=0.6)],
     },
     "bees": {"kind": "bed", "seconds": 36, "parts": [part("bees-cologne", 36, "steady", hp=90)]},
-    "bees-low": {
-        "kind": "bed",
-        "seconds": 36,
-        "parts": [part("bees-cologne", 36, "steady", hp=60, speed=0.6)],
-    },  # as big as a thumb hears them
     "wind": {"kind": "bed", "synth": lambda: synth.wind(1, 30)},
     "wind-cold": {"kind": "bed", "synth": lambda: synth.wind(2, 30, whistle=1.0)},
     "wind-sand": {"kind": "bed", "synth": lambda: synth.wind(3, 30, sand=1.0)},
@@ -382,11 +370,11 @@ SOUNDS: dict[str, dict[str, Any]] = {
     },
     "baby-roar": {"kind": "call", "parts": [part("bear-cubs", 2.5, "loud", speed=1.25)]},
     "buzz": {"kind": "loop", "seconds": 20, "parts": [part("bees-cologne", 20, "steady2", hp=120)]},
-    # a bumblebee to a thumb: its drone, the low of it, a heavy thing flying by (the route's scale lowers it once more)
+    # a bumblebee to a thumb: its drone, the low of it, a heavy thing flying by (the route's scale lowers it an octave)
     "buzz-big": {
         "kind": "loop",
         "seconds": 20,
-        "parts": [part("bees-cologne", 20, "steady2", hp=50, lp=1800, speed=0.75)],
+        "parts": [part("bees-cologne", 20, "steady2", hp=50, lp=1800)],
     },
     "song": {"kind": "call", "parts": [part("bunting", 4, "loud")]},
     "purr": {"kind": "call", "parts": [part("purr", 6, 0)]},
@@ -450,16 +438,19 @@ def fetch(cache: Path, key: str) -> Path:
         url = src["copy"] if attempt and src.get("copy") else src["url"]
         try:
             if curl:
+                part_file = path.with_suffix(path.suffix + ".part")  # a download stopped half way is no file
                 got = subprocess.run(  # noqa: S603 -- curl, on the fixed addresses above
-                    [curl, "-sSfL", "-A", UA, "-H", "Accept: */*", "-o", str(path), url], check=False
+                    [curl, "-sSfL", "-A", UA, "-H", "Accept: */*", "-o", str(part_file), url], check=False
                 )
                 if got.returncode:
-                    path.unlink(missing_ok=True)
+                    part_file.unlink(missing_ok=True)
                     raise OSError(f"curl {got.returncode}")
+                part_file.rename(path)
             else:
                 req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})  # noqa: S310
                 with urllib.request.urlopen(req, timeout=120) as answer:  # noqa: S310 -- the fixed addresses above
-                    path.write_bytes(answer.read())
+                    data = answer.read()
+                path.write_bytes(data)
         except OSError as error:
             print(f"{key}: {error}, again", file=sys.stderr)
     raise SystemExit(f"{key}: not fetched from {src['url']}")
@@ -697,6 +688,33 @@ def write_credits(sounds: dict) -> None:
     (AUDIO / "CREDITS.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+APP_CREDITS = ROOT / "desktop" / "CREDITS.txt"
+APP_SOUNDS_HEAD = "Sounds (the page's and the sounds pack's"
+
+
+def write_app_credits(sounds: dict) -> None:
+    """The app's credits' sounds section, its last, rewritten: every source by its title, author, licence and page and
+    the files made of it -- the Credits menu opens this file, so a CC BY author is named where a member reads it."""
+    text = APP_CREDITS.read_text(encoding="utf-8")
+    head = text.index(APP_SOUNDS_HEAD)
+    uses: dict[str, list[str]] = {}
+    for name, about in sorted(sounds.items(), key=lambda i: i[1]["file"]):
+        for src in credits_of(name) if name in SOUNDS else []:
+            uses.setdefault(src["page"] + "|" + src["url"], []).append(about["file"])
+    lines = [
+        APP_SOUNDS_HEAD + ": public domain, CC0 or CC BY; tmp/tasks.txt task 25)",
+        "- Each file with its sources: trainer/static/trainer/virtual-ride/audio/CREDITS.txt (in the app under",
+        "  trainer/virtual-ride/audio/); all cut, mixed and made as loud as the others by",
+        "  scripts/virtual_ride/sounds.py",
+        "- The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, fizz, drips,",
+        "  chimes, a dragon's wings and fire, a volcano, a windmill, ice, a town's traffic, a ride's moments",
+    ]
+    for key, files in uses.items():
+        src = next(s for name in SOUNDS for s in credits_of(name) if s["page"] + "|" + s["url"] == key)
+        lines.append(f"- {_title(src)}, {src['author']} ({src['licence']}) -- {src['page']}: {', '.join(files)}")
+    APP_CREDITS.write_text(text[:head] + "\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main(cache: Path, only: set[str] | None, publishing: bool) -> None:
     cache.mkdir(parents=True, exist_ok=True)
     sounds = table()["sounds"]
@@ -714,6 +732,7 @@ def main(cache: Path, only: set[str] | None, publishing: bool) -> None:
         kind = "stereo" if x.ndim == 2 else "mono"
         print(f"{name}: {len(x) / RATE:.1f} s, {kind}, {out.stat().st_size // 1024} KB -> {out.relative_to(ROOT)}")
     write_credits(sounds)
+    write_app_credits(sounds)
     if publishing:
         publish(sounds)
 
