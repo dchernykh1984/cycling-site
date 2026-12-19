@@ -315,3 +315,60 @@ def test_a_bed_two_zones_share_is_as_loud_at_their_border_as_inside_either(page:
     at = page.evaluate("ROUTES.find(r => r.id === 'around-the-world').biomes.find(b => b.name.en === 'Home Steppe').m")
     beds = page.evaluate(f"() => {{ me.s = {at}; soundTick(); return soundState().beds; }}")
     assert beds["wind"] == pytest.approx((0.5 * 0.55**2 + 0.5 * 0.6**2) ** 0.5, abs=0.002), beds
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ten_things_nearest_the_camera_sound_softer_toward_their_range_s_edge_and_none_past_it(
+    page: Page, live_server
+):
+    """A thing on the map sounds where it stands (audio/sound.js soundThings; the app's things, desktop/page/sounds.js):
+    the ten nearest the camera within their ranges, as many loops as a ride plays at once, softer toward a range's
+    edge; one past its range is silent."""
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(10):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate("() => { pickRoute('dragon-volcano'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    heard = page.evaluate(
+        """() => {
+            drawFrame(16);
+            // each d metres ahead of the camera wherever it is, its loop one the page carries
+            const thing = d => ({ loop: 'birds-meadow', gain: 1, range: 200, ref: 8, d,
+                at: p => { const c = camera.position; p.x = c.x + d; p.y = c.y; p.z = c.z; return p; } });
+            Sound.sources = [250, 190, 110, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10].map(thing);
+            drawFrame(16); drawFrame(16);
+            const heard = [...Sound.voices.keys()].map(s => s.d).sort((a, b) => a - b);
+            Sound.sources = [];
+            return { heard, edge: soundEdge(190, 200), inside: soundEdge(100, 200), past: soundEdge(250, 200) };
+        }"""
+    )
+    assert heard["heard"] == [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], heard
+    assert heard["inside"] == 1 and 0 < heard["edge"] < 0.25 and heard["past"] == 0, heard
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_device_whose_link_drops_in_a_ride_is_heard_and_again_as_it_comes_back_bluetooth_or_ant(
+    page: Page, live_server
+):
+    """A device lost in a ride is heard as it is told, and again as it comes back -- a Bluetooth device's link and an
+    ANT+ stick's sensor alike (js/bluetooth.js onDisc, js/ant.js hush and hear); in the menu neither is heard."""
+    _trainer_in_its_menu(page, live_server)
+    heard = page.evaluate(
+        """async () => {
+            const heard = []; window.soundEvent = type => heard.push(type);
+            phase = 'race';
+            const ble = new BLEDev({ id: 'ble-test', name: 'Trainer' });
+            ble.connect = async () => {}; // it answers again at the next try
+            const dropped = ble.onDisc();
+            ble.wake(); // the next try at once
+            await dropped;
+            const ant = new AntDev(120, 4242, 0), bytes = new Uint8Array(8);
+            Sensors.devs.push(ant); ant.status = 'online';
+            ant.hush(performance.now()); ant.hear(bytes, performance.now());
+            phase = 'menu';
+            ant.hush(performance.now()); ant.hear(bytes, performance.now());
+            Sensors.devs.splice(Sensors.devs.indexOf(ant), 1);
+            return heard;
+        }"""
+    )
+    assert heard == ["lost", "back", "lost", "back"]
