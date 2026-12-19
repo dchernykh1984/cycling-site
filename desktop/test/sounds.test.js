@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { animalSource, beatsDue, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, sailBeat, scaled, shotsDue, soundingChunk, treeCells, treesNear, wingBeat, wingUp } from '../page/sounds.js';
+import { animalSource, beatReach, beatsDue, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, sailBeat, scaled, shotsDue, soundingChunk, treeCells, treesNear, wingBeat, wingUp } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -168,7 +168,7 @@ test('a windmill\'s sails are heard as each sweeps past the bottom, a creak once
   }
 });
 
-test('the beats of the four nearest beating things are heard, none past a range nor while the sound sleeps', () => {
+test('the beats of the three nearest beating things are heard, none past a range nor while the sound sleeps', () => {
   const cam = { x: 0, y: 0, z: 0 }, at = d => () => ({ x: d, y: 0, z: 0 });
   let up = 0;
   const wings = [10, 20, 30, 40, 50].map(d => ({ wing: () => up, flap: 'flap', up: 0.35, range: 100, at: at(d), d }));
@@ -180,7 +180,7 @@ test('the beats of the four nearest beating things are heard, none past a range 
   };
   run();
   const who = new Set(shots.map(([d]) => d));
-  assert.deepEqual([...who].sort((a, b) => a - b), [5, 10, 20, 30]); // the nearest four: the windmill and three wings
+  assert.deepEqual([...who].sort((a, b) => a - b), [5, 10, 20]); // the nearest three: the windmill and two wings
   assert.ok(shots.some(([d, name, share]) => d === 10 && name === 'flap' && share === 0.35)); // its upstroke, softer
   assert.ok(shots.some(([d, name]) => d === 5 && name === 'sail'));
   shots.length = 0; run(false);
@@ -215,4 +215,16 @@ test('a wing starts over as its model comes in its figure\'s place: its strokes 
   shots.length = 0;
   frames(180, i => i / 60 * 2 * Math.PI);
   assert.ok(shots.length >= 2, String(shots.length)); // its figure's swing would have kept it silent for good
+});
+
+test('a dragon\'s wings are heard within their own reach, nearer than its roar, and at a route\'s scale as far again', () => {
+  const at = d => () => ({ x: d, y: 0, z: 0 }), shots = [];
+  let up = 0;
+  const dragon = d => ({ wing: () => up, flap: 'flap', range: 280, ref: 25, beats: [120, 10], at: at(d), d });
+  const near = dragon(100), far = dragon(150); // both within its roar's 280 m
+  for (let i = 0; i < 120; i++) { up = Math.sin(i / 60 * 2 * Math.PI); beatsDue([near, far], { x: 0, y: 0, z: 0 }, true, s => shots.push(s.d)); }
+  assert.ok(shots.includes(100) && !shots.includes(150));
+  assert.deepEqual(beatReach(far), [120, 10]);
+  assert.deepEqual(beatReach({ range: 18, ref: 2 }), [18, 2]); // a butterfly: its own
+  assert.deepEqual(scaled(far, 0.5).beats, [240, 20]);
 });

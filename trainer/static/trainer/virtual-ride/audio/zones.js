@@ -22,7 +22,9 @@
    animals: what a kids' map's animal says where it is (the desktop app's), by its kind; one missing is silent, as a
      butterfly is: "loop" a sound all the while, "calls" now and then, "every" [s, s], "range" metres it is heard
      within, "ref" metres within which it is at its gain; "flap" a wing's downstroke as its wings drawn start down,
-     "up" its upstroke's share of it as they start up (none without); a dragon's "fire" as it breathes it.
+     "up" its upstroke's share of it as they start up (none without), "beats" [range, ref] its wings' own where they
+     are heard nearer than its calls -- a dragon's flock beat each in its own step 280 m round --; a dragon's "fire" as
+     it breathes it.
    things: the same for what stands on a map and sounds: a river, a pond, a geyser and its "burst", a windmill -- its
      "sail" as each sail drawn sweeps past the bottom, its "creak" once a turn --, a lava pool, a fumarole, a volcano; "leaves" the trees' rustle, as loud as the wind and the trees round the camera.
    events: a ride's moments, each a quiet sound of its own on the web and in the app (the maintainer, 2026-12-19): a
@@ -195,7 +197,7 @@ const SOUND_TABLE = {
     "control": "checkpoint", "crossing": "checkpoint", "finish": "finish", "planDone": "finish", "planStep": "step",
     "planSoon": "soon", "star": "star", "lost": "lost", "back": "back", "shot": "shutter", "zeroDone": "done", "zeroFailed": "warn"},
   "animals": {
-    "dragon": {"flap": "flap", "up": 0.35, "calls": ["roar"], "every": [14, 32], "range": 280, "ref": 25, "gain": 1, "fire": "fire"},
+    "dragon": {"flap": "flap", "up": 0.35, "beats": [120, 10], "calls": ["roar"], "every": [14, 32], "range": 280, "ref": 25, "gain": 1, "fire": "fire"},
     "babydragon": {"calls": ["baby-roar"], "every": [8, 20], "range": 70, "ref": 5, "gain": 0.8},
     "bee": {"loop": "buzz", "range": 12, "ref": 1, "gain": 0.6},
     "bird": {"calls": ["song"], "every": [5, 14], "range": 70, "ref": 5, "gain": 0.8},
