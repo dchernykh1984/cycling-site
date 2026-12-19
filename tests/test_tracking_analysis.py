@@ -17,6 +17,7 @@ from tracking import analysis, recount, signals
 from tracking.analysis import _line_moment, stays_step
 from tracking.crossings import Point
 from tracking.models import EventTracking, Gate, GateKind, Piece, PieceState, SourceKind, Track, TrackSource
+from tracking.pieces import FLAG_AFTER_BREAK
 
 
 def _still(seconds, lat=43.0):
@@ -53,6 +54,11 @@ def test_a_group_line_is_wall_time_for_the_sites_devices_and_standard_time_for_o
     standard = _line_moment(f"{day} 10:00:00.000", berlin, wall=False)
     assert wall == datetime.datetime(2027, 7, 1, 8, 0, tzinfo=datetime.UTC)  # summer: UTC+2
     assert standard == datetime.datetime(2027, 7, 1, 9, 0, tzinfo=datetime.UTC)  # the zone's standard UTC+1
+
+
+def _after_a_night(rows):
+    """A morning's positions: the first after a break, so no step is drawn across the night from the day before."""
+    return [(s, lat, flags | FLAG_AFTER_BREAK if index == 0 else flags) for index, (s, lat, flags) in enumerate(rows)]
 
 
 class AnalysisTest(TrackedRiderCase):
@@ -143,12 +149,44 @@ class AnalysisTest(TrackedRiderCase):
         ]
         with mock.patch("django.utils.timezone.now", return_value=noon):
             self._send(_piece(1, [(s - 86400, lat, flags) for s, lat, flags in ride]))  # the first day's stage
-            self._send(_piece(2, ride))  # the second day's, the next morning
+            self._send(_piece(2, _after_a_night(ride)))  # the second day's, the next morning
             recount.run_once()
         track = Track.objects.get()
         self.assertEqual(track.shown_from.date(), today)  # the second day's window, opened at its start
         self.assertEqual(track.finished_at.date(), today)  # its finish counted from that day's start
         self.assertEqual(track.shown_to, track.finished_at)
+
+    def _days(self, first, last):
+        type(self.comp).objects.filter(pk=self.comp.pk).update(date_start=first, date_end=last)
+
+    def test_a_race_of_days_carries_its_window_into_the_next_day_between_rounds(self):
+        # day one's stage worked out in one round, the next morning's in another: the window moves on to day two's,
+        # and its finish worked out again from that day's start stays day two's (review)
+        self._stages()
+        noon = timezone.now().replace(hour=12, minute=0, second=0, microsecond=0)
+        today = noon.date()
+        self._days(today - datetime.timedelta(days=1), today)
+        ride = [
+            (-200, LINE_LAT - 3000, 0),
+            (-190, LINE_LAT - 2100, 0),
+            (-180, LINE_LAT - 1000, 0),
+            (-170, LINE_LAT + 500, 0),
+        ]
+        with mock.patch("django.utils.timezone.now", return_value=noon):
+            self._send(_piece(1, [(s - 86400, lat, flags) for s, lat, flags in ride]))
+            recount.run_once()
+            first = Track.objects.get()
+            self.assertEqual(
+                (first.shown_from.date(), first.finished_at.date()), (today - datetime.timedelta(days=1),) * 2
+            )
+            self._send(_piece(2, _after_a_night(ride)))
+            recount.run_once()
+            track = Track.objects.get()
+            self.assertEqual((track.shown_from.date(), track.finished_at.date()), (today, today))
+            analysis.ask_finish(Track.objects.all())
+            recount.run_once()
+        again = Track.objects.get()
+        self.assertEqual((again.finished_at, again.shown_to), (track.finished_at, track.finished_at))
 
     def test_the_window_closes_where_the_phone_ended_its_recording_a_riders_file_beside_it(self):
         self._send(_piece(1, [(0, LINE_LAT - 3000, 0), (10, LINE_LAT - 2100, 0)]))  # into the start circle, no finish
