@@ -460,7 +460,9 @@ opens on a list of the three and Guest, and each picks their own.
   strap, else the cadence from a sensor, else the ride's minutes -- the HUD's own numbers. A drop bar is drawn from 30 %
   of its model's mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14). A figure
   pedals as a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg working in
-  one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side. Its hands hold
+  one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side. Its shorts
+  run across the cleft between its buttocks as cycling shorts do, not down into it (the maintainer, 2026-12-19: "the
+  half-buttocks too far apart"). Its hands hold
   its bars as the eyes' do: gloves closed round the bar where that bike is held, the fingers round it -- not the
   figure's own open hands, their fingers spread beside the bar --, each figure seated on its own bars: a mountain bike's
   apart from a hybrid's, their bars standing up to 3 cm apart (the maintainer, 2026-12-15).

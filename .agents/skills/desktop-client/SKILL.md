@@ -164,6 +164,13 @@ worked out anew every 40 m.
   how far they stray over a turn (`SEAT strays`, centimetres: 0.4 for the man, 0.6 for the woman) -- and each leg in one plane, the knee never thrown out
   (`KNEE_OUT`). Knees set wide made the figure wag its behind: look at a rebuilt figure from straight behind and
   straight in front at several moments of the turn, the man's and the woman's, before keeping it.
+- Its shorts run across the cleft between its buttocks, as cycling shorts do (the maintainer, 2026-12-19: the halves
+  stood too far apart): standing, before the seat, `bridge_cleft` draws the back's points between each height's two
+  buttock tops out to the line between them (`CLEFT_*`; the build prints how many and how far). Its bottom stops 20 cm
+  under the hip joints -- lower, it drew the inner thighs into a notch by the saddle --; seated, the man's cleft still
+  shows a little, folded by the skin's blend as one leg rises and one falls. Tried and dropped: bridging it again seated
+  and taking each point's way back through its bones (the waistband went jagged), the cleft given to the pelvis (the
+  shorts tore at the side), both thighs' weights evened across it (no change).
 - A figure's hands are the first person's gloves (`hands.js`), closed round its bike's own bar where its seat holds it
   and riding on the hand's bone; the figure's own open hands are taken away (the maintainer, 2026-12-15: fingers spread
   beside the bar). Where a hand holds is one rule for both views (`riders.js` `holdOn`, `onBar`, which `build_rider.py`
