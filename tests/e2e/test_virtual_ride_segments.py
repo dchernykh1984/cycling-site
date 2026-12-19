@@ -857,6 +857,11 @@ def test_a_screen_of_one_window_gives_it_to_a_strava_segment_before_the_lap(page
     assert page.evaluate(picked) == [["soon", False]]
     page.evaluate(f"({_RIDE_LAPS})(Segs.on[1].s0 + 100)")
     assert page.evaluate(picked) == [["run", False]]
+    # three windows: the segment's try, then the lap's
+    assert page.evaluate("() => Segs.picks(3).map(p => [p.kind, !!p.m.lap])") == [["run", False], ["run", True]]
+    # its result, too, before the lap
+    page.evaluate(f"({_RIDE_ON.replace('Segs.on[0]', 'Segs.on[1]')})(Infinity)")
+    assert page.evaluate(picked) == [["result", False]]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -925,3 +930,24 @@ def test_a_page_come_back_mid_ride_races_its_ride_s_best_lap_if_better(page: Pag
     _ride_with_the_lap(page, live_server, lambda _length: {"time": record, "date": None, "attempts": 3})
     page.evaluate("() => { me.stats.routeT = 100; Segs.resumed(); }")
     assert page.evaluate("Segs.on[0].seg.pr_s") == raced
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_segment_read_after_the_rider_rode_past_its_end_is_not_joined(page: Page, live_server):
+    # a segment beginning at the ride's start, read only once the rider has left it behind: no try from the go (review)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUB, {"route": "center", "a": 20, "b": 120})
+    page.evaluate(
+        """() => { const get = Site.get, later = p => new Promise(done => { window.answer = () => done(get(p)); });
+                   Site.get = p => p === '/strava/segments' ? later(p) : get(p); }"""
+    )
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && typeof window.answer === 'function'", polling=100)
+    page.evaluate("() => { phase = 'race'; }")
+    page.evaluate(_FIRST_STEP)
+    page.evaluate(f"({_RIDE_LAPS})(world.S0 + 150)")  # past its end, the answer still to come
+    page.evaluate("window.answer()")
+    page.wait_for_function("Segs.on.length === 1", polling=100)
+    assert page.evaluate("Segs.on[0].run") is None
