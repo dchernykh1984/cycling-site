@@ -159,12 +159,13 @@ export function startFarSun(sky) {
     return j.k >= n * n;
   };
   // the newer field becomes the older, the one worked out the newer: the older's texture filled anew
-  const show = j => {
+  // stale: whether the field on screen was worked out for a sun since jumped, by the sun as it stands -- the frame
+  // hook's own rule, so a field shading nothing never comes back whole at a renewal's end (review)
+  const show = (j, stale) => {
     const older = U.farSunMap1.value, newer = U.farSunMap0.value;
     newer.image.data.set(work); newer.needsUpdate = true;
-    // the old field fades out, unless it was worked out for a sun since jumped: the new one fades in from none then
-    const fresh = field && !turned(j.sun, field.sun, FAR_SUN.jump);
-    U.farSunMap0.value = older; U.farSunBox0.value = fresh ? U.farSunBox1.value : [0, 0, 0, 0];
+    // the old field fades out, unless it shades nothing: the new one fades in from none then
+    U.farSunMap0.value = older; U.farSunBox0.value = field && !stale ? U.farSunBox1.value : [0, 0, 0, 0];
     U.farSunMap1.value = newer; U.farSunBox1.value = [j.x0, j.z0, 1 / FAR_SUN.side, 1 / FAR_SUN.side];
     U.farSunMix.value = 0; fadeAt = performance.now(); field = j;
   };
@@ -188,7 +189,7 @@ export function startFarSun(sky) {
     if (job && turned(sun, job.sun, FAR_SUN.jump)) job = null;
     const far = !field || Math.hypot(at.x - field.cx, at.z - field.cz) > FAR_SUN.move;
     if (!job && (far || turned(sun, field.sun)) && (U.farSunMix.value >= 1 || stale)) job = start(far ? at.x : field.cx, far ? at.z : field.cz, sun);
-    if (job && step(job)) { show(job); job = null; U.farSunOn.value = 1; }
+    if (job && step(job)) { show(job, stale); job = null; U.farSunOn.value = 1; }
   });
   // after every module's frame hook, before the frame is drawn: what they add on a new world's first frame is hooked
   // before its first compiling, once -- from the frame hook, those started after this one were compiled twice (review)
