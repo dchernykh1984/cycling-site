@@ -79,6 +79,13 @@ test("a material hooked keeps its own hook, called as itself, and a program of i
   assert.equal(keys[2], 'its own|farSun');
 });
 
+test("a lake's and a river's glint of the sun are taken in a far ridge's shade too (review)", () => {
+  for (const file of ['water.js', 'streams.js']) {
+    const code = readFileSync(new URL(`../page/${file}`, import.meta.url), 'utf8');
+    assert.ok(code.includes('...FAR_SUN_UNIFORMS') && code.includes('FIELD_GLSL') && code.includes('farSunAt(vWP.xz)'), file);
+  }
+});
+
 test('the app starts the shade with its sky', () => {
   const app = readFileSync(new URL('../page/app.js', import.meta.url), 'utf8');
   assert.ok(app.includes("import { startFarSun } from './farsun.js';") && /^window\.appFarSun = startFarSun\(window\.appSky\);/m.test(app));

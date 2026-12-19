@@ -3,6 +3,7 @@
 // low, its long warm road across the water -- the sky's uniforms shared, so a dusk's water is dusky and a night's dark.
 // A lake keeps its own colour in its depth (Big Almaty Lake's turquoise), a kids' map's river its own (chocolate stays
 // chocolate, and shines), and a kids' pond gets the sky's mirror laid over what floats in it. Below high it is the web's.
+import { FAR_SUN_UNIFORMS, FIELD_GLSL } from './farsun.js';
 export const DEEP = 0x1c333d, THICK_GLOSS = 0.45;
 // a river's own colour: the mean of its painted points, 0 to 1 each
 export function meanColour(colours) {
@@ -22,14 +23,14 @@ export function startWater(appSky) {
   const made = new Map(), surface = (deep, mirror = false, gloss = 1) => {
     const key = (mirror ? 'm' : 'w') + deep + '/' + gloss;
     if (!made.has(key)) made.set(key, new THREE.ShaderMaterial({
-    uniforms: { ...shared, deep: { value: new THREE.Color(deep) }, mirror: { value: mirror ? 1 : 0 }, gloss: { value: gloss } }, side: THREE.DoubleSide, transparent: mirror, depthWrite: !mirror,
+    uniforms: { ...shared, ...FAR_SUN_UNIFORMS, deep: { value: new THREE.Color(deep) }, mirror: { value: mirror ? 1 : 0 }, gloss: { value: gloss } }, side: THREE.DoubleSide, transparent: mirror, depthWrite: !mirror,
     // the page draws with a logarithmic depth buffer (js/render.js): without its chunks the land hides the water everywhere
     vertexShader: [
       '#include <common>', '#include <logdepthbuf_pars_vertex>', 'varying vec3 vWP;',
       'void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;', '#include <logdepthbuf_vertex>', '}',
     ].join('\n'),
     fragmentShader: [
-      '#include <logdepthbuf_pars_fragment>', 'uniform vec3 top, hor, sunDir, sunCol, fogCol, deep; uniform float sunUp, dayLight, time, fogDensity, mirror, gloss; varying vec3 vWP;',
+      '#include <logdepthbuf_pars_fragment>', FIELD_GLSL, 'uniform vec3 top, hor, sunDir, sunCol, fogCol, deep; uniform float sunUp, dayLight, time, fogDensity, mirror, gloss; varying vec3 vWP;',
       'vec2 wave(vec2 p, vec2 d, float k, float s){ float a = dot(p, d) * k + time * s; return d * cos(a) * k; }',
       'void main(){',
       '#include <logdepthbuf_fragment>',
@@ -54,6 +55,8 @@ export function startWater(appSky) {
       '  float glitter = .55 + .45 * sin(p.x * 2.3 + time * 1.7) * sin(p.y * 1.9 - time * 1.3);',
       '  float road = column * glitter * low * smoothstep(-0.1, 0.03, S.y);',
       '  vec3 warm = mix(sunCol, vec3(1.0, .56, .26), low * .6);',
+      // in a far ridge's shade no glint and no road of the sun (farsun.js)
+      '  float seen = farSunAt(vWP.xz); glint *= seen; road *= seen;',
       '  col += sunCol * glint * 1.6 + warm * road * .62;',
       '  float f = 1.0 - exp(-fogDensity * fogDensity * d * d);',
       '  col = mix(col, fogCol, clamp(f, 0.0, 1.0));',
