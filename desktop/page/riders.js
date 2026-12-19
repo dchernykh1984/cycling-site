@@ -272,10 +272,11 @@ export function startRiders() {
     try { model = real(R.ch); } catch (e) {
       failed = true; console.error('riders: the model could not be made, the page\'s figures stay', e);
       // and the kits' pictures theirs, in the page's own view: nearer, it cut their heads -- the list being drawn too, its
-      // camera made before this picture's rider (review)
+      // camera made before this picture's rider (review); an open list drawn again at the menu's next frame, not here,
+      // where it may be half drawn (review)
       if (pageView) {
         for (const end of ['from', 'at']) KIT_THUMB_VIEW[end] = [...pageView[end]];
-        kitThumbs.clear();
+        kitThumbs.clear(); stale = true;
         if (typeof kitThumbGL !== 'undefined' && kitThumbGL) { kitThumbGL.c.position.set(...pageView.from); kitThumbGL.c.lookAt(...pageView.at); }
       }
       return;
