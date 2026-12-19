@@ -880,3 +880,16 @@ def test_a_segment_read_after_the_go_beginning_where_the_ride_did_is_timed_from_
     page.evaluate("window.answer()")
     page.wait_for_function("Segs.on.length === 1", polling=100)
     assert page.evaluate("Segs.on[0].run && Segs.on[0].run.t0") == pytest.approx(go)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sight_waits_for_a_lap_s_result_and_its_number_said_together(page: Page, live_server):
+    # the lap's result with the new lap's number under it is said 5 s: a sight just past the line waited 2.5 s and cut
+    # it off (review)
+    _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})
+    page.evaluate(_FIRST_STEP)
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len + .001)")
+    page.evaluate("rideHooks.lap(2)")
+    together = page.evaluate("$('#toast').textContent")
+    page.evaluate("() => { clockT += 3; rideHooks.sight({ name: 'Test sight', side: 'left' }); }")
+    expect(page.locator("#toast")).to_have_text(together)
