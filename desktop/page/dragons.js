@@ -36,7 +36,10 @@ export const ANIMALS = {
   hedgehog: [{ file: 'hedgehog.glb', sway: 0.06, bob: 0.03 }],
   ladybug: [{ file: 'ladybug.glb', turn: Math.PI, sway: 0.05, bob: 0.02 }],
   butterfly: [{ file: 'butterfly.glb', flap: [0.55, 13] }, { file: 'butterfly-orange.glb', flap: [0.8, 15] }],
-  bee: [{ file: 'bee.glb', flap: [0.5, 70] }, { file: 'bumblebee.glb', flap: [0.45, 70] }],
+  // a bee's wings are pieces of their own, cut whole (pieces): the faces past a thin middle took its legs, feelers and
+  // the sides of its body too, all beating with its wings (the maintainer and their son, 2026-12-19: "jerky", "grass
+  // sticking out of its chin")
+  bee: [{ file: 'bee.glb', flap: [0.5, 70], pieces: true }, { file: 'bumblebee.glb', flap: [0.45, 70], pieces: true }],
   cat: [{ file: 'cat.glb', sway: 0.04, bob: 0.02 }, { file: 'kitten.glb', sway: 0.04, bob: 0.02 }],
   bunny: [{ file: 'rabbit.glb', turn: Math.PI }],
   mouse: [{ file: 'mouse.glb', sway: 0.05, bob: 0.03 }],
@@ -59,6 +62,30 @@ export function partOf(kind, move, leader) {
   return leader ? 'leader' : move === 'sleep' ? 'sleeper' : 'flyer';
 }
 const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4, LOOK_EVERY = 30; // a walking baby's bob, of its size; far ones posed every few frames
+
+// A bee's wings: the pieces of a mesh -- faces joined at their corners -- that lie wholly to one side of its body and
+// above the model's middle; its legs hang below, its head's and feelers' pieces cross its middle line. pos: the faces'
+// corners in a row, nine numbers a face, as the model stands turned; wide: its width; middle: the model's middle
+// height. Gives each side's faces by their numbers.
+export function wingPieces(pos, wide, middle) {
+  const n = pos.length / 9, root = Array.from({ length: n }, (_, i) => i), first = new Map(), near = wide * 1e-6;
+  const find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+  for (let f = 0; f < n; f++) for (let k = 0; k < 9; k += 3) {
+    const key = Math.round(pos[f * 9 + k] / near) + ',' + Math.round(pos[f * 9 + k + 1] / near) + ',' + Math.round(pos[f * 9 + k + 2] / near);
+    const was = first.get(key);
+    if (was == null) first.set(key, f); else root[find(f)] = find(was);
+  }
+  const pieces = new Map();
+  for (let f = 0; f < n; f++) { const r = find(f); if (!pieces.has(r)) pieces.set(r, []); pieces.get(r).push(f); }
+  const body = wide * 0.035, out = { left: [], right: [] };
+  for (const faces of pieces.values()) {
+    let x0 = Infinity, x1 = -Infinity, y = 0;
+    for (const f of faces) for (let k = 0; k < 9; k += 3) { const x = pos[f * 9 + k]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y += pos[f * 9 + k + 1]; }
+    if (y / (faces.length * 3) <= middle) continue;
+    if (x0 > body) out.right.push(...faces); else if (x1 < -body) out.left.push(...faces);
+  }
+  return out;
+}
 
 export function startDragons() {
   const THREE = window.THREE;
@@ -176,23 +203,32 @@ export function startDragons() {
       const c = o.material.color;
       if (c.r + c.g + c.b > 0.3) { o.material = o.material.clone(); o.material.color.set(spec.tint); }
     });
-    const wings = spec.flap ? winged(turned, size.x) : null;
+    const wings = spec.flap ? winged(turned, size.x, spec.pieces) : null;
     g.traverse(o => { if (o.isMesh && !o.userData.dragonModel) o.material = hidden; });
     wrap.traverse(o => { o.userData.dragonModel = true; });
     g.add(wrap); g.updateMatrixWorld(true);
     riding.push({ g, still: true, model: turned, wings, spec, y0: turned.position.y, tall: size.y, long: Math.max(size.z, size.x), walk: 0, beat: (a ? a.ph : 0) * 7.3, last: null });
   }
-  // A flier's wings: what of the model lies to each side of its body, each on a hinge along the body's line
-  function winged(turned, wide) {
+  // A flier's wings: what of the model lies to each side of its body, each on a hinge along the body's line; where
+  // its wings are pieces of their own (pieces), those pieces alone, each side on a hinge at its wing's root
+  function winged(turned, wide, pieces) {
     const left = new THREE.Group(), right = new THREE.Group(), body = wide * 0.035, meshes = [];
     turned.updateMatrixWorld(true);
     const back = new THREE.Matrix4().copy(turned.matrixWorld).invert();
     turned.traverse(o => { if (o.isMesh) meshes.push(o); });
-    for (const mesh of meshes) {
-      // its points where the model stands turned, each face a part of its own
-      const shape = (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld));
-      const at = shape.attributes.position, sides = [[], [], []];
-      for (let f = 0; f < at.count; f += 3) {
+    // its points where the model stands turned, each face a part of its own
+    const shapes = meshes.map(mesh => (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld)));
+    let lo = Infinity, hi = -Infinity;
+    shapes.forEach(s => { s.computeBoundingBox(); lo = Math.min(lo, s.boundingBox.min.y); hi = Math.max(hi, s.boundingBox.max.y); });
+    const cut = pieces ? shapes.map(s => wingPieces(s.attributes.position.array, wide, (lo + hi) / 2)) : null;
+    // none found on either side: cut as any flier's
+    const whole = cut && cut.some(c => c.left.length) && cut.some(c => c.right.length);
+    meshes.forEach((mesh, j) => {
+      const shape = shapes[j], at = shape.attributes.position, sides = [[], [], []];
+      if (whole) {
+        const side = new Map([...cut[j].left.map(f => [f, 0]), ...cut[j].right.map(f => [f, 2])]);
+        for (let f = 0; f < at.count / 3; f++) sides[side.get(f) ?? 1].push(f * 3);
+      } else for (let f = 0; f < at.count; f += 3) {
         const x = (at.getX(f) + at.getX(f + 1) + at.getX(f + 2)) / 3;
         sides[x < -body ? 0 : x > body ? 2 : 1].push(f);
       }
@@ -210,7 +246,13 @@ export function startDragons() {
       if (sides[2].length) right.add(part(sides[2]));
       const middle = part(sides[1]);
       mesh.parent.remove(mesh); turned.add(middle);
-    }
+    });
+    // a whole wing beats on its root: its inner end, at its height -- on the body's line, it swung round the body
+    if (whole) [left, right].forEach((g, i) => {
+      const b = new THREE.Box3().setFromObject(g), root = new THREE.Vector3(i ? b.min.x : b.max.x, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
+      g.children.forEach(m => m.geometry.translate(-root.x, -root.y, -root.z));
+      g.position.copy(root);
+    });
     turned.add(left, right);
     return [left, right];
   }
