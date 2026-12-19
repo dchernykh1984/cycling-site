@@ -437,7 +437,9 @@ opens on a list of the three and Guest, and each picks their own.
   where the web's figure stands and as large;
   trees by species and seed, the same for every rider; textured grass and surfaces; buildings with floors, windows
   and roofs; the real sky; water with reflections; roadside snow (FR-DSK-035); the other riders as detailed figures
-  with pedalling and their teams' kits in high resolution.
+  with pedalling and their teams' kits in high resolution; the kits' list in the rider's section showing each kit on
+  that figure and its bike, as the turning figure over it does (the maintainer, 2026-12-19: it showed the web's
+  figures).
 - **FR-DSK-043**: On medium and high the roads beside the route MUST read as roads: asphalt's grain, edge lines and a
   centre line where a road is wide enough, a gravel verge, and a bank from each edge down to the land wherever the
   road stands over it -- none hangs in the air. Out of town a road up to a bridge climbs on such a bank; a town's
