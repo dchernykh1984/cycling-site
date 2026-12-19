@@ -847,3 +847,26 @@ def test_a_screen_of_one_window_gives_it_to_a_strava_segment_before_the_lap(page
     assert page.evaluate(picked) == [["soon", False]]
     page.evaluate(f"({_RIDE_LAPS})(Segs.on[1].s0 + 100)")
     assert page.evaluate(picked) == [["run", False]]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_segment_read_after_the_go_beginning_where_the_ride_did_is_timed_from_the_go(page: Page, live_server):
+    # a first visit's answer from Strava slower than the countdown, or a workout's go at the first stroke: the segment
+    # at the ride's start comes after the first step, and is under way from the go all the same (review)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUB, {"route": "center", "a": 20, "b": 1020})
+    page.evaluate(
+        """() => { const get = Site.get, later = p => new Promise(done => { window.answer = () => done(get(p)); });
+                   Site.get = p => p === '/strava/segments' ? later(p) : get(p); }"""
+    )
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && typeof window.answer === 'function'", polling=100)
+    page.evaluate("() => { phase = 'race'; }")
+    page.evaluate(_FIRST_STEP)
+    page.evaluate(f"({_RIDE_LAPS})(world.S0 + 50)")  # 50 m on, the answer still to come
+    go = page.evaluate("Segs.goT")
+    page.evaluate("window.answer()")
+    page.wait_for_function("Segs.on.length === 1", polling=100)
+    assert page.evaluate("Segs.on[0].run && Segs.on[0].run.t0") == pytest.approx(go)

@@ -163,7 +163,7 @@ const Segs = {
   },
   // the segments the route about to be ridden takes, timed from its start
   async prepare(w) {
-    const gen = ++this.gen; this.on = []; this.result = null; this.results = []; this.fresh = true;
+    const gen = ++this.gen; this.on = []; this.result = null; this.results = []; this.fresh = true; this.goT = null;
     const lap = lapsOn() ? lapSegment(w) : null;
     if (lap) this.on.push(lap);
     if (!segOn() || !segAllowed()) return;
@@ -173,6 +173,14 @@ const Segs = {
     found.forEach(({ s, d, places }) => {
       const Ls = d.distance_m || s.distance_m;
       places.forEach(p => this.on.push({ seg: s, d, s0: p.s0, len: p.len, Ls, scale: p.len / Ls, run: null }));
+    });
+    // read after the ride set off from its start -- a workout's go at the first stroke, a first visit's slow answer --:
+    // a segment beginning where the ride did is under way from the go all the same, its seconds and power so far the
+    // ride's (review)
+    if (this.goT != null && Math.abs(this.goS - w.S0) < 1e-6) this.on.forEach(m => {
+      if (m.lap || m.run) return;
+      const at = this.next(m, w.S0 - SEG_AT_START_M - 1e-6);
+      if (at <= w.S0 && me.s < at + m.len) m.run = { at, t0: this.goT, t: raceT - this.goT, sumP: me.stats.sumP, times: [[0, 0]] };
     });
   },
   stop() { this.gen++; this.on = []; this.result = null; this.results = []; },
@@ -207,6 +215,7 @@ const Segs = {
         }
       }
     }
+    if (this.fresh) { this.goT = raceT - dt; this.goS = from; }
     this.fresh = false;
   },
   finish(m, r) {
