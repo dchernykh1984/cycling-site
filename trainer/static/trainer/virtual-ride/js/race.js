@@ -234,7 +234,11 @@ function finishRace() {
   if (groupRide) { const gid = groupRide.gid; setTimeout(() => { if (!MP.resultsFor) mpPollResults(gid, Date.now() + MP_RESULTS_MS); }, 2500); }
   if (!cool) { saveRace(1500); return; }
   coolDownOn();
-  toast(t('race.over', { t: fmtTime(me.finishT), place: bots.length ? t('res.place', { p: place, n: list.length }) : '' }), RACE_OVER_S);
+  // a lap's or a segment's result said in this step -- a race begun at the line ends its last lap at its finish --
+  // keeps its line, the race's words under it (review)
+  const over = t('race.over', { t: fmtTime(me.finishT), place: bots.length ? t('res.place', { p: place, n: list.length }) : '' });
+  const el = $('#toast'), along = Segs.saidAt === raceT && el.classList.contains('show');
+  toast(along ? el.textContent + '\n' + over : over, RACE_OVER_S);
   sightSaidTo = Math.max(sightSaidTo, clockT + RACE_OVER_S + COOL_SAID_S); // the sights wait for these two
   world.coolSayAt = clockT + RACE_OVER_S; // then the reminder, on the ride's clock (updateHUD)
 }

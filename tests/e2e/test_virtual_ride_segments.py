@@ -807,6 +807,20 @@ def test_a_lap_with_demo_mode_in_it_counts_for_nothing_as_in_the_record(page: Pa
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_s_finish_keeps_its_last_lap_s_result_said_above_its_words(page: Page, live_server):
+    # a race begun at the line ends its last lap at its finish, in one step: the race's words come under the lap's
+    # result, not in its place (review)
+    _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})
+    page.evaluate(_FIRST_STEP)
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len + .001)")  # the lap's end, the finish, one step
+    lap = page.evaluate("$('#toast').textContent")
+    over = page.evaluate(
+        "() => { me.finishT = raceT; finishRace(); return t('race.over', { t: fmtTime(me.finishT), place: '' }); }"
+    )
+    expect(page.locator("#toast")).to_have_text(lap + "\n" + over)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_lap_begun_at_the_line_is_under_way_from_the_ride_s_own_first_step(page: Page, live_server):
     # the ride's own frames, not the test's steps: its first step from the line starts the first lap
     _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})
