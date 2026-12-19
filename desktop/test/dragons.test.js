@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { ANIMALS, PARTS, breathe, featherPieces, partOf, placed, startDragons, wingPieces, wingRoot, winged } from '../page/dragons.js';
+import { ANIMALS, PARTS, breathe, featherPieces, partOf, placed, startDragons, wingLine, wingPieces, wingRoot, winged } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -118,14 +118,18 @@ test("a wing raised in its file beats on its root, at its inner end's height -- 
   assert.equal(wingRoot(mirrored, false)[0], -1.5);
 });
 
-// the bee standing in a model as the app stands one, its faces in one mesh
-function beeModel(parts) {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(parts.flat(2)), 3));
+// a model as the app stands one, each mesh its faces in a row
+function meshes(...each) {
   const turned = new THREE.Group();
-  turned.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+  for (const faces of each) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(faces.flat()), 3));
+    turned.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+  }
   return turned;
 }
+// the bee standing in a model as the app stands one, its faces in one mesh
+const beeModel = parts => meshes(parts.flat());
 const facesOf = g => g.children.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
 
 test("a bee's wings beat on their roots, the rest of it in its body: the cut as the app makes it (review)", () => {
@@ -154,20 +158,25 @@ test('a bee with a wing piece on one side alone is cut as any flier, said once f
   assert.equal(said.mock.callCount(), 1);
 });
 
-// A bird of feathers, as the parrot's model is built: a body along its line and feathers, each a piece of its own, out
-// to each side -- the innermost crossing into the body's thin middle
+// A bird of feathers, as the parrot's model is built: a body along its line, its largest piece, from y -1 to 1; wing
+// feathers above it, each a piece of its own, out to each side -- the innermost crossing into the body's thin middle;
+// and a small feather of its coat low on its flank, past the thin middle
 const FEATHERS = {
-  body: [[-1, 0, -3, 1, 0, -3, 0, 0.5, 3], [-1, 0, -3, 0, 0.5, 3, 0, -0.5, 3]],
+  body: [[-1, -1, -3, 1, -1, -3, 1, 1, 3], [-1, -1, -3, 1, 1, 3, -1, 1, 3], [-1, 1, 3, 1, 1, 3, 0, 1, -3], [-1, -1, -3, 0, 1, -3, -1, 1, 3]],
   // its first face alone in the body's middle (its own middle at x 0.17), joined to the second at a corner
-  right: [[-0.3, 0, 0, 0.5, 0, 0, 0.3, 0.1, 1], [0.5, 0, 0, 6, 0.4, 0, 6, 0.4, 1]],
-  left: [[-0.2, 0, 0, -3, 0.2, 0, -3, 0.2, 1], [-3, 0.2, 0, -6, 0.4, 0, -6, 0.4, 1]],
+  right: [[-0.3, 0.8, 0, 0.5, 0.8, 0, 0.3, 0.9, 1], [0.5, 0.8, 0, 6, 1.2, 0, 6, 1.2, 1]],
+  left: [[-0.2, 0.8, 0, -3, 1, 0, -3, 1, 1], [-3, 1, 0, -6, 1.2, 0, -6, 1.2, 1]],
+  flank: [[2, -0.8, 0, 3, -0.8, 0, 2.5, -0.6, 1], [3, -0.8, 0, 2.5, -0.6, 1, 3.2, -0.7, 1]],
 };
 
-test("a bird's feathers beat whole with their side, its body left whole on its line (review, 2026-12-19)", () => {
-  const pos = new Float32Array([...FEATHERS.body, ...FEATHERS.right, ...FEATHERS.left].flat());
-  const { left, right } = featherPieces(pos, -6, 6);
-  // each feather whole by its middle, the face in the body's thin middle with its own; the body's faces stay
-  assert.deepEqual([[...left].sort((a, b) => a - b), [...right].sort((a, b) => a - b)], [[4, 5], [2, 3]]);
+test("a bird's feathers beat whole with their side, its body and its flanks' low feathers left on it (review, 2026-12-19)", () => {
+  const pos = new Float32Array([...FEATHERS.body, ...FEATHERS.right, ...FEATHERS.left, ...FEATHERS.flank].flat());
+  const line = wingLine([pos], 12e-6);
+  assert.equal(line, 0.5); // a quarter of the body's height over its middle
+  const { left, right } = featherPieces(pos, -6, 6, line);
+  // each feather whole by its middle, the face in the body's thin middle with its own; the body's faces stay, and the
+  // flank's feather, past the thin middle but under the line
+  assert.deepEqual([[...left].sort((a, b) => a - b), [...right].sort((a, b) => a - b)], [[6, 7], [4, 5]]);
 });
 
 test("a flier lying askew in its file is turned inside its model, its wings cut across its body (review, 2026-12-19)", () => {
@@ -186,9 +195,13 @@ test("a flier lying askew in its file is turned inside its model, its wings cut 
   assert.equal(ANIMALS.bee.find(m => m.file === 'bumblebee.glb').skew, undefined);
 });
 
-test("a bird's feathers beat on its body's line: the cut as the app makes it, its groups not moved to a root", () => {
-  const turned = beeModel([FEATHERS.body, FEATHERS.right, FEATHERS.left]);
+test("a bird's feathers beat on its body's line: the cut as the app makes it, its body in a mesh of its own, its groups not moved to a root", t => {
+  const said = t.mock.method(console, 'warn', () => {});
+  // its body and a flank's feather in one mesh, its wing feathers in another, as the parrot's materials part them: the
+  // wings' line is its body's, not the largest feather's of their own mesh
+  const turned = meshes([...FEATHERS.body, ...FEATHERS.flank], [...FEATHERS.right, ...FEATHERS.left]);
   const [left, right] = winged(THREE, turned, 12, 'feathers', 'parrot.glb');
   assert.deepEqual([facesOf(left), facesOf(right)], [2, 2]);
   assert.deepEqual([left.position.toArray(), right.position.toArray()], [[0, 0, 0], [0, 0, 0]]);
+  assert.equal(said.mock.callCount(), 0);
 });

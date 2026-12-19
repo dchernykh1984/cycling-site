@@ -112,15 +112,28 @@ export function placed(THREE, model, spec) {
   return turned;
 }
 
-// A bird's wings of feathers, each a piece of its own: every piece whose middle lies past the body's thin middle, with
-// that side, whole -- cut by faces, the body's sides beat and a feather crossing the line tore in two. pos, from, to:
-// as wingPieces'. Gives each side's faces by their numbers.
-export function featherPieces(pos, from, to) {
+// Where a bird's wings rise from: a quarter of its body's height over its body's middle, its body the largest piece of
+// all its meshes -- the parrot's flanks are coated in small feathers past the body's thin middle, and those below it
+// beat, sliding over their still neighbours (review). poses: each mesh's corners as featherPieces' pos; near: how
+// close two corners lie to be one.
+export function wingLine(poses, near) {
+  let most = [], at = null;
+  for (const pos of poses) for (const faces of piecesOf(pos, near)) if (faces.length > most.length) { most = faces; at = pos; }
+  let lo = Infinity, hi = -Infinity;
+  for (const f of most) for (let k = 1; k < 9; k += 3) { lo = Math.min(lo, at[f * 9 + k]); hi = Math.max(hi, at[f * 9 + k]); }
+  return (lo + hi) / 2 + (hi - lo) / 4;
+}
+
+// A bird's wings of feathers, each a piece of its own: every piece whose middle lies past the body's thin middle and
+// above its wings' line (wingLine), with that side, whole -- cut by faces, the body's sides beat and a feather crossing
+// the line tore in two. pos, from, to: as wingPieces'; above: the wings' line. Gives each side's faces by their numbers.
+export function featherPieces(pos, from, to, above) {
   const body = (to - from) * 0.035, out = { left: [], right: [] };
   for (const faces of piecesOf(pos, (to - from) * 1e-6)) {
-    let x = 0;
-    for (const f of faces) for (let k = 0; k < 9; k += 3) x += pos[f * 9 + k];
-    x /= faces.length * 3;
+    let x = 0, y = 0;
+    for (const f of faces) for (let k = 0; k < 9; k += 3) { x += pos[f * 9 + k]; y += pos[f * 9 + k + 1]; }
+    x /= faces.length * 3; y /= faces.length * 3;
+    if (!(y > above)) continue;
     if (x > body) out.right.push(...faces); else if (x < -body) out.left.push(...faces);
   }
   return out;
@@ -157,9 +170,11 @@ export function winged(THREE, turned, wide, pieces, file = '') {
   const shapes = meshes.map(mesh => (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld)));
   const all = new THREE.Box3();
   shapes.forEach(s => { s.computeBoundingBox(); all.union(s.boundingBox); });
-  const cut = pieces === 'feathers' ? s => featherPieces(corners(s.attributes.position), all.min.x, all.max.x)
-    : s => wingPieces(corners(s.attributes.position), all.min.x, all.max.x, (all.min.y + all.max.y) / 2);
-  const found = pieces ? shapes.map(cut) : null;
+  const poses = pieces ? shapes.map(s => corners(s.attributes.position)) : [];
+  // a bird's wings rise over its body, the largest piece of any of its meshes
+  const line = pieces === 'feathers' ? wingLine(poses, (all.max.x - all.min.x) * 1e-6) : 0;
+  const found = pieces ? poses.map(pos => (pieces === 'feathers' ? featherPieces(pos, all.min.x, all.max.x, line)
+    : wingPieces(pos, all.min.x, all.max.x, (all.min.y + all.max.y) / 2))) : null;
   // a side without a wing piece: cut as any flier's, said in the console -- its legs beat again
   const whole = found && found.some(c => c.left.length) && found.some(c => c.right.length);
   if (found && !whole && !warned.has(file)) { warned.add(file); console.warn(`${file}: a flier whose wings are pieces has none on a side, cut as any flier's`); }
