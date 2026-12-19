@@ -59,7 +59,7 @@ worked out anew every 40 m.
 ## The window
 
 - In a ride the app writes each control's key small in its corner (the maintainer, 2026-12-18: the mouse is not always
-  in reach; `js/keys.js`, the page's own, started by `js/boot.js`): V the view, L the headlight, P a snapshot, Space
+  in reach; `js/keys.js`, the page's own module, named after its scripts): V the view, L the headlight, P a snapshot, Space
   (its word in the page's language, one line across the button's top) the pause, E on the power plate's padlock, - and
   + its steps, [ and ] the gears, W/S by the demo's power; `aria-keyshortcuts` tells a screen reader. The web writes
   them too where a mouse is, none on a phone or a tablet (the maintainer, 2026-12-19). The

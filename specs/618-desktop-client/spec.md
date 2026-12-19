@@ -547,8 +547,8 @@ opens on a list of the three and Guest, and each picks their own.
   the pause, the power lock and its steps, the gears and the demo's power --, the word for Space in the page's language, and tell a
   screen reader the keys (`aria-keyshortcuts`); a key written on a control MUST work by its letter and, where a
   Russian or a Kazakh layout types another letter there, by its place (`e.code`); the web's page MUST write them too
-  where a mouse is, and none on a phone or a tablet (the maintainer, 2026-12-18 and 2026-12-19; `js/keys.js`, started
-  by `js/boot.js` for the app and the web alike).
+  where a mouse is, and none on a phone or a tablet (the maintainer, 2026-12-18 and 2026-12-19; `js/keys.js`, a module the
+  page names after its own scripts, for the app and the web alike).
 - **FR-DSK-074**: On medium and high the scenery seen across the land MUST stand on past the web's band to
   `appHooks.wide` times as far off the road -- twice on medium, four times on high --, short of the land's edge and
   no nearer any leg of the road than the band reaches, a third as thick there (`OUTER_THICK`): a kids' map's plants
