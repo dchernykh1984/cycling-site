@@ -85,7 +85,10 @@ class AntDev extends BLEDev {
       // made the ride one on power at 0 W, its other sensors unused (review, 2026-12-05)
       ANT_KINDS[this.type].roles.forEach(r => this.roles.add(r));
       const back = this.status === 'reconnecting'; this.status = 'online'; this.offSince = null;
-      if (Sensors.devs.includes(this)) { if (back) btSay(t('dev.back', { name: this.name })); Sensors.changed(); }
+      if (Sensors.devs.includes(this)) {
+        if (back) { btSay(t('dev.back', { name: this.name })); if (phase === 'race') soundEvent('back'); } // heard too (audio/sound.js)
+        Sensors.changed();
+      }
     }
     ANT_KINDS[this.type].read(this, b, now);
     const maker = ANT_KINDS[this.type].maker(b);
@@ -135,7 +138,7 @@ class AntDev extends BLEDev {
   // a longer silence read against them made a wheel turn at 400 km/h (review, 2026-12-05)
   hush(now) {
     this.status = 'reconnecting'; this.offSince = now; this.pw = this.pc = this.beat = null;
-    if (Sensors.devs.includes(this)) { if (phase === 'race') toast(t('dev.lost', { name: this.name }), 3.5); Sensors.changed(); }
+    if (Sensors.devs.includes(this)) { if (phase === 'race') { toast(t('dev.lost', { name: this.name }), 3.5); soundEvent('lost'); } Sensors.changed(); }
   }
   // disconnected by the member: the stick let go once nothing needs it, after the list has let the sensor go
   disconnect() { this.manual = true; queueMicrotask(() => Ant.release()); }
