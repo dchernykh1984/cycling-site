@@ -162,7 +162,9 @@ export function startFarSun(sky) {
   const show = j => {
     const older = U.farSunMap1.value, newer = U.farSunMap0.value;
     newer.image.data.set(work); newer.needsUpdate = true;
-    U.farSunMap0.value = older; U.farSunBox0.value = U.farSunBox1.value;
+    // the old field fades out, unless it was worked out for a sun since jumped: the new one fades in from none then
+    const fresh = field && !turned(j.sun, field.sun, FAR_SUN.jump);
+    U.farSunMap0.value = older; U.farSunBox0.value = fresh ? U.farSunBox1.value : [0, 0, 0, 0];
     U.farSunMap1.value = newer; U.farSunBox1.value = [j.x0, j.z0, 1 / FAR_SUN.side, 1 / FAR_SUN.side];
     U.farSunMix.value = 0; fadeAt = performance.now(); field = j;
   };
@@ -174,15 +176,18 @@ export function startFarSun(sky) {
     if (!world || !world.T || !scenery || typeof playerAvatar === 'undefined') return;
     U.farSunMix.value = Math.min(1, (performance.now() - fadeAt) / FAR_SUN.fadeMs);
     const sun = sky.sunDirection();
-    // the sun down: nothing to take its light from; the field kept for the morning
-    U.farSunOn.value = sun.y >= -0.02 && field ? 1 : 0;
+    // a field worked out for a sun since jumped -- the sky's time changed, a group ride's clock taken -- shades nothing,
+    // at once: a sunset's shade lay over the valley at noon till the new field was whole (review)
+    const stale = field && turned(sun, field.sun, FAR_SUN.jump);
+    // the sun down: nothing to take its light from; the field kept, shading a sun come back where it was
+    U.farSunOn.value = sun.y >= -0.02 && field && !stale ? 1 : 0;
     if (sun.y < -0.02) { job = null; return; }
     if (!ground) { let land = null; scenery.traverse(o => { if (o.isMesh && o.name === 'land') land = o; }); ground = groundAt(world.T, land); }
     const at = playerAvatar.g.position;
     // a field begun for a sun since jumped -- the sky's time changed -- is begun again
     if (job && turned(sun, job.sun, FAR_SUN.jump)) job = null;
     const far = !field || Math.hypot(at.x - field.cx, at.z - field.cz) > FAR_SUN.move;
-    if (!job && (far || turned(sun, field.sun)) && U.farSunMix.value >= 1) job = start(far ? at.x : field.cx, far ? at.z : field.cz, sun);
+    if (!job && (far || turned(sun, field.sun)) && (U.farSunMix.value >= 1 || stale)) job = start(far ? at.x : field.cx, far ? at.z : field.cz, sun);
     if (job && step(job)) { show(job); job = null; U.farSunOn.value = 1; }
   });
   // after every module's frame hook, before the frame is drawn: what they add on a new world's first frame is hooked
