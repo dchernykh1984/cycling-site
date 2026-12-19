@@ -356,7 +356,10 @@ SOUNDS: dict[str, dict[str, Any]] = {
     "fumarole": {"kind": "loop", "seconds": 30, "parts": [part("beryl-spring", 30, "steady2", hp=400)]},
     "volcano": {"kind": "loop", "synth": lambda: synth.rumble(20)},
     # a wing's downstroke, played as the wing drawn starts down: a dragon's, a butterfly's to a thumb
-    "flap": {"kind": "call", "synth": lambda: synth.flap(8)},
+    "flap": {
+        "kind": "call",
+        "synth": lambda: synth.flap(8, seconds=1.1, low=45, high=320, attack=0.1, thump=0.9, flutter_hz=14),
+    },
     "flap-light": {"kind": "call", "synth": lambda: synth.flap(18, seconds=0.45, low=140, high=900, attack=0.03)},
     "squelch": {"kind": "loop", "synth": lambda: synth.squelch(19)},  # a snail's, to a thumb
     "fire": {"kind": "call", "synth": lambda: synth.fire(9)},
