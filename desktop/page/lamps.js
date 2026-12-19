@@ -12,8 +12,12 @@ export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0
 const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 14, near: 6, light: 26, every: 1000, side: 1.5, apart: 0.8, parapet: 0.3, past: 20, pastStep: 2 };
 const LANTERN = { step: 45, side: 2.5, pool: 5.4 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
-// what a pool of light lies on besides the land: by the meshes' names (lamplight.js lights them where it falls)
-const LIT_GROUND = new Set(['road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'roads']);
+// what a pool of light lies on besides the land: by the meshes' names (lamplight.js lights them where it falls) -- looked
+// for anew each second, as the nearest pools are: the shoulders' and the side roads' materials are put in later, in
+// their own hooks (surfaces.js, sideroads.js), and a pool once missed them along the pavement (review, 2026-12-19)
+const LIT_GROUND = new Set(['land', 'road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'roads', 'roadBanks']);
+// the pools lit: the nearest a point this far ahead of the camera, so that they lie where it looks, not half behind it
+const POOLS_AHEAD_M = 300;
 // A kids' route's lanterns, each route its own (the maintainer, 2026-12-13: beautiful ones, in the route's style): a
 // candy cane with a sweet for its light, a post with an iron cage and a flame in it by the dragons, a flower's bell
 // on its stem among the cats' flowers, a toadstool whose cap glows in Thumbelina's grass, a lamp post with a globe
@@ -153,7 +157,7 @@ export function startLamps(sky) {
   $('#lamps').addEventListener('change', e => { settings.lamps = e.target.value; saveSettings(); });
   // a lit head is a light: it glows on high, as much as it is lit (glow.js)
   const shine = { value: 0 }, head = asLight(new THREE.MeshBasicMaterial({ color: HEAD_DAY }), shine), headNight = new THREE.Color(HEAD_NIGHT);
-  const poolsLit = lampPoolUniforms(THREE);
+  const poolsLit = lampPoolUniforms(THREE), ahead = new THREE.Vector3();
   // none on low, where no lamp is drawn (FR-DSK-032): three.js works every light into every lit pixel, at noon too
   const lights = quality() === 'low' ? [] : Array.from({ length: LAMP.near }, () => { const l = new THREE.PointLight(0xffd29a, 0, LAMP.light, 2); scene.add(l); return l; });
   let built = null, group = null, spots = [], pools = [], at = 0, glowing = [HEAD_DAY, HEAD_NIGHT];
@@ -200,9 +204,6 @@ export function startLamps(sky) {
     const heads = new THREE.InstancedMesh(lampHead, head, list.length);
     glowing = look ? look.glow : [HEAD_DAY, HEAD_NIGHT];
     poles.castShadow = !!look;
-    // the pools of light where they fall, pixel by pixel (lamplight.js): on the land as drawn and what lies over it --
-    // the route's road and its shoulders, its banks, the roads beside it
-    scenery.traverse(o => { if (o.isMesh && (o.name === 'land' || LIT_GROUND.has(o.name))) [].concat(o.material).forEach(m => lampLit(THREE, m)); });
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     list.forEach((l, i) => {
       const tall = look ? look.at[1] : LAMP.pole, reach = look ? look.at[0] : LAMP.arm;
@@ -236,8 +237,14 @@ export function startLamps(sky) {
     // a few real lights, on the lamps nearest the camera, for what passes under them, and the nearest pools
     if (Date.now() - at < LAMP.every) return;
     at = Date.now();
-    const lit = nearestPools(pools, camera.position.x, camera.position.z);
-    poolsLit.lampPoolAt.value.forEach((v, i) => { const p = lit[i]; if (p) v.set(p.x, p.y, p.z, p.half); else v.set(0, 0, 0, 0); });
+    if (pools.length) {
+      // the pools where they fall (lamplight.js): on the land as drawn and what lies over it -- the route's road and
+      // its shoulders, its banks, the roads beside it and theirs -- each material once
+      scenery.traverse(o => { if (o.isMesh && LIT_GROUND.has(o.name)) [].concat(o.material).forEach(m => lampLit(THREE, m)); });
+      const look = camera.getWorldDirection(ahead), flat = Math.hypot(look.x, look.z) || 1;
+      const lit = nearestPools(pools, camera.position.x + look.x / flat * POOLS_AHEAD_M, camera.position.z + look.z / flat * POOLS_AHEAD_M);
+      poolsLit.lampPoolAt.value.forEach((v, i) => { const p = lit[i]; if (p) v.set(p.x, p.y, p.z, p.half); else v.set(0, 0, 0, 0); });
+    }
     const near = spots.map(p => [p.distanceToSquared(camera.position), p]).sort((a, b) => a[0] - b[0]).slice(0, LAMP.near);
     lights.forEach((l, i) => { const s = near[i]; l.intensity = s && night > 0.05 ? 60 * night * s[1].power : 0; if (s) l.position.copy(s[1]); });
   });
