@@ -49,6 +49,7 @@ async function snapshot() {
     if (!Shots.list.length) Shots.first = Date.now();
     Shots.list.push({ blob, url: URL.createObjectURL(blob) });
     const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); // after the picture: not in it
+    soundEvent('shot'); // and its shutter, heard after it too
     renderShots();
     await new Promise(done => setTimeout(done, FLASH_MS));
   } catch (e) {

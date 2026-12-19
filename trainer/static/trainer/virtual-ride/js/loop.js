@@ -120,8 +120,8 @@ makeTicker();
 function hiddenTick() {
   if (!document.hidden) return;
   rideStep(performance.now());
-  if (MP.status === 'on' && !MP.busy && Date.now() - (MP.askedAt || 0) > mpAskEvery()) mpPoll();
   soundTick(); // its sounds go on with the ride: a zone's as the rider rides into it
+  if (MP.status === 'on' && !MP.busy && Date.now() - (MP.askedAt || 0) > mpAskEvery()) mpPoll();
 }
 document.addEventListener('visibilitychange', () => hiddenTicks(document.hidden));
 function frame(now) {
@@ -141,8 +141,8 @@ function frame(now) {
   });
   updateCamera(frozen ? 0 : dt, frozen ? 0 : drawnCad(inp.cad, inp.P), me.v);
   appHooks.placed.forEach(hook => hook()); // the desktop app's lamps, on the bikes where they now stand
-  if (world.fair) fairyTick(world, fairyClock(world)); // a kids' map's animals, eggs, smoke and stars, by its day's time (js/fairy.js)
   soundTick(); // the world heard from where the camera now stands (audio/sound.js)
+  if (world.fair) fairyTick(world, fairyClock(world)); // a kids' map's animals, eggs, smoke and stars, by its day's time (js/fairy.js)
   // пост-обработка
   const u = postMat.uniforms;
   u.uTime.value = clockT; u.uDist.value = look.dist; u.uCA.value = look.ca; u.uGrain.value = look.grain; u.uVig.value = look.vig; u.uExp.value = look.exp; u.uSat.value = look.sat; u.uCon.value = look.con; u.uMono.value = look.mono; u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);
