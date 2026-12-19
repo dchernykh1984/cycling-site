@@ -85,7 +85,8 @@ export function startSounds(sky) {
       });
       route.biomes.forEach((b, k) => {
         if (!b.river || b.river.w >= SEA_FROM_M) return; // an island's sea is its zone's waves
-        const from = b.m, to = k + 1 < route.biomes.length ? route.biomes[k + 1].m : T.L, choc = lookOf(parseInt(String(b.river.c || '#2fa8d8').slice(1), 16)) === 'chocolate';
+        // its colour read as the drawing reads it, chocolate where it names none (js/fairy.js, streams.js)
+        const from = b.m, to = k + 1 < route.biomes.length ? route.biomes[k + 1].m : T.L, choc = lookOf(new THREE.Color(b.river.c || '#5d3a1a').getHex()) === 'chocolate';
         out.push({ ...(choc ? things.chocolate : things.river), at: p => {
           const r = riverPlace(b.river, from, to, me.s, T.L);
           sampleAt(T, r.s, o); p.x = o.x + o.rx * r.off; p.y = o.y; p.z = o.z + o.rz * r.off;
@@ -137,9 +138,11 @@ export function startSounds(sky) {
     if (!world || !scenery) return;
     if (world !== built) {
       built = world; Sound.sources = sourcesOf(world); trees = treesOf();
+      asked = false; // asked again each ride: one offline, or a download that failed its check, tried the next (main.js)
     }
-    // the pack fetched once the member raises the volume: none of its 4 MB for one who never does (review)
-    if (!asked && soundVolume() > 0) { asked = true; window.desktop.fetchPacks(['sounds']); }
+    // the pack fetched once the member raises the volume: none of its 4 MB for one who never does; come, its files are
+    // asked for anew (review)
+    if (!asked && soundVolume() > 0) { asked = true; window.desktop.fetchPacks(['sounds']).then(() => Sound.urls.clear(), () => {}); }
     // a dragon's fire as it breathes it, a geyser's burst as it rises: each once, where it is, within its range
     const cam = camera.position, near = (p, s) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range;
     Sound.sources.forEach(s => {
