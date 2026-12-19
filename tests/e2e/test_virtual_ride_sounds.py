@@ -126,9 +126,11 @@ def test_a_ride_sounds_its_zone_once_the_volume_is_up_and_falls_quiet_back_in_th
     beds = page.evaluate("soundState().beds")
     assert beds["birds-meadow"] < 1 and beds["leaves"] > 0, beds
     page.evaluate("startMenu()")
-    page.evaluate("() => { for (let i = 0; i < 130; i++) drawFrame(16); }")
-    assert page.evaluate("soundState()")["beds"] == {}
-    assert page.evaluate("soundState().riding") is False
+    assert page.evaluate("() => { drawFrame(16); return soundState().riding; }") is False
+    # its fade done, its world let go: by the sound's own clock, a second or two on
+    page.wait_for_function(
+        "() => { drawFrame(16); return !Object.keys(soundState().beds).length; }", polling=100, timeout=6000
+    )
 
 
 @pytest.mark.django_db(transaction=True)
@@ -189,8 +191,10 @@ def test_a_moment_in_the_menu_is_heard_whole_and_moments_told_together_heard_as_
     _trainer_in_its_menu(page, live_server)
     for _ in range(4):
         page.locator("#musicVol").press("ArrowRight")
-    page.evaluate("() => { for (let i = 0; i < 130; i++) drawFrame(16); }")
-    page.wait_for_function("Sound.ctx.state === 'suspended'", polling=100, timeout=5000)
+    # no ride heard, nothing sounding: asleep a couple of seconds on, by the sound's own clock
+    page.wait_for_function(
+        "() => { drawFrame(16); return Sound.ctx.state === 'suspended'; }", polling=100, timeout=8000
+    )
     page.evaluate("soundEvent('zeroDone')")
     page.wait_for_function("Sound.playing > 0", polling=50, timeout=15000)
     page.evaluate("() => { for (let i = 0; i < 130; i++) drawFrame(16); }")
@@ -204,3 +208,56 @@ def test_a_moment_in_the_menu_is_heard_whole_and_moments_told_together_heard_as_
     page.wait_for_timeout(400)  # apart from the finish by more than a step's moments
     page.evaluate("() => { soundEvent('lap'); soundEvent('lapRecord'); }")
     page.wait_for_function("Sound.last === 'record'", polling=50, timeout=15000)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_hidden_page_hears_the_zone_its_rider_rides_in_and_a_ride_s_results_are_quiet(page: Page, live_server):
+    """A hidden page draws no frame, its rider's drawn place standing where it hid: its zone is where the rider is
+    (review, 2026-12-19). Over a ride's results the world is quiet, as a ride ending is."""
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(6):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate("() => { pickRoute('dragon-volcano'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    beds = page.evaluate(
+        "() => { me.vis = Object.assign({}, me, { s: 1000 }); me.s = 3000; soundTick(); return soundState().beds; }"
+    )
+    assert beds == {"wind": 0.5, "leaves": 0.5, "birds-forest": 0.25}, beds  # the dark forest's, not the meadow's
+    assert page.evaluate("() => { phase = 'done'; soundTick(); return soundState().riding; }") is False
+
+
+@pytest.mark.django_db(transaction=True)
+def test_thumbelina_s_zones_are_heard_as_a_thumb_hears_them(page: Page, live_server):
+    # (the maintainer, 2026-12-19) "everything big": its beds and calls an octave lower, the app's things too
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(6):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate("() => { pickRoute('thumbelina'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { me.s = 1000; for (let i = 0; i < 3; i++) drawFrame(16); }")
+    assert page.evaluate("[Sound.scale, [...Sound.beds.values()].map(b => b.rate)]") == [0.5, [0.5, 0.5, 0.5]]
+    page.evaluate("() => { startMenu(); pickRoute('dragon-volcano'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate("() => { drawFrame(16); return Sound.scale; }") == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sound_that_failed_to_come_is_asked_for_again(page: Page, live_server):
+    # a phone's network blinking once left a sound silent till the page was opened again (review, 2026-12-19)
+    asked = []
+
+    def first_refused(route):
+        asked.append(route.request.url)
+        if len(asked) == 1:
+            route.fulfill(status=404, body="")
+        else:
+            route.continue_()
+
+    page.route("**/virtual-ride/audio/sounds/wind.mp3", first_refused)
+    _trainer_in_its_menu(page, live_server)
+    page.locator("#musicVol").press("ArrowRight")
+    assert page.evaluate("soundLoad('wind').then(b => !!b)") is False
+    assert page.evaluate("soundLoad('wind').then(b => !!b)") is False  # not asked again at once
+    page.evaluate("takeTime(31000)")
+    assert page.evaluate("soundLoad('wind').then(b => !!b)") is True
+    assert len(asked) == 2
