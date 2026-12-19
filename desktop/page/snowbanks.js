@@ -79,11 +79,13 @@ export function closedRun(rings) {
   return { P, I, from };
 }
 
-function banksOf(T) {
+// A world's snow banks as one mesh, or null where none stands. given: the ground as drawn, (x, z) => its height -- made
+// from the world's land and fills when not given (a test gives its own).
+export function banksOf(T, given = null) {
   const THREE = window.THREE, route = T.route, W = route.width;
   // the ground as drawn, made once a bank stands: a world with none -- a kids' map, a road under the snow line -- makes
   // no index over its fills (review)
-  let drawn = null;
+  let drawn = given;
   const ground = (x, z) => (drawn || (drawn = drawnGround(T)))(x, z);
   const meets = roadsNear(T, route.roads), circles = turningCircles(T, route), o = {};
   const P = [], C = [], I = [], colour = new THREE.Color(), cols = [DIRTY, SNOW, SNOW, SNOW, SHADE];
