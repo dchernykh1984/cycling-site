@@ -208,3 +208,12 @@ def test_a_rhythm_is_made_as_long_as_the_period_the_page_loops_of_it():
     for name, (start, end) in loops.items():
         assert 0.3 <= start < end, (name, start, end)  # clear of a file's start and an MP3's padding
         assert f'loop_seconds("{name}")' in maker, name
+
+
+def test_every_device_kind_s_lost_and_returned_link_is_heard_as_it_is_told():
+    # a Bluetooth device's were heard, an ANT+ stick's sensors' told and silent (review, 2026-12-19); the power lock's
+    # word on a trainer away answers a press, no link lost, and is not one
+    for name in ("bluetooth.js", "ant.js"):
+        code = (PAGE.parent / "virtual-ride" / "js" / name).read_text(encoding="utf-8")
+        assert "t('dev.lost'" in code and "soundEvent('lost')" in code, name
+        assert "t('dev.back'" in code and "soundEvent('back')" in code, name
