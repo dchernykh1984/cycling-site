@@ -251,6 +251,8 @@ const TEXT_EN = {
     "attr.before": "Routes and the roads, buildings, water and trees round them are drawn from data by ",
     "attr.osm": "© OpenStreetMap contributors",
     "attr.after": " (ODbL), the relief from SRTM. Geometry and heights are simplified, some trees are generated.",
+    "attr.sounds": " Sounds: public domain, CC0 and CC BY recordings and the site's own, ",
+    "attr.soundsLink": "their authors",
     "u.ms": "m/s",
     "u.kmh": "km/h",
     "u.w": "W",
