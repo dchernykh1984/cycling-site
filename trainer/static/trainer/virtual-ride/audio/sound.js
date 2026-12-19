@@ -27,6 +27,7 @@ const Sound = {
   // ride; a ride's moments, heard whenever they come (the menu's calibration too)
   beds: new Map(), spots: new Map(), voices: new Map(), shots: new Set(), buffers: new Map(), urls: new Map(),
   zonesOf: new WeakMap(), world: null, idle: 0, volume: -1, riding: null, said: new Map(), count: null, moments: 0,
+  moment: null, playing: 0, last: null, // the latest moment told, the moments sounding now, the latest one heard
   // the desktop app's: how much of the night it is (0 day, 1 night), its pack's file's address, the things that sound,
   // and beds of its own with their gains (the trees' rustle, by the wind and the trees round the camera)
   night: () => 0, pack: null, sources: [], layers: new Map()
@@ -298,19 +299,31 @@ function soundShot(name, p, gain, ref, s, rate = 1) {
 // and back, a snapshot, a calibration's end (js/ride.js rideEvent and the places that tell of the rest): heard over the
 // world, never over each other -- one sound once in SOUND_AGAIN_S, a run of stars a sparkle, not a clatter
 const SOUND_AGAIN_S = .12;
+// moments told together -- in one step of the ride -- are heard as the one that matters most: the finish over its line's
+// checkpoint, a lap record over its lap (review, 2026-12-19)
+const SOUND_TOGETHER_S = .3;
+const SOUND_RANK = { finish: 5, planDone: 5, lapRecord: 4, segmentBest: 4, lap: 3, segment: 3, control: 2, crossing: 2 };
 function soundEvent(type) {
   const name = SOUND_TABLE.events[type], c = Sound.ctx;
   if (!name || !c || !soundVolume()) return;
   if (c.state === 'suspended') c.resume().catch(() => {});
-  if (c.currentTime - (Sound.said.get(name) ?? -1) < SOUND_AGAIN_S) return;
-  Sound.said.set(name, c.currentTime);
-  const def = SOUND_TABLE.sounds[name];
+  Sound.idle = 0; // woken for it: not put to sleep again under it
+  const now = c.currentTime, rank = SOUND_RANK[type] || 1, last = Sound.moment;
+  if (now - (Sound.said.get(name) ?? -1) < SOUND_AGAIN_S) return;
+  if (last && now - last.at < SOUND_TOGETHER_S) {
+    if (rank <= last.rank) return;
+    last.cancelled = true;
+    if (last.src) { try { last.src.stop(); } catch (e) { /* ended */ } }
+  }
+  Sound.said.set(name, now);
+  const def = SOUND_TABLE.sounds[name], m = { rank, at: now, src: null, cancelled: false };
+  Sound.moment = m;
   soundLoad(name).then(buf => {
-    if (!buf || !Sound.ctx) return;
+    if (!buf || !Sound.ctx || m.cancelled) return;
     const src = c.createBufferSource(), g = c.createGain();
     src.buffer = buf; g.gain.value = def.gain; src.connect(g); g.connect(Sound.ui); src.start();
-    src.onended = () => g.disconnect();
-    Sound.moments++;
+    m.src = src; Sound.playing++; Sound.moments++; Sound.last = name;
+    src.onended = () => { g.disconnect(); Sound.playing--; };
   });
 }
 // the countdown's last three seconds, a beep each, as its number on the screen changes
@@ -341,6 +354,8 @@ function soundTick() {
   if (v !== Sound.volume) { Sound.out.gain.setTargetAtTime(v, now, .03); Sound.volume = v; }
   const riding = v > 0 && !!world && RIDING.includes(phase);
   if (riding !== Sound.riding) { Sound.bus.gain.setTargetAtTime(riding ? 1 : 0, now, SOUND_FADE_S / 3); Sound.riding = riding; }
+  // a ride heard from its start: the menu's frames put the sound to sleep after Start's touch had woken it (review)
+  if (riding && c.state === 'suspended') c.resume().catch(() => {});
   if (world !== Sound.world) { soundStopAll(); Sound.world = world; } // another ride's world: none of the last one's goes on
   soundCountdown();
   // let go of what no ride has asked for in a while, its memory with it
@@ -349,7 +364,7 @@ function soundTick() {
     Sound.idle += 1;
     if (Sound.idle === 120) soundStopAll(); // its fade done, a second or two on
     // no ride heard: no work for the computer -- a moment that comes, a calibration's end in the menu, wakes it
-    if (c.state === 'running' && Sound.idle > 120) c.suspend().catch(() => {});
+    if (c.state === 'running' && Sound.idle > 120 && !Sound.playing) c.suspend().catch(() => {});
     return;
   }
   Sound.idle = 0;
@@ -362,5 +377,5 @@ function soundTick() {
 function soundState() {
   const beds = {};
   Sound.beds.forEach((b, name) => { beds[name] = Math.round(b.target * 1000) / 1000; });
-  return { ctx: Sound.ctx ? Sound.ctx.state : null, riding: !!Sound.riding, beds, shots: Sound.shots.size, things: Sound.voices.size, moments: Sound.moments };
+  return { ctx: Sound.ctx ? Sound.ctx.state : null, riding: !!Sound.riding, beds, shots: Sound.shots.size, things: Sound.voices.size, moments: Sound.moments, last: Sound.last };
 }
