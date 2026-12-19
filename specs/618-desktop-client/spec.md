@@ -432,7 +432,7 @@ opens on a list of the three and Guest, and each picks their own.
   and their son, 2026-12-19: its legs beat with its wings, "jerky", "grass sticking out of its chin"); a flier facing
   as the web's figure does and its wings beating along its body's line, however askew its file has it -- the bee 27
   degrees, the parrot a quarter round, which flew backwards beating its head and tail --, a bird's wing feathers each
-  beating whole with its side, the small feathers of its flanks still on its body;
+  beating whole with its side, the small feathers coating its body -- its flanks and back -- still on it;
   the children's maps' things -- sweets, houses, rocks, plants -- as models where the creatures pack has one, each
   where the web's figure stands and as large;
   trees by species and seed, the same for every rider; textured grass and surfaces; buildings with floors, windows
