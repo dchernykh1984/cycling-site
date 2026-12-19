@@ -226,11 +226,11 @@ function soundSpots(zones, night, now) {
   });
 }
 function soundCall(name, share) {
-  if (Sound.shots.size >= SOUND_SHOTS) return;
+  if (soundCallsFull()) return;
   const def = SOUND_TABLE.sounds[name];
   soundLoad(name).then(buf => {
     const c = Sound.ctx;
-    if (!buf || !Sound.riding || Sound.shots.size >= SOUND_SHOTS) return;
+    if (!buf || !Sound.riding || soundCallsFull()) return;
     const src = c.createBufferSource(), g = c.createGain(), t0 = c.currentTime + .02, side = Math.random() < .5 ? -1 : 1, pan = side * (.25 + Math.random() * .6);
     const rate = Sound.scale, long = buf.duration / rate; // at the route's scale: Thumbelina's birds as big as a thumb hears them
     src.buffer = buf; src.playbackRate.value = rate; g.gain.value = def.gain * share * (.6 + Math.random() * .4);
@@ -306,11 +306,18 @@ function soundLoopAt(s, p, d, now) {
   v.gain.gain.setTargetAtTime(v.def.gain * (s.gain ?? 1) * soundEdge(d, s.range), now, .3);
   if (v.buf) soundRounds(v, v.gain, now); else soundAskAgain(v, now);
 }
-// A sound once, where it is (a dragon's fire, a geyser's burst, an animal's call): heard within its range alone. A beat
-// of a movement drawn (beat: desktop/page/sounds.js beatsDue, bounded by its nearest few) takes none of the SOUND_SHOTS
-// the calls have: a dragon's wings filled them, and its beats, a roar or a fire were lost (review, 2026-12-19)
+// Whether the calls and one-off sounds have all their SOUND_SHOTS playing: a beat of a movement drawn (desktop/page/
+// sounds.js beatsDue, bounded by its nearest few) takes none of them -- a dragon's wings filled them, and its beats, a
+// roar, a fire or a zone's birds were lost (review, 2026-12-19)
+function soundCallsFull() {
+  let n = 0;
+  Sound.shots.forEach(x => { if (!x.beat) n++; });
+  return n >= SOUND_SHOTS;
+}
+// A sound once, where it is (a dragon's fire, a geyser's burst, an animal's call): heard within its range alone; a beat
+// (beat true) whatever the calls are playing
 function soundShot(name, p, gain, ref, s, rate = 1, beat = false) {
-  const full = () => { let n = 0; if (!beat) Sound.shots.forEach(x => { if (!x.beat) n++; }); return n >= SOUND_SHOTS; };
+  const full = () => !beat && soundCallsFull();
   if (!Sound.riding || full() || !soundUrl(name)) return;
   const def = SOUND_TABLE.sounds[name];
   soundLoad(name).then(buf => {

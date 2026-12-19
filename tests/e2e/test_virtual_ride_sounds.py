@@ -378,7 +378,7 @@ def test_a_device_whose_link_drops_in_a_ride_is_heard_and_again_as_it_comes_back
 def test_a_movement_s_beat_is_heard_though_the_calls_have_taken_every_shot(page: Page, live_server, browser_name: str):
     """A beat of a movement drawn -- a dragon's wing, a windmill's sail (desktop/page/sounds.js beatsDue) -- takes none
     of the shots the calls share (audio/sound.js soundShot): a dragon's wings had filled them, and a roar, a fire or its
-    own beats were lost; a call past them still waits."""
+    own beats were lost; a call past them still waits, and a zone's bird is heard though beats fill as many."""
     if browser_name != "chromium":
         pytest.skip("Chromium is seen to play the MP3s; another browser here only asked")
     _trainer_in_its_menu(page, live_server)
@@ -396,3 +396,12 @@ def test_a_movement_s_beat_is_heard_though_the_calls_have_taken_every_shot(page:
     )
     page.wait_for_function("() => [...Sound.shots].some(x => x.beat)", polling=100, timeout=10000)
     assert page.evaluate("() => [...Sound.shots].filter(x => !x.beat).length") == page.evaluate("SOUND_SHOTS")
+    # and the other way: beats as many as the calls' shots leave a zone's bird its call
+    page.evaluate(
+        """() => {
+            Sound.shots.clear();
+            for (let i = 0; i < SOUND_SHOTS; i++) Sound.shots.add({ src: { stop() {} }, beat: true });
+            soundCall('robin', 1);
+        }"""
+    )
+    page.wait_for_function("() => [...Sound.shots].some(x => !x.beat)", polling=100, timeout=10000)
