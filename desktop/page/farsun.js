@@ -12,10 +12,13 @@ import { drawnLand, landGrid } from './rocks.js';
 // steps passed over a ridge's top 5 km off and shaded nothing; disc: the sun's width; turn, move: how far the sun turns
 // (some 24 s), the rider rides, before the field is worked out anew; budgetMs: its work a frame -- three rows at once
 // cost a frame on high 2.5 ms, a strip's first heights up to 9 ms (review); fadeMs: a new field taking the old one's
-// place, never at once: its soft edge stepped by a fifth of the sun's light every 24 s (review)
+// place, never at once: its soft edge stepped by a fifth of the sun's light every 24 s (review); jump: how far the sun
+// moves on while a field is worked out before it is begun again -- the sky's time changed; at turn, a field whose work
+// outlasts the sun's course of 24 s, as on a slow computer, was begun again for ever and never shown (review)
 export const FAR_SUN = {
   side: 24000, cells: 256, edge: 0.08, from: 150, reach: 20000, step: 50, growth: 1.04, grid: 100,
-  disc: 0.53 * Math.PI / 180, turn: 0.1 * Math.PI / 180, move: 3000, budgetMs: 1, fadeMs: 3000, sweepMs: 500,
+  disc: 0.53 * Math.PI / 180, turn: 0.1 * Math.PI / 180, jump: Math.PI / 180, move: 3000, budgetMs: 1, fadeMs: 3000,
+  sweepMs: 500,
 };
 
 // What of the sun's disc a point sees past the land toward it, 0 to 1: the land's highest angle on the way against
@@ -137,7 +140,8 @@ export function startFarSun(sky) {
     [].concat(o.material).forEach(m => { if (hookMaterial(m, THREE, hooked) && renderer.properties.get(m).currentProgram) m.needsUpdate = true; });
   });
   let built = null, ground = null, field = null, job = null, sweptAt = 0, fadeAt = -Infinity, heights = null;
-  const work = new Uint8Array(n * n), turned = (a, b) => Math.acos(Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z)) > FAR_SUN.turn;
+  const work = new Uint8Array(n * n);
+  const turned = (a, b, by = FAR_SUN.turn) => Math.acos(Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z)) > by;
   // the field anew round (cx, cz) for the sun as it stands, its heights kept while its middle stays: worked out for a
   // millisecond a frame, shown once whole
   const start = (cx, cz, sun) => {
@@ -177,8 +181,8 @@ export function startFarSun(sky) {
     if (sun.y < -0.02) { job = null; return; }
     if (!ground) { let land = null; scenery.traverse(o => { if (o.isMesh && o.name === 'land') land = o; }); ground = groundAt(world.T, land); }
     const at = playerAvatar.g.position;
-    // a field begun for a sun since moved on -- the sky's time changed -- is begun again
-    if (job && turned(sun, job.sun)) job = null;
+    // a field begun for a sun since jumped -- the sky's time changed -- is begun again
+    if (job && turned(sun, job.sun, FAR_SUN.jump)) job = null;
     const far = !field || Math.hypot(at.x - field.cx, at.z - field.cz) > FAR_SUN.move;
     if (!job && (far || turned(sun, field.sun)) && U.farSunMix.value >= 1) job = start(far ? at.x : field.cx, far ? at.z : field.cz, sun);
     if (job && step(job)) { show(job); job = null; U.farSunOn.value = 1; }

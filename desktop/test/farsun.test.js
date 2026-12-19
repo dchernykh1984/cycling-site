@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
-import { FAR_SUN, FAR_SUN_UNIFORMS, SUN_INFO, hookMaterial, lazyGrid, patchShader, sunSeen } from '../page/farsun.js';
+import { FAR_SUN, FAR_SUN_UNIFORMS, SUN_INFO, hookMaterial, lazyGrid, patchShader, startFarSun, sunSeen } from '../page/farsun.js';
 
 const { ShaderChunk, ShaderLib } = THREE;
 
@@ -89,4 +89,47 @@ test("a lake's and a river's glint of the sun are taken in a far ridge's shade t
 test('the app starts the shade with its sky', () => {
   const app = readFileSync(new URL('../page/app.js', import.meta.url), 'utf8');
   assert.ok(app.includes("import { startFarSun } from './farsun.js';") && /^window\.appFarSun = startFarSun\(window\.appSky\);/m.test(app));
+});
+
+// a low sun `up` degrees high, in the east (+x) or the west (-1)
+const sunAt = (up, east = 1) => ({ x: east * Math.cos(up * deg), y: Math.sin(up * deg), z: 0 });
+
+// startFarSun as the page runs it (js/loop.js): the page's globals stood in for -- the far range's relief the ridge --,
+// a field of 32 cells a side, the clock the test's own: `step` milliseconds a reading, so a field takes frames as on a
+// slow computer, none a whole field a frame
+function startPage(t, { step = 0 } = {}) {
+  const clock = { now: 0, step };
+  t.mock.method(performance, 'now', () => (clock.now += clock.step));
+  const sun = sunAt(5);
+  Object.assign(globalThis, {
+    window: globalThis, THREE, quality: () => 'high', appHooks: { frame: [], placed: [] }, scene: new THREE.Scene(),
+    renderer: { properties: { get: () => ({}) } }, world: { T: {} }, scenery: new THREE.Group(),
+    playerAvatar: { g: { position: { x: 0, z: 0 } } }, farReliefAt: (T, x) => ridge(x),
+  });
+  const cells = FAR_SUN.cells;
+  FAR_SUN.cells = 32;
+  const shade = startFarSun({ sunDirection: () => sun });
+  FAR_SUN.cells = cells;
+  const frame = () => { appHooks.frame.forEach(hook => hook(1 / 60)); appHooks.placed.forEach(hook => hook()); };
+  // what the newer field holds of the sun in its first row's cell i: its middle at x = -12000 + (i + 0.5) * 750 m
+  const seen = i => FAR_SUN_UNIFORMS.farSunMap1.value.image.data[i];
+  return { clock, sun, shade, frame, seen };
+}
+
+test("a field is shown though the sun moves on while it is worked out, as on a slow computer (review)", t => {
+  const page = startPage(t, { step: 0.25 }); // some four cells a frame: the field's 1024 in some 250 frames
+  let frames = 0, up = 5;
+  for (; frames < 3000 && !page.shade.on(); frames++) { up += 0.001; Object.assign(page.sun, sunAt(up)); page.frame(); }
+  assert.ok(page.shade.on(), `no field after ${frames} frames`);
+  assert.ok(up - 5 > FAR_SUN.turn / deg, `the sun turned ${up - 5} degrees meanwhile, past the step a field is renewed at`);
+});
+
+test("a field begun for a sun that jumped -- the sky's time changed -- is begun again for the sun as it stands", t => {
+  const page = startPage(t, { step: 0.25 });
+  for (let f = 0; f < 50; f++) page.frame(); // the low eastern sun's field begun
+  assert.equal(page.shade.on(), false);
+  Object.assign(page.sun, sunAt(5, -1)); // the sun low in the west
+  for (let f = 0; f < 3000 && !page.shade.on(); f++) page.frame();
+  assert.equal(page.seen(16), 255, 'west of the ridge, in the western sun');
+  assert.equal(page.seen(22), 0, 'east of the ridge, in its shade');
 });
