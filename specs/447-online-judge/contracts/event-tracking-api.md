@@ -9,7 +9,7 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 ## Settings (editor)
 
 - `GET /` -> `{ enabled, priority, audience, link, mark_fields, delay_s, delay_moving_only, silent_after_s,
-  margin_h, recount: "idle" | "waiting" }`; `link` is the secret link, given to editors only. `recount` is
+  margin_h, stages_by_day, recount: "idle" | "waiting" }`; `link` is the secret link, given to editors only. `recount` is
   `waiting` from the ask until every track is counted again; a `running` apart from it would need the moment a
   recount began kept, which the site does not keep (specs/site/tracking.md, API gaps).
 - `PUT /` -- any of those but `link` and `recount`. Switching `enabled` on needs nothing else; with it off no
@@ -19,7 +19,7 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
   (FR-034).
 - `POST /recount` -- ask for the crossings to be counted again. It also happens by itself: for the whole event
   after a change of a gate (but its names and order), of the event's days, margin or place, whose positions now in
-  or out are counted again; for one track after its rider moved to another category. A change of bibs, a group's
+  or out are counted again, or of whether every day is a stage (the groups' starts written anew with it); for one track after its rider moved to another category. A change of bibs, a group's
   start, a category's laps or the start list rewrites the streams or what readers are shown without one (R6, R14).
 
 ## Gates (editor; readers who see the riders may read)
