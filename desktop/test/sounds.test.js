@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { animalSource, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, scaled, soundingChunk, treeCells, treesNear } from '../page/sounds.js';
+import { animalSource, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, scaled, shotsDue, soundingChunk, treeCells, treesNear } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -119,4 +119,26 @@ test('a river\'s ways are joined where they meet end to end, heard as one river,
   assert.equal(river.w, 10); // the widest's width
   assert.deepEqual(ways[1].line, [[200, 0], [100, 0]]); // the ways themselves left as they were
   assert.deepEqual(joinedWays([{ line: [[0, 0], [10, 0]], w: 4 }, { line: [[0.5, 0.5], [-10, 0]], w: 4 }])[0].line, [[10, 0], [0, 0], [-10, 0]]);
+});
+
+test('a dragon\'s fire is heard once a breath and a geyser once a burst, near the camera alone and not while asleep', () => {
+  const cam = { x: 0, y: 0, z: 0 }, shots = [];
+  const fire = { visible: false }, g = { visible: true, position: { x: 30, y: 10, z: 0 } };
+  const dragon = { animal: { fire, g }, fire: 'fire', range: 120 };
+  const geyser = { geyser: { userData: { burst: 0 } }, burst: 'burst', range: 80, at: () => ({ x: 0, y: 0, z: 50 }) };
+  const frame = (awake = true) => shotsDue([dragon, geyser], cam, awake, (s, name) => shots.push(name));
+  frame();
+  fire.visible = true; frame(); frame(); // a breath: once, not each frame it lasts
+  fire.visible = false; frame(); fire.visible = true; frame(); // the next breath
+  assert.deepEqual(shots, ['fire', 'fire']);
+  geyser.geyser.userData.burst = 0.5; frame(); frame();
+  assert.deepEqual(shots, ['fire', 'fire', 'burst']);
+  geyser.geyser.userData.burst = 0; frame();
+  fire.visible = false; frame(); fire.visible = true; frame(false); // the sound asleep: none, and that breath spent
+  frame();
+  assert.equal(shots.length, 3);
+  // a breath begun out of range, the rider come near while it lasts: not heard, its start was not
+  fire.visible = false; frame(); g.position = { x: 500, y: 0, z: 0 }; fire.visible = true; frame();
+  g.position = { x: 30, y: 10, z: 0 }; frame();
+  assert.equal(shots.length, 3);
 });

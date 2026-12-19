@@ -119,6 +119,24 @@ export function treesNear(cells, x, z) {
   return n * Math.PI * TREES_NEAR_M * TREES_NEAR_M / ((2 * r + 1) * TREES_CELL_M) ** 2;
 }
 
+// A dragon's fire as it breathes it, a geyser's burst as it rises: each once as it starts, where it is, within its
+// range of the camera, and none while the sound sleeps (awake false); shoot(source, sound, place) plays it. A breath
+// begun out of range is not heard as the rider comes near: its start was
+export function shotsDue(sources, cam, awake, shoot) {
+  const near = (p, s) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range;
+  sources.forEach(s => {
+    if (s.animal && s.animal.fire) {
+      const on = s.animal.fire.visible && s.animal.g.visible;
+      if (on && !s.firing && awake && near(s.animal.g.position, s)) shoot(s, s.fire, s.animal.g.position);
+      s.firing = on;
+    } else if (s.geyser) {
+      const up = (s.geyser.userData.burst || 0) > 0.05;
+      if (up && !s.bursting && awake && near(s.at(), s)) shoot(s, s.burst, s.at());
+      s.bursting = up;
+    }
+  });
+}
+
 export function startSounds(sky) {
   if (typeof Sound === 'undefined' || typeof SOUND_TABLE === 'undefined') return null;
   Sound.night = () => nightOf(sky.light());
@@ -185,19 +203,8 @@ export function startSounds(sky) {
       built = world; Sound.sources = sourcesOf(world); trees = treesOf();
     }
     askPack(me, soundVolume());
-    // a dragon's fire as it breathes it, a geyser's burst as it rises: each once, where it is, within its range
-    const cam = camera.position, near = (p, s) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range;
-    Sound.sources.forEach(s => {
-      if (s.animal && s.animal.fire) {
-        const on = s.animal.fire.visible && s.animal.g.visible;
-        if (on && !s.firing && Sound.ctx && near(s.animal.g.position, s)) soundShot(s.fire, s.animal.g.position, s.gain, s.ref, s, s.rate);
-        s.firing = on;
-      } else if (s.geyser) {
-        const up = (s.geyser.userData.burst || 0) > 0.05;
-        if (up && !s.bursting && Sound.ctx && near(s.at(), s)) soundShot(s.burst, s.at(), s.gain, s.ref, null, s.rate);
-        s.bursting = up;
-      }
-    });
+    // a dragon's fire follows it as it flies; a geyser's burst stands where it rose
+    shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p) => soundShot(name, p, s.gain, s.ref, s.animal ? s : null, s.rate));
     // the trees' rustle, its count taken a few times a second
     const leaves = things.leaves;
     if (leaves && trees && ++treesAt % 10 === 0) {
