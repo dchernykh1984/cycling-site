@@ -188,7 +188,10 @@ worked out anew every 40 m.
 - A far ridge's shade (`farsun.js`, medium and high) takes the sun's light -- the first directional light: the first
   casting a shadow on high, the first put into the scene on medium -- in every lit material, through an
   `onBeforeCompile` it adds to each (its program's key kept apart from the same material's without it) and a sweep that
-  hooks a material added later. A new directional light put before the sun would be shaded in its stead; a new kind of
+  hooks a material added later -- in `appHooks.placed`, after every module's frame hook, so what a module adds on a new
+  world's first frame is hooked before it is first drawn; one added in a later `placed` hook waits up to half a second.
+  A field begun is begun again only for a sun that jumped a degree (`FAR_SUN.jump`): at the sun's own step a slow
+  computer never finished one. A new directional light put before the sun would be shaded in its stead; a new kind of
   lit material (not Lambert, Phong, Standard or Toon) is not hooked, and a shader of its own that draws the sun --
   the water's glint (`water.js`, `streams.js`) -- reads the field itself (`FAR_SUN_UNIFORMS`, `FIELD_GLSL`).
 - A thing laid beside the road lies on the ground as drawn -- the land, or the fills of its banks and cuttings
