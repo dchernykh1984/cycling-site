@@ -127,7 +127,7 @@ export function birdBody(poses, near) {
 
 // A still model stood in its figure's box (a Box3): turned as its part says (placed), as large as the figure times its
 // part's size, its feet on the figure's floor, its middle over the figure's. Gives its outer group, its turned group
-// and its size before the scale; null for a figure of no size (a model of no size is not divided by nought, no more).
+// and its size before the scale; null for a figure of no size (a model of no size is only kept from a division by nought).
 export function fitted(THREE, model, spec, figure) {
   const turned = placed(THREE, model, spec), wrap = new THREE.Group();
   wrap.add(turned); wrap.updateMatrixWorld(true);
