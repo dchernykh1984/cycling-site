@@ -23,8 +23,13 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     windmill's loop turned at one pace where each windmill turns at its own. So a wing's downstroke (`flap`, with its
     upstroke's share `up`) and a sail's sweep (`sail`, `creak` once a turn) are each a short file, and
     `desktop/page/sounds.js` plays one as the drawing makes it: `wingBeat` turns a wing's height frame by frame into
-    its starts down and up (a model's wing tip that beats most through its clip, `dragons.js wingTip`; a figure's
-    left wing; a still model's cut wings), `sailBeat` a windmill's sails' turn into their sweeps past the bottom.
+    beats timed for the whoosh to be loudest mid-way through each stroke, where the wing is quickest (a model's wing
+    tip that beats most through its clip, `dragons.js wingTip`; a figure's left wing; a still model's cut wings),
+    `sailBeat` a windmill's sails' turn into their sweeps past the bottom. Each beat's file carries its `peak` (seconds
+    to its loudest, measured): it is started that much early, at its pace -- told at the turn, a slow figure's whoosh
+    came a quarter of a second early and a butterfly's at the bottom. A dragon's wings have a reach of their own
+    (`beats`), nearer than its roar, and three beating things are heard at a time: a flock's wings each in its own
+    step beat as none of them did.
     Whatever new moves and sounds -- hooves, a pump, a paddle -- is heard the same way, from what is drawn.
   - `zones`: `day` and `night` beds `[[sound, gain], ...]`, `spots` (calls) by day and by night, `every` [s, s].
     A zone's day is the web's own files -- the web has neither a sky clock nor the pack.
