@@ -15,7 +15,7 @@ const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
 // what a pool of light lies on besides the land: by the meshes' names (lamplight.js lights them where it falls) -- looked
 // for anew each second, as the nearest pools are: the shoulders' and the side roads' materials are put in later, in
 // their own hooks (surfaces.js, sideroads.js), and a pool once missed them along the pavement (review, 2026-12-19)
-const LIT_GROUND = new Set(['land', 'road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'roads', 'roadBanks']);
+const LIT_GROUND = new Set(['land', 'road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'roads', 'roadBanks', 'turning circle']);
 // the pools lit: the nearest a point this far ahead of the camera, so that they lie where it looks, not half behind it
 const POOLS_AHEAD_M = 300;
 // A kids' route's lanterns, each route its own (the maintainer, 2026-12-13: beautiful ones, in the route's style): a
