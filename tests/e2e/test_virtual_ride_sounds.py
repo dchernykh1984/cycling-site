@@ -261,3 +261,47 @@ def test_a_sound_that_failed_to_come_is_asked_for_again(page: Page, live_server)
     page.evaluate("takeTime(31000)")
     assert page.evaluate("soundLoad('wind').then(b => !!b)") is True
     assert len(asked) == 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_bed_whose_file_failed_sounds_once_it_comes(page: Page, live_server, browser_name: str):
+    # a phone's network blinking as a ride started kept the wind out of every zone till its end (review, 2026-12-19)
+    if browser_name != "chromium":
+        pytest.skip("Chromium is seen to play the MP3s; another browser here only asked")
+    asked = []
+
+    def first_refused(route):
+        asked.append(route.request.url)
+        if len(asked) == 1:
+            route.fulfill(status=404, body="")
+        else:
+            route.continue_()
+
+    page.route("**/virtual-ride/audio/sounds/wind.mp3", first_refused)
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(6):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate("() => { pickRoute('dragon-volcano'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { me.s = 1000; drawFrame(16); }")
+    page.wait_for_function(
+        "() => { drawFrame(16); return Sound.buffers.get('wind') && Sound.buffers.get('wind').failedAt; }",
+        polling=100,
+        timeout=10000,
+    )
+    page.evaluate("takeTime(31000)")
+    page.wait_for_function("() => { drawFrame(16); return !!Sound.beds.get('wind').buf; }", polling=200, timeout=15000)
+    assert len(asked) == 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_bed_two_zones_share_is_as_loud_at_their_border_as_inside_either(page: Page, live_server):
+    # summed as amplitudes, it came 3 dB up there (review, 2026-12-19): the prairie's wind 0.55, the steppe's 0.6
+    _trainer_in_its_menu(page, live_server)
+    for _ in range(6):
+        page.locator("#musicVol").press("ArrowRight")
+    page.evaluate("() => { pickRoute('around-the-world'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    at = page.evaluate("ROUTES.find(r => r.id === 'around-the-world').biomes.find(b => b.name.en === 'Home Steppe').m")
+    beds = page.evaluate(f"() => {{ me.s = {at}; soundTick(); return soundState().beds; }}")
+    assert beds["wind"] == pytest.approx((0.5 * 0.55**2 + 0.5 * 0.6**2) ** 0.5, abs=0.002), beds
