@@ -248,15 +248,21 @@ def analyse(track: Track) -> bool:
     zone = track.tracking.competition.timezone
     shown_from = track.shown_from
     starts = [g for g in _gates_of(track) if g.is_start]
-    # a window a day: it opens at the day's first position near a start gate, so a race of days shows each stage
-    shown_day = _day(shown_from, zone) if shown_from is not None else None
-    # the next day's first moment, worked out once a window rather than for each of a day's thousands of points
-    next_day = _ms(_day_end(shown_day, zone)) if shown_day is not None else None
-    for point in points if starts else ():
-        if (next_day is None or point.t >= next_day) and _near_start(starts, point):
-            shown_from = _moment(point.t)
-            shown_day = _day(shown_from, zone)
-            next_day = _ms(_day_end(shown_day, zone))
+    shown_day = None
+    if track.tracking.stages_by_day:
+        # a window a day: it opens at the day's first position near a start gate, so a race of days shows each stage
+        shown_day = _day(shown_from, zone) if shown_from is not None else None
+        # the next day's first moment, worked out once a window rather than for each of a day's thousands of points
+        next_day = _ms(_day_end(shown_day, zone)) if shown_day is not None else None
+        for point in points if starts else ():
+            if (next_day is None or point.t >= next_day) and _near_start(starts, point):
+                shown_from = _moment(point.t)
+                shown_day = _day(shown_from, zone)
+                next_day = _ms(_day_end(shown_day, zone))
+    elif shown_from is None:
+        # one race: its window opens once, at the first position near a start gate, and runs on through midnight
+        opening = next((p for p in points if starts and _near_start(starts, p)), None)
+        shown_from = _moment(opening.t) if opening is not None else None
     finished = finish_of(track, shown_day)
     reached = [m for m in (_moment(points[-1].t) if points else None, newest, track.analysed_to) if m is not None]
     analysed_to = max(reached) if reached else None
@@ -299,7 +305,8 @@ def refinish(track: Track) -> bool:
     """The rider's finish and the window's end from the rows as they are now; written only if neither a set-back nor
     another ask came meanwhile -- a set-back works them out with the rest."""
     asked, version = track.finish_asked_at, track.analysis_version
-    day = _day(track.shown_from, track.tracking.competition.timezone) if track.shown_from is not None else None
+    shown_from, zone = track.shown_from, track.tracking.competition.timezone
+    day = _day(shown_from, zone) if shown_from is not None and track.tracking.stages_by_day else None
     finished = finish_of(track, day)
     return bool(
         Track.objects.filter(pk=track.pk, analysis_version=version, finish_asked_at=asked).update(

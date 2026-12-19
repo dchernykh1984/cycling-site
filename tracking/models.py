@@ -85,6 +85,10 @@ class EventTracking(models.Model):
         default=MARGIN_DEFAULT_H,
         validators=[MaxValueValidator(MARGIN_MAX_H)],
     )
+    # each day of the event its own start, window for readers and finish, its results its own (stages); off, the event
+    # is one race, through midnight too -- a brevet, a race of 24 hours (the maintainer, 2026-12-19: the site cannot
+    # tell the two from the dates)
+    stages_by_day = models.BooleanField(_("Every day is a stage"), default=False)
     # the recount's queue (R14): set by a change that moves what counts, cleared by the thread only if unchanged
     # since it began
     recount_asked_at = models.DateTimeField(null=True, blank=True)

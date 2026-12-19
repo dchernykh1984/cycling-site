@@ -7631,3 +7631,11 @@ msgstr "%(seconds)s с"
 #, python-format
 msgid "%(hours)s h"
 msgstr "%(hours)s сағ"
+
+#: tracking/models.py
+msgid "Every day is a stage"
+msgstr "Әр күн — жеке кезең"
+
+#: tracking/forms.py
+msgid "Each day its own start, its own window for readers, its own finish and results. Off: the event is one race, through midnight too."
+msgstr "Әр күннің өз старты, көрермендерге өз терезесі, өз мәресі мен нәтижелері бар. Өшірулі болса: іс-шара — түн ортасынан өтсе де бір жарыс."
