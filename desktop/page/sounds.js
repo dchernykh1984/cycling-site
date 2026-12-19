@@ -76,6 +76,27 @@ export function packAsker(fetchPack, done) {
   };
 }
 
+// The trees in cells of TREES_CELL_M, by their trunks' places: a Map of 'x,z' cells to counts. On high the app puts
+// away the web's trunks near the camera where its own trees stand, zeroed (trees.js), and keeps their places in
+// userData.plain: read from the matrices, every tree round a world's first frame was counted at the map's origin, and
+// the leaves fell silent near the start (review, 2026-12-19)
+export function treeCells(trunks) {
+  const a = trunks.userData.plain || trunks.instanceMatrix.array, cells = new Map();
+  for (let i = 0; i < trunks.count; i++) {
+    const key = Math.floor(a[16 * i + 12] / TREES_CELL_M) + ',' + Math.floor(a[16 * i + 14] / TREES_CELL_M);
+    cells.set(key, (cells.get(key) || 0) + 1);
+  }
+  return cells;
+}
+
+// How many trees stand within TREES_NEAR_M of (x, z), by the cells round it: the square's count as the circle's
+export function treesNear(cells, x, z) {
+  const r = Math.ceil(TREES_NEAR_M / TREES_CELL_M), gx = Math.floor(x / TREES_CELL_M), gz = Math.floor(z / TREES_CELL_M);
+  let n = 0;
+  for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) n += cells.get((gx + dx) + ',' + (gz + dz)) || 0;
+  return n * Math.PI * TREES_NEAR_M * TREES_NEAR_M / ((2 * r + 1) * TREES_CELL_M) ** 2;
+}
+
 export function startSounds(sky) {
   if (typeof Sound === 'undefined' || typeof SOUND_TABLE === 'undefined') return null;
   Sound.night = () => nightOf(sky.light());
@@ -133,18 +154,8 @@ export function startSounds(sky) {
   }
   // the trees in cells, counted round the camera as it goes
   function treesOf() {
-    const im = scenery && scenery.getObjectByName('trunks'), cells = new Map(), M = new THREE.Matrix4(), P = new THREE.Vector3();
-    if (im) for (let i = 0; i < im.count; i++) {
-      im.getMatrixAt(i, M); P.setFromMatrixPosition(M);
-      const key = Math.floor(P.x / TREES_CELL_M) + ',' + Math.floor(P.z / TREES_CELL_M);
-      cells.set(key, (cells.get(key) || 0) + 1);
-    }
-    return (x, z) => {
-      const r = Math.ceil(TREES_NEAR_M / TREES_CELL_M), gx = Math.floor(x / TREES_CELL_M), gz = Math.floor(z / TREES_CELL_M);
-      let n = 0;
-      for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) n += cells.get((gx + dx) + ',' + (gz + dz)) || 0;
-      return n * Math.PI * TREES_NEAR_M * TREES_NEAR_M / ((2 * r + 1) * TREES_CELL_M) ** 2; // the square's count as the circle's
-    };
+    const im = scenery && scenery.getObjectByName('trunks'), cells = im ? treeCells(im) : new Map();
+    return (x, z) => treesNear(cells, x, z);
   }
   let treesAt = 0;
   appHooks.frame.push(() => {
