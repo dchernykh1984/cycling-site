@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { BANK_OUT_M, BANK_SEEN_M, bankProfile, bankRuns, closedRun, taperAt } from '../page/snowbanks.js';
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
+
+import { BANK_OUT_M, BANK_SEEN_M, bankProfile, bankRuns, banksOf, closedRun, taperAt } from '../page/snowbanks.js';
 
 // a run of three profiles along x, each five points across z, as banksOf makes them: the road's foot first
 const ring = (x, h) => [[x, -0.25, 3.6], [x, h * 0.92, 3.9], [x, h, 4.4], [x, h * 0.8, 5.5], [x, -0.4, 6.7]];
@@ -45,4 +47,31 @@ test("a run of banks whose crest stays under a hand's height is none: a white sh
   assert.deepEqual(bankRuns(at(0.5, 0.5, 0.5, 0.5, 0.5)), [], 'a crest of a quarter metre');
   assert.deepEqual(bankRuns(at(1, 1, 1, 1, 1)), [[0, 4]], `a crest of half a metre, over ${BANK_SEEN_M}`);
   assert.deepEqual(bankRuns(at(1, 1, 1, null, 1, 1, 1, 1, 1, 1, 1, 1, 1)), [[4, 12]], 'the short run left out, the long kept');
+});
+
+test("a world's banks stand with their outer foot under its fill where an embankment falls past the shoulder (2026-12-19)", () => {
+  // a straight road over the snow line, 7 m wide, the land a metre under it; past a 2.5 m shoulder its embankment's
+  // fill falls 1 in 1.5 down to the land. Its feet read off terrainH, or kept at the road's foot, hung over the fill
+  const Y = 3150, W = 7, shoulder = W / 2 + 2.5;
+  Object.assign(globalThis, {
+    window: { THREE },
+    sampleAt: (T, s, o) => Object.assign(o, { x: 0, y: Y, z: s, rx: 1, rz: 0 }),
+    terrainH: () => Y - 1,
+    clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
+    SNOW_FROM_M: 3000, SNOW_WHOLE_M: 3200, RAIL_LOOK_M: 6, RAIL_DROP_M: 2.5,
+    roadsNear: () => () => false, turningCircles: () => [], firstPassAt: (T, x, z) => Math.round(z),
+  });
+  const fill = x => (Math.abs(x) <= shoulder ? Y : Math.max(Y - 1, Y - (Math.abs(x) - shoulder) / 1.5));
+  const T = { route: { width: W, roads: [] }, L: 200, D: Array.from({ length: 201 }, (_, i) => i) };
+  const mesh = banksOf(T, x => fill(x));
+  assert.ok(mesh, 'banks stand');
+  const P = mesh.geometry.attributes.position, C = mesh.geometry.attributes.color, shade = new THREE.Color(0xe8eef4);
+  let feet = 0;
+  for (let i = 0; i < P.count; i++) {
+    if (Math.abs(C.getX(i) - shade.r) > 1e-3 || Math.abs(C.getY(i) - shade.g) > 1e-3 || Math.abs(C.getZ(i) - shade.b) > 1e-3) continue;
+    feet++;
+    assert.ok(Math.abs(Math.abs(P.getX(i)) - (W / 2 + BANK_OUT_M)) < 1e-6);
+    assert.ok(P.getY(i) < fill(P.getX(i)) - 0.3, `a foot at ${P.getY(i).toFixed(2)} over the fill at ${fill(P.getX(i)).toFixed(2)}`);
+  }
+  assert.ok(feet > 100, `${feet} feet`);
 });
