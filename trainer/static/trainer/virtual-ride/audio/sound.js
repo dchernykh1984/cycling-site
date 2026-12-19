@@ -252,7 +252,9 @@ function soundCall(name, share) {
 const SOUND_AT = { x: 0, y: 0, z: 0 }, SOUND_DIR3 = new THREE.Vector3();
 function soundPanner(p, ref) {
   const c = Sound.ctx, n = c.createPanner();
-  n.panningModel = 'equalpower'; n.distanceModel = 'inverse'; n.refDistance = ref || 8; n.rolloffFactor = 1; n.maxDistance = 20000;
+  // heard round the head, over it too: by left and right alone (equalpower) a dragon passing over was thrown from one
+  // ear to the other at once (the maintainer, 2026-12-19)
+  n.panningModel = 'HRTF'; n.distanceModel = 'inverse'; n.refDistance = ref || 8; n.rolloffFactor = 1; n.maxDistance = 20000;
   soundPlace(n, p);
   return n;
 }
