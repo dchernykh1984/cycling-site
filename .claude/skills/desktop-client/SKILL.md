@@ -113,7 +113,12 @@ worked out anew every 40 m.
   nothing else, wholly to one side, above the model's middle and out to its side (an eye stops short) -- a part says
   `pieces: true` and they alone beat, each on its root: the middle of its inner end's corners (`wingPieces`,
   `wingRoot`; a box's middle stood a raised wing's hinge over its root). Look at a new flier's pieces before choosing:
-  a model's islands, by side and height.
+  a model's islands, by side and height. A bird whose feathers are pieces says `pieces: 'feathers'`: each beats whole
+  with the side its middle lies on, on the body's line (`featherPieces`).
+- A flier's file askew is turned inside its model (`skew`, `placed`), before its wings are cut, so they are cut across
+  its body and beat along its line; `turn` turns it outside, after the cut, and suits a walker. The parrot lay along
+  its file's x: turned outside a quarter round, it flew backwards and beat its head and tail (2026-12-19). Check where
+  a new flier's head is in its file -- the web's figures face +z -- and where its wings' roots lie.
 - The kids' maps' crystals glow in the dark, each in its own colour (the maintainer and their daughter, 2026-12-12):
   too faintly to see by day, ever more visible as the sun sets, lights of many colours at night -- the page's own
   figures and the pack's models alike (`desktop/page/crystals.js`; a model's `glow: true` in `props.js`). Replacing
