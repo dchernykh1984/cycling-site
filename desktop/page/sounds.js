@@ -10,6 +10,7 @@ import { lookOf, SEA_FROM_M } from './streams.js';
 const TREES_CELL_M = 20, TREES_NEAR_M = 40, TREES_FULL = 25; // the trees counted round the camera, as many as rustle fully
 const RIVER_EVERY_M = 4; // a river's nearest point found again once the camera has moved this far
 const POND_FROM_M = 10; // a pond as small as a geyser's foot is no pond
+const WAYS_MEET_M = 1; // two ways of a river whose ends are this close meet there
 
 // How much of the night it is, 0 by day and 1 at night, by the sky's light (sky.js lightOf): the dusk's glow counts as
 // some day, so that the day's birds fall quiet and the night's crickets come in as the light goes
@@ -33,6 +34,27 @@ export function nearestOnLine(line, x, z) {
     if (d < best.d) best = { x: px, z: pz, d };
   }
   return best;
+}
+
+// A river's ways joined where they meet end to end, into one line each: { line: [[x, z], ...], w } -- the widest's
+// width. OpenStreetMap splits a river into ways, and each was heard as a river of its own, two voices where they met
+// (review, 2026-12-19). A tributary meets it mid-way or a third at a joint: a stream of its own, heard as one
+export function joinedWays(ways) {
+  const out = ways.map(w => ({ line: w.line.slice(), w: w.w })), last = l => l[l.length - 1];
+  const meet = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= WAYS_MEET_M;
+  for (let joined = true; joined;) {
+    joined = false;
+    for (let i = 0; i < out.length && !joined; i++) for (let j = i + 1; j < out.length && !joined; j++) {
+      const a = out[i].line, b = out[j].line;
+      let line = null;
+      if (meet(last(a), b[0])) line = a.concat(b.slice(1));
+      else if (meet(last(b), a[0])) line = b.concat(a.slice(1));
+      else if (meet(last(a), last(b))) line = a.concat(b.slice(0, -1).reverse());
+      else if (meet(a[0], b[0])) line = a.slice().reverse().concat(b.slice(1));
+      if (line) { out[i] = { line, w: Math.max(out[i].w, out[j].w) }; out.splice(j, 1); joined = true; }
+    }
+  }
+  return out;
 }
 
 // Where a kids' biome's river runs past the road at s metres: { s, off } -- its stretch from 30 m into the biome to 30 m
@@ -138,12 +160,12 @@ export function startSounds(sky) {
       else if (g.name === 'windmill') { g.getWorldPosition(P); out.push(still(things.windmill, P.x, P.y + 8, P.z)); }
       else if (g.userData.volcano) { g.getWorldPosition(P); out.push(still(things.volcano, P.x, P.y + g.userData.volcano.h * 0.6, P.z)); }
     });
-    // a real map's rivers, along their ways: each heard from its point nearest the camera, found again as it moves
-    (route.water || []).forEach(wt => {
-      if (wt.area || !wt.pts || wt.pts.length < 2) return;
-      const line = wt.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; });
+    // a real map's rivers, along their ways joined: each heard from its point nearest the camera, found again as it moves
+    const ways = (route.water || []).filter(wt => !wt.area && wt.pts && wt.pts.length >= 2)
+      .map(wt => ({ line: wt.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; }), w: wt.w || 4 }));
+    joinedWays(ways).forEach(({ line, w }) => {
       let seen = null, near = null;
-      out.push({ ...things.river, gain: things.river.gain * Math.min(1.2, Math.max(0.4, (wt.w || 4) / 8)), at: p => {
+      out.push({ ...things.river, gain: things.river.gain * Math.min(1.2, Math.max(0.4, w / 8)), at: p => {
         const c = camera.position;
         if (!seen || Math.hypot(c.x - seen.x, c.z - seen.z) > RIVER_EVERY_M) { seen = { x: c.x, z: c.z }; near = nearestOnLine(line, c.x, c.z); }
         p.x = near.x; p.y = c.y - 3; p.z = near.z;
