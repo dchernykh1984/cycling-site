@@ -33,11 +33,16 @@ function kitThumb(kit, female) {
       prev.model.g.visible = false; prev.sc.add(m.g);
       kitThumbGL.r.render(prev.sc, kitThumbGL.c); url = kitThumbGL.r.domElement.toDataURL('image/png');
       prev.sc.remove(m.g); prev.model.g.visible = true;
-      m.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
+      dropKitRider(m);
     } catch (e) { url = ''; if (prev.model) prev.model.g.visible = true; }
   }
   kitThumbs.set(key, url);
   return url;
+}
+// what a kit's picture drew, given back once drawn: its figure's shapes and pictures, made for it alone (the app's
+// model keeps its shapes, every rider's: desktop/page/riders.js)
+function dropKitRider(m) {
+  m.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
 }
 // the kit worn, in words under the button, and the list when it is open
 function renderKits() {
