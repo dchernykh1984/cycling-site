@@ -231,3 +231,15 @@ test('a dragon\'s wings are heard within their own reach, nearer than its roar, 
   assert.deepEqual(beatReach({ range: 18, ref: 2 }), [18, 2]); // a butterfly: its own
   assert.deepEqual(scaled(far, 0.5).beats, [240, 20]);
 });
+
+test('a beat is started as much earlier as the sound\'s way out is late, as far as its stroke allows', () => {
+  const when = late => {
+    const s = { wing: () => up, flap: 'flap', range: 100, lead: 0.05, at: () => ({ x: 10, y: 0, z: 0 }) }, times = [];
+    let up = 0;
+    for (let i = 0; i < 360; i++) { up = Math.sin(i / 60 * 2 * Math.PI * 0.4); beatsDue([s], { x: 0, y: 0, z: 0 }, true, () => times.push(i / 60), 1 / 60, late); }
+    return times;
+  };
+  const plain = when(0), headset = when(0.2), both = Math.min(plain.length, headset.length);
+  assert.ok(both >= 2);
+  for (let k = 1; k < both; k++) { const early = plain[k] - headset[k]; assert.ok(early > 0.12 && early < 0.25, String(early)); } // a stroke's beat, the first's apart
+});
