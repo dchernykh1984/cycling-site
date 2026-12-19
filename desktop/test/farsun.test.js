@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { ShaderChunk, ShaderLib } from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
-import { FAR_SUN, SUN_INFO, lazyGrid, patchShader, sunSeen } from '../page/farsun.js';
+import { FAR_SUN, FAR_SUN_UNIFORMS, SUN_INFO, hookMaterial, lazyGrid, patchShader, sunSeen } from '../page/farsun.js';
+
+const { ShaderChunk, ShaderLib } = THREE;
 
 // a plain with a ridge across it: 500 m high from x = 2200 to 2800 m, its sides falling 1 in 2
 const ridge = x => Math.max(0, Math.min(500, 500 - (Math.abs(x - 2500) - 300) * 0.5));
@@ -48,15 +50,33 @@ test("every lit material's sun is taken as much as the field says, the moon's li
   // three's chunk names the light once, in its loop over the directional lights: a newer three moving it fails here
   assert.equal(ShaderChunk.lights_fragment_begin.split(SUN_INFO).length - 1, 1);
   for (const kind of ['lambert', 'phong', 'standard']) {
-    const uniforms = { map: { value: null }, box: { value: null }, on: { value: 0 } };
     const sh = { uniforms: {}, vertexShader: ShaderLib[kind].vertexShader, fragmentShader: ShaderLib[kind].fragmentShader };
-    patchShader(sh, uniforms, ShaderChunk.lights_fragment_begin);
-    assert.equal(sh.uniforms.farSunMap, uniforms.map, 'one field for every material');
+    patchShader(sh, ShaderChunk.lights_fragment_begin);
+    assert.equal(sh.uniforms.farSunMap1, FAR_SUN_UNIFORMS.farSunMap1, 'one field for every material');
     assert.ok(sh.vertexShader.includes('#include <project_vertex>\nvec4 farSunWorld'), kind);
     assert.ok(!sh.fragmentShader.includes('#include <lights_fragment_begin>'), kind);
     const loop = sh.fragmentShader.slice(sh.fragmentShader.indexOf('for ( int i = 0; i < NUM_DIR_LIGHTS'));
-    assert.ok(loop.indexOf('#if ( UNROLLED_LOOP_INDEX == 0 )\n\t\tdirectLight.color *= farSunSeen();') > loop.indexOf(SUN_INFO), kind);
+    assert.ok(loop.indexOf('#if ( UNROLLED_LOOP_INDEX == 0 )\n\t\tdirectLight.color *= farSunAt( vFarSunXZ );') > loop.indexOf(SUN_INFO), kind);
   }
+});
+
+test("a material hooked keeps its own hook, called as itself, and a program of its own (review)", () => {
+  const hooked = new WeakSet(), shader = () => ({ uniforms: {}, vertexShader: ShaderLib.lambert.vertexShader, fragmentShader: ShaderLib.lambert.fragmentShader });
+  const plain = new THREE.MeshLambertMaterial(), unhooked = new THREE.MeshLambertMaterial();
+  const own = new THREE.MeshLambertMaterial();
+  own.onBeforeCompile = function (sh) { sh.marked = this; };
+  const keyed = new THREE.MeshStandardMaterial();
+  keyed.customProgramCacheKey = () => 'its own';
+  assert.ok(hookMaterial(plain, THREE, hooked) && hookMaterial(own, THREE, hooked) && hookMaterial(keyed, THREE, hooked));
+  assert.equal(hookMaterial(plain, THREE, hooked), false, 'once');
+  assert.equal(hookMaterial(new THREE.MeshBasicMaterial(), THREE, hooked), false, 'no light, no shade');
+  const sh = shader();
+  own.onBeforeCompile(sh);
+  assert.equal(sh.marked, own, 'its own hook, with itself for this');
+  assert.ok(sh.fragmentShader.includes('farSunAt( vFarSunXZ )'), 'and the shade');
+  const keys = [plain, own, keyed, unhooked].map(m => m.customProgramCacheKey());
+  assert.equal(new Set(keys).size, 4, keys.join(' / '));
+  assert.equal(keys[2], 'its own|farSun');
 });
 
 test('the app starts the shade with its sky', () => {
