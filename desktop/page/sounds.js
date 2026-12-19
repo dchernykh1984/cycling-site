@@ -109,14 +109,17 @@ export function sailBeat(st, turned, speed) {
 
 // The beats of what sounds as it moves -- a flier's wings, a windmill's sails --, as they are drawn this frame: the
 // BEATS_NEAR nearest within their ranges heard, none while the sound sleeps (awake false); shoot(source, sound, share,
-// metres off). One out of range or not drawn starts over as it comes back
+// metres off). One out of range or not drawn starts over as it comes back, and so does a wing whose model has come in
+// place of its figure: its swing was learnt in another measure (review, 2026-12-19)
 export function beatsDue(sources, cam, awake, shoot) {
   const heard = [];
   for (const s of sources) {
     if (!s.wing && !s.sails) continue;
     const p = s.at({}), d = p ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : Infinity;
-    if (!(d < s.range)) { s.beat = null; continue; }
-    s.beat ||= {};
+    const from = s.animal ? s.animal.wing : undefined;
+    if (!(d < s.range) || (s.beat && s.beat.from !== from)) s.beat = null;
+    if (!(d < s.range)) continue;
+    s.beat ||= { from };
     let got = [];
     if (s.sails) got = sailBeat(s.beat, s.sails.turned(), s.sails.speed).map(k => [s[k], 1]);
     else {
