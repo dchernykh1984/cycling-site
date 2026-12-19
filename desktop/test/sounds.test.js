@@ -133,6 +133,10 @@ test('a dragon\'s fire is heard once a breath and a geyser once a burst, near th
   assert.deepEqual(shots, ['fire', 'fire']);
   geyser.geyser.userData.burst = 0.5; frame(); frame();
   assert.deepEqual(shots, ['fire', 'fire', 'burst']);
+  const hows = []; // a geyser's burst as it was: its own reach and pace, none of a fire's
+  geyser.geyser.userData.burst = 0; shotsDue([geyser], cam, true, () => {}); geyser.geyser.userData.burst = 0.5;
+  shotsDue([{ ...geyser, rate: 0.8 }], cam, true, (s, name, p, how) => hows.push(how));
+  assert.deepEqual(hows, [{ far: 1, rate: 0.8 }]);
   geyser.geyser.userData.burst = 0; frame();
   fire.visible = false; frame(); fire.visible = true; frame(false); // the sound asleep: none, and that breath spent
   frame();
@@ -268,16 +272,19 @@ test('a wing\'s hitch on its way is no beat, and the full stroke after it is sti
   assert.ok(!downs.some(t => t > 3 && t < 3.6), JSON.stringify(beats)); // the dip itself none
 });
 
-test('a dragon\'s fire is heard as far again as its reach says, lowered by its size half as much as the dragon', () => {
-  const cam = { x: 0, y: 0, z: 0 }, fire = { visible: true }, g = { visible: true, position: { x: 0, y: 480, z: 200 } }; // the leader, 520 m off
-  const leader = { animal: { fire, g }, fire: 'fire', range: 900, ref: 90, rate: 0.46, fireReach: 4 };
+test('a dragon\'s fire is heard as far as its reach says, past the dragon\'s own range, lowered by its size alone', () => {
+  const cam = { x: 0, y: 0, z: 0 }, fire = { visible: true }, g = { visible: true, position: { x: 0, y: 480, z: 1420 } }; // the leader 1.5 km off
+  const leader = bySize({ fire: 'fire', range: 300, ref: 30, fireReach: 8 }, { def: { size: [1.4, 2.2] }, sc: 1.8 * 9 });
+  Object.assign(leader, { animal: { fire, g } });
   const shots = [];
-  shotsDue([leader], cam, true, (s, name, p, how) => shots.push([name, how]));
-  assert.equal(shots.length, 1);
-  assert.equal(shots[0][1].far, 4); // at its gain within 360 m: about two thirds of it at 520 m, not a fifth
-  assert.ok(Math.abs(shots[0][1].rate - Math.sqrt(0.46)) < 1e-12); // a fire's roar, not a hum an octave down
+  shotsDue([leader], cam, true, (s, name, p, how) => shots.push([name, s.ref * how.far, how.rate]));
+  assert.equal(shots.length, 1); // past its 900 m, within its fire's 7.2 km
+  const [, ref, rate] = shots[0];
+  assert.ok(Math.abs(ref / 1500 - 0.48) < 0.01, String(ref)); // at its gain within 720 m: about half of it from 1.5 km
+  assert.ok(rate > leader.rate && Math.abs(rate - leader.rate ** 0.5) < 1e-9); // half the lowering of its wings and roar
+  assert.equal(scaled(leader, 0.5).fireRate, leader.fireRate * 0.5); // a route's scale on it as on the rest
   const quiet = { animal: { fire: { visible: true }, g }, fire: 'fire', range: 300, ref: 30 }; // no reach of its own
-  shotsDue([quiet], cam, true, (s, name) => shots.push([name]));
-  assert.equal(shots.length, 1); // 520 m is past its own 300
-  assert.deepEqual(fireHow({}), { far: 1, rate: 1 });
+  shotsDue([quiet], cam, true, () => shots.push(['quiet']));
+  assert.equal(shots.length, 1);
+  assert.deepEqual(fireHow({ rate: 0.7 }), { far: 1, rate: 0.7 });
 });

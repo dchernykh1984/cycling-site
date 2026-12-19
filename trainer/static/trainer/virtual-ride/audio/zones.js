@@ -199,7 +199,7 @@ const SOUND_TABLE = {
     "control": "checkpoint", "crossing": "checkpoint", "finish": "finish", "planDone": "finish", "planStep": "step",
     "planSoon": "soon", "star": "star", "lost": "lost", "back": "back", "shot": "shutter", "zeroDone": "done", "zeroFailed": "warn"},
   "animals": {
-    "dragon": {"flap": "flap", "up": 0.35, "calls": ["roar"], "every": [14, 32], "range": 300, "ref": 30, "gain": 1, "fire": "fire", "fireReach": 4},
+    "dragon": {"flap": "flap", "up": 0.35, "calls": ["roar"], "every": [14, 32], "range": 300, "ref": 30, "gain": 1, "fire": "fire", "fireReach": 8},
     "babydragon": {"calls": ["baby-roar"], "every": [8, 20], "range": 70, "ref": 5, "gain": 0.8},
     "bee": {"loop": "buzz", "range": 12, "ref": 1, "gain": 0.6},
     "bird": {"calls": ["song"], "every": [5, 14], "range": 70, "ref": 5, "gain": 0.8},
