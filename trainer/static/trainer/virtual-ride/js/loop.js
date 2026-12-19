@@ -17,7 +17,12 @@ let sightSaidTo = -Infinity;
 Object.assign(rideHooks, {
   // the pause stays open over a group's start, which it does not stop: its Save comes alive with it
   go: () => { updateModeUI(); pauseButtons(); },
-  lap: n => { lapSaidAt = clockT; toast(t('hud.lapToast', { n }), LAP_SAID_S); },
+  lap: n => {
+    lapSaidAt = clockT;
+    // a lap's own window said its result in this step: the new lap's number said under it, not in its place (task 26)
+    const el = $('#toast'), along = Segs.saidAt === raceT && el.classList.contains('show'), said = t('hud.lapToast', { n });
+    toast(along ? el.textContent + '\n' + said : said, along ? SEG_SAID_S : LAP_SAID_S);
+  },
   // a sight is said once the lap's number and the sight before it have been: said at once, it took their place before
   // anyone read them (two by Al-Farabi's tunnel, told together before its cutting)
   sight: l => {

@@ -62,6 +62,7 @@ $('#btnRecReset').onclick = e => { const b = e.currentTarget; if (!b.dataset.arm
     if (id === '#height' || id === '#mass' || id === '#bikeType' || id === '#bikeKg') { if (id === '#height' || id === '#mass') $(id).value = id === '#height' ? settings.height : settings.mass; renderBodyHint(); setPlayerChar(settings.char); setPreview(settings.char); renderStartSum(); } if (id === '#view' && phase === 'menu') setView(settings.view, true); updateModeUI(); }));
 ['#windOn', '#windFrom', '#windMs'].forEach(id => $(id).addEventListener('change', () => { readSettings(); renderWind(); renderStartSum(); }));
 $('#segOn').addEventListener('change', () => { readSettings(); renderSegments(); });
+$('#segLaps').addEventListener('change', () => { readSettings(); renderSegments(); });
 $('#segFields').addEventListener('change', () => readSettings());
 $('#demoP').addEventListener('input', e => setDemo(+e.target.value));
 // the music's volume is the member's, kept with their settings as their height is (0, silent, for a new one); it

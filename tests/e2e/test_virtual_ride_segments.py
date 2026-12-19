@@ -622,3 +622,114 @@ def test_a_segment_beginning_where_the_ride_begins_is_under_way_from_the_start(p
     assert page.evaluate("[Segs.on[0].s0, world.S0]") == [20, 20]
     page.evaluate("() => { phase = 'race'; me.v = 10; drawFrame(100); drawFrame(100); }")
     assert page.evaluate("Segs.on[0].run && Segs.on[0].run.at") == 20, "the first try went untimed"
+
+
+# The route's lap as a segment (the maintainer, 2026-12-19, task 26): its length as the page works it out, from the
+# route's own line to where a race on it finishes
+_LAP_LEN = (
+    "(() => { const T = buildTrack(ROUTES.find(r => r.id === 'center')); return T.L - lineBack(T, COURSE_S0); })()"
+)
+# the rider rides on at 10 m/s, a metre a step, to `upto` metres along the route: a lap's try ends where the next begins
+_RIDE_LAPS = """upto => {
+    let s = me.s;
+    while (s < upto) { const to = Math.min(upto, s + 1); Segs.step(s, to, (to - s) / 10, { P: 250 }); s = to; }
+    me.s = s; segHUD();
+}"""
+# the window's rows by their words
+_ROWS = (
+    "Object.fromEntries([...document.querySelectorAll('#segRows div')].map(d => "
+    "[d.querySelector('dt').textContent, d.querySelector('dd').textContent]))"
+)
+
+
+def _ride_with_the_lap(page: Page, live_server, record) -> float:
+    """A free ride on the centre's loop with the lap box alone on, the route's record `record(length)` -- its date a
+    day's ISO words --; returns the lap's length."""
+    _trainer_in_its_menu(page, live_server)
+    length = page.evaluate(_LAP_LEN)
+    page.evaluate(
+        "rec => { Records.data.routes.center = { ...rec, date: rec.date ? Date.parse(rec.date) : null }; }",
+        record(length),
+    )
+    page.evaluate("pickRoute('center')")
+    page.locator("#segLaps").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1 && Segs.on[0].lap", polling=100)
+    return length
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lap_begun_at_the_line_is_timed_from_the_start_and_the_next_races_it_and_the_record(page: Page, live_server):
+    # a ride begun on the route's line: its first lap counts from the start; the second lap races the first, the best
+    # now, and both count among the record's laps (task 26)
+    # the route's record: 20 s slower than a lap at 10 m/s, of four laps ridden before
+    length = _ride_with_the_lap(
+        page,
+        live_server,
+        lambda length: {"time": round(length / 10) + 20, "date": "2026-12-01T10:00:00", "attempts": 4},
+    )
+    best = round(length / 10) + 20
+    # the ride itself sets off from the line
+    page.evaluate("() => { phase = 'race'; me.v = 10; drawFrame(100); drawFrame(100); segHUD(); }")
+    assert page.evaluate("Segs.on[0].run && Segs.on[0].run.at") == pytest.approx(page.evaluate("world.S00"), abs=0.01)
+    box = page.locator("#segBox")
+    expect(box).to_be_visible()
+    expect(box.locator("#segName")).to_have_text(page.evaluate("t('seg.lapN', { n: 1 })"))
+    expect(box.locator(".sgh svg")).to_be_hidden()  # a lap is no Strava segment
+    expect(box).to_contain_text(page.evaluate("t('seg.lapTime')"))
+    # the whole lap at 10 m/s: 20 s faster than the record, said with the lap's number
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len + 5)")
+    lap = page.evaluate("() => ({ t: Segs.results[0].t, n: Segs.results[0].n, best: Segs.on[0].d.best.elapsed_s })")
+    assert lap["n"] == 1 and lap["t"] == pytest.approx(length / 10, abs=0.5) and lap["best"] == lap["t"], lap
+    said = page.evaluate(
+        "([t0, d]) => t('seg.lapFaster', { n: 1, t: fmtTime(t0), d: fmtTime(d) })", [lap["t"], round(best - lap["t"])]
+    )
+    expect(page.locator("#toast")).to_have_text(said)
+    # the ride's own word of the new lap, said in the same step, comes under the lap's result, not in its place
+    page.evaluate("rideHooks.lap(2)")
+    expect(page.locator("#toast")).to_have_text(said + "\n" + page.evaluate("t('hud.lapToast', { n: 2 })"))
+    # the second lap, its first's result over: halfway at the same pace it is even with the first, its best
+    page.evaluate("() => { Segs.results = []; Segs.result = null; }")
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[0].run.at + Segs.on[0].len / 2)")
+    expect(box.locator("#segName")).to_have_text(page.evaluate("t('seg.lapN', { n: 2 })"))
+    rows = page.evaluate(_ROWS)
+    assert rows[page.evaluate("t('seg.f.gapBest')")] in ("0:00", f"{MINUS}0:00"), rows
+    assert rows[page.evaluate("t('seg.f.best')")] == page.evaluate("fmtTime", lap["t"]), rows
+    assert page.evaluate("Segs.on[0].seg.effort_count") == 5  # the record's four laps and this ride's first
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_begun_mid_lap_counts_down_to_the_line_with_the_record_and_its_laps(page: Page, live_server):
+    # begun further on: the lap's window comes up before the line, as a segment's does, with what the record holds
+    _ride_with_the_lap(page, live_server, lambda _length: {"time": 600, "date": None, "attempts": 3})
+    page.evaluate("() => { phase = 'race'; me.s = Segs.next(Segs.on[0], world.S00 + 100) - 300; segHUD(); }")
+    box = page.locator("#segBox")
+    expect(box.locator("#segName")).to_have_text(page.evaluate("t('seg.lapN', { n: 1 })"))
+    rows = page.evaluate(_ROWS)
+    assert rows[page.evaluate("t('seg.lapSoon')")] == page.evaluate("segLength(300)"), rows
+    assert rows[page.evaluate("t('seg.f.best')")] == "10:00", rows
+    assert rows[page.evaluate("t('seg.f.efforts')")] == "3", rows
+    assert page.evaluate("t('seg.lapLength')") in rows, rows
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_lap_box_alone_opens_the_fields_and_asks_nothing_of_strava(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("pickRoute('center')")
+    expect(page.locator("#segOpts")).to_be_hidden()
+    page.locator("#segLaps").check()
+    expect(page.locator("#segOpts")).to_be_visible()
+    expect(page.locator("#segState")).to_have_text("")  # no sign-in nor Strava's permission asked for a lap
+    assert page.evaluate("settings.segments.laps") is True and page.evaluate("settings.segments.on") is False
+    expect(page.locator("#segLapsHint")).to_have_text(page.evaluate("t('seg.lapsHint')"))
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_lap_box_and_its_words_never_push_the_setup_sideways_on_a_narrow_phone(page: Page, live_server, lang):
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang)
+    page.locator("#segLaps").check()
+    expect(page.locator("#segFields")).to_be_visible()
+    wide, room, sticking_out = page.evaluate(_SIDEWAYS)
+    assert wide <= room and not sticking_out, (wide, room, sticking_out)
