@@ -1,3 +1,5 @@
+import { lampLit } from './lamplight.js';
+
 // Trees on medium and high (issue #618, FR-DSK-005, T041): the web's trees where they stand. On medium their crowns are
 // drawn in detail -- a broadleaf's as clumps of leaves, a poplar's tall and knobbly, a spruce's in drooping tiers -- each
 // kind's shapes made from a fixed seed; on high they are real trees' pictures, their branches, leaves and needles seen
@@ -151,6 +153,7 @@ const LIGHT = 1.15;
 // near is worked out anew every REPART_M the camera moves. A baked tree is twelve squares: those stand much further.
 // On high to 1200 m: at 600 m a tree was seen turning from the web's cone into a tree (the maintainer, 2026-12-13).
 export const NEAR_M = 200, SLICED_M = 1200, REPART_M = 40, CUT = 0.4;
+const TREE_LAMP = 2.5; // a lamp's pool's light on a tree's own colour, as the lamps' real lights had it near them
 
 export function startTrees() {
   const THREE = window.THREE;
@@ -175,6 +178,7 @@ export function startTrees() {
           '#include <map_fragment>\n\tfloat leafGreen = clamp((diffuseColor.g - diffuseColor.r * .93) * 14.0, 0.0, 1.0);\n\tdiffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.0, .82, .78), vec3(min(1.25, .78 + diffuseColor.g * 1.5)), leafGreen);');
       };
       m.customProgramCacheKey = () => 'tree-bloom-2';
+      lampLit(THREE, m, { albedo: true, strength: TREE_LAMP }); // its own copy: lit as the tree it was made from
       blossoms.set(material, m);
     }
     return blossoms.get(material);
@@ -225,6 +229,9 @@ export function startTrees() {
           undefined, () => { waiting--; console.warn(`trees: ${file}.webp did not load, the trees keep their plain crowns`); if (!lost) { lost = true; built = null; } });
         map.anisotropy = 4;
         const material = new THREE.MeshLambertMaterial({ map, alphaTest: CUT });
+        // a street lamp's light on it by how near it stands, no real light's: lit as flat squares by the lamps and by
+        // the headlight's beam, each square showed as a lit rectangle in the dark (the maintainer, 2026-12-19)
+        lampLit(THREE, material, { albedo: true, strength: TREE_LAMP });
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: CUT }); // its shadow its leaves', not its squares'
         FRAMES[kind].turns.forEach(turn => out[kind].push({ shape: shapeOf(slabs(kind, reach, turn)), material, depth, reach }));
       });
