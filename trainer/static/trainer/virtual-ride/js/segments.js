@@ -238,10 +238,15 @@ const Segs = {
     // a lap's result keeps its window its time before the next lap's try, begun where it ended: the try took the
     // window at once, the result never came up there (review, 2026-12-08)
     const done = new Set(this.results.map(r => r.m));
-    this.on.filter(m => m.run && !done.has(m)).sort((a, b) => a.run.at - b.run.at).forEach(m => add({ kind: 'run', m }));
-    [...this.results].reverse().forEach(res => add({ kind: 'result', m: res.m, res }));
-    this.on.map(m => ({ kind: 'soon', m, ahead: this.next(m, me.s) - me.s })).filter(p => p.ahead > 0 && p.ahead <= SEG_SOON_M)
-      .sort((a, b) => a.ahead - b.ahead).forEach(add);
+    // the Strava segments first, the lap after them: a lap is under way the whole ride, and on a screen of one window
+    // a starred climb never came up (review)
+    [false, true].forEach(lap => {
+      const mine = m => !!m.lap === lap;
+      this.on.filter(m => mine(m) && m.run && !done.has(m)).sort((a, b) => a.run.at - b.run.at).forEach(m => add({ kind: 'run', m }));
+      [...this.results].reverse().filter(res => mine(res.m)).forEach(res => add({ kind: 'result', m: res.m, res }));
+      this.on.filter(mine).map(m => ({ kind: 'soon', m, ahead: this.next(m, me.s) - me.s })).filter(p => p.ahead > 0 && p.ahead <= SEG_SOON_M)
+        .sort((a, b) => a.ahead - b.ahead).forEach(add);
+    });
     return out;
   }
 };

@@ -826,3 +826,24 @@ def test_a_lap_begun_at_the_line_is_under_way_from_the_ride_s_own_first_step(pag
     _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})
     page.evaluate("() => { me.v = 10; drawFrame(100); drawFrame(100); }")
     assert page.evaluate("Segs.on[0].run && Segs.on[0].run.at") == pytest.approx(page.evaluate("world.S00"), abs=0.01)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_screen_of_one_window_gives_it_to_a_strava_segment_before_the_lap(page: Page, live_server):
+    # a lap is under way the whole ride: on a phone's single window it held its place, and a starred climb never came up
+    # there -- coming, under way or done (review)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUB, {"route": "center", "a": 800, "b": 1800})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.locator("#segLaps").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 2", polling=100)
+    page.evaluate("() => { phase = 'race'; }")
+    page.evaluate(_FIRST_STEP)
+    picked = "() => Segs.picks(1).map(p => [p.kind, !!p.m.lap])"
+    assert page.evaluate(picked) == [["run", True]]  # nothing else to show: the lap's window
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[1].s0 - 300)")
+    assert page.evaluate(picked) == [["soon", False]]
+    page.evaluate(f"({_RIDE_LAPS})(Segs.on[1].s0 + 100)")
+    assert page.evaluate(picked) == [["run", False]]
