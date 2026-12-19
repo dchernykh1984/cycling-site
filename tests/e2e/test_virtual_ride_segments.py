@@ -607,3 +607,18 @@ def test_segments_ending_together_say_both_results(page: Page, live_server):
     assert page.evaluate("Segs.results.length") == 2
     said = page.evaluate("$('#toast').textContent").split("\n")
     assert len(said) == 2 and "Climb" in said[0] and "Top" in said[1], said
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_segment_beginning_where_the_ride_begins_is_under_way_from_the_start(page: Page, live_server):
+    # a ride from the route's line (20 m into it) on a segment starting right there: the start crossed no start, and
+    # the first try went untimed (the maintainer, 2026-12-19)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUB, {"route": "center", "a": 20, "b": 1020})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
+    assert page.evaluate("[Segs.on[0].s0, world.S0]") == [20, 20]
+    page.evaluate("() => { phase = 'race'; me.v = 10; drawFrame(100); drawFrame(100); }")
+    assert page.evaluate("Segs.on[0].run && Segs.on[0].run.at") == 20, "the first try went untimed"

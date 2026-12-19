@@ -44,6 +44,7 @@ const SEG_ONE_UNDER_TARGET = window.matchMedia('(max-height:799px)');
 const SEG_CATEGORY = { 1: '4', 2: '3', 3: '2', 4: '1', 5: 'HC' };
 const SEG_MIN_M = 50;      // a segment shorter than this is no stretch to race
 const SEG_PACE_M = 10;     // a try's pace is kept this finely: the ghost a later lap races, should it be the best
+const SEG_AT_START_M = SEG_STEP_M; // a ride begun this close past a segment's start, as finely as it is found, is on it
 const segOn = () => !!(settings.segments && settings.segments.on);
 const segField = k => { const f = (settings.segments && settings.segments.fields) || {}; return k in f ? !!f[k] : SEG_FIELDS.find(x => x[0] === k)[2]; };
 const segAllowed = () => !!(Records.me && Records.me.authenticated && Records.me.strava_segments);
@@ -133,7 +134,7 @@ const Segs = {
   },
   // the segments the route about to be ridden takes, timed from its start
   async prepare(w) {
-    const gen = ++this.gen; this.on = []; this.result = null; this.results = [];
+    const gen = ++this.gen; this.on = []; this.result = null; this.results = []; this.fresh = true;
     if (!segOn() || !segAllowed()) return;
     const list = await this.starred(true); if (gen !== this.gen || !list) return;
     const found = await this.onRoute(w.route, w.T, list);
@@ -160,10 +161,16 @@ const Segs = {
         if (to >= end) { this.finish(m, r); m.run = null; }
       }
       if (!m.run) {
-        const at = this.next(m, from);
-        if (from < at && to >= at && ds > 0) { const part = (to - at) / ds; m.run = { at, t: dt * part, sumP: (inp.P || 0) * dt * part, times: [[0, 0]] }; }
+        // a ride begun on a segment's start -- a lap's line, the route's start -- is on it from its first metre: the
+        // start crossed no start, and a first lap begun at the line went untimed (the maintainer, 2026-12-19)
+        const at = this.next(m, this.fresh ? from - SEG_AT_START_M : from), begun = this.fresh && at <= from;
+        if ((from < at || begun) && to >= at && ds > 0) {
+          const part = begun ? 1 : (to - at) / ds;
+          m.run = { at, t: dt * part, sumP: (inp.P || 0) * dt * part, times: [[0, 0]] };
+        }
       }
     }
+    if (ds > 0) this.fresh = false;
   },
   finish(m, r) {
     const best = m.d.best ? m.d.best.elapsed_s : m.seg.pr_s, efforts = m.d.efforts;
