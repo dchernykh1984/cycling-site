@@ -13,7 +13,7 @@ export const POOLS = 64;
 export const POOL_STOPS = [[0, 0.9, [1, 0.839, 0.627]], [0.45, 0.35, [1, 0.784, 0.549]], [1, 0, [1, 0.745, 0.51]]];
 const POOL_DY_M = [3, 6]; // nothing far over or under the lamp's road: a river under a bridge, a wall's top
 const INCLUDE = '#include <lights_fragment_begin>';
-const REAL_LIGHTS = ['#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )'];
+export const REAL_LIGHTS = ['#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )'];
 
 // how much light a pool adds r of the way from its middle to its rim (0..1), between its stops
 export function poolShare(r) {
@@ -85,10 +85,12 @@ export function lampLit(THREE, material, { albedo = false, strength = 1 } = {}) 
     if (before) before.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);
     // where each point is, and its thing's foot: a tree is lit by the pools round the ground it stands on, its crown
-    // too -- kept near the pixel's own height, a crown more than 6 m over the road took none (review, 2026-12-19)
-    shader.vertexShader = `varying vec3 vLampAt;\nvarying float vLampFoot;\n${shader.vertexShader}`.replace('#include <project_vertex>', [
+    // too -- kept near the pixel's own height, a crown more than 6 m over the road took none (review, 2026-12-19). A
+    // tree's foot is its shape's own (trees.js lampFootY): a real map's crown stands over its origin, a kids' at it
+    const foot = albedo ? 'attribute float lampFootY;\n' : '';
+    shader.vertexShader = `${foot}varying vec3 vLampAt;\nvarying float vLampFoot;\n${shader.vertexShader}`.replace('#include <project_vertex>', [
       '#include <project_vertex>',
-      '  { vec4 lampAt = vec4(transformed, 1.0), lampFoot = vec4(0.0, 0.0, 0.0, 1.0);',
+      `  { vec4 lampAt = vec4(transformed, 1.0), lampFoot = vec4(0.0, ${albedo ? 'lampFootY' : '0.0'}, 0.0, 1.0);`,
       '  #ifdef USE_INSTANCING',
       '    lampAt = instanceMatrix * lampAt; lampFoot = instanceMatrix * lampFoot;',
       '  #endif',

@@ -162,6 +162,8 @@ export function startTrees() {
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', new THREE.Float32BufferAttribute(s.position, 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2));
     shape.setAttribute('normal', new THREE.Float32BufferAttribute(s.normal, 3)); shape.setIndex(s.index);
+    // the tree's foot under its crown's origin, for the lamps' pools to be kept near the ground it stands on (lamplight.js)
+    shape.setAttribute('lampFootY', new THREE.Float32BufferAttribute(new Float32Array(s.position.length / 3).fill(s.bottom), 1));
     return shape;
   };
   // A kids' map's firs and oaks as the baked trees, where the web's stand and as it turns and sizes them, shown and hidden
