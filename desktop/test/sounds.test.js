@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { animalSource, beatsDue, bySize, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, sailBeat, scaled, shotsDue, soundingChunk, treeCells, treesNear, wingBeat, wingUp } from '../page/sounds.js';
+import { animalSource, beatsDue, bySize, fireHow, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, sailBeat, scaled, shotsDue, soundingChunk, treeCells, treesNear, wingBeat, wingUp } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -266,4 +266,18 @@ test('a wing\'s hitch on its way is no beat, and the full stroke after it is sti
   const downs = beats.filter(([b]) => b === 'down').map(([, t]) => t);
   assert.ok(downs.some(t => t > 4.4 && t < 5), JSON.stringify(beats)); // the stroke down after the hitch, mid-way
   assert.ok(!downs.some(t => t > 3 && t < 3.6), JSON.stringify(beats)); // the dip itself none
+});
+
+test('a dragon\'s fire is heard as far again as its reach says, lowered by its size half as much as the dragon', () => {
+  const cam = { x: 0, y: 0, z: 0 }, fire = { visible: true }, g = { visible: true, position: { x: 0, y: 480, z: 200 } }; // the leader, 520 m off
+  const leader = { animal: { fire, g }, fire: 'fire', range: 900, ref: 90, rate: 0.46, fireReach: 4 };
+  const shots = [];
+  shotsDue([leader], cam, true, (s, name, p, how) => shots.push([name, how]));
+  assert.equal(shots.length, 1);
+  assert.equal(shots[0][1].far, 4); // at its gain within 360 m: about two thirds of it at 520 m, not a fifth
+  assert.ok(Math.abs(shots[0][1].rate - Math.sqrt(0.46)) < 1e-12); // a fire's roar, not a hum an octave down
+  const quiet = { animal: { fire: { visible: true }, g }, fire: 'fire', range: 300, ref: 30 }; // no reach of its own
+  shotsDue([quiet], cam, true, (s, name) => shots.push([name]));
+  assert.equal(shots.length, 1); // 520 m is past its own 300
+  assert.deepEqual(fireHow({}), { far: 1, rate: 1 });
 });

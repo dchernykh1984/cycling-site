@@ -223,21 +223,30 @@ export function treesNear(cells, x, z) {
 }
 
 // A dragon's fire as it breathes it, a geyser's burst as it rises: each once as it starts, where it is, within its
-// range of the camera, and none while the sound sleeps (awake false); shoot(source, sound, place) plays it. A breath
-// begun out of range is not heard as the rider comes near: its start was
+// range of the camera -- a fire's its own, fireHow --, and none while the sound sleeps (awake false); shoot(source,
+// sound, place, { far: its ref and range as many times its own, rate }) plays it. A breath begun out of range is not
+// heard as the rider comes near: its start was
 export function shotsDue(sources, cam, awake, shoot) {
-  const near = (p, s) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range;
+  const near = (p, s, far = 1) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range * far;
   sources.forEach(s => {
     if (s.animal && s.animal.fire) {
-      const on = s.animal.fire.visible && s.animal.g.visible;
-      if (on && !s.firing && awake && near(s.animal.g.position, s)) shoot(s, s.fire, s.animal.g.position);
+      const on = s.animal.fire.visible && s.animal.g.visible, far = s.fireReach || 1;
+      if (on && !s.firing && awake && near(s.animal.g.position, s, far)) shoot(s, s.fire, s.animal.g.position, fireHow(s));
       s.firing = on;
     } else if (s.geyser) {
       const up = (s.geyser.userData.burst || 0) > 0.05;
-      if (up && !s.bursting && awake && near(s.at(), s)) shoot(s, s.burst, s.at());
+      if (up && !s.bursting && awake && near(s.at(), s)) shoot(s, s.burst, s.at(), { far: 1, rate: s.rate || 1 });
       s.bursting = up;
     }
   });
+}
+
+// How a dragon's fire is heard (the maintainer, 2026-12-19: "the flame should be much louder"; the volcano's leader's
+// was heard as a quiet hum, if at all): "fireReach" times as far as the dragon itself -- at its gain within as many
+// times its ref --, and lowered by its size half as much as its wings and roar, so that a giant's fire still roars as a
+// fire: lowered as they are, it came 1.1 octaves down, a hum longer than its flame
+export function fireHow(s) {
+  return { far: s.fireReach || 1, rate: Math.sqrt(s.rate || 1) };
 }
 
 export function startSounds(sky) {
@@ -310,7 +319,7 @@ export function startSounds(sky) {
     }
     askPack(me, soundVolume());
     // a dragon's fire follows it as it flies; a geyser's burst stands where it rose
-    shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p) => soundShot(name, p, s.gain, s.ref, s.animal ? s : null, s.rate));
+    shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p, how) => soundShot(name, p, s.gain, s.ref * how.far, s.animal ? s : null, how.rate));
     // a wing's beat, a sail's sweep, as they are drawn: following a flier as it flies, softer toward its range's edge
     // as a call is -- coming in with a jump at it (review) --, started as much earlier as the sound's way out is late,
     // a frame of it the picture's own way to the screen
