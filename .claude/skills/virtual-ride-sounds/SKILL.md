@@ -29,9 +29,12 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     to its loudest, measured): it is started that much early, at its pace -- told at the turn, a slow figure's whoosh
     came a quarter of a second early and a butterfly's at the bottom --, and as much earlier again as the sound's way
     out is late (`AudioContext.outputLatency`: a Bluetooth headset's tenth or quarter of a second), as far as the
-    stroke allows. A stroke is judged by the wing's whole swing: a hitch on the way is none, the stroke after it heard. A dragon's wings have a reach of their own
-    (`beats`), nearer than its roar, and three beating things are heard at a time: a flock's wings each in its own
-    step beat as none of them did.
+    stroke allows. A stroke is judged by the wing's whole swing: a hitch on the way is none, the stroke after it heard. A dragon is heard as the big thing it is
+    (the maintainer, 2026-12-19: "a little more than an eagle"): its wings, roar and fire from 300 m, whole within
+    30 m, a heavy flap with a thud of air under it, and one larger than its kind further and lower (`bySize`: the
+    volcano's giants from the road). The two loudest beating things are heard at a time, each coming in and going
+    out over two seconds as it gains or loses its place -- cut at once, a flock's wings came and went in jumps. Things
+    are placed round the head (HRTF): by left and right alone, a dragon passing over jumped from ear to ear.
     Whatever new moves and sounds -- hooves, a pump, a paddle -- is heard the same way, from what is drawn.
   - `zones`: `day` and `night` beds `[[sound, gain], ...]`, `spots` (calls) by day and by night, `every` [s, s].
     A zone's day is the web's own files -- the web has neither a sky clock nor the pack.
