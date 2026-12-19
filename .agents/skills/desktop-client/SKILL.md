@@ -104,6 +104,9 @@ worked out anew every 40 m.
   in the creatures pack: `scripts/virtual_ride/creatures_pack.py <downloads> desktop/packs/build --publish` puts a new
   or changed model up to the release `desktop-pack-sources` under a name with its hash (a file there is never
   replaced) and pins it in `desktop/packs/sources.json`; in a working tree the app reads `desktop/packs/build/`.
+- A model far off is posed every fourth frame, its time made up then (`dragons.js posedEvery`); near is by how big it
+  looks, a giant near as many times further as it is larger: the volcano's giants and their leader, 300 to 500 m off
+  and filling the sky, flapped at a quarter of the frames (the maintainer, 2026-12-19).
 - A model stands in for what the web draws, where the web draws it and as the web moves it: the page's own figure
   stays for the web, for the lower presets and until the model has loaded. As large as the figure, unless its part
   says otherwise (`dragons.js` PARTS `size`): the volcano's leader is twice its figure, its fire too (the maintainer,
