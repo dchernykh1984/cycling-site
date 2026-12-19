@@ -67,13 +67,16 @@ export function partOf(kind, move, leader) {
   if (kind !== 'dragon') return null;
   return leader ? 'leader' : move === 'sleep' ? 'sleeper' : 'flyer';
 }
-const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4, LOOK_EVERY = 30; // a walking baby's bob, of its size; far ones posed every few frames
-const NEAR_SCALE = 2.2; // the largest of a kind's own sizes (a dragon's 1.4 to 2.2): a figure larger is near as far again
+const BABY_HOP = 0.08, FAR_EVERY = 4, LOOK_EVERY = 30; // a walking baby's bob, of its size; far ones posed every few frames
+// a model posed every frame while it is across at least this share of its distance: some ten pixels of a screen 1080
+// high -- smaller, its movement is not seen to stutter
+const NEAR_ANGLE = 0.01;
 
-// How often a model is posed: every frame while it looks as big as a figure within NEAR_M would -- one larger than
-// NEAR_SCALE near as many times further --, else every FAR_EVERY frames, its time made up then. The volcano's giants
-// and their leader, 300 to 500 m off and filling the sky, flapped at a quarter of the frames (the maintainer, 2026-12-19)
-export const posedEvery = (distance, scale = 1) => (distance <= NEAR_M * Math.max(1, scale / NEAR_SCALE) ? 1 : FAR_EVERY);
+// How often a model is posed (size: how far it is across, metres): every frame while it looks big enough to be seen to
+// move (NEAR_ANGLE), else every FAR_EVERY frames, its time made up then. Posed so only within 250 m whatever its size,
+// a dragon of 12-19 m flapped at a quarter of the frames from 250 m on, and the volcano's giants and their leader --
+// 50 to 340 m across, 0.7 to 1.7 km off -- always (the maintainer, 2026-12-19: it evened out as they came nearer)
+export const posedEvery = (distance, size) => (size >= NEAR_ANGLE * distance ? 1 : FAR_EVERY);
 const WING_SAMPLES = 16; // moments of a clip looked at for the wing tip that beats the most
 
 // The pieces of a mesh: its faces joined at their corners, each piece its faces' numbers. pos: the faces' corners in a
@@ -284,10 +287,10 @@ export function startDragons() {
     frame++;
     for (const r of riding) {
       if (!r.g.visible || !r.g.parent) continue;
-      const every = posedEvery(r.g.position.distanceTo(camera.position), r.g.scale.x);
+      const every = posedEvery(r.g.position.distanceTo(camera.position), r.across * r.g.scale.x);
       if (frame % every) continue;
-      // its time made up when posed only every few frames: a far bird's or butterfly's wings beat at a quarter of
-      // their pace, its time a frame's at each fourth frame (review, 2026-12-19)
+      // its time made up when posed only every few frames: a far bird's wings beat at a quarter of their pace, its
+      // time a frame's at each fourth frame (review, 2026-12-19)
       if (r.still) { alive(r, dt * every); continue; }
       if (r.baby) { // a baby walking bobs as it goes; standing, it looks round as its clip has it
         const moved = r.last ? Math.hypot(r.g.position.x - r.last.x, r.g.position.z - r.last.z) : 0;
@@ -336,14 +339,14 @@ export function startDragons() {
     action.timeScale = spec.speed || 1; action.play();
     if (a) a.wing = wingTip(model, mixer, clip); // its wings' beat heard as its clip beats them (sounds.js), not the figure's
     mixer.setTime(((a ? a.ph : 0) * 7.3) % clip.duration); // each its own moment: a flock flapped as one
-    riding.push({ g, mixer, model, baby: !a || a.kind === 'babydragon', y0: model.position.y, walk: 0, last: null, size: size.y });
+    riding.push({ g, mixer, model, baby: !a || a.kind === 'babydragon', y0: model.position.y, walk: 0, last: null, size: size.y, across: acrossOf(figure, spec) });
   }
 
   // A model that stands still in its file, in the web's figure: turned to face the figure's way, as large as the
   // figure's largest measure, its feet on the figure's. A flier's wings are cut from it to beat; one of a single
   // colour is painted.
   function stand({ g, a }, spec, gltf) {
-    const model = gltf.scene.clone(true), fit = fitted(THREE, model, spec, box(g));
+    const model = gltf.scene.clone(true), figure = box(g), fit = fitted(THREE, model, spec, figure);
     if (!fit) return;
     const { wrap, turned, size } = fit;
     if (spec.tint != null) model.traverse(o => {
@@ -356,7 +359,7 @@ export function startDragons() {
     g.traverse(o => { if (o.isMesh && !o.userData.dragonModel) o.material = hidden; });
     wrap.traverse(o => { o.userData.dragonModel = true; });
     g.add(wrap); g.updateMatrixWorld(true);
-    riding.push({ g, still: true, model: turned, wings, spec, y0: turned.position.y, tall: size.y, long: Math.max(size.z, size.x), walk: 0, beat: (a ? a.ph : 0) * 7.3, last: null });
+    riding.push({ g, still: true, model: turned, wings, spec, y0: turned.position.y, tall: size.y, long: Math.max(size.z, size.x), walk: 0, beat: (a ? a.ph : 0) * 7.3, last: null, across: acrossOf(figure, spec) });
     // its wings' beat heard as they beat (sounds.js): the right one's turn, up as it opens (alive), the left's its mirror
     if (a && wings) a.wing = () => wings[1].rotation.z;
   }
@@ -406,6 +409,9 @@ export function startDragons() {
     return clip;
   }
 
+  // how far a model is across at its figure's scale of 1, metres: its figure's largest measure, times its part's own size
+  // -- the volcano's leader is twice its figure
+  const acrossOf = (figure, spec) => { const s = figure.getSize(new THREE.Vector3()); return Math.max(s.x, s.y, s.z) * (spec.size || 1); };
   // the web's figure's bounds in its own frame: its meshes as they stand, the fire and the Zs left out
   function box(g) {
     const keep = { p: g.position.clone(), q: g.quaternion.clone(), s: g.scale.clone() };
