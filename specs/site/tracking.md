@@ -261,7 +261,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 ## Key Entities
 
 - **EventTracking**: event (one to one), on/off, the tracks' priority, who sees the riders, the secret link's key and
-  its version, a mark's fields, the readers' delay and whether by movement, when a rider is silent, the margin.
+  its version, a mark's fields, the readers' delay and whether by movement, when a rider is silent, the margin,
+  whether every day is a stage.
 - **TrackerKey**: member, entry, the secret's hash, the phone's installation id, when made, last used, taken back.
 - **TrackerCode**: member, entry, the code's hash, the PKCE challenge (empty for the page's), when made.
 - **Track**: event's tracking, entry (kept null when deleted), rider, the newest positions ahead of the pieces, the
