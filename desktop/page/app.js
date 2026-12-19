@@ -4,6 +4,7 @@ import { startCreatures } from './creatures.js';
 import { startCrystals } from './crystals.js';
 import { startDeepSpace } from './deep-space.js';
 import { startDragons } from './dragons.js';
+import { startFarSun } from './farsun.js';
 import { startGrass } from './grass.js';
 import { startHeadlight } from './headlight.js';
 import { startKits } from './kits.js';
@@ -39,6 +40,7 @@ startKits(); // and the riders' kits painted finer, before any rider is made
 window.appRiders = startRiders(); // and near the camera a rider a figure on a road bike, once the models have come
 window.appSky = startSky();
 startSkyTime(window.appSky);
+window.appFarSun = startFarSun(window.appSky); // a far ridge's shade on the land and all on it, medium and high
 window.appDeepSpace = startDeepSpace(window.appSky); // a kids' map's night deep space, a real map's its real stars
 window.appCrystals = startCrystals(window.appSky); // the kids' crystals, lights of their own colours at night
 window.appPortal = startPortal(window.appSky); // and their start and finish's portal, aglow round the clock
