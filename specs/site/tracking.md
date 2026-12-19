@@ -164,8 +164,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    online judge's streams -- back when it is let in again --, and no file of theirs is taken (409). `GET .../tracking/positions` carries the event's `silent_after_s` with the riders.
 2. **Given** a track, **Then** the thread keeps it thinned for the maps (a point every 250 m or five minutes, and at each
    break or hole, the best phone's where it has positions), works out its stays (five minutes within 100 m) and the
-   window a reader sees it in -- where every day is a stage, a window a day of the event's zone, opened at the rider's
-   first position that day within 500 m of a start gate of their group, a rider whose group has none never shown to
+   window a reader sees it in -- where every day is a stage, a window for each of the event's days in its zone (none
+   on the margin's days), opened at the rider's first position that day within 500 m of a start gate of their group, a rider whose group has none never shown to
    readers; closed at that day's finish (as many counted crossings of the finish line after that day's start as their
    laps: the start-list line's, else their category's; their start their group's line of that day in the most trusted
    group-times stream and their own start delay, else their first crossing of a start gate that day), every phone's

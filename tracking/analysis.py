@@ -250,15 +250,19 @@ def analyse(track: Track) -> bool:
     starts = [g for g in _gates_of(track) if g.is_start]
     shown_day = None
     if track.tracking.stages_by_day:
-        # a window a day: it opens at the day's first position near a start gate, so a race of days shows each stage
+        # a window a day of the event's own: it opens at the day's first position near a start gate, so a race of days
+        # shows each stage -- none on the margin's days, where a phone left recording passes the start town (review)
+        event = track.tracking.competition
+        first_day, last_day = event.date_start, event.date_end or event.date_start
         shown_day = _day(shown_from, zone) if shown_from is not None else None
         # the next day's first moment, worked out once a window rather than for each of a day's thousands of points
         next_day = _ms(_day_end(shown_day, zone)) if shown_day is not None else None
         for point in points if starts else ():
             if (next_day is None or point.t >= next_day) and _near_start(starts, point):
-                shown_from = _moment(point.t)
-                shown_day = _day(shown_from, zone)
-                next_day = _ms(_day_end(shown_day, zone))
+                day = _day(_moment(point.t), zone)
+                if first_day <= day <= last_day:
+                    shown_from, shown_day = _moment(point.t), day
+                    next_day = _ms(_day_end(shown_day, zone))
     elif shown_from is None:
         # one race: its window opens once, at the first position near a start gate, and runs on through midnight
         opening = next((p for p in points if starts and _near_start(starts, p)), None)
