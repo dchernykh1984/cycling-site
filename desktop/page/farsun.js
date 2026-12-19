@@ -190,9 +190,5 @@ export function startFarSun(sky) {
   appHooks.placed.push(() => {
     if (Date.now() - sweptAt > FAR_SUN.sweepMs) { sweptAt = Date.now(); sweep(); }
   });
-  return { on: () => U.farSunOn.value > 0, uniforms: U, seenAt: (x, z) => {
-    if (!field) return 1;
-    const i = Math.floor((x - field.x0) / cell), j = Math.floor((z - field.z0) / cell);
-    return i < 0 || j < 0 || i >= n || j >= n ? 1 : U.farSunMap1.value.image.data[j * n + i] / 255;
-  } };
+  return { on: () => U.farSunOn.value > 0 };
 }
