@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { animalSource, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, scaled, soundingChunk, treeCells, treesNear } from '../page/sounds.js';
+import { animalSource, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, scaled, soundingChunk, treeCells, treesNear } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -102,4 +102,21 @@ test('the trees are counted where they stand, also those the app\'s own trees pu
   assert.equal(treesNear(cells, 0, 0), 0);
   // no copy kept -- the lower presets, the web's own trunks -- the matrices are where they stand
   assert.equal(treeCells({ count: at.length, instanceMatrix: { array: plain }, userData: {} }).get('5,10'), 2);
+});
+
+test('a river\'s ways are joined where they meet end to end, heard as one river, a tributary as a stream of its own', () => {
+  const ways = [
+    { line: [[0, 0], [100, 0]], w: 6 },
+    { line: [[200, 0], [100, 0]], w: 10 }, // drawn the other way
+    { line: [[200, 0], [300, 50]], w: 4 },
+    { line: [[150, 80], [150, 0.4]], w: 3 }, // meets it mid-way, not at an end: a tributary
+    { line: [[0, 500], [50, 500]], w: 2 }, // another river
+  ];
+  const joined = joinedWays(ways);
+  assert.equal(joined.length, 3);
+  const river = joined.find(j => j.line.length > 2);
+  assert.deepEqual(river.line, [[0, 0], [100, 0], [200, 0], [300, 50]]); // in order, each joint once
+  assert.equal(river.w, 10); // the widest's width
+  assert.deepEqual(ways[1].line, [[200, 0], [100, 0]]); // the ways themselves left as they were
+  assert.deepEqual(joinedWays([{ line: [[0, 0], [10, 0]], w: 4 }, { line: [[0.5, 0.5], [-10, 0]], w: 4 }])[0].line, [[10, 0], [0, 0], [-10, 0]]);
 });
