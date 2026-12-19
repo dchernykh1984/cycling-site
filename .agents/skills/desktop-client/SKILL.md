@@ -216,6 +216,10 @@ worked out anew every 40 m.
 
 ## Traps
 
+- A street lamp's pool of light is worked out in the land's and the roads' shaders (`desktop/page/lamplight.js`),
+  never laid as a mesh over the ground: such a mesh went under every kerb and bank between its points, in steps and
+  triangles (the maintainer, 2026-12-19). And what is drawn as flat squares -- a baked tree on high -- shows its squares
+  under a real light, the lamps' or the headlight's beam: it takes the pools' light on its colour instead.
 - The sun's shadows follow the sun a little every frame (`shadows.js` `between`; the maintainer, 2026-12-18): the sky
   sets the sun every two seconds, and the light goes from its last setting to the newest over the time between them,
   one step behind. Set in steps, every shadow jumped each time; held for a degree and let go, a setting sun's shadows
