@@ -114,7 +114,10 @@ worked out anew every 40 m.
   `pieces: true` and they alone beat, each on its root: the middle of its inner end's corners (`wingPieces`,
   `wingRoot`; a box's middle stood a raised wing's hinge over its root). Look at a new flier's pieces before choosing:
   a model's islands, by side and height. A bird whose feathers are pieces says `pieces: 'feathers'`: each beats whole
-  with the side its middle lies on, on the body's line (`featherPieces`).
+  with the side its middle lies on, on the body's line (`featherPieces`), if its middle lies over the wings' line -- a
+  quarter of the body's height over its middle, the body the largest piece of all the model's meshes (`wingLine`):
+  the parrot's flanks are coated in small feathers past the thin middle, and those beat, sliding over the body
+  (review).
 - A flier's file askew is turned inside its model (`skew`, `placed`), before its wings are cut, so they are cut across
   its body and beat along its line; `turn` turns it outside, after the cut, and suits a walker. The parrot lay along
   its file's x: turned outside a quarter round, it flew backwards and beat its head and tail (2026-12-19). Check where
