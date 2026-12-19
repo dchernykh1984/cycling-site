@@ -87,6 +87,21 @@ export function wingPieces(pos, wide, middle) {
   return out;
 }
 
+// Where a whole wing beats on: its inner end, at the height and depth of its own corners there -- a wing raised in its
+// file had the middle of its box well over its root, and its root slid in and out of the body at every beat (review).
+// pos: the wing's corners, three numbers each; right: whether it is the right one, its inner end at its least x.
+export function wingRoot(pos, right) {
+  let x0 = Infinity, x1 = -Infinity;
+  for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); }
+  // the middle of the corners there, each counted once however many faces share it
+  const inner = right ? x0 : x1, near = 0.05 * (x1 - x0), lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+  for (let i = 0; i < pos.length; i += 3) {
+    if (Math.abs(pos[i] - inner) > near) continue;
+    for (const k of [0, 1]) { lo[k] = Math.min(lo[k], pos[i + 1 + k]); hi[k] = Math.max(hi[k], pos[i + 1 + k]); }
+  }
+  return [inner, (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
+}
+
 export function startDragons() {
   const THREE = window.THREE;
   if (quality() !== 'high') return;
@@ -247,12 +262,13 @@ export function startDragons() {
       const middle = part(sides[1]);
       mesh.parent.remove(mesh); turned.add(middle);
     });
-    // a whole wing beats on its root: its inner end, at its height -- on the body's line, it swung round the body
+    // a whole wing beats on its root (wingRoot) -- on the body's line, it swung round the body
     if (whole) [left, right].forEach((g, i) => {
-      const b = new THREE.Box3().setFromObject(g), root = new THREE.Vector3(i ? b.min.x : b.max.x, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
-      g.children.forEach(m => m.geometry.translate(-root.x, -root.y, -root.z));
-      g.position.copy(root);
+      const [x, y, z] = wingRoot(Float32Array.from(g.children.flatMap(m => Array.from(m.geometry.attributes.position.array))), i === 1);
+      g.children.forEach(m => m.geometry.translate(-x, -y, -z));
+      g.position.set(x, y, z);
     });
+
     turned.add(left, right);
     return [left, right];
   }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { ANIMALS, PARTS, breathe, partOf, startDragons, wingPieces } from '../page/dragons.js';
+import { ANIMALS, PARTS, breathe, partOf, startDragons, wingPieces, wingRoot } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -96,4 +96,13 @@ test("a bee's legs beat no more with its wings: no piece below the middle nor ac
   assert.deepEqual(wingPieces(pos, 10, 0), { left: [], right: [] });
   assert.ok(ANIMALS.bee.every(m => m.pieces && m.flap)); // both bees' wings cut whole; the other fliers as before
   assert.ok(['butterfly', 'parrot', 'bird', 'swallow'].every(k => ANIMALS[k].every(m => !m.pieces)));
+});
+
+test("a wing raised in its file beats on its root, at its inner end's height -- not its box's middle (review)", () => {
+  // the right wing from its root at (1.5, 1.6) up and out to (5, 4.6): its box's middle 1.5 too high
+  const wing = new Float32Array([1.5, 1.6, -1, 5, 4.6, -1, 5, 4.6, 1, 1.5, 1.6, -1, 5, 4.6, 1, 1.5, 1.6, 1]);
+  const [x, y, z] = wingRoot(wing, true);
+  assert.deepEqual([x, y, z].map(v => Math.round(v * 100) / 100), [1.5, 1.6, 0]);
+  const mirrored = wing.map((v, i) => (i % 3 === 0 ? -v : v));
+  assert.equal(wingRoot(mirrored, false)[0], -1.5);
 });
