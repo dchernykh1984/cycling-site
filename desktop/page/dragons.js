@@ -68,14 +68,14 @@ export function partOf(kind, move, leader) {
   return leader ? 'leader' : move === 'sleep' ? 'sleeper' : 'flyer';
 }
 const BABY_HOP = 0.08, FAR_EVERY = 4, LOOK_EVERY = 30; // a walking baby's bob, of its size; far ones posed every few frames
-// a model posed every frame while it is across at least this share of its distance: some ten pixels of a screen 1080
-// high -- smaller, its movement is not seen to stutter
+// a model posed every frame while it is across at least this share of its distance: some seven pixels of a screen
+// 1080 high at the ride's 72-degree lens -- smaller, its movement is not seen to stutter
 const NEAR_ANGLE = 0.01;
 
 // How often a model is posed (size: how far it is across, metres): every frame while it looks big enough to be seen to
 // move (NEAR_ANGLE), else every FAR_EVERY frames, its time made up then. Posed so only within 250 m whatever its size,
-// a dragon of 12-19 m flapped at a quarter of the frames from 250 m on, and the volcano's giants and their leader --
-// 50 to 340 m across, 0.7 to 1.7 km off -- always (the maintainer, 2026-12-19: it evened out as they came nearer)
+// a dragon of 13-20 m flapped at a quarter of the frames from 250 m on, and the volcano's giants and their leader --
+// 52 to 366 m across, 0.7 to 1.7 km off -- always (the maintainer, 2026-12-19: it evened out as they came nearer)
 export const posedEvery = (distance, size) => (size >= NEAR_ANGLE * distance ? 1 : FAR_EVERY);
 
 // The time a model is posed with this frame, or null while it waits: a frame's at every frame, FAR_EVERY frames' at

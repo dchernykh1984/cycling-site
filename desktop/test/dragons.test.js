@@ -244,11 +244,11 @@ test("a bird's feathers beat on its body's line: the cut as the app makes it, it
 });
 
 test('a model is posed every frame while it is big enough on the screen to be seen to move, else every fourth', () => {
-  // a dragon's figure is some 8.6 m across at scale 1: an ordinary one at 1.4 to 2.2, 12 to 19 m
-  assert.equal(posedEvery(600, 8.6 * 2.2), 1); // 600 m off: it evened out only within 250 m (the maintainer)
-  assert.equal(posedEvery(2500, 8.6 * 1.4), 4); // at the far end of its drawing: some six pixels, its time made up
-  assert.equal(posedEvery(1500, 8.6 * 7), 1); // a volcano's giant from the road
-  assert.equal(posedEvery(1700, 8.6 * 16 * 2), 1); // their leader, its model twice its figure
+  // a dragon's figure is some 9.2 m across at scale 1: an ordinary one at 1.4 to 2.2, 13 to 20 m
+  assert.equal(posedEvery(600, 9.2 * 2.2), 1); // 600 m off: it evened out only within 250 m (the maintainer)
+  assert.equal(posedEvery(2500, 9.2 * 1.4), 4); // at the far end of its drawing: some four pixels, its time made up
+  assert.equal(posedEvery(1500, 9.2 * 7), 1); // a volcano's giant from the road
+  assert.equal(posedEvery(1700, 9.2 * 16 * 2), 1); // their leader, its model twice its figure
   assert.equal(posedEvery(300, 1.2), 4); // a bird 300 m off: too small to be seen stutter
   assert.equal(posedEvery(50, 1.2), 1);
 });

@@ -104,8 +104,9 @@ worked out anew every 40 m.
   in the creatures pack: `scripts/virtual_ride/creatures_pack.py <downloads> desktop/packs/build --publish` puts a new
   or changed model up to the release `desktop-pack-sources` under a name with its hash (a file there is never
   replaced) and pins it in `desktop/packs/sources.json`; in a working tree the app reads `desktop/packs/build/`.
-- A model is posed every frame while it is across at least a hundredth of its distance (some ten pixels), else every
-  fourth frame, its time made up then (`dragons.js posedEvery`); its size is its figure's times the part's own size.
+- A model is posed every frame while it is across at least a hundredth of its distance (some seven pixels at the
+  ride's 72-degree lens), else every fourth frame, its time made up then (`dragons.js posing`); its size is its
+  figure's times the part's own size; wings beating faster than half a turn between such poses (a bee's) every frame.
   Posed so only within 250 m whatever their size, the ordinary dragons stuttered from 250 m on and the volcano's giants
   and their leader, 0.7 to 1.7 km off and filling the sky, always (the maintainer, 2026-12-19).
 - A model stands in for what the web draws, where the web draws it and as the web moves it: the page's own figure
