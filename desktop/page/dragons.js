@@ -63,12 +63,13 @@ export function partOf(kind, move, leader) {
 }
 const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4, LOOK_EVERY = 30; // a walking baby's bob, of its size; far ones posed every few frames
 
-// A bee's wings: the pieces of a mesh -- faces joined at their corners -- that lie wholly to one side of its body and
-// above the model's middle; its legs hang below, its head's and feelers' pieces cross its middle line. pos: the faces'
-// corners in a row, nine numbers a face, as the model stands turned; wide: its width; middle: the model's middle
-// height. Gives each side's faces by their numbers.
-export function wingPieces(pos, wide, middle) {
-  const n = pos.length / 9, root = Array.from({ length: n }, (_, i) => i), first = new Map(), near = wide * 1e-6;
+// A bee's wings: the pieces of a mesh -- faces joined at their corners -- that lie wholly to one side of its body,
+// above the model's middle and out to its side; its legs hang below, its head's and feelers' pieces cross its middle
+// line, its eyes stop short of its sides (review). pos: the faces' corners in a row, nine numbers a face, in the
+// model's own axes; from, to: the model's least and greatest x; middle: its middle height. Gives each side's faces by
+// their numbers.
+export function wingPieces(pos, from, to, middle) {
+  const wide = to - from, n = pos.length / 9, root = Array.from({ length: n }, (_, i) => i), first = new Map(), near = wide * 1e-6;
   const find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
   for (let f = 0; f < n; f++) for (let k = 0; k < 9; k += 3) {
     const key = Math.round(pos[f * 9 + k] / near) + ',' + Math.round(pos[f * 9 + k + 1] / near) + ',' + Math.round(pos[f * 9 + k + 2] / near);
@@ -82,7 +83,8 @@ export function wingPieces(pos, wide, middle) {
     let x0 = Infinity, x1 = -Infinity, y = 0;
     for (const f of faces) for (let k = 0; k < 9; k += 3) { const x = pos[f * 9 + k]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y += pos[f * 9 + k + 1]; }
     if (y / (faces.length * 3) <= middle) continue;
-    if (x0 > body) out.right.push(...faces); else if (x1 < -body) out.left.push(...faces);
+    if (x0 > body && x1 >= to - 0.1 * wide) out.right.push(...faces);
+    else if (x1 < -body && x0 <= from + 0.1 * wide) out.left.push(...faces);
   }
   return out;
 }
@@ -233,15 +235,16 @@ export function startDragons() {
     turned.traverse(o => { if (o.isMesh) meshes.push(o); });
     // its points where the model stands turned, each face a part of its own
     const shapes = meshes.map(mesh => (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld)));
-    let lo = Infinity, hi = -Infinity;
-    shapes.forEach(s => { s.computeBoundingBox(); lo = Math.min(lo, s.boundingBox.min.y); hi = Math.max(hi, s.boundingBox.max.y); });
-    const cut = pieces ? shapes.map(s => wingPieces(s.attributes.position.array, wide, (lo + hi) / 2)) : null;
-    // none found on either side: cut as any flier's
-    const whole = cut && cut.some(c => c.left.length) && cut.some(c => c.right.length);
+    const all = new THREE.Box3();
+    shapes.forEach(s => { s.computeBoundingBox(); all.union(s.boundingBox); });
+    const found = pieces ? shapes.map(s => wingPieces(s.attributes.position.array, all.min.x, all.max.x, (all.min.y + all.max.y) / 2)) : null;
+    // a side without a wing piece: cut as any flier's, said in the console -- its legs beat again
+    const whole = found && found.some(c => c.left.length) && found.some(c => c.right.length);
+    if (found && !whole) console.warn('a flier whose wings are pieces has none on a side: cut as any flier\'s');
     meshes.forEach((mesh, j) => {
       const shape = shapes[j], at = shape.attributes.position, sides = [[], [], []];
       if (whole) {
-        const side = new Map([...cut[j].left.map(f => [f, 0]), ...cut[j].right.map(f => [f, 2])]);
+        const side = new Map([...found[j].left.map(f => [f, 0]), ...found[j].right.map(f => [f, 2])]);
         for (let f = 0; f < at.count / 3; f++) sides[side.get(f) ?? 1].push(f * 3);
       } else for (let f = 0; f < at.count; f += 3) {
         const x = (at.getX(f) + at.getX(f + 1) + at.getX(f + 2)) / 3;
@@ -268,7 +271,6 @@ export function startDragons() {
       g.children.forEach(m => m.geometry.translate(-x, -y, -z));
       g.position.set(x, y, z);
     });
-
     turned.add(left, right);
     return [left, right];
   }
