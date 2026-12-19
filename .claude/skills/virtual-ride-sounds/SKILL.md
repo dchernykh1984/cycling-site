@@ -27,7 +27,9 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     tip that beats most through its clip, `dragons.js wingTip`; a figure's left wing; a still model's cut wings),
     `sailBeat` a windmill's sails' turn into their sweeps past the bottom. Each beat's file carries its `peak` (seconds
     to its loudest, measured): it is started that much early, at its pace -- told at the turn, a slow figure's whoosh
-    came a quarter of a second early and a butterfly's at the bottom. A dragon's wings have a reach of their own
+    came a quarter of a second early and a butterfly's at the bottom --, and as much earlier again as the sound's way
+    out is late (`AudioContext.outputLatency`: a Bluetooth headset's tenth or quarter of a second), as far as the
+    stroke allows. A stroke is judged by the wing's whole swing: a hitch on the way is none, the stroke after it heard. A dragon's wings have a reach of their own
     (`beats`), nearer than its roar, and three beating things are heard at a time: a flock's wings each in its own
     step beat as none of them did.
     Whatever new moves and sounds -- hooves, a pump, a paddle -- is heard the same way, from what is drawn.
