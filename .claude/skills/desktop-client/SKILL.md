@@ -185,6 +185,12 @@ worked out anew every 40 m.
 - A thing a rider can see round, from a turn below or from far off past a bend, is a body closed all round: the snow
   banks were a strip, its face to the road alone, and hollow seen from anywhere else (the maintainer, 2026-12-18;
   `snowbanks.js` `closedRun`, a test counts every edge twice). On Cosmostation the strip had 3190 open edges.
+- A thing laid beside the road lies on the ground as drawn -- the land, or the fills of its banks and cuttings
+  (`rocks.js` `drawnGround`) --, never on `terrainH` or the road's height: past a shoulder an embankment's fill falls
+  away, and the snow banks' outer foot, kept at the road's foot, hung off the shoulder (the maintainer, 2026-12-19;
+  `bankProfile`). A bank lower than 30 cm is none (`bankRuns`): it lay on the shoulder as a white sheet. White sheets on
+  a shoulder can also be the shelf under it showing through (js/world.js `SHELF_UNDER_M`): look at what a ray from
+  above meets first before blaming the banks.
 - A drift on a slope (`rocks.js`) lies low enough for its whole rim to be under the land (`rimDrop`, a point a metre of it):
   laid along the slope at its middle, on land that bends its rim stood off the slope -- up to 9 m on the Cosmostation's
   descent -- and the dome, drawn from outside alone, was seen through from under it (review, 2026-12-18). A spot that
