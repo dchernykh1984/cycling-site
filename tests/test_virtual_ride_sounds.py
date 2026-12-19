@@ -197,3 +197,14 @@ def test_the_app_s_credits_name_every_source_of_its_sounds():
     pages = set(re.findall(r"https://commons\.wikimedia\.org/wiki/File:[^ ,;]+", web))
     missing = sorted(p for p in pages if p not in app)
     assert pages and not missing, missing
+
+
+def test_a_rhythm_is_made_as_long_as_the_period_the_page_loops_of_it():
+    # a dragon's wings or a windmill looped on a period apart from the one they were made to beat twice at the seam
+    table = _table()
+    maker = (Path(settings.BASE_DIR) / "scripts" / "virtual_ride" / "sounds.py").read_text(encoding="utf-8")
+    loops = {name: about["loop"] for name, about in table["sounds"].items() if "loop" in about}
+    assert loops, "no rhythm"
+    for name, (start, end) in loops.items():
+        assert 0.3 <= start < end, (name, start, end)  # clear of a file's start and an MP3's padding
+        assert f'loop_seconds("{name}")' in maker, name

@@ -40,6 +40,9 @@ def test_one_volume_sounds_the_menu_s_music_and_the_ride_s_world_its_slider_in_t
     volume.press("ArrowRight")
     expect(volume).to_have_value("10")
     assert page.evaluate("settings.musicVol") == 10
+    page.click("#btnResume")  # shut by Resume: back in the menu's corner, as by any other way
+    expect(page.locator(".topbar #musicVol")).to_have_count(1)
+    page.click("#btnPause")
     page.click("#btnQuit")
     expect(page.locator("#menu")).to_be_visible()
     page.evaluate("drawFrame(16)")
@@ -208,6 +211,9 @@ def test_a_moment_in_the_menu_is_heard_whole_and_moments_told_together_heard_as_
     page.wait_for_timeout(400)  # apart from the finish by more than a step's moments
     page.evaluate("() => { soundEvent('lap'); soundEvent('lapRecord'); }")
     page.wait_for_function("Sound.last === 'record'", polling=50, timeout=15000)
+    page.wait_for_timeout(400)
+    page.evaluate("rideEvent('lap', 2)")  # the ride's own telling, through its hooks: heard as the hook says
+    page.wait_for_function("Sound.last === 'lap'", polling=50, timeout=15000)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -220,7 +226,11 @@ def test_a_hidden_page_hears_the_zone_its_rider_rides_in_and_a_ride_s_results_ar
     page.evaluate("() => { pickRoute('dragon-volcano'); settings.mode = 'free'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     beds = page.evaluate(
-        "() => { me.vis = Object.assign({}, me, { s: 1000 }); me.s = 3000; soundTick(); return soundState().beds; }"
+        """() => {
+            Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+            me.vis = Object.assign({}, me, { s: 1000 }); me.s = 3000; hiddenTick(); // a hidden page's own tick
+            return soundState().beds;
+        }"""
     )
     assert beds == {"wind": 0.5, "leaves": 0.5, "birds-forest": 0.25}, beds  # the dark forest's, not the meadow's
     assert page.evaluate("() => { phase = 'done'; soundTick(); return soundState().riding; }") is False
