@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { animalSource, leavesShare, nearestOnLine, nightOf, riverPlace, scaled, soundingChunk } from '../page/sounds.js';
+import { animalSource, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, scaled, soundingChunk } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -69,4 +69,22 @@ test('a kids\' river is heard where it runs on every lap, not on the first alone
   const river = { off: 26, w: 14, cross: 700 }, from = 2780, to = 4170, L = 12000;
   assert.deepEqual(riverPlace(river, from, to, 3000 + L, L), { s: 3000, off: 26 }); // lap 2: it was placed 1 km off
   assert.deepEqual(riverPlace(river, from, to, 3600 + 3 * L, L), { s: 3600, off: -26 });
+});
+
+test('the sounds pack is asked for once a ride with the volume up, again the next ride, never at volume 0', async () => {
+  let asked = 0, done = 0;
+  const ask = packAsker(() => { asked++; return Promise.resolve(); }, () => { done++; });
+  const first = {}, again = {};
+  ask(first, 0); // a member who never raised the volume: none of its 4 MB
+  assert.equal(asked, 0);
+  ask(first, 0.5); ask(first, 0.5); // once a ride, however many frames
+  assert.equal(asked, 1);
+  ask(again, 0.5); // the next ride -- on the same route too, its world kept: an offline first ride tried again (review)
+  assert.equal(asked, 2);
+  await Promise.resolve();
+  assert.equal(done, 2); // its files asked for anew once it has come
+  const failing = packAsker(() => Promise.reject(new Error('offline')), () => { done++; });
+  failing({}, 1);
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(done, 2); // a failed fetch leaves the page as it was
 });

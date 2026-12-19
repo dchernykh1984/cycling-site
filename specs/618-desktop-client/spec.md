@@ -599,7 +599,7 @@ opens on a list of the three and Guest, and each picks their own.
   (`audio/zones.js` "routes"; the maintainer, 2026-12-19): on Thumbelina's, whose rider is a thumb tall, its zones,
   animals and things sound an octave lower and twice as slow, its things heard from twice as far -- a bee a big thing's
   buzz --, and its butterflies' wings beat as something big's do, a snail squelching as it crawls. A hidden window's
-  things fade out (its camera stands where it hid); the pack is fetched once the member raises the volume; the Credits
+  things fade out (its camera stands where it hid); the pack is asked for each ride once the member's volume is up; the Credits
   menu names every sound's source (`desktop/CREDITS.txt`, written by `scripts/virtual_ride/sounds.py`).
 
 ### Key Entities

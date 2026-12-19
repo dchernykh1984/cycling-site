@@ -4,7 +4,7 @@
 // it, a geyser as it bursts, a windmill, lava pools and fumaroles, a pond, a river and the volcano, a real map's rivers
 // along their OpenStreetMap ways -- and the trees rustle as loud as the wind and as many of them as stand round the
 // camera. What each says is the page's table (audio/zones.js "animals" and "things"); the files come in the sounds pack,
-// fetched once: a thing whose sound has not come yet is silent, as on the web.
+// asked for each ride with the volume up: a thing whose sound has not come yet is silent, as on the web.
 import { lookOf, SEA_FROM_M } from './streams.js';
 
 const TREES_CELL_M = 20, TREES_NEAR_M = 40, TREES_FULL = 25; // the trees counted round the camera, as many as rustle fully
@@ -64,11 +64,24 @@ export function soundingChunk(chunk, kinds) {
   return kinds[chunk.kind] ? chunk.meshes.find(m => m.isInstancedMesh) || null : null;
 }
 
+// The sounds pack asked for once a ride with the volume up -- none of its 4 MB for a member who never raises it --,
+// again the next ride (one offline, or a download that failed its check, tried then: main.js), and its files asked for
+// anew once it has come (done). A ride is its rider: a ride on the same route keeps its world (review, 2026-12-19)
+export function packAsker(fetchPack, done) {
+  let askedFor = null;
+  return (rider, volume) => {
+    if (!rider || rider === askedFor || volume <= 0) return;
+    askedFor = rider;
+    fetchPack().then(done, () => {});
+  };
+}
+
 export function startSounds(sky) {
   if (typeof Sound === 'undefined' || typeof SOUND_TABLE === 'undefined') return null;
   Sound.night = () => nightOf(sky.light());
   Sound.pack = file => window.desktop.asset('sounds', file);
-  let built = null, asked = false, trees = null;
+  let built = null, trees = null;
+  const askPack = packAsker(() => window.desktop.fetchPacks(['sounds']), () => Sound.urls.clear());
   const things = SOUND_TABLE.things, animals = SOUND_TABLE.animals;
   // a thing standing still: its place once
   const still = (def, x, y, z, extra) => { const p = { x, y, z }; return { ...def, ...extra, at: () => p }; };
@@ -138,11 +151,8 @@ export function startSounds(sky) {
     if (!world || !scenery) return;
     if (world !== built) {
       built = world; Sound.sources = sourcesOf(world); trees = treesOf();
-      asked = false; // asked again each ride: one offline, or a download that failed its check, tried the next (main.js)
     }
-    // the pack fetched once the member raises the volume: none of its 4 MB for one who never does; come, its files are
-    // asked for anew (review)
-    if (!asked && soundVolume() > 0) { asked = true; window.desktop.fetchPacks(['sounds']).then(() => Sound.urls.clear(), () => {}); }
+    askPack(me, soundVolume());
     // a dragon's fire as it breathes it, a geyser's burst as it rises: each once, where it is, within its range
     const cam = camera.position, near = (p, s) => Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < s.range;
     Sound.sources.forEach(s => {
