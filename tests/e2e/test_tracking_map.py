@@ -177,8 +177,10 @@ def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Pag
     """An hour with no network: the rider stands at their last place before it, never on the straight line (review)."""
     start = int(timezone.now().timestamp() * 1000) - 7_200_000
     entry = CompetitionRegistration.objects.get(competition=ridden).pk
+    # near the live mark the map fits on at zoom 15 and keeps for the slider: 43.201 lay ~220 px below it, off the
+    # 300 px map, where Leaflet draws an empty path (CI)
     way = {
-        "line": [[43.20, 76.9, start], [43.201, 76.9, start + 60_000], [43.209, 76.9, start + 3_660_000]],
+        "line": [[43.2068, 76.9, start], [43.207, 76.9, start + 60_000], [43.209, 76.9, start + 3_660_000]],
         "points": [],
         "breaks": [],
     }
