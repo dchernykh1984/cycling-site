@@ -180,7 +180,7 @@ export function startSounds(sky) {
     return (x, z) => treesNear(cells, x, z);
   }
   let treesAt = 0;
-  appHooks.frame.push(() => {
+  function frame() {
     if (!world || !scenery) return;
     if (world !== built) {
       built = world; Sound.sources = sourcesOf(world); trees = treesOf();
@@ -205,5 +205,7 @@ export function startSounds(sky) {
       const c = camera.position, wind = typeof rideWind !== 'undefined' && rideWind ? rideWind.ms : 0;
       Sound.layers.set(leaves.bed, leaves.gain * leavesShare(wind, trees(c.x, c.z)));
     }
-  });
+  }
+  // a fault here never stops the ride drawing, as the page's own sound's never does (soundTick): told once (review)
+  appHooks.frame.push(() => { try { frame(); } catch (e) { if (!Sound.fault) { Sound.fault = true; console.warn('sound:', e); } } });
 }
