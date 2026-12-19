@@ -6,6 +6,7 @@
 // it into pieces. A kids' map's river of chocolate runs the same way, slow and thick, cream on it, its corners rounded
 // inside the band the web gives it, its banks of biscuit crumbs with lumps of chocolate. A river as wide as a sea
 // (a kids' island's) stays the web's band, drawn as water (water.js). Below high every river is the web's.
+import { FAR_SUN_UNIFORMS, FIELD_GLSL } from './farsun.js';
 import { cellRandom } from './grass.js';
 import { drawnLand, stoneShape, topOf } from './rocks.js';
 
@@ -87,7 +88,7 @@ export function startStreams(appSky) {
     if (flowing.has(name)) return flowing.get(name);
     const look = LOOKS[name];
     const m = new THREE.ShaderMaterial({
-      uniforms: { ...shared, deep: { value: new THREE.Color(look.deep) }, shallow: { value: new THREE.Color(look.shallow) }, foamCol: { value: new THREE.Color(look.foam) }, speed: { value: look.speed }, gloss: { value: look.gloss }, foamy: { value: look.foamy }, grain: { value: look.grain } },
+      uniforms: { ...shared, ...FAR_SUN_UNIFORMS, deep: { value: new THREE.Color(look.deep) }, shallow: { value: new THREE.Color(look.shallow) }, foamCol: { value: new THREE.Color(look.foam) }, speed: { value: look.speed }, gloss: { value: look.gloss }, foamy: { value: look.foamy }, grain: { value: look.grain } },
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       // the page draws with a logarithmic depth buffer (js/render.js): without its chunks the land hides the water
       vertexShader: [
@@ -95,7 +96,7 @@ export function startStreams(appSky) {
         'void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; vAcross = across; vAlong = along; vFall = fall; vWide = wide; gl_Position = projectionMatrix * viewMatrix * w;', '#include <logdepthbuf_vertex>', '}',
       ].join('\n'),
       fragmentShader: [
-        '#include <logdepthbuf_pars_fragment>',
+        '#include <logdepthbuf_pars_fragment>', FIELD_GLSL,
         'uniform vec3 top, hor, sunDir, sunCol, fogCol, deep, shallow, foamCol; uniform float sunUp, dayLight, time, fogDensity, speed, gloss, foamy, grain;',
         'varying vec3 vWP; varying float vAcross, vAlong, vFall, vWide;',
         'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
@@ -126,7 +127,8 @@ export function startStreams(appSky) {
         '  vec3 skyCol = mix(hor, top, clamp(R.y * 1.6, 0.0, 1.0));',
         '  vec3 col = mix(body * (.22 + .78 * dayLight), skyCol, (.12 + .6 * fres) * gloss);',
         '  col = mix(col, foamCol * (.2 + .8 * dayLight), clamp(foam, 0.0, 1.0));',
-        '  float glint = pow(max(dot(R, normalize(sunDir)), 0.0), 160.0) * sunUp * gloss;',
+        // in a far ridge's shade no glint of the sun (farsun.js)
+        '  float glint = pow(max(dot(R, normalize(sunDir)), 0.0), 160.0) * sunUp * gloss * farSunAt(vWP.xz);',
         '  col += sunCol * glint;',
         '  float f = 1.0 - exp(-fogDensity * fogDensity * d * d);',
         '  col = mix(col, fogCol, clamp(f, 0.0, 1.0));',
