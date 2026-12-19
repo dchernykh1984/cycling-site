@@ -138,9 +138,11 @@ def test_a_race_s_peaks_and_top_pulse_are_the_race_s_not_its_cool_down_s(page: P
     page.click("#btnFinish")
     sent = page.evaluate("[sent.peak_5s_w, sent.peak_1m_w, sent.max_hr_bpm]")
     assert sent == [200, 200, 150], sent
-    # every peak the site keeps goes, a sprint's to the hour's (the maintainer, 2026-12-18): longer than the race, none
+    # every peak the site keeps goes, a sprint's to the hour's (the maintainer, 2026-12-18; 4 and 15 min, 2026-12-19):
+    # longer than the race, none
     peaks = page.evaluate("Object.keys(sent).filter(k => k.startsWith('peak_')).map(k => [k, sent[k]])")
-    assert len(peaks) == 12 and dict(peaks)["peak_30s_w"] == 200 and dict(peaks)["peak_2m_w"] is None, peaks
+    assert len(peaks) == 14 and dict(peaks)["peak_30s_w"] == 200 and dict(peaks)["peak_2m_w"] is None, peaks
+    assert dict(peaks)["peak_4m_w"] is None and dict(peaks)["peak_15m_w"] is None, peaks
 
 
 @pytest.mark.django_db(transaction=True)
