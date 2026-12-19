@@ -22,7 +22,10 @@ export function headlightLit(mode, sunAlt, wasLit) {
 // (BEAM.up, BEAM.ahead), not from it: light sent from a metre up strikes the road at so low an angle that whatever
 // stands up in its way -- a trunk, a wheel ahead -- takes forty times the road's share, and burns white.
 const BEAM = { color: 0xfff4e0, intensity: 30, reach: 130, angle: 58 * Math.PI / 180, penumbra: 0.1, decay: 0.6, pitch: 42 * Math.PI / 180, up: 2, ahead: 1 };
-const LAMP_M = 1, FAR_M = 80, RAD = Math.PI / 180, EDGE_SOFT_DEG = 0.35;
+// the beam's top edge: nothing over it, and whole only EDGE_SOFT_DEG under it -- whole a third of a degree off it, it ran
+// across a bank or a verge rising into it as a hard straight line, a lit triangle under it (the maintainer, 2026-12-19);
+// softer still, the far spot down the road, two and a half degrees under, lost its light
+const LAMP_M = 1, FAR_M = 80, RAD = Math.PI / 180, EDGE_SOFT_DEG = 1;
 const step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // how wide the road is lit at a place, its middle's 1: `d` metres from the lamp, `side` degrees off the bike's line --
 // its whole width and the verges by the bike, a narrower spot far off with a low light beside it
@@ -41,7 +44,7 @@ const MOST_GAIN = FAR_SHARE * gainAt(Math.hypot(NEAR_M - BEAM.ahead, LAMP_M + BE
 // (BEAM.decay) and strikes the road at an angle, both made up for as far as FAR_SHARE lets
 export function beamAt(down, side) {
   const high = LAMP_M + BEAM.up, edge = Math.atan(BEAM.up / FAR_M) / RAD; // the edge: from the source down to the lamp's height at the far end
-  const under = step(edge - EDGE_SOFT_DEG, edge + EDGE_SOFT_DEG, down);
+  const under = step(edge, edge + EDGE_SOFT_DEG, down);
   if (!under) return 0;
   // where this direction meets a level road: from the source, then from the lamp behind it
   const out = Math.min(FAR_M, high / Math.tan(Math.max(down, 0.01) * RAD)), fore = out * Math.cos(side * RAD) + BEAM.ahead, across = out * Math.sin(side * RAD);
