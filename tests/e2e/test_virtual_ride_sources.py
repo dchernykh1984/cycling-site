@@ -497,8 +497,9 @@ _PLATES_FIT = """() => {
   plates.forEach(p => {
     const r = box(p), name = p.id || p.className;
     if (r.left < 0 || r.right > innerWidth) out.push([name, 'off the screen']);
+    // what is drawn: a sign not shown -- the lock's with its key (js/keys.js) where no power is held -- has no box
     p.querySelectorAll('.rv b, .rv span, .srcs span, .srcs b').forEach(e => {
-      if (!inside(box(e), r)) out.push([name, e.textContent, 'spills']);
+      if (shown(e) && !inside(box(e), r)) out.push([name, e.textContent, 'spills']);
     });
     // a figure's digits as drawn, past any scale, side to side (review, 2026-12-05); a font's lines stand taller than
     // its figures, so not up and down
