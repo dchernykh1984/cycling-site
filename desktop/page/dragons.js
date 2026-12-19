@@ -69,14 +69,10 @@ export function partOf(kind, move, leader) {
 }
 const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4, LOOK_EVERY = 30; // a walking baby's bob, of its size; far ones posed every few frames
 
-// A bee's wings: the pieces of a mesh -- faces joined at their corners -- that lie wholly to one side of its body,
-// above the model's middle and out to its side; its legs hang below, its head's and feelers' pieces cross its middle
-// line, its eyes stop short of its sides (review); a model with a fore and a hind wing a side, the hind one short of the
-// side, would beat its forewings alone -- neither bee has one. pos: the faces' corners in a row, nine numbers a face, in the
-// model's own axes; from, to: the model's least and greatest x; middle: its middle height. Gives each side's faces by
-// their numbers.
-export function wingPieces(pos, from, to, middle) {
-  const wide = to - from, n = pos.length / 9, root = Array.from({ length: n }, (_, i) => i), first = new Map(), near = wide * 1e-6;
+// The pieces of a mesh: its faces joined at their corners, each piece its faces' numbers. pos: the faces' corners in a
+// row, nine numbers a face; near: how close two corners lie to be one.
+function piecesOf(pos, near) {
+  const n = pos.length / 9, root = Array.from({ length: n }, (_, i) => i), first = new Map();
   const find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
   for (let f = 0; f < n; f++) for (let k = 0; k < 9; k += 3) {
     const key = Math.round(pos[f * 9 + k] / near) + ',' + Math.round(pos[f * 9 + k + 1] / near) + ',' + Math.round(pos[f * 9 + k + 2] / near);
@@ -85,8 +81,18 @@ export function wingPieces(pos, from, to, middle) {
   }
   const pieces = new Map();
   for (let f = 0; f < n; f++) { const r = find(f); if (!pieces.has(r)) pieces.set(r, []); pieces.get(r).push(f); }
-  const body = wide * 0.035, out = { left: [], right: [] };
-  for (const faces of pieces.values()) {
+  return [...pieces.values()];
+}
+
+// A bee's wings: the pieces of a mesh -- faces joined at their corners -- that lie wholly to one side of its body,
+// above the model's middle and out to its side; its legs hang below, its head's and feelers' pieces cross its middle
+// line, its eyes stop short of its sides (review); a model with a fore and a hind wing a side, the hind one short of the
+// side, would beat its forewings alone -- neither bee has one. pos: the faces' corners in a row, nine numbers a face, in the
+// model's own axes; from, to: the model's least and greatest x; middle: its middle height. Gives each side's faces by
+// their numbers.
+export function wingPieces(pos, from, to, middle) {
+  const wide = to - from, body = wide * 0.035, out = { left: [], right: [] };
+  for (const faces of piecesOf(pos, wide * 1e-6)) {
     let x0 = Infinity, x1 = -Infinity, y = 0;
     for (const f of faces) for (let k = 0; k < 9; k += 3) { const x = pos[f * 9 + k]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y += pos[f * 9 + k + 1]; }
     if (y / (faces.length * 3) <= middle) continue;
@@ -110,17 +116,8 @@ export function placed(THREE, model, spec) {
 // that side, whole -- cut by faces, the body's sides beat and a feather crossing the line tore in two. pos, from, to:
 // as wingPieces'. Gives each side's faces by their numbers.
 export function featherPieces(pos, from, to) {
-  const n = pos.length / 9, root = Array.from({ length: n }, (_, i) => i), first = new Map(), near = (to - from) * 1e-6;
-  const find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
-  for (let f = 0; f < n; f++) for (let k = 0; k < 9; k += 3) {
-    const key = Math.round(pos[f * 9 + k] / near) + ',' + Math.round(pos[f * 9 + k + 1] / near) + ',' + Math.round(pos[f * 9 + k + 2] / near);
-    const was = first.get(key);
-    if (was == null) first.set(key, f); else root[find(f)] = find(was);
-  }
-  const pieces = new Map();
-  for (let f = 0; f < n; f++) { const r = find(f); if (!pieces.has(r)) pieces.set(r, []); pieces.get(r).push(f); }
   const body = (to - from) * 0.035, out = { left: [], right: [] };
-  for (const faces of pieces.values()) {
+  for (const faces of piecesOf(pos, (to - from) * 1e-6)) {
     let x = 0;
     for (const f of faces) for (let k = 0; k < 9; k += 3) x += pos[f * 9 + k];
     x /= faces.length * 3;
