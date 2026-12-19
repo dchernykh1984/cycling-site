@@ -78,7 +78,9 @@ def test_a_guests_old_choice_in_the_browser_is_carried_over_to_the_cookie(page: 
 
 
 @pytest.mark.django_db(transaction=True)
-def test_an_old_choice_over_a_skin_with_templates_of_its_own_draws_the_page_again(page: Page, live_server, settings):
+def test_an_old_choice_over_a_skin_with_templates_of_its_own_draws_the_page_again(
+    page: Page, live_server, settings, browser_name
+):
     # Recoloured in place, the page kept that skin's templates and stylesheet under the old choice's
     # colours: a member whose session ran out met a mix of the two.
     settings.DEFAULT_SKIN = "orange"
@@ -102,7 +104,7 @@ def test_an_old_choice_over_a_skin_with_templates_of_its_own_draws_the_page_agai
         if reload.value in done:
             break
         page.wait_for_timeout(100)
-    if reload.value.failure:
+    if reload.value.failure and browser_name == "webkit":  # elsewhere a reload that failed is the page's (review)
         page.goto(news)
     page.wait_for_load_state()  # nothing of the page still on its way when it closes
     expect(page.locator("html")).to_have_attribute("data-skin", "dark")
