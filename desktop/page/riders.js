@@ -10,9 +10,6 @@ import { GRIPS, cross, handFrame, makeHands, unit } from './hands.js';
 export const NEAR_M = 90, GEAR = 2.7;
 // a race's number: how far up the back from its small to the neck's foot, how far out of it
 const BIB_UP = 0.42, BIB_OUT = 0.1;
-// the models sit lower on their bikes than the page's figure -- the man's top at 0.92 of its height, 1.585 m to 1.716 m
-// (2026-12-19): a kit's picture is seen from as much nearer, so the man fills his as the page's figure did
-export const KIT_VIEW_NEAR = 0.92;
 // The page's turn of the cranks (poseRider: at 0 the right foot is at the top) as the share of the figure's one turn
 export const turnOf = phase => ((phase / (2 * Math.PI)) % 1 + 1) % 1;
 // the cranks' angle about the bike's axle for a phase: the model's stand with the right pedal forward, a quarter on
@@ -186,7 +183,9 @@ export function startRiders() {
   if (quality() !== 'high' || typeof window.makeRider !== 'function') return { on: () => false };
   let ready = null, clone = null, fetched = null;
   const asked = {}, models = {}, grips = {}, pageMake = window.makeRider, pagePose = window.poseRider, pageBib = window.setBib, pageRemove = window.removeRiderModel, pageChar = window.setPlayerChar, pageDrop = window.dropKitRider;
-  let failed = false, pictures = 0;
+  let failed = false, pictures = 0, pictured = '', stale = false;
+  // the page's own view of a kit's picture, kept: the app's comes nearer from it for the bike shown (framePictures)
+  const pageView = typeof KIT_THUMB_VIEW !== 'undefined' ? { from: [...KIT_THUMB_VIEW.from], at: [...KIT_THUMB_VIEW.at] } : null;
   Promise.all([import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js'), import('./vendor/three-addons/0.187.0/utils/SkeletonUtils.js')]).then(([gltf, skeletons]) => {
     clone = skeletons.clone;
     const loader = new gltf.GLTFLoader();
@@ -202,13 +201,7 @@ export function startRiders() {
   }).then(() => {
     ready = true;
     if (typeof playerAvatar !== 'undefined' && playerAvatar) setPlayerChar(settings.char); // the rider's own figure, made before the models came; the others at their next pose
-    // the kits' pictures drawn before the models came are the page's figures: drawn again, at once where the list is open
-    if (typeof kitThumbs !== 'undefined') {
-      for (const end of ['from', 'at']) KIT_THUMB_VIEW[end] = KIT_THUMB_VIEW[end].map(v => v * KIT_VIEW_NEAR);
-      kitThumbs.clear();
-      const list = document.getElementById('kitPick');
-      if (list && !list.classList.contains('hidden')) renderKits();
-    }
+    framePictures(); // the kits' pictures drawn before the models came are the page's figures
   }).catch(e => console.error('riders: the models did not load', e));
 
   const finer = make => {
@@ -276,7 +269,12 @@ export function startRiders() {
   const upgrade = R => {
     if (failed) return;
     let model;
-    try { model = real(R.ch); } catch (e) { failed = true; console.error('riders: the model could not be made, the page\'s figures stay', e); return; }
+    try { model = real(R.ch); } catch (e) {
+      failed = true; console.error('riders: the model could not be made, the page\'s figures stay', e);
+      // and the kits' pictures theirs, in the page's own view: nearer, it cut their heads
+      if (pageView) { for (const end of ['from', 'at']) KIT_THUMB_VIEW[end] = [...pageView[end]]; kitThumbs.clear(); }
+      return;
+    }
     const far = new THREE.Group(); [...R.g.children].forEach(o => far.add(o));
     R.g.add(far, model.g); far.visible = false;
     R.real = Object.assign(model, { far });
@@ -286,6 +284,33 @@ export function startRiders() {
     const R = pageMake.call(this, ch);
     if (ready) upgrade(R);
     return R;
+  };
+  // The kits' pictures show the bike and the seat the turning figure has, once that bike and both its figures are here:
+  // the view brought as much nearer as the man's model sits lower than the page's figure, measured -- 0.82 of it on a
+  // time trial bike, as high upright on a mountain bike (2026-12-19); one ratio for every bike cut the upright heads.
+  // Pictures on another bike, or the page's figures drawn before the models came, are drawn again: they kept the road
+  // bike under a turning figure on another (review).
+  const framePictures = () => {
+    if (!pageView || !ready || failed) return;
+    const [bike, sits] = looksOf(settings.bikeType), files = [bike, figureFile(false, sits), figureFile(true, sits)];
+    if (!files.every(f => models[f])) { Promise.all(files.map(fetched)).then(framePictures).catch(e => console.error('riders: a bike\'s models did not load', e)); return; }
+    const look = `${bike}/${sits}`;
+    if (look === pictured) return;
+    const m = makeRider(Object.assign(kitted(PLAYER_CH, ownKit()), { female: false, size: 1 }));
+    if (!m.real) return; // a model that cannot be made: the page's figures, in the page's view
+    poseRider(m, 0);
+    const top = o => new THREE.Box3().setFromObject(o, true).max.y, near = top(m.real.g) / top(m.real.far);
+    m.real.g.removeFromParent(); free(m.real); pageDrop(m);
+    for (const end of ['from', 'at']) KIT_THUMB_VIEW[end] = pageView[end].map(v => v * near);
+    pictured = look; kitThumbs.clear(); stale = true; drawPictures();
+  };
+  // the list drawn again where it is open, in the menu alone: in a ride, at the menu's first frame -- all its pictures at
+  // once would stall the ride
+  const drawPictures = () => {
+    if (phase !== 'menu') return;
+    stale = false;
+    const list = document.getElementById('kitPick');
+    if (list && !list.classList.contains('hidden')) renderKits();
   };
   // a kit's picture in the list is the model on its bike, as the turning figure over the list -- the page's own figures
   // stood there (the maintainer, 2026-12-19). The page draws it (js/kits.js kitThumb) and gives back what it drew: the
@@ -306,6 +331,7 @@ export function startRiders() {
     const was = typeof prev !== 'undefined' && prev ? prev.model : null;
     const out = pagePreview.call(this, id);
     if (was && was.real && was !== prev.model) free(was.real);
+    framePictures(); // another bike chosen: the kits' pictures on it
     return out;
   };
   if (typeof pageChar === 'function') window.setPlayerChar = function (id) {
@@ -321,6 +347,7 @@ export function startRiders() {
   window.poseRider = function (R, phase) {
     // a rider made before the models came gets its model now, once
     if (R && !R.real && ready && !R.asked) { R.asked = true; if (!changed(R)) upgrade(R); }
+    if (stale && phase === 'menu' && typeof prev !== 'undefined' && prev && R === prev.model) drawPictures(); // back from a ride
     const m = R && R.real;
     if (!m) return pagePose.call(this, R, phase);
     // in another picture than the ride's -- the menu's turning figure -- always the model
@@ -423,5 +450,5 @@ export function startRiders() {
       catch (e) { screenFailed = true; console.error('riders: the computer\'s screen could not be drawn, it stays as it is', e); }
     }
   });
-  return { on: () => !!ready, pictures: () => pictures, bars: () => shownBars, deck: () => (cockpit ? cockpit.deck : null), screen: () => (screen ? screen.shown() : '') };
+  return { on: () => !!ready, pictures: () => pictures, pictured: () => pictured, bars: () => shownBars, deck: () => (cockpit ? cockpit.deck : null), screen: () => (screen ? screen.shown() : '') };
 }
