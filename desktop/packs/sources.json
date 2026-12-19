@@ -698,7 +698,7 @@
       ]
     },
     "sounds": {
-      "version": 3,
+      "version": 4,
       "files": [
         {
           "name": "baby-roar.mp3",
@@ -741,6 +741,14 @@
           "credit": "Coyotes, Mojave National Preserve, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others"
         },
         {
+          "name": "creak.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-creak-bfc762e35207.mp3",
+          "sha256": "bfc762e352071430b1c2f913397b441e0067d97d5e3b2946fc9ebf364651b376",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
           "name": "crickets.mp3",
           "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-crickets-72d923fb4a04.mp3",
           "sha256": "72d923fb4a04e3197aac89dcb7844ed8481104649a2b6bbb4e8c4ab6b42727d7",
@@ -768,6 +776,22 @@
           "name": "fire.mp3",
           "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-fire-b34425b6e853.mp3",
           "sha256": "b34425b6e853007ba307bb51b03efcad14857118876438f3428c0f2504d73b91",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "flap.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-flap-651f9db8abec.mp3",
+          "sha256": "651f9db8abec3a71ae07410579197563fee1136f825db8a285531d46d94c55fa",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "flap-light.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-flap-light-5a83234e340d.mp3",
+          "sha256": "5a83234e340d0d2d942cb0fd4bb962ba5f5c307c0488ab526d2cd89911536b84",
           "licence": "CC0-1.0",
           "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
           "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
@@ -933,6 +957,14 @@
           "credit": "Yellowstone sound library - Grizzly Bears Roar - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3; Lionroar.wav, Growcott J, Lobora A, Markham A, Searle CE, Wahlstrom J, Wijers M, Simmons BI, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Lionroar.wav -- cut, mixed and made as loud as the others"
         },
         {
+          "name": "sail.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-sail-8becbc77e45b.mp3",
+          "sha256": "8becbc77e45bf6c21a62c4e2d3b9f0176ec146b5787e53724fb46bd0aa3b9ba5",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
           "name": "scops-owl.mp3",
           "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-scops-owl-58daf57273b3.mp3",
           "sha256": "58daf57273b34aa1069ea897b23f4942361083a3ecf8c69b02ab63cc57d342c4",
@@ -1003,30 +1035,6 @@
           "licence": "CC-BY-4.0",
           "source": "https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga",
           "credit": "Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga, Briefer E, Maigrot A, Mandel R, Freymond S, Bachmann I, Hillmann E, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Segregation-of-information-about-emotional-arousal-and-valence-in-horse-whinnies-srep09989-s3.oga -- cut, mixed and made as loud as the others"
-        },
-        {
-          "name": "windmill.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-windmill-edc3b7af59c8.mp3",
-          "sha256": "edc3b7af59c8d06677d9b050d6673c04d24543c2a3ff254b5e204dc27a676478",
-          "licence": "CC0-1.0",
-          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
-          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
-        },
-        {
-          "name": "wings.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-wings-09503e3dfbbb.mp3",
-          "sha256": "09503e3dfbbbde3e25720763f41b4905ebaaf94b149aa4acbb4c3cb2b965b075",
-          "licence": "CC0-1.0",
-          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
-          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
-        },
-        {
-          "name": "wings-light.mp3",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-wings-light-c0586ef70591.mp3",
-          "sha256": "c0586ef705910c3fe05b5c547a4eff797530c519108086fd1cfb100f93b6c853",
-          "licence": "CC0-1.0",
-          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
-          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
         },
         {
           "name": "zebra.mp3",

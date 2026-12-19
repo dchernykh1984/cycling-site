@@ -349,16 +349,15 @@ SOUNDS: dict[str, dict[str, Any]] = {
     "lemonade": {"kind": "loop", "synth": lambda: synth.fizz(15).mean(axis=1)},
     "geyser-pool": {"kind": "loop", "seconds": 30, "parts": [part("beryl-spring", 30, "steady", lp=6000)]},
     "geyser-burst": {"kind": "call", "parts": [part("beehive-geyser", 6, "loud", fade=1.5)]},
-    # a rhythm made as long as the period the page loops of it (audio/zones.js "loop"): its two never apart
-    "windmill": {"kind": "loop", "synth": lambda: synth.windmill(11, loop_seconds("windmill"))},
+    # a windmill's sail as it sweeps past, its wood once a turn: each played as the windmill drawn turns
+    "sail": {"kind": "call", "synth": lambda: synth.sail(11)},
+    "creak": {"kind": "call", "synth": lambda: synth.creak(11)},
     "lava": {"kind": "loop", "seconds": 30, "parts": [part("paint-pots", 40, "steady2", speed=0.6, lp=1800)]},
     "fumarole": {"kind": "loop", "seconds": 30, "parts": [part("beryl-spring", 30, "steady2", hp=400)]},
     "volcano": {"kind": "loop", "synth": lambda: synth.rumble(20)},
-    "wings": {"kind": "loop", "synth": lambda: synth.wings(8, loop_seconds("wings"), beats=7)},
-    "wings-light": {
-        "kind": "loop",
-        "synth": lambda: synth.wings(18, loop_seconds("wings-light"), beats=14, low=140, high=900),
-    },  # a butterfly's, to a thumb
+    # a wing's downstroke, played as the wing drawn starts down: a dragon's, a butterfly's to a thumb
+    "flap": {"kind": "call", "synth": lambda: synth.flap(8)},
+    "flap-light": {"kind": "call", "synth": lambda: synth.flap(18, seconds=0.45, low=140, high=900)},
     "squelch": {"kind": "loop", "synth": lambda: synth.squelch(19)},  # a snail's, to a thumb
     "fire": {"kind": "call", "synth": lambda: synth.fire(9)},
     # a dragon's roar: a grizzly's and a lion's together, both slowed -- lower, bigger
@@ -640,12 +639,6 @@ def encode(x: np.ndarray, path: Path) -> None:
             return
         x = x * 0.95 / peak
     raise SystemExit(f"{path.name}: its MP3 still clips (peak {peak:.2f}) after four tries")
-
-
-def loop_seconds(name: str) -> float:
-    """The period the page loops of a rhythm's file (audio/zones.js "loop"), the length the rhythm is made to."""
-    start, end = table()["sounds"][name]["loop"]
-    return end - start
 
 
 def table() -> dict:

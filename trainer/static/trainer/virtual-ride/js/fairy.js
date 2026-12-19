@@ -811,6 +811,7 @@ function fairyWindmills(fair, grp, W, stand, b, s0, s1) {
     }, null, mats);
     sails.position.set(0, 8.6, 1.9); g.add(sails);
     g.userData.tick = t => { sails.rotation.z = -(t * speed + ph); };
+    g.userData.sails = { turned: () => -sails.rotation.z, speed }; // its sails' sweep heard as they turn (desktop/page/sounds.js)
     g.userData.tick(0); grp.add(g);
     fair.ponds.push({ x, z, r: 2.6, water: stand(x, z), biome: fair.route.biomes.indexOf(b), nohome: true });
   }

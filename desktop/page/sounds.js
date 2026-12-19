@@ -1,16 +1,24 @@
-// The app's own sounds (the maintainer, 2026-12-19, tmp/tasks.txt task 25): what the web does not hear. The page plays a
-// ride's zones by day (trainer/.../audio/sound.js); here a zone's night beds come in by the sky's clock, and each thing
-// on the map sounds where it stands -- a kids' map's animals by their kinds, a dragon's wings and its fire as it breathes
-// it, a geyser as it bursts, a windmill, lava pools and fumaroles, a pond, a river and the volcano, a real map's rivers
-// along their OpenStreetMap ways -- and the trees rustle as loud as the wind and as many of them as stand round the
-// camera. What each says is the page's table (audio/zones.js "animals" and "things"); the files come in the sounds pack,
-// asked for each ride with the volume up: a thing whose sound has not come yet is silent, as on the web.
+// The app's own sounds (the maintainer, 2026-12-19, tmp/tasks.txt task 25): what the web does not hear. The page
+// plays a ride's zones by day (trainer/.../audio/sound.js); here a zone's night beds come in by the sky's clock, and
+// each thing on the map sounds where it stands -- a kids' map's animals by their kinds, a dragon's wings and its
+// fire as it breathes it, a geyser as it bursts, a windmill, lava pools and fumaroles, a pond, a river and the
+// volcano, a real map's rivers along their OpenStreetMap ways -- and the trees rustle as loud as the wind and as
+// many of them as stand round the camera; a dragon's or a butterfly's wings and a windmill's sails beat by beat as
+// they are drawn. What each says is the page's table (audio/zones.js "animals" and "things"); the files come in the
+// sounds pack, asked for each ride with the volume up: a thing whose sound has not come yet is silent, as on the
+// web.
 import { lookOf, SEA_FROM_M } from './streams.js';
 
 const TREES_CELL_M = 20, TREES_NEAR_M = 40, TREES_FULL = 25; // the trees counted round the camera, as many as rustle fully
 const RIVER_EVERY_M = 4; // a river's nearest point found again once the camera has moved this far
 const POND_FROM_M = 10; // a pond as small as a geyser's foot is no pond
 const WAYS_MEET_M = 1; // two ways of a river whose ends are this close meet there
+// A movement's beats as it is drawn (the maintainer, 2026-12-19: a dragon's wings and their sound out of step): a wing
+// turned over once it is back BEAT_TURN of its swing from its top -- its whoosh's loudest then a sixth of a stroke on,
+// mid-way down --, a stroke counted when it is BEAT_LEAST of the wing's swings, the swings forgotten by BEAT_FORGET a
+// stroke as a wing beats smaller; the BEATS_NEAR nearest beating things heard at once
+const BEAT_TURN = 0.15, BEAT_LEAST = 0.5, BEAT_FORGET = 0.9, BEATS_NEAR = 4;
+const SAILS = 4, SAIL_LEAD_S = 0.39; // a windmill's sails, and its sail's whoosh at its loudest this long in (sound_synth.py sail)
 
 // How much of the night it is, 0 by day and 1 at night, by the sky's light (sky.js lightOf): the dusk's glow counts as
 // some day, so that the day's birds fall quiet and the night's crickets come in as the light goes
@@ -65,6 +73,62 @@ export function riverPlace(river, from, to, s, L = Infinity) {
   return { s: at, off: river.cross != null && at >= from + river.cross ? -river.off : river.off };
 }
 
+// How high an animal's wing stands as it is drawn: its model's wing tip where the app draws one (dragons.js sets a.wing),
+// else the web's figure's left wing, turned up about its body (js/fairy.js fairyPose); null for a figure without wings
+export function wingUp(a) {
+  if (a.wing) return a.wing();
+  const parts = a.g.userData.parts, w = parts && parts.wingL;
+  return w ? w.rotation.z : null;
+}
+
+// A wing's beat from how high it stands, frame by frame (st: its own state, {} at first): 'down' as it starts down,
+// 'up' as it starts up, null between -- each when it is back BEAT_TURN of its swing from its turn, so that a wiggle
+// within a stroke is none. Its swing is learnt from its strokes: the first counted as it comes
+export function wingBeat(st, up) {
+  if (st.top == null) { st.top = st.low = up; st.rising = true; st.most = 0; return null; }
+  if (st.rising ? up >= st.top : up <= st.low) { if (st.rising) st.top = up; else st.low = up; return null; }
+  const turn = BEAT_TURN * st.most;
+  if (st.rising ? up > st.top - turn : up < st.low + turn) return null;
+  const stroke = st.top - st.low, beat = stroke > 0 && stroke >= BEAT_LEAST * st.most ? (st.rising ? 'down' : 'up') : null;
+  st.most = Math.max(stroke, st.most * BEAT_FORGET);
+  if (st.rising) { st.rising = false; st.low = up; } else { st.rising = true; st.top = up; }
+  return beat;
+}
+
+// A windmill's beats as its sails turn (turned: radians gone round, on and on; speed: radians a second): 'sail' as one
+// sweeps past the bottom -- its whoosh begun SAIL_LEAD_S before, at its loudest as it passes -- and 'creak' once a turn
+export function sailBeat(st, turned, speed) {
+  const sail = Math.floor((turned + SAIL_LEAD_S * speed) / (2 * Math.PI / SAILS)), round = Math.floor(turned / (2 * Math.PI));
+  const out = [];
+  if (st.sail != null && sail !== st.sail) out.push('sail');
+  if (st.round != null && round !== st.round) out.push('creak');
+  st.sail = sail; st.round = round;
+  return out;
+}
+
+// The beats of what sounds as it moves -- a flier's wings, a windmill's sails --, as they are drawn this frame: the
+// BEATS_NEAR nearest within their ranges heard, none while the sound sleeps (awake false); shoot(source, sound, share).
+// One out of range or not drawn starts over as it comes back
+export function beatsDue(sources, cam, awake, shoot) {
+  const heard = [];
+  for (const s of sources) {
+    if (!s.wing && !s.sails) continue;
+    const p = s.at({}), d = p ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : Infinity;
+    if (!(d < s.range)) { s.beat = null; continue; }
+    s.beat ||= {};
+    let got = [];
+    if (s.sails) got = sailBeat(s.beat, s.sails.turned(), s.sails.speed).map(k => [s[k], 1]);
+    else {
+      const up = s.wing(), beat = up == null ? null : wingBeat(s.beat, up);
+      if (beat === 'down') got = [[s.flap, 1]];
+      else if (beat === 'up' && s.up) got = [[s.flap, s.up]];
+    }
+    heard.push({ s, d, got });
+  }
+  // the nearest beating things, whether or not each beats this very frame: a farther one waits its turn among them
+  if (awake) heard.sort((x, y) => x.d - y.d).slice(0, BEATS_NEAR).forEach(({ s, got }) => got.forEach(([name, share]) => shoot(s, name, share)));
+}
+
 // A thing's sound at a route's scale (audio/zones.js "routes"; the maintainer, 2026-12-19): on Thumbelina's, a rider a
 // thumb tall hears a bee as a big thing -- lower and slower by the scale, heard from as many times as far
 export function scaled(def, scale = 1) {
@@ -72,11 +136,11 @@ export function scaled(def, scale = 1) {
 }
 
 // An animal's sound, or null for one that says nothing -- a sleeper, a kind with no sound in the table. Its loop all
-// the while it is seen: a bee's buzz as it flutters, a snail's squelch as it crawls, a dragon's wings (a dragon flies
-// or sleeps); its calls now and then
+// the while it is seen: a bee's buzz as it flutters, a snail's squelch as it crawls; a flier's wings beat by beat as
+// they are drawn (wingUp; a dragon flies or sleeps); its calls now and then
 export function animalSource(a, def) {
   if (!def || a.move === 'sleep') return null;
-  return { ...def, animal: a, at: () => (a.g.visible ? a.g.position : null) };
+  return { ...def, animal: a, at: () => (a.g.visible ? a.g.position : null), ...(def.flap ? { wing: () => wingUp(a) } : {}) };
 }
 
 // The mesh whose instances are where a stretch's plants of a kind that sounds stand, or null: its kind the stretch's own
@@ -174,7 +238,7 @@ export function startSounds(sky) {
     scenery.traverse(g => {
       const P = new THREE.Vector3();
       if (g.name === 'geyser') { g.getWorldPosition(P); out.push(still(things.geyser, P.x, P.y + 1, P.z, { geyser: g })); }
-      else if (g.name === 'windmill') { g.getWorldPosition(P); out.push(still(things.windmill, P.x, P.y + 8, P.z)); }
+      else if (g.name === 'windmill') { g.getWorldPosition(P); out.push(still(things.windmill, P.x, P.y + 8, P.z, { sails: g.userData.sails })); }
       else if (g.userData.volcano) { g.getWorldPosition(P); out.push(still(things.volcano, P.x, P.y + g.userData.volcano.h * 0.6, P.z)); }
     });
     // a real map's rivers, along their ways joined: each heard from its point nearest the camera, found again as it moves
@@ -205,6 +269,8 @@ export function startSounds(sky) {
     askPack(me, soundVolume());
     // a dragon's fire follows it as it flies; a geyser's burst stands where it rose
     shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p) => soundShot(name, p, s.gain, s.ref, s.animal ? s : null, s.rate));
+    // a wing's beat, a sail's sweep, as they are drawn: following a flier as it flies
+    beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share) => soundShot(name, s.at({}), s.gain * share, s.ref, s.animal ? s : null, s.rate));
     // the trees' rustle, its count taken a few times a second
     const leaves = things.leaves;
     if (leaves && trees && ++treesAt % 10 === 0) {
