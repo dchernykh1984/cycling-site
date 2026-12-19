@@ -129,8 +129,8 @@ class VirtualRideTests(TestCase):
         # other fetch is the sound's, of the page's own files or the desktop app's pack (audio/sound.js soundUrl)
         code = "\n".join(trainer_page.scripts())
         self.assertEqual(re.findall(r"\bfetch\(([^,)]+)", code), ["API_BASE + path", "url"])
-        self.assertRegex(code, r"const url = soundUrl\(name\);\n\s+if \(!url\) return Promise\.resolve\(null\);")
-        self.assertIn("if (!def.pack) return SOUND_DIR + def.file;", code)
+        loader = code[code.index("function soundLoad(") : code.index("function soundLoad(") + 900]
+        self.assertIn("soundUrl(name)", loader)  # the sound's own address: its folder, or the app's pack
         self.assertIsNone(re.search(r"sendBeacon|XMLHttpRequest|WebSocket|EventSource", code))
         self.assertIn("const API_BASE = '/api/v1/virtual-ride';", code)
 

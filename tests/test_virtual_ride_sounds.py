@@ -179,3 +179,21 @@ def test_a_route_heard_at_a_scale_of_its_own_is_a_route_and_its_own_animals_live
         kinds = {a["k"] for b in routes[route_id].get("biomes", []) for a in b.get("animals", [])}
         assert set(own.get("animals", {})) <= kinds, (route_id, sorted(set(own.get("animals", {})) - kinds))
     assert table["routes"]["thumbelina"]["scale"] < 1 and "butterfly" in table["routes"]["thumbelina"]["animals"]
+
+
+def test_every_source_of_a_sound_is_public_domain_cc0_or_cc_by_never_sa_nc_nd():
+    # FR-DSK-041 and the maintainer: no licence binding the site's or the app's own -- each source's, in the credits
+    credits = (AUDIO / "CREDITS.txt").read_text(encoding="utf-8")
+    licences = set(re.findall(r", (CC[-A-Z0-9.]+|LicenseRef-[A-Za-z-]+), https?://", credits))
+    allowed = {"CC0-1.0", "CC-BY-3.0", "CC-BY-4.0", "CC-BY-2.5", "CC-BY-3.0-DE", "LicenseRef-Public-Domain"}
+    assert licences and licences <= allowed, sorted(licences - allowed)
+    assert not re.search(r"\bCC-BY-(?:\d\.\d-)?(?:SA|NC|ND)", credits)
+
+
+def test_the_app_s_credits_name_every_source_of_its_sounds():
+    # the Credits menu opens desktop/CREDITS.txt: a CC BY author is named where a member reads it (review, 2026-12-19)
+    app = (Path(settings.BASE_DIR) / "desktop" / "CREDITS.txt").read_text(encoding="utf-8")
+    web = (AUDIO / "CREDITS.txt").read_text(encoding="utf-8")
+    pages = set(re.findall(r"https://commons\.wikimedia\.org/wiki/File:[^ ,;]+", web))
+    missing = sorted(p for p in pages if p not in app)
+    assert pages and not missing, missing
