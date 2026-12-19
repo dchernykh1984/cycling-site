@@ -916,3 +916,12 @@ def test_while_a_line_is_said_the_lap_s_window_keeps_its_place_and_a_segment_com
     assert page.evaluate(order) == [True], "a segment coming up took the lap's window while a line was said"
     page.evaluate("() => { $('#toast').classList.remove('show'); segHUD(); }")
     assert page.evaluate(order) == [True, False]  # the line over: the segment's window after the lap's
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("record", "raced"), [(600, 100), (50, 50)])
+def test_a_page_come_back_mid_ride_races_its_ride_s_best_lap_if_better(page: Page, live_server, record, raced):
+    # the ride's own best lap comes back with its sums: forgotten, a slower lap was said faster than the best (review)
+    _ride_with_the_lap(page, live_server, lambda _length: {"time": record, "date": None, "attempts": 3})
+    page.evaluate("() => { me.stats.routeT = 100; Segs.resumed(); }")
+    assert page.evaluate("Segs.on[0].seg.pr_s") == raced

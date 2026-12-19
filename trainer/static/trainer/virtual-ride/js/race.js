@@ -187,7 +187,7 @@ function startRace() {
     me.laps = laps; me.bib = mine ? mine.bib : ''; me.group = mine ? mine.group : ''; setBib(playerAvatar, me.bib);
     // a ride or race whose page went off in the middle of it: back where its rider last was (mpResume)
     world.coolSayAt = 0; // a race over and left before its reminder was said has none to say in this one
-    if (groupRide && groupRide.resumeM != null && groupRide.resumeM > world.S0) mpResume(groupRide.resumeM);
+    if (groupRide && groupRide.resumeM != null && groupRide.resumeM > world.S0) { mpResume(groupRide.resumeM); Segs.resumed(); }
     stravaShow(null, null); intervalsShow(null, null);
     const planMode = rideMode === 'plan', freeMode = rideMode === 'free';
     spawnBots(planMode || freeMode || groupRide ? 0 : +settings.bots, settings.level, world.S0);
