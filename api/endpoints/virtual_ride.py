@@ -203,9 +203,11 @@ class RideIn(Schema):
     peak_1m_w: int | None = Field(None, ge=0, le=3000)
     peak_2m_w: int | None = Field(None, ge=0, le=3000)
     peak_3m_w: int | None = Field(None, ge=0, le=3000)
+    peak_4m_w: int | None = Field(None, ge=0, le=3000)
     peak_5m_w: int | None = Field(None, ge=0, le=3000)
     peak_8m_w: int | None = Field(None, ge=0, le=3000)
     peak_10m_w: int | None = Field(None, ge=0, le=3000)
+    peak_15m_w: int | None = Field(None, ge=0, le=3000)
     peak_20m_w: int | None = Field(None, ge=0, le=3000)
     peak_30m_w: int | None = Field(None, ge=0, le=3000)
     peak_60m_w: int | None = Field(None, ge=0, le=3000)
@@ -283,9 +285,11 @@ class RideOut(Schema):
     peak_1m_w: int | None
     peak_2m_w: int | None
     peak_3m_w: int | None
+    peak_4m_w: int | None
     peak_5m_w: int | None
     peak_8m_w: int | None
     peak_10m_w: int | None
+    peak_15m_w: int | None
     peak_20m_w: int | None
     peak_30m_w: int | None
     peak_60m_w: int | None
