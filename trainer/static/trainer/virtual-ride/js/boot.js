@@ -7,3 +7,5 @@ window.THREE = THREE;
 
 // The desktop app's own part of the page -- its sky, its lights -- once the page's scripts have all run (issue #618)
 if (window.desktop) document.addEventListener('DOMContentLoaded', () => import('../../app/app.js'), { once: true });
+// the ride's keys written small on its controls, in the app and on the web where a mouse is (js/keys.js)
+document.addEventListener('DOMContentLoaded', () => import('./keys.js').then(keys => keys.startKeys()), { once: true });

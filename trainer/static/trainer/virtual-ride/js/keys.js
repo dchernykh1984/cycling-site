@@ -1,7 +1,7 @@
-// The ride's keys written small on its controls in the app (the maintainer, 2026-12-18: in a ride the mouse is not
-// always in reach): each control the key that works it, in its corner, and a screen reader told it by
-// aria-keyshortcuts. The keys are the page's own (js/events.js) and the headlight's (headlight.js); the web's page
-// stays as it was.
+// The ride's keys written small on its controls (the maintainer, 2026-12-18: in a ride the mouse is not always in
+// reach), in the app and on the web where a mouse is (2026-12-19): each control the key that works it, in its corner,
+// and a screen reader told it by aria-keyshortcuts. The keys are the page's own (js/events.js) and the app's
+// headlight's (desktop/page/headlight.js: its button shows in the app alone). js/boot.js starts it for both.
 export const KEYS = [
   ['#btnView', 'V'], ['#btnLight', 'L'], ['#btnPhoto', 'P'], ['#btnPause', 'Space'],
   ['#gDown', '['], ['#gUp', ']'], ['#lockDown', '-'], ['#lockUp', '+'],
@@ -26,6 +26,10 @@ const STYLE = `
 .key-hint.word { left: 0; right: 0; text-align: center; font-size: 7px }
 `;
 
+// where they are written: in the app, and on the web where a mouse is -- a keyboard goes with it; a phone's or a
+// tablet's finger has no keys to press
+export const keyed = () => !!window.desktop || matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 const hint = words => {
   const span = document.createElement('span');
   span.className = 'key-hint'; span.setAttribute('aria-hidden', 'true'); span.textContent = words;
@@ -33,6 +37,7 @@ const hint = words => {
 };
 
 export function startKeys() {
+  if (!keyed()) return;
   const style = document.createElement('style'); style.textContent = STYLE; document.head.appendChild(style);
   KEYS.forEach(([selector, key]) => {
     const control = document.querySelector(selector);

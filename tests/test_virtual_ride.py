@@ -84,9 +84,12 @@ class VirtualRideTests(TestCase):
         self.assertEqual(set(texts), {"ru", "kk", "en"})
         self.assertEqual(set(texts["kk"]), set(texts["ru"]))
         self.assertEqual(set(texts["en"]), set(texts["ru"]))
-        # the desktop app's own part of the page asks for the page's words too (desktop/page/keys.js: the Space key's)
+        # the page's modules (js/keys.js, which js/boot.js imports) and the desktop app's own part of the page
+        # (desktop/page/*.js) ask for the page's words too
+        modules = [trainer_page.PAGE.parent / "virtual-ride" / "js" / "keys.js"]
         app = "\n".join(
-            p.read_text(encoding="utf-8") for p in sorted((settings.BASE_DIR / "desktop" / "page").glob("*.js"))
+            p.read_text(encoding="utf-8")
+            for p in [*modules, *sorted((settings.BASE_DIR / "desktop" / "page").glob("*.js"))]
         )
         used = set(re.findall(r"\bt[rn]?\('([\w.]+)'", source + app)) | set(
             re.findall(r'data-t(?:-label|-alt)?="([\w.]+)"', source)
