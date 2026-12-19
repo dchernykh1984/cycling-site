@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { animalSource, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, scaled, soundingChunk } from '../page/sounds.js';
+import { animalSource, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, scaled, soundingChunk, treeCells, treesNear } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -87,4 +87,19 @@ test('the sounds pack is asked for once a ride with the volume up, again the nex
   failing({}, 1);
   await new Promise(r => setTimeout(r, 0));
   assert.equal(done, 2); // a failed fetch leaves the page as it was
+});
+
+test('the trees are counted where they stand, also those the app\'s own trees put away near the camera', () => {
+  const at = [[105, 205], [115, 208], [900, 900]], plain = new Float32Array(16 * at.length);
+  at.forEach(([x, z], i) => { [0, 5, 10, 15].forEach(k => { plain[16 * i + k] = 1; }); plain[16 * i + 12] = x; plain[16 * i + 14] = z; });
+  const shown = plain.slice();
+  shown.fill(0, 0, 32); // the two near the camera put away, zeroed, as trees.js does on high
+  const cells = treeCells({ count: at.length, instanceMatrix: { array: shown }, userData: { plain } });
+  assert.equal(cells.get('5,10'), 2);
+  assert.equal(cells.get('45,45'), 1);
+  assert.equal(cells.get('0,0'), undefined); // none of them counted at the map's origin
+  assert.ok(Math.abs(treesNear(cells, 110, 206) - 2 * Math.PI * 40 * 40 / 100 ** 2) < 1e-9);
+  assert.equal(treesNear(cells, 0, 0), 0);
+  // no copy kept -- the lower presets, the web's own trunks -- the matrices are where they stand
+  assert.equal(treeCells({ count: at.length, instanceMatrix: { array: plain }, userData: {} }).get('5,10'), 2);
 });
