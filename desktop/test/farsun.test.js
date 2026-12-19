@@ -106,6 +106,10 @@ function startPage(t, { step = 0 } = {}) {
     renderer: { properties: { get: () => ({}) } }, world: { T: {} }, scenery: new THREE.Group(),
     playerAvatar: { g: { position: { x: 0, z: 0 } } }, farReliefAt: (T, x) => ridge(x),
   });
+  // the shared uniforms as a page starts with them, whatever the test before left: a loop waiting for the shade began
+  // with it on and ran no frame
+  FAR_SUN_UNIFORMS.farSunOn.value = 0;
+  FAR_SUN_UNIFORMS.farSunMix.value = 1;
   const cells = FAR_SUN.cells;
   FAR_SUN.cells = 32;
   const shade = startFarSun({ sunDirection: () => sun });
@@ -132,6 +136,18 @@ test("a field begun for a sun that jumped -- the sky's time changed -- is begun 
   for (let f = 0; f < 3000 && !page.shade.on(); f++) page.frame();
   assert.equal(page.seen(16), 255, 'west of the ridge, in the western sun');
   assert.equal(page.seen(22), 0, 'east of the ridge, in its shade');
+});
+
+test("a field worked out for a sun since jumped shades nothing at once, the new one fading in from none (review)", t => {
+  const page = startPage(t, { step: 0.25 });
+  for (let f = 0; f < 3000 && !page.shade.on(); f++) page.frame(); // the low sun's field: the valley in the ridge's shade
+  Object.assign(page.sun, sunAt(60)); // the sky's clock taken from the site, a group ride's: the sun high at once
+  page.frame();
+  assert.equal(page.shade.on(), false, "the low sun's shade lies on under the high sun");
+  for (let f = 0; f < 3000 && !page.shade.on(); f++) page.frame();
+  assert.equal(page.shade.on(), true);
+  assert.deepEqual(FAR_SUN_UNIFORMS.farSunBox0.value, [0, 0, 0, 0], 'the new field fades in from none');
+  assert.equal(page.seen(16), 255, 'the high sun seen past the ridge');
 });
 
 test('at night the field is kept for the morning: off while the sun is down, on at once at sunrise', t => {
