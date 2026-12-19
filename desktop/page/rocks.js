@@ -52,6 +52,14 @@ export function landGrid(land) {
   if (row < 2 || at.count % row) return null;
   return { x0: at.getX(0), z0: at.getZ(0), x1: at.getX(row - 1), z1: at.getZ(at.count - 1), nx: row - 1, nz: at.count / row - 1 };
 }
+// the ground as drawn at a point, (x, z) => its height: the land, or the fills by the road -- its banks and cuttings
+// (js/world.js addFills) -- where they lie over it; the land's own shape where the land is no even grid
+export function drawnGround(T) {
+  let land = null, fills = null;
+  scenery.traverse(o => { if (o.isMesh && o.name === 'land') land = o; if (o.isMesh && o.name === 'fills') fills = o; });
+  const drawn = (land && drawnLand(land)) || ((x, z) => terrainH(T, x, z)), slopes = fills && topOf(fills);
+  return (x, z) => { const y = drawn(x, z), over = slopes ? slopes(x, z) : null; return over != null && over > y ? over : y; };
+}
 // the top of a mesh over a point (js/world.js surfaceOf): (x, z) => its height there, or null where it does not reach
 export function topOf(mesh) {
   const g = mesh.geometry, at = g.attributes.position;
@@ -97,10 +105,8 @@ export function startRocks() {
 
   function lay(T) {
     const limits = { rockFrom: ROCK_FROM_M, rockWhole: ROCK_WHOLE_M, snowFrom: SNOW_FROM_M, snowWhole: SNOW_WHOLE_M };
-    let land = null, fills = null; scenery.traverse(o => { if (o.isMesh && o.name === 'land') land = o; if (o.isMesh && o.name === 'fills') fills = o; });
-    const drawn = (land && drawnLand(land)) || ((x, z) => terrainH(T, x, z)), slopes = fills && topOf(fills);
     // by the road its banks and cuttings lie over the land (js/world.js addFills): a stone stands on whichever is on top
-    const ground = (x, z) => { const y = drawn(x, z), over = slopes ? slopes(x, z) : null; return over != null && over > y ? over : y; };
+    const ground = drawnGround(T);
     const next = rng(Math.round(T.L) * 31 + 7), o = {}, seen = new Set();
     const roads = roadsNear(T, T.route.roads), wet = wetAt(T);
     const parts = new Map(); // a stretch of the road's stones and drifts, STRETCH_M of it, by its number
