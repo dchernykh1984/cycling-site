@@ -6,7 +6,7 @@ import pytest
 from django.conf import settings
 from django.utils import translation
 from django.utils.translation import gettext
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Request, expect
 
 from accounts.models import User
 from cycling_site.skins import registry
@@ -83,7 +83,10 @@ def test_an_old_choice_over_a_skin_with_templates_of_its_own_draws_the_page_agai
     # colours: a member whose session ran out met a mix of the two.
     settings.DEFAULT_SKIN = "orange"
     page.add_init_script("localStorage.setItem('theme', 'dark')")
-    documents = []
+    documents: list[Request] = []  # the documents asked for
+    done: list[Request] = []  # the requests answered or failed
+    page.on("requestfinished", lambda request: done.append(request))
+    page.on("requestfailed", lambda request: done.append(request))
 
     def its_own_reload(request):  # the second document asked for: the first, then the one the page reloads
         if request.is_navigation_request():
@@ -95,7 +98,11 @@ def test_an_old_choice_over_a_skin_with_templates_of_its_own_draws_the_page_agai
     news = f"{live_server.url}/ru/news/"
     with page.expect_request(its_own_reload, timeout=10_000) as reload:  # a page that never asks fails in seconds
         page.goto(news, wait_until="commit")
-    if reload.value.response() is None:
+    for _ in range(100):  # answered or failed, in 10 s at the most: a request's response() waits with no end (review)
+        if reload.value in done:
+            break
+        page.wait_for_timeout(100)
+    if reload.value.failure:
         page.goto(news)
     page.wait_for_load_state()  # nothing of the page still on its way when it closes
     expect(page.locator("html")).to_have_attribute("data-skin", "dark")
