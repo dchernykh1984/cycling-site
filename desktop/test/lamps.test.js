@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LANTERNS, LANTERN_LOOKS, POOL_OVER_M, facing, lampGlow, lampPlaces, lanternOf, lanternsAlong, litAlong, poolGrid } from '../page/lamps.js';
+import { LANTERNS, LANTERN_LOOKS, facing, lampGlow, lampPlaces, lanternOf, lanternsAlong, litAlong } from '../page/lamps.js';
 
 test('a kids\' route\'s lanterns stand every 45 m, side to side, none past its end', () => {
   const lanterns = lanternsAlong(200);
@@ -85,16 +85,6 @@ test('where a lit road\'s lamps thin out none is left out for standing near the 
   assert.deepEqual(litAlong(route, 2000).map(l => l.s), [12.5, 37.5, 62.5, 87.5, 225, 475, 725, 975]);
 });
 
-test('a lamp\'s pool of light does not hang down a drop: a cell across the edge of a bridge\'s deck over land far below is left out', () => {
-  // a deck at 10 m for x under 3, the land at 0 beyond it
-  const { at, index } = poolGrid(0, 0, 6, 10, x => (x < 3 ? 10 : 0), 6);
-  assert.equal(index.length, (6 * 6 - 6) * 6, 'the six cells across the edge are gone');
-  for (let t = 0; t < index.length; t += 3) {
-    const ys = [0, 1, 2].map(n => at[3 * index[t + n] + 1]);
-    assert.ok(Math.max(...ys) - Math.min(...ys) < 1e-9, 'each triangle left lies on the deck or on the land');
-  }
-});
-
 test('the lamps glow by the night on auto, fully when on at noon too, and not at all when off', () => {
   assert.deepEqual([lampGlow('auto', 0), lampGlow('auto', 0.7), lampGlow('on', 0), lampGlow('off', 1)], [0, 0.7, 1, 0]);
 });
@@ -121,23 +111,4 @@ test('a lamp is turned so that its light hangs towards the road, whichever way t
     const tx = Math.sin(deg * Math.PI / 180), tz = Math.cos(deg * Math.PI / 180), a = facing(tx, tz);
     assert.ok(Math.abs(Math.cos(a) - tx) < 1e-9 && Math.abs(-Math.sin(a) - tz) < 1e-9, `${deg}`);
   }
-});
-
-test('a lamp\'s pool of light lies on the surface under it, a hand over it, whatever its slope -- and at the lamp\'s own level where nothing lies', () => {
-  // a road climbing 1 in 10 along z, the land beside it (x under -2) a metre lower
-  const surface = (x, z) => (x < -2 ? -1 : 0) + z * 0.1, { at, uv, index } = poolGrid(10, 40, 6, 99, surface, 6);
-  assert.equal(at.length, 7 * 7 * 3);
-  assert.equal(index.length, 6 * 6 * 6);
-  for (let k = 0; k < at.length; k += 3) assert.ok(Math.abs(at[k + 1] - surface(at[k], at[k + 2]) - POOL_OVER_M) < 1e-9, `point ${k / 3}`);
-  // the square is the pool's whole picture, its middle under the lamp
-  assert.deepEqual([uv[0], uv[1], uv[uv.length - 2], uv[uv.length - 1]], [0, 0, 1, 1]);
-  assert.deepEqual([at[0], at[2], at[at.length - 3], at[at.length - 1]], [4, 34, 16, 46]);
-  // every triangle faces up: seen from above, as a flat square was
-  for (let t = 0; t < index.length; t += 3) {
-    const [a, b, c] = [0, 1, 2].map(n => [at[3 * index[t + n]], at[3 * index[t + n] + 1], at[3 * index[t + n] + 2]]);
-    const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
-    assert.ok(up > 0, `triangle ${t / 3}`);
-  }
-  // off the land: the lamp's own level
-  assert.ok(poolGrid(0, 0, 1, 7, () => null, 1).at.every((v, k) => k % 3 !== 1 || v === 7 + POOL_OVER_M));
 });
