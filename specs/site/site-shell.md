@@ -704,8 +704,10 @@ named after the object it adds (`addObject('<type>', build)`, `js/landmarks.js`)
 page too; a new kind of sight is its object's file and that line. A sight on a road ridden there and back, told on each pass, is built once, as its first pass turns it -- a sign to the riders reading it on their way up, a checkpoint's booth on that way's side (the maintainer, 2026-12-08: the Royal Tulip stood twice, a checkpoint had a booth on each side). A building sight stands as one block or as its
 OpenStreetMap parts, each its own height and colours (the Almaty Museum of Arts by Granfondo 2026's start). Every route's road stands on banks
 (the maintainer, 2026-12-01: on every route a rider looked under the road, its land laid 1.2 m under it): where the land
-beside it lies under it, a shelf runs from the road's edge as wide as its shoulder or pavement may be, just under them and
-itself the shoulder where none is drawn -- a road meeting it or running beside it lies over it, the street beside the
+beside it lies under it, a shelf runs from the road's edge as wide as its shoulder or pavement may be, 10 cm under the
+road's edge, under the shoulder drawn on it -- this way's, or the first way's on a road ridden again: 2 cm under, it
+crossed them where the road tilts across and lay in them, white sheets over the snow line (the maintainer, 2026-12-19;
+`tests/e2e/test_virtual_ride_surroundings.py`) -- and itself the shoulder where none is drawn -- a road meeting it or running beside it lies over it, the street beside the
 Central loop too --, then a slope down to the land -- or, toward another stretch of a serpentine, down to that one's bank,
 ending clear of its road and shoulder and steeper where it must, never ending in the air --, coloured as the land beside the road, a gorge's as its slopes, earthier at the
 road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; the

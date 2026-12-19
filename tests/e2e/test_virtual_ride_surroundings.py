@@ -670,6 +670,35 @@ def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_shoulder_lies_over_the_shelf_under_it(page: Page, live_server):
+    # (the maintainer, 2026-12-19) white sheets lay on the Cosmostation's shoulders: the bank's shelf under them, 2 cm
+    # under, crossed them where the road tilts across, and the way back's shelf lay in the first way's shoulders --
+    # white over the snow line. From above, a shoulder is what a ray meets first wherever one is drawn
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    found = page.evaluate(
+        """() => {
+          const r = ROUTES.find(x => x.id === 'kosmostantsiya'), w = buildWorld(r), T = w.T;
+          const meshes = scenery.children.filter(m => m.isMesh && (m.name === 'shoulders' || m.name === 'fills'));
+          const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(), o = {};
+          let looked = 0; const through = [];
+          for (const [a, b] of [[29436, 29456], [31236, 31252]]) for (let s = a; s <= b; s++) {
+            sampleAt(T, s, o); const h = halfAt(T, s);
+            for (const k of [-1, 1]) for (const d of [h + .6, h + 1.1, h + 1.6]) {
+              from.set(o.x + o.rx * d * k, o.y + 5, o.z + o.rz * d * k); ray.set(from, down); ray.far = 10;
+              const hit = ray.intersectObjects(meshes, false)[0];
+              if (!hit) continue;
+              looked++;
+              if (hit.object.name !== 'shoulders') through.push(s + ' ' + k + ' ' + d.toFixed(1));
+            }
+          }
+          return { looked, through };
+        }"""
+    )
+    assert found["looked"] > 100 and not found["through"], found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_stands_on_the_road_as_drawn(page: Page, live_server):
     # the road is drawn 6 cm over the route's heights; the rider stood on the route's line, their tyres 7.6 cm into the
     # asphalt everywhere (the maintainer, 2026-12-01)

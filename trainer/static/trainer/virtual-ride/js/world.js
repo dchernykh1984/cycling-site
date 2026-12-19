@@ -601,6 +601,11 @@ function circleMat() {
 // that meets nothing within FILL_MAX_M ends on the land there. Coloured as the land round it, earthier at the road's
 // edge -- a fill of earth, as big as the land's own slopes, stood out as a wall. None on a bridge, nor where `kept`
 // keeps the land as it is (buildWorld's).
+// a shelf lies SHELF_UNDER_M under the road's edge, under the shoulder drawn on it -- this way's, or the first way's
+// where a road is ridden again: at BANK_UNDER_M, 2 cm under the shoulder, it crossed it where the road is tilted across
+// and the other way's shelf lay in it, white over the snow line: flat white sheets on the shoulder (the maintainer,
+// 2026-12-19). At a road's mouth, where no shoulder is, its own height (MOUTH_UNDER_M).
+const SHELF_UNDER_M = .1;
 const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2, KEEP_CLEAR_M = .3, MOUTH_UNDER_M = .07, MOUTH_NEAR_M = .5, MOUTH_OUT_M = 8, MOUTH_ALONG_M = 60;
 // The mouths of the roads round the route that end on it (within half its road and 3 m, as addRoads joins them), as
 // roadsNear takes them: each one from where it leaves the route's road out to MOUTH_OUT_M past its edge, MOUTH_ALONG_M
@@ -651,7 +656,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       // of every road meeting Medeu below its start, a gap in its shoulders with no road in it (the maintainer,
       // 2026-12-04)
       const edge = edgeAt(k, i), meets = !!(mouths && mouths[k][i]), from = meets ? edge : edge + shelf(k, i);
-      const top = meets ? o.y - MOUTH_UNDER_M : o.y + lift - BANK_UNDER_M;
+      const top = meets ? o.y - MOUTH_UNDER_M : o.y + lift - SHELF_UNDER_M;
       let fill = null;
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), r = at(edge), a = at(from), first = at(from + .5);
       if (!onOnward(i) && room[k][i] >= 1 && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
