@@ -117,7 +117,7 @@ worked out anew every 40 m.
   with the side its middle lies on, on the body's line (`featherPieces`), if its middle lies beyond the body's side
   and over the wings' line, a quarter of the body's height over its middle -- the body the largest piece of all the
   model's meshes (`birdBody`): the parrot's body is coated in small feathers, and those on its flanks and its back
-  beat, sliding over it (review).
+  stay on it -- cut by the body's thin middle alone, they beat and slid over it (review).
 - A flier's file askew is turned inside its model (`skew`, `placed`), before its wings are cut, so they are cut across
   its body and beat along its line; `turn` turns it outside, after the cut, and suits a walker. The parrot lay along
   its file's x: turned outside a quarter round, it flew backwards and beat its head and tail (2026-12-19). Check where
