@@ -57,11 +57,11 @@ export function animalSource(a, def) {
   return { ...def, animal: a, at: () => (a.g.visible ? a.g.position : null) };
 }
 
-// The meshes of a stretch's plants of the kinds that sound, one a kind: a plant drawn in parts -- a lava pool's rock and
-// its glow -- has a mesh a part, its plants standing in each, and was heard once a part, twice as loud
-export function soundingMeshes(meshes, kinds) {
-  const seen = new Set();
-  return meshes.filter(m => m.isInstancedMesh && kinds[m.userData.kind] && !seen.has(m.userData.kind) && seen.add(m.userData.kind));
+// The mesh whose instances are where a stretch's plants of a kind that sounds stand, or null: its kind the stretch's own
+// (js/fairy.js) -- the app swaps a fire field's lava pools and fumaroles for meshes of its own, which carry none -- and
+// its first mesh alone: a plant drawn in parts has a mesh a part, and was heard once a part (review, 2026-12-19)
+export function soundingChunk(chunk, kinds) {
+  return kinds[chunk.kind] ? chunk.meshes.find(m => m.isInstancedMesh) || null : null;
 }
 
 export function startSounds(sky) {
@@ -92,10 +92,10 @@ export function startSounds(sky) {
           return p;
         } });
       });
-      fair.chunks.forEach(c => soundingMeshes(c.meshes, things).forEach(m => {
-        const def = things[m.userData.kind], M = new THREE.Matrix4(), P = new THREE.Vector3();
-        for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); P.setFromMatrixPosition(M); out.push(still(def, P.x, P.y, P.z)); }
-      }));
+      fair.chunks.forEach(c => {
+        const m = soundingChunk(c, things), def = things[c.kind], M = new THREE.Matrix4(), P = new THREE.Vector3();
+        if (m) for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); P.setFromMatrixPosition(M); out.push(still(def, P.x, P.y, P.z)); }
+      });
     }
     scenery.traverse(g => {
       const P = new THREE.Vector3();
@@ -160,5 +160,4 @@ export function startSounds(sky) {
       Sound.layers.set(leaves.bed, leaves.gain * leavesShare(wind, trees(c.x, c.z)));
     }
   });
-  return { sourcesOf: () => Sound.sources.length };
 }
