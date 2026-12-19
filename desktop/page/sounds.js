@@ -16,8 +16,9 @@ const WAYS_MEET_M = 1; // two ways of a river whose ends are this close meet the
 // A movement's beats as it is drawn (the maintainer, 2026-12-19: a dragon's wings and their sound out of step): a wing
 // turned over once it is back BEAT_TURN of its swing from its top -- its whoosh's loudest then a sixth of a stroke on,
 // mid-way down --, a stroke counted when it is BEAT_LEAST of the wing's swings, the swings forgotten by BEAT_FORGET a
-// stroke as a wing beats smaller; the BEATS_NEAR nearest beating things heard at once
-const BEAT_TURN = 0.15, BEAT_LEAST = 0.5, BEAT_FORGET = 0.9, BEATS_NEAR = 4;
+// stroke as a wing beats smaller; the BEATS_NEAR nearest beating things heard at once -- four dragons' wings, each in
+// its own step, beat as none of them did (review, 2026-12-19)
+const BEAT_TURN = 0.15, BEAT_LEAST = 0.5, BEAT_FORGET = 0.9, BEATS_NEAR = 3;
 // a windmill's sails, and how far into its file its sail's whoosh is at its loudest: measured, its quiet start trimmed
 const SAILS = 4, SAIL_LEAD_S = 0.39;
 
@@ -107,6 +108,10 @@ export function sailBeat(st, turned, speed) {
   return out;
 }
 
+// How far a thing's beats are heard and within what they are at their gain: its "beats" [range, ref] where it has
+// them -- a dragon's wings heard much nearer than its roar --, else its own
+export const beatReach = s => s.beats || [s.range, s.ref];
+
 // The beats of what sounds as it moves -- a flier's wings, a windmill's sails --, as they are drawn this frame: the
 // BEATS_NEAR nearest within their ranges heard, none while the sound sleeps (awake false); shoot(source, sound, share,
 // metres off). One out of range or not drawn starts over as it comes back, and so does a wing whose model has come in
@@ -115,10 +120,10 @@ export function beatsDue(sources, cam, awake, shoot) {
   const heard = [];
   for (const s of sources) {
     if (!s.wing && !s.sails) continue;
-    const p = s.at({}), d = p ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : Infinity;
+    const p = s.at({}), d = p ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : Infinity, range = beatReach(s)[0];
     const from = s.animal ? s.animal.wing : undefined;
-    if (!(d < s.range) || (s.beat && s.beat.from !== from)) s.beat = null;
-    if (!(d < s.range)) continue;
+    if (!(d < range) || (s.beat && s.beat.from !== from)) s.beat = null;
+    if (!(d < range)) continue;
     s.beat ||= { from };
     let got = [];
     if (s.sails) got = sailBeat(s.beat, s.sails.turned(), s.sails.speed).map(k => [s[k], 1]);
@@ -136,7 +141,8 @@ export function beatsDue(sources, cam, awake, shoot) {
 // A thing's sound at a route's scale (audio/zones.js "routes"; the maintainer, 2026-12-19): on Thumbelina's, a rider a
 // thumb tall hears a bee as a big thing -- lower and slower by the scale, heard from as many times as far
 export function scaled(def, scale = 1) {
-  return scale === 1 ? def : { ...def, rate: scale, range: def.range / scale, ref: (def.ref || 8) / scale };
+  if (scale === 1) return def;
+  return { ...def, rate: scale, range: def.range / scale, ref: (def.ref || 8) / scale, ...(def.beats ? { beats: def.beats.map(m => m / scale) } : {}) };
 }
 
 // An animal's sound, or null for one that says nothing -- a sleeper, a kind with no sound in the table. Its loop all
@@ -275,7 +281,10 @@ export function startSounds(sky) {
     shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p) => soundShot(name, p, s.gain, s.ref, s.animal ? s : null, s.rate));
     // a wing's beat, a sail's sweep, as they are drawn: following a flier as it flies, softer toward its range's edge
     // as a call is -- coming in with a jump at it (review)
-    beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share, d) => soundShot(name, s.at({}), s.gain * share * soundEdge(d, s.range), s.ref, s.animal ? s : null, s.rate, true));
+    beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share, d) => {
+      const [range, ref] = beatReach(s);
+      soundShot(name, s.at({}), s.gain * share * soundEdge(d, range), ref, s.animal ? s : null, s.rate, true);
+    });
     // the trees' rustle, its count taken a few times a second
     const leaves = things.leaves;
     if (leaves && trees && ++treesAt % 10 === 0) {
