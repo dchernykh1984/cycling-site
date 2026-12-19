@@ -306,17 +306,20 @@ function soundLoopAt(s, p, d, now) {
   v.gain.gain.setTargetAtTime(v.def.gain * (s.gain ?? 1) * soundEdge(d, s.range), now, .3);
   if (v.buf) soundRounds(v, v.gain, now); else soundAskAgain(v, now);
 }
-// A sound once, where it is (a dragon's fire, a geyser's burst, an animal's call): heard within its range alone
-function soundShot(name, p, gain, ref, s, rate = 1) {
-  if (!Sound.riding || Sound.shots.size >= SOUND_SHOTS || !soundUrl(name)) return;
+// A sound once, where it is (a dragon's fire, a geyser's burst, an animal's call): heard within its range alone. A beat
+// of a movement drawn (beat: desktop/page/sounds.js beatsDue, bounded by its nearest few) takes none of the SOUND_SHOTS
+// the calls have: a dragon's wings filled them, and its beats, a roar or a fire were lost (review, 2026-12-19)
+function soundShot(name, p, gain, ref, s, rate = 1, beat = false) {
+  const full = () => { let n = 0; if (!beat) Sound.shots.forEach(x => { if (!x.beat) n++; }); return n >= SOUND_SHOTS; };
+  if (!Sound.riding || full() || !soundUrl(name)) return;
   const def = SOUND_TABLE.sounds[name];
   soundLoad(name).then(buf => {
     const c = Sound.ctx;
-    if (!buf || !Sound.riding || Sound.shots.size >= SOUND_SHOTS) return;
+    if (!buf || !Sound.riding || full()) return;
     const src = c.createBufferSource(), g = c.createGain(), panner = soundPanner(p, ref);
     src.buffer = buf; src.playbackRate.value = rate; g.gain.value = def.gain * (gain ?? 1) * (.75 + Math.random() * .25);
     src.connect(g); g.connect(panner); panner.connect(Sound.bus); src.start();
-    const shot = { src, panner, s }; Sound.shots.add(shot);
+    const shot = { src, panner, s, beat }; Sound.shots.add(shot);
     src.onended = () => { Sound.shots.delete(shot); g.disconnect(); panner.disconnect(); };
   });
 }

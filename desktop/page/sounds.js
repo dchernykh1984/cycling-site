@@ -18,7 +18,8 @@ const WAYS_MEET_M = 1; // two ways of a river whose ends are this close meet the
 // mid-way down --, a stroke counted when it is BEAT_LEAST of the wing's swings, the swings forgotten by BEAT_FORGET a
 // stroke as a wing beats smaller; the BEATS_NEAR nearest beating things heard at once
 const BEAT_TURN = 0.15, BEAT_LEAST = 0.5, BEAT_FORGET = 0.9, BEATS_NEAR = 4;
-const SAILS = 4, SAIL_LEAD_S = 0.39; // a windmill's sails, and its sail's whoosh at its loudest this long in (sound_synth.py sail)
+// a windmill's sails, and how far into its file its sail's whoosh is at its loudest: measured, its quiet start trimmed
+const SAILS = 4, SAIL_LEAD_S = 0.39;
 
 // How much of the night it is, 0 by day and 1 at night, by the sky's light (sky.js lightOf): the dusk's glow counts as
 // some day, so that the day's birds fall quiet and the night's crickets come in as the light goes
@@ -107,8 +108,8 @@ export function sailBeat(st, turned, speed) {
 }
 
 // The beats of what sounds as it moves -- a flier's wings, a windmill's sails --, as they are drawn this frame: the
-// BEATS_NEAR nearest within their ranges heard, none while the sound sleeps (awake false); shoot(source, sound, share).
-// One out of range or not drawn starts over as it comes back
+// BEATS_NEAR nearest within their ranges heard, none while the sound sleeps (awake false); shoot(source, sound, share,
+// metres off). One out of range or not drawn starts over as it comes back
 export function beatsDue(sources, cam, awake, shoot) {
   const heard = [];
   for (const s of sources) {
@@ -126,7 +127,7 @@ export function beatsDue(sources, cam, awake, shoot) {
     heard.push({ s, d, got });
   }
   // the nearest beating things, whether or not each beats this very frame: a farther one waits its turn among them
-  if (awake) heard.sort((x, y) => x.d - y.d).slice(0, BEATS_NEAR).forEach(({ s, got }) => got.forEach(([name, share]) => shoot(s, name, share)));
+  if (awake) heard.sort((x, y) => x.d - y.d).slice(0, BEATS_NEAR).forEach(({ s, d, got }) => got.forEach(([name, share]) => shoot(s, name, share, d)));
 }
 
 // A thing's sound at a route's scale (audio/zones.js "routes"; the maintainer, 2026-12-19): on Thumbelina's, a rider a
@@ -269,8 +270,9 @@ export function startSounds(sky) {
     askPack(me, soundVolume());
     // a dragon's fire follows it as it flies; a geyser's burst stands where it rose
     shotsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, p) => soundShot(name, p, s.gain, s.ref, s.animal ? s : null, s.rate));
-    // a wing's beat, a sail's sweep, as they are drawn: following a flier as it flies
-    beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share) => soundShot(name, s.at({}), s.gain * share, s.ref, s.animal ? s : null, s.rate));
+    // a wing's beat, a sail's sweep, as they are drawn: following a flier as it flies, softer toward its range's edge
+    // as a call is -- coming in with a jump at it (review)
+    beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share, d) => soundShot(name, s.at({}), s.gain * share * soundEdge(d, s.range), s.ref, s.animal ? s : null, s.rate, true));
     // the trees' rustle, its count taken a few times a second
     const leaves = things.leaves;
     if (leaves && trees && ++treesAt % 10 === 0) {
