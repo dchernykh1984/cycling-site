@@ -65,7 +65,8 @@ const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4, LOOK_EVERY = 30; // a walkin
 
 // A bee's wings: the pieces of a mesh -- faces joined at their corners -- that lie wholly to one side of its body,
 // above the model's middle and out to its side; its legs hang below, its head's and feelers' pieces cross its middle
-// line, its eyes stop short of its sides (review). pos: the faces' corners in a row, nine numbers a face, in the
+// line, its eyes stop short of its sides (review); a model with a fore and a hind wing a side, the hind one short of the
+// side, would beat its forewings alone -- neither bee has one. pos: the faces' corners in a row, nine numbers a face, in the
 // model's own axes; from, to: the model's least and greatest x; middle: its middle height. Gives each side's faces by
 // their numbers.
 export function wingPieces(pos, from, to, middle) {
@@ -102,6 +103,60 @@ export function wingRoot(pos, right) {
     for (const k of [0, 1]) { lo[k] = Math.min(lo[k], pos[i + 1 + k]); hi[k] = Math.max(hi[k], pos[i + 1 + k]); }
   }
   return [inner, (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
+}
+
+// what a position attribute holds as plain numbers, three a corner: read through the attribute, whatever its array is
+const corners = at => { const out = new Float32Array(at.count * 3); for (let i = 0; i < at.count; i++) { out[i * 3] = at.getX(i); out[i * 3 + 1] = at.getY(i); out[i * 3 + 2] = at.getZ(i); } return out; };
+// the files whose wings were looked for as pieces and not found, said once each
+const warned = new Set();
+
+// A flier's wings: what of the model lies to each side of its body, each on a hinge along the body's line; where
+// its wings are pieces of their own (pieces), those pieces alone, each side on a hinge at its wing's root
+export function winged(THREE, turned, wide, pieces, file = '') {
+  const left = new THREE.Group(), right = new THREE.Group(), body = wide * 0.035, meshes = [];
+  turned.updateMatrixWorld(true);
+  const back = new THREE.Matrix4().copy(turned.matrixWorld).invert();
+  turned.traverse(o => { if (o.isMesh) meshes.push(o); });
+  // its points where the model stands turned, each face a part of its own
+  const shapes = meshes.map(mesh => (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld)));
+  const all = new THREE.Box3();
+  shapes.forEach(s => { s.computeBoundingBox(); all.union(s.boundingBox); });
+  const found = pieces ? shapes.map(s => wingPieces(corners(s.attributes.position), all.min.x, all.max.x, (all.min.y + all.max.y) / 2)) : null;
+  // a side without a wing piece: cut as any flier's, said in the console -- its legs beat again
+  const whole = found && found.some(c => c.left.length) && found.some(c => c.right.length);
+  if (found && !whole && !warned.has(file)) { warned.add(file); console.warn(`${file}: a flier whose wings are pieces has none on a side, cut as any flier's`); }
+  meshes.forEach((mesh, j) => {
+    const shape = shapes[j], at = shape.attributes.position, sides = [[], [], []];
+    if (whole) {
+      const side = new Map([...found[j].left.map(f => [f, 0]), ...found[j].right.map(f => [f, 2])]);
+      for (let f = 0; f < at.count / 3; f++) sides[side.get(f) ?? 1].push(f * 3);
+    } else for (let f = 0; f < at.count; f += 3) {
+      const x = (at.getX(f) + at.getX(f + 1) + at.getX(f + 2)) / 3;
+      sides[x < -body ? 0 : x > body ? 2 : 1].push(f);
+    }
+    const part = faces => {
+      const cut = new THREE.BufferGeometry();
+      for (const [name, attr] of Object.entries(shape.attributes)) {
+        const size = attr.itemSize, out = new Float32Array(faces.length * 3 * size);
+        faces.forEach((f, i) => { for (let k = 0; k < 3 * size; k++) out[i * 3 * size + k] = attr.array[f * size + k]; });
+        cut.setAttribute(name, new THREE.BufferAttribute(out, size, attr.normalized));
+      }
+      const made = new THREE.Mesh(cut, mesh.material); made.castShadow = made.receiveShadow = true;
+      return made;
+    };
+    if (sides[0].length) left.add(part(sides[0]));
+    if (sides[2].length) right.add(part(sides[2]));
+    const middle = part(sides[1]);
+    mesh.parent.remove(mesh); turned.add(middle);
+  });
+  // a whole wing beats on its root (wingRoot) -- on the body's line, it swung round the body
+  if (whole) [left, right].forEach((g, i) => {
+    const [x, y, z] = wingRoot(Float32Array.from(g.children.flatMap(m => Array.from(corners(m.geometry.attributes.position)))), i === 1);
+    g.children.forEach(m => m.geometry.translate(-x, -y, -z));
+    g.position.set(x, y, z);
+  });
+  turned.add(left, right);
+  return [left, right];
 }
 
 export function startDragons() {
@@ -220,59 +275,11 @@ export function startDragons() {
       const c = o.material.color;
       if (c.r + c.g + c.b > 0.3) { o.material = o.material.clone(); o.material.color.set(spec.tint); }
     });
-    const wings = spec.flap ? winged(turned, size.x, spec.pieces) : null;
+    const wings = spec.flap ? winged(THREE, turned, size.x, spec.pieces, spec.file) : null;
     g.traverse(o => { if (o.isMesh && !o.userData.dragonModel) o.material = hidden; });
     wrap.traverse(o => { o.userData.dragonModel = true; });
     g.add(wrap); g.updateMatrixWorld(true);
     riding.push({ g, still: true, model: turned, wings, spec, y0: turned.position.y, tall: size.y, long: Math.max(size.z, size.x), walk: 0, beat: (a ? a.ph : 0) * 7.3, last: null });
-  }
-  // A flier's wings: what of the model lies to each side of its body, each on a hinge along the body's line; where
-  // its wings are pieces of their own (pieces), those pieces alone, each side on a hinge at its wing's root
-  function winged(turned, wide, pieces) {
-    const left = new THREE.Group(), right = new THREE.Group(), body = wide * 0.035, meshes = [];
-    turned.updateMatrixWorld(true);
-    const back = new THREE.Matrix4().copy(turned.matrixWorld).invert();
-    turned.traverse(o => { if (o.isMesh) meshes.push(o); });
-    // its points where the model stands turned, each face a part of its own
-    const shapes = meshes.map(mesh => (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld)));
-    const all = new THREE.Box3();
-    shapes.forEach(s => { s.computeBoundingBox(); all.union(s.boundingBox); });
-    const found = pieces ? shapes.map(s => wingPieces(s.attributes.position.array, all.min.x, all.max.x, (all.min.y + all.max.y) / 2)) : null;
-    // a side without a wing piece: cut as any flier's, said in the console -- its legs beat again
-    const whole = found && found.some(c => c.left.length) && found.some(c => c.right.length);
-    if (found && !whole) console.warn('a flier whose wings are pieces has none on a side: cut as any flier\'s');
-    meshes.forEach((mesh, j) => {
-      const shape = shapes[j], at = shape.attributes.position, sides = [[], [], []];
-      if (whole) {
-        const side = new Map([...found[j].left.map(f => [f, 0]), ...found[j].right.map(f => [f, 2])]);
-        for (let f = 0; f < at.count / 3; f++) sides[side.get(f) ?? 1].push(f * 3);
-      } else for (let f = 0; f < at.count; f += 3) {
-        const x = (at.getX(f) + at.getX(f + 1) + at.getX(f + 2)) / 3;
-        sides[x < -body ? 0 : x > body ? 2 : 1].push(f);
-      }
-      const part = faces => {
-        const cut = new THREE.BufferGeometry();
-        for (const [name, attr] of Object.entries(shape.attributes)) {
-          const size = attr.itemSize, out = new Float32Array(faces.length * 3 * size);
-          faces.forEach((f, i) => { for (let k = 0; k < 3 * size; k++) out[i * 3 * size + k] = attr.array[f * size + k]; });
-          cut.setAttribute(name, new THREE.BufferAttribute(out, size, attr.normalized));
-        }
-        const made = new THREE.Mesh(cut, mesh.material); made.castShadow = made.receiveShadow = true;
-        return made;
-      };
-      if (sides[0].length) left.add(part(sides[0]));
-      if (sides[2].length) right.add(part(sides[2]));
-      const middle = part(sides[1]);
-      mesh.parent.remove(mesh); turned.add(middle);
-    });
-    // a whole wing beats on its root (wingRoot) -- on the body's line, it swung round the body
-    if (whole) [left, right].forEach((g, i) => {
-      const [x, y, z] = wingRoot(Float32Array.from(g.children.flatMap(m => Array.from(m.geometry.attributes.position.array))), i === 1);
-      g.children.forEach(m => m.geometry.translate(-x, -y, -z));
-      g.position.set(x, y, z);
-    });
-    turned.add(left, right);
-    return [left, right];
   }
   // A still model's life this frame: its wings' beat; its walk's rock and bob, by the way its figure has gone
   function alive(r, dt) {
