@@ -757,7 +757,7 @@ function fairyPonds(fair, grp, stand) {
       }
     }, null, mats);
     g.position.set(x, water, z); g.name = 'pond'; grp.add(g);
-    fair.ponds.push({ x, z, r, water, biome: k });
+    fair.ponds.push({ x, z, r, water, biome: k, drink: pd.drink }); // its drink heard as it is drawn (desktop/page/sounds.js)
   }));
 }
 // whether (x, z) lies on a pond or its sand, `spare` metres to spare

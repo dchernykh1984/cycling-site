@@ -133,11 +133,10 @@ export function startSounds(sky) {
     const scale = own.scale || 1, heard = { ...animals, ...(own.animals || {}) };
     if (fair) {
       fair.animals.forEach(a => { const s = animalSource(a, heard[a.kind]); if (s) out.push(s); });
+      // a pond fizzes as it is drawn, lemonade or water, each its own -- its biome's other pond is not (review)
       fair.ponds.forEach(pd => {
-        const b = route.biomes[pd.biome];
-        if (pd.nohome || pd.r < POND_FROM_M || !b) return;
-        const lemonade = (b.ponds || []).some(p => p.drink);
-        out.push(still(lemonade ? things.lemonade : things.pond, pd.x, pd.water, pd.z));
+        if (pd.nohome || pd.r < POND_FROM_M) return;
+        out.push(still(pd.drink === 'lemonade' ? things.lemonade : things.pond, pd.x, pd.water, pd.z));
       });
       route.biomes.forEach((b, k) => {
         if (!b.river || b.river.w >= SEA_FROM_M) return; // an island's sea is its zone's waves
