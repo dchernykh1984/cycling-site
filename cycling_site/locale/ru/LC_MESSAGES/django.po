@@ -7667,12 +7667,12 @@ msgid "nobody yet"
 msgstr "пока никого"
 
 #: tracking/templates/tracking/sign_in_account.html
-msgid "Let the tracker app record your rides"
-msgstr "Разрешить приложению-трекеру записывать ваши заезды"
+msgid "Let the tracker app record your tracks"
+msgstr "Разрешить приложению-трекеру записывать ваши треки"
 
 #: tracking/templates/tracking/sign_in_account.html
-msgid "The app will see your own entries in events with timing by tracks, take the nearest by itself and record your rides for them. It gets no other power over your account. You can revoke its access in your profile, in the tracker phones section."
-msgstr "Приложение будет видеть ваши заявки на мероприятия с хронометражем по трекам, само выберет ближайшее и будет записывать для них ваши заезды. Других прав в вашем аккаунте у него не будет. Отозвать доступ можно в личном кабинете, в разделе «Телефоны с трекером»."
+msgid "The app will see your own entries in events with timing by tracks, take the nearest by itself and record your tracks for them. It gets no other power over your account. You can revoke its access in your profile, in the tracker phones section."
+msgstr "Приложение будет видеть ваши заявки на мероприятия с хронометражем по трекам, само выберет ближайшее и будет записывать для них ваши треки. Других прав в вашем аккаунте у него не будет. Отозвать доступ можно в личном кабинете, в разделе «Телефоны с трекером»."
 
 #: tracking/templates/tracking/hand_over.html
 msgid "On this phone: the tracker app opens signed in to your account. The button works once, for five minutes."
