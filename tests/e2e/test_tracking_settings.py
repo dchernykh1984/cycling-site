@@ -9,7 +9,7 @@ from playwright.sync_api import Page, expect
 from tests.e2e.conftest import inject_session
 from tests.e2e.contrast import is_large, legibility
 from tests.e2e.test_skin_contrast import NO_FADES, _in_state
-from tracking.models import EventTracking, Gate, GateKind
+from tracking.models import Audience, EventTracking, Gate, GateKind
 
 
 @pytest.mark.django_db(transaction=True)
@@ -56,6 +56,8 @@ def test_the_tracking_settings_page_reads_in_this_skin(page: Page, live_server, 
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
     page.add_style_tag(content=NO_FADES)
+    # every field active: the delay muted is an inactive control's, which WCAG 1.4.3 leaves out of the contrast it asks
+    page.locator(f"input[name='audience'][value='{Audience.EVERYONE}']").check()
     shortfalls = []
     for control in page.locator(".tracking-settings .btn:visible, .tracking-settings .small:visible").all():
         for state in ("rest", "hover", "focus"):
@@ -67,6 +69,47 @@ def test_the_tracking_settings_page_reads_in_this_skin(page: Page, live_server, 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_readers_delay_is_muted_while_only_the_events_editors_see_and_kept_as_it_stands(
+    page: Page, live_server, organizer, approved_competition
+):
+    """Only those who may edit the event seeing the riders -- at once --, the delay's fields are muted, and saved as
+    they stand: a disabled field the browser left out would be saved empty, its box unticked. One refused stays open."""
+    tracking = EventTracking.objects.create(
+        competition=approved_competition, audience=Audience.EDITORS, delay_s=36000, delay_moving_only=True
+    )
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
+    delay, moving = page.locator("#id_delay_s"), page.locator("#id_delay_moving_only")
+    everyone = page.locator(f"input[name='audience'][value='{Audience.EVERYONE}']")
+    editors = page.locator(f"input[name='audience'][value='{Audience.EDITORS}']")
+    expect(delay).to_be_disabled()
+    expect(moving).to_be_disabled()
+    everyone.check()
+    expect(delay).to_be_enabled()
+    expect(moving).to_be_enabled()
+    delay.fill("600")
+    editors.check()
+    expect(delay).to_be_disabled()
+    with page.expect_navigation():
+        page.locator("#tracking-settings-form .btn").press("Enter")
+    tracking.refresh_from_db()
+    assert (tracking.audience, tracking.delay_s, tracking.delay_moving_only) == (Audience.EDITORS, 600, True)
+    expect(delay).to_be_disabled()
+    expect(delay).to_have_value("600")
+    # a delay by movement needs five minutes: refused, the delay is left open to put right, editors only or not
+    everyone.check()
+    delay.fill("60")
+    editors.check()
+    with page.expect_navigation():
+        page.locator("#tracking-settings-form .btn").press("Enter")
+    expect(page.locator("#tracking-delay .text-danger")).to_have_count(1)
+    expect(delay).to_be_enabled()
+    expect(moving).to_be_enabled()
+    tracking.refresh_from_db()
+    assert tracking.delay_s == 600
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
     page: Page, live_server, organizer, approved_competition
 ):
@@ -74,7 +117,8 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
     page.set_viewport_size({"width": 360, "height": 800})
     page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
     page.wait_for_load_state("load")
-    page.fill("#id_delay_s", "600")  # typed in the settings above, not saved yet -- before the map is aimed at
+    # typed in the settings above, not saved yet -- before the map is aimed at; a field open whoever sees the riders
+    page.fill("#id_silent_after_s", "900")
     the_map = page.locator("#gates-map")
     the_map.scroll_into_view_if_needed()
     box = the_map.bounding_box()
@@ -85,7 +129,7 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
     page.fill("input[name='name_en']", "Finish")
     page.locator("#gate-form button[type='submit']").press("Enter")
     expect(page.locator(".tracking-gate")).to_have_count(1)
-    expect(page.locator("#id_delay_s")).to_have_value("600")  # the gate saved, the page not left
+    expect(page.locator("#id_silent_after_s")).to_have_value("900")  # the gate saved, the page not left
     hint = page.locator("#gate-pick-hint")
     first_end = hint.get_attribute("data-line-a") or ""  # the next gate's first end is asked for, the form cleared
     assert first_end
