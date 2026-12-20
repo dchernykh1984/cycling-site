@@ -209,7 +209,8 @@ def revoke_key(request, key_id: int):
 @never_cache
 def invite(request, pk: int, key):
     """The event's secret link (FR-034): a signed-in reader let in from now on and sent to the event's page, the key
-    gone from the address; one not signed in sent to sign in and back. Asks not to be indexed, sends no referrer."""
+    gone from the address; one not signed in sent to sign in and back. Asks not to be indexed, names itself to no other
+    site."""
     tracking = get_object_or_404(EventTracking, competition_id=pk, key=key, competition__is_deleted=False)
     if not request.user.is_authenticated:
         return _private(redirect(f"{reverse('account_login')}?{urlencode({'next': request.path})}"))
