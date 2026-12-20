@@ -6,9 +6,13 @@
 {% block content %}
 <section class="tracker-hand-over">
   <h1 class="h3 mb-2">{% trans "Record with the tracker" %}</h1>
+  {% if entry %}
   <p class="mb-1">{{ entry.competition.title }}</p>
   <p class="mb-3">{{ entry.display_name }}</p>
   <p class="small mb-2">{% trans "On the phone you will ride with: the tracker app opens, tied to this entry. The button works once, for five minutes." %}</p>
+  {% else %}
+  <p class="small mb-2">{% trans "On this phone: the tracker app opens signed in to your account. The button works once, for five minutes." %}</p>
+  {% endif %}
   <a class="btn btn-primary mb-4" href="{{ app_link }}">{% trans "Open the tracker app" %}</a>
   {% if another_phone and download %}<p class="small mb-4">{% trans "No tracker app on this phone yet?" %} <a href="{{ download }}">{% trans "Download the tracker app" %}</a></p>{% endif %}
   {% if another_phone %}
