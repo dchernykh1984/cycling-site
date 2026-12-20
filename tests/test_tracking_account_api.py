@@ -219,3 +219,17 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         yesterday.delete()
         self.assertEqual(self._entries(self._token())["pick"], tomorrow.pk)
         self.assertNotEqual(after.pk, tomorrow.pk)
+
+    def test_entries_of_people_without_accounts_and_events_whose_window_closed_are_not_listed(self):
+        """The maintainer, 2026-12-20: a person without an account the member added is not offered (their entry has
+        no account of its own); an event whose window closed lists nothing, though its keys still live a week."""
+        from accounts.models import VirtualMember
+
+        comp = self._event()
+        child = VirtualMember.objects.create(
+            owner=self.rider, last_name="Petrov", first_name="Kolya", gender="M", birth_date=datetime.date(2015, 5, 1)
+        )
+        _registration(comp, user=None, virtual_member=child, registered_by=self.rider, first_name="Kolya")
+        closed = _registration(self._event(days=-2, title="Two days ago"), user=self.rider)
+        self.assertIsNone(keys.refusal(self.rider, closed))  # its keys would still send
+        self.assertEqual(self._entries(self._token()), {"entries": [], "pick": None})
