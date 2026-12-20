@@ -245,15 +245,21 @@ def coming_entries(user, installation: str = "") -> list[CompetitionRegistration
 
 
 def nearest(entries: list[CompetitionRegistration]) -> CompetitionRegistration | None:
-    """The entry the app takes by itself (the maintainer, 2026-12-20): the one whose window is open now, else the one
-    whose window opens first; None where two share that place -- two open now, two opening at once --: the member
-    chooses in the app."""
+    """The entry the app takes by itself (the maintainer, 2026-12-20): the one whose event is today, its days in its
+    own zone; else the one whose event comes next; None where two share that place -- two events today, two on the
+    next one's day --: the member chooses in the app. Not by the windows: their margins overlap, and races on two days
+    running had two open on each race day (review)."""
     now = timezone.now()
-    opening = [entry for entry in entries if entry.competition.tracking.window()[0] <= now]
-    if not opening:
-        first = min((entry.competition.tracking.window()[0] for entry in entries), default=None)
-        opening = [entry for entry in entries if entry.competition.tracking.window()[0] == first]
-    return opening[0] if len(opening) == 1 else None
+    days = {}
+    for entry in entries:
+        event = entry.competition
+        days[entry.pk] = (now.astimezone(event.timezone).date(), event.date_start, event.date_end or event.date_start)
+    today = [entry for entry in entries if days[entry.pk][1] <= days[entry.pk][0] <= days[entry.pk][2]]
+    if not today:
+        ahead = [entry for entry in entries if days[entry.pk][1] > days[entry.pk][0]]
+        first = min((days[entry.pk][1] for entry in ahead), default=None)
+        today = [entry for entry in ahead if days[entry.pk][1] == first]
+    return today[0] if len(today) == 1 else None
 
 
 def key_for(account: TrackerAccount, entry_id: int) -> tuple[str, TrackerKey] | Refusal:

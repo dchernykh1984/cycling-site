@@ -198,3 +198,20 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         again = self.client.post(f"/api/v1/tracker/entries/{entry.pk}/key", **self._bearer(token))
         self.assertEqual(again.status_code, 200)
         self.assertEqual(self._entries(token)["pick"], entry.pk)
+
+    def test_races_on_days_running_pick_the_one_raced_today(self):
+        """Their windows overlap by the margins: yesterday's and today's were both open, and nothing was picked on a
+        race day (review). Today's event is the one; the day before both, the first."""
+        yesterday = _registration(self._event(days=-1, title="Saturday"), user=self.rider)
+        today = _registration(self._event(title="Sunday"), user=self.rider)
+        token = self._token()
+        data = self._entries(token)
+        self.assertEqual([item["rider"]["entry"] for item in data["entries"]], [yesterday.pk, today.pk])
+        self.assertEqual(data["pick"], today.pk)
+        TrackerAccount.objects.all().delete()
+        tomorrow = _registration(self._event(days=1, title="Monday"), user=self.rider)
+        after = _registration(self._event(days=2, title="Tuesday"), user=self.rider)
+        today.delete()
+        yesterday.delete()
+        self.assertEqual(self._entries(self._token())["pick"], tomorrow.pk)
+        self.assertNotEqual(after.pk, tomorrow.pk)
