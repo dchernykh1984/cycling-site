@@ -333,6 +333,36 @@ def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_of_days_holds_its_days_choice_from_the_first(page: Page, live_server, ridden):
+    """The day's choice came with the ways a second after the page and pushed the slider and the page down (review):
+    for an event of more than one day it stands from the first, disabled till there is a day to pick, and stays."""
+    ridden.date_end = ridden.date_start + datetime.timedelta(days=1)
+    ridden.save(update_fields=["date_end"])
+    held = []
+
+    def hold(route):  # the ways kept back: the page as it is before they come
+        held.append(route)
+
+    page.route("**/tracking/history", hold)
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    day = page.locator("#tracking-time-day")
+    slider = page.locator("#tracking-time-range")
+    expect(day).to_be_visible()
+    expect(day).to_be_disabled()
+    for _ in range(100):
+        if held:
+            break
+        page.wait_for_timeout(100)
+    assert held, "the ways were never asked for"
+    before = slider.bounding_box()
+    held[0].continue_()
+    expect(slider).to_be_enabled()
+    expect(day).to_be_visible()  # the ways span one day: nothing to pick yet, the choice still in its place
+    expect(day).to_be_disabled()
+    assert slider.bounding_box() == before
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_race_of_days_picks_its_day_by_numbers_in_kazakh_too(page: Page, live_server, ridden):
     """Chrome has no Kazakh month names: the day read "M12 15", its numbers month first (review): 17.12 by hand."""
     now = int(timezone.now().timestamp() * 1000)
