@@ -7638,3 +7638,8 @@ msgstr "Әр күннің өз старты, көрермендерге өз т�
 #: tracking/forms.py
 msgid "Those who may edit the event always see the riders, with no delay."
 msgstr "Іс-шараны өңдей алатындар әрдайым кідіріссіз көреді."
+
+#: tracking/templates/tracking/_riders_controls.html
+msgctxt "the time slider"
+msgid "after the start"
+msgstr "старттан кейін"
