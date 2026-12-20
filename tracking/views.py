@@ -250,8 +250,6 @@ def riders_map(request, competition) -> dict | None:
         "history": f"{base}/history",
         "gates": f"{base}/gates",
         "late_min": math.ceil(seen.delay_s / 60),  # half a minute late is late: never told as "as they ride"
-        # a race of days: the slider's choice of a day stands from the first, its room held (interface rule 5)
-        "many_days": bool(competition.date_end and competition.date_end > competition.date_start),
         "moving_only": seen.moving_only,
         "silent_after_s": tracking.silent_after_s,
     }

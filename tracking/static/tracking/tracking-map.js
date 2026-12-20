@@ -139,8 +139,6 @@
   // goes again.
   var range = document.getElementById('tracking-time-range');
   var daySelect = document.getElementById('tracking-time-day');
-  // a race of days holds its choice of a day from the first, as the site says: it neither comes nor goes by itself
-  var dayRoom = !!daySelect && !daySelect.hidden;
   var said = document.getElementById('tracking-time-said');
   var lang = document.documentElement.lang;
   var past = null;  // once the ways have come: each rider's { registration, words, way }
@@ -197,10 +195,12 @@
   function nextDay(day) { var d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
 
   // the moment in the 24-hour clock, with its day where the ways span more than one, and read out as words
+  // its day beside it where the ways span more than one -- the day's choice --, both read out as words
   function say(t) {
     var time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
-    said.textContent = daySelect.options.length > 1 ? dayWords(t) + ' ' + time : time;
-    range.setAttribute('aria-valuetext', said.textContent);  // a moment read out, not its milliseconds
+    said.textContent = time;
+    // a moment read out, not its milliseconds
+    range.setAttribute('aria-valuetext', daySelect.options.length > 1 ? dayWords(t) + ' ' + time : time);
   }
 
   function drawPast() {
@@ -235,7 +235,6 @@
   // the slider at the riders' last moment, on the last of the days their ways span by the reader's clock -- a choice
   // of the days where more than one --: where it opens, and where it goes on while it stands at its right end
   function toLast() {
-    var shown = !daySelect.hidden;
     first = Math.min.apply(null, past.map(function (rider) { return rider.way[0].t; }));
     last = Math.max.apply(null, past.map(function (rider) { return rider.way[rider.way.length - 1].t; }));
     daySelect.textContent = '';
@@ -246,9 +245,7 @@
       daySelect.appendChild(option);
     }
     daySelect.value = String(dayOf(last));
-    daySelect.hidden = !dayRoom && daySelect.options.length < 2;
-    daySelect.disabled = daySelect.options.length < 2;
-    if (shown === daySelect.hidden) { map.invalidateSize(); }  // the day's choice took some of the map's height, or gave it
+    daySelect.classList.toggle('invisible', daySelect.options.length < 2);  // in its place all along: nothing moves
     setDay(dayOf(last), last);
   }
 
@@ -263,8 +260,7 @@
     range.removeAttribute('aria-valuetext');
     said.textContent = said.dataset.waiting;  // what it waits for, as before the riders set off
     daySelect.textContent = '';
-    daySelect.disabled = true;
-    if (!dayRoom && !daySelect.hidden) { daySelect.hidden = true; map.invalidateSize(); }
+    daySelect.classList.add('invisible');
   }
 
   // each live answer once the ways have come: a rider the site gives this reader no more leaves them, a newer place

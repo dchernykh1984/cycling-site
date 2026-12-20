@@ -1076,6 +1076,9 @@ main .article-body h3 {
 .tracking-riders-controls .btn { min-height: 2.75rem; display: inline-flex; align-items: center; }
 /* The time slider's day and moment (issue #679): a finger's 44 px. */
 #tracking-time-day, #tracking-time-range { min-height: 2.75rem; }
+/* The slider's moment beside the day's choice, which keeps its place unseen while there is no day to pick: the words
+   wrap beside it, and the choice comes and goes moving nothing. */
+.tracking-time-head label { min-width: 0; }
 .service-account-pick,
 .virtual-rides-demo,
 .tracking-check {
