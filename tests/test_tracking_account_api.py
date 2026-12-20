@@ -24,7 +24,9 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
     def setUp(self):
         self.rider = _user("rider", first_name="Ivan", last_name="Petrov")
         self.org = _user("org", role=User.Role.ORGANIZER)
-        self.today = timezone.localdate()
+        # the events here have no place, so their zone is UTC: their days counted in it, not the site's -- from 00:00 to
+        # 05:00 in Almaty the site's today was UTC's tomorrow, and two tests failed (review)
+        self.today = timezone.now().astimezone(datetime.UTC).date()
 
     def _event(self, days=0, enabled=True, title="Race"):
         comp = _competition(
