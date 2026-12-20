@@ -222,6 +222,24 @@ def test_the_slider_goes_on_with_the_live_places(page: Page, live_server, ridden
     assert page.evaluate(_SLIDE, newest - 60_000) == newest - 60_000
     between = _settled_mark(page)
     assert new["y"] + 3 < between["y"] < old["y"] - 3, (new, between, old)
+    # looking back, a poll brings a newer place: the range stands still; back at its right end, the newest moment is
+    # said at once, not a poll later (review)
+    newer = newest + 120_000
+    rider.update(lat=43.2095, at=newer)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(500)
+    assert page.evaluate("+document.getElementById('tracking-time-range').max") == newest
+    page.evaluate(
+        "() => { const r = document.getElementById('tracking-time-range');"
+        " r.value = r.max; r.dispatchEvent(new Event('input')); }"
+    )
+    assert page.evaluate("+document.getElementById('tracking-time-range').max") == newer
+    said = page.evaluate(
+        "(t) => new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })"
+        ".format(new Date(t))",
+        newer,
+    )
+    expect(page.locator("#tracking-time-said")).to_have_text(said)
 
 
 @pytest.mark.django_db(transaction=True)
