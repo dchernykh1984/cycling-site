@@ -18,7 +18,7 @@
   <h1 class="h3 mb-2">{% trans "Timing by tracks" %}</h1>
   <p class="mb-4">{% trans "Riders record their ride with the tracker app on their phones. The site keeps their tracks and writes where they cross the event's gates into the timing streams, as one more device the protocol generator reads." %}</p>
 
-  <form method="post" class="mb-4" id="tracking-settings-form">
+  <form method="post" class="mb-4" id="tracking-settings-form" data-editors-only="{{ editors_only }}">
     {% csrf_token %}
     {% include "tracking/_check.html" with field=form.enabled %}
     {% include "tracking/_number.html" with field=form.priority %}
@@ -28,8 +28,12 @@
     <h2 class="h5 mt-4">{% trans "The riders on the event's map" %}</h2>
     {% include "tracking/_choices.html" with field=form.audience %}
     {% include "tracking/_choices.html" with field=form.mark_fields %}
-    {% include "tracking/_number.html" with field=form.delay_s %}
-    {% include "tracking/_check.html" with field=form.delay_moving_only %}
+    {% comment %}The readers' delay, muted while only those who may edit the event see the riders: they see them at
+    once (tracking-settings.js).{% endcomment %}
+    <div id="tracking-delay"{% if form.delay_s.errors or form.delay_moving_only.errors %} data-errors{% endif %}>
+      {% include "tracking/_number.html" with field=form.delay_s %}
+      {% include "tracking/_check.html" with field=form.delay_moving_only %}
+    </div>
     <button type="submit" class="btn btn-primary">{% trans "Save settings" %}</button>
   </form>
 
@@ -205,5 +209,6 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 {% include "_map_layers.html" %}
 {{ gates_data|json_script:"tracking-gates-data" }}
+<script src="{% static 'tracking/tracking-settings.js' %}"></script>
 <script src="{% static 'tracking/gates-editor.js' %}"></script>
 {% endblock %}

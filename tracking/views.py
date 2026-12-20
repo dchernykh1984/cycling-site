@@ -29,7 +29,18 @@ from trainer.app_tokens import CHALLENGE
 from . import access, files, keys, shown, watch
 from . import help as calls
 from .forms import TrackingSettingsForm, gate_dict
-from .models import EventTracking, FileState, Gate, GateKind, HelpCall, SourceKind, Track, TrackerKey, TrackSource
+from .models import (
+    Audience,
+    EventTracking,
+    FileState,
+    Gate,
+    GateKind,
+    HelpCall,
+    SourceKind,
+    Track,
+    TrackerKey,
+    TrackSource,
+)
 
 
 def settings_page(request, pk: int):
@@ -53,6 +64,7 @@ def settings_page(request, pk: int):
         {
             "competition": competition,
             "form": form,
+            "editors_only": Audience.EDITORS,
             "meta_title": gettext("Timing by tracks"),
             "gates_data": {
                 "api": f"/api/v1/competitions/{competition.pk}/tracking/gates",

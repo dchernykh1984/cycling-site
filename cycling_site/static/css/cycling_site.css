@@ -1085,6 +1085,17 @@ main .article-body h3 {
     min-height: 2.75rem;
     cursor: pointer;
 }
+/* The readers' delay while only those who may edit the event see the riders: muted as a disabled control is, its box
+   no fainter than its words. */
+.tracking-muted {
+    opacity: 0.5;
+}
+.tracking-muted .tracking-check {
+    cursor: default;
+}
+.tracking-muted .form-check-input:disabled {
+    opacity: 1;
+}
 /* The page of all rides: its route's field and its button a finger's 44 px, as its box's row is. */
 .virtual-rides-filters .form-control,
 .virtual-rides-filters .btn {
