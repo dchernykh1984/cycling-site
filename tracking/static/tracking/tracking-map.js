@@ -214,6 +214,7 @@
   // the slider's moment on the map: live at its right end on the last day, else every rider where they were then
   function show() {
     live = +range.value >= +range.max && daySelect.selectedIndex >= daySelect.options.length - 1;
+    if (live) { toLast(); }  // back at its right end: on to the riders' newest moment, which polls brought meanwhile
     if (!live) { drawPast(); } else if (latest) { drawLive(latest); }
     say(Math.max(+range.value, floor));
   }
