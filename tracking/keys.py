@@ -44,6 +44,9 @@ class Refusal(enum.Enum):
     REJECTED = enum.auto()
     OFF = enum.auto()  # the event has timing by tracks off
     OVER = enum.auto()  # its keys would end at once
+    # the phone's key for the entry was taken back -- by its member or the event's editor --: the account does not
+    # give it again by itself; the event page's button, the member's own word, does (review)
+    REVOKED = enum.auto()
 
 
 def refusal(user, entry: CompetitionRegistration) -> Refusal | None:
@@ -223,11 +226,21 @@ def touch_account(account: TrackerAccount) -> None:
         account.used_at = now
 
 
-def coming_entries(user) -> list[CompetitionRegistration]:
+def _revoked(registration, installation: str) -> bool:
+    return TrackerKey.objects.filter(
+        registration=registration, installation=installation, revoked_at__isnull=False
+    ).exists()
+
+
+def coming_entries(user, installation: str = "") -> list[CompetitionRegistration]:
     """The member's entries the app may send for whose window has not closed, the soonest first: an event over
-    lists nothing, though its keys still take its calls a week."""
+    lists nothing, though its keys still take its calls a week; nor one whose key the phone had taken back."""
     now = timezone.now()
-    entries = [entry for entry in sending_entries(user) if now <= entry.competition.tracking.window()[1]]
+    entries = [
+        entry
+        for entry in sending_entries(user)
+        if now <= entry.competition.tracking.window()[1] and not (installation and _revoked(entry, installation))
+    ]
     return sorted(entries, key=lambda entry: (entry.competition.tracking.window()[0], entry.pk))
 
 
@@ -252,6 +265,8 @@ def key_for(account: TrackerAccount, entry_id: int) -> tuple[str, TrackerKey] | 
     why = refusal(account.user, entry)
     if why is not None:
         return why
+    if _revoked(entry, account.installation):
+        return Refusal.REVOKED
     with transaction.atomic():
         TrackerKey.objects.filter(registration=entry, installation=account.installation).delete()
         secret = secrets.token_urlsafe(32)

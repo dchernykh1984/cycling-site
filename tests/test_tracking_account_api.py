@@ -182,3 +182,19 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         self.assertEqual(self.client.delete(f"/api/v1/tracking/accounts/{theirs.pk}").status_code, 204)
         self.assertEqual(self.client.get("/api/v1/tracker/entries", **self._bearer(token)).status_code, 401)
         self.assertTrue(TrackerAccount.objects.filter(user=other).exists())
+
+    def test_a_key_taken_back_is_not_given_again_by_the_account_but_by_the_event_pages_button(self):
+        """The cabinet's "Revoke" said the phone sends no more, and the account gave it a new key by itself (review):
+        taken back, the entry is listed no more for that phone and its key refused, till the member's own button."""
+        entry = _registration(self._event(), user=self.rider)
+        token = self._token()
+        self.client.post(f"/api/v1/tracker/entries/{entry.pk}/key", **self._bearer(token))
+        keys.revoke(TrackerKey.objects.get())
+        resp = self.client.post(f"/api/v1/tracker/entries/{entry.pk}/key", **self._bearer(token))
+        self.assertEqual(resp.status_code, 409)
+        self.assertEqual(self._entries(token), {"entries": [], "pick": None})
+        code = keys.issue_code(self.rider, entry)
+        self.assertEqual(self.post("/api/v1/tracker/keys", {"code": code, "installation": PHONE}).status_code, 200)
+        again = self.client.post(f"/api/v1/tracker/entries/{entry.pk}/key", **self._bearer(token))
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(self._entries(token)["pick"], entry.pk)
