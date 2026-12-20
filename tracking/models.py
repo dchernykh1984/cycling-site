@@ -104,11 +104,12 @@ class EventTracking(models.Model):
         EventTracking.objects.filter(pk=self.pk).update(key=uuid.uuid4(), key_version=models.F("key_version") + 1)
         self.refresh_from_db(fields=["key", "key_version"])
 
-    def window(self) -> tuple[datetime.datetime, datetime.datetime]:
+    def window(self, zone=None) -> tuple[datetime.datetime, datetime.datetime]:
         """When tracks are taken (FR-003): from the first day's start to the last day's end in the event's zone, and
-        the margin round them; worked out from the event's dates on each use, so a postponed event moves it."""
+        the margin round them; worked out from the event's dates on each use, so a postponed event moves it.
+        ``zone``, the event's own, where the caller has it already: finding it walks the event's place."""
         event = self.competition
-        zone = event.timezone
+        zone = zone or event.timezone
         margin = datetime.timedelta(hours=self.margin_h)
         first = datetime.datetime.combine(event.date_start, datetime.time(), tzinfo=zone)
         after_last = datetime.datetime.combine(

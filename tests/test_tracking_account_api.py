@@ -15,6 +15,9 @@ from trainer.app_tokens import s256
 
 PHONE = "0123456789abcdef0123456789abcdef"
 VERIFIER = "v" * 43
+#: The queries an entry of the list costs at most -- its sending checks, its place's zone, its bib --: 6.75
+#: measured, 12.75 when each window was worked out five times (review)
+PER_ENTRY_QUERIES = 8
 
 
 class TrackerAccountApiTest(TestCase, ApiTestMixin):
@@ -233,3 +236,32 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         closed = _registration(self._event(days=-2, title="Two days ago"), user=self.rider)
         self.assertIsNone(keys.refusal(self.rider, closed))  # its keys would still send
         self.assertEqual(self._entries(self._token()), {"entries": [], "pick": None})
+
+    def test_the_list_works_each_events_window_out_once(self):
+        """Each entry's window was worked out five times, each walking the event's place for its zone: 87 queries for
+        six entries at a place without its own point (review). Measured as each entry's share of the queries."""
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from api.tests import _city
+
+        token = self._token()
+        city = _city()  # no point of its own, nor above it: the zone looked for up the tree each time
+
+        def entries_at_a_place(days):
+            for day in days:
+                comp = self._event(days=day)
+                comp.location = city.add_child(name=f"Venue {day}", name_ru=f"Venue {day}")
+                comp.save(update_fields=["location"])
+                _registration(comp, user=self.rider)
+
+        def count():
+            with CaptureQueriesContext(connection) as seen:
+                self._entries(token)
+            return len(seen)
+
+        entries_at_a_place((1, 2))
+        two = count()
+        entries_at_a_place((3, 4, 5, 6))
+        six = count()
+        self.assertLessEqual((six - two) / 4, PER_ENTRY_QUERIES, (two, six))

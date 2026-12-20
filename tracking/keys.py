@@ -8,6 +8,7 @@ verifier for the account's token: the app lists the member's entries with it and
 taken by itself.
 """
 
+import dataclasses
 import datetime
 import enum
 import hmac
@@ -72,7 +73,7 @@ def sending_entries(user, competition=None) -> list[CompetitionRegistration]:
         return []
     entries = CompetitionRegistration.objects.filter(
         user=user, is_rejected=False, competition__tracking__enabled=True, competition__is_deleted=False
-    ).select_related("competition", "category")
+    ).select_related("competition__tracking", "competition__location", "category")
     if competition is not None:
         entries = entries.filter(competition=competition)
     return [entry for entry in entries.order_by("competition__date_start", "pk") if refusal(user, entry) is None]
@@ -237,33 +238,46 @@ def _revoked(registration, installation: str) -> bool:
     ).exists()
 
 
-def coming_entries(user, installation: str = "") -> list[CompetitionRegistration]:
+@dataclasses.dataclass(frozen=True)
+class Coming:
+    """An entry the app may send for, its event's window and the day now is in its zone worked out once: each
+    working-out walks the event's place for its zone, and the list did it five times an entry (review)."""
+
+    entry: CompetitionRegistration
+    opens: datetime.datetime
+    closes: datetime.datetime
+    today: datetime.date
+
+
+def coming_entries(user, installation: str = "") -> list[Coming]:
     """The member's entries the app may send for whose window has not closed, the soonest first: an event over
     lists nothing, though its keys still take its calls a week; nor one whose key the phone had taken back."""
     now = timezone.now()
-    entries = [
-        entry
-        for entry in sending_entries(user)
-        if now <= entry.competition.tracking.window()[1] and not (installation and _revoked(entry, installation))
-    ]
-    return sorted(entries, key=lambda entry: (entry.competition.tracking.window()[0], entry.pk))
+    found = []
+    for entry in sending_entries(user):
+        event = entry.competition
+        zone = event.timezone
+        opens, closes = event.tracking.window(zone)
+        if now <= closes and not (installation and _revoked(entry, installation)):
+            found.append(Coming(entry, opens, closes, now.astimezone(zone).date()))
+    return sorted(found, key=lambda coming: (coming.opens, coming.entry.pk))
 
 
-def nearest(entries: list[CompetitionRegistration]) -> CompetitionRegistration | None:
+def nearest(entries: list[Coming]) -> Coming | None:
     """The entry the app takes by itself (the maintainer, 2026-12-20): the one whose event is today, its days in its
     own zone; else the one whose event comes next; None where two share that place -- two events today, two on the
     next one's day --: the member chooses in the app. Not by the windows: their margins overlap, and races on two days
     running had two open on each race day (review)."""
-    now = timezone.now()
-    days = {}
-    for entry in entries:
-        event = entry.competition
-        days[entry.pk] = (now.astimezone(event.timezone).date(), event.date_start, event.date_end or event.date_start)
-    today = [entry for entry in entries if days[entry.pk][1] <= days[entry.pk][0] <= days[entry.pk][2]]
+
+    def days(coming: Coming) -> tuple[datetime.date, datetime.date]:
+        event = coming.entry.competition
+        return event.date_start, event.date_end or event.date_start
+
+    today = [coming for coming in entries if days(coming)[0] <= coming.today <= days(coming)[1]]
     if not today:
-        ahead = [entry for entry in entries if days[entry.pk][1] > days[entry.pk][0]]
-        first = min((days[entry.pk][1] for entry in ahead), default=None)
-        today = [entry for entry in ahead if days[entry.pk][1] == first]
+        ahead = [coming for coming in entries if days(coming)[0] > coming.today]
+        first = min((days(coming)[0] for coming in ahead), default=None)
+        today = [coming for coming in ahead if days(coming)[0] == first]
     return today[0] if len(today) == 1 else None
 
 
