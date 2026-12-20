@@ -104,7 +104,8 @@ rider's track file.
    /api/v1/tracker/entries/{entry}/key` gives the phone's key for one, answering as the code's exchange does (404 for
    an entry not the member's own, 409 for one that may not send). `DELETE /api/v1/tracker/accounts/current` signs the
    app out; the keys it got stay. The token opens nothing else -- no participant's powers --, dies with its member's
-   account switched off, and the cabinet's "Tracker phones" lists each phone signed in to the account with "Revoke".
+   account switched off, and the cabinet's "Tracker phones" lists each phone signed in to the account with "Revoke",
+   as `GET /api/v1/tracking/accounts` and `DELETE /api/v1/tracking/accounts/{id}` do for the member.
 
 Every page carrying a code is `no-store`, names itself to no other site (`Referrer-Policy: same-origin`: with no
 referrer at all a browser sends a form's `Origin` as `null`, which the CSRF check refuses) and asks not to be indexed.
