@@ -2,7 +2,7 @@
 
 from django.test import TestCase
 from django.urls import reverse
-from django.utils.translation import override
+from django.utils.translation import gettext, override
 
 from accounts.models import User
 from api.tests import _competition, _user
@@ -34,6 +34,16 @@ class TrackingSettingsPageTest(TestCase):
         self.assertContains(resp, 'id="tracking-gates-data"')
         self.assertContains(resp, f"/api/v1/competitions/{self.comp.pk}/tracking/gates")
         self.assertContains(resp, '"radius_m": 30')
+
+    def test_who_sees_the_riders_says_those_who_may_edit_see_them_always_with_no_delay(self):
+        self.client.force_login(self.author)
+        hint_id = "id_audience_helptext"
+        with override("ru"):
+            resp = self.client.get(reverse("tracking_settings", args=[self.comp.pk]))
+            hint = gettext("Those who may edit the event always see the riders, with no delay.")
+        self.assertNotEqual(hint, "Those who may edit the event always see the riders, with no delay.")
+        self.assertContains(resp, f'<fieldset class="mb-3" aria-describedby="{hint_id}">')
+        self.assertContains(resp, f'id="{hint_id}">{hint}</div>')
 
     def test_saving_switches_it_on_and_keeps_the_settings(self):
         self.client.force_login(self.author)

@@ -7661,3 +7661,7 @@ msgstr "Каждый день — отдельный этап"
 #: tracking/forms.py
 msgid "Each day its own start, its own window for readers and its own finish. Off: the event is one race, through midnight too."
 msgstr "У каждого дня свой старт, своё окно для зрителей и свой финиш. Выключено: мероприятие — одна гонка, в том числе через полночь."
+
+#: tracking/forms.py
+msgid "Those who may edit the event always see the riders, with no delay."
+msgstr "Те, кто может редактировать мероприятие, видят всегда и без задержки."

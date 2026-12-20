@@ -68,6 +68,7 @@ class TrackingSettingsForm(forms.ModelForm):
                 "more timing device for the protocol generator."
             ),
             "priority": _("1 to 99, the smaller the more trusted; a chronometer that names none is 50."),
+            "audience": _("Those who may edit the event always see the riders, with no delay."),
             "delay_s": _("Readers see the riders this much later; 0 for none. Those who may edit the event see now."),
             "delay_moving_only": _("Readers see a rider who stopped only once the delay has passed his stop."),
             "silent_after_s": _("A rider whose phone sends nothing this long is marked silent for you."),
