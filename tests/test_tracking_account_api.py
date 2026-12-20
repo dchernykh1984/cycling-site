@@ -272,3 +272,14 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         last_night = _registration(self._event(days=-1, title="Brevet"), user=self.rider)
         _registration(self._event(days=7, title="Next week"), user=self.rider)
         self.assertEqual(self._entries(self._token())["pick"], last_night.pk)
+
+    def test_a_key_the_phone_gave_back_does_not_come_back_by_itself(self):
+        """What was taken off the phone -- by the phone itself too -- is not put back on it by the account (review)."""
+        entry = _registration(self._event(), user=self.rider)
+        token = self._token()
+        key = self.client.post(f"/api/v1/tracker/entries/{entry.pk}/key", **self._bearer(token)).json()["key"]
+        self.assertEqual(self.client.delete("/api/v1/tracker/keys/current", **self._bearer(key)).status_code, 204)
+        self.assertEqual(self._entries(token), {"entries": [], "pick": None})
+        self.assertEqual(
+            self.client.post(f"/api/v1/tracker/entries/{entry.pk}/key", **self._bearer(token)).status_code, 409
+        )
