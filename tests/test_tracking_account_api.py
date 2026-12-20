@@ -86,7 +86,10 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
 
     def test_a_new_sign_in_of_the_same_phone_replaces_the_old(self):
         old = self._token()
+        long_ago = timezone.now() - datetime.timedelta(days=30)
+        TrackerAccount.objects.update(created_at=long_ago)
         new = self._token()
+        self.assertGreater(TrackerAccount.objects.get().created_at, long_ago)  # the cabinet tells the new sign-in's day
         self.assertEqual(TrackerAccount.objects.count(), 1)
         self.assertEqual(self.client.get("/api/v1/tracker/entries", **self._bearer(old)).status_code, 401)
         self.assertEqual(self.client.get("/api/v1/tracker/entries", **self._bearer(new)).status_code, 200)
