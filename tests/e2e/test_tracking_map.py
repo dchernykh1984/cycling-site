@@ -107,8 +107,8 @@ def _settled_mark(page: Page):
     return before
 
 
-def _open_the_slider(page: Page):
-    page.locator("#tracking-time").press("Enter")
+def _slider_ready(page: Page):
+    # the ways come by themselves once there are riders to show: no button opens the slider (the maintainer, 2026-12-20)
     expect(page.locator("#tracking-time-range")).to_be_enabled()
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(1)
 
@@ -122,56 +122,123 @@ _SLIDE = (
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 def test_on_a_phone_a_reader_moves_the_riders_back_in_time_and_back_to_now(page: Page, live_server, ridden, lang):
-    """Issue #679: the slider sets the mark where the rider was at the moment picked; closed, the live mark is back."""
+    """Issue #679, no button (the maintainer, 2026-12-20): at the slider's right end the map is live -- a call for help
+    is said --; left of it the mark stands where the rider was at the moment picked; back at its right end, live."""
+    entry = CompetitionRegistration.objects.get(competition=ridden).pk
+    live_answer = {
+        "riders": [{"registration": entry, "fields": {"bib": "77"}, "lat": 43.208, "lon": 76.9, "help": True}],
+        "late_s": 0,
+        "silent_after_s": 1800,
+    }
+    page.route("**/tracking/positions", lambda route: route.fulfill(json=live_answer))
     page.set_viewport_size({"width": 360, "height": 800})
     page.goto(f"{live_server.url}/{lang}/calendar/{ridden.pk}/")
     page.add_style_tag(content=NO_FADES)
-    expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
+    help_words = page.locator("#tracking-riders-note").get_attribute("data-help") or ""
+    assert help_words
+    # a mark drawn anew leaves its old words fading for Leaflet's 200 ms: counted, never read in that while
+    tooltip = page.locator(".leaflet-tooltip")
+    expect(page.locator(".leaflet-tooltip", has_text=help_words)).to_have_count(1)
+    _slider_ready(page)
     live = _settled_mark(page)
-    button = page.locator("#tracking-time")
-    _open_the_slider(page)
-    expect(button).to_have_attribute("aria-expanded", "true")
+    expect(page.locator("#tracking-time")).to_have_count(0)  # no button to open it
     slider = page.locator("#tracking-time-range")
     expect(page.locator("#tracking-time-said")).not_to_be_empty()
-    # it opens at the riders' last moment, reached by whole minutes back from it: on their live place
+    # it stands at the riders' last moment, reached by whole minutes back from it: the live map
     assert page.evaluate(
         "(() => { const r = document.getElementById('tracking-time-range');"
         " return +r.value === +r.max && (r.max - r.min) % 60000 === 0; })()"
     )
-    last = _settled_mark(page)
-    assert abs(last["y"] - live["y"]) < 2, (last, live)
     page.evaluate(
         "() => { const r = document.getElementById('tracking-time-range');"
         " r.value = String(+r.max - 60000); r.dispatchEvent(new Event('input')); }"
     )
+    expect(tooltip).to_have_count(1)
+    expect(tooltip).to_have_text("77")  # the moment picked: where the rider was, no live words
     earlier = _mark_box(page)
-    assert earlier["y"] > last["y"] + 5, (earlier, last)  # a minute before, further south
-    for control in (button, slider):
-        box = control.bounding_box()
-        assert box and round(box["height"], 1) >= 44, box
+    assert earlier["y"] > live["y"] + 5, (earlier, live)  # a minute before, further south
+    box = slider.bounding_box()
+    assert box and round(box["height"], 1) >= 44, box
     assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
-    button.press("Enter")
-    expect(button).to_have_attribute("aria-expanded", "false")
-    expect(slider).to_be_hidden()
-    # the live mark back in its place
-    page.wait_for_function(
-        "(y) => { const top = document.getElementById('competition-map').getBoundingClientRect().top;"
-        " return [...document.querySelectorAll('#competition-map path.leaflet-interactive:not(.tracking-gate-shape)')]"
-        ".some(p => { const r = p.getBoundingClientRect(); return r.width < 40 && Math.abs(r.top - top - y) < 2; }); }",
-        arg=live["y"],
+    page.evaluate(
+        "() => { const r = document.getElementById('tracking-time-range');"
+        " r.value = r.max; r.dispatchEvent(new Event('input')); }"
     )
+    expect(tooltip).to_have_count(1)
+    expect(page.locator(".leaflet-tooltip", has_text=help_words)).to_have_count(1)  # live again
+    back = _settled_mark(page)  # measured as the live mark was: a help mark's wide stroke and all
+    assert abs(back["y"] - live["y"]) < 2, (back, live)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_before_the_riders_set_off_the_slider_waits_and_nothing_shows_and_goes(
+    page: Page, live_server, approved_competition
+):
+    """Pressed before the start, "By time" showed its slider for a second and took it away (the maintainer,
+    2026-12-20): the slider stands from the first, disabled, and no ways are asked for while nobody rides."""
+    EventTracking.objects.create(competition=approved_competition, enabled=True, audience=Audience.EVERYONE)
+    asked = []
+
+    def count(route):
+        asked.append(route.request.url)
+        route.continue_()
+
+    page.route("**/tracking/history", count)
+    page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/")
+    panel = page.locator("#tracking-time-panel")
+    slider = page.locator("#tracking-time-range")
+    expect(panel).to_be_visible()
+    expect(slider).to_be_disabled()
+    page.wait_for_load_state("load")
+    before = panel.bounding_box()
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # a poll at once
+    page.wait_for_timeout(1500)
+    expect(panel).to_be_visible()
+    expect(slider).to_be_disabled()
+    assert panel.bounding_box() == before
+    assert not asked
+    expect(page.locator("#tracking-time")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_slider_goes_on_with_the_live_places(page: Page, live_server, ridden):
+    """The ways asked once, the places each poll brings go on their ends: the slider's right end with them, and a
+    moment between the ways' last point and the newest place has the rider between them."""
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    page.add_style_tag(content=NO_FADES)
+    _slider_ready(page)
+    old = _settled_mark(page)
+    entry = CompetitionRegistration.objects.get(competition=ridden).pk
+    newest = int(timezone.now().timestamp() * 1000) + 60_000
+    rider = {"registration": entry, "fields": {"bib": "77"}, "lat": 43.209, "lon": 76.9, "at": newest}
+    page.route("**/tracking/positions", lambda route: route.fulfill(json={"riders": [rider], "late_s": 0}))
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the poll, at once
+    page.wait_for_function(f"+document.getElementById('tracking-time-range').max === {newest}")
+    assert page.evaluate(
+        "(() => { const r = document.getElementById('tracking-time-range'); return r.value === r.max; })()"
+    )
+    new = _settled_mark(page)
+    assert new["y"] < old["y"] - 5, (new, old)  # live, on the newest place: further north
+    assert page.evaluate(_SLIDE, newest - 60_000) == newest - 60_000
+    between = _settled_mark(page)
+    assert new["y"] + 3 < between["y"] < old["y"] - 3, (new, between, old)
 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_rider_the_site_gives_no_more_leaves_the_slider_too(page: Page, live_server, ridden):
-    """Hidden or rejected while the slider is open, a rider left the live marks alone and stayed on it (review)."""
+    """Hidden or rejected while the reader looks back, a rider left the live marks alone and stayed on it (review)."""
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
     page.add_style_tag(content=NO_FADES)
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
-    _open_the_slider(page)
+    _slider_ready(page)
+    page.evaluate(
+        "() => { const r = document.getElementById('tracking-time-range');"
+        " r.value = String(+r.max - 60000); r.dispatchEvent(new Event('input')); }"
+    )  # looking back
     page.route("**/tracking/positions", lambda route: route.fulfill(json={"riders": [], "late_s": 0}))
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the poll, at once
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(0)
+    expect(page.locator("#tracking-time-range")).to_be_disabled()  # nobody left on it: it waits again
 
 
 @pytest.mark.django_db(transaction=True)
@@ -197,7 +264,7 @@ def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Pag
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
     page.add_style_tag(content=NO_FADES)
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
-    _open_the_slider(page)
+    _slider_ready(page)
     assert page.evaluate(_SLIDE, start + 60_000) == start + 60_000  # a clamped slide would measure nothing (review)
     before_the_hole = _settled_mark(page)
     assert page.evaluate(_SLIDE, start + 1_860_000) == start + 1_860_000  # half an hour into the hole
@@ -222,7 +289,7 @@ def test_a_race_of_days_picks_its_day_by_numbers_in_kazakh_too(page: Page, live_
     )
     page.goto(f"{live_server.url}/kk/calendar/{ridden.pk}/")
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
-    _open_the_slider(page)
+    _slider_ready(page)
     days = page.locator("#tracking-time-day option").all_inner_texts()
     assert len(days) >= 2 and all(re.fullmatch(r"\d{2}\.\d{2}", day) for day in days), days
     assert not re.search(r"[A-Za-z]", page.locator("#tracking-time-said").inner_text())
@@ -246,8 +313,7 @@ def test_a_riders_words_on_the_map_are_shown_as_text(page: Page, live_server, ri
 def test_the_words_under_the_map_read_in_this_skin(page: Page, live_server, ridden):
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
     page.add_style_tag(content=NO_FADES)
-    page.locator("#tracking-time").press("Enter")  # the time slider's words too (issue #679)
-    expect(page.locator("#tracking-time-said")).not_to_be_empty()
+    expect(page.locator("#tracking-time-said")).not_to_be_empty()  # the time slider's words too (issue #679)
     shortfalls = []
     for control in page.locator(".tracking-riders-controls .btn, .tracking-riders-controls .small").all():
         for state in ("rest", "hover", "focus"):

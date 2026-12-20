@@ -1,7 +1,7 @@
 /* The riders of timing by tracks on the event's map (issue #447, research R11): their marks polled every 15 s while
    the page is seen, a rider's track drawn when their mark is tapped -- no line across a break --, full screen, by
-   the browser's own where it has it, else the map fixed over the page, and a time slider (issue #679). What a reader
-   is given is the site's to say: nothing here asks for more. */
+   the browser's own where it has it, else the map fixed over the page, and a time slider live at its right end
+   (issue #679). What a reader is given is the site's to say: nothing here asks for more. */
 (function () {
   'use strict';
 
@@ -112,41 +112,45 @@
   }
 
   function draw(answer) {
-    if (past) {
-      // the slider's moment is on the map, the live marks waiting till it is closed -- but a rider the site gives this
-      // reader no more (hidden, rejected) leaves the slider too, and their open track with them
-      var given = answer.riders.map(function (rider) { return rider.registration; });
-      var kept = past.filter(function (rider) { return given.indexOf(rider.registration) !== -1; });
-      if (!kept.length) { closePast(); return; }  // nobody left on it
-      if (kept.length !== past.length) { past = kept; drawPast(); }
-      if (opened !== null && given.indexOf(opened) === -1) { close(); }
-      return;
-    }
+    latest = answer;
+    var ids = answer.riders.map(function (rider) { return rider.registration; });
+    if (opened !== null && ids.indexOf(opened) === -1) { close(); }  // the rider hidden, or not to be seen
+    if (past) { keepOn(answer); } else if (ids.length) { askWays(); }
+    if (live) { drawLive(answer); }
+  }
+
+  // the riders as the site gives this reader now: the slider at its right end, or a map with no slider
+  function drawLive(answer) {
     var list = answer.riders.map(function (rider) {
       return { registration: rider.registration, at: [rider.lat, rider.lon], words: label(rider), help: rider.help };
     });
     drawMarks(list);
     var bounds = list.map(function (m) { return m.at; });
     if (!fitted && bounds.length) { map.fitBounds(bounds, { maxZoom: 15, padding: [30, 30] }); fitted = true; }
-    var given = answer.riders.some(function (rider) { return rider.registration === opened; });
-    if (opened !== null && given) { open(opened); } else if (opened !== null) { close(); }
+    if (opened !== null) { open(opened); }  // the open track drawn on to the rider's newest place
   }
 
-  // The time slider (issue #679): every rider where they were at the moment picked, from the ways the site gives the
-  // reader -- an editor's whole, anyone else's from their window's opening to their shown moment, no later --; between
-  // two points of a way the place is drawn on the straight line by the time, never across a break
-  var timeButton = document.getElementById('tracking-time');
-  var timePanel = document.getElementById('tracking-time-panel');
+  // The time slider (issue #679), with no button to open it (the maintainer, 2026-12-20): at its right end the map is
+  // live, as the site gives this reader now; left of it every rider stands where they were at the moment picked, from
+  // the ways the site gives the reader -- an editor's whole, anyone else's from their window's opening to their shown
+  // moment, no later -- and the live places come since; between two points of a way the place is drawn on the
+  // straight line by the time, never across a break. Before the riders set off it waits, disabled: nothing shows and
+  // goes again.
   var range = document.getElementById('tracking-time-range');
   var daySelect = document.getElementById('tracking-time-day');
   var said = document.getElementById('tracking-time-said');
   var lang = document.documentElement.lang;
-  var past = null;  // while the slider is open: each rider's { registration, words, way }
+  var past = null;  // once the ways have come: each rider's { registration, words, way }
+  var live = true;  // the slider at its right end on the last day, or no slider: the live marks
+  var latest = null;  // the last live answer, drawn again when the slider comes back to its right end
   var HOLE_MS = 360000;  // a way's points are 5 min apart at most (a line point a 250 m or 5 min): more is a hole
   var STEP_MS = 60000;  // the slider's step, a minute
+  var ASK_AGAIN_MS = 60000;  // while no ways have come, asked again a minute later at most
   var first = 0;
   var last = 0;
   var floor = 0;  // the day's first moment shown
+  var asking = false;
+  var askedAt = 0;
   var asked = 0;  // the latest fetch of the ways: an older one's answer comes to nothing
 
   // the line's points, then the positions ahead of it, in time; a point after a break, or after a hole in the coverage
@@ -186,8 +190,14 @@
   function dayOf(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
   function nextDay(day) { var d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
 
+  // the moment in the 24-hour clock, with its day where the ways span more than one, and read out as words
+  function say(t) {
+    var time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
+    said.textContent = daySelect.options.length > 1 ? dayWords(t) + ' ' + time : time;
+    range.setAttribute('aria-valuetext', said.textContent);  // a moment read out, not its milliseconds
+  }
+
   function drawPast() {
-    if (!past) { return; }  // the ways not come yet
     var t = Math.max(+range.value, floor);  // the slider's left end, under a minute before the day: the day's first
     var list = [];
     past.forEach(function (rider) {
@@ -195,29 +205,30 @@
       if (at) { list.push({ registration: rider.registration, at: at, words: rider.words, help: false }); }
     });
     drawMarks(list);
-    var many = daySelect.options.length > 1;
-    var time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
-    said.textContent = many ? dayWords(t) + ' ' + time : time;
-    range.setAttribute('aria-valuetext', said.textContent);  // a moment read out, not its milliseconds
+  }
+
+  // the slider's moment on the map: live at its right end on the last day, else every rider where they were then
+  function show() {
+    live = +range.value >= +range.max && daySelect.selectedIndex >= daySelect.options.length - 1;
+    if (!live) { drawPast(); } else if (latest) { drawLive(latest); }
+    say(Math.max(+range.value, floor));
   }
 
   // the day's moments by whole minutes back from its last: the slider reaches the riders' last moment -- a minimum off
   // the minute rounded the maximum down, a minute behind them
-  function showDay(day, at) {
+  function setDay(day, at) {
     var hi = Math.min(nextDay(day) - 1, last);
     var lo = Math.max(day, first);
     floor = lo;
     range.min = String(hi - Math.ceil((hi - lo) / STEP_MS) * STEP_MS);
     range.max = String(hi);
     range.value = String(Math.min(Math.max(at, +range.min), hi));
-    drawPast();
   }
 
-  function openPast(answer) {
-    past = answer.riders.map(function (rider) {
-      return { registration: rider.registration, words: fieldWords(rider), way: wayOf(rider) };
-    }).filter(function (rider) { return rider.way.length; });
-    if (!past.length) { closePast(); return; }
+  // the slider at the riders' last moment, on the last of the days their ways span by the reader's clock -- a choice
+  // of the days where more than one --: where it opens, and where it goes on while it stands at its right end
+  function toLast() {
+    var many = daySelect.options.length > 1;
     first = Math.min.apply(null, past.map(function (rider) { return rider.way[0].t; }));
     last = Math.max.apply(null, past.map(function (rider) { return rider.way[rider.way.length - 1].t; }));
     daySelect.textContent = '';
@@ -227,38 +238,75 @@
       option.textContent = dayWords(day);
       daySelect.appendChild(option);
     }
-    daySelect.hidden = daySelect.options.length < 2;
-    map.invalidateSize();  // the day's choice, come with the ways, took some more of the map's height
     daySelect.value = String(dayOf(last));
-    showDay(dayOf(last), last);  // it opens where the riders were last: nothing jumps
+    daySelect.hidden = daySelect.options.length < 2;
+    if (many !== !daySelect.hidden) { map.invalidateSize(); }  // the day's choice took some of the map's height, or gave it
+    setDay(dayOf(last), last);
   }
 
-  function closePast() {
+  // nobody left to show on it, or no longer to be seen: the slider waits again, as before the riders set off
+  function forget() {
     past = null;
-    timeButton.setAttribute('aria-expanded', 'false');
-    timePanel.hidden = true;
-    map.invalidateSize();  // the panel gone, the map has its height back
-    poll();
+    live = true;
+    asked++;
+    range.disabled = true;
+    range.min = range.max = range.value = '0';
+    range.removeAttribute('aria-valuetext');
+    said.textContent = '';
+    daySelect.textContent = '';
+    if (!daySelect.hidden) { daySelect.hidden = true; map.invalidateSize(); }
   }
 
-  if (timeButton) {
-    timeButton.addEventListener('click', function () {
-      if (timeButton.getAttribute('aria-expanded') === 'true') { closePast(); return; }
-      timeButton.setAttribute('aria-expanded', 'true');
-      timePanel.hidden = false;
-      map.invalidateSize();  // the panel took some of the map's height: full screen's foot is seen
-      range.disabled = true;  // till the ways come: a moment picked before them was nobody's
-      var mine = ++asked;
-      var done = function (answer) {
-        if (mine !== asked || timeButton.getAttribute('aria-expanded') !== 'true') { return; }  // closed or asked again
-        if (answer && answer.moments) { range.disabled = false; openPast(answer); } else { closePast(); }
-      };
-      fetch(data.history, { credentials: 'same-origin' }).then(given).then(done, function () { done(null); });
+  // each live answer once the ways have come: a rider the site gives this reader no more leaves them, a newer place
+  // goes on the end of its rider's way -- a rider come since starts one --; at its right end the slider goes on with
+  // them, looking back it keeps the moment picked, the range standing still
+  function keepOn(answer) {
+    var known = {};
+    past.forEach(function (rider) { known[rider.registration] = rider; });
+    past = answer.riders.map(function (now) {
+      var rider = known[now.registration] || { registration: now.registration, way: [] };
+      rider.words = fieldWords(now);
+      var end = rider.way[rider.way.length - 1];
+      if (typeof now.at === 'number' && (!end || now.at > end.t)) {
+        rider.way.push({ lat: now.lat, lon: now.lon, t: now.at, cut: !!end && now.at - end.t > HOLE_MS });
+      }
+      return rider;
+    }).filter(function (rider) { return rider.way.length; });
+    if (!past.length) { forget(); return; }
+    if (live) { toLast(); say(+range.value); } else { drawPast(); }
+  }
+
+  function openPast(answer) {
+    past = answer.riders.map(function (rider) {
+      return { registration: rider.registration, words: fieldWords(rider), way: wayOf(rider) };
     });
-    range.addEventListener('input', drawPast);
+    if (latest) { keepOn(latest); }  // the places come meanwhile, and the riders still given alone
+    if (!past || !past.length) { past = null; return; }  // none yet: asked again with a later answer
+    range.disabled = false;
+    toLast();
+    say(+range.value);  // it opens at the riders' last moment, live: the marks drawn stay, nothing drawn again
+  }
+
+  // the ways, asked once there are riders to show -- while none have come, again a minute later at most, never twice
+  // at once -- from GET .../tracking/history
+  function askWays() {
+    if (!range || asking || Date.now() - askedAt < ASK_AGAIN_MS) { return; }
+    asking = true;
+    askedAt = Date.now();
+    var mine = ++asked;
+    var done = function (answer) {
+      asking = false;
+      if (mine === asked && !past && answer && answer.moments) { openPast(answer); }
+    };
+    fetch(data.history, { credentials: 'same-origin' }).then(given).then(done, function () { done(null); });
+  }
+
+  if (range) {
+    range.addEventListener('input', show);
     daySelect.addEventListener('change', function () {
       var day = +daySelect.value;
-      showDay(day, nextDay(day) - 1);  // the day's last moment the riders were seen
+      setDay(day, nextDay(day) - 1);  // the day's last moment the riders were seen
+      show();
     });
   }
 
@@ -269,7 +317,8 @@
       .then(function (answer) {
         if (answer) { draw(answer); }
         else if (answer === false) {  // no longer to be seen: nothing left as live, nor as it was
-          if (past) { past = null; timeButton.setAttribute('aria-expanded', 'false'); timePanel.hidden = true; map.invalidateSize(); }
+          if (past) { forget(); }
+          latest = null;
           marks.clearLayers();
           close();
         }

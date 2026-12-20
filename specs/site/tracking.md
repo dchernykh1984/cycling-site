@@ -202,17 +202,20 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    does what the thread lands for a track then -- a line, a recount, a file, a finish -- and a call answered or called
    off, an account deleted, a name, a group or a team put right. A rider, or an open track, the site says the reader
    may see no more (404, 403) leaves the map at its next poll; a passing refusal -- a limit, a fault -- keeps them.
-   Its "By time" (issue #679) opens a slider of the moment, with a day to pick where the riders' ways span more than
-   one day of the reader's clock (where every day is a stage, a reader other than an editor has the day being raced
-   alone -- their way is cut to that day's window; NEEDS CLARIFICATION: the maintainer's choice, raised in review of
-   #682): every rider stands where they were then, drawn between two points of their way by
-   the time and never across a break or a hole of more than six minutes in the coverage, from
-   `GET .../tracking/history` -- each rider `positions` gives the asker, with their way as
-   `GET .../tracking/tracks/{registration}` cuts it and ending where their mark stands, at once; a map late by
-   movement alone has no moments to give, so no slider (`moments` false, no riders). It opens at the riders' last
-   moment -- its minutes counted back from it --, the moment in the 24-hour clock and read out as words, the live
-   marks waiting till it is closed; a rider the site gives the reader no more leaves it at the next poll, and the
-   slider and its day take a finger's 44 px.
+   Its time slider (issue #679; no button opens it, the maintainer, 2026-12-20) stands under the map, disabled till
+   the riders set off -- nothing shows and goes --, with a day to pick where the riders' ways span more than one day
+   of the reader's clock (where every day is a stage, a reader other than an editor has the day being raced alone --
+   their way is cut to that day's window; NEEDS CLARIFICATION: the maintainer's choice, raised in review of #682). At
+   its right end, on the last day, the map is live, as the site gives the reader now; left of it every rider stands
+   where they were then, drawn between two points of their way by the time and never across a break or a hole of
+   more than six minutes in the coverage, from `GET .../tracking/history` -- asked once there are riders to show,
+   while none come again a minute later at most: each rider `positions` gives the asker, with their way as
+   `GET .../tracking/tracks/{registration}` cuts it and ending where their mark stands, at once -- and the live
+   places come since; a map late by movement alone has no moments to give, so no slider (`moments` false, no
+   riders). It stands at the riders' last moment -- its minutes counted back from it -- and goes on with them while
+   it is there; looking back, the moment picked stays, the range standing still. The moment is in the 24-hour clock
+   and read out as words; a rider the site gives the reader no more leaves it at the next poll -- nobody left, it
+   waits again --, and the slider and its day take a finger's 44 px.
 5. **Given** the event's editor, **Then** the settings page and `GET .../tracking/riders` watch every entry with a key
    or a track and every track whose entry is gone, the silent first -- one silent past the event's limit marked `!`
    with how long, on the page, in `silent` and on the map --, with holes, battery, phones and mocked positions;

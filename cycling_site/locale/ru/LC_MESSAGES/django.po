@@ -7632,11 +7632,6 @@ msgstr[2] "Карта показывает участников с отстав�
 
 #: tracking/templates/tracking/_riders_controls.html
 msgctxt "the riders on the map"
-msgid "By time"
-msgstr "По времени"
-
-#: tracking/templates/tracking/_riders_controls.html
-msgctxt "the riders on the map"
 msgid "Day"
 msgstr "День"
 

@@ -4,12 +4,6 @@ screen.{% endcomment %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-4 tracking-riders-controls">
   <button type="button" class="btn btn-outline-primary btn-sm" id="tracking-full-screen" aria-pressed="false"
           data-enter="{% trans 'Full screen' %}" data-leave="{% trans 'Leave full screen' %}">{% trans "Full screen" %}</button>
-  {% comment %}Issue #679: the riders where they were at a moment the reader picks; a map late by movement alone has no
-  moments to give, so no slider.{% endcomment %}
-  {% if not riders.moving_only %}
-  <button type="button" class="btn btn-outline-primary btn-sm" id="tracking-time" aria-expanded="false"
-          aria-controls="tracking-time-panel">{% trans "By time" context "the riders on the map" %}</button>
-  {% endif %}
   <span class="small" id="tracking-riders-note" data-finished="{% trans 'finished' context 'a rider' %}"
         data-help="{% trans 'A call for help' %}"
         data-help-late="{% trans 'the place shown is late, not where the rider is now: tell the organizers' %}"
@@ -17,11 +11,14 @@ screen.{% endcomment %}
         data-ago="{% trans 'min ago' context 'a position' %}">
     {% if riders.late_min and riders.moving_only %}{% blocktrans count minutes=riders.late_min %}The map shows the riders {{ minutes }} minute behind, counting only the time they move.{% plural %}The map shows the riders {{ minutes }} minutes behind, counting only the time they move.{% endblocktrans %}{% elif riders.late_min %}{% blocktrans count minutes=riders.late_min %}The map shows the riders {{ minutes }} minute late.{% plural %}The map shows the riders {{ minutes }} minutes late.{% endblocktrans %}{% else %}{% trans "The map shows the riders as they ride." %}{% endif %}
   </span>
+  {% comment %}Issue #679: the riders where they were at a moment the reader picks, live at the slider's right end;
+  disabled till the riders set off, no button to open it (the maintainer, 2026-12-20). A map late by movement alone
+  has no moments to give, so no slider.{% endcomment %}
   {% if not riders.moving_only %}
-  <div class="w-100" id="tracking-time-panel" hidden>
+  <div class="w-100" id="tracking-time-panel">
     <select class="form-select w-auto" id="tracking-time-day" aria-label="{% trans 'Day' context 'the riders on the map' %}" hidden></select>
     <label class="small d-block mt-1" for="tracking-time-range">{% trans "Moment on the map" %}: <output id="tracking-time-said" for="tracking-time-range"></output></label>
-    <input type="range" class="form-range" id="tracking-time-range" min="0" max="0" step="60000">
+    <input type="range" class="form-range" id="tracking-time-range" min="0" max="0" step="60000" disabled>
   </div>
   {% endif %}
 </div>
