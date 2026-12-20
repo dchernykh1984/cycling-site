@@ -78,7 +78,7 @@ class AccessTest(TestCase, ApiTestMixin):
         self.client.force_login(self.stranger)
         resp = self.client.get(url)
         self.assertRedirects(resp, detail, fetch_redirect_response=False)
-        self.assertEqual((resp["Referrer-Policy"], resp["X-Robots-Tag"]), ("no-referrer", "noindex"))
+        self.assertEqual((resp["Referrer-Policy"], resp["X-Robots-Tag"]), ("same-origin", "noindex"))
         self.assertTrue(TrackingInvite.objects.filter(user=self.stranger).exists())
         wrong = url.replace(str(self.tracking.key), str(uuid.uuid4()))
         self.assertEqual(self.client.get(wrong).status_code, 404)

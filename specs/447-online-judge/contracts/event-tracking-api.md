@@ -53,7 +53,7 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 - The secret link is a page, not an API operation: `/<lang>/calendar/<id>/tracking/open/<key>/`, the key in
   the path as an invitation's is. A signed-in reader who opens it is let in from then on and sent on to the
   event's page, the key gone from the address; one not signed in is sent to sign in and back. The page asks
-  not to be indexed and sends no referrer. On an invite-only event it lets in only those the event already lets
+  not to be indexed and names itself to no other site. On an invite-only event it lets in only those the event already lets
   in (research R9).
 - "Riders and their mentors" are the event's registered members and those who act for them
   (`accounts.managing.acts_for`); riders without an account are outside this stage.

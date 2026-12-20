@@ -111,8 +111,10 @@ def assetlinks(request):
 
 
 def _private(response):
-    """A page carrying a code: kept by no cache, named to no other site, listed by no search engine."""
-    response["Referrer-Policy"] = "no-referrer"
+    """A page carrying a code: kept by no cache, named to no other site, listed by no search engine. The site itself is
+    told where a form came from: with no referrer at all a browser sends a form's ``Origin`` as ``null``, and the CSRF
+    check refused the app's sign-in (the maintainer's phone, 2026-12-20)."""
+    response["Referrer-Policy"] = "same-origin"
     response["X-Robots-Tag"] = "noindex"
     return response
 
