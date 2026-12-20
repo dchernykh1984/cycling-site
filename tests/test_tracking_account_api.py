@@ -181,7 +181,7 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         token = self._token()
         theirs = TrackerAccount.objects.get()
         other = _user("other")
-        self._token(other)
+        self.assertEqual(self._sign_in(other, installation="f" * 32).status_code, 200)  # another phone
         self.client.force_login(self.rider)
         listed = self.client.get("/api/v1/tracking/accounts")
         self.assertEqual(listed.status_code, 200, listed.content)
@@ -294,3 +294,12 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         data = self._entries(self._token())
         self.assertIsNone(data["pick"])
         self.assertIn(monday.pk, [item["rider"]["entry"] for item in data["entries"]])
+
+    def test_a_phone_signed_in_to_another_account_is_signed_out_of_the_first(self):
+        """One a phone, whoever signed it in: signed in to B, a phone still answered for A and A's cabinet listed it
+        (review)."""
+        first = self._token()
+        other = _user("other")
+        self._token(other)
+        self.assertEqual(list(TrackerAccount.objects.values_list("user", flat=True)), [other.pk])
+        self.assertEqual(self.client.get("/api/v1/tracker/entries", **self._bearer(first)).status_code, 401)
