@@ -204,7 +204,11 @@ def tracker_open(request):
     code = request.GET.get("code", "")
     state = request.GET.get("state", "")
     state = state if keys.STATE.fullmatch(state) else ""
-    context = {"meta_title": gettext("The tracker app"), "download": settings.TRACKER_APP_DOWNLOAD_URL}
+    context = {
+        "meta_title": gettext("The tracker app"),
+        "download": settings.TRACKER_APP_DOWNLOAD_URL,
+        "from_app": bool(state),
+    }
     context |= _links(request, code, state) if code else {}
     return _private(render(request, "tracking/open.html", context))
 
