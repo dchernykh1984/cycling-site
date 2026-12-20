@@ -2,6 +2,10 @@
 
 The code comes from the event page's button or its scanned code (no challenge), or from the app's own sign-in (a PKCE
 challenge, S256), and lives five minutes, as the desktop app's (``trainer.app_tokens``). Only hashes are kept.
+
+The app's sign-in to the member's account (the maintainer, 2026-12-20) gets a code with no entry, exchanged with its
+verifier for the account's token: the app lists the member's entries with it and gets a key for one, the nearest
+taken by itself.
 """
 
 import datetime
@@ -16,7 +20,7 @@ from django.utils import timezone
 from registrations.models import CompetitionRegistration
 from trainer.app_tokens import APP_CODE_LIFETIME, VERIFIER, digest, s256
 
-from .models import EventTracking, TrackerCode, TrackerKey
+from .models import EventTracking, TrackerAccount, TrackerCode, TrackerKey
 
 #: A key ends this long after its event's window, the window worked out when it is used: a call for help is heard
 #: until then.
@@ -84,7 +88,8 @@ def exchange(code: str, installation: str, verifier: str = "") -> tuple[str, Tra
         return None
     with transaction.atomic():
         found = (
-            TrackerCode.objects.select_for_update()
+            # the code's own row locked: its entry is joined from the side a code with none leaves empty
+            TrackerCode.objects.select_for_update(of=("self",))
             .select_related("registration__competition")
             .filter(digest=digest(code or ""))
             .first()
@@ -92,6 +97,8 @@ def exchange(code: str, installation: str, verifier: str = "") -> tuple[str, Tra
         if found is None:
             return None
         found.delete()  # one exchange, right or wrong: a guessed verifier gets no second try
+        if found.registration is None:  # the account's code: its token is its own exchange's
+            return None
         if timezone.now() - found.created_at > APP_CODE_LIFETIME or not _verified(found.challenge, verifier):
             return None
         if not EventTracking.objects.filter(competition_id=found.registration.competition_id, enabled=True).exists():
@@ -162,3 +169,90 @@ def touch(key: TrackerKey) -> None:
 
 def revoke(key: TrackerKey) -> None:
     TrackerKey.objects.filter(pk=key.pk, revoked_at__isnull=True).update(revoked_at=timezone.now())
+
+
+# -- The app signed in to the account (the maintainer, 2026-12-20) ----------------------------------------------------
+
+
+def issue_account_code(user, challenge: str) -> str:
+    """A one-time code for the app's sign-in to the member's account, its PKCE challenge always: the caller checked
+    it."""
+    TrackerCode.objects.filter(created_at__lt=timezone.now() - APP_CODE_LIFETIME).delete()
+    code = secrets.token_urlsafe(32)
+    TrackerCode.objects.create(user=user, registration=None, digest=digest(code), challenge=challenge)
+    return code
+
+
+def exchange_account(code: str, installation: str, verifier: str) -> tuple[str, TrackerAccount] | None:
+    """The account's token for its code, once: within its lifetime and with the verifier its challenge was made
+    from. A key's code is not taken here, nor spent; the phone's earlier sign-in is replaced."""
+    if not INSTALLATION.fullmatch(installation or "") or not VERIFIER.fullmatch(verifier or ""):
+        return None
+    with transaction.atomic():
+        found = (
+            TrackerCode.objects.select_for_update()
+            .select_related("user")
+            .filter(digest=digest(code or ""), registration__isnull=True)
+            .first()
+        )
+        if found is None:
+            return None
+        found.delete()  # one exchange, right or wrong
+        fresh = timezone.now() - found.created_at <= APP_CODE_LIFETIME
+        if not (fresh and found.challenge and found.user.is_active and _verified(found.challenge, verifier)):
+            return None
+        TrackerAccount.objects.filter(user=found.user, installation=installation).delete()
+        secret = secrets.token_urlsafe(32)
+        account = TrackerAccount.objects.create(user=found.user, digest=digest(secret), installation=installation)
+    return secret, account
+
+
+def find_account(secret: str) -> TrackerAccount | None:
+    """The account's token while its member is active and nobody took it back."""
+    account = TrackerAccount.objects.select_related("user").filter(digest=digest(secret or "")).first()
+    return account if account is not None and account.user.is_active else None
+
+
+def touch_account(account: TrackerAccount) -> None:
+    now = timezone.now()
+    if account.used_at is None or now - account.used_at >= KEY_USE_EVERY:
+        TrackerAccount.objects.filter(pk=account.pk).update(used_at=now)
+        account.used_at = now
+
+
+def coming_entries(user) -> list[CompetitionRegistration]:
+    """The member's entries the app may send for whose window has not closed, the soonest first: an event over
+    lists nothing, though its keys still take its calls a week."""
+    now = timezone.now()
+    entries = [entry for entry in sending_entries(user) if now <= entry.competition.tracking.window()[1]]
+    return sorted(entries, key=lambda entry: (entry.competition.tracking.window()[0], entry.pk))
+
+
+def nearest(entries: list[CompetitionRegistration]) -> CompetitionRegistration | None:
+    """The entry the app takes by itself (the maintainer, 2026-12-20): the one whose window is open now, else the one
+    whose window opens first; None where two share that place -- two open now, two opening at once --: the member
+    chooses in the app."""
+    now = timezone.now()
+    opening = [entry for entry in entries if entry.competition.tracking.window()[0] <= now]
+    if not opening:
+        first = min((entry.competition.tracking.window()[0] for entry in entries), default=None)
+        opening = [entry for entry in entries if entry.competition.tracking.window()[0] == first]
+    return opening[0] if len(opening) == 1 else None
+
+
+def key_for(account: TrackerAccount, entry_id: int) -> tuple[str, TrackerKey] | Refusal:
+    """The phone's key for one of its member's entries, as the event page's button gives one: the entry the member's
+    own and sending; the phone's earlier key for it replaced."""
+    entry = CompetitionRegistration.objects.select_related("competition").filter(pk=entry_id).first()
+    if entry is None:
+        return Refusal.NOT_OWN
+    why = refusal(account.user, entry)
+    if why is not None:
+        return why
+    with transaction.atomic():
+        TrackerKey.objects.filter(registration=entry, installation=account.installation).delete()
+        secret = secrets.token_urlsafe(32)
+        key = TrackerKey.objects.create(
+            user=account.user, registration=entry, digest=digest(secret), installation=account.installation
+        )
+    return secret, key

@@ -79,6 +79,24 @@ class TrackerKeyAuth(HttpBearer):
         return found
 
 
+class TrackerAccountAuth(HttpBearer):
+    """The tracker app signed in to its member's account (tracking.models.TrackerAccount, the maintainer, 2026-12-20):
+    the app's list of the member's entries and a phone's key for one of them -- only those operations name it, no
+    participant's powers. The request then carries ``tracker_account``; ``request.user`` is its member."""
+
+    def authenticate(self, request, token):
+        from audit.middleware import set_current_user
+        from tracking import keys
+
+        found = keys.find_account(token)
+        if found is None:
+            return None
+        keys.touch_account(found)
+        request.user, request.tracker_account = found.user, found
+        set_current_user(found.user)
+        return found
+
+
 class OptionalApiTokenAuth(ApiTokenAuth):
     """Like ApiTokenAuth but allows requests with no Authorization header.
 

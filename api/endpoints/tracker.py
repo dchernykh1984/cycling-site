@@ -13,10 +13,12 @@ from ninja import Router, Schema
 from ninja.errors import HttpError
 from pydantic import Field
 
-from api.auth import TrackerKeyAuth
+from accounts.adapters import user_display
+from api.auth import TrackerAccountAuth, TrackerKeyAuth
 from event_photos.bindings import line_bibs
 from tracking import exchange, keys
 from tracking.access import who_sees_words
+from tracking.models import TrackerAccount
 
 router = Router(tags=["tracker"])
 
@@ -30,6 +32,12 @@ class KeyIn(Schema):
     code: str = Field(max_length=128)
     installation: str = Field(max_length=32)
     verifier: str = Field("", max_length=128)
+
+
+class AccountIn(Schema):
+    code: str = Field(max_length=128)
+    installation: str = Field(max_length=32)
+    verifier: str = Field(max_length=128)
 
 
 def _ms(moment) -> int:
@@ -75,6 +83,58 @@ def give_key_back(request, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     keys.revoke(request.tracker_key)
     return HTTPStatus.NO_CONTENT, None
+
+
+# -- The app signed in to the account (the maintainer, 2026-12-20) ----------------------------------------------------
+
+
+@router.post("/accounts", auth=None, summary="Exchange the app's sign-in code for its account's token")
+def sign_in(request, payload: AccountIn, response: HttpResponse):
+    """The app's sign-in to the member's account: its token lists the member's entries and gets a key for one."""
+    response["Cache-Control"] = "no-store"
+    made = keys.exchange_account(payload.code, payload.installation, payload.verifier)
+    if made is None:
+        raise HttpError(HTTPStatus.BAD_REQUEST, "The code is not known, used or too old")
+    secret, account = made
+    return {"token": secret, "name": user_display(account.user)}
+
+
+@router.delete("/accounts/current", auth=TrackerAccountAuth(), response={HTTPStatus.NO_CONTENT: None})
+def sign_out(request, response: HttpResponse):
+    """The app signs out of the account; the keys it got for entries stay, each taken back by itself."""
+    response["Cache-Control"] = "no-store"
+    TrackerAccount.objects.filter(pk=request.tracker_account.pk).delete()
+    return HTTPStatus.NO_CONTENT, None
+
+
+@router.get("/entries", auth=TrackerAccountAuth(), summary="The member's entries the app may send for")
+def entries(request, response: HttpResponse):
+    """The member's own entries in events with timing by tracks whose window has not closed, the soonest first, and
+    the one the app takes by itself: open now, else opening first; none where two share that place."""
+    response["Cache-Control"] = "no-store"
+    found = keys.coming_entries(request.user)
+    pick = keys.nearest(found)
+    with translation.override(_language(request)):
+        listed = [
+            {"event": _event(entry), "rider": _rider(entry), "opens_at": _ms(entry.competition.tracking.window()[0])}
+            for entry in found
+        ]
+    return {"entries": listed, "pick": pick.pk if pick is not None else None}
+
+
+@router.post("/entries/{entry}/key", auth=TrackerAccountAuth(), summary="The phone's key for one of the entries")
+def entry_key(request, entry: int, response: HttpResponse):
+    """As the code's exchange answers: the key, its event and its rider; the phone's earlier key for the entry
+    replaced. 404 for an entry not the member's own; 409 for one that may not send -- rejected, off, over."""
+    response["Cache-Control"] = "no-store"
+    made = keys.key_for(request.tracker_account, entry)
+    if made is keys.Refusal.NOT_OWN:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    if isinstance(made, keys.Refusal):
+        raise HttpError(HTTPStatus.CONFLICT, "The entry may not send")
+    secret, key = made
+    with translation.override(_language(request)):
+        return {"key": secret, "event": _event(key.registration), "rider": _rider(key.registration)}
 
 
 def _language(request) -> str:
