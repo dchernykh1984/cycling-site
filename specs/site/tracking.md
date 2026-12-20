@@ -91,6 +91,20 @@ rider's track file.
    only the keys that still send, each phone by the first letters of its id.
 5. **Given** the site's settings `TRACKER_APP_PACKAGE` and `TRACKER_APP_CERT_SHA256`, **Then**
    `/.well-known/assetlinks.json` names the app, so the tracker's links open it; without them it is 404.
+6. **Given** the app's sign-in to the account (the maintainer, 2026-12-20) --
+   `/<lang>/tracker/sign-in/?account=1&challenge=<S256>&installation=<id>&state=<word>` --, **Then** the member,
+   whatever entries they have or none, is told what the app will do and gives it its code by "Allow" alone (none for
+   opening the page), handed back as the entry's code is, with the app's `state`. `POST /api/v1/tracker/accounts`
+   gives, once and with the verifier, the account's token -- one a phone, a new sign-in replacing it; only its hash
+   kept -- and the member's name. A sign-in without `account=1`, an older app's, still lists the entries to choose.
+7. **Given** the account's token, **Then** `GET /api/v1/tracker/entries` lists the member's own entries that may
+   send whose window has not closed, the soonest first, each as a key's exchange gives it with when its window opens,
+   and `pick`: the entry the app takes by itself -- the one whose window is open now, else the one whose window
+   opens first; none where two share that place, the member choosing in the app. `POST
+   /api/v1/tracker/entries/{entry}/key` gives the phone's key for one, answering as the code's exchange does (404 for
+   an entry not the member's own, 409 for one that may not send). `DELETE /api/v1/tracker/accounts/current` signs the
+   app out; the keys it got stay. The token opens nothing else -- no participant's powers --, dies with its member's
+   account switched off, and the cabinet's "Tracker phones" lists each phone signed in to the account with "Revoke".
 
 Every page carrying a code is `no-store`, names itself to no other site (`Referrer-Policy: same-origin`: with no
 referrer at all a browser sends a form's `Origin` as `null`, which the CSRF check refuses) and asks not to be indexed.

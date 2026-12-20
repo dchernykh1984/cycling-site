@@ -37,6 +37,19 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
   app's `state` wants its verifier, one without wants none: sent with the wrong one, or with one it does not need,
   the code is refused and spent.
 - `DELETE /tracker/keys/current` -- the phone gives its key back.
+- The app's sign-in to the account (the maintainer, 2026-12-20): it begins at
+  `https://<site>/<lang>/tracker/sign-in/?account=1&challenge=<S256>&installation=<id>&state=<word>`; the member,
+  with entries or none, presses "Allow", and the code comes back by the same link with the `state`. Then:
+  - `POST /tracker/accounts` -- `{ "code", "installation", "verifier" }` -> `{ "token": "...", "name": "<the
+    member's name>" }`: the account's token, once, the verifier required; the phone's earlier token replaced. A
+    key's code is not taken here (400, and not spent), nor the account's at `/tracker/keys` (400).
+  - `GET /tracker/entries` -- `Authorization: Bearer <account token>` -> `{ "entries": [{ "event": {...as above},
+    "rider": {...as above}, "opens_at": <ms> }], "pick": <entry id or null> }`: the member's own entries that may send
+    whose window has not closed, the soonest first; `pick` the one whose window is open now, else the one whose
+    window opens first, null where two share that place.
+  - `POST /tracker/entries/{entry}/key` -- the account's token -> the key's answer as `/tracker/keys` gives it; 404
+    for an entry not the member's own, 409 for one that may not send.
+  - `DELETE /tracker/accounts/current` -- the app signs out; the keys it got stay.
 - A code is made for one registration: a member with two entries in one event chooses which on the page, and
   the key sends for that one.
 - The link is opened by the app and by no other: the site serves `/.well-known/assetlinks.json` naming the
