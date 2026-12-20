@@ -301,7 +301,8 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
 - **TrackerKey**: member, entry, the secret's hash, the phone's installation id, when made, last used, taken back.
 - **TrackerCode**: member, entry (empty for the account's sign-in), the code's hash, the PKCE challenge (empty for the
   page's, always there for the account's), when made.
-- **TrackerAccount**: member, the token's hash, the phone's installation id (one a phone), when made, last used.
+- **TrackerAccount**: member, the token's hash, the phone's installation id (one a phone, whoever signed it in: a
+  sign-in to another account replaces the earlier member's), when made, last used.
 - **Track**: event's tracking, entry (kept null when deleted), rider, the newest positions ahead of the pieces, the
   newest moment, the file's size; one an entry. Its file and its uploaded files leave the disk with it -- the rider's
   account deleted, or the event (FR-012).

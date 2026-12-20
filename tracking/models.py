@@ -169,7 +169,8 @@ class TrackerAccount(models.Model):
     class Meta:
         ordering = ("-created_at",)
         constraints = [  # noqa: RUF012 -- Django reads it as the class's
-            models.UniqueConstraint(fields=("user", "installation"), name="tracker_account_one_a_phone"),
+            # one a phone, whoever signed it in: a sign-in to another account replaces the earlier member's (review)
+            models.UniqueConstraint(fields=("installation",), name="tracker_account_one_a_phone"),
         ]
 
     def __str__(self) -> str:

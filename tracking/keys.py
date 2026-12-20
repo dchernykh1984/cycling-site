@@ -212,9 +212,8 @@ def exchange_account(code: str, installation: str, verifier: str) -> tuple[str, 
         # the phone's earlier sign-in replaced in one step: two of its sign-ins at once both found none to replace,
         # and the second broke the one-a-phone rule with a 500 (review); Django's update_or_create takes that race
         account, _made = TrackerAccount.objects.update_or_create(
-            user=found.user,
             installation=installation,
-            defaults={"digest": digest(secret), "created_at": timezone.now(), "used_at": None},
+            defaults={"user": found.user, "digest": digest(secret), "created_at": timezone.now(), "used_at": None},
         )
     return secret, account
 
