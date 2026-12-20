@@ -92,6 +92,9 @@ SENT_THERE = [
     "event or your account. To have your name, phone number or other personal data taken out of a copy, report "
     "the copy from its page or write to us through the contact form. The site mails you about such copies only if "
     "you ask for it in your profile.",
+    "The app will see your own entries in events with timing by tracks, take the nearest by itself and record your "
+    "rides for them. It gets no other power over your account. You can revoke its access in your profile, in the "
+    "tracker phones section.",
 ]
 
 

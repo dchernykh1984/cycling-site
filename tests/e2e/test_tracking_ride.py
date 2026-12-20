@@ -66,6 +66,29 @@ def test_the_apps_sign_in_hands_the_entry_chosen_to_the_app(page: Page, live_ser
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_on_a_phone_the_apps_account_sign_in_lets_a_member_with_no_entry_in(page: Page, live_server, lang):
+    """The app signs in to the account whatever entries there are (the maintainer, 2026-12-20): "Allow" pressed in a
+    real browser hands the code over -- the CSRF check passes, as the entry's sign-in's had not --, a finger's 44 px."""
+    from trainer.app_tokens import s256
+
+    nobody = User.objects.create_user(username="e2e_nobody", email="e2e_nobody@test.local", password="testpass123!")
+    inject_session(page, live_server, nobody)
+    page.set_viewport_size({"width": 360, "height": 800})
+    challenge = s256("v" * 43)
+    query = f"?account=1&challenge={challenge}&installation={'a' * 32}&state={'s' * 22}"
+    page.goto(f"{live_server.url}/{lang}/tracker/sign-in/{query}")
+    allow = page.locator(".tracker-sign-in .btn")
+    box = allow.bounding_box()
+    assert box and min(round(box["height"], 1), round(box["width"], 1)) >= 44, box
+    assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
+    assert not TrackerCode.objects.exists()  # nothing for opening the page
+    allow.press("Enter")
+    expect(page.locator(".tracker-hand-over .btn")).to_be_visible()
+    assert TrackerCode.objects.filter(challenge=challenge, registration__isnull=True, user=nobody).count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_trackers_pages_read_in_this_skin(page: Page, live_server, rider, approved_competition):
     """Their buttons and their quiet lines stay 4.5:1 (3:1 large) at rest, under the pointer and in focus."""
     inject_session(page, live_server, rider)

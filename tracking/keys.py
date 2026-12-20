@@ -32,6 +32,9 @@ INSTALLATION = re.compile(r"[0-9a-f]{32}")
 #: The app's own random word for one sign-in, given back in its return link: the app sends its verifier only with a
 #: code that carries it, as the page's button gives a code with none (research R2).
 STATE = re.compile(r"[A-Za-z0-9_-]{16,128}")
+#: The sign-in's word, from the app since its account sign-in, that it signs in to the account, not to one entry: an
+#: older app, sending none, still chooses an entry on the page.
+ACCOUNT_SIGN_IN = "account"
 
 
 class Refusal(enum.Enum):

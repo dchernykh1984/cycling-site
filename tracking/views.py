@@ -173,6 +173,8 @@ def sign_in(request):
         CHALLENGE.fullmatch(challenge) and keys.INSTALLATION.fullmatch(installation) and keys.STATE.fullmatch(state)
     ):
         return HttpResponseBadRequest(gettext("This sign-in was not begun by the tracker app."))
+    if request.GET.get(keys.ACCOUNT_SIGN_IN) == "1":
+        return _account_sign_in(request, challenge, state)
     entries = keys.sending_entries(request.user)
     title = gettext("Record with the tracker")
     if request.method == "POST":
@@ -182,6 +184,17 @@ def sign_in(request):
             context = {"entry": entry, "another_phone": False, "meta_title": title}
             return _private(render(request, "tracking/hand_over.html", context | _links(request, code, state)))
     return _private(render(request, "tracking/sign_in.html", {"entries": entries, "meta_title": title}))
+
+
+def _account_sign_in(request, challenge: str, state: str):
+    """The app's sign-in to the member's account (the maintainer, 2026-12-20): what it will do, and its code on the
+    member's "Allow" alone -- a page another site opens in the member's browser gets none."""
+    title = gettext("The tracker app")
+    if request.method == "POST":
+        code = keys.issue_account_code(request.user, challenge)
+        context = {"entry": None, "another_phone": False, "meta_title": title}
+        return _private(render(request, "tracking/hand_over.html", context | _links(request, code, state)))
+    return _private(render(request, "tracking/sign_in_account.html", {"meta_title": title}))
 
 
 @never_cache
