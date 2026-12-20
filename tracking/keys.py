@@ -265,15 +265,18 @@ def coming_entries(user, installation: str = "") -> list[Coming]:
 
 def nearest(entries: list[Coming]) -> Coming | None:
     """The entry the app takes by itself (the maintainer, 2026-12-20): the one whose event is today, its days in its
-    own zone; else the one whose event comes next; None where two share that place -- two events today, two on the
-    next one's day --: the member chooses in the app. Not by the windows: their margins overlap, and races on two days
-    running had two open on each race day (review)."""
+    own zone; else one that ended yesterday, its window still open -- a brevet through midnight, its rider still on
+    the course (review) --; else the one whose event comes next; None where two share that place -- two events today,
+    two on the next one's day --: the member chooses in the app. Not by the windows alone: their margins overlap, and
+    races on two days running had two open on each race day (review)."""
 
     def days(coming: Coming) -> tuple[datetime.date, datetime.date]:
         event = coming.entry.competition
         return event.date_start, event.date_end or event.date_start
 
     today = [coming for coming in entries if days(coming)[0] <= coming.today <= days(coming)[1]]
+    if not today:  # the list holds only windows still open
+        today = [coming for coming in entries if days(coming)[1] == coming.today - datetime.timedelta(days=1)]
     if not today:
         ahead = [coming for coming in entries if days(coming)[0] > coming.today]
         first = min((days(coming)[0] for coming in ahead), default=None)
