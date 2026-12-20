@@ -207,9 +207,14 @@ def exchange_account(code: str, installation: str, verifier: str) -> tuple[str, 
         fresh = timezone.now() - found.created_at <= APP_CODE_LIFETIME
         if not (fresh and found.challenge and found.user.is_active and _verified(found.challenge, verifier)):
             return None
-        TrackerAccount.objects.filter(user=found.user, installation=installation).delete()
         secret = secrets.token_urlsafe(32)
-        account = TrackerAccount.objects.create(user=found.user, digest=digest(secret), installation=installation)
+        # the phone's earlier sign-in replaced in one step: two of its sign-ins at once both found none to replace,
+        # and the second broke the one-a-phone rule with a 500 (review); Django's update_or_create takes that race
+        account, _made = TrackerAccount.objects.update_or_create(
+            user=found.user,
+            installation=installation,
+            defaults={"digest": digest(secret), "created_at": timezone.now(), "used_at": None},
+        )
     return secret, account
 
 
