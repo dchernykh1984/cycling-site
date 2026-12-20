@@ -23,7 +23,7 @@ screen.{% endcomment %}
     (aria-valuetext).{% endcomment %}
     <div class="d-flex align-items-center gap-2 tracking-time-head">
       <label class="small" for="tracking-time-range">{% trans "Moment on the map" %}: <span id="tracking-time-said" data-waiting="{% trans 'nobody yet' context 'the time slider' %}">{% trans "nobody yet" context "the time slider" %}</span></label>
-      <select class="form-select w-auto ms-auto invisible" id="tracking-time-day" aria-label="{% trans 'Day' context 'the riders on the map' %}"></select>
+      <select class="form-select w-auto ms-auto flex-shrink-0 invisible" id="tracking-time-day" aria-label="{% trans 'Day' context 'the riders on the map' %}"></select>
     </div>
     <input type="range" class="form-range" id="tracking-time-range" min="0" max="0" step="60000" disabled>
   </div>

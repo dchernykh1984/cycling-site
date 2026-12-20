@@ -446,9 +446,22 @@ def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Pag
     assert abs(_settled_mark(page)["y"] - before_the_hole["y"]) < 1
 
 
+# the widest of the day's choice's days, measured as the choice draws them (not as the page around it spaces its
+# letters), against the room its frame leaves them: a day cut off reads as another
+_DAY_FITS = (
+    "() => { const s = document.getElementById('tracking-time-day'); const cs = getComputedStyle(s);"
+    " const span = document.createElement('span'); span.style.font = cs.font; span.style.whiteSpace = 'nowrap';"
+    " span.style.letterSpacing = cs.letterSpacing; span.style.textTransform = cs.textTransform;"
+    " span.style.position = 'absolute'; span.style.visibility = 'hidden'; document.body.appendChild(span);"
+    " let widest = 0; for (const o of s.options) { span.textContent = o.text;"
+    " widest = Math.max(widest, span.getBoundingClientRect().width); } span.remove();"
+    " return [widest, s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)]; }"
+)
+
+
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("width", [320, 360])
-def test_the_days_choice_comes_moving_nothing(page: Page, live_server, ridden, width):
+@pytest.mark.parametrize(("width", "lang"), [(320, "en"), (360, "en"), (360, "ru")])
+def test_the_days_choice_comes_moving_nothing(page: Page, live_server, ridden, width, lang):
     """The day's choice came with ways of two days a second after the page and pushed the slider and the page down
     (review): beside the moment's words, in a row as tall as it, it comes moving nothing -- a one-day event's too,
     whose ways cross a midnight of the reader's clock."""
@@ -466,7 +479,7 @@ def test_the_days_choice_comes_moving_nothing(page: Page, live_server, ridden, w
 
     page.route("**/tracking/history", hold)
     page.set_viewport_size({"width": width, "height": 800})
-    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    page.goto(f"{live_server.url}/{lang}/calendar/{ridden.pk}/")
     day = page.locator("#tracking-time-day")
     slider = page.locator("#tracking-time-range")
     for _ in range(100):
@@ -481,6 +494,8 @@ def test_the_days_choice_comes_moving_nothing(page: Page, live_server, ridden, w
     expect(day).to_be_visible()
     assert slider.bounding_box() == before
     assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
+    widest, room = page.evaluate(_DAY_FITS)
+    assert widest <= room + 0.5, (widest, room)  # each day whole in its frame (review)
 
 
 @pytest.mark.django_db(transaction=True)

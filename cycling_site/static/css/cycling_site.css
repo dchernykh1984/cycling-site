@@ -1077,10 +1077,9 @@ main .article-body h3 {
 /* The time slider's day and moment (issue #679): a finger's 44 px. */
 #tracking-time-day, #tracking-time-range { min-height: 2.75rem; }
 /* The slider's moment beside the day's choice, which keeps its place unseen while there is no day to pick: the words
-   wrap beside it, and the choice comes and goes moving nothing. At most half the row: a long month's name made it
-   twice as wide when the ways came, and on a 320 px phone the words took a third line (review). */
+   wrap beside it, and the choice -- its months short, so it fits a 320 px phone whole -- comes and goes moving
+   nothing. */
 .tracking-time-head label { min-width: 0; }
-.tracking-time-head select { max-width: 50%; }
 .service-account-pick,
 .virtual-rides-demo,
 .tracking-check {

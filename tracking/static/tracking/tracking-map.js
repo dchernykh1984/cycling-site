@@ -196,6 +196,13 @@
     return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(d);
   }
 
+  // a day in the day's choice, its month short ("Dec 29", "29 dek."), as Kazakh is anyway: a long month's name did not
+  // fit the choice on a 360 px phone and cut its day off ("December") (review)
+  function dayShort(t) {
+    if (lang === 'kk') { return dayWords(t); }
+    return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(t));
+  }
+
   // a day of the reader's own clock, and the next one's first moment
   function dayOf(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
   function nextDay(day) { var d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
@@ -247,7 +254,7 @@
     for (var day = dayOf(first); day <= last; day = nextDay(day)) {
       var option = document.createElement('option');
       option.value = String(day);
-      option.textContent = dayWords(day);
+      option.textContent = dayShort(day);
       daySelect.appendChild(option);
     }
     daySelect.value = String(dayOf(last));
