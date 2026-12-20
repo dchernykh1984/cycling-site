@@ -189,6 +189,9 @@ def test_before_the_riders_set_off_the_slider_waits_and_nothing_shows_and_goes(
     slider = page.locator("#tracking-time-range")
     expect(panel).to_be_visible()
     expect(slider).to_be_disabled()
+    with override("en"):
+        waiting = pgettext("the time slider", "after the start")
+    expect(page.locator("#tracking-time-said")).to_have_text(waiting)  # what it waits for (review)
     page.wait_for_load_state("load")
     before = panel.bounding_box()
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # a poll at once
@@ -294,6 +297,9 @@ def test_a_rider_the_site_gives_no_more_leaves_the_slider_too(page: Page, live_s
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the poll, at once
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(0)
     expect(page.locator("#tracking-time-range")).to_be_disabled()  # nobody left on it: it waits again
+    with override("en"):
+        waiting = pgettext("the time slider", "after the start")
+    expect(page.locator("#tracking-time-said")).to_have_text(waiting)
 
 
 @pytest.mark.django_db(transaction=True)

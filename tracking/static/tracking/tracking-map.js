@@ -258,7 +258,7 @@
     range.disabled = true;
     range.min = range.max = range.value = '0';
     range.removeAttribute('aria-valuetext');
-    said.textContent = '';
+    said.textContent = said.dataset.waiting;  // what it waits for, as before the riders set off
     daySelect.textContent = '';
     if (!daySelect.hidden) { daySelect.hidden = true; map.invalidateSize(); }
   }
