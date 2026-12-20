@@ -92,7 +92,8 @@ rider's track file.
 5. **Given** the site's settings `TRACKER_APP_PACKAGE` and `TRACKER_APP_CERT_SHA256`, **Then**
    `/.well-known/assetlinks.json` names the app, so the tracker's links open it; without them it is 404.
 
-Every page carrying a code is `no-store`, sends no referrer and asks not to be indexed.
+Every page carrying a code is `no-store`, names itself to no other site (`Referrer-Policy: same-origin`: with no
+referrer at all a browser sends a form's `Origin` as `null`, which the CSRF check refuses) and asks not to be indexed.
 
 ### Story 3 -- A rider's track reaches the site whole over a bad link (P1)
 

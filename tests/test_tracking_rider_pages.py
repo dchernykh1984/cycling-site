@@ -102,7 +102,7 @@ class RiderPagesTest(TestCase):
         resp = self.client.post(self.ride, {"entry": self.entry.pk})
         self.assertEqual(resp.status_code, 200)
         self.assertIn("no-store", resp["Cache-Control"])
-        self.assertEqual((resp["Referrer-Policy"], resp["X-Robots-Tag"]), ("no-referrer", "noindex"))
+        self.assertEqual((resp["Referrer-Policy"], resp["X-Robots-Tag"]), ("same-origin", "noindex"))
         code = CODE_IN_LINK.search(resp.content.decode()).group(1)
         self.assertEqual(TrackerCode.objects.get().challenge, "")
         resp = self.client.post("/api/v1/tracker/keys", {"code": code, "installation": PHONE}, "application/json")
@@ -155,7 +155,7 @@ class RiderPagesTest(TestCase):
     def test_the_links_landing_says_what_to_do_and_keeps_the_code_private(self):
         resp = self.client.get(self.landing + "?code=abc")
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp["Referrer-Policy"], "no-referrer")
+        self.assertEqual(resp["Referrer-Policy"], "same-origin")
         self.assertContains(resp, "/tracker/open/?code=abc")
 
 

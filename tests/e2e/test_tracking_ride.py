@@ -52,6 +52,20 @@ def test_on_a_phone_a_rider_opens_the_tracker_from_the_events_page(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_apps_sign_in_hands_the_entry_chosen_to_the_app(page: Page, live_server, rider, approved_competition):
+    """The entry chosen and Continue pressed: the page that hands the code to the app, not the CSRF check's refusal --
+    with no referrer at all the browser sent the form's Origin as null (the maintainer's phone, 2026-12-20)."""
+    from trainer.app_tokens import s256
+
+    inject_session(page, live_server, rider)
+    challenge = s256("v" * 43)
+    page.goto(f"{live_server.url}/en/tracker/sign-in/?challenge={challenge}&installation={'a' * 32}&state={'s' * 22}")
+    page.locator(".tracker-sign-in .btn").press("Enter")
+    expect(page.locator(".tracker-hand-over .btn")).to_be_visible()
+    assert TrackerCode.objects.filter(challenge=challenge).count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_trackers_pages_read_in_this_skin(page: Page, live_server, rider, approved_competition):
     """Their buttons and their quiet lines stay 4.5:1 (3:1 large) at rest, under the pointer and in focus."""
     inject_session(page, live_server, rider)
