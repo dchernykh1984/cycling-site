@@ -44,7 +44,8 @@ def _ms(moment) -> int:
     return int(moment.timestamp() * 1000)
 
 
-def _event(registration) -> dict:
+def _event(registration, closes=None) -> dict:
+    """The event as a key's answer gives it; ``closes``, its window's end, where the caller worked it out already."""
     event = registration.competition
     tracking = event.tracking
     title_ru = event.title_ru or ""
@@ -53,7 +54,7 @@ def _event(registration) -> dict:
         "title": {"ru": title_ru, "kk": event.title_kk or title_ru, "en": event.title_en or title_ru},
         "first_day": event.date_start.isoformat(),
         "last_day": (event.date_end or event.date_start).isoformat(),
-        "ends_at": _ms(tracking.window()[1]),
+        "ends_at": _ms(closes or tracking.window()[1]),
         "audience": tracking.audience,
         "who_sees": who_sees_words(tracking.audience),
     }
@@ -116,10 +117,9 @@ def entries(request, response: HttpResponse):
     pick = keys.nearest(found)
     with translation.override(_language(request)):
         listed = [
-            {"event": _event(entry), "rider": _rider(entry), "opens_at": _ms(entry.competition.tracking.window()[0])}
-            for entry in found
+            {"event": _event(c.entry, c.closes), "rider": _rider(c.entry), "opens_at": _ms(c.opens)} for c in found
         ]
-    return {"entries": listed, "pick": pick.pk if pick is not None else None}
+    return {"entries": listed, "pick": pick.entry.pk if pick is not None else None}
 
 
 @router.post("/entries/{entry}/key", auth=TrackerAccountAuth(), summary="The phone's key for one of the entries")
