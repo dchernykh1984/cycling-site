@@ -112,7 +112,7 @@ def entries(request, response: HttpResponse):
     """The member's own entries in events with timing by tracks whose window has not closed, the soonest first, and
     the one the app takes by itself: open now, else opening first; none where two share that place."""
     response["Cache-Control"] = "no-store"
-    found = keys.coming_entries(request.user)
+    found = keys.coming_entries(request.user, request.tracker_account.installation)
     pick = keys.nearest(found)
     with translation.override(_language(request)):
         listed = [
@@ -125,7 +125,8 @@ def entries(request, response: HttpResponse):
 @router.post("/entries/{entry}/key", auth=TrackerAccountAuth(), summary="The phone's key for one of the entries")
 def entry_key(request, entry: int, response: HttpResponse):
     """As the code's exchange answers: the key, its event and its rider; the phone's earlier key for the entry
-    replaced. 404 for an entry not the member's own; 409 for one that may not send -- rejected, off, over."""
+    replaced. 404 for an entry not the member's own; 409 for one that may not send -- rejected, off, over, or its key
+    for this phone taken back."""
     response["Cache-Control"] = "no-store"
     made = keys.key_for(request.tracker_account, entry)
     if made is keys.Refusal.NOT_OWN:
