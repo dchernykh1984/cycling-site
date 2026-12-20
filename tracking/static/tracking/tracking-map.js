@@ -149,7 +149,7 @@
   var latest = null;  // the last live answer, drawn again when the slider comes back to its right end
   var HOLE_MS = 360000;  // a way's points are 5 min apart at most (a line point a 250 m or 5 min): more is a hole
   var STEP_MS = 60000;  // the slider's step, a minute
-  var ASK_AGAIN_MS = 60000;  // an ask answered with nothing, or refused: the next a minute later at most
+  var ASK_AGAIN_MS = 60000;  // an ask answered with nothing, or refused: the next no sooner than a minute later
   var first = 0;
   var last = 0;
   var floor = 0;  // the day's first moment shown
@@ -317,7 +317,7 @@
   }
 
   // the ways, from GET .../tracking/history: once there are riders to show, again when the polls left a gap or a rider
-  // came since -- never two asks at once, and a minute after one answered with nothing or refused
+  // came back -- never two asks at once, and no sooner than a minute after one answered with nothing or refused
   function askWays() {
     if (!range || asking || Date.now() < quietUntil) { return; }
     asking = true;
