@@ -101,7 +101,8 @@ rider's track file.
 7. **Given** the account's token, **Then** `GET /api/v1/tracker/entries` lists the member's own entries that may
    send whose window has not closed, the soonest first, each as a key's exchange gives it with when its window opens,
    and `pick`: the entry the app takes by itself -- the one whose event is today, its days in its own zone, else one
-   that ended yesterday with its window still open (a brevet through midnight), else the one whose event comes next;
+   that ended yesterday with its window still open (a brevet through midnight) while no later entry's window has
+   opened -- then the member chooses --, else the one whose event comes next;
    none where two share that place, the member choosing in the app (not by the windows alone: their margins overlap,
    and races on two days running had both open on each race day). `POST
    /api/v1/tracker/entries/{entry}/key` gives the phone's key for one, answering as the code's exchange does (404 for

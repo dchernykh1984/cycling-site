@@ -49,8 +49,8 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
   - `GET /tracker/entries` -- `Authorization: Bearer <account token>` -> `{ "entries": [{ "event": {...as above},
     "rider": {...as above}, "opens_at": <ms> }], "pick": <entry id or null> }`: the member's own entries that may send
     whose window has not closed, the soonest first; `pick` the one whose event is today (its days in its own zone),
-    else one that ended yesterday with its window still open, else the one whose event comes next, null where two
-    share that place. An entry whose key for this phone was taken back -- by the member, the event's editor or the
+    else one that ended yesterday with its window still open while no later entry's window has opened, else the one
+    whose event comes next, null where two share that place. An entry whose key for this phone was taken back -- by the member, the event's editor or the
     phone giving it back (`DELETE /tracker/keys/current`) -- is not listed, and its key is refused (409), till the
     event page's button gives one again.
   - `POST /tracker/entries/{entry}/key` -- the account's token -> the key's answer as `/tracker/keys` gives it; 404

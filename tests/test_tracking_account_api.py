@@ -285,3 +285,12 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         self.assertEqual(
             self.client.post(f"/api/v1/tracker/entries/{entry.pk}/key", **self._bearer(token)).status_code, 409
         )
+
+    def test_yesterdays_race_is_not_taken_over_the_next_whose_window_opened(self):
+        """Races on Saturday and Monday: all Sunday the finished race was the app's, though Monday's window was open --
+        the member could not take it the evening before an early start (review). Neither picked: the member chooses."""
+        _registration(self._event(days=-1, title="Saturday"), user=self.rider)
+        monday = _registration(self._event(days=1, title="Monday"), user=self.rider)
+        data = self._entries(self._token())
+        self.assertIsNone(data["pick"])
+        self.assertIn(monday.pk, [item["rider"]["entry"] for item in data["entries"]])
