@@ -97,22 +97,22 @@ def exchange(code: str, installation: str, verifier: str = "") -> tuple[str, Tra
             # the code's own row locked: its entry is joined from the side a code with none leaves empty
             TrackerCode.objects.select_for_update(of=("self",))
             .select_related("registration__competition")
-            .filter(digest=digest(code or ""))
+            # the account's code, which has no entry, is not taken here, nor spent: its token is its own exchange's
+            .filter(digest=digest(code or ""), registration__isnull=False)
             .first()
         )
-        if found is None:
+        registration = found.registration if found is not None else None
+        if found is None or registration is None:  # the second never: the filter above, which mypy cannot see
             return None
         found.delete()  # one exchange, right or wrong: a guessed verifier gets no second try
-        if found.registration is None:  # the account's code: its token is its own exchange's
-            return None
         if timezone.now() - found.created_at > APP_CODE_LIFETIME or not _verified(found.challenge, verifier):
             return None
-        if not EventTracking.objects.filter(competition_id=found.registration.competition_id, enabled=True).exists():
+        if not EventTracking.objects.filter(competition_id=registration.competition_id, enabled=True).exists():
             return None
-        TrackerKey.objects.filter(registration=found.registration, installation=installation).delete()
+        TrackerKey.objects.filter(registration=registration, installation=installation).delete()
         secret = secrets.token_urlsafe(32)
         key = TrackerKey.objects.create(
-            user=found.user, registration=found.registration, digest=digest(secret), installation=installation
+            user=found.user, registration=registration, digest=digest(secret), installation=installation
         )
     return secret, key
 

@@ -81,8 +81,9 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         got = self.post("/api/v1/tracker/keys", {"code": key_code, "installation": PHONE})
         self.assertEqual(got.status_code, 200, got.content)  # still good for its key
         account_code = keys.issue_account_code(self.rider, s256(VERIFIER))
-        resp = self.post("/api/v1/tracker/keys", {"code": account_code, "installation": PHONE, "verifier": VERIFIER})
-        self.assertEqual(resp.status_code, 400)
+        body = {"code": account_code, "installation": PHONE, "verifier": VERIFIER}
+        self.assertEqual(self.post("/api/v1/tracker/keys", body).status_code, 400)
+        self.assertEqual(self.post("/api/v1/tracker/accounts", body).status_code, 200)  # nor spent there
 
     def test_a_new_sign_in_of_the_same_phone_replaces_the_old(self):
         old = self._token()
