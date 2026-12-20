@@ -283,6 +283,51 @@ def test_a_gap_the_polls_left_is_filled_from_the_site(page: Page, live_server, r
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rider_come_since_asks_no_ways_again_and_one_come_back_does(page: Page, live_server, ridden):
+    """Riders reach the start one by one: each asking every rider's whole way again, every open page asked the site
+    for it at nearly every poll (review). A rider come since starts their way with their first place; one the site
+    gave no more and gives again has their way while away asked for."""
+    a = CompetitionRegistration.objects.get(competition=ridden).pk
+    t0 = int(timezone.now().timestamp() * 1000)
+    asked = []
+
+    def history(route):
+        asked.append(route.request.url)
+        line = [[43.206, 76.9, t0 - 120_000], [43.208, 76.9, t0 - 60_000]]
+        route.fulfill(
+            json={
+                "moments": True,
+                "riders": [{"registration": a, "fields": {"bib": "77"}, "line": line, "points": [], "breaks": []}],
+            }
+        )
+
+    first = {"registration": a, "fields": {"bib": "77"}, "lat": 43.208, "lon": 76.9, "at": t0 - 60_000}
+    second = {"registration": a + 1000, "fields": {"bib": "88"}, "lat": 43.207, "lon": 76.9, "at": t0}
+    riders = [first]
+    page.route("**/tracking/history", history)
+    page.route("**/tracking/positions", lambda route: route.fulfill(json={"riders": list(riders), "late_s": 0}))
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    _slider_ready(page)
+    assert len(asked) == 1
+
+    def poll_with(given):
+        riders[:] = given
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        page.wait_for_timeout(700)
+
+    poll_with([first, second])  # a rider come since
+    expect(page.locator(".leaflet-tooltip", has_text="88")).to_have_count(1)
+    assert len(asked) == 1, asked
+    poll_with([first])  # the site gives them no more
+    poll_with([first, second])  # and gives them again
+    for _ in range(50):
+        if len(asked) > 1:
+            break
+        page.wait_for_timeout(100)
+    assert len(asked) == 2, asked
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_the_site_gives_no_more_leaves_the_slider_too(page: Page, live_server, ridden):
     """Hidden or rejected while the reader looks back, a rider left the live marks alone and stayed on it (review)."""
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
