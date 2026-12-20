@@ -7655,3 +7655,11 @@ msgstr "Қосымша трек бойынша хронометражы бар �
 #: tracking/templates/tracking/hand_over.html
 msgid "On this phone: the tracker app opens signed in to your account. The button works once, for five minutes."
 msgstr "Осы телефонда: тіркелгіңізге кірген трекер қосымшасы ашылады. Түйме бір рет, бес минут ішінде жұмыс істейді."
+
+#: tracking/templates/tracking/_cabinet_phones.html
+msgid "Signed in to your account"
+msgstr "Тіркелгіге кіру"
+
+#: tracking/views.py
+msgid "That phone is signed out of your account."
+msgstr "Бұл телефон тіркелгіңізден шығарылды."

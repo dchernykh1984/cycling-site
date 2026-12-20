@@ -3,6 +3,7 @@ from django.conf import settings
 
 from accounts import cabinet
 from tracking import keys
+from tracking.models import TrackerAccount
 
 register = template.Library()
 
@@ -16,7 +17,15 @@ def ride_with_tracker(context, competition):
 
 @register.inclusion_tag("tracking/_cabinet_phones.html", takes_context=True)
 def tracker_phones(context):
-    """The cabinet's section of the member's tracker phones, each taken back there (R2); none, no section."""
+    """The cabinet's section of the member's tracker phones -- each phone signed in to the account, each key an entry
+    -- each taken back there (R2); none, no section."""
     user = context["request"].user
     section = cabinet.Section.TRACKER_PHONES
-    return {"phones": keys.still_sending(user), "section": section, "open": cabinet.is_open(user, section)}
+    accounts, phones = list(TrackerAccount.objects.filter(user=user)), keys.still_sending(user)
+    return {
+        "accounts": accounts,
+        "phones": phones,
+        "count": len(accounts) + len(phones),
+        "section": section,
+        "open": cabinet.is_open(user, section),
+    }

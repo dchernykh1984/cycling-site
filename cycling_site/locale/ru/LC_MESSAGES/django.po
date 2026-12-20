@@ -7677,3 +7677,11 @@ msgstr "Приложение будет видеть ваши заявки на 
 #: tracking/templates/tracking/hand_over.html
 msgid "On this phone: the tracker app opens signed in to your account. The button works once, for five minutes."
 msgstr "На этом телефоне: откроется приложение-трекер, вошедшее в ваш аккаунт. Кнопка работает один раз, пять минут."
+
+#: tracking/templates/tracking/_cabinet_phones.html
+msgid "Signed in to your account"
+msgstr "Вход в аккаунт"
+
+#: tracking/views.py
+msgid "That phone is signed out of your account."
+msgstr "Этот телефон вышел из вашего аккаунта."
