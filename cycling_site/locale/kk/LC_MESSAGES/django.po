@@ -7658,8 +7658,12 @@ msgstr "Осы телефонда: тіркелгіңізге кірген тр�
 
 #: tracking/templates/tracking/_cabinet_phones.html
 msgid "Signed in to your account"
-msgstr "Тіркелгіге кіру"
+msgstr "Тіркелгіге кірген"
 
 #: tracking/views.py
 msgid "That phone is signed out of your account."
 msgstr "Бұл телефон тіркелгіңізден шығарылды."
+
+#: tracking/templates/tracking/open.html
+msgid "If nothing opens, install the tracker app on this phone and sign in from the app again."
+msgstr "Ештеңе ашылмаса, осы телефонға трекер қосымшасын орнатып, қосымшадан қайта кіріңіз."

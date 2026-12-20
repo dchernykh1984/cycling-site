@@ -156,6 +156,7 @@ class RiderPagesTest(TestCase):
         code = CODE_IN_LINK.search(handed).group(1)
         self.assertIn(f"/tracker/open/?code={code}&amp;state={STATE}", handed)
         self.assertIn("signed in to your account", handed)
+        self.assertIn('<h1 class="h3 mb-2">The tracker app</h1>', handed)  # its page's own title, no entry's words
         self.assertNotIn("tracker-qr", handed)
         made = TrackerCode.objects.get()
         self.assertEqual((made.user, made.registration, made.challenge), (nobody, None, s256(VERIFIER)))
@@ -182,6 +183,15 @@ class RiderPagesTest(TestCase):
         self.assertIn(f"/tracker/open/?code=abc&amp;state={STATE}#Intent", page)
         page = self.client.get(self.landing + '?code=abc&state="><script>').content.decode()
         self.assertIn('href="intent://testserver/en/tracker/open/?code=abc#Intent', page)
+
+    def test_a_sign_ins_landing_says_to_sign_in_again_a_buttons_to_tap_it_again(self):
+        """A return of the app's own sign-in that landed in the browser has no entry's button to tap (review)."""
+        with override("en"):
+            from_app = self.client.get(self.landing + f"?code=abc&state={STATE}").content.decode()
+            from_button = self.client.get(self.landing + "?code=abc").content.decode()
+        self.assertIn("sign in from the app again", from_app)
+        self.assertNotIn("Record with the tracker", from_app)
+        self.assertIn("Record with the tracker", from_button)
 
     def test_the_links_landing_says_what_to_do_and_keeps_the_code_private(self):
         resp = self.client.get(self.landing + "?code=abc")

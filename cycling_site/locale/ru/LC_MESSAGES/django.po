@@ -7680,8 +7680,12 @@ msgstr "На этом телефоне: откроется приложение-
 
 #: tracking/templates/tracking/_cabinet_phones.html
 msgid "Signed in to your account"
-msgstr "Вход в аккаунт"
+msgstr "Выполнен вход в аккаунт"
 
 #: tracking/views.py
 msgid "That phone is signed out of your account."
 msgstr "Этот телефон вышел из вашего аккаунта."
+
+#: tracking/templates/tracking/open.html
+msgid "If nothing opens, install the tracker app on this phone and sign in from the app again."
+msgstr "Если ничего не открылось, установите приложение-трекер на этот телефон и снова войдите из приложения."
