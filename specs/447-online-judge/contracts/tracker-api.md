@@ -17,7 +17,7 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 | 400 | the request itself cannot be read: not JSON, too large, a version the site does not know | keeps everything, says so, sends that request no more |
 | 401 | the key is not known -- taken back, its entry deleted, its event over -- | stops sending, keeps recording, says so |
 | 403 | the registration is rejected | keeps the track for its file, says so |
-| 401 (the account's token) | the sign-in taken back in the cabinet, or the account switched off | signs out; its rides and keys stay |
+| 401 (the account's token) | the sign-in taken back -- in the cabinet, through the member's API, by another sign-in on this phone --, the account switched off or its address not confirmed | signs out; its rides and keys stay |
 | 404, 409 (an entry's key by the account) | not the member's own entry; one that may not send, or its key for this phone taken back | takes nothing, says so |
 | 429, 5xx, no answer | later; a request carrying a call is never answered 429 | tries again after a growing pause |
 
