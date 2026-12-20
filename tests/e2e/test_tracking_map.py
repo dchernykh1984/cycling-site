@@ -142,6 +142,8 @@ def test_on_a_phone_a_reader_moves_the_riders_back_in_time_and_back_to_now(page:
     _slider_ready(page)
     live = _settled_mark(page)
     expect(page.locator("#tracking-time")).to_have_count(0)  # no button to open it
+    # the moment goes on with the polls every minute of a race: no status a screen reader says each time (review)
+    expect(page.locator("#tracking-time-panel").get_by_role("status")).to_have_count(0)
     slider = page.locator("#tracking-time-range")
     expect(page.locator("#tracking-time-said")).not_to_be_empty()
     # it stands at the riders' last moment, reached by whole minutes back from it: the live map
