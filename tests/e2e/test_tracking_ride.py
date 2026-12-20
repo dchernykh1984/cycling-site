@@ -72,7 +72,9 @@ def test_on_a_phone_the_apps_account_sign_in_lets_a_member_with_no_entry_in(page
     real browser hands the code over -- the CSRF check passes, as the entry's sign-in's had not --, a finger's 44 px."""
     from trainer.app_tokens import s256
 
-    nobody = User.objects.create_user(username="e2e_nobody", email="e2e_nobody@test.local", password="testpass123!")
+    nobody = User.objects.create_user(  # confirmed: an unconfirmed address is sent to confirm it first
+        username="e2e_nobody", email="e2e_nobody@test.local", password="testpass123!", role=User.Role.PARTICIPANT
+    )
     inject_session(page, live_server, nobody)
     page.set_viewport_size({"width": 360, "height": 800})
     challenge = s256("v" * 43)
