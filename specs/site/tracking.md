@@ -100,9 +100,10 @@ rider's track file.
    kept -- and the member's name. A sign-in without `account=1`, an older app's, still lists the entries to choose.
 7. **Given** the account's token, **Then** `GET /api/v1/tracker/entries` lists the member's own entries that may
    send whose window has not closed, the soonest first, each as a key's exchange gives it with when its window opens,
-   and `pick`: the entry the app takes by itself -- the one whose event is today, its days in its own zone, else the
-   one whose event comes next; none where two share that place, the member choosing in the app (not by the windows:
-   their margins overlap, and races on two days running had both open on each race day). `POST
+   and `pick`: the entry the app takes by itself -- the one whose event is today, its days in its own zone, else one
+   that ended yesterday with its window still open (a brevet through midnight), else the one whose event comes next;
+   none where two share that place, the member choosing in the app (not by the windows alone: their margins overlap,
+   and races on two days running had both open on each race day). `POST
    /api/v1/tracker/entries/{entry}/key` gives the phone's key for one, answering as the code's exchange does (404 for
    an entry not the member's own, 409 for one that may not send); an entry whose key for that phone was taken back --
    by the member or the event's editor -- is neither listed nor given again by the account (409), the event page's

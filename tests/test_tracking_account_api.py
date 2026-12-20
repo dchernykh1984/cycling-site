@@ -265,3 +265,10 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         entries_at_a_place((3, 4, 5, 6))
         six = count()
         self.assertLessEqual((six - two) / 4, PER_ENTRY_QUERIES, (two, six))
+
+    def test_an_event_through_midnight_stays_picked_after_it(self):
+        """A one-day brevet whose riders are still on the course after midnight: its window open, the next week's event
+        was taken by itself at 01:00 (review). The one that ended yesterday, still open, comes before the next."""
+        last_night = _registration(self._event(days=-1, title="Brevet"), user=self.rider)
+        _registration(self._event(days=7, title="Next week"), user=self.rider)
+        self.assertEqual(self._entries(self._token())["pick"], last_night.pk)
