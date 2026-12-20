@@ -5,10 +5,10 @@ code on "Allow" alone. The form posts to this very address, its query -- the app
 {% block title %}{{ meta_title }}{% endblock %}
 {% block content %}
 <section class="tracker-sign-in">
-  <h1 class="h3 mb-2">{% trans "Let the tracker app record your rides" %}</h1>
+  <h1 class="h3 mb-2">{% trans "Let the tracker app record your tracks" %}</h1>
   <p>{% blocktrans with name=request.user.public_display_name email=request.user.email %}You are signed in as <strong>{{ name }}</strong> ({{ email }}).{% endblocktrans %}
     <a href="{% url 'account_logout' %}?next={{ request.get_full_path|urlencode }}">{% trans "Not you? Sign in as another member" %}</a></p>
-  <p>{% trans "The app will see your own entries in events with timing by tracks, take the nearest by itself and record your rides for them. It gets no other power over your account. You can revoke its access in your profile, in the tracker phones section." %}</p>
+  <p>{% trans "The app will see your own entries in events with timing by tracks, take the nearest by itself and record your tracks for them. It gets no other power over your account. You can revoke its access in your profile, in the tracker phones section." %}</p>
   <form method="post">
     {% csrf_token %}
     <button type="submit" class="btn btn-primary">{% trans "Allow" %}</button>

@@ -148,7 +148,7 @@ class RiderPagesTest(TestCase):
             page = self.client.get(self.sign_in + query)
         self.assertEqual(page.status_code, 200)
         self.assertEqual(page["Referrer-Policy"], "same-origin")
-        self.assertContains(page, "Let the tracker app record your rides")
+        self.assertContains(page, "Let the tracker app record your tracks")
         self.assertNotContains(page, "You have no entries")
         self.assertFalse(TrackerCode.objects.exists())  # nothing given for opening the page
         with override("en"):
@@ -168,7 +168,7 @@ class RiderPagesTest(TestCase):
         self.client.force_login(self.rider)
         page = self.client.get(self.sign_in + query)
         self.assertContains(page, f'value="{self.entry.pk}"')
-        self.assertNotContains(page, "Let the tracker app record your rides")
+        self.assertNotContains(page, "Let the tracker app record your tracks")
 
     def test_the_apps_sign_in_without_its_state_is_not_the_apps(self):
         """The state is what tells the app a code wants its verifier: a sign-in without one is refused (R2)."""

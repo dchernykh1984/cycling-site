@@ -5640,7 +5640,7 @@ msgstr "Бұл сайтта intervals.icu қолжетімсіз"
 
 #: home/templates/home/privacy_page.html:22
 msgid "<strong>Strava and intervals.icu.</strong> For each of them your profile shows whether it is connected, and a connected one gets the rides you finish, those finished before you connected it too. If you connect intervals.icu, you give us your API key from intervals.icu: we check it with intervals.icu and keep it encrypted. We also keep your athlete identifier and name there, to show which account is connected. We use the key only from our server: to send your rides there, and, while you have the virtual ride open, to read the workouts planned in your intervals.icu calendar for today and the next seven days, with the steps and the FTP of the one you pick. We keep none of them, and never show the key again. We do not read your intervals.icu activities. Disconnecting intervals.icu in your profile deletes the key."
-msgstr "<strong>Strava және intervals.icu.</strong> Әрқайсысы үшін жеке кабинетте оның қосылғаны көрсетіледі, ал қосылған сервис заездтеріңізді, оны қосқанға дейінгілерін де, алады. intervals.icu-ды қосқанда сіз бізге intervals.icu API кілтіңізді бересіз: біз оны intervals.icu-да тексереміз және шифрланған күйде сақтаймыз. Сондай-ақ қай тіркелгі қосылғанын көрсету үшін intervals.icu-дағы атлет идентификаторыңыз бен атыңызды сақтаймыз. Кілтті тек өз серверімізден пайдаланамыз: заездтеріңізді соған жіберу үшін және виртуалды заезд ашық тұрғанда intervals.icu күнтізбеңізде бүгінге және келесі жеті күнге жоспарланған жаттығуларды, ал таңдалғанының қадамдары мен FTP-ын оқу үшін. Олардың ешқайсысын сақтамаймыз, ал кілтті енді ешқашан көрсетпейміз. intervals.icu-дағы белсенділіктеріңізді біз оқымаймыз. Жеке кабинетте intervals.icu-ды ажырату кілтті жояды."
+msgstr "<strong>Strava және intervals.icu.</strong> Әрқайсысы үшін жеке кабинетте оның қосылғаны көрсетіледі, ал қосылған сервис тректеріңізді, оны қосқанға дейінгілерін де, алады. intervals.icu-ды қосқанда сіз бізге intervals.icu API кілтіңізді бересіз: біз оны intervals.icu-да тексереміз және шифрланған күйде сақтаймыз. Сондай-ақ қай тіркелгі қосылғанын көрсету үшін intervals.icu-дағы атлет идентификаторыңыз бен атыңызды сақтаймыз. Кілтті тек өз серверімізден пайдаланамыз: тректеріңізді соған жіберу үшін және виртуалды заезд ашық тұрғанда intervals.icu күнтізбеңізде бүгінге және келесі жеті күнге жоспарланған жаттығуларды, ал таңдалғанының қадамдары мен FTP-ын оқу үшін. Олардың ешқайсысын сақтамаймыз, ал кілтті енді ешқашан көрсетпейміз. intervals.icu-дағы белсенділіктеріңізді біз оқымаймыз. Жеке кабинетте intervals.icu-ды ажырату кілтті жояды."
 
 #: trainer/models.py:204
 msgid "On intervals.icu"
@@ -6264,7 +6264,7 @@ msgstr "Заездтер оған жіберілмейді: қайта қосы�
 
 #: accounts/templates/accounts/profile.html
 msgid "Your planned workouts on the virtual ride, and your rides sent there."
-msgstr "Ондағы жоспарланған жаттығулар виртуалды заезд бетінде және заездтеріңізді соған жіберу."
+msgstr "Ондағы жоспарланған жаттығулар виртуалды заезд бетінде және тректеріңізді соған жіберу."
 
 #: accounts/adapters.py
 #, python-format
@@ -6860,7 +6860,7 @@ msgstr "Қосымша мыналарды істей алады:"
 
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "save, show and delete your virtual rides, and send them to Strava and intervals.icu;"
-msgstr "виртуалды заездтеріңізді сақтау, көрсету және жою, оларды Strava мен intervals.icu-ға жіберу;"
+msgstr "виртуалды тректеріңізді сақтау, көрсету және жою, оларды Strava мен intervals.icu-ға жіберу;"
 
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "keep your records and your trainer settings;"
@@ -7645,12 +7645,12 @@ msgid "nobody yet"
 msgstr "әзірге ешкім жоқ"
 
 #: tracking/templates/tracking/sign_in_account.html
-msgid "Let the tracker app record your rides"
-msgstr "Трекер қосымшасына заездтеріңізді жазуға рұқсат беру"
+msgid "Let the tracker app record your tracks"
+msgstr "Трекер қосымшасына тректеріңізді жазуға рұқсат беру"
 
 #: tracking/templates/tracking/sign_in_account.html
-msgid "The app will see your own entries in events with timing by tracks, take the nearest by itself and record your rides for them. It gets no other power over your account. You can revoke its access in your profile, in the tracker phones section."
-msgstr "Қосымша трек бойынша хронометражы бар іс-шараларға берген өтінімдеріңізді көреді, ең жақынын өзі таңдайды және олар үшін заездтеріңізді жазады. Тіркелгіңізде оның басқа құқығы болмайды. Рұқсатты жеке кабинетте, «Трекері бар телефондар» бөлімінде қайтарып алуға болады."
+msgid "The app will see your own entries in events with timing by tracks, take the nearest by itself and record your tracks for them. It gets no other power over your account. You can revoke its access in your profile, in the tracker phones section."
+msgstr "Қосымша трек бойынша хронометражы бар іс-шараларға берген өтінімдеріңізді көреді, ең жақынын өзі таңдайды және олар үшін тректеріңізді жазады. Тіркелгіңізде оның басқа құқығы болмайды. Рұқсатты жеке кабинетте, «Трекері бар телефондар» бөлімінде қайтарып алуға болады."
 
 #: tracking/templates/tracking/hand_over.html
 msgid "On this phone: the tracker app opens signed in to your account. The button works once, for five minutes."
