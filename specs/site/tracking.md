@@ -204,8 +204,9 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    may see no more (404, 403) leaves the map at its next poll; a passing refusal -- a limit, a fault -- keeps them.
    Its time slider (issue #679; no button opens it, the maintainer, 2026-12-20) stands under the map, disabled till
    there are riders to show, saying nobody is on it yet -- nothing shows and goes --, with a day to pick where the
-   riders' ways span more than one day of the reader's clock -- beside the moment's words, keeping its place unseen
-   while there is no day to pick, so it comes and goes moving nothing (interface rule 5) -- (where every day is a
+   riders' ways span more than one day of the reader's clock -- beside the moment's words, its months short so a day
+   fits whole on a 320 px phone, keeping its place unseen while there is no day to pick, so it comes and goes moving
+   nothing (interface rule 5) -- (where every day is a
    stage, a reader other than an editor has the day being raced alone -- their way is cut to that day's window;
    NEEDS CLARIFICATION: the maintainer's choice, raised in review of #682). At
    its right end, on the last day, the map is live, as the site gives the reader now; left of it every rider stands
