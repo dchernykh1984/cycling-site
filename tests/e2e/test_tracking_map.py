@@ -276,9 +276,13 @@ def test_a_gap_the_polls_left_is_filled_from_the_site(page: Page, live_server, r
             break
         page.wait_for_timeout(100)
     assert len(asked) == 2, asked
-    page.wait_for_timeout(300)  # the second answer taken
-    assert page.evaluate(_SLIDE, t0 + 300_000) == t0 + 300_000
-    inside = _settled_mark(page)
+    # the second answer taken when the rider stands inside the gap where it has them -- waited for, never slept on
+    for _ in range(50):
+        assert page.evaluate(_SLIDE, t0 + 300_000) == t0 + 300_000
+        inside = _settled_mark(page)
+        if inside["y"] < before_the_gap["y"] - 5:
+            break
+        page.wait_for_timeout(100)
     assert inside["y"] < before_the_gap["y"] - 5, (inside, before_the_gap)  # moved on, north, inside the gap
 
 
