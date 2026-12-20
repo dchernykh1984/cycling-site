@@ -151,15 +151,44 @@ class TrackerKey(models.Model):
         return self.installation[: self.NAME_LETTERS]
 
 
+class TrackerAccount(models.Model):
+    """The tracker app signed in to its member's account (the maintainer, 2026-12-20): it lists the member's own
+    entries in events with timing by tracks and gets the phone's key for one of them -- nothing else, no participant's
+    powers. Only its hash is kept; one a phone, a new sign-in replacing it; taken back in the cabinet or by the app."""
+
+    objects: ClassVar[models.Manager[TrackerAccount]]
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tracker_accounts")
+    digest = models.CharField(max_length=64, unique=True)
+    # the phone's own id, as its keys carry it
+    installation = models.CharField(max_length=32)
+    created_at = models.DateTimeField(auto_now_add=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [  # noqa: RUF012 -- Django reads it as the class's
+            models.UniqueConstraint(fields=("user", "installation"), name="tracker_account_one_a_phone"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id}: account ({self.installation})"
+
+    @property
+    def phone_name(self) -> str:
+        return self.installation[: TrackerKey.NAME_LETTERS]
+
+
 class TrackerCode(models.Model):
-    """A one-time code for a key, good once for five minutes (R2): from the event page's button (no challenge) or
-    from the app's own sign-in (its PKCE challenge)."""
+    """A one-time code, good once for five minutes (R2): a key's, from the event page's button (no challenge) or from
+    the app's own sign-in of an older version (its PKCE challenge); with no entry, the app's sign-in to the account
+    (always its challenge)."""
 
     objects: ClassVar[models.Manager[TrackerCode]]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     registration = models.ForeignKey(
-        "registrations.CompetitionRegistration", on_delete=models.CASCADE, related_name="+"
+        "registrations.CompetitionRegistration", on_delete=models.CASCADE, related_name="+", null=True, blank=True
     )
     digest = models.CharField(max_length=64, unique=True)
     challenge = models.CharField(max_length=128, blank=True)
