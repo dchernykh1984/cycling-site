@@ -211,8 +211,9 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    where they were then, drawn between two points of their way by the time and never across a break or a hole of
    more than six minutes in the coverage, from `GET .../tracking/history` -- asked once there are riders to show,
    again when the polls left a gap of more than six minutes (the page hidden, the phone locked, polls refused) or a
-   rider came since, a minute later at most after an ask answered with nothing: each rider `positions` gives the
-   asker, with their way as
+   rider the site gave no more comes back -- a rider come since starts their way with their first place, as riders
+   reach the start one by one --, a minute later at most after an ask answered with nothing: each rider `positions`
+   gives the asker, with their way as
    `GET .../tracking/tracks/{registration}` cuts it and ending where their mark stands, at once -- and the live
    places come since; a map late by movement alone has no moments to give, so no slider (`moments` false, no
    riders). It stands at the riders' last moment -- its minutes counted back from it -- and goes on with them while

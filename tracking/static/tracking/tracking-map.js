@@ -113,6 +113,9 @@
 
   function draw(answer) {
     latest = answer;
+    var at = Date.now();
+    if (past && answeredAt && at - answeredAt > HOLE_MS) { stale = true; }  // the polls left a gap: riders came meanwhile
+    answeredAt = at;
     var ids = answer.riders.map(function (rider) { return rider.registration; });
     if (opened !== null && ids.indexOf(opened) === -1) { close(); }  // the rider hidden, or not to be seen
     if (past) { keepOn(answer); }
@@ -153,9 +156,12 @@
   var asking = false;
   var quietUntil = 0;
   var asked = 0;  // the latest fetch of the ways: an older one's answer comes to nothing
-  // a way the polls left a gap in -- the page hidden, the phone locked, polls refused -- or a rider come since: their
-  // way is the site's to give again, the slider would stand them still across it
+  // a way the polls left a gap in -- the page hidden, the phone locked, polls refused -- or a rider come back after the
+  // site gave them no more: their way is the site's to give again, the slider would stand them still across it. A
+  // rider come since asks nothing: their way starts with their first place, as riders reach the start one by one.
   var stale = false;
+  var answeredAt = 0;  // the last live answer's moment, by this page's clock
+  var left = {};  // the riders the site gave this reader no more since the ways came
 
   // the line's points, then the positions ahead of it, in time; a point after a break, or after a hole in the coverage
   // -- an hour in a gorge with no network --, is cut from the one before: the rider never slides across it
@@ -254,6 +260,7 @@
     past = null;
     live = true;
     stale = false;
+    left = {};
     asked++;
     range.disabled = true;
     range.min = range.max = range.value = '0';
@@ -269,9 +276,15 @@
   function keepOn(answer) {
     var known = {};
     past.forEach(function (rider) { known[rider.registration] = rider; });
+    var seen = {};
     past = answer.riders.map(function (now) {
+      seen[now.registration] = true;
       var rider = known[now.registration];
-      if (!rider) { rider = { registration: now.registration, way: [] }; stale = true; }
+      if (!rider) {
+        rider = { registration: now.registration, way: [] };
+        stale = stale || !!left[now.registration];  // come back: their way while away is the site's
+        delete left[now.registration];
+      }
       rider.words = fieldWords(now);
       var end = rider.way[rider.way.length - 1];
       if (typeof now.at === 'number' && (!end || now.at > end.t)) {
@@ -281,6 +294,7 @@
       }
       return rider;
     }).filter(function (rider) { return rider.way.length; });
+    Object.keys(known).forEach(function (id) { if (!seen[id]) { left[id] = true; } });
     if (!past.length) { forget(); return; }
     if (live) { toLast(); say(+range.value); } else { drawPast(); }
   }
