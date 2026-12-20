@@ -333,33 +333,39 @@ def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_race_of_days_holds_its_days_choice_from_the_first(page: Page, live_server, ridden):
-    """The day's choice came with the ways a second after the page and pushed the slider and the page down (review):
-    for an event of more than one day it stands from the first, disabled till there is a day to pick, and stays."""
-    ridden.date_end = ridden.date_start + datetime.timedelta(days=1)
-    ridden.save(update_fields=["date_end"])
+def test_the_days_choice_comes_moving_nothing(page: Page, live_server, ridden):
+    """The day's choice came with ways of two days a second after the page and pushed the slider and the page down
+    (review): beside the moment's words, in a row as tall as it, it comes moving nothing -- a one-day event's too,
+    whose ways cross a midnight of the reader's clock."""
+    now = int(timezone.now().timestamp() * 1000)
+    entry = CompetitionRegistration.objects.get(competition=ridden).pk
+    way = {
+        "line": [[43.20, 76.9, now - 86_400_000], [43.201, 76.9, now - 86_340_000], [43.208, 76.9, now]],
+        "points": [],
+        "breaks": [],
+    }
     held = []
 
     def hold(route):  # the ways kept back: the page as it is before they come
         held.append(route)
 
     page.route("**/tracking/history", hold)
+    page.set_viewport_size({"width": 360, "height": 800})
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
     day = page.locator("#tracking-time-day")
     slider = page.locator("#tracking-time-range")
-    expect(day).to_be_visible()
-    expect(day).to_be_disabled()
     for _ in range(100):
         if held:
             break
         page.wait_for_timeout(100)
     assert held, "the ways were never asked for"
+    expect(day).to_be_hidden()
     before = slider.bounding_box()
-    held[0].continue_()
+    held[0].fulfill(json={"moments": True, "riders": [{"registration": entry, "fields": {"bib": "77"}, **way}]})
     expect(slider).to_be_enabled()
-    expect(day).to_be_visible()  # the ways span one day: nothing to pick yet, the choice still in its place
-    expect(day).to_be_disabled()
+    expect(day).to_be_visible()
     assert slider.bounding_box() == before
+    assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
 
 
 @pytest.mark.django_db(transaction=True)
