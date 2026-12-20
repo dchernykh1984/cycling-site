@@ -230,7 +230,7 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         self.assertTrue(self._history(self.author).json()["moments"])
         with override("en"):
             page = self.client.get(reverse("competition_detail", args=[self.comp.pk]))
-        self.assertNotContains(page, 'id="tracking-time"')
+        self.assertNotContains(page, 'id="tracking-time-panel"')  # no slider, nor its room
 
     def test_a_rider_hidden_or_where_no_one_is_shown_is_not_on_the_slider(self):
         self._days_over()

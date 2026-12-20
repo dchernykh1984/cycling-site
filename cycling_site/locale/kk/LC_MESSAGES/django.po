@@ -7610,11 +7610,6 @@ msgstr[1] "Карта қатысушыларды %(minutes)s минут кеші
 
 #: tracking/templates/tracking/_riders_controls.html
 msgctxt "the riders on the map"
-msgid "By time"
-msgstr "Уақыт бойынша"
-
-#: tracking/templates/tracking/_riders_controls.html
-msgctxt "the riders on the map"
 msgid "Day"
 msgstr "Күн"
 
