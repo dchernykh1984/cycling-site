@@ -85,11 +85,13 @@ class TrackerAccountAuth(HttpBearer):
     participant's powers. The request then carries ``tracker_account``; ``request.user`` is its member."""
 
     def authenticate(self, request, token):
+        from accounts.access import needs_email_confirmation
         from audit.middleware import set_current_user
         from tracking import keys
 
         found = keys.find_account(token)
-        if found is None:
+        # an address unconfirmed: the site's API features wait for it, as the desktop app's token does (review)
+        if found is None or needs_email_confirmation(found.user):
             return None
         keys.touch_account(found)
         request.user, request.tracker_account = found.user, found

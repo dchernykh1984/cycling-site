@@ -18,6 +18,7 @@ from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
 from accounts.cabinet import Section
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
@@ -189,7 +190,10 @@ def sign_in(request):
 
 def _account_sign_in(request, challenge: str, state: str):
     """The app's sign-in to the member's account (the maintainer, 2026-12-20): what it will do, and its code on the
-    member's "Allow" alone -- a page another site opens in the member's browser gets none."""
+    member's "Allow" alone -- a page another site opens in the member's browser gets none. A member whose address
+    is not confirmed is sent to confirm it first, as the desktop app's sign-in does (review)."""
+    if needs_email_confirmation(request.user):
+        return redirect_to_profile_for_email_confirmation(request)
     title = gettext("The tracker app")
     if request.method == "POST":
         code = keys.issue_account_code(request.user, challenge)

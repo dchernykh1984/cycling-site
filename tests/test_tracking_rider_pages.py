@@ -163,6 +163,16 @@ class RiderPagesTest(TestCase):
         body = {"code": code, "installation": PHONE, "verifier": VERIFIER}
         self.assertEqual(self.client.post("/api/v1/tracker/accounts", body, "application/json").status_code, 200)
 
+    def test_the_account_sign_in_sends_a_member_whose_address_is_unconfirmed_to_confirm_it(self):
+        """As the desktop app's sign-in does: no consent page, no code, till the address is confirmed (review)."""
+        query = f"?account=1&challenge={s256(VERIFIER)}&installation={PHONE}&state={STATE}"
+        self.client.force_login(_user("guest", role=User.Role.GUEST))
+        with override("en"):
+            resp = self.client.get(self.sign_in + query)
+            self.assertRedirects(resp, reverse("account_profile"), fetch_redirect_response=False)
+            self.client.post(self.sign_in + query)
+        self.assertFalse(TrackerCode.objects.exists())
+
     def test_an_older_app_with_no_account_word_still_chooses_an_entry(self):
         query = f"?challenge={s256(VERIFIER)}&installation={PHONE}&state={STATE}"
         self.client.force_login(self.rider)

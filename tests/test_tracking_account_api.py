@@ -303,3 +303,9 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         self._token(other)
         self.assertEqual(list(TrackerAccount.objects.values_list("user", flat=True)), [other.pk])
         self.assertEqual(self.client.get("/api/v1/tracker/entries", **self._bearer(first)).status_code, 401)
+
+    def test_a_member_whose_address_is_not_confirmed_gets_no_working_token(self):
+        """The site's API features wait for a confirmed address, the desktop app's token too (review)."""
+        guest = _user("guest", role=User.Role.GUEST)
+        token = self._token(guest)  # a code issued before the address was checked by the page
+        self.assertEqual(self.client.get("/api/v1/tracker/entries", **self._bearer(token)).status_code, 401)
