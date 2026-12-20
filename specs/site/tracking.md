@@ -48,7 +48,8 @@ rider's track file.
    `/<lang>/calendar/<id>/tracking/`: the switch, the tracks' priority (90 unless changed, 1-99, the smaller the more
    trusted), the margin round the event's days (24 h, 0-72), whether every day is a stage (off: the event is one race,
    through midnight too -- a brevet, a race of 24 hours; the site cannot tell the two from the dates), when a rider is
-   silent (1800 s, 60-86400), who sees the riders (only the event's editors unless changed), what a rider's mark shows (the bib), the readers' delay (none,
+   silent (1800 s, 60-86400), who sees the riders (only the event's editors unless changed; its hint says those who
+   may edit the event see them always, with no delay), what a rider's mark shows (the bib), the readers' delay (none,
    up to a day) and a delay by movement (only with a delay of 300 s or more). Anyone else gets 403; an event never
    switched on has no row until a setting is saved.
 2. **Given** the same through the API, **Then** `GET` and `PUT /api/v1/competitions/{id}/tracking/` read and change
