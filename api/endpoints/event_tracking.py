@@ -36,6 +36,7 @@ from tracking.models import (
     ShownMarks,
     SourceKind,
     Track,
+    TrackerAccount,
     TrackerKey,
     TrackSource,
 )
@@ -161,6 +162,14 @@ class KeyOut(Schema):
     used_at: datetime | None
 
 
+class AccountSignInOut(Schema):
+    id: int
+    # the phone's name, as its keys give it
+    phone: str
+    created_at: datetime
+    used_at: datetime | None
+
+
 @router.post(
     "/{competition_id}/tracking/keys/code",
     response=CodeOut,
@@ -216,6 +225,30 @@ def revoke_key(request, key_id: int):
     if key is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
     keys.revoke(key)
+    return HTTPStatus.NO_CONTENT, None
+
+
+@member_router.get(
+    "/accounts", response=list[AccountSignInOut], auth=member_auth, summary="The phones signed in to the account"
+)
+def list_account_sign_ins(request):
+    """The tracker phones signed in to the member's account, as the cabinet lists them (2026-12-20)."""
+    return [
+        {"id": found.pk, "phone": found.phone_name, "created_at": found.created_at, "used_at": found.used_at}
+        for found in TrackerAccount.objects.filter(user=request.auth)
+    ]
+
+
+@member_router.delete(
+    "/accounts/{account_id}",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Sign a phone out of the account",
+)
+def sign_a_phone_out(request, account_id: int):
+    deleted, _ = TrackerAccount.objects.filter(user=request.auth, pk=account_id).delete()
+    if not deleted:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
     return HTTPStatus.NO_CONTENT, None
 
 

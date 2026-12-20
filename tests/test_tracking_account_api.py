@@ -166,3 +166,19 @@ class TrackerAccountApiTest(TestCase, ApiTestMixin):
         self.rider.is_active = False
         self.rider.save(update_fields=["is_active"])
         self.assertEqual(self.client.get("/api/v1/tracker/entries", **self._bearer(token)).status_code, 401)
+
+    def test_the_member_lists_and_signs_out_the_phones_signed_in_to_the_account_through_the_api(self):
+        """As the cabinet does (an API by default, CLAUDE.md): only the member's own phones, each by its name."""
+        token = self._token()
+        theirs = TrackerAccount.objects.get()
+        other = _user("other")
+        self._token(other)
+        self.client.force_login(self.rider)
+        listed = self.client.get("/api/v1/tracking/accounts")
+        self.assertEqual(listed.status_code, 200, listed.content)
+        self.assertEqual([(item["id"], item["phone"]) for item in listed.json()], [(theirs.pk, PHONE[:4])])
+        mine_not = TrackerAccount.objects.get(user=other)
+        self.assertEqual(self.client.delete(f"/api/v1/tracking/accounts/{mine_not.pk}").status_code, 404)
+        self.assertEqual(self.client.delete(f"/api/v1/tracking/accounts/{theirs.pk}").status_code, 204)
+        self.assertEqual(self.client.get("/api/v1/tracker/entries", **self._bearer(token)).status_code, 401)
+        self.assertTrue(TrackerAccount.objects.filter(user=other).exists())
