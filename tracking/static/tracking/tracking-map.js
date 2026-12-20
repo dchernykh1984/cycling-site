@@ -290,7 +290,16 @@
       if (typeof now.at === 'number' && (!end || now.at > end.t)) {
         var gap = !!end && now.at - end.t > HOLE_MS;
         stale = stale || gap;
-        rider.way.push({ lat: now.lat, lon: now.lon, t: now.at, cut: gap });
+        var place = { lat: now.lat, lon: now.lon, t: now.at, cut: gap, polled: true };
+        // a place within the slider's minute of the one before the last a poll brought takes the last one's place,
+        // its break kept: a page open through a day's race keeps no point every 15 s for every rider (review)
+        var before = rider.way[rider.way.length - 2];
+        if (end && end.polled && !gap && before && now.at - before.t < STEP_MS) {
+          place.cut = end.cut;
+          rider.way[rider.way.length - 1] = place;
+        } else {
+          rider.way.push(place);
+        }
       }
       return rider;
     }).filter(function (rider) { return rider.way.length; });
