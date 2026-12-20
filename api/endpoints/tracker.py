@@ -110,7 +110,7 @@ def sign_out(request, response: HttpResponse):
 @router.get("/entries", auth=TrackerAccountAuth(), summary="The member's entries the app may send for")
 def entries(request, response: HttpResponse):
     """The member's own entries in events with timing by tracks whose window has not closed, the soonest first, and
-    the one the app takes by itself: open now, else opening first; none where two share that place."""
+    the one the app takes by itself: its event today, else the next; none where two share that place."""
     response["Cache-Control"] = "no-store"
     found = keys.coming_entries(request.user, request.tracker_account.installation)
     pick = keys.nearest(found)
