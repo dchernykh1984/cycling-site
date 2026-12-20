@@ -1,7 +1,8 @@
 # Contract: the phone's exchange with the site
 
-Base: `/api/v1/tracker/`. Every operation but the two that give a key is opened by the phone's key,
-`Authorization: Bearer <key>`; a key sends for one rider of one event and reads nothing but what is said here.
+Base: `/api/v1/tracker/`. Every operation but those that give a key or the account's token is opened by the phone's
+key, `Authorization: Bearer <key>`; a key sends for one rider of one event and reads nothing but what is said here.
+The account's token, from the app's sign-in to the account, opens its own operations alone (below).
 Bodies are JSON; a request body may be gzipped (`Content-Encoding: gzip`), 16 KB at most before and 64 KB
 after unpacking. The app gzips every body: a piece of 600 positions is about 16 KB unpacked. Every answer is
 `Cache-Control: no-store`. Times are milliseconds since 1970, UTC.
@@ -16,6 +17,8 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 | 400 | the request itself cannot be read: not JSON, too large, a version the site does not know | keeps everything, says so, sends that request no more |
 | 401 | the key is not known -- taken back, its entry deleted, its event over -- | stops sending, keeps recording, says so |
 | 403 | the registration is rejected | keeps the track for its file, says so |
+| 401 (the account's token) | the sign-in taken back in the cabinet, or the account switched off | signs out; its rides and keys stay |
+| 404, 409 (an entry's key by the account) | not the member's own entry; one that may not send, or its key for this phone taken back | takes nothing, says so |
 | 429, 5xx, no answer | later; a request carrying a call is never answered 429 | tries again after a growing pause |
 
 ## Getting a key
@@ -42,7 +45,7 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
   with entries or none, presses "Allow", and the code comes back by the same link with the `state`. Then:
   - `POST /tracker/accounts` -- `{ "code", "installation", "verifier" }` -> `{ "token": "...", "name": "<the
     member's name>" }`: the account's token, once, the verifier required; the phone's earlier token replaced. A
-    key's code is not taken here (400, and not spent), nor the account's at `/tracker/keys` (400).
+    key's code is not taken here (400, and not spent), nor the account's at `/tracker/keys` (400, and not spent).
   - `GET /tracker/entries` -- `Authorization: Bearer <account token>` -> `{ "entries": [{ "event": {...as above},
     "rider": {...as above}, "opens_at": <ms> }], "pick": <entry id or null> }`: the member's own entries that may send
     whose window has not closed, the soonest first; `pick` the one whose event is today (its days in its own zone),

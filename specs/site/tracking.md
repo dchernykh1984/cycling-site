@@ -14,9 +14,10 @@ the assistant's question (`assistant/prompt.py`, `assistant/fields.py`),
 `calendar_app/templates/calendar_app/detail.html` (the riders on the event's map), `tracking/templatetags/tracking_tags.py`,
 `protocols/streams.py`, `event_photos/bindings.py` (a change of bibs marks the points), `gunicorn.conf.py`,
 `api/endpoints/event_tracking.py`, `api/endpoints/tracker.py`,
-`api/auth.py` (`TrackerKeyAuth`), `protocols/models.py` (each timing stream's `priority`)
+`api/auth.py` (`TrackerKeyAuth`, `TrackerAccountAuth`), `protocols/models.py` (each timing stream's `priority`)
 **Tests**: `tests/test_tracking_models.py`, `tests/test_tracking_settings_api.py`,
-`tests/test_tracking_settings_page.py`, `tests/test_tracking_keys_api.py`, `tests/test_tracking_rider_pages.py`,
+`tests/test_tracking_settings_page.py`, `tests/test_tracking_keys_api.py`, `tests/test_tracking_account_api.py`,
+`tests/test_tracking_rider_pages.py`,
 `tests/test_profile_sections.py` ("Tracker phones"), `api/tests.py` (`TimingsPriorityApiTest`),
 `tests/test_tracking_pieces.py`, `tests/test_tracking_exchange.py`, `tests/test_tracking_gates_api.py`,
 `tests/test_tracking_geometry.py`, `tests/test_tracking_crossings.py`, `tests/test_tracking_streams.py`,
@@ -286,7 +287,8 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
 - **FR-TRK-002**: Each timing stream keeps its program's priority, 50 when it names none; the device id
   `online-judge` is the site's own and no upload may name it ([protocols](protocols.md)).
 - **FR-TRK-003**: A phone holds only a key of its own that sends for one entry of one event, which its member can
-  take back on the site.
+  take back on the site; signed in to the account, it holds a token that lists the member's entries and gets their
+  keys, and nothing else, taken back on the site too.
 
 ## Key Entities
 
@@ -294,7 +296,9 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
   its version, a mark's fields, the readers' delay and whether by movement, when a rider is silent, the margin,
   whether every day is a stage.
 - **TrackerKey**: member, entry, the secret's hash, the phone's installation id, when made, last used, taken back.
-- **TrackerCode**: member, entry, the code's hash, the PKCE challenge (empty for the page's), when made.
+- **TrackerCode**: member, entry (empty for the account's sign-in), the code's hash, the PKCE challenge (empty for the
+  page's, always there for the account's), when made.
+- **TrackerAccount**: member, the token's hash, the phone's installation id (one a phone), when made, last used.
 - **Track**: event's tracking, entry (kept null when deleted), rider, the newest positions ahead of the pieces, the
   newest moment, the file's size; one an entry. Its file and its uploaded files leave the disk with it -- the rider's
   account deleted, or the event (FR-012).
