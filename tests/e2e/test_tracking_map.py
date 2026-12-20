@@ -230,9 +230,10 @@ def test_the_slider_goes_on_with_the_live_places(page: Page, live_server, ridden
     # looking back, a poll brings a newer place: the range stands still; back at its right end, the newest moment is
     # said at once, not a poll later (review)
     newer = newest + 120_000
-    rider.update(lat=43.2095, at=newer)
+    rider.update(lat=43.2095, at=newer, fields={"bib": "77", "team": "Z"})
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-    page.wait_for_timeout(500)
+    # the poll taken -- waited for, never slept on: the rider's words, a team now among them, on the moment looked at
+    expect(page.locator(".leaflet-tooltip", has_text="77 Z")).to_have_count(1)
     assert page.evaluate("+document.getElementById('tracking-time-range').max") == newest
     page.evaluate(
         "() => { const r = document.getElementById('tracking-time-range');"
