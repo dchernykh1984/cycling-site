@@ -38,7 +38,7 @@ from news.models import NewsArticle, NewsArticleComment
 from protocols.models import ProtocolSection
 from ratings.models import AgeGroup, RatingGroup
 from registrations.models import CompetitionRegistration, RegistrationCategory, Team
-from tracking.models import EventTracking, Gate, TrackerKey
+from tracking.models import EventTracking, Gate, TrackerAccount, TrackerKey
 from trainer.models import AppCode, GroupRide, LiveRider, VirtualRide
 
 FORM_MODULES = (
@@ -149,6 +149,8 @@ SCHEMA_TARGETS = {
     "api.endpoints.event_tracking.TrackingIn": EventTracking,
     "api.endpoints.event_tracking.CodeIn": None,
     "api.endpoints.tracker.KeyIn": TrackerKey,
+    # The app's sign-in to the account keeps only the installation id; the code and the verifier hashed or compared.
+    "api.endpoints.tracker.AccountIn": TrackerAccount,
     # A gate's words are bounded at their columns' 100; its numbers and places are numbers (issue #447).
     "api.endpoints.event_tracking.GateIn": Gate,
     "api.endpoints.locations.LocationPatchIn": Location,
