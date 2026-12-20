@@ -20,7 +20,7 @@ screen.{% endcomment %}
     day to pick, unseen: it comes with ways of more than one day, at an event's start or a midnight, and goes,
     moving nothing (interface rule 5).{% endcomment %}
     <div class="d-flex align-items-center gap-2 tracking-time-head">
-      <label class="small" for="tracking-time-range">{% trans "Moment on the map" %}: <output id="tracking-time-said" for="tracking-time-range" data-waiting="{% trans 'after the start' context 'the time slider' %}">{% trans "after the start" context "the time slider" %}</output></label>
+      <label class="small" for="tracking-time-range">{% trans "Moment on the map" %}: <output id="tracking-time-said" for="tracking-time-range" data-waiting="{% trans 'nobody yet' context 'the time slider' %}">{% trans "nobody yet" context "the time slider" %}</output></label>
       <select class="form-select w-auto ms-auto invisible" id="tracking-time-day" aria-label="{% trans 'Day' context 'the riders on the map' %}"></select>
     </div>
     <input type="range" class="form-range" id="tracking-time-range" min="0" max="0" step="60000" disabled>

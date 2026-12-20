@@ -7663,5 +7663,5 @@ msgstr "Те, кто может редактировать мероприяти�
 
 #: tracking/templates/tracking/_riders_controls.html
 msgctxt "the time slider"
-msgid "after the start"
-msgstr "после старта"
+msgid "nobody yet"
+msgstr "пока никого"

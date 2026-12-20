@@ -7641,5 +7641,5 @@ msgstr "Іс-шараны өңдей алатындар әрдайым кіді�
 
 #: tracking/templates/tracking/_riders_controls.html
 msgctxt "the time slider"
-msgid "after the start"
-msgstr "старттан кейін"
+msgid "nobody yet"
+msgstr "әзірге ешкім жоқ"
