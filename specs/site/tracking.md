@@ -106,8 +106,9 @@ rider's track file.
    and races on two days running had both open on each race day). `POST
    /api/v1/tracker/entries/{entry}/key` gives the phone's key for one, answering as the code's exchange does (404 for
    an entry not the member's own, 409 for one that may not send); an entry whose key for that phone was taken back --
-   by the member or the event's editor -- is neither listed nor given again by the account (409), the event page's
-   button, the member's own word, giving it. `DELETE /api/v1/tracker/accounts/current` signs the
+   by the member, the event's editor or the phone itself giving it back -- is neither listed nor given again by the
+   account (409): what was taken off the phone does not come back by itself; the event page's button, the member's
+   own word, gives it. `DELETE /api/v1/tracker/accounts/current` signs the
    app out; the keys it got stay. The token opens nothing else -- no participant's powers --, dies with its member's
    account switched off, and the cabinet's "Tracker phones" lists each phone signed in to the account with "Revoke",
    as `GET /api/v1/tracking/accounts` and `DELETE /api/v1/tracking/accounts/{id}` do for the member.
