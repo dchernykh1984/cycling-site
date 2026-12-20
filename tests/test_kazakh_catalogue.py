@@ -54,3 +54,19 @@ class KazakhLettersTests(SimpleTestCase):
                 for letter in letters:
                     with self.subTest(msgid=msgid[:40], letter=f"U+{ord(letter):04X}"):
                         self.assertIn(letter, text)
+
+
+# The virtual ride's rides are "zaezd" in Kazakh: a catalogue-wide replace of the word with the tracker's "trek" once
+# turned the privacy page's, the profile's and the desktop app's lines into "your virtual tracks" (review).
+ZAEZD = "".join(chr(code) for code in (0x0437, 0x0430, 0x0435, 0x0437, 0x0434))
+RIDES_SAID_AS_RIDES = (
+    "Your planned workouts on the virtual ride, and your rides sent there.",
+    "save, show and delete your virtual rides, and send them to Strava and intervals.icu;",
+)
+
+
+class VirtualRidesKeepTheirWordTest(SimpleTestCase):
+    def test_the_virtual_rides_lines_say_zaezd(self):
+        with translation.override("kk"):
+            for msgid in RIDES_SAID_AS_RIDES:
+                self.assertIn(ZAEZD, gettext(msgid), msgid)
