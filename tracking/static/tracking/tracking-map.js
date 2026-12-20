@@ -115,7 +115,8 @@
     latest = answer;
     var ids = answer.riders.map(function (rider) { return rider.registration; });
     if (opened !== null && ids.indexOf(opened) === -1) { close(); }  // the rider hidden, or not to be seen
-    if (past) { keepOn(answer); } else if (ids.length) { askWays(); }
+    if (past) { keepOn(answer); }
+    if (stale || (!past && ids.length)) { askWays(); }
     if (live) { drawLive(answer); }
   }
 
@@ -145,13 +146,16 @@
   var latest = null;  // the last live answer, drawn again when the slider comes back to its right end
   var HOLE_MS = 360000;  // a way's points are 5 min apart at most (a line point a 250 m or 5 min): more is a hole
   var STEP_MS = 60000;  // the slider's step, a minute
-  var ASK_AGAIN_MS = 60000;  // while no ways have come, asked again a minute later at most
+  var ASK_AGAIN_MS = 60000;  // an ask answered with nothing, or refused: the next a minute later at most
   var first = 0;
   var last = 0;
   var floor = 0;  // the day's first moment shown
   var asking = false;
-  var askedAt = 0;
+  var quietUntil = 0;
   var asked = 0;  // the latest fetch of the ways: an older one's answer comes to nothing
+  // a way the polls left a gap in -- the page hidden, the phone locked, polls refused -- or a rider come since: their
+  // way is the site's to give again, the slider would stand them still across it
+  var stale = false;
 
   // the line's points, then the positions ahead of it, in time; a point after a break, or after a hole in the coverage
   // -- an hour in a gorge with no network --, is cut from the one before: the rider never slides across it
@@ -248,6 +252,7 @@
   function forget() {
     past = null;
     live = true;
+    stale = false;
     asked++;
     range.disabled = true;
     range.min = range.max = range.value = '0';
@@ -264,11 +269,14 @@
     var known = {};
     past.forEach(function (rider) { known[rider.registration] = rider; });
     past = answer.riders.map(function (now) {
-      var rider = known[now.registration] || { registration: now.registration, way: [] };
+      var rider = known[now.registration];
+      if (!rider) { rider = { registration: now.registration, way: [] }; stale = true; }
       rider.words = fieldWords(now);
       var end = rider.way[rider.way.length - 1];
       if (typeof now.at === 'number' && (!end || now.at > end.t)) {
-        rider.way.push({ lat: now.lat, lon: now.lon, t: now.at, cut: !!end && now.at - end.t > HOLE_MS });
+        var gap = !!end && now.at - end.t > HOLE_MS;
+        stale = stale || gap;
+        rider.way.push({ lat: now.lat, lon: now.lon, t: now.at, cut: gap });
       }
       return rider;
     }).filter(function (rider) { return rider.way.length; });
@@ -276,27 +284,33 @@
     if (live) { toLast(); say(+range.value); } else { drawPast(); }
   }
 
-  function openPast(answer) {
+  // the ways the site gives: the slider opened with them, at the riders' last moment, live -- the marks drawn stay,
+  // nothing drawn again --, or taken anew, the moment picked kept
+  function takeWays(answer) {
+    var opening = !past;
     past = answer.riders.map(function (rider) {
       return { registration: rider.registration, words: fieldWords(rider), way: wayOf(rider) };
     });
     if (latest) { keepOn(latest); }  // the places come meanwhile, and the riders still given alone
-    if (!past || !past.length) { past = null; return; }  // none yet: asked again with a later answer
-    range.disabled = false;
-    toLast();
-    say(+range.value);  // it opens at the riders' last moment, live: the marks drawn stay, nothing drawn again
+    stale = false;  // all the site holds: a gap left now is a hole in the coverage
+    if (!past || !past.length) { past = null; quietUntil = Date.now() + ASK_AGAIN_MS; return; }  // none yet
+    if (opening) {
+      range.disabled = false;
+      toLast();
+      say(+range.value);
+    }
   }
 
-  // the ways, asked once there are riders to show -- while none have come, again a minute later at most, never twice
-  // at once -- from GET .../tracking/history
+  // the ways, from GET .../tracking/history: once there are riders to show, again when the polls left a gap or a rider
+  // came since -- never two asks at once, and a minute after one answered with nothing or refused
   function askWays() {
-    if (!range || asking || Date.now() - askedAt < ASK_AGAIN_MS) { return; }
+    if (!range || asking || Date.now() < quietUntil) { return; }
     asking = true;
-    askedAt = Date.now();
     var mine = ++asked;
     var done = function (answer) {
       asking = false;
-      if (mine === asked && !past && answer && answer.moments) { openPast(answer); }
+      if (mine !== asked) { return; }  // forgotten meanwhile
+      if (answer && answer.moments) { takeWays(answer); } else { quietUntil = Date.now() + ASK_AGAIN_MS; }
     };
     fetch(data.history, { credentials: 'same-origin' }).then(given).then(done, function () { done(null); });
   }
