@@ -225,6 +225,43 @@ def test_the_slider_goes_on_with_the_live_places(page: Page, live_server, ridden
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_gap_the_polls_left_is_filled_from_the_site(page: Page, live_server, ridden):
+    """A phone locked ten minutes: the next live place lies past a gap the polls left. The ways are asked again, and a
+    moment inside the gap has the rider where the site's way had them -- not standing where they were before it."""
+    entry = CompetitionRegistration.objects.get(competition=ridden).pk
+    t0 = int(timezone.now().timestamp() * 1000)
+    asked = []
+
+    def history(route):
+        asked.append(route.request.url)
+        line = [[43.206, 76.9, t0 - 120_000], [43.208, 76.9, t0 - 60_000]]
+        if len(asked) > 1:
+            line.append([43.2085, 76.9, t0 + 300_000])  # the way the phone sent once it had the network again
+        rider = {"registration": entry, "fields": {"bib": "77"}, "line": line, "points": [], "breaks": []}
+        route.fulfill(json={"moments": True, "riders": [rider]})
+
+    place = {"registration": entry, "fields": {"bib": "77"}, "lat": 43.208, "lon": 76.9, "at": t0 - 60_000}
+    page.route("**/tracking/history", history)
+    page.route("**/tracking/positions", lambda route: route.fulfill(json={"riders": [place], "late_s": 0}))
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    page.add_style_tag(content=NO_FADES)
+    _slider_ready(page)
+    before_the_gap = _settled_mark(page)
+    place.update(lat=43.209, at=t0 + 600_000)  # ten minutes on, the phone unlocked
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the poll, at once
+    page.wait_for_function(f"+document.getElementById('tracking-time-range').max === {t0 + 600_000}")
+    for _ in range(50):
+        if len(asked) > 1:
+            break
+        page.wait_for_timeout(100)
+    assert len(asked) == 2, asked
+    page.wait_for_timeout(300)  # the second answer taken
+    assert page.evaluate(_SLIDE, t0 + 300_000) == t0 + 300_000
+    inside = _settled_mark(page)
+    assert inside["y"] < before_the_gap["y"] - 5, (inside, before_the_gap)  # moved on, north, inside the gap
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_the_site_gives_no_more_leaves_the_slider_too(page: Page, live_server, ridden):
     """Hidden or rejected while the reader looks back, a rider left the live marks alone and stayed on it (review)."""
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
