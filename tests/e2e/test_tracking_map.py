@@ -384,7 +384,8 @@ def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_days_choice_comes_moving_nothing(page: Page, live_server, ridden):
+@pytest.mark.parametrize("width", [320, 360])
+def test_the_days_choice_comes_moving_nothing(page: Page, live_server, ridden, width):
     """The day's choice came with ways of two days a second after the page and pushed the slider and the page down
     (review): beside the moment's words, in a row as tall as it, it comes moving nothing -- a one-day event's too,
     whose ways cross a midnight of the reader's clock."""
@@ -401,7 +402,7 @@ def test_the_days_choice_comes_moving_nothing(page: Page, live_server, ridden):
         held.append(route)
 
     page.route("**/tracking/history", hold)
-    page.set_viewport_size({"width": 360, "height": 800})
+    page.set_viewport_size({"width": width, "height": 800})
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
     day = page.locator("#tracking-time-day")
     slider = page.locator("#tracking-time-range")
