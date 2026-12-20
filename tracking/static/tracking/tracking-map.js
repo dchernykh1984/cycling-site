@@ -200,8 +200,8 @@
   function dayOf(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
   function nextDay(day) { var d = new Date(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
 
-  // the moment in the 24-hour clock, with its day where the ways span more than one, and read out as words
-  // its day beside it where the ways span more than one -- the day's choice --, both read out as words
+  // the moment in the 24-hour clock, its day in the day's choice beside it where the ways span more than one; the
+  // slider reads both out as words
   function say(t) {
     var time = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
     said.textContent = time;
