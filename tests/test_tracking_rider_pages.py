@@ -15,7 +15,7 @@ from django.utils.translation import override
 from accounts.models import User
 from api.tests import _competition, _registration, _user
 from registrations.models import RegistrationCategory
-from tracking.models import EventTracking, TrackerCode, TrackerKey
+from tracking.models import EventTracking, TrackerAccount, TrackerCode, TrackerKey
 from trainer.app_tokens import s256
 
 PHONE = "0123456789abcdef0123456789abcdef"
@@ -209,6 +209,26 @@ class CabinetPhonesTest(TestCase):
         self.assertRedirects(self.client.post(revoke), profile + "#tracker-phones", fetch_redirect_response=False)
         key.refresh_from_db()
         self.assertIsNotNone(key.revoked_at)
+        self.assertNotContains(self.client.get(profile), 'id="tracker-phones"')
+
+    def test_the_member_signs_a_phone_out_of_the_account_in_the_cabinet(self):
+        """The maintainer, 2026-12-20: a phone signed in to the account is listed with the tracker phones and taken
+        back there; only by its own member."""
+        member = _user("member")
+        account = TrackerAccount.objects.create(user=member, digest="e" * 64, installation="b" * 32)
+        with override("en"):
+            profile, revoke = reverse("account_profile"), reverse("tracker_account_revoke", args=[account.pk])
+        self.client.force_login(_user("thief"))
+        self.client.post(revoke)
+        self.assertTrue(TrackerAccount.objects.filter(pk=account.pk).exists())
+        self.client.force_login(member)
+        page = self.client.get(profile)
+        self.assertContains(page, revoke)
+        self.assertContains(page, "Signed in to your account")
+        self.assertContains(page, "phone bbbb")
+        self.assertContains(page, '<span class="badge bg-secondary">1</span>')
+        self.assertRedirects(self.client.post(revoke), profile + "#tracker-phones", fetch_redirect_response=False)
+        self.assertFalse(TrackerAccount.objects.filter(pk=account.pk).exists())
         self.assertNotContains(self.client.get(profile), 'id="tracker-phones"')
 
     def test_the_cabinet_lists_phones_that_still_send_each_by_its_own_name(self):

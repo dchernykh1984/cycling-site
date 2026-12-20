@@ -38,6 +38,7 @@ from .models import (
     HelpCall,
     SourceKind,
     Track,
+    TrackerAccount,
     TrackerKey,
     TrackSource,
 )
@@ -216,6 +217,18 @@ def revoke_key(request, key_id: int):
     if key is not None:
         keys.revoke(key)
         messages.success(request, gettext("That phone no longer sends your tracks."))
+    return redirect(f"{reverse('account_profile')}#{Section.TRACKER_PHONES}")
+
+
+@login_required
+@require_POST
+def revoke_account(request, account_id: int):
+    """The cabinet's "Revoke" by a phone signed in to the account: it lists the member's entries and gets their keys
+    no more; the keys it got stay, each listed and taken back by itself."""
+    found = TrackerAccount.objects.filter(user=request.user, pk=account_id).first()
+    if found is not None:
+        found.delete()
+        messages.success(request, gettext("That phone is signed out of your account."))
     return redirect(f"{reverse('account_profile')}#{Section.TRACKER_PHONES}")
 
 
