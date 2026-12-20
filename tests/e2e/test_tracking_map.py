@@ -334,6 +334,68 @@ def test_a_rider_come_since_asks_no_ways_again_and_one_come_back_does(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rider_back_while_the_ways_are_on_their_way_has_them_asked_again(page: Page, live_server, ridden):
+    """A rider come back while an ask was on its way kept their newest place alone: the older answer cleared the word
+    that their way was wanted (review). It is asked for again; a hole the site's ways leave is not, over and over."""
+    a = CompetitionRegistration.objects.get(competition=ridden).pk
+    b = a + 1000
+    t0 = int(timezone.now().timestamp() * 1000)
+    asked = []
+    held = []
+    holding: list[bool] = []
+
+    def ways():
+        line = [[43.206, 76.9, t0 - 120_000], [43.208, 76.9, t0 - 60_000]]
+        return {
+            "moments": True,
+            "riders": [{"registration": a, "fields": {"bib": "77"}, "line": line, "points": [], "breaks": []}],
+        }
+
+    def history(route):
+        asked.append(route.request.url)
+        if holding:
+            held.append(route)
+        else:
+            route.fulfill(json=ways())
+
+    first = {"registration": a, "fields": {"bib": "77"}, "lat": 43.208, "lon": 76.9, "at": t0 - 60_000}
+    second = {"registration": b, "fields": {"bib": "88"}, "lat": 43.207, "lon": 76.9, "at": t0}
+    riders = [first]
+    page.route("**/tracking/history", history)
+    page.route("**/tracking/positions", lambda route: route.fulfill(json={"riders": list(riders), "late_s": 0}))
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    _slider_ready(page)
+
+    def poll_with(given):
+        riders[:] = given
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        page.wait_for_timeout(700)
+
+    def asks(n):
+        for _ in range(50):
+            if len(asked) >= n:
+                break
+            page.wait_for_timeout(100)
+        return len(asked)
+
+    poll_with([first, second])  # come since
+    poll_with([first])  # the site gives them no more
+    holding.append(True)
+    later = dict(first, lat=43.209, at=t0 + 600_000)  # a gap the polls left: the ways asked, the answer held
+    poll_with([later])
+    assert asks(2) == 2, asked
+    poll_with([later, second])  # come back while the ask is on its way
+    holding.clear()
+    held[0].fulfill(json=ways())  # the older answer, without them -- and with the gap the site cannot fill
+    page.wait_for_timeout(500)
+    poll_with([later, second])
+    assert asks(3) == 3, asked
+    poll_with([later, second])
+    poll_with([later, second])
+    assert len(asked) == 3, asked  # the hole left in the ways just given asks nothing more
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_the_site_gives_no_more_leaves_the_slider_too(page: Page, live_server, ridden):
     """Hidden or rejected while the reader looks back, a rider left the live marks alone and stayed on it (review)."""
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
