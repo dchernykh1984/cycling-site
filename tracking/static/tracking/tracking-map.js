@@ -306,8 +306,9 @@
     past = answer.riders.map(function (rider) {
       return { registration: rider.registration, words: fieldWords(rider), way: wayOf(rider) };
     });
+    var meanwhile = stale;  // a gap or a rider come back while the ask was on its way: asked again at the next poll
     if (latest) { keepOn(latest); }  // the places come meanwhile, and the riders still given alone
-    stale = false;  // all the site holds: a gap left now is a hole in the coverage
+    stale = meanwhile;  // a gap left in the ways just given is a hole in the coverage: never asked again for it
     if (!past || !past.length) { past = null; quietUntil = Date.now() + ASK_AGAIN_MS; return; }  // none yet
     if (opening) {
       range.disabled = false;
@@ -321,11 +322,14 @@
   function askWays() {
     if (!range || asking || Date.now() < quietUntil) { return; }
     asking = true;
+    var wanted = stale;  // what this ask is for: kept if it comes to nothing
+    stale = false;
     var mine = ++asked;
     var done = function (answer) {
       asking = false;
       if (mine !== asked) { return; }  // forgotten meanwhile
-      if (answer && answer.moments) { takeWays(answer); } else { quietUntil = Date.now() + ASK_AGAIN_MS; }
+      if (answer && answer.moments) { takeWays(answer); }
+      else { quietUntil = Date.now() + ASK_AGAIN_MS; stale = stale || wanted; }
     };
     fetch(data.history, { credentials: 'same-origin' }).then(given).then(done, function () { done(null); });
   }
