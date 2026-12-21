@@ -723,6 +723,16 @@ function mouthsOf(T, W, roads) {
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const { edge: edgeAt, shelf, lift, room, palette, onward, circles, side: sideWide, mouths } = scenery;
   const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]).concat(T.hump ? T.hump.spans : []);
+  // on a road going on past a turn, as its band lies: across from its line, never round its first point -- taken as a
+  // disc there, the road going on from Granfondo's far U-turn took the bank under the median island's tip behind it
+  const onwardNear = (x, z) => (T.onwardLines || []).some(({ r, q, box }) => {
+    if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) return false;
+    for (let j = 0; j + 1 < q.length; j++) {
+      const a = q[j], b = q[j + 1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1, f = ((x - a.x) * dx + (z - a.z) * dz) / L2;
+      if (f >= 0 && f <= 1 && Math.abs((x - a.x) * dz - (z - a.z) * dx) / Math.sqrt(L2) < r.w / 2) return true;
+    }
+    return false;
+  });
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
   const fillColour = (y, edge, s) => {
@@ -753,7 +763,10 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       const top = meets ? o.y - MOUTH_UNDER_M : o.y + lift - SHELF_UNDER_M;
       let fill = null;
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), r = at(edge), a = at(from), first = at(from + .5);
-      if (!onOnward(i) && room[k][i] >= 1 && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
+      // none out over a road going on past a turn: at Granfondo's far U-turn, made on the road, the bank lay over the
+      // road going on ahead from it, the way between them grassed over (the maintainer, 2026-12-21)
+      if (!onOnward(i) && room[k][i] >= 1 && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)
+        && !onwardNear(first.x, first.z)) {
         // where the land beside the road lies under it: under the shoulder's height, as before the shelf sank under
         // it -- measured from the shelf, the land 15 to 23 cm under the shoulder lost its bank (review)
         if (ground(first.x, first.z) < (meets ? top : o.y + lift - BANK_UNDER_M) - BANK_MIN_M) {
