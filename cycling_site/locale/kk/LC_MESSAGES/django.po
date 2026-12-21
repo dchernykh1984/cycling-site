@@ -7667,3 +7667,19 @@ msgstr "Бұл телефон тіркелгіңізден шығарылды."
 #: tracking/templates/tracking/open.html
 msgid "If nothing opens, install the tracker app on this phone and sign in from the app again."
 msgstr "Ештеңе ашылмаса, осы телефонға трекер қосымшасын орнатып, қосымшадан қайта кіріңіз."
+
+#: stats/templates/stats/dashboard.html:136
+msgid "Who rode the virtual ride the longest"
+msgstr "Виртуалды заездте кім ең ұзақ жүрді"
+
+#: stats/templates/stats/dashboard.html:139
+msgid "Time ridden, h:min"
+msgstr "Заездтердегі уақыт, сағ:мин"
+
+#: stats/templates/stats/dashboard.html:139
+msgid "Rides"
+msgstr "Заездтер"
+
+#: stats/templates/stats/dashboard.html:143
+msgid "Nobody rode the virtual ride in this period."
+msgstr "Бұл кезеңде виртуалды заездте ешкім жүрмеді."

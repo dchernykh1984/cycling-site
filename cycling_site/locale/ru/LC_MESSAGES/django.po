@@ -7689,3 +7689,19 @@ msgstr "Этот телефон вышел из вашего аккаунта."
 #: tracking/templates/tracking/open.html
 msgid "If nothing opens, install the tracker app on this phone and sign in from the app again."
 msgstr "Если ничего не открылось, установите приложение-трекер на этот телефон и снова войдите из приложения."
+
+#: stats/templates/stats/dashboard.html:136
+msgid "Who rode the virtual ride the longest"
+msgstr "Кто дольше всех катался в виртуальном заезде"
+
+#: stats/templates/stats/dashboard.html:139
+msgid "Time ridden, h:min"
+msgstr "Время в заездах, ч:мин"
+
+#: stats/templates/stats/dashboard.html:139
+msgid "Rides"
+msgstr "Заезды"
+
+#: stats/templates/stats/dashboard.html:143
+msgid "Nobody rode the virtual ride in this period."
+msgstr "За этот период никто не катался в виртуальном заезде."
