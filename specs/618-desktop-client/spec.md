@@ -620,14 +620,15 @@ opens on a list of the three and Guest, and each picks their own.
   wings drawn (the maintainer, 2026-12-19).
   The rider's own tyres MUST roll as the bike chosen does (the maintainer, 2026-12-21; `audio/zones.js` "tyres",
   `desktop/page/sounds.js tyreAt`): a slick's even rustle -- the road's grain under it --, a knobby tyre's slight buzz
-  under the rustle -- an even pulse of the air each knob squeezes out, the back wheel's tone with it --, each bike's a
-  loop made at 30 km/h and played as much faster or slower as the speed is to it, louder by 7 dB for a speed doubled
-  up to 60 km/h and no louder past it -- a descent's tyres would set the world's limiter ducking every other sound --,
-  the knobs' buzz falling a further 6 dB for a speed halved below 30 km/h, silent standing and in a pause, following
-  the ride in a hidden window too (stepped with the ride's sound, not with the frames drawn); a peaking filter for the
-  bike's frame and wheels, a lowpass for the ear above them. Listened to by speed before it went in: a swell once a
-  wheel's turn chuffed like a locomotive, a ringing slap each knob hummed like a motor, puffs of noise at random
-  crunched like snow, and a loud buzz at 10 km/h was a motor's -- none of them is a tyre's.
+  under the rustle -- a mountain bike's an even pulse of the air each knob squeezes out, the back wheel's tone with
+  it, a gravel or city tyre's small knobs a puff each, a little uneven --, each bike's a loop made at 30 km/h and
+  played as much faster or slower as the speed is to it, louder by 7 dB for a speed doubled up to 60 km/h and no
+  louder past it -- a descent's tyres would set the world's limiter ducking every other sound --, the knobs' buzz
+  falling a further 6 dB for a speed halved below 30 km/h, silent standing and in a pause, following the ride in a
+  hidden window too (stepped with the ride's sound, not with the frames drawn); a peaking filter for the bike's frame
+  and wheels, a lowpass for the ear above them. Listened to by speed before it went in: a swell once a wheel's turn
+  chuffed like a locomotive, a mountain bike's knobs as a ringing slap each hummed like a motor and as puffs of noise
+  at random crunched like snow, and a loud buzz at 10 km/h was a motor's -- none of them is a tyre's.
 
 ### Key Entities
 

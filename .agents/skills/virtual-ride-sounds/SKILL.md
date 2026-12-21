@@ -59,15 +59,16 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   along their ways, ponds, lava, fumaroles, windmills, the volcano) and the trees' rustle by the wind and the trees near.
 - **The rider's own tyres** (the app's; `audio/zones.js` "tyres", `desktop/page/sounds.js tyreAt`; the maintainer,
   2026-12-21): each bike's rustle and a knobby tyre's buzz, loops made at 30 km/h and played as much faster as the
-  speed is to it -- the road's grain and the knobs' beat come with it --, louder by 7 dB a speed doubled up to 60
-  km/h (no louder past it: the world's limiter would duck the rest), the buzz a further 6 dB down a speed halved below
-  30 km/h; silent in a pause; stepped with the ride's sound (`Sound.steps`), so a hidden window's ticks move it too; a
-  peaking filter for the bike, a lowpass for the ear. A bike added to
-  `BIKE_TYPES` comes with its tyres (a test fails without). Listened to in a table of speeds before it went in: a
-  swell once a wheel's turn chuffed like a locomotive; a ringing slap each knob, its rows strong and weak by turns,
-  hummed like a motor (the pattern a tone four times lower); puffs of noise at random crunched like snow; the knobs'
-  buzz is an even pulse of the air they squeeze out, slight under the rustle, with a little of the back wheel's tone
-  (two wheels' tones beat: a locomotive again) -- and quiet when slow, or a motor's again.
+  speed is to it -- the road's grain and the knobs' beat come with it --, louder by 7 dB a speed doubled up to 60 km/h
+  (no louder past it: the world's limiter would duck the rest), the buzz a further 6 dB down a speed halved below 30
+  km/h; silent in a pause; stepped with the ride's sound (`Sound.steps`), so a hidden window's ticks move it too; a
+  peaking filter for the bike, a lowpass for the ear. A bike added to `BIKE_TYPES` comes with its tyres (a test fails
+  without). Listened to in a table of speeds before it went in: a swell once a wheel's turn chuffed like a locomotive;
+  a mountain bike's knobs as a ringing slap each, its rows strong and weak by turns, hummed like a motor (the pattern
+  a tone four times lower), and as puffs of noise at random crunched like snow; a mountain bike's buzz is an even
+  pulse of the air its knobs squeeze out, slight under the rustle, with a little of the back wheel's tone (two wheels'
+  tones beat: a locomotive again) -- and quiet when slow, or a motor's again; a gravel or city tyre's small knobs are
+  a puff each, a little uneven, quieter still.
   A kids' stretch of plants keeps its `kind` (js/fairy.js): the app's volcano swaps a fire field's meshes for its own,
   and the sounds read the lava pools and fumaroles by the stretch's kind, never by a mesh's.
 
