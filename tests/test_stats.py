@@ -24,7 +24,7 @@ from news.models import NewsArticle
 from stats import counting, report
 from stats.models import KEY_LENGTH, Tally
 from stats.robots import KINDS, OTHER, is_phone, robot
-from stats.views import KIND_NAMES, PERIOD_NAMES
+from stats.views import KIND_NAMES, PERIOD_NAMES, _hours_minutes
 from trainer.models import VirtualRide
 
 BROWSER = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
@@ -563,6 +563,9 @@ class DashboardTests(TestCase):
         # Thousands grouped as the language groups them, to be read at a glance.
         self.assertContains(page, '<div class="stats-tile-value">12,345</div>')
         self.assertContains(self.client.get("/ru/stats/?period=week"), '<div class="stats-tile-value">12\xa0345</div>')
+
+    def test_the_riders_minutes_round_half_up(self):
+        self.assertEqual([_hours_minutes(s) for s in (29, 30, 90, 150, 3599)], ["0:00", "0:01", "0:02", "0:03", "1:00"])
 
     def test_the_riders_time_is_hours_and_minutes(self):
         self.client.force_login(_member("owner", User.Role.OWNER))
