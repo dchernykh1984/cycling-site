@@ -42,7 +42,10 @@ with no third party, and keeps only daily sums.
      chart, and each member's two numbers -- every member of the team listed, idle ones too;
    - **On the site**: members, new and all; members who signed in; Strava connected, new and all;
      registrations for events; events added and approved; events waiting for review now; virtual
-     rides finished; and the newest 20 members who signed up, with the date;
+     rides finished; the newest 20 members who signed up, with the date; and the 20 members who rode the
+     virtual ride the longest, their rides' time summed -- hours and minutes, a month's past a day -- and
+     how many they rode, the longest first (the maintainer, 2026-12-21; `site.riders` over the API, in
+     seconds);
    - **Server**, as it is now whatever the period: the disk the site keeps its files on, the memory
      and the processor, each as a share of what there is, with a bar as long and "used / of what"
      (sizes in MB or GB, processors in CPUs: "0.02 / 0.5 CPU"); and the database's size in MB.

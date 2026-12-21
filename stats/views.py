@@ -66,6 +66,12 @@ def _chart(series: list[dict], lines: list[tuple[str, str]], bucket: str) -> dic
     }
 
 
+def _hours_minutes(seconds: int) -> str:
+    """A time ridden as hours and minutes, 37:05: a month's runs past a day, which a clock would not."""
+    minutes = round(seconds / 60)
+    return f"{minutes // 60}:{minutes % 60:02d}"
+
+
 def _processors(value: float) -> str:
     """A number of processors as the language writes it, with no trailing zeros: 0.5, 1, 0.25."""
     return number_format(Decimal(f"{value:g}"))
@@ -107,6 +113,7 @@ def dashboard(request):
             "languages": _ranked(people["languages"], "views", lambda row: row["name"].upper()),
             "kinds": _ranked(bots["kinds"], "views", lambda row: KIND_NAMES.get(row["kind"], row["kind"])),
             "robots": [{**row, "kind_name": KIND_NAMES.get(row["kind"], row["kind"])} for row in bots["names"]],
+            "riders": [{**row, "time": _hours_minutes(row["seconds"])} for row in data["site"]["riders"]],
             "charts": {
                 "people": _chart(people["series"], [("visits", _("Visits")), ("views", _("Page views"))], bucket),
                 "bots": _chart(bots["series"], [("views", _("Page views"))], bucket),

@@ -25,6 +25,7 @@ from stats import counting, report
 from stats.models import KEY_LENGTH, Tally
 from stats.robots import KINDS, OTHER, is_phone, robot
 from stats.views import KIND_NAMES, PERIOD_NAMES
+from trainer.models import VirtualRide
 
 BROWSER = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 PHONE = (
@@ -349,6 +350,36 @@ class ReportTests(TestCase):
         self.assertEqual((site["members"], site["new_members"]), (2, 1))
         self.assertEqual([row["name"] for row in site["newcomers"]], ["newcomer@example.com"])
 
+    def test_the_riders_are_who_rode_the_virtual_ride_the_longest_in_the_period(self):
+        long, short, earlier = (_member(name, User.Role.PARTICIPANT) for name in ("long", "short", "earlier"))
+
+        def ride(person, days_ago, seconds):
+            at = datetime.datetime.combine(self.today - datetime.timedelta(days=days_ago), datetime.time(9))
+            VirtualRide.objects.create(
+                user=person,
+                route="center",
+                duration_s=seconds,
+                distance_m=1000,
+                finished_at=at.replace(tzinfo=datetime.UTC),
+            )
+
+        ride(long, 0, 3600)
+        ride(long, 2, 1800.4)
+        ride(short, 0, 1200)
+        ride(earlier, 20, 9000)  # in the month, not in the week
+        self.assertEqual(
+            self._build("week")["site"]["riders"],
+            [
+                {"name": "long@example.com", "seconds": 5400, "rides": 2},
+                {"name": "short@example.com", "seconds": 1200, "rides": 1},
+            ],
+        )
+        month = self._build("month")["site"]["riders"]
+        self.assertEqual(
+            [row["name"] for row in month], ["earlier@example.com", "long@example.com", "short@example.com"]
+        )
+        self.assertEqual(self._build("today")["site"]["riders"][0]["seconds"], 3600)
+
 
 class ServerTests(TestCase):
     """What the server has, read off files written as the kernel writes them, under a folder of the test's."""
@@ -529,6 +560,17 @@ class DashboardTests(TestCase):
         self.assertContains(page, '<div class="stats-tile-value">12,345</div>')
         self.assertContains(self.client.get("/ru/stats/?period=week"), '<div class="stats-tile-value">12\xa0345</div>')
 
+    def test_the_riders_time_is_hours_and_minutes(self):
+        self.client.force_login(_member("owner", User.Role.OWNER))
+        rider = _member("rider", User.Role.PARTICIPANT)
+        VirtualRide.objects.create(user=rider, route="center", duration_s=133500, distance_m=1)
+        page = self.client.get("/en/stats/?period=week")
+        # a month's time runs past a day, which a clock would not show
+        self.assertContains(page, '<td>rider@example.com</td><td class="num">37:05</td><td class="num">1</td>')
+        self.assertNotContains(page, "Nobody rode the virtual ride")
+        VirtualRide.objects.all().delete()
+        self.assertContains(self.client.get("/en/stats/?period=week"), "Nobody rode the virtual ride in this period.")
+
     def test_the_server_is_shown_as_it_is_now(self):
         self.client.force_login(_member("owner", User.Role.OWNER))
         with mock.patch("cycling_site.system.read", return_value=SERVER):
@@ -604,6 +646,7 @@ class StatisticsApiTests(TestCase):
             set(body), {"period", "start", "end", "bucket", "people", "bots", "team", "site", "system", "disk"}
         )
         self.assertEqual(set(body["disk"]), {"events", "people"})
+        self.assertEqual(body["site"]["riders"], [])
         self.assertEqual(set(body["system"]), {"disk", "database", "memory", "cpu"})
         self.assertEqual(set(body["system"]["memory"]), {"used", "limit", "percent"})
         # The disk is read on every machine, so its numbers are in the answer wherever the test runs.

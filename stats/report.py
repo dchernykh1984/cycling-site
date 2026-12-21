@@ -194,7 +194,8 @@ def _team(start, end, bucket) -> dict:
 
 
 def _site(start, end) -> dict:
-    """What the site's own tables say happened in the period: who joined, what was added and done."""
+    """What the site's own tables say happened in the period: who joined, what was added and done -- and who rode
+    the virtual ride the longest, their rides' time summed (seconds, the longest first) and how many they rode."""
     from accounts.models import User
     from calendar_app.models import Competition, CompetitionStatusChange
     from registrations.models import CompetitionRegistration
@@ -203,6 +204,11 @@ def _site(start, end) -> dict:
     first, after = _moments(start, end)
     joined = User.objects.filter(is_active=True, date_joined__gte=first, date_joined__lt=after).order_by("-date_joined")
     changes = CompetitionStatusChange.objects.filter(changed_at__gte=first, changed_at__lt=after)
+    rides = VirtualRide.objects.filter(finished_at__gte=first, finished_at__lt=after)
+    riders = list(
+        rides.values("user").annotate(seconds=Sum("duration_s"), n=Count("pk")).order_by("-seconds", "user")[:TOP]
+    )
+    by_pk = User.objects.in_bulk([row["user"] for row in riders])
     return {
         "members": User.objects.filter(is_active=True).count(),
         "new_members": joined.count(),
@@ -219,8 +225,12 @@ def _site(start, end) -> dict:
         "registrations": CompetitionRegistration.objects.filter(
             registered_at__gte=first, registered_at__lt=after
         ).count(),
-        "rides": VirtualRide.objects.filter(finished_at__gte=first, finished_at__lt=after).count(),
+        "rides": rides.count(),
         "newcomers": [{"name": user_display(user), "joined": user.date_joined} for user in joined[:TOP]],
+        "riders": [
+            {"name": user_display(by_pk[row["user"]]), "seconds": round(row["seconds"]), "rides": row["n"]}
+            for row in riders
+        ],
     }
 
 

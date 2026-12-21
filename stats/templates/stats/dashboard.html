@@ -133,6 +133,16 @@
 <p class="text-muted">{% trans "Nobody signed up in this period." %}</p>
 {% endif %}
 
+<h3 class="h6">{% trans "Who rode the virtual ride the longest" %}</h3>
+{% if riders %}
+<div class="table-responsive"><table class="table table-sm stats-table">
+  <thead><tr><th>{% trans "Member" %}</th><th class="num">{% trans "Time ridden, h:min" %}</th><th class="num">{% trans "Rides" %}</th></tr></thead>
+  <tbody>{% for row in riders %}<tr><td>{{ row.name }}</td><td class="num">{{ row.time }}</td><td class="num">{{ row.rides|floatformat:"0g" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}
+<p class="text-muted">{% trans "Nobody rode the virtual ride in this period." %}</p>
+{% endif %}
+
 <h2 class="h5 mt-4">{% trans "Server" %}</h2>
 <p class="text-muted small">{% trans "As it is now, whatever the period." %}</p>
 <div class="stats-tiles mb-3">
