@@ -389,8 +389,8 @@ def test_a_rider_riding_up_to_a_tunnel_sees_its_portal_not_the_street_through_it
 def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_over_it(page: Page, live_server):
     # under the land a cutting was two walls on the grass, its road hidden, and the street going on from it lay on
     # the land to rise onto the route: Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21).
-    # Each point of its road, from wall to wall, in a box the land leaves out; no run of a street's points over its
-    # floor -- a street crossing it at a slant is a few
+    # Each point of its road, from wall to wall, in a box the land as drawn leaves out, at most 80 boxes to a map; no
+    # run of a street's points over its floor -- a street crossing it at a slant is a few
     faults = _faults(
         page,
         live_server,
@@ -398,9 +398,16 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
         const cuts = T.underCuts || [];
         if (!cuts.length) return;
         out.push('seen:' + r.id);
-        const holes = holesOf(T, W);
+        const holes = holesOf(T, W), land = kids.find(m => m.name === 'land').geometry;
+        // two vectors a box in the land's shader, with its material's own under a phone's 224
+        if (holes.length > 80) { out.push(r.id + ': ' + holes.length + ' boxes in its land'); return; }
+        land.computeBoundingBox();
+        const { min, max } = land.boundingBox, lp = land.parameters;
+        const at = land.attributes.position;
+        const drawn = groundOf(at, min.x, min.z, max.x, max.z, lp.widthSegments, lp.heightSegments);
+        // the land as drawn, its cells' planes, as the shader sees it -- not the relief it is drawn from
         const lid = (x, z) => {
-          const y = terrainH(T, x, z);
+          const y = drawn(x, z);
           return holes.every(([a, b]) => {
             const dx = x - a.x, dz = z - a.y, u = dx * a.z + dz * a.w, v = dz * a.z - dx * a.w;
             const top = b.z + (b.w - b.z) * Math.min(1, Math.max(0, u / (2 * b.x) + .5)) + 1.5;
