@@ -332,34 +332,27 @@ export function startSounds(sky) {
   }
   // the tyres of the bike chosen: its loops through its body's filter and the ear's, into the world's sound -- heard as
   // the ride is, faded with it --, each step of the ride's sound, a hidden page's ticks too (a window covered in a group
-  // ride rolled on at the speed it had when it was covered, review); each file asked for till it has come (the pack
-  // comes a few seconds into a ride)
+  // ride rolled on at the speed it had when it was covered, review); each file asked for till it has come, as a bed's
+  // is (the pack comes a few seconds into a ride)
   let tyre = null;
-  const TYRE_ASK_S = 2;
   function tyreVoice(kind) {
     const T = SOUND_TABLE.tyres, bike = T.bikes[kind], c = Sound.ctx, body = c.createBiquadFilter(), ear = c.createBiquadFilter();
     body.type = 'peaking'; [body.frequency.value, body.Q.value, body.gain.value] = bike.body;
     ear.type = 'lowpass'; ear.frequency.value = T.ear; ear.Q.value = -3.01; // a lowpass's Q is in dB: Butterworth's
     body.connect(ear); ear.connect(Sound.bus);
     const layers = [['rustle', bike.rustle], ['buzz', bike.buzz]].filter(([, name]) => name)
-      .map(([part, name]) => ({ part, name, src: null, g: null, asking: false, askAt: 0, rate: -1, gain: -1 }));
-    return { kind, ctx: c, body, ear, layers };
+      .map(([part, name]) => ({ part, name, buf: null, asking: false, askAt: 0, src: null, g: null, rate: -1, gain: -1 }));
+    return { kind, body, ear, layers };
   }
-  function tyreLayer(v, l, now) {
-    if (l.src || l.asking || now < l.askAt) return;
-    l.asking = true;
-    soundLoad(l.name).then(buf => {
-      l.asking = false; l.askAt = v.ctx.currentTime + TYRE_ASK_S;
-      if (!buf || tyre !== v) return;
-      const T = SOUND_TABLE.tyres, src = v.ctx.createBufferSource(), g = v.ctx.createGain();
-      // looped between its margins, whatever the MP3 adds at its ends; from anywhere in it
-      src.buffer = buf; src.loop = true; src.loopStart = T.margin; src.loopEnd = T.margin + T.period;
-      src.playbackRate.value = Math.max(0.01, v.at ? v.at.rate : 0);
-      g.gain.value = 0; // its step fades it in
-      src.connect(g); g.connect(v.body);
-      src.start(0, T.margin + Math.random() * T.period);
-      l.src = src; l.g = g;
-    });
+  // a layer's loop, from anywhere in it, between its margins (whatever the MP3 adds at its ends); silent till its step
+  // fades it in
+  function tyreStart(l, T, at) {
+    const c = Sound.ctx, src = c.createBufferSource(), g = c.createGain();
+    src.buffer = l.buf; src.loop = true; src.loopStart = T.margin; src.loopEnd = T.margin + T.period;
+    src.playbackRate.value = Math.max(0.01, at.rate); g.gain.value = 0;
+    src.connect(g); g.connect(tyre.body);
+    src.start(0, T.margin + Math.random() * T.period);
+    l.src = src; l.g = g;
   }
   function tyreStop(v) {
     v.layers.forEach(l => { if (l.src) { try { l.src.stop(); } catch (e) { /* ended */ } l.g.disconnect(); } });
@@ -372,8 +365,9 @@ export function startSounds(sky) {
     if (!tyre || tyre.kind !== kind) { if (tyre) tyreStop(tyre); Sound.tyre = tyre = tyreVoice(kind); } // told to the smoke test
     const at = tyre.at = tyreAt(paused ? 0 : me.v * 3.6, T); // a pause stands the bike still: rolled on, it was heard (review)
     tyre.layers.forEach(l => {
-      tyreLayer(tyre, l, now);
-      if (!l.src || (Math.abs(at.rate - l.rate) < 0.003 && Math.abs(at[l.part] - l.gain) < 0.003)) return; // no news
+      if (!l.buf) { soundAskAgain(l, now); return; }
+      if (!l.src) tyreStart(l, T, at);
+      if (Math.abs(at.rate - l.rate) < 0.003 && Math.abs(at[l.part] - l.gain) < 0.003) return; // no news
       // a file come while the bike rolls faded in, as a bed's first round is: it came in at once (review)
       const first = l.gain < 0;
       l.rate = at.rate; l.gain = at[l.part];
