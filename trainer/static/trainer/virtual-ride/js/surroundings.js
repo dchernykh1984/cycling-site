@@ -165,17 +165,20 @@ function landMaterial(T, W) {
 // a metre inside the route's road: on the line it comes in at where that line gets there within REACH_ALONG_M, else
 // turning onto the route at REACH_TAPER: Rozybakiev's slip road onto Al-Farabi ended square at the pavement's edge
 // (the maintainer, 2026-12-21); a slip road merges across the pavement as it does
-const REACH_ALONG_M = 40, REACH_STEP_M = .5, REACH_TAPER = .2, REACH_TAPER_LEAST_M = 4;
+const REACH_ALONG_M = 40, REACH_STEP_M = .5, REACH_TAPER = .2, REACH_TAPER_LEAST_M = 4, REACH_DECK_M = 6;
 function reachRoute(T, r, wide) {
   if (r.onward || !r.pts || r.pts.length < 2) return r;
   const o = {}, gap = (x, z) => {
     const n = routeNearest(T, x, z); sampleAt(T, n.s, o);
     return n.d - edgeOn(T, (x - o.x) * o.rx + (z - o.z) * o.rz >= 0 ? 1 : 0, sampleOf(T, n.s));
   };
+  // the ends of the bridges over the route: a road meeting one climbs onto its deck, never led on under it (Sokol's)
+  const decks = (T.route.over || []).flatMap(b => b.pts.length ? [xzOf(T, b.pts[0]), xzOf(T, b.pts[b.pts.length - 1])] : []);
   let pts = r.pts;
   for (const end of [0, 1]) {
     const q = pts.map(p => xzOf(T, p)), e = end ? q.length - 1 : 0, f = end ? q.length - 2 : 1, g = gap(q[e].x, q[e].z);
     if (g <= 0 || g > wide + 2 || gap(q[f].x, q[f].z) <= g) continue; // on the road already, or not coming to it
+    if (decks.some(d => Math.hypot(d.x - q[e].x, d.z - q[e].z) < REACH_DECK_M)) continue;
     const L = Math.hypot(q[e].x - q[f].x, q[e].z - q[f].z) || 1, dx = (q[e].x - q[f].x) / L, dz = (q[e].z - q[f].z) / L;
     let to = null;
     for (let a = REACH_STEP_M; a <= REACH_ALONG_M && !to; a += REACH_STEP_M) {
