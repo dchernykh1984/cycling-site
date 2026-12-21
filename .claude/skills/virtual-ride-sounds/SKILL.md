@@ -57,6 +57,15 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 - **A bed of two zones** is summed by power (`sqrt(sum share*gain^2)`): as loud at their border as inside either.
 - **The app** adds a zone's night by the sky (`nightOf`), its things (animals, geysers bursting, dragons' fire, rivers
   along their ways, ponds, lava, fumaroles, windmills, the volcano) and the trees' rustle by the wind and the trees near.
+- **The rider's own tyres** (the app's; `audio/zones.js` "tyres", `desktop/page/sounds.js tyreAt`; the maintainer,
+  2026-12-21): each bike's rustle and a knobby tyre's buzz, loops made at 30 km/h and played as much faster as the
+  speed is to it -- the road's grain and the knobs' beat come with it --, louder by 7 dB a speed doubled, the buzz a
+  further 6 dB down a speed halved below 30 km/h; a peaking filter for the bike, a lowpass for the ear. A bike added to
+  `BIKE_TYPES` comes with its tyres (a test fails without). Listened to in a table of speeds before it went in: a
+  swell once a wheel's turn chuffed like a locomotive; a ringing slap each knob, its rows strong and weak by turns,
+  hummed like a motor (the pattern a tone four times lower); puffs of noise at random crunched like snow; the knobs'
+  buzz is an even pulse of the air they squeeze out, slight under the rustle, with a little of the back wheel's tone
+  (two wheels' tones beat: a locomotive again) -- and quiet when slow, or a motor's again.
   A kids' stretch of plants keeps its `kind` (js/fairy.js): the app's volcano swaps a fire field's meshes for its own,
   and the sounds read the lava pools and fumaroles by the stretch's kind, never by a mesh's.
 
@@ -100,7 +109,8 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     mouse's squeak (a guinea pig's, higher; a mouse's own are mostly beyond hearing), a macaw (all BY-SA).
 - **The NPS sound gallery** (www.nps.gov/subjects/sound/gallery.htm): public domain, short clips (2-30 s) for calls.
 - **Make what is noise**: wind, leaves, bamboo, fizz, cave drips, a wing's downstroke and a dragon's fire, a
-  volcano's rumble, a windmill's sail and creak, ice cracking, distant traffic, chimes --
+  volcano's rumble, a windmill's sail and creak, ice cracking, distant traffic, chimes, a rider's tyres (Commons holds
+  no tyre rolling; its bicycles are bells) --
   `scripts/virtual_ride/sound_synth.py`, seeded, the site's (CC0). A made swell keeps no pace and never falls near
   silence (`_gusts`): a wind swelling every 4.5 s from almost nothing was heard as surf on a mountain road (the
   maintainer, 2026-12-19) -- measure a bed's swings (dB) and how regular they are against `waves`.
@@ -112,6 +122,9 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   roar is a grizzly's at 0.62), `hp`/`lp` Hz, `place`, `pan`}] or `synth`.
 - One format: MP3 at 44.1 kHz -- beds stereo at 96 kbit/s (30-40 s), calls and things mono at 64 kbit/s. Beds at
   -22 LUFS, calls at -18; the table's gains mix them. All the web's files are some 10 MB; a ride fetches its zones'.
+  A tyre (`"kind": "tyre"`) is stereo and as loud as `sound_synth.tyre` made it -- a bike's rustle to its buzz, one
+  bike to another --, its loop with a margin of itself on either side: the app loops between the margins, whatever the
+  MP3 adds at its ends, with no seam.
 - Real stereo where the recording is; a mono recording in a bed is laid twice, from two stretches, panned apart.
 - **No one listened while choosing**: an agent cannot hear. Sounds were picked by description, by loudness tracks and
   by checks of level and stereo spread. Ask the maintainer to listen, and say so in the pull request.
@@ -138,4 +151,5 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   asked for each ride (`packAsker`), the trees counted where they stand on high too (`treeCells`, `treesNear`), a real
   river's ways joined (`joinedWays`), a dragon's fire and a geyser's burst once each (`shotsDue`), a wing heard
   starting down once a stroke and mid-way down (`wingBeat`), a windmill's sails and creak at its own pace
-  (`sailBeat`), the four nearest beating things (`beatsDue`), a wing's height drawn (`wingUp`).
+  (`sailBeat`), the four nearest beating things (`beatsDue`), a wing's height drawn (`wingUp`), a tyre by its speed
+  (`tyreAt`).

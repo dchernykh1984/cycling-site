@@ -618,6 +618,14 @@ opens on a list of the three and Guest, and each picks their own.
   (`desktop/CREDITS.txt`, written by `scripts/virtual_ride/sounds.py`). A sound of a movement drawn is played by the
   movement, a beat at a time, never looped at a pace of its own: a dragon's looped wings beat out of step with the
   wings drawn (the maintainer, 2026-12-19).
+  The rider's own tyres MUST roll as the bike chosen does (the maintainer, 2026-12-21; `audio/zones.js` "tyres",
+  `desktop/page/sounds.js tyreAt`): a slick's even rustle -- the road's grain under it --, a knobby tyre's slight buzz
+  under the rustle -- an even pulse of the air each knob squeezes out, the back wheel's tone with it --, each bike's a
+  loop made at 30 km/h and played as much faster or slower as the speed is to it, louder by 7 dB for a speed doubled,
+  the knobs' buzz falling a further 6 dB for a speed halved below 30 km/h, silent standing; a peaking filter for the
+  bike's frame and wheels, a lowpass for the ear above them. Listened to by speed before it went in: a swell once a
+  wheel's turn chuffed like a locomotive, a ringing slap each knob hummed like a motor, puffs of noise at random
+  crunched like snow, and a loud buzz at 10 km/h was a motor's -- none of them is a tyre's.
 
 ### Key Entities
 
