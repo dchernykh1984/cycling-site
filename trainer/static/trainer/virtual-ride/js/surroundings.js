@@ -62,6 +62,18 @@ function cutGround(T, s, pad = 0) {
   for (const z of tunnelZones(T)) if (s >= z.s0 - pad && s <= z.s1 + pad) return z.y0 + (z.y1 - z.y0) * clamp((s - z.s0) / (z.s1 - z.s0 || 1), 0, 1);
   return null;
 }
+// How far the land beside a tunnel's zone at s has come up to its ground line, 0 to 1: over the tunnel itself whole --
+// the streets crossing it lie on its roof at that line, and stood 1.2 m over the land beside it, a step where they left
+// it and edges to look under (the maintainer, 2026-12-21: Granfondo's streets over its two tunnels) --, and down its
+// ramps to the land's own 1.2 m under the road where the road comes up to the ground
+function tunnelCover(T, s) {
+  for (const z of tunnelZones(T)) {
+    if (s < z.s0 || s > z.s1) continue;
+    const k = clamp(s < z.p0 ? (s - z.s0) / (z.p0 - z.s0 || 1) : s > z.p1 ? (z.s1 - s) / (z.s1 - z.p1 || 1) : 1, 0, 1);
+    return k * k * (3 - 2 * k);
+  }
+  return 0;
+}
 // over a tunnel itself, the street that crosses it: the ground line, not the road below
 function overTunnel(T, s) {
   for (const z of tunnelZones(T)) if (s >= z.p0 - 6 && s <= z.p1 + 6) return z.y0 + (z.y1 - z.y0) * clamp((s - z.s0) / (z.s1 - z.s0 || 1), 0, 1);
