@@ -507,15 +507,20 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
         // nose between the roads going on ahead from Granfondo's far U-turn began short of the road, a hole to the land
         if (prev && prev.skip !== skip && !l.cut[i] && !l.cut[i - 1] && (skip ? c.gone && !c.other : prev.gone && !prev.other)) {
           const d = skip ? prev : { x: p.x, z: p.z, rx, rz, c }, g = skip ? p : l.q[i - 1];
+          // each end at the height of the road going on there, between its two points: laid level, it stood off it by
+          // as much as the road climbs over 4 m (review, 2026-12-21)
+          const [yd, yg] = skip ? [prev.y, y] : [y, prev.y];
           const end = off => {
             const fx = d.x + d.rx * off, fz = d.z + d.rz * off, tx = g.x + d.rx * off - fx, tz = g.z + d.rz * off - fz;
-            if (!overRoute(fx + tx, fz + tz)) return [fx + tx, fz + tz];
-            let lo = 0, hi = 1;
-            for (let t = 0; t < 6; t++) { const m = (lo + hi) / 2; if (overRoute(fx + tx * m, fz + tz * m)) hi = m; else lo = m; }
-            return [fx + tx * lo, fz + tz * lo];
+            let lo = 1;
+            if (overRoute(fx + tx, fz + tz)) {
+              let hi = 1; lo = 0;
+              for (let t = 0; t < 6; t++) { const m = (lo + hi) / 2; if (overRoute(fx + tx * m, fz + tz * m)) hi = m; else lo = m; }
+            }
+            return [fx + tx * lo, yd + (yg - yd) * lo, fz + tz * lo];
           };
-          const [ix, iz] = end(h + d.c.from), [ox, oz] = end(h + d.c.to), u = P.length / 3, ye = skip ? prev.y : y;
-          P.push(ix, ye, iz, ox, ye, oz);
+          const u = P.length / 3;
+          P.push(...end(h + d.c.from), ...end(h + d.c.to));
           if (skip) join(prev.v, u); else join(u, v);
         }
         if (prev && !skip && !prev.skip) join(prev.v, v);
