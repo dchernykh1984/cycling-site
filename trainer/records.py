@@ -60,9 +60,14 @@ MAPS = Path(__file__).resolve().parent / "static" / "trainer" / "virtual-ride" /
 ROUTE_TIME_WIND_MS = 10
 
 
+def counted_rides():
+    """Every member's rides that count -- not in demo mode: a demo ride's kilometres were not ridden."""
+    return VirtualRide.objects.exclude(power_source=VirtualRide.PowerSource.DEMO)
+
+
 def counted(user):
     """The rides that may set a record: the member's own, not in demo mode."""
-    return VirtualRide.objects.filter(user=user).exclude(power_source=VirtualRide.PowerSource.DEMO)
+    return counted_rides().filter(user=user)
 
 
 def still_air(user):
