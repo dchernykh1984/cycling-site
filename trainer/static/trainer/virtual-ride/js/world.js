@@ -428,20 +428,19 @@ function buildWorld(route, seed) {
   // folded over onto the road (2026-12-21). The road as each of its stretches between two samples within reach lays
   // it, as wide as it is there with round ends (intoBand); the first the line out from the edge enters -- not one it
   // starts on, its own and its neighbours'
-  const reach = W + 2 * sideWide, cells = Math.ceil(reach / ROUTE_CELL), o4 = {};
+  const reach = W + 2 * sideWide, cells = Math.ceil(reach / ROUTE_CELL), o4 = {}, span = [0, 0];
   const free = [0, 1].map(k => Float32Array.from({ length: T.N }, (_, i) => {
     sampleAt(T, T.D[i], o4);
     const side = k ? 1 : -1, e = edge(k, i), nx = o4.rx * side, nz = o4.rz * side, px = o4.x + nx * e, pz = o4.z + nz * e;
     const cx = Math.floor(px / ROUTE_CELL), cz = Math.floor(pz / ROUTE_CELL);
     let first = Infinity;
     for (let u = -cells; u <= cells; u++) for (let v = -cells; v <= cells; v++) for (const j of T.grid.get((cx + u) + ',' + (cz + v)) || []) {
-      if (j + 1 >= T.N) continue;
+      if (j + 1 >= T.N || Math.abs(j - i) <= 1) continue; // its own band and its neighbours', which the line starts in
       // a lane split off lies off the route's line (T.mid): its band round its own middle -- round the line, as wide
       // as its wider side, it reached past the lane by twice its offset at Medeu's forks (review, 2026-12-21)
       const e0 = Math.max(edge(0, j), edge(0, j + 1)), e1 = Math.max(edge(1, j), edge(1, j + 1)), h = (e0 + e1) / 2;
       const dx = T.X[j + 1] - T.X[j], dz = T.Z[j + 1] - T.Z[j], L = Math.hypot(dx, dz) || 1, mx = -dz / L * (e1 - e0) / 2, mz = dx / L * (e1 - e0) / 2;
-      const enter = intoBand(px, pz, nx, nz, T.X[j] + mx, T.Z[j] + mz, T.X[j + 1] + mx, T.Z[j + 1] + mz, h);
-      if (enter > .05 && enter < first) first = enter;
+      if (intoBand(px, pz, nx, nz, T.X[j] + mx, T.Z[j] + mz, T.X[j + 1] + mx, T.Z[j + 1] + mz, h, span) && span[0] > .05 && span[0] < first) first = span[0];
     }
     // and its outer corner on no road either, the turn drawn as a polygon: by the room straight out, a corner at the
     // far U-turn's tip lay 0.6 m on the road a sample further round it
@@ -1093,27 +1092,28 @@ function addRelief(grp, T, rel, plain, x0, x1, z0, z1) {
   mat.customProgramCacheKey = () => 'far-range-boxed';
   const relief = new THREE.Mesh(g, mat); relief.name = 'relief'; grp.add(relief);
 }
-// Where a line from (px, pz) along the unit (nx, nz) first comes within h of the segment a-b: the band round it with
-// round ends, convex, so the line is in it over one stretch [enter, leave]; -Infinity where it never is
-function intoBand(px, pz, nx, nz, ax, az, bx, bz, h) {
+// Where a line from (px, pz) along the unit (nx, nz) is within h of the segment a-b -- the band round it with round
+// ends, convex, so the line is in it over one stretch -- into out as [enter, leave]; false where it never is. No
+// closure nor array made per call: the shoulders' room called it some 900 000 times building the Cosmostation's world
+// (review, 2026-12-21)
+function intoBand(px, pz, nx, nz, ax, az, bx, bz, h, out) {
   let enter = Infinity, leave = -Infinity;
-  const span = (a, b) => { if (a <= b) { enter = Math.min(enter, a); leave = Math.max(leave, b); } };
-  for (const [cx, cz] of [[ax, az], [bx, bz]]) {
-    const qx = cx - px, qz = cz - pz, t = qx * nx + qz * nz, off = qx * qx + qz * qz - t * t;
-    if (off < h * h) { const w = Math.sqrt(h * h - off); span(t - w, t + w); }
+  for (let e = 0; e < 2; e++) { // its round ends
+    const qx = (e ? bx : ax) - px, qz = (e ? bz : az) - pz, t = qx * nx + qz * nz, off = qx * qx + qz * qz - t * t;
+    if (off < h * h) { const w = Math.sqrt(h * h - off); if (t - w < enter) enter = t - w; if (t + w > leave) leave = t + w; }
   }
   const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
-  if (L > 1e-6) {
-    // across the segment's own box: along it from 0 to L, across it within h
+  if (L > 1e-6) { // its box: along it from 0 to L, across it within h
     const ux = dx / L, uz = dz / L, u0 = (px - ax) * ux + (pz - az) * uz, v0 = -(px - ax) * uz + (pz - az) * ux;
     const un = nx * ux + nz * uz, vn = -nx * uz + nz * ux;
-    const slab = (p0, pn, lo, hi) => {
-      if (Math.abs(pn) < 1e-9) return p0 >= lo && p0 <= hi ? [-Infinity, Infinity] : null;
-      const a = (lo - p0) / pn, b = (hi - p0) / pn;
-      return [Math.min(a, b), Math.max(a, b)];
-    };
-    const su = slab(u0, un, 0, L), sv = slab(v0, vn, -h, h);
-    if (su && sv) span(Math.max(su[0], sv[0]), Math.min(su[1], sv[1]));
+    let lo = -Infinity, hi = Infinity, hit = true;
+    if (Math.abs(un) < 1e-9) hit = u0 >= 0 && u0 <= L;
+    else { const a = -u0 / un, b = (L - u0) / un; lo = Math.min(a, b); hi = Math.max(a, b); }
+    if (hit && Math.abs(vn) < 1e-9) hit = Math.abs(v0) <= h;
+    else if (hit) { const a = (-h - v0) / vn, b = (h - v0) / vn; lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b)); }
+    if (hit && lo <= hi) { if (lo < enter) enter = lo; if (hi > leave) leave = hi; }
   }
-  return leave >= enter ? enter : -Infinity;
+  if (leave < enter) return false;
+  out[0] = enter; out[1] = leave;
+  return true;
 }
