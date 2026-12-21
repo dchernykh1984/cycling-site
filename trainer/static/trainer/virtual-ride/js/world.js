@@ -392,7 +392,8 @@ function buildWorld(route, seed) {
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
   const mouth = (k, wide) => i => {
     sampleAt(T, T.D[i], o2); const off = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * .5), x = o2.x + o2.rx * off, z = o2.z + o2.rz * off;
-    return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || onRoadOf(T, x, z) || [i - 1, i, i + 1].some(j => atMouth[k][j] === 1);
+    // and none over a road going on down its cutting, where the route crosses it as a bridge (overCuts)
+    return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || onRoadOf(T, x, z) || overCut(T, T.D[i]) || [i - 1, i, i + 1].some(j => atMouth[k][j] === 1);
   };
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
   const town = !gorge && !steppe, sideWide = town ? 5 : 2.5, sideLift = town ? .18 : .02;
@@ -438,7 +439,7 @@ function buildWorld(route, seed) {
   if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
   if (decks.length) addOverpasses(grp, T, W, decks, ground);
   if (route.under) addUnderpasses(grp, T, W, route.under.filter(u => !byOnward(u)), ground);
-  if (route.bridges || route.tunnels) addRouteStructures(grp, T, W, ground);
+  if (route.bridges || route.tunnels || (T.onwardLines && T.onwardLines.length)) addRouteStructures(grp, T, W, ground);
   if (route.lines) addLines(grp, T, route.lines, ground);
   if (route.water) { addWater(grp, T, route.water, ground); addChannels(grp, T, ground); }
 
