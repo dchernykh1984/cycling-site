@@ -359,9 +359,14 @@ export function startSounds(sky) {
     v.layers.forEach(l => { if (l.src) { try { l.src.stop(); } catch (e) { /* ended */ } l.g.disconnect(); } });
     v.ear.disconnect();
   }
-  function tyres(now) {
+  function tyres(now, heard) {
     const T = SOUND_TABLE.tyres;
     if (!T) return;
+    if (!heard) { // no ride heard: silent with the world, faded in again as the next rolls -- a ride ended at speed was
+      // heard again for a moment at the next one's countdown (review)
+      if (tyre) tyre.layers.forEach(l => { if (l.src && l.gain >= 0) { l.g.gain.setTargetAtTime(0, now, 0.05); l.gain = l.rate = -1; } });
+      return;
+    }
     const kind = T.bikes[settings.bikeType] ? settings.bikeType : 'road';
     if (!tyre || tyre.kind !== kind) { if (tyre) tyreStop(tyre); Sound.tyre = tyre = tyreVoice(kind); } // told to the smoke test
     const at = tyre.at = tyreAt(paused ? 0 : me.v * 3.6, T); // a pause stands the bike still: rolled on, it was heard (review)

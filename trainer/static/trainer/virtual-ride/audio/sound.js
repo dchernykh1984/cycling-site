@@ -41,7 +41,9 @@ const Sound = {
   // the desktop app's: how much of the night it is (0 day, 1 night), its pack's file's address, the things that sound,
   // and beds of its own with their gains (the trees' rustle, by the wind and the trees round the camera)
   night: () => 0, pack: null, sources: [], layers: new Map(),
-  steps: [] // the app's own sounds that follow the ride, step by step -- a hidden page's ticks too (its tyres); none on the web
+  // the app's own sounds that follow the ride, step by step -- a hidden page's ticks too --, told whether a ride is heard
+  // (its tyres); none on the web
+  steps: []
 };
 const soundVolume = () => Math.min(100, Math.max(0, +settings.musicVol || 0)) / 100;
 const soundCurve = up => Float32Array.from({ length: 33 }, (_, i) => up ? Math.sin(i / 32 * Math.PI / 2) : Math.cos(i / 32 * Math.PI / 2));
@@ -422,6 +424,7 @@ function soundStep() {
   // let go of what nothing has asked for in a while, its memory with it: a bed's and a thing's loop's kept while they play
   const live = new Set([...Sound.voices.values()].map(v => v.name).concat(Object.values(SOUND_TABLE.events))); // a moment's few kept
   Sound.buffers.forEach((e, name) => { if (e.buf && now - e.used > SOUND_DROP_S && !Sound.beds.has(name) && !live.has(name)) Sound.buffers.delete(name); });
+  Sound.steps.forEach(step => step(now, riding));
   if (!riding) {
     // no ride heard: its world let go once faded, then no work for the computer -- a moment that comes, a
     // calibration's end in the menu, a touch, wakes it, and it sleeps again SOUND_QUIET_S after
@@ -436,7 +439,6 @@ function soundStep() {
   soundBeds(zones, night, now);
   soundSpots(zones, night, now);
   if (Sound.sources.length || Sound.voices.size) { if (!document.hidden) soundListen(); soundThings(now, document.hidden); }
-  Sound.steps.forEach(step => step(now));
 }
 // what is heard now, for the tests: the beds with their gains, the calls and things sounding
 function soundState() {
