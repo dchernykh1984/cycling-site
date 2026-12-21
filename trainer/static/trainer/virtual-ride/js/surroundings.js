@@ -461,20 +461,53 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
   lines.forEach(l => {
     const others = roadsNear(T, lines.filter(m => m !== l).map(m => ({ w: m.r.w, q: m.q })));
     l.sides = [new Float32Array(l.q.length), new Float32Array(l.q.length)];
+    const h = l.r.w / 2;
+    // its shoulder across from (px, pz) out along (rx, rz): half the room to another road going on at most, and off
+    // the route's road from edge to edge, not by its middle alone -- where the route leaves a road going on for
+    // another (Granfondo's frontage road off Al-Farabi), its middle lay off the route and its inner edge 1.2 m on the
+    // rider's lane, a pavement standing on the road (the maintainer, 2026-12-21). Cut back to where it leaves the
+    // road, a quarter metre at a time from either end, rather than left out whole
+    const section = (px, pz, rx, rz) => {
+      let room = Infinity;
+      for (let d = .5; d <= 2 * wide && room === Infinity; d += .5) if (others(px + rx * (h + d), pz + rz * (h + d), 0)) room = d;
+      const w = Math.min(wide, room / 2), at = d => overRoute(px + rx * (h + d), pz + rz * (h + d));
+      let from = 0, to = w;
+      while (from < to && at(from + .02)) from += .25;
+      while (to > from && at(to - .02)) to -= .25;
+      return { from, to, gone: to - from < SHOULDER_LEAST_M, other: onOther(px + rx * (h + w / 2), pz + rz * (h + w / 2), 0) };
+    };
     [-1, 1].forEach((side, k) => {
       let prev = null;
+      const put = (px, pz, rx, rz, c, y) => {
+        const v = P.length / 3;
+        P.push(px + rx * (h + c.from), y, pz + rz * (h + c.from), px + rx * (h + c.to), y, pz + rz * (h + c.to));
+        return v;
+      };
+      const join = (u, v) => I.push(...(side > 0 ? [u, u + 1, v, u + 1, v + 1, v] : [u + 1, u, v + 1, u, v, v + 1]));
       l.q.forEach((p, i) => {
         const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-        const rx = -(b.z - a.z) / L * side, rz = (b.x - a.x) / L * side, h = l.r.w / 2;
-        let room = Infinity;
-        for (let d = .5; d <= 2 * wide && room === Infinity; d += .5) if (others(p.x + rx * (h + d), p.z + rz * (h + d), 0)) room = d;
-        const w = Math.min(wide, room / 2), mx = p.x + rx * (h + w / 2), mz = p.z + rz * (h + w / 2);
-        const skip = w < SHOULDER_LEAST_M || l.cut[i] || onOther(mx, mz, 0) || overRoute(mx, mz);
-        const v = P.length / 3, y = l.ys[i] + lift + .01; // a centimetre over the route's own where the two meet
-        P.push(p.x + rx * h, y, p.z + rz * h, p.x + rx * (h + w), y, p.z + rz * (h + w));
-        if (prev && !skip && !prev.skip) I.push(...(side > 0 ? [prev.v, prev.v + 1, v, prev.v + 1, v + 1, v] : [prev.v + 1, prev.v, v + 1, prev.v, v, v + 1]));
-        l.sides[k][i] = skip ? 0 : w;
-        prev = { v, skip };
+        const rx = -(b.z - a.z) / L * side, rz = (b.x - a.x) / L * side, c = section(p.x, p.z, rx, rz);
+        const skip = c.gone || l.cut[i] || c.other, y = l.ys[i] + lift + .01; // a centimetre over the route's own where the two meet
+        const v = put(p.x, p.z, rx, rz, c, y);
+        // where it comes off the route's road between this point and the one before, or goes onto it: ended along the
+        // road's edge, each of its edges where it leaves the road, found by halves -- the points 4 m apart, the median's
+        // nose between the roads going on ahead from Granfondo's far U-turn began short of the road, a hole to the land
+        if (prev && prev.skip !== skip && !l.cut[i] && !l.cut[i - 1] && (skip ? c.gone && !c.other : prev.gone && !prev.other)) {
+          const d = skip ? prev : { x: p.x, z: p.z, rx, rz, c }, g = skip ? p : l.q[i - 1];
+          const end = off => {
+            const fx = d.x + d.rx * off, fz = d.z + d.rz * off, tx = g.x + d.rx * off - fx, tz = g.z + d.rz * off - fz;
+            if (!overRoute(fx + tx, fz + tz)) return [fx + tx, fz + tz];
+            let lo = 0, hi = 1;
+            for (let t = 0; t < 6; t++) { const m = (lo + hi) / 2; if (overRoute(fx + tx * m, fz + tz * m)) hi = m; else lo = m; }
+            return [fx + tx * lo, fz + tz * lo];
+          };
+          const [ix, iz] = end(h + d.c.from), [ox, oz] = end(h + d.c.to), u = P.length / 3, ye = skip ? prev.y : y;
+          P.push(ix, ye, iz, ox, ye, oz);
+          if (skip) join(prev.v, u); else join(u, v);
+        }
+        if (prev && !skip && !prev.skip) join(prev.v, v);
+        l.sides[k][i] = skip ? 0 : c.to;
+        prev = { v, skip, gone: c.gone, other: c.other, x: p.x, z: p.z, rx, rz, c, y };
       });
     });
   });
