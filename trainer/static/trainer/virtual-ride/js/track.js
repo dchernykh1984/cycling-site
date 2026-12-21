@@ -430,14 +430,20 @@ function trackAlong(T, A, s) {
 // each point's edge, up to half a metre every 32 m on a climb, and the roads round the route and on past its turns
 // rode its steps (the maintainer, 2026-12-21: Granfondo's Al-Farabi past its turn "all bumps", its side roads crooked)
 function nearest(T, x, z) {
-  const C = T.C, n = C.x.length; let best = 1e18, bi = 0;
+  const C = T.C, n = C.x.length, loop = !!T.route.loop; let best = 1e18, bi = 0;
   for (let i = 0; i < n; i++) { const dx = C.x[i] - x, dz = C.z[i] - z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
+  // between two points their heights without a humped bridge's hump, which is no line, the hump where it is added back:
+  // the land by a kids' bridge waved 1.6 m; a loop's last point and its first one more stretch
+  const hump = s => T.hump ? T.hump(s) : 0, flat = i => C.y[i] - hump(C.d[i]);
   let out = { d: Math.sqrt(best), y: C.y[bi], s: C.d[bi] };
   for (const j of [bi - 1, bi]) {
-    if (j < 0 || j + 1 >= n) continue;
-    const dx = C.x[j + 1] - C.x[j], dz = C.z[j + 1] - C.z[j], f = clamp(((x - C.x[j]) * dx + (z - C.z[j]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-    const d = Math.hypot(C.x[j] + dx * f - x, C.z[j] + dz * f - z);
-    if (d <= out.d) out = { d, y: C.y[j] + (C.y[j + 1] - C.y[j]) * f, s: C.d[j] + (C.d[j + 1] - C.d[j]) * f };
+    const a = loop ? (j + n) % n : j, b = loop ? (j + 1) % n : j + 1;
+    if (a < 0 || b >= n || a === b) continue;
+    const dx = C.x[b] - C.x[a], dz = C.z[b] - C.z[a], f = clamp(((x - C.x[a]) * dx + (z - C.z[a]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const d = Math.hypot(C.x[a] + dx * f - x, C.z[a] + dz * f - z);
+    if (d > out.d) continue;
+    const sb = b > a ? C.d[b] : T.L, s0 = C.d[a] + (sb - C.d[a]) * f, s = s0 >= T.L ? s0 - T.L : s0;
+    out = { d, y: flat(a) + (flat(b) - flat(a)) * f + hump(s), s };
   }
   return out;
 }
