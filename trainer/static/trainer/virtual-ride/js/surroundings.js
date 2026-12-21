@@ -102,6 +102,15 @@ function holesOf(T, W) {
       if ((!deep || i === q.length - 1) && k0 >= 0) { for (let s = k0; s < i; s += 10) box(s, Math.min(i, s + 10)); k0 = -1; }
     });
   });
+  // a river's channel down to under the route's bridge, as boxes 10 points long at most (channelRivers)
+  (T.channels || []).forEach(c => {
+    for (let k = 0; k + 1 < c.pts.length; k += 10) {
+      const i1 = Math.min(c.pts.length - 1, k + 10), p0 = c.pts[k], p1 = c.pts[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
+      let bend = 0;
+      for (let i = k; i <= i1; i++) bend = Math.max(bend, Math.abs((c.pts[i].z - p0.z) * ux - (c.pts[i].x - p0.x) * uz));
+      out.push([new THREE.Vector4((p0.x + p1.x) / 2, (p0.z + p1.z) / 2, ux, uz), new THREE.Vector4(L / 2 + .5, c.half + .35 + bend, terrainH(T, p0.x, p0.z), terrainH(T, p1.x, p1.z))]);
+    }
+  });
   tunnelZones(T).forEach(z => {
     const n = Math.max(1, Math.ceil((z.s1 - z.s0) / 50));
     for (let k = 0; k < n; k++) {
@@ -530,6 +539,10 @@ function addRouteStructures(G, T, W, ground) {
   (T.route.bridges || []).forEach(([i0, i1]) => {
     const s0 = T.ptS[i0] - 6, s1 = T.ptS[i1] + 6;
     for (const k of [-1, 1]) edge(s0, s1, k * (W / 2 + .3), (s, p) => p.y - .6, (s, p) => p.y + 1.05);
+    // its deck's underside, the river or the road under it in sight from below (its land cut away under it, carveRivers)
+    const deck = [];
+    for (let s = s0; s <= s1 + 1e-6; s += 2) { sampleAt(T, s, o); deck.push({ x: o.x, z: o.z, y: o.y }); }
+    band(P, I, deck, W / 2 + .3, (e, i) => deck[i].y - .6);
   });
   tunnelZones(T).forEach(z => {
     for (const k of [-1, 1]) edge(z.s0, z.s1, k * (W / 2 + .35), (s, p) => p.y - .3, s => cutGround(T, s) + 1);
@@ -575,6 +588,23 @@ function addUnderpasses(G, T, W, list, ground) {
   });
   meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0x55575b, side: THREE.DoubleSide }), 'underpasses');
   meshOf(G, W2, WI, new THREE.MeshLambertMaterial({ color: 0xc2beb4, side: THREE.DoubleSide }), 'cuttings');
+}
+
+// --- a river's channel down to under the route's bridge: its walls from under its water to over its land, the land
+// inside left out (holesOf), its water down it (addWater); a bridge's deck over it (addRouteStructures)
+function addChannels(G, T, ground) {
+  const P = [], I = [];
+  (T.channels || []).forEach(c => {
+    for (const k of [-1, 1]) {
+      const pts = c.pts.map((p, i) => {
+        const a = c.pts[Math.max(0, i - 1)], b = c.pts[Math.min(c.pts.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const x = p.x - (b.z - a.z) / L * (c.half + .3) * k, z = p.z + (b.x - a.x) / L * (c.half + .3) * k;
+        return { x, z, y0: p.y - .5, y1: ground(x, z) + .6 };
+      });
+      wallOf(P, I, pts, .35);
+    }
+  });
+  meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0xc2beb4, side: THREE.DoubleSide }), 'channels');
 }
 
 // --- lines seen from the road: power lines on towers or poles, their wires sagging; railways on their ballast
@@ -661,14 +691,16 @@ function addWater(G, T, water, ground) {
       if (!ring.some(p => routeGap(T, p.x, p.z) < LINE_REACH) || ring.length < 3) return;
       const hs = ring.map(p => ground(p.x, p.z)), y = Math.min(...hs) + .05;
       // in a gorge, water whose shore falls RIVER_AREA_FALL_M is a river's bed down a slope, not a lake: its line runs there
-      if (T.rivers && Math.max(...hs) - y > RIVER_AREA_FALL_M) return;
+      if (T.route.scenery === 'gorge' && Math.max(...hs) - y > RIVER_AREA_FALL_M) return;
       let tris = []; try { tris = THREE.ShapeUtils.triangulateShape(ring.map(p => new THREE.Vector2(p.x, p.z)), []); } catch (e) { return; }
       const base = P.length / 3; ring.forEach(p => P.push(p.x, y, p.z)); tris.forEach(t => I.push(base + t[0], base + t[1], base + t[2]));
       return;
     }
     // a gorge's river along its profile, running down (carveRivers), else on the ground
     const profile = T.rivers && T.rivers.get(w);
-    const pts = along(profile || w.pts.map(p => xzOf(T, p)), WATER_STEP_M).filter(p => routeGap(T, p.x, p.z) < LINE_REACH && routeGap(T, p.x, p.z) > T.route.width / 2 + 1);
+    // under the route's own bridge it runs on, below the road
+    const clear = p => routeGap(T, p.x, p.z) > T.route.width / 2 + 1 || onBridge(T, routeNearest(T, p.x, p.z).s);
+    const pts = along(profile || w.pts.map(p => xzOf(T, p)), WATER_STEP_M).filter(p => routeGap(T, p.x, p.z) < LINE_REACH && clear(p));
     // a river under the route's road is cut where it passes under it: each run of points on its own. A gorge's runs
     // along its bed, but never over the land at its edge: a bank lower than the bed beside it left the water's edge in
     // the air, and its dark underside to be seen (the maintainer, 2026-12-03, at Medeu)

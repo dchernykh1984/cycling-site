@@ -168,8 +168,55 @@ function sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, pad) {
 // A gorge's rivers run down: each along its OpenStreetMap way, which runs with the stream (turned round where it starts
 // lower than it ends), never rising -- on the land it climbed onto the road's shelf and down again --, and the land
 // under it and RIVER_BANK_M beside it cut down to RIVER_BED_M under it. The road's own triangles keep their land: cut,
-// they left the road over a hollow its fills then filled. Its profile goes to addWater (T.rivers).
+// they left the road over a hollow its fills then filled. Its profile goes to addWater (T.rivers). Under the route's own
+// bridges it runs down RIVER_UNDER_M as a city's does (riverProfile), the land under the bridge cut with it.
 const RIVER_BED_M = .3, RIVER_BANK_M = 1;
+// Under the route's own bridges a river runs RIVER_UNDER_M below the road, and away from there back up to its land no
+// steeper than RIVER_UNDER_GRADE, the land under the bridge cut with it: laid on the land as the route leaves it, 1.2
+// m under the road, a city's river ran level with the road it passes under (the maintainer, 2026-12-21: Granfondo's
+// Big Almatinka "on one level with Al-Farabi"); every real route's rivers are carved now, not a gorge's alone
+const RIVER_UNDER_M = 4.5, RIVER_UNDER_GRADE = .03; // in its channel: at 8 % it ran down a ramp to the bridge
+// the route's own bridges as stretches of it, [from, to] metres
+function bridgeSpans(T) {
+  if (!T.bridgeSpans) T.bridgeSpans = (T.route.bridges || []).map(([i0, i1]) => [T.ptS[i0] - 2, T.ptS[i1] + 2]);
+  return T.bridgeSpans;
+}
+const onBridge = (T, s) => bridgeSpans(T).some(([a, b]) => s >= a && s <= b);
+// A river's line with its stream and its profile, never rising, and down under the route's bridges: null where it
+// runs not near the route
+function riverProfile(T, w, drawn) {
+  let pts = along(w.pts.map(p => xzOf(T, p)), 6).filter(p => routeGap(T, p.x, p.z) < LINE_REACH);
+  if (pts.length < 2) return null;
+  if (drawn(pts[0].x, pts[0].z) < drawn(pts[pts.length - 1].x, pts[pts.length - 1].z)) pts = pts.reverse();
+  // where it passes under the route's bridges: how far along it each point is, and the road's height over it
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+  const under = [];
+  pts.forEach((p, i) => { const n = routeNearest(T, p.x, p.z); if (n.d < T.route.width / 2 + 2 && onBridge(T, n.s)) under.push({ at: cum[i], y: n.y }); });
+  const notch = i => Math.min(Infinity, ...under.map(u => u.y - RIVER_UNDER_M + Math.abs(cum[i] - u.at) * RIVER_UNDER_GRADE));
+  let y = Infinity;
+  const profile = pts.map((p, i) => { y = Math.min(y, drawn(p.x, p.z), notch(i)); return { x: p.x, z: p.z, y }; });
+  profile.under = under.length > 0;
+  return profile;
+}
+// A city's or the steppe's river keeps its land -- a channel cut in its cells, 40 m across, took the streets along its
+// banks down with it -- and, where it runs under the route's bridge, RIVER_CHANNEL_M or more under the land, runs in a
+// channel of its own between walls, the land over it left out (holesOf, addChannels). Its profile goes to addWater
+// (T.rivers), a river under no bridge on its land as before
+const RIVER_CHANNEL_M = .5;
+function channelRivers(T, water, drawn) {
+  T.rivers = new Map(); T.channels = [];
+  water.forEach(w => {
+    if (w.area || !w.pts) return;
+    const profile = riverProfile(T, w, drawn);
+    if (!profile || !profile.under) return;
+    T.rivers.set(w, profile);
+    let run = [];
+    const flush = () => { if (run.length > 1) T.channels.push({ pts: run, half: w.w / 2 }); run = []; };
+    profile.forEach(p => { if (p.y < drawn(p.x, p.z) - RIVER_CHANNEL_M) run.push(p); else flush(); });
+    flush();
+  });
+}
 function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
   const w1 = nx + 1, drawn = groundOf(pos, x0, z0, x1, z1, nx, nz), o = {}, keep = new Set();
   const corners = (x, z) => {
@@ -178,17 +225,15 @@ function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
     return (first ? [[ix, iz], [ix, iz + 1], [ix + 1, iz]] : [[ix + 1, iz + 1], [ix, iz + 1], [ix + 1, iz]]).map(([a, b]) => a + w1 * b);
   };
   for (let s = 0; s <= T.L; s += 2) {
+    if (onBridge(T, s)) continue; // over a river it crosses, the land under its road is the river's
     sampleAt(T, s, o);
     for (let off = -wide / 2; off <= wide / 2 + 1e-6; off += 1) corners(o.x + o.rx * off, o.z + o.rz * off).forEach(i => keep.add(i));
   }
   T.rivers = new Map();
   water.forEach(w => {
     if (w.area || !w.pts) return;
-    let pts = along(w.pts.map(p => xzOf(T, p)), 6).filter(p => routeGap(T, p.x, p.z) < LINE_REACH);
-    if (pts.length < 2) return;
-    if (drawn(pts[0].x, pts[0].z) < drawn(pts[pts.length - 1].x, pts[pts.length - 1].z)) pts = pts.reverse();
-    let y = Infinity;
-    const profile = pts.map(p => { y = Math.min(y, drawn(p.x, p.z)); return { x: p.x, z: p.z, y }; });
+    const profile = riverProfile(T, w, drawn);
+    if (!profile) return;
     profile.forEach((p, i) => {
       const q = profile[Math.min(i + 1, profile.length - 1)], r = profile[Math.max(i - 1, 0)], dx = q.x - r.x, dz = q.z - r.z, l = Math.hypot(dx, dz) || 1;
       for (let off = -w.w / 2 - RIVER_BANK_M; off <= w.w / 2 + RIVER_BANK_M + 1e-6; off += 1) {
@@ -268,6 +313,7 @@ function buildWorld(route, seed) {
   lms.forEach(lm => { const pad = PADS[lm.type] && PADS[lm.type](lm, T); if (pad) sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, pad); });
   turningCircles(T, route).forEach(c => sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, { ring: c.ring, margin: 1, y: c.y - .1 }));
   if (gorge && route.water) carveRivers(T, route.water, pos, x0, z0, x1, z1, nx, nz, W + 2 * 2.5);
+  else if (!fair && route.water) channelRivers(T, route.water, groundOf(pos, x0, z0, x1, z1, nx, nz));
   if (route.hills) fairyShade(pos, cols, nx, nz, (x1 - x0) / nx, (z1 - z0) / nz); // its slopes a shade darker (js/fairy.js)
   tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
   const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
@@ -394,7 +440,7 @@ function buildWorld(route, seed) {
   if (route.under) addUnderpasses(grp, T, W, route.under.filter(u => !byOnward(u)), ground);
   if (route.bridges || route.tunnels) addRouteStructures(grp, T, W, ground);
   if (route.lines) addLines(grp, T, route.lines, ground);
-  if (route.water) addWater(grp, T, route.water, ground);
+  if (route.water) { addWater(grp, T, route.water, ground); addChannels(grp, T, ground); }
 
   // --- здания ---
   const bl = [];
