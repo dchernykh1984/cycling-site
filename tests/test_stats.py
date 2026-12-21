@@ -367,6 +367,10 @@ class ReportTests(TestCase):
         ride(long, 2, 1800.4)
         ride(short, 0, 1200)
         ride(earlier, 20, 9000)  # in the month, not in the week
+        # a demo ride's time not ridden, as on the member's own page
+        demo = _member("demo", User.Role.PARTICIPANT)
+        ride(demo, 0, 10800)
+        VirtualRide.objects.filter(user=demo).update(power_source=VirtualRide.PowerSource.DEMO)
         self.assertEqual(
             self._build("week")["site"]["riders"],
             [

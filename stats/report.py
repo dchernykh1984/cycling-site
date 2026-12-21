@@ -199,14 +199,20 @@ def _site(start, end) -> dict:
     from accounts.models import User
     from calendar_app.models import Competition, CompetitionStatusChange
     from registrations.models import CompetitionRegistration
+    from trainer import records
     from trainer.models import StravaConnection, VirtualRide
 
     first, after = _moments(start, end)
     joined = User.objects.filter(is_active=True, date_joined__gte=first, date_joined__lt=after).order_by("-date_joined")
     changes = CompetitionStatusChange.objects.filter(changed_at__gte=first, changed_at__lt=after)
     rides = VirtualRide.objects.filter(finished_at__gte=first, finished_at__lt=after)
+    # a demo ride's time not ridden, as nowhere else on the site (trainer.records)
     riders = list(
-        rides.values("user").annotate(seconds=Sum("duration_s"), n=Count("pk")).order_by("-seconds", "user")[:TOP]
+        records.counted_rides()
+        .filter(finished_at__gte=first, finished_at__lt=after)
+        .values("user")
+        .annotate(seconds=Sum("duration_s"), n=Count("pk"))
+        .order_by("-seconds", "user")[:TOP]
     )
     by_pk = User.objects.in_bulk([row["user"] for row in riders])
     return {
@@ -230,6 +236,7 @@ def _site(start, end) -> dict:
         "riders": [
             {"name": user_display(by_pk[row["user"]]), "seconds": round(row["seconds"]), "rides": row["n"]}
             for row in riders
+            if row["user"] in by_pk  # gone between the two reads
         ],
     }
 
