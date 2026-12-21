@@ -209,7 +209,7 @@ function riverProfile(T, w, drawn) {
 // banks down with it -- and, where it runs under the route's bridge, RIVER_CHANNEL_M or more under the land, runs in a
 // channel of its own between walls, the land over it left out (holesOf, addChannels). Its profile goes to addWater
 // (T.rivers), a river under no bridge on its land as before
-const RIVER_CHANNEL_M = .5;
+const RIVER_CHANNEL_M = .5, RIVER_SHOWN_M = .04; // the water drawn that much over its profile (addWater)
 function channelRivers(T, water, drawn) {
   T.rivers = new Map(); T.channels = [];
   water.forEach(w => {
@@ -217,9 +217,16 @@ function channelRivers(T, water, drawn) {
     const profile = riverProfile(T, w, drawn);
     if (!profile || !profile.under) return;
     T.rivers.set(w, profile);
+    // its stretches under its land: a channel of its own where it runs RIVER_CHANNEL_M or more under the land anywhere
+    // along it, out to where it is on the land again -- its ends hid under the land for 12 to 40 m --, else on its land
+    // as before: a fold of the land over a river that never rises hid it for 85 m (review, 2026-12-21)
     let run = [];
-    const flush = () => { if (run.length > 1) T.channels.push({ pts: run, half: w.w / 2, land: run.map(p => drawn(p.x, p.z)) }); run = []; };
-    profile.forEach(p => { if (p.y < drawn(p.x, p.z) - RIVER_CHANNEL_M) run.push(p); else flush(); });
+    const flush = () => {
+      if (run.length > 1 && run.some(p => p.y < drawn(p.x, p.z) - RIVER_CHANNEL_M)) T.channels.push({ pts: run, half: w.w / 2, land: run.map(p => drawn(p.x, p.z)) });
+      else run.forEach(p => { p.y = drawn(p.x, p.z); });
+      run = [];
+    };
+    profile.forEach(p => { if (p.y < drawn(p.x, p.z) - RIVER_SHOWN_M) run.push(p); else flush(); });
     flush();
   });
 }
