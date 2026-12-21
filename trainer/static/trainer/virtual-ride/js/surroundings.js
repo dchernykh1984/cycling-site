@@ -215,7 +215,7 @@ function reachRoute(T, r, wide) {
   }
   return pts === r.pts ? r : { ...r, pts };
 }
-const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1;
+const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1, ROAD_UNDER_M = .3, ROAD_DEEP_FROM_M = .5;
 // --- the roads round the route: on the ground, rising onto the route's own road where they meet it
 function addRoads(G, T, W, roads, ground, decks = []) {
   const P = [], I = [], WP = [], WI = [], ramps = rampsOf(T, roads, decks, ground), strips = [];
@@ -255,7 +255,10 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       // two never flicker; off its edge rising to it over 22 m, and never under the land beside it
       const top = overTunnel(T, n.s);
       if (top != null) return top + .05;
-      if (n.d < W / 2 + .3) return n.y - .05;
+      // well inside its edge deeper, ROAD_UNDER_M: laid by points 5 m apart, a quad between two of them a hand's breadth
+      // under it at their own places came up to the asphalt between them, the road there steep and turning (Medeu's at
+      // 13.2 km, by 2 cm) -- and showed through it
+      if (n.d < W / 2 + .3 || byRoute(i)) return n.y - (n.d < halfAt(T, n.s) - ROAD_DEEP_FROM_M ? ROAD_UNDER_M : .05);
       return Math.max(n.y + (g - n.y) * clamp((n.d - W / 2) / 22, 0, 1), n.d > W / 2 + ROAD_JOIN_M ? land : -Infinity);
     };
     // beside a tunnel's ramp a street runs up to its wall, never over its cutting: narrower where its edge would be
@@ -265,6 +268,14 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       if (!T.route.tunnels || cutGround(T, n.s) == null || overTunnel(T, n.s) != null) return r.w / 2;
       return clamp(n.d - W / 2 - RAMP_WALL_GAP_M, ROAD_NARROWEST_HALF_M, r.w / 2);
     };
+    // a quad of its band with a corner on the route's road lies under that road whole, its other corners too: laid by
+    // its corners alone, one up the slope beside the road lifted the quad over the route's asphalt -- a grey wedge
+    // across Medeu's road at 13.2 km (2026-12-21). Each point's corners, as band lays them
+    const onRoute = q.map((p, i) => {
+      const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, w = half(p);
+      return [-1, 1].some(k => routeNearest(T, p.x - (b.z - a.z) / L * w * k, p.z + (b.x - a.x) / L * w * k).d < W / 2);
+    });
+    const byRoute = i => [i - 1, i, i + 1].some(j => onRoute[j]);
     strips.push({ at: P.length / 3, n: q.length, w: r.w, ramp: !!up }); // where its band's points are, kept for the app (desktop/page/sideroads.js)
     band(P, I, q, half, height);
     // over land left out but a tunnel's -- an underpass's cutting, its shallow end too, a road's going on down its own --
