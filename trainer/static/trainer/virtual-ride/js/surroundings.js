@@ -84,7 +84,9 @@ function overTunnel(T, s) {
 // sloping down to the road would cut through the tunnel. So inside their walls, below a little over the ground line,
 // the land's shader leaves it out: the zone as boxes along the route, 50 m long at most, wide enough for the bend.
 function holesOf(T, W) {
+  if (T.holes) return T.holes; // a world's, once: its cuttings (underCuts, T.channels) are laid before its land
   const out = [], a = {}, b = {}, m = {};
+  T.holes = out;
   // a road going on down a cutting under the route: its cutting, as boxes 40 m long at most
   (T.route.roads || []).filter(r => r.onward).forEach(r => {
     const { q, floor } = onwardUnder(T, W, r);
@@ -633,22 +635,25 @@ const OVER_CUT_SIDE_M = .5, OVER_CUT_STEP_M = 1;
 function overCuts(T) {
   if (T.overCuts) return T.overCuts;
   const W = T.route.width, o = {}, at = [];
-  // every pass of the route by a box -- a road ridden there and back passes it twice, its nearest point one of them
+  // every pass of the route by a box -- a road ridden there and back passes it twice, its nearest point one of them --,
+  // found by the route's own grid of points (routeGap): the whole route walked for each box cost a world 16% more
+  routeGap(T, 0, 0);
   holesOf(T, W).forEach(([a, b]) => {
-    const R = Math.hypot(b.x, b.y) + W + 8;
-    for (let s0 = 0; s0 <= T.L; s0 += 8) {
-      sampleAt(T, s0, o);
-      if (Math.hypot(o.x - a.x, o.z - a.y) > R) continue;
-      for (let s = s0; s < s0 + 8 && s <= T.L; s += OVER_CUT_STEP_M) {
-        if (cutGround(T, s, 2) != null) continue; // a tunnel and its ramps: walls of their own
-        sampleAt(T, s, o);
-        const i = sampleOf(T, s), l = edgeOn(T, 0, i), r = edgeOn(T, 1, i), offs = [-l, r]; // and its very edges
-        for (let off = -l - OVER_CUT_SIDE_M; off <= r + OVER_CUT_SIDE_M; off += OVER_CUT_STEP_M) offs.push(off);
-        if (offs.some(off => {
-          const dx = o.x + o.rx * off - a.x, dz = o.z + o.rz * off - a.y;
-          return Math.abs(dx * a.z + dz * a.w) < b.x && Math.abs(dz * a.z - dx * a.w) < b.y;
-        })) at.push(s);
+    const R = Math.hypot(b.x, b.y) + W + 2, near = new Set();
+    for (let cx = Math.floor((a.x - R) / ROUTE_CELL); cx <= Math.floor((a.x + R) / ROUTE_CELL); cx++) {
+      for (let cz = Math.floor((a.y - R) / ROUTE_CELL); cz <= Math.floor((a.y + R) / ROUTE_CELL); cz++) {
+        for (const i of T.grid.get(cx + ',' + cz) || []) for (let s = Math.floor(T.D[i]) - 2; s <= T.D[i] + 2; s++) if (s >= 0 && s <= T.L) near.add(s);
       }
+    }
+    for (const s of near) {
+      if (cutGround(T, s, 2) != null) continue; // a tunnel and its ramps: walls of their own
+      sampleAt(T, s, o);
+      const i = sampleOf(T, s), l = edgeOn(T, 0, i), r = edgeOn(T, 1, i), offs = [-l, r]; // and its very edges
+      for (let off = -l - OVER_CUT_SIDE_M; off <= r + OVER_CUT_SIDE_M; off += OVER_CUT_STEP_M) offs.push(off);
+      if (offs.some(off => {
+        const dx = o.x + o.rx * off - a.x, dz = o.z + o.rz * off - a.y;
+        return Math.abs(dx * a.z + dz * a.w) < b.x && Math.abs(dz * a.z - dx * a.w) < b.y;
+      })) at.push(s);
     }
   });
   at.sort((a, b) => a - b);
