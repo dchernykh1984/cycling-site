@@ -624,14 +624,13 @@ opens on a list of the three and Guest, and each picks their own.
   it, a gravel or city tyre's small knobs a puff each, a little uneven --, each bike's a loop made at 30 km/h and
   played as much faster or slower as the speed is to it, heard over a city's traffic (at two fifths of today's
   loudness none was heard even at 50 km/h down Granfondo, the maintainer, 2026-12-21), louder by 7 dB for a speed
-  doubled up to
-  60 km/h and no
-  louder past it -- a descent's tyres would set the world's limiter ducking every other sound --, the knobs' buzz
-  falling a further 6 dB for a speed halved below 30 km/h, silent standing and in a pause, following the ride in a
-  hidden window too (stepped with the ride's sound, not with the frames drawn); a peaking filter for the bike's frame
-  and wheels, a lowpass for the ear above them. Listened to by speed before it went in: a swell once a wheel's turn
-  chuffed like a locomotive, a mountain bike's knobs as a ringing slap each hummed like a motor and as puffs of noise
-  at random crunched like snow, and a loud buzz at 10 km/h was a motor's -- none of them is a tyre's.
+  doubled up to 60 km/h and no louder past it -- a descent's tyres would set the world's limiter ducking every other
+  sound --, the knobs' buzz falling a further 6 dB for a speed halved below 30 km/h, silent standing and in a pause,
+  following the ride in a hidden window too (stepped with the ride's sound, not with the frames drawn); a peaking
+  filter for the bike's frame and wheels, a lowpass for the ear above them. Listened to by speed before it went in: a
+  swell once a wheel's turn chuffed like a locomotive, a mountain bike's knobs as a ringing slap each hummed like a
+  motor and as puffs of noise at random crunched like snow, and a loud buzz at 10 km/h was a motor's -- none of them is
+  a tyre's.
 
 ### Key Entities
 
