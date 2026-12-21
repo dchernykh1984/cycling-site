@@ -333,12 +333,15 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A slip road ending square.* Rozybakiev's slip road stopped in Al-Farabi's pavement: the route maker cuts a way
     where it runs within 35 degrees of the route and half its width of its line, and the route is drawn narrower on
     some stretches. A road stopping in the pavement goes on onto the route's road, turning onto it where it runs all
-    but alongside -- never down a tunnel's ramp, on a bridge or over a cutting (`reachRoute`): 147 of 148 such ends
-    on the real maps.
+    but alongside -- never down a tunnel's ramp, on a bridge, onto one over the route, over a cutting or along an
+    underpass's cutting (`reachRoute`): 147 of 148 such ends on the real maps.
   - *A street under the route at its level.* Zharokov's cutting under Al-Farabi lay under the land, two walls on the
-    grass, and the street going on from it rose onto the route: the land over an underpass's cutting is left out and
-    no street lies along it (`underCuts`, `outOfCuttings`);
-    `test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_over_it` holds it.
+    grass, and the street going on from it rose onto the route: the land over an underpass's cutting is left out --
+    by the land as drawn, in boxes halved where they bend, the cutting going on the way its road leaves it -- no
+    street or tree stands in it, and where OSM marks no bridge on the route over it, the route crosses it on one, its
+    sides and deck (`underCuts`, `outOfCuttings`, `overCuts`);
+    `test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_over_it` holds it, and holds every
+    map's land to 90 boxes, a phone's shader's own limit.
   - *A sight as no-one knows it.* Kok-Tobe's TV tower was a lattice cone: it is a steel tube with two pods and a
     striped antenna (`objects/tubetower.js`, from its lighting project's elevation); Esentai Tower, its mall and Nurly
     Tau were boxes and cylinders. A city's calling card is drawn from its drawings and photos (Wikimedia Commons), the
