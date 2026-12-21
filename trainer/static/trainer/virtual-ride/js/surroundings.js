@@ -192,6 +192,10 @@ function reachRoute(T, r, wide) {
       to = { x: o.x + o.rx * off, z: o.z + o.rz * off };
       if (gap(to.x, to.z) > -.5) continue;
     }
+    // never onto the route down a tunnel's ramp, on its bridge or over a cutting: no road joins it there, and one led
+    // on dived 3 m to it at Granfondo's tunnels
+    const at = routeNearest(T, to.x, to.z).s;
+    if (cutGround(T, at, 5) != null || onBridge(T, at) || overCut(T, at)) continue;
     const ll = unproj(to.x, to.z, T.origin);
     pts = end ? [...pts, [ll.lat, ll.lon]] : [[ll.lat, ll.lon], ...pts];
   }
