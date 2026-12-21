@@ -76,10 +76,10 @@ def test_a_kids_route_is_heard_in_its_biome_s_zone_and_round_a_border_in_both(pa
 @pytest.mark.django_db(transaction=True)
 def test_a_real_route_is_heard_by_its_land_and_a_town_rises_with_its_buildings(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
+    # a city route is a town all along, its streets' traffic -- as a park it heard jungle birds (the maintainer,
+    # 2026-12-21)
     centre = page.evaluate(_ZONES, ["center", list(range(0, 6000, 250))])
-    assert all(abs(sum(z.values()) - 1) < 0.002 for z in centre), centre
-    assert {z for place in centre for z in place} <= {"park", "town"}
-    assert max(place.get("town", 0) for place in centre) > 0.9  # among its blocks, the town's sounds
+    assert all(place == {"town": 1} for place in centre), centre
     steppe = page.evaluate(_ZONES, ["kyrbaltabay-tuganbay", [0, 3000, 9000]])
     assert all("steppe" in place for place in steppe), steppe
 
