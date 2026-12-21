@@ -540,15 +540,33 @@ def test_nothing_beside_the_route_s_road_lies_on_it(page: Page, live_server):
     # apart, came up to its asphalt between them and showed through it (the maintainer, 2026-12-21). Each triangle's
     # middle, corners and sides' middles, each a tenth of the way in, half a metre and more inside the road's edge
     # -- where two shoulders meet at a median island's tip a corner of theirs reaches it: none over the asphalt under
-    # it, and a road round it 2 cm under it at least, where it showed through
+    # it, and a road round it 2 cm under it at least, where it showed through. Nor on a road going on past a turn,
+    # half a metre inside its band where the route's road is not: the route's own pavement lay 1.4-2.3 m over Al-Farabi
+    # going on beside Granfondo's frontage road (review, 2026-12-21)
     faults = _faults(
         page,
         live_server,
         """
         const road = kids.filter(m => m.name === 'road' || m.name === 'onward');
+        const ways = kids.filter(m => m.name === 'onward');
         if (!road.length) return;
         out.push('seen:' + r.id);
         const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3();
+        const surface = (p, on) => {
+          ray.set(from.set(p[0], p[1] + 3, p[2]), down);
+          const hits = ray.intersectObjects(on, false);
+          hits.sort((u, w) => Math.abs(u.point.y - p[1]) - Math.abs(w.point.y - p[1]));
+          return hits.length ? hits[0].point.y : null;
+        };
+        const inWay = (x, z) => (T.onwardLines || []).some(({ q, r: w }) => {
+          for (let j = 0; j + 1 < q.length; j++) {
+            const a = q[j], b = q[j + 1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1;
+            const f = ((x - a.x) * dx + (z - a.z) * dz) / L2;
+            const off = Math.abs((x - a.x) * dz - (z - a.z) * dx) / Math.sqrt(L2);
+            if (f >= 0 && f <= 1 && off < w.w / 2 - .5) return true;
+          }
+          return false;
+        });
         const beside = ['shoulders', 'onward shoulders', 'fills', 'median', 'roads'];
         for (const m of kids.filter(k => beside.includes(k.name))) {
           const q = m.geometry.attributes.position, ix = m.geometry.index;
@@ -560,15 +578,21 @@ def test_nothing_beside_the_route_s_road_lies_on_it(page: Page, live_server):
             const pts = [mid, a, b, c, ...[[a, b], [b, c], [c, a]].map(([u, w]) => u.map((x, n) => (x + w[n]) / 2))];
             for (const p of pts.map(e => e.map((x, n) => x + (mid[n] - x) * .1))) {
               const near = routeNearest(T, p[0], p[2]), i = sampleOf(T, near.s);
-              if (near.s < 0 || near.s > T.L || near.d > Math.min(edgeOn(T, 0, i), edgeOn(T, 1, i)) - .5) continue;
-              ray.set(from.set(p[0], p[1] + 3, p[2]), down);
-              const hit = ray.intersectObjects(road, false).filter(h => h.object !== m)
-                .sort((u, w) => Math.abs(u.point.y - p[1]) - Math.abs(w.point.y - p[1]))[0];
-              const up = hit ? p[1] - hit.point.y : -Infinity;
-              if (up > (m.name === 'roads' ? -.02 : .03) && up < 2.5) {
-                const where = Math.round(near.s);
-                out.push(r.id + ': its ' + m.name + ' ' + up.toFixed(2) + ' m over its road at ' + where + ' m');
-                return;
+              if (near.s < 0 || near.s > T.L) continue;
+              const half = Math.min(edgeOn(T, 0, i), edgeOn(T, 1, i)), where = Math.round(near.s);
+              if (near.d <= half - .5) {
+                const y = surface(p, road), up = y == null ? -Infinity : p[1] - y;
+                if (up > (m.name === 'roads' ? -.02 : .03) && up < 2.5) {
+                  out.push(r.id + ': its ' + m.name + ' ' + up.toFixed(2) + ' m over its road at ' + where + ' m');
+                  return;
+                }
+              } else if (near.d > half + .25 && ways.length && inWay(p[0], p[2])) {
+                const y = surface(p, ways), up = y == null ? -Infinity : p[1] - y;
+                if (up > .03 && up < 2.5) {
+                  const what = r.id + ': its ' + m.name + ' ' + up.toFixed(2) + ' m over a road going on';
+                  out.push(what + ' by ' + where + ' m');
+                  return;
+                }
               }
             }
           }
