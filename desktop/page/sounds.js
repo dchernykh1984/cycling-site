@@ -372,8 +372,10 @@ export function startSounds(sky) {
     if (!tyre || tyre.kind !== kind) { if (tyre) tyreStop(tyre); Sound.tyre = tyre = tyreVoice(kind); } // told to the smoke test
     const at = tyre.at = tyreAt(paused ? 0 : me.v * 3.6, T); // a pause stands the bike still: rolled on, it was heard (review)
     tyre.layers.forEach(l => {
-      if (!l.buf) { soundAskAgain(l, now); return; }
-      if (!l.src) tyreStart(l, T, at);
+      if (!l.src) { // asked for till it comes, then played on whatever its asking says after
+        if (!l.buf) { soundAskAgain(l, now); return; }
+        tyreStart(l, T, at);
+      }
       const gain = at[l.part] * l.loud;
       if (Math.abs(at.rate - l.rate) < 0.003 && Math.abs(gain - l.gain) < 0.003) return; // no news
       // a file come while the bike rolls faded in, as a bed's first round is: it came in at once (review)
