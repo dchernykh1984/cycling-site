@@ -426,6 +426,20 @@ describe('a ride with the headlight', () => {
 
   after(async () => { await app.close(); });
 
+  test('the rider\'s tyres roll as the bike chosen does, as fast as it rides, and stand still in a pause', async () => {
+    // (the maintainer, 2026-12-21) a mountain bike's rustle and its knobs' buzz, at the speed ridden; a pause stands the
+    // bike still, its tyres too (review). The pack is not built here: what the tyres would play is read, not heard
+    await page.evaluate(() => { settings.musicVol = 50; settings.bikeType = 'mtb'; soundStart(); setDemo(200); });
+    await page.waitForFunction(() => phase === 'race' && Sound.tyre && Sound.tyre.kind === 'mtb' && Sound.tyre.at.buzz > 0, null, { timeout: 120000 });
+    const rolling = await page.evaluate(() => ({ layers: Sound.tyre.layers.map(l => l.name), rate: Sound.tyre.at.rate, kmh: me.v * 3.6 }));
+    assert.deepEqual(rolling.layers, ['tyre-mtb', 'knobs-mtb']);
+    assert.ok(Math.abs(rolling.rate - rolling.kmh / 30) < 0.1, JSON.stringify(rolling));
+    await page.locator('#btnPause').click({ timeout: 120000 });
+    await page.waitForFunction(() => paused && Sound.tyre.at.rustle === 0 && Sound.tyre.at.buzz === 0, null, { timeout: 60000 });
+    await page.locator('#btnResume').click({ timeout: 120000 });
+    await page.evaluate(() => { settings.musicVol = 0; settings.bikeType = 'road'; });
+  });
+
   test('its button beside the view\'s goes round by itself, on and off, and says which', async () => {
     const button = page.locator('#btnLight');
     const seen = [];
