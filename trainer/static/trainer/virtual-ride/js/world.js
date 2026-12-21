@@ -453,7 +453,9 @@ function buildWorld(route, seed) {
       for (let j = 0; j + 1 < w.q.length; j++) {
         const a = w.q[j], b = w.q[j + 1], far = reach + w.h + Math.abs(b.x - a.x) + Math.abs(b.z - a.z);
         if (Math.abs(a.x - px) > far || Math.abs(a.z - pz) > far) continue; // out of reach: no band to test
-        if (!intoBand(px, pz, nx, nz, a.x, a.z, b.x, b.z, w.h, span) || span[1] <= 0) continue;
+        // its first and last points flat, as the road is drawn: round, they took the shoulder from an edge behind where
+        // its asphalt begins, bare bank by the road for a sample (review, 2026-12-21)
+        if (!intoBand(px, pz, nx, nz, a.x, a.z, b.x, b.z, w.h, span, (j > 0 ? 1 : 0) | (j + 2 < w.q.length ? 2 : 0)) || span[1] <= 0) continue;
         if (span[0] <= 0) return 0;
         if (span[0] < first) first = span[0];
       }
@@ -1112,12 +1114,13 @@ function addRelief(grp, T, rel, plain, x0, x1, z0, z1) {
   const relief = new THREE.Mesh(g, mat); relief.name = 'relief'; grp.add(relief);
 }
 // Where a line from (px, pz) along the unit (nx, nz) is within h of the segment a-b -- the band round it with round
-// ends, convex, so the line is in it over one stretch -- into out as [enter, leave]; false where it never is. No
-// closure nor array made per call: the shoulders' room called it some 900 000 times building the Cosmostation's world
-// (review, 2026-12-21)
-function intoBand(px, pz, nx, nz, ax, az, bx, bz, h, out) {
+// ends, convex, so the line is in it over one stretch -- into out as [enter, leave]; false where it never is. ends:
+// which ends are round (1 a's, 2 b's), the others flat. No closure nor array made per call: the shoulders' room called
+// it some 900 000 times building the Cosmostation's world (review, 2026-12-21)
+function intoBand(px, pz, nx, nz, ax, az, bx, bz, h, out, ends = 3) {
   let enter = Infinity, leave = -Infinity;
   for (let e = 0; e < 2; e++) { // its round ends
+    if (!(ends & (e ? 2 : 1))) continue;
     const qx = (e ? bx : ax) - px, qz = (e ? bz : az) - pz, t = qx * nx + qz * nz, off = qx * qx + qz * qz - t * t;
     if (off < h * h) { const w = Math.sqrt(h * h - off); if (t - w < enter) enter = t - w; if (t + w > leave) leave = t + w; }
   }
