@@ -97,7 +97,7 @@ addMap({
      "circles": [[43.043176, 76.943201, 14.8]]}
   ],
   "landmarks": [
-    {"type": "tvtower", "name": {"ru": "телебашня Кок-Тобе", "kk": "Көктөбе телемұнарасы", "en": "Kok-Tobe TV tower"}, "lat": 43.22871, "lon": 76.97631, "ele": 1149, "far": true, "r": 60},
+    {"type": "tubetower", "name": {"ru": "телебашня Кок-Тобе", "kk": "Көктөбе телемұнарасы", "en": "Kok-Tobe TV tower"}, "lat": 43.22871, "lon": 76.97631, "ele": 1149, "far": true, "r": 60},
     {"type": "monument", "name": {"ru": "Монумент Независимости", "kk": "Тәуелсіздік монументі", "en": "Independence Monument"}, "lat": 43.23856, "lon": 76.94542, "r": 45},
     {"id": "palace-of-the-republic", "type": "palace", "name": {"ru": "Дворец Республики", "kk": "Республика сарайы", "en": "Palace of the Republic"}, "lat": 43.24333, "lon": 76.95924, "r": 60},
     {"id": "hotel-kazakhstan", "type": "hotel", "name": {"ru": "гостиница «Казахстан»", "kk": "«Қазақстан» қонақүйі", "en": "Hotel Kazakhstan"}, "lat": 43.24482, "lon": 76.95746, "h": 102, "r": 35},
