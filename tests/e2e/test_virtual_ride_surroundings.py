@@ -390,7 +390,7 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
     # under the land a cutting was two walls on the grass, its road hidden, and the street going on from it lay on
     # the land to rise onto the route: Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21).
     # Each point of its road, from wall to wall, in a box the land as drawn leaves out, at most 90 boxes to a map; no
-    # run of a street's points over its floor -- a street crossing it at a slant is a few
+    # run of more than four of a street's points over its floor -- a street crossing it at a slant is a few
     faults = _faults(
         page,
         live_server,
@@ -443,7 +443,7 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
             const v = st.at + 2 * i, x = (pos.getX(v) + pos.getX(v + 1)) / 2, z = (pos.getZ(v) + pos.getZ(v + 1)) / 2;
             const y = (pos.getY(v) + pos.getY(v + 1)) / 2;
             run = cuts.some(c => gap(c, x, z) < c.u.w / 2 - .5 && y > c.floor({ x, z }) + 1) ? run + 1 : 0;
-            if (run > 8) {
+            if (run > 4) {
               out.push(r.id + ': a street over a cutting by ' + Math.round(routeNearest(T, x, z).s) + ' m'); return;
             }
           }
