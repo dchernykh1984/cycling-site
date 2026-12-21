@@ -35,7 +35,10 @@
      again on either side, made at "at" km/h --, played as much faster or slower as the speed is to "at" (the road's
      grain and the knobs' beat come as much faster), as loud as that to the power "louder" times "gain" up to "top"
      km/h, the buzz falling faster below "at" ("slow": at 10 km/h it hummed like a motor); a peaking filter for the
-     bike's frame and wheels ("body": Hz, Q, dB), a lowpass for the ear above them ("ear", Hz).
+     bike's frame and wheels ("body": Hz, Q, dB), a lowpass for the ear above them ("ear", Hz). The files are made
+     with these -- their loop's length and margins, the speed they roll at, their loudness through the filters --: a
+     change to "period", "margin", "at", "ear" or a "body" makes them again (scripts/virtual_ride/sounds.py --only
+     tyre-...,knobs-... --publish), or the app loops them wrong or at the wrong loudness.
    events: a ride's moments, each a quiet sound of its own on the web and in the app (the maintainer, 2026-12-19): a
      countdown's seconds and the start, a lap and a lap record, a segment and a best on it, a checkpoint, the finish, a
      workout's next step and its warning, a kids' map's star, a device away and back, a snapshot, a calibration. */
