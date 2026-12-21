@@ -458,7 +458,8 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
     # the route crossing a cutting opened in the land -- an underpass's, a road's going on down its own -- where
     # OpenStreetMap marks no bridge lay on a ribbon over it, nothing under its edges and no parapet; and taken from the
     # cutting's middle line, a wide one's bridge was short of it by up to 6 m (review, 2026-12-21). Wherever the land
-    # under its road's middle or edges is left out, the route is on a bridge, in a tunnel, or over a cutting it bridges
+    # under its road's middle or edges is left out, the route is on a bridge, in a tunnel, or over a cutting it bridges,
+    # that bridge drawn; and no pavement lies over land left out
     faults = _faults(
         page,
         live_server,
@@ -486,6 +487,37 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
           for (const off of [-edgeOn(T, 0, i), 0, edgeOn(T, 1, i)]) {
             if (gone(o.x + o.rx * off, o.z + o.rz * off)) {
               out.push(r.id + ': its road over land left out at ' + Math.round(s) + ' m'); return;
+            }
+          }
+        }
+        // where it crosses one as a bridge, the bridge drawn: its parapets by both edges from end to end
+        const st = kids.find(m => m.name === 'structures'), sp = st ? st.geometry.attributes.position : null;
+        const walls = (x, z) => {
+          for (let k = 0; sp && k < sp.count; k++) if (Math.hypot(sp.getX(k) - x, sp.getZ(k) - z) < 1.5) return true;
+          return false;
+        };
+        for (const [a, b] of overCuts(T)) for (const s of [a, (a + b) / 2, b]) {
+          sampleAt(T, s, o);
+          const i = sampleOf(T, s);
+          for (const off of [-edgeOn(T, 0, i) - .3, edgeOn(T, 1, i) + .3]) {
+            if (!walls(o.x + o.rx * off, o.z + o.rz * off)) {
+              out.push(r.id + ': no bridge drawn at ' + Math.round(s) + ' m'); return;
+            }
+          }
+        }
+        // and no pavement over land left out: by a bridge's parapet it hung over the river's channel
+        // (review, 2026-12-21)
+        // its triangles drawn, each by its middle: a ribbon keeps its points where it is left out
+        for (const m of kids.filter(m => m.name === 'shoulders' || m.name === 'onward shoulders')) {
+          const q = m.geometry.attributes.position, ix = m.geometry.index;
+          for (let k = 0; ix && k + 2 < ix.count; k += 3) {
+            const v = [0, 1, 2].map(j => ix.getX(k + j)), x = v.reduce((t, j) => t + q.getX(j), 0) / 3;
+            const z = v.reduce((t, j) => t + q.getZ(j), 0) / 3, at = routeNearest(T, x, z).s;
+            const ux = q.getX(v[1]) - q.getX(v[0]), uz = q.getZ(v[1]) - q.getZ(v[0]), wx = q.getX(v[2]) - q.getX(v[0]);
+            if (Math.abs(ux * (q.getZ(v[2]) - q.getZ(v[0])) - uz * wx) < 1e-3) continue; // no area
+            // a tunnel's walls stand on the land left out up to them
+            if (cutGround(T, at, 2) == null && gone(x, z)) {
+              out.push(r.id + ': a pavement over land left out by ' + Math.round(at) + ' m'); return;
             }
           }
         }
