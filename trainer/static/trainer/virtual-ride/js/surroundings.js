@@ -662,9 +662,12 @@ function overCuts(T) {
 const overCut = (T, s) => overCuts(T).some(([a, b]) => s >= a && s <= b);
 function addRouteStructures(G, T, W, ground) {
   const P = [], I = [], o = {};
+  // every 2 m from s0, and s1 itself: a bridge over a cutting cut short at the route's own stopped up to 2 m before it,
+  // a slit in both its parapets and its deck (review, 2026-12-21)
+  const steps = (s0, s1) => { const out = []; for (let s = s0; s < s1 - .5; s += 2) out.push(s); out.push(s1); return out; };
   const edge = (s0, s1, off, y0, y1) => {
     const pts = [];
-    for (let s = s0; s <= s1 + 1e-6; s += 2) { sampleAt(T, s, o); pts.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: y0(s, o), y1: y1(s, o) }); }
+    for (const s of steps(s0, s1)) { sampleAt(T, s, o); pts.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: y0(s, o), y1: y1(s, o) }); }
     wallOf(P, I, pts, .35);
   };
   (T.route.bridges || []).forEach(([i0, i1]) => {
@@ -672,18 +675,18 @@ function addRouteStructures(G, T, W, ground) {
     for (const k of [-1, 1]) edge(s0, s1, k * (W / 2 + .3), (s, p) => p.y - .6, (s, p) => p.y + 1.05);
     // its deck's underside, the river or the road under it in sight from below (its land cut away under it, carveRivers)
     const deck = [];
-    for (let s = s0; s <= s1 + 1e-6; s += 2) { sampleAt(T, s, o); deck.push({ x: o.x, z: o.z, y: o.y }); }
+    for (const s of steps(s0, s1)) { sampleAt(T, s, o); deck.push({ x: o.x, z: o.z, y: o.y }); }
     band(P, I, deck, W / 2 + .3, (e, i) => deck[i].y - .6);
   });
   // over a road going on down its cutting: a bridge's sides and deck, by its own edges (a narrower stretch's)
   overCuts(T).forEach(([s0, s1]) => {
     for (const k of [0, 1]) {
       const pts = [];
-      for (let s = s0; s <= s1 + 1e-6; s += 2) { sampleAt(T, s, o); const off = (k ? 1 : -1) * (edgeOn(T, k, sampleOf(T, s)) + .3); pts.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: o.y - .6, y1: o.y + 1.05 }); }
+      for (const s of steps(s0, s1)) { sampleAt(T, s, o); const off = (k ? 1 : -1) * (edgeOn(T, k, sampleOf(T, s)) + .3); pts.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: o.y - .6, y1: o.y + 1.05 }); }
       wallOf(P, I, pts, .35);
     }
     const deck = [];
-    for (let s = s0; s <= s1 + 1e-6; s += 2) { sampleAt(T, s, o); deck.push({ x: o.x, z: o.z, y: o.y, h: Math.max(edgeOn(T, 0, sampleOf(T, s)), edgeOn(T, 1, sampleOf(T, s))) + .3 }); }
+    for (const s of steps(s0, s1)) { sampleAt(T, s, o); deck.push({ x: o.x, z: o.z, y: o.y, h: Math.max(edgeOn(T, 0, sampleOf(T, s)), edgeOn(T, 1, sampleOf(T, s))) + .3 }); }
     band(P, I, deck, p => p.h, (e, i) => deck[i].y - .6);
   });
   tunnelZones(T).forEach(z => {
