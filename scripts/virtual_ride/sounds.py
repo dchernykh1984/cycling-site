@@ -196,7 +196,8 @@ SOURCES = {
 }
 
 # ---- how each sound is made ----
-# kind: "bed" (stereo, a zone's loop), "call" (mono, a call now and then), "loop" (mono, a thing's all the while)
+# kind: "bed" (stereo, a zone's loop), "call" (mono, a call now and then), "loop" (mono, a thing's all the while),
+#   "tyre" (stereo, a rider's tyre: as loud as it was made -- a bike's rustle to its buzz, one bike to another)
 # parts: [{src, at: seconds into the source (or "loud": its loudest stretch, "steady": its most even), dur, gain: dB,
 #          speed: times as fast (and as high), hp/lp: Hz, place: seconds into the sound, pan: -1..1 for a mono part}]
 # synth: a sound_synth maker's call, for what the site makes itself
@@ -362,6 +363,16 @@ SOUNDS: dict[str, dict[str, Any]] = {
     },
     "flap-light": {"kind": "call", "synth": lambda: synth.flap(18, seconds=0.45, low=140, high=900, attack=0.03)},
     "squelch": {"kind": "loop", "synth": lambda: synth.squelch(19)},  # a snail's, to a thumb
+    # a rider's own tyres, by the bike chosen (the app's): its rustle and, with knobs, their buzz; one seed for both
+    **{
+        f"{layer}-{bike}": {
+            "kind": "tyre",
+            "synth": lambda bike=bike, part=part, i=i: synth.tyre(bike, part, table()["tyres"], 30 + i),
+        }
+        for i, bike in enumerate(synth.TYRES)
+        for layer, part in (("tyre", "rustle"), ("knobs", "buzz"))
+        if part == "rustle" or "knobs" in synth.TYRES[bike]
+    },
     "fire": {"kind": "call", "synth": lambda: synth.fire(9)},
     # a dragon's roar: a grizzly's and a lion's together, both slowed -- lower, bigger
     "roar": {
@@ -564,12 +575,13 @@ def mixed(cache: Path, spec: dict) -> np.ndarray:
 def render(cache: Path, name: str) -> np.ndarray:
     spec = SOUNDS[name]
     out = np.asarray(spec["synth"](), dtype=np.float64) if "synth" in spec else mixed(cache, spec)
-    if spec["kind"] == "bed" and out.ndim == 1:
+    stereo = spec["kind"] in ("bed", "tyre")
+    if stereo and out.ndim == 1:
         out = np.stack([out, out], axis=1)
     if spec.get("width") is not None:  # a pair half out of phase made narrower: a phone's one speaker keeps it
         mid, side = (out[:, 0] + out[:, 1]) / 2, (out[:, 0] - out[:, 1]) / 2 * spec["width"]
         out = np.stack([mid + side, mid - side], axis=1)
-    if spec["kind"] != "bed" and out.ndim == 2:
+    if not stereo and out.ndim == 2:
         out = out.mean(axis=1)
     return finish(out, spec["kind"])
 
@@ -577,6 +589,11 @@ def render(cache: Path, name: str) -> np.ndarray:
 def finish(x: np.ndarray, kind: str) -> np.ndarray:
     """Its ends trimmed (a call's silence) and faded, its loudness evened out, its sharpest peaks rounded."""
     two = x if x.ndim == 2 else x[:, None]
+    if kind == "tyre":  # as loud as made, its ends left alone: the app loops between its margins (sound_synth.tyre)
+        peak = float(np.max(np.abs(two)))
+        if peak > 0.85:
+            raise SystemExit(f"a tyre made too loud for its MP3 (peak {peak:.2f}): lower sound_synth.TYRE_LUFS")
+        return two.astype(np.float32)
     if kind == "moment":  # as quiet as each was made: a moment is heard over the world, never loud
         return (two[:, 0] / (np.max(np.abs(two)) or 1) * 0.6).astype(np.float32)
     if kind == "call":
@@ -718,7 +735,7 @@ def write_app_credits(sounds: dict) -> None:
         "  scripts/virtual_ride/sounds.py",
         "- The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, bamboo knocking,",
         "  fizz, drips, chimes, a dragon's wings and fire, a butterfly's wings and a snail's squelch to a thumb, a",
-        "  volcano, a windmill, ice, a town's traffic, a ride's moments",
+        "  volcano, a windmill, ice, a town's traffic, a ride's moments, a rider's tyres",
         "- " + LICENCES,
     ]
     for key, files in uses.items():

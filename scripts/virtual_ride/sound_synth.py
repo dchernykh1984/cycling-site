@@ -422,3 +422,192 @@ def squelch(seed: int, seconds: float = 12) -> np.ndarray:
         _add(out, int((at + m / RATE * rng.uniform(0.3, 0.9)) * RATE), pop)
         at += rng.uniform(0.4, 1.2)
     return _norm(out, 0.8)
+
+
+# ---- a rider's own tyres (the maintainer, 2026-12-21) ----
+# Each bike's tyre is a loop at the table's speed ("at"), which the desktop app plays faster or slower with the speed
+# -- the road's grain and the knobs' beat come as much faster -- and louder (desktop/page/sounds.js tyreAt); its knobs'
+# buzz is a loop of its own, falling faster than the rustle below that speed. Listened to in a table of speeds before it
+# went in: a swell once a wheel's turn chuffed like a locomotive, a ringing slap each knob in a strong pattern hummed
+# like a motor, puffs of noise at random crunched like snow -- none of them is here.
+# circ: the wheel's round, m; hiss: the band of the road's grain under the tyre, Hz; rumble, grit: dB to the hiss;
+# knobs: their pitch along the round, m, and either an even "hum" -- the air each squeezes out, its band in Hz, how
+# sharp each pulse -- or a puff each ("slap" Hz, "ring" ms, the rows' heights); a knobs' "db" is the buzz's to the
+# hiss, a bike's its loudness to a road bike's (TYRE_LUFS through its body and the ear's filters at the table's speed)
+TYRE_LUFS = -30.0
+TYRES: dict[str, dict] = {
+    "road": {"circ": 2.105, "hiss": (600, 3500), "rumble": -18, "grit": -17, "db": 0},
+    "aero": {"circ": 2.105, "hiss": (600, 3500), "rumble": -18, "grit": -17, "db": 1},
+    "tt": {"circ": 2.096, "hiss": (600, 3500), "rumble": -17, "grit": -17, "db": 1.5},
+    "gravel": {
+        "circ": 2.215,
+        "hiss": (500, 3000),
+        "rumble": -14,
+        "grit": -12,
+        "db": 1,
+        "knobs": {"pitch": 0.011, "slap": 1900, "ring": 0.5, "rows": [1.0, 0.8, 0.9], "db": -6},
+    },
+    "hybrid": {
+        "circ": 2.18,
+        "hiss": (450, 2700),
+        "rumble": -13,
+        "grit": -13,
+        "db": 2,
+        "knobs": {"pitch": 0.024, "slap": 1200, "ring": 0.8, "rows": [1.0, 0.75], "db": -4},
+    },
+    "mtb": {
+        "circ": 2.288,
+        "hiss": (400, 2400),
+        "rumble": -12,
+        "grit": -12,
+        "db": 5,
+        "knobs": {"pitch": 0.042, "hum": (700, 3500), "sharp": 4, "db": -3},
+    },
+    "fs": {
+        "circ": 2.32,
+        "hiss": (380, 2200),
+        "rumble": -12,
+        "grit": -13,
+        "db": 6,
+        "knobs": {"pitch": 0.055, "hum": (550, 3000), "sharp": 4, "db": -2},
+    },
+}
+
+
+def _hp(f: np.ndarray, fc: float, order: int = 2) -> np.ndarray:
+    x = (f / fc) ** order
+    return x / np.sqrt(1 + x * x)
+
+
+def _lp(f: np.ndarray, fc: float, order: int = 2) -> np.ndarray:
+    return 1 / np.sqrt(1 + (f / fc) ** (2 * order))
+
+
+def _periodic(rng: np.random.Generator, n: int, shape) -> np.ndarray:
+    """Noise exactly n samples round -- it loops with no seam --, its spectrum shaped as shape(f) says; unit spread."""
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    spec = shape(f) * np.exp(1j * rng.uniform(0, 2 * np.pi, len(f)))
+    spec[0] = 0
+    x = np.fft.irfft(spec, n)
+    return x / (np.std(x) or 1)
+
+
+def _circular(sos: np.ndarray, x: np.ndarray) -> np.ndarray:
+    """A filter on a loop: run twice round and the second kept, so that the loop's end meets its start."""
+    return signal.sosfilt(sos, np.concatenate([x, x]), axis=0)[len(x) :]
+
+
+def _puff(rng: np.random.Generator, slap: float, ring_ms: float) -> np.ndarray:
+    """One small knob on the road: a puff of noise as it squashes and snaps out -- a ringing tone under it hummed like
+    a motor."""
+    n = int(RATE * ring_ms / 1000 * 7)
+    t = np.arange(n) / RATE
+    x = rng.standard_normal(n) * np.exp(-t / (ring_ms / 1000)) * (1 - np.exp(-t / 0.00015))  # met, not struck
+    x = signal.sosfilt(signal.butter(2, [slap / 2.5, min(slap * 2.5, 15000)], "bandpass", fs=RATE, output="sos"), x)
+    return x / (np.max(np.abs(x)) or 1)
+
+
+def _puffs(rng: np.random.Generator, n: int, rev: float, circ: float, p: dict) -> np.ndarray:
+    """A wheel's small knobs (a gravel or a city tyre's), each of its own height, each pass a little apart."""
+    knobs = max(1, round(circ / p["pitch"]))
+    revs = max(1, round(n / rev))
+    gap = n / (revs * knobs)  # whole turns in the loop: it joins
+    size = np.array([p["rows"][k % len(p["rows"])] for k in range(knobs)]) * (1 + 0.1 * rng.standard_normal(knobs))
+    kinds = [_puff(rng, p["slap"] * rng.uniform(0.9, 1.1), p["ring"]) for _ in range(8)]
+    out = np.zeros(n)
+    for i in range(revs * knobs):
+        at = round(i * gap + 0.03 * gap * rng.standard_normal()) % n
+        b = kinds[rng.integers(len(kinds))] * size[i % knobs] * max(0.2, 1 + 0.2 * rng.standard_normal())
+        end = at + len(b)
+        if end <= n:
+            out[at:end] += b
+        else:
+            out[at:] += b[: n - at]
+            out[: end - n] += b[n - at :]
+    return out / (np.std(out) or 1)
+
+
+def _hum(rng: np.random.Generator, n: int, rev: float, circ: float, p: dict) -> np.ndarray:
+    """A knobby tyre's buzz on asphalt, slight under the rustle: the knobs meet the road evenly, speed / pitch a
+    second, each squeezing the air out from under it -- a hiss pulsing at that rate, with a little of its tone. Each
+    wheel's pace wavers on its own by a per cent or so; the tone is the back wheel's alone: two wheels' tones beat, and
+    a beat pulses -- a locomotive again. Stereo."""
+    pulses = max(1, round(n / rev)) * max(1, round(circ / p["pitch"]))  # whole pulses in the loop: it joins
+    lo, hi = p["hum"]
+    out = np.zeros((n, 2))
+    for side, loud in ((0.2, 1.0), (-0.2, 0.85)):  # the back wheel, carrying more, and the front
+        wobble = _periodic(rng, n, lambda f: _lp(f, 2.0))
+        phase = np.cumsum(pulses / n * (1 + 0.015 * wobble / (np.max(np.abs(wobble)) or 1)))
+        phase = 2 * np.pi * phase * pulses / phase[-1]
+        pulse = ((1 + np.cos(phase)) / 2) ** p["sharp"]
+        air = _periodic(rng, n, lambda f: _hp(f, lo) * _lp(f, hi)) * (0.3 + pulse)
+        voice = air / (np.std(air) or 1)
+        if side > 0:
+            tone = pulse - pulse.mean()
+            voice = voice + 0.3 * tone / (np.std(tone) or 1)
+        out += _pan(voice * loud, side)
+    return out / (np.std(out) or 1)
+
+
+def tyre_loops(kind: str, seconds: float, kmh: float, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    """A bike's tyre at kmh: its rustle and its knobs' buzz (silence for a slick), each a stereo loop seconds long."""
+    b = TYRES[kind]
+    rng = _rng(seed)
+    n = round(seconds * RATE)
+    rev = b["circ"] / (kmh / 3.6) * RATE  # samples a turn of the wheel
+    lo, hi = b["hiss"]
+
+    def grain(f: np.ndarray) -> np.ndarray:
+        return _hp(f, lo) * _lp(f, hi) * _lp(f, 9000, 4)
+
+    common = _periodic(rng, n, grain)
+    hiss = np.stack([0.8 * common + 0.6 * _periodic(rng, n, grain) for _ in range(2)], axis=1)
+    rumble = _periodic(rng, n, lambda f: _hp(f, 30) * _lp(f, 220))
+    grit = np.zeros(n)  # the road's small stones under the tyre, now and then
+    for _ in range(int(25 * n / RATE)):
+        at = int(rng.integers(n))
+        k = min(int(RATE * 0.0015), n - at)
+        grit[at : at + k] += (
+            min(3.0, rng.exponential(1)) * rng.standard_normal(k) * np.exp(-np.arange(k) / (RATE * 0.0004))
+        )
+    grit = _circular(signal.butter(2, [2000, 9000], "bandpass", fs=RATE, output="sos"), grit)
+    grit = grit / (np.std(grit) or 1)
+    rustle = hiss + _pan(rumble, 0) * 10 ** (b["rumble"] / 20) + _pan(grit, 0) * 10 ** (b["grit"] / 20)
+    buzz = np.zeros_like(rustle)
+    knobs = b.get("knobs")
+    if knobs:
+        if "hum" in knobs:
+            buzz = _hum(rng, n, rev, b["circ"], knobs)
+        else:
+            buzz = _pan(_puffs(rng, n, rev, b["circ"], knobs), 0.2) + 0.8 * _pan(
+                _puffs(rng, n, rev, b["circ"], knobs), -0.2
+            )
+        buzz = buzz * 10 ** (knobs["db"] / 20)
+    # the road's patches, a little rougher and smoother -- and no swell once a turn: a tyre's rustle is even
+    patches = np.exp(0.06 * _periodic(rng, n, lambda f: _lp(f, 1.2)))[:, None]
+    return rustle * patches, buzz * patches
+
+
+def _peaking(f0: float, q: float, gain_db: float) -> np.ndarray:
+    """Web Audio's 'peaking' BiquadFilterNode (the RBJ cookbook's), as second-order sections."""
+    a, w = 10 ** (gain_db / 40), 2 * np.pi * f0 / RATE
+    al = np.sin(w) / (2 * q)
+    b0, b1, b2, a0, a1, a2 = 1 + al * a, -2 * np.cos(w), 1 - al * a, 1 + al / a, -2 * np.cos(w), 1 - al / a
+    return np.array([[b0 / a0, b1 / a0, b2 / a0, 1, a1 / a0, a2 / a0]])
+
+
+def tyre(kind: str, layer: str, table: dict, seed: int) -> np.ndarray:
+    """A tyre's file, "rustle" or "buzz": its loop, table["period"] seconds, with table["margin"] of it again on either
+    side -- the app loops between them, whatever the MP3 adds at its ends --, as loud as TYRE_LUFS and the bike's db
+    say through the bike's body and the ear's filters (the app's: audio/zones.js "tyres") at the table's speed, the
+    rustle and the buzz together; its two layers made from one seed. Stereo."""
+    import pyloudnorm  # scripts/virtual_ride/sounds.py's, which runs this
+
+    rustle, buzz = tyre_loops(kind, table["period"], table["at"], seed)
+    heard = rustle + buzz
+    for sos in (_peaking(*table["bikes"][kind]["body"]), signal.butter(2, table["ear"], "low", fs=RATE, output="sos")):
+        heard = _circular(sos, heard)
+    lufs = pyloudnorm.Meter(RATE).integrated_loudness(heard)
+    x = (rustle if layer == "rustle" else buzz) * 10 ** ((TYRE_LUFS + TYRES[kind]["db"] - lufs) / 20)
+    m = round(table["margin"] * RATE)
+    return np.concatenate([x[-m:], x, x[:m]])

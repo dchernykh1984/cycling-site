@@ -30,6 +30,12 @@
      larger it is (desktop/page/sounds.js bySize): the volcano's giant dragons from the road.
    things: the same for what stands on a map and sounds: a river, a pond, a geyser and its "burst", a windmill -- its
      "sail" as each sail drawn sweeps past the bottom, its "creak" once a turn --, a lava pool, a fumarole, a volcano; "leaves" the trees' rustle, as loud as the wind and the trees round the camera.
+   tyres: the rider's own, by the bike chosen (the desktop app's, desktop/page/sounds.js; the maintainer, 2026-12-21):
+     each bike's "rustle" and, a knobby tyre's, its knobs' "buzz" -- loops "period" seconds long with "margin" of them
+     again on either side, made at "at" km/h --, played as much faster or slower as the speed is to "at" (the road's
+     grain and the knobs' beat come as much faster), as loud as that to the power "louder" times "gain", the buzz
+     falling faster below "at" ("slow": at 10 km/h it hummed like a motor); a peaking filter for the bike's frame and
+     wheels ("body": Hz, Q, dB), a lowpass for the ear above them ("ear", Hz).
    events: a ride's moments, each a quiet sound of its own on the web and in the app (the maintainer, 2026-12-19): a
      countdown's seconds and the start, a lap and a lap record, a segment and a best on it, a checkpoint, the finish, a
      workout's next step and its warning, a kids' map's star, a device away and back, a snapshot, a calibration. */
@@ -130,6 +136,17 @@ const SOUND_TABLE = {
     "flap-light": {"file": "flap-light.mp3", "gain": 1, "pack": true, "peak": 0.03},
     "buzz-big": {"file": "buzz-big.mp3", "gain": 1, "pack": true},
     "squelch": {"file": "squelch.mp3", "gain": 1, "pack": true},
+    "tyre-road": {"file": "tyre-road.mp3", "gain": 1, "pack": true},
+    "tyre-aero": {"file": "tyre-aero.mp3", "gain": 1, "pack": true},
+    "tyre-tt": {"file": "tyre-tt.mp3", "gain": 1, "pack": true},
+    "tyre-gravel": {"file": "tyre-gravel.mp3", "gain": 1, "pack": true},
+    "tyre-hybrid": {"file": "tyre-hybrid.mp3", "gain": 1, "pack": true},
+    "tyre-mtb": {"file": "tyre-mtb.mp3", "gain": 1, "pack": true},
+    "tyre-fs": {"file": "tyre-fs.mp3", "gain": 1, "pack": true},
+    "knobs-gravel": {"file": "knobs-gravel.mp3", "gain": 1, "pack": true},
+    "knobs-hybrid": {"file": "knobs-hybrid.mp3", "gain": 1, "pack": true},
+    "knobs-mtb": {"file": "knobs-mtb.mp3", "gain": 1, "pack": true},
+    "knobs-fs": {"file": "knobs-fs.mp3", "gain": 1, "pack": true},
     "beep": {"file": "moment-beep.mp3", "gain": 0.6},
     "go": {"file": "moment-go.mp3", "gain": 0.6},
     "lap": {"file": "moment-lap.mp3", "gain": 0.6},
@@ -230,5 +247,14 @@ const SOUND_TABLE = {
     "fumarole": {"loop": "fumarole", "range": 50, "ref": 4, "gain": 0.9},
     "volcano": {"loop": "volcano", "range": 2600, "ref": 300, "gain": 1},
     "leaves": {"bed": "leaves", "gain": 0.8}
-  }
+  },
+  "tyres": {"gain": 1.4, "at": 30, "louder": 1.2, "slow": 1, "ear": 5000, "period": 8, "margin": 1, "bikes": {
+      "road": {"rustle": "tyre-road", "body": [170, 2, 3]},
+      "aero": {"rustle": "tyre-aero", "body": [250, 0.8, 3]},
+      "tt": {"rustle": "tyre-tt", "body": [140, 0.8, 4]},
+      "gravel": {"rustle": "tyre-gravel", "buzz": "knobs-gravel", "body": [160, 2, 3]},
+      "hybrid": {"rustle": "tyre-hybrid", "buzz": "knobs-hybrid", "body": [150, 2, 4]},
+      "mtb": {"rustle": "tyre-mtb", "buzz": "knobs-mtb", "body": [140, 2, 4]},
+      "fs": {"rustle": "tyre-fs", "buzz": "knobs-fs", "body": [130, 2, 3]}
+  }}
 };
