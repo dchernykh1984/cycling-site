@@ -842,7 +842,15 @@ function addWater(G, T, water, ground) {
     const flush = () => {
       if (run.length > 1) {
         const from = I.length;
-        band(P, I, run, w.w / 2, profile ? (e, i) => Math.min(run[i].y, ground(e.x, e.z)) + .04 : e => ground(e.x, e.z) + .04);
+        // the edge under the land at it and half way to its neighbours: under the route's bridge the land carved for
+        // the river dips between two points of it (the Cosmostation's at 19437 m by 1 m)
+        const under = (e, i) => {
+          const dx = e.x - run[i].x, dz = e.z - run[i].z;
+          let y = ground(e.x, e.z);
+          for (const j of [i - 1, i + 1]) if (run[j]) y = Math.min(y, ground((run[i].x + run[j].x) / 2 + dx, (run[i].z + run[j].z) / 2 + dz));
+          return y;
+        };
+        band(P, I, run, w.w / 2, profile ? (e, i) => Math.min(run[i].y, under(e, i)) + .04 : e => ground(e.x, e.z) + .04);
         streams.push({ pts: run.map(q => ({ x: q.x, z: q.z })), half: w.w / 2, index: [from, I.length] });
       }
       run = [];
