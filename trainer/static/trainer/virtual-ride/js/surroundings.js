@@ -96,7 +96,7 @@ function holesOf(T, W) {
       const p0 = q[i0], p1 = q[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
       let bend = 0;
       for (let i = i0; i <= i1; i++) bend = Math.max(bend, Math.abs((q[i].z - p0.z) * ux - (q[i].x - p0.x) * uz));
-      out.push([new THREE.Vector4((p0.x + p1.x) / 2, (p0.z + p1.z) / 2, ux, uz), new THREE.Vector4(L / 2 + .5, r.w / 2 + .35 + bend, terrainH(T, p0.x, p0.z), terrainH(T, p1.x, p1.z))]);
+      out.push([new THREE.Vector4((p0.x + p1.x) / 2, (p0.z + p1.z) / 2, ux, uz), new THREE.Vector4(L / 2 + .5, r.w / 2 + .35 + bend, terrainH(T, p0.x, p0.z), terrainH(T, p1.x, p1.z)), 'onward']);
     };
     q.forEach((p, i) => {
       const deep = floor[i] < terrainH(T, p.x, p.z) - .3;
@@ -113,22 +113,22 @@ function holesOf(T, W) {
   // cutting was a pair of walls on the grass, its road hidden, and Zharokov seemed to cross Al-Farabi on its level (the
   // maintainer, 2026-12-21)
   const CUT_BOX_BEND_M = 1;
-  const cutBox = (q, land, k, i1, half) => {
+  const cutBox = (q, land, k, i1, half, kind) => {
     const h0 = land[k], h1 = land[i1], p0 = q[k], p1 = q[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
     let over = 0, bend = 0;
     for (let i = k; i <= i1; i++) {
       over = Math.max(over, land[i] - h0 - (h1 - h0) * (i - k) / (i1 - k));
       bend = Math.max(bend, Math.abs((q[i].z - p0.z) * ux - (q[i].x - p0.x) * uz));
     }
-    if ((over > 1 || bend > CUT_BOX_BEND_M) && i1 - k > 1) { const m = (k + i1) >> 1; cutBox(q, land, k, m, half); cutBox(q, land, m, i1, half); return; }
+    if ((over > 1 || bend > CUT_BOX_BEND_M) && i1 - k > 1) { const m = (k + i1) >> 1; cutBox(q, land, k, m, half, kind); cutBox(q, land, m, i1, half, kind); return; }
     // on past its ends: into the next box by the cutting's half, the outer side of a bend between them left out too;
     // at the cutting's own ends by as much as a wall stands off the box's line, its first stretch slanting to it
     const slant = (i, j) => { const dx = q[j].x - q[i].x, dz = q[j].z - q[i].z; return Math.abs(dx * uz - dz * ux) / (Math.hypot(dx, dz) || 1); };
     const e0 = .5 + half * (k > 0 ? 1 : slant(k, k + 1)), e1 = .5 + half * (i1 < q.length - 1 ? 1 : slant(i1 - 1, i1)), mid = (e1 - e0) / 2;
-    out.push([new THREE.Vector4((p0.x + p1.x) / 2 + ux * mid, (p0.z + p1.z) / 2 + uz * mid, ux, uz), new THREE.Vector4(L / 2 + (e0 + e1) / 2, half + bend, h0, h1)]);
+    out.push([new THREE.Vector4((p0.x + p1.x) / 2 + ux * mid, (p0.z + p1.z) / 2 + uz * mid, ux, uz), new THREE.Vector4(L / 2 + (e0 + e1) / 2, half + bend, h0, h1), kind]);
   };
-  (T.underCuts || []).forEach(c => { for (let k = 0; k + 1 < c.deep.length; k += 40) cutBox(c.deep, c.land, k, Math.min(c.deep.length - 1, k + 40), c.u.w / 2 + .35); });
-  (T.channels || []).forEach(c => { for (let k = 0; k + 1 < c.pts.length; k += 20) cutBox(c.pts, c.land, k, Math.min(c.pts.length - 1, k + 20), c.half + .35); });
+  (T.underCuts || []).forEach(c => { for (let k = 0; k + 1 < c.deep.length; k += 40) cutBox(c.deep, c.land, k, Math.min(c.deep.length - 1, k + 40), c.u.w / 2 + .35, 'under'); });
+  (T.channels || []).forEach(c => { for (let k = 0; k + 1 < c.pts.length; k += 20) cutBox(c.pts, c.land, k, Math.min(c.pts.length - 1, k + 20), c.half + .35, 'channel'); });
   tunnelZones(T).forEach(z => {
     const n = Math.max(1, Math.ceil((z.s1 - z.s0) / 50));
     for (let k = 0; k < n; k++) {
@@ -137,10 +137,19 @@ function holesOf(T, W) {
       const L = Math.hypot(b.x - a.x, b.z - a.z) || 1, ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
       let bend = 0;
       for (let s = sa; s <= sb; s += 5) { sampleAt(T, s, m); bend = Math.max(bend, Math.abs((m.z - a.z) * ux - (m.x - a.x) * uz)); }
-      out.push([new THREE.Vector4((a.x + b.x) / 2, (a.z + b.z) / 2, ux, uz), new THREE.Vector4(L / 2 + .5, W / 2 + .35 + bend, cutGround(T, sa), cutGround(T, sb))]);
+      out.push([new THREE.Vector4((a.x + b.x) / 2, (a.z + b.z) / 2, ux, uz), new THREE.Vector4(L / 2 + .5, W / 2 + .35 + bend, cutGround(T, sa), cutGround(T, sb)), 'tunnel']);
     }
   });
   return out;
+}
+// whether (x, z) lies in a box the land leaves out (holesOf), a tunnel's but where tunnels is false: no pavement or
+// barrier stands there, a street crosses it on a deck
+function overHole(T, x, z, tunnels = true) {
+  return holesOf(T, T.route.width).some(([a, b, kind]) => {
+    if (!tunnels && kind === 'tunnel') return false;
+    const dx = x - a.x, dz = z - a.y;
+    return Math.abs(dx * a.z + dz * a.w) < b.x && Math.abs(dz * a.z - dx * a.w) < b.y;
+  });
 }
 function landMaterial(T, W) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), holes = holesOf(T, W), n = holes.length;
@@ -1004,12 +1013,13 @@ function roomBeside(T, W) {
 // triangles, a rider looking under it (the maintainer, 2026-12-21)
 const CUT_BESIDE_M = 6;
 function cutBeside(T, lines, room) {
-  const o = {};
-  // on the route's own bridges too: their pavement, outside their parapets on no deck, hung over the river's channel or
-  // the cutting under them, the land there left out (review, 2026-12-21)
+  const o = {}, sides = bridgeSides(T);
   (lines || []).forEach(l => l.q.forEach((p, j) => {
     if (!l.cut[j]) return;
     const n = routeNearest(T, p.x, p.z), i = sampleOf(T, n.s);
+    // a bridge's pavement where it is over a hole only (world.js mouth): cut here for 24 m either way of each point,
+    // 600 m of Granfondo's bridges' pavement over their land went, their road's edge open over it (review, 2026-12-21)
+    if (sides.some(([a, b]) => n.s >= a && n.s <= b)) return;
     sampleAt(T, T.D[i], o);
     const lat = (p.x - o.x) * o.rx + (p.z - o.z) * o.rz, side = lat > 0 ? 1 : 0;
     // to its wall's outer face; nearer than a pavement's width, no pavement there at all -- narrowed from one sample to
@@ -1034,8 +1044,9 @@ function addMedianBarriers(G, T, W, room) {
       // none beside a lane split off: its own carriageway's island (the maintainer, 2026-12-04: "blocks in the middle")
       if (!(free >= .5 && free < 4) || !room.first[k][i] || T.again[i] || turning(i) || (T.lane && T.lane[i])) { flush(); continue; }
       sampleAt(T, T.D[i], o);
-      const off = (k ? 1 : -1) * (edgeOn(T, k, i) + free / 2);
-      run.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: o.y - .2, y1: o.y + .85 });
+      const off = (k ? 1 : -1) * (edgeOn(T, k, i) + free / 2), x = o.x + o.rx * off, z = o.z + o.rz * off;
+      if (overHole(T, x, z)) { flush(); continue; } // on no land: over Zharokov's cutting between two decks
+      run.push({ x, z, y0: o.y - .2, y1: o.y + .85 });
     }
     flush();
   }
