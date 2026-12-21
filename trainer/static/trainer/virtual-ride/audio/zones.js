@@ -15,7 +15,8 @@
      day's sound round the clock.
    biomes: a kids' map's biome's zone, by its name in English as its point's id is (knights-meadow): a route is added
      with its sounds -- a biome without a zone fails tests/test_virtual_ride_sounds.py.
-   land: a real map's zone by its scenery; "built" the zone that rises as the road's buildings do, a town's.
+   land: a real map's zone by its scenery -- a city's a town's, its streets' traffic (the maintainer, 2026-12-21: a city
+     route as a park heard jungle birds) --; "built" the zone that rises as the road's buildings do, a town's.
    routes: a route heard at a scale of its own (the maintainer, 2026-12-19: on Thumbelina's the rider is a thumb tall):
      its zones, animals and things "scale" times as high and as fast -- an octave lower at 0.5 --, its things heard
      as many times as far, and "animals" of its own that sound there alone -- a butterfly's wings as something big's,
@@ -202,7 +203,7 @@ const SOUND_TABLE = {
     "fizz": {"day": [["fizz", 1], ["chimes", 0.25]], "night": [["fizz", 0.9], ["crickets", 0.4]]},
     "icecream": {"day": [["wind-cold", 0.5], ["chimes", 0.45]], "night": [["wind-cold", 0.5], ["chimes", 0.3]], "spots": {"every": [14, 34], "day": ["ice-crack"], "night": ["ice-crack"]}},
     "park": {"day": [["birds-forest", 0.8], ["leaves", 0.35], ["town", 0.25]], "night": [["crickets", 0.8], ["town", 0.2]], "spots": {"every": [7, 18], "day": ["robin", "sparrow", "flicker"], "night": ["owl"]}},
-    "town": {"day": [["town", 1], ["birds-meadow", 0.25]], "night": [["town", 0.7], ["crickets", 0.3]], "spots": {"every": [9, 22], "day": ["sparrow", "raven"]}},
+    "town": {"day": [["town", 1]], "night": [["town", 0.7], ["crickets", 0.3]], "spots": {"every": [9, 22], "day": ["sparrow", "raven"]}},
     "mountain": {"day": [["wind", 0.55], ["birds-forest", 0.45], ["creek", 0.3]], "night": [["wind", 0.45], ["crickets", 0.3], ["creek", 0.3]], "spots": {"every": [8, 20], "day": ["raven", "nutcracker", "jay", "eagle-far"], "night": ["owl"]}}
   },
   "biomes": {
@@ -214,7 +215,7 @@ const SOUND_TABLE = {
     "lollipop-forest": "candy", "candy-tree-grove": "candy", "chocolate-river": "candy", "cotton-candy-valley": "cloud", "marshmallow-hills": "candy",
     "valley-of-tea-geysers": "geysers", "gingerbread-village": "gingerbread", "sweet-drinks": "fizz", "ice-cream-mountains": "icecream"
   },
-  "land": {"city": "park", "gorge": "mountain", "steppe": "steppe", "racetrack": "steppe", "built": "town"},
+  "land": {"city": "town", "gorge": "mountain", "steppe": "steppe", "racetrack": "steppe", "built": "town"},
   "routes": {"thumbelina": {"scale": 0.5, "animals": {"butterfly": {"flap": "flap-light", "range": 18, "ref": 2, "gain": 0.7}, "snail": {"loop": "squelch", "range": 8, "ref": 1, "gain": 0.6}, "bee": {"loop": "buzz-big", "range": 28, "ref": 3, "gain": 1}}}},
   "events": {"count": "beep", "go": "go", "lap": "lap", "lapRecord": "record", "segment": "lap", "segmentBest": "record",
     "control": "checkpoint", "crossing": "checkpoint", "finish": "finish", "planDone": "finish", "planStep": "step",
