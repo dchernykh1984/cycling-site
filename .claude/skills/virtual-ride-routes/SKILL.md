@@ -338,10 +338,13 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A street under the route at its level.* Zharokov's cutting under Al-Farabi lay under the land, two walls on the
     grass, and the street going on from it rose onto the route: the land over an underpass's cutting is left out --
     by the land as drawn, in boxes halved where they bend, the cutting going on the way its road leaves it -- no
-    street or tree stands in it, and where OSM marks no bridge on the route over it, the route crosses it on one, its
-    sides and deck (`underCuts`, `outOfCuttings`, `overCuts`);
-    `test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_over_it` holds it, and holds every
-    map's land to 90 boxes, a phone's shader's own limit.
+    street or tree stands in it, and wherever the route's road lies over land left out but a tunnel's, the route is
+    on a bridge, its sides and deck (`underCuts`, `outOfCuttings`, `overCuts`); a street crossing a cutting is on a
+    deck between parapets, and no pavement lies over land left out, a bridge's own too (`cutBeside`, `mouth`);
+    `test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_over_it` holds every map's land to 90
+    boxes, a phone's shader's own limit, and
+    `test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunnel` the road, the bridges and the
+    pavements.
   - *A sight as no-one knows it.* Kok-Tobe's TV tower was a lattice cone: it is a steel tube with two pods and a
     striped antenna (`objects/tubetower.js`, from its lighting project's elevation); Esentai Tower, its mall and Nurly
     Tau were boxes and cylinders. A city's calling card is drawn from its drawings and photos (Wikimedia Commons), the
