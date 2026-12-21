@@ -529,6 +529,52 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
 
 
 @pytest.mark.django_db(transaction=True)
+def test_nothing_beside_the_route_s_road_lies_on_it(page: Page, live_server):
+    # a pavement, a bank or a road round the route lay on its asphalt: the shoulder of Al-Farabi going on past the
+    # turn onto Granfondo's frontage road, by its middle off the route, 1.2 m on the rider's lane; the inner shoulder
+    # of its far U-turn, folded over onto the road; a road meeting Medeu's at a sharp angle, laid by its points 5 m
+    # apart, came up to its asphalt between them and showed through it (the maintainer, 2026-12-21). Each triangle's
+    # middle, corners and sides' middles, each a tenth of the way in, half a metre and more inside the road's edge
+    # -- where two shoulders meet at a median island's tip a corner of theirs reaches it: none over the asphalt under
+    # it, and a road round it 2 cm under it at least, where it showed through
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const road = kids.filter(m => m.name === 'road' || m.name === 'onward');
+        if (!road.length) return;
+        out.push('seen:' + r.id);
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3();
+        const beside = ['shoulders', 'onward shoulders', 'fills', 'median', 'roads'];
+        for (const m of kids.filter(k => beside.includes(k.name))) {
+          const q = m.geometry.attributes.position, ix = m.geometry.index;
+          const at = j => [q.getX(j), q.getY(j), q.getZ(j)];
+          for (let k = 0; ix && k + 2 < ix.count; k += 3) {
+            const [a, b, c] = [0, 1, 2].map(j => at(ix.getX(k + j)));
+            const mid = [0, 1, 2].map(n => (a[n] + b[n] + c[n]) / 3);
+            if (Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])) < 1e-3) continue; // a wall
+            const pts = [mid, a, b, c, ...[[a, b], [b, c], [c, a]].map(([u, w]) => u.map((x, n) => (x + w[n]) / 2))];
+            for (const p of pts.map(e => e.map((x, n) => x + (mid[n] - x) * .1))) {
+              const near = routeNearest(T, p[0], p[2]), i = sampleOf(T, near.s);
+              if (near.s < 0 || near.s > T.L || near.d > Math.min(edgeOn(T, 0, i), edgeOn(T, 1, i)) - .5) continue;
+              ray.set(from.set(p[0], p[1] + 3, p[2]), down);
+              const hit = ray.intersectObjects(road, false).filter(h => h.object !== m)
+                .sort((u, w) => Math.abs(u.point.y - p[1]) - Math.abs(w.point.y - p[1]))[0];
+              const up = hit ? p[1] - hit.point.y : -Infinity;
+              if (up > (m.name === 'roads' ? -.02 : .03) && up < 2.5) {
+                const where = Math.round(near.s);
+                out.push(r.id + ': its ' + m.name + ' ' + up.toFixed(2) + ' m over its road at ' + where + ' m');
+                return;
+              }
+            }
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_land_is_left_out_of_a_tunnel_and_its_cutting_from_wall_to_wall(page: Page, live_server):
     # the land is drawn in cells 40 m across: over a tunnel and its cutting it would span the road like a lid and cut
     # through the tunnel (Granfondo 2026's, the centre's under Al-Farabi), so its shader leaves it out in boxes along
