@@ -490,18 +490,19 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
             }
           }
         }
-        // where it crosses one as a bridge, the bridge drawn: its parapets by both edges from end to end
-        const st = kids.find(m => m.name === 'structures'), sp = st ? st.geometry.attributes.position : null;
-        const walls = (x, z) => {
-          for (let k = 0; sp && k < sp.count; k++) if (Math.hypot(sp.getX(k) - x, sp.getZ(k) - z) < 1.5) return true;
-          return false;
-        };
-        for (const [a, b] of overCuts(T)) for (const s of [a, (a + b) / 2, b]) {
+        // where it crosses one as a bridge, its deck under its road from end to end: a ray down at each edge every
+        // metre meets it -- by its parapets' points, 1.5 m apart, a 1 m slit at its end passed (review, 2026-12-21)
+        const st = kids.find(m => m.name === 'structures');
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3();
+        for (const [a, b] of overCuts(T)) for (let s = a + .25; s <= b - .25; s += 1) {
           sampleAt(T, s, o);
           const i = sampleOf(T, s);
-          for (const off of [-edgeOn(T, 0, i) - .3, edgeOn(T, 1, i) + .3]) {
-            if (!walls(o.x + o.rx * off, o.z + o.rz * off)) {
-              out.push(r.id + ': no bridge drawn at ' + Math.round(s) + ' m'); return;
+          for (const off of [-edgeOn(T, 0, i) + .3, edgeOn(T, 1, i) - .3]) {
+            from.set(o.x + o.rx * off, o.y + 5, o.z + o.rz * off);
+            ray.set(from, down);
+            const hit = st && ray.intersectObject(st, false).find(h => h.point.y < o.y);
+            if (!hit || hit.point.y < o.y - 1.5) {
+              out.push(r.id + ': no deck under its road at ' + Math.round(s) + ' m'); return;
             }
           }
         }
