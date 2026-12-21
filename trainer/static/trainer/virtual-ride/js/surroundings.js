@@ -141,6 +141,43 @@ function landMaterial(T, W) {
   return mat;
 }
 
+// A road meeting the route that stops in its pavement -- the route maker cuts a way where it runs within 35 degrees of
+// the route and half its width and a metre of its line, and the route is drawn narrower on some stretches -- goes on to
+// a metre inside the route's road: on the line it comes in at where that line gets there within REACH_ALONG_M, else
+// turning onto the route at REACH_TAPER: Rozybakiev's slip road onto Al-Farabi ended square at the pavement's edge
+// (the maintainer, 2026-12-21); a slip road merges across the pavement as it does
+const REACH_ALONG_M = 40, REACH_STEP_M = .5, REACH_TAPER = .2, REACH_TAPER_LEAST_M = 4;
+function reachRoute(T, r, wide) {
+  if (r.onward || !r.pts || r.pts.length < 2) return r;
+  const o = {}, gap = (x, z) => {
+    const n = routeNearest(T, x, z); sampleAt(T, n.s, o);
+    return n.d - edgeOn(T, (x - o.x) * o.rx + (z - o.z) * o.rz >= 0 ? 1 : 0, sampleOf(T, n.s));
+  };
+  let pts = r.pts;
+  for (const end of [0, 1]) {
+    const q = pts.map(p => xzOf(T, p)), e = end ? q.length - 1 : 0, f = end ? q.length - 2 : 1, g = gap(q[e].x, q[e].z);
+    if (g <= 0 || g > wide + 2 || gap(q[f].x, q[f].z) <= g) continue; // on the road already, or not coming to it
+    const L = Math.hypot(q[e].x - q[f].x, q[e].z - q[f].z) || 1, dx = (q[e].x - q[f].x) / L, dz = (q[e].z - q[f].z) / L;
+    let to = null;
+    for (let a = REACH_STEP_M; a <= REACH_ALONG_M && !to; a += REACH_STEP_M) {
+      const x = q[e].x + dx * a, z = q[e].z + dz * a;
+      if (gap(x, z) <= -1) to = { x, z };
+    }
+    if (!to) { // running all but alongside: onto the route a little ahead, the way it goes
+      const n = routeNearest(T, q[e].x, q[e].z); sampleAt(T, n.s, o);
+      const side = (q[e].x - o.x) * o.rx + (q[e].z - o.z) * o.rz >= 0 ? 1 : 0, way = Math.sign(dx * o.tx + dz * o.tz);
+      const s = n.s + way * Math.min(REACH_ALONG_M, Math.max(REACH_TAPER_LEAST_M, g / REACH_TAPER));
+      if (!way || s < 0 || s > T.L) continue;
+      sampleAt(T, s, o);
+      const off = (side ? 1 : -1) * (edgeOn(T, side, sampleOf(T, s)) - 1);
+      to = { x: o.x + o.rx * off, z: o.z + o.rz * off };
+      if (gap(to.x, to.z) > -.5) continue;
+    }
+    const ll = unproj(to.x, to.z, T.origin);
+    pts = end ? [...pts, [ll.lat, ll.lon]] : [[ll.lat, ll.lon], ...pts];
+  }
+  return pts === r.pts ? r : { ...r, pts };
+}
 const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1;
 // --- the roads round the route: on the ground, rising onto the route's own road where they meet it
 function addRoads(G, T, W, roads, ground, decks = []) {

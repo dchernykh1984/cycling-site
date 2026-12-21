@@ -386,7 +386,8 @@ function buildWorld(route, seed) {
   // what lies beside the road on each side: as wide as the land the route leaves -- half the strip between a dual
   // carriageway's two halves -- broken where a road round it meets it, as drawn: not where a road going on draws over
   // its OpenStreetMap way's pieces, which left gaps by Medeu's start with no road in them (review, 2026-12-04)
-  const byOnward = alongOnward(T, onward), drawn = (route.roads || []).filter(x => x.onward || !byOnward(x));
+  const byOnward = alongOnward(T, onward), drawn = (route.roads || []).filter(x => x.onward || !byOnward(x))
+    .map(x => reachRoute(T, x, !gorge && !steppe ? 5 : 2.5)); // on to the route's road where they stop in its pavement
   const room = roomBeside(T, W), onRoad = roadsNear(T, drawn), o2 = {};
   cutBeside(T, T.onwardLines, room);
   const sideOf = (k, wide) => i => clamp(room[k][i] / 2, 0, wide);
