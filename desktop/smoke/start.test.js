@@ -429,27 +429,36 @@ describe('a ride with the headlight', () => {
   test('the rider\'s tyres roll as the bike chosen does, as fast as it rides, and stand still in a pause', async () => {
     // (the maintainer, 2026-12-21) a mountain bike's rustle and its knobs' buzz, at the speed ridden, looped between the
     // files' margins; a pause stands the bike still, its tyres too, and another bike is another voice (review). The pack
-    // is not built here: each layer is given a silent buffer of the files' length, and its playing is read
+    // is not built here: each layer is given a buffer of noise of the files' length, and what its nodes play is read --
+    // the gain and the pace on the nodes themselves, and the sound out of the tyres' filters (review: a test reading
+    // only the targets the code wrote could not fail)
     await page.evaluate(() => { settings.musicVol = 50; settings.bikeType = 'mtb'; soundStart(); setDemo(200); });
-    await page.waitForFunction(() => phase === 'race' && Sound.tyre && Sound.tyre.kind === 'mtb' && Sound.tyre.at.buzz > 0, null, { timeout: 120000 });
+    // under way: some 8 km/h and more (the demo's 200 W from standing)
+    await page.waitForFunction(() => phase === 'race' && Sound.tyre && Sound.tyre.kind === 'mtb' && Sound.tyre.at.rate > 0.25, null, { timeout: 120000 });
     await page.waitForFunction(() => {
       const T = SOUND_TABLE.tyres, c = Sound.ctx;
-      window.silentTyre = window.silentTyre || c.createBuffer(2, c.sampleRate * (T.period + 2 * T.margin), c.sampleRate);
-      Sound.tyre.layers.forEach(l => { if (!l.src) l.buf = window.silentTyre; });
+      if (!window.noiseTyre) {
+        const b = window.noiseTyre = c.createBuffer(2, c.sampleRate * (T.period + 2 * T.margin), c.sampleRate);
+        for (let ch = 0; ch < 2; ch++) b.getChannelData(ch).forEach((_, i, d) => { d[i] = Math.random() * 2 - 1; });
+        window.tyreOut = c.createAnalyser(); Sound.tyre.ear.connect(window.tyreOut);
+      }
+      Sound.tyre.layers.forEach(l => { if (!l.src) l.buf = window.noiseTyre; });
       return Sound.tyre.layers.every(l => l.src && l.gain > 0);
     }, null, { timeout: 60000 });
+    await page.waitForFunction(() => Sound.tyre.layers.every(l => Math.abs(l.g.gain.value - l.gain) < 0.02 && Math.abs(l.src.playbackRate.value - Sound.tyre.at.rate) < 0.05), null, { timeout: 60000 });
     const rolling = await page.evaluate(() => {
-      const T = SOUND_TABLE.tyres, at = Sound.tyre.at;
+      const T = SOUND_TABLE.tyres, at = Sound.tyre.at, out = new Float32Array(2048);
+      window.tyreOut.getFloatTimeDomainData(out);
       return {
         layers: Sound.tyre.layers.map(l => [l.name, l.src.loop, l.src.loopStart === T.margin, l.src.loopEnd === T.margin + T.period]),
-        gains: Sound.tyre.layers.map(l => [l.gain, at[l.part] * SOUND_TABLE.sounds[l.name].gain]), rate: at.rate, kmh: me.v * 3.6,
+        rms: Math.sqrt(out.reduce((sum, x) => sum + x * x, 0) / out.length), rate: at.rate, kmh: me.v * 3.6,
       };
     });
     assert.deepEqual(rolling.layers, [['tyre-mtb', true, true, true], ['knobs-mtb', true, true, true]]);
-    assert.ok(rolling.gains.every(([set, want]) => Math.abs(set - want) < 0.01), JSON.stringify(rolling.gains));
+    assert.ok(rolling.rms > 0.001, JSON.stringify(rolling)); // heard out of the tyres' filters
     assert.ok(Math.abs(rolling.rate - rolling.kmh / 30) < 0.1, JSON.stringify(rolling));
     await page.locator('#btnPause').click({ timeout: 120000 });
-    await page.waitForFunction(() => paused && Sound.tyre.layers.every(l => l.gain === 0), null, { timeout: 60000 });
+    await page.waitForFunction(() => paused && Sound.tyre.layers.every(l => l.g.gain.value < 0.001), null, { timeout: 60000 });
     await page.evaluate(() => { settings.bikeType = 'road'; });
     await page.waitForFunction(() => Sound.tyre.kind === 'road', null, { timeout: 60000 });
     assert.deepEqual(await page.evaluate(() => Sound.tyre.layers.map(l => l.name)), ['tyre-road']); // a slick's rustle alone
