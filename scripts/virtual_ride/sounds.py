@@ -87,6 +87,10 @@ SOURCES = {
     "mediterranean": commons("9/96/Walking_in_a_mediterran.ogg", PD, "aldor (PDSounds)"),
     "night-village": commons("f/fb/Country_night_noise.ogg", PD, "hc (PDSounds)"),
     "rainforest": commons("b/b4/Walk_in_the_rainforest.ogg", PD, "ezwa (PDSounds)"),
+    # a city's street (the maintainer, 2026-12-21: a city route heard jungle birds, and a town's cars made of noise
+    # swelled and fell as surf): Berlin by an S-Bahn station, cars, trucks and motorbikes going by; a motorway's roar
+    "berlin-street": commons("8/8c/184809_qubodup_first-day-of-urban-spring-in-berlin-2013-04-14.flac", CC0, "qubodup"),
+    "autobahn": commons("8/89/Bundesautobahn_A6.flac", BY3, "Erdie"),
     "chachalacas": commons(
         "d/d1/Herd_of_Ortalis_ruficauda_Guacharacas_in_Henri_Pittier_national_park_Venezuela.ogg", BY4, "Bobjgalindo"
     ),
@@ -288,7 +292,12 @@ SOUNDS: dict[str, dict[str, Any]] = {
     "chimes": {"kind": "bed", "synth": lambda: synth.chimes(7, 30)},
     "fizz": {"kind": "bed", "synth": lambda: synth.fizz(5)},
     "knocks": {"kind": "bed", "synth": lambda: synth.knocks(13, 30)},
-    "town": {"kind": "bed", "synth": lambda: synth.town(14, 30)},
+    # a city's street as it is (the maintainer, 2026-12-21): cars made of noise swelled and fell as surf
+    "town": {
+        "kind": "bed",
+        "seconds": 36,
+        "parts": [part("berlin-street", 36, "steady"), part("autobahn", 36, "steady", gain=-12, lp=1500)],
+    },
     # calls of a zone, heard left or right
     "robin": {"kind": "call", "parts": [part("robin", 3.5, 0)]},
     "sparrow": {"kind": "call", "parts": [part("sparrow", 3.5, "loud")]},
@@ -735,7 +744,7 @@ def write_app_credits(sounds: dict) -> None:
         "  scripts/virtual_ride/sounds.py",
         "- The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, bamboo knocking,",
         "  fizz, drips, chimes, a dragon's wings and fire, a butterfly's wings and a snail's squelch to a thumb, a",
-        "  volcano, a windmill, ice, a town's traffic, a ride's moments, a rider's tyres",
+        "  volcano, a windmill, ice, a ride's moments, a rider's tyres",
         "- " + LICENCES,
     ]
     for key, files in uses.items():

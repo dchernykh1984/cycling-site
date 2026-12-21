@@ -104,7 +104,7 @@ squeak.mp3: Guinea Pig Defense Sound.ogg, Guineapigmanual, CC-BY-3.0, https://co
 squelch.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 swallow.mp3: Lesser Striped Swallow (Cecropis abyssinica) (022A-WA03044X0032-0002M0).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Lesser_Striped_Swallow_%28Cecropis_abyssinica%29_%28022A-WA03044X0032-0002M0%29.ogg -- cut, mixed and made as loud as the others
 thrush.mp3: Hermit thrush, Yosemite National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
-town.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+town.mp3: 184809 qubodup first-day-of-urban-spring-in-berlin-2013-04-14.flac, qubodup, CC0-1.0, https://commons.wikimedia.org/wiki/File:184809_qubodup_first-day-of-urban-spring-in-berlin-2013-04-14.flac; Bundesautobahn A6.flac, Erdie, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Bundesautobahn_A6.flac -- cut, mixed and made as loud as the others
 trumpet.mp3: Elephant voice - trumpeting.ogg, தகவலுழவன், CC0-1.0, https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg -- cut, mixed and made as loud as the others
 turaco.mp3: Great Blue Turaco (Corythaeola cristata) (022A-WA03044X0043-0035M0).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Great_Blue_Turaco_%28Corythaeola_cristata%29_%28022A-WA03044X0043-0035M0%29.ogg -- cut, mixed and made as loud as the others
 tyre-aero.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
