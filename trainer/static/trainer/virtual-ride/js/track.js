@@ -425,10 +425,21 @@ function trackAlong(T, A, s) {
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
   return A[lo] + (A[hi] - A[lo]) * (s - T.D[lo]) / ((T.D[hi] - T.D[lo]) || 1);
 }
+// The route's nearest point to (x, z) by its coarse points: on the line between the nearest and the one either side, its
+// height and place along it there -- the nearest point's own height made the land by the route a stair, a step at
+// each point's edge, up to half a metre every 32 m on a climb, and the roads round the route and on past its turns
+// rode its steps (the maintainer, 2026-12-21: Granfondo's Al-Farabi past its turn "all bumps", its side roads crooked)
 function nearest(T, x, z) {
-  const C = T.C; let best = 1e18, bi = 0;
-  for (let i = 0; i < C.x.length; i++) { const dx = C.x[i] - x, dz = C.z[i] - z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
-  return { d: Math.sqrt(best), y: C.y[bi], s: C.d[bi] };
+  const C = T.C, n = C.x.length; let best = 1e18, bi = 0;
+  for (let i = 0; i < n; i++) { const dx = C.x[i] - x, dz = C.z[i] - z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
+  let out = { d: Math.sqrt(best), y: C.y[bi], s: C.d[bi] };
+  for (const j of [bi - 1, bi]) {
+    if (j < 0 || j + 1 >= n) continue;
+    const dx = C.x[j + 1] - C.x[j], dz = C.z[j + 1] - C.z[j], f = clamp(((x - C.x[j]) * dx + (z - C.z[j]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const d = Math.hypot(C.x[j] + dx * f - x, C.z[j] + dz * f - z);
+    if (d <= out.d) out = { d, y: C.y[j] + (C.y[j + 1] - C.y[j]) * f, s: C.d[j] + (C.d[j + 1] - C.d[j]) * f };
+  }
+  return out;
 }
 // how far a point is from the route itself: nearest() measures to its coarse points, 32 m apart along it, which
 // puts a point on the road up to 16 m away. Within ROUTE_CELL of the route the route's own points say it exactly (a
