@@ -485,8 +485,10 @@ function inRoad(T, x, z) {
 function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
   const P = [], I = [];
   // on the route's road as wide as it is there (inRoad): by the route's whole width, the shoulder of Al-Farabi going
-  // on stopped 2 m short of Granfondo's narrower frontage road, a strip of bank between it and the route's own
-  const overRoute = (x, z) => inRoad(T, x, z) > 0 && !onOnward(sampleOf(T, routeNearest(T, x, z).s));
+  // on stopped 2 m short of Granfondo's narrower frontage road, a strip of bank between it and the route's own. Ten
+  // centimetres in at least: round a tight turn the road's edge runs straight between its samples, short of the edge
+  // between them, and at the Cosmostation's top the land showed between the two
+  const overRoute = (x, z) => inRoad(T, x, z) > .1 && !onOnward(sampleOf(T, routeNearest(T, x, z).s));
   lines.forEach(l => {
     const others = roadsNear(T, lines.filter(m => m !== l).map(m => ({ w: m.r.w, q: m.q })));
     l.sides = [new Float32Array(l.q.length), new Float32Array(l.q.length)];
@@ -495,14 +497,15 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
     // the route's road from edge to edge, not by its middle alone -- where the route leaves a road going on for
     // another (Granfondo's frontage road off Al-Farabi), its middle lay off the route and its inner edge 1.2 m on the
     // rider's lane, a pavement standing on the road (the maintainer, 2026-12-21). Cut back to where it leaves the
-    // road, a quarter metre at a time from either end, rather than left out whole
+    // road, 5 cm at a time from either end, rather than left out whole -- by quarter metres it stopped short of the
+    // road's edge at the Cosmostation's top, the land showing between
     const section = (px, pz, rx, rz) => {
       let room = Infinity;
       for (let d = .5; d <= 2 * wide && room === Infinity; d += .5) if (others(px + rx * (h + d), pz + rz * (h + d), 0)) room = d;
       const w = Math.min(wide, room / 2), at = d => overRoute(px + rx * (h + d), pz + rz * (h + d));
       let from = 0, to = w;
-      while (from < to && at(from + .02)) from += .25;
-      while (to > from && at(to - .02)) to -= .25;
+      while (from < to && at(from + .02)) from += .05;
+      while (to > from && at(to - .02)) to -= .05;
       return { from, to, gone: to - from < SHOULDER_LEAST_M, other: onOther(px + rx * (h + w / 2), pz + rz * (h + w / 2), 0) };
     };
     [-1, 1].forEach((side, k) => {
