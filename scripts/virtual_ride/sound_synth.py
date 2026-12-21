@@ -138,13 +138,15 @@ def wind(seed: int, seconds: float = 40, strength: float = 1.0, whistle: float =
 
 def leaves(seed: int, seconds: float = 30, density: float = 1.0, dry: float = 0.0) -> np.ndarray:
     """Leaves in the wind: a rustle of countless small ticks, thicker with each gust, over a soft hiss; dry, a
-    bamboo's or a reed's: fewer and sharper."""
+    bamboo's or a reed's: fewer and sharper. Its gusts keep no pace and never fall near silence, as the wind's
+    (_gusts): swelling every 3 s from almost nothing, 18 dB up and down, the trees by the road were heard as surf
+    (the maintainer, 2026-12-21)."""
     rng = _rng(seed)
     n = int(seconds * RATE)
-    gust = _envelope(rng, n, 3.2, 0.15, 1.0) ** 1.4
+    gust = _gusts(rng, n, 0.55)
     out = np.zeros((n, 2))
     for ch in range(2):
-        g = gust * _envelope(rng, n, 1.1, 0.75, 1.25)
+        g = gust * _envelope(rng, n, 1.1, 0.9, 1.1)
         ticks = _grains(rng, n, 320 * density * g**2, (2, 14 if not dry else 6), 1500, 9000)
         hiss = _band(_noise(rng, n, "pink"), 1800, 8000) * g * 0.25
         out[:, ch] = ticks + hiss
