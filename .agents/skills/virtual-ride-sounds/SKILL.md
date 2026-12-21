@@ -126,7 +126,8 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   -22 LUFS, calls at -18; the table's gains mix them. All the web's files are some 10 MB; a ride fetches its zones'.
   A tyre (`"kind": "tyre"`) is stereo and as loud as `sound_synth.tyre` made it -- a bike's rustle to its buzz, one
   bike to another --, its loop with a margin of itself on either side: the app loops between the margins, whatever the
-  MP3 adds at its ends, with no seam.
+  MP3 adds at its ends, with no seam. The table's `tyres` numbers the files are made with ("period", "margin", "at",
+  "ear", a "body") are the app's too: change one and make the files again (`--only tyre-...,knobs-... --publish`).
 - Real stereo where the recording is; a mono recording in a bed is laid twice, from two stretches, panned apart.
 - **No one listened while choosing**: an agent cannot hear. Sounds were picked by description, by loudness tracks and
   by checks of level and stereo spread. Ask the maintainer to listen, and say so in the pull request.
