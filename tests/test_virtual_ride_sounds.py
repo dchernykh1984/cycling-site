@@ -77,6 +77,8 @@ def test_every_sound_a_zone_animal_or_thing_names_is_in_the_table():
     for own in table["routes"].values():
         for what in own.get("animals", {}).values():
             named += [what[k] for k in ("loop", "fire", "flap") if what.get(k)] + what.get("calls", [])
+    for bike in table["tyres"]["bikes"].values():
+        named += [bike[k] for k in ("rustle", "buzz") if bike.get(k)]
     missing = sorted({n for n in named if n not in sounds})
     assert not missing, missing
     unheard = sorted(set(sounds) - set(named))
@@ -105,6 +107,22 @@ def test_every_web_sound_has_its_file_and_every_file_its_sound():
     assert web - files == set(), sorted(web - files)
     assert files - web == set(), f"files no sound names: {sorted(files - web)}"
     assert all(name.endswith(".mp3") for name in files)  # one format for every sound
+
+
+def test_every_bike_a_rider_may_choose_rolls_on_tyres_of_its_own_in_the_app():
+    # the maintainer, 2026-12-21: a slick's rustle, a knobby tyre's buzz -- a bike added without its tyre fails here
+    riders = (PAGE.parent / "virtual-ride" / "data" / "riders.js").read_text(encoding="utf-8")
+    block = re.search(r"const BIKE_TYPES = \{(.*?)\n\};", riders, re.DOTALL)
+    assert block, "data/riders.js has its BIKE_TYPES"
+    bikes = set(re.findall(r"^\s+(\w+): \{ name:", block.group(1), re.MULTILINE))
+    tyres = _table()["tyres"]
+    assert bikes and set(tyres["bikes"]) == bikes, sorted(set(tyres["bikes"]) ^ bikes)
+    sounds = _table()["sounds"]
+    for bike in tyres["bikes"].values():
+        assert bike["rustle"] in sounds and len(bike["body"]) == 3
+        # the app's alone: its pack's files, looped between margins inside them
+        assert all(sounds[bike[k]].get("pack") for k in ("rustle", "buzz") if bike.get(k))
+    assert 0 < tyres["margin"] < tyres["period"]
 
 
 def test_every_pack_sound_is_pinned_in_the_app_s_sounds_pack_with_a_licence_it_may_ship():

@@ -698,7 +698,7 @@
       ]
     },
     "sounds": {
-      "version": 6,
+      "version": 7,
       "files": [
         {
           "name": "baby-roar.mp3",
@@ -843,6 +843,38 @@
           "licence": "CC-BY-4.0",
           "source": "https://commons.wikimedia.org/wiki/File:Spotted_Hyaena_%28Crocuta_crocuta%29_%28W1CDR0000381_BD12%29.ogg",
           "credit": "Spotted Hyaena (Crocuta crocuta) (W1CDR0000381 BD12).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Spotted_Hyaena_%28Crocuta_crocuta%29_%28W1CDR0000381_BD12%29.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "knobs-fs.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-knobs-fs-9b5ef6e11900.mp3",
+          "sha256": "9b5ef6e119005dda9c6889c2e8e305fd94ea9dd9bcc30a1fd7a84192cc77c318",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "knobs-gravel.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-knobs-gravel-83062f7905e9.mp3",
+          "sha256": "83062f7905e99dcec277d8a64eb674a26d8e8bd9eac479c7c46c29275d7834f7",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "knobs-hybrid.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-knobs-hybrid-b396f77d1bf0.mp3",
+          "sha256": "b396f77d1bf0319e3aa40413e451b175e6f5bed3ebbed5e62d034f1fe461845d",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "knobs-mtb.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-knobs-mtb-674e45b8e6cb.mp3",
+          "sha256": "674e45b8e6cb48cba3391f6d99b6774abf497091a565fd0b23e0dcc1121111fe",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
         },
         {
           "name": "lava.mp3",
@@ -1019,6 +1051,62 @@
           "licence": "CC0-1.0",
           "source": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
           "credit": "Elephant voice - trumpeting.ogg, \u0ba4\u0b95\u0bb5\u0bb2\u0bc1\u0bb4\u0bb5\u0ba9\u0bcd, CC0-1.0, https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg -- cut, mixed and made as loud as the others"
+        },
+        {
+          "name": "tyre-aero.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-tyre-aero-4516139787e5.mp3",
+          "sha256": "4516139787e5d91b3a18417a4e380d69f2ff166fa0ce087fece35b343a9e4009",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "tyre-fs.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-tyre-fs-e3425019e592.mp3",
+          "sha256": "e3425019e59233af42e78fa459fbb6c2910a450de8d7b222670633071935ce73",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "tyre-gravel.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-tyre-gravel-76a6969fbfa1.mp3",
+          "sha256": "76a6969fbfa13efc1b3c2d4cf5b9b09fa3fd62e0e81f264ed133aa677e5c3f9e",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "tyre-hybrid.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-tyre-hybrid-25b69f3d6bfc.mp3",
+          "sha256": "25b69f3d6bfcb10405e591e74e9394e852bc5d5e6a65c7e39ba8c0845f94f642",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "tyre-mtb.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-tyre-mtb-f3c0ce0063f2.mp3",
+          "sha256": "f3c0ce0063f2c1a205a6bede31b23f1fcddf9b17b619c3328ac73cc72af80a91",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "tyre-road.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-tyre-road-cfe88582f6a0.mp3",
+          "sha256": "cfe88582f6a026fc36f0056ecfa52ae2591efeb8f9325092247b4e39da18fa9b",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
+        },
+        {
+          "name": "tyre-tt.mp3",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/sounds-tyre-tt-a5720ee58ed3.mp3",
+          "sha256": "a5720ee58ed3e167ac7963275846ca4641d66d061307b1bf37d1438aa95ecd5f",
+          "licence": "CC0-1.0",
+          "source": "https://github.com/dchernykh1984/cycling-site/blob/main/scripts/virtual_ride/sound_synth.py",
+          "credit": "made by the site (scripts/virtual_ride/sound_synth.py), CC0"
         },
         {
           "name": "volcano.mp3",

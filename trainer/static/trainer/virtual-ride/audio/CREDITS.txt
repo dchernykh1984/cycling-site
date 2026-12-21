@@ -50,6 +50,10 @@ jay.mp3: Steller's jay, National Park Service, LicenseRef-Public-Domain, https:/
 jungle.mp3: Walk in the rainforest.ogg, ezwa (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Walk_in_the_rainforest.ogg; Herd of Ortalis ruficauda Guacharacas in Henri Pittier national park Venezuela.ogg, Bobjgalindo, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Herd_of_Ortalis_ruficauda_Guacharacas_in_Henri_Pittier_national_park_Venezuela.ogg; 蝉鸣.ogg, Ngguls, CC0-1.0, https://commons.wikimedia.org/wiki/File:%E8%9D%89%E9%B8%A3.ogg -- cut, mixed and made as loud as the others
 killdeer.mp3: Yellowstone sound library - Killdeer - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Killdeer_-_001.mp3 -- cut, mixed and made as loud as the others
 kingfisher.mp3: Grey-headed Kingfisher (Halcyon leucocephala) (022A-WA03044X0041-0008M0).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Grey-headed_Kingfisher_%28Halcyon_leucocephala%29_%28022A-WA03044X0041-0008M0%29.ogg -- cut, mixed and made as loud as the others
+knobs-fs.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+knobs-gravel.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+knobs-hybrid.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+knobs-mtb.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 knocks.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 kookaburra.mp3: LaughingKookaburra.ogg, Kuco, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:LaughingKookaburra.ogg -- cut, mixed and made as loud as the others
 lava.mp3: Yellowstone sound library - Artist Paint Pots - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Artist_Paint_Pots_-_001.mp3 -- cut, mixed and made as loud as the others
@@ -103,6 +107,13 @@ thrush.mp3: Hermit thrush, Yosemite National Park, National Park Service, Licens
 town.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 trumpet.mp3: Elephant voice - trumpeting.ogg, தகவலுழவன், CC0-1.0, https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg -- cut, mixed and made as loud as the others
 turaco.mp3: Great Blue Turaco (Corythaeola cristata) (022A-WA03044X0043-0035M0).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Great_Blue_Turaco_%28Corythaeola_cristata%29_%28022A-WA03044X0043-0035M0%29.ogg -- cut, mixed and made as loud as the others
+tyre-aero.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+tyre-fs.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+tyre-gravel.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+tyre-hybrid.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+tyre-mtb.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+tyre-road.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+tyre-tt.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 volcano.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 warbler.mp3: Yellow-rumped warbler, Grand Teton National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
 waves.mp3: Waves.ogg, Dsw4, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Waves.ogg -- cut, mixed and made as loud as the others
