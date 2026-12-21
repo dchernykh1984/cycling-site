@@ -267,9 +267,10 @@ function addRoads(G, T, W, roads, ground, decks = []) {
     };
     strips.push({ at: P.length / 3, n: q.length, w: r.w, ramp: !!up }); // where its band's points are, kept for the app (desktop/page/sideroads.js)
     band(P, I, q, half, height);
-    // over an underpass's cutting (underCuts) a deck under it and a parapet each side, from a point before to one past:
-    // opened, the Old Town's and Granfondo's streets crossed one as a ribbon over it (review, 2026-12-21)
-    const over = q.map((p, i) => { const f = cuttingFloor(T, p.x, p.z); return f != null && f < height(p, i) - 1.5; });
+    // over land left out but a tunnel's -- an underpass's cutting, its shallow end too, a road's going on down its own --
+    // a deck under it and a parapet each side, from a point before to one past: opened, the Old Town's and Granfondo's
+    // streets crossed them as ribbons (review, 2026-12-21)
+    const over = q.map(p => overHole(T, p.x, p.z, false));
     for (let i = 0; i < q.length; i++) {
       if (!over[i] || (i && over[i - 1])) continue;
       let j = i;
@@ -743,18 +744,6 @@ function underCuts(T, W, route, ground) {
     out.push({ u, deep, floor, half, land: deep.map(p => ground(p.x, p.z)), x0: Math.min(...xs) - half, x1: Math.max(...xs) + half, z0: Math.min(...zs) - half, z1: Math.max(...zs) + half });
   });
   return out;
-}
-// the floor of the cutting (underCuts) under (x, z), its lowest where two meet, or null where none is
-function cuttingFloor(T, x, z) {
-  let f = null;
-  (T.underCuts || []).forEach(c => {
-    if (x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1) return;
-    for (let i = 0; i + 1 < c.deep.length; i++) {
-      const a = c.deep[i], b = c.deep[i + 1], dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-      if (Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < c.half) { const y = c.floor({ x, z }); f = f == null ? y : Math.min(f, y); break; }
-    }
-  });
-  return f;
 }
 // whether (x, z) lies in an underpass's cutting (underCuts), within m metres of its walls
 function inCutting(T, x, z, m = 0) {
