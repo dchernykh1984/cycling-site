@@ -296,7 +296,7 @@ test('a dragon\'s fire is at its gain far past the dragon\'s, heard on the volca
 });
 
 test('a tyre rolls as fast as the wheels turn: its loop played as much faster, louder, the knobs\' buzz quieter still when slow', () => {
-  const T = { at: 30, gain: 1.4, louder: 1.2, slow: 1 };
+  const T = { at: 30, gain: 1.4, louder: 1.2, top: 60, slow: 1 };
   assert.deepEqual(tyreAt(0, T), { rate: 0, rustle: 0, buzz: 0 }); // standing: silent
   assert.deepEqual(tyreAt(-3, T), { rate: 0, rustle: 0, buzz: 0 }); // never backwards
   const at = tyreAt(30, T);
@@ -308,4 +308,8 @@ test('a tyre rolls as fast as the wheels turn: its loop played as much faster, l
   assert.ok(Math.abs(slow.buzz - slow.rustle * 0.5) < 1e-12); // the buzz 6 dB further down: at 10 km/h it hummed like a motor
   assert.equal(fast.rate, 2);
   assert.ok(Math.abs(fast.buzz - fast.rustle) < 1e-12); // above "at" the buzz goes with the rustle
+  // no louder past "top": a descent's tyres set the world's limiter ducking every other sound (review); its pace goes on
+  const down = tyreAt(90, T);
+  assert.equal(down.rate, 3);
+  assert.deepEqual([down.rustle, down.buzz], [fast.rustle, fast.buzz]);
 });
