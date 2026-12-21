@@ -68,7 +68,7 @@ def _chart(series: list[dict], lines: list[tuple[str, str]], bucket: str) -> dic
 
 def _hours_minutes(seconds: int) -> str:
     """A time ridden as hours and minutes, 37:05: a month's runs past a day, which a clock would not."""
-    minutes = round(seconds / 60)
+    minutes = (seconds + 30) // 60  # half a minute up, as people round
     return f"{minutes // 60}:{minutes % 60:02d}"
 
 
