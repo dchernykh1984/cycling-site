@@ -436,8 +436,11 @@ function buildWorld(route, seed) {
     let first = Infinity;
     for (let u = -cells; u <= cells; u++) for (let v = -cells; v <= cells; v++) for (const j of T.grid.get((cx + u) + ',' + (cz + v)) || []) {
       if (j + 1 >= T.N) continue;
-      const h = Math.max(edge(0, j), edge(1, j), edge(0, j + 1), edge(1, j + 1));
-      const enter = intoBand(px, pz, nx, nz, T.X[j], T.Z[j], T.X[j + 1], T.Z[j + 1], h);
+      // a lane split off lies off the route's line (T.mid): its band round its own middle -- round the line, as wide
+      // as its wider side, it reached past the lane by twice its offset at Medeu's forks (review, 2026-12-21)
+      const e0 = Math.max(edge(0, j), edge(0, j + 1)), e1 = Math.max(edge(1, j), edge(1, j + 1)), h = (e0 + e1) / 2;
+      const dx = T.X[j + 1] - T.X[j], dz = T.Z[j + 1] - T.Z[j], L = Math.hypot(dx, dz) || 1, mx = -dz / L * (e1 - e0) / 2, mz = dx / L * (e1 - e0) / 2;
+      const enter = intoBand(px, pz, nx, nz, T.X[j] + mx, T.Z[j] + mz, T.X[j + 1] + mx, T.Z[j + 1] + mz, h);
       if (enter > .05 && enter < first) first = enter;
     }
     // and its outer corner on no road either, the turn drawn as a polygon: by the room straight out, a corner at the
