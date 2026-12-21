@@ -389,7 +389,7 @@ def test_a_rider_riding_up_to_a_tunnel_sees_its_portal_not_the_street_through_it
 def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_over_it(page: Page, live_server):
     # under the land a cutting was two walls on the grass, its road hidden, and the street going on from it lay on
     # the land to rise onto the route: Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21).
-    # Each point of its road, from wall to wall, in a box the land as drawn leaves out, at most 80 boxes to a map; no
+    # Each point of its road, from wall to wall, in a box the land as drawn leaves out, at most 90 boxes to a map; no
     # run of a street's points over its floor -- a street crossing it at a slant is a few
     faults = _faults(
         page,
@@ -399,8 +399,9 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
         if (!cuts.length) return;
         out.push('seen:' + r.id);
         const holes = holesOf(T, W), land = kids.find(m => m.name === 'land').geometry;
-        // two vectors a box in the land's shader, with its material's own under a phone's 224
-        if (holes.length > 80) { out.push(r.id + ': ' + holes.length + ' boxes in its land'); return; }
+        // two vectors a box in the land's shader, with its material's own (its light is the vertex shader's) under a
+        // phone's 224
+        if (holes.length > 90) { out.push(r.id + ': ' + holes.length + ' boxes in its land'); return; }
         land.computeBoundingBox();
         const { min, max } = land.boundingBox, lp = land.parameters;
         const at = land.attributes.position;
