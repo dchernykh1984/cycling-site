@@ -42,12 +42,16 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   - `zones`: `day` and `night` beds `[[sound, gain], ...]`, `spots` (calls) by day and by night, `every` [s, s].
     A zone's day is the web's own files -- the web has neither a sky clock nor the pack.
   - `biomes`: a kids' biome's zone by its English name as a slug (`Knights' Meadow` -> `knights-meadow`).
-  - `land`: a real route's zone by its `scenery`; `built` the zone that rises with the road's buildings (a town's).
+  - `land`: a real route's zone by its `scenery` -- a city's the town, a street's traffic recorded: a meadow's birds
+    there were heard as a jungle (the maintainer, 2026-12-21) --; `built` the zone that rises with the road's
+    buildings (a town's).
   - `animals` and `things`: what the desktop app hears where it stands (`desktop/page/sounds.js`).
   - `routes`: a route heard at a scale of its own -- Thumbelina's rider is a thumb tall: at `scale` 0.5 its zones'
     beds and calls (the web's too) and the app's things sound an octave lower and twice as slow, the things heard twice
     as far, and its own `animals` sound there alone (a butterfly's wings as something big's, a snail, a bumblebee).
     Its zones are its own too (`tiny-*`: insects close and loud). A file is never pre-lowered for it: lowered twice.
+    A route's `town`, a point's id, makes it a town up to that point and from its way back's twin on, faded over
+    150 m: the Cosmostation's through the city to the eco-post, there and back.
   - `events`: a ride's moments, a quiet synthesized sound each on the web too -- the countdown, the start, a lap and
     a lap record (the lap's own window, `js/segments.js`), a segment and its best, a checkpoint, the finish, a workout's step, a star, a
     device away and back, a snapshot, a calibration. A new moment: its `rideEvent` or `soundEvent('name')` and its line.
@@ -59,7 +63,9 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   along their ways, ponds, lava, fumaroles, windmills, the volcano) and the trees' rustle by the wind and the trees near.
 - **The rider's own tyres** (the app's; `audio/zones.js` "tyres", `desktop/page/sounds.js tyreAt`; the maintainer,
   2026-12-21): each bike's rustle and a knobby tyre's buzz, loops made at 30 km/h and played as much faster as the
-  speed is to it -- the road's grain and the knobs' beat come with it --, louder by 7 dB a speed doubled up to 60 km/h
+  speed is to it -- the road's grain and the knobs' beat come with it --, at a `gain` heard over a city's traffic
+  (3.5; at 1.4 none was heard even at 50 km/h down Granfondo, the maintainer 2026-12-21; a mountain bike's files at
+  0.7 of it), louder by 7 dB a speed doubled up to 60 km/h
   (no louder past it: the world's limiter would duck the rest), the buzz a further 6 dB down a speed halved below 30
   km/h; silent in a pause; stepped with the ride's sound (`Sound.steps`), so a hidden window's ticks move it too; a
   peaking filter for the bike, a lowpass for the ear. A bike added to `BIKE_TYPES` comes with its tyres (a test fails
@@ -112,11 +118,13 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     mouse's squeak (a guinea pig's, higher; a mouse's own are mostly beyond hearing), a macaw (all BY-SA).
 - **The NPS sound gallery** (www.nps.gov/subjects/sound/gallery.htm): public domain, short clips (2-30 s) for calls.
 - **Make what is noise**: wind, leaves, bamboo, fizz, cave drips, a wing's downstroke and a dragon's fire, a
-  volcano's rumble, a windmill's sail and creak, ice cracking, distant traffic, chimes, a rider's tyres (Commons holds
-  no tyre rolling; its bicycles are bells) --
+  volcano's rumble, a windmill's sail and creak, ice cracking, chimes, a rider's tyres (Commons holds no tyre rolling;
+  its bicycles are bells) -- but not a town: its made cars swelled as surf (2026-12-21), and a street's recording
+  (Berlin's, CC0, a motorway's roar under it) is its bed --
   `scripts/virtual_ride/sound_synth.py`, seeded, the site's (CC0). A made swell keeps no pace and never falls near
   silence (`_gusts`): a wind swelling every 4.5 s from almost nothing was heard as surf on a mountain road (the
-  maintainer, 2026-12-19) -- measure a bed's swings (dB) and how regular they are against `waves`.
+  maintainer, 2026-12-19), and the leaves' gusts, 17.8 dB deep at a steady pace, were surf by day again (2026-12-21;
+  4.4 dB now) -- measure a bed's swings (dB) and how regular they are against `waves`.
 
 ## Making a file
 
