@@ -33,9 +33,9 @@
    tyres: the rider's own, by the bike chosen (the desktop app's, desktop/page/sounds.js; the maintainer, 2026-12-21):
      each bike's "rustle" and, a knobby tyre's, its knobs' "buzz" -- loops "period" seconds long with "margin" of them
      again on either side, made at "at" km/h --, played as much faster or slower as the speed is to "at" (the road's
-     grain and the knobs' beat come as much faster), as loud as that to the power "louder" times "gain", the buzz
-     falling faster below "at" ("slow": at 10 km/h it hummed like a motor); a peaking filter for the bike's frame and
-     wheels ("body": Hz, Q, dB), a lowpass for the ear above them ("ear", Hz).
+     grain and the knobs' beat come as much faster), as loud as that to the power "louder" times "gain" up to "top"
+     km/h, the buzz falling faster below "at" ("slow": at 10 km/h it hummed like a motor); a peaking filter for the
+     bike's frame and wheels ("body": Hz, Q, dB), a lowpass for the ear above them ("ear", Hz).
    events: a ride's moments, each a quiet sound of its own on the web and in the app (the maintainer, 2026-12-19): a
      countdown's seconds and the start, a lap and a lap record, a segment and a best on it, a checkpoint, the finish, a
      workout's next step and its warning, a kids' map's star, a device away and back, a snapshot, a calibration. */
@@ -248,7 +248,7 @@ const SOUND_TABLE = {
     "volcano": {"loop": "volcano", "range": 2600, "ref": 300, "gain": 1},
     "leaves": {"bed": "leaves", "gain": 0.8}
   },
-  "tyres": {"gain": 1.4, "at": 30, "louder": 1.2, "slow": 1, "ear": 5000, "period": 8, "margin": 1, "bikes": {
+  "tyres": {"gain": 1.4, "at": 30, "louder": 1.2, "top": 60, "slow": 1, "ear": 5000, "period": 8, "margin": 1, "bikes": {
       "road": {"rustle": "tyre-road", "body": [170, 2, 3]},
       "aero": {"rustle": "tyre-aero", "body": [250, 0.8, 3]},
       "tt": {"rustle": "tyre-tt", "body": [140, 0.8, 4]},

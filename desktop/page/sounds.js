@@ -261,10 +261,11 @@ export function fireHow(s) {
 
 // The rider's own tyres at kmh (the maintainer, 2026-12-21; audio/zones.js "tyres"): the loops played as much faster
 // as the speed is to the table's "at" -- the road's grain and the knobs' beat come as much faster --, the rustle as
-// loud as that to the power "louder" times "gain", and the knobs' buzz falling faster still below "at" ("slow"): at
-// 10 km/h it hummed like a motor, too loud for a tyre that slow. Still, it is silent
+// loud as that to the power "louder" times "gain", no louder past "top" (a descent's tyres set the world's limiter
+// ducking every other sound, review), and the knobs' buzz falling faster still below "at" ("slow"): at 10 km/h it
+// hummed like a motor, too loud for a tyre that slow. Still, it is silent
 export function tyreAt(kmh, T) {
-  const v = Math.max(0, kmh || 0) / T.at, loud = T.gain * v ** T.louder;
+  const v = Math.max(0, kmh || 0) / T.at, loud = T.gain * Math.min(v, T.top / T.at) ** T.louder;
   return { rate: v, rustle: loud, buzz: loud * Math.min(1, v) ** T.slow };
 }
 
