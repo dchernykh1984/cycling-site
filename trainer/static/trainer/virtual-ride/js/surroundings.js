@@ -108,6 +108,7 @@ function holesOf(T, W) {
   // of the land is tried against every box, and a shader's arrays are bounded (a phone's 224 vectors): halved at every
   // bend too, Granfondo's 57 boxes were 105. Under the land a cutting was a pair of walls on the grass, its road hidden,
   // and Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21)
+  const CUT_BOX_BEND_M = 1;
   const cutBox = (q, land, k, i1, half) => {
     const h0 = land[k], h1 = land[i1], p0 = q[k], p1 = q[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
     let over = 0, bend = 0;
@@ -115,7 +116,7 @@ function holesOf(T, W) {
       over = Math.max(over, land[i] - h0 - (h1 - h0) * (i - k) / (i1 - k));
       bend = Math.max(bend, Math.abs((q[i].z - p0.z) * ux - (q[i].x - p0.x) * uz));
     }
-    if (over > 1 && i1 - k > 1) { const m = (k + i1) >> 1; cutBox(q, land, k, m, half); cutBox(q, land, m, i1, half); return; }
+    if ((over > 1 || bend > CUT_BOX_BEND_M) && i1 - k > 1) { const m = (k + i1) >> 1; cutBox(q, land, k, m, half); cutBox(q, land, m, i1, half); return; }
     // on past its ends: into the next box by the cutting's half, the outer side of a bend between them left out too;
     // at the cutting's own ends by as much as a wall stands off the box's line, its first stretch slanting to it
     const slant = (i, j) => { const dx = q[j].x - q[i].x, dz = q[j].z - q[i].z; return Math.abs(dx * uz - dz * ux) / (Math.hypot(dx, dz) || 1); };
@@ -654,12 +655,15 @@ function addRouteStructures(G, T, W, ground) {
 // --- roads that go under the route: down a cutting between retaining walls to clear its road
 const UNDER_DEPTH_M = 6.5, UNDER_GRADE = .06, UNDER_RUN_M = 110;
 // each road going under the route (but one down a road going on's own cutting): its line on UNDER_RUN_M past either
-// end, where a 6% ramp comes up from under the route's road, the part of it below the land (deep) and its floor there
+// end the way it leaves it -- on its first and last stretches, not from end to end: a curved one's cutting went off
+// across the land where no road goes --, where a 6% ramp comes up from under the route's road; the part of it below the
+// land (deep) and its floor there
 function underCuts(T, W, route, ground) {
   const byOnward = alongOnward(T, (route.roads || []).filter(r => r.onward)), out = [];
+  const on = (p, q) => { const L = Math.hypot(p.x - q.x, p.z - q.z) || 1; return { x: p.x + (p.x - q.x) / L * UNDER_RUN_M, z: p.z + (p.z - q.z) / L * UNDER_RUN_M }; };
   (route.under || []).filter(u => !byOnward(u)).forEach(u => {
-    const q0 = u.pts.map(p => xzOf(T, p)), a = q0[0], b = q0[q0.length - 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
-    const q = along([{ x: a.x - ux * UNDER_RUN_M, z: a.z - uz * UNDER_RUN_M }, ...q0, { x: b.x + ux * UNDER_RUN_M, z: b.z + uz * UNDER_RUN_M }], 3);
+    const q0 = u.pts.map(p => xzOf(T, p)), n = q0.length;
+    const q = along([on(q0[0], q0[1]), ...q0, on(q0[n - 1], q0[n - 2])], 3);
     let cross = null;
     q.forEach(p => { const n = routeNearest(T, p.x, p.z); if (!cross || n.d < cross.d) cross = { d: n.d, y: n.y, x: p.x, z: p.z }; });
     if (!cross || cross.d > W) return;
