@@ -38,7 +38,9 @@
      each bike's "rustle" and, a knobby tyre's, its knobs' "buzz" -- loops "period" seconds long with "margin" of them
      again on either side, made at "at" km/h --, played as much faster or slower as the speed is to "at" (the road's
      grain and the knobs' beat come as much faster), as loud as that to the power "louder" times "gain" up to "top"
-     km/h, the buzz falling faster below "at" ("slow": at 10 km/h it hummed like a motor); a peaking filter for the
+     km/h -- 3.5: at 1.4 a road bike's rustle was not heard over a city's traffic at 50 km/h (the maintainer,
+     2026-12-21) --, the buzz falling faster below "at" ("slow": at 10 km/h it hummed like a motor); a mountain bike's
+     sounds at 0.7 of their files, so loud they were at the new gain; a peaking filter for the
      bike's frame and wheels ("body": Hz, Q, dB), a lowpass for the ear above them ("ear", Hz). The files are made
      with these -- their loop's length and margins, the speed they roll at, their loudness through the filters --: a
      change to "period", "margin", "at", "ear" or a "body" makes them again (scripts/virtual_ride/sounds.py --only
@@ -148,12 +150,12 @@ const SOUND_TABLE = {
     "tyre-tt": {"file": "tyre-tt.mp3", "gain": 1, "pack": true},
     "tyre-gravel": {"file": "tyre-gravel.mp3", "gain": 1, "pack": true},
     "tyre-hybrid": {"file": "tyre-hybrid.mp3", "gain": 1, "pack": true},
-    "tyre-mtb": {"file": "tyre-mtb.mp3", "gain": 1, "pack": true},
-    "tyre-fs": {"file": "tyre-fs.mp3", "gain": 1, "pack": true},
+    "tyre-mtb": {"file": "tyre-mtb.mp3", "gain": 0.7, "pack": true},
+    "tyre-fs": {"file": "tyre-fs.mp3", "gain": 0.7, "pack": true},
     "knobs-gravel": {"file": "knobs-gravel.mp3", "gain": 1, "pack": true},
     "knobs-hybrid": {"file": "knobs-hybrid.mp3", "gain": 1, "pack": true},
-    "knobs-mtb": {"file": "knobs-mtb.mp3", "gain": 1, "pack": true},
-    "knobs-fs": {"file": "knobs-fs.mp3", "gain": 1, "pack": true},
+    "knobs-mtb": {"file": "knobs-mtb.mp3", "gain": 0.7, "pack": true},
+    "knobs-fs": {"file": "knobs-fs.mp3", "gain": 0.7, "pack": true},
     "beep": {"file": "moment-beep.mp3", "gain": 0.6},
     "go": {"file": "moment-go.mp3", "gain": 0.6},
     "lap": {"file": "moment-lap.mp3", "gain": 0.6},
@@ -255,7 +257,7 @@ const SOUND_TABLE = {
     "volcano": {"loop": "volcano", "range": 2600, "ref": 300, "gain": 1},
     "leaves": {"bed": "leaves", "gain": 0.8}
   },
-  "tyres": {"gain": 1.4, "at": 30, "louder": 1.2, "top": 60, "slow": 1, "ear": 5000, "period": 8, "margin": 1, "bikes": {
+  "tyres": {"gain": 3.5, "at": 30, "louder": 1.2, "top": 60, "slow": 1, "ear": 5000, "period": 8, "margin": 1, "bikes": {
       "road": {"rustle": "tyre-road", "body": [170, 2, 3]},
       "aero": {"rustle": "tyre-aero", "body": [250, 0.8, 3]},
       "tt": {"rustle": "tyre-tt", "body": [140, 0.8, 4]},
