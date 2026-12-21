@@ -80,6 +80,11 @@ def test_a_real_route_is_heard_by_its_land_and_a_town_rises_with_its_buildings(p
     # 2026-12-21)
     centre = page.evaluate(_ZONES, ["center", list(range(0, 6000, 250))])
     assert all(place == {"town": 1} for place in centre), centre
+    # Cosmostation: a town through the city to the eco-post, there and back, its blocks too far from the road to be
+    # counted (its table's word); the mountains' above, a town rising here and there with the buildings by the road
+    up = page.evaluate(_ZONES, ["kosmostantsiya", [0, 100, 3000, 14000, -100, *range(7800, 11500, 250)]])
+    assert [place.get("town", 0) for place in up[:5]] == [1, 1, 1, 0, 1], up
+    assert any(0.05 < place.get("town", 0) < 0.95 for place in up[5:]), up[5:]
     steppe = page.evaluate(_ZONES, ["kyrbaltabay-tuganbay", [0, 3000, 9000]])
     assert all("steppe" in place for place in steppe), steppe
 

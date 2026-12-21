@@ -20,7 +20,10 @@
    routes: a route heard at a scale of its own (the maintainer, 2026-12-19: on Thumbelina's the rider is a thumb tall):
      its zones, animals and things "scale" times as high and as fast -- an octave lower at 0.5 --, its things heard
      as many times as far, and "animals" of its own that sound there alone -- a butterfly's wings as something big's,
-     a snail, a bumblebee droning past as something heavy does.
+     a snail, a bumblebee droning past as something heavy does; or "town", a point of a real route: a town from its
+     start to that point on its way there and from it on its way back to its end, whatever its buildings near the road
+     -- Cosmostation's way through the city to the eco-post, its blocks too far from the road to be counted, began in
+     the mountains (the maintainer, 2026-12-21).
    animals: what a kids' map's animal says where it is (the desktop app's), by its kind; one missing is silent, as a
      butterfly is: "loop" a sound all the while, "calls" now and then, "every" [s, s], "range" metres it is heard
      within, "ref" metres within which it is at its gain; "flap" a wing's downstroke as its wings drawn start down,
@@ -216,7 +219,7 @@ const SOUND_TABLE = {
     "valley-of-tea-geysers": "geysers", "gingerbread-village": "gingerbread", "sweet-drinks": "fizz", "ice-cream-mountains": "icecream"
   },
   "land": {"city": "town", "gorge": "mountain", "steppe": "steppe", "racetrack": "steppe", "built": "town"},
-  "routes": {"thumbelina": {"scale": 0.5, "animals": {"butterfly": {"flap": "flap-light", "range": 18, "ref": 2, "gain": 0.7}, "snail": {"loop": "squelch", "range": 8, "ref": 1, "gain": 0.6}, "bee": {"loop": "buzz-big", "range": 28, "ref": 3, "gain": 1}}}},
+  "routes": {"kosmostantsiya": {"town": "alma-arasan-eco-post"}, "thumbelina": {"scale": 0.5, "animals": {"butterfly": {"flap": "flap-light", "range": 18, "ref": 2, "gain": 0.7}, "snail": {"loop": "squelch", "range": 8, "ref": 1, "gain": 0.6}, "bee": {"loop": "buzz-big", "range": 28, "ref": 3, "gain": 1}}}},
   "events": {"count": "beep", "go": "go", "lap": "lap", "lapRecord": "record", "segment": "lap", "segmentBest": "record",
     "control": "checkpoint", "crossing": "checkpoint", "finish": "finish", "planDone": "finish", "planStep": "step",
     "planSoon": "soon", "star": "star", "lost": "lost", "back": "back", "shot": "shutter", "zeroDone": "done", "zeroFailed": "warn"},

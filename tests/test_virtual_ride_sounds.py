@@ -198,6 +198,10 @@ def test_a_route_heard_at_a_scale_of_its_own_is_a_route_and_its_own_animals_live
         kinds = {a["k"] for b in routes[route_id].get("biomes", []) for a in b.get("animals", [])}
         assert set(own.get("animals", {})) <= kinds, (route_id, sorted(set(own.get("animals", {})) - kinds))
     assert table["routes"]["thumbelina"]["scale"] < 1 and "butterfly" in table["routes"]["thumbelina"]["animals"]
+    # a route's own town runs to one of its points (Cosmostation's to the eco-post, the maintainer, 2026-12-21)
+    for route_id, own in table["routes"].items():
+        if "town" in own:
+            assert any(p["id"] == own["town"] and p.get("way") != "back" for p in routes[route_id]["points"]), route_id
 
 
 def test_every_source_of_a_sound_is_public_domain_cc0_or_cc_by_never_sa_nc_nd():
