@@ -192,10 +192,16 @@ function riverProfile(T, w, drawn) {
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
   const under = [];
-  pts.forEach((p, i) => { const n = routeNearest(T, p.x, p.z); if (n.d < T.route.width / 2 + 2 && onBridge(T, n.s)) under.push({ at: cum[i], y: n.y }); });
-  const notch = i => Math.min(Infinity, ...under.map(u => u.y - RIVER_UNDER_M + Math.abs(cum[i] - u.at) * RIVER_UNDER_GRADE));
+  pts.forEach((p, i) => {
+    const n = routeNearest(T, p.x, p.z);
+    if (n.d < T.route.width / 2 + 2 && onBridge(T, n.s)) under.push({ at: cum[i], dip: Math.max(0, drawn(p.x, p.z) - (n.y - RIVER_UNDER_M)) });
+  });
+  // how far under its land the river runs: as deep under the bridge as its road asks, less by the grade away from it --
+  // from its land, not a line from the road: a stream coming down faster than the grade sank under its land the
+  // further from the bridge, 405 m on the Cosmostation, the land carved down after it (review, 2026-12-21)
+  const dip = i => Math.max(0, ...under.map(u => u.dip - Math.abs(cum[i] - u.at) * RIVER_UNDER_GRADE));
   let y = Infinity;
-  const profile = pts.map((p, i) => { y = Math.min(y, drawn(p.x, p.z), notch(i)); return { x: p.x, z: p.z, y }; });
+  const profile = pts.map((p, i) => { y = Math.min(y, drawn(p.x, p.z) - dip(i)); return { x: p.x, z: p.z, y }; });
   profile.under = under.length > 0;
   return profile;
 }
