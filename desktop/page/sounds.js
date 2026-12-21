@@ -355,7 +355,7 @@ export function startSounds(sky) {
       // looped between its margins, whatever the MP3 adds at its ends; from anywhere in it
       src.buffer = buf; src.loop = true; src.loopStart = T.margin; src.loopEnd = T.margin + T.period;
       src.playbackRate.value = Math.max(0.01, v.at ? v.at.rate : 0);
-      g.gain.value = v.at ? v.at[l.part] : 0;
+      g.gain.value = 0; // its step fades it in
       src.connect(g); g.connect(v.body);
       src.start(0, T.margin + Math.random() * T.period);
       l.src = src; l.g = g;
@@ -374,9 +374,11 @@ export function startSounds(sky) {
     tyre.layers.forEach(l => {
       tyreLayer(tyre, l, now);
       if (!l.src || (Math.abs(at.rate - l.rate) < 0.003 && Math.abs(at[l.part] - l.gain) < 0.003)) return; // no news
+      // a file come while the bike rolls faded in, as a bed's first round is: it came in at once (review)
+      const first = l.gain < 0;
       l.rate = at.rate; l.gain = at[l.part];
       l.src.playbackRate.setTargetAtTime(Math.max(0.01, at.rate), now, 0.05);
-      l.g.gain.setTargetAtTime(at[l.part], now, 0.05);
+      l.g.gain.setTargetAtTime(at[l.part], now, first ? SOUND_FIRST_S / 3 : 0.05);
     });
   }
   Sound.steps.push(tyres);
