@@ -388,6 +388,7 @@ function buildWorld(route, seed) {
   // its OpenStreetMap way's pieces, which left gaps by Medeu's start with no road in them (review, 2026-12-04)
   const byOnward = alongOnward(T, onward), drawn = (route.roads || []).filter(x => x.onward || !byOnward(x));
   const room = roomBeside(T, W), onRoad = roadsNear(T, drawn), o2 = {};
+  cutBeside(T, T.onwardLines, room);
   const sideOf = (k, wide) => i => clamp(room[k][i] / 2, 0, wide);
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
   const mouth = (k, wide) => i => {
