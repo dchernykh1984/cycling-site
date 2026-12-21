@@ -103,11 +103,13 @@ function holesOf(T, W) {
     });
   });
   // a road going under the route down its own cutting (underCuts) and a river's channel down to under its bridge
-  // (channelRivers): boxes 40 or 10 points long at most, as wide as they bend, halved where the land as drawn between
-  // its ends rises over the line between theirs -- the box's top is that line, by the route the land bulges. Each pixel
-  // of the land is tried against every box, and a shader's arrays are bounded (a phone's 224 vectors): halved at every
-  // bend too, Granfondo's 57 boxes were 105. Under the land a cutting was a pair of walls on the grass, its road hidden,
-  // and Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21)
+  // (channelRivers): boxes 40 or 20 points long at most, halved where the land as drawn between its ends rises over the
+  // line between theirs -- the box's top is that line, by the route the land bulges -- or where they bend more than
+  // CUT_BOX_BEND_M: as wide as its bend, a curved underpass's box left the land out 34 m past its walls, a hole to the
+  // sky. Each pixel of the land is tried against every box, and a shader's arrays are bounded (a phone's 224 vectors,
+  // two a box): halved at every bend Granfondo's would be 105, at a metre 87 (tests/e2e: 90 at most). Under the land a
+  // cutting was a pair of walls on the grass, its road hidden, and Zharokov seemed to cross Al-Farabi on its level (the
+  // maintainer, 2026-12-21)
   const CUT_BOX_BEND_M = 1;
   const cutBox = (q, land, k, i1, half) => {
     const h0 = land[k], h1 = land[i1], p0 = q[k], p1 = q[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
@@ -124,7 +126,7 @@ function holesOf(T, W) {
     out.push([new THREE.Vector4((p0.x + p1.x) / 2 + ux * mid, (p0.z + p1.z) / 2 + uz * mid, ux, uz), new THREE.Vector4(L / 2 + (e0 + e1) / 2, half + bend, h0, h1)]);
   };
   (T.underCuts || []).forEach(c => { for (let k = 0; k + 1 < c.deep.length; k += 40) cutBox(c.deep, c.land, k, Math.min(c.deep.length - 1, k + 40), c.u.w / 2 + .35); });
-  (T.channels || []).forEach(c => { for (let k = 0; k + 1 < c.pts.length; k += 10) cutBox(c.pts, c.land, k, Math.min(c.pts.length - 1, k + 10), c.half + .35); });
+  (T.channels || []).forEach(c => { for (let k = 0; k + 1 < c.pts.length; k += 20) cutBox(c.pts, c.land, k, Math.min(c.pts.length - 1, k + 20), c.half + .35); });
   tunnelZones(T).forEach(z => {
     const n = Math.max(1, Math.ceil((z.s1 - z.s0) / 50));
     for (let k = 0; k < n; k++) {
