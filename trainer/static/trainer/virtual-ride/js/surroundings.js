@@ -968,11 +968,12 @@ function roomBeside(T, W) {
 // triangles, a rider looking under it (the maintainer, 2026-12-21)
 const CUT_BESIDE_M = 6;
 function cutBeside(T, lines, room) {
-  const o = {}, sides = bridgeSides(T);
+  const o = {};
+  // on the route's own bridges too: their pavement, outside their parapets on no deck, hung over the river's channel or
+  // the cutting under them, the land there left out (review, 2026-12-21)
   (lines || []).forEach(l => l.q.forEach((p, j) => {
     if (!l.cut[j]) return;
     const n = routeNearest(T, p.x, p.z), i = sampleOf(T, n.s);
-    if (sides.some(([a, b]) => n.s >= a && n.s <= b)) return; // a bridge's pavement is the bridge's
     sampleAt(T, T.D[i], o);
     const lat = (p.x - o.x) * o.rx + (p.z - o.z) * o.rz, side = lat > 0 ? 1 : 0;
     // to its wall's outer face; nearer than a pavement's width, no pavement there at all -- narrowed from one sample to
