@@ -407,16 +407,12 @@ function buildWorld(route, seed) {
   cutBeside(T, cuttingLines(T), room); // the pavement short of every cutting's wall beside the route
   const sideOf = (k, wide) => i => clamp(room[k][i] / 2, 0, wide);
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
-  const holes = holesOf(T, W), overHole = (x, z) => holes.some(([a, b]) => {
-    const dx = x - a.x, dz = z - a.y;
-    return Math.abs(dx * a.z + dz * a.w) < b.x && Math.abs(dz * a.z - dx * a.w) < b.y;
-  });
   const mouth = (k, wide) => i => {
     sampleAt(T, T.D[i], o2); const off = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * .5), x = o2.x + o2.rx * off, z = o2.z + o2.rz * off;
     // and none over a road going on down its cutting, where the route crosses it as a bridge (overCuts), nor over land
     // left out anywhere across it (holesOf) -- by a cutting's edge it hung over the hole, a rider looking under it
     // (review, 2026-12-21) --, but by a tunnel and its ramps, whose walls stand on the land left out up to them
-    const across = t => { const d = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * t); return overHole(o2.x + o2.rx * d, o2.z + o2.rz * d); };
+    const across = t => { const d = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * t); return overHole(T, o2.x + o2.rx * d, o2.z + o2.rz * d); };
     return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || onRoadOf(T, x, z) || overCut(T, T.D[i]) || [i - 1, i, i + 1].some(j => atMouth[k][j] === 1)
       || (cutGround(T, T.D[i], 2) == null && [0, .5, 1].some(across));
   };
