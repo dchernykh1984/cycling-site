@@ -316,8 +316,9 @@ function buildWorld(route, seed) {
   else if (!fair && route.water) channelRivers(T, route.water, groundOf(pos, x0, z0, x1, z1, nx, nz));
   if (route.hills) fairyShade(pos, cols, nx, nz, (x1 - x0) / nx, (z1 - z0) / nz); // its slopes a shade darker (js/fairy.js)
   tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
-  const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
   const ground = groundOf(pos, x0, z0, x1, z1, nx, nz);
+  T.underCuts = underCuts(T, W, route, ground); // the land over them left out (holesOf), the roads in them too
+  const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
   // the lowest ground under a footprint d by w turned by rot: its corners, the middles of its sides and its centre
   const lowest = (x, z, d, w, rot) => {
     const c = Math.cos(rot), sn = Math.sin(rot); let m = Infinity;
@@ -387,6 +388,7 @@ function buildWorld(route, seed) {
   // carriageway's two halves -- broken where a road round it meets it, as drawn: not where a road going on draws over
   // its OpenStreetMap way's pieces, which left gaps by Medeu's start with no road in them (review, 2026-12-04)
   const byOnward = alongOnward(T, onward), drawn = (route.roads || []).filter(x => x.onward || !byOnward(x))
+    .flatMap(outOfCuttings(T, T.underCuts)) // not along an underpass's cutting
     .map(x => reachRoute(T, x, !gorge && !steppe ? 5 : 2.5)); // on to the route's road where they stop in its pavement
   const room = roomBeside(T, W), onRoad = roadsNear(T, drawn), o2 = {};
   cutBeside(T, T.onwardLines, room);
@@ -440,7 +442,7 @@ function buildWorld(route, seed) {
   if (route.roads) addRoads(grp, T, W, drawn.filter(r => !r.onward), ground, decks);
   if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
   if (decks.length) addOverpasses(grp, T, W, decks, ground);
-  if (route.under) addUnderpasses(grp, T, W, route.under.filter(u => !byOnward(u)), ground);
+  if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground);
   if (route.bridges || route.tunnels || (T.onwardLines && T.onwardLines.length)) addRouteStructures(grp, T, W, ground);
   if (route.lines) addLines(grp, T, route.lines, ground);
   if (route.water) { addWater(grp, T, route.water, ground); addChannels(grp, T, ground); }

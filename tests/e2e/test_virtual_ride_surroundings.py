@@ -386,6 +386,66 @@ def test_a_rider_riding_up_to_a_tunnel_sees_its_portal_not_the_street_through_it
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_over_it(page: Page, live_server):
+    # under the land a cutting was two walls on the grass, its road hidden, and the street going on from it lay on
+    # the land to rise onto the route: Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21).
+    # Each point of its road, from wall to wall, in a box the land leaves out; no run of a street's points over its
+    # floor -- a street crossing it at a slant is a few
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const cuts = T.underCuts || [];
+        if (!cuts.length) return;
+        out.push('seen:' + r.id);
+        const holes = holesOf(T, W);
+        const lid = (x, z) => {
+          const y = terrainH(T, x, z);
+          return holes.every(([a, b]) => {
+            const dx = x - a.x, dz = z - a.y, u = dx * a.z + dz * a.w, v = dz * a.z - dx * a.w;
+            const top = b.z + (b.w - b.z) * Math.min(1, Math.max(0, u / (2 * b.x) + .5)) + 1.5;
+            return Math.abs(u) >= b.x || Math.abs(v) >= b.y || y >= top;
+          });
+        };
+        for (const c of cuts) for (let i = 0; i < c.deep.length; i++) {
+          const p = c.deep[i], a = c.deep[Math.max(0, i - 1)], b = c.deep[Math.min(c.deep.length - 1, i + 1)];
+          const L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+          for (const k of [-1, 0, 1]) {
+            const off = k * (c.u.w / 2 - .2), x = p.x - (b.z - a.z) / L * off, z = p.z + (b.x - a.x) / L * off;
+            if (lid(x, z)) {
+              out.push(r.id + ': the land over a cutting by ' + Math.round(routeNearest(T, x, z).s) + ' m'); return;
+            }
+          }
+        }
+        const gap = (c, x, z) => {
+          let best = Infinity;
+          for (let i = 0; i + 1 < c.deep.length; i++) {
+            const a = c.deep[i], b = c.deep[i + 1], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1;
+            const f = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L2));
+            best = Math.min(best, Math.hypot(x - a.x - dx * f, z - a.z - dz * f));
+          }
+          return best;
+        };
+        const roads = kids.find(m => m.name === 'roads' && m.userData.strips);
+        if (!roads) return;
+        const pos = roads.geometry.attributes.position;
+        for (const st of roads.userData.strips) {
+          let run = 0;
+          for (let i = 0; i < st.n; i++) {
+            const v = st.at + 2 * i, x = (pos.getX(v) + pos.getX(v + 1)) / 2, z = (pos.getZ(v) + pos.getZ(v + 1)) / 2;
+            const y = (pos.getY(v) + pos.getY(v + 1)) / 2;
+            run = cuts.some(c => gap(c, x, z) < c.u.w / 2 - .5 && y > c.floor({ x, z }) + 1) ? run + 1 : 0;
+            if (run > 8) {
+              out.push(r.id + ': a street over a cutting by ' + Math.round(routeNearest(T, x, z).s) + ' m'); return;
+            }
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_land_is_left_out_of_a_tunnel_and_its_cutting_from_wall_to_wall(page: Page, live_server):
     # the land is drawn in cells 40 m across: over a tunnel and its cutting it would span the road like a lid and cut
     # through the tunnel (Granfondo 2026's, the centre's under Al-Farabi), so its shader leaves it out in boxes along
