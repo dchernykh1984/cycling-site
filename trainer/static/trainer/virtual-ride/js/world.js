@@ -449,7 +449,7 @@ function buildWorld(route, seed) {
   if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
   if (decks.length) addOverpasses(grp, T, W, decks, ground);
   if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground);
-  if (route.bridges || route.tunnels || (T.onwardLines && T.onwardLines.length)) addRouteStructures(grp, T, W, ground);
+  if (route.bridges || route.tunnels || (T.onwardLines && T.onwardLines.length) || T.underCuts.length) addRouteStructures(grp, T, W, ground);
   if (route.lines) addLines(grp, T, route.lines, ground);
   if (route.water) { addWater(grp, T, route.water, ground); addChannels(grp, T, ground); }
 

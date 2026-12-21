@@ -604,10 +604,26 @@ function overCuts(T) {
     const n = routeNearest(T, p.x, p.z);
     if (n.d < edgeOn(T, 1, sampleOf(T, n.s)) + l.r.w / 2) at.push(n.s);
   }));
+  // and over a road down its own cutting under it (underCuts) where OpenStreetMap marks no bridge on the route's way:
+  // opened, seven of Granfondo's and the Old Town's crossed it on a ribbon with nothing under its edges (review, 2026-12-21)
+  const o = {};
+  (T.underCuts || []).forEach(c => c.deep.forEach((p, i) => {
+    if (c.floor(p) > c.land[i] - 1) return; // its ramp's shallow end, no bridge over it
+    const n = routeNearest(T, p.x, p.z); sampleAt(T, n.s, o);
+    const side = (p.x - o.x) * o.rx + (p.z - o.z) * o.rz >= 0 ? 1 : 0;
+    if (n.d < edgeOn(T, side, sampleOf(T, n.s)) + c.u.w / 2 && !onBridge(T, n.s)) at.push(n.s);
+  }));
   at.sort((a, b) => a - b);
   const spans = [];
   at.forEach(s => { const last = spans[spans.length - 1]; if (last && s - last[1] < 12) last[1] = s; else spans.push([s, s]); });
-  T.overCuts = spans.map(([a, b]) => [a - 6, b + 6]);
+  // 6 m on either way, one crossing's pieces one bridge -- a parapet broke for 4 m over a cutting --, and short of the
+  // route's own bridges, whose sides it has
+  const padded = [];
+  spans.forEach(([a, b]) => { const last = padded[padded.length - 1]; if (last && a - 6 - last[1] < 10) last[1] = b + 6; else padded.push([a - 6, b + 6]); });
+  T.overCuts = padded.map(([a, b]) => {
+    bridgeSpans(T).forEach(([c, d]) => { if (a < d && b > c) { if (a < c) b = Math.min(b, c); else a = Math.max(a, d); } });
+    return [a, b];
+  }).filter(([a, b]) => b - a > 2);
   return T.overCuts;
 }
 const overCut = (T, s) => overCuts(T).some(([a, b]) => s >= a && s <= b);
