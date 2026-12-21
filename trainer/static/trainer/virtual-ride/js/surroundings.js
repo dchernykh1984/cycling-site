@@ -402,7 +402,10 @@ function addOnwardRoads(G, T, W, roads, ground, roadMat) {
         if (floor[i] > ground(p.x, p.z) - .3) { flush(); return; }
         const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         const x = p.x - (b.z - a.z) / L * (r.w / 2 + .3) * k, z = p.z + (b.x - a.x) / L * (r.w / 2 + .3) * k;
-        const top = routeGap(T, x, z) < W / 2 + .5 ? routeNearest(T, x, z).y - .4 : ground(x, z) + .9;
+        // beside the route's pavement, a parapet over it: at the land's own 0.9 m it stood under the pavement's edge,
+        // and a rider looked under the pavement into the cutting (the maintainer, 2026-12-21: Granfondo past its U-turn)
+        const gap = routeGap(T, x, z), near = routeNearest(T, x, z);
+        const top = gap < W / 2 + .5 ? near.y - .4 : Math.max(ground(x, z) + .9, gap < W / 2 + 6 ? near.y + 1.05 : -Infinity);
         wall.push({ x, z, y0: ys[i] - .2, y1: top });
       });
       flush();
@@ -801,6 +804,24 @@ function roomBeside(T, W) {
   const eased = [ease(room[0]), ease(room[1])];
   eased.first = first;
   return eased;
+}
+// The land beside the route up to the wall of a road going on down its cutting beside it, room as roomBeside gives it
+// (twice the shoulder's width): Granfondo's Al-Farabi past its turn goes down beside the frontage road the route turns
+// onto, and the route's pavement, as wide as the land between two carriageways, hung over the cutting's edge in
+// triangles, a rider looking under it (the maintainer, 2026-12-21)
+const CUT_BESIDE_M = 6;
+function cutBeside(T, lines, room) {
+  const o = {};
+  (lines || []).forEach(l => l.q.forEach((p, j) => {
+    if (!l.cut[j]) return;
+    const n = routeNearest(T, p.x, p.z), i = sampleOf(T, n.s);
+    sampleAt(T, T.D[i], o);
+    const lat = (p.x - o.x) * o.rx + (p.z - o.z) * o.rz, side = lat > 0 ? 1 : 0;
+    // to its wall's outer face; nearer than a pavement's width, no pavement there at all -- narrowed from one sample to
+    // the next it ran out in a point over the wall
+    const free = Math.max(0, Math.abs(lat) - edgeOn(T, side, i) - l.r.w / 2 - .65), keep = free >= CUT_BESIDE_M ? 2 * free : 0;
+    for (let k = Math.max(0, i - 6); k <= Math.min(T.N - 1, i + 6); k++) room[side][k] = Math.min(room[side][k], keep);
+  }));
 }
 // a dual carriageway's narrow median, from half a metre to 4 m: a concrete barrier down its middle, broken where the
 // route turns across it
