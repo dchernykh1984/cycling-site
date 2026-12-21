@@ -345,6 +345,16 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     boxes, a phone's shader's own limit, and
     `test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunnel` the road, the bridges and the
     pavements.
+  - *A pavement on the road.* A piece beside the road was kept off it by one of its points: Al-Farabi's shoulder going
+    on past the turn onto Granfondo's frontage road by its middle, its inner edge 1.2 m on the rider's lane; the
+    route's inner shoulder round its far U-turn by its middle, folded over onto the road; a road meeting Medeu's at a
+    sharp angle by its corners, a quad between them showing through the asphalt as a grey wedge; and the route's bank
+    at that U-turn lay over the road going on ahead from it, the road turned on grassed over. Each is kept off the
+    road across its whole width: a road going on's shoulder cut back to the route's edge (`addOnwardShoulders`), the
+    route's shoulder half the room to any stretch's road straight out from its edge, its corners off it too
+    (`intoBand`), a road meeting the route under its road by its whole quad, 30 cm under half a metre inside its edge
+    (`addRoads`), no bank over a road going on (`addFills`); `test_nothing_beside_the_route_s_road_lies_on_it` checks
+    every triangle of the shoulders, banks, medians and roads round every route.
   - *A sight as no-one knows it.* Kok-Tobe's TV tower was a lattice cone: it is a steel tube with two pods and a
     striped antenna (`objects/tubetower.js`, from its lighting project's elevation); Esentai Tower, its mall and Nurly
     Tau were boxes and cylinders. A city's calling card is drawn from its drawings and photos (Wikimedia Commons), the

@@ -735,12 +735,16 @@ crossed them where the road tilts across and lay in them, white sheets over the 
 Central loop too --, then a slope down to the land -- or, toward another stretch of a serpentine, down to that one's bank,
 ending clear of its road and shoulder and steeper where it must, never ending in the air --, coloured as the land beside the road, a gorge's as its slopes, earthier at the
 road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; the
-road going on past a turn has the route's own shoulders, no wider than half the strip to another road going on, and its
-banks from their edge, or the asphalt's where none is drawn, and a turning circle a bank under its edge (the
+road going on past a turn has the route's own shoulders, no wider than half the strip to another road going on and cut
+back to the route's road's edge, and its banks from their edge, or the asphalt's where none is drawn, and a turning circle a bank under its edge (the
 Cosmostation's top); at a road's mouth, where a road meets the route, no shelf and no shoulder: the bank starts at the
 road's edge, under the road meeting it -- the shelf hid the first metres of every such road, gaps in Medeu's shoulders
 (the maintainer, 2026-12-04); a road round the route keeps the slope across it, raised only where a fold of the land rises
-over it; the land under a road going on past a turn lies under it as under the route's road, cut into a hill and filled
+over it; nothing beside the road lies on it -- a shoulder, a bank, a median, or a road meeting it, which lies under it by
+its whole band, 30 cm under half a metre inside its edge -- and the route's shoulder is no wider than half the land to any
+stretch's road straight out from its edge, round a tight turn's inside too, nor any bank over a road going on past a turn
+(the maintainer, 2026-12-21: Granfondo's frontage road and far U-turn, Medeu's grey wedge;
+`tests/e2e/test_virtual_ride_surroundings.py`); the land under a road going on past a turn lies under it as under the route's road, cut into a hill and filled
 under it -- up Medeu's serpentine the hillside ran over it (the maintainer, 2026-12-04); the road going on is at the
 route's own height round the turn, the rider on its asphalt, then goes to the land no steeper than 12%; it keeps its
 OpenStreetMap way where the turn lies on it, and where it does not it begins on the route's middle and runs straight
