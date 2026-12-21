@@ -331,7 +331,9 @@ export function startSounds(sky) {
     return (x, z) => treesNear(cells, x, z);
   }
   // the tyres of the bike chosen: its loops through its body's filter and the ear's, into the world's sound -- heard as
-  // the ride is, faded with it --, each file asked for till it has come (the pack comes a few seconds into a ride)
+  // the ride is, faded with it --, each step of the ride's sound, a hidden page's ticks too (a window covered in a group
+  // ride rolled on at the speed it had when it was covered, review); each file asked for till it has come (the pack
+  // comes a few seconds into a ride)
   let tyre = null;
   const TYRE_ASK_S = 2;
   function tyreVoice(kind) {
@@ -363,12 +365,12 @@ export function startSounds(sky) {
     v.layers.forEach(l => { if (l.src) { try { l.src.stop(); } catch (e) { /* ended */ } l.g.disconnect(); } });
     v.ear.disconnect();
   }
-  function tyres() {
-    const T = SOUND_TABLE.tyres, c = Sound.ctx;
-    if (!T || !c) return;
+  function tyres(now) {
+    const T = SOUND_TABLE.tyres;
+    if (!T) return;
     const kind = T.bikes[settings.bikeType] ? settings.bikeType : 'road';
     if (!tyre || tyre.kind !== kind) { if (tyre) tyreStop(tyre); Sound.tyre = tyre = tyreVoice(kind); } // told to the smoke test
-    const now = c.currentTime, at = tyre.at = tyreAt(paused ? 0 : me.v * 3.6, T); // a pause stands the bike still: rolled on, it was heard (review)
+    const at = tyre.at = tyreAt(paused ? 0 : me.v * 3.6, T); // a pause stands the bike still: rolled on, it was heard (review)
     tyre.layers.forEach(l => {
       tyreLayer(tyre, l, now);
       if (!l.src || (Math.abs(at.rate - l.rate) < 0.003 && Math.abs(at[l.part] - l.gain) < 0.003)) return; // no news
@@ -377,6 +379,7 @@ export function startSounds(sky) {
       l.g.gain.setTargetAtTime(at[l.part], now, 0.05);
     });
   }
+  Sound.steps.push(tyres);
   let treesAt = 0;
   function frame(dt) {
     if (!world || !scenery) return;
@@ -393,7 +396,6 @@ export function startSounds(sky) {
     beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share, d) => {
       soundShot(name, s.at({}), s.gain * share * soundEdge(d, s.range), s.ref, s.animal ? s : null, s.rate, true);
     }, dt, late);
-    tyres();
     // the trees' rustle, its count taken a few times a second
     const leaves = things.leaves;
     if (leaves && trees && ++treesAt % 10 === 0) {

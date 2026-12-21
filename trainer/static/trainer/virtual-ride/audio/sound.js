@@ -40,7 +40,8 @@ const Sound = {
   scale: 1, // the route's scale (audio/zones.js routes)
   // the desktop app's: how much of the night it is (0 day, 1 night), its pack's file's address, the things that sound,
   // and beds of its own with their gains (the trees' rustle, by the wind and the trees round the camera)
-  night: () => 0, pack: null, sources: [], layers: new Map()
+  night: () => 0, pack: null, sources: [], layers: new Map(),
+  steps: [] // the app's own sounds that follow the ride, step by step -- a hidden page's ticks too (its tyres); none on the web
 };
 const soundVolume = () => Math.min(100, Math.max(0, +settings.musicVol || 0)) / 100;
 const soundCurve = up => Float32Array.from({ length: 33 }, (_, i) => up ? Math.sin(i / 32 * Math.PI / 2) : Math.cos(i / 32 * Math.PI / 2));
@@ -435,6 +436,7 @@ function soundStep() {
   soundBeds(zones, night, now);
   soundSpots(zones, night, now);
   if (Sound.sources.length || Sound.voices.size) { if (!document.hidden) soundListen(); soundThings(now, document.hidden); }
+  Sound.steps.forEach(step => step(now));
 }
 // what is heard now, for the tests: the beds with their gains, the calls and things sounding
 function soundState() {
