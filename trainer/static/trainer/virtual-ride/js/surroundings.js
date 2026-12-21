@@ -102,34 +102,28 @@ function holesOf(T, W) {
       if ((!deep || i === q.length - 1) && k0 >= 0) { for (let s = k0; s < i; s += 10) box(s, Math.min(i, s + 10)); k0 = -1; }
     });
   });
-  // a road going under the route down its own cutting (underCuts), as boxes 40 points long at most -- each pixel of the
-  // land is tried against every box --, halved where the land between its ends rises over the line between theirs --
-  // the box's top is that line --, as by the route: under the land a cutting was a pair of walls on the grass, its road
-  // hidden, and Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21)
-  const cutBox = (q, k, i1, half) => {
-    const h = i => terrainH(T, q[i].x, q[i].z), h0 = h(k), h1 = h(i1);
-    let over = 0;
-    for (let i = k + 1; i < i1; i++) over = Math.max(over, h(i) - h0 - (h1 - h0) * (i - k) / (i1 - k));
-    if (over > 1 && i1 - k > 1) { const m = (k + i1) >> 1; cutBox(q, k, m, half); cutBox(q, m, i1, half); return; }
-    const p0 = q[k], p1 = q[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
-    let bend = 0;
-    for (let i = k; i <= i1; i++) bend = Math.max(bend, Math.abs((q[i].z - p0.z) * ux - (q[i].x - p0.x) * uz));
+  // a road going under the route down its own cutting (underCuts) and a river's channel down to under its bridge
+  // (channelRivers): boxes 40 or 10 points long at most, as wide as they bend, halved where the land as drawn between
+  // its ends rises over the line between theirs -- the box's top is that line, by the route the land bulges. Each pixel
+  // of the land is tried against every box, and a shader's arrays are bounded (a phone's 224 vectors): halved at every
+  // bend too, Granfondo's 57 boxes were 105. Under the land a cutting was a pair of walls on the grass, its road hidden,
+  // and Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21)
+  const cutBox = (q, land, k, i1, half) => {
+    const h0 = land[k], h1 = land[i1], p0 = q[k], p1 = q[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
+    let over = 0, bend = 0;
+    for (let i = k; i <= i1; i++) {
+      over = Math.max(over, land[i] - h0 - (h1 - h0) * (i - k) / (i1 - k));
+      bend = Math.max(bend, Math.abs((q[i].z - p0.z) * ux - (q[i].x - p0.x) * uz));
+    }
+    if (over > 1 && i1 - k > 1) { const m = (k + i1) >> 1; cutBox(q, land, k, m, half); cutBox(q, land, m, i1, half); return; }
     // on past its ends: into the next box by the cutting's half, the outer side of a bend between them left out too;
     // at the cutting's own ends by as much as a wall stands off the box's line, its first stretch slanting to it
     const slant = (i, j) => { const dx = q[j].x - q[i].x, dz = q[j].z - q[i].z; return Math.abs(dx * uz - dz * ux) / (Math.hypot(dx, dz) || 1); };
     const e0 = .5 + half * (k > 0 ? 1 : slant(k, k + 1)), e1 = .5 + half * (i1 < q.length - 1 ? 1 : slant(i1 - 1, i1)), mid = (e1 - e0) / 2;
     out.push([new THREE.Vector4((p0.x + p1.x) / 2 + ux * mid, (p0.z + p1.z) / 2 + uz * mid, ux, uz), new THREE.Vector4(L / 2 + (e0 + e1) / 2, half + bend, h0, h1)]);
   };
-  (T.underCuts || []).forEach(c => { for (let k = 0; k + 1 < c.deep.length; k += 40) cutBox(c.deep, k, Math.min(c.deep.length - 1, k + 40), c.u.w / 2 + .35); });
-  // a river's channel down to under the route's bridge, as boxes 10 points long at most (channelRivers)
-  (T.channels || []).forEach(c => {
-    for (let k = 0; k + 1 < c.pts.length; k += 10) {
-      const i1 = Math.min(c.pts.length - 1, k + 10), p0 = c.pts[k], p1 = c.pts[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
-      let bend = 0;
-      for (let i = k; i <= i1; i++) bend = Math.max(bend, Math.abs((c.pts[i].z - p0.z) * ux - (c.pts[i].x - p0.x) * uz));
-      out.push([new THREE.Vector4((p0.x + p1.x) / 2, (p0.z + p1.z) / 2, ux, uz), new THREE.Vector4(L / 2 + .5, c.half + .35 + bend, terrainH(T, p0.x, p0.z), terrainH(T, p1.x, p1.z))]);
-    }
-  });
+  (T.underCuts || []).forEach(c => { for (let k = 0; k + 1 < c.deep.length; k += 40) cutBox(c.deep, c.land, k, Math.min(c.deep.length - 1, k + 40), c.u.w / 2 + .35); });
+  (T.channels || []).forEach(c => { for (let k = 0; k + 1 < c.pts.length; k += 10) cutBox(c.pts, c.land, k, Math.min(c.pts.length - 1, k + 10), c.half + .35); });
   tunnelZones(T).forEach(z => {
     const n = Math.max(1, Math.ceil((z.s1 - z.s0) / 50));
     for (let k = 0; k < n; k++) {
@@ -671,7 +665,7 @@ function underCuts(T, W, route, ground) {
     if (!cross || cross.d > W) return;
     const floor = p => Math.min(ground(p.x, p.z) + .02, cross.y - UNDER_DEPTH_M + Math.max(0, Math.hypot(p.x - cross.x, p.z - cross.z) - u.w / 2 - W / 2 - 4) * UNDER_GRADE);
     const deep = q.filter(p => floor(p) < ground(p.x, p.z) - .3);
-    if (deep.length >= 2) out.push({ u, deep, floor, half: u.w / 2 + .3 });
+    if (deep.length >= 2) out.push({ u, deep, floor, half: u.w / 2 + .3, land: deep.map(p => ground(p.x, p.z)) });
   });
   return out;
 }

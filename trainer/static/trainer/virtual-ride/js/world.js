@@ -218,7 +218,7 @@ function channelRivers(T, water, drawn) {
     if (!profile || !profile.under) return;
     T.rivers.set(w, profile);
     let run = [];
-    const flush = () => { if (run.length > 1) T.channels.push({ pts: run, half: w.w / 2 }); run = []; };
+    const flush = () => { if (run.length > 1) T.channels.push({ pts: run, half: w.w / 2, land: run.map(p => drawn(p.x, p.z)) }); run = []; };
     profile.forEach(p => { if (p.y < drawn(p.x, p.z) - RIVER_CHANNEL_M) run.push(p); else flush(); });
     flush();
   });
