@@ -466,11 +466,27 @@ function onwardLand(T, x, z, h, n) {
 // by another road going on, half the strip between the two at most -- Granfondo's carriageways of Al-Farabi, 3 m
 // apart, each had its 5 m laid over the other's lane (review, 2026-12-04). Each side's width at each point, 0 where
 // none is drawn, goes to l.sides (its banks start there, addFills)
+// How far (x, z) lies inside the route's road, below 0 outside it: across from its line between two samples, against
+// that side's edge there, as wide as the road is between them -- by its nearest sample (onRoadOf) a point between two
+// samples 4 m apart stood up to half a metre further off than it is (review, 2026-12-21)
+function inRoad(T, x, z) {
+  const i = sampleOf(T, routeNearest(T, x, z).s);
+  let best = null;
+  for (const j of [i - 1, i]) {
+    if (j < 0 || j + 1 >= T.N) continue;
+    const dx = T.X[j + 1] - T.X[j], dz = T.Z[j + 1] - T.Z[j], f = clamp(((x - T.X[j]) * dx + (z - T.Z[j]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const ox = x - T.X[j] - dx * f, oz = z - T.Z[j] - dz * f, d = Math.hypot(ox, oz);
+    if (!best || d < best.d) best = { d, j, f, k: ox * -dz + oz * dx > 0 ? 1 : 0 }; // its right, as the route's rx is
+  }
+  if (!best) return -Infinity;
+  const { d, j, f, k } = best;
+  return edgeOn(T, k, j) + (edgeOn(T, k, j + 1) - edgeOn(T, k, j)) * f - d;
+}
 function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
   const P = [], I = [];
-  // on the route's road as wide as it is there (onRoadOf): by the route's whole width, the shoulder of Al-Farabi going
+  // on the route's road as wide as it is there (inRoad): by the route's whole width, the shoulder of Al-Farabi going
   // on stopped 2 m short of Granfondo's narrower frontage road, a strip of bank between it and the route's own
-  const overRoute = (x, z) => onRoadOf(T, x, z) && !onOnward(sampleOf(T, routeNearest(T, x, z).s));
+  const overRoute = (x, z) => inRoad(T, x, z) > 0 && !onOnward(sampleOf(T, routeNearest(T, x, z).s));
   lines.forEach(l => {
     const others = roadsNear(T, lines.filter(m => m !== l).map(m => ({ w: m.r.w, q: m.q })));
     l.sides = [new Float32Array(l.q.length), new Float32Array(l.q.length)];
