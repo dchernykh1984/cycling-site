@@ -774,7 +774,21 @@ function outOfCuttings(T, cuts) {
     }
     return false;
   });
-  return r => {
+  // and its ends out of any cutting, on the land at its edge: three streets begun inside one hung over its floor
+  // (review, 2026-12-21)
+  const ends = r => {
+    let q = r.pts.map(p => xzOf(T, p));
+    const inside = p => inCutting(T, p.x, p.z);
+    if (!inside(q[0]) && !inside(q[q.length - 1])) return [r];
+    q = along(q, 3);
+    let a = 0, b = q.length - 1;
+    while (a < b && inside(q[a])) a++;
+    while (b > a && inside(q[b])) b--;
+    if (b - a < 1) return [];
+    return [{ ...r, pts: q.slice(a, b + 1).map(p => { const ll = unproj(p.x, p.z, T.origin); return [ll.lat, ll.lon]; }) }];
+  };
+  return r => (cut(r)).flatMap(x => x.onward || !x.pts || x.pts.length < 2 ? [x] : ends(x));
+  function cut(r) {
     if (!boxes.length || r.onward || !r.pts || r.pts.length < 2) return [r];
     const q = along(r.pts.map(p => xzOf(T, p)), 3), out = [];
     let run = [], cut = false;
@@ -786,7 +800,7 @@ function outOfCuttings(T, cuts) {
     if (run.length) out.push(run);
     return out.filter(k => k.length >= 2 && Math.hypot(k[k.length - 1].x - k[0].x, k[k.length - 1].z - k[0].z) >= 8)
       .map(k => ({ ...r, pts: k.map(p => { const ll = unproj(p.x, p.z, T.origin); return [ll.lat, ll.lon]; }) }));
-  };
+  }
 }
 function addUnderpasses(G, T, cuts, ground) {
   const P = [], I = [], W2 = [], WI = [];
