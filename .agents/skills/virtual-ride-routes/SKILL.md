@@ -319,6 +319,30 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   into `over`, so a rebuilt loop brings them back: take them out again --
   `test_nothing_stands_over_the_central_loop_s_descent` fails until then. Look at every `over` on the approach, from
   the saddle and from behind: a thin deck with its parapets reads as a bridge, one sitting in walls as a wall.
+- **Granfondo 2026, ridden in the app** (the maintainer, 2026-12-21; each looked for and fixed on every real map):
+  - *The land in steps.* The land by the route took the height of its nearest coarse point, 32 m apart: a stair along
+    every slope. `nearest()` (`js/track.js`) reads between them.
+  - *The land beside a tunnel.* Over a tunnel's zone it stood at the route's level, 1.2 m under the streets crossing
+    it; it comes up to the ground line over the ramp (`tunnelCover`).
+  - *A river level with the road.* The Big Almatinka and the Esentai ran flat across Al-Farabi's bridges: a river
+    under a route's bridge runs down to 4.5 m under the road in a channel of its own between walls, never rising, the
+    land over it left out (`riverProfile`, `channelRivers`, `addChannels`; rivers cannot flow up).
+  - *Under the shoulder at a U-turn.* Where the route crosses over a road going on down its cutting, OSM marks no
+    bridge: it is drawn as one, its sides and deck, its pavement ending 6 m short of the cutting's wall, the wall a
+    parapet (`overCuts`, `cutBeside`).
+  - *A slip road ending square.* Rozybakiev's slip road stopped in Al-Farabi's pavement: the route maker cuts a way
+    where it runs within 35 degrees of the route and half its width of its line, and the route is drawn narrower on
+    some stretches. A road stopping in the pavement goes on onto the route's road, turning onto it where it runs all
+    but alongside -- never down a tunnel's ramp, on a bridge or over a cutting (`reachRoute`): 147 of 148 such ends
+    on the real maps.
+  - *A street under the route at its level.* Zharokov's cutting under Al-Farabi lay under the land, two walls on the
+    grass, and the street going on from it rose onto the route: the land over an underpass's cutting is left out and
+    no street lies along it (`underCuts`, `outOfCuttings`);
+    `test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_over_it` holds it.
+  - *A sight as no-one knows it.* Kok-Tobe's TV tower was a lattice cone: it is a steel tube with two pods and a
+    striped antenna (`objects/tubetower.js`, from its lighting project's elevation); Esentai Tower, its mall and Nurly
+    Tau were boxes and cylinders. A city's calling card is drawn from its drawings and photos (Wikimedia Commons), the
+    old lattice tower kept a lattice; look at each from the saddle where the route passes it.
 
 ## Checks before calling a route done
 
