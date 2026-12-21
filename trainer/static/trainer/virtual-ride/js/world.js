@@ -64,7 +64,7 @@ function routeLand(T, x, z, n) {
   // round a tunnel and its ramps the land keeps the ground line up to their walls: the road goes down into a cutting,
   // the ground does not; inside the walls the land is left out (landMaterial)
   const cut = T.route.tunnels ? cutGround(T, n.s) : null;
-  if (cut != null) h = cut - 1.2;
+  if (cut != null) h = cut - 1.2 * (1 - tunnelCover(T, n.s));
   if (T.route.scenery !== 'gorge') {
     const far = n.d > T.route.width / 2 + RELIEF_FROM ? reliefAt(T, x, z) : null;
     if (far != null) { const k = clamp((n.d - T.route.width / 2 - RELIEF_FROM) / RELIEF_OVER, 0, 1); h += (far - 1.2 - h) * k * k * (3 - 2 * k); }
