@@ -367,8 +367,8 @@ export function startSounds(sky) {
     const T = SOUND_TABLE.tyres, c = Sound.ctx;
     if (!T || !c) return;
     const kind = T.bikes[settings.bikeType] ? settings.bikeType : 'road';
-    if (!tyre || tyre.kind !== kind) { if (tyre) tyreStop(tyre); Sound.tyre = tyre = tyreVoice(kind); } // Sound.tyre: told to a test
-    const now = c.currentTime, at = tyre.at = tyreAt(me.v * 3.6, T);
+    if (!tyre || tyre.kind !== kind) { if (tyre) tyreStop(tyre); Sound.tyre = tyre = tyreVoice(kind); } // told to the smoke test
+    const now = c.currentTime, at = tyre.at = tyreAt(paused ? 0 : me.v * 3.6, T); // a pause stands the bike still: rolled on, it was heard (review)
     tyre.layers.forEach(l => {
       tyreLayer(tyre, l, now);
       if (!l.src || (Math.abs(at.rate - l.rate) < 0.003 && Math.abs(at[l.part] - l.gain) < 0.003)) return; // no news
