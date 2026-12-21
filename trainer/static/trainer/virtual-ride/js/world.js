@@ -405,7 +405,7 @@ function buildWorld(route, seed) {
     .map(x => reachRoute(T, x, !gorge && !steppe ? 5 : 2.5)); // on to the route's road where they stop in its pavement
   const room = roomBeside(T, W), onRoad = roadsNear(T, drawn), o2 = {};
   cutBeside(T, cuttingLines(T), room); // the pavement short of every cutting's wall beside the route
-  const sideOf = (k, wide) => i => clamp(room[k][i] / 2, 0, wide);
+  const sideOf = (k, wide) => i => clamp(Math.min(room[k][i], free[k][i]) / 2, 0, wide);
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
   const mouth = (k, wide) => i => {
     sampleAt(T, T.D[i], o2); const off = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * .5), x = o2.x + o2.rx * off, z = o2.z + o2.rz * off;
@@ -413,14 +413,39 @@ function buildWorld(route, seed) {
     // left out anywhere across it (holesOf) -- by a cutting's edge it hung over the hole, a rider looking under it
     // (review, 2026-12-21) --, but by a tunnel and its ramps, whose walls stand on the land left out up to them
     const across = t => { const d = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * t); return overHole(T, o2.x + o2.rx * d, o2.z + o2.rz * d); };
-    return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || onRoadOf(T, x, z) || overCut(T, T.D[i]) || [i - 1, i, i + 1].some(j => atMouth[k][j] === 1)
+    // nor from an edge that lies on the road itself, round the inside of a turn drawn sharper than the road is wide --
+    // the far U-turn's tip at Granfondo, the shoulder's corner over the road a sample further round (2026-12-21)
+    const inner = (k ? 1 : -1) * (edge(k, i) + .05);
+    return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || onRoadOf(T, x, z) || onRoadOf(T, o2.x + o2.rx * inner, o2.z + o2.rz * inner)
+      || overCut(T, T.D[i]) || [i - 1, i, i + 1].some(j => atMouth[k][j] === 1)
       || (cutGround(T, T.D[i], 2) == null && [0, .5, 1].some(across));
   };
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
   const town = !gorge && !steppe, sideWide = town ? 5 : 2.5, sideLift = town ? .18 : .02;
-  // a road's mouth across the shoulder beside each sample, a metre apart: no shelf under it (addFills) and no shoulder
-  // there nor a sample either side, over the bank's slope from the one to the next -- the shelf left out under a
-  // shoulder still drawn hung it 1.5 m over the bank (review, 2026-12-04)
+  // and before any stretch's road straight out from the edge, half the land up to it: the room roomBeside leaves out
+  // -- a stretch within 2W + 20 m of this one along the route, a U-turn's other half --, and the road's own on the
+  // inside of a turn tighter than the shoulder is wide: round Granfondo's U-turn at its far end the inner shoulder
+  // folded over onto the road (2026-12-21). The road as each of its stretches between two samples within reach lays
+  // it, as wide as it is there with round ends (intoBand); the first the line out from the edge enters -- not one it
+  // starts on, its own and its neighbours'
+  const reach = W + 2 * sideWide, cells = Math.ceil(reach / ROUTE_CELL), o4 = {};
+  const free = [0, 1].map(k => Float32Array.from({ length: T.N }, (_, i) => {
+    sampleAt(T, T.D[i], o4);
+    const side = k ? 1 : -1, e = edge(k, i), nx = o4.rx * side, nz = o4.rz * side, px = o4.x + nx * e, pz = o4.z + nz * e;
+    const cx = Math.floor(px / ROUTE_CELL), cz = Math.floor(pz / ROUTE_CELL);
+    let first = Infinity;
+    for (let u = -cells; u <= cells; u++) for (let v = -cells; v <= cells; v++) for (const j of T.grid.get((cx + u) + ',' + (cz + v)) || []) {
+      if (j + 1 >= T.N) continue;
+      const h = Math.max(edge(0, j), edge(1, j), edge(0, j + 1), edge(1, j + 1));
+      const enter = intoBand(px, pz, nx, nz, T.X[j], T.Z[j], T.X[j + 1], T.Z[j + 1], h);
+      if (enter > .05 && enter < first) first = enter;
+    }
+    // and its outer corner on no road either, the turn drawn as a polygon: by the room straight out, a corner at the
+    // far U-turn's tip lay 0.6 m on the road a sample further round it
+    let w = Math.min(first, 2 * sideWide) / 2;
+    while (w > .25 && onRoadOf(T, px + nx * w, pz + nz * w)) w -= .25;
+    return Math.min(first, 2 * w);
+  }));
   const mouthNear = mouthsOf(T, W, drawn), o3 = {}, atMouth = [0, 1].map(k => Uint8Array.from({ length: T.N }, (_, i) => {
     sampleAt(T, T.D[i], o3);
     const e = edge(k, i), w = sideOf(k, sideWide)(i), side = k ? 1 : -1;
@@ -1051,4 +1076,28 @@ function addRelief(grp, T, rel, plain, x0, x1, z0, z1) {
   };
   mat.customProgramCacheKey = () => 'far-range-boxed';
   const relief = new THREE.Mesh(g, mat); relief.name = 'relief'; grp.add(relief);
+}
+// Where a line from (px, pz) along the unit (nx, nz) first comes within h of the segment a-b: the band round it with
+// round ends, convex, so the line is in it over one stretch [enter, leave]; -Infinity where it never is
+function intoBand(px, pz, nx, nz, ax, az, bx, bz, h) {
+  let enter = Infinity, leave = -Infinity;
+  const span = (a, b) => { if (a <= b) { enter = Math.min(enter, a); leave = Math.max(leave, b); } };
+  for (const [cx, cz] of [[ax, az], [bx, bz]]) {
+    const qx = cx - px, qz = cz - pz, t = qx * nx + qz * nz, off = qx * qx + qz * qz - t * t;
+    if (off < h * h) { const w = Math.sqrt(h * h - off); span(t - w, t + w); }
+  }
+  const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+  if (L > 1e-6) {
+    // across the segment's own box: along it from 0 to L, across it within h
+    const ux = dx / L, uz = dz / L, u0 = (px - ax) * ux + (pz - az) * uz, v0 = -(px - ax) * uz + (pz - az) * ux;
+    const un = nx * ux + nz * uz, vn = -nx * uz + nz * ux;
+    const slab = (p0, pn, lo, hi) => {
+      if (Math.abs(pn) < 1e-9) return p0 >= lo && p0 <= hi ? [-Infinity, Infinity] : null;
+      const a = (lo - p0) / pn, b = (hi - p0) / pn;
+      return [Math.min(a, b), Math.max(a, b)];
+    };
+    const su = slab(u0, un, 0, L), sv = slab(v0, vn, -h, h);
+    if (su && sv) span(Math.max(su[0], sv[0]), Math.min(su[1], sv[1]));
+  }
+  return leave >= enter ? enter : -Infinity;
 }
