@@ -350,11 +350,13 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     route's inner shoulder round its far U-turn by its middle, folded over onto the road; a road meeting Medeu's at a
     sharp angle by its corners, a quad between them showing through the asphalt as a grey wedge; and the route's bank
     at that U-turn lay over the road going on ahead from it, the road turned on grassed over. Each is kept off the
-    road across its whole width: a road going on's shoulder cut back to the route's edge (`addOnwardShoulders`), the
-    route's shoulder half the room to any stretch's road straight out from its edge, its corners off it too
-    (`intoBand`), a road meeting the route under its road by its whole quad, 30 cm under half a metre inside its edge
-    (`addRoads`), no bank over a road going on (`addFills`); `test_nothing_beside_the_route_s_road_lies_on_it` checks
-    every triangle of the shoulders, banks, medians and roads round every route.
+    road across its whole width: a road going on's shoulder cut back to the route's edge, by how far it lies on the
+    road between two samples (`addOnwardShoulders`, `inRoad`), the route's shoulder half the room to any stretch's road
+    or road going on straight out from its edge, its corners off them too (`intoBand`), a road meeting the route under
+    its road by its whole quad at the route's height between its samples -- by its nearest sample's, 4 m off on
+    Medeu's 14%, it stood 28 cm out (`addRoads`) --, no bank over a road going on (`addFills`);
+    `test_nothing_beside_the_route_s_road_lies_on_it` checks every triangle of the shoulders, banks, medians and roads
+    round every route against the route's road and the roads going on past its turns.
   - *A sight as no-one knows it.* Kok-Tobe's TV tower was a lattice cone: it is a steel tube with two pods and a
     striped antenna (`objects/tubetower.js`, from its lighting project's elevation); Esentai Tower, its mall and Nurly
     Tau were boxes and cylinders. A city's calling card is drawn from its drawings and photos (Wikimedia Commons), the

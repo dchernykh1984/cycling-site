@@ -741,8 +741,9 @@ Cosmostation's top); at a road's mouth, where a road meets the route, no shelf a
 road's edge, under the road meeting it -- the shelf hid the first metres of every such road, gaps in Medeu's shoulders
 (the maintainer, 2026-12-04); a road round the route keeps the slope across it, raised only where a fold of the land rises
 over it; nothing beside the road lies on it -- a shoulder, a bank, a median, or a road meeting it, which lies under it by
-its whole band, 30 cm under half a metre inside its edge -- and the route's shoulder is no wider than half the land to any
-stretch's road straight out from its edge, round a tight turn's inside too, nor any bank over a road going on past a turn
+its whole band at the route's height between its samples -- nor on a road going on past a turn, and the route's shoulder
+is no wider than half the land to any stretch's road or road going on straight out from its edge, round a tight turn's
+inside too, nor any bank over a road going on past a turn
 (the maintainer, 2026-12-21: Granfondo's frontage road and far U-turn, Medeu's grey wedge;
 `tests/e2e/test_virtual_ride_surroundings.py`); the land under a road going on past a turn lies under it as under the route's road, cut into a hill and filled
 under it -- up Medeu's serpentine the hillside ran over it (the maintainer, 2026-12-04); the road going on is at the
