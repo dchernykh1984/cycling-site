@@ -363,7 +363,9 @@ slider is moved into the pause while the pause is open, so a ride's sounds are s
 "Sound" and the slider, named "Sound: volume of the menu's music and the ride's sounds". A ride music volume kept from
 before (`rideMusicVol`) goes as the settings load, the menu's kept as the one.
 A ride's world is heard (the maintainer, 2026-12-19, tmp/tasks.txt task 25). Each stretch of a route is a zone -- a
-kids' map's biome by its name, a real map's land by its scenery (a city's park, a gorge's mountain, the steppe), a
+kids' map's biome by its name, a real map's land by its scenery (a city's town -- a street's traffic, recorded: a
+park's birds there were heard as a jungle, the maintainer, 2026-12-21 --, a gorge's mountain, the steppe), a route's
+own stretch a town where its zones say (the Cosmostation's through the city to the eco-post, there and back), a
 town's sounds rising as the buildings within 150 m of the road do -- with its beds, real stereo, looped (each round
 overlapping the next by 3 s, faded at equal power, so that no seam is heard), faded into the next zone's over 150 m
 either side of where it begins, the one falling as the other rises, and its calls now and then, left or right. What is
