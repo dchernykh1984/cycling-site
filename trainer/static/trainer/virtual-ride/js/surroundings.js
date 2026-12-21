@@ -190,10 +190,13 @@ function reachRoute(T, r, wide) {
       to = { x: o.x + o.rx * off, z: o.z + o.rz * off };
       if (gap(to.x, to.z) > -.5) continue;
     }
-    // never onto the route down a tunnel's ramp, on its bridge or over a cutting: no road joins it there, and one led
-    // on dived 3 m to it at Granfondo's tunnels
-    const at = routeNearest(T, to.x, to.z).s;
+    // never onto the route down a tunnel's ramp, on its bridge or over a cutting, nor led along an underpass's cutting:
+    // no road joins it there -- one led on dived 3 m to it at Granfondo's tunnels, one ran 27 m over a cutting's floor
+    const at = routeNearest(T, to.x, to.z).s, far = Math.hypot(to.x - q[e].x, to.z - q[e].z);
     if (cutGround(T, at, 5) != null || onBridge(T, at) || overCut(T, at)) continue;
+    let through = false;
+    for (let a = 0; a <= far && !through; a += 1) through = inCutting(T, q[e].x + (to.x - q[e].x) * a / (far || 1), q[e].z + (to.z - q[e].z) * a / (far || 1));
+    if (through) continue;
     const ll = unproj(to.x, to.z, T.origin);
     pts = end ? [...pts, [ll.lat, ll.lon]] : [[ll.lat, ll.lon], ...pts];
   }
@@ -669,9 +672,22 @@ function underCuts(T, W, route, ground) {
     if (!cross || cross.d > W) return;
     const floor = p => Math.min(ground(p.x, p.z) + .02, cross.y - UNDER_DEPTH_M + Math.max(0, Math.hypot(p.x - cross.x, p.z - cross.z) - u.w / 2 - W / 2 - 4) * UNDER_GRADE);
     const deep = q.filter(p => floor(p) < ground(p.x, p.z) - .3);
-    if (deep.length >= 2) out.push({ u, deep, floor, half: u.w / 2 + .3, land: deep.map(p => ground(p.x, p.z)) });
+    if (deep.length < 2) return;
+    const xs = deep.map(p => p.x), zs = deep.map(p => p.z), half = u.w / 2 + .3;
+    out.push({ u, deep, floor, half, land: deep.map(p => ground(p.x, p.z)), x0: Math.min(...xs) - half, x1: Math.max(...xs) + half, z0: Math.min(...zs) - half, z1: Math.max(...zs) + half });
   });
   return out;
+}
+// whether (x, z) lies in an underpass's cutting (underCuts), within m metres of its walls
+function inCutting(T, x, z, m = 0) {
+  return (T.underCuts || []).some(c => {
+    if (x < c.x0 - m || x > c.x1 + m || z < c.z0 - m || z > c.z1 + m) return false;
+    for (let i = 0; i + 1 < c.deep.length; i++) {
+      const a = c.deep[i], b = c.deep[i + 1], dx = b.x - a.x, dz = b.z - a.z, f = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (Math.hypot(x - a.x - dx * f, z - a.z - dz * f) < c.half + m) return true;
+    }
+    return false;
+  });
 }
 // A road round the route lying along an underpass's cutting -- the street going on from under the route, its own
 // OpenStreetMap way beside the cutting's -- is left out there, its pieces either side kept: on the land it hid the
