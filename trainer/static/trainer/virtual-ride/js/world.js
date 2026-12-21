@@ -429,6 +429,9 @@ function buildWorld(route, seed) {
   // it, as wide as it is there with round ends (intoBand); the first the line out from the edge enters -- not one it
   // starts on, its own and its neighbours'
   const reach = W + 2 * sideWide, cells = Math.ceil(reach / ROUTE_CELL), o4 = {}, span = [0, 0];
+  // and before a road going on past a turn, as wide as it is, none from an edge on it: the route's own pavement lay
+  // 1.4-2.3 m over Al-Farabi going on beside Granfondo's frontage road (review, 2026-12-21)
+  const ways = (T.onwardLines || []).map(l => ({ q: l.q, h: l.r.w / 2, box: l.box }));
   const free = [0, 1].map(k => Float32Array.from({ length: T.N }, (_, i) => {
     sampleAt(T, T.D[i], o4);
     const side = k ? 1 : -1, e = edge(k, i), nx = o4.rx * side, nz = o4.rz * side, px = o4.x + nx * e, pz = o4.z + nz * e;
@@ -441,6 +444,14 @@ function buildWorld(route, seed) {
       const e0 = Math.max(edge(0, j), edge(0, j + 1)), e1 = Math.max(edge(1, j), edge(1, j + 1)), h = (e0 + e1) / 2;
       const dx = T.X[j + 1] - T.X[j], dz = T.Z[j + 1] - T.Z[j], L = Math.hypot(dx, dz) || 1, mx = -dz / L * (e1 - e0) / 2, mz = dx / L * (e1 - e0) / 2;
       if (intoBand(px, pz, nx, nz, T.X[j] + mx, T.Z[j] + mz, T.X[j + 1] + mx, T.Z[j + 1] + mz, h, span) && span[0] > .05 && span[0] < first) first = span[0];
+    }
+    for (const w of ways) {
+      if (px < w.box[0] || px > w.box[1] || pz < w.box[2] || pz > w.box[3]) continue;
+      for (let j = 0; j + 1 < w.q.length; j++) {
+        if (!intoBand(px, pz, nx, nz, w.q[j].x, w.q[j].z, w.q[j + 1].x, w.q[j + 1].z, w.h, span) || span[1] <= 0) continue;
+        if (span[0] <= 0) return 0;
+        if (span[0] < first) first = span[0];
+      }
     }
     // and its outer corner on no road either, the turn drawn as a polygon: by the room straight out, a corner at the
     // far U-turn's tip lay 0.6 m on the road a sample further round it
