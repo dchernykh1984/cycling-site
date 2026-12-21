@@ -1,5 +1,5 @@
 """The virtual ride's sounds it makes itself (tmp/tasks.txt task 25): what is noise in nature -- wind, leaves, fizz,
-drips, a dragon's wings and fire, a volcano's rumble, a windmill's sails, ice cracking, a town's distant traffic -- and
+drips, a dragon's wings and fire, a volcano's rumble, a windmill's sails, ice cracking -- and
 a kids' map's chimes, made from seeded noise so that every build gives the same file. The site's own work (CC0).
 
 Each maker returns float32 samples at RATE, shaped (n, 2) for a bed heard all round, (n,) for a thing heard where it
@@ -324,29 +324,6 @@ def knocks(seed: int, seconds: float = 30) -> np.ndarray:
         _add(out, int(at * RATE), _pan(knock, pan))
         if rng.random() < 0.5:  # its neighbour knocks back
             _add(out, int((at + rng.uniform(0.08, 0.2)) * RATE), _pan(knock * 0.7, pan))
-    return _norm(out, 0.8)
-
-
-def town(seed: int, seconds: float = 45) -> np.ndarray:
-    """A town heard from a street: its traffic's distant hum, and a car going by now and then, from one side to the
-    other."""
-    rng = _rng(seed)
-    n = int(seconds * RATE)
-    out = np.zeros((n, 2))
-    for ch in range(2):
-        out[:, ch] = _band(_noise(rng, n, "brown"), 35, 420) * 0.5 + _band(_noise(rng, n, "pink"), 300, 1400) * 0.12
-        out[:, ch] *= _envelope(rng, n, 5, 0.7, 1.0)
-    at = rng.uniform(0, 4)
-    while at < seconds:
-        d = rng.uniform(3, 6)
-        m = int(d * RATE)
-        t = np.linspace(-1, 1, m)
-        shape = np.exp(-(t**2) * 6)
-        car = _band(rng.standard_normal(m), 120, 1800) * shape * rng.uniform(0.3, 0.7)
-        side = rng.choice([-1, 1])
-        a = (side * t * 0.8 + 1) * np.pi / 4
-        _add(out, int(at * RATE), np.stack([car * np.cos(a), car * np.sin(a)], axis=1))
-        at += rng.uniform(2.5, 9)
     return _norm(out, 0.8)
 
 

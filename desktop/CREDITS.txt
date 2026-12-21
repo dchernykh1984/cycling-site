@@ -106,7 +106,7 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
   scripts/virtual_ride/sounds.py
 - The rest made by the site itself (scripts/virtual_ride/sound_synth.py, CC0): wind, leaves, bamboo knocking,
   fizz, drips, chimes, a dragon's wings and fire, a butterfly's wings and a snail's squelch to a thumb, a
-  volcano, a windmill, ice, a town's traffic, a ride's moments, a rider's tyres
+  volcano, a windmill, ice, a ride's moments, a rider's tyres
 - CC-BY-3.0: https://creativecommons.org/licenses/by/3.0/ -- CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/ -- CC0-1.0: https://creativecommons.org/publicdomain/zero/1.0/
 - Short nature soundscape, Lamington National Park, Australia.ogg, ssimple (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Short_nature_soundscape%2C_Lamington_National_Park%2C_Australia.ogg: australia.mp3
 - Bear with cubs, Denali National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: baby-roar.mp3
@@ -177,6 +177,8 @@ Sounds (the page's and the sounds pack's: public domain, CC0 or CC BY; tmp/tasks
 - White-crowned sparrow, Grand Teton National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: sparrow.mp3
 - Guinea Pig Defense Sound.ogg, Guineapigmanual (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Guinea_Pig_Defense_Sound.ogg: squeak.mp3
 - Lesser Striped Swallow (Cecropis abyssinica) (022A-WA03044X0032-0002M0).ogg, British Library (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Lesser_Striped_Swallow_%28Cecropis_abyssinica%29_%28022A-WA03044X0032-0002M0%29.ogg: swallow.mp3
+- 184809 qubodup first-day-of-urban-spring-in-berlin-2013-04-14.flac, qubodup (CC0-1.0) -- https://commons.wikimedia.org/wiki/File:184809_qubodup_first-day-of-urban-spring-in-berlin-2013-04-14.flac: town.mp3
+- Bundesautobahn A6.flac, Erdie (CC-BY-3.0) -- https://commons.wikimedia.org/wiki/File:Bundesautobahn_A6.flac: town.mp3
 - Elephant voice - trumpeting.ogg, தகவலுழவன் (CC0-1.0) -- https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg: trumpet.mp3
 - Great Blue Turaco (Corythaeola cristata) (022A-WA03044X0043-0035M0).ogg, British Library (CC-BY-4.0) -- https://commons.wikimedia.org/wiki/File:Great_Blue_Turaco_%28Corythaeola_cristata%29_%28022A-WA03044X0043-0035M0%29.ogg: turaco.mp3
 - Yellow-rumped warbler, Grand Teton National Park, National Park Service (LicenseRef-Public-Domain) -- https://www.nps.gov/subjects/sound/gallery.htm: warbler.mp3
