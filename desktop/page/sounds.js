@@ -342,7 +342,8 @@ export function startSounds(sky) {
     ear.type = 'lowpass'; ear.frequency.value = T.ear; ear.Q.value = -3.01; // a lowpass's Q is in dB: Butterworth's
     body.connect(ear); ear.connect(Sound.bus);
     const layers = [['rustle', bike.rustle], ['buzz', bike.buzz]].filter(([, name]) => name)
-      .map(([part, name]) => ({ part, name, buf: null, asking: false, askAt: 0, src: null, g: null, rate: -1, gain: -1 }));
+      // each at its sound's gain in the table, as a bed is (review: the table's gain was read by nothing)
+      .map(([part, name]) => ({ part, name, loud: SOUND_TABLE.sounds[name].gain, buf: null, asking: false, askAt: 0, src: null, g: null, rate: -1, gain: -1 }));
     return { kind, body, ear, layers };
   }
   // a layer's loop, from anywhere in it, between its margins (whatever the MP3 adds at its ends); silent till its step
@@ -373,12 +374,13 @@ export function startSounds(sky) {
     tyre.layers.forEach(l => {
       if (!l.buf) { soundAskAgain(l, now); return; }
       if (!l.src) tyreStart(l, T, at);
-      if (Math.abs(at.rate - l.rate) < 0.003 && Math.abs(at[l.part] - l.gain) < 0.003) return; // no news
+      const gain = at[l.part] * l.loud;
+      if (Math.abs(at.rate - l.rate) < 0.003 && Math.abs(gain - l.gain) < 0.003) return; // no news
       // a file come while the bike rolls faded in, as a bed's first round is: it came in at once (review)
       const first = l.gain < 0;
-      l.rate = at.rate; l.gain = at[l.part];
+      l.rate = at.rate; l.gain = gain;
       l.src.playbackRate.setTargetAtTime(Math.max(0.01, at.rate), now, 0.05);
-      l.g.gain.setTargetAtTime(at[l.part], now, first ? SOUND_FIRST_S / 3 : 0.05);
+      l.g.gain.setTargetAtTime(gain, now, first ? SOUND_FIRST_S / 3 : 0.05);
     });
   }
   Sound.steps.push(tyres);
