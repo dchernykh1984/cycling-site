@@ -467,8 +467,10 @@ function onwardLand(T, x, z, h, n) {
 // apart, each had its 5 m laid over the other's lane (review, 2026-12-04). Each side's width at each point, 0 where
 // none is drawn, goes to l.sides (its banks start there, addFills)
 function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
-  const P = [], I = [], W = T.route.width;
-  const overRoute = (x, z) => { const n = routeNearest(T, x, z); return n.d < W / 2 && !onOnward(sampleOf(T, n.s)); };
+  const P = [], I = [];
+  // on the route's road as wide as it is there (onRoadOf): by the route's whole width, the shoulder of Al-Farabi going
+  // on stopped 2 m short of Granfondo's narrower frontage road, a strip of bank between it and the route's own
+  const overRoute = (x, z) => onRoadOf(T, x, z) && !onOnward(sampleOf(T, routeNearest(T, x, z).s));
   lines.forEach(l => {
     const others = roadsNear(T, lines.filter(m => m !== l).map(m => ({ w: m.r.w, q: m.q })));
     l.sides = [new Float32Array(l.q.length), new Float32Array(l.q.length)];
