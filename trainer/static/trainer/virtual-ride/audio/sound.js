@@ -125,9 +125,20 @@ function soundBiomeZones(T) {
     return [...out];
   };
 }
-// a real route: its land by its scenery, and a town's sounds as its buildings near the road rise
+// A route's town by its table's word (audio/zones.js routes "town", one of its points): from its start to that point on
+// its way there, and from it on its way back to the end; faded over SOUND_BLEND_M either side, as a zone is. 0 to 1 at s
+function soundTownTold(route) {
+  const id = ((SOUND_TABLE.routes || {})[route.id] || {}).town, points = route.points || [];
+  const there = id ? (points.find(p => p.id === id && p.way !== 'back') || {}).m : null;
+  const back = id ? (points.find(p => p.id === id && p.way === 'back') || {}).m : null;
+  const fade = x => Math.min(1, Math.max(0, x / (2 * SOUND_BLEND_M) + 0.5));
+  return s => Math.max(there == null ? 0 : fade(there - s), back == null ? 0 : fade(s - back));
+}
+// a real route: its land by its scenery, and a town's sounds as its buildings near the road rise -- or where its own
+// table says it runs through a town (audio/zones.js routes "town")
 function soundLandZones(T) {
   const route = T.route, land = SOUND_TABLE.land, base = land[route.scenery] || land.steppe, town = land.built;
+  const told = soundTownTold(route);
   const n = Math.max(1, Math.ceil(T.L / SOUND_STEP_M)), counts = new Float32Array(n + 1), o = {}, grid = new Map(), C = 100;
   (route.buildings || []).forEach(b => {
     const c = b.pts.reduce((a, p) => { const q = proj(p[0], p[1], T.origin); a.x += q.x / b.pts.length; a.z += q.z / b.pts.length; return a; }, { x: 0, z: 0 });
@@ -145,7 +156,8 @@ function soundLandZones(T) {
   const half = Math.round(SOUND_TOWN_SMOOTH_M / SOUND_STEP_M), built = new Float32Array(n + 1);
   for (let i = 0; i <= n; i++) { let a = 0, m = 0; for (let j = i - half; j <= i + half; j++) if (j >= 0 && j <= n) { a += counts[j]; m++; } built[i] = a / m; }
   return s => {
-    const f = T.L > 0 ? built[Math.min(n, Math.max(0, Math.round((((s % T.L) + T.L) % T.L) / SOUND_STEP_M)))] : 0;
+    const at = T.L > 0 ? (((s % T.L) + T.L) % T.L) : 0;
+    const f = Math.max(told(at), T.L > 0 ? built[Math.min(n, Math.max(0, Math.round(at / SOUND_STEP_M)))] : 0);
     if (!town || f < .01 || town === base) return [[base, 1]];
     return f > .99 ? [[town, 1]] : [[base, 1 - f], [town, f]];
   };
