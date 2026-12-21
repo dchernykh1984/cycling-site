@@ -395,13 +395,14 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
         page,
         live_server,
         """
+        // two vectors a box in the land's shader, with its material's own (its light is the vertex shader's) under a
+        // phone's 224: every map's, whatever leaves its land out
+        const holes = holesOf(T, W);
+        if (holes.length > 90) { out.push(r.id + ': ' + holes.length + ' boxes in its land'); return; }
         const cuts = T.underCuts || [];
         if (!cuts.length) return;
         out.push('seen:' + r.id);
-        const holes = holesOf(T, W), land = kids.find(m => m.name === 'land').geometry;
-        // two vectors a box in the land's shader, with its material's own (its light is the vertex shader's) under a
-        // phone's 224
-        if (holes.length > 90) { out.push(r.id + ': ' + holes.length + ' boxes in its land'); return; }
+        const land = kids.find(m => m.name === 'land').geometry;
         land.computeBoundingBox();
         const { min, max } = land.boundingBox, lp = land.parameters;
         const at = land.attributes.position;
