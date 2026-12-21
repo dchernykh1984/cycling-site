@@ -454,6 +454,47 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunnel(page: Page, live_server):
+    # the route crossing a cutting opened in the land -- an underpass's, a road's going on down its own -- where
+    # OpenStreetMap marks no bridge lay on a ribbon over it, nothing under its edges and no parapet; and taken from the
+    # cutting's middle line, a wide one's bridge was short of it by up to 6 m (review, 2026-12-21). Wherever the land
+    # under its road's middle or edges is left out, the route is on a bridge, in a tunnel, or over a cutting it bridges
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const holes = holesOf(T, W);
+        if (!holes.length) return;
+        out.push('seen:' + r.id);
+        const land = kids.find(m => m.name === 'land').geometry;
+        land.computeBoundingBox();
+        const { min, max } = land.boundingBox, lp = land.parameters, at = land.attributes.position;
+        const drawn = groundOf(at, min.x, min.z, max.x, max.z, lp.widthSegments, lp.heightSegments);
+        const gone = (x, z) => {
+          const y = drawn(x, z);
+          return holes.some(([a, b]) => {
+            const dx = x - a.x, dz = z - a.y, u = dx * a.z + dz * a.w, v = dz * a.z - dx * a.w;
+            const top = b.z + (b.w - b.z) * Math.min(1, Math.max(0, u / (2 * b.x) + .5)) + 1.5;
+            return Math.abs(u) < b.x && Math.abs(v) < b.y && y < top;
+          });
+        };
+        const o = {}, walled = s => bridgeSides(T).some(([a, b]) => s >= a && s <= b);
+        for (let s = 0; s < T.L; s += 2) {
+          if (walled(s) || cutGround(T, s, 2) != null || overCut(T, s)) continue;
+          sampleAt(T, s, o);
+          const i = sampleOf(T, s);
+          for (const off of [-edgeOn(T, 0, i), 0, edgeOn(T, 1, i)]) {
+            if (gone(o.x + o.rx * off, o.z + o.rz * off)) {
+              out.push(r.id + ': its road over land left out at ' + Math.round(s) + ' m'); return;
+            }
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_land_is_left_out_of_a_tunnel_and_its_cutting_from_wall_to_wall(page: Page, live_server):
     # the land is drawn in cells 40 m across: over a tunnel and its cutting it would span the road like a lid and cut
     # through the tunnel (Granfondo 2026's, the centre's under Al-Farabi), so its shader leaves it out in boxes along

@@ -593,37 +593,44 @@ function addOverpasses(G, T, W, decks, ground) {
 
 // --- the route's own bridges and tunnels: parapets along a bridge's edges; a tunnel's walls up its ramps to the
 // ground line and its roof, the crossing street's deck
-// Where the route crosses over a road going on down its cutting -- Granfondo's U-turn over Al-Farabi into its tunnel --
-// [from, to] metres along it: a bridge OpenStreetMap does not mark as one on the route's way. Drawn with no sides, a
-// rider looked under its edge and its pavement down into the cutting (the maintainer, 2026-12-21)
+// a route's own bridge as its sides are drawn, [from, to] metres along it
+const BRIDGE_SIDES_M = 6;
+const bridgeSides = T => (T.route.bridges || []).map(([i0, i1]) => [T.ptS[i0] - BRIDGE_SIDES_M, T.ptS[i1] + BRIDGE_SIDES_M]);
+// Where the route crosses over a cutting off its own bridges -- Granfondo's U-turn over Al-Farabi going on into its
+// tunnel, a road under the route where OpenStreetMap marks no bridge on its way, a river's channel wider than its
+// bridge --: [from, to] metres along it, wherever its road lies in a box the land leaves out (holesOf) but a tunnel's.
+// Drawn with no sides, a rider looked under its edge and its pavement down into the cutting (the maintainer,
+// 2026-12-21); taken from a cutting's middle line, 6 m either way, a wide or a slanting one was left open under up to
+// 6 m of the road, the Esentai's channel under 4 m by its bridge (review, 2026-12-21). A pavement beside a cutting is
+// cutBeside's
+const OVER_CUT_SIDE_M = .5, OVER_CUT_STEP_M = 1;
 function overCuts(T) {
   if (T.overCuts) return T.overCuts;
-  const W = T.route.width, at = [];
-  (T.onwardLines || []).forEach(l => l.q.forEach((p, j) => {
-    if (!l.cut[j]) return;
-    const n = routeNearest(T, p.x, p.z);
-    if (n.d < edgeOn(T, 1, sampleOf(T, n.s)) + l.r.w / 2) at.push(n.s);
-  }));
-  // and over a road down its own cutting under it (underCuts) where OpenStreetMap marks no bridge on the route's way:
-  // opened, seven of Granfondo's and the Old Town's crossed it on a ribbon with nothing under its edges (review, 2026-12-21)
-  const o = {};
-  (T.underCuts || []).forEach(c => c.deep.forEach((p, i) => {
-    if (c.floor(p) > c.land[i] - 1) return; // its ramp's shallow end, no bridge over it
-    const n = routeNearest(T, p.x, p.z); sampleAt(T, n.s, o);
-    const side = (p.x - o.x) * o.rx + (p.z - o.z) * o.rz >= 0 ? 1 : 0;
-    if (n.d < edgeOn(T, side, sampleOf(T, n.s)) + c.u.w / 2 && !onBridge(T, n.s)) at.push(n.s);
-  }));
+  const W = T.route.width, o = {}, at = [];
+  // every pass of the route by a box -- a road ridden there and back passes it twice, its nearest point one of them
+  holesOf(T, W).forEach(([a, b]) => {
+    const R = Math.hypot(b.x, b.y) + W + 8;
+    for (let s0 = 0; s0 <= T.L; s0 += 8) {
+      sampleAt(T, s0, o);
+      if (Math.hypot(o.x - a.x, o.z - a.y) > R) continue;
+      for (let s = s0; s < s0 + 8 && s <= T.L; s += OVER_CUT_STEP_M) {
+        if (cutGround(T, s, 2) != null) continue; // a tunnel and its ramps: walls of their own
+        sampleAt(T, s, o);
+        const i = sampleOf(T, s), l = edgeOn(T, 0, i), r = edgeOn(T, 1, i), offs = [-l, r]; // and its very edges
+        for (let off = -l - OVER_CUT_SIDE_M; off <= r + OVER_CUT_SIDE_M; off += OVER_CUT_STEP_M) offs.push(off);
+        if (offs.some(off => {
+          const dx = o.x + o.rx * off - a.x, dz = o.z + o.rz * off - a.y;
+          return Math.abs(dx * a.z + dz * a.w) < b.x && Math.abs(dz * a.z - dx * a.w) < b.y;
+        })) at.push(s);
+      }
+    }
+  });
   at.sort((a, b) => a - b);
   const spans = [];
-  at.forEach(s => { const last = spans[spans.length - 1]; if (last && s - last[1] < 12) last[1] = s; else spans.push([s, s]); });
-  // 6 m on either way, one crossing's pieces one bridge -- a parapet broke for 4 m over a cutting --, and short of the
-  // route's own bridges, whose sides it has
-  const padded = [];
-  spans.forEach(([a, b]) => { const last = padded[padded.length - 1]; if (last && a - 6 - last[1] < 10) last[1] = b + 6; else padded.push([a - 6, b + 6]); });
-  T.overCuts = padded.map(([a, b]) => {
-    bridgeSpans(T).forEach(([c, d]) => { if (a < d && b > c) { if (a < c) b = Math.min(b, c); else a = Math.max(a, d); } });
-    return [a, b];
-  }).filter(([a, b]) => b - a > 2);
+  at.forEach(s => { const last = spans[spans.length - 1]; if (last && s - last[1] < 10) last[1] = s; else spans.push([s, s]); });
+  // its sides' ends 2 m past the walls; the route's own bridges cut out of it, a piece either side
+  T.overCuts = spans.flatMap(([a, b]) => bridgeSides(T).reduce((parts, [c, d]) => parts.flatMap(([x, y]) => y <= c || x >= d ? [[x, y]]
+    : [[x, Math.min(y, c)], [Math.max(x, d), y]]), [[a - 2, b + 2]])).filter(([a, b]) => b - a > .5);
   return T.overCuts;
 }
 const overCut = (T, s) => overCuts(T).some(([a, b]) => s >= a && s <= b);
@@ -635,7 +642,7 @@ function addRouteStructures(G, T, W, ground) {
     wallOf(P, I, pts, .35);
   };
   (T.route.bridges || []).forEach(([i0, i1]) => {
-    const s0 = T.ptS[i0] - 6, s1 = T.ptS[i1] + 6;
+    const s0 = T.ptS[i0] - BRIDGE_SIDES_M, s1 = T.ptS[i1] + BRIDGE_SIDES_M;
     for (const k of [-1, 1]) edge(s0, s1, k * (W / 2 + .3), (s, p) => p.y - .6, (s, p) => p.y + 1.05);
     // its deck's underside, the river or the road under it in sight from below (its land cut away under it, carveRivers)
     const deck = [];
