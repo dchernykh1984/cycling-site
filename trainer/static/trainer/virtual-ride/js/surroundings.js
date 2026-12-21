@@ -257,7 +257,7 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       if (top != null) return top + .05;
       // the route's height across from it, between its samples: the nearest sample's, 4 m apart, stood up to 28 cm off
       // on Medeu's 14% at 13.2 km, and a road meeting it came up through its asphalt as a grey wedge (2026-12-21)
-      const y = routeAcross(T, p.x, p.z).y;
+      const y = routeAcross(T, p.x, p.z, n).y;
       if (n.d < W / 2 + .3 || byRoute(i)) return y - .05;
       return Math.max(y + (g - y) * clamp((n.d - W / 2) / 22, 0, 1), n.d > W / 2 + ROAD_JOIN_M ? land : -Infinity);
     };
@@ -396,8 +396,8 @@ function onwardUnder(T, W, r) {
 }
 // The route's height across from (x, z): on its line between its nearest sample and the one either side, and how far
 // off (d) and where along it (s) that is
-function routeAcross(T, x, z) {
-  const n = routeNearest(T, x, z), i = sampleOf(T, n.s), o = {};
+function routeAcross(T, x, z, n = routeNearest(T, x, z)) { // n: the route's nearest point, where already found
+  const i = sampleOf(T, n.s), o = {};
   let best = null;
   for (const j of [i - 1, i]) {
     if (j < 0 || j + 1 >= T.N) continue;
