@@ -397,7 +397,7 @@ function buildWorld(route, seed) {
     .flatMap(outOfCuttings(T, T.underCuts)) // not along an underpass's cutting
     .map(x => reachRoute(T, x, !gorge && !steppe ? 5 : 2.5)); // on to the route's road where they stop in its pavement
   const room = roomBeside(T, W), onRoad = roadsNear(T, drawn), o2 = {};
-  cutBeside(T, T.onwardLines, room);
+  cutBeside(T, cuttingLines(T), room); // the pavement short of every cutting's wall beside the route
   const sideOf = (k, wide) => i => clamp(room[k][i] / 2, 0, wide);
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
   const mouth = (k, wide) => i => {

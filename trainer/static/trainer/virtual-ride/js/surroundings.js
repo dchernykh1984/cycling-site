@@ -593,6 +593,14 @@ function addOverpasses(G, T, W, decks, ground) {
 
 // --- the route's own bridges and tunnels: parapets along a bridge's edges; a tunnel's walls up its ramps to the
 // ground line and its roof, the crossing street's deck
+// The cuttings opened in the land, as lines of points, each marked where it is down a metre or more, and their width:
+// a road's going on down its own past the route's turn (T.onwardLines), a road's under the route (underCuts), a river's
+// channel down to under the route's bridge (T.channels)
+function cuttingLines(T) {
+  return [...(T.onwardLines || []).map(l => ({ q: l.q, cut: l.cut, w: l.r.w })),
+    ...(T.underCuts || []).map(c => ({ q: c.deep, cut: c.deep.map((p, i) => c.floor(p) < c.land[i] - 1), w: c.u.w })),
+    ...(T.channels || []).map(c => ({ q: c.pts, cut: c.pts.map(() => true), w: 2 * c.half }))];
+}
 // a route's own bridge as its sides are drawn, [from, to] metres along it
 const BRIDGE_SIDES_M = 6;
 const bridgeSides = T => (T.route.bridges || []).map(([i0, i1]) => [T.ptS[i0] - BRIDGE_SIDES_M, T.ptS[i1] + BRIDGE_SIDES_M]);
@@ -958,15 +966,16 @@ function roomBeside(T, W) {
 // triangles, a rider looking under it (the maintainer, 2026-12-21)
 const CUT_BESIDE_M = 6;
 function cutBeside(T, lines, room) {
-  const o = {};
+  const o = {}, sides = bridgeSides(T);
   (lines || []).forEach(l => l.q.forEach((p, j) => {
     if (!l.cut[j]) return;
     const n = routeNearest(T, p.x, p.z), i = sampleOf(T, n.s);
+    if (sides.some(([a, b]) => n.s >= a && n.s <= b)) return; // a bridge's pavement is the bridge's
     sampleAt(T, T.D[i], o);
     const lat = (p.x - o.x) * o.rx + (p.z - o.z) * o.rz, side = lat > 0 ? 1 : 0;
     // to its wall's outer face; nearer than a pavement's width, no pavement there at all -- narrowed from one sample to
     // the next it ran out in a point over the wall
-    const free = Math.max(0, Math.abs(lat) - edgeOn(T, side, i) - l.r.w / 2 - .65), keep = free >= CUT_BESIDE_M ? 2 * free : 0;
+    const free = Math.max(0, Math.abs(lat) - edgeOn(T, side, i) - l.w / 2 - .65), keep = free >= CUT_BESIDE_M ? 2 * free : 0;
     for (let k = Math.max(0, i - 6); k <= Math.min(T.N - 1, i + 6); k++) room[side][k] = Math.min(room[side][k], keep);
   }));
 }
