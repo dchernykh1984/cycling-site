@@ -78,10 +78,14 @@ def test_a_road_the_route_meets_lies_under_its_road_where_they_cross(page: Page,
         out.push('seen:' + r.id);
         const p = roads.geometry.attributes.position;
         for (let i = 0; i < p.count; i++) {
-          const n = routeNearest(T, p.getX(i), p.getZ(i)), up = p.getY(i) - n.y;
+          const n = routeNearest(T, p.getX(i), p.getZ(i));
+          if (n.d >= W / 2 - .2) continue;
+          // against the route's height there, between its samples: its nearest sample's stood up to 28 cm off on
+          // Medeu's 14% (2026-12-21)
+          const up = p.getY(i) - routeAcross(T, p.getX(i), p.getZ(i)).y;
           // 4.5 m up and more: a road onto a bridge over the route, its end over the road's edge, clear of a rider
           // as the bridge's deck is; the valley drawn on past a finish (past T.L) is no road a rider rides
-          if (n.d < W / 2 - .2 && n.s <= T.L && overTunnel(T, n.s) == null && up > .05 && up < 4.5) {
+          if (n.s <= T.L && overTunnel(T, n.s) == null && up > .05 && up < 4.5) {
             out.push(r.id + ': a road ' + up.toFixed(2) + ' m over the route at ' + Math.round(n.s) + ' m');
             return;
           }

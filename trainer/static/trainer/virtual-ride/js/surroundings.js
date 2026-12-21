@@ -215,7 +215,7 @@ function reachRoute(T, r, wide) {
   }
   return pts === r.pts ? r : { ...r, pts };
 }
-const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1, ROAD_UNDER_M = .3, ROAD_DEEP_FROM_M = .5;
+const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1;
 // --- the roads round the route: on the ground, rising onto the route's own road where they meet it
 function addRoads(G, T, W, roads, ground, decks = []) {
   const P = [], I = [], WP = [], WI = [], ramps = rampsOf(T, roads, decks, ground), strips = [];
@@ -255,11 +255,11 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       // two never flicker; off its edge rising to it over 22 m, and never under the land beside it
       const top = overTunnel(T, n.s);
       if (top != null) return top + .05;
-      // well inside its edge deeper, ROAD_UNDER_M: laid by points 5 m apart, a quad between two of them a hand's breadth
-      // under it at their own places came up to the asphalt between them, the road there steep and turning (Medeu's at
-      // 13.2 km, by 2 cm) -- and showed through it
-      if (n.d < W / 2 + .3 || byRoute(i)) return n.y - (n.d < halfAt(T, n.s) - ROAD_DEEP_FROM_M ? ROAD_UNDER_M : .05);
-      return Math.max(n.y + (g - n.y) * clamp((n.d - W / 2) / 22, 0, 1), n.d > W / 2 + ROAD_JOIN_M ? land : -Infinity);
+      // the route's height across from it, between its samples: the nearest sample's, 4 m apart, stood up to 28 cm off
+      // on Medeu's 14% at 13.2 km, and a road meeting it came up through its asphalt as a grey wedge (2026-12-21)
+      const y = routeAcross(T, p.x, p.z).y;
+      if (n.d < W / 2 + .3 || byRoute(i)) return y - .05;
+      return Math.max(y + (g - y) * clamp((n.d - W / 2) / 22, 0, 1), n.d > W / 2 + ROAD_JOIN_M ? land : -Infinity);
     };
     // beside a tunnel's ramp a street runs up to its wall, never over its cutting: narrower where its edge would be
     // (Central loop's, by 0.6 m, hung 3 m over the road down the ramp)
