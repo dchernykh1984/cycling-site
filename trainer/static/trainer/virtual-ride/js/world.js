@@ -413,11 +413,9 @@ function buildWorld(route, seed) {
     // left out anywhere across it (holesOf) -- by a cutting's edge it hung over the hole, a rider looking under it
     // (review, 2026-12-21) --, but by a tunnel and its ramps, whose walls stand on the land left out up to them
     const across = t => { const d = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * t); return overHole(T, o2.x + o2.rx * d, o2.z + o2.rz * d); };
-    // nor from an edge that lies on the road itself, round the inside of a turn drawn sharper than the road is wide --
-    // the far U-turn's tip at Granfondo, the shoulder's corner over the road a sample further round (2026-12-21)
-    const inner = (k ? 1 : -1) * (edge(k, i) + .05);
-    return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || onRoadOf(T, x, z) || onRoadOf(T, o2.x + o2.rx * inner, o2.z + o2.rz * inner)
-      || overCut(T, T.D[i]) || [i - 1, i, i + 1].some(j => atMouth[k][j] === 1)
+    // nor from an edge that lies on the road itself (free 0, below)
+    return onOnward(i) || room[k][i] < 1 || free[k][i] === 0 || onRoad(x, z, 0) || onRoadOf(T, x, z) || overCut(T, T.D[i])
+      || [i - 1, i, i + 1].some(j => atMouth[k][j] === 1)
       || (cutGround(T, T.D[i], 2) == null && [0, .5, 1].some(across));
   };
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
@@ -436,27 +434,37 @@ function buildWorld(route, seed) {
     sampleAt(T, T.D[i], o4);
     const side = k ? 1 : -1, e = edge(k, i), nx = o4.rx * side, nz = o4.rz * side, px = o4.x + nx * e, pz = o4.z + nz * e;
     const cx = Math.floor(px / ROUTE_CELL), cz = Math.floor(pz / ROUTE_CELL);
-    let first = Infinity;
+    let first = Infinity, inside = false;
     for (let u = -cells; u <= cells; u++) for (let v = -cells; v <= cells; v++) for (const j of T.grid.get((cx + u) + ',' + (cz + v)) || []) {
       if (j + 1 >= T.N || Math.abs(j - i) <= 1) continue; // its own band and its neighbours', which the line starts in
+      // the same road ridden again, or a lane beside it, along it within its width: its edge this one's, no neighbour
+      // (roomBeside's own) -- taken as one, the Cosmostation's shoulders went where its road is ridden twice
+      if (Math.abs(T.TX[i] * T.TX[j] + T.TZ[i] * T.TZ[j]) > .9 && Math.abs((T.X[j] - T.X[i]) * -T.TZ[i] + (T.Z[j] - T.Z[i]) * T.TX[i]) < W / 2) continue;
       // a lane split off lies off the route's line (T.mid): its band round its own middle -- round the line, as wide
       // as its wider side, it reached past the lane by twice its offset at Medeu's forks (review, 2026-12-21)
       const e0 = Math.max(edge(0, j), edge(0, j + 1)), e1 = Math.max(edge(1, j), edge(1, j + 1)), h = (e0 + e1) / 2;
       const dx = T.X[j + 1] - T.X[j], dz = T.Z[j + 1] - T.Z[j], L = Math.hypot(dx, dz) || 1, mx = -dz / L * (e1 - e0) / 2, mz = dx / L * (e1 - e0) / 2;
-      if (intoBand(px, pz, nx, nz, T.X[j] + mx, T.Z[j] + mz, T.X[j + 1] + mx, T.Z[j + 1] + mz, h, span) && span[0] > .05 && span[0] < first) first = span[0];
+      if (!intoBand(px, pz, nx, nz, T.X[j] + mx, T.Z[j] + mz, T.X[j + 1] + mx, T.Z[j + 1] + mz, h, span)) continue;
+      if (span[0] < 0 && span[1] > 0) inside = true; // the edge within another stretch's band
+      if (span[0] > .05 && span[0] < first) first = span[0];
     }
     for (const w of ways) {
       if (px < w.box[0] || px > w.box[1] || pz < w.box[2] || pz > w.box[3]) continue;
       for (let j = 0; j + 1 < w.q.length; j++) {
-        if (!intoBand(px, pz, nx, nz, w.q[j].x, w.q[j].z, w.q[j + 1].x, w.q[j + 1].z, w.h, span) || span[1] <= 0) continue;
+        const a = w.q[j], b = w.q[j + 1], far = reach + w.h + Math.abs(b.x - a.x) + Math.abs(b.z - a.z);
+        if (Math.abs(a.x - px) > far || Math.abs(a.z - pz) > far) continue; // out of reach: no band to test
+        if (!intoBand(px, pz, nx, nz, a.x, a.z, b.x, b.z, w.h, span) || span[1] <= 0) continue;
         if (span[0] <= 0) return 0;
         if (span[0] < first) first = span[0];
       }
     }
-    // and its outer corner on no road either, the turn drawn as a polygon: by the room straight out, a corner at the
-    // far U-turn's tip lay 0.6 m on the road a sample further round it
+    // none from an edge on the road itself, round the inside of a turn drawn sharper than the road is wide, nor a
+    // corner on it -- the far U-turn's tip at Granfondo, its corner 0.6 m over the road a sample further round
+    // (2026-12-21) -- as the road is drawn (onRoadOf): a band's round ends cover more than the road at a sharp corner,
+    // and by them the U-turn's island lost its tip. Only where a band reaches the edge or comes within reach
+    if (inside && onRoadOf(T, px + nx * .05, pz + nz * .05)) return 0;
     let w = Math.min(first, 2 * sideWide) / 2;
-    while (w > .25 && onRoadOf(T, px + nx * w, pz + nz * w)) w -= .25;
+    if (inside || first < 2 * sideWide) while (w > .25 && onRoadOf(T, px + nx * w, pz + nz * w)) w -= .25;
     return Math.min(first, 2 * w);
   }));
   const mouthNear = mouthsOf(T, W, drawn), o3 = {}, atMouth = [0, 1].map(k => Uint8Array.from({ length: T.N }, (_, i) => {
