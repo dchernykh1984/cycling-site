@@ -4,9 +4,9 @@
 // fire as it breathes it, a geyser as it bursts, a windmill, lava pools and fumaroles, a pond, a river and the
 // volcano, a real map's rivers along their OpenStreetMap ways -- and the trees rustle as loud as the wind and as
 // many of them as stand round the camera; a dragon's or a butterfly's wings and a windmill's sails beat by beat as
-// they are drawn. What each says is the page's table (audio/zones.js "animals" and "things"); the files come in the
-// sounds pack, asked for each ride with the volume up: a thing whose sound has not come yet is silent, as on the
-// web.
+// they are drawn; and the rider's own tyres roll as fast as the wheels turn, each bike's own. What each says is the
+// page's table (audio/zones.js "animals", "things" and "tyres"); the files come in the sounds pack, asked for each
+// ride with the volume up: a thing whose sound has not come yet is silent, as on the web.
 import { lookOf, SEA_FROM_M } from './streams.js';
 
 const TREES_CELL_M = 20, TREES_NEAR_M = 40, TREES_FULL = 25; // the trees counted round the camera, as many as rustle fully
@@ -259,6 +259,15 @@ export function fireHow(s) {
   return { ref: (s.ref || 8) * (s.fireRef || 1), range: s.range * (s.fireRange || 1), rate: s.fireRate ?? s.rate ?? 1 };
 }
 
+// The rider's own tyres at kmh (the maintainer, 2026-12-21; audio/zones.js "tyres"): the loops played as much faster
+// as the speed is to the table's "at" -- the road's grain and the knobs' beat come as much faster --, the rustle as
+// loud as that to the power "louder" times "gain", and the knobs' buzz falling faster still below "at" ("slow"): at
+// 10 km/h it hummed like a motor, too loud for a tyre that slow. Still, it is silent
+export function tyreAt(kmh, T) {
+  const v = Math.max(0, kmh || 0) / T.at, loud = T.gain * v ** T.louder;
+  return { rate: v, rustle: loud, buzz: loud * Math.min(1, v) ** T.slow };
+}
+
 export function startSounds(sky) {
   if (typeof Sound === 'undefined' || typeof SOUND_TABLE === 'undefined') return null;
   Sound.night = () => nightOf(sky.light());
@@ -321,6 +330,53 @@ export function startSounds(sky) {
     const im = scenery && scenery.getObjectByName('trunks'), cells = im ? treeCells(im) : new Map();
     return (x, z) => treesNear(cells, x, z);
   }
+  // the tyres of the bike chosen: its loops through its body's filter and the ear's, into the world's sound -- heard as
+  // the ride is, faded with it --, each file asked for till it has come (the pack comes a few seconds into a ride)
+  let tyre = null;
+  const TYRE_ASK_S = 2;
+  function tyreVoice(kind) {
+    const T = SOUND_TABLE.tyres, bike = T.bikes[kind], c = Sound.ctx, body = c.createBiquadFilter(), ear = c.createBiquadFilter();
+    body.type = 'peaking'; [body.frequency.value, body.Q.value, body.gain.value] = bike.body;
+    ear.type = 'lowpass'; ear.frequency.value = T.ear; ear.Q.value = -3.01; // a lowpass's Q is in dB: Butterworth's
+    body.connect(ear); ear.connect(Sound.bus);
+    const layers = [['rustle', bike.rustle], ['buzz', bike.buzz]].filter(([, name]) => name)
+      .map(([part, name]) => ({ part, name, src: null, g: null, asking: false, askAt: 0, rate: -1, gain: -1 }));
+    return { kind, ctx: c, body, ear, layers };
+  }
+  function tyreLayer(v, l, now) {
+    if (l.src || l.asking || now < l.askAt) return;
+    l.asking = true;
+    soundLoad(l.name).then(buf => {
+      l.asking = false; l.askAt = v.ctx.currentTime + TYRE_ASK_S;
+      if (!buf || tyre !== v) return;
+      const T = SOUND_TABLE.tyres, src = v.ctx.createBufferSource(), g = v.ctx.createGain();
+      // looped between its margins, whatever the MP3 adds at its ends; from anywhere in it
+      src.buffer = buf; src.loop = true; src.loopStart = T.margin; src.loopEnd = T.margin + T.period;
+      src.playbackRate.value = Math.max(0.01, v.at ? v.at.rate : 0);
+      g.gain.value = v.at ? v.at[l.part] : 0;
+      src.connect(g); g.connect(v.body);
+      src.start(0, T.margin + Math.random() * T.period);
+      l.src = src; l.g = g;
+    });
+  }
+  function tyreStop(v) {
+    v.layers.forEach(l => { if (l.src) { try { l.src.stop(); } catch (e) { /* ended */ } l.g.disconnect(); } });
+    v.ear.disconnect();
+  }
+  function tyres() {
+    const T = SOUND_TABLE.tyres, c = Sound.ctx;
+    if (!T || !c) return;
+    const kind = T.bikes[settings.bikeType] ? settings.bikeType : 'road';
+    if (!tyre || tyre.kind !== kind) { if (tyre) tyreStop(tyre); Sound.tyre = tyre = tyreVoice(kind); } // Sound.tyre: told to a test
+    const now = c.currentTime, at = tyre.at = tyreAt(me.v * 3.6, T);
+    tyre.layers.forEach(l => {
+      tyreLayer(tyre, l, now);
+      if (!l.src || (Math.abs(at.rate - l.rate) < 0.003 && Math.abs(at[l.part] - l.gain) < 0.003)) return; // no news
+      l.rate = at.rate; l.gain = at[l.part];
+      l.src.playbackRate.setTargetAtTime(Math.max(0.01, at.rate), now, 0.05);
+      l.g.gain.setTargetAtTime(at[l.part], now, 0.05);
+    });
+  }
   let treesAt = 0;
   function frame(dt) {
     if (!world || !scenery) return;
@@ -337,6 +393,7 @@ export function startSounds(sky) {
     beatsDue(Sound.sources, camera.position, !!Sound.ctx, (s, name, share, d) => {
       soundShot(name, s.at({}), s.gain * share * soundEdge(d, s.range), s.ref, s.animal ? s : null, s.rate, true);
     }, dt, late);
+    tyres();
     // the trees' rustle, its count taken a few times a second
     const leaves = things.leaves;
     if (leaves && trees && ++treesAt % 10 === 0) {

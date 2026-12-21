@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { animalSource, beatsDue, bySize, fireHow, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, sailBeat, scaled, shotsDue, soundingChunk, treeCells, treesNear, wingBeat, wingUp } from '../page/sounds.js';
+import { animalSource, beatsDue, bySize, fireHow, joinedWays, leavesShare, nearestOnLine, nightOf, packAsker, riverPlace, sailBeat, scaled, shotsDue, soundingChunk, treeCells, treesNear, tyreAt, wingBeat, wingUp } from '../page/sounds.js';
 
 test('the night\'s sounds come in as the light goes: none by day, all at night, some in the dusk\'s glow', () => {
   assert.equal(nightOf({ day: 1, dusk: 0 }), 0);
@@ -293,4 +293,19 @@ test('a dragon\'s fire is at its gain far past the dragon\'s, heard on the volca
   shotsDue([quiet], cam, true, () => shots.push(['quiet']));
   assert.equal(shots.length, 1);
   assert.deepEqual(fireHow({ rate: 0.7, range: 120, ref: 10 }), { ref: 10, range: 120, rate: 0.7 }); // no reach: as the animal
+});
+
+test('a tyre rolls as fast as the wheels turn: its loop played as much faster, louder, the knobs\' buzz quieter still when slow', () => {
+  const T = { at: 30, gain: 1.4, louder: 1.2, slow: 1 };
+  assert.deepEqual(tyreAt(0, T), { rate: 0, rustle: 0, buzz: 0 }); // standing: silent
+  assert.deepEqual(tyreAt(-3, T), { rate: 0, rustle: 0, buzz: 0 }); // never backwards
+  const at = tyreAt(30, T);
+  assert.equal(at.rate, 1);
+  assert.ok(Math.abs(at.rustle - 1.4) < 1e-12 && Math.abs(at.buzz - 1.4) < 1e-12); // as it was made, as it was heard
+  const slow = tyreAt(15, T), fast = tyreAt(60, T);
+  assert.equal(slow.rate, 0.5);
+  assert.ok(Math.abs(slow.rustle - 1.4 * 0.5 ** 1.2) < 1e-12); // 7 dB down for half the speed
+  assert.ok(Math.abs(slow.buzz - slow.rustle * 0.5) < 1e-12); // the buzz 6 dB further down: at 10 km/h it hummed like a motor
+  assert.equal(fast.rate, 2);
+  assert.ok(Math.abs(fast.buzz - fast.rustle) < 1e-12); // above "at" the buzz goes with the rustle
 });
