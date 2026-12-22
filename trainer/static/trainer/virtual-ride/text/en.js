@@ -700,7 +700,7 @@ const TEXT_EN = {
     "seg.lapSlower": "Lap {n}: {t}, {d} slower than your best lap",
     "seg.fields": "What the segment window shows",
     "board.fields": "What the Nearby table shows",
-    "board.hint": "Four at most; a narrow screen shows the first three.",
+    "board.hint": "Four at most; where the table is short of room, the first three.",
     "board.f.power": "Power",
     "board.f.wkg": "W/kg",
     "board.f.gapT": "Time gap",

@@ -691,5 +691,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* the riders table's figures in the setup: a row a figure, its checkbox and, for an averaged one, what of it to show
    (js/board.js) */
 #boardFields{display:grid;gap:0;max-width:560px}
+/* a desktop under 1280 px keeps its table under 300 px, off the plates in the middle: its three columns a size smaller,
+   from the third on, so the names keep some letters (review, 1200 x 720) */
+@media (min-width:1200px) and (max-width:1279px) and (min-height:720px){
+  #board{font-size:calc(20px - (var(--n,2) - 2) * 3px)} /* two columns 20 px, as everywhere on a desktop */
+  #board ol{gap:4px calc(12px - (var(--n,2) - 2) * 3px)}
+}
 .board-field{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px}
 .board-field select{min-height:44px}

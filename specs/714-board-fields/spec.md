@@ -30,8 +30,10 @@ answers to its four questions).
   over 3 s", "Average over 10 s", "Average over 30 s" -- the words and choices of "Show" in the Devices block
   (`AVG_CHOICES`, `js/bluetooth.js`). The frame shows in every mode, a workout too (a group workout has riders nearby,
   answer 4 of 2026-12-23).
-- **FR-714-003**: At most four figures are ticked; with four, the others cannot be ticked until one is unticked. A
-  phone (the page's narrow layout) shows the first three ticked, by the figures' order.
+- **FR-714-003**: At most four figures are ticked; with four, the others cannot be ticked until one is unticked, and
+  the last one ticked stays. Where the table has no room for four -- the page's narrow layout (760 px and less, a screen
+  held sideways) and a desktop under 1280 px, its table kept off the plates in the middle -- it shows the first three
+  ticked, by the figures' order. A phone under 641 px, or held sideways, shows no table, as before.
 - **FR-714-004**: A rider who never chose sees power (now) and time gap, as before.
 - **FR-714-005**: The columns go in the figures' order; units in a header row, numbers alone in the cells; the rider's
   own row leaves the two gaps and the height difference empty.

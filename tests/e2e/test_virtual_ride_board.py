@@ -406,3 +406,13 @@ def _places_in(page: Page, group: dict) -> list[str]:
             return [...cells].map(e => e.textContent); }""",
         group,
     )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_desktop_under_1280_px_shows_three_columns_with_room_for_the_names(page: Page, live_server):
+    # (review) at 1200 x 720 the table is kept off the plates in the middle: four columns left a name its ellipsis
+    board = {"fields": {"power": True, "speed": True, "cad": True, "bib": True}}
+    _race_with_bots(page, live_server, size=(1200, 720), lang="kk", board=board)
+    assert len(page.evaluate(_HEADS)) == 3
+    names = page.evaluate("[...document.querySelectorAll('#boardList li:not(.units) .nm')].map(e => e.clientWidth)")
+    assert min(names) >= 60, names
