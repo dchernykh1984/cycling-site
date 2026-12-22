@@ -16,6 +16,7 @@
    {
     "kind": "free",
     "min": 5,
+    "role": "warmup",
     "cues": [
      {
       "at_s": 0,
@@ -29,6 +30,7 @@
     "kind": "power",
     "min": 1,
     "w": 100,
+    "role": "interval",
     "cues": [
      {
       "at_s": 0,
@@ -41,147 +43,176 @@
    {
     "kind": "power",
     "min": 1,
-    "w": 120
+    "w": 120,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 140
+    "w": 140,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 160
+    "w": 160,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 180
+    "w": 180,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 200
+    "w": 200,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 220
+    "w": 220,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 240
+    "w": 240,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 260
+    "w": 260,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 280
+    "w": 280,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 300
+    "w": 300,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 320
+    "w": 320,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 340
+    "w": 340,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 360
+    "w": 360,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 380
+    "w": 380,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 400
+    "w": 400,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 420
+    "w": 420,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 440
+    "w": 440,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 460
+    "w": 460,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 480
+    "w": 480,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 500
+    "w": 500,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 520
+    "w": 520,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 540
+    "w": 540,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 560
+    "w": 560,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 580
+    "w": 580,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 600
+    "w": 600,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 620
+    "w": 620,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 640
+    "w": 640,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 660
+    "w": 660,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 680
+    "w": 680,
+    "role": "interval"
    }
   ],
   "test_rule": "ramp_1m_75"
@@ -203,6 +234,7 @@
    {
     "kind": "free",
     "min": 5,
+    "role": "warmup",
     "cues": [
      {
       "at_s": 0,
@@ -216,6 +248,7 @@
     "kind": "power",
     "min": 1,
     "w": 40,
+    "role": "interval",
     "cues": [
      {
       "at_s": 0,
@@ -228,147 +261,176 @@
    {
     "kind": "power",
     "min": 1,
-    "w": 50
+    "w": 50,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 60
+    "w": 60,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 70
+    "w": 70,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 80
+    "w": 80,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 90
+    "w": 90,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 100
+    "w": 100,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 110
+    "w": 110,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 120
+    "w": 120,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 130
+    "w": 130,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 140
+    "w": 140,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 150
+    "w": 150,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 160
+    "w": 160,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 170
+    "w": 170,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 180
+    "w": 180,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 190
+    "w": 190,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 200
+    "w": 200,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 210
+    "w": 210,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 220
+    "w": 220,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 230
+    "w": 230,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 240
+    "w": 240,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 250
+    "w": 250,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 260
+    "w": 260,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 270
+    "w": 270,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 280
+    "w": 280,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 290
+    "w": 290,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 300
+    "w": 300,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 310
+    "w": 310,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 320
+    "w": 320,
+    "role": "interval"
    },
    {
     "kind": "power",
     "min": 1,
-    "w": 330
+    "w": 330,
+    "role": "interval"
    }
   ],
   "test_rule": "ramp_1m_75"
@@ -390,6 +452,7 @@
    {
     "kind": "free",
     "min": 10,
+    "role": "warmup",
     "cues": [
      {
       "at_s": 0,
@@ -401,11 +464,13 @@
    },
    {
     "kind": "free",
-    "min": 5
+    "min": 5,
+    "role": "rest"
    },
    {
     "kind": "free",
     "min": 20,
+    "role": "interval",
     "cues": [
      {
       "at_s": 0,
@@ -418,6 +483,7 @@
    {
     "kind": "free",
     "min": 10,
+    "role": "cooldown",
     "cues": [
      {
       "at_s": 0,
@@ -447,6 +513,7 @@
    {
     "kind": "free",
     "min": 10,
+    "role": "warmup",
     "cues": [
      {
       "at_s": 0,
@@ -459,22 +526,7 @@
    {
     "kind": "free",
     "min": 8,
-    "cues": [
-     {
-      "at_s": 0,
-      "text_ru": "8 \u043c\u0438\u043d\u0443\u0442 \u043d\u0430 \u043f\u0440\u0435\u0434\u0435\u043b\u0435",
-      "text_kk": "8 \u043c\u0438\u043d\u0443\u0442 \u0448\u0435\u0433\u0456\u04a3\u0456\u0437\u0434\u0435",
-      "text_en": "8 minutes at your limit"
-     }
-    ]
-   },
-   {
-    "kind": "free",
-    "min": 10
-   },
-   {
-    "kind": "free",
-    "min": 8,
+    "role": "interval",
     "cues": [
      {
       "at_s": 0,
@@ -487,6 +539,25 @@
    {
     "kind": "free",
     "min": 10,
+    "role": "rest"
+   },
+   {
+    "kind": "free",
+    "min": 8,
+    "role": "interval",
+    "cues": [
+     {
+      "at_s": 0,
+      "text_ru": "8 \u043c\u0438\u043d\u0443\u0442 \u043d\u0430 \u043f\u0440\u0435\u0434\u0435\u043b\u0435",
+      "text_kk": "8 \u043c\u0438\u043d\u0443\u0442 \u0448\u0435\u0433\u0456\u04a3\u0456\u0437\u0434\u0435",
+      "text_en": "8 minutes at your limit"
+     }
+    ]
+   },
+   {
+    "kind": "free",
+    "min": 10,
+    "role": "cooldown",
     "cues": [
      {
       "at_s": 0,
@@ -544,6 +615,7 @@
     "to": {
      "pct": 65
     },
+    "role": "warmup",
     "cues": [
      {
       "at_s": 0,
@@ -567,6 +639,7 @@
     "to": {
      "pct": 50
     },
+    "role": "cooldown",
     "cues": [
      {
       "at_s": 0,
@@ -602,6 +675,7 @@
     "to": {
      "pct": 75
     },
+    "role": "warmup",
     "cues": [
      {
       "at_s": 0,
@@ -618,12 +692,14 @@
      {
       "kind": "power",
       "min": 15,
-      "pct": 80
+      "pct": 80,
+      "role": "interval"
      },
      {
       "kind": "power",
       "min": 5,
-      "pct": 55
+      "pct": 55,
+      "role": "rest"
      }
     ]
    },
@@ -631,6 +707,7 @@
     "kind": "power",
     "min": 10,
     "pct": 50,
+    "role": "cooldown",
     "cues": [
      {
       "at_s": 0,
@@ -666,6 +743,7 @@
     "to": {
      "pct": 75
     },
+    "role": "warmup",
     "cues": [
      {
       "at_s": 0,
@@ -682,12 +760,14 @@
      {
       "kind": "power",
       "min": 12,
-      "pct": 90
+      "pct": 90,
+      "role": "interval"
      },
      {
       "kind": "power",
       "min": 4,
-      "pct": 55
+      "pct": 55,
+      "role": "rest"
      }
     ]
    },
@@ -695,6 +775,7 @@
     "kind": "power",
     "min": 8,
     "pct": 50,
+    "role": "cooldown",
     "cues": [
      {
       "at_s": 0,
@@ -730,6 +811,7 @@
     "to": {
      "pct": 75
     },
+    "role": "warmup",
     "cues": [
      {
       "at_s": 0,
@@ -746,12 +828,14 @@
      {
       "kind": "power",
       "min": 3,
-      "pct": 115
+      "pct": 115,
+      "role": "interval"
      },
      {
       "kind": "power",
       "min": 3,
-      "pct": 50
+      "pct": 50,
+      "role": "rest"
      }
     ]
    },
@@ -759,6 +843,7 @@
     "kind": "power",
     "min": 10,
     "pct": 50,
+    "role": "cooldown",
     "cues": [
      {
       "at_s": 0,
@@ -794,6 +879,7 @@
     "to": {
      "pct": 70
     },
+    "role": "warmup",
     "cues": [
      {
       "at_s": 0,
@@ -810,12 +896,14 @@
      {
       "kind": "power",
       "min": 0.25,
-      "pct": 200
+      "pct": 200,
+      "role": "interval"
      },
      {
       "kind": "power",
       "min": 4.75,
-      "pct": 50
+      "pct": 50,
+      "role": "rest"
      }
     ]
    },
@@ -823,6 +911,7 @@
     "kind": "power",
     "min": 10,
     "pct": 50,
+    "role": "cooldown",
     "cues": [
      {
       "at_s": 0,
