@@ -2,12 +2,17 @@
 an invite-only or hidden event holding a ride -- the one it is raced for, or the one its page opens -- keeps it out of
 every other member's lobby, list of who is on the page and road."""
 
+from datetime import timedelta
+
+from django.db import connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from accounts.models import User
 from calendar_app.models import Competition, CompetitionInvite
 from registrations.tests import make_competition, make_user
-from trainer.models import GroupRide
+from trainer.models import GroupRide, LiveRider
 
 API = "/api/v1/virtual-ride"
 
@@ -164,3 +169,38 @@ class RoadTests(ClosedRideTestCase):
         self.riding(self.stranger, None)
         self.assertEqual(self.road_of(self.stranger, None), {self.invited.pk})
         self.assertEqual(self.road_of(self.invited, self.ride), {self.stranger.pk})
+
+
+class PresenceQueriesTests(ClosedRideTestCase):
+    """The page asks every second: who is on it costs the same however many races its members ride."""
+
+    def racing(self, many: int):
+        """``many`` members on the page, each riding a race with protocols of its own -- cancelled, so that the
+        lobby's list of races stays as it was and only the list of who is on the page meets them."""
+        for _ in range(many):
+            event = make_competition(submitted_by=self.host)
+            race = GroupRide.objects.create(
+                route="granfondo",
+                host=self.host,
+                competition=event,
+                start_at=timezone.now() + timedelta(minutes=10),
+                cancelled=True,
+            )
+            rider = _member(f"racer{GroupRide.objects.count()}")
+            LiveRider.objects.create(
+                user=rider, status=LiveRider.Status.RIDE, route="granfondo", group=race, updated_at=timezone.now()
+            )
+
+    def queries(self, client) -> int:
+        with CaptureQueriesContext(connection) as asked:
+            answer = client.post(f"{API}/presence", {"status": "lobby"}, content_type="application/json")
+        self.assertEqual(answer.status_code, 200, answer.content)
+        return len(asked)
+
+    def test_the_list_of_who_is_on_the_page_costs_the_same_however_many_races_are_ridden(self):
+        lobby = self.client_of(self.stranger)
+        self.racing(1)
+        self.queries(lobby)  # the member's own row made
+        one = self.queries(lobby)
+        self.racing(3)
+        self.assertEqual(self.queries(lobby), one)

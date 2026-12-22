@@ -13,7 +13,7 @@ from typing import Annotated, Any
 
 from django.conf import settings as site_settings
 from django.db import IntegrityError, transaction
-from django.db.models import Q, prefetch_related_objects
+from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -670,31 +670,34 @@ def _sees_event(user, competition: Competition) -> bool:
     )
 
 
-def _shown(group: GroupRide, user, closed: bool | None = None) -> bool:
+def _shown(group: GroupRide, user, closed: bool | None = None, member: bool | None = None) -> bool:
     """A ride or race an event holds is the business of whoever may open the event, its host and its riders; any other
     is everybody's. The events that hold it are the one it is raced for and those whose page opens it: an invite-only
     event made from a ride gathered on the page kept it in every lobby (specs/716-invite-only-virtual-rides). A closed
-    one (live.closed_rides; ``closed`` when the caller asked for many at once) is shown to whoever may open one of its
-    events; a race with protocols otherwise to whoever may open its event. A lobby lists, a link opens and joining
-    takes only a race shown to the member: one whose event they cannot open would send them to register on a page
-    that does not open for them."""
+    one (live.closed_rides; ``closed`` and ``member`` when the caller asked for many at once) is shown to whoever may
+    open one of its events; a race with protocols otherwise to whoever may open its event, whatever else opens it. A
+    lobby lists, a link opens and joining takes only a race shown to the member: one whose event they cannot open would
+    send them to register on a page that does not open for them."""
     if group.host_id == user.pk:
         return True
     closed = live.is_closed(group) if closed is None else closed
     event = group.competition
     if event is None and not closed:
         return True
-    if any(m.user_id == user.pk for m in group.memberships.all()):
+    if member is None:
+        member = any(m.user_id == user.pk for m in group.memberships.all())
+    if member:
         return True
     if closed:
         return any(_sees_event(user, held) for held in live.events_of(group))
     return event is not None and _sees_event(user, event)
 
 
-def _shown_among(groups: list[GroupRide], user) -> list[GroupRide]:
-    """The rides and races of ``groups`` shown to the member (_shown): which are closed asked once for them all."""
+def _shown_among(groups: list[GroupRide], user, members: set[int] | None = None) -> list[GroupRide]:
+    """The rides and races of ``groups`` shown to the member (_shown): which are closed asked once for them all;
+    ``members``, the ones of them the member is in, when the groups do not bring their memberships along."""
     closed = set(live.closed_rides().filter(pk__in=[g.pk for g in groups]).values_list("pk", flat=True))
-    return [g for g in groups if _shown(g, user, g.pk in closed)]
+    return [g for g in groups if _shown(g, user, g.pk in closed, None if members is None else g.pk in members)]
 
 
 def _event_out(competition: Competition, registered: bool) -> RaceEventOut:
@@ -1922,8 +1925,11 @@ def presence(request, payload: PresenceIn):
         listed = [g for g in live.open_groups(now, pk=me_row.group_id) if g.start_at > now]
     registered = race.registered_for(request.auth, {g.competition_id for g in listed if g.competition_id})
     groups = [_group_out(g, request.auth, registered) for g in listed]
+    # whose ride or race to name: a few queries, however many are ridden -- the page asks every second
     ridden = list({r.group_id: r.group for r in online_rows if r.group is not None}.values())
-    prefetch_related_objects(ridden, "memberships")
-    shown = {g.pk for g in _shown_among(ridden, request.auth)}
+    member_of = set(
+        GroupRideMember.objects.filter(user=request.auth, group__in=ridden).values_list("group_id", flat=True)
+    )
+    shown = {g.pk for g in _shown_among(ridden, request.auth, member_of)}
     online_out = [OnlineOut(**_online_out(r, r.group_id in shown)) for r in online_rows]
     return PresenceOut(server_now=now, online=online_out, groups=groups, riders=riders)
