@@ -253,6 +253,17 @@ def test_the_member_s_own_lap_is_not_said_over_another_s_ride(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_eye_is_said_in_words_over_the_table(page: Page, live_server):
+    """Review of #715, cycle 1: the interface's rule 8 -- an icon never carries its meaning alone."""
+    _riding_beside_them(page, live_server)
+    legend = page.locator("#board .bh-watch")
+    expect(legend).to_be_visible()
+    expect(legend).to_contain_text(page.evaluate("t('watch.row')"))
+    page.evaluate("() => { bots.forEach(b => { b.watchable = false; }); updateHUD(readInput(), 0); }")
+    expect(legend).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
     """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
     own rider far off, and the member's own count of stars stood over another's ride."""
