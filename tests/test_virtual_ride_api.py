@@ -82,7 +82,8 @@ class TrainerSettingsTests(MemberClientMixin, TestCase):
         )
 
     def test_nothing_kept_yet_is_an_empty_copy_of_no_stamp(self):
-        self.assertEqual(self.anna.get(f"{API}/settings").json(), {"settings": {}, "saved_at": 0})
+        # and no weight logged on Training (FR-712-050)
+        self.assertEqual(self.anna.get(f"{API}/settings").json(), {"settings": {}, "saved_at": 0, "weight_kg": None})
 
     def test_the_settings_are_kept_as_they_came_under_the_site_s_stamp(self):
         chosen = {"height": 191, "mass": 82, "circ": 2146, "plan": {"steps": [{"f": 2, "r": 6, "min": 5}]}}
@@ -90,7 +91,10 @@ class TrainerSettingsTests(MemberClientMixin, TestCase):
         answer = self.put(self.anna, chosen, 0).json()
         self.assertEqual((answer["settings"], answer["accepted"]), (chosen, True))
         self.assertGreaterEqual(answer["saved_at"], before)
-        self.assertEqual(self.anna.get(f"{API}/settings").json(), {"settings": chosen, "saved_at": answer["saved_at"]})
+        self.assertEqual(
+            self.anna.get(f"{API}/settings").json(),
+            {"settings": chosen, "saved_at": answer["saved_at"], "weight_kg": None},
+        )
 
     def test_a_page_that_had_the_copy_kept_replaces_it(self):
         first = self.put(self.anna, {"height": 191}, 0).json()
@@ -109,7 +113,7 @@ class TrainerSettingsTests(MemberClientMixin, TestCase):
     def test_each_member_has_their_own(self):
         self.put(self.anna, {"height": 191}, 0)
         boris = self.member(_user("boris"))
-        self.assertEqual(boris.get(f"{API}/settings").json(), {"settings": {}, "saved_at": 0})
+        self.assertEqual(boris.get(f"{API}/settings").json(), {"settings": {}, "saved_at": 0, "weight_kg": None})
 
     def test_a_guest_keeps_nothing(self):
         self.assertEqual(self.client.get(f"{API}/settings").status_code, 401)

@@ -61,7 +61,7 @@ from trainer.models import (
     TrainerSettings,
     VirtualRide,
 )
-from training import saving
+from training import saving, weight
 
 logger = logging.getLogger(__name__)
 router = Router(tags=["virtual-ride"])
@@ -169,12 +169,16 @@ class TrainerSettingsIn(Schema):
     # the page's own object, kept as it comes; base is the account's stamp of the copy the page last had (0: none)
     settings: dict[str, Any]
     base: int = Field(ge=0, le=10**15)
+    # the rider's own day, for a weight changed in the settings (Training's weight log, FR-712-050)
+    day: date | None = None
 
 
 class TrainerSettingsOut(Schema):
     settings: dict[str, Any]
     # the site's clock, in ms, when the copy kept was saved; 0 while nothing is kept
     saved_at: int
+    # the weight log's latest (Training, FR-712-050): a page with no settings of its own rides with it
+    weight_kg: float | None = None
 
 
 class TrainerSettingsKeptOut(TrainerSettingsOut):
@@ -1501,7 +1505,11 @@ def my_records(request):
 @router.get("/settings", response=TrainerSettingsOut, auth=virtual_ride_auth, summary="My settings on the trainer page")
 def my_settings(request):
     kept = TrainerSettings.objects.filter(user=request.auth).first()
-    return TrainerSettingsOut(settings=kept.data if kept else {}, saved_at=kept.saved_at if kept else 0)
+    entry = weight.latest(request.auth)
+    return TrainerSettingsOut(
+        settings=kept.data if kept else {}, saved_at=kept.saved_at if kept else 0,
+        weight_kg=float(entry.kg) if entry else None,
+    )  # fmt: skip
 
 
 @router.put(
@@ -1520,7 +1528,11 @@ def keep_settings(request, payload: TrainerSettingsIn):
         accepted = payload.base >= kept.saved_at
         if accepted:
             now = int(timezone.now().timestamp() * 1000)
-            kept.data, kept.saved_at = payload.settings, max(now, kept.saved_at + 1)
+            day = payload.day or timezone.localdate()
+            data, accepted = weight.from_ride(
+                request.auth, payload.settings, (kept.data or {}).get("mass"), kept.saved_at == 0, day
+            )
+            kept.data, kept.saved_at = data, max(now, kept.saved_at + 1)
             kept.save(update_fields=["data", "saved_at", "updated_at"])
     return TrainerSettingsKeptOut(settings=kept.data, saved_at=kept.saved_at, accepted=accepted)
 
