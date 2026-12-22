@@ -496,7 +496,8 @@ Beside it an organizer, on a site with a Discord bot, finds "Create a Discord ro
 settings and so with the account): the ride or race it gathers gets a voice channel on the club's server, named
 after its start and route, under the category the site names, with an invitation that never runs out; its card links
 it, and a refusal of Discord's keeps the race and is said in words -- a server or a category with no room for
-another channel (500 on a server, 50 in a category) so named. A room lasts the day of the start and the whole day
+another channel (500 on a server, 50 in a category) so named. A race of an invite-only event gets no room, and the
+page says why: everyone on the club's server would see it. A room lasts the day of the start and the whole day
 after it, counted at the place of the race's event, else in the site's time zone, and a cancelled race's goes at once: the nightly cron
 (`scripts/close_discord_rooms.py` before the deploy, `render.yaml`) has the site delete its channel and take its line
 out of the event's text, where its words are the link, and the event's page offers it as "Voice chat on Discord"
@@ -563,7 +564,8 @@ none: waited for longer, a line that died would be found again that much later).
 for 2.5 s, then slows evenly to a stand 2 s later, not stood still at once
 (tmp/tasks.txt task 7; `tests/test_virtual_ride_sample_time.py`,
 `tests/e2e/test_virtual_ride_riders_smooth.py`). A ride together and
-the free riders on its route see one another; a race's riders see their race alone, and nobody else sees them; in a
+the free riders on its route see one another -- a closed one's riders (above) see their ride alone, and no free
+rider sees them --; a race's riders see their race alone, and nobody else sees them; in a
 race whose categories ride apart ("Categories ride together" unticked, its gap between them then 0 and not offered)
 each category sees its own alone; a time trial's riders draft nobody, and see the others not at all or, as its host
 chose ("Show the others as ghosts"), as see-through ghosts under the words "Time trial: the others are ghosts, no
@@ -574,12 +576,17 @@ none, and its ride is kept with none); deleting one moves the others up. A ride 
 2026-12-18: it counts among the others no more than in its rider's records; `trainer/records.py`). A race with protocols
 (specs/495-virtual-race) is a race an event holds: made with its event from the trainer as above, or through the
 API (`POST /api/v1/virtual-ride/groups` with `competition_id`, which links an event that links no race yet to it, as
-the page's event does) by the event's organizer or an admin for any public event not over, with the mode, gaps, interval and drafting rule the race keeps. Only riders registered for the
+the page's event does) by the event's organizer or an admin for any event published, not hidden and not over -- an invite-only one too
+(specs/716-invite-only-virtual-rides) --, with the mode, gaps, interval and drafting rule the race keeps. Only riders registered for the
 event ride it, and registering is joining: a registered member's card counts down, offers its start line -- which
 takes them into the race -- and, in place of "Join", the list of the event's registered riders; anyone else's -- its host's
 too, who rides it only once registered -- sends them to the event's registration (the card says which: `event.registered`, `register_url`, `participants_url`). A
 race an event holds is the business of whoever may open the event, its host and its riders: no one else's lobby
-lists it, a link to it opens nothing for them and they cannot join it. A refusal stays in the lobby's status line
+lists it, a link to it opens nothing for them and they cannot join it. A ride or race an invite-only or hidden event
+holds -- the one it is raced for, or one whose page opens it, as an event made from a ride gathered here does -- and
+no event published for everybody announces is closed: only its host, its riders and the people one of those events
+is open to find it, and the lobby's list of who is on the page names it to nobody else -- they see its rider riding
+their route, unnamed (`trainer/live.py` `closed_rides`, `tests/test_closed_virtual_rides.py`). A refusal stays in the lobby's status line
 for ten seconds. Each rides with a bib: the one the event gave their registration, else the first free one
 in their category's range, kept across leaving and joining; the bib is drawn on every rider's back and named on
 the race's card with the event, the rider's category, laps and own start. A rider rides their category's laps on a

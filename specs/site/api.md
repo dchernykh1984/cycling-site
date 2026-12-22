@@ -124,8 +124,12 @@ and protocols with the event's upload token. The API has no language prefix.
    `/presence` list a ride or
    race, and `POST /groups/{id}/join` takes a rider into it, after its start too, until none of its riders has ridden
    it for two hours and never after the day after its start, as its Discord room lasts (409 then); `/presence` gives
-   each rider only the riders they see (site shell), and names for everyone on the page the kind and mode of the
-   group they ride in (`group_kind`, `group_mode`; null riding without one). A member's place riding a ride or race is
+   each rider only the riders they see (site shell), and names for everyone on the page the group they ride in
+   (`group_id`, `group_kind`, `group_mode`; null riding without one, and to a member a closed one is not shown to).
+   A ride or race an invite-only or hidden event holds -- the one it is raced for, or one whose page opens it -- and
+   no event published for everybody announces is closed: only its host, its riders and the people one of its events
+   is open to find it in `/groups` and `/presence`, and anyone else gets 404 for its link, joining, its line, leaving,
+   cancelling, its wind and its results (`tests/test_closed_virtual_rides.py`, specs/716-invite-only-virtual-rides). A member's place riding a ride or race is
    kept with their membership: a group's `resume_m` is where the asking member comes back to it after their page went
    off -- null when they never rode it, saved a ride of it, left it for good, or it closed --, `resume_finished_s` their time at its line
    when they had passed it (the `finished_s` their page sent, kept for the cool-down before they save), and `/presence`
@@ -142,7 +146,8 @@ and protocols with the event's upload token. The API has no language prefix.
    profile's `team`, never a page's.
    A ride or race gathered with `discord_room` (403 for anyone below an organizer) gets a voice room on the club's
    Discord server: every card names its invitation (`discord_invite_url`), and the gathering's answer says why one
-   asked for is not there (`discord_note`). `POST /discord-rooms/close-due`, open to anyone and changing nothing
+   asked for is not there (`discord_note`); a race of an invite-only event gets none, the note saying why: everyone on
+   the club's server would see its room. `POST /discord-rooms/close-due`, open to anyone and changing nothing
    before its time, closes the rooms of the races that are over or cancelled -- the nightly cron's call.
    A group race may be a race with protocols for an event (specs/495-virtual-race): `GET /events` lists the
    asking member's own events to come that a race may be made for (any for an admin); a race made with

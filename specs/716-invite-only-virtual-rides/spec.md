@@ -70,7 +70,7 @@ lobby, the ride's link, joining it, its line and its results.
 
 1. **Given** a member riding a closed ride or race, **When** a member it is not shown to reads who is on the
    page, **Then** they see the rider on their route with no ride or race named -- `group_id`, `group_kind` and
-   `group_mode` empty, the page saying "Race" as for a race alone.
+   `group_mode` empty --, as the rider's own mode says: "Free ride" for a ride together, "Race" for a race.
 2. **Given** a member it is shown to, **Then** the list names it as before.
 
 ---
@@ -166,7 +166,8 @@ lobby, the ride's link, joining it, its line and its results.
 ### Measurable Outcomes
 
 - **SC-001**: Each of FR-002 to FR-008 has a test that fails without its change
-  (`tests/test_closed_virtual_rides.py`, `tests/test_virtual_race.py`, `tests/test_ratings_participant_pages.py`).
+  (`tests/test_closed_virtual_rides.py`, `tests/test_virtual_race.py`, `tests/test_event_draft.py`,
+  `tests/test_discord_room.py`, `tests/test_ratings_participant_pages.py`, `tests/test_ratings_participants_api.py`).
 - **SC-002**: The role matrix (`tests/test_role_matrix.py`) pins who finds an invite-only event's ride in the lobby.
 - **SC-003**: `specs/site/site-shell.md` and `specs/site/ratings.md` say what the code does.
 
