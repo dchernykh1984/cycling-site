@@ -8344,6 +8344,10 @@ msgstr "Ваш вес %(kg)s кг, как в виртуальном заезде
 msgid "Yes, log it"
 msgstr "Да, записать"
 
+#: training/words.py:116
+msgid "Weight entries"
+msgstr "Записи веса"
+
 #: training/words.py:119
 msgctxt "heart rate"
 msgid "bpm"

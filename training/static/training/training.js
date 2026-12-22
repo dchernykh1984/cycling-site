@@ -385,8 +385,9 @@
     // rest of Progress is drawn (review)
     var synced = C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : { failed: [error.message] }; }) : Promise.resolve(null);
     return synced.then(function (read) {
-      return Promise.all([api('/progress'), api('/ftp'), api('/threshold-hr')]).then(function (found) {
-        var p = found[0], ftp = found[1], hr = found[2];
+      // the member's own entries, each to delete when it was a mistake (FR-712-050, review)
+      return Promise.all([api('/progress'), api('/ftp'), api('/threshold-hr'), C.mine ? api('/weight', { own: true }) : []]).then(function (found) {
+        var p = found[0], ftp = found[1], hr = found[2], entries = found[3];
         clear(main);
         if (read && read.came) main.appendChild(el('div', { class: 'alert alert-success', role: 'status', text: say('week_read', { came: read.came }) }));
         // a read that went well answers its failures as an empty list: nothing to say then (review)
@@ -433,6 +434,10 @@
           } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') })]));
         }
         main.appendChild(chart(p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')]));
+        if (entries.length) main.appendChild(el('details', { class: 'mb-3' }, [el('summary', { text: say('weight_entries') }),
+          table([say('day'), say('weight') + ', ' + say('kg'), ''], entries.slice().sort(function (a, b) { return a.day < b.day ? 1 : -1; }).map(function (entry) {
+            return [entry.day, String(entry.kg), button(say('delete'), function () { api('/weight/' + entry.id, { method: 'DELETE', own: true }).then(progress).catch(failed); }, 'btn-outline-danger')];
+          }))]));
         // the weekly volume
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('volume') }));
         // hours alone on the chart: kilometres on the same axis flattened them; every sum is in the table
