@@ -51,7 +51,8 @@ function mpFollowLink() {
 async function mpCheckLink() {
   if (!LINKED || MP.linkChecked || MP.groups.some(g => g.id === LINKED)) return;
   MP.linkChecked = true;
-  try { const g = await Site.get('/groups/' + LINKED); mpNote(g.cancelled ? t('mp.linkCancelled') : t('mp.linkOver')); }
+  // a cancelled one is nobody's (specs/716-invite-only-virtual-rides): it answers 404, "missing"
+  try { await Site.get('/groups/' + LINKED); mpNote(t('mp.linkOver')); }
   catch (e) { if (e.status === 404) mpNote(t('mp.linkMissing')); }
 }
 // the line over block 3's gathering naming the event repeated, there from the page's first moment

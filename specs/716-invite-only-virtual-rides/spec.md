@@ -51,6 +51,9 @@ who may open the event, not by everyone; where that is not so, fix it.
   cancelling the event's last ride still on deletes the event -- the trainer page warns first, a warning is enough.
   A cancelled ride is nobody's: nobody sees it. A ride or race that has started is not cancelled. An event rejected in
   review is not deleted: its ride stays.
+- Q: Deleting an event cancels its rides that have taken place too? -> A: Yes, all go with the event; its page's
+  delete says so. Q: The admin and Wagtail delete events and cancel rides past these rules? -> A: They obey the same
+  rules: any deletion of an event takes its rides, and the admin cancels no ride (only the site does, asking first).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -177,11 +180,15 @@ lobby, the ride's link, joining it, its line and its results.
   moved. Its page's "Go to the virtual ride", the API's `virtual_ride_url` and its Discord room open that ride,
   unless it is cancelled or a race the event does not hold while the event holds a race still on: then the first of
   those (`calendar_app.schedule.page_ride`).
-- **FR-012**: Deleting an event cancels its rides -- the one its page opens and the races it holds
-  (`calendar_app.files.delete_event`). Cancelling the event's last ride still on deletes the event: the cancel answers
+- **FR-012**: Deleting an event cancels its rides -- the one its page opens and the races it holds, past ones too --
+  however it is deleted: the site's button and API, the admin's and Wagtail's forms, a removal for good
+  (`trainer/pairs.py`); its page's delete says so. Cancelling the event's last ride still on deletes the event: the cancel answers
   428 naming the event until `?delete_event=true` says yes, the trainer page putting the question; only who may edit
   the event may (403 for anyone else).
-- **FR-013**: A ride or race that has started is not cancelled (409): what was ridden in it stays.
+- **FR-013**: A ride or race that has started is not cancelled (409): what was ridden in it stays. Its card offers its
+  host no Cancel then, and its host leaving it alone leaves it be. The admin cancels no ride (`cancelled` read only).
+  The question before a cancel deletes the event comes in the page's language (X-Page-Language), and the event's row
+  is locked while a ride of it is cancelled, so two cancels of its last two rides at once still take it.
 - **FR-014**: A cancelled ride or race is nobody's: its link, its results and every action on it answer 404 to
   everyone, its host too.
 

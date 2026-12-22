@@ -105,7 +105,7 @@ and protocols with the event's upload token. The API has no language prefix.
    call, a ride saved or deleted between two calls moving the rest by one; `q` finds them by their route's name in
    any of its languages and either script, as the cabinet's page does, and `demo=false` leaves out the demo ones --
    and deletes them, reads their records, gathers, joins, leaves and cancels group races,
-   opens one group race by its id as a shared link names it (cancelled ones say so), reads a race's
+   opens one group race by its id as a shared link names it (a cancelled one answers 404: it is nobody's), reads a race's
    results, and reports their live position to get the riders beside them ([site shell](site-shell.md)).
    A group race starts `start_in_s` from now (20 s to 1 h) or `start_at`, a moment with its time zone up to a
    year ahead (422 otherwise); one host's races start an hour apart at least, ten waiting at most (409). It is a

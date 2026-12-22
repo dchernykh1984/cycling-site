@@ -547,8 +547,9 @@ hands it on if they are its host, to the rider who joined next, and only a host 
 race card has "Share", by the site's one rule for share buttons -- a touch screen's share sheet, a computer's
 clipboard (issue #613) --, to `/<lang>/virtual-ride/?group=<id>`;
 that address opens the trainer with the race marked on its card in words and colour and scrolled
-into view, tells a guest to sign in and brings them back to it, and says when the race was cancelled,
-is over or does not exist. During a group race, or a free ride
+into view, tells a guest to sign in and brings them back to it, and says when the race is over or
+does not exist -- a cancelled one is nobody's and does not exist for anyone; one cancelled while a rider waits on its
+line before the start is said to be cancelled. During a group race, or a free ride
 on the same route, each page reports its position about once a second and draws the others it sees
 (`trainer/live.py`; rows older than 15 s count as gone); whom it does not see it never drafts. Each report says when
 its page read it, by the site's clock as the page reckons it from the quickest of its last 20 answers (those an
