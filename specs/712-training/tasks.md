@@ -51,7 +51,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
   workouts left out of its list; every workout rides with the one FTP of FR-712-034
 - T041 own plan editor leaves the ride; `training/own_plan.py` converts a kept plan into "My plan" once per member
   (`OwnPlanMoved`), called by Training and both lists; the example's steps move there; gears stay
-- T042 weight: the settings' copy written from the log; a change logged
+- T042 weight: the settings' copy written from the log; a change logged; the ride's mass field takes tenths
+  (`step="0.1"`), as the log keeps them
 - T043 records window links to Training; the app keeps copies of the training reads (`copies.js`), rides offline;
   `APP_FEATURES` gains `training` and the app hides the site's workouts where the site lacks it; desktop tests
 

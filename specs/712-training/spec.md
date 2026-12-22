@@ -275,7 +275,8 @@ gone from the ride; the bike's gears stay in its settings.
 
 ### Weight
 
-- **FR-712-050**: One weight for a member -- the ride's "mass" setting (`settings.mass`, 10 to 160 kg as its field
+- **FR-712-050**: One weight for a member, to a tenth of a kilogram -- the ride's "mass" setting (`settings.mass`, whose
+  field takes tenths from now on, as the log does; 10 to 160 kg as its field
   takes): changed in the ride's settings or on Training, it shows in both; every change the member makes is logged
   with its date and where it was made. The ride's own default (75 kg) is not a member's word and is never logged.
   Training's change writes the ride's copy with a newer `saved_at`, so an open ride page takes it rather than sending
