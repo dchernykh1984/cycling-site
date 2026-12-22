@@ -9,7 +9,6 @@ from pathlib import Path
 
 from django.core.management import call_command
 from django.test import TestCase, override_settings
-from django.utils import translation
 
 from tests.test_virtual_ride_api import _user
 from trainer import records, tracks
@@ -88,17 +87,6 @@ class CommandTests(TestCase):
         self.run_it()
         demo.refresh_from_db()
         self.assertIsNone(demo.peak_10s_w)
-
-    def test_the_cabinet_names_every_peak_as_the_ride_page_does(self):
-        with translation.override("en"):
-            labels = [label for label, _watts in records.profile_context(self.user)["peak_list"]]
-        self.assertEqual(
-            labels,
-            [
-                *("5 s", "10 s", "30 s", "1 min", "2 min", "3 min", "4 min", "5 min", "8 min", "10 min", "15 min"),
-                *("20 min", "30 min", "1 h"),
-            ],
-        )
 
     def test_a_ride_with_the_older_peaks_is_given_the_4_and_15_minute_ones_alone(self):
         # the rides peaks_from_tracks gave the twelve durations of 2026-12-18 keep them; the two added since are read

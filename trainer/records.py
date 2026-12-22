@@ -15,7 +15,6 @@ from pathlib import Path
 from django.conf import settings
 from django.db.models import Count, F, Max, Min, Q, Sum
 from django.db.models.functions import Greatest
-from django.utils.translation import gettext as _
 
 from cycling_site.text_search import search_words
 
@@ -35,15 +34,6 @@ def peak_field(seconds: int) -> str:
 
 
 PEAK_FIELDS = tuple(peak_field(seconds) for seconds in PEAK_SECONDS)
-
-
-def peak_label(seconds: int) -> str:
-    """A peak's duration as the cabinet writes it, as the ride page does (js/i18n.js durLabel): 30 s, 8 min, 1 h."""
-    if seconds < 60:
-        return _("%(seconds)s s") % {"seconds": seconds}
-    if seconds < 3600:
-        return _("%(minutes)s min") % {"minutes": seconds // 60}
-    return _("%(hours)s h") % {"hours": seconds // 3600}
 
 
 # the longest search for a route's name the page of all rides and the API take
@@ -158,23 +148,24 @@ def route_bests(user) -> list[RouteBest]:
     ]
 
 
-def summary(user) -> dict:
-    """Totals, record peaks and top speed over the counted rides: a demo ride's kilometres were not ridden (the
-    maintainer, 2026-12-09)."""
-    totals = counted(user).aggregate(
+def totals(user) -> dict:
+    """The counted rides' totals: a demo ride's kilometres were not ridden (the maintainer, 2026-12-09)."""
+    found = counted(user).aggregate(
         rides=Count("id"), distance_m=Sum("distance_m"), elevation_m=Sum("elevation_gain_m"), time_s=Sum("duration_s")
     )
+    return {
+        "rides": found["rides"] or 0,
+        "distance_km": round((found["distance_m"] or 0) / 1000, 1),
+        "elevation_m": round(found["elevation_m"] or 0),
+        "time_s": round(found["time_s"] or 0),
+    }
+
+
+def summary(user) -> dict:
+    """Totals, record peaks and top speed over the counted rides."""
     peaks = counted(user).aggregate(**{field: Max(field) for field in PEAK_FIELDS})
     peaks["max_speed_kmh"] = still_air(user).aggregate(top=Max("max_speed_kmh"))["top"]
-    return {
-        "rides": totals["rides"] or 0,
-        "distance_km": round((totals["distance_m"] or 0) / 1000, 1),
-        "elevation_m": round(totals["elevation_m"] or 0),
-        "time_s": round(totals["time_s"] or 0),
-        "max_speed_kmh": peaks.pop("max_speed_kmh"),
-        "peaks": peaks,
-        "routes": route_bests(user),
-    }
+    return {**totals(user), "max_speed_kmh": peaks.pop("max_speed_kmh"), "peaks": peaks, "routes": route_bests(user)}
 
 
 def new_records(user, ride: VirtualRide) -> list[str]:
@@ -326,12 +317,10 @@ def labelled(rides):
 
 
 def profile_context(user, recent: int = 5) -> dict:
-    """What the profile's virtual ride card shows: the summary plus the latest rides, times labelled."""
-    data = summary(user)
-    for best in data["routes"]:
-        best.time_label = duration_label(best.duration_s)  # type: ignore[attr-defined]
+    """What the profile's virtual ride card shows: the totals and the latest rides, times labelled -- its records are
+    Training's now, and not worked out here for nothing (review)."""
+    data = totals(user)
     data["time_label"] = duration_label(data["time_s"])
-    data["peak_list"] = [(peak_label(seconds), data["peaks"][peak_field(seconds)]) for seconds in PEAK_SECONDS]
     data["recent"] = labelled(list(history(user)[:recent]))
     # every ride kept, demo ones too: the card lists them and offers the rest, though its totals leave them out
     data["saved"] = VirtualRide.objects.filter(user=user).count()
