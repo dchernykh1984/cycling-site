@@ -394,13 +394,15 @@ def test_a_time_trial_shows_no_place_by_the_road(page: Page, live_server):
     _race_with_bots(page, live_server, board={"fields": {"power": True, "place": True}})
     places = "[...document.querySelectorAll('#boardList li:not(.units) .c:nth-child(4)')].map(e => e.textContent)"
     assert sorted(page.evaluate(places)) == ["1", "2", "3", "4"]
-    assert _places_in_a_time_trial(page) == ["\u2014"] * 4
+    assert _places_in(page, {"race": {"mode": "itt"}}) == ["\u2014"] * 4
+    assert _places_in(page, {"kind": "ride"}) == ["\u2014"] * 4  # a ride together names no winner either
 
 
-def _places_in_a_time_trial(page: Page) -> list[str]:
+def _places_in(page: Page, group: dict) -> list[str]:
     return page.evaluate(
-        """() => { const was = groupRide; groupRide = { race: { mode: 'itt' } };
+        """group => { const was = groupRide; groupRide = group;
             try { updateHUD(readInput(), 0); } finally { groupRide = was; }
             const cells = document.querySelectorAll('#boardList li:not(.units) .c:nth-child(4)');
-            return [...cells].map(e => e.textContent); }"""
+            return [...cells].map(e => e.textContent); }""",
+        group,
     )
