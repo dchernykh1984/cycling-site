@@ -205,6 +205,29 @@ def test_the_training_parts_fit_a_narrow_phone(page: Page, live_server, member, 
     _nothing_off_the_edge(page)
 
 
+@pytest.mark.parametrize("lang", ["en", "kk"])
+@pytest.mark.django_db(transaction=True)
+def test_every_button_and_fold_on_progress_takes_a_finger_on_a_phone(page: Page, live_server, member, lang):
+    # interface rule 9 (review): Progress's Delete, Add and Accept, and its folds, were 25-33 px tall on a phone
+    from training.models import ThresholdHr, WeightEntry
+
+    WeightEntry.objects.create(user=member, day=timezone.localdate(), kg="68.5", where="training")
+    ThresholdHr.objects.create(user=member, day=timezone.localdate(), bpm=170)
+    FtpValue.objects.create(user=member, day=timezone.localdate(), watts=262, kind="estimate", proposed=True)
+    page.set_viewport_size({"width": 360, "height": 780})
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/{lang}/training/progress/")
+    expect(page.locator("#training-main h2").first).to_be_visible()
+    page.locator("#training-main details").evaluate_all("folds => folds.forEach(f => { f.open = true; })")
+    short = page.evaluate(
+        """() => [...document.querySelectorAll('#training-main button, #training-main summary')]
+            .map(e => [e.textContent.trim(), Math.round(e.getBoundingClientRect().height)])
+            .filter(([, h]) => h > 0 && h < 44)"""
+    )
+    assert short == [], short
+    _nothing_off_the_edge(page)
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_mistaken_weight_entry_is_deleted_on_progress(page: Page, live_server, member):
     # FR-712-050 (review): the member deletes a mistaken entry on Training, not only through the API
