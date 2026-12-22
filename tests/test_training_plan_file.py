@@ -1,7 +1,9 @@
 """A plan file as training_plan_generator writes it, taken into Training (FR-712-016)."""
 
+import re
 import uuid
 
+import pytest
 from django.test import TestCase
 from django.utils import timezone
 
@@ -97,6 +99,21 @@ def test_a_block_repeated_once_is_laid_out():
     assert [step["role"] for step in workout["steps"]] == ["warmup", "cooldown"]
 
 
+def test_a_refusal_names_the_file_s_own_place_of_its_step_and_workout():
+    # (review) after a block repeated once, the site's index of a step was not the file's; a name or description too
+    # long was refused without the workout it was in
+    once = {"type": "repeat", "count": 1, "steps": [EXAMPLE["steps"][0], EXAMPLE["steps"][3]]}
+    hard = {"type": "interval", "duration_seconds": 60, "targets": [{"type": "power", "low": 5000, "high": 5000}]}
+    for bad, said in (
+        ({**EXAMPLE, "steps": [once, hard]}, 'workouts[0] "3x8 Cycling Intervals".steps[1].w'),
+        ({**EXAMPLE, "steps": [{**once, "count": 101}]}, ".steps[0].count: 1 to 100 times"),
+        ({**EXAMPLE, "name": "x" * 121}, ".name: 1 to 120 characters"),
+        ({**EXAMPLE, "description": "x" * 5001}, '"3x8 Cycling Intervals".description: at most 5000'),
+    ):
+        with pytest.raises(plan_file.PlanFileError, match=re.escape(said)):
+            plan_file.parse(bad)
+
+
 class PlanFileTests(ApiTestMixin, TestCase):
     def setUp(self):
         self.member, self.mentor, self.stranger = _user("member"), _user("mentor"), _user("stranger")
@@ -126,5 +143,5 @@ class PlanFileTests(ApiTestMixin, TestCase):
         nothing = [{"type": "interval", "duration_seconds": 60, "targets": [{"type": "power", "low": 0, "high": 0}]}]
         low = {**_day("Too easy", "2026-12-23"), "steps": nothing}
         refused = self.post(API, [low], user=self.member)
-        assert refused.status_code == 422 and '"Too easy": steps[0].w' in refused.json()["detail"]
+        assert refused.status_code == 422 and '"Too easy".steps[0].w' in refused.json()["detail"]
         assert not Workout.objects.exists()

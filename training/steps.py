@@ -106,7 +106,7 @@ def _duration(step: dict, where: str) -> None:
         raise StepsError(f"{where}.min: a ramp runs over minutes")
 
 
-def _check_step(step: Any, where: str) -> None:
+def check_step(step: Any, where: str) -> None:
     if not isinstance(step, dict) or step.get("kind") not in KINDS[:-1]:
         raise StepsError(f"{where}.kind: one of power, ramp, free, gear")
     _duration(step, where)
@@ -165,9 +165,9 @@ def check(steps: Any) -> None:
             if not isinstance(inner, list) or not inner:
                 raise StepsError(f"{where}.steps: at least one step is needed")
             for j, sub in enumerate(inner):
-                _check_step(sub, f"{where}.steps[{j}]")  # a block holds no block: repeat is not among its kinds
+                check_step(sub, f"{where}.steps[{j}]")  # a block holds no block: repeat is not among its kinds
         else:
-            _check_step(step, where)
+            check_step(step, where)
     laid = flatten(steps)
     if len(laid) > MAX_STEPS:
         raise StepsError(f"steps: at most {MAX_STEPS} after the repeats, not {len(laid)}")
