@@ -87,9 +87,9 @@ function drawRidersApart(dt, standing) {
   });
   // the nearest within reach are drawn; the rider always. Near where they stand, not along the route: on a road ridden
   // there and back the riders still on their way up meet a rider on the way down (the maintainer, 2026-11-30), and on a
-  // loop one a lap behind rides where they are
+  // loop one a lap behind rides where they are. Near the rider in view: the one watched, else one's own (js/watch.js)
   _shown.length = 0;
-  sampleAt(T, me.vis.s, _mine);
+  sampleAt(T, inView().vis.s, _mine);
   bots.forEach(b => {
     sampleAt(T, b.vis.s, _theirs);
     const d = Math.hypot(_theirs.x - _mine.x, _theirs.y - _mine.y, _theirs.z - _mine.z);

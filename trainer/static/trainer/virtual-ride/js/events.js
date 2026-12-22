@@ -190,10 +190,14 @@ window.addEventListener('keydown', e => {
   const demoInHand = e.target.id === 'demoP';
   if ((e.target.tagName === 'INPUT' && !demoInHand) || e.target.tagName === 'SELECT') return;
   if (demoInHand && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
-  // a button of the pause window takes its Space as a button does: Space on Finish resumed the ride (review)
-  if (e.key === ' ' && e.target.tagName === 'BUTTON' && e.target.closest('#pauseM')) return;
+  // a button of the pause window takes its Space as a button does: Space on Finish resumed the ride (review); so does a
+  // row of the riders nearby, or "Back to me", reached by Tab (js/watch.js)
+  if (e.key === ' ' && e.target.tagName === 'BUTTON' && e.target.closest('#pauseM, #board, #watchBar')) return;
   // a hundredth of the slider a key, as fine as it is where the power stands
   const k = keyLetter(e);
+  // watching another rider (js/watch.js; the maintainer, 2026-12-22: "watching only"), the watcher's own ride is not
+  // worked, its controls put away: the view, the snapshot and the pause alone
+  if (Watch.who && k !== 'v' && k !== 'p' && e.key !== ' ') return;
   if (e.key === 'ArrowUp' || k === 'w') setDemo(+$('#demoP').value + 10);
   if (e.key === 'ArrowDown' || k === 's') setDemo(+$('#demoP').value - 10);
   if (k === ']') $('#gUp').click(); if (k === '[') $('#gDown').click();

@@ -1,0 +1,184 @@
+"""Watching another rider through their eyes (specs/715-watching-riders): a rider the site says the member may watch is
+a button in the table of riders nearby; pressed, the camera and the HUD are that rider's, a line says whom with "Back to
+me", and the watcher's own ride goes on with its controls put away -- watching only (the maintainer, 2026-12-22)."""
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_hidden import _riding
+
+# Boris, whom the member may watch, 40 m ahead, and Vera, whom they may not, 30 m behind, as the site gives them
+_OTHERS = """(boris) => {
+    MP.serverNow = null;
+    MP.riders = [
+        Object.assign({ user_id: 5, name: 'Boris', route: world.route.id, distance_m: me.s + 40, speed_ms: 10,
+            lane_m: 2, power_w: 250, cadence_rpm: 92, age_s: 0, watchable: true, group_id: null }, boris || {}),
+        { user_id: 6, name: 'Vera', route: world.route.id, distance_m: me.s - 30, speed_ms: 9, lane_m: 2,
+            power_w: 180, cadence_rpm: 85, age_s: 0, watchable: false, group_id: null },
+    ].filter(r => !(boris && boris.gone && r.user_id === 5));
+    mpSyncRemotes(); drawFrame(100); drawFrame(100);
+}"""
+_BORIS = "bots.find(b => b.uid === 5)"
+
+
+def _riding_beside_them(page: Page, live_server) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    page.evaluate("setView('fpv', true)")
+    page.evaluate(_OTHERS)
+
+
+_CAMERA_FROM = """R => { const o = riderPos(R.vis || R, {});
+    return camera.position.distanceTo(new THREE.Vector3(o.px, o.py, o.pz)); }"""
+
+
+def _camera_from(page: Page, who: str) -> float:
+    """How far the camera is from where the rider ``who`` (an expression) is drawn on the road, metres."""
+    return page.evaluate(f"({_CAMERA_FROM})({who})")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_the_member_may_watch_is_watched_through_their_eyes_and_left_by_back_to_me(page: Page, live_server):
+    _riding_beside_them(page, live_server)
+    rows = page.locator("#boardList li:not(.units)")
+    expect(rows).to_have_count(3)
+    # Boris's row alone is a button; Vera's and the member's own are rows to read
+    expect(page.locator("#boardList button.row")).to_have_count(1)
+    assert page.locator("#boardList button.row").get_attribute("data-uid") == "5"
+    assert (page.locator("#boardList button.row").text_content() or "").startswith("Boris")
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+
+    assert page.evaluate("Watch.who && Watch.who.uid") == 5
+    bar = page.locator("#watchBar")
+    expect(bar).to_be_visible()
+    expect(page.locator("#watchWho")).to_have_text("You are watching: Boris")
+    expect(page.locator("#watchBack")).to_have_text("Back to me")
+    # the camera at his eyes, his figure giving way to the bars as one's own does; the member's own on the road
+    assert _camera_from(page, _BORIS) < 3
+    assert _camera_from(page, "me") > 30
+    assert page.evaluate(f"[riderModels.get({_BORIS}).g.visible, playerAvatar.g.visible, bars.visible]") == [
+        False,
+        True,
+        True,
+    ]
+    # his figures on the HUD, the table marking him, its gaps his
+    assert page.evaluate("[$('#vSpeed').textContent, $('#vPower').textContent, $('#vCad').textContent]") == [
+        "36",
+        "250",
+        "92",
+    ]
+    assert page.locator("#boardList li.me .nm").text_content() == "Boris"
+    # the columns as a member who never chose sees them: the power, then the time gap
+    assert page.locator("#boardList li.me .c").nth(1).text_content() == ""
+    # the time and the climbing the site does not send: a dash
+    assert page.evaluate("[$('#vTime').textContent, $('#vGain').textContent]") == ["\N{EM DASH}"] * 2
+    # the member's own ride goes on, its controls put away
+    expect(page.locator("#demo")).to_be_hidden()
+    expect(page.locator("#hrBox")).to_be_hidden()
+    ridden = page.evaluate("me.s")
+    page.evaluate("for (let i = 0; i < 10; i++) drawFrame(100)")
+    assert page.evaluate("me.s") > ridden + 1
+    # the views go round him
+    page.keyboard.press("v")
+    assert page.evaluate("viewMode") == "steady"
+    page.evaluate("setView('chase', true); drawFrame(100)")
+    assert 3 < _camera_from(page, _BORIS) < 10
+
+    page.locator("#watchBack").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    assert page.evaluate("Watch.who") is None
+    expect(bar).to_be_hidden()
+    expect(page.locator("#demo")).to_be_visible()
+    assert page.locator("#boardList li.me .nm").text_content() == page.evaluate("me.name")
+    assert 3 < _camera_from(page, "me") < 10
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_member_s_own_row_brings_them_back(page: Page, live_server):
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    # watching, their own row is the way back and Boris's is a row to read
+    own = page.locator("#boardList button.row[data-uid='me']")
+    expect(own).to_have_count(1)
+    expect(page.locator("#boardList button.row[data-uid='5']")).to_have_count(0)
+    own.click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    assert page.evaluate("Watch.who") is None
+    expect(page.locator("#watchBar")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_the_site_does_not_name_watchable_is_not_watched(page: Page, live_server):
+    _riding_beside_them(page, live_server)
+    page.evaluate("Watch.start(bots.find(b => b.uid === 6)); drawFrame(100); drawFrame(100)")
+    assert page.evaluate("Watch.who") is None
+    expect(page.locator("#watchBar")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_while_watching_the_member_s_own_ride_takes_no_key_but_the_view_the_snapshot_and_the_pause(
+    page: Page, live_server
+):
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").click()
+    before = page.evaluate("[+$('#demoP').value, PowerLock.on]")
+    for key in ("w", "ArrowUp", "e", "]"):
+        page.keyboard.press(key)
+    assert page.evaluate("[+$('#demoP').value, PowerLock.on]") == before
+    # back with their own controls, their keys work again
+    page.locator("#watchBack").click()
+    page.keyboard.press("w")
+    assert page.evaluate("+$('#demoP').value") == before[0] + 10
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("how", ["gone", "grey"])
+def test_a_watched_rider_who_goes_brings_the_camera_back_with_a_word(page: Page, live_server, how):
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    if how == "gone":
+        # his page closed: his state stops coming; drawn on for 20 s as any rider's, watched no longer than 6
+        page.evaluate(_OTHERS, {"gone": True})
+        page.evaluate("takeTime(5000); drawFrame(100); drawFrame(100)")
+        assert page.evaluate("Watch.who && Watch.who.uid") == 5
+        page.evaluate("takeTime(1500); drawFrame(100); drawFrame(100)")
+    else:
+        page.evaluate(_OTHERS, {"away": True})
+    assert page.evaluate("Watch.who") is None
+    expect(page.locator("#watchBar")).to_be_hidden()
+    expect(page.locator("#toast")).to_have_text("Boris: no connection")
+    # at the member's own eyes again, their figure giving way to the bars
+    page.evaluate("drawFrame(100)")
+    assert _camera_from(page, "me") < 3
+    assert page.evaluate("[playerAvatar.g.visible, bars.visible]") == [False, True]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_watching_ends_with_the_member_s_ride(page: Page, live_server):
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); startMenu(); drawFrame(16)")
+    assert page.evaluate("[Watch.who, $('#hud').classList.contains('watching')]") == [None, False]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_watchable_row_and_the_way_back_are_big_enough_to_click(page: Page, live_server):
+    """The interface's rule 9: a click across 24 px at least on a desktop, the button a finger takes 44 px."""
+    _riding_beside_them(page, live_server)
+    heights = page.evaluate(
+        "[...document.querySelectorAll('#boardList li:not(.units) .row')].map(r => r.getBoundingClientRect().height)"
+    )
+    assert min(heights) >= 24, heights
+    page.locator("#boardList button.row").click()
+    back = page.locator("#watchBack").bounding_box()
+    assert back is not None and back["height"] >= 44, back
+    # nothing spills out of a row, the eye's column too
+    spilled = page.evaluate(
+        "[...document.querySelectorAll('#boardList li')].filter(li => li.scrollWidth > li.clientWidth).length"
+    )
+    assert spilled == 0

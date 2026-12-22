@@ -27,6 +27,7 @@ Object.assign(rideHooks, {
   // a sight is said once the lap's number and the sight before it have been: said at once, it took their place before
   // anyone read them (two by Al-Farabi's tunnel, told together before its cutting)
   sight: l => {
+    if (Watch.who) return; // what stands beside the watcher's own road, another's on the screen (js/watch.js)
     const name = l.name, text = l.said === 'ahead' ? t('sight.ahead', { name }) : l.said === 'mountains' ? t('sight.mountains', { name })
       : l.side === 'right' ? t('sight.right', { name }) : t('sight.left', { name });
     const at = Math.max(clockT, lapSaidTo, sightSaidTo), said = () => toast(text, SIGHT_SAID_S);
@@ -146,7 +147,7 @@ function frame(now) {
   // пост-обработка
   const u = postMat.uniforms;
   u.uTime.value = clockT; u.uDist.value = look.dist; u.uCA.value = look.ca; u.uGrain.value = look.grain; u.uVig.value = look.vig; u.uExp.value = look.exp; u.uSat.value = look.sat; u.uCon.value = look.con; u.uMono.value = look.mono; u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);
-  u.uBlur.value = look.blur * clamp((me.v - 5) / 14, 0, 1) * .045;
+  u.uBlur.value = look.blur * clamp((inView().v - 5) / 14, 0, 1) * .045; // the speed of the rider in view (js/watch.js)
   // the frame: the desktop app's own way on high (its bloom, desktop/page/post.js), else the page's
   if (appHooks.render) appHooks.render(u);
   else { renderer.setRenderTarget(rt); renderer.render(scene, camera); u.tD.value = rt.texture; renderer.setRenderTarget(null); renderer.render(postScene, postCam); }

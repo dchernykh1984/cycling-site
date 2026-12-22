@@ -63,6 +63,8 @@ function drawProfile() {
   const mark = (R, c, r) => { const rel = R.s - world.S0, f = rideMode !== 'race' ? (((rel % span) + span) % span) / span : clamp(rel / span, 0, 1), y = sampleAt(world.T, R.s, o).y; const X = f * cv.width, Y = cv.height - 6 * dpr - (y - pr.mn) / pr.rng * (cv.height - 14 * dpr); g.fillStyle = c; g.beginPath(); g.arc(X, Y, r * dpr, 0, 7); g.fill(); };
   bots.forEach(b => mark(b, '#' + b.color.toString(16).padStart(6, '0'), 3));
   mark(me, '#ffffff', 6); mark(me, '#C3323B', 4);
+  const w = Watch.who; // the rider watched, as large as one's own, in their colour (js/watch.js)
+  if (w) { mark(w, '#ffffff', 6); mark(w, '#' + w.color.toString(16).padStart(6, '0'), 4); }
 }
 // A ride's line on the mini-map: a short stick across the road where it is, dark-edged to stand off the road's own
 // line -- in one colour, or in two, half each, where the start's line is the finish's too. No word by it: a rider
@@ -90,8 +92,9 @@ function drawMini() {
   else { miniLine(g, P, T, lines.start, [MINI_START]); miniLine(g, P, T, lines.finish, [MINI_FINISH]); }
   const o = {};
   bots.forEach(b => { sampleAt(T, b.s, o); const p = P(o.x, o.z); g.fillStyle = '#' + b.color.toString(16).padStart(6, '0'); g.beginPath(); g.arc(p[0], p[1], 6, 0, 7); g.fill(); });
-  sampleAt(T, me.s, o); const p = P(o.x, o.z);
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], 11, 0, 7); g.fill(); g.fillStyle = '#C3323B'; g.beginPath(); g.arc(p[0], p[1], 8, 0, 7); g.fill();
+  const big = (R, c) => { sampleAt(T, R.s, o); const p = P(o.x, o.z); g.fillStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], 11, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], 8, 0, 7); g.fill(); };
+  big(me, '#C3323B');
+  if (Watch.who) big(Watch.who, '#' + Watch.who.color.toString(16).padStart(6, '0')); // the rider watched, as large (js/watch.js)
   world.lms.forEach(l => { if (l.dist > 700) return; const q = P(l.x, l.z); if (q[0] < 0 || q[1] < 0 || q[0] > W || q[1] > H) return; g.save(); g.translate(q[0], q[1]); g.rotate(Math.PI / 4); g.fillStyle = '#E5A23A'; g.fillRect(-6, -6, 12, 12); g.restore(); });
   g.fillStyle = 'rgba(243,246,249,.6)'; g.font = '600 18px Golos Text, sans-serif'; g.fillText(t('map.north'), W - 26, 24);
   // the wind ridden in, as it blows over the map, north up: an arrow the way it goes and its speed
@@ -103,6 +106,67 @@ function drawMini() {
     g.lineTo(cx + dx * (r - 12) + dy * 10, cy + dy * (r - 12) - dx * 10); g.closePath(); g.fill();
     g.font = '700 22px Golos Text, sans-serif'; g.textAlign = 'center'; g.fillText(Math.round(rideWind.ms) + ' ' + t('u.ms'), cx, cy + r + 30); g.textAlign = 'start';
   }
+}
+// Where the rider in view is (js/watch.js): the grade strip over the map; the wind as they feel it there -- ahead,
+// behind or from the side --, tail m/s behind them; the street ridden, under the map, its name where the map has one
+function placeHUD(R, grade, tail) {
+  $('#vGrade').textContent = fmtPct(grade * 100); $('#grade').style.background = gradeColor(grade);
+  const hw = $('#hudWind'); hw.classList.toggle('hidden', !rideWind);
+  if (rideWind) hw.textContent = tail > .5 ? t('wind.tail', { v: fmt1(tail) }) : tail < -.5 ? t('wind.head', { v: fmt1(-tail) }) : t('wind.cross');
+  const street = streetAt(world.T, R.s), hs = $('#hudStreet'), named = street ? L(street) : '';
+  if (hs.textContent !== named) hs.textContent = named;
+  hs.classList.toggle('hidden', !named);
+}
+// The HUD of the rider watched (js/watch.js; specs/715-watching-riders): what the site sends of them -- their speed,
+// power, cadence and place on the road -- and where they are; the time and the climbing it does not send read a dash.
+// Their distance from the start of the watcher's own ride or race for one of its riders, its laps counted as the
+// watcher's are (js/ride.js); a free rider's own start the site does not know: their place on the lap
+function watchedHUD(inp) {
+  const b = Watch.who, T = world.T, span = world.FIN - world.S0, once = rideMode === 'race' && !world.endless;
+  const shared = !!groupRide && b.gid === groupRide.gid, from = shared ? Math.max(0, b.s - world.S0) : ((b.s % T.L) + T.L) % T.L;
+  $('#vSpeed').textContent = Math.round(b.v * 3.6); $('#uSpeed').textContent = t('u.kmh');
+  $('#vDist').textContent = fmt1((shared && once ? Math.min(from, span) : from) / 1000);
+  $('#uDist').textContent = !shared ? t('u.km') : once ? t('hud.ofKm', { total: fmt1(span / 1000) }) : t('hud.lapKm', { lap: Math.floor(from / span) + 1 });
+  $('#vGain').textContent = '—'; $('#vTime').textContent = '—';
+  const prog = shared && once ? from / span : (from % span) / span;
+  $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
+  // a finished rider rides on at no power the table names; their figures as their page sends them
+  $('#vPower').textContent = Math.round(b.P || 0); $('#uPower').textContent = t('u.w');
+  $('#vCad').textContent = Math.round(b.cad || 0); $('#vHR').textContent = '—';
+  $('#vCad').className = ''; $('#vPower').className = '';
+  $('#avgLine').textContent = '';
+  const o = sampleAt(T, b.s, {});
+  placeHUD(b, gradeAt(T, b.s), tailwind(rideWind, o.tx, o.tz));
+  $('#uGrade').textContent = t('hud.grade');
+  // the member's workout's list put away (#hud.watching): the lines said keep no room beside it
+  $('#hud').classList.remove('plan-on');
+  drawBoard(inp);
+  ['#vPower', '#vCad'].forEach(s => fitFigure($(s)));
+  drawMini(); drawProfile();
+  updateTagText();
+}
+// The riders nearby: the rider in view and up to six around them, with the figures the member chose to see of each, in
+// columns under their units (js/board.js boardRows, specs/714-board-fields). A rider the member may watch is a button
+// (js/watch.js), and so is the watcher's own row while they watch: its words are what it shows, with what it does said
+// to a screen reader. A rider to watch wears an eye in a column after the figures, said in words over the table while
+// one shows (the interface's rule 8); the watcher's own row wears none -- "Back to me" says its way in words under the
+// figures, and an arrow there stood unexplained (review). The column stands for a member beside whom such a rider
+// rides at all, in the rows or beyond them: kept by the rows shown, it came and went as such a rider rode in and out of
+// them, the names narrowing under it (review); no one else's table moves
+function drawBoard(inp) {
+  const board = $('#board'), eye = inView();
+  board.classList.toggle('hidden', !bots.length);
+  // board-on: the table shown -- for the rules that move the line said to make room for it (virtual-ride.css)
+  $('#hud').classList.toggle('board-on', !!bots.length);
+  if (!bots.length) return;
+  const all = [me].concat(bots).sort((a, b) => (b.finishT != null ? 1e9 - b.finishT : b.s) - (a.finishT != null ? 1e9 - a.finishT : a.s));
+  const from = clamp(all.indexOf(eye) - 3, 0, Math.max(0, all.length - BOARD_ROWS)), shown = all.slice(from, from + BOARD_ROWS);
+  const pressed = r => (r === me ? !!Watch.who : !!(r.remote && r.watchable && r !== eye));
+  board.classList.toggle('can-watch', !!Watch.who || bots.some(b => b.remote && b.watchable));
+  board.classList.toggle('has-eye', shown.some(r => r !== me && pressed(r)));
+  const n = boardRows(all, shown, { P: inp.P || 0, cad: inp.cad != null ? inp.cad : null, hr: Sensors.hr() }, eye, pressed);
+  // the columns' count on the whole HUD: the table's width and the room a line said leaves it both read it
+  $('#hud').style.setProperty('--n', n);
 }
 // a reading's devices on its plate, each its own (sourcesOf): written only as they change, the HUD drawn ten times a
 // second
@@ -126,6 +190,8 @@ function fitFigure(b) {
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
+  Watch.check(); // the watched rider gone, or the ride over: back to one's own (js/watch.js)
+  if (Watch.who) { watchedHUD(inp); return; }
   const spd = me.v * 3.6, st = me.stats, span = world.FIN - world.S0, done = clamp(me.s - world.S0, 0, span);
   const once = rideMode === 'race' && !world.endless; // a race, ridden to its finish once
   $('#coolBanner').classList.toggle('hidden', !me.cooling); // a race over: its rider cools down
@@ -169,41 +235,23 @@ function updateHUD(inp, grade) {
     if ($('#vGear').textContent !== gear) $('#vGear').textContent = gear;
     if ($('#uGear').textContent !== teeth) $('#uGear').textContent = teeth;
   }
-  // the grade strip over the map
-  $('#vGrade').textContent = fmtPct(grade * 100);
-  // the wind as the rider feels it here: ahead, behind or from the side
-  const hw = $('#hudWind'), tail = me.tail || 0; hw.classList.toggle('hidden', !rideWind);
-  if (rideWind) hw.textContent = tail > .5 ? t('wind.tail', { v: fmt1(tail) }) : tail < -.5 ? t('wind.head', { v: fmt1(-tail) }) : t('wind.cross');
-  // the street ridden, under the map: its name where the map has one
-  const street = streetAt(world.T, me.s), hs = $('#hudStreet'), named = street ? L(street) : '';
-  if (hs.textContent !== named) hs.textContent = named;
-  hs.classList.toggle('hidden', !named);
+  placeHUD(me, grade, me.tail || 0);
   const tg = Trainer.info(); $('#uGrade').textContent = tg != null ? t('hud.onTrainer', { p: fmtPct(tg) }) : t('hud.grade');
   // a trainer that does not ride the route -- another app or computer has it, or it refuses the grade -- says so in
   // words, and once a ride out loud why (not again each time a refusal comes and goes), when no other message is on
   // screen to cover it: the small "gradient" alone left a rider pedalling a resistance that was not the route's
   const trouble = Trainer.trouble(); $('#hudTrainer').classList.toggle('hidden', !trouble);
   if (trouble && trouble !== trainerSaid && toastT <= 0) { toast(trouble === 'control' ? t('bt.trainerNoCtrl') : t('dev.refusedGrade'), 8); trainerSaid = trouble; }
-  $('#grade').style.background = gradeColor(grade);
   // under the power: the step's average cadence in a plan, the ride's average power otherwise
   let avg = '';
   if (rideMode === 'plan' && Work.active && Work.idx >= 0) { const x = Work.ss[Work.idx]; if (x && x.n > 3) avg = t('hud.avgCad', { c: Math.round(x.sumCad / x.n) }); }
   else if (st.t > 10) avg = t('hud.avgPower', { w: Math.round(st.sumP / st.t) });
   $('#avgLine').textContent = avg;
   if (rideMode === 'plan') updatePlanHUD(cad, P, hr); // the figures against their target as they are shown
-  // the riders nearby: this rider and up to six around them, with the figures the rider chose to see of each, in
-  // columns under their units (js/board.js, specs/714-board-fields)
-  // board-on: the table shown, plan-on: a workout's list of steps and target -- for the rules that move the line said
-  // to make room for them (virtual-ride.css)
-  const board = $('#board'); board.classList.toggle('hidden', !bots.length);
-  $('#hud').classList.toggle('board-on', !!bots.length); $('#hud').classList.toggle('plan-on', rideMode === 'plan');
-  if (bots.length) {
-    const all = [me].concat(bots).slice().sort((a, b) => (b.finishT != null ? 1e9 - b.finishT : b.s) - (a.finishT != null ? 1e9 - a.finishT : a.s));
-    const from = clamp(all.indexOf(me) - 3, 0, Math.max(0, all.length - 7));
-    const rows = boardRows(all, all.slice(from, from + 7), { P: inp.P || 0, cad: inp.cad != null ? inp.cad : null, hr: Sensors.hr() });
-    // the columns' count on the whole HUD: the table's width and the room a line said leaves it both read it
-    $('#hud').style.setProperty('--n', rows.n); $('#boardList').innerHTML = rows.html;
-  }
+  // plan-on: a workout's list of steps and target shown -- for the rules that move the line said to make room for them
+  // (virtual-ride.css); board-on, the table's, is drawBoard's
+  $('#hud').classList.toggle('plan-on', rideMode === 'plan');
+  drawBoard(inp);
   segHUD();
   // the figures fitted to their plates once a tick, after its writes: read in the middle, it took a layout pass of
   // its own (review, 2026-12-05)

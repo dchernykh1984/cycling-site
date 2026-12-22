@@ -320,6 +320,9 @@
       </div>
     </div>
     <div class="avg" id="avgLine"></div>
+    <!-- watching another rider through their eyes (js/watch.js): whom, and the way back to one's own ride -- plain that
+         the ride on the screen is not the watcher's (the maintainer, 2026-12-22) -->
+    <div class="panel hidden" id="watchBar" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="watchWho"></span><button id="watchBack" type="button" data-t="watch.back"></button></div>
     <!-- under the ride's figures, in their column, so none of them lies over another however many show -->
     <!-- a race over on a loop: its rider rides on, cooling down, and is told so as long as they do -->
     <div class="panel hidden" id="coolBanner" role="status" data-t="hud.raceOver"></div>
@@ -566,6 +569,7 @@
 <script defer src="virtual-ride/js/workouts.js"></script>
 <script defer src="virtual-ride/js/site-records.js"></script>
 <script defer src="virtual-ride/js/group-ride.js"></script>
+<script defer src="virtual-ride/js/watch.js"></script>
 <script defer src="virtual-ride/js/shots.js"></script>
 <script defer src="virtual-ride/js/start-at.js"></script>
 <script defer src="virtual-ride/audio/zones.js"></script>

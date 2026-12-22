@@ -100,7 +100,7 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   // back from a start line before its start: the ride waits for the member again, by itself or their button -- but not
   // in its last seconds, when it would take them straight back
   if (phase === 'countdown' && groupRide && typeof MP !== 'undefined' && groupRide.startAt - Date.now() > MP_ENTER_BEFORE_MS) MP.started.delete(groupRide.gid);
-  phase = 'menu'; paused = false; Segs.stop(); shotsClear(); PowerLock.reset(); // a ride's snapshots go with it: the results were their place; its lock too
+  phase = 'menu'; paused = false; Segs.stop(); shotsClear(); PowerLock.reset(); Watch.stop(false); // a ride's snapshots go with it: the results were their place; its lock and its watching too
   atMenu.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); // before the rider below takes the settings
   // a ride's words end with it, those kept to be read whole and the one on screen: one kept came back in the next ride
   // (review, 2026-12-16)
@@ -138,6 +138,7 @@ function startRace() {
   shotsClear(); // and takes its own snapshots
   PowerLock.reset(); // its power held by its own lock, if any
   Records.onScreen = null; // a ride before, sent later, writes nothing into this one's results (issue #730)
+  Watch.stop(false); // its camera on its own rider (js/watch.js)
   readSettings();
   Calib.close(false); // a meter's calibration window, open as the ride starts: a calibration under way goes on, said on the screen
   // a group rides as a race -- a ride together endless --, a workout together as the rider's own workout

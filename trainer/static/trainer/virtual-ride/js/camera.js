@@ -24,18 +24,22 @@ const _p2 = {}, _v3 = new THREE.Vector3();
 // before the eyes, and out of first person it filled the view at the press.
 const CHASE_RATE = 6, VIEW_FLY_S = .6, VIEW_FLY_BODY_M = 1;
 const _lp = new THREE.Vector3(), _lq = new THREE.Quaternion(), _m5 = new THREE.Matrix4(), _fp = new THREE.Vector3();
-const _yq = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
+const _yq = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _po = {};
 cam.follow = new THREE.Vector3(); cam.from = null;
 function setFov(f) { if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camera.updateProjectionMatrix(); } }
+// cad, speed: the page's own rider's, whose figure is posed here whomever the camera rides with
 function updateCamera(dt, cad, speed) {
-  const T = world.T, vm = me.vis || me, o = riderPos(vm, _p0), a = sampleAt(T, vm.s + 9, _p1); // where the rider is drawn (js/pack.js)
-  const head = riderHeading(vm);
+  const T = world.T, own = me.vis || me;
   me.phase += (cad / 60) * Math.PI * 2 * dt;
+  // the rider in view (js/watch.js): the camera rides with the one watched -- their place, their pedals, their speed
+  const R = inView(), watched = R !== me, vm = R.vis || R, o = riderPos(vm, _p0), a = sampleAt(T, vm.s + 9, _p1); // where the rider is drawn (js/pack.js)
+  const head = riderHeading(vm);
+  if (watched) { cad = drawnCad(R.cad, R.P); speed = R.v; }
   // the steady first person sways not at all: no bob, no lean to either side, no roll, the bars still
-  const sw = viewMode === 'steady' ? 0 : look.sway, ph = me.phase, rough = Math.min(1, speed / 12);
+  const sw = viewMode === 'steady' ? 0 : look.sway, ph = R.phase, rough = Math.min(1, speed / 12);
   // (the maintainer, 2026-11-29) The camera at the rider's own height: the figure's eyes in first person, the same framing
   // of it from behind and round it -- each of its distances scaled as the figure is (figureSize, race.js)
-  const k = (playerAvatar.ch && playerAvatar.ch.size) || 1;
+  const ch = watched ? R.ch : playerAvatar.ch, k = (ch && ch.size) || 1;
   if (BEHIND[viewMode]) {
     // вид сзади, ближний или дальний: камера едет за гонщиком по той же полосе
     const c = BEHIND[viewMode];
@@ -59,7 +63,9 @@ function updateCamera(dt, cad, speed) {
     flyTo(dt, look.fov, o, head, k);
     bars.rotation.z = -Math.sin(ph) * .02 * sw;
   }
-  playerAvatar.g.position.set(o.px, o.py, o.pz); playerAvatar.g.rotation.y = head; playerAvatar.g.rotation.x = -Math.atan(slopeAt(T, vm.s));
+  // the own figure where its rider is: on the road as any other's while another is watched
+  const at = watched ? riderPos(own, _po) : o;
+  playerAvatar.g.position.set(at.px, at.py, at.pz); playerAvatar.g.rotation.y = watched ? riderHeading(own) : head; playerAvatar.g.rotation.x = -Math.atan(slopeAt(T, own.s));
   poseRider(playerAvatar, me.phase);
   sky.position.copy(camera.position);
 }
@@ -76,11 +82,15 @@ function flyTo(dt, fov, o, head, k) {
     camera.quaternion.copy(_yq).multiply(f.q).slerp(_lq, e); setFov(f.fov + (fov - f.fov) * e);
   } else { camera.position.copy(_lp); camera.quaternion.copy(_lq); setFov(fov); }
   const inHead = camera.position.distanceTo(_fp.set(o.px, o.py + look.h * k, o.pz)) < VIEW_FLY_BODY_M * k;
-  playerAvatar.g.visible = !inHead; bars.visible = inHead;
+  // the figure of the rider in view, its head before the eyes, gives way to the bars; one's own, while another is
+  // watched, is on the road as any other (js/watch.js)
+  const watched = Watch.who && riderModels.get(Watch.who);
+  if (watched) { watched.g.visible = !inHead; playerAvatar.g.visible = true; } else playerAvatar.g.visible = !inHead;
+  bars.visible = inHead;
 }
 // the camera's pose as the rider carries it: its place from theirs and its turn from the way they face
 function poseOnRider() {
-  const vm = me.vis || me, o = riderPos(vm, {}), q = new THREE.Quaternion().setFromAxisAngle(_up, -riderHeading(vm));
+  const R = inView(), vm = R.vis || R, o = riderPos(vm, {}), q = new THREE.Quaternion().setFromAxisAngle(_up, -riderHeading(vm));
   const p = camera.position.clone().sub(_v1.set(o.px, o.py, o.pz)).applyQuaternion(q);
   return { p, q: q.multiply(camera.quaternion), fov: camera.fov, t: 0 };
 }
