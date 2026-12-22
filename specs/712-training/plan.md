@@ -83,7 +83,8 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
 - **Workout**: `owner` FK user (cascade), `author` FK user (set null), `changed_by` FK user (set null), `changed_at`,
   `created_at`, `name` (120), `date` (null), `sport` FK `DisciplineCategory` (null, protect), `steps` JSON,
   `cues` JSON, `source` (composed / ready / intervals / own_plan), `ready` FK ReadyWorkout (null, set null),
-  `intervals_event_id` (null), `uid` (UUID, the intervals.icu event's uid). Index (`owner`, `date`); unique (`owner`)
+  `intervals_event_id` (null), `uid` (UUID, the intervals.icu event's uid), `test_rule` (copied from a ready FTP test,
+  cleared when the steps change). Index (`owner`, `date`); unique (`owner`)
   where `source = own_plan`.
 - **ReadyWorkout**: `group` (ftp_test / base / cadence_gears), `name` ru/kk/en, `description` ru/kk/en, `steps` JSON,
   `cues` JSON with `text_ru/kk/en`, `test_rule` (none / ramp_1m_75 / twenty_95 / two_by_eight_90), `order`, `active`.

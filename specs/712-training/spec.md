@@ -196,7 +196,9 @@ gone from the ride; the bike's gears stay in its settings.
   ru / kk / en, its steps and cues (cue texts in three languages), an order, and for an FTP test the rule that turns
   the test into an FTP (FR-712-031).
 - **FR-712-021**: The first set comes with the code; afterwards the owner's changes are the source.
-- **FR-712-022**: "Take it" copies a ready workout into the member's list, editable.
+- **FR-712-022**: "Take it" copies a ready workout into the member's list, editable. A copy of an FTP test -- taken by
+  the member or dated for them by their coach -- keeps its test rule, and a ride of it proposes an FTP as the ready
+  test does, until its steps are changed: an edited test is no longer the protocol, and its rule goes.
 
 ### The virtual ride
 
