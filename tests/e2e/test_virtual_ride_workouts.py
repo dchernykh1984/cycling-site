@@ -295,17 +295,20 @@ _READY = [
 ]
 
 
-def _plan_screen(page: Page, member: bool = True, connected: bool = True, workout_fails: bool = False) -> list[str]:
+def _plan_screen(
+    page: Page, member: bool = True, connected: bool = True, workout_fails: bool = False, behind: bool = False
+) -> list[str]:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_content(_PLAN_SCREEN)
     for name in ("text/ru.js", "text/kk.js", "text/en.js", "js/page.js", "js/i18n.js", "js/helpers.js"):
         page.add_script_tag(path=_FILES / name)
     page.evaluate(
-        """({ member, connected, list, workout, fails, mine, ready }) => {
+        """({ member, connected, list, workout, fails, mine, ready, behind }) => {
             globalThis.asked = [];
             globalThis.settings = {}; globalThis.phase = 'menu';
-            globalThis.renderStartSum = () => {}; globalThis.siteBehind = () => false;
+            // an app newer than its site: no Training there yet
+            globalThis.renderStartSum = () => {}; globalThis.siteBehind = feature => behind && feature === 'training';
             globalThis.saveSettings = () => store.set('settings', settings);
             globalThis.Records = { me: { authenticated: member, intervals_connected: connected } };
             const d = new Date(), two = n => String(n).padStart(2, '0');
@@ -327,12 +330,21 @@ def _plan_screen(page: Page, member: bool = True, connected: bool = True, workou
             "fails": workout_fails,
             "mine": _MINE,
             "ready": _READY,
+            "behind": behind,
         },
     )
     page.add_script_tag(path=_FILES / "js" / "workout.js")
     page.add_script_tag(path=_FILES / "js" / "workouts.js")
     page.evaluate("() => loadPlanLists()")
     return errors
+
+
+def test_an_app_newer_than_its_site_says_why_the_site_s_workouts_are_missing(page: Page):
+    # FR-712-035 (review): a new app on a site without Training said only that there were no workouts
+    errors = _plan_screen(page, behind=True)
+    expect(page.locator("#plIcuList")).to_contain_text(page.evaluate("t('plan.siteBehind')"))
+    assert not any(path.startswith("/training/") for path in page.evaluate("asked")), page.evaluate("asked")
+    assert errors == [], errors
 
 
 def test_the_plan_screen_lists_the_member_s_workouts_intervals_icu_s_and_the_ready_ones(page: Page):
