@@ -473,10 +473,11 @@ async function mpSaveFtp() {
     try { await Site.post('/training/ftp', { ftp_w: w }); } catch (e) { if (e.status !== 409) { say(t('ftp.failed', { why: e.message || '' })); return; } }
     // the window stays until the group is read again in the rider's watts: the ride's own entry, a tick a second, asks
     // for nothing meanwhile (mpAskFtp), and one that took them onto the line meanwhile is not taken twice (review, cycle 3)
-    let g; try { g = await Site.get('/groups/' + gid + SPEAKS); } catch (e) { mpCloseFtp(); mpFailed(e); return; }
+    let g; try { g = await Site.get('/groups/' + gid + SPEAKS); } catch (e) { if (MP.ftpFor === gid) mpCloseFtp(); mpFailed(e); return; }
     MP.groups = MP.groups.map(x => (x.id === g.id ? g : x));
-    mpCloseFtp();
-    if (!MP.started.has(g.id)) mpEnter(g);
+    // closed meanwhile -- Escape, Close, a ride entering -- nothing starts: nor once a ride is under way (review, cycle 4)
+    const asked = MP.ftpFor === gid; if (asked) mpCloseFtp();
+    if (asked && phase === 'menu' && !MP.started.has(g.id)) mpEnter(g);
   } finally { button.disabled = false; }
 }
 $('#btnFtpSave').onclick = mpSaveFtp;
