@@ -57,7 +57,7 @@ def test_a_hidden_page_keeps_telling_the_site_where_its_rider_is(page: Page, liv
     _riding(page)
     page.evaluate(
         """() => { MP.status = 'on'; MP.offset = 0; window.asked = 0; mpSchedule = () => {};  // its own timer gone
-            Site.post = async url => { if (url === '/presence') asked++;
+            Site.post = async url => { if (url.split('?')[0] === '/presence') asked++;  // its protocol named (#723)
                 return { server_now: new Date().toISOString(), online: [], riders: [], groups: [] }; }; }"""
     )
     page.evaluate(_SHOWN, True)
