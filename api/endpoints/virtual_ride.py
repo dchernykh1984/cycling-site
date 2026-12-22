@@ -61,6 +61,7 @@ from trainer.models import (
     TrainerSettings,
     VirtualRide,
 )
+from training import saving
 
 logger = logging.getLogger(__name__)
 router = Router(tags=["virtual-ride"])
@@ -233,6 +234,11 @@ class RideIn(Schema):
     # ridden, sent later from a computer that was offline (issue #618, FR-DSK-013): both optional
     client_id: str = Field("", pattern=r"^$|^[A-Za-z0-9-]{8,64}$", max_length=64)
     finished_at: datetime | None = None
+    # Training (issue #712): the workout ridden -- the member's own, or a ready one; an id not the member's, or gone,
+    # is dropped and the ride still saved -- and the rider's own day of its start (FR-712-013)
+    workout_id: int | None = Field(None, ge=1)
+    ready_id: int | None = Field(None, ge=1)
+    ridden_on: date | None = None
 
     @field_validator("track")
     @classmethod
@@ -371,11 +377,20 @@ class IntervalsOut(Schema):
     resume_at: datetime | None = None
 
 
+class FtpTestOut(Schema):
+    # what an FTP test ridden came to (FR-712-031): its proposal's watts, or why none -- "estimated" or "demo" power,
+    # or "no_result" (no minute of the ramp ridden whole, say)
+    watts: int | None
+    proposed: bool
+    why: str | None
+
+
 class SavedRideOut(Schema):
     ride: RideOut
     records: list[str]
     strava: StravaOut | None = None
     intervals: IntervalsOut | None = None
+    ftp_test: FtpTestOut | None = None
 
 
 class ServiceOut(Schema):
@@ -1051,11 +1066,17 @@ def _save_once(request, group, data) -> tuple[VirtualRide, bool]:
         return twin, False
 
 
-def _saved(ride: VirtualRide, found=(), strava_out=None, intervals_out=None) -> dict:
+def _saved(ride: VirtualRide, found=(), strava_out=None, intervals_out=None, ftp_test=None) -> dict:
     """The answer to saving a ride, the ride itself in it for its schema to read once: made into its schema here, it
     was read again off the schema's own object, where what is resolved from the ride -- its group's kind and mode,
     its race's event -- found no ride and came out null (review, 2026-12-14)."""
-    return {"ride": ride, "records": list(found), "strava": strava_out, "intervals": intervals_out}
+    return {
+        "ride": ride,
+        "records": list(found),
+        "strava": strava_out,
+        "intervals": intervals_out,
+        "ftp_test": ftp_test,
+    }
 
 
 def _time_on_its_route(ride: VirtualRide, said: float | None, named: bool, laps: int) -> None:
@@ -1096,6 +1117,11 @@ def save_ride(request, payload: RideIn):
     track = data.pop("track")
     rr = data.pop("rr") or []
     said_route_time, said_laps = data.pop("route_time_s"), data.pop("route_laps")
+    data["workout"] = saving.workout_of(request.auth, data.pop("workout_id"))
+    data["ready_workout"] = saving.ready_of(data.pop("ready_id"))
+    data["started_at"] = saving.started_at(data["finished_at"], track, data["duration_s"])
+    data["ridden_on"] = saving.ridden_on(data["ridden_on"], data["started_at"])
+    data.update(saving.track_sums(track))
     group = None
     if group_id is not None:
         joined = get_object_or_404(GroupRide, pk=group_id)
@@ -1122,6 +1148,7 @@ def save_ride(request, payload: RideIn):
         if group is not None:
             records.rank_group(group)
             ride.refresh_from_db(fields=["place", "field_size"])
+        trained = saving.after_save(ride)
         if track:
             # last, so a save that fails before it leaves no file behind; one whose file fails saves nothing
             try:
@@ -1138,7 +1165,7 @@ def save_ride(request, payload: RideIn):
         to_strava, to_intervals = services.send_saved(ride)
     strava_out = _strava_out(to_strava) if to_strava else None
     intervals_out = _intervals_out(to_intervals) if to_intervals else None
-    return Status(HTTPStatus.CREATED, _saved(ride, found, strava_out, intervals_out))
+    return Status(HTTPStatus.CREATED, _saved(ride, found, strava_out, intervals_out, trained["ftp_test"]))
 
 
 def _strava_on(user) -> bool:
