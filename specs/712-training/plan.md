@@ -136,7 +136,9 @@ Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token 
 dated ones from yesterday to today + 8 by the site's own date -- every rider's eight days fall inside it -- and the 100
 undated ones changed last, each with its steps expanded and in watts and the FTP used, so a copy of the list rides
 offline; a coach's months ahead stay out of it), `GET /workouts/{id}` (the same for one),
-`GET /ready` (with every ready workout's steps), `GET /ready/{id}` -- these two open to guests too (`auth=None`: ready workouts are the site's, no one's
+`GET /ready` (with every ready workout's steps, expanded by the server as a member's are: in watts with the reader's
+FTP for a signed-in member, in shares for a guest -- a step needing an FTP the reader has not flagged so, and the
+page greys that workout; the page converts nothing), `GET /ready/{id}` -- these two open to guests too (`auth=None`: ready workouts are the site's, no one's
 data), so a guest's ride lists and rides them --, `GET /ftp`. The list
 takes no date: it answers that window and the undated ones, and the page picks today's eight days by
 the rider's own calendar -- so its address is the same every day and the app's copy of it serves offline. The app keeps
