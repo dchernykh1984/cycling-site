@@ -465,13 +465,8 @@ function renderDiscordBox() {
   ['#mpDiscordL', '#mpDiscordHint'].forEach(id => $(id).classList.toggle('hidden', !offered));
   $('#mpDiscord').checked = !!settings.discordRoom;
 }
-// a race gathered: why its Discord room asked for is not there, if it is not; a closed event's, that the room is
-// open all the same, its link kept from those the event is closed to (specs/716-invite-only-virtual-rides)
-function mpRoomNote(g) {
-  if (g && g.discord_note) mpNote(t('mp.discordNote', { msg: g.discord_note }));
-  else if (g && g.discord_room_public) mpNote(t('mp.discordPublic'));
-  return g;
-}
+// a race gathered: why its Discord room asked for is not there, if it is not
+function mpRoomNote(g) { if (g && g.discord_note) mpNote(t('mp.discordNote', { msg: g.discord_note })); return g; }
 function mpCreateGroup() {
   if (MP.status !== 'on' || !mpKind()) return;
   // at a date and time with "Add it to the calendar" ticked: the ride or race, and its event's form

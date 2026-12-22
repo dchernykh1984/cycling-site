@@ -497,9 +497,9 @@ settings and so with the account): the ride or race it gathers gets a voice chan
 after its start and route, under the category the site names, with an invitation that never runs out; its card links
 it, and a refusal of Discord's keeps the race and is said in words -- a server or a category with no room for
 another channel (500 on a server, 50 in a category) so named. A race of an invite-only event gets its room as any
-other, its link only on the cards and the event's page that the people the event is open to see; the page then says
-"The Discord room is open to everyone on the club's server: the site only hides its link from those the event is
-closed to", as the event's page does to who may edit it. A room lasts the day of the start and the whole day
+other, its link only on the cards and the event's page that the people the event is open to see; the event's page
+says to who may edit it "The Discord room is open to everyone on the club's server: the site only hides its link from
+those the event is closed to". A room lasts the day of the start and the whole day
 after it, counted at the place of the race's event, else in the site's time zone, and a cancelled race's goes at once: the nightly cron
 (`scripts/close_discord_rooms.py` before the deploy, `render.yaml`) has the site delete its channel and take its line
 out of the event's text, where its words are the link, and the event's page offers it as "Voice chat on Discord"
