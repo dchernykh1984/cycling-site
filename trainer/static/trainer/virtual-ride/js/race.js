@@ -193,7 +193,8 @@ function startRace() {
     const planMode = rideMode === 'plan', freeMode = rideMode === 'free';
     spawnBots(planMode || freeMode || groupRide ? 0 : +settings.bots, settings.level, world.S0);
     Work.active = false;
-    const plan = planMode ? planToRide() : null, first = plan && plan.steps[0];
+    // a workout together's one workout for all, in the rider's own watts (its window asked an FTP for it), else theirs
+    const forAll = groupRide && groupRide.workout, plan = planMode ? (forAll ? (forAll.needs_ftp ? null : { steps: forAll.steps, name: forAll.name, from: {} }) : planToRide()) : null, first = plan && plan.steps[0];
     if (plan) Work.start(plan.steps, plan.name);
     Work.from = plan ? plan.from : {}; // the workout ridden, for the ride's save (Training, FR-712-032)
     if (plan && world.workBack) { Work.resume(world.workBack); world.workBack = null; } // back in a workout together (mpResume)

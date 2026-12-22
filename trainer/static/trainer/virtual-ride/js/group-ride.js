@@ -225,6 +225,27 @@ function mpResume(s) {
 // what block 3 gathers: the mode's -- a free ride's ride together, a race, a workout's workout together, everyone on
 // their own workout (specs/723-group-workouts)
 const mpKind = () => settings.mode === 'race' ? 'race' : settings.mode === 'free' ? 'ride' : settings.mode === 'plan' ? 'plan' : null;
+// A workout together's one workout for all (specs/723-group-workouts): the workout picked in block 2 -- the member's
+// own from Training, or a ready one -- what the gather sends and block 3 says of it; intervals.icu's, whose steps come
+// in its creator's watts, and none picked are none for all
+function mpPlanForAll() {
+  const p = picked();
+  if (!p) return { why: 'none' };
+  if (p.src === 'icu') return { why: 'icu' };
+  const w = ((p.src === 'site' ? Train.list : Train.ready) || []).find(x => x.id === p.id);
+  if (!w) return { why: 'none' };
+  const lang = LANG.slice(0, 2), name = typeof w.name === 'string' ? w.name : (w.name[lang] || w.name.en);
+  return { name, inWatts: !!w.in_watts, sent: p.src === 'site' ? { workout_id: w.id } : { ready_id: w.id } };
+}
+const mpPlanForOn = () => mpKind() === 'plan' && $('#mpPlanFor').value === 'all';
+// what block 3 says of a workout together's workout: each rider's own, or the one for all -- one in watts and none to
+// set said on the warning colour, where the creator gathers it (the maintainer, 2026-12-23)
+function mpRenderPlanFor() {
+  const hint = $('#mpPlanForHint'), all = $('#mpPlanFor').value === 'all', w = all ? mpPlanForAll() : {};
+  hint.textContent = !all ? t('mp.planForOwnHint') : w.why === 'icu' ? t('mp.planForIcu') : w.why ? t('mp.planForNone')
+    : w.inWatts ? t('mp.planForWatts', { name: w.name }) : t('mp.planForShares', { name: w.name });
+  hint.classList.toggle('alert', all && (!!w.why || !!w.inWatts));
+}
 // the protocol this page speaks, named to the calls that list rides and races: a workout together is given only to a
 // page or app that knows one (trainer/protocol.py)
 const SPEAKS = '?protocol=' + PROTOCOL.current;
@@ -263,6 +284,8 @@ function renderRaceOpts() {
   const later = plan && siteBehind('workout_together');
   $('.mp-create').classList.toggle('hidden', kind === null || later); $('#mpHint').classList.toggle('hidden', kind === null);
   $('#mpCreate').textContent = ride ? t('mp.createRide') : plan ? t('mp.createPlan') : t('mp.create');
+  $('#mpPlanOpts').classList.toggle('hidden', !plan || later);
+  if (plan && !later) mpRenderPlanFor();
   $('#mpHint').textContent = ride ? t('mp.hintRide') : later ? t('mp.planLater') : plan ? t('mp.hintPlan') : t('mp.hint');
   $('#mpEventHint').textContent = siteBehind('gather') ? t('mp.eventLater') : ride ? t('mp.eventHintRide') : plan ? t('mp.eventHintPlan') : t('mp.eventHint');
   renderDiscordBox();
@@ -394,7 +417,9 @@ async function mpEnter(g, auto = false) {
   // a workout together rides the member's own workout: one not ready yet -- an intervals.icu workout still being read,
   // or not read -- keeps them off its line and is said, as alone (js/events.js); the ride's own entry says it once, and
   // tries again at its next poll
-  if ((g.kind || 'race') === 'plan' && planWaits()) {
+  // its one workout for all in shares of FTP, the rider with none: their FTP asked for first (mpAskFtp)
+  if ((g.kind || 'race') === 'plan' && g.workout && g.workout.needs_ftp) { mpAskFtp(g); return; }
+  if ((g.kind || 'race') === 'plan' && !g.workout && planWaits()) {
     if (!auto || !MP.planSaid) { Folds.show($('#plIcuInfo')); $('#plIcuInfo').scrollIntoView({ block: 'center' }); }
     MP.planSaid = true; return;
   }
@@ -410,9 +435,32 @@ async function mpEnter(g, auto = false) {
     try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { MP.started.delete(g.id); MP.refused.add(g.id); mpFailed(e); return; }
   }
   // order: each member's place in the order they came in, for the start's grid (js/pack.js)
-  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), startUtc: Date.parse(g.start_at), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', startM: g.start_m || 0, finishM: g.finish_m ?? null, controls: g.controls || [], order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])), resumeM: g.resume_m ?? null, resumeFinishedS: g.resume_finished_s ?? null };
+  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), startUtc: Date.parse(g.start_at), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', workout: g.workout || null, startM: g.start_m || 0, finishM: g.finish_m ?? null, controls: g.controls || [], order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])), resumeM: g.resume_m ?? null, resumeFinishedS: g.resume_finished_s ?? null };
   routeSel = g.route; renderMenu(); startRace();
 }
+// A workout together's one workout for all in shares of FTP, its rider with none (the maintainer, 2026-12-23): their FTP
+// asked for in a window and kept on the site as their accepted FTP (training/ftp.py typed, within its bounds), the
+// group read again for the workout in their watts -- without one, the workout does not start: the window comes again
+const FTP_TYPED_W = [30, 1000];
+function mpAskFtp(g) {
+  if (!$('#ftpM').classList.contains('hidden')) return;
+  MP.ftpFor = g.id;
+  $('#ftpWhat').textContent = t('ftp.what', { name: g.workout.name });
+  $('#ftpErr').classList.add('hidden'); $('#ftpM').classList.remove('hidden'); $('#ftpW').focus();
+}
+function mpCloseFtp() { $('#ftpM').classList.add('hidden'); MP.ftpFor = null; }
+async function mpSaveFtp() {
+  const w = Math.round(+$('#ftpW').value), err = $('#ftpErr'), say = text => { err.textContent = text; err.classList.remove('hidden'); };
+  if (!(w >= FTP_TYPED_W[0] && w <= FTP_TYPED_W[1])) { say(t('ftp.range', { lo: FTP_TYPED_W[0], hi: FTP_TYPED_W[1] })); return; }
+  const gid = MP.ftpFor;
+  try { await Site.post('/training/ftp', { ftp_w: w }); } catch (e) { say(t('ftp.failed', { why: e.message || '' })); return; }
+  mpCloseFtp();
+  let g; try { g = await Site.get('/groups/' + gid + SPEAKS); } catch (e) { mpFailed(e); return; }
+  MP.groups = MP.groups.map(x => (x.id === g.id ? g : x));
+  mpEnter(g);
+}
+$('#btnFtpSave').onclick = mpSaveFtp;
+$('#btnFtpClose').onclick = mpCloseFtp;
 // what the page brings to a line: its copy of the route (data/route-shapes.js) and the protocol it speaks
 function mpLineCard(route) {
   const shape = ROUTE_SHAPES[route];
@@ -478,11 +526,13 @@ function mpRace(when) {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], w = ownWind(), kind = mpKind();
   // a race's mode, and the gaps and the drafting rule an event's registration gives categories to
   const together = $('#mpRaceDraft').checked;
+  // a workout together's one workout for all, when its creator set one (mpPlanForAll)
+  const forAll = kind === 'plan' && mpPlanForOn() ? mpPlanForAll().sent || {} : {};
   const race = kind === 'race' ? { mode: $('#mpRaceMode').value, group_gap_s: together ? clamp(Math.round(+$('#mpRaceGap').value || 0), 0, 3600) : 0, itt_interval_s: clamp(Math.round(+$('#mpRaceInterval').value || 30), 5, 600), draft_between_groups: together, show_ghosts: $('#mpRaceGhosts').checked } : {};
   // everyone starts and finishes where the host chose to, and a race's riders are timed at the checkpoints they ticked
   // (start-at.js); a ride together times nobody, a workout together has no finish -- each rider's workout ends it
   const start = resolveStart(r).m, finish = resolveFinish(r).m;
-  return Object.assign({ route: r.id, route_name: r.name, kind, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null || kind === 'plan' ? null : Math.round(finish), controls: kind === 'race' ? ownControls(r, start, finish) : [], discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
+  return Object.assign({ route: r.id, route_name: r.name, kind, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null || kind === 'plan' ? null : Math.round(finish), controls: kind === 'race' ? ownControls(r, start, finish) : [], discord_room: mpDiscordAsked() }, race, forAll, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
 }
 // A checkpoint passed (ride.js): its time since the rider's start, and in a race started together -- a race with bots
 // too -- their place there, one more than the riders already past it; a ride together, a free ride and a time trial,
@@ -755,6 +805,8 @@ function renderMP() {
       rest = after + (g.mode === 'itt' ? t('mp.raceItt') : '') + (g.me ? t('mp.raceMe', { bib: g.me.bib, group: g.me.group, laps: g.me.laps }) + (g.me.start_offset_s ? t('mp.raceStart', { t: fmtTime(g.me.start_offset_s) }) : '') : '');
     } else if (g.mode === 'itt') { // a time trial without an event: the member's own start, as they joined
       words += t('mp.raceItt') + (g.me && g.me.start_offset_s ? t('mp.raceStart', { t: fmtTime(g.me.start_offset_s) }) : '');
+    } else if (g.kind === 'plan') { // a workout together: its one workout for all, else each rider's own
+      words += g.workout ? t('mp.planAll', { name: g.workout.name }) : t('mp.planEach');
     }
     // to its host: the route's shape changed since it was gathered (FR-DSK-016) -- never refused, only said
     if (g.route_changed) rest += t('mp.routeChanged');
@@ -800,7 +852,8 @@ function renderMP() {
     btn.classList.toggle('hidden', !!g.left || (late && !g.is_member && !g.is_host && !ev));
   });
   // one race to wait for at a time; one at a date and time keeps an hour from the others, as the site checks
-  create.disabled = !mpKind() || !!MP.eventBusy || (!!mine && $('#mpDelay').value !== 'at');
+  // a workout for all with none to set -- none picked, or intervals.icu's -- gathers nothing till one is picked
+  create.disabled = !mpKind() || !!MP.eventBusy || (!!mine && $('#mpDelay').value !== 'at') || (mpPlanForOn() && !!mpPlanForAll().why);
   renderStartSum();
 }
 // in a race with protocols the rider's own category: its riders ride its laps, the others are not in the same race
