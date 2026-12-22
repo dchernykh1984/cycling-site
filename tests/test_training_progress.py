@@ -72,6 +72,9 @@ def test_kilocalories_without_a_power_meter_are_an_estimate():
         1234,
         False,
     )
+    # (review) a service's work on estimated power came before its own count
+    estimated_work = _outdoor(member, MONDAY, external_id="4", calories=1234, work_kj=900, measured_power=False)
+    assert progress.kcal(estimated_work, member, progress._Weights(member)) == (1234, False)
 
 
 @pytest.mark.django_db
