@@ -189,6 +189,20 @@ def test_time_on_target_is_the_time_its_figure_shows_green(page: Page):
     assert errors == [], errors
 
 
+@pytest.mark.django_db(transaction=True)
+def test_the_line_under_a_step_names_the_next_step_in_its_own_words(page: Page, live_server):
+    # (review) a gear step followed by a power step said "then undefined rpm"
+    _trainer_in_its_menu(page, live_server)
+    said = page.evaluate(
+        """() => {
+            Work.start([{ min: 1, f: 1, r: 5, cad: 90 }, { min: 1, f: 1, r: 4, cad: 95 }, { min: 1, w: 200 }], 'Mixed');
+            return [stepSub(0, '1:00'), stepSub(1, '1:00')];
+        }"""
+    )
+    assert said[0] == "1:00 left, then 95 rpm", said
+    assert said[1] == "1:00 left, then 200 W", said
+
+
 # the plan screen's own part of the page, the words and the store, and stand-ins for the rest
 _PLAN_SCREEN = """
 <style>.hidden{display:none}</style>
