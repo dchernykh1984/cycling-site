@@ -89,7 +89,8 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
   `ride` FK VirtualRide (null) or `service_ride` FK ServiceRide (null), `proposed` bool (an estimate or test awaiting
   a press), `accepted_by` FK user (null).
 - **ThresholdHr**: `user`, `at`, `bpm`, `ride` / `service_ride`.
-- **WeightEntry**: `user`, `at`, `kg` (decimal 5.1), `where` (ride / training / api).
+- **WeightEntry**: `user`, `day` (unique with the user: one a day), `kg` (decimal 4.1, 10 to 160), `where` (ride /
+  training / api); deleted by the member.
 - **ServiceRide**: `user`, `service` (intervals), `external_id` (unique with user and service), `started_at` (UTC),
   `elapsed_s`, `duration_s`, `distance_m`, `climb_m`, `work_kj`, `calories`, `avg_hr`, `max_hr`, `measured_power`,
   14 peak fields as on VirtualRide; `duplicate_of_ride` FK VirtualRide (null) or `duplicate_of` FK ServiceRide (null) --
@@ -154,8 +155,10 @@ for eight days from `oldest`, and undated), `GET /workouts/{id}` (expanded steps
   signed-in load whose kept plan has steps other than the example's and no `plan.moved`, it creates the workout "My
   plan" (`POST /virtual-ride/training/workouts`, source own_plan) and marks `plan.moved`; the chainrings and the
   cassette stay in `settings.plan`. A guest's plan is not converted (a guest has no training).
-- **Weight (FR-712-050)**: `PUT /virtual-ride/settings` with a changed `weight` appends a `WeightEntry`; Training's
-  weight form writes the entry and the settings' copy.
+- **Weight (FR-712-050)**: `PUT /virtual-ride/settings` whose `mass` differs from the kept copy's appends (or
+  replaces that day's) `WeightEntry` -- a first save carrying the page's default 75 kg with no kept copy logs nothing;
+  Training's form writes the entry, `TrainerSettings.data["mass"]` and a new `saved_at`, so the page takes the copy
+  (`js/site.js` takes a newer `saved_at`).
 - **Saving a ride**: the ride posts `workout_id` / `ready_id`; the server keeps them, writes `peak_20m_hr` with the
   peaks, then runs estimates (FTP, threshold HR, test rule) in the same request.
 - **Coach notice (FR-712-004)**: a `seen_training_notice` mark per managed link; shown until dismissed or seen once.

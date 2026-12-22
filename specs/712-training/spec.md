@@ -215,9 +215,14 @@ gone from the ride; the bike's gears stay in its settings.
 
 ### Weight
 
-- **FR-712-050**: One weight for a member: changed in the ride's settings or on Training, it shows in both; every change
-  is logged with its date and where it was made.
-- **FR-712-051**: Training draws the weight log as a chart, from the release on; nothing older is invented.
+- **FR-712-050**: One weight for a member -- the ride's "mass" setting (`settings.mass`, 10 to 160 kg as its field
+  takes): changed in the ride's settings or on Training, it shows in both; every change the member makes is logged
+  with its date and where it was made. The ride's own default (75 kg) is not a member's word and is never logged.
+  Training's change writes the ride's copy with a newer `saved_at`, so an open ride page takes it rather than sending
+  its older value back. One entry a day: a later change that day replaces it. The member deletes a mistaken entry.
+- **FR-712-051**: Training draws the weight log as a chart, from the release on; nothing older is invented. A member
+  with no entry is asked to confirm their weight -- one press logs the ride's current value -- and W/kg starts from
+  the first entry.
 
 ### Rides from services
 
