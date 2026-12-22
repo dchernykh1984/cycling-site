@@ -118,8 +118,8 @@ def estimate(
 
 
 def test_ridden(user, ride: VirtualRide | ServiceRide, rule: str) -> FtpValue | None:
-    """A test's result by its rule from the ride's peaks, proposed -- whatever it is with no FTP yet, else when it moves
-    more than 1% (FR-712-031, FR-712-041)."""
+    """A test's result by its rule from the ride's peaks, proposed -- whatever it is with no FTP accepted yet (an
+    intervals.icu starting value is no FTP the member chose), else when it moves more than 1% (FR-712-031, -041)."""
     watts = rules.test_result(rule, peaks_of(ride))
     if watts is None:
         return None
@@ -131,7 +131,7 @@ def test_ridden(user, ride: VirtualRide | ServiceRide, rule: str) -> FtpValue | 
         ride=ride if isinstance(ride, VirtualRide) else None,
         service_ride=ride if isinstance(ride, ServiceRide) else None,
     )
-    if rules.worth_proposing(watts, reference(user)):
+    if rules.worth_proposing(watts, accepted(user)):
         propose(value)
     return value
 
