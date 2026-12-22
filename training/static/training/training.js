@@ -1,0 +1,478 @@
+// The Training page (issue #712): Plan, Progress and Records drawn from /api/v1/training/. Every word comes translated
+// in #training-words; what the page shows of a member's data goes in as text, never as markup.
+(function () {
+  'use strict';
+  var W = JSON.parse(document.getElementById('training-words').textContent);
+  var C = JSON.parse(document.getElementById('training-config').textContent);
+  var main = document.getElementById('training-main');
+  var LANGUAGES = ['ru', 'kk', 'en'];
+  var PARTS = ['warmup', 'interval', 'rest', 'cooldown'];
+
+  function say(key, values) {
+    var text = W[key] || key;
+    Object.keys(values || {}).forEach(function (name) { text = text.split('%(' + name + ')s').join(values[name]); });
+    return text;
+  }
+  // a tiny builder: strings become text, never markup
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (name) {
+      var value = attrs[name];
+      if (value === null || value === undefined || value === false) return;
+      if (name === 'on') Object.keys(value).forEach(function (kind) { node.addEventListener(kind, value[kind]); });
+      else if (name === 'text') node.textContent = value;
+      else node.setAttribute(name, value === true ? '' : value);
+    });
+    [].concat(children || []).forEach(function (child) {
+      if (child === null || child === undefined || child === false) return;
+      node.appendChild(typeof child === 'string' || typeof child === 'number' ? document.createTextNode(String(child)) : child);
+    });
+    return node;
+  }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function csrf() { return (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''; }
+  // a call of /api/v1/training/, as the member a coach reads for; an answer that is not ok throws its detail
+  function api(path, options) {
+    options = options || {};
+    var url = C.api + path;
+    if (C.member && !options.own) url += (url.indexOf('?') < 0 ? '?' : '&') + 'member=' + C.member;
+    var init = { method: options.method || 'GET', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() } };
+    if (options.body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(options.body); }
+    return fetch(url, init).then(function (response) {
+      if (response.status === 204) return null;
+      if (options.raw && response.ok) return response;
+      return response.json().catch(function () { return {}; }).then(function (body) {
+        if (!response.ok) { var error = new Error(typeof body.detail === 'string' ? body.detail : String(response.status)); error.status = response.status; throw error; }
+        return body;
+      });
+    });
+  }
+  function failed(error) {
+    var box = el('div', { class: 'alert alert-danger', role: 'alert', text: say('failed', { why: error.message }) });
+    main.insertBefore(box, main.firstChild);
+    box.scrollIntoView({ block: 'nearest' });
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+  function button(text, onClick, look) {
+    return el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: onClick }, text: text });
+  }
+  function table(head, rows) {
+    return el('div', { class: 'table-responsive' }, el('table', { class: 'table table-sm' }, [
+      el('thead', {}, el('tr', {}, head.map(function (h) { return el('th', { text: h }); }))),
+      el('tbody', {}, rows.map(function (row) { return el('tr', {}, row.map(function (cell) { return el('td', {}, cell); })); }))
+    ]));
+  }
+
+  // the one-time line about the mentor (FR-712-004)
+  var notice = document.querySelector('.training-notice-close');
+  if (notice) notice.addEventListener('click', function () {
+    api('/notice/seen', { method: 'POST', own: true }).then(function () { notice.closest('.training-notice').remove(); }).catch(failed);
+  });
+
+  // ---------------------------------------------------------------- Plan
+  function statusLine(workout) {
+    var bits = [];
+    if (workout.status) bits.push(say(workout.status));
+    else bits.push(say('ridden', { n: workout.rides }));
+    if (workout.tss !== null) bits.push(say('tss', { n: workout.tss }));
+    if (workout.needs_ftp && workout.tss === null) bits.push(say('needs_ftp'));
+    if (workout.intervals_event_id) bits.push(say('sent_intervals'));
+    return bits.join(' - ');
+  }
+  function download(workout, kind) {
+    api('/workouts/' + workout.id + '/file.' + kind, { raw: true }).then(function (response) { return response.blob(); }).then(function (blob) {
+      var link = el('a', { href: URL.createObjectURL(blob), download: workout.name.replace(/[^\w\- ]+/g, '').trim() + '.' + kind });
+      document.body.appendChild(link); link.click(); link.remove();
+    }).catch(failed);
+  }
+  function workoutRow(workout) {
+    var actions = el('div', { class: 'd-flex flex-wrap gap-2 mt-2' }, [
+      button(say('edit'), function () { editor(workout); }),
+      button('.zwo', function () { download(workout, 'zwo'); }),
+      button('.fit', function () { download(workout, 'fit'); }),
+      C.intervals ? button(say('send_intervals'), function () {
+        var date = workout.date || window.prompt(say('date'), today());
+        if (!date) return;
+        api('/workouts/' + workout.id + '/intervals?date=' + encodeURIComponent(date), { method: 'POST' }).then(plan).catch(failed);
+      }) : null,
+      C.mine && C.mentees.length ? button(say('copy_to'), function () { copyTo(workout); }) : null,
+      button(say('delete'), function () {
+        if (!window.confirm(say('confirm_delete', { name: workout.name }))) return;
+        api('/workouts/' + workout.id, { method: 'DELETE' }).then(plan).catch(failed);
+      }, 'btn-outline-danger')
+    ]);
+    return el('li', { class: 'list-group-item' }, [
+      el('div', { class: 'd-flex justify-content-between gap-2' }, [
+        el('strong', { text: workout.name }), workout.date ? el('span', { class: 'text-body-secondary', text: workout.date }) : null
+      ]),
+      el('div', { class: 'small text-body-secondary', text: statusLine(workout) }),
+      workout.description ? el('div', { class: 'small mt-1 training-description', text: workout.description }) : null,
+      actions
+    ]);
+  }
+  function copyTo(workout) {
+    var select = el('select', { class: 'form-select form-select-sm' }, C.mentees.map(function (m) { return el('option', { value: m.id, text: m.name }); }));
+    var date = el('input', { type: 'date', class: 'form-control form-control-sm', value: today() });
+    var box = el('div', { class: 'card card-body mb-3' }, [
+      el('h2', { class: 'h6', text: say('copy_to') + ': ' + workout.name }), select, date,
+      el('div', { class: 'd-flex gap-2 mt-2' }, [
+        button(say('copy'), function () {
+          api('/workouts/' + workout.id + '/copy-to/' + select.value + '?date=' + date.value, { method: 'POST', own: true }).then(plan).catch(failed);
+        }, 'btn-primary'),
+        button(say('cancel'), function () { box.remove(); })
+      ])
+    ]);
+    main.insertBefore(box, main.firstChild);
+  }
+  function plan() {
+    return api('/workouts?today=' + today()).then(function (workouts) {
+      clear(main);
+      var file = el('input', { type: 'file', accept: '.json,application/json', class: 'd-none', on: { change: function () { takeFile(file); } } });
+      main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 mb-3' }, [
+        button(say('new_workout'), function () { editor(null); }, 'btn-primary'),
+        button(say('ready'), readyList),
+        button(say('plan_file'), function () { file.click(); }),
+        C.intervals ? button(say('from_intervals'), fromIntervals) : null,
+        file
+      ]));
+      var dated = workouts.filter(function (w) { return w.date; });
+      var undated = workouts.filter(function (w) { return !w.date; });
+      if (!workouts.length) main.appendChild(el('p', { class: 'text-body-secondary', text: say('no_workouts') }));
+      [[say('dated'), dated], [say('undated'), undated]].forEach(function (group) {
+        if (!group[1].length) return;
+        main.appendChild(el('h2', { class: 'h5 mt-3', text: group[0] }));
+        main.appendChild(el('ul', { class: 'list-group' }, group[1].map(workoutRow)));
+      });
+    });
+  }
+  function takeFile(input) {
+    var chosen = input.files[0];
+    if (!chosen) return;
+    chosen.text().then(function (text) {
+      var data;
+      try { data = JSON.parse(text); } catch (error) { throw new Error(error.message); }
+      return api('/workouts/import', { method: 'POST', body: data });
+    }).then(function (made) {
+      return plan().then(function () {
+        main.insertBefore(el('div', { class: 'alert alert-success', role: 'status', text: say('plan_file_taken', { n: made.length }) }), main.firstChild);
+      });
+    }).catch(failed);
+    input.value = '';
+  }
+  function fromIntervals() {
+    api('/intervals/workouts').then(function (planned) {
+      var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h6', text: say('planned_intervals') })]);
+      if (!planned.length) box.appendChild(el('p', { class: 'text-body-secondary mb-0', text: say('none_yet') }));
+      planned.forEach(function (row) {
+        box.appendChild(el('div', { class: 'd-flex justify-content-between align-items-center gap-2 py-1' }, [
+          el('span', { text: row.date + ' ' + row.name }),
+          row.workout_id ? el('span', { class: 'small text-body-secondary', text: say('already_here') })
+            : button(say('bring'), function () { api('/intervals/fetch/' + row.id, { method: 'POST' }).then(plan).catch(failed); })
+        ]));
+      });
+      box.appendChild(button(say('close'), function () { box.remove(); }));
+      main.insertBefore(box, main.firstChild);
+    }).catch(failed);
+  }
+
+  // ready workouts: grouped, taken into the list; the owner adds, changes and hides them (T031b)
+  function readyList() {
+    api('/ready' + (C.edits_ready ? '?hidden=true' : ''), { own: true }).then(function (rows) {
+      var lang = document.documentElement.lang.slice(0, 2);
+      var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h5', text: say('ready') })]);
+      C.groups.forEach(function (group) {
+        var mine = rows.filter(function (r) { return r.group === group[0]; });
+        if (!mine.length) return;
+        box.appendChild(el('h3', { class: 'h6 mt-2', text: group[1] }));
+        mine.forEach(function (ready) {
+          var date = el('input', { type: 'date', class: 'form-control form-control-sm w-auto', value: '', 'aria-label': say('date') });
+          box.appendChild(el('div', { class: 'border-top py-2' + (ready.active ? '' : ' opacity-50') }, [
+            el('strong', { text: ready.name[lang] || ready.name.en }),
+            el('div', { class: 'small text-body-secondary', text: ready.description[lang] || ready.description.en }),
+            el('div', { class: 'd-flex flex-wrap gap-2 mt-1 align-items-center' }, [
+              date,
+              ready.active ? button(say('take'), function () {
+                var query = '?lang=' + lang + (date.value ? '&date=' + date.value : '');
+                api('/ready/' + ready.id + '/take' + query, { method: 'POST' }).then(plan).catch(failed);
+              }, 'btn-primary') : null,
+              C.edits_ready ? button(say('edit'), function () { editor(ready, true); }) : null,
+              C.edits_ready && ready.active ? button(say('hide'), function () {
+                api('/ready/' + ready.id, { method: 'DELETE', own: true }).then(function () { box.remove(); readyList(); }).catch(failed);
+              }) : null
+            ])
+          ]));
+        });
+      });
+      box.appendChild(el('div', { class: 'd-flex gap-2 mt-2' }, [
+        C.edits_ready ? button(say('add_ready'), function () { editor(null, true); }) : null,
+        button(say('close'), function () { box.remove(); })
+      ]));
+      main.insertBefore(box, main.firstChild);
+    }).catch(failed);
+  }
+
+  // ------------------------------------------------------------ the editor
+  function number(value) { return value === '' || value === null ? undefined : Number(value); }
+  function field(label, input) { return el('label', { class: 'form-label small d-block mb-1' }, [label, input]); }
+  function input(holder, key, attrs) {
+    return el('input', Object.assign({ class: 'form-control form-control-sm', value: holder[key] === undefined ? '' : holder[key],
+      on: { input: function (event) { var v = attrs && attrs.type === 'number' ? number(event.target.value) : event.target.value; if (v === undefined || v === '') delete holder[key]; else holder[key] = v; } } }, attrs || {}));
+  }
+  function select(holder, key, options, onChange) {
+    return el('select', { class: 'form-select form-select-sm', on: { change: function (event) {
+      if (event.target.value === '') delete holder[key]; else holder[key] = event.target.value;
+      if (onChange) onChange();
+    } } }, options.map(function (option) {
+      return el('option', { value: option[0], selected: String(holder[key] === undefined ? '' : holder[key]) === option[0], text: option[1] });
+    }));
+  }
+  function range(holder, key, label, attrs) {
+    return el('div', { class: 'd-flex gap-2' }, [
+      field(label, input(holder, key, Object.assign({ type: 'number' }, attrs))),
+      field(say('up_to'), input(holder, key + '_hi', Object.assign({ type: 'number' }, attrs)))
+    ]);
+  }
+  function words(holder, key, label, languages) {
+    if (!languages) return field(label, input(holder, key, { maxlength: key === 'text' ? 200 : 80 }));
+    return el('div', {}, LANGUAGES.map(function (lang) { return field(label + ' (' + lang + ')', input(holder, key + '_' + lang, { maxlength: key === 'text' ? 200 : 80 })); }));
+  }
+  function lengthOf(step, redraw) {
+    var how = 'min' in step ? 'min' : 'dist_m' in step ? 'dist_m' : 'open';
+    var kinds = step.kind === 'ramp' ? [['min', say('minutes')]] : [['min', say('minutes')], ['dist_m', say('metres')], ['open', say('open')]];
+    var chooser = el('select', { class: 'form-select form-select-sm', on: { change: function (event) {
+      delete step.min; delete step.dist_m; delete step.open;
+      if (event.target.value === 'open') step.open = true; else step[event.target.value] = event.target.value === 'min' ? 5 : 1000;
+      redraw();
+    } } }, kinds.map(function (k) { return el('option', { value: k[0], selected: k[0] === how, text: k[1] }); }));
+    return el('div', { class: 'd-flex gap-2' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, { type: 'number', min: how === 'min' ? 0.1 : 10, step: how === 'min' ? 0.5 : 10 }))]);
+  }
+  function target(holder, redraw, ranged) {
+    var unit = 'pct' in holder ? 'pct' : 'w';
+    var chooser = el('select', { class: 'form-select form-select-sm', on: { change: function (event) {
+      var value = holder[unit], top = holder[unit + '_hi'];
+      delete holder.w; delete holder.pct; delete holder.w_hi; delete holder.pct_hi;
+      holder[event.target.value] = value; if (top !== undefined && ranged) holder[event.target.value + '_hi'] = top;
+      redraw();
+    } } }, [['w', say('watts')], ['pct', say('pct')]].map(function (k) { return el('option', { value: k[0], selected: k[0] === unit, text: k[1] }); }));
+    return el('div', { class: 'd-flex gap-2 align-items-end' }, [field(say('kind'), chooser),
+      ranged ? range(holder, unit, unit === 'w' ? say('watts') : say('pct')) : field(unit === 'w' ? say('watts') : say('pct'), input(holder, unit, { type: 'number' }))]);
+  }
+  function stepCard(steps, index, redraw, languages, inBlock) {
+    var step = steps[index];
+    var kinds = ['power', 'ramp', 'free', 'gear'].concat(inBlock ? [] : ['repeat']);
+    var kindSelect = select(step, 'kind', kinds.map(function (k) { return [k, say('kind_' + k)]; }), function () {
+      var kind = step.kind;
+      Object.keys(step).forEach(function (key) { delete step[key]; });
+      Object.assign(step, fresh(kind));
+      redraw();
+    });
+    var body = [el('div', { class: 'd-flex gap-2 align-items-end' }, [field(say('kind'), kindSelect),
+      button(say('up'), function () { if (index) { steps.splice(index - 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
+      button(say('down'), function () { if (index + 1 < steps.length) { steps.splice(index + 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
+      button(say('remove'), function () { steps.splice(index, 1); redraw(); }, 'btn-outline-danger')])];
+    if (step.kind === 'repeat') {
+      body.push(field(say('times'), input(step, 'times', { type: 'number', min: 2, max: 100 })));
+      var inner = el('div', { class: 'ms-3' });
+      (function drawInner() {
+        clear(inner);
+        step.steps.forEach(function (_s, k) { inner.appendChild(stepCard(step.steps, k, drawInner, languages, true)); });
+        inner.appendChild(button(say('add_step'), function () { step.steps.push(fresh('power')); drawInner(); }));
+      }());
+      body.push(inner);
+    } else {
+      body.push(lengthOf(step, redraw));
+      if (step.kind === 'power') body.push(target(step, redraw, true));
+      if (step.kind === 'ramp') { body.push(el('div', {}, [say('from'), target(step.from, redraw, false)])); body.push(el('div', {}, [say('to'), target(step.to, redraw, false)])); }
+      if (step.kind === 'gear') body.push(el('div', { class: 'd-flex gap-2' }, [field(say('chainring'), input(step, 'f', { type: 'number', min: 1, max: 3 })), field(say('sprocket'), input(step, 'r', { type: 'number', min: 1, max: 15 }))]));
+      body.push(range(step, 'cad', say('cadence'), { min: 20, max: 200 }));
+      body.push(range(step, 'hr', say('heart_rate'), { min: 20, max: 250 }));
+      body.push(field(say('part'), select(step, 'role', [['', say('part_none')]].concat(PARTS.map(function (p) { return [p, say(p)]; })))));
+      body.push(words(step, 'name', say('step_name'), languages));
+      step.cues = step.cues || [];
+      var cues = el('div', {});
+      (function drawCues() {
+        clear(cues);
+        cues.appendChild(el('div', { class: 'small fw-semibold', text: say('cues') }));
+        step.cues.forEach(function (cue, k) {
+          cues.appendChild(el('div', { class: 'd-flex gap-2 align-items-end' }, [field(say('second'), input(cue, 'at_s', { type: 'number', min: 0 })), words(cue, 'text', say('words'), languages),
+            button(say('remove'), function () { step.cues.splice(k, 1); drawCues(); }, 'btn-outline-danger')]));
+        });
+        cues.appendChild(button(say('add_cue'), function () { step.cues.push({ at_s: 0 }); drawCues(); }));
+      }());
+      body.push(cues);
+    }
+    return el('fieldset', { class: 'border rounded p-2 mb-2' }, body);
+  }
+  function fresh(kind) {
+    return { power: { kind: 'power', min: 5, w: 150 }, ramp: { kind: 'ramp', min: 10, from: { pct: 50 }, to: { pct: 75 } },
+      free: { kind: 'free', min: 5 }, gear: { kind: 'gear', min: 5, f: 1, r: 3, cad: 85 },
+      repeat: { kind: 'repeat', times: 3, steps: [{ kind: 'power', min: 3, pct: 105 }, { kind: 'power', min: 2, pct: 55 }] } }[kind];
+  }
+  function tidy(steps) {
+    // a cue left empty or a list of none is no step's: dropped before saving
+    return steps.map(function (step) {
+      var out = JSON.parse(JSON.stringify(step));
+      if (out.steps) out.steps = tidy(out.steps);
+      if (out.cues && !out.cues.length) delete out.cues;
+      return out;
+    });
+  }
+  // a member's workout, or -- ready -- one of the site's ready workouts (the owner's)
+  function editor(workout, ready) {
+    var draft = workout ? JSON.parse(JSON.stringify(workout)) : (ready ? { group: C.groups[0][0], name: { ru: '', kk: '', en: '' }, description: { ru: '', kk: '', en: '' }, steps: [fresh('power')], test_rule: '' } : { name: '', description: '', date: '', steps: [fresh('power')] });
+    var stepsBox = el('div', {});
+    function drawSteps() {
+      clear(stepsBox);
+      draft.steps.forEach(function (_s, k) { stepsBox.appendChild(stepCard(draft.steps, k, drawSteps, ready, false)); });
+      stepsBox.appendChild(el('div', { class: 'd-flex gap-2' }, [button(say('add_step'), function () { draft.steps.push(fresh('power')); drawSteps(); }), button(say('add_block'), function () { draft.steps.push(fresh('repeat')); drawSteps(); })]));
+    }
+    drawSteps();
+    var head = ready ? [
+      field(say('group'), select(draft, 'group', C.groups)),
+      field(say('test_rule'), select(draft, 'test_rule', [['', say('no_test')]].concat(C.test_rules))),
+      el('div', {}, LANGUAGES.map(function (lang) { return field(say('name') + ' (' + lang + ')', input(draft.name, lang, { maxlength: 120, required: true })); })),
+      el('div', {}, LANGUAGES.map(function (lang) { return field(say('description') + ' (' + lang + ')', el('textarea', { class: 'form-control form-control-sm', rows: 2, on: { input: function (e) { draft.description[lang] = e.target.value; } } }, draft.description[lang] || '')); }))
+    ] : [
+      field(say('name'), input(draft, 'name', { maxlength: 120, required: true })),
+      field(say('date'), input(draft, 'date', { type: 'date' })),
+      field(say('description'), el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: 5000, on: { input: function (e) { draft.description = e.target.value; } } }, draft.description || ''))
+    ];
+    var form = el('form', { class: 'card card-body mb-3 training-editor', on: { submit: function (event) {
+      event.preventDefault();
+      var body = ready ? { group: draft.group, name: draft.name, description: draft.description, steps: tidy(draft.steps), test_rule: draft.test_rule || '', order: draft.order || 0 }
+        : { name: draft.name, description: draft.description || '', date: draft.date || null, steps: tidy(draft.steps) };
+      var path = ready ? '/ready' + (workout ? '/' + workout.id : '') : '/workouts' + (workout ? '/' + workout.id : '');
+      api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(plan).catch(failed);
+    } } }, head.concat([el('h2', { class: 'h6 mt-2', text: say('steps') }), stepsBox,
+      el('div', { class: 'd-flex gap-2 mt-2' }, [el('button', { type: 'submit', class: 'btn btn-primary', text: say('save') }), button(say('cancel'), plan)])]));
+    clear(main).appendChild(form);
+    form.scrollIntoView({ block: 'start' });
+  }
+
+  // ------------------------------------------------------------- Progress
+  function skin(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+  function chart(points, names, options) {
+    // a chart and the same numbers as a table beside it (FR-712-072), as the owner's dashboard draws them
+    var holder = el('div', {});
+    if (points.length > 1 && window.Chart) {
+      var canvas = el('canvas', { role: 'img', 'aria-label': names.join(', ') });
+      holder.appendChild(el('div', { class: 'training-chart mb-2' }, canvas));
+      var looks = [[skin('--bs-link-color'), []], [skin('--bs-secondary-color'), [6, 4]]];
+      new Chart(canvas, { type: 'line', data: { labels: points.map(function (p) { return p[0]; }), datasets: names.map(function (name, k) {
+        return { label: name, data: points.map(function (p) { return p[k + 1]; }), borderColor: looks[k % 2][0], borderDash: looks[k % 2][1], backgroundColor: 'transparent', borderWidth: 2, pointRadius: 2, spanGaps: true };
+      }) }, options: Object.assign({ maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: names.length > 1 } } }, options || {}) });
+    }
+    holder.appendChild(el('details', { class: 'mb-3' }, [el('summary', { text: say('as_table') }), table([say('day')].concat(names), points.map(function (p) { return p.map(function (v) { return v === null || v === undefined ? '' : String(v); }); }))]));
+    return holder;
+  }
+  function progress() {
+    var synced = C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : Promise.reject(error); }) : Promise.resolve(null);
+    return synced.then(function (read) {
+      return Promise.all([api('/progress'), api('/ftp'), api('/threshold-hr')]).then(function (found) {
+        var p = found[0], ftp = found[1], hr = found[2];
+        clear(main);
+        if (read && read.came) main.appendChild(el('div', { class: 'alert alert-success', role: 'status', text: say('week_read', { came: read.came }) }));
+        // FTP: the one the ride uses, the one waiting, the history in watts and per kilogram
+        main.appendChild(el('h2', { class: 'h5', text: say('ftp') }));
+        main.appendChild(el('p', { text: ftp.reference ? say('ftp_now', { w: ftp.reference }) : say('no_ftp') }));
+        if (ftp.waiting) main.appendChild(el('div', { class: 'd-flex gap-2 align-items-center mb-2' }, [
+          el('span', { text: say('waiting', { w: ftp.waiting.watts }) + ' (' + say('kind_' + ftp.waiting.kind) + ', ' + ftp.waiting.day + ')' }),
+          button(say('accept'), function () { api('/ftp/' + ftp.waiting.id + '/accept', { method: 'POST' }).then(progress).catch(failed); }, 'btn-primary')
+        ]));
+        var estimates = p.ftp.filter(function (v) { return v.kind === 'estimate'; });
+        var accepted = p.ftp.filter(function (v) { return v.kind === 'accepted'; });
+        var days = Array.from(new Set(p.ftp.map(function (v) { return v.day; }))).sort();
+        function on(list, day, key) { var hit = list.filter(function (v) { return v.day === day; }).pop(); return hit ? hit[key] : null; }
+        main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'watts'), on(accepted, d, 'watts')]; }), [say('kind_estimate') + ', W', say('kind_accepted') + ', W']));
+        main.appendChild(el('h3', { class: 'h6', text: say('w_per_kg') }));
+        main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'w_per_kg'), on(accepted, d, 'w_per_kg')]; }), [say('kind_estimate'), say('kind_accepted')]));
+        // threshold heart rate and its zones
+        main.appendChild(el('h2', { class: 'h5 mt-3', text: say('threshold') }));
+        if (hr.length) {
+          var last = hr[hr.length - 1];
+          main.appendChild(el('p', { text: last.bpm + ' bpm (' + last.day + ')' }));
+          main.appendChild(table([say('zones'), 'bpm'], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), (z[0] === null ? '<' : z[0] + (z[1] === null ? '+' : '-')) + (z[1] === null ? '' : z[1])]; })));
+          main.appendChild(chart(hr.map(function (v) { return [v.day, v.bpm]; }), [say('threshold')]));
+        } else main.appendChild(el('p', { class: 'text-body-secondary', text: say('none_yet') }));
+        // weight: the member types it; their mentor reads it
+        main.appendChild(el('h2', { class: 'h5 mt-3', text: say('weight') }));
+        if (C.mine) {
+          var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true, 'aria-label': say('kg') });
+          var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), 'aria-label': say('day') });
+          main.appendChild(el('form', { class: 'd-flex gap-2 mb-2', on: { submit: function (event) {
+            event.preventDefault();
+            api('/weight', { method: 'POST', body: { kg: Number(kg.value), day: day.value }, own: true }).then(progress).catch(failed);
+          } } }, [kg, day, el('button', { type: 'submit', class: 'btn btn-sm btn-primary', text: say('add') })]));
+        }
+        main.appendChild(chart(p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')]));
+        // the weekly volume
+        main.appendChild(el('h2', { class: 'h5 mt-3', text: say('volume') }));
+        main.appendChild(chart(p.weeks.map(function (w) { return [w.week, w.hours, w.km]; }), [say('hours'), say('km')]));
+        main.appendChild(table([say('week'), say('rides'), say('hours'), say('km'), say('climb'), say('kcal')], p.weeks.slice().reverse().map(function (w) {
+          return [w.week, String(w.rides), String(w.hours), String(w.km), String(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
+        })));
+        if (C.intervals) main.appendChild(historyButton());
+      });
+    });
+  }
+  // the whole history, a year at a time, newest first, until intervals.icu has nothing older (FR-712-060)
+  function historyButton() {
+    var said = el('div', { class: 'small', 'aria-live': 'polite' });
+    var go = button(say('history'), function () {
+      go.disabled = true;
+      var year = new Date().getFullYear();
+      (function next() {
+        api('/sync/year/' + year, { method: 'POST' }).then(function (read) {
+          said.appendChild(el('div', { text: say('history_year', { year: year, came: read.came, already: read.already }) }));
+          if (read.older && year > 1990) { year -= 1; next(); } else { said.appendChild(el('div', { text: say('history_done') })); go.disabled = false; }
+        }).catch(function (error) { go.disabled = false; failed(error); });
+      }());
+    });
+    return el('div', { class: 'mt-3' }, [el('p', { class: 'small text-body-secondary mb-1', text: say('history_why') }), go, said]);
+  }
+
+  // -------------------------------------------------------------- Records
+  function seconds(s) { return s < 60 ? s + ' s' : s < 3600 ? (s / 60) + ' min' : (s / 3600) + ' h'; }
+  function clock(total) { var s = Math.round(total), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); }
+  function records() {
+    return api('/records').then(function (r) {
+      clear(main);
+      main.appendChild(el('h2', { class: 'h5', text: say('route_records') }));
+      main.appendChild(r.routes.length ? table([say('route'), say('time'), say('attempts'), say('best_power')], r.routes.map(function (x) {
+        return [x.route_name, clock(x.duration_s), String(x.attempts), x.best_avg_power_w === null ? '' : String(x.best_avg_power_w)];
+      })) : el('p', { class: 'text-body-secondary', text: say('none_yet') }));
+      main.appendChild(el('h2', { class: 'h5 mt-3', text: say('peaks') }));
+      main.appendChild(table([say('effort'), 'W'], r.peaks.map(function (x) { return [seconds(x.seconds), String(x.watts)]; })));
+      main.appendChild(el('h2', { class: 'h5 mt-3', text: say('curves') }));
+      if (!r.years.length) { main.appendChild(el('p', { class: 'text-body-secondary', text: say('none_yet') })); return; }
+      var lengths = Array.from(new Set([].concat.apply([], r.years.map(function (y) { return y.peaks.map(function (p) { return p.seconds; }); })))).sort(function (a, b) { return a - b; });
+      function watts(year, s) { var hit = year.peaks.filter(function (p) { return p.seconds === s; })[0]; return hit ? hit.watts : null; }
+      var flat = el('div', {});
+      var canvas = el('canvas', { role: 'img', 'aria-label': say('curves') });
+      flat.appendChild(el('div', { class: 'training-chart mb-2' }, canvas));
+      if (window.Chart) new Chart(canvas, { type: 'line', data: { labels: lengths.map(seconds), datasets: r.years.map(function (year, k) {
+        return { label: String(year.year), data: lengths.map(function (s) { return watts(year, s); }), borderWidth: 2, pointRadius: 2, spanGaps: true, borderColor: 'hsl(' + (k * 67 % 360) + ' 60% 45%)', backgroundColor: 'transparent' };
+      }) }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false } } });
+      var solid = el('div', { class: 'd-none' }, el('canvas', { class: 'training-3d', width: 640, height: 400, role: 'img', 'aria-label': say('curves') }));
+      var toggle = button(say('show_3d'), function () {
+        var three = solid.classList.contains('d-none');
+        solid.classList.toggle('d-none', !three); flat.classList.toggle('d-none', three);
+        toggle.textContent = three ? say('show_2d') : say('show_3d');
+        toggle.setAttribute('aria-pressed', three ? 'true' : 'false');
+        if (three && window.drawCurve3d) window.drawCurve3d(solid.firstChild, r.years, lengths);
+      });
+      toggle.setAttribute('aria-pressed', 'false');
+      main.appendChild(el('div', { class: 'mb-2' }, toggle));
+      main.appendChild(flat);
+      main.appendChild(solid);
+      main.appendChild(el('details', { class: 'mb-3' }, [el('summary', { text: say('as_table') }), table([say('effort')].concat(r.years.map(function (y) { return String(y.year); })), lengths.map(function (s) {
+        return [seconds(s)].concat(r.years.map(function (y) { var w = watts(y, s); return w === null ? '' : String(w); }));
+      }))]));
+    });
+  }
+
+  ({ plan: plan, progress: progress, records: records })[C.part]().catch(failed);
+}());

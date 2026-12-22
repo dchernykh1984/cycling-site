@@ -228,6 +228,7 @@ urlpatterns += i18n_patterns(
     path("calendar/", include("calendar_app.urls")),
     path("gallery/", include("gallery.urls")),
     path("virtual-ride/", include("trainer.urls")),
+    path("training/", include("training.urls")),
     path("stats/", include("stats.urls")),
     path("ratings/", include("ratings.urls")),
     path("", include("protocols.urls")),
