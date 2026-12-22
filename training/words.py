@@ -67,6 +67,7 @@ def words() -> dict[str, str]:
         "minutes": _("Minutes"),
         "metres": _("Metres"),
         "open": _("Until the rider goes on"),
+        "unit": _("Power in"),
         "watts": _("Watts"),
         "pct": _("% of FTP"),
         "up_to": _("up to"),

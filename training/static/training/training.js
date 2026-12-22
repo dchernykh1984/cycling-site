@@ -230,7 +230,7 @@
     }));
   }
   function range(holder, key, label, attrs) {
-    return el('div', { class: 'd-flex gap-2' }, [
+    return el('div', { class: 'training-row' }, [
       field(label, input(holder, key, Object.assign({ type: 'number' }, attrs))),
       field(say('up_to'), input(holder, key + '_hi', Object.assign({ type: 'number' }, attrs)))
     ]);
@@ -247,7 +247,7 @@
       if (event.target.value === 'open') step.open = true; else step[event.target.value] = event.target.value === 'min' ? 5 : 1000;
       redraw();
     } } }, kinds.map(function (k) { return el('option', { value: k[0], selected: k[0] === how, text: k[1] }); }));
-    return el('div', { class: 'd-flex gap-2' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, { type: 'number', min: how === 'min' ? 0.1 : 10, step: how === 'min' ? 0.5 : 10 }))]);
+    return el('div', { class: 'training-row' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, { type: 'number', min: how === 'min' ? 0.1 : 10, step: how === 'min' ? 0.5 : 10 }))]);
   }
   function target(holder, redraw, ranged) {
     var unit = 'pct' in holder ? 'pct' : 'w';
@@ -257,8 +257,9 @@
       holder[event.target.value] = value; if (top !== undefined && ranged) holder[event.target.value + '_hi'] = top;
       redraw();
     } } }, [['w', say('watts')], ['pct', say('pct')]].map(function (k) { return el('option', { value: k[0], selected: k[0] === unit, text: k[1] }); }));
-    return el('div', { class: 'd-flex gap-2 align-items-end' }, [field(say('kind'), chooser),
-      ranged ? range(holder, unit, unit === 'w' ? say('watts') : say('pct')) : field(unit === 'w' ? say('watts') : say('pct'), input(holder, unit, { type: 'number' }))]);
+    var label = unit === 'w' ? say('watts') : say('pct');
+    return el('div', { class: 'training-row' }, [field(say('unit'), chooser), field(label, input(holder, unit, { type: 'number' })),
+      ranged ? field(say('up_to'), input(holder, unit + '_hi', { type: 'number' })) : null]);
   }
   function stepCard(steps, index, redraw, languages, inBlock) {
     var step = steps[index];
@@ -269,10 +270,11 @@
       Object.assign(step, fresh(kind));
       redraw();
     });
-    var body = [el('div', { class: 'd-flex gap-2 align-items-end' }, [field(say('kind'), kindSelect),
-      button(say('up'), function () { if (index) { steps.splice(index - 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
-      button(say('down'), function () { if (index + 1 < steps.length) { steps.splice(index + 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
-      button(say('remove'), function () { steps.splice(index, 1); redraw(); }, 'btn-outline-danger')])];
+    var body = [el('div', { class: 'training-row' }, [field(say('kind'), kindSelect)]),
+      el('div', { class: 'd-flex flex-wrap gap-2 mb-2' }, [
+        button(say('up'), function () { if (index) { steps.splice(index - 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
+        button(say('down'), function () { if (index + 1 < steps.length) { steps.splice(index + 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
+        button(say('remove'), function () { steps.splice(index, 1); redraw(); }, 'btn-outline-danger')])];
     if (step.kind === 'repeat') {
       body.push(field(say('times'), input(step, 'times', { type: 'number', min: 2, max: 100 })));
       var inner = el('div', { class: 'ms-3' });
@@ -286,7 +288,7 @@
       body.push(lengthOf(step, redraw));
       if (step.kind === 'power') body.push(target(step, redraw, true));
       if (step.kind === 'ramp') { body.push(el('div', {}, [say('from'), target(step.from, redraw, false)])); body.push(el('div', {}, [say('to'), target(step.to, redraw, false)])); }
-      if (step.kind === 'gear') body.push(el('div', { class: 'd-flex gap-2' }, [field(say('chainring'), input(step, 'f', { type: 'number', min: 1, max: 3 })), field(say('sprocket'), input(step, 'r', { type: 'number', min: 1, max: 15 }))]));
+      if (step.kind === 'gear') body.push(el('div', { class: 'training-row' }, [field(say('chainring'), input(step, 'f', { type: 'number', min: 1, max: 3 })), field(say('sprocket'), input(step, 'r', { type: 'number', min: 1, max: 15 }))]));
       body.push(range(step, 'cad', say('cadence'), { min: 20, max: 200 }));
       body.push(range(step, 'hr', say('heart_rate'), { min: 20, max: 250 }));
       body.push(field(say('part'), select(step, 'role', [['', say('part_none')]].concat(PARTS.map(function (p) { return [p, say(p)]; })))));
@@ -297,7 +299,7 @@
         clear(cues);
         cues.appendChild(el('div', { class: 'small fw-semibold', text: say('cues') }));
         step.cues.forEach(function (cue, k) {
-          cues.appendChild(el('div', { class: 'd-flex gap-2 align-items-end' }, [field(say('second'), input(cue, 'at_s', { type: 'number', min: 0 })), words(cue, 'text', say('words'), languages),
+          cues.appendChild(el('div', { class: 'training-row' }, [field(say('second'), input(cue, 'at_s', { type: 'number', min: 0 })), words(cue, 'text', say('words'), languages),
             button(say('remove'), function () { step.cues.splice(k, 1); drawCues(); }, 'btn-outline-danger')]));
         });
         cues.appendChild(button(say('add_cue'), function () { step.cues.push({ at_s: 0 }); drawCues(); }));
@@ -327,7 +329,7 @@
     function drawSteps() {
       clear(stepsBox);
       draft.steps.forEach(function (_s, k) { stepsBox.appendChild(stepCard(draft.steps, k, drawSteps, ready, false)); });
-      stepsBox.appendChild(el('div', { class: 'd-flex gap-2' }, [button(say('add_step'), function () { draft.steps.push(fresh('power')); drawSteps(); }), button(say('add_block'), function () { draft.steps.push(fresh('repeat')); drawSteps(); })]));
+      stepsBox.appendChild(el('div', { class: 'training-row' }, [button(say('add_step'), function () { draft.steps.push(fresh('power')); drawSteps(); }), button(say('add_block'), function () { draft.steps.push(fresh('repeat')); drawSteps(); })]));
     }
     drawSteps();
     var head = ready ? [
@@ -400,17 +402,18 @@
         // weight: the member types it; their mentor reads it
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('weight') }));
         if (C.mine) {
-          var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true, 'aria-label': say('kg') });
-          var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), 'aria-label': say('day') });
-          main.appendChild(el('form', { class: 'd-flex gap-2 mb-2', on: { submit: function (event) {
+          var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true });
+          var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), required: true });
+          main.appendChild(el('form', { class: 'd-flex gap-2 mb-2 align-items-end', on: { submit: function (event) {
             event.preventDefault();
             api('/weight', { method: 'POST', body: { kg: Number(kg.value), day: day.value }, own: true }).then(progress).catch(failed);
-          } } }, [kg, day, el('button', { type: 'submit', class: 'btn btn-sm btn-primary', text: say('add') })]));
+          } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') })]));
         }
         main.appendChild(chart(p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')]));
         // the weekly volume
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('volume') }));
-        main.appendChild(chart(p.weeks.map(function (w) { return [w.week, w.hours, w.km]; }), [say('hours'), say('km')]));
+        // hours alone on the chart: kilometres on the same axis flattened them; every sum is in the table
+        main.appendChild(chart(p.weeks.map(function (w) { return [w.week, w.hours]; }), [say('hours')]));
         main.appendChild(table([say('week'), say('rides'), say('hours'), say('km'), say('climb'), say('kcal')], p.weeks.slice().reverse().map(function (w) {
           return [w.week, String(w.rides), String(w.hours), String(w.km), String(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
         })));
