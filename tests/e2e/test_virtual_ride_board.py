@@ -573,3 +573,19 @@ def test_a_figure_shown_as_its_average_is_the_mean_of_the_rider_s_last_seconds(p
             } finally { performance.now = real; } }"""
     )
     assert shown == "200", shown
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_screen_reader_hears_each_figure_with_its_unit(page: Page, live_server):
+    # (review) the units went to the head row, hidden from a screen reader: the cells read bare numbers; one unseen line
+    # last in the row says each figure with its unit, the cells as they are
+    _race_with_bots(page, live_server)
+    read = page.evaluate(
+        """() => { const row = [...document.querySelectorAll('#boardList li:not(.units)')]
+                .find(li => li.querySelector('.nm').textContent === bots[0].name);
+            return [row.textContent, [...row.querySelectorAll('.c')].map(e => e.textContent),
+                    [...row.querySelectorAll('.vh')].map(e => e.getBoundingClientRect().width)]; }"""
+    )
+    text, cells, widths = read
+    assert f"{cells[0]} W" in text and f"{cells[1]} s" in text, read
+    assert len(widths) == 1 and widths[0] <= 1, read
