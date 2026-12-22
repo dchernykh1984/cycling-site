@@ -142,6 +142,10 @@ class OnlineListTests(ClosedRideTestCase):
         self.assertNotIn(self.invited.pk, self.online_as(self.stranger))
         seen = self.online_as(self.host)[self.invited.pk]
         self.assertEqual((seen["group_id"], seen["group_kind"]), (self.ride, "ride"))
+        # one the event lets in who is not in the ride sees its rider too
+        friend = _member("friend")
+        CompetitionInvite.objects.create(competition=Competition.objects.get(virtual_ride=self.ride), user=friend)
+        self.assertIn(self.invited.pk, self.online_as(friend))
         # off the ride, riding free: on the page again for everyone
         self.riding(self.invited, None)
         self.assertIn(self.invited.pk, self.online_as(self.stranger))
