@@ -496,7 +496,8 @@ class VirtualRaceDraftTests(TestCase):
         self.assertNotIn("event_draft", self.client.session)
 
     def test_the_warning_names_why_the_event_does_not_hold_the_race(self):
-        # it said "only an event with registration" to an organizer whose event was invite-only, or awaited review
+        # it said "only an event with registration" to an organizer whose event awaited review; an invite-only one holds
+        # its race, shown to whom it is open (specs/716-invite-only-virtual-rides)
         told = {}
         # (an event made from the draft is never over: its days are its ride's, still to come, and the form shows them
         # fixed -- issue #614)
@@ -517,12 +518,7 @@ class VirtualRaceDraftTests(TestCase):
         self.assertEqual(
             told,
             {
-                "invite-only": [
-                    gettext(
-                        "The race is not held by this event: only a public event, neither hidden nor by invitation, "
-                        "holds a race."
-                    )
-                ],
+                "invite-only": [],
                 "on a place under review": [
                     gettext(
                         "The race is not held by this event: it awaits review, and only a published event holds a race."

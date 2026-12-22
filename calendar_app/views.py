@@ -1795,16 +1795,13 @@ class DraftPictureView(ParticipantRequiredMixin, View):
 
 def _race_not_held(comp) -> str:
     """Why an organizer's event does not hold their race, in the words the form tells them: it is over -- no review
-    changes that --, it waits for review, it is closed to the public -- a race's event is named on every rider's card
-    --, or it registers nobody or the race has started (_apply_draft)."""
+    changes that --, it waits for review, or it registers nobody or the race has started (_apply_draft). An
+    invite-only event holds it, shown to whom it is open (specs/716-invite-only-virtual-rides); the form makes no
+    hidden one."""
     if (comp.date_end or comp.date_start) < timezone.localdate():
         return _("The race is not held by this event: the event is over, and only one still to come holds a race.")
     if comp.status != Competition.Status.APPROVED:
         return _("The race is not held by this event: it awaits review, and only a published event holds a race.")
-    if comp.is_hidden or comp.invite_only:
-        return _(
-            "The race is not held by this event: only a public event, neither hidden nor by invitation, holds a race."
-        )
     return _(
         "The race is not held by this event: only an event with registration on the site holds a race, before it "
         "starts."
@@ -1836,7 +1833,8 @@ def _apply_draft(draft: dict, comp, user, is_organizer: bool) -> str | None:
         return None
     comp.virtual_ride = ride.pk
     Competition.objects.filter(pk=comp.pk).update(virtual_ride=ride.pk)
-    # held only by an event that registers riders and may hold it -- public and not over -- so that it can be joined
+    # held only by an event that registers riders and may hold it -- published, not hidden, not over -- so that it
+    # can be joined
     held = 0
     if is_organizer and ride.kind == GroupRide.Kind.RACE and races.can_tie(user, comp):
         held = GroupRide.objects.filter(pk=ride.pk, competition__isnull=True, start_at__gt=timezone.now()).update(
