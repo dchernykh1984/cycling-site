@@ -573,6 +573,8 @@ def _menu_in_kazakh(page: Page, live_server, size) -> None:
     page.set_viewport_size({"width": size[0], "height": size[1]})
     page.add_init_script(_FRAMES)
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=kk")  # the longest words
+    # the page's own reads of its workout lists answered first: one answering late redrew the plan this sets (review)
+    page.wait_for_load_state("networkidle")
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")  # the page's clock is the test's
     if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
         pytest.skip("this browser cannot draw 3D, so the page does not start in it")
