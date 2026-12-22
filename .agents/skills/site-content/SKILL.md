@@ -46,7 +46,9 @@ then `Authorization: Bearer <token>`. The button waits until the email is confir
 - `POST /api/v1/competitions/` -- ORGANIZER or above. A non-admin's event arrives
   `pending_approval`, as it does from the site.
 - `PATCH /api/v1/competitions/{id}` -- the author or an admin. Send only what changes.
-- `DELETE /api/v1/competitions/{id}` -- the same rule; the row is soft-deleted.
+- `DELETE /api/v1/competitions/{id}` -- the same rule while the event is ahead or on; once its last day is gone
+  at its place, an admin alone (403 for its author: its riders' protocols and photos stay). The row is
+  soft-deleted, its files leave the disk and its virtual rides and races are cancelled.
 - `POST /api/v1/competitions/{id}/resubmit` -- the same rule, and only from `rejected`; anything
   else answers 409.
 
