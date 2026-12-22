@@ -1,0 +1,110 @@
+"""A closed event's virtual rides and races stay with the people it is open to (specs/716-invite-only-virtual-rides):
+an invite-only or hidden event holding a ride -- the one it is raced for, or the one its page opens -- keeps it out of
+every other member's lobby, list of who is on the page and road."""
+
+from django.test import Client, TestCase
+
+from accounts.models import User
+from calendar_app.models import Competition, CompetitionInvite
+from registrations.tests import make_competition, make_user
+from trainer.models import GroupRide
+
+API = "/api/v1/virtual-ride"
+
+
+def _member(username, role=User.Role.PARTICIPANT):
+    return make_user(username, role=role, first_name=username.title(), last_name="Rider")
+
+
+class ClosedRideTestCase(TestCase):
+    def setUp(self):
+        self.host = _member("host", User.Role.ORGANIZER)
+        self.stranger = _member("stranger")
+        self.invited = _member("invited")
+        self.admin = _member("admin", User.Role.ADMIN)
+        self.ride = self.gather(self.host, kind="ride")
+
+    def client_of(self, user) -> Client:
+        client = Client()
+        client.force_login(user)
+        return client
+
+    def gather(self, user, **over) -> int:
+        payload = {"route": "granfondo", "route_name": "Granfondo 2026", "start_in_s": 600, **over}
+        made = self.client_of(user).post(f"{API}/groups", payload, content_type="application/json")
+        self.assertEqual(made.status_code, 201, made.content)
+        return made.json()["id"]
+
+    def event_opening(self, ride: int, **fields) -> Competition:
+        """An event of the host's whose page opens ``ride``, as one made from it on the trainer page is."""
+        event = make_competition(submitted_by=self.host, **fields)
+        Competition.objects.filter(pk=event.pk).update(virtual_ride=ride)
+        if event.invite_only:
+            CompetitionInvite.objects.create(competition=event, user=self.invited)
+        return event
+
+    def lobby(self, user) -> set[int]:
+        listed = {g["id"] for g in self.client_of(user).get(f"{API}/groups").json()}
+        polled = self.client_of(user).post(f"{API}/presence", {"status": "lobby"}, content_type="application/json")
+        self.assertEqual({g["id"] for g in polled.json()["groups"]}, listed)
+        return listed
+
+
+class ShownTests(ClosedRideTestCase):
+    def test_a_ride_an_invite_only_event_opens_is_in_no_stranger_s_lobby_and_answers_them_404(self):
+        self.event_opening(self.ride, invite_only=True)
+        self.assertEqual(self.lobby(self.stranger), set())
+        stranger = self.client_of(self.stranger)
+        for answer in (
+            stranger.get(f"{API}/groups/{self.ride}"),
+            stranger.post(f"{API}/groups/{self.ride}/join"),
+            stranger.post(f"{API}/groups/{self.ride}/enter", {}, content_type="application/json"),
+            stranger.get(f"{API}/groups/{self.ride}/results"),
+            stranger.post(f"{API}/groups/{self.ride}/leave"),
+        ):
+            self.assertEqual(answer.status_code, 404, answer.content)
+        self.assertFalse(GroupRide.objects.get(pk=self.ride).memberships.filter(user=self.stranger).exists())
+        # its host, an admin and a member let into the event see it and join it as before
+        for user in (self.host, self.admin, self.invited):
+            self.assertEqual(self.lobby(user), {self.ride}, user.username)
+        self.assertEqual(self.client_of(self.invited).post(f"{API}/groups/{self.ride}/join").status_code, 200)
+
+    def test_a_rider_in_it_keeps_it_after_its_event_closes(self):
+        event = self.event_opening(self.ride)
+        self.assertEqual(self.client_of(self.stranger).post(f"{API}/groups/{self.ride}/join").status_code, 200)
+        Competition.objects.filter(pk=event.pk).update(invite_only=True)
+        self.assertEqual(self.lobby(self.stranger), {self.ride})
+        self.assertEqual(self.lobby(_member("another")), set())
+
+    def test_a_hidden_event_closes_its_ride_to_all_but_who_may_see_it(self):
+        self.event_opening(self.ride, is_hidden=True)
+        self.assertEqual(self.lobby(self.stranger), set())
+        self.assertEqual(self.lobby(_member("organizer", User.Role.ORGANIZER)), set())
+        self.assertEqual(self.lobby(self.admin), {self.ride})
+
+    def test_an_event_published_for_everybody_that_opens_it_too_keeps_it_everybody_s(self):
+        self.event_opening(self.ride, invite_only=True)
+        self.event_opening(self.ride)
+        self.assertEqual(self.lobby(self.stranger), {self.ride})
+
+    def test_closing_and_opening_its_event_changes_the_next_answer(self):
+        event = self.event_opening(self.ride)
+        self.assertEqual(self.lobby(self.stranger), {self.ride})
+        Competition.objects.filter(pk=event.pk).update(invite_only=True)
+        self.assertEqual(self.lobby(self.stranger), set())
+        Competition.objects.filter(pk=event.pk).update(invite_only=False)
+        self.assertEqual(self.lobby(self.stranger), {self.ride})
+
+    def test_a_deleted_event_closes_nothing(self):
+        event = self.event_opening(self.ride, invite_only=True)
+        Competition.objects.filter(pk=event.pk).update(is_deleted=True)
+        self.assertEqual(self.lobby(self.stranger), {self.ride})
+
+    def test_an_unpublished_closed_event_shows_its_ride_to_its_host_and_riders_alone(self):
+        self.event_opening(self.ride, invite_only=True, status=Competition.Status.PENDING_APPROVAL)
+        self.assertEqual(self.lobby(self.invited), set())
+        self.assertEqual(self.lobby(self.host), {self.ride})
+
+    def test_a_ride_no_event_holds_stays_everybody_s(self):
+        self.assertEqual(self.lobby(self.stranger), {self.ride})
+        self.assertEqual(self.client_of(self.stranger).get(f"{API}/groups/{self.ride}").status_code, 200)

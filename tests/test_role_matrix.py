@@ -35,6 +35,7 @@ from protocols.models import Protocol
 from registrations.wagtail_hooks import TeamViewSet
 from stats.counting import is_team
 from tracking.models import EventTracking
+from trainer.models import GroupRide
 
 KINDS = ("visitor", "guest", "participant", "organizer", "admin", "owner", "superuser")
 
@@ -76,6 +77,8 @@ EVENTS_API = {
     "another's protocol sections":  "401     404   404       404       200     200     200",
     # read by its managers and the people it lets in, as its protocol pages are
     "invite-only protocols":        "404     404   404       404       200     200     200",
+    # the ride its page opens, in the trainer's lobby: its managers' and the people it lets in, as the event is
+    "invite-only event's ride":     "401     -     -         -         listed  listed  listed",
     "own event: timing config":     "-       403   403       200       200     200     200",
     # a race with protocols in the virtual ride (specs/495-virtual-race): its event's organizer, or an admin for any
     "race for own event":           "401     403   403       201       201     201     201",
@@ -387,6 +390,14 @@ def api_others_riders(site, v):
     return str(v.program.get(f"/api/v1/competitions/{site.public.pk}/tracking/positions", **v.headers).status_code)
 
 
+def api_invite_only_ride(site, v):
+    """Whether the lobby lists the ride an invite-only event's page opens (specs/716-invite-only-virtual-rides)."""
+    answer = v.program.get("/api/v1/virtual-ride/groups", **v.headers)
+    if answer.status_code != 200:
+        return str(answer.status_code)
+    return "listed" if site.invite_only_ride.pk in {g["id"] for g in answer.json()} else "-"
+
+
 def api_invite_only_protocols(site, v):
     return str(v.program.get(f"/api/v1/protocols/?competition_id={site.invite_only.pk}", **v.headers).status_code)
 
@@ -662,6 +673,15 @@ class RoleMatrixTests(TestCase):
             title_ru="Invite only", status=Competition.Status.APPROVED, invite_only=True, **event
         )
         Protocol.objects.create(competition=cls.invite_only, protocol_type=Protocol.ProtocolType.ABSOLUTE)
+        # a ride together its author gathered on the trainer page, made into the invite-only event
+        cls.invite_only_ride = GroupRide.objects.create(
+            route="granfondo",
+            route_name="Granfondo 2026",
+            kind=GroupRide.Kind.RIDE,
+            host=author,
+            start_at=timezone.now() + datetime.timedelta(hours=1),
+        )
+        Competition.objects.filter(pk=cls.invite_only.pk).update(virtual_ride=cls.invite_only_ride.pk)
         CompetitionReport.objects.create(competition=cls.public, reported_by=author, reason="Wrong date")
 
         cls.news = NewsArticle.objects.create(title_ru="News", body_ru="<p>Text</p>")
@@ -729,6 +749,7 @@ class RoleMatrixTests(TestCase):
                 "another's pending event": api_pending_event,
                 "another's protocol sections": api_others_protocol_sections,
                 "invite-only protocols": api_invite_only_protocols,
+                "invite-only event's ride": api_invite_only_ride,
                 "own event: timing config": api_own_timing_config,
                 "race for own event": api_race_for("own"),
                 "race for another's event": api_race_for("another's"),
