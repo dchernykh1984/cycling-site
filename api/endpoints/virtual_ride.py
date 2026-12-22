@@ -1592,10 +1592,21 @@ def create_group(request, payload: GroupIn):
     # an event held in it now takes its days from its rides (issue #614)
     schedule.follow_ride(group)
     # after the race is saved and its transaction over: Discord is not waited for inside it
-    note = discord.open_room(group) if payload.discord_room else ""
+    note = _room_note(group) if payload.discord_room else ""
     answer = _answer(group, request.auth)
     answer.discord_note = note
     return Status(HTTPStatus.CREATED, answer)
+
+
+def _room_note(group: GroupRide) -> str:
+    """The race's Discord room opened: "" when it is open, else why there is none. A closed race gets none: its room
+    would be a channel everyone on the club's server sees (specs/716-invite-only-virtual-rides, FR-007)."""
+    if live.is_closed(group):
+        return _(
+            "No Discord room was opened: the event is by invitation, and everyone on the club's Discord server would "
+            "see the room."
+        )
+    return discord.open_room(group)
 
 
 class ClosedRoomsOut(Schema):

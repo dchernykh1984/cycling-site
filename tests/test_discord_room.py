@@ -12,6 +12,7 @@ from django.utils.translation import gettext
 from accounts.models import User
 from calendar_app.models import Competition
 from cycling_site.sanitize import sanitize_rich_html
+from registrations.tests import make_open_competition
 from trainer import discord
 from trainer.models import GroupRide
 
@@ -105,6 +106,19 @@ class GatheringWithARoomTests(TestCase):
                 self.assertIs(self.client_of(user).get(f"{API}/me").json()["discord_rooms"], offered)
         with override_settings(DISCORD_BOT_TOKEN=""):
             self.assertIs(self.client_of(self.organizer).get(f"{API}/me").json()["discord_rooms"], False)
+
+    @mock.patch("trainer.discord.requests.post", side_effect=_discord)
+    def test_a_race_of_an_invite_only_event_gets_no_room_and_says_why(self, post):
+        # a channel on the club's server is seen by everyone there (specs/716-invite-only-virtual-rides, FR-007)
+        event = make_open_competition(submitted_by=self.organizer, invite_only=True)
+        answer = self.gather(self.organizer, competition_id=event.pk)
+        self.assertEqual(answer.status_code, 201, answer.content)
+        said = gettext(
+            "No Discord room was opened: the event is by invitation, and everyone on the club's Discord server would "
+            "see the room."
+        )
+        self.assertEqual((answer.json()["discord_invite_url"], answer.json()["discord_note"]), ("", said))
+        post.assert_not_called()
 
     @mock.patch("trainer.discord.requests.post")
     def test_discord_s_refusal_keeps_the_race_and_says_why(self, post):
