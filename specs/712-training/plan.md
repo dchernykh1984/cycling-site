@@ -162,7 +162,7 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   60 kJ with none) -- bounds by body weight, so a child's few kJ count (research R5 checks them against published
   values) -- and the fit's coefficient of determination is at least 0.95; the estimate is CP, rounded
   to the watt. Made after every measured ride and on opening Training (the window moves with the days), kept once a
-  day; the hard ride that raised a best is named as the reason.
+  day, a later estimate that day replacing the earlier; the hard ride that raised a best is named as the reason.
 - **Test rules (FR-712-031)**: ramp 0.75 x peak 1 min; twenty 0.95 x peak 20 min; two by eight 0.90 x peak 8 min, read
   from the test ride's own peaks -- only a test ridden with measured power; on estimated power or in demo mode it
   proposes nothing and the results say why.
