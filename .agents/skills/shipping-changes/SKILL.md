@@ -156,6 +156,13 @@ A bug fix gets a regression test that fails without the fix: a Django unit test 
 behaviour, a Playwright test in `tests/e2e/` for anything a person sees in a browser. Name tests
 after the behaviour, not the function.
 
+A test checks the answer of every call that sets its scene, not only of the one it is about: a
+setup refused unseen (a start past the field's limit answering 422) leaves the test passing for a
+reason nobody meant, until a change elsewhere shows it (2026-12-22). A rule that makes a state
+unreachable from now on leaves the rows that reached it before on production: the tests of how such
+rows show build the state directly, saying so, rather than through the flow that no longer leads
+there.
+
 ## Specifications stay current
 
 A change that alters behaviour described in `specs/site/` updates that file in the same pull request;
