@@ -187,7 +187,9 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-014**: A coach gives a member a copy of one of their own workouts with a date; the copy is the member's.
 - **FR-712-015**: A workout downloads as .zwo and as .fit (a FIT workout file a bike computer loads). In .fit each
   step goes as it is: a share of FTP as a share, watts as watts (the FIT form's power targets take both), so the device
-  rides the shares with its own FTP. A .zwo holds shares of FTP only, or one FTP of its own for the whole file
+  rides the shares with its own FTP; a ramp, which a FIT step cannot hold, goes as one step a minute, each at the
+  ramp's power in the middle of its minute (a last shorter step for what is left). A .zwo holds shares of FTP only,
+  or one FTP of its own for the whole file
   (`ftpOverride`): a workout all in shares goes as shares; one with any step in watts goes all in watts -- its shares
   turned into watts with the member's FTP -- under an `ftpOverride` that makes every share exact; with steps in watts
   and in shares and no FTP to turn them, its .zwo is refused saying why (the .fit still works). Sending to
