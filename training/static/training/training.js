@@ -483,13 +483,17 @@
       if (window.Chart) new Chart(canvas, { type: 'line', data: { labels: lengths.map(seconds), datasets: r.years.map(function (year, k) {
         return { label: String(year.year), data: lengths.map(function (s) { return watts(year, s); }), borderWidth: 2, pointRadius: 2, spanGaps: true, borderColor: 'hsl(' + (k * 67 % 360) + ' 60% 45%)', backgroundColor: 'transparent' };
       }) }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false } } });
-      var solid = el('div', { class: 'd-none' }, el('canvas', { class: 'training-3d', width: 640, height: 400, role: 'img', 'aria-label': say('curves') }));
+      var solid = el('div', { class: 'd-none' }, el('canvas', { class: 'training-3d', role: 'img', 'aria-label': say('curves') }));
       var toggle = button(say('show_3d'), function () {
         var three = solid.classList.contains('d-none');
         solid.classList.toggle('d-none', !three); flat.classList.toggle('d-none', three);
         toggle.textContent = three ? say('show_2d') : say('show_3d');
         toggle.setAttribute('aria-pressed', three ? 'true' : 'false');
         if (three && window.drawCurve3d) window.drawCurve3d(solid.firstChild, r.years, lengths);
+      });
+      // drawn again at the box's new size when the window changes (a phone turned)
+      window.addEventListener('resize', function () {
+        if (!solid.classList.contains('d-none') && document.body.contains(solid) && window.drawCurve3d) window.drawCurve3d(solid.firstChild, r.years, lengths);
       });
       toggle.setAttribute('aria-pressed', 'false');
       main.appendChild(el('div', { class: 'mb-2' }, toggle));

@@ -105,6 +105,12 @@ def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live
     # the same button, now offering the lines back
     expect(page.get_by_role("button", name="2D")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("canvas.training-3d")).to_be_visible()
+    # (review) drawn at the size its box shows, so its 12 px words stay 12 px on a phone, in its own proportions
+    drawn = page.evaluate(
+        """() => { const c = document.querySelector('canvas.training-3d'), r = c.getBoundingClientRect();
+                   return [c.width / devicePixelRatio, r.width, r.width / r.height]; }"""
+    )
+    assert abs(drawn[0] - drawn[1]) <= 1 and abs(drawn[2] - 1.6) < 0.02, drawn
     _nothing_off_the_edge(page)
 
 

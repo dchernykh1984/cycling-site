@@ -1,6 +1,7 @@
 /* The Training page (issue #712): its charts' room held before they are drawn, so nothing below them moves. */
 .training-chart { position: relative; height: 16rem; }
-.training-3d { width: 100%; height: auto; max-height: 26rem; }
+/* the 3D curves' box: its own proportions at any width, drawn at its size (curve3d.js), never stretched */
+.training-3d { display: block; width: 100%; max-width: 48rem; aspect-ratio: 8 / 5; }
 .training-description { white-space: pre-line; }
 .training-parts .btn { min-height: 2.75rem; display: flex; align-items: center; justify-content: center; }
 .training-editor fieldset .btn, .training .list-group-item .btn { min-height: 2.75rem; }

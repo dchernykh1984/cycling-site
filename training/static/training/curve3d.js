@@ -1,24 +1,34 @@
 // The power curves of the years as one surface (FR-712-081, decision 17): power over the effort's length and the year,
-// drawn on a canvas in a fixed slant -- the same numbers as the lines and the table beside it.
+// drawn on a canvas in a fixed slant -- the same numbers as the lines and the table beside it. Drawn at the size its box
+// shows, in the screen's own pixels, so its words keep their size on a phone and nothing is stretched on a desktop; the
+// newest year in front, all of it inside the canvas (review)
 window.drawCurve3d = function (canvas, years, lengths) {
   'use strict';
-  var ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, style = getComputedStyle(document.body);
+  var box = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  var w = Math.max(240, box.width), h = Math.max(160, box.height);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  var ctx = canvas.getContext('2d'), style = getComputedStyle(document.body);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   var ink = style.getPropertyValue('--bs-body-color').trim() || '#222', line = style.getPropertyValue('--bs-link-color').trim() || '#06c';
   var top = 0;
   years.forEach(function (y) { y.peaks.forEach(function (p) { top = Math.max(top, p.watts); }); });
   if (!top || !lengths.length) return;
   ctx.clearRect(0, 0, w, h);
   ctx.font = '12px ' + style.fontFamily;
-  // x: the effort's length (log), depth: the year, up: the watts
-  var left = 60, bottom = h - 40, across = w - 160, deep = Math.min(120, 30 * years.length), tall = h - 110;
+  // x: the effort's length (log), depth: the year's age, up: the watts -- room kept right of the floors for the years'
+  // labels and above the farthest curve
+  var left = 60, labels = 44, bottom = h - 40, deep = Math.min(120, 30 * years.length, w * 0.2);
+  var across = w - left - labels - deep, tall = bottom - deep * 0.6 - 16;
+  // the newest year (the list's last) in front, at no depth; the oldest farthest back
+  function depthOf(k) { return years.length > 1 ? (years.length - 1 - k) / (years.length - 1) : 0; }
   function at(i, k, watts) {
-    var x = left + (lengths.length > 1 ? i / (lengths.length - 1) : 0) * across + (years.length > 1 ? k / (years.length - 1) : 0) * deep;
-    var y = bottom - (years.length > 1 ? k / (years.length - 1) : 0) * deep * 0.6 - watts / top * tall;
-    return [x, y];
+    var d = depthOf(k);
+    var x = left + (lengths.length > 1 ? i / (lengths.length - 1) : 0) * across + d * deep;
+    return [x, bottom - d * deep * 0.6 - watts / top * tall];
   }
   function watts(year, s) { var hit = year.peaks.filter(function (p) { return p.seconds === s; })[0]; return hit ? hit.watts : null; }
   // the farthest year first, so a nearer one is drawn over it
-  for (var k = years.length - 1; k >= 0; k--) {
+  for (var k = 0; k < years.length; k++) {
     var row = lengths.map(function (s) { return watts(years[k], s); });
     ctx.beginPath();
     var started = false;
@@ -27,7 +37,7 @@ window.drawCurve3d = function (canvas, years, lengths) {
       var p = at(i, k, value);
       if (started) ctx.lineTo(p[0], p[1]); else { ctx.moveTo(p[0], p[1]); started = true; }
     });
-    ctx.globalAlpha = 0.25 + 0.75 * (years.length > 1 ? 1 - k / (years.length - 1) : 1);
+    ctx.globalAlpha = 0.25 + 0.75 * (1 - depthOf(k));
     ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.stroke();
     // the year's own floor line, so the depth reads
     var a = at(0, k, 0), b = at(lengths.length - 1, k, 0);
@@ -36,11 +46,12 @@ window.drawCurve3d = function (canvas, years, lengths) {
     ctx.globalAlpha = 1; ctx.fillStyle = ink; ctx.fillText(String(years[k].year), b[0] + 6, b[1] + 4);
   }
   // the lengths along the nearest floor, the watts up its left
+  var near = years.length - 1;
   ctx.fillStyle = ink;
   lengths.forEach(function (s, i) {
     if (i % Math.ceil(lengths.length / 7)) return;
-    var p = at(i, 0, 0);
+    var p = at(i, near, 0);
     ctx.fillText(s < 60 ? s + 's' : s < 3600 ? (s / 60) + 'm' : (s / 3600) + 'h', p[0] - 8, p[1] + 16);
   });
-  [0, 0.5, 1].forEach(function (f) { var p = at(0, 0, top * f); ctx.fillText(Math.round(top * f) + ' W', 4, p[1] + 4); });
+  [0, 0.5, 1].forEach(function (f) { var p = at(0, near, top * f); ctx.fillText(Math.round(top * f) + ' W', 4, p[1] + 4); });
 };
