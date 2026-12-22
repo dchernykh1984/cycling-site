@@ -14,14 +14,14 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
-from ninja import Field, Router, Schema, Status
+from ninja import Body, Field, Router, Schema, Status
 from ninja.errors import HttpError
 
 from accounts.models import ManagedMember
 from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from api.auth import member_auth
 from api.schemas import LocalizedStr, localize_field
-from training import access, ftp, weight, workouts
+from training import access, ftp, plan_file, weight, workouts
 from training import steps as workout_steps
 from training.estimates import hr_zones
 from training.fit_out import fit
@@ -184,6 +184,22 @@ def create_workout(request, payload: WorkoutIn, member: int | None = None):
     except workouts.WorkoutError as exc:
         raise _refused(exc) from None
     return Status(HTTPStatus.CREATED, _one(made))
+
+
+@router.post(
+    "/workouts/import",
+    response={HTTPStatus.CREATED: list[WorkoutOut]},
+    auth=member_auth,
+    summary="Take in a plan file as training_plan_generator writes it: one workout or a list",
+)
+def import_plan(request, payload: Body[list[dict[str, Any]] | dict[str, Any]], member: int | None = None):
+    owner = access.member_for(request.auth, member)
+    try:
+        kept = plan_file.take_in(owner, request.auth, payload)
+    except (plan_file.PlanFileError, workouts.WorkoutError) as exc:
+        raise _refused(exc) from None
+    found, owner_ftp = workouts.statuses(kept, timezone.localdate()), ftp.reference(owner)
+    return Status(HTTPStatus.CREATED, [_workout_out(w, found[w.pk], owner_ftp) for w in kept])
 
 
 @router.get("/workouts/{workout_id}", response=WorkoutOut, auth=member_auth, summary="One workout")
