@@ -337,8 +337,10 @@ def test_a_workout_not_ready_keeps_its_rider_off_the_line_however_they_come_to_i
     page.click("#modeSeg [data-mode='plan']")
     entered = page.evaluate(
         """() => {
-            globalThis.icuOn = () => true; settings.planIcu = 'w1'; Icu.plan = null;
-            renderPlanEditor(); renderIcu(); // as the page says a workout still being read
+            // a member's intervals.icu workout picked and still being read: no plan to ride yet (js/workouts.js)
+            Records.me = Object.assign({}, Records.me, { authenticated: true, intervals_connected: true });
+            settings.planPick = { src: 'icu', id: 'w1' }; Icu.plan = null;
+            renderPlanEditor(); renderIcu();
             const g = { id: 5, route: 'center', kind: 'plan', start_at: new Date(Date.now() + 5e3).toISOString(),
                         host: { user_id: 2, name: 'Anna' }, members: [], is_member: true };
             mpEnter(g, true); mpEnter(g);
