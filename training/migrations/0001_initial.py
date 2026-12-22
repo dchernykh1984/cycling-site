@@ -68,6 +68,7 @@ class Migration(migrations.Migration):
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
                 ("at", models.DateTimeField(default=django.utils.timezone.now)),
+                ("unreadable", models.BooleanField(default=False)),
                 (
                     "user",
                     models.OneToOneField(

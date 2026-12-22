@@ -241,6 +241,8 @@ class OwnPlanMoved(models.Model):
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="own_plan_moved")
     at = models.DateTimeField(default=timezone.now)
+    # nothing in the kept plan could be read: Training says so, the plan never dropped unsaid (constitution IX)
+    unreadable = models.BooleanField(default=False)
 
     def __str__(self) -> str:
         return f"own plan moved for u{self.user_id}"
