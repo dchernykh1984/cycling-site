@@ -43,13 +43,15 @@ answers to its four questions).
   through `GET/PUT /api/v1/virtual-ride/settings`, as the segment window's fields do: no API operation of its own.
 - **FR-714-008**: A rider's page sends with its presence (`POST /api/v1/virtual-ride/presence`) its W/kg -- its power
   over its own weight, never the weight -- to a tenth, as the table shows it, and over the weight rounded to an even
-  kilogram, and its heart rate, when it reads one. With the power beside it, the W/kg tells the weight only to a
-  kilogram or so, however long one watches (an exact W/kg, second after second, told it to a tenth of a kilogram): W/kg
-  is everyone's to see, as the maintainer chose.
-- **FR-714-009**: One function of the site decides which of a rider's figures a reader gets (`trainer.live.figures_for`;
-  #715 takes the same): W/kg to everyone; the heart rate only to a rider of the same event -- both riding a ride or a
-  race held by one event --; never in a free ride without one, and a mentorship gives no more (answers 2 and 3 of
-  2026-12-23). Everything else the presence already carried stays as it was.
+  kilogram, its heart rate, when it reads one, and the distance it has ridden from its own start (`ridden_m`): a rider
+  who joined later shows their own ridden distance, not the route's. With the power beside it, the W/kg tells the
+  weight only to a kilogram or so, however long one watches (an exact W/kg, second after second, told it to a tenth of
+  a kilogram): W/kg is everyone's to see, as the maintainer chose.
+- **FR-714-009**: One function of the site decides which of a rider's figures a reader gets
+  (`trainer.live.figures_for`; #715 takes the same): W/kg and the distance ridden to everyone; the heart rate only to
+  a rider of the same event -- both riding a ride or a race held by one event --; never in a free ride without one,
+  and a mentorship gives no more (answers 2 and 3 of 2026-12-23). Everything else the presence already carried stays
+  as it was.
 - **FR-714-010**: The words exist in ru, kk and en; the desktop app shows the same table (its page is the site's).
 
 ## Out of scope

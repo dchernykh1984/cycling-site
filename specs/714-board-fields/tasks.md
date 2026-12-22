@@ -1,6 +1,7 @@
 # Tasks: the riders table's figures (issue #714)
 
-- [x] T001 `LiveRider.w_per_kg`, `heart_rate_bpm`, migration; `PresenceIn`/`RiderOut`; `live.figures_for`; unit tests.
+- [x] T001 `LiveRider.w_per_kg`, `heart_rate_bpm`, `ridden_m`, migration; `PresenceIn`/`RiderOut`; `live.figures_for`;
+  unit tests.
 - [x] T002 The page sends W/kg and the heart rate and keeps the others' (`js/group-ride.js`).
 - [x] T003 `js/board.js`: the figures, the frame in section 2, the limit, the samples and averages.
 - [x] T004 The table drawn from the choice (`js/hud.js`, css), the phone's three.

@@ -158,9 +158,10 @@ and protocols with the event's upload token. The API has no language prefix.
    whether the profile says a woman (`female`) or a man (`male`; neither, the page offers both figures), as the riders
    beside the member in `/presence` and a race's results say of each, and the team the profile names (`team`, written on
    the back of a bot's kit) with where the profile is edited (`profile_edit_url`). `/presence` takes the rider's W/kg
-   (`w_per_kg`, never the weight) and heart rate (`heart_rate_bpm`) for the riders table (specs/714-board-fields) and
-   gives each rider's to the asking member as `trainer.live.figures_for` decides: the W/kg to everyone, the heart rate
-   only to a rider of the same event. `/presence` takes the kit the rider
+   (`w_per_kg`, never the weight), heart rate (`heart_rate_bpm`) and distance ridden from its own start (`ridden_m`)
+   for the riders table (specs/714-board-fields) and gives each rider's to the asking member as
+   `trainer.live.figures_for` decides: the W/kg and the distance to everyone, the heart rate only to a rider of the same
+   event. `/presence` takes the kit the rider
    wears (`kit`, the page's id, `^[a-z]{0,16}$`) and, for a profile naming neither, the figure chosen (`figure_female`),
    and gives each rider beside with their `kit` and `female` -- the profile's word, else that choice -- and their
    profile's `team`, never a page's.
