@@ -182,3 +182,35 @@ def test_a_watchable_row_and_the_way_back_are_big_enough_to_click(page: Page, li
         "[...document.querySelectorAll('#boardList li')].filter(li => li.scrollWidth > li.clientWidth).length"
     )
     assert spilled == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
+    """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
+    own rider far off, and the member's own count of stars stood over another's ride."""
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+          window.rideSeed = r => r.biomes ? 11 : null;
+          const day = fairyDay(), p0 = performance.now(); fairySiteNow = () => day + (performance.now() - p0);
+          pickRoute('around-the-world'); settings.mode = 'free'; $('#bots').value = '0'; startRace();
+        }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { setDemo(200); phase = 'race'; cdT = -1; drawFrame(16); setView('fpv', true); }")
+    page.evaluate(_OTHERS, {"distance_m": page.evaluate("me.s + 300")})
+    page.locator("#boardList button.row").click()
+    page.evaluate("() => { $('#hudStars').classList.remove('hidden'); drawFrame(100); drawFrame(100); }")
+    expect(page.locator("#hudStars")).to_be_hidden()
+    heeded = page.evaluate(
+        """() => {
+          const a = world.fair.animals.find(x => x.react), b = bots.find(x => x.uid === 5), o = riderPos(b.vis, {});
+          a.x = o.px + 15; a.z = o.pz;  // beside the rider watched, where the camera is
+          const real = fairyReact; let r = null;
+          window.fairyReact = (an, p, now, rider) => { if (an === a) r = rider; return real(an, p, now, rider); };
+          drawFrame(100); window.fairyReact = real;
+          return [r && r.s, b.vis.s, me.vis.s];
+        }"""
+    )
+    assert heeded[0] == pytest.approx(heeded[1], abs=1), heeded

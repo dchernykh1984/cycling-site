@@ -1110,7 +1110,8 @@ function fairyTick(w, now) {
     if (v && c.R != null) { FAIRY_VIEW_S.center.set(c.x, c.y, c.z); FAIRY_VIEW_S.radius = c.R; v = FAIRY_VIEW.intersectsSphere(FAIRY_VIEW_S); }
     c.meshes.forEach(m => { m.visible = v; });
   });
-  const vm = me.vis || me, rider = riderPos(vm, {}), r = { x: rider.px, z: rider.pz, s: vm.s };
+  // the animals heed the rider in view: the one watched, else one's own (js/watch.js)
+  const R = inView(), vm = R.vis || R, rider = riderPos(vm, {}), r = { x: rider.px, z: rider.pz, s: vm.s };
   fair.animals.forEach(a => {
     const far = a.far || a.def.far || 350, seen = Math.hypot(a.x - cx, a.z - cz) < far + (a.r || 0) + (a.len || 0);
     a.g.visible = seen; if (!seen) return;
