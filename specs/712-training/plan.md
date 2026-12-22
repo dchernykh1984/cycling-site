@@ -139,7 +139,8 @@ their cues with them, and an edited step's length moves only its own cues (a .zw
 Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (the
 dated ones from yesterday to today + 8 by the site's own date -- every rider's eight days fall inside it -- and the 100
 undated ones changed last, each with its steps expanded and in watts and the FTP used, so a copy of the list rides
-offline; a coach's months ahead stay out of it), `GET /workouts/{id}` (the same for one),
+offline; a coach's months ahead stay out of it; with no FTP at all, a step that needs one is flagged so and the page
+greys that workout, as for the ready ones), `GET /workouts/{id}` (the same for one),
 `GET /ready` (with every ready workout's steps, expanded by the server as a member's are: in watts with the reader's
 FTP for a signed-in member, in shares for a guest -- a step needing an FTP the reader has not flagged so, and the
 page greys that workout; the page converts nothing), `GET /ready/{id}` -- these two open to guests too, with the reader read when there is one: the `/me`
