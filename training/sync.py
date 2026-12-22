@@ -164,7 +164,8 @@ def year(user, which: int) -> dict:
 @sensitive_variables("key")
 def send(workout: Workout, by, date: datetime.date | None) -> Workout:
     """The workout put on the member's intervals.icu calendar as a .zwo, on its day -- an undated one on ``date``,
-    which becomes its day; sent again, it replaces itself (its uid)."""
+    which becomes its day. One with an event already -- sent before, or brought from there -- changes that event in
+    place; one whose event is gone there, or that has none, is put by its uid, so sent again it replaces itself."""
     day = workout.date or date
     if day is None:
         raise workouts.WorkoutError("date: an undated workout goes to the calendar on a day")
@@ -175,10 +176,13 @@ def send(workout: Workout, by, date: datetime.date | None) -> Workout:
         "start_date_local": f"{day.isoformat()}T00:00:00", "filename": f"workout-{workout.pk}.zwo",
         "file_contents": data.decode("utf-8"),
     }  # fmt: skip
+    events = f"/athlete/{connection.athlete_id}/events"
     try:
-        response = intervals._call(
-            key, "POST", f"/athlete/{connection.athlete_id}/events", params={"upsertOnUid": "true"}, json=body
-        )
+        response = None
+        if workout.intervals_event_id:
+            response = intervals._call(key, "PUT", f"{events}/{workout.intervals_event_id}", json=body)
+        if response is None or response.status_code == HTTPStatus.NOT_FOUND:
+            response = intervals._call(key, "POST", events, params={"upsertOnUid": "true"}, json=body)
     except intervals.IntervalsError as exc:
         if exc.revoked:
             connection.delete()
