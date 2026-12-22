@@ -576,6 +576,58 @@ def test_the_ftp_window_saves_once_however_often_it_is_pressed(page: Page, live_
     assert page.evaluate("window.typed") == 1
 
 
+# a workout for all whose start is seconds away, the ride's own entry ticking (mpMaybeStart), and its group read again
+# slowly once the FTP is typed -- with the group a presence answer brings meanwhile, if ``fresh``
+_SLOW_REREAD = """fresh => {
+    window.starts = 0; const start = startRace;
+    startRace = function () { window.starts += 1; return start.apply(this, arguments); };
+    const soon = new Date(Date.now() + 5e3).toISOString();
+    const asked = { id: 6, route: 'center', kind: 'plan', start_at: soon, host: { user_id: 2, name: 'Anna' },
+                    members: [], is_member: true, workout: { name: 'Sweet spot', steps: [], needs_ftp: true,
+                    ftp_w: null, in_watts: false } };
+    const ridden = Object.assign({}, asked, { workout: { name: 'Sweet spot', needs_ftp: false, ftp_w: 220,
+                    in_watts: false, steps: [{ min: 10, w: 132, cues: [] }] } });
+    MP.status = 'on'; MP.groups = [asked];
+    Site.post = async () => ({});
+    Site.get = async path => {
+        if (!path.startsWith('/groups/6')) return {};
+        if (fresh) MP.groups = [ridden];
+        await new Promise(done => setTimeout(done, 2500));
+        return ridden;
+    };
+    mpEnter(asked, true);
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ftp_window_stays_till_its_group_is_read_again_and_goes_as_the_ride_starts(page: Page, live_server):
+    # closed before the slow read, the ride's own entry opened it again and the ride started under it (review, cycle 3)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(_SLOW_REREAD, False)
+    expect(page.locator("#ftpM")).to_be_visible()
+    page.fill("#ftpW", "220")
+    page.click("#btnFtpSave")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    expect(page.locator("#ftpM")).to_be_hidden()
+    assert page.evaluate("window.starts") == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_entered_while_its_group_is_read_again_is_not_entered_twice(page: Page, live_server):
+    # a presence answer brought the group in the rider's watts during the read: the ride's own entry took them onto
+    # the line, and the read's answer took them again -- a second start that drops the ride so far (review, cycle 3)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(_SLOW_REREAD, True)
+    page.fill("#ftpW", "220")
+    page.click("#btnFtpSave")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.wait_for_timeout(3500)  # the slow read answered
+    expect(page.locator("#ftpM")).to_be_hidden()
+    assert page.evaluate("window.starts") == 1
+
+
 @pytest.mark.django_db(transaction=True)
 def test_an_ftp_kept_meanwhile_lets_the_window_go_and_the_workout_start_by_it(page: Page, live_server):
     # the site keeps a typed FTP only for a rider with none (409): one kept since the window opened is ridden by
