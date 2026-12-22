@@ -57,7 +57,9 @@ def kcal(ride: VirtualRide | ServiceRide, user, weights: _Weights) -> tuple[int 
             work = ride.avg_power_w * ride.duration_s / 1000
         measured, source, hr = ride.power_source == VirtualRide.PowerSource.MEASURED, None, ride.avg_hr_bpm
     else:
-        work, measured, source, hr = ride.work_kj, ride.measured_power, ride.calories, ride.avg_hr
+        # a service's own count comes before its work on estimated power (FR-712-071, review)
+        work = ride.work_kj if ride.measured_power else None
+        measured, source, hr = ride.measured_power, ride.calories, ride.avg_hr
     return calories(
         work_kj=work, measured=measured, source_kcal=source, avg_hr=hr, minutes=ride.duration_s / 60,
         age=_age(user, day), male=_MALE.get(user.gender), weight_kg=weights.on(day),
