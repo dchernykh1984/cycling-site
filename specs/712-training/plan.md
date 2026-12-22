@@ -46,7 +46,7 @@ its plan becomes a workout.
 | VII API | `/api/v1/training/` for every member and coach action; the owner's ready-workout editing too |
 | VIII One fact, one home | weight: the log is the source, the ride's settings carry a copy written from it (FR-712-050); FTP: the accepted value is the source for the ride; peaks: the site's rides keep theirs (`VirtualRide`), imported rides theirs |
 | IX Nothing lost | the own plan converted, never dropped while the member is signed in; imported rides deleted only with the account; ready workouts soft-deleted (`active`) |
-| X Privacy, inputs | a member's training answers 404 to anyone but them, their mentor and admins as the existing rules say; every input bounded; Strava data never read |
+| X Privacy, inputs | a member's training answers 404 to anyone but them and their mentor -- no role, admins and owners included, reads another member's training; every input bounded; Strava data never read |
 | XI API grows | new endpoints only; the virtual ride's existing ones keep their answers |
 | XII Every screen | phone first; tabs; every chart with its table; 44 px targets; keyboard |
 | XIII Consent | **Exception** by the maintainer's decision (spec decision 3): the mentor's consent covers training; members are told once and may end it |
