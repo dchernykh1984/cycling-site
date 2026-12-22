@@ -514,6 +514,16 @@ def test_a_creator_with_no_ftp_sets_a_workout_in_shares_of_ftp_for_all(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_block_three_takes_its_choice_from_the_account_s_settings(page: Page, live_server):
+    # set once as the scripts ran, the choice of another device or of the app stayed this browser's (review, cycle 4)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.select_option("#mpPlanFor", "own")
+    page.evaluate("() => replaceSettings(Object.assign({}, settings, { mpPlanFor: 'all' }), {})")
+    expect(page.locator("#mpPlanFor")).to_have_value("all")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_for_all_in_shares_asks_a_rider_without_ftp_for_theirs_and_then_starts(page: Page, live_server):
     # the maintainer, 2026-12-23: the FTP asked for in a window, kept on the site; without it the workout waits
     _trainer_in_its_menu(page, live_server)
