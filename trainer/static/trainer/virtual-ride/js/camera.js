@@ -86,6 +86,8 @@ function flyTo(dt, fov, o, head, k) {
   // watched, is on the road as any other (js/watch.js)
   const watched = Watch.who && riderModels.get(Watch.who);
   if (watched) { watched.g.visible = !inHead; playerAvatar.g.visible = true; } else playerAvatar.g.visible = !inHead;
+  // shortcut: watching, the bars before the eyes -- the desktop app's bike, hands and computer too -- are the watcher's
+  // own bike's: the site sends no rider's bike; send it with the fields #714 adds if the watched one's is wanted
   bars.visible = inHead;
 }
 // the camera's pose as the rider carries it: its place from theirs and its turn from the way they face
