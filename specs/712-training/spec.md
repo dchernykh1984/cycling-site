@@ -250,7 +250,8 @@ gone from the ride; the bike's gears stay in its settings.
 
 - **FR-712-040**: The site estimates FTP from the member's best efforts of 3 to 20 minutes over the last 90 days --
   the critical power of the two-parameter model -- once there are efforts of at least three lengths: after every saved
-  ride with measured power (not estimated, not demo), and when Training opens, as old efforts leave the 90 days. Only
+  ride with measured power (not estimated, not demo), at the end of a sync that brought rides with measured power
+  (a head unit's hard ride counts the day it arrives), and when Training opens, as old efforts leave the 90 days. Only
   hard rides' efforts count [3.11]: a ride is hard when its best 20 minutes reach 85% of the member's FTP or its best
   5 minutes reach 100% of it -- so an estimate needs an FTP to measure against, and a newcomer starts from a test
   [57]. An estimate whose fit is implausible -- W' outside 80 to 800 J per kilogram of the logged weight (2 to 60 kJ
