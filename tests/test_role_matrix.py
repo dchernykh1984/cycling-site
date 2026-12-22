@@ -36,6 +36,7 @@ from registrations.wagtail_hooks import TeamViewSet
 from stats.counting import is_team
 from tracking.models import EventTracking
 from trainer.models import GroupRide
+from training.models import ReadyWorkout
 
 KINDS = ("visitor", "guest", "participant", "organizer", "admin", "owner", "superuser")
 
@@ -184,10 +185,14 @@ TRAINING = {
     # Training (issue #712): a member's own, their mentor's too, nobody else's -- no role reads another member's;
     # the ready workouts every member reads and the owner changes; asked by token as every row here (a guest makes no
     # token: the profile's button waits for the address)
+    # the page: a visitor signs in, a guest confirms the address first; another member's is a mentor's alone
+    "Training page":                "302     302   200       200       200     200     200",
+    "another member's Training":    "302     302   404       404       404     404     404",
     "API: my workouts":             "401     200   200       200       200     200     200",
     "API: another member's":        "401     404   404       404       404     404     404",
     "API: the ready workouts":      "401     200   200       200       200     200     200",
     "API: add a ready workout":     "401     403   403       403       403     201     201",
+    "API: show a hidden one again": "401     403   403       403       403     204     204",
 }
 # fmt: on
 
@@ -669,6 +674,14 @@ def api_rating_data(site, v):
     return str(v.program.get("/api/v1/ratings/config", **v.headers).status_code)
 
 
+def training_page(site, v):
+    return str(v.browser.get("/en/training/").status_code)
+
+
+def another_member_s_training_page(site, v):
+    return str(v.browser.get(f"/en/training/?member={site.author.pk}").status_code)
+
+
 def api_my_workouts(site, v):
     return str(v.program.get("/api/v1/training/workouts", **v.headers).status_code)
 
@@ -684,6 +697,11 @@ def api_ready_workouts(site, v):
 def api_add_ready_workout(site, v):
     body = {"group": "base", "name": {"ru": "R", "kk": "K", "en": "E"}, "steps": [{"kind": "free", "min": 5}]}
     return str(v.program.post("/api/v1/training/ready", body, content_type="application/json", **v.headers).status_code)
+
+
+def api_show_a_hidden_ready_workout(site, v):
+    ready = ReadyWorkout.objects.create(group="base", name="R", steps=[{"kind": "free", "min": 5}], active=False)
+    return str(v.post_json(f"/api/v1/training/ready/{ready.pk}/show", {}).status_code)
 
 
 def admin_rating_data(site, v):
@@ -900,10 +918,13 @@ class RoleMatrixTests(TestCase):
     def test_training(self):
         self._check(
             {
+                "Training page": training_page,
+                "another member's Training": another_member_s_training_page,
                 "API: my workouts": api_my_workouts,
                 "API: another member's": api_another_member_s_workouts,
                 "API: the ready workouts": api_ready_workouts,
                 "API: add a ready workout": api_add_ready_workout,
+                "API: show a hidden one again": api_show_a_hidden_ready_workout,
             },
             TRAINING,
         )
