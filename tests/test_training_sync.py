@@ -64,6 +64,8 @@ class SyncTests(ApiTestMixin, TestCase):
         path = url.split("/api/v1", 1)[1]
         if method == "POST" and path.endswith("/events"):
             return _answer({"id": 77})
+        if method == "PUT" and path.endswith("/events/5"):
+            return _answer({"id": 5})
         if path.endswith("/activity-power-curves"):
             return _answer({"secs": [5, 1200], "curves": [{"id": "i1", "watts": [900, 270]}]})
         if path.endswith("/activities"):
@@ -142,6 +144,11 @@ class SyncTests(ApiTestMixin, TestCase):
         assert free == {"kind": "free", "min": 5} and brought.json()["date"] == "2026-12-24"
         again = self.post(f"{API}/intervals/fetch/5", {}, user=self.member)
         assert again.json()["id"] == brought.json()["id"]  # brought again: replaced, not doubled
+        # sent back, it changes its own event in place: no second one on the calendar (review, cycle 1)
+        self.sent.clear()
+        back = self.post(f"{API}/workouts/{again.json()['id']}/intervals", {}, user=self.member)
+        assert back.status_code == 200 and back.json()["intervals_event_id"] == 5
+        assert [call[0] for call in self.sent if "/events" in call[1]] == ["PUT"]
 
     @mock.patch("trainer.intervals.requests.request")
     def test_a_workout_its_zwo_cannot_hold_is_refused_saying_why(self, request):
