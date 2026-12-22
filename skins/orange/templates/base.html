@@ -128,6 +128,11 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'virtual_ride' %}">{% include "_ubt_icon.html" with name="bike" %}<span>{% trans "Virtual ride" %}</span></a>
                     </li>
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'training_plan' %}">{% include "_ubt_icon.html" with name="list" %}<span>{% trans "Training" %}</span></a>
+                    </li>
+                    {% endif %}
                     {% if user|at_least:ROLES.SEE_SITE_STATS %}
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'stats:dashboard' %}">{% include "_ubt_icon.html" with name="list" %}<span>{% trans "Statistics" %}</span></a>
