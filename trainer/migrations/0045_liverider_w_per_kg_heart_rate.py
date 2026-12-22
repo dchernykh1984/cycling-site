@@ -19,4 +19,9 @@ class Migration(migrations.Migration):
             name="w_per_kg",
             field=models.FloatField(blank=True, null=True),
         ),
+        migrations.AddField(
+            model_name="liverider",
+            name="ridden_m",
+            field=models.FloatField(blank=True, null=True),
+        ),
     ]

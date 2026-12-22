@@ -661,6 +661,7 @@ class PresenceIn(Schema):
     # and the heart rate the page reads, if any; whom each goes to, live.figures_for decides
     w_per_kg: float | None = Field(None, ge=0, le=40)
     heart_rate_bpm: int | None = Field(None, ge=20, le=250)
+    ridden_m: float | None = Field(None, ge=0, le=10_000_000)  # from the rider's own start, as their page counts it
     lane_m: float = Field(2, ge=0, le=15)
     finished_s: float | None = Field(None, ge=0, le=24 * 3600)
     cda: float = Field(0.32, ge=0.1, le=1.2)  # the rider's drag area, m2: the wake they leave depends on it
@@ -696,6 +697,7 @@ class RiderOut(OnlineOut):
     # as trainer.live.figures_for gives them to this reader: none when the rider sent none, or the reader may not
     w_per_kg: float | None = None
     heart_rate_bpm: int | None = None
+    ridden_m: float | None = None
     lane_m: float
     finished_s: float | None
     # how long before the answer's server_now the rider's page read this state: their way to the site counted when
@@ -2122,6 +2124,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
             cadence_rpm=row.cadence_rpm,
             power_w=row.power_w,
             **live.figures_for(me_row, row, events),
+            ridden_m=row.ridden_m,
             lane_m=row.lane_m,
             finished_s=row.finished_s,
             age_s=max(0.0, (now - (row.sampled_at or row.updated_at)).total_seconds()),
