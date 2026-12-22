@@ -520,3 +520,28 @@ def test_place_counts_this_rider_s_own_category(page: Page, live_server):
             return [of(bots[2]), of(bots[1]), of(me), of(bots[0])]; }"""
     )
     assert places == ["\u2014", "1", "2", "3"], places
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", [(1024, 768), (1440, 900)])
+def test_without_subgrid_the_table_s_figures_stay_apart_and_in_line(page: Page, live_server, size):
+    # (review) a browser without subgrid lays each row out alone: its fallback is put in force here as such a browser
+    # would have it, the page's own rules for it taken out of their @supports
+    board = {"fields": {"power": True, "wkg": True, "gapT": True, "hr": True}}
+    _race_with_bots(page, live_server, size=size, lang="kk", board=board)
+    columns = page.evaluate(
+        """() => { const rule = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) {
+                return []; } }).find(r => r instanceof CSSSupportsRule && r.conditionText.includes('subgrid'));
+            const style = document.createElement('style');
+            style.textContent = [...rule.cssRules].map(r => r.cssText).join('\\n'); document.head.append(style);
+            bots.forEach(b => { b.remote = true; b.wkgNow = 2.8; b.hrNow = 150; });
+            updateHUD(readInput(), 0);
+            const ed = c => { const b = c.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; };
+            const rows = [...document.querySelectorAll('#boardList li')];
+            return rows.map(li => [...li.querySelectorAll('.c')].map(ed)); }"""
+    )
+    assert len(columns) >= 4, columns
+    for row in columns:
+        assert len(row) == 4, columns
+        assert all(row[i + 1][0] - row[i][1] >= 6 for i in range(3)), columns  # apart
+    assert all(abs(row[i][1] - columns[0][i][1]) <= 1 for row in columns for i in range(4)), columns  # in line
