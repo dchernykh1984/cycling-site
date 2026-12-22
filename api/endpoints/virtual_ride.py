@@ -8,6 +8,7 @@ import json
 import logging
 import math
 from datetime import UTC, date, datetime, timedelta
+from enum import StrEnum
 from http import HTTPStatus
 from typing import Annotated, Any
 
@@ -114,6 +115,17 @@ _GEAR_BOUNDS = ((0, 7), (0, 254), (0, 31), (0, 254))
 
 
 # -- Schemas ---------------------------------------------------------------
+
+
+# A group's kind under a name of its own in the API's description: a ride's VirtualRide.Kind is "Kind" too, and the
+# description keeps one schema of a name -- a group's kinds were told as a ride's (race, plan, free), and the protocol's
+# pin (trainer/protocol.py) missed a kind added. GroupRide.Kind's values: tests/test_group_workouts.py holds them alike.
+class GroupKind(StrEnum):
+    """A ride together, a race, or a workout together."""
+
+    RIDE = GroupRide.Kind.RIDE.value
+    RACE = GroupRide.Kind.RACE.value
+    PLAN = GroupRide.Kind.PLAN.value
 
 
 class MeOut(Schema):
@@ -321,7 +333,7 @@ class RideOut(Schema):
     client_id: str = ""
     # the group it was ridden in, as its card named it -- a ride or a workout together or a race, a group race or a
     # time trial -- and a race's event
-    group_kind: GroupRide.Kind | None = None
+    group_kind: GroupKind | None = None
     group_mode: GroupRide.Mode | None = None
     event_id: int | None = None
     # whether its file can be had (GET /rides/{id}/file): its track kept, and not ridden in demo mode
@@ -519,7 +531,7 @@ class GroupOut(Schema):
     start_m: int = 0
     finish_m: int | None = None
     controls: list[int] = Field(default_factory=list)
-    kind: GroupRide.Kind = GroupRide.Kind.RACE
+    kind: GroupKind = GroupKind.RACE
     # a race with protocols (specs/495-virtual-race): its event, how it starts and who drafts whom
     event: RaceEventOut | None = None
     mode: GroupRide.Mode = GroupRide.Mode.GROUP
@@ -568,7 +580,7 @@ class GroupIn(Schema):
     controls: list[Annotated[int, Field(ge=0, le=_MAX_START_M)]] = Field(default_factory=list, max_length=MAX_CONTROLS)
     # a ride or a workout together starts everyone at once and has no event; a race may be a time trial, its riders
     # starting in the order they joined, or an event's
-    kind: GroupRide.Kind = GroupRide.Kind.RACE
+    kind: GroupKind = GroupKind.RACE
     # a race with protocols: one of the maker's own events (any for an admin), its registration's riders with bibs
     competition_id: int | None = None
     mode: GroupRide.Mode = GroupRide.Mode.GROUP
@@ -644,7 +656,7 @@ class OnlineOut(Schema):
     mode: str
     group_id: int | None
     # what the group is, as its card names it: a ride or a workout together or a race, a group race or a time trial
-    group_kind: GroupRide.Kind | None = None
+    group_kind: GroupKind | None = None
     group_mode: GroupRide.Mode | None = None
 
 
@@ -790,7 +802,7 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         start_m=group.start_m,
         finish_m=group.finish_m,
         controls=group.controls or [],
-        kind=GroupRide.Kind(group.kind),
+        kind=GroupKind(group.kind),
         # its event named to whoever may open it (_shown: the lobby lists it to them, its host and its riders)
         event=_event_out(
             group.competition,
@@ -864,7 +876,7 @@ def _away_out(member: GroupRideMember, group: GroupRide, now) -> RiderOut:
         route=group.route,
         mode=row.mode if row else VirtualRide.Kind.RACE,
         group_id=group.pk,
-        group_kind=GroupRide.Kind(group.kind),
+        group_kind=GroupKind(group.kind),
         group_mode=GroupRide.Mode(group.mode),
         distance_m=member.distance_m or 0.0,
         speed_ms=0,
