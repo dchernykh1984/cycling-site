@@ -5,7 +5,7 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 ## Phase 1 -- the app and its data
 - T001 `training` app, its models and migration (Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide)
 - T002 VirtualRide: `workout`, `ready_workout`, `peak_20m_hr`; written on save with the peaks
-- T003 `training/access.py`: whose training a reader sees and changes (member, mentor, admins); role matrix
+- T003 `training/access.py`: whose training a reader sees and changes (the member and their mentor, nobody else); role matrix
 - T004 `training/steps.py`: validation, repeats, % FTP to watts, limits; unit tests
 - T005 [P] `zwo_out.py` and `fit_out.py`; round-trip tests
 - T006 [P] `estimates.py`: CP fit, test rules, threshold HR, proposals; tests
