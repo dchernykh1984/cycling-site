@@ -86,65 +86,91 @@ function trackPoint(inp) {
   return inp.gear ? point.concat(inp.gear) : point;
 }
 /* ---- выполнение плана во время заезда ---- */
-// A step of the own plan is { f, r, cad, min }: a gear and a cadence. A step of a workout from intervals.icu
-// (issue #471) is { w, w2, cad, min }: the power in watts at its start and at its end (a ramp moves between
-// them; none for a free ride) and the cadence it asks for, if any. Cues are { at_s, text } from the start.
+// A step is { f, r, cad } -- a gear and a cadence -- or { w, w2, cad }: the power in watts at its start and at its end
+// (a ramp moves between them; none for a free ride) and the cadence it asks for, if any (issue #471). A workout of the
+// site's (Training, issue #712) adds what training_plan_generator writes: a range's ends w_lo..w_hi around the w held,
+// cad_hi, hr..hr_hi, its role and name; and its length: min, dist_m metres, or open. Each step's cues are
+// { at_s, text }, seconds into it.
 // The rider's own steps through a plan (the maintainer, 2026-12-22): back goes to the step's own start past its first
 // STEP_BACK_S seconds, else to the step before -- as a player's back does, so a step gone on from by mistake is one
 // press away
 const STEP_BACK_S = 5;
 const Work = {
-  active: false, steps: [], ends: [], idx: -1, t: 0, ss: [], warned: false, cues: [], cue: 0, name: null,
+  active: false, steps: [], idx: -1, t: 0, st: 0, sd: 0, ss: [], warned: false, cue: 0, name: null,
   how: { mode: null, told: false }, // the input the last step was ridden with: a step gone to shifts as one come to does
-  start(steps, cues, name) {
-    this.steps = steps.map(s => Object.assign({}, s)); let acc = 0; this.ends = this.steps.map(s => (acc += s.min * 60));
-    this.ss = this.steps.map(() => ({ time: 0, sumCad: 0, n: 0, zone: 0, aimed: 0, sumP: 0 })); this.idx = -1; this.t = 0; this.active = true; this.warned = false;
-    this.cues = cues || []; this.cue = 0; this.name = name ?? null; this.how = { mode: null, told: false };
+  // a step lasts its minutes, its metres (dist_m), or -- open -- until the rider goes on (Training, FR-712-036); its
+  // cues are said at their seconds into it
+  start(steps, name) {
+    this.steps = steps.map(s => Object.assign({ cues: [] }, s));
+    this.ss = this.steps.map(() => ({ time: 0, dist: 0, sumCad: 0, n: 0, zone: 0, aimed: 0, sumP: 0 })); this.idx = -1; this.t = 0; this.st = 0; this.sd = 0;
+    this.active = true; this.warned = false; this.cue = 0; this.name = name ?? null; this.how = { mode: null, told: false };
   },
-  total() { return this.ends[this.ends.length - 1] || 0; },
+  // a timed step's seconds; null for a step of metres or an open one
+  len(i) { const s = this.steps[Math.max(0, i)]; return s && s.min != null ? s.min * 60 : null; },
+  // the time still ahead: what is left of the step under way and the timed steps after it -- a step gone past by the
+  // rider's own press is not ahead; a step of metres or an open one counts nothing (untimedAhead says there is one)
+  remaining() {
+    let ahead = Math.max(0, this.left() || 0);
+    for (let i = Math.max(this.idx, 0) + 1; i < this.steps.length; i++) if (this.steps[i].min != null) ahead += this.steps[i].min * 60;
+    return ahead;
+  },
+  // how much of the plan is ridden: the time ridden against it and the time ahead
+  progress() { const ahead = this.remaining(); return this.t + ahead > 0 ? this.t / (this.t + ahead) : 0; },
+  // the seconds left of the step under way, or null where its length is not time
+  left() { const n = this.len(this.idx); return n == null ? null : n - (this.idx < 0 ? 0 : this.st); },
+  // whether any step from the one under way on lasts as long as the rider takes
+  untimedAhead() { return this.steps.some((s, i) => i >= Math.max(this.idx, 0) && s.min == null); },
   cur() { return this.steps[Math.max(0, this.idx)]; },
   // the power the step under way asks for at this second, in watts, or null for a step without one
   target() {
     const i = Math.max(0, this.idx), s = this.steps[i]; if (!this.active || !s || s.w == null) return null;
-    const from = i ? this.ends[i - 1] : 0, f = clamp((this.t - from) / (this.ends[i] - from), 0, 1);
+    const n = this.len(i), f = n ? clamp((this.idx < 0 ? 0 : this.st) / n, 0, 1) : 0;
     return Math.round(s.w + ((s.w2 == null ? s.w : s.w2) - s.w) * f);
   },
   // step i begun: said, and the own plan's gear shifted -- a shifter's gear is the rider's own: the step's gear is then
   // only said, the rider shifting to it
   enter(i, mode, told) {
-    this.idx = i; this.warned = false; const s = this.steps[i], shift = s.f != null && (mode === 'cadence' || mode === 'demo') && !told;
+    this.idx = i; this.st = 0; this.sd = 0; this.cue = 0; this.warned = false;
+    const s = this.steps[i], shift = s.f != null && (mode === 'cadence' || mode === 'demo') && !told;
     if (shift) { gearF = s.f; gearR = s.r; }
     rideEvent('planStep', i, s, shift);
   },
-  // told: a shifter tells the gear ridden (the input's gear)
-  update(dt, cad, mode, P, told = false) {
+  // told: a shifter tells the gear ridden (the input's gear); ds the metres ridden in these dt seconds
+  update(dt, cad, mode, P, told = false, ds = 0) {
     this.t += dt; this.how = { mode, told };
-    let i = this.ends.findIndex(e => this.t < e); if (i < 0) { this.active = false; return true; }
-    if (i !== this.idx) this.enter(i, mode, told);
-    const s = this.steps[i], st = this.ss[i], w = this.target();
-    st.time += dt; st.sumP += (P || 0) * dt; if (cad > 0) { st.sumCad += cad * dt; st.n += dt; }
+    if (this.idx < 0) this.enter(0, mode, told);
+    let s = this.steps[this.idx];
+    const n = this.len(this.idx);
+    if ((n != null && this.st >= n) || (s.dist_m != null && this.sd >= s.dist_m)) {
+      if (this.idx + 1 >= this.steps.length) { this.active = false; return true; }
+      this.enter(this.idx + 1, mode, told); s = this.steps[this.idx];
+    }
+    this.st += dt; this.sd += ds;
+    const st = this.ss[this.idx], w = this.target();
+    st.time += dt; st.dist += ds; st.sumP += (P || 0) * dt; if (cad > 0) { st.sumCad += cad * dt; st.n += dt; }
     // the time on the step's target: the power on it (powerOn), as its figure's green says, or else the cadence within
-    // 5 rpm of it
+    // 5 rpm of it -- of its range, where it asks for one
     if (w != null) { st.aimed += dt; if (Math.abs((P || 0) - w) <= powerOn(w)) st.zone += dt; }
-    else if (s.cad) { st.aimed += dt; if (Math.abs((cad || 0) - s.cad) <= 5) st.zone += dt; }
-    while (this.cue < this.cues.length && this.cues[this.cue].at_s <= this.t) rideEvent('planCue', this.cues[this.cue++].text);
-    const left = this.ends[i] - this.t, nx = this.steps[i + 1];
-    if (!this.warned && left < 10 && nx) { this.warned = true; rideEvent('planSoon', nx); }
+    else if (s.cad) { st.aimed += dt; if (rangeGap(cad || 0, s.cad, s.cad_hi) <= 5) st.zone += dt; }
+    while (this.cue < s.cues.length && s.cues[this.cue].at_s <= this.st) rideEvent('planCue', s.cues[this.cue++].text);
+    const nx = this.steps[this.idx + 1], speed = dt > 0 ? ds / dt : 0;
+    const soon = this.len(this.idx) != null ? this.len(this.idx) - this.st : s.dist_m != null && speed > 0 ? (s.dist_m - this.sd) / speed : null;
+    if (!this.warned && soon != null && soon < 10 && nx) { this.warned = true; rideEvent('planSoon', nx); }
     return false;
   },
-  // the rider's own move: step i from its start, the plan's time to its end with it -- the steps passed over and their
-  // cues unsaid, a step gone back to saying its own again; what was ridden of each step stays its own
+  // the rider's own move: step i from its start -- the steps passed over and their cues unsaid, a step gone back to
+  // saying its own again; what was ridden of each step stays its own; the plan's time runs on as ridden
   goTo(i) {
     if (!this.active || this.idx < 0 || i < 0 || i >= this.steps.length) return;
-    this.t = i ? this.ends[i - 1] : 0;
-    this.cue = this.cues.findIndex(c => c.at_s >= this.t); if (this.cue < 0) this.cue = this.cues.length;
     this.enter(i, this.how.mode, this.how.told);
   },
-  back() { const i = this.idx, from = i > 0 ? this.ends[i - 1] : 0; this.goTo(i > 0 && this.t - from <= STEP_BACK_S ? i - 1 : i); },
+  back() { const i = this.idx; this.goTo(i > 0 && this.st <= STEP_BACK_S ? i - 1 : i); },
   // on: none past the last step -- the plan ended by a press could not be gone back to
   canGoOn() { return this.active && this.idx >= 0 && this.idx + 1 < this.steps.length; },
   next() { if (this.canGoOn()) this.goTo(this.idx + 1); }
 };
+// how far a figure is from its target, or from its range's nearer end: 0 within it
+const rangeGap = (v, lo, hi) => v < lo ? lo - v : hi != null && v > hi ? v - hi : hi == null ? Math.abs(v - lo) : 0;
 // A race with protocols: the rider's crossings of its finish between `from` and `to` along the route -- each lap's pass
 // of it, the last the finish -- of the route's turns (turnPoints) and of the ride's checkpoints, numbered
 // after the turns; each told to the page with how many seconds ago it was, the step having gone from `from` to `to`
@@ -269,7 +295,7 @@ function stepRide(dt, inp, t, left = 0) {
         // together lap it as long as their riders like
         const lap = Math.floor(me.stats.dist / (world.FIN - world.S0));
         if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
-        if (rideMode === 'plan' && Work.active && Work.update(dt, inp.cad, inp.mode, inp.P, !!inp.gear)) rideEvent('planDone');
+        if (rideMode === 'plan' && Work.active && Work.update(dt, inp.cad, inp.mode, inp.P, !!inp.gear, me.s - s0)) rideEvent('planDone');
       } else if (me.finishT == null && me.s >= world.FIN) { me.finishT = raceT; rideEvent('finish'); }
       else if (me.finishT == null && world.FIN - world.S0 > T.L * 1.5) { // a race of several laps: each one said, at its line
         const lap = Math.floor((me.s - world.S0 + (world.finBack || 0)) / T.L);

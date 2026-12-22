@@ -2,36 +2,54 @@
 /* ---- план во время заезда: подсказки и итоги (сам план выполняет заезд, js/ride.js) ---- */
 let planListIdx = -2; // the step the list on the left was last drawn for
 // a step of a workout by its power: watts, a ramp's two ends, or a free ride
-const stepPower = s => s.w == null ? t('plan.freeStep') : (s.w2 != null && s.w2 !== s.w ? s.w + '–' + s.w2 : s.w) + ' ' + t('u.w');
+const stepPower = s => s.w == null ? t('plan.freeStep') : (s.w_lo != null ? s.w_lo + '–' + s.w_hi : s.w2 != null && s.w2 !== s.w ? s.w + '–' + s.w2 : s.w) + ' ' + t('u.w');
+// a value or its range, as a figure's target is said: "85" or "85–100"
+const ranged = (lo, hi) => hi != null && hi !== lo ? lo + '–' + hi : String(lo);
 // a step in a few words: its gear or its power, and the cadence it asks for
-const stepWhat = s => (s.f != null ? gearLabel(s.f, s.r) : stepPower(s)) + (s.cad ? ', ' + s.cad + ' ' + t('u.rpm') : '');
+const stepWhat = s => (s.f != null ? gearLabel(s.f, s.r) : stepPower(s)) + (s.cad ? ', ' + ranged(s.cad, s.cad_hi) + ' ' + t('u.rpm') : '');
+// a step's length in words: its time, its metres, or until the rider goes on (Training, FR-712-036)
+const metres = m => m < 1000 ? Math.round(m) + ' ' + t('u.m') : fmt1(m / 1000) + ' ' + t('u.km');
+const stepLen = s => s.min != null ? fmtTime(s.min * 60) : s.dist_m != null ? metres(s.dist_m) : t('plan.openLen');
+// the step's own words on its plate: its name, else its part (a warm-up, an interval, a rest, a cool-down)
+const ROLE_WORDS = { warmup: () => t('role.warmup'), interval: () => t('role.interval'), rest: () => t('role.rest'), cooldown: () => t('role.cooldown') };
+const stepHead = s => s.name || (ROLE_WORDS[s.role] ? ROLE_WORDS[s.role]() : '');
 // the line over a step's target: its gear, or how its power is held -- by the rider, or by the trainer in ERG
 const stepTitle = (s, erg) => s.f != null ? t('plan.holdOn', { g: gearLabel(s.f, s.r), teeth: gearTeeth(s.f, s.r).join('×') })
   : s.w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : erg ? t('plan.ergHolds') : t('plan.holdPower');
-// the line under step k's target: the time left, as given, and what comes next
-const stepSub = (k, time) => { const s = Work.steps[k], nx = Work.steps[k + 1];
-  return !nx ? t('plan.leftLast', { t: time }) : s.f != null ? t('plan.leftNext', { t: time, c: nx.cad }) : t('plan.leftThen', { t: time, what: stepWhat(nx) }); };
-// how near a figure is to its target: within near, within far, or off
-const onTarget = (v, aim, near, far) => { const d = Math.abs(v - aim); return d <= near ? 'act-ok' : d <= far ? 'act-near' : 'act-off'; };
+// the line under step k's target: what is left of it -- its time or its metres, as given; an open step lasts until the
+// rider presses on -- and what comes next
+const stepSub = (k, left) => { const s = Work.steps[k], nx = Work.steps[k + 1];
+  if (s.min == null && s.dist_m == null) return !nx ? t('plan.openLast') : t('plan.openThen', { what: stepWhat(nx) });
+  return !nx ? t('plan.leftLast', { t: left }) : s.f != null ? t('plan.leftNext', { t: left, c: nx.cad }) : t('plan.leftThen', { t: left, what: stepWhat(nx) }); };
+// what is left of the step under way, in its own measure; a length's widest, in zeros, for the room it is given
+const leftOf = (s, secs, ridden) => s.min != null ? fmtTime(Math.ceil(secs)) : s.dist_m != null ? metres(Math.max(0, s.dist_m - ridden)) : '';
+const roomOf = s => s.min != null ? fmtTime(s.min * 60).replace(/\d/g, '0') : s.dist_m != null ? metres(s.dist_m).replace(/\d/g, '0') : '';
+// how near a figure is to its target: within near, within far, or off -- to a range's nearer end, within it on target
+const onTarget = (v, aim, near, far, top) => { const d = rangeGap(v, aim, top); return d <= (top != null ? 0 : near) ? 'act-ok' : d <= far ? 'act-near' : 'act-off'; };
 // a power against its target, by the ride's bands (js/ride.js powerOn, powerNear): its figure's colour and the lock's
 const powerOnTarget = (P, w) => onTarget(P || 0, w, powerOn(w), powerNear(w));
 // the share of the time with a target that was spent on it, in per cent
 const zonePct = ss => { const aimed = ss.reduce((a, x) => a + x.aimed, 0); return aimed ? Math.round(ss.reduce((a, x) => a + x.zone, 0) / aimed * 100) : 0; };
 // whether a plan sets any target at all: a workout by heart rate comes without power, and has no time on target to tell
 const aimsAt = steps => steps.some(s => s.w != null || s.cad);
-function updatePlanHUD(cad, P) {
+// the plate's title: the step's own words, then how its target is held
+const headed = (s, title) => stepHead(s) ? stepHead(s) + ' · ' + title : title;
+// what a step asks of the figures beside its target: its cadence where its power is the target, its heart rate
+const asksLine = s => [s.f == null && s.w != null && s.cad ? t('plan.cadLine', { c: ranged(s.cad, s.cad_hi) }) : '', s.hr ? t('plan.hrLine', { h: ranged(s.hr, s.hr_hi) }) : ''].filter(Boolean).join(' · ');
+function updatePlanHUD(cad, P, hr) {
   if (!Work.active) return;
   // during the countdown the first step, as Work.cur() gives it: the target and the list are there from the start
-  const i = Math.max(Work.idx, 0), s = Work.steps[i], left = Work.ends[i] - Work.t, dur = s.min * 60, n = Work.steps.length, w = Work.target();
+  const i = Math.max(Work.idx, 0), s = Work.steps[i], n = Work.steps.length, w = Work.target();
+  const ridden = Work.idx < 0 ? 0 : Work.st, left = Work.left(), dur = Work.len(i);
   // the step's target beside the power: a gear and its cadence, or the watts (and the cadence, if asked)
   if (s.f != null) {
-    $('#tTitle').textContent = stepTitle(s, false);
-    $('#tVal').textContent = s.cad; $('#tUnit').textContent = t('u.rpm');
+    $('#tTitle').textContent = headed(s, stepTitle(s, false));
+    $('#tVal').textContent = ranged(s.cad, s.cad_hi); $('#tUnit').textContent = t('u.rpm');
   } else {
-    $('#tTitle').textContent = stepTitle(s, Trainer.held != null);
-    $('#tVal').textContent = w != null ? w : s.cad || '—'; $('#tUnit').textContent = w != null ? t('u.w') : s.cad ? t('u.rpm') : '';
+    $('#tTitle').textContent = headed(s, stepTitle(s, Trainer.held != null));
+    $('#tVal').textContent = w != null ? w : s.cad ? ranged(s.cad, s.cad_hi) : '—'; $('#tUnit').textContent = w != null ? t('u.w') : s.cad ? t('u.rpm') : '';
   }
-  $('#tSub').textContent = stepSub(i, fmtTime(Math.ceil(left)));
+  $('#tSub').textContent = stepSub(i, leftOf(s, left, Work.idx < 0 ? 0 : Work.sd));
   // the rider's own steps: none before the ride is under way, none on past the last step
   const going = phase === 'race', back = !going || Work.idx < 0, on = !going || !Work.canGoOn();
   if ($('#stepBack').disabled !== back) $('#stepBack').disabled = back;
@@ -39,33 +57,38 @@ function updatePlanHUD(cad, P) {
   // the cadence a power step asks for, a line of its own: on one line with "ERG: the trainer holds it" it read as the
   // trainer holding the cadence (the maintainer, 2026-12-02); with no power the cadence is the big figure itself
   // its room kept through a plan any of whose power steps asks for one, so the box keeps its height from step to step
-  const cadLine = s.f == null && w != null && s.cad, room = Work.steps.some(x => x.f == null && x.w != null && x.cad), el = $('#tCad');
-  el.classList.toggle('hidden', !room); el.style.visibility = cadLine ? '' : 'hidden'; el.textContent = cadLine ? t('plan.cadLine', { c: s.cad }) : '\u00a0'; // a line's height, kept by a space that does not collapse
-  $('#tProg').style.width = clamp((dur - left) / dur * 100, 0, 100).toFixed(1) + '%';
-  $('#vPower').className = w != null ? powerOnTarget(P, w) : '';
-  $('#vCad').className = s.cad ? onTarget(Math.round(cad || 0), s.cad, 5, 10) : '';
+  // and the heart rate a step asks for (Training, FR-712-036), on the same line: shown, never driving the trainer
+  const line = asksLine(s), room = Work.steps.some(x => asksLine(x)), el = $('#tCad');
+  el.classList.toggle('hidden', !room); el.style.visibility = line ? '' : 'hidden'; el.textContent = line || '\u00a0'; // a line's height, kept by a space that does not collapse
+  const done = dur ? (dur - left) / dur : s.dist_m != null ? (Work.idx < 0 ? 0 : Work.sd) / s.dist_m : 0;
+  $('#tProg').style.width = clamp(done * 100, 0, 100).toFixed(1) + '%';
+  // a range's middle is held; on target anywhere in it
+  $('#vPower').className = w != null ? (s.w_lo != null ? onTarget(P || 0, s.w_lo, 0, powerNear(w), s.w_hi) : powerOnTarget(P, w)) : '';
+  $('#vCad').className = s.cad ? onTarget(Math.round(cad || 0), s.cad, 5, 10, s.cad_hi) : '';
+  $('#vHR').className = s.hr && hr != null ? onTarget(hr, s.hr, 3, 8, s.hr_hi) : '';
   // the title and the line under it keep the room of the widest the plan may show -- ERG's title too while a trainer that
   // holds a power is connected, the time left in zeros as long as its step (no font's figures are all of one width): the
   // box keeps its width, and the power beside it its place, as the seconds go by, when ERG takes the power over or lets
   // it go and from step to step; with no such trainer the box stays as narrow as the rider's own titles
   const erg = Trainer.canErg(), tt = $('#tTitle');
   if (planListIdx !== i || tt.dataset.erg !== String(erg)) {
-    tt.dataset.erg = erg; tt.dataset.room = [...new Set(Work.steps.flatMap(x => [stepTitle(x, false), stepTitle(x, erg)]))].join('\n');
-    $('#tSub').dataset.room = [...new Set(Work.steps.map((x, k) => stepSub(k, fmtTime(x.min * 60).replace(/\d/g, '0'))))].join('\n');
+    tt.dataset.erg = erg; tt.dataset.room = [...new Set(Work.steps.flatMap(x => [headed(x, stepTitle(x, false)), headed(x, stepTitle(x, erg))]))].join('\n');
+    $('#tSub').dataset.room = [...new Set(Work.steps.map((x, k) => stepSub(k, roomOf(x))))].join('\n');
     // the cadence's line too: where the time left is not shown -- a short screen's --, it was the box's widest, and the
     // box moved by 10 px from a step asking a cadence to one asking none
-    $('#tCad').dataset.room = [...new Set(Work.steps.filter(x => x.f == null && x.w != null && x.cad).map(x => t('plan.cadLine', { c: x.cad })))].join('\n');
+    $('#tCad').dataset.room = [...new Set(Work.steps.map(asksLine).filter(Boolean))].join('\n');
   }
   // the steps on the left: three done, the current one, the next ones
   if (planListIdx !== i) {
     planListIdx = i;
     const from = Math.max(0, i - 3);
-    $('#plItems').innerHTML = Work.steps.slice(from, from + 12).map((x, k) => { const idx = from + k; return '<li class="' + (idx < i ? 'done' : idx === i ? 'cur' : '') + '"><span class="ic"></span><span>' + fmtTime(x.min * 60) + ', ' + (x.f != null ? gearLabel(x.f, x.r) : stepPower(x)) + '</span><span>' + (x.cad ? x.cad + ' ' + t('u.rpm') : '') + '</span></li>'; }).join('')
+    $('#plItems').innerHTML = Work.steps.slice(from, from + 12).map((x, k) => { const idx = from + k; return '<li class="' + (idx < i ? 'done' : idx === i ? 'cur' : '') + '"><span class="ic"></span><span>' + (stepHead(x) ? escapeHTML(stepHead(x)) + ', ' : '') + stepLen(x) + ', ' + (x.f != null ? gearLabel(x.f, x.r) : stepPower(x)) + '</span><span>' + (x.cad ? x.cad + ' ' + t('u.rpm') : '') + '</span></li>'; }).join('')
       + (from + 12 < n ? '<li><span class="ic"></span><span>' + t('plan.more', { n: n - from - 12 }) + '</span><span></span></li>' : '');
   }
-  const total = Work.total();
-  $('#plLeft').textContent = t('plan.toEnd', { t: fmtTime(Math.ceil(total - Work.t)) });
-  $('#plProg').style.width = clamp(Work.t / total * 100, 0, 100).toFixed(1) + '%';
+  // to the end: the timed steps' time left, and a "+" while a step of metres or an open one is still to come
+  const more = Work.untimedAhead() ? '+' : '';
+  $('#plLeft').textContent = t('plan.toEnd', { t: fmtTime(Math.ceil(Work.remaining())) + more });
+  $('#plProg').style.width = clamp(Work.progress() * 100, 0, 100).toFixed(1) + '%';
   $('#plFoot').textContent = Work.name == null ? t('plan.footer', { i: i + 1, n, p: zonePct(Work.ss) })
     : aimsAt(Work.steps) ? t('plan.footerW', { i: i + 1, n, p: zonePct(Work.ss) }) : t('plan.footerStep', { i: i + 1, n });
 }
@@ -141,7 +164,8 @@ function finishWorkout() {
   $('#resStats').innerHTML = sx.map(s => '<div class="stat"><div class="v">' + s[0] + '</div><div class="u">' + s[1] + '</div></div>').join('');
   $('#resList').innerHTML = Work.steps.map((s, i) => { const x = Work.ss[i], avg = x.n ? Math.round(x.sumCad / x.n) : 0, z = x.aimed ? ', ' + Math.round(x.zone / x.aimed * 100) + '%' : '';
     // a gear step by its cadence; a workout's step by its power, against the target where it set one
-    if (s.f != null) return '<li><span>' + (i + 1) + '</span><span>' + tr('res.stepRow', { g: gearLabel(s.f, s.r), c: s.cad, t: fmtTime(s.min * 60) }) + '</span><span>' + avg + ' ' + tr('u.rpm') + z + '</span></li>';
-    return '<li><span>' + (i + 1) + '</span><span>' + escapeHTML(stepWhat(s)) + ', ' + fmtTime(s.min * 60) + '</span><span>' + Math.round(x.sumP / Math.max(x.time, 1e-6)) + ' ' + tr('u.w') + z + '</span></li>'; }).join('');
+    const length = s.min != null ? fmtTime(s.min * 60) : fmtTime(x.time); // a step of metres or an open one: as ridden
+    if (s.f != null) return '<li><span>' + (i + 1) + '</span><span>' + tr('res.stepRow', { g: gearLabel(s.f, s.r), c: ranged(s.cad, s.cad_hi), t: length }) + '</span><span>' + avg + ' ' + tr('u.rpm') + z + '</span></li>';
+    return '<li><span>' + (i + 1) + '</span><span>' + escapeHTML((stepHead(s) ? stepHead(s) + ', ' : '') + stepWhat(s)) + ', ' + length + '</span><span>' + Math.round(x.sumP / Math.max(x.time, 1e-6)) + ' ' + tr('u.w') + z + '</span></li>'; }).join('');
   setTimeout(() => $('#resM').classList.remove('hidden'), 1200);
 }
