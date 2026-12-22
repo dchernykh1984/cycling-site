@@ -366,6 +366,48 @@ def test_an_app_newer_than_its_site_offers_no_workout_together_until_the_site_na
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_workout_together_is_saved_as_its_rider_s_workout_with_its_group(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(
+        """() => {
+            window.sent = null;
+            Site.post = async (path, body) => { if (path === '/rides') window.sent = body; return {}; };
+            Records.synced = true; setDemo(demoPos(150));
+            const at = Date.now() + 500;
+            groupRide = { gid: 4, startAt: at, raceAt: at, startUtc: at, wind: null, race: null, kind: 'plan',
+                          startM: 0, finishM: null, controls: [], order: {}, resumeM: null, resumeFinishedS: null };
+            startRace();
+        }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; cdT = -1; for (let i = 0; i < 8; i++) drawFrame(250); finishWorkout(); }")
+    page.wait_for_function("window.sent !== null", polling=100)
+    assert page.evaluate("[window.sent.kind, window.sent.group_id]") == ["plan", 4]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_together_s_event_is_drafted_as_a_virtual_workout(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    fields = page.evaluate(
+        """() => {
+            let sent = null;
+            HTMLFormElement.prototype.submit = function () {
+                sent = [...new FormData(this)].map(([k, v]) => [k, String(v)]);
+            };
+            Records.me = Object.assign({}, Records.me, { event_draft_url: '/en/calendar/draft/' });
+            const r = ROUTES.find(x => x.id === 'center');
+            sendEventDraft(r, { id: 3, kind: 'plan', mode: 'group', route: 'center', wind_ms: 0, finish_m: null,
+                                controls: [] }, new Date());
+            const all = name => sent.filter(([k]) => k === name).map(([, v]) => v);
+            return [all('event_type'), all('discipline'), all('title_en')[0].startsWith('Virtual workout:'),
+                    all('registration')];
+        }"""
+    )
+    assert fields == [["Virtual Ride", "Training / Leisure Outing"], ["Other (Road Cycling)"], True, []], fields
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_together_starts_at_its_group_s_start_not_with_the_pedals(page: Page, live_server):
     # a workout alone waits for the pedals; one together waited for them too, and its rider set off before the others
     _trainer_in_its_menu(page, live_server)
