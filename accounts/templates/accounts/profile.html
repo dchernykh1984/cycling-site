@@ -288,29 +288,9 @@
                     <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.time_label }}</div><div class="text-muted">{% trans "in the saddle" %}</div></div>
                 </div>
                 {% endif %}
-                {% if virtual_ride.routes %}
-                <h3 class="h6">{% trans "Best times" %}</h3>
-                <div class="table-responsive mb-3">
-                    <table class="table table-sm small mb-0">
-                        <thead><tr><th>{% trans "Route" %}</th><th class="text-end">{% trans "Time" %}</th><th class="text-end">{% trans "Attempts" %}</th></tr></thead>
-                        <tbody>
-                            {% for best in virtual_ride.routes %}
-                            <tr>
-                                <td>{{ best.route_name }}<div class="text-muted">{{ best.finished_at|date:"d.m.Y" }}</div></td>
-                                <td class="text-end">{{ best.time_label }}{% if best.best_avg_power_w %}<div class="text-muted">{{ best.best_avg_power_w }} {% trans "W" context "watts" %}</div>{% endif %}</td>
-                                <td class="text-end">{{ best.attempts }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% endif %}
-                <h3 class="h6">{% trans "Peak power" %}</h3>
-                <ul class="list-inline small mb-3">
-                    {% for label, watts in virtual_ride.peak_list %}
-                    <li class="list-inline-item">{{ label }}: <b>{% if watts %}{{ watts }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
-                    {% endfor %}
-                </ul>
+                {% comment %}The member's records -- best times, peak powers, the curves by year -- live on Training (issue #712,
+                FR-712-082): the card keeps the totals and leads there.{% endcomment %}
+                <p class="mb-3"><a href="{% url 'training_records' %}" class="btn btn-sm btn-outline-secondary virtual-ride-records">{% trans "Records and progress in Training" %}</a></p>
                 <h3 class="h6">{% trans "Recent rides" %}</h3>
                 <ul class="list-unstyled small mb-0">
                     {% for ride in virtual_ride.recent %}{% include "accounts/_virtual_ride.html" %}{% endfor %}
@@ -321,7 +301,7 @@
                 <p class="mt-3 mb-0"><a href="{% url 'account_virtual_rides' %}" class="btn btn-sm btn-outline-secondary virtual-ride-all">{% trans "All rides" %}</a></p>
                 {% endif %}
                 {% else %}
-                <p class="text-muted small mb-0">{% trans "Rides you finish on the virtual ride page are saved here, with your best times and peak power. Rides in demo mode are kept but never count as records." %}</p>
+                <p class="text-muted small mb-0">{% trans "Rides you finish on the virtual ride page are saved here, and their records go to Training. Rides in demo mode are kept but never count as records." %}</p>
                 {% endif %}
                 {% comment %}The desktop app (issue #618): the computers the member let it ride for them, each revoked here,
                 and where it is downloaded.{% endcomment %}

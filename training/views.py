@@ -6,9 +6,10 @@ address; the member's own, or -- ``?member=<id>`` -- a member their reader mento
 from __future__ import annotations
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 
 from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
 from accounts.models import ManagedMember
@@ -62,3 +63,12 @@ def training(request, part: str = "plan"):
         "meta_title": _("Training"),
     }
     return render(request, "training/training.html", context)
+
+
+@login_required
+@require_POST
+def notice_seen(request):
+    """The profile's "Got it" beside the mentors: the one-time line closed there, as on Training (FR-712-004) -- for
+    the accepted mentors; a request still waiting shows it once accepted."""
+    ManagedMember.objects.filter(member=request.user, accepted_at__isnull=False).update(training_told=True)
+    return redirect(reverse("account_profile") + "#my-managers")

@@ -320,17 +320,18 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         self.assertIn("Center loop", html)
         self.assertIn("24:59", html)
 
-    def test_the_profile_shows_the_peak_power_and_no_top_speed(self):
+    def test_the_profile_leads_to_training_s_records_and_shows_no_top_speed(self):
         """(the maintainer, 2026-12-13) a top speed says nothing of a rider -- a second of a steep descent makes it:
-        the cabinet shows none; the API and the ride page's own records keep it."""
+        the cabinet shows none; the API and the ride page's own records keep it. The peak powers and best times moved
+        to Training (issue #712, FR-712-082): the card leads there."""
         self.post(self.client_a, "/rides", _ride(peak_5s_w=612, max_speed_kmh=87.5))
         for language in ("ru", "kk", "en"):
             with translation_override(language):
                 html = self.client_a.get(reverse("account_profile")).content.decode()
-                self.assertIn(f'<h3 class="h6">{gettext("Peak power")}</h3>', html)
-            self.assertIn("612", html)
+                card = html.split('id="virtual-rides"')[1].split("</details>")[0]
+                self.assertIn(f'href="{reverse("training_records")}"', card)
             # the card alone, to its own end: read on to the next section's, the form's random token had an 87 at times
-            self.assertNotIn("87", html.split('id="virtual-rides"')[1].split("</details>")[0])
+            self.assertNotIn("87", card)
         self.assertEqual(self.client_a.get(f"{API}/records").json()["max_speed_kmh"], 87.5)
 
     def test_the_profile_counts_rides_in_the_reader_s_grammar(self):
