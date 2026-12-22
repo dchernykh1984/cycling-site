@@ -214,9 +214,11 @@ gone from the ride; the bike's gears stay in its settings.
   id is the workout's `intervals_event_id`), which show once, as the site's --, and "Ready workouts", which opens the
   ready workouts in their three groups. A guest sees "Ready workouts" alone. Every workout listed rides with one FTP,
   the one FR-712-034 names: intervals.icu's own workouts too, once the site has an accepted FTP.
-- **FR-712-031**: A ride of an FTP test with measured power, saved, makes the site propose an FTP by the test's rule:
-  the ramp test 75% of its best minute, the 20-minute test 95% of its 20 minutes, 2 x 8 minutes 90% of the better
-  8 minutes. A test ridden on estimated power or in demo mode proposes nothing, and its results say why.
+- **FR-712-031**: A ride of an FTP test with measured power makes the site propose an FTP by the test's rule: the ramp
+  test 75% of its best minute, the 20-minute test 95% of its 20 minutes, 2 x 8 minutes 90% of the better 8 minutes --
+  a virtual ride saved with the test, or a ride intervals.icu paired with a test workout sent there (its
+  `paired_event_id`; a head unit's ride of the .fit), read from that ride's peaks. A test ridden on estimated power or
+  in demo mode proposes nothing, and its results say why.
 - **FR-712-032**: A ride saved with a workout -- the member's own, or a ready one -- keeps which; the workout's status
   follows (FR-712-013).
 - **FR-712-033**: The own plan's editor leaves the ride. A signed-in member's kept plan becomes their workout "My plan"
