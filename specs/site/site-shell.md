@@ -303,7 +303,8 @@ gone on from by mistake is one press away -- and one goes on to the next step's 
 by a press could not be gone back to, and ending early is the pause's Finish. A step gone to is said and begun from its
 start -- the own plan's gear shifted, ERG on its power, the plan's time to the end with it --; the steps passed over and
 their cues go unsaid, a step gone back to says its own again, and what was ridden of each step stays its own, the time
-on target too. The countdown's first step has not begun: the buttons wait for the ride. The plate keeps its size and
+on target too. The countdown's first step has not begun: the buttons wait for the ride, and the pause's window covers
+them, its arrows taking no step either. The plate keeps its size and
 the buttons their place from step to step, on a short screen too, where the time left is not shown and they stand at
 the row's ends; it is no wider than its column -- on a tablet held upright, between the steps' list and the map, the
 time left takes two lines --; on a phone each button answers a finger across 44 px (`js/workout.js` planStepBy,
