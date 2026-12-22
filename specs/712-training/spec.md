@@ -215,7 +215,9 @@ gone from the ride; the bike's gears stay in its settings.
   follows (FR-712-013).
 - **FR-712-033**: The own plan's editor leaves the ride. A signed-in member's kept plan becomes their workout "My plan"
   the first time the site meets it, unless it is the built-in example; the chainrings and the cassette stay in the
-  ride's settings.
+  ride's settings. A desktop app released before Training still carries the old editor: a plan edited there after the
+  conversion stays in that app's settings and does not reach "My plan" -- the app's next release, which the app offers
+  itself, brings the new plan screen.
 - **FR-712-034**: % FTP steps ride in watts from the member's accepted FTP, else intervals.icu's (FR-712-041). With
   neither, the ride does not start the workout and says to take an FTP test first. The ready FTP tests need no FTP:
   their steps are in watts or free (a ramp from 100 W up 20 W a minute; a free 20 minutes; free 8 minutes twice), so
