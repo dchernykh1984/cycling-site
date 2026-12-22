@@ -66,7 +66,7 @@ def test_intervals_icu_s_ftp_starts_the_history_an_estimate_a_day_ridden_and_onl
     member, today = _member(), timezone.localdate()
     _connected(member)
     long_ago, lately = today - datetime.timedelta(days=200), today - datetime.timedelta(days=3)
-    _ride(member, cp=250, day=long_ago)
+    old = _ride(member, cp=250, day=long_ago)
     hard = _ride(member, cp=250, day=lately)
     VirtualRide.objects.filter(pk=hard.pk).update(peak_20m_hr=165)
     said = _run()
@@ -77,6 +77,7 @@ def test_intervals_icu_s_ftp_starts_the_history_an_estimate_a_day_ridden_and_onl
     estimates = FtpValue.objects.filter(user=member, kind=Kind.ESTIMATE)
     assert sorted(estimates.values_list("day", flat=True)) == [long_ago, lately, today]
     assert list(FtpValue.objects.filter(user=member, proposed=True).values_list("day", flat=True)) == [today]
+    assert [e.ride_id for e in estimates.order_by("day")] == [old.pk, hard.pk, hard.pk]  # each day's own ride
     assert ThresholdHr.objects.get(user=member).day == lately
     rows = FtpValue.objects.filter(user=member).count()
     _run()
