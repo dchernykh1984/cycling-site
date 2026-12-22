@@ -222,6 +222,16 @@ def test_a_press_watches_the_rider_it_began_on_however_the_rows_move_under_it(pa
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rider_the_member_may_no_longer_watch_is_left(page: Page, live_server):
+    """Review of #715, cycle 1: watching was asked of the site once, at the press."""
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").click()
+    page.evaluate(_OTHERS, {"watchable": False})
+    assert page.evaluate("Watch.who") is None
+    expect(page.locator("#watchBar")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
     """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
     own rider far off, and the member's own count of stars stood over another's ride."""
