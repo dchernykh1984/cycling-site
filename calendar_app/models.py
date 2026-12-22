@@ -572,6 +572,14 @@ class Competition(index.Indexed, models.Model):
         return schedule.rides_of(self)
 
     @property
+    def page_ride(self) -> int | None:
+        """The ride or race its page opens, as its links name it: the one its page was made from, or the race it holds
+        still on when that one is cancelled or untimed (calendar_app.schedule.page_ride)."""
+        from calendar_app import schedule
+
+        return schedule.page_ride(self) if self.virtual_ride else None
+
+    @property
     def held_in_rides(self) -> bool:
         """Whether the event is held in virtual rides, which then give its days, its starts and their words."""
         return bool(self.rides())
