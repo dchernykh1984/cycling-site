@@ -107,3 +107,28 @@ class ServicesCardApiTests(MemberClientMixin, TestCase):
         self.assertEqual(Client().delete(f"{SERVICES}accounts/1").status_code, 401)
         unconfirmed = self.member(_user("guest", role=User.Role.GUEST))
         self.assertEqual(unconfirmed.get(SERVICES).status_code, 401)
+
+
+def test_no_new_schema_of_the_api_shares_a_name_with_another():
+    # ninja merges schemas of one name in the published contract, so one stands for the other there (review, #712:
+    # Training's workouts and records once stood for the virtual ride's); those already alike before are listed, and
+    # the list only shrinks
+    import importlib
+    import inspect
+    import pkgutil
+
+    from ninja import Schema
+
+    import api.endpoints
+
+    known = {"AlbumIn", "AlbumOut", "AlbumPatchIn", "MemberOut", "OrganizerOut", "PhotoOut", "UploadOut"}
+    seen: dict[str, str] = {}
+    alike = set()
+    for found in pkgutil.iter_modules(api.endpoints.__path__):
+        module = importlib.import_module(f"api.endpoints.{found.name}")
+        for name, value in vars(module).items():
+            if inspect.isclass(value) and issubclass(value, Schema) and value.__module__ == module.__name__:
+                if name in seen:
+                    alike.add(name)
+                seen[name] = module.__name__
+    assert alike <= known, f"schemas of one name: {sorted(alike - known)}"

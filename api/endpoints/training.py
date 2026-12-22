@@ -57,7 +57,7 @@ class WorkoutPatch(Schema):
     steps: list[dict[str, Any]] | None = Field(None, max_length=500)
 
 
-class WorkoutOut(Schema):
+class TrainingWorkoutOut(Schema):
     id: int
     owner_id: int
     name: str
@@ -138,8 +138,8 @@ def _today(today: datetime.date | None) -> datetime.date:
     return today or timezone.localdate()
 
 
-def _workout_out(workout: Workout, status: dict, owner_ftp: int | None) -> WorkoutOut:
-    return WorkoutOut(
+def _workout_out(workout: Workout, status: dict, owner_ftp: int | None) -> TrainingWorkoutOut:
+    return TrainingWorkoutOut(
         id=workout.pk, owner_id=workout.owner_id, name=workout.name, description=workout.description,
         date=workout.date, steps=workout.steps, tss=workout_steps.tss(workout.steps, owner_ftp),
         source=workout.source, ready_id=workout.ready_id, test_rule=workout.test_rule,
@@ -149,7 +149,7 @@ def _workout_out(workout: Workout, status: dict, owner_ftp: int | None) -> Worko
     )  # fmt: skip
 
 
-def _one(workout: Workout, today: datetime.date | None = None) -> WorkoutOut:
+def _one(workout: Workout, today: datetime.date | None = None) -> TrainingWorkoutOut:
     found = workouts.statuses([workout], _today(today))[workout.pk]
     return _workout_out(workout, found, ftp.reference(workout.owner))
 
@@ -166,7 +166,9 @@ def _refused(exc: Exception) -> HttpError:
 # -- Workouts ---------------------------------------------------------------
 
 
-@router.get("/workouts", response=list[WorkoutOut], auth=member_auth, summary="A member's workouts with their status")
+@router.get(
+    "/workouts", response=list[TrainingWorkoutOut], auth=member_auth, summary="A member's workouts with their status"
+)
 def list_workouts(request, member: int | None = None, today: datetime.date | None = None):
     owner = access.member_for(request.auth, member)
     own_plan.convert(owner)  # the ride's own plan, the first time the member's Training is met (FR-712-033)
@@ -175,7 +177,7 @@ def list_workouts(request, member: int | None = None, today: datetime.date | Non
     return [_workout_out(w, found[w.pk], owner_ftp) for w in rows]
 
 
-@router.post("/workouts", response={HTTPStatus.CREATED: WorkoutOut}, auth=member_auth, summary="Make a workout")
+@router.post("/workouts", response={HTTPStatus.CREATED: TrainingWorkoutOut}, auth=member_auth, summary="Make a workout")
 def create_workout(request, payload: WorkoutIn, member: int | None = None):
     owner = access.member_for(request.auth, member)
     try:
@@ -190,7 +192,7 @@ def create_workout(request, payload: WorkoutIn, member: int | None = None):
 
 @router.post(
     "/workouts/import",
-    response={HTTPStatus.CREATED: list[WorkoutOut]},
+    response={HTTPStatus.CREATED: list[TrainingWorkoutOut]},
     auth=member_auth,
     summary="Take in a plan file as training_plan_generator writes it: one workout or a list",
 )
@@ -204,12 +206,12 @@ def import_plan(request, payload: Body[list[dict[str, Any]] | dict[str, Any]], m
     return Status(HTTPStatus.CREATED, [_workout_out(w, found[w.pk], owner_ftp) for w in kept])
 
 
-@router.get("/workouts/{workout_id}", response=WorkoutOut, auth=member_auth, summary="One workout")
+@router.get("/workouts/{workout_id}", response=TrainingWorkoutOut, auth=member_auth, summary="One workout")
 def get_workout(request, workout_id: int, member: int | None = None, today: datetime.date | None = None):
     return _one(_owned(request, workout_id, member), today)
 
 
-@router.put("/workouts/{workout_id}", response=WorkoutOut, auth=member_auth, summary="Change a workout")
+@router.put("/workouts/{workout_id}", response=TrainingWorkoutOut, auth=member_auth, summary="Change a workout")
 def change_workout(request, workout_id: int, payload: WorkoutPatch, member: int | None = None):
     workout = _owned(request, workout_id, member)
     given = payload.dict(exclude_unset=True)
@@ -231,7 +233,7 @@ def delete_workout(request, workout_id: int, member: int | None = None):
 
 @router.post(
     "/workouts/{workout_id}/copy-to/{member_id}",
-    response={HTTPStatus.CREATED: WorkoutOut},
+    response={HTTPStatus.CREATED: TrainingWorkoutOut},
     auth=member_auth,
     summary="Give one of my workouts to a member I mentor, dated",
 )
@@ -353,7 +355,7 @@ def show_ready(request, ready_id: int):
 
 @router.post(
     "/ready/{ready_id}/take",
-    response={HTTPStatus.CREATED: WorkoutOut},
+    response={HTTPStatus.CREATED: TrainingWorkoutOut},
     auth=member_auth,
     summary="Copy a ready workout into a member's list",
 )
@@ -493,7 +495,9 @@ def intervals_planned(request, member: int | None = None):
     return _intervals(sync.planned, access.member_for(request.auth, member))
 
 
-@router.post("/workouts/{workout_id}/intervals", response=WorkoutOut, auth=member_auth, summary="Send to intervals.icu")
+@router.post(
+    "/workouts/{workout_id}/intervals", response=TrainingWorkoutOut, auth=member_auth, summary="Send to intervals.icu"
+)
 def send_to_intervals(request, workout_id: int, member: int | None = None, date: datetime.date | None = None):
     workout = _owned(request, workout_id, member)
     # the member's calendar is theirs to fill: a mentor plans on the site, the member sends (the maintainer, 2026-12-22)
@@ -504,7 +508,7 @@ def send_to_intervals(request, workout_id: int, member: int | None = None, date:
 
 @router.post(
     "/intervals/fetch/{event_id}",
-    response={HTTPStatus.CREATED: WorkoutOut},
+    response={HTTPStatus.CREATED: TrainingWorkoutOut},
     auth=member_auth,
     summary="Bring a planned workout from intervals.icu",
 )
@@ -569,7 +573,7 @@ class RouteRecordOut(Schema):
     best_avg_power_w: int | None
 
 
-class RecordsOut(Schema):
+class TrainingRecordsOut(Schema):
     routes: list[RouteRecordOut]
     peaks: list[PeakOut]
     years: list[CurveOut]
@@ -592,11 +596,13 @@ def get_progress(request, member: int | None = None):
     )
 
 
-@router.get("/records", response=RecordsOut, auth=member_auth, summary="Route records, best peaks, curves by year")
+@router.get(
+    "/records", response=TrainingRecordsOut, auth=member_auth, summary="Route records, best peaks, curves by year"
+)
 def get_records(request, member: int | None = None):
     owner = access.member_for(request.auth, member)
     found = progress.records(owner)
-    return RecordsOut(
+    return TrainingRecordsOut(
         routes=[RouteRecordOut(**route) for route in found["routes"]],
         peaks=_peaks(found["peaks"]),
         years=[CurveOut(year=year, peaks=_peaks(curve)) for year, curve in found["years"].items()],
