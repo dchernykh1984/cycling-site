@@ -221,6 +221,11 @@ worked out anew every 40 m.
 
 ## Traps
 
+- The presence and group schemas (`trainer/protocol.py` `SCHEMAS`: `GroupOut`, `PresenceOut`, `OnlineOut` and the
+  rest) are the protocol the app and the site ride on, pinned by a hash (`tests/test_virtual_ride_protocol.py`): a
+  field added to one moves `protocol.CURRENT` and `js/protocol.js` with it. Before adding a field there, ask whether
+  the page needs it at all -- one only an API client would read belongs in an answer of its own, or comes from what
+  the API already gives (2026-12-22: a room flag nobody read went again).
 - A street lamp's pool of light is worked out in the land's and the roads' shaders (`desktop/page/lamplight.js`),
   never laid as a mesh over the ground: such a mesh went under every kerb and bank between its points, in steps and
   triangles (the maintainer, 2026-12-19). And what is drawn as flat squares -- a baked tree on high -- shows its squares

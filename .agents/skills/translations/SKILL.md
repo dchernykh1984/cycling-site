@@ -51,6 +51,10 @@ of a select -- shows in English on both; its Russian sits beside it, in `locale_
 
 ## The traps
 
+- **A few strings added by hand go at the catalogue's end, as text.** `polib`'s `save()` wraps every
+  entry again at its own width, and `makemessages` writes every reference again: either turns a few
+  lines into thousands, and a review drowns in them. Append the `#:` line, the msgid and the msgstr to
+  each `.po` as plain text, then `compilemessages`.
 - **Fuzzy entries are ignored at runtime.** `makemessages` marks a changed string fuzzy and keeps
   the old translation next to it; gettext then serves the English source. Clear the flag whenever
   you touch an entry (`entry.flags.remove("fuzzy")` if you edit catalogues with `polib`).

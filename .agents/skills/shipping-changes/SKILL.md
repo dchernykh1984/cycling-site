@@ -15,6 +15,11 @@ the pull request body instead.
 Several unrelated tasks may share one pull request when the maintainer asks for it: merging puts the
 site down for a few minutes, so they batch. Each task still gets its own commit.
 
+Another agent may be working in the same repository at the same time. Work in a worktree of your own
+(`tmp/wt-<name>`), never by switching the branch of the shared checkout; run the tests on a database
+of your own (`DATABASE_URL=postgres://localhost/cycling_site_<tag>`); leave the other's branch, pull
+request and worktree alone.
+
 ## Commits
 
 - **One commit per atomic change.** A task, a fix, a review finding -- each is its own commit.
@@ -73,6 +78,10 @@ cycle's row added to the table in the pull request's body -- the chain's top one
 pushed, then the next agent briefed. A decision of the maintainer that changes the code in the
 middle of a series is built first; a new series then reviews the whole diff with the same
 parameters. Merging stays the maintainer's.
+
+While a reviewer runs, the files it reads stay as they are -- the worktree, and the skills it was
+told to follow: a change asked for meanwhile is made in a scratch copy and lands as the first thing
+once the reviewer is back, before its findings are fixed.
 
 A cycle that finds a High shows the review had a hole: with the maintainer's word, the next cycle
 is a full one again, over the whole diff, and a short safety cycle on its fixes follows; their rows
@@ -135,6 +144,11 @@ bump the package and drop the advisory there in one pull request.
 A model change needs `makemigrations`, the migration committed with the change, and a moment's
 thought about whether it is safe on live data. `manage.py makemigrations --check --dry-run` is what
 CI effectively asks; run it before opening the pull request.
+
+A constraint added to live data (a unique one, a check) fails the night's deploy if a row already
+breaks it. Count such rows on production first -- read only, on the maintainer's word
+(`production-access`) --, say what was found in the pull request, and count again right before the
+deploy: rows can appear between the review and the merge.
 
 ## Every change carries its tests
 
