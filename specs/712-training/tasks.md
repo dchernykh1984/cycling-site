@@ -30,7 +30,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 ## Phase 3 -- intervals.icu
 - T020 sync: the week and the history a year a request (sums, peaks; cycling types only, `CYCLING`; Strava skipped;
   FR-712-065's limits, each year once an hour), dedup; a synced ride paired with an FTP test proposes an
-  FTP by the test's rule (twins skipped); recorded answers in tests
+  FTP by the test's rule (twins skipped); a sync that brought measured-power rides runs the estimate at its end;
+  recorded answers in tests
 - T021 send a workout (.zwo; a new event by uid upsert, a workout with an event already updating that event in place)
   and fetch one (a .zwo's steps kept as it gives them: shares of FTP, or watts where it names its own FTP in
   `ftpOverride`; the event's id kept); research R4 (does intervals.icu
