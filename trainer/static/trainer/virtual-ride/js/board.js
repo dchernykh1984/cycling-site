@@ -57,11 +57,12 @@ function readBoardFields() {
 }
 
 // a rider's figures now: the rider's own from their devices, a member's as their page sent them, a bot's from its ride
-// (it has no cadence nor pulse); a finished rider rides no power
+// (it has no cadence nor pulse); a finished rider rides no power. The rider's own W/kg is the one their page sends
+// (js/group-ride.js mpWkg), so they see what the others see (review)
 function boardNow(r, own) {
   const done = r.finishT != null, v = r.v || 0;
   const P = done ? null : own ? own.P : r.P || 0;
-  const wkg = done ? null : own ? (settings.mass ? own.P / settings.mass : null) : r.remote ? r.wkgNow ?? null : r.mass ? (r.P || 0) / r.mass : null;
+  const wkg = done ? null : own ? mpWkg(own) : r.remote ? r.wkgNow ?? null : r.mass ? (r.P || 0) / r.mass : null;
   return { power: P, wkg, speed: v * 3.6, vspeed: v * gradeAt(world.T, r.s) * 3600,
     cad: own ? own.cad : r.remote ? r.cad ?? null : null, hr: own ? own.hr : r.remote ? r.hrNow ?? null : null };
 }
