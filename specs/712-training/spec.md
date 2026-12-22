@@ -173,7 +173,8 @@ gone from the ride; the bike's gears stay in its settings.
   (`calendar_app.DisciplineCategory`), its steps and cues, who made it, who changed it last and when.
 - **FR-712-011**: A step is one of: power (watts, or a share of FTP), a ramp (from one power to another), free, gear
   (chainring and sprocket numbers with a cadence). A power, ramp or free step may ask for a cadence. A block repeats
-  its steps 2 to 100 times. A cue says its text at a second of the step it belongs to.
+  its steps 2 to 100 times, one level deep (a block holds no block). A cue says its text at a second of the step it
+  belongs to.
 - **FR-712-012**: A workout is checked whole on save: at most 500 steps after its repeats, at most 6 hours, powers 1 to
   3000 W or 1 to 300% FTP, cadences 20 to 200 rpm, at most 200 cues of 200 characters; an error names the field and
   its limit. A member keeps at most 1000 workouts and the site at most 200 ready ones; past that, saving says so.
@@ -182,7 +183,7 @@ gone from the ride; the bike's gears stay in its settings.
   intervals.icu pairs one of the member's rides with it (the activity's `paired_event_id` is the workout's event);
   missed when the reader's own today (the browser's date, sent with the read; the site's date when none is sent) is
   past its day and it is not done; planned until then. An undated workout has no status, only how many times it was
-  ridden. Both the member and the coach see it.
+  ridden. A ride with a dated workout before its day makes it "done early". Both the member and the coach see it.
 - **FR-712-014**: A coach gives a member a copy of one of their own workouts with a date; the copy is the member's.
 - **FR-712-015**: A workout downloads as .zwo and as .fit (a FIT workout file a bike computer loads). In .fit each
   step goes as it is: a share of FTP as a share, watts as watts (the FIT form's power targets take both), so the device
