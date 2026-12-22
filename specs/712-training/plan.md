@@ -145,8 +145,9 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   last 90 days, from hard rides only -- site rides with `power_source = measured`, service rides with
   `measured_power`, whose peak 20 min >= 0.85 x the reference FTP or peak 5 min >= 1.0 x it (the reference: the
   accepted FTP, else intervals.icu's starting value; with neither, no estimate); with at least three lengths, least
-  squares of P = W'/t + CP over (1/t, P); kept only when W' is 80 to 800 J/kg of the weight logged at that date (2 to 60 kJ with none) and R2 >= 0.95 --
-  bounds by body weight, so a child's few kJ count (R2 checks them against published values); the estimate is CP, rounded
+  squares of P = W'/t + CP over (1/t, P); kept only when W' is 80 to 800 J/kg of the weight logged at that date (2 to
+  60 kJ with none) -- bounds by body weight, so a child's few kJ count (research R5 checks them against published
+  values) -- and the fit's coefficient of determination is at least 0.95; the estimate is CP, rounded
   to the watt. Made after every measured ride and on opening Training (the window moves with the days), kept once a
   day; the hard ride that raised a best is named as the reason.
 - **Test rules (FR-712-031)**: ramp 0.75 x peak 1 min; twenty 0.95 x peak 20 min; two by eight 0.90 x peak 8 min, read
@@ -210,6 +211,8 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 - **R2**: the threshold heart rate factor (0.95 of the 20-minute test's mean) -- confirm against a published source,
   else drop the line to "mean heart rate of the best 20 minutes" without a factor.
 - **R3** (done): the own plan's example has one home, the page's `defaultPlan()`; the page converts.
+- **R5**: the W' bounds by body weight (80 to 800 J/kg) against published values for adults and children, before the
+  estimate ships; the bounds move to what they show.
 - **R4**: whether intervals.icu honours a .zwo's `ftpOverride` when it imports a planned workout (R1 checked endpoints,
   not the ZWO import): sent workouts with steps in watts are checked against a test athlete's calendar before the send
   ships; if it does not, those go as an .erg file (absolute watts by minute, which intervals.icu also hands out) or with
