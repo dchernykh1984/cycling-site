@@ -84,6 +84,21 @@ class VirtualRide(models.Model):
     # the language of the page it was saved from: the words it takes to Strava and intervals.icu when the site sends it
     # later, in the background (trainer.sending), as they would have been then -- a profile's own choice still first
     language = models.CharField(max_length=8, blank=True, default="", db_default="")
+    # What training reads of the ride (issue #712, specs/712-training): the workout it rode -- the member's own, or a
+    # ready one --, kept as a link a deleted workout lets go; the mean heart rate over its best 20 minutes of power (the
+    # threshold heart rate's source); its start in UTC (its finish less its track's whole span, pauses included) and
+    # its rider's own date of that start, as the page posts it; and its work on the pedals, summed from its track as
+    # trainer.strava sums it for the services, so the calories never read the track again. Null on rides saved before.
+    workout = models.ForeignKey(
+        "training.Workout", null=True, blank=True, on_delete=models.SET_NULL, related_name="rides"
+    )
+    ready_workout = models.ForeignKey(
+        "training.ReadyWorkout", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    peak_20m_hr = models.PositiveSmallIntegerField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    ridden_on = models.DateField(null=True, blank=True)
+    work_kj = models.FloatField(null=True, blank=True)
 
     class Meta:
         ordering = ("-finished_at",)
