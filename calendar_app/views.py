@@ -2455,8 +2455,9 @@ class EditCompetitionView(View):
                         # else leaves its days -- those made before the change are the one-off catch-up's (FR-014)
                         comp.follow_rides()
                     # last: its days as its fields, its place, its own rows and its rides now make them.
-                    # shortcut: refused here alone -- its own rows or its race stretching its days --, a file uploaded
-                    # with the edit stays on the disk, named by no row; drop such uploads if one is ever seen
+                    # shortcut: refused here alone -- its own rows, its race or its new place stretching the days its
+                    # rides give it --, a file uploaded with the edit and a picture its rides' start drew again stay on
+                    # the disk, named by no row; drop such files on this refusal if one is ever seen
                     _keep_over_event_over(request.user, was_over, comp)
             except (LocationConflictError, OverEventMovedAheadError) as refused:
                 form.add_error(*_edit_refusal(refused))
