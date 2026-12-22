@@ -20,7 +20,7 @@ its plan becomes a workout.
   `records.js` the records window); the desktop app loads the same page and calls the site only under
   `/api/v1/virtual-ride/` (`desktop/lib/rules.js`).
 - intervals.icu (verified on its OpenAPI description, `https://intervals.icu/api/v1/docs`, 2026-12-22):
-  - `GET /athlete/{id}/activities?oldest&newest&fields=...` -- sums per activity: `id`, `start_date_local`, `type`,
+  - `GET /athlete/{id}/activities?oldest&newest&fields=...` -- sums per activity: `id`, `start_date` (UTC), `type`,
     `moving_time`, `elapsed_time`, `distance`, `total_elevation_gain`, `icu_joules`, `calories`,
     `average_heartrate`, `max_heartrate`, `device_watts`, `source`, `strava_id`, `external_id`, `icu_pm_ftp`;
   - `GET /athlete/{id}/activity-power-curves?oldest&newest&secs=5,10,...&type=Ride` -- for every matching activity
@@ -90,9 +90,10 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
   a press), `accepted_by` FK user (null).
 - **ThresholdHr**: `user`, `at`, `bpm`, `ride` / `service_ride`.
 - **WeightEntry**: `user`, `at`, `kg` (decimal 5.1), `where` (ride / training / api).
-- **ServiceRide**: `user`, `service` (intervals), `external_id` (unique with user and service), `started_at`,
-  `duration_s`, `distance_m`, `climb_m`, `work_kj`, `calories`, `avg_hr`, `max_hr`, `measured_power`, 14 peak fields as
-  on VirtualRide, `duplicate_of_ride` FK VirtualRide (null), `hr_at_20m` (null).
+- **ServiceRide**: `user`, `service` (intervals), `external_id` (unique with user and service), `started_at` (UTC),
+  `elapsed_s`, `duration_s`, `distance_m`, `climb_m`, `work_kj`, `calories`, `avg_hr`, `max_hr`, `measured_power`,
+  14 peak fields as on VirtualRide; `duplicate_of_ride` FK VirtualRide (null) or `duplicate_of` FK ServiceRide (null) --
+  a duplicate is kept, marked, and left out of every sum and curve.
 - **VirtualRide** (existing) gains `workout` FK (null, set null), `ready_workout` FK (null, set null), `peak_20m_hr`
   (mean heart rate over the best 20 minutes of power, written with the peaks).
 
@@ -135,9 +136,11 @@ for eight days from `oldest`, and undated), `GET /workouts/{id}` (expanded steps
   test practice before it ships.
 - **Calories (FR-712-071)**: measured power: kJ as kcal; else the source's `calories`; else Keytel (2005) with heart
   rate, age (profile birth date), sex (profile gender) and weight (log at the ride's date); else none.
-- **Dedup (FR-712-062)**: a service ride is the site's own when its id is in `trainer.IntervalsUpload`; else it
-  matches a site ride starting within 5 min and lasting within 10%; matched rides are kept as `duplicate_of_ride` and
-  left out of every sum.
+- **Dedup (FR-712-062)**: a service ride is the site's own when its id is in `trainer.IntervalsUpload`; else two rides
+  are one when their UTC spans overlap by at least half of the shorter (a site ride: `finished_at - duration_s` to
+  `finished_at`; a service ride: `start_date` to `start_date + elapsed_time`), among the site's rides and the service
+  rides alike; the one kept: the site's ride, else the one with measured power, else the longer; the other is marked
+  (`duplicate_of_ride` / `duplicate_of`) and left out of every sum and curve.
 - **Year curves (FR-712-081)**: for each calendar year the best of each peak over counted rides, deduplicated.
 
 ## Integration

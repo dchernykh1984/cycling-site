@@ -224,8 +224,10 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum
   heart rate, the 14 peak powers the site's rides keep, the source and the source's id. No track.
 - **FR-712-062**: A ride is one ride however many times it arrives: the site's own virtual ride sent to intervals.icu is
-  known by the id the upload got; otherwise two rides starting within 5 minutes and lasting within 10% of each other
-  are one -- the site's own virtual ride kept first, else the one with power.
+  known by the id the upload got; otherwise two rides -- the site's or a service's, two devices' copies of one ride in
+  intervals.icu too -- are one when their spans in UTC overlap by at least half of the shorter one (a site ride's span
+  ends at its `finished_at` and starts its `duration_s` earlier; a service ride's starts at `start_date` and lasts its
+  `elapsed_time`). The one kept is the site's own virtual ride, else the one with measured power, else the longer.
 - **FR-712-063**: Rides intervals.icu got from Strava are not read; Strava is not read.
 
 ### Progress
