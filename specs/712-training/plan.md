@@ -126,8 +126,9 @@ for eight days from `oldest`, and undated), `GET /workouts/{id}` (expanded steps
 
 - **Critical power (FR-712-040)**: for each of 180, 240, 300, 480, 600, 900, 1200 s the best measured peak over the
   last 90 days (site rides with `power_source = measured`, service rides with `measured_power`); with at least three
-  lengths, least squares of P = W'/t + CP over (1/t, P); the estimate is CP, rounded to the watt. A "hard ride" is one
-  that raised any of these bests; only then is a new estimate made.
+  lengths, least squares of P = W'/t + CP over (1/t, P); the estimate is CP, rounded to the watt. Made after every
+  measured ride and on opening Training (the window moves with the days), kept once a day; a ride that raised any of
+  these bests is the "hard ride" the page names as the reason.
 - **Test rules (FR-712-031)**: ramp 0.75 x peak 1 min; twenty 0.95 x peak 20 min; two by eight 0.90 x peak 8 min, read
   from the test ride's own peaks.
 - **Proposals (FR-712-041)**: proposed when |new - accepted| / accepted > 1%; accepting writes an `accepted` value.
