@@ -677,10 +677,10 @@ def _shown(group: GroupRide, user, closed: bool | None = None, member: bool | No
     """A ride or race an event holds is the business of whoever may open the event, its host and its riders; any other
     is everybody's. The events that hold it are the one it is raced for and those whose page opens it: an invite-only
     event made from a ride gathered on the page kept it in every lobby (specs/716-invite-only-virtual-rides). A closed
-    one (live.closed_rides; ``closed`` and ``member`` when the caller asked for many at once) is shown to whoever may
-    open one of its events; a race with protocols otherwise to whoever may open its event, whatever else opens it. A
-    lobby lists, a link opens and joining takes only a race shown to the member: one whose event they cannot open would
-    send them to register on a page that does not open for them."""
+    ride (live.closed_rides; ``closed`` and ``member`` when the caller asked for many at once) is shown to whoever may
+    open one of the events whose page opens it; a race with protocols to whoever may open its own event alone, whatever
+    else opens it. A lobby lists, a link opens and joining takes only a race shown to the member: one whose event they
+    cannot open would send them to register on a page that does not open for them."""
     if group.host_id == user.pk:
         return True
     event = group.competition

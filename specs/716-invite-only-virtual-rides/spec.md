@@ -140,9 +140,9 @@ lobby, the ride's link, joining it, its line and its results.
   whose page opens it (`Competition.virtual_ride`), not deleted. A ride or race is **closed** when one of them is
   invite-only or hidden and none is published and open to everyone (`trainer/live.py`: `closed_rides`,
   `is_closed`).
-- **FR-002**: A closed ride or race is shown to its host, its riders, and whoever may see one of its events
-  published (approved, not deleted, `can_see`); anything else as before -- a race with protocols to whoever may
-  see its event, a ride no event closes to everyone (`_shown`).
+- **FR-002**: A ride or race is shown to its host and its riders; else a race with protocols to whoever may see its
+  own event published (approved, not deleted, `can_see`), whatever else opens it; a closed ride to whoever may see
+  one of the events whose page opens it; any other ride to everyone (`_shown`).
 - **FR-003**: Shown covers the lobby's list, a link, joining, leaving, cancelling, the wind, the start line and the
   results: a member it is not shown to gets 404 for each, as for a ride that is not there.
 - **FR-004**: The list of who is on the page names a rider's ride or race (`group_id`, `group_kind`,
