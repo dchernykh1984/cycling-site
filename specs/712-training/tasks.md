@@ -32,7 +32,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
   FR-712-065's limits, each year once an hour), dedup; a synced ride paired with an FTP test proposes an
   FTP by the test's rule (twins skipped); recorded answers in tests
 - T021 send a workout (.zwo; a new event by uid upsert, a workout with an event already updating that event in place)
-  and fetch one (ZWO kept in shares of FTP; the event's id kept); research R4 (does intervals.icu
+  and fetch one (a .zwo's steps kept as it gives them: shares of FTP, or watts where it names its own FTP in
+  `ftpOverride`; the event's id kept); research R4 (does intervals.icu
   honour `ftpOverride`) settled before the send of workouts with watts ships
 - T022 intervals.icu FTP as the starting value; other services' FTP points within 10%
 
