@@ -21,7 +21,7 @@ from accounts.models import ManagedMember
 from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from api.auth import member_auth
 from api.schemas import LocalizedStr, localize_field
-from training import access, ftp, plan_file, progress, weight, workouts
+from training import access, ftp, own_plan, plan_file, progress, weight, workouts
 from training import steps as workout_steps
 from training.estimates import hr_zones
 from training.fit_out import fit
@@ -168,6 +168,7 @@ def _refused(exc: Exception) -> HttpError:
 @router.get("/workouts", response=list[WorkoutOut], auth=member_auth, summary="A member's workouts with their status")
 def list_workouts(request, member: int | None = None, today: datetime.date | None = None):
     owner = access.member_for(request.auth, member)
+    own_plan.convert(owner)  # the ride's own plan, the first time the member's Training is met (FR-712-033)
     rows = list(Workout.objects.filter(owner=owner))
     found, owner_ftp = workouts.statuses(rows, _today(today)), ftp.reference(owner)
     return [_workout_out(w, found[w.pk], owner_ftp) for w in rows]

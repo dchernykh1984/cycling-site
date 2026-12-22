@@ -118,6 +118,7 @@ def _register_routers() -> None:
     from api.endpoints.version import router as version_router
     from api.endpoints.virtual_members import router as virtual_members_router
     from api.endpoints.virtual_ride import router as virtual_ride_router
+    from api.endpoints.virtual_ride_training import router as virtual_ride_training_router
     from assistant.api import router as assistant_router
 
     api.add_router("/competitions/", competitions_router)
@@ -140,6 +141,7 @@ def _register_routers() -> None:
     api.add_router("/home/", home_router)
     api.add_router("/event-photos/", event_photos_router)
     api.add_router("/virtual-ride/", virtual_ride_router)
+    api.add_router("/virtual-ride/training/", virtual_ride_training_router)
     api.add_router("/managing/", managing_router)
     api.add_router("/virtual-members/", virtual_members_router)
     api.add_router("/registrations/", registrations_router)
