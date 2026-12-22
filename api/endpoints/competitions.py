@@ -34,7 +34,7 @@ from calendar_app import schedule as schedules
 from calendar_app.feeds import build_calendar, calendar_response, site_base_url
 from calendar_app.models import Competition, CompetitionScheduleItem, Discipline, EventType
 from calendar_app.tracks import route_track
-from calendar_app.visibility import can_manage_or_own, is_public, public_events_q
+from calendar_app.visibility import can_delete, can_manage_or_own, is_public, public_events_q
 from cycling_site.richtext import MAX_RICH_TEXT_LENGTH, is_too_large
 from locations.models import (
     Level,
@@ -1022,5 +1022,7 @@ def delete_competition(request, competition_id: int):
     competition = _get_or_404(competition_id)
     _require_visible_or_404(user, competition)
     _require_owner_or_admin(user, competition)
+    if not can_delete(user, competition):  # its riders' protocols and photos stay (specs/716-invite-only-virtual-rides)
+        raise HttpError(HTTPStatus.FORBIDDEN, "An event that is over is deleted only by an administrator")
     event_files.delete_event(competition)  # its files leave the disk at once (calendar_app.files)
     return Status(HTTPStatus.NO_CONTENT, None)

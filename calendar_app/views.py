@@ -97,6 +97,7 @@ from .share import chat_text, day_heading, day_label, place_words
 from .tracks import route_track
 from .visibility import (
     awaiting_review,
+    can_delete,
     can_manage_or_own,
     can_open,
     can_review,
@@ -920,11 +921,6 @@ class CalendarMapAPIView(View):
         return JsonResponse(list(groups.values()), safe=False)
 
 
-def _over(competition) -> bool:
-    """Whether the event is over: its last day gone at its place."""
-    return timezone.localdate(timezone=competition.timezone) > competition.last_day
-
-
 def _preview_image_tags(request, competition) -> dict:
     """What a chat should show for this event, if it brought a picture of its own.
 
@@ -1083,9 +1079,11 @@ class CompetitionDetailView(View):
             # The author (any role) may edit/delete/resubmit their own submission (#200); Hide and
             # the upload token stay manager-only via is_manager.
             "can_edit": can_edit,
+            # once it is over, its author below an admin keeps it: its riders' protocols and photos (specs/716)
+            "can_delete": can_edit and can_delete(request.user, competition),
             # an event without a start stands out to whoever may edit it, until it is over (issue #614, FR-019)
             "no_start": no_start,
-            "editors_see_no_start": can_edit and not _over(competition) and no_start,
+            "editors_see_no_start": can_edit and not competition.is_over and no_start,
             # "Repeat" under the title, in place of Clone (issue #613): whoever may edit the event, and every member
             # on a public event others may repeat (calendar_app.repeat)
             "can_repeat": repeat.may_repeat(request.user, competition),
@@ -2755,7 +2753,7 @@ class DeleteCompetitionCommentView(LoginRequiredMixin, View):
 
 class CompetitionDeleteView(LoginRequiredMixin, View):
     def post(self, request, pk):
-        competition = _competition_or_403(request, pk)
+        competition = _competition_or_403(request, pk, may=can_delete)
         event_files.delete_event(competition)  # its files leave the disk at once (calendar_app.files)
         return redirect(last_view.url(request))
 

@@ -42,6 +42,8 @@ DESCRIPTIONS: dict[str, Promise] = {
 PUBLISH_EVENTS = Role.ORGANIZER  # publish at once, switch registration on, manage one's own events
 MODERATE_EVENTS = Role.ORGANIZER  # approve or reject anybody's event
 MANAGE_ALL_EVENTS = Role.ADMIN  # every event: hidden, invite-only, reported, deleted
+# delete an event that is over: its riders' protocols, results and photos stay (specs/716-invite-only-virtual-rides)
+DELETE_PAST_EVENTS = Role.ADMIN
 # repeat someone else's public event that others may repeat (calendar_app.repeat; the maintainer, 2026-12-07)
 REPEAT_EVENTS = Role.PARTICIPANT
 # make copies of other members' events past settings.REPEATS_PARTICIPANT_DAILY in a day (calendar_app.repeat)

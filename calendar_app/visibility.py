@@ -66,6 +66,14 @@ def can_manage_or_own(user, competition) -> bool:
     return user.is_authenticated and user.pk == competition.submitted_by_id
 
 
+def can_delete(user, competition) -> bool:
+    """Who may delete the event: who may edit it (``can_manage_or_own``) while it is ahead or on; once it is over,
+    admins and up alone -- its riders' protocols, results and photos stay theirs (the maintainer, 2026-12-22)."""
+    if not can_manage_or_own(user, competition):
+        return False
+    return roles.at_least(user, roles.DELETE_PAST_EVENTS) or not competition.is_over
+
+
 def _let_in(user) -> Q:
     """Events this signed-in user was let into: by opening the link, or by being registered -- they, or
     a person without an account they look after.

@@ -7701,9 +7701,13 @@ msgid "Cancelling it deletes the event \"%(title)s\" from the calendar: it is it
 msgstr "Тоқтатсаңыз, «%(title)s» іс-шарасы күнтізбеден жойылады: бұл оның соңғы заезді."
 
 #: api/endpoints/virtual_ride.py
-msgid "Only who may edit the event can cancel its last ride: the event goes with it."
-msgstr "Іс-шараның соңғы заездін тек оны өңдей алатын адам тоқтата алады: іс-шара онымен бірге жойылады."
+msgid "Only who may delete the event can cancel its last ride: the event goes with it."
+msgstr "Іс-шараның соңғы заездін тек оны жоя алатын адам тоқтата алады: іс-шара онымен бірге жойылады."
 
 #: calendar_app/templates/calendar_app/detail.html
 msgid "Are you sure you want to delete this event? Its virtual rides and races are cancelled with it."
 msgstr "Бұл іс-шараны жойғыңыз келетінін растайсыз ба? Оның виртуалды заездтері мен жарыстары онымен бірге тоқтатылады."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "An event that is over is deleted only by an administrator."
+msgstr "Өткен іс-шараны тек әкімші жоя алады."

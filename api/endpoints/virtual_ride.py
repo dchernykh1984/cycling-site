@@ -32,7 +32,7 @@ from api.schemas import LocalizedStr, localize_field
 from calendar_app import files as event_files
 from calendar_app import schedule
 from calendar_app.models import Competition
-from calendar_app.visibility import can_manage_or_own, can_see
+from calendar_app.visibility import can_delete, can_see
 from trainer import (
     app_tokens,
     discord,
@@ -1767,9 +1767,10 @@ def cancel_group(request, group_id: int, delete_event: bool = False):
         raise HttpError(HTTPStatus.CONFLICT, _("This group race has already started"))
     with transaction.atomic():
         ending = _ending_event(group)
-        if ending is not None and not can_manage_or_own(request.auth, ending):
+        if ending is not None and not can_delete(request.auth, ending):
             raise HttpError(
-                HTTPStatus.FORBIDDEN, _("Only who may edit the event can cancel its last ride: the event goes with it.")
+                HTTPStatus.FORBIDDEN,
+                _("Only who may delete the event can cancel its last ride: the event goes with it."),
             )
         if ending is not None and not delete_event:
             # the question the page puts to its host, in the page's language (X-Page-Language), the event named in it
