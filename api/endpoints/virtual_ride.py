@@ -1597,14 +1597,14 @@ def create_group(request, payload: GroupIn):
 def _opened_by(event: Competition, group: GroupRide) -> None:
     """The race's event's page opens it, as an event made from the race on the page does (Competition.virtual_ride) --
     in place of a race cancelled, or one the event did not hold (its registration closed then): that page went on
-    opening a race nobody could be timed in. A closed event keeps opening a live race it did not hold: moved away, that
-    race would hold no event and be everybody's (specs/716-invite-only-virtual-rides)."""
-    stale = GroupRide.objects.filter(Q(cancelled=True) | Q(kind=GroupRide.Kind.RACE, competition__isnull=True))
-    if event.invite_only or event.is_hidden:
-        stale = stale.filter(cancelled=True)
-    Competition.objects.filter(pk=event.pk).filter(
-        Q(virtual_ride__isnull=True) | Q(virtual_ride__in=stale.values("pk"))
-    ).update(virtual_ride=group.pk)
+    opening a race nobody could be timed in. A closed event never lets go of the ride it opens, cancelled or not: let
+    go, that ride would hold no event and be everybody's, its riders' names on its card; its page opens the race it
+    holds all the same (calendar_app.schedule.page_ride; specs/716-invite-only-virtual-rides)."""
+    moves = Q(virtual_ride__isnull=True)
+    if not (event.invite_only or event.is_hidden):
+        stale = GroupRide.objects.filter(Q(cancelled=True) | Q(kind=GroupRide.Kind.RACE, competition__isnull=True))
+        moves |= Q(virtual_ride__in=stale.values("pk"))
+    Competition.objects.filter(pk=event.pk).filter(moves).update(virtual_ride=group.pk)
 
 
 class ClosedRoomsOut(Schema):

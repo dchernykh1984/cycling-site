@@ -2,11 +2,14 @@
 an invite-only or hidden event holding a ride -- the one it is raced for, or the one its page opens -- keeps it out of
 every other member's lobby, list of who is on the page and road."""
 
+import re
+import uuid
 from datetime import timedelta
 
 from django.db import connection
 from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
@@ -93,8 +96,20 @@ class ShownTests(ClosedRideTestCase):
         self.assertEqual(self.lobby(_member("organizer", User.Role.ORGANIZER)), set())
         self.assertEqual(self.lobby(self.admin), {self.ride})
 
+    def opens(self, event) -> tuple[str, str]:
+        """What the event's "Go to the virtual ride" and the API's ``virtual_ride_url`` open, read by its host."""
+        page = self.client_of(self.host).get(reverse("competition_detail", args=[event.pk])).content.decode()
+        found = re.search(r'href="[^"]*\?group=(\d+)" class="btn btn-primary"', page)
+        self.host.api_token = uuid.uuid4()
+        self.host.save(update_fields=["api_token"])
+        bearer = f"Bearer {self.host.api_token}"
+        api = Client().get(f"/api/v1/competitions/{event.pk}", HTTP_AUTHORIZATION=bearer).json()["virtual_ride_url"]
+        assert found is not None, page[:300]
+        return found[1], api.rsplit("=", 1)[1]
+
     def test_a_closed_event_keeps_opening_a_race_it_did_not_hold_when_a_race_is_made_for_it(self):
-        # moved away, that race would hold no event and be everybody's (review, cycle 4)
+        # moved away, that race would hold no event and be everybody's (review, cycle 4); its page opens the race it
+        # holds, timed, not the one its riders would ride untimed (review, cycle 5)
         loose = self.gather(self.host, start_at=(timezone.now() + timedelta(hours=2)).isoformat())
         event = make_open_competition(submitted_by=self.host, invite_only=True)
         Competition.objects.filter(pk=event.pk).update(virtual_ride=loose)  # made from it, unable to hold it then
@@ -104,6 +119,22 @@ class ShownTests(ClosedRideTestCase):
         event.refresh_from_db()
         self.assertEqual(event.virtual_ride, loose)
         self.assertEqual(self.lobby(self.stranger) & {loose, race}, set())
+        self.assertEqual(self.opens(event), (str(race), str(race)))
+
+    def test_a_closed_event_never_lets_go_of_a_cancelled_ride_it_opens(self):
+        # let go, the cancelled ride would hold no event: its riders' names and room open to anyone by its id
+        event = make_open_competition(submitted_by=self.host, invite_only=True)
+        Competition.objects.filter(pk=event.pk).update(virtual_ride=self.ride)
+        CompetitionInvite.objects.create(competition=event, user=self.invited)
+        self.assertEqual(self.client_of(self.invited).post(f"{API}/groups/{self.ride}/join").status_code, 200)
+        self.assertEqual(self.client_of(self.host).post(f"{API}/groups/{self.ride}/cancel").status_code, 200)
+        race = self.gather(
+            self.host, competition_id=event.pk, start_at=(timezone.now() + timedelta(hours=2)).isoformat()
+        )
+        event.refresh_from_db()
+        self.assertEqual(event.virtual_ride, self.ride)
+        self.assertEqual(self.client_of(self.stranger).get(f"{API}/groups/{self.ride}").status_code, 404)
+        self.assertEqual(self.opens(event), (str(race), str(race)))
 
     def test_closing_and_opening_its_event_changes_the_next_answer(self):
         event = self.event_opening(self.ride)
