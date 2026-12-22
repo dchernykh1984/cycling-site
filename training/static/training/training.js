@@ -413,7 +413,8 @@
         if (hr.length) {
           var last = hr[hr.length - 1];
           main.appendChild(el('p', { text: last.bpm + ' ' + say('bpm') + ' (' + last.day + ')' }));
-          main.appendChild(table([say('zones'), say('bpm')], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), (z[0] === null ? '<' : z[0] + (z[1] === null ? '+' : '-')) + (z[1] === null ? '' : z[1])]; })));
+          // a zone runs from its start to below the next one's: no beat in two zones (review)
+          main.appendChild(table([say('zones'), say('bpm')], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), z[0] === null ? '<' + z[1] : z[1] === null ? z[0] + '+' : z[0] + '\u2013' + (z[1] - 1)]; })));
           main.appendChild(chart(hr.map(function (v) { return [v.day, v.bpm]; }), [say('threshold')]));
         } else main.appendChild(el('p', { class: 'text-body-secondary', text: say('none_yet') }));
         // weight: the member types it; their mentor reads it

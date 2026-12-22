@@ -178,6 +178,23 @@ def test_a_week_read_that_went_well_says_what_came_and_nothing_failed(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_beat_is_in_two_heart_rate_zones(page: Page, live_server, member):
+    # (review) the zones' table showed "116-143" and "143-162": a beat of 143 in two zones
+    from training.models import ThresholdHr
+
+    ThresholdHr.objects.create(user=member, day=timezone.localdate(), bpm=170)
+    _open(page, live_server, member, "progress/")
+    zones = page.locator("table").filter(has_text="Zone 1").locator("tbody tr")
+    assert zones.all_inner_texts() == [
+        "Zone 1\t<116",
+        "Zone 2\t116\u2013142",
+        "Zone 3\t143\u2013161",
+        "Zone 4\t162\u2013179",
+        "Zone 5\t180+",
+    ]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_with_nothing_logged_the_ride_s_kept_weight_is_logged_with_one_press(page: Page, live_server, member):
     # FR-712-051 (review): a member with no entry is asked to confirm the weight the virtual ride keeps
     from trainer.models import TrainerSettings
