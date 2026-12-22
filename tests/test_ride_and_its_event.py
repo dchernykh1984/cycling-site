@@ -267,29 +267,39 @@ class CabinetDeleteTests(PairTestCase):
 
 
 class RemovedRideTests(PairTestCase):
-    """A ride removed for good takes its event when it was the event's last ride still on (review, cycle 7)."""
+    """A ride removed for good -- the admin's delete, its host's account deleted -- takes no event with it (the
+    maintainer, 2026-12-22): what its riders had there stays; its events take their other rides' days."""
 
-    def test_the_admin_removing_an_event_s_last_ride_takes_the_event(self):
+    def test_the_admin_removing_an_event_s_last_ride_leaves_the_event(self):
         ride = self.gather()
         event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
-        GroupRide.objects.get(pk=ride).delete()
-        event.refresh_from_db()
-        self.assertTrue(event.is_deleted)
-
-    def test_one_ride_of_two_removed_leaves_the_event(self):
-        ride = self.gather()
-        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
-        self.gather(kind="race", competition_id=event.pk, hours=4)
         GroupRide.objects.get(pk=ride).delete()
         event.refresh_from_db()
         self.assertFalse(event.is_deleted)
+        self.assertIsNone(schedule.page_ride(event))
 
-    def test_its_host_s_account_deleted_takes_the_event_with_its_rides(self):
+    def test_a_cancelled_one_removed_leaves_an_event_left_with_every_ride_cancelled(self):
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        GroupRide.objects.filter(pk=ride).update(cancelled=True)  # as before the pair
+        GroupRide.objects.get(pk=ride).delete()
+        self.assertFalse(Competition.objects.get(pk=event.pk).is_deleted)
+
+    def test_its_host_s_account_deleted_leaves_the_event(self):
         ride = self.gather()
         event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
         self.gather(kind="race", competition_id=event.pk, hours=4)
         self.host.delete()
-        self.assertTrue(Competition.objects.get(pk=event.pk).is_deleted)
+        self.assertFalse(Competition.objects.get(pk=event.pk).is_deleted)
+
+    def test_one_day_s_ride_removed_leaves_the_event_the_days_of_the_others(self):
+        ride = self.gather(hours=24)
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        race = self.gather(kind="race", competition_id=event.pk, hours=72)
+        GroupRide.objects.get(pk=ride).delete()
+        event.refresh_from_db()
+        day = timezone.localtime(GroupRide.objects.get(pk=race).start_at, event.timezone).date()
+        self.assertEqual((event.date_start, event.last_day), (day, day))
 
     def test_an_event_whose_ride_is_gone_opens_none(self):
         event = make_open_competition(submitted_by=self.host, virtual_ride=999999)
