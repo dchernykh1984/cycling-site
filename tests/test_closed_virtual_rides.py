@@ -145,17 +145,18 @@ class OnlineListTests(ClosedRideTestCase):
         polled = self.client_of(user).post(f"{API}/presence", {"status": "lobby"}, content_type="application/json")
         return {p["user_id"]: p for p in polled.json()["online"]}
 
-    def test_a_closed_ride_s_rider_is_named_riding_it_only_to_whom_it_is_shown(self):
+    def test_a_closed_ride_s_rider_is_on_the_page_only_for_whom_it_is_shown(self):
         self.event_opening(self.ride, invite_only=True)
         self.assertEqual(self.client_of(self.invited).post(f"{API}/groups/{self.ride}/join").status_code, 200)
+        self.online_as(self.invited)  # their page in the lobby
+        self.assertIn(self.invited.pk, self.online_as(self.stranger))  # in the lobby, as anyone is
         self.riding(self.invited, self.ride)
-        rider = self.online_as(self.stranger)[self.invited.pk]
-        self.assertEqual(
-            (rider["status"], rider["route"], rider["group_id"], rider["group_kind"], rider["group_mode"]),
-            ("ride", "granfondo", None, None, None),
-        )
+        self.assertNotIn(self.invited.pk, self.online_as(self.stranger))
         seen = self.online_as(self.host)[self.invited.pk]
         self.assertEqual((seen["group_id"], seen["group_kind"]), (self.ride, "ride"))
+        # off the ride, riding free: on the page again for everyone
+        self.riding(self.invited, None)
+        self.assertIn(self.invited.pk, self.online_as(self.stranger))
 
     def test_an_open_ride_s_rider_is_named_riding_it_to_everybody(self):
         self.assertEqual(self.client_of(self.invited).post(f"{API}/groups/{self.ride}/join").status_code, 200)

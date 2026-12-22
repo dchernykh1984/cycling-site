@@ -798,19 +798,16 @@ def _open_group(group_id: int, user) -> GroupRide:
     return group
 
 
-def _online_out(row: LiveRider, group_shown: bool = True) -> dict:
-    """A member on the page; their ride or race named only to one it is shown to (_shown): a closed one's rider rides
-    on their route, unnamed, as a race alone does (specs/716-invite-only-virtual-rides, FR-004)."""
-    group = row.group if group_shown else None
+def _online_out(row: LiveRider) -> dict:
     return {
         "user_id": row.user_id,
         "name": row.user.public_display_name,
         "status": row.status,
         "route": row.route,
         "mode": row.mode,
-        "group_id": group.pk if group else None,
-        "group_kind": group.kind if group else None,
-        "group_mode": group.mode if group else None,
+        "group_id": row.group_id,
+        "group_kind": row.group.kind if row.group else None,
+        "group_mode": row.group.mode if row.group else None,
     }
 
 
@@ -1922,5 +1919,7 @@ def presence(request, payload: PresenceIn):
         GroupRideMember.objects.filter(user=request.auth, group__in=ridden).values_list("group_id", flat=True)
     )
     shown = {g.pk for g in _shown_among(ridden, request.auth, member_of)}
-    online_out = [OnlineOut(**_online_out(r, r.group_id in shown)) for r in online_rows]
+    # a rider of a ride or race not shown to the member is not on the page for them: a closed one's riders are its own
+    # people's alone, as on its road (specs/716-invite-only-virtual-rides, FR-004)
+    online_out = [OnlineOut(**_online_out(r)) for r in online_rows if r.group_id is None or r.group_id in shown]
     return PresenceOut(server_now=now, online=online_out, groups=groups, riders=riders)
