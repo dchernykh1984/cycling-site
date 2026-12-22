@@ -8339,3 +8339,11 @@ msgstr "%(day)s күнгі салмақ жазбасын жою керек пе?
 msgctxt "heart rate"
 msgid "bpm"
 msgstr "соқ/мин"
+
+#: trainer/models.py api/endpoints/virtual_ride.py
+msgid "Workout together"
+msgstr "Бірге жаттығу"
+
+#: trainer/models.py api/endpoints/virtual_ride.py
+msgid "A workout together starts everyone at once and has no event of its own: gather a race"
+msgstr "Бірге жаттығу бәріне бірден басталады және өз іс-шарасыз өтеді: жарыс жинаңыз"

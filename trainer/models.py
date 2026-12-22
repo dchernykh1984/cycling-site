@@ -120,12 +120,12 @@ class VirtualRide(models.Model):
 
     @property
     def kind_label(self) -> str:
-        """What the ride was, as its group's card named it -- a ride together, a group race, a time trial -- or, ridden
-        without a group, its mode: a page saves every group ride as a race."""
+        """What the ride was, as its group's card named it -- a ride or a workout together, a group race, a time
+        trial -- or, ridden without a group, its mode."""
         if self.group is None:
             return str(self.get_kind_display())
-        if self.group.kind == GroupRide.Kind.RIDE:
-            return str(GroupRide.Kind.RIDE.label)
+        if self.group.kind != GroupRide.Kind.RACE:
+            return str(self.group.get_kind_display())
         return str(self.group.get_mode_display())
 
 
@@ -137,9 +137,11 @@ class GroupRide(models.Model):
     """
 
     class Kind(models.TextChoices):
-        # what the page that gathered it was set to: a free ride's ride together, or a race
+        # what the page that gathered it was set to: a free ride's ride together, a race, or a workout's workout
+        # together -- everyone on their own workout (specs/723-group-workouts)
         RIDE = "ride", _("Ride together")
         RACE = "race", _("Race")
+        PLAN = "plan", _("Workout together")
 
     class Mode(models.TextChoices):
         GROUP = "group", _("Group race")

@@ -208,10 +208,10 @@ def rank_group(group) -> None:
     """Give every finished ride of a group race its place among the members, fastest first.
 
     Places come from the saved times, not from what each rider's page counted at its own finish line:
-    a page that lost sight of the others for a moment would otherwise call itself the winner. A ride together names
-    no winner: its riders have no places, whatever their pages claimed.
+    a page that lost sight of the others for a moment would otherwise call itself the winner. A ride or a workout
+    together names no winner: its riders have no places, whatever their pages claimed.
     """
-    if group.kind == GroupRide.Kind.RIDE:
+    if group.kind != GroupRide.Kind.RACE:
         group.rides.exclude(place=None, field_size=None).update(place=None, field_size=None)
         return
     # a ride in demo mode had its power set by hand: it takes no place, whatever its page claimed

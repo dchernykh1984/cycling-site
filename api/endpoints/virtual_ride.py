@@ -319,8 +319,8 @@ class RideOut(Schema):
     route_laps: int = 0
     # the desktop app's id for it, when the app sent it (RideIn.client_id)
     client_id: str = ""
-    # the group it was ridden in, as its card named it -- a ride together or a race, a group race or a time trial --
-    # and a race's event: a page saves every group ride as a race
+    # the group it was ridden in, as its card named it -- a ride or a workout together or a race, a group race or a
+    # time trial -- and a race's event
     group_kind: GroupRide.Kind | None = None
     group_mode: GroupRide.Mode | None = None
     event_id: int | None = None
@@ -566,8 +566,8 @@ class GroupIn(Schema):
     start_m: int = Field(0, ge=0, le=_MAX_START_M)
     finish_m: int | None = Field(None, ge=0, le=_MAX_START_M)
     controls: list[Annotated[int, Field(ge=0, le=_MAX_START_M)]] = Field(default_factory=list, max_length=MAX_CONTROLS)
-    # a ride together starts everyone at once and has no event; a race may be a time trial, its riders starting in
-    # the order they joined, or an event's
+    # a ride or a workout together starts everyone at once and has no event; a race may be a time trial, its riders
+    # starting in the order they joined, or an event's
     kind: GroupRide.Kind = GroupRide.Kind.RACE
     # a race with protocols: one of the maker's own events (any for an admin), its registration's riders with bibs
     competition_id: int | None = None
@@ -643,7 +643,7 @@ class OnlineOut(Schema):
     route: str
     mode: str
     group_id: int | None
-    # what the group is, as its card names it: a ride together or a race, a group race or a time trial
+    # what the group is, as its card names it: a ride or a workout together or a race, a group race or a time trial
     group_kind: GroupRide.Kind | None = None
     group_mode: GroupRide.Mode | None = None
 
@@ -1553,11 +1553,36 @@ def keep_settings(request, payload: TrainerSettingsIn):
 # -- Group races -----------------------------------------------------------
 
 
+# the protocol the page or app asking speaks (js/protocol.js), named in the call: one that names none is taken for
+# the first, the desktop app's before a workout together (specs/723-group-workouts)
+SPEAKS = Query(1, alias="protocol", ge=1, le=32767)
+
+
+def _known_to(groups, speaks: int) -> list[GroupRide]:
+    """The groups a page or app speaking protocol ``speaks`` is given: one older than a workout together is not given
+    one -- it would take it for a race."""
+    if speaks >= protocol.WORKOUTS_TOGETHER:
+        return list(groups)
+    return [g for g in groups if g.kind != GroupRide.Kind.PLAN]
+
+
 @router.get("/groups", response=list[GroupOut], auth=virtual_ride_auth, summary="Group races open to join")
-def list_groups(request):
-    groups = _shown_among(live.open_groups(), request.auth)
+def list_groups(request, speaks: int = SPEAKS):
+    groups = _shown_among(_known_to(live.open_groups(), speaks), request.auth)
     registered = race.registered_for(request.auth, {g.competition_id for g in groups if g.competition_id})
     return [_group_out(g, request.auth, registered) for g in groups]
+
+
+def _together_starts_at_once(payload: GroupIn) -> None:
+    """A ride or a workout together starts everyone at once and has no event of its own: a time trial and an event's
+    timing are a race's."""
+    if payload.kind == GroupRide.Kind.RACE or (payload.competition_id is None and payload.mode == GroupRide.Mode.GROUP):
+        return
+    if payload.kind == GroupRide.Kind.RIDE:
+        refusal = _("A ride together starts everyone at once and has no event: gather a race")
+    else:
+        refusal = _("A workout together starts everyone at once and has no event of its own: gather a race")
+    raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, refusal)
 
 
 def _site_shape(route: str) -> dict:
@@ -1580,13 +1605,7 @@ def _site_shape(route: str) -> dict:
 def create_group(request, payload: GroupIn):
     """A ride or a race on a route: starting in so many seconds, or at a date and time up to a year ahead. A host's
     rides and races start an hour apart at least, as a rider rides one at a time."""
-    if payload.kind == GroupRide.Kind.RIDE and (
-        payload.competition_id is not None or payload.mode != GroupRide.Mode.GROUP
-    ):
-        raise HttpError(
-            HTTPStatus.UNPROCESSABLE_ENTITY,
-            _("A ride together starts everyone at once and has no event: gather a race"),
-        )
+    _together_starts_at_once(payload)
     shape = _site_shape(payload.route)
     now = timezone.now()
     start = payload.start_at or now + timedelta(seconds=payload.start_in_s)
@@ -1740,11 +1759,12 @@ def _enter(group: GroupRide, user, quiet: bool = False) -> None:
 @router.get(
     "/groups/{group_id}", response=GroupOut, auth=virtual_ride_auth, summary="One group race, as a link names it"
 )
-def get_group(request, group_id: int):
+def get_group(request, group_id: int, speaks: int = SPEAKS):
     """What a shared link opens: the race even when it has started, so the page can say so; a cancelled one is
-    nobody's (specs/716-invite-only-virtual-rides) and answers 404."""
+    nobody's (specs/716-invite-only-virtual-rides) and answers 404, as does a workout together to a page or app that
+    does not know one (specs/723-group-workouts)."""
     group = get_object_or_404(GroupRide.objects.select_related("host", "competition"), pk=group_id)
-    if not _shown(group, request.auth):
+    if not _shown(group, request.auth) or not _known_to([group], speaks):
         raise Http404
     return _answer(group, request.auth)
 
@@ -1955,7 +1975,7 @@ def enter_line(request, group_id: int, payload: EnterIn):
 
 
 @router.post("/presence", response=PresenceOut, auth=virtual_ride_auth, summary="Report my state, get the others back")
-def presence(request, payload: PresenceIn):
+def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
     """Called by the trainer page about once a second while riding, every few seconds while setting up."""
     now = timezone.now()
     data = payload.dict()
@@ -2013,9 +2033,9 @@ def presence(request, payload: PresenceIn):
     # riding, the lobby is not drawn; on a race's line before its start, the race alone -- its host may change its wind
     listed = []
     if not riding:
-        listed = _shown_among(live.open_groups(now), request.auth)
+        listed = _shown_among(_known_to(live.open_groups(now), speaks), request.auth)
     elif me_row.group_id is not None:
-        listed = [g for g in live.open_groups(now, pk=me_row.group_id) if g.start_at > now]
+        listed = [g for g in _known_to(live.open_groups(now, pk=me_row.group_id), speaks) if g.start_at > now]
     registered = race.registered_for(request.auth, {g.competition_id for g in listed if g.competition_id})
     groups = [_group_out(g, request.auth, registered) for g in listed]
     # whose ride or race to name: a few queries, however many are ridden -- the page asks every second

@@ -140,6 +140,11 @@ def open_groups(now=None, pk=None) -> list[GroupRide]:
     return [g for g in rows if not is_over(g, now)]
 
 
+# the kinds of group that ride with the free riders on their route: a ride together, and a workout together as one
+# (specs/723-group-workouts); a race rides apart
+SHARE_THE_ROAD = (GroupRide.Kind.RIDE, GroupRide.Kind.PLAN)
+
+
 def riders_beside(me: LiveRider, now=None):
     """The others a rider sees on the road -- and rides with: the ones they do not see are not there, nor their wake.
 
@@ -158,11 +163,11 @@ def riders_beside(me: LiveRider, now=None):
     free = Q(group__isnull=True, mode=VirtualRide.Kind.FREE)
     group = me.group
     if group is not None:
-        if group.kind == GroupRide.Kind.RIDE and not is_closed(group):
+        if group.kind in SHARE_THE_ROAD and not is_closed(group):
             return others.filter(Q(group_id=group.pk) | free)
         return others.filter(group_id=group.pk)
     if me.mode == VirtualRide.Kind.FREE:
-        return others.filter(free | Q(group__kind=GroupRide.Kind.RIDE)).exclude(group__in=closed_rides())
+        return others.filter(free | Q(group__kind__in=SHARE_THE_ROAD)).exclude(group__in=closed_rides())
     return LiveRider.objects.none()
 
 
