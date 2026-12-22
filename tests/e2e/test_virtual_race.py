@@ -266,6 +266,12 @@ def test_block_three_gathers_what_the_mode_rides_together(page: Page, live_serve
     expect(page.locator("#mpEventL")).to_be_visible()
     asked = page.evaluate("mpRace({ start_in_s: 120 })")
     assert asked["kind"] == "plan" and "mode" not in asked, asked
+    # and no finish, one kept from a free ride or a race left behind (review, cycle 1)
+    kept = page.evaluate(
+        "() => { settings.finish = { at: FINISH_AT.KM }; settings.finishKm = { [routeSel]: 3 }; "
+        "return mpRace({ start_in_s: 120 }); }"
+    )
+    assert kept["finish_m"] is None and kept["controls"] == [], kept
     page.evaluate("mpNote('note')")
     for seen in ("#mpStatus", "#mpNote"):
         expect(page.locator(seen)).to_be_visible()

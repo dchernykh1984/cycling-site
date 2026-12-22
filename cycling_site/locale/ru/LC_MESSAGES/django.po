@@ -8365,3 +8365,7 @@ msgstr "Совместная тренировка"
 #: trainer/models.py api/endpoints/virtual_ride.py
 msgid "A workout together starts everyone at once and has no event of its own: gather a race"
 msgstr "Совместная тренировка стартует сразу для всех и без своего мероприятия: соберите гонку"
+
+#: api/endpoints/virtual_ride.py
+msgid "A workout together has no finish of its own: each rider's workout ends it"
+msgstr "У совместной тренировки нет своего финиша: каждый заканчивает её своей тренировкой"

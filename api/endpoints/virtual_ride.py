@@ -1587,7 +1587,12 @@ def list_groups(request, speaks: int = SPEAKS):
 
 def _together_starts_at_once(payload: GroupIn) -> None:
     """A ride or a workout together starts everyone at once and has no event of its own: a time trial and an event's
-    timing are a race's."""
+    timing are a race's. A workout together has no finish nor checkpoints either: each rider's workout ends it."""
+    if payload.kind == GroupRide.Kind.PLAN and (payload.finish_m is not None or payload.controls):
+        raise HttpError(
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            _("A workout together has no finish of its own: each rider's workout ends it"),
+        )
     if payload.kind == GroupRide.Kind.RACE or (payload.competition_id is None and payload.mode == GroupRide.Mode.GROUP):
         return
     if payload.kind == GroupRide.Kind.RIDE:
