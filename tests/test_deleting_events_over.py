@@ -2,10 +2,14 @@
 (the maintainer, 2026-12-22; specs/716-invite-only-virtual-rides). Its author deletes it while it is ahead or on."""
 
 import datetime
+import shutil
+import tempfile
 import uuid
+from pathlib import Path
 from unittest import mock
 
-from django.test import Client, TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -16,6 +20,7 @@ from registrations.tests import make_open_competition, make_user
 from trainer.models import GroupRide
 
 API = "/api/v1/virtual-ride"
+MEDIA = tempfile.mkdtemp()
 
 
 def _days_from_today(days: int) -> datetime.date:
@@ -139,6 +144,34 @@ class MovingAnEventOverAheadTests(TestCase):
         self.admin.api_token = uuid.uuid4()
         self.admin.save(update_fields=["api_token"])
         self.assertEqual(self.patch(self.admin, date_start=_days_from_today(2).isoformat()).status_code, 200)
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class RefusedEditTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA, ignore_errors=True)
+
+    def test_an_edit_refused_for_moving_it_ahead_leaves_no_file_on_the_disk(self):
+        # it was refused after the save, its upload already written and named by no row (review, cycle 11)
+        author = make_user("uploader", role=User.Role.ORGANIZER, first_name="Up", last_name="Loader")
+        over = make_open_competition(submitted_by=author, date_start=_days_from_today(-3))
+        client = Client()
+        client.force_login(author)
+        payload = {
+            "title_ru": "Over",
+            "date_start": _days_from_today(5).isoformat(),
+            "materials-TOTAL_FORMS": "0",
+            "materials-INITIAL_FORMS": "0",
+            "materials-MIN_NUM_FORMS": "0",
+            "materials-MAX_NUM_FORMS": "1000",
+            "file_regulations": SimpleUploadedFile("regs.pdf", b"%PDF-1.4 rules", content_type="application/pdf"),
+        }
+        with self.captureOnCommitCallbacks(execute=True):
+            page = client.post(reverse("competition_edit", args=[over.pk]), payload)
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual([path for path in Path(MEDIA).rglob("*") if path.is_file()], [])
 
 
 class OwnRowsOfAnEventOverTests(TestCase):
