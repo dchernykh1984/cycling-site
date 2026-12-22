@@ -64,7 +64,8 @@ Taken with the maintainer on 2026-12-22. Numbers in brackets are the questions t
     "FTP tests", "Base" and "By cadence and gears", and can be ridden without being copied.
 14. **Services** [4.16-4.19]: buttons show for the services the member connected. intervals.icu: "Send" puts a workout
     into its calendar on its date -- an undated one asks for the day first, which becomes its date --, "Fetch" brings a
-    workout from there into the member's list. Files: a workout
+    workout from there into the member's list, on the event's own day (its `start_date_local`), so it stays on that
+    day in the ride's list. Files: a workout
     downloads as .zwo and as .fit. Strava takes no planned workouts: no button for it.
 15. **Rides from services** [5.21, 8.30-8.33, 47-49, 61]: progress counts every ride -- the site's own virtual rides and
     the rides intervals.icu holds that came to it straight from a device (Garmin, Wahoo and the like). Rides that came
