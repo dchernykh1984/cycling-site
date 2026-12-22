@@ -1,0 +1,43 @@
+# Tasks: Training (#712)
+
+Order of work; each line is one commit or a few. [P] parts can go in any order inside their phase.
+
+## Phase 1 -- the app and its data
+- T001 `training` app, its models and migration (Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide)
+- T002 VirtualRide: `workout`, `ready_workout`, `peak_20m_hr`; written on save with the peaks
+- T003 `training/access.py`: whose training a reader sees and changes (member, mentor, admins); role matrix
+- T004 `training/steps.py`: validation, repeats, % FTP to watts, limits; unit tests
+- T005 [P] `zwo_out.py` and `fit_out.py`; round-trip tests
+- T006 [P] `estimates.py`: CP fit, test rules, threshold HR, proposals; tests
+- T007 [P] `calories.py`; tests
+- T008 the first ready workouts (data migration), modeltranslation for names, descriptions and cue texts
+
+## Phase 2 -- the API
+- T010 `/api/v1/training/` workouts, copy-to, files; tests
+- T011 ready workouts (read; owner writes; take); tests
+- T012 FTP, threshold HR, weight; tests
+- T013 progress and records; tests
+- T014 `/api/v1/virtual-ride/training/` reads for the ride; the ride's save takes workout / ready ids and runs estimates
+
+## Phase 3 -- intervals.icu
+- T020 sync: week and all (sums, peaks, Strava skipped), dedup; recorded answers in tests
+- T021 send a workout (.zwo, uid upsert) and fetch one (ZWO kept in shares of FTP)
+- T022 intervals.icu FTP as the starting value; other services' FTP points within 10%
+
+## Phase 4 -- the page
+- T030 menu item; `/<lang>/training/` with Plan, Progress, Records; coach's member switch; the one-time notice
+- T031 Plan: the list, statuses, the editor (steps, repeats, cues), take a ready workout, copy to a member, services row
+- T032 Progress: FTP W and W/kg with proposals and accept, threshold HR, weight with its form, weekly volume, calories
+- T033 Records: route bests, peaks, year curves 2D and 3D, tables
+- T034 profile: the virtual ride section becomes a summary with a link; mentorship texts
+
+## Phase 5 -- the virtual ride
+- T040 plan screen: site workouts, "Ready workouts" grouped, guests ready only; % FTP rides with the site's FTP
+- T041 own plan editor leaves; the page converts a kept plan into "My plan"; gears stay
+- T042 weight: the settings' copy written from the log; a change logged
+- T043 records window links to Training; desktop list offline (the app's cache of the list)
+
+## Phase 6 -- words, specs, tests
+- T050 ru / kk / en for the page, the ride, the notices
+- T051 specs/site/training.md; accounts.md, site-shell.md, api.md
+- T052 e2e: page on phone and desktop, coach, ride plan screen, guest

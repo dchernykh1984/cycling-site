@@ -1,0 +1,302 @@
+# Feature Specification: Training -- workouts, ready workouts, progress and records
+
+**Feature Branch**: `712-training`
+**Created**: 2026-12-22
+**Status**: Agreed with the maintainer in conversation on 2026-12-22 (61 questions answered, below as decisions);
+built on their word "implement 712, do not merge". The spec and the plan go through up to ten review cycles before the
+code, the code through up to ten after it.
+**Issue**: [#712](https://github.com/dchernykh1984/cycling-site/issues/712) (filed as "a coach's section"; the
+maintainer named it Training)
+**Input**: A place on the site for a member's training: the workouts they and their coach compose, ready workouts
+and FTP tests, the member's FTP and weight over time, an honest measure of progress, their rides' volume and
+calories, their route records and power curves -- and the services they connected, to send workouts to and to read
+rides from. Part of what grew inside the virtual ride moves here.
+
+## Decisions
+
+Taken with the maintainer on 2026-12-22. Numbers in brackets are the questions they answered.
+
+1. **A tab of its own** [1.1, 1.2]: "Training" in the main menu next to "Virtual ride" -- Russian and Kazakh names in
+   the catalogues. Shown to signed-in members only; a guest who opens its address is sent to sign in.
+2. **Whose workouts a coach sees** [1.3, 10.38]: a member's mentor is the member who manages them with their consent
+   (issue #315, `accounts.ManagedMember`). People without accounts have no training: they ride the virtual ride as
+   guests do, with its reduced set. The maintainer's own children ride under accounts of their own, with him as
+   their mentor.
+3. **No separate consent** [1.4, 10.39]: the mentor's powers grow from registrations and photos to training too. Every
+   member with a mentor is told once, on the Training page and in the profile beside the mentor, that the mentor now
+   also handles their training, and that ending the mentorship ends it. No switch of its own. (Constitution XIII asks
+   purpose-specific consent to stay explicit: this is the maintainer's decision, recorded as an exception.)
+4. **What a coach may do** [1.5, 10.40]: compose and edit the member's workouts -- in the member's list directly, or
+   in their own and then given to the member as a copy with a date. The member's progress, records and rides the
+   coach only reads. Ended mentorship ends the access at once; workouts the coach made stay with the member [54].
+5. **Workouts** [2.6]: a list, each workout with an optional date. A dated workout shows in the virtual ride on its
+   day, as intervals.icu's do now. A calendar of weeks and months comes later.
+6. **A step** [2.7]: watts or a share of FTP, a ramp from one to another, a cadence, "free", a gear (as the own plan by
+   gears and cadence has it), a text cue, a block repeated (5 x (3 min + 2 min)). Heart rate targets come later: a
+   trainer holds power, not a pulse.
+7. **The own plan moves** [2.8, 55, 59]: the virtual ride's own plan by gears and cadence becomes an ordinary workout
+   on the Training page; the ride keeps only picking. Plans the site keeps (a signed-in member's ride settings)
+   become their workout "My plan" the first time they are opened -- unless the plan is still the built-in example.
+   The bike's chainrings and cassette stay in the ride's settings: every mode shifts by them.
+8. **Sport** [2.9]: a field on a workout, for runs and skis one day; today every workout is a ride.
+9. **Two editors** [2.10]: the member and their coach both edit; the last save wins, and the workout says who changed
+   it and when.
+10. **FTP** [3.11, 9.34, 9.35, 51, 57]: worked out by the site from the member's rides -- after every hard ride and
+    every FTP test, from power; never typed in. The site only proposes a new value, up or down; the member or the
+    coach accepts it. A newcomer with no history: the site offers an FTP test first, and until a value exists takes
+    intervals.icu's FTP as the starting one, if intervals.icu is connected. FTP from another service that stays within
+    10% of the site's own estimate is shown on the FTP chart as a point marked with its source [9.36].
+11. **Threshold heart rate** [9.34, 50]: where a hard ride has a pulse, the site also estimates the threshold heart rate
+    and shows it as a line of its own, with the heart rate zones it sets. FTP in watts comes from power alone.
+12. **Weight** [3.12, 9.37]: kept in both places -- the virtual ride's settings and Training -- as one value; every change
+    is logged, and Training shows it as a chart from the day of the release. Weight from other services is not read.
+13. **Ready workouts** [3.13-3.15, 44-46, 56, 60]: the site's own, read-only: FTP tests (the ramp test, 20 minutes,
+    2 x 8 minutes and other popular protocols), base workouts (recovery, endurance, tempo, sweet spot, VO2max,
+    sprints) and workouts by cadence and gears for riders without a smart trainer (named for what they are, never as
+    a lesser kind). "Take it" copies one into the member's own list. The first set comes with the code (a data
+    migration: popular workouts, not live content -- an exception to the rule of 2026-10-31); the site owner adds,
+    edits and removes them afterwards. In the virtual ride they hide behind one item, "Ready workouts", grouped as
+    "FTP tests", "Base" and "By cadence and gears", and can be ridden without being copied.
+14. **Services** [4.16-4.19]: buttons show for the services the member connected. intervals.icu: "Send" puts a workout
+    into its calendar on its date, "Fetch" brings a workout from there into the member's list. Files: a workout
+    downloads as .zwo and as .fit. Strava takes no planned workouts: no button for it.
+15. **Rides from services** [5.21, 8.30-8.33, 47-49, 61]: progress counts every ride -- the site's own virtual rides and
+    the rides intervals.icu holds that came to it straight from a device (Garmin, Wahoo and the like). Rides that came
+    to intervals.icu from Strava are not read: Strava lets a member's data be shown to that member alone, so a coach
+    could not see them, and intervals.icu's API does not hand them out. Strava itself is not read. Only a ride's sums
+    are kept -- date, time, distance, climb, work and calories, heart rate, its peak powers -- never its track. Opening
+    Training reads the last week; a button reads the whole history. One ride reaching the site twice is kept once.
+16. **Progress** [5.20, 5.22, 5.23, 11.43]: the estimated FTP is the one integral measure of progress, drawn twice -- in
+    watts and in watts per kilogram -- with the weekly volume (hours, kilometres, kilocalories, climb). Calories come
+    from the work on the pedals; without a power meter, from the device's own count or the heart rate, marked as an
+    estimate.
+17. **Records** [6.24-6.26]: the member's route records and power curves move to Training. A power curve per calendar
+    year on an ordinary chart, and a "3D" button that shows the same as a surface: power by the effort's length and
+    the year. The virtual ride keeps its records window (the desktop app shows it offline) with a link to Training;
+    the profile keeps a short summary with a link.
+18. **The page** [11.42]: three parts -- Plan, Progress, Records -- tabs on top on a phone.
+19. **Delivery** [7.27-7.29]: one pull request; its 100th commit starts the next on its branch. The desktop app shows the
+    site's workouts in the same list as the web, and the last list it got when offline.
+
+## User Scenarios
+
+### Story 1 -- A member composes and rides a workout (P1)
+
+A member opens Training, adds a workout -- a warm-up ramp from 120 to 180 W, 5 x (3 min at 105% FTP + 2 min at 55%),
+a cool-down -- gives it Friday's date and saves. On Friday the virtual ride lists it first on the plan screen; ridden,
+it is marked done on Training. A workout given no date waits in the list and is picked in the ride from the same list.
+
+**Acceptance**: a step in % FTP turns into watts with the member's FTP in the ride; a repeated block rides as its
+repeats; the ride saved with the workout marks it done; a dated workout not ridden by the end of its day is marked
+missed.
+
+### Story 2 -- A coach plans a member's week (P1)
+
+A coach opens Training, switches to a member they manage and adds three dated workouts -- one straight into the
+member's list, two copied from their own. The member sees them in their list and in the ride on those days, and both
+see who changed a workout last. The coach reads the member's progress and records but cannot change them.
+
+**Acceptance**: a member the coach does not manage answers as missing; a member who ends the mentorship takes the
+coach's access with it at once, and keeps the workouts.
+
+### Story 3 -- Ready workouts and an FTP test (P1)
+
+A member without an FTP is offered an FTP test. They pick "Ramp test" under Ready workouts -- in Training or straight
+in the ride -- and ride it; when it is saved, Training proposes their FTP. They accept; their % FTP workouts now ride in
+watts.
+
+**Acceptance**: a ready workout cannot be edited by a member; "Take it" makes an editable copy; the site owner edits
+the ready workouts and their words in three languages.
+
+### Story 4 -- FTP, threshold heart rate and weight over time (P2)
+
+After a hard ride the site proposes a new FTP; the member's FTP chart shows the estimates, the accepted values and
+intervals.icu's FTP where it is within 10% of the site's estimate. A weight changed in the ride's settings or on
+Training shows on both and on the weight chart.
+
+### Story 5 -- Rides from intervals.icu (P2)
+
+A member with intervals.icu connected opens Training: the last week's rides arrive; "Fetch the whole history" brings
+the rest. The virtual ride they sent to intervals.icu earlier is not counted twice.
+
+### Story 6 -- Progress and records (P2)
+
+The member reads their estimated FTP in W and W/kg over the weeks, their weekly volume and calories, their route
+records, and their power curve for each year, as lines or as a 3D surface.
+
+### Story 7 -- The virtual ride after the move (P1)
+
+The ride's plan screen lists the member's dated workouts for today and the coming week, their undated ones, the
+intervals.icu workouts as before, and "Ready workouts". A guest sees "Ready workouts" alone. The own plan's editor is
+gone from the ride; the bike's gears stay in its settings.
+
+### Edge cases
+
+- A % FTP workout and no FTP yet: the ride says to take an FTP test first and does not hold watts it cannot work out.
+- A gear step for a rider whose bike in the ride has fewer chainrings or sprockets: the gear is clamped to the bike, as
+  the own plan's steps are now.
+- Two people saving one workout at once: the later save wins; the earlier one's editor learns it on its next load.
+- A workout longer than the ride can keep (6 hours) or with more than 500 steps after its repeats: refused on save,
+  naming the limit.
+- intervals.icu down, the key revoked or the rate limit reached: Training says so and shows what it has; a revoked key
+  drops the connection, as the ride's upload does now.
+- The same ride from intervals.icu and from the site: kept once (FR-712-062).
+- A member deletes their account: their workouts, logs and imported rides go with it; workouts they made for others
+  stay with those members.
+
+## Functional Requirements
+
+### Access
+
+- **FR-712-001**: Training is shown in the main menu, and its pages answer, to signed-in members only; a guest is sent
+  to sign in and comes back to the page they opened.
+- **FR-712-002**: A member reads and changes their own training; a mentor (`accounts.managing.acts_for`) reads it,
+  changes its workouts and accepts a proposed FTP; nobody else sees it -- a member's training that the reader may not
+  see answers as missing (constitution X).
+- **FR-712-003**: The site owner adds, edits and removes ready workouts; nobody else changes them.
+- **FR-712-004**: Every member with a mentor is told once, on Training and beside the mentor in the profile, that the
+  mentor now handles their training too, and that ending the mentorship ends it. The texts that describe the
+  mentorship say "registrations, photos and training".
+
+### Workouts
+
+- **FR-712-010**: A workout has a name (the author's own words, one language), an optional date, an optional sport
+  (`calendar_app.DisciplineCategory`), its steps and cues, who made it, who changed it last and when.
+- **FR-712-011**: A step is one of: power (watts, or a share of FTP), a ramp (from one power to another), free, gear
+  (chainring and sprocket numbers with a cadence). A power, ramp or free step may ask for a cadence. A block repeats
+  its steps 2 to 100 times. A cue says its text at a second of the step it belongs to.
+- **FR-712-012**: A workout is checked whole on save: at most 500 steps after its repeats, at most 6 hours, powers 1 to
+  3000 W or 1 to 300% FTP, cadences 20 to 200 rpm, at most 200 cues of 200 characters; an error names the field and
+  its limit.
+- **FR-712-013**: A dated workout is done once a ride with it is saved; missed when its day ends without one; planned
+  until then. Both the member and the coach see it.
+- **FR-712-014**: A coach gives a member a copy of one of their own workouts with a date; the copy is the member's.
+- **FR-712-015**: A workout downloads as .zwo and as .fit (a FIT workout file a bike computer loads); % FTP steps stay
+  shares in .zwo and become watts with the member's FTP in .fit -- or stay shares where the FIT form allows them.
+
+### Ready workouts
+
+- **FR-712-020**: A ready workout has a group (FTP test, base, by cadence and gears), a name and a description in
+  ru / kk / en, its steps and cues (cue texts in three languages), an order, and for an FTP test the rule that turns
+  the test into an FTP (FR-712-031).
+- **FR-712-021**: The first set comes with the code; afterwards the owner's changes are the source.
+- **FR-712-022**: "Take it" copies a ready workout into the member's list, editable.
+
+### The virtual ride
+
+- **FR-712-030**: The plan screen lists the member's dated workouts from today for eight days, their undated ones, the
+  intervals.icu workouts as now, and "Ready workouts", which opens the ready workouts in their three groups. A guest
+  sees "Ready workouts" alone.
+- **FR-712-031**: A ride of an FTP test, saved, makes the site propose an FTP by the test's rule: the ramp test 75% of
+  its best minute, the 20-minute test 95% of its 20 minutes, 2 x 8 minutes 90% of the better 8 minutes.
+- **FR-712-032**: A ride saved with a workout -- the member's own, or a ready one -- keeps which; the workout's status
+  follows (FR-712-013).
+- **FR-712-033**: The own plan's editor leaves the ride. A signed-in member's kept plan becomes their workout "My plan"
+  the first time the site meets it, unless it is the built-in example; the chainrings and the cassette stay in the
+  ride's settings.
+- **FR-712-034**: % FTP steps ride in watts from the member's accepted FTP, else intervals.icu's (FR-712-041). With
+  neither, the ride does not start the workout and says to take an FTP test first.
+- **FR-712-035**: The desktop app lists the same workouts through its own token; offline it shows the last list it got.
+
+### FTP and threshold heart rate
+
+- **FR-712-040**: After every saved ride with measured power (not estimated, not demo) the site estimates FTP from the
+  member's best efforts of 3 to 20 minutes over the last 90 days -- the critical power of the two-parameter model --
+  once there are efforts of at least three lengths; it keeps each estimate with its date.
+- **FR-712-041**: A new estimate or test result more than 1% from the accepted FTP is proposed, up or down; the member
+  or their coach accepts it. Until one is accepted, intervals.icu's FTP, if connected, is the starting value.
+- **FR-712-042**: FTP from another service within 10% of the site's latest estimate is shown on the FTP chart as a
+  point marked with its source; further off, it is not shown.
+- **FR-712-043**: A hard ride with heart rate updates the threshold heart rate estimate -- 95% of the mean heart rate
+  over its best 20 minutes of power when that effort is at least 90% of the FTP (NEEDS VERIFICATION in the plan) --
+  shown as a line of its own, with the zones it sets.
+
+### Weight
+
+- **FR-712-050**: One weight for a member: changed in the ride's settings or on Training, it shows in both; every change
+  is logged with its date and where it was made.
+- **FR-712-051**: Training draws the weight log as a chart, from the release on; nothing older is invented.
+
+### Rides from services
+
+- **FR-712-060**: With intervals.icu connected, opening Training reads the rides of the last 7 days; "Fetch the whole
+  history" reads the rest; the result says how many rides came, how many were already there, and why any failed.
+- **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum
+  heart rate, the 14 peak powers the site's rides keep, the source and the source's id. No track.
+- **FR-712-062**: A ride is one ride however many times it arrives: the site's own virtual ride sent to intervals.icu is
+  known by the id the upload got; otherwise two rides starting within 5 minutes and lasting within 10% of each other
+  are one -- the site's own virtual ride kept first, else the one with power.
+- **FR-712-063**: Rides intervals.icu got from Strava are not read; Strava is not read.
+
+### Progress
+
+- **FR-712-070**: Progress shows the estimated FTP in watts and in watts per kilogram (by the weight logged at each
+  date), the accepted FTP, the threshold heart rate, the weight, and the weekly volume: hours, kilometres,
+  kilocalories, climb.
+- **FR-712-071**: Calories: from the work on the pedals (1 kJ as 1 kcal) where power was measured; else the source's own
+  count; else from heart rate, age, sex and weight (Keytel), marked as an estimate; else none.
+- **FR-712-072**: Every chart has the same numbers as a table beside it, as the owner's dashboard does (constitution
+  XII).
+
+### Records
+
+- **FR-712-080**: Records shows the member's best time on each route (as the profile does now) and their peak powers.
+- **FR-712-081**: A power curve per calendar year from the peaks of every counted ride, as lines; "3D" shows them as a
+  surface over the effort's length and the year; both keep the numbers in a table.
+- **FR-712-082**: The profile's virtual ride section becomes a short summary with a link to Training; the ride's
+  records window keeps its numbers and links to Training.
+
+### API
+
+- **FR-712-090**: Everything a member or a coach reads or changes on Training is in `/api/v1/training/`: workouts (list,
+  read, create, change, delete, copy to a member, files), ready workouts (list, read; the owner creates, changes,
+  deletes), FTP (history, proposals, accept), threshold heart rate, weight (log, add), rides from services (sync the
+  week, sync all), progress and records (read) -- with the site's rules (constitution VII).
+- **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
+  `/api/v1/virtual-ride/` (the desktop app's token reaches only there).
+
+### Words
+
+- **FR-712-095**: Every word the pages, the ride and the e-mails show exists in ru, kk and en; ready workouts' names,
+  descriptions and cue texts too.
+
+## Key Entities
+
+- **Workout**: the member's (owner), made by a member (author), changed last by one (and when); name, date, sport,
+  steps, cues; where it came from (composed, a ready workout, intervals.icu, the own plan) and intervals.icu's id where
+  it went or came from.
+- **Ready workout**: group, names and descriptions per language, steps, cues per language, order, test rule.
+- **FTP value**: member, date, watts, kind (estimate, test, another service, accepted), the ride it came from.
+- **Threshold heart rate value**: member, date, beats per minute, the ride it came from.
+- **Weight entry**: member, date, kilograms, where it was made.
+- **Ride from a service**: member, source and its id, the sums of FR-712-061.
+- **Virtual ride** (existing): gains the workout or ready workout it rode, and the mean heart rate over its best 20
+  minutes of power.
+
+## Success Criteria
+
+- A member composes a 5-block interval workout on a 360 px phone in under two minutes and rides it that day.
+- A coach plans a week for a member without the member doing anything.
+- The FTP proposed after a ramp test is 75% of its best minute, and no proposal ever changes FTP without a press.
+- No ride is counted twice in the weekly volume; no ride from Strava is read.
+- Every page fits 360 px without sideways scrolling in all three languages; every chart has its table.
+- Everything above works through `/api/v1/training/` with the same rules.
+
+## Assumptions
+
+- intervals.icu's API gives a list of a member's activities with their sums, and the power curve of an activity or of
+  a period (to be verified in the plan's research before building on it).
+- A member's age and sex for the heart-rate calories come from the profile (birth date, gender); a member without them
+  gets no heart-rate estimate.
+- The "My plan" conversion runs when the site meets the member's settings, so members who never come back keep their
+  old settings untouched.
+
+## Out of scope
+
+- Heart rate targets in steps; a calendar of weeks and months; e-mail about workouts; runs and skis (the field only);
+  Strava rides; Garmin, TrainingPeaks and other services' own APIs; tracks of imported rides.
+
+## Local assumptions
+
+None added: sports are data (`DisciplineCategory`), services are listed from what the member connected, units are
+watts, kilograms and kilocalories as the ride already shows them.
