@@ -18,6 +18,7 @@ from django.utils import timezone, translation
 from ninja.errors import HttpError
 
 from accounts.models import User
+from calendar_app import schedule
 from event_photos.bindings import parse_line
 from event_photos.models import IssuedBib
 from protocols.models import FinishTimesUpload, GroupTimesUpload, RemotePointUpload, StartListUpload
@@ -88,14 +89,16 @@ class MakingARaceTests(RaceTestCase):
         # the event's page opens it, as one made from the race on the page does; a second race leaves that link be
         self.event.refresh_from_db()
         self.assertEqual(self.event.virtual_ride, body["id"])
-        self.make(start_in_s=7200)
+        second = self.make(start_at=(timezone.now() + timedelta(hours=2)).isoformat())
+        self.assertEqual(second.status_code, 201, second.content)
         self.event.refresh_from_db()
         self.assertEqual(self.event.virtual_ride, body["id"])
-        # once cancelled, the next race made for the event is the one its page opens: it kept opening the cancelled one
-        self.client_of(self.organizer).post(f"{API}/groups/{body['id']}/cancel")
-        third = self.make(start_in_s=2400).json()["id"]
+        # once cancelled, the link stays where it was set (specs/716-invite-only-virtual-rides) and the page opens the
+        # race still on: it kept opening the cancelled one
+        self.assertEqual(self.client_of(self.organizer).post(f"{API}/groups/{body['id']}/cancel").status_code, 200)
         self.event.refresh_from_db()
-        self.assertEqual(self.event.virtual_ride, third)
+        self.assertEqual(self.event.virtual_ride, body["id"])
+        self.assertEqual(schedule.page_ride(self.event), second.json()["id"])
 
     def test_an_event_s_page_opens_its_race_in_place_of_one_it_did_not_hold(self):
         # a race on the page whose event did not hold it (its registration closed then) is replaced by one it holds
@@ -107,8 +110,9 @@ class MakingARaceTests(RaceTestCase):
         made = self.make()
         self.assertEqual(made.status_code, 201, made.content)
         held = made.json()["id"]
+        # the link stays where it was set (specs/716-invite-only-virtual-rides); the page opens the race it holds
         self.event.refresh_from_db()
-        self.assertEqual(self.event.virtual_ride, held)
+        self.assertEqual((self.event.virtual_ride, schedule.page_ride(self.event)), (loose.pk, held))
 
     def test_nobody_else_ties_a_race_to_the_event_and_an_admin_ties_one_to_any(self):
         other = _member("other", User.Role.ORGANIZER)
