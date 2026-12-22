@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Decided with the maintainer on 2026-12-22; the main scenario built in this pull request, the second
+**Status**: Decided with the maintainer on 2026-12-22 and 2026-12-23; both scenarios built in this pull request -- the second
 (a workout the creator sets for all, in shares of each rider's FTP) to follow in it once #712 is merged
 
 **Input**: Issue #723 (task 2 of the maintainer's list). Besides a race and a ride together, a workout together:
@@ -37,6 +37,18 @@ everyone starts at once on one route, and each rides their own workout.
   rides together and races ride on in them as before; a new app version comes with this change.
 - Later, in this pull request, once #712 is merged: the creator sets one workout for all, in shares of each rider's FTP,
   with a cadence and, where the site keeps one, shares of the rider's maximum heart rate.
+
+### Session 2026-12-23 (after #712 was merged)
+
+- Q: Where does the creator take the workout for all from? -> A: The one the organizer points to -- the workout picked
+  in block 2, theirs from Training or a ready one. One set in watts, not in shares of FTP, is warned of where it is
+  gathered, in block 3; and block 3 is renamed from "With friends" to "Group rides".
+- Q: A rider with no FTP, the workout in shares of it? -> A: Asked for their FTP in a window as they try to start; typed,
+  it is kept; not typed, it is asked for again -- the workout does not start without one.
+- Q: The creator edits their workout afterwards? -> A: The group rides the copy taken as it was gathered.
+- Q: Who may set one workout for all? -> A: Anyone who gathers, as the workout together itself.
+- The maximum heart rate: the site keeps none (#712 keeps a threshold heart rate), so no shares of it, as the
+  maintainer said ("if not, no need").
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -88,10 +100,26 @@ it is missing; rides together and races are listed and ridden as before.
   the page's `js/protocol.js`), its oldest staying 1. `GET /api/v1/virtual-ride/groups` and `GET .../groups/{id}`
   leave workouts together out unless the request names `protocol` 2 or more, as the page does.
 - **FR-007**: Through the API as on the page: `POST /api/v1/virtual-ride/groups` with `kind` "plan".
+- **FR-008**: One workout for all (the second scenario): block 3 offers "Each rides their own" or "All ride the one
+  picked in block 2" -- the member's own workout from Training or a ready one (`workout_id` or `ready_id` in
+  `POST /groups`, a workout together's alone, 422 otherwise; 404 for a workout not theirs). The group keeps a copy
+  of its name and steps as gathered (`GroupRide.workout`); its card says "Everyone rides" and its name; each rider is
+  given it in their own watts (`GroupOut.workout`: `training.steps.expand` with their FTP, `needs_ftp` when they have
+  none, `in_watts` for a step in watts) and rides it, not their own. An intervals.icu workout -- its steps in the
+  creator's watts -- and none picked set nothing: block 3 says so on the warning colour and gathers nothing; a
+  workout in watts is warned of there too, everyone riding the same watts.
+- **FR-009**: A rider with no FTP, the workout for all in shares of it, is asked for theirs in a window as they come
+  to its line, by any way; typed (30 to 1000 W), it is kept as their accepted FTP (`POST /api/v1/virtual-ride/training/
+  ftp`, `source` "typed": the one place an FTP is typed, #712's FTP rule bent by the maintainer) and the group read
+  again in their watts; closed, the workout does not start, the window coming again.
+- **FR-010**: The setup page's third section is "Group rides" (`sec.friends` in the trainer's text files, its Russian
+  and Kazakh there): it gathers rides, races and workouts together.
 
 ### Key Entities
 
-- **GroupRide**: `kind` -- "ride", "race" or now "plan", a workout together.
+- **GroupRide**: `kind` -- "ride", "race" or now "plan", a workout together; `workout` -- its one workout for all,
+  copied as gathered, or none.
+- **FtpValue** (#712): an accepted one with `source` "typed", the rider's own word (FR-009).
 
 ## Success Criteria *(mandatory)*
 

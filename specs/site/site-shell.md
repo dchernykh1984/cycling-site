@@ -471,7 +471,9 @@ the ride's own word of a lap counts from where it began), against the member's b
 an individual time trial, the gap between the categories' starts or the interval between the riders', whether
 categories draft each other -- and a workout a workout together (specs/723-group-workouts): everyone starting at
 once, each on the workout they chose for themselves in Workout, on the road as a ride together, with no finish, saved
-as each rider's workout with its group and no places; a link to a ride or a race opened in a workout turns the page
+as each rider's workout with its group and no places -- or, as its maker sets it in block 3, all on the one workout
+picked in block 2, each by their own FTP (one in watts, an intervals.icu one and none picked said there on the warning
+colour), a rider with no FTP asked for theirs in a window before it starts; a link to a ride or a race opened in a workout turns the page
 once to the mode that rides it, and a link to a workout together any other page to a workout. The
 settings page lists who else is on it, each with what they ride and where -- a workout, a free ride, a race alone,
 or their group's kind: a ride or a workout together, a group race, a time trial
