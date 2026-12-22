@@ -51,6 +51,10 @@ def test_a_workout_of_a_ramp_five_blocks_and_a_free_cool_down_is_kept():
         ([{"kind": "free", "open": 1}], "steps[0].open"),
         ([{"kind": "ramp", "dist_m": 1000, "from": {"w": 100}, "to": {"w": 200}}], "steps[0].min"),
         ([{"kind": "ramp", "min": 3, "from": {"w": 100, "w_hi": 120}, "to": {"w": 200}}], "steps[0].from"),
+        # NaN and Infinity, which a JSON body may carry: refused as any other non-number (review)
+        ([{"kind": "power", "min": 3, "w": float("nan")}], "steps[0].w"),
+        ([{"kind": "power", "min": 3, "w": 200, "cad": float("inf")}], "steps[0].cad"),
+        ([{"kind": "free", "min": float("nan")}], "steps[0].min"),
     ],
 )
 def test_a_workout_out_of_bounds_names_its_field(steps, field):
