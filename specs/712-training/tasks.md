@@ -23,7 +23,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T012 FTP, threshold HR, weight; tests
 - T013 progress and records; tests
 - T014 `/api/v1/virtual-ride/training/` reads for the ride; the ride's save takes
-  workout / ready ids, writes `started_at`, `ridden_on` and `peak_20m_hr`, marks a synced service ride that is its
+  workout / ready ids (one not the member's, or gone, dropped and the ride still saved; a test), writes `started_at`,
+  `ridden_on` and `peak_20m_hr`, marks a synced service ride that is its
   twin (FR-712-062), runs estimates; the ride's results say why a test proposed no FTP
 
 ## Phase 3 -- intervals.icu
