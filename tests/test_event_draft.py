@@ -14,6 +14,7 @@ from unittest import mock
 
 from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -21,6 +22,7 @@ from django.utils.translation import gettext
 from PIL import Image
 
 from accounts.models import User
+from calendar_app import draft as drafts
 from calendar_app import ride_picture
 from calendar_app.models import Competition, Discipline, EventType
 from calendar_app.views import _selected_discipline_ids
@@ -529,6 +531,33 @@ class VirtualRaceDraftTests(TestCase):
         self._opens(self.submit(key, registers=True), held)
         self.assertEqual(Competition.objects.count(), made)
         self.assertNotIn("event_draft", self.client.session)
+
+    def test_the_database_s_refusal_between_the_look_and_the_save_opens_the_event_too(self):
+        ride = self.race()
+        self.draft(virtual_ride=str(ride.pk), registration="1")
+        key = self.form_page().context["draft_key"]
+        held = self._held(ride)
+        made = Competition.objects.count()
+        real = drafts.event_of
+        seen = []
+
+        def blind_once(ride_id):
+            # the form's look before the save misses the event, written right after it; the database does not
+            seen.append(ride_id)
+            return None if len(seen) == 1 else real(ride_id)
+
+        with mock.patch("calendar_app.views.drafts.event_of", side_effect=blind_once):
+            answer = self.submit(key, registers=True)
+        self._opens(answer, held)
+        self.assertEqual(Competition.objects.count(), made)
+
+    def test_the_database_takes_one_event_a_ride_its_deleted_ones_aside(self):
+        ride = self.race()
+        held = self._held(ride)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self._held(ride)
+        Competition.objects.filter(pk=held.pk).update(is_deleted=True)
+        self.assertEqual(self._held(ride).virtual_ride, ride.pk)
 
     def test_the_warning_names_why_the_event_does_not_hold_the_race(self):
         # it said "only an event with registration" to an organizer whose event awaited review; an invite-only one holds
