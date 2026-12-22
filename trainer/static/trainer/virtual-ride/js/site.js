@@ -73,7 +73,8 @@ const SettingsSync = {
     if (this.busy && !closing) { this.again = true; return; }
     this.busy = true; this.again = false;
     const { synced, unsent, owner, ...own } = settings, sent = this.changes, me = this.me();
-    Site.req('PUT', '/settings', { settings: own, base: owner === me ? synced || 0 : 0 }, closing).then(kept => {
+    // the rider's own day, for a weight changed here (Training's weight log, FR-712-050); its site's day otherwise (review)
+    Site.req('PUT', '/settings', { settings: own, base: owner === me ? synced || 0 : 0, day: localDay(new Date()) }, closing).then(kept => {
       if (!kept.accepted) { takeSettings(kept.settings, kept.saved_at); return; }
       Object.assign(settings, { owner: me, synced: kept.saved_at }); if (this.changes === sent) settings.unsent = false;
       store.set('settings', settings);
