@@ -432,6 +432,7 @@ async function mpEnter(g, auto = false) {
     if (!auto || !MP.planSaid) { Folds.show($('#plIcuInfo')); $('#plIcuInfo').scrollIntoView({ block: 'center' }); }
     MP.planSaid = true; return;
   }
+  if (!$('#ftpM').classList.contains('hidden')) mpCloseFtp(); // a ride entering never leaves the FTP window over it
   MP.started.add(g.id);
   // onto its line: the site compares this page's copy of the route and its protocol with the riders already there --
   // before a registered rider gets a bib (FR-DSK-016). A site without the call (404), or one that does not answer
@@ -470,10 +471,12 @@ async function mpSaveFtp() {
   try {
     // 409: an FTP is kept already -- typed in another tab, a mentor's accepted meanwhile --, and the group read again rides by it
     try { await Site.post('/training/ftp', { ftp_w: w }); } catch (e) { if (e.status !== 409) { say(t('ftp.failed', { why: e.message || '' })); return; } }
-    mpCloseFtp();
-    let g; try { g = await Site.get('/groups/' + gid + SPEAKS); } catch (e) { mpFailed(e); return; }
+    // the window stays until the group is read again in the rider's watts: the ride's own entry, a tick a second, asks
+    // for nothing meanwhile (mpAskFtp), and one that took them onto the line meanwhile is not taken twice (review, cycle 3)
+    let g; try { g = await Site.get('/groups/' + gid + SPEAKS); } catch (e) { mpCloseFtp(); mpFailed(e); return; }
     MP.groups = MP.groups.map(x => (x.id === g.id ? g : x));
-    mpEnter(g);
+    mpCloseFtp();
+    if (!MP.started.has(g.id)) mpEnter(g);
   } finally { button.disabled = false; }
 }
 $('#btnFtpSave').onclick = mpSaveFtp;
