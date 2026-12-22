@@ -1,0 +1,53 @@
+# Feature: the riders table's figures, each rider's own choice (issue #714)
+
+The virtual ride's "Nearby" table (`#board`, `js/hud.js`) shows the rider and up to six riders around them. Until now
+its row was fixed: a colour dot, the name, the power now and the gap in seconds. Each rider now chooses which figures
+the table shows. Decisions: the maintainer, 2026-12-22 and 2026-12-23, on issue #714 (the table of figures and the
+answers to its four questions).
+
+## User scenarios
+
+1. A rider opens the setup's section 2 "Mode", ticks "W/kg" and "Heart rate" in the frame "What the Nearby table
+   shows", leaves "Power" and "Time gap" ticked, and rides: the table has four columns in the figures' order, the units
+   in a header row, numbers in the cells.
+2. On a phone the same rider sees the first three of the four ticked, in the figures' order.
+3. A rider who never chose sees the table as before: the power now and the time gap.
+4. Riders of one event's ride or race see one another's heart rate when they ticked it; a free rider beside them, or
+   anyone riding without an event, sees a dash in its place.
+5. A rider picks "Average over 10 s" for power: the others' powers are averaged over what came of them in the last
+   10 s since they came near.
+
+## Requirements
+
+- **FR-714-001**: The figures, in the table's column order, each with its column's unit and whether it can be averaged:
+  1 power (W, averaged), 2 W/kg (W/kg, averaged), 3 time gap (s), 4 distance gap (m), 5 height difference (m, "+" when
+  the other rider is higher), 6 speed (km/h, averaged), 7 vertical speed (m/h, averaged), 8 cadence (rpm, averaged),
+  9 heart rate (bpm, averaged), 10 ridden (km), 11 to the finish (km, only where the ride has a finish), 12 place (a
+  race), 13 bib (a race with protocols). A figure a rider has none of shows a dash: a bot's cadence and heart rate, a
+  free ride's place and finish.
+- **FR-714-002**: The choice is made in section 2 "Mode", in a frame "What the Nearby table shows", drawn as "What the
+  segment window shows" is: a checkbox a figure, and beside each averaged one a list "Now" (the default), "Average
+  over 3 s", "Average over 10 s", "Average over 30 s" -- the words and choices of "Show" in the Devices block
+  (`AVG_CHOICES`, `js/bluetooth.js`). The frame shows in every mode, a workout too (a group workout has riders nearby,
+  answer 4 of 2026-12-23).
+- **FR-714-003**: At most four figures are ticked; with four, the others cannot be ticked until one is unticked. A
+  phone (the page's narrow layout) shows the first three ticked, by the figures' order.
+- **FR-714-004**: A rider who never chose sees power (now) and time gap, as before.
+- **FR-714-005**: The columns go in the figures' order; units in a header row, numbers alone in the cells; the rider's
+  own row leaves the two gaps and the height difference empty.
+- **FR-714-006**: There are no whole-ride averages: another rider's average is of what came of them since they came
+  near (the page's samples), the rider's own of their own last seconds.
+- **FR-714-007**: The choice is kept with the ride's settings (`settings.board`) and goes to the account with them
+  through `GET/PUT /api/v1/virtual-ride/settings`, as the segment window's fields do: no API operation of its own.
+- **FR-714-008**: A rider's page sends with its presence (`POST /api/v1/virtual-ride/presence`) its W/kg -- its power
+  over its own weight, never the weight -- and its heart rate, when it reads one.
+- **FR-714-009**: One function of the site decides which of a rider's figures a reader gets (`trainer.live.figures_for`;
+  #715 takes the same): W/kg to everyone; the heart rate only to a rider of the same event -- both riding a ride or a
+  race held by one event --; never in a free ride without one, and a mentorship gives no more (answers 2 and 3 of
+  2026-12-23). Everything else the presence already carried stays as it was.
+- **FR-714-010**: The words exist in ru, kk and en; the desktop app shows the same table (its page is the site's).
+
+## Out of scope
+
+- Whole-ride averages; a figure not in the list (a step's target in a workout together is #715's).
+- Hiding one's own W/kg: shown to everyone, no opt-out (the maintainer, 2026-12-22).
