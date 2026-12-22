@@ -145,7 +145,8 @@ def riders_beside(me: LiveRider, now=None):
     """The others a rider sees on the road -- and rides with: the ones they do not see are not there, nor their wake.
 
     A ride together and the free riders on its route see one another; a race's riders see their race alone, and no
-    one else sees them; a race alone with bots or a workout sees no one. Within a race the page leaves out what its
+    one else sees them -- so does a closed ride together's (closed_rides: specs/716-invite-only-virtual-rides); a race
+    alone with bots or a workout sees no one. Within a race the page leaves out what its
     rules keep apart: another category riding apart, a time trial's others unless shown as ghosts (js/group-ride.js).
     """
     if me.status != LiveRider.Status.RIDE or not me.route:
@@ -158,11 +159,11 @@ def riders_beside(me: LiveRider, now=None):
     free = Q(group__isnull=True, mode=VirtualRide.Kind.FREE)
     group = me.group
     if group is not None:
-        if group.kind == GroupRide.Kind.RIDE:
+        if group.kind == GroupRide.Kind.RIDE and not is_closed(group):
             return others.filter(Q(group_id=group.pk) | free)
         return others.filter(group_id=group.pk)
     if me.mode == VirtualRide.Kind.FREE:
-        return others.filter(free | Q(group__kind=GroupRide.Kind.RIDE))
+        return others.filter(free | Q(group__kind=GroupRide.Kind.RIDE)).exclude(group__in=closed_rides())
     return LiveRider.objects.none()
 
 
