@@ -308,7 +308,8 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-090**: Everything a member or a coach reads or changes on Training is in `/api/v1/training/`: workouts (list,
   read, create, change, delete, copy to a member, files), ready workouts (list, read; the owner creates, changes,
   deletes), FTP (history, proposals, accept), threshold heart rate, weight (log, add, delete), rides from services (sync the
-  week, sync all), progress and records (read) -- with the site's rules (constitution VII).
+  week, sync all; the member's intervals.icu workouts to fetch, fetch one, send one), progress and records (read), the
+  mentor notice (closed) -- with the site's rules (constitution VII).
 - **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
   `/api/v1/virtual-ride/` (the desktop app's token reaches only there), and writes one thing there: the own plan's
   conversion (FR-712-033), which makes "My plan" at most once however many times or from however many devices it is
