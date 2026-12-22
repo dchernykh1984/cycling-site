@@ -293,7 +293,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #watchBar>svg{width:20px;height:20px;flex:none}
 #watchBack{min-height:44px;padding:8px 16px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:var(--hud-ink);font:700 13px/1.2 var(--display);cursor:pointer}
 @media (hover:hover){ #watchBack:hover{background:rgba(255,255,255,.26)} }
-#hud.watching :is(#hrBox,#gearBox,.srcs,#btnLock,#lockRow,.pbox .lki,#avgLine,#coolBanner,#hudFind,#hudTrainer,#demo,#gear,#target,#planList,#segBox,#btnLight){display:none}
+#hud.watching :is(#hrBox,#gearBox,.srcs,#btnLock,#lockRow,.pbox .lki,#avgLine,#coolBanner,#hudFind,#hudTrainer,#demo,#gear,#target,#planList,#segBox,#btnLight,#hudStars){display:none}
 #hud.watching .pbox{box-shadow:none}
 #toast{left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);padding:8px 14px;font-size:14px;border-radius:999px;opacity:0;transition:opacity .3s}
 #toast.show{opacity:1}
