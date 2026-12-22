@@ -59,4 +59,4 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T050 ru / kk / en for the page, the ride, the notices
 - T051 specs/site/training.md; accounts.md, site-shell.md, api.md
 - T052 e2e: page on phone and desktop, coach, ride plan screen, a guest riding a ready workout (the ready reads open
-  without signing in; the role matrix pins it)
+  without signing in, a signed-in member and the app's token still read as themselves; the role matrix pins both)
