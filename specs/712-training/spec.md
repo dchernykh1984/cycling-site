@@ -293,7 +293,7 @@ gone from the ride; the bike's gears stay in its settings.
   browser's settings, which the server keeps with their mass set from the log's latest entry, not logged again, and
   answers as not accepted with that copy -- so the page, by the branch it already has, takes the copy and rides with
   the typed weight. One entry a day: a later change that day replaces it. The member deletes a mistaken entry (on Training and by
-  the API); deleting the latest one writes the ride's copy from the latest one left, with a newer `saved_at`, and with
+  the API); deleting the latest one writes the ride's copy -- where one is kept, as for any change -- from the latest one left, with a newer `saved_at`, and with
   none left the ride's value stays as it is.
 - **FR-712-051**: Training draws the weight log as a chart, from the release on; nothing older is invented. A member
   with no entry is asked to confirm their weight -- one press logs the ride's kept value; with no kept value (the ride
