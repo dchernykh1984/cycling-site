@@ -163,6 +163,21 @@ def test_progress_is_drawn_when_the_week_s_read_from_intervals_icu_fails(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_week_read_that_went_well_says_what_came_and_nothing_failed(page: Page, live_server, member):
+    # (review) a read that went well answers ``failed: []``, which showed an empty "Something went wrong" every time
+    from tests.test_virtual_ride_intervals import _connected
+
+    _connected(member)
+    page.route(
+        "**/api/v1/training/sync/week",
+        lambda route: route.fulfill(status=200, json={"came": 2, "already": 0, "failed": [], "older": None}),
+    )
+    _open(page, live_server, member, "progress/")
+    expect(page.locator(".alert-success")).to_contain_text("From intervals.icu: 2 new rides.")
+    expect(page.locator(".alert-warning")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_with_nothing_logged_the_ride_s_kept_weight_is_logged_with_one_press(page: Page, live_server, member):
     # FR-712-051 (review): a member with no entry is asked to confirm the weight the virtual ride keeps
     from trainer.models import TrainerSettings
