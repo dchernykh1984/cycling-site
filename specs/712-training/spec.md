@@ -174,7 +174,7 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-011**: A step is one of: power (watts, or a share of FTP), a ramp (from one power to another), free, gear
   (chainring and sprocket numbers with a cadence). A power, ramp or free step may ask for a cadence. A block repeats
   its steps 2 to 100 times, one level deep (a block holds no block). A cue says its text at a second of the step it
-  belongs to.
+  belongs to -- kept with that step, repeated with its block, and counted after the repeats (FR-712-012).
 - **FR-712-012**: A workout is checked whole on save: at most 500 steps after its repeats, at most 6 hours, powers 1 to
   3000 W or 1 to 300% FTP, cadences 20 to 200 rpm, at most 200 cues of 200 characters; an error names the field and
   its limit. A member keeps at most 1000 workouts and the site at most 200 ready ones; past that, saving says so.
