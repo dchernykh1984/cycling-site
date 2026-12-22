@@ -105,6 +105,7 @@ function boardRows(all, shown, own) {
     };
     const col = mine ? '#fff' : '#' + r.color.toString(16).padStart(6, '0');
     return '<li class="' + (mine ? 'me' : '') + '"><span class="dot" style="background:' + col + '"></span><span class="nm">' + escapeHTML(r.name) + '</span>'
-      + cols.map(f => '<span class="c">' + cell(f[0]) + '</span>').join('') + '</li>';
+      // every cell escaped: a bib is whatever an event's start list gave (review: one with a tag ran as markup)
+      + cols.map(f => '<span class="c">' + escapeHTML(cell(f[0])) + '</span>').join('') + '</li>';
   }).join('') };
 }

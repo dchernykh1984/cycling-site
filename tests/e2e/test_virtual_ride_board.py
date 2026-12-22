@@ -364,3 +364,15 @@ def test_the_page_sends_its_w_per_kg_and_never_the_weight(page: Page, live_serve
     _trainer_in_its_menu(page, live_server)
     sent = page.evaluate("() => { settings.mass = 64; return [mpWkg({ P: 200 }), mpWkg({}), mpHr()]; }")
     assert sent == [3.13, 0, None], sent
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_bib_is_shown_as_its_text_never_as_markup(page: Page, live_server):
+    # (review) a bib is what an event's start list gave a rider: one holding a tag was put into the table as markup
+    _race_with_bots(page, live_server, board={"fields": {"power": True, "bib": True}})
+    cells = page.evaluate(
+        """() => { bots[0].bib = '<b>7</b>'; updateHUD(readInput(), 0);
+            return [[...document.querySelectorAll('#boardList b')].length,
+                    [...document.querySelectorAll('#boardList li:not(.units) .c')].map(e => e.textContent)]; }"""
+    )
+    assert cells[0] == 0 and "<b>7</b>" in cells[1], cells
