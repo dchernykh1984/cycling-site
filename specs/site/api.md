@@ -198,9 +198,8 @@ and protocols with the event's upload token. The API has no language prefix.
    the page sends) and checkpoints (`controls`, at most ten, metres past the start line each, kept in their order once
    each), given with it in `GET /groups`, the join and the lobby (`tests/test_virtual_ride_route_points.py`). A saved ride of a group names
    what the group was -- `group_kind` (`ride`: a ride together, `plan`: a workout together, `race`), `group_mode`
-   (`group`, `itt`) and the
-   race's `event_id`, all null for a ride without one -- since a page saves every group ride as a race
-   (`tests/test_virtual_ride_kinds.py`).
+   (`group`, `itt`) and the race's `event_id`, all null for a ride without one -- since a page saves a ride or a race
+   together as a race, and a workout together as its rider's workout (`tests/test_virtual_ride_kinds.py`).
    A saved ride may carry its track, and with it the rider's RR intervals (`rr`, 220 to 2500 ms each, 422
    otherwise), which send it as a FIT file rather than a TCX; a track's points may each carry the gear after their
    nine values -- `[front_gear, front_teeth, rear_gear, rear_teeth]`, whole, 0 for what is unknown, at most 7 and 31
