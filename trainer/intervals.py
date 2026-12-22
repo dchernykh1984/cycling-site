@@ -334,8 +334,9 @@ def _ride_ftp(connection: IntervalsConnection, key: str) -> int | None:
 
 
 @sensitive_variables("key")
-def planned_workout(user, event_id: int) -> dict:
-    """One planned workout: its steps and cues, the power in watts from the FTP intervals.icu gives it.
+def planned_workout(user, event_id: int, ftp: int | None = None) -> dict:
+    """One planned workout: its steps and cues, the power in watts from ``ftp`` -- the FTP the site rides with, when the
+    member accepted one there (Training, FR-712-034) -- else from the FTP intervals.icu gives it.
 
     Nothing of it is kept: FTP, zones and the workout stay in intervals.icu.
     """
@@ -345,7 +346,7 @@ def planned_workout(user, event_id: int) -> dict:
     listed = _listed(event)
     if listed is None or event.get("category") != "WORKOUT":
         raise NotFoundError("This is not a cycling workout")
-    ftp = _ftp(event.get("icu_ftp")) or _ride_ftp(connection, key)
+    ftp = ftp or _ftp(event.get("icu_ftp")) or _ride_ftp(connection, key)
     missing = "intervals.icu hands out no steps for this workout"
     file = _get(connection, key, f"{path}/download.zwo", missing, accept="*/*")  # a file, not JSON
     try:

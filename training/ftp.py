@@ -29,6 +29,12 @@ def day_of(ride: VirtualRide | ServiceRide) -> datetime.date:
     return ride.ridden_on or timezone.localdate(ride.finished_at, datetime.UTC)  # type: ignore[union-attr]
 
 
+def accepted(user) -> int | None:
+    """The FTP the member or their mentor accepted last, or None."""
+    value = FtpValue.objects.filter(user=user, kind=Kind.ACCEPTED).order_by("-day", "-at").first()
+    return value.watts if value else None
+
+
 def reference(user) -> int | None:
     """The FTP proposals and hard rides are measured against: the accepted one, else intervals.icu's starting value."""
     for kind in (Kind.ACCEPTED, Kind.SERVICE):

@@ -10,7 +10,7 @@ from datetime import date
 from unittest import mock
 
 import requests
-from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 from django.views.debug import ExceptionReporter
 
@@ -273,6 +273,20 @@ class PlannedWorkoutsTests(TestCase):
                 "cues": [{"at_s": 300, "text": "Hold it"}],
             },
         )
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_member_who_accepted_an_ftp_on_the_site_rides_every_workout_with_it(self, call):
+        """One FTP for every workout the ride lists (Training, FR-712-034): the member's accepted one first."""
+        from training.models import FtpValue
+
+        _connected(self.user)
+        FtpValue.objects.create(user=self.user, day=date(2026, 11, 1), watts=300, kind="accepted")
+        call.side_effect = [_json(_EVENT), _file(_SWEET_SPOT)]
+        client = Client()
+        client.force_login(self.user)
+        workout = client.get("/api/v1/virtual-ride/intervals/workouts/9").json()
+        self.assertEqual(workout["ftp_w"], 300)
+        self.assertEqual([s["power_w"] for s in workout["steps"]], [120, 270])  # 40% and 90% of 300
 
     @mock.patch("trainer.intervals.requests.request")
     def test_without_an_ftp_on_the_workout_the_ride_settings_give_it_indoors_first(self, call):
