@@ -232,7 +232,8 @@ worked out anew every 40 m.
   the API already gives (2026-12-22: a room flag nobody read went again). A value added to one of their enums moves it
   too -- a group's kind, a workout together (specs/723-group-workouts): an app released before it would take the new
   kind for a race, so the calls that list groups and open one by its link name the page's version (`?protocol=`) and
-  leave it out for an older one. Two enums of one class name (`Kind`) are one schema in the API's description, the
+  leave it out for an older one; and an app released at the merge, newer than its site till the night's deploy, offers
+  the new kind only once `/me` names it in `APP_FEATURES` (`workout_together`), saying so till then. Two enums of one class name (`Kind`) are one schema in the API's description, the
   other's values standing for both and the pin blind to a value added: a schema's enum gets a name of its own
   (`GroupKind`).
 - A street lamp's pool of light is worked out in the land's and the roads' shaders (`desktop/page/lamplight.js`),
