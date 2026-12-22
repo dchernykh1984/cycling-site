@@ -7695,3 +7695,11 @@ msgstr "Discord бөлмесі клуб серверіндегілердің б�
 #: calendar_app/views.py
 msgid "This ride already has its event."
 msgstr "Бұл заездтің іс-шарасы бұрыннан бар."
+
+#: api/endpoints/virtual_ride.py
+msgid "Cancelling it deletes the event \"%(title)s\" from the calendar: it is its last ride."
+msgstr "Тоқтатсаңыз, «%(title)s» іс-шарасы күнтізбеден жойылады: бұл оның соңғы заезді."
+
+#: api/endpoints/virtual_ride.py
+msgid "Only who may edit the event can cancel its last ride: the event goes with it."
+msgstr "Іс-шараның соңғы заездін тек оны өңдей алатын адам тоқтата алады: іс-шара онымен бірге жойылады."

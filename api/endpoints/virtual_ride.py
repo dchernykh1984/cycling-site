@@ -30,9 +30,10 @@ from accounts.access import needs_email_confirmation
 from accounts.models import User
 from api.auth import AppTokenAuth, OptionalApiTokenAuth, virtual_ride_auth
 from api.schemas import LocalizedStr, localize_field
+from calendar_app import files as event_files
 from calendar_app import schedule
 from calendar_app.models import Competition
-from calendar_app.visibility import can_see
+from calendar_app.visibility import can_manage_or_own, can_see
 from trainer import (
     app_tokens,
     discord,
@@ -1755,18 +1756,40 @@ def leave_group(request, group_id: int):
 
 
 @router.post("/groups/{group_id}/cancel", response=GroupOut, auth=virtual_ride_auth, summary="Cancel a group race")
-def cancel_group(request, group_id: int):
+def cancel_group(request, group_id: int, delete_event: bool = False):
     """A ride or race not started yet; one under way or over keeps what was ridden in it (the maintainer, 2026-12-22;
-    specs/716-invite-only-virtual-rides)."""
+    specs/716-invite-only-virtual-rides). The last of an event's rides still on takes the event with it -- a ride and
+    its event are one --, asked first: 428 naming the event, until ``delete_event`` says yes."""
     group = _open_group(group_id, request.auth)
     if not _runs(group, request.auth):
         raise HttpError(HTTPStatus.FORBIDDEN, _("Only the host can cancel this group race"))
     if group.start_at <= timezone.now():
         raise HttpError(HTTPStatus.CONFLICT, _("This group race has already started"))
+    ending = _ending_event(group)
+    if ending is not None and not can_manage_or_own(request.auth, ending):
+        raise HttpError(
+            HTTPStatus.FORBIDDEN, _("Only who may edit the event can cancel its last ride: the event goes with it.")
+        )
+    if ending is not None and not delete_event:
+        asked = _('Cancelling it deletes the event "%(title)s" from the calendar: it is its last ride.')
+        raise HttpError(HTTPStatus.PRECONDITION_REQUIRED, asked % {"title": ending.title})
     group.cancelled = True
     group.save(update_fields=["cancelled"])
-    schedule.follow_ride(group)  # an event held in it takes its days from the rides it has left (issue #614)
+    if ending is not None:
+        event_files.delete_event(ending)
+    else:
+        schedule.follow_ride(group)  # an event held in it takes its days from the rides it has left (issue #614)
     return _answer(group, request.auth)
+
+
+def _ending_event(group: GroupRide) -> Competition | None:
+    """The event, not deleted, whose last ride still on -- ridden or to come, not cancelled -- is this one: cancelled,
+    it takes the event with it (specs/716-invite-only-virtual-rides). A ride has one event at most."""
+    event = live.events_of(group).filter(is_deleted=False).first()
+    if event is None:
+        return None
+    others = [ride for ride in schedule.rides_of(event) if ride.pk != group.pk and not ride.cancelled]
+    return None if others else event
 
 
 @router.patch("/groups/{group_id}", response=GroupOut, auth=virtual_ride_auth, summary="Change a group race's wind")

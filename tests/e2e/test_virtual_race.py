@@ -827,6 +827,46 @@ def test_an_organizer_s_discord_box_is_kept_sent_with_the_race_shown_on_its_card
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_host_is_asked_before_a_cancel_deletes_the_event_and_a_no_leaves_it(page: Page, live_server):
+    # cancelling an event's last ride deletes the event: the site asks first (428), the page puts the question
+    # (specs/716-invite-only-virtual-rides)
+    _trainer_in_its_menu(page, live_server)
+    said = 'Cancelling it deletes the event "Night ride" from the calendar: it is its last ride.'
+    page.evaluate(
+        """said => {
+            MP.status = 'on'; MP.busy = true; MP.offset = 0; window.cancels = [];
+            Site.post = async path => {
+                if (!path.includes('/cancel')) return {};
+                window.cancels.push(path);
+                if (path.includes('delete_event')) return {};
+                const e = new Error(said); e.status = 428; throw e;
+            };
+            MP.groups = [{ id: 5, kind: 'ride', route: 'center', route_name: 'Center',
+                host: { user_id: 1, name: 'Org' }, is_host: true, is_member: true, members: [], cancelled: false,
+                wind_ms: 0, wind_from_deg: 0, start_at: new Date(Date.now() + 600e3).toISOString(), mode: 'group',
+                loop: true }];
+            renderMP();
+        }""",
+        said,
+    )
+    asked: list[str] = []
+
+    def answer_no(dialog) -> None:
+        asked.append(dialog.message)
+        dialog.dismiss()
+
+    page.once("dialog", answer_no)
+    page.locator(".mp-group .act").click()
+    page.wait_for_function("window.cancels.length === 1 && !MP.acting")
+    assert asked == [said]
+    assert page.evaluate("window.cancels") == ["/groups/5/cancel"]
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator(".mp-group .act").click()
+    page.wait_for_function("window.cancels.length === 3")
+    assert page.evaluate("window.cancels")[1:] == ["/groups/5/cancel", "/groups/5/cancel?delete_event=true"]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_host_is_told_when_the_route_changed_since_the_race_was_gathered(page: Page, live_server):
     """(issue #618, FR-DSK-016) The site keeps the route's shape a race was gathered on, only to tell its host when the
     route changed since: they may cancel it and gather it again. Nobody is refused for it; the site tells the host
