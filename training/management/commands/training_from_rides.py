@@ -87,6 +87,9 @@ class Command(BaseCommand):
                 continue
             try:
                 watts = intervals._ride_ftp(connection, key)
+            except intervals.AskedToWaitError:  # asking on would only be refused: a later run reads the rest (review)
+                self.stdout.write(f"member {connection.user_id}: intervals.icu asks to wait; run this again later")
+                break
             except intervals.IntervalsError as exc:
                 self.stdout.write(f"member {connection.user_id}: intervals.icu: {exc}")
                 continue
