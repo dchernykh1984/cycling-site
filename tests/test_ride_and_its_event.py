@@ -55,6 +55,12 @@ class StartedTests(PairTestCase):
         self.assertEqual(answer.status_code, 409, answer.content)
         self.assertFalse(GroupRide.objects.get(pk=ride).cancelled)
 
+    def test_its_host_leaving_it_alone_once_started_leaves_it_be(self):
+        ride = self.gather()
+        GroupRide.objects.filter(pk=ride).update(start_at=timezone.now() - timedelta(minutes=1))
+        self.assertEqual(self.client_of(self.host).post(f"{API}/groups/{ride}/leave").status_code, 200)
+        self.assertFalse(GroupRide.objects.get(pk=ride).cancelled)
+
     def test_one_still_to_start_is(self):
         ride = self.gather()
         self.assertEqual(self.cancel(ride).status_code, 200)

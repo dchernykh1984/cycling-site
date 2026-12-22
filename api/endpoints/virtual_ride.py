@@ -1738,7 +1738,8 @@ def leave_group(request, group_id: int):
             # the next who joined and is still in it: one who left it for good runs it no more than they ride it
             heir = group.memberships.filter(left_at__isnull=True).order_by("joined_at", "pk").first()
             if heir is None:
-                group.cancelled = True
+                # alone, they take off one still to start: a started one keeps what was ridden in it (specs/716)
+                group.cancelled = group.start_at > timezone.now()
             else:
                 group.host_id = heir.user_id
             group.save(update_fields=["cancelled", "host"])
