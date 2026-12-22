@@ -172,7 +172,9 @@ gone from the ride; the bike's gears stay in its settings.
 ### Workouts
 
 - **FR-712-010**: A workout has a name (the author's own words, one language), an optional date, an optional sport
-  (`calendar_app.DisciplineCategory`), its steps and cues, who made it, who changed it last and when.
+  (`calendar_app.DisciplineCategory`), its steps and cues, who made it, who changed it last and when. The member or
+  their mentor deletes a workout, and it is erased (the rule constitution IX asks the area to state); rides done with
+  it keep their sums and lose only the link to it.
 - **FR-712-011**: A step is one of: power (watts, or a share of FTP), a ramp (from one power to another), free, gear
   (chainring and sprocket numbers with a cadence). A power, ramp or free step may ask for a cadence. A block repeats
   its steps 2 to 100 times, one level deep (a block holds no block). A cue says its text at a second of the step it
