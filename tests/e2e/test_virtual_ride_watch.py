@@ -260,6 +260,15 @@ def test_the_eye_is_said_in_words_over_the_table(page: Page, live_server):
     legend = page.locator("#board .bh-watch")
     expect(legend).to_be_visible()
     expect(legend).to_contain_text(page.evaluate("t('watch.row')"))
+    # watching the one rider there is to watch, no eye shows: no word for one (review of #715, cycle 2); the member's
+    # own row, a way back, wears no sign of its own -- "Back to me" says it in words under the figures
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(legend).to_be_hidden()
+    assert page.locator("#boardList button.row[data-uid='me'] .act").inner_html() == ""
+    page.locator("#watchBack").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(legend).to_be_visible()
     page.evaluate("() => { bots.forEach(b => { b.watchable = false; }); updateHUD(readInput(), 0); }")
     expect(legend).to_be_hidden()
 

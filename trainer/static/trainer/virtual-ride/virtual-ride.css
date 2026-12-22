@@ -249,7 +249,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* the eye said in words over the table (the interface's rule 8: no icon carries its meaning alone), where it has one */
 #board .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #board .bh-watch{display:none;align-items:center;gap:4px;white-space:nowrap}
-#board.can-watch .bh-watch{display:inline-flex}
+#board.has-eye .bh-watch{display:inline-flex}
 #board .bh-watch svg{width:1.1em;height:1.1em;align-self:center}
 #board button.row{border:0;margin:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;pointer-events:auto}
 @media (hover:hover){ #board button.row:hover{background:rgba(255,255,255,.16)} }
