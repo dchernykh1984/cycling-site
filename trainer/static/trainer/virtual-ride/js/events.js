@@ -82,10 +82,6 @@ $('#plFront').onchange = e => { settings.plan.front = e.target.value; savePlan()
 $('#plCass').onchange = e => { settings.plan.cass = e.target.value; savePlan(); renderPlanEditor(); updateModeUI(); };
 $('#plFrontCustom').onchange = e => { const a = parseTeeth(e.target.value, 20, 60).sort((x, y) => x - y).slice(0, 3); if (a.length) { settings.plan.frontCustom = a; savePlan(); } renderPlanEditor(); updateModeUI(); };
 $('#plCassCustom').onchange = e => { const a = parseTeeth(e.target.value, 9, 52).sort((x, y) => y - x).slice(0, 13); if (a.length >= 2) { settings.plan.cassCustom = a; savePlan(); } else btHint(t('bt.twoSprockets'), true); renderPlanEditor(); updateModeUI(); };
-$('#plStartF').onchange = e => shiftPlan(+e.target.value - settings.plan.steps[0].f, 0);
-$('#plStartR').onchange = e => shiftPlan(0, +e.target.value - settings.plan.steps[0].r);
-$('#plAdd').onclick = () => { const st = settings.plan.steps, l = st[st.length - 1]; st.push({ f: l.f, r: Math.min(bikeR().length, l.r + 1), cad: l.cad, min: l.min }); savePlan(); renderPlanEditor(); };
-$('#plTpl').onclick = () => { const d = defaultPlan(); settings.plan.steps = d.steps; savePlan(); renderPlanEditor(); };
 // what ERG holds: the trainer's own power, or the ride's leading one (ErgMatch), kept with the settings
 $('#ergBy').addEventListener('change', () => { settings.ergBy = $('#ergBy').value; saveSettings(); Trainer.last = -10; });
 // What the pause offers, the same three whatever the ride and its moment (the maintainer, 2026-12-07): back to the

@@ -1,87 +1,170 @@
 'use strict';
-/* ---------------- Workouts planned in intervals.icu (issue #471): picked on the plan screen, ridden by power ---------------- */
-// The list is read when the page learns the member connected intervals.icu, and a workout's steps when it is
-// picked: the site keeps neither, nor the FTP they were turned into watts with. The page remembers only which
-// one was picked (settings.planIcu), so a reload picks it again while it is still planned.
+/* ---------------- The plan screen: the workouts a plan ride rides (Training, issue #712; intervals.icu, #471) ----------------- */
+// Three lists, read when the page learns who rides: the member's own workouts of the site for their eight days and the
+// undated ones (Training), the workouts planned in intervals.icu that are not the site's own sent there, and the
+// site's ready workouts, grouped behind a button -- a guest's only list. Every workout comes with its steps expanded
+// in watts with the one FTP the site rides with (FR-712-034); one by FTP with none comes greyed, saying why. The page
+// remembers which one was picked (settings.planPick), so a reload picks it again while it is still listed.
 const Icu = { list: null, failed: '', plan: null, pickFailed: '' };
-// the rider's own today, as their calendar at intervals.icu counts days
+const Train = { list: null, ready: null, failed: '', readyFailed: '', readyOpen: false };
+const READY_GROUPS = { ftp_test: () => t('ready.ftp_test'), base: () => t('ready.base'), cadence_gears: () => t('ready.cadence_gears') };
+const AHEAD_DAYS = 8; // the rider's own today and the seven days after it
+// the rider's own today, as their calendar counts days
 const localDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 // a planned day (YYYY-MM-DD) in the words of the page: the weekday, the day and the month
 function fmtDay(iso) {
   const [y, m, d] = String(iso).split('-').map(Number);
   return y && m && d ? new Date(y, m - 1, d).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
 }
+const signedIn = () => !!(Records.me && Records.me.authenticated);
 function icuOn() { const who = Records.me; return !!(who && who.authenticated && who.intervals_connected); }
-// the workout picked to ride, or null for the own plan by gears and cadence
-function icuPicked() { return icuOn() && settings.planIcu != null ? settings.planIcu : null; }
-async function loadIcuWorkouts() {
-  if (!icuOn()) { renderIcu(); return; }
-  Icu.list = null; Icu.failed = ''; renderIcu();
-  try { Icu.list = await Site.get('/intervals/workouts?oldest=' + localDay(new Date())); } catch (e) { Icu.list = []; Icu.failed = e.message; }
-  // a workout picked before and no longer planned gives way to the own plan
-  if (Icu.list.some(w => w.id === settings.planIcu)) pickIcu(settings.planIcu); else pickIcu(null);
+// what is picked: { src: 'site' | 'ready' | 'icu', id }, or null -- an intervals.icu workout picked before Training
+// came (settings.planIcu) still picked
+function picked() {
+  if (!settings.planPick && settings.planIcu != null) settings.planPick = { src: 'icu', id: settings.planIcu };
+  const p = settings.planPick;
+  if (!p) return null;
+  if ((p.src === 'site' || p.src === 'icu') && !signedIn()) return null;
+  if (p.src === 'icu' && !icuOn()) return null;
+  return p;
+}
+const isPicked = (src, id) => { const p = picked(); return !!p && p.src === src && p.id === id; };
+// the rider's eight days by their own calendar: the site's window is wider, by its own date
+function inMyDays(day) {
+  const from = new Date(), to = new Date(); to.setDate(to.getDate() + AHEAD_DAYS - 1);
+  return day >= localDay(from) && day <= localDay(to);
+}
+// the site's own workouts as listed here: undated ones, and dated ones in the rider's eight days
+const siteListed = () => (Train.list || []).filter(w => !w.date || inMyDays(w.date));
+// intervals.icu's that are the site's own -- sent from it, or brought to it -- show once, as the site's
+const icuListed = () => { const ours = new Set((Train.list || []).map(w => w.intervals_event_id).filter(Boolean)); return (Icu.list || []).filter(w => !ours.has(w.id)); };
+async function loadPlanLists() {
+  Train.failed = Train.readyFailed = ''; Icu.failed = '';
+  const reads = [];
+  // an app newer than its site: no Training there yet (FR-DSK-026), its lists left out until the site has it
+  if (siteBehind('training')) { Train.ready = []; Train.list = []; Icu.list = icuOn() ? null : []; }
+  else reads.push(Site.get('/training/ready').then(r => { Train.ready = r; }, e => { Train.ready = []; Train.readyFailed = e.message; }));
+  if (signedIn() && !siteBehind('training')) reads.push(Site.get('/training/workouts').then(r => { Train.list = r; }, e => { Train.list = []; Train.failed = e.message; }));
+  else Train.list = [];
+  if (icuOn()) reads.push(Site.get('/intervals/workouts?oldest=' + localDay(new Date())).then(r => { Icu.list = r; }, e => { Icu.list = []; Icu.failed = e.message; }));
+  else Icu.list = [];
+  renderIcu();
+  await Promise.all(reads);
+  // a workout picked before and no longer listed gives way: the rider picks again
+  const p = picked();
+  const still = p && (p.src === 'site' ? siteListed() : p.src === 'ready' ? Train.ready : icuListed()).some(w => w.id === p.id);
+  if (p && !still) settings.planPick = null;
+  if (p && still && p.src === 'icu') pickIcu(p.id); else renderIcu();
+}
+function pick(src, id) {
+  settings.planPick = id == null ? null : { src, id }; delete settings.planIcu; saveSettings();
+  if (src === 'icu' && id != null) pickIcu(id); else renderIcu();
 }
 async function pickIcu(id) {
-  settings.planIcu = id; saveSettings(); Icu.plan = null; Icu.pickFailed = ''; renderIcu();
-  if (id == null) return;
+  Icu.plan = null; Icu.pickFailed = ''; renderIcu();
   try {
     const w = await Site.get('/intervals/workouts/' + id);
-    if (settings.planIcu !== id) return; // another was picked while this one loaded
-    Icu.plan = { name: w.name, ftp: w.ftp_w, cues: w.cues, steps: w.steps.map(s => ({ min: s.duration_s / 60, w: s.power_w, w2: s.power_end_w, cad: s.cadence_rpm })) };
-  } catch (e) { if (settings.planIcu === id) Icu.pickFailed = e.message; }
+    if (!isPicked('icu', id)) return; // another was picked while this one loaded
+    // its cues, said from the workout's start, go each to the step they fall in, at their seconds into it
+    let from = 0;
+    const steps = w.steps.map(s => { const at = from; from += s.duration_s; return { min: s.duration_s / 60, w: s.power_w, w2: s.power_end_w, cad: s.cadence_rpm,
+      cues: (w.cues || []).filter(c => c.at_s >= at && c.at_s < from).map(c => ({ at_s: c.at_s - at, text: c.text })) }; });
+    Icu.plan = { name: w.name, ftp: w.ftp_w, steps };
+  } catch (e) { if (isPicked('icu', id)) Icu.pickFailed = e.message; }
   renderIcu();
 }
+// a workout's row: its name, its day or none, its length; greyed when it rides by an FTP there is not
+function option(box, src, w, name, meta) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'route'; b.setAttribute('aria-pressed', isPicked(src, w.id) ? 'true' : 'false');
+  b.innerHTML = '<b></b><span class="meta"></span>'; b.querySelector('b').textContent = name; b.querySelector('.meta').textContent = meta;
+  if (w.needs_ftp) { b.disabled = true; b.querySelector('.meta').textContent = meta + ' · ' + (signedIn() ? t('plan.needsFtp') : t('plan.needsSignIn')); }
+  b.onclick = () => pick(src, w.id); box.appendChild(b);
+}
+const workoutLen = steps => { const timed = steps.reduce((a, s) => a + (s.min != null ? s.min * 60 : 0), 0); return fmtTime(timed) + (steps.some(s => s.min == null) ? '+' : ''); };
+function heading(box, text) { const h = document.createElement('p'); h.className = 'hint'; h.textContent = text; box.appendChild(h); }
 function renderIcu() {
-  const on = icuOn(), picked = icuPicked();
-  $('#plIcu').classList.toggle('hidden', !on); $('#plOwn').classList.toggle('hidden', picked != null);
-  if (on) {
-    $('#plIcuHint').textContent = Icu.list == null ? t('icu.loading') : Icu.failed ? t('icu.failed', { msg: Icu.failed }) : Icu.list.length ? t('icu.list') : t('icu.none');
-    const box = $('#plIcuList'); box.textContent = '';
-    const option = (id, name, meta) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'route'; b.setAttribute('aria-pressed', id === picked ? 'true' : 'false');
-      b.innerHTML = '<b></b><span class="meta"></span>'; b.querySelector('b').textContent = name; b.querySelector('.meta').textContent = meta;
-      b.onclick = () => pickIcu(id); box.appendChild(b);
-    };
-    option(null, t('plan.mine'), '');
-    (Icu.list || []).forEach(w => option(w.id, w.name || '—', fmtDay(w.date) + (w.duration_s ? ' · ' + fmtTime(w.duration_s) : '')));
-    const chosen = (Icu.list || []).find(w => w.id === picked), name = chosen ? chosen.name : '';
-    $('#plIcuInfo').textContent = picked == null ? '' : Icu.pickFailed ? t('icu.pickFailed', { name, msg: Icu.pickFailed }) : !Icu.plan ? t('icu.loadingOne', { name })
-      : t('icu.picked', { name: Icu.plan.name, n: Icu.plan.steps.length, t: fmtTime(planSeconds(Icu.plan.steps)) }) + (Icu.plan.ftp ? t('icu.ftp', { w: Icu.plan.ftp }) : '');
+  const box = $('#plIcuList'), member = signedIn(), p = picked(), lang = LANG.slice(0, 2);
+  $('#plIcu').classList.remove('hidden');
+  box.textContent = '';
+  // the member's own, by day, then the undated
+  const own = siteListed().slice().sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1);
+  if (member) {
+    heading(box, t('plan.yours'));
+    if (!own.length) heading(box, Train.list == null ? t('icu.loading') : Train.failed ? t('icu.failed', { msg: Train.failed }) : t('plan.noneYours'));
+    own.forEach(w => option(box, 'site', w, w.name, (w.date ? fmtDay(w.date) : t('plan.noDate')) + ' · ' + workoutLen(w.steps)));
   }
+  if (icuOn()) {
+    heading(box, Icu.list == null ? t('icu.loading') : Icu.failed ? t('icu.failed', { msg: Icu.failed }) : icuListed().length ? t('icu.list') : t('icu.none'));
+    icuListed().forEach(w => option(box, 'icu', w, w.name || '—', fmtDay(w.date) + (w.duration_s ? ' · ' + fmtTime(w.duration_s) : '')));
+  }
+  // the ready ones, behind their button, in their groups
+  const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'btn'; toggle.textContent = t('plan.readyOpen');
+  toggle.setAttribute('aria-expanded', Train.readyOpen || !member ? 'true' : 'false');
+  toggle.onclick = () => { Train.readyOpen = !Train.readyOpen; renderIcu(); };
+  box.appendChild(toggle);
+  if (Train.readyOpen || !member) {
+    if (Train.ready == null) heading(box, t('icu.loading'));
+    else if (Train.readyFailed) heading(box, t('icu.failed', { msg: Train.readyFailed }));
+    Object.keys(READY_GROUPS).forEach(group => {
+      const rows = (Train.ready || []).filter(r => r.group === group);
+      if (!rows.length) return;
+      heading(box, READY_GROUPS[group]());
+      rows.forEach(r => option(box, 'ready', r, r.name[lang] || r.name.en, workoutLen(r.steps)));
+    });
+  }
+  const chosen = chosenPlan();
+  $('#plIcuHint').textContent = member ? t('plan.pick') : t('plan.pickGuest');
+  $('#plIcuInfo').textContent = !p ? '' : p.src === 'icu' ? (Icu.pickFailed ? t('icu.pickFailed', { name: icuName(p.id), msg: Icu.pickFailed }) : !Icu.plan ? t('icu.loadingOne', { name: icuName(p.id) })
+    : t('icu.picked', { name: Icu.plan.name, n: Icu.plan.steps.length, t: workoutLen(Icu.plan.steps) }) + (Icu.plan.ftp ? t('icu.ftp', { w: Icu.plan.ftp }) : ''))
+    : chosen ? t('icu.picked', { name: chosen.name, n: chosen.steps.length, t: workoutLen(chosen.steps) }) + (chosen.ftp ? t('plan.ftpSite', { w: chosen.ftp }) : '') : '';
   renderPlanChart(); if (phase === 'menu') renderStartSum();
 }
-const planSeconds = steps => steps.reduce((a, s) => a + s.min * 60, 0);
-// what a plan ride rides: the picked workout once loaded, else the own plan
+const icuName = id => { const w = (Icu.list || []).find(x => x.id === id); return w ? w.name : ''; };
+// the picked workout of the site's, as the ride rides it: its expanded steps, its name, which it is
+function chosenPlan() {
+  const p = picked(), lang = LANG.slice(0, 2);
+  if (!p || p.src === 'icu') return null;
+  const w = ((p.src === 'site' ? Train.list : Train.ready) || []).find(x => x.id === p.id); // none yet before the lists come
+  if (!w || w.needs_ftp) return null;
+  return { name: typeof w.name === 'string' ? w.name : (w.name[lang] || w.name.en), steps: w.steps, ftp: w.ftp_w, from: p.src === 'site' ? { workout_id: w.id } : { ready_id: w.id } };
+}
+const planSeconds = steps => steps.reduce((a, s) => a + (s.min != null ? s.min * 60 : 0), 0);
+// what a plan ride rides: the picked workout once there, with which it is for the ride's save; null while none is
 function planToRide() {
-  return icuPicked() != null && Icu.plan ? { steps: Icu.plan.steps, cues: Icu.plan.cues, name: Icu.plan.name } : { steps: settings.plan.steps, cues: [], name: null };
+  const p = picked();
+  if (p && p.src === 'icu') return Icu.plan ? { steps: Icu.plan.steps, name: Icu.plan.name, from: {} } : null;
+  return chosenPlan();
 }
 // The plan to ride under the plan screen, a bar a step: as long as the step and as high as its target -- the power
-// where the plan sets one (a ramp a slope; a step without a target no bar), else the cadence -- titled with both
+// where the plan sets one (a ramp a slope; a step without a target no bar), else the cadence -- titled with both; a
+// step of metres or an open one drawn as long as a minute, its length said in its title
 function renderPlanChart() {
-  const plan = planWaits() ? null : planToRide(), steps = plan ? plan.steps.filter(s => s.min > 0) : [];
+  const plan = planToRide(), steps = plan ? plan.steps : [];
+  const secs = s => s.min != null ? s.min * 60 : 60;
   const byPower = steps.some(s => s.w != null), of = s => byPower ? [s.w, s.w2 != null ? s.w2 : s.w] : [s.cad, s.cad];
   const vals = steps.flatMap(of).filter(v => v != null), hi = Math.max(0, ...vals), lo = Math.min(...vals);
   $('#plChart').classList.toggle('hidden', !(hi > 0));
   if (!(hi > 0)) return;
-  const W = 600, H = 80, total = planSeconds(steps), unit = byPower ? t('u.w') : t('u.rpm');
+  const W = 600, H = 80, total = steps.reduce((a, s) => a + secs(s), 0), unit = byPower ? t('u.w') : t('u.rpm');
   const y = v => H - v / hi * (H - 4);
   const svg = $('#plChartSvg'), make = (name, parent) => parent.appendChild(document.createElementNS('http://www.w3.org/2000/svg', name));
   svg.textContent = '';
   let x = 0;
   steps.forEach(s => {
-    const w = s.min * 60 / total * W, [a, b] = of(s);
+    const w = secs(s) / total * W, [a, b] = of(s);
     if (a != null) {
       const bar = make('polygon', svg);
       bar.setAttribute('points', [x, H, x, y(a), x + w, y(b), x + w, H].map(n => +n.toFixed(1)).join(' '));
-      make('title', bar).textContent = fmtTime(s.min * 60) + ' · ' + (a === b ? a : a + '–' + b) + ' ' + unit;
+      make('title', bar).textContent = stepLen(s) + ' · ' + (a === b ? a : a + '–' + b) + ' ' + unit;
     }
     x += w;
   });
-  const said = { v: lo === hi ? hi : lo + '–' + hi, u: unit, t: fmtTime(total) };
+  const said = { v: lo === hi ? hi : lo + '–' + hi, u: unit, t: workoutLen(steps) };
   $('#plChartCap').textContent = byPower ? t('plan.chartPower', said) : t('plan.chartCad', said);
 }
-// a picked workout still loading, or one that failed to: no plan ride starts until it is there or another is picked
-const planWaits = () => icuPicked() != null && !Icu.plan;
+// nothing picked, or a picked one still loading or failed to: no plan ride starts until there is one
+const planWaits = () => planToRide() == null;
 function planSummary() {
-  return icuPicked() != null && Icu.plan ? t('sum.icu', { name: Icu.plan.name, t: fmtTime(planSeconds(Icu.plan.steps)) }) : t('sum.plan', { t: fmtTime(planTotalMin() * 60) });
+  const plan = planToRide();
+  return plan ? t('sum.icu', { name: plan.name, t: workoutLen(plan.steps) }) : t('sum.pick');
 }

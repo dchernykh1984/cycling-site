@@ -18,6 +18,14 @@ function showServerRecords(keys, ride, peaks) {
   box.innerHTML = items.length ? '<b>' + t('rec.newInProfile') + '</b><ul>' + items.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '';
   box.classList.toggle('hidden', !items.length);
 }
+// what an FTP test ridden came to (Training, FR-712-031): the FTP proposed, the same one, or why none -- under the records
+function showFtpTest(test) {
+  if (!test) return;
+  const said = test.watts != null ? (test.proposed ? t('res.ftpProposed', { w: test.watts }) : t('res.ftpSame', { w: test.watts }))
+    : test.why === 'demo' ? t('res.ftpDemo') : test.why === 'estimated' ? t('res.ftpEstimated') : t('res.ftpNoResult');
+  const box = $('#resRec'), line = document.createElement('p');
+  line.className = 'ftp-test'; line.textContent = said; box.appendChild(line); box.classList.remove('hidden');
+}
 // one ride of the history from the site's fields: the site's own rides, and the desktop app's still on its computer
 // (their client id for an id)
 const historyEntry = h => ({ id: h.id != null ? 's' + h.id : 'c' + h.client_id, date: Date.parse(h.finished_at), kind: h.kind === 'race' ? undefined : h.kind, held: heldOf(h.group_kind, h.group_mode), route: h.route, time: h.duration_s, avgSpeed: h.avg_speed_kmh, avgPower: h.avg_power_w || 0, place: h.place || 1, of: h.field_size || 1, demo: h.power_source === 'demo', wind: h.wind_ms ? { ms: h.wind_ms, from: h.wind_from_deg } : null, startM: h.start_m || 0, finishM: h.finish_m ?? null });
