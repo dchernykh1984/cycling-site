@@ -185,6 +185,26 @@ def test_a_watchable_row_and_the_way_back_are_big_enough_to_click(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_table_keeps_its_eye_column_while_a_watchable_rider_rides_beyond_its_rows(page: Page, live_server):
+    """Review of #715, cycle 1: the column came and went as a watchable rider rode in and out of the seven rows, the
+    names narrowing under the eye."""
+    _riding_beside_them(page, live_server)
+    page.evaluate(
+        """() => {
+            // six riders just ahead of the member, Boris far ahead of them: out of the seven rows around the member
+            MP.riders.push(...[1, 2, 3, 4, 5, 6].map(i => ({ user_id: 10 + i, name: 'R' + i, route: world.route.id,
+                distance_m: me.s + 10 * i, speed_ms: 9, lane_m: 2, power_w: 150, cadence_rpm: 80, age_s: 0,
+                watchable: false, group_id: null })));
+            MP.riders[0].distance_m = me.s + 2000;
+            mpSyncRemotes(); drawFrame(100); drawFrame(100);
+        }"""
+    )
+    expect(page.locator("#boardList li:not(.units)")).to_have_count(7)
+    expect(page.locator("#boardList button.row")).to_have_count(0)
+    assert page.evaluate("$('#board').classList.contains('can-watch')")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
     """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
     own rider far off, and the member's own count of stars stood over another's ride."""
