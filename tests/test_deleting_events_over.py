@@ -13,6 +13,7 @@ from accounts.models import User
 from calendar_app.models import Competition
 from locations.models import Location
 from registrations.tests import make_open_competition, make_user
+from trainer.models import GroupRide
 
 API = "/api/v1/virtual-ride"
 
@@ -138,6 +139,59 @@ class MovingAnEventOverAheadTests(TestCase):
         self.admin.api_token = uuid.uuid4()
         self.admin.save(update_fields=["api_token"])
         self.assertEqual(self.patch(self.admin, date_start=_days_from_today(2).isoformat()).status_code, 200)
+
+
+class OwnRowsOfAnEventOverTests(TestCase):
+    """An event held in a virtual ride offers its own rows up to the day after its ride's: one there, added once the
+    event is over, would stretch its days to today and leave it its author's to delete (review, cycle 10)."""
+
+    def setUp(self):
+        self.author = make_user("rows", role=User.Role.ORGANIZER, first_name="Rows", last_name="Rider")
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        start = (timezone.now() - datetime.timedelta(days=1)).replace(hour=12, minute=0, second=0, microsecond=0)
+        ride = GroupRide.objects.create(
+            route="granfondo", route_name="G", kind=GroupRide.Kind.RIDE, host=self.author, start_at=start
+        )
+        self.day = start.astimezone(datetime.UTC).date()  # its place has no coordinates: UTC
+        self.event = make_open_competition(submitted_by=self.author, date_start=self.day, virtual_ride=ride.pk)
+
+    def _days(self):
+        event = Competition.objects.get(pk=self.event.pk)
+        return event.date_start, event.last_day
+
+    def test_its_row_on_the_day_after_does_not_move_it_ahead_through_the_api(self):
+        answer = Client().patch(
+            f"/api/v1/competitions/{self.event.pk}",
+            {"schedule": [{"source": "event", "day": 2, "time": "10:00"}]},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.author.api_token}",
+        )
+        self.assertEqual(answer.status_code, 403, answer.content)
+        self.assertEqual(self._days(), (self.day, self.day))
+
+    def test_nor_on_its_edit_page(self):
+        client = Client()
+        client.force_login(self.author)
+        payload = {
+            "title_ru": "Rows",
+            "date_start": self.day.isoformat(),
+            "materials-TOTAL_FORMS": "0",
+            "materials-INITIAL_FORMS": "0",
+            "materials-MIN_NUM_FORMS": "0",
+            "materials-MAX_NUM_FORMS": "1000",
+            "schedule-TOTAL_FORMS": "1",
+            "schedule-INITIAL_FORMS": "0",
+            "schedule-MIN_NUM_FORMS": "0",
+            "schedule-MAX_NUM_FORMS": "1000",
+            "schedule-0-day": "2",
+            "schedule-0-time": "10:00",
+            "schedule-0-text_ru": "Awards",
+        }
+        page = client.post(reverse("competition_edit", args=[self.event.pk]), payload)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("date_start", page.context["form"].errors)
+        self.assertEqual(self._days(), (self.day, self.day))
 
 
 class IsOverTests(TestCase):
