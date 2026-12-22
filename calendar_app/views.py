@@ -1068,7 +1068,10 @@ class CompetitionDetailView(View):
             # can see the event at all -- the links are public pages, not a manager's business.
             "materials": competition.materials.all(),
             # the voice room of its virtual race, beside the button that opens the race (trainer.discord)
-            "discord_room_url": discord.room_of(competition) if competition.virtual_ride else "",
+            "discord_room_url": (room := discord.room_of(competition) if competition.virtual_ride else ""),
+            # a closed event's room is open to everyone on the club's server all the same: who edits it is told so
+            # (specs/716-invite-only-virtual-rides, FR-007)
+            "discord_room_public": bool(room) and can_edit and (competition.invite_only or competition.is_hidden),
             "show_upload_token": can_edit,
             "fpg_config": (fpg_config := fpg.may_download(request.user, competition) and fpg.offered(competition)),
             # a virtual race's config reads its data from the site, another event's from the referee's disk

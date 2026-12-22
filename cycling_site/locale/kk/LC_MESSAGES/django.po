@@ -7684,10 +7684,10 @@ msgstr "Заездтер"
 msgid "Nobody rode the virtual ride in this period."
 msgstr "Бұл кезеңде виртуалды заездте ешкім жүрмеді."
 
-#: api/endpoints/virtual_ride.py
-msgid "No Discord room was opened: the event is by invitation, and everyone on the club's Discord server would see the room."
-msgstr "Discord бөлмесі ашылмады: іс-шара шақыру бойынша, ал клубтың Discord серверіндегі бөлмені оның барлық қатысушылары көрер еді."
-
 #: ratings/templates/ratings/person.html
 msgid "A closed event"
 msgstr "Жабық іс-шара"
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "The Discord room is open to everyone on the club's server: the site only hides its link from those the event is closed to."
+msgstr "Discord бөлмесі клуб серверіндегілердің бәріне ашық: сайт оның сілтемесін тек іс-шараға кіре алмайтындардан жасырады."
