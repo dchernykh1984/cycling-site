@@ -102,7 +102,8 @@ function boardRows(all, shown, own) {
       if (k === 'gapT') return mine ? '' : boardSigned(Math.round((r.s - me.s) / Math.max((r.v + me.v) / 2, 3)));
       if (k === 'gapM') return mine ? '' : boardSigned(Math.round(r.s - me.s));
       if (k === 'height') return mine ? '' : boardSigned(Math.round(sampleAt(T, r.s, {}).y - myY));
-      if (k === 'ridden') return numF(Math.max(0, r.s - world.S0) / 1000, 1);
+      // another member's from their own start, as their page sent it (an older page sends none); a bot started here
+      if (k === 'ridden') { const m = r.remote ? r.riddenM ?? null : Math.max(0, r.s - world.S0); return boardNum(m == null ? null : m / 1000, 1); }
       // to the finish where the ride has one -- a race to its finish -- and the place in a race, by the table's order
       if (k === 'toFinish') return rideMode === 'race' && !world.endless && isFinite(world.FIN) ? numF(Math.max(0, world.FIN - r.s) / 1000, 1) : '—';
       // not in a time trial -- its riders start apart, who is ahead on the road is not ahead on time -- nor in a ride

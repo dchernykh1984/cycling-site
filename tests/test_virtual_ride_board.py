@@ -61,6 +61,11 @@ class FiguresTests(ClosedRideTestCase):
         self.ride_with(self.invited, None, heart_rate_bpm=151)
         self.assertIsNone(self.ride_with(self.stranger, None)[self.invited.pk]["heart_rate_bpm"])
 
+    def test_a_rider_s_metres_from_their_own_start_go_to_everyone(self):
+        # (review) another rider's start is not the reader's: what they rode comes from their own page
+        self.ride_with(self.invited, None, ridden_m=5321.4)
+        self.assertEqual(self.ride_with(self.stranger, None)[self.invited.pk]["ridden_m"], 5321.4)
+
     def test_figures_out_of_range_are_refused_and_none_is_none(self):
         state = {"status": "ride", "route": "granfondo", "mode": "free", "distance_m": 10, "heart_rate_bpm": 300}
         self.assertEqual(

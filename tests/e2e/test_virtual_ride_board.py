@@ -453,3 +453,18 @@ def test_at_1200_by_720_the_table_with_its_units_keeps_clear_of_the_panels(page:
         box = page.locator(other).first.bounding_box()
         assert box is None or not _intersect(board_box, box), (other, board_box, box)
     assert board_box["y"] + board_box["height"] <= 720
+
+
+@pytest.mark.django_db(transaction=True)
+def test_another_member_s_ridden_is_theirs_from_their_own_start(page: Page, live_server):
+    # (review) a member who started elsewhere was shown the distance from this rider's start
+    _race_with_bots(page, live_server, board={"fields": {"power": True, "ridden": True}})
+    cells = page.evaluate(
+        """() => { bots[0].remote = true; bots[0].riddenM = 4321; bots[1].remote = true; bots[1].riddenM = null;
+            updateHUD(readInput(), 0);
+            const rows = [...document.querySelectorAll('#boardList li:not(.units)')];
+            const of = b => rows.find(li => li.querySelector('.nm').textContent === b.name)
+                .querySelector('.c:nth-child(4)').textContent;
+            return [of(bots[0]), of(bots[1])]; }"""
+    )
+    assert cells == ["4.3", "\u2014"], cells  # an older page sends none
