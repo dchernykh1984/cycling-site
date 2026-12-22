@@ -84,6 +84,15 @@ def test_a_ramp_test_is_proposed_and_stands_until_a_later_ride_changes_the_estim
 
 
 @pytest.mark.django_db
+def test_with_intervals_icu_s_ftp_alone_a_test_is_proposed_whatever_it_is():
+    # FR-712-041 (review of the articles): the starting value is no accepted FTP -- a test within 1% of it is proposed
+    member = _member()
+    ftp.service_ftp(member, 300, DAY)
+    proposed = ftp.test_ridden(member, _ride(member, p60=401), FtpTestRule.RAMP)
+    assert proposed.watts == 301 and proposed.proposed
+
+
+@pytest.mark.django_db
 def test_accepting_the_waiting_proposal_makes_it_the_ftp():
     member = _member()
     proposal = ftp.test_ridden(member, _ride(member, p60=400), FtpTestRule.RAMP)
