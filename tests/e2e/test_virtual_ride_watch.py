@@ -47,7 +47,7 @@ def test_a_rider_the_member_may_watch_is_watched_through_their_eyes_and_left_by_
     # Boris's row alone is a button; Vera's and the member's own are rows to read
     expect(page.locator("#boardList button.row")).to_have_count(1)
     assert page.locator("#boardList button.row").get_attribute("data-uid") == "5"
-    assert (page.locator("#boardList button.row").text_content() or "").startswith("Boris")
+    assert page.locator("#boardList button.row .nm").text_content() == "Boris"
     page.locator("#boardList button.row").click()
     page.evaluate("drawFrame(100); drawFrame(100)")
 
