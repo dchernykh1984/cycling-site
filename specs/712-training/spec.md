@@ -172,7 +172,10 @@ gone from the ride; the bike's gears stay in its settings.
   its steps 2 to 100 times. A cue says its text at a second of the step it belongs to.
 - **FR-712-012**: A workout is checked whole on save: at most 500 steps after its repeats, at most 6 hours, powers 1 to
   3000 W or 1 to 300% FTP, cadences 20 to 200 rpm, at most 200 cues of 200 characters; an error names the field and
-  its limit.
+  its limit. A member keeps at most 1000 workouts and the site at most 200 ready ones; past that, saving says so.
+- **FR-712-016**: intervals.icu is asked as the ride's reads are now (`trainer.intervals._allowed`): the week's rides at
+  most once in 10 minutes for a member, the whole history at most once an hour; a refused read says when to try
+  again, and Training shows what it already has.
 - **FR-712-013**: A workout's date is a calendar day of the member's own (no time zone kept): the day the page or the
   ride shows. A dated workout is done once a ride with it is saved -- on its day or later, then "done late" -- or once
   intervals.icu pairs one of the member's rides with it (the activity's `paired_event_id` is the workout's event);
