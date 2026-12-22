@@ -177,8 +177,9 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   ride's day (the ride's start in the member's own calendar: a site ride's `ridden_on`, the local date the page posts
   with it -- `finished_at` alone, in UTC, would put an evening ride in the Americas or a 1 a.m. ride in Almaty on the
   wrong day --, a service ride's
-  `start_date_local`) is before or after the workout's date; missed when the reader's `today` (sent by the page or the
-  ride; the site's date when none) is past the workout's date and it is not done; else planned. Undated: the count of
+  `start_date_local`) is before or after the workout's date; missed when the reader's `today` (sent by the Training
+  page; the ride's list takes none and its page works the status out by the rider's own calendar from the dates it
+  gets; the site's date when none is sent) is past the workout's date and it is not done; else planned. Undated: the count of
   rides with it.
 
 ## Integration
