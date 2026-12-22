@@ -29,6 +29,9 @@ Taken with the maintainer on 2026-12-22. Numbers in brackets are the questions t
 4. **What a coach may do** [1.5, 10.40]: compose and edit the member's workouts -- in the member's list directly, or
    in their own and then given to the member as a copy with a date. The member's progress, records and rides the
    coach only reads. Ended mentorship ends the access at once; workouts the coach made stay with the member [54].
+   Where the member connected intervals.icu, the coach acts for them through the member's own connection -- sends a
+   workout to the member's calendar, brings one from it, reads the member's rides when opening their Training [49] --
+   and never sees the key.
 5. **Workouts** [2.6]: a list, each workout with an optional date. A dated workout shows in the virtual ride on its
    day, as intervals.icu's do now. A calendar of weeks and months comes later.
 6. **A step** [2.7]: watts or a share of FTP, a ramp from one to another, a cadence, "free", a gear (as the own plan by
@@ -229,8 +232,10 @@ gone from the ride; the bike's gears stay in its settings.
 
 ### Rides from services
 
-- **FR-712-060**: With intervals.icu connected, opening Training reads the rides of the last 7 days; "Fetch the whole
-  history" reads the rest; the result says how many rides came, how many were already there, and why any failed.
+- **FR-712-060**: With intervals.icu connected, opening Training -- the member's own, or their coach opening it --
+  reads the rides of the last 7 days; "Fetch the whole history" reads the rest; the result says how many rides came,
+  how many were already there, and why any failed. The coach's reads and sends go through the member's connection,
+  whose key the coach never sees (decision 4).
 - **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum
   heart rate, the 14 peak powers the site's rides keep, the source and the source's id. No track.
 - **FR-712-062**: A ride is one ride however many times it arrives: the site's own virtual ride sent to intervals.icu is
