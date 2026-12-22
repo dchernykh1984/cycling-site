@@ -67,6 +67,24 @@ def set_on_training(user, kg, day: datetime.date, where: str = WeightEntry.Where
     return entry
 
 
+def from_ride(user, settings: dict, kept_mass, first: bool, day: datetime.date) -> tuple[dict, bool]:
+    """The ride's settings as an account keeps them (FR-712-050): the page's first push to an account with no copy
+    kept takes the log's latest weight, logging nothing, and is answered as not accepted so the page adopts it; a later
+    accepted push whose weight changed logs it. The settings to keep, and whether the push stands as it came."""
+    mass = settings.get("mass")
+    if first:
+        entry = latest(user)
+        if entry is None:
+            return settings, True  # nothing logged yet: the page's default is no weight the member gave
+        return {**settings, "mass": float(entry.kg)}, mass == float(entry.kg)
+    if mass is not None and mass != kept_mass:
+        try:
+            log(user, mass, day, WeightEntry.Where.RIDE)
+        except WeightError:
+            pass  # a weight past the log's bounds is kept in the ride's settings alone
+    return settings, True
+
+
 def delete(entry: WeightEntry) -> None:
     """A mistaken entry deleted: deleting the latest writes the ride's kept copy from the latest one left; with none
     left the ride's value stays as it is."""

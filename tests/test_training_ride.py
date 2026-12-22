@@ -14,7 +14,7 @@ from accounts.models import User
 from tests.test_virtual_ride_api import _ride
 from trainer.models import IntervalsUpload, TrainerSettings, VirtualRide
 from training import dedup, own_plan
-from training.models import FtpValue, OwnPlanMoved, ReadyWorkout, ServiceRide, Workout
+from training.models import FtpValue, OwnPlanMoved, ReadyWorkout, ServiceRide, WeightEntry, Workout
 
 RIDE = "/api/v1/virtual-ride"
 STEADY = [{"kind": "power", "min": 30, "pct": 80, "role": "interval", "name": "Steady"}]
@@ -171,3 +171,30 @@ class OwnPlanTests(TestCase):
         other = _user("other")
         TrainerSettings.objects.create(user=other, data={"plan": {"steps": [{"f": "x"}]}})
         assert own_plan.convert(other) is None and OwnPlanMoved.objects.get(user=other).unreadable is True
+
+
+class RideWeightTests(TestCase):
+    """The ride's settings and Training's weight log (FR-712-050)."""
+
+    def setUp(self):
+        self.member = _user("member")
+        self.client = Client(HTTP_AUTHORIZATION=f"Bearer {self.member.api_token}")
+
+    def put(self, settings, base, day=None):
+        body = {"settings": settings, "base": base, **({"day": day} if day else {})}
+        return self.client.put(f"{RIDE}/settings", json.dumps(body), content_type="application/json").json()
+
+    def test_a_first_push_takes_the_logged_weight_and_a_later_change_is_logged(self):
+        WeightEntry.objects.create(user=self.member, day=datetime.date(2026, 12, 20), kg="68.5", where="training")
+        assert self.client.get(f"{RIDE}/settings").json()["weight_kg"] == 68.5
+        first = self.put({"mass": 75, "bike": "road"}, 0)
+        assert first["accepted"] is False and first["settings"] == {"mass": 68.5, "bike": "road"}
+        assert WeightEntry.objects.count() == 1  # taking the log's weight logs nothing
+        later = self.put({"mass": 69.2, "bike": "road"}, first["saved_at"], day="2026-12-22")
+        assert later["accepted"] is True
+        logged = WeightEntry.objects.get(day=datetime.date(2026, 12, 22))
+        assert float(logged.kg) == 69.2 and logged.where == WeightEntry.Where.RIDE
+
+    def test_a_first_push_with_nothing_logged_logs_nothing_of_the_page_s_default(self):
+        assert self.put({"mass": 75}, 0)["accepted"] is True
+        assert not WeightEntry.objects.exists()
