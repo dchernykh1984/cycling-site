@@ -585,8 +585,10 @@ takes them into the race -- and, in place of "Join", the list of the event's reg
 too, who rides it only once registered -- sends them to the event's registration (the card says which: `event.registered`, `register_url`, `participants_url`). A
 race an event holds is the business of whoever may open the event, its host and its riders: no one else's lobby
 lists it, a link to it opens nothing for them and they cannot join it. A ride or race has one event at most -- the
-one it is raced for, else the one whose page opens it, as an event made from a ride gathered here does -- and is
-closed when that event is invite-only or hidden: only its host, its riders and the people the event is open to find
+one it is raced for, else the one whose page opens it, as an event made from a ride gathered here does, linked once
+-- and the two are one pair: deleting the event cancels its rides, cancelling its last ride still on deletes it (the
+page asks first, naming it), a ride or race that has started is not cancelled, and a cancelled one is nobody's, its
+link "missing" to all. It is closed when that event is invite-only or hidden: only its host, its riders and the people the event is open to find
 it, and the lobby's list of who is on the page leaves its riders out for anybody else (`trainer/live.py`
 `closed_rides`, `tests/test_closed_virtual_rides.py`). A refusal stays in the lobby's status line
 for ten seconds. Each rides with a bib: the one the event gave their registration, else the first free one
