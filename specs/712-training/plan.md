@@ -97,7 +97,8 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
   14 peak fields as on VirtualRide; `duplicate_of_ride` FK VirtualRide (null) or `duplicate_of` FK ServiceRide (null) --
   a duplicate is kept, marked, and left out of every sum and curve.
 - **VirtualRide** (existing) gains `workout` FK (null, set null), `ready_workout` FK (null, set null), `peak_20m_hr`
-  (mean heart rate over the best 20 minutes of power, written with the peaks).
+  (mean heart rate over the best 20 minutes of power, written with the peaks), `started_at` (UTC, from the track's
+  span on save; null for older rides, read as `finished_at - duration_s`).
 
 Steps JSON (one list, the ride's own vocabulary kept): `{"kind": "power", "min": 3, "w": 250}` or `{"pct": 105}`;
 `{"kind": "ramp", "min": 10, "from": {"w": 120}, "to": {"pct": 75}}`; `{"kind": "free", "min": 5}`;
@@ -146,10 +147,12 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 - **Calories (FR-712-071)**: measured power: kJ as kcal; else the source's `calories`; else Keytel (2005) with heart
   rate, age (profile birth date), sex (profile gender) and weight (log at the ride's date); else none.
 - **Dedup (FR-712-062)**: a service ride is the site's own when its id is in `trainer.IntervalsUpload`; else two rides
-  are one when their UTC spans overlap by at least half of the shorter (a site ride: `finished_at - duration_s` to
-  `finished_at`; a service ride: `start_date` to `start_date + elapsed_time`), among the site's rides and the service
-  rides alike; the one kept: the site's ride, else the one with measured power, else the longer; the other is marked
-  (`duplicate_of_ride` / `duplicate_of`) and left out of every sum and curve.
+  are one when their UTC starts are within 5 min and their lengths within 10% (the maintainer's rule, 8.32): a site
+  ride's start is `VirtualRide.started_at` (written on save as `finished_at` less the track's last point's time --
+  pauses included -- and `finished_at - duration_s` for older rides), its length that span; a service ride's start
+  `start_date`, its length `elapsed_time`. Among the site's rides and the service rides alike; the one kept: the site's
+  ride, else the one with measured power, else the longer; the other is marked (`duplicate_of_ride` / `duplicate_of`)
+  and left out of every sum and curve.
 - **Year curves (FR-712-081)**: for each calendar year the best of each peak over counted rides, deduplicated.
 
 ## Integration

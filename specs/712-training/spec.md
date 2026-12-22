@@ -257,10 +257,12 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum
   heart rate, the 14 peak powers the site's rides keep, the source and the source's id. No track.
 - **FR-712-062**: A ride is one ride however many times it arrives: the site's own virtual ride sent to intervals.icu is
-  known by the id the upload got; otherwise two rides -- the site's or a service's, two devices' copies of one ride in
-  intervals.icu too -- are one when their spans in UTC overlap by at least half of the shorter one (a site ride's span
-  ends at its `finished_at` and starts its `duration_s` earlier; a service ride's starts at `start_date` and lasts its
-  `elapsed_time`). The one kept is the site's own virtual ride, else the one with measured power, else the longer.
+  known by the id the upload got; otherwise two rides are one when they start within 5 minutes of each other and last
+  within 10% of each other (the maintainer, 8.32) -- the site's and a service's, and two devices' copies of one ride in
+  intervals.icu too. Starts are compared in UTC: a site ride's is the `started_at` it is saved with (its finish less its
+  track's whole span, pauses included; `finished_at - duration_s` for a ride saved before), a service ride's its
+  `start_date`; lengths are a site ride's span and a service ride's `elapsed_time`. The one kept is the site's own
+  virtual ride, else the one with measured power, else the longer.
 - **FR-712-063**: Rides intervals.icu got from Strava are not read; Strava is not read.
 - **FR-712-064**: Only rides are read -- the activity types the site already rides with intervals.icu
   (`trainer.intervals.CYCLING`: road, virtual, mountain, gravel, track, cyclocross and e-bike rides); runs, walks and
