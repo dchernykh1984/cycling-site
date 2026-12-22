@@ -519,7 +519,7 @@ const TEXT_EN = {
     "mp.planForOwn": "Each rides their own",
     "mp.planForAll": "All ride the one picked in block 2",
     "mp.planForOwnHint": "Each rider rides the workout they picked for themselves in block 2.",
-    "mp.planForShares": "Everyone rides “{name}”: its shares of FTP turn into watts by each rider's own FTP.",
+    "mp.planForShares": "Everyone rides “{name}”: a step in shares of FTP is ridden in watts of each rider's own FTP.",
     "mp.planForWatts": "“{name}” is set in watts, not in shares of FTP: everyone will ride the same watts, whatever their FTP.",
     "mp.planForNone": "Pick the workout for all in block 2 first.",
     "mp.planForIcu": "A workout from intervals.icu cannot be set for all: pick one of yours from Training or a ready one in block 2.",
