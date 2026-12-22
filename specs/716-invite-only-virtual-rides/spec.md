@@ -54,6 +54,11 @@ who may open the event, not by everyone; where that is not so, fix it.
 - Q: Deleting an event cancels its rides that have taken place too? -> A: Yes, all go with the event; its page's
   delete says so. Q: The admin and Wagtail delete events and cancel rides past these rules? -> A: They obey the same
   rules: any deletion of an event takes its rides, and the admin cancels no ride (only the site does, asking first).
+- Q: A ride removed for good -- its host's account deleted, the admin's delete -- took its event and its protocols?
+  -> A (later the same day): No. An event that is over is deleted only by an admin -- its riders took part, and their
+  protocols and photos stay --, and then everything goes with it, its virtual rides too. A removal for good, the
+  account's or the admin's, deletes no event: an admin deletes those by hand first. Q: The admin may tie a race to
+  another event, or untie it? -> A: No: read only there.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -133,7 +138,10 @@ lobby, the ride's link, joining it, its line and its results.
   page instead, saying so, and a save meeting one made meanwhile in another tab does the same.
 - Restoring a deleted event by hand (the admin) while another event opens its ride fails on the database's rule.
 - An event made from a ride before this change and left with every ride cancelled stays on the site, as it was.
-- A multi-day event loses one day's ride and keeps the others: only its last ride still on takes it with it.
+- A multi-day event loses one day's ride and keeps the others: only its last ride still on, cancelled, takes it with
+  it; a ride removed for good takes none, its events taking their other rides' days.
+- An event that is over is deleted by an admin alone (FR-015), so its author cannot take its riders' protocols away;
+  the last ride of such an event is not cancelled by its author either, as that would delete it.
 - A closed event not published yet (pending, rejected) shows its ride to its host and riders alone, as a race of
   an unpublished event is shown today.
 - A hidden event closes its ride as an invite-only one does: only the people who may see a hidden event (admins)
@@ -183,16 +191,21 @@ lobby, the ride's link, joining it, its line and its results.
   edit page links the same ride (`Competition.page_ride`).
 - **FR-012**: Deleting an event cancels its rides -- the one its page opens and the races it holds, past ones too --
   however it is deleted: the site's button and API, the admin's and Wagtail's forms, a removal for good
-  (`trainer/pairs.py`); its page's and the cabinet's delete say so. The other way too: a ride removed for good -- the
-  admin's delete, its host's account deleted -- takes its event when it was the event's last ride still on. Cancelling the event's last ride still on deletes the event: the cancel answers
-  428 naming the event until `?delete_event=true` says yes, the trainer page putting the question; only who may edit
-  the event may (403 for anyone else).
+  (`trainer/pairs.py`); its page's and the cabinet's delete say so. Cancelling the event's last ride still on deletes
+  the event: the cancel answers 428 naming the event until `?delete_event=true` says yes, the trainer page putting the
+  question; only who may delete the event may (403 for anyone else, FR-015). A ride removed for good -- the admin's
+  delete, its host's account deleted -- deletes no event: the events it was held in take their other rides' days.
 - **FR-013**: A ride or race that has started is not cancelled (409): what was ridden in it stays. Its card offers its
-  host no Cancel then, and its host leaving it alone leaves it be. The admin cancels no ride (`cancelled` read only).
+  host no Cancel then, and its host leaving it alone leaves it be. The admin cancels no ride and ties a saved one to
+  no other event, nor unties it (`cancelled` and `competition` read only there).
   The question before a cancel deletes the event comes in the page's language (X-Page-Language), and the event's row
   is locked while a ride of it is cancelled, so two cancels of its last two rides at once still take it.
 - **FR-014**: A cancelled ride or race is nobody's: its link, its results and every action on it answer 404 to
   everyone, its host too.
+- **FR-015**: An event that is over -- its last day gone at its place (`Competition.is_over`) -- is deleted by an
+  admin and up alone (`roles.DELETE_PAST_EVENTS`, `calendar_app.visibility.can_delete`): its author below that gets
+  no Delete on its page, which says who deletes it, nor in the cabinet, and 403 from the site and the API
+  (`DELETE /api/v1/competitions/{id}`). Before that day is gone its author deletes it as before.
 
 ### Key Entities
 

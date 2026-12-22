@@ -192,7 +192,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
 ### Story 3 -- Keep it current (P2)
 
 1. **Given** the author or a manager, **Then** they may edit the event (fields prefilled, the
-   registration deadline as the wall-clock at the event's place, issue #344), delete it, and manage its
+   registration deadline as the wall-clock at the event's place, issue #344), delete it -- once it is over, an admin
+   alone (FR-EVT-003) --, and manage its
    materials (named links or files in order -- a file of up to `EVENT_FILE_MAX_MB` (100) of the documents' kinds or a
    track's, uploaded in place of the row's link, and deleted from the disk once its row is removed or
    given another file or a link; rows half filled are refused without losing the rest of the edit;
@@ -401,7 +402,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   and up. A *manager* of an event is an admin or above, or its author while an organizer. Hide and
   unhide, delete comments, see the invitation link and replace it -- managers;
   edit (materials and the schedule included), delete, resubmit, see and manage the upload token --
-  managers and the author whatever their role; dismiss reports, mark a top event -- admins and up. Repeat an
+  managers and the author whatever their role, but delete an event that is over -- admins and up
+  (`roles.DELETE_PAST_EVENTS`); dismiss reports, mark a top event -- admins and up. Repeat an
   event -- whoever may edit it, and from participant up (`roles.REPEAT_EVENTS`) a public event others may
   repeat (FR-EVT-002b).
 - **FR-EVT-002b**: Repeating (issue #613; the maintainer, 2026-12-07): `calendar_app/repeat.py` holds every rule,
@@ -420,9 +422,13 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   disk at once -- documents, route, poster, materials, protocols and their versions, save one another event still
   names (FR-EVT-003b) -- and the row keeps no name of them: the row stays as the import agents' key, the files
   with it would be kept for nobody (the maintainer, 2026-12-02; `calendar_app/files.py`, the page's button and
-  `DELETE /api/v1/competitions/{id}` alike). Its virtual rides and races are cancelled with it: a ride and its event
-  are one pair, and cancelling an event's last ride still on deletes the event in turn, asked first, as removing it
-  for good does (specs/716-invite-only-virtual-rides); the event's page and the cabinet say so before a delete. Its page's "Go to the virtual ride" (`virtual_ride_url`) opens the ride its
+  `DELETE /api/v1/competitions/{id}` alike). Once it is over -- its last day gone at its place
+  (`Competition.is_over`) -- only an admin deletes it: its riders' protocols, results and photos stay theirs; its
+  author is offered no Delete, on its page told who deletes it, and refused by the site and the API (403;
+  specs/716-invite-only-virtual-rides, FR-015). Its virtual rides and races are cancelled with it: a ride and its
+  event are one pair, and cancelling an event's last ride still on deletes the event in turn, asked first -- a ride
+  removed for good, with its host's account or in the admin, deletes none --; the event's page and the cabinet say
+  so before a delete. Its page's "Go to the virtual ride" (`virtual_ride_url`) opens the ride its
   page was made from, set once, else -- that one cancelled, or a race it does not hold -- the first race it holds still
   on (`calendar_app.schedule.page_ride`).
 - **FR-EVT-003b**: A repeat keeps its original's files rather than writing them again (issue #613; the
