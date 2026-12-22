@@ -1756,9 +1756,13 @@ def leave_group(request, group_id: int):
 
 @router.post("/groups/{group_id}/cancel", response=GroupOut, auth=virtual_ride_auth, summary="Cancel a group race")
 def cancel_group(request, group_id: int):
+    """A ride or race not started yet; one under way or over keeps what was ridden in it (the maintainer, 2026-12-22;
+    specs/716-invite-only-virtual-rides)."""
     group = _open_group(group_id, request.auth)
     if not _runs(group, request.auth):
         raise HttpError(HTTPStatus.FORBIDDEN, _("Only the host can cancel this group race"))
+    if group.start_at <= timezone.now():
+        raise HttpError(HTTPStatus.CONFLICT, _("This group race has already started"))
     group.cancelled = True
     group.save(update_fields=["cancelled"])
     schedule.follow_ride(group)  # an event held in it takes its days from the rides it has left (issue #614)
