@@ -1532,6 +1532,7 @@ def test_a_cadence_sensor_alone_rides_by_the_physics_unless_the_gears_speed_is_c
             const none = () => null;
             globalThis.Sensors = { mode: () => 'cadence', crank: () => 90, power: none, wheel: none, hr: none };
             globalThis.gearTeeth = () => [50, 17]; globalThis.gearF = 2; globalThis.gearR = 6;
+            globalThis.bikeF = () => [50, 34]; globalThis.bikeR = () => Array(10).fill(17); // as gearTeeth
             globalThis.gearOfPoint = none; // no shifter's gear: js/gears.js's, as gearTeeth is
             const by = cadSpeed => {
                 globalThis.settings = { circ: 2105, trainer: 'fluid', cadSpeed }; return readInput().direct;

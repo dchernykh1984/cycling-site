@@ -185,6 +185,14 @@ def test_a_plan_s_step_says_its_gear_and_leaves_the_shifter_s_ridden(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_step_s_gear_past_the_rider_s_bike_is_its_last(page: Page, live_server):
+    # (review) a coach's 3x15 on the default 2x10 showed gear 15, and the easier button took six presses to move
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "ride", "center")
+    assert page.evaluate(_PLAN_STEP.replace("{ f: 1, r: 2, cad: 80", "{ f: 3, r: 15, cad: 80")) == [2, 10]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_shifter_that_knows_no_gear_yet_leaves_a_plan_s_step_to_shift(page: Page, live_server):
     # front 7 and rear 31: either side unknown (review, 2026-12-11)
     _connected_shifter(page, live_server, _gear(7, 31))

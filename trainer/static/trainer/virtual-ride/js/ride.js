@@ -134,7 +134,8 @@ const Work = {
   enter(i, mode, told) {
     this.idx = i; this.st = 0; this.sd = 0; this.cue = 0; this.warned = false;
     const s = this.steps[i], shift = s.f != null && (mode === 'cadence' || mode === 'demo') && !told;
-    if (shift) { gearF = s.f; gearR = s.r; }
+    // a step's gear on the rider's bike: one past it is the bike's last (review)
+    if (shift) { gearF = clamp(s.f, 1, bikeF().length); gearR = clamp(s.r, 1, bikeR().length); }
     rideEvent('planStep', i, s, shift);
   },
   // told: a shifter tells the gear ridden (the input's gear); ds the metres ridden in these dt seconds
