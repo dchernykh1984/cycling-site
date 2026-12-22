@@ -162,7 +162,8 @@ def event_schedule(context, competition) -> dict | None:
                 # the mark of the start beside words of their own; a start without them reads "Start" alone
                 "marked": row.is_start and bool(words) and not row.cancelled,
                 "cancelled": row.cancelled,
-                "link": f"{ride_page}?group={row.ride.pk}" if row.ride is not None else "",
+                # a cancelled ride is nobody's (specs/716-invite-only-virtual-rides): its row links nowhere
+                "link": f"{ride_page}?group={row.ride.pk}" if row.ride is not None and not row.cancelled else "",
                 "place": _row_place(row, competition, map_page),
                 "reader": _reader_time(row, zone, reader_zone) if timed else "",
             }

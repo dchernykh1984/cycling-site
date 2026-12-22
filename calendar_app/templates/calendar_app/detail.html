@@ -195,7 +195,7 @@
     </div>
     {% endif %}
 
-    {% if competition.virtual_ride %}
+    {% if page_ride %}
     <div class="mb-4 d-flex flex-wrap gap-2">
       <a href="{% url "virtual_ride" %}?group={{ page_ride }}" class="btn btn-primary"
          id="virtual-ride-link">{% trans "Go to the virtual ride" %}</a>
