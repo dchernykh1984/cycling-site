@@ -362,7 +362,7 @@ an hour of riding where the database kept 97; the database keeps none of it (the
 to the disk, #597, and its copy dropped). A file that cannot be written -- the disk full or gone -- fails the save,
 the admins told: a ride is not kept without its track, and its page says so in its language (the maintainer,
 2026-12-06). A file lost, cut short or garbled reads as no track, the admins told; a ride's file goes with the ride.
-The setup page lays its sections one a row -- the route, the mode, riding with friends, the rider, the devices and
+The setup page lays its sections one a row -- the route, the mode, group rides ("With friends" until #723), the rider, the devices and
 the bike, the ones set
 once last; in the desktop app a sixth after them, its graphics (the maintainer, 2026-12-14): how the app draws on
 this computer, the date and time the sky shows -- now, or one chosen -- and the lamps along the route, none of it on

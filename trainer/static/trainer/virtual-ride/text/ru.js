@@ -36,7 +36,7 @@ const TEXT_RU = {
     "kit.diag": "Косые полосы",
     "kit.dots": "Горох",
     "kit.wave": "Волна",
-    "sec.friends": "Вместе с друзьями",
+    "sec.friends": "Совместные заезды",
     "sec.devices": "Устройства и велосипед",
     "sec.graphics": "Графика",
     "mode.raceBots": "Гонка с соперниками",

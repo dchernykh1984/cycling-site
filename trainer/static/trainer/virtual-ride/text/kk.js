@@ -36,7 +36,7 @@ const TEXT_KK = {
     "kit.diag": "Қиғаш жолақтар",
     "kit.dots": "Бұршақ",
     "kit.wave": "Толқын",
-    "sec.friends": "Достармен бірге",
+    "sec.friends": "Бірге заездтер",
     "sec.devices": "Құрылғылар және велосипед",
     "sec.graphics": "Графика",
     "mode.raceBots": "Қарсыластармен жарыс",
