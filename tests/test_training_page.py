@@ -64,6 +64,14 @@ class TrainingPageTests(TestCase):
         self.client.force_login(waiting)
         assert self.client.get(reverse("training_plan")).status_code == 302
 
+    def test_a_plan_that_could_not_be_read_is_told_in_words_that_fit_the_mentor_too(self):
+        # (review) the mentor reading their member's page was told of "your" virtual ride's settings
+        OwnPlanMoved.objects.create(user=self.member, unreadable=True)
+        self.client.force_login(self.mentor)
+        page = self.client.get("/en" + reverse("training_plan")[3:] + f"?member={self.member.pk}").content.decode()
+        assert "The plan kept in the virtual ride" in page and "settings could not be read" in page
+        assert "your virtual ride" not in page
+
     def test_opening_training_moves_the_ride_s_own_plan_once(self):
         self.client.force_login(self.member)
         self.client.get(reverse("training_plan"))
