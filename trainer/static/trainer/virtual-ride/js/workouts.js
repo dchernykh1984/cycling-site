@@ -102,11 +102,14 @@ function renderIcu() {
     heading(box, Icu.list == null ? t('icu.loading') : Icu.failed ? t('icu.failed', { msg: Icu.failed }) : icuListed().length ? t('icu.list') : t('icu.none'));
     icuListed().forEach(w => option(box, 'icu', w, w.name || '—', fmtDay(w.date) + (w.duration_s ? ' · ' + fmtTime(w.duration_s) : '')));
   }
-  // the ready ones, behind their button, in their groups
-  const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'btn'; toggle.textContent = t('plan.readyOpen');
-  toggle.setAttribute('aria-expanded', Train.readyOpen || !member ? 'true' : 'false');
-  toggle.onclick = () => { Train.readyOpen = !Train.readyOpen; renderIcu(); };
-  box.appendChild(toggle);
+  // the ready ones, behind their button, in their groups -- a guest's, the only ones there are, always open under a
+  // heading: a button that folded nothing pressed nothing (review)
+  if (member) {
+    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'btn'; toggle.textContent = t('plan.readyOpen');
+    toggle.setAttribute('aria-expanded', Train.readyOpen ? 'true' : 'false');
+    toggle.onclick = () => { Train.readyOpen = !Train.readyOpen; renderIcu(); };
+    box.appendChild(toggle);
+  } else heading(box, t('plan.readyOpen'));
   if (Train.readyOpen || !member) {
     if (Train.ready == null) heading(box, t('icu.loading'));
     else if (Train.readyFailed) heading(box, t('icu.failed', { msg: Train.readyFailed }));
