@@ -57,7 +57,7 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
   (`OwnPlanMoved`), called by Training and both lists; the example's steps move there; gears stay
 - T042 weight: the settings' copy written from the log; a change logged; the first push to an account with no kept
   copy kept with the log's mass and answered not accepted, so the page takes it; the ride's mass field takes tenths
-  (`step="0.1"`), as the log keeps them
+  (`step="0.1"`, `inputmode="decimal"` so a phone's keypad has the point), as the log keeps them
 - T043 records window links to Training; the app keeps copies of the training reads (`copies.js`), rides offline;
   `APP_FEATURES` gains `training` and the app hides the site's workouts where the site lacks it; desktop tests
 
