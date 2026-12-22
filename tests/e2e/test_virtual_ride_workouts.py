@@ -220,6 +220,27 @@ def test_the_line_under_a_step_names_the_next_step_in_its_own_words(page: Page, 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_gear_step_s_cadence_range_is_said_whole(page: Page, live_server):
+    # FR-712-036 (review): the steps' list, the line under a step and a gear step's notes showed a range's bottom alone
+    _trainer_in_its_menu(page, live_server)
+    said = page.evaluate(
+        """() => {
+            const notes = [];
+            globalThis.toast = text => notes.push(text);
+            Work.start([{ min: 1, f: 1, r: 5, cad: 85, cad_hi: 95 },
+                        { min: 1, f: 1, r: 4, cad: 90, cad_hi: 100 }], 'Gears');
+            updatePlanHUD(90, 0, 0);
+            rideHooks.planSoon(Work.steps[1]);
+            rideHooks.planStep(1, Work.steps[1], false);
+            return { line: stepSub(0, '1:00'), list: document.querySelector('#plItems').textContent, notes };
+        }"""
+    )
+    assert said["line"] == "1:00 left, then 90\u2013100 rpm", said
+    assert "85\u201395 rpm" in said["list"] and "90\u2013100 rpm" in said["list"], said
+    assert all("90\u2013100 rpm" in note for note in said["notes"]) and len(said["notes"]) == 2, said
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_open_step_s_line_counts_its_time_up(page: Page, live_server):
     # FR-712-036 (review): the time ridden on an open step, counted up on its plate
     _trainer_in_its_menu(page, live_server)

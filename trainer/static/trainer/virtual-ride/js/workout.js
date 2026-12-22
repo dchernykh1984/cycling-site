@@ -21,7 +21,7 @@ const stepTitle = (s, erg) => s.f != null ? t('plan.holdOn', { g: gearLabel(s.f,
 // cadence alone; else the next step in its words -- a power step after a gear has no cadence to say (review)
 const stepSub = (k, left) => { const s = Work.steps[k], nx = Work.steps[k + 1];
   if (s.min == null && s.dist_m == null) return !nx ? t('plan.openLast', { t: left }) : t('plan.openThen', { t: left, what: stepWhat(nx) });
-  return !nx ? t('plan.leftLast', { t: left }) : s.f != null && nx.f != null && nx.cad ? t('plan.leftNext', { t: left, c: nx.cad }) : t('plan.leftThen', { t: left, what: stepWhat(nx) }); };
+  return !nx ? t('plan.leftLast', { t: left }) : s.f != null && nx.f != null && nx.cad ? t('plan.leftNext', { t: left, c: ranged(nx.cad, nx.cad_hi) }) : t('plan.leftThen', { t: left, what: stepWhat(nx) }); };
 // what is left of the step under way, in its own measure -- of an open one, the time ridden on it (on: its seconds); a
 // length's widest, in zeros, for the room it is given -- an open step's an hour's
 const leftOf = (s, secs, ridden, on) => s.min != null ? fmtTime(Math.ceil(secs)) : s.dist_m != null ? metres(Math.max(0, s.dist_m - ridden)) : fmtTime(on);
@@ -84,7 +84,7 @@ function updatePlanHUD(cad, P, hr) {
   if (planListIdx !== i) {
     planListIdx = i;
     const from = Math.max(0, i - 3);
-    $('#plItems').innerHTML = Work.steps.slice(from, from + 12).map((x, k) => { const idx = from + k; return '<li class="' + (idx < i ? 'done' : idx === i ? 'cur' : '') + '"><span class="ic"></span><span>' + (stepHead(x) ? escapeHTML(stepHead(x)) + ', ' : '') + stepLen(x) + ', ' + (x.f != null ? gearLabel(x.f, x.r) : stepPower(x)) + '</span><span>' + (x.cad ? x.cad + ' ' + t('u.rpm') : '') + '</span></li>'; }).join('')
+    $('#plItems').innerHTML = Work.steps.slice(from, from + 12).map((x, k) => { const idx = from + k; return '<li class="' + (idx < i ? 'done' : idx === i ? 'cur' : '') + '"><span class="ic"></span><span>' + (stepHead(x) ? escapeHTML(stepHead(x)) + ', ' : '') + stepLen(x) + ', ' + (x.f != null ? gearLabel(x.f, x.r) : stepPower(x)) + '</span><span>' + (x.cad ? ranged(x.cad, x.cad_hi) + ' ' + t('u.rpm') : '') + '</span></li>'; }).join('')
       + (from + 12 < n ? '<li><span class="ic"></span><span>' + t('plan.more', { n: n - from - 12 }) + '</span><span></span></li>' : '');
   }
   // to the end: the timed steps' time left, and a "+" while a step of metres or an open one is still to come
