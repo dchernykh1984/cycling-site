@@ -91,7 +91,9 @@ function renderIcu() {
   box.textContent = '';
   // the member's own, by day, then the undated
   const own = siteListed().slice().sort((a, b) => (a.date || '9') < (b.date || '9') ? -1 : 1);
-  if (member) {
+  // an app newer than its site says why the site's workouts are missing (FR-712-035, review)
+  if (siteBehind('training')) heading(box, t('plan.siteBehind'));
+  else if (member) {
     heading(box, t('plan.yours'));
     if (!own.length) heading(box, Train.list == null ? t('icu.loading') : Train.failed ? t('icu.failed', { msg: Train.failed }) : t('plan.noneYours'));
     own.forEach(w => option(box, 'site', w, w.name, (w.date ? fmtDay(w.date) : t('plan.noDate')) + ' · ' + listedLen(w)));
