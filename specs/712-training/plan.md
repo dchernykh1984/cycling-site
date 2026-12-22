@@ -22,7 +22,8 @@ its plan becomes a workout.
 - intervals.icu (verified on its OpenAPI description, `https://intervals.icu/api/v1/docs`, 2026-12-22):
   - `GET /athlete/{id}/activities?oldest&newest&fields=...` -- sums per activity: `id`, `start_date` (UTC), `type`,
     `moving_time`, `elapsed_time`, `distance`, `total_elevation_gain`, `icu_joules`, `calories`,
-    `average_heartrate`, `max_heartrate`, `device_watts`, `source`, `strava_id`, `external_id`, `icu_pm_ftp`;
+    `average_heartrate`, `max_heartrate`, `device_watts`, `source`, `strava_id`, `external_id`, `icu_pm_ftp`,
+    `paired_event_id` (the planned workout intervals.icu paired the activity with);
   - `GET /athlete/{id}/activity-power-curves?oldest&newest&secs=5,10,...&type=Ride` -- for every matching activity
     its best watts at each of the given lengths, in one answer (`curves[{id, start_date_local, watts[]}]`);
   - `POST /athlete/{id}/events?upsertOnUid=true` -- a planned workout from `file_contents` + `filename` (.zwo),
@@ -95,7 +96,7 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
 - **ServiceRide**: `user`, `service` (intervals), `external_id` (unique with user and service), `started_at` (UTC),
   `elapsed_s`, `duration_s`, `distance_m`, `climb_m`, `work_kj`, `calories`, `avg_hr`, `max_hr`, `measured_power`,
   14 peak fields as on VirtualRide; `duplicate_of_ride` FK VirtualRide (null) or `duplicate_of` FK ServiceRide (null) --
-  a duplicate is kept, marked, and left out of every sum and curve.
+  a duplicate is kept, marked, and left out of every sum and curve; `paired_event_id` (null) as intervals.icu gives it.
 - **VirtualRide** (existing) gains `workout` FK (null, set null), `ready_workout` FK (null, set null), `peak_20m_hr`
   (mean heart rate over the best 20 minutes of power, written with the peaks), `started_at` (UTC, from the track's
   span on save; null for older rides, read as `finished_at - duration_s`).
@@ -154,6 +155,12 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   ride, else the one with measured power, else the longer; the other is marked (`duplicate_of_ride` / `duplicate_of`)
   and left out of every sum and curve.
 - **Year curves (FR-712-081)**: for each calendar year the best of each peak over counted rides, deduplicated.
+- **A workout's status (FR-712-013)**, worked out on every read, nothing stored: done when a VirtualRide has it as its
+  `workout` or a ServiceRide's `paired_event_id` is its `intervals_event_id` -- "early" or "late" beside done when that
+  ride's day (the ride's start in the member's own calendar: a site ride's as the page saved it, a service ride's
+  `start_date_local`) is before or after the workout's date; missed when the reader's `today` (sent by the page or the
+  ride; the site's date when none) is past the workout's date and it is not done; else planned. Undated: the count of
+  rides with it.
 
 ## Integration
 
