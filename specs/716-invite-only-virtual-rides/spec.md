@@ -38,8 +38,10 @@ who may open the event, not by everyone; where that is not so, fix it.
 - Q: A closed event's ride together rides with everyone on its route. -> A: Apart, as a race does: its riders see
   one another alone, and nobody else sees them.
 - Q: A race with protocols for an invite-only event? -> A: Yes, in this change. Its organizer makes one (an admin
-  for any); only the people the event is open to see it. No Discord room is opened for it: a channel on the club's
-  server is seen by everyone there.
+  for any); only the people the event is open to see it.
+- Q: Why no Discord room for it? -> A (later the same day): a closed event is not a secret one, it is only not shown
+  to everybody. Its race gets its room when asked; the site shows the room's link only to the people the event is
+  open to, and tells its organizer that the room itself is open to everyone on the club's server.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -94,8 +96,10 @@ lobby, the ride's link, joining it, its line and its results.
    the trainer's race form, **Then** the event is offered (`GET /events`) and a race is made for it
    (`POST /groups` with `competition_id`).
 2. **Given** that race, **Then** only its host, its riders and the people the event is open to see it (Story 1).
-3. **Given** "Create a Discord room" ticked for it, **Then** the race is made without a room, and the answer's
-   `discord_note` says why; Discord is not asked.
+3. **Given** "Create a Discord room" ticked for it, **Then** the race gets its room; its link stands only on the
+   race's card and the event's page, which only the people the event is open to see; the trainer page and the
+   event's page (to who may edit it) say: "The Discord room is open to everyone on the club's server: the site only
+   hides its link from those the event is closed to."
 4. **Given** a hidden event, **Then** it still takes no race.
 
 ---
@@ -114,7 +118,8 @@ lobby, the ride's link, joining it, its line and its results.
 ### Edge Cases
 
 - A ride both an open published event and a closed one hold is announced to everyone by the open one: it is
-  everybody's.
+  everybody's. A race with protocols follows its own event whatever else opens it: its riders register through that
+  event, and one it is not open to would be sent to a page that does not open for them.
 - A closed event not published yet (pending, rejected) shows its ride to its host and riders alone, as a race of
   an unpublished event is shown today.
 - A hidden event closes its ride as an invite-only one does: only the people who may see a hidden event (admins)
@@ -123,8 +128,7 @@ lobby, the ride's link, joining it, its line and its results.
   named after no event, as before.
 - A replaced invitation link: who opened the old one stays let in (the event's own rule, `CompetitionInvite`), and
   so sees its ride.
-- A Discord room opened before its event was closed stays: a channel on the club's server cannot be shown to some
-  of its members alone. Not in scope.
+- A Discord room is a channel on the club's server, which a closed event does not hide: its organizer is told so.
 - The rating's filter of places lists the places of closed events' races: they count. Not in scope.
 
 ## Requirements *(mandatory)*
@@ -147,8 +151,9 @@ lobby, the ride's link, joining it, its line and its results.
 - **FR-006**: A race with protocols may be tied to an event approved, not deleted and not hidden -- an invite-only
   one too -- not over and registering on the site, by its organizer or an admin (`race.can_tie`);
   `GET /api/v1/virtual-ride/events` lists such events.
-- **FR-007**: No Discord room is opened for a closed ride or race: `POST /groups` with `discord_room` makes it
-  without one and says why in `discord_note`.
+- **FR-007**: A closed race's Discord room is opened when asked, as any other; its link reaches only the people the
+  race is shown to. `POST /groups` answers `discord_room_public: true` for it, and the trainer page and the event's
+  page (to who may edit it) tell the organizer that the room itself is open to everyone on the club's server.
 - **FR-008**: The participants' rating counts invite-only events as before. A person's card names a race's event
   -- its title and link -- only to a reader who may see it in a listing (`listed_for`); anyone else reads
   "A closed event". The API gives such a race's `competition_id` as null.
