@@ -70,6 +70,9 @@ PROPOSE_PLACES = Role.PARTICIPANT
 # The gallery is curated: the people who run the site fill it, everybody else looks.
 MANAGE_GALLERY = Role.ADMIN
 MANAGE_RATINGS = Role.ADMIN  # the participants' rating: its groups of disciplines and its age groups
+# Training (issue #712): the site's ready workouts -- the owner adds, edits and hides them; a member's own training is
+# theirs and their mentor's alone, by no role (training.access)
+EDIT_READY_WORKOUTS = Role.OWNER
 EDIT_HOME_PAGE = Role.OWNER
 MANAGE_PARTNERS = Role.OWNER  # the partners' logos at the foot of every page
 

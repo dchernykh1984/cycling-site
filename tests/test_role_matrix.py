@@ -178,6 +178,17 @@ PARTICIPANTS_RATING = {
     "API: its data":                "401     403   403       403       200     200     200",
     "admin: its data":              "302     302   302       302       200     200     200",
 }
+
+TRAINING = {
+    #                                visitor guest particip. organizer admin   owner   superuser
+    # Training (issue #712): a member's own, their mentor's too, nobody else's -- no role reads another member's;
+    # the ready workouts every member reads and the owner changes; asked by token as every row here (a guest makes no
+    # token: the profile's button waits for the address)
+    "API: my workouts":             "401     200   200       200       200     200     200",
+    "API: another member's":        "401     404   404       404       404     404     404",
+    "API: the ready workouts":      "401     200   200       200       200     200     200",
+    "API: add a ready workout":     "401     403   403       403       403     201     201",
+}
 # fmt: on
 
 
@@ -658,6 +669,23 @@ def api_rating_data(site, v):
     return str(v.program.get("/api/v1/ratings/config", **v.headers).status_code)
 
 
+def api_my_workouts(site, v):
+    return str(v.program.get("/api/v1/training/workouts", **v.headers).status_code)
+
+
+def api_another_member_s_workouts(site, v):
+    return str(v.program.get(f"/api/v1/training/workouts?member={site.author.pk}", **v.headers).status_code)
+
+
+def api_ready_workouts(site, v):
+    return str(v.program.get("/api/v1/training/ready", **v.headers).status_code)
+
+
+def api_add_ready_workout(site, v):
+    body = {"group": "base", "name": {"ru": "R", "kk": "K", "en": "E"}, "steps": [{"kind": "free", "min": 5}]}
+    return str(v.program.post("/api/v1/training/ready", body, content_type="application/json", **v.headers).status_code)
+
+
 def admin_rating_data(site, v):
     return str(v.browser.get(reverse("wagtailsnippets_ratings_agegroup:list")).status_code)
 
@@ -673,7 +701,7 @@ class RoleMatrixTests(TestCase):
         root.api_token = uuid.uuid4()
         root.save(update_fields=["api_token"])
         cls.people["superuser"] = root
-        author = _member("author", User.Role.ORGANIZER)
+        author = cls.author = _member("author", User.Role.ORGANIZER)
 
         country = Location.add_root(name_ru="Testland", name_kk="Testland", name_en="Testland")
         region = country.add_child(name_ru="Test Region", name_en="Test Region")
@@ -867,4 +895,15 @@ class RoleMatrixTests(TestCase):
                 "admin: its data": admin_rating_data,
             },
             PARTICIPANTS_RATING,
+        )
+
+    def test_training(self):
+        self._check(
+            {
+                "API: my workouts": api_my_workouts,
+                "API: another member's": api_another_member_s_workouts,
+                "API: the ready workouts": api_ready_workouts,
+                "API: add a ready workout": api_add_ready_workout,
+            },
+            TRAINING,
         )
