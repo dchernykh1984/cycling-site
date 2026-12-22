@@ -99,6 +99,29 @@ class DeletedEventTests(PairTestCase):
         self.assertNotIn(other, cancelled)
 
 
+class PastRideTests(PairTestCase):
+    def test_deleting_its_event_cancels_a_ride_that_has_taken_place_too(self):
+        # the event and all it held go together (the maintainer, 2026-12-22): its page's question says so
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        GroupRide.objects.filter(pk=ride).update(start_at=timezone.now() - timedelta(hours=3))
+        self.host.api_token = uuid.uuid4()
+        self.host.save(update_fields=["api_token"])
+        answer = Client().delete(f"/api/v1/competitions/{event.pk}", HTTP_AUTHORIZATION=f"Bearer {self.host.api_token}")
+        self.assertIn(answer.status_code, (200, 204), answer.content)
+        self.assertTrue(GroupRide.objects.get(pk=ride).cancelled)
+
+    def test_a_ride_that_has_taken_place_keeps_its_event_when_a_later_one_is_cancelled(self):
+        # not the event's last ride: one ridden counts as still on
+        ridden = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ridden)
+        later = self.gather(kind="race", competition_id=event.pk, hours=4)
+        GroupRide.objects.filter(pk=ridden).update(start_at=timezone.now() - timedelta(hours=3))
+        self.assertEqual(self.cancel(later).status_code, 200)
+        event.refresh_from_db()
+        self.assertFalse(event.is_deleted)
+
+
 class LastRideTests(PairTestCase):
     def test_cancelling_an_event_s_last_ride_deletes_it_asked_first(self):
         ride = self.gather()
