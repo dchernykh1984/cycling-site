@@ -207,8 +207,10 @@ gone from the ride; the bike's gears stay in its settings.
 ### The virtual ride
 
 - **FR-712-030**: The plan screen lists the member's dated workouts from today for eight days, their undated ones, the
-  intervals.icu workouts as now, and "Ready workouts", which opens the ready workouts in their three groups. A guest
-  sees "Ready workouts" alone.
+  intervals.icu workouts as now -- except those that are a site workout sent there or brought from there (the event's
+  id is the workout's `intervals_event_id`), which show once, as the site's --, and "Ready workouts", which opens the
+  ready workouts in their three groups. A guest sees "Ready workouts" alone. Every workout listed rides with one FTP,
+  the one FR-712-034 names: intervals.icu's own workouts too, once the site has an accepted FTP.
 - **FR-712-031**: A ride of an FTP test with measured power, saved, makes the site propose an FTP by the test's rule:
   the ramp test 75% of its best minute, the 20-minute test 95% of its 20 minutes, 2 x 8 minutes 90% of the better
   8 minutes. A test ridden on estimated power or in demo mode proposes nothing, and its results say why.
