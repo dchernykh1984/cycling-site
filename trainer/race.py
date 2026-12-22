@@ -234,6 +234,10 @@ def write_start(race) -> None:
     """When the race's last rider starts, for the lobby to list it until then, and in a race with protocols its start
     list and its groups' start times, as they stand: called whenever a rider joins or leaves."""
     with transaction.atomic():
+        if race.competition_id is not None:
+            # its event's row first, as a cancel, a leave and a join take it: the streams written below take a share of
+            # it, and the race's row taken before it met a cancel holding the event in a deadlock (review, cycle 11)
+            Competition.objects.select_for_update().filter(pk=race.competition_id).first()
         # one writer at a time, the riders read once it is this one's turn: two riders joining at once each write
         # the list with both of them, whichever writes last
         GroupRide.objects.select_for_update().filter(pk=race.pk).first()

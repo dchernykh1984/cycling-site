@@ -3,6 +3,7 @@ not cancelled, a cancelled one is nobody's, an event deleted cancels its rides a
 event -- asked first --, and the link between them is set once."""
 
 import threading
+import time
 import uuid
 from datetime import timedelta
 from unittest import mock
@@ -399,6 +400,64 @@ class RaceWhileItsEventGoesTests(TransactionTestCase):
             making.join(timeout=20)
         self.assertEqual(answers, [403])
         self.assertFalse(GroupRide.objects.filter(competition=event.pk, cancelled=False).exists())
+
+
+class JoinWhileCancelledTests(TransactionTestCase):
+    def test_the_first_rider_joining_as_its_host_cancels_it_meets_no_deadlock(self):
+        # the join's start list took the race's row, then -- writing its first streams -- a share of the event's; the
+        # cancel the event's, then the race's: Postgres broke the knot with a 500 (review, cycle 11)
+        host, rider = _member("host", User.Role.ORGANIZER), _member("rider")
+        event = make_open_competition(submitted_by=host)
+        category = make_category(event, "Open", laps=1, bib_from=11, bib_to=20, order=0)
+        make_registration(event, user=rider, category=category, first_name="Rider", last_name="Rider")
+        maker = Client()
+        maker.force_login(host)
+        made = maker.post(
+            f"{API}/groups", {"route": "granfondo", "start_in_s": 600, "competition_id": event.pk}, "application/json"
+        )
+        held = made.json()["id"]
+        joiner = Client()
+        joiner.force_login(rider)
+        ordered, go, cancelling_now = threading.Event(), threading.Event(), threading.Event()
+        order, ending = race._order, virtual_ride._ending_event
+        answers: dict = {}
+
+        def order_then_hold(group):
+            found = order(group)
+            if not ordered.is_set():
+                ordered.set()
+                go.wait(timeout=10)  # the start list's writer holding its rows
+            return found
+
+        def ending_once_said(group):
+            cancelling_now.set()
+            return ending(group)
+
+        def call(name, client, path):
+            try:
+                answers[name] = client.post(path).status_code
+            except Exception as error:  # a deadlock comes back raised in the test client
+                answers[name] = repr(error)[:120]
+            finally:
+                connections.close_all()
+
+        with (
+            mock.patch.object(race, "_order", side_effect=order_then_hold),
+            mock.patch.object(virtual_ride, "_ending_event", side_effect=ending_once_said),
+        ):
+            joining = threading.Thread(target=call, args=("join", joiner, f"{API}/groups/{held}/join"))
+            joining.start()
+            self.assertTrue(ordered.wait(timeout=10))
+            cancel = f"{API}/groups/{held}/cancel?delete_event=true"
+            cancelling = threading.Thread(target=call, args=("cancel", maker, cancel))
+            cancelling.start()
+            self.assertTrue(cancelling_now.wait(timeout=10))
+            time.sleep(0.5)  # the cancel at the event's row
+            go.set()
+            joining.join(timeout=20)
+            cancelling.join(timeout=20)
+        self.assertEqual(sorted(answers), ["cancel", "join"], answers)
+        self.assertTrue(all(answer in (200, 201) for answer in answers.values()), answers)
 
 
 class LeavingWhileCancelledTests(TransactionTestCase):
