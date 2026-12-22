@@ -795,6 +795,16 @@ def test_an_organizer_s_discord_box_is_kept_sent_with_the_race_shown_on_its_card
     )
     assert sent["discord_room"] is True, sent
     expect(page.locator("#mpNote")).to_have_text(page.evaluate("t('mp.discordNote', { msg: 'Discord answered 500' })"))
+    # an invite-only event's race: its room is open to everyone on the club's server all the same, and its host is told
+    # so (specs/716-invite-only-virtual-rides, FR-007)
+    page.evaluate(
+        """async () => {
+            Site.post = async path => (path === '/groups' ? { id: 6, discord_room_public: true } : {});
+            await mpCreateGroup();
+            await new Promise(r => setTimeout(r, 50));
+        }"""
+    )
+    expect(page.locator("#mpNote")).to_have_text(page.evaluate("t('mp.discordPublic')"))
     # the race's card links its room
     page.evaluate(
         """invite => {
