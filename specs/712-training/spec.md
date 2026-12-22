@@ -156,7 +156,9 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-002**: A member reads and changes their own training; a mentor (`accounts.managing.acts_for`) reads it,
   changes its workouts and accepts a proposed FTP; nobody else sees it, whatever their role -- admins and owners
   included --, and a member's training the reader may not see answers as missing (constitution X).
-- **FR-712-003**: The site owner adds, edits and removes ready workouts; nobody else changes them.
+- **FR-712-003**: The site owner adds, edits and removes ready workouts on Training itself -- the workout editor with
+  the group, the test rule and the name, the description and every cue's text in ru, kk and en -- and through the API;
+  nobody else changes them. A removed one is hidden, not erased (constitution IX).
 - **FR-712-004**: Every member with a mentor is told once, on Training and beside the mentor in the profile, that the
   mentor now handles their training too, and that ending the mentorship ends it. The texts that describe the
   mentorship say "registrations, photos and training".
