@@ -99,6 +99,7 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
   `elapsed_s`, `duration_s`, `distance_m`, `climb_m`, `work_kj`, `calories`, `avg_hr`, `max_hr`, `measured_power`,
   14 peak fields as on VirtualRide; `duplicate_of_ride` FK VirtualRide (null) or `duplicate_of` FK ServiceRide (null) --
   a duplicate is kept, marked, and left out of every sum and curve; `paired_event_id` (null) as intervals.icu gives it.
+- **OwnPlanMoved**: `user` (one-to-one) and `at`: the own plan's conversion ran for this member (FR-712-033).
 - **VirtualRide** (existing) gains `workout` FK (null, set null), `ready_workout` FK (null, set null), `peak_20m_hr`
   (mean heart rate over the best 20 minutes of power, written with the peaks), `started_at` (UTC, from the track's
   span on save; null for older rides, read as `finished_at - duration_s`), `ridden_on` (the rider's local date of the
@@ -132,8 +133,7 @@ Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token 
 dated ones from yesterday on and the 100 undated ones changed last, each with its steps expanded and in watts and the
 FTP used, so a copy of the list rides offline), `GET /workouts/{id}` (the same for one),
 `GET /ready` (with every ready workout's steps), `GET /ready/{id}` -- these two open to guests too (`auth=None`: ready workouts are the site's, no one's
-data), so a guest's ride lists and rides them --, `GET /ftp`; and `PUT /own-plan`, the one write (idempotent,
-FR-712-033). The list
+data), so a guest's ride lists and rides them --, `GET /ftp`. The list
 takes no date: it answers every workout from yesterday on and the undated ones, and the page picks today's eight days by
 the rider's own calendar -- so its address is the same every day and the app's copy of it serves offline. The app keeps
 copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), and `trainer/protocol.py`
@@ -188,12 +188,14 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 - **The ride's plan screen (FR-712-030)**: the list reads `/virtual-ride/training/workouts` beside the intervals.icu
   list; "Ready workouts" opens a grouped list; the own plan's editor (`renderPlanEditor`) and its controls leave the
   menu; the bike's chainrings and cassette controls stay where the bike's settings are.
-- **The own plan (FR-712-033)**: the page converts it, where the example already lives (`defaultPlan()`): on its first
-  signed-in load whose kept plan has steps other than the example's and no `plan.moved`, it sends the steps to
-  `PUT /virtual-ride/training/own-plan` and marks `plan.moved`; the server makes "My plan" (source own_plan) only if
-  the member has none -- a unique constraint on (`owner`) where `source = own_plan` -- and answers the one there is, so a
-  second device or a settings save that failed after it makes no second one. The chainrings and the cassette stay in
-  `settings.plan`. A guest's plan is not converted (a guest has no training).
+- **The own plan (FR-712-033)**: the site converts it (`training/own_plan.py`), so it is there however Training is
+  first reached: opening Training (the member's or their coach's), `GET /api/v1/training/workouts` and the ride's
+  `GET /virtual-ride/training/workouts` call `convert(member)` first. It reads `TrainerSettings.data["plan"]["steps"]`;
+  steps other than the built-in example's -- whose one home moves to `own_plan.EXAMPLE` with the editor gone (a test
+  pins it to the page's old `defaultPlan()` steps; the page keeps only the chainrings' and cassette's defaults) --
+  become "My plan" (source own_plan, unique per owner), and `training.OwnPlanMoved(user)` records that it ran, so a
+  deleted "My plan" is never made again and the settings blob is never written. The chainrings and the cassette stay
+  in `settings.plan`. A guest's plan is not converted (a guest has no training).
 - **Weight (FR-712-050)**: `PUT /virtual-ride/settings` whose `mass` differs from the kept copy's appends (or
   replaces that day's) `WeightEntry` -- a first save carrying the page's default 75 kg with no kept copy logs nothing;
   Training's form writes the entry, `TrainerSettings.data["mass"]` and a new `saved_at`, so the page takes the copy
@@ -212,7 +214,7 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 - **R1** (done 2026-12-22): intervals.icu endpoints above verified on its OpenAPI description.
 - **R2**: the threshold heart rate factor (0.95 of the 20-minute test's mean) -- confirm against a published source,
   else drop the line to "mean heart rate of the best 20 minutes" without a factor.
-- **R3** (done): the own plan's example has one home, the page's `defaultPlan()`; the page converts.
+- **R3** (done): the own plan's example moves to one home, `training/own_plan.py`; the site converts.
 - **R5**: the W' bounds by body weight (80 to 800 J/kg) against published values for adults and children, before the
   estimate ships; the bounds move to what they show.
 - **R4**: whether intervals.icu honours a .zwo's `ftpOverride` when it imports a planned workout (R1 checked endpoints,
