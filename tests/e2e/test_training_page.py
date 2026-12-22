@@ -94,3 +94,17 @@ def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live
     expect(page.get_by_role("button", name="2D")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("canvas.training-3d")).to_be_visible()
     _nothing_off_the_edge(page)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_s_file_keeps_its_name_in_any_language(page: Page, live_server, member):
+    # (review) a Russian or Kazakh name was stripped to its Latin letters alone: "Recovery" in Russian came as ".zwo"
+    word = "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435"
+    Workout.objects.create(
+        owner=member, author=member, name=f"{word} 1/2", date=timezone.localdate(),
+        steps=[{"kind": "power", "min": 30, "w": 150}],
+    )  # fmt: skip
+    _open(page, live_server, member)
+    with page.expect_download() as got:
+        page.get_by_role("button", name=".zwo").click()
+    assert got.value.suggested_filename == f"{word} 1 2.zwo"

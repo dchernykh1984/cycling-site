@@ -84,7 +84,9 @@
   }
   function download(workout, kind) {
     api('/workouts/' + workout.id + '/file.' + kind, { raw: true }).then(function (response) { return response.blob(); }).then(function (blob) {
-      var link = el('a', { href: URL.createObjectURL(blob), download: workout.name.replace(/[^\w\- ]+/g, '').trim() + '.' + kind });
+      // the name as it is, in any language, but for what a file's name cannot hold (review)
+      var name = workout.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'workout-' + workout.id;
+      var link = el('a', { href: URL.createObjectURL(blob), download: name + '.' + kind });
       document.body.appendChild(link); link.click(); link.remove();
     }).catch(failed);
   }
