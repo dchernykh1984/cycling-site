@@ -1124,7 +1124,8 @@ function fairyTick(w, now) {
   fairyEggsTick(fair, now, cx, cz);
   fair.ticks.forEach(o => o.userData.tick(now));
   if (fair.stars) {
-    fairyStarsDraw(fair, now, me.s);
+    // taken as the rider in view rides through them; the count, the member's own (put away while watching)
+    fairyStarsDraw(fair, now, inView().s);
     const el = $('#hudStars b'), n = String(fair.starsGot);
     if (el && el.textContent !== n) el.textContent = n;
   }

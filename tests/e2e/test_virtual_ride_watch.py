@@ -278,23 +278,29 @@ def test_a_row_pressed_by_the_keyboard_leads_on_to_back_to_me_and_back_to_the_ro
     assert page.evaluate("document.activeElement.dataset.uid") == "5"
 
 
-@pytest.mark.django_db(transaction=True)
-def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
-    """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
-    own rider far off, and the member's own count of stars stood over another's ride."""
+def _watching_on_a_kids_map(page: Page, live_server, route: str) -> None:
+    """A free ride on a kids' route, its world from a seed of the test's own and its time from its day (as
+    tests/e2e/test_virtual_ride_fairyland.py rides one), Boris watched 300 m ahead in first person."""
     page.set_viewport_size({"width": 1280, "height": 800})
     _trainer_in_its_menu(page, live_server)
     page.evaluate(
-        """() => {
+        f"""() => {{
           window.rideSeed = r => r.biomes ? 11 : null;
           const day = fairyDay(), p0 = performance.now(); fairySiteNow = () => day + (performance.now() - p0);
-          pickRoute('around-the-world'); settings.mode = 'free'; $('#bots').value = '0'; startRace();
-        }"""
+          pickRoute('{route}'); settings.mode = 'free'; $('#bots').value = '0'; startRace();
+        }}"""
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("() => { setDemo(200); phase = 'race'; cdT = -1; drawFrame(16); setView('fpv', true); }")
     page.evaluate(_OTHERS, {"distance_m": page.evaluate("me.s + 300")})
     page.locator("#boardList button.row").click()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
+    """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
+    own rider far off, and the member's own count of stars stood over another's ride."""
+    _watching_on_a_kids_map(page, live_server, "around-the-world")
     page.evaluate("() => { $('#hudStars').classList.remove('hidden'); drawFrame(100); drawFrame(100); }")
     expect(page.locator("#hudStars")).to_be_hidden()
     heeded = page.evaluate(
@@ -344,3 +350,19 @@ def test_the_member_s_own_segment_result_is_kept_not_said_over_another_s_ride(pa
     )
     assert "The climb" not in kept[0]
     assert kept[1] == [120]  # the try counts all the same
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_kids_map_the_stars_go_as_the_rider_in_view_rides_through_them(page: Page, live_server):
+    """Review of #715, cycle 2: the stars were drawn taken behind the member's own rider, off the screen, not as the
+    watched one rode through them; their count stays the member's own."""
+    _watching_on_a_kids_map(page, live_server, "dragon-volcano")
+    drawn = page.evaluate(
+        """() => {
+          const real = fairyStarsDraw; let at = null;
+          window.fairyStarsDraw = (fair, t, s) => { at = s; return real(fair, t, s); };
+          drawFrame(100); window.fairyStarsDraw = real;
+          return [at, bots.find(b => b.uid === 5).s, me.s];
+        }"""
+    )
+    assert drawn[0] == pytest.approx(drawn[1], abs=1), drawn
