@@ -57,7 +57,8 @@ const SettingsSync = {
       else if (settings.owner == null && store.get('settings', null) !== null) this.push();
       // another member's, or none: this one has never ridden here, and nothing goes to their account until they change
       // something -- their weight from Training's log, if they gave one there (FR-712-050)
-      else if (settings.owner != null || kept.weight_kg != null) replaceSettings(kept.weight_kg != null ? { mass: kept.weight_kg } : {}, { owner: this.me(), synced: 0, unsent: false });
+      // -- and the weight it took is kept beside them (adoptedKg): its first push tells a change of it from the log's
+      else if (settings.owner != null || kept.weight_kg != null) replaceSettings(kept.weight_kg != null ? { mass: kept.weight_kg } : {}, { owner: this.me(), synced: 0, unsent: false, adoptedKg: kept.weight_kg ?? null });
       return;
     }
     if (settings.unsent) this.push();
@@ -72,12 +73,13 @@ const SettingsSync = {
   push(closing) {
     if (this.busy && !closing) { this.again = true; return; }
     this.busy = true; this.again = false;
-    const { synced, unsent, owner, ...own } = settings, sent = this.changes, me = this.me();
+    const { synced, unsent, owner, adoptedKg, ...own } = settings, sent = this.changes, me = this.me();
     // the rider's own day, for a weight changed here (Training's weight log, FR-712-050); its site's day otherwise (review);
-    // adopted: this page took the account's own state, which kept no copy -- the log's weight among it --, so its weight
-    // is the member's own here: the server keeps and logs a change of it rather than putting the log's back (review)
-    const adopted = owner === me && !synced;
-    Site.req('PUT', '/settings', { settings: own, base: owner === me ? synced || 0 : 0, day: localDay(new Date()), adopted }, closing).then(kept => {
+    // adopted_kg: the log's weight this page took with the account's own state, which kept no copy -- a weight it sends
+    // otherwise is the member's change here, kept and logged; the same one gives way to a newer one typed on Training
+    // since (review)
+    const adopted_kg = owner === me && !synced ? adoptedKg ?? null : null;
+    Site.req('PUT', '/settings', { settings: own, base: owner === me ? synced || 0 : 0, day: localDay(new Date()), adopted_kg }, closing).then(kept => {
       if (!kept.accepted) { takeSettings(kept.settings, kept.saved_at); return; }
       Object.assign(settings, { owner: me, synced: kept.saved_at }); if (this.changes === sent) settings.unsent = false;
       store.set('settings', settings);

@@ -327,9 +327,9 @@ gone from the ride; the bike's gears stay in its settings.
   answers as not accepted with that copy -- so the page, by the branch it already has, takes the copy and rides with
   the typed weight. A page with no settings of its own (a fresh browser, the desktop app's first run) pushes nothing:
   the settings read then carries the log's latest weight too (`weight_kg`, beside the empty settings), and that page
-  puts it into its mass, pushing and logging nothing; its first push says it rides with the account's state
-  (`adopted`), so a weight it changed is the member's own -- kept and logged on the rider's own day (`day`), never
-  replaced by the log's (review). Only an accepted push logs a weight: a refused one's mass is not
+  puts it into its mass, pushing and logging nothing; its first push names the weight it took (`adopted_kg`), so a
+  weight it changed is the member's own -- kept and logged on the rider's own day (`day`), never replaced by the
+  log's -- while the same one gives way to a newer one typed on Training since (review). Only an accepted push logs a weight: a refused one's mass is not
   kept. One entry a day: a later change that day replaces it. The member deletes a mistaken entry (on Training and by
   the API); deleting the latest one writes the ride's copy -- where one is kept, as for any change -- from the latest one left, with a newer `saved_at`, and with
   none left the ride's value stays as it is.

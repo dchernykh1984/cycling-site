@@ -181,8 +181,8 @@ class RideWeightTests(TestCase):
         self.member = _user("member")
         self.client = Client(HTTP_AUTHORIZATION=f"Bearer {self.member.api_token}")
 
-    def put(self, settings, base, day=None, adopted=False):
-        body = {"settings": settings, "base": base, "adopted": adopted, **({"day": day} if day else {})}
+    def put(self, settings, base, day=None, adopted_kg=None):
+        body = {"settings": settings, "base": base, "adopted_kg": adopted_kg, **({"day": day} if day else {})}
         return self.client.put(f"{RIDE}/settings", json.dumps(body), content_type="application/json").json()
 
     def test_a_first_push_takes_the_logged_weight_and_a_later_change_is_logged(self):
@@ -198,15 +198,23 @@ class RideWeightTests(TestCase):
 
     def test_a_page_riding_with_the_logged_weight_keeps_and_logs_its_first_change_of_it(self):
         WeightEntry.objects.create(user=self.member, day=datetime.date(2026, 12, 20), kg="70", where="training")
-        first = self.put({"mass": 68, "bike": "road"}, 0, day="2026-12-22", adopted=True)
+        first = self.put({"mass": 68, "bike": "road"}, 0, day="2026-12-22", adopted_kg=70)
         assert first["accepted"] is True and first["settings"] == {"mass": 68, "bike": "road"}
         logged = WeightEntry.objects.get(day=datetime.date(2026, 12, 22))
         assert float(logged.kg) == 68 and logged.where == WeightEntry.Where.RIDE
 
     def test_a_page_riding_with_the_logged_weight_logs_nothing_while_it_is_unchanged(self):
         WeightEntry.objects.create(user=self.member, day=datetime.date(2026, 12, 20), kg="70", where="training")
-        assert self.put({"mass": 70, "bike": "gravel"}, 0, day="2026-12-22", adopted=True)["accepted"] is True
+        assert self.put({"mass": 70, "bike": "gravel"}, 0, day="2026-12-22", adopted_kg=70)["accepted"] is True
         assert WeightEntry.objects.count() == 1
+
+    def test_a_weight_typed_on_training_since_the_page_took_one_is_not_put_back(self):
+        # (review) the page took 70, 72 was typed on Training later: the page's unchanged 70 was logged over it
+        WeightEntry.objects.create(user=self.member, day=datetime.date(2026, 12, 20), kg="70", where="training")
+        WeightEntry.objects.create(user=self.member, day=datetime.date(2026, 12, 22), kg="72", where="training")
+        first = self.put({"mass": 70, "bike": "road"}, 0, day="2026-12-22", adopted_kg=70)
+        assert first["accepted"] is False and first["settings"]["mass"] == 72  # the page takes the newer one
+        assert float(WeightEntry.objects.get(day=datetime.date(2026, 12, 22)).kg) == 72
 
     def test_a_first_push_with_nothing_logged_logs_nothing_of_the_page_s_default(self):
         assert self.put({"mass": 75}, 0)["accepted"] is True
