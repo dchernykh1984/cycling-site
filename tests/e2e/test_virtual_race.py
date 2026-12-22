@@ -308,6 +308,25 @@ def test_a_link_to_a_workout_together_turns_any_other_mode_to_a_workout_once(pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_workout_together_starts_at_its_group_s_start_not_with_the_pedals(page: Page, live_server):
+    # a workout alone waits for the pedals; one together waited for them too, and its rider set off before the others
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            setDemo(demoPos(150)); settings.mode = 'plan';
+            const at = Date.now() + 30e3;
+            groupRide = { gid: 1, startAt: at, raceAt: at, startUtc: at, wind: null, race: null, kind: 'plan',
+                          startM: 0, finishM: null, controls: [], order: {}, resumeM: null, resumeFinishedS: null };
+            startRace();
+        }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { for (let i = 0; i < 4; i++) drawFrame(250); }")  # a second's pedalling, the start 30 s off
+    assert page.evaluate("[phase, rideMode]") == ["countdown", "plan"]
+    expect(page.locator("#count")).not_to_have_text(page.evaluate("t('count.pedal')"))
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_together_s_card_and_its_riders_say_so(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(

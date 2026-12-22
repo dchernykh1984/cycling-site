@@ -224,7 +224,9 @@ function advanceRide(dt, inp, t) { const n = Math.max(1, Math.ceil(dt / RIDE_STE
 const _ry = {};
 // A workout counts no seconds down: it starts when its rider starts pedalling -- power, cadence or a turning wheel,
 // whichever the sensors give (the maintainer, 2026-11-29)
-const waitsForPedals = () => rideMode === 'plan';
+// a workout alone starts with the pedals; a workout together at its group's start, everyone at once
+// (specs/723-group-workouts)
+const waitsForPedals = () => rideMode === 'plan' && !groupRide;
 const pedalling = inp => inp.P > 0 || inp.cad > 0 || inp.wheelKmh > 0;
 // ERG lets go of a rider who stopped (the maintainer, 2026-12-02): holding a power, a trainer brakes the slow flywheel of
 // a start as hard as it can, so getting going again would be a fight against the step's whole power. Paused or before
