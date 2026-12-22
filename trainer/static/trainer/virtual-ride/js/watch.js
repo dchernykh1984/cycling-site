@@ -53,10 +53,25 @@ $('#boardList').addEventListener('pointerdown', e => {
 $('#boardList').addEventListener('click', e => {
   const row = e.target.closest('button[data-uid]');
   if (!row) return;
-  const uid = e.detail && pressedOn != null ? pressedOn : row.dataset.uid;
+  const uid = e.detail && pressedOn != null ? pressedOn : row.dataset.uid, was = Watch.who;
   pressedOn = null;
   if (e.detail) row.blur();
   if (uid === 'me') Watch.stop(false);
   else Watch.start(bots.find(b => b.remote && String(b.uid) === uid));
+  if (!e.detail) keyedOn(was);
 });
-$('#watchBack').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); Watch.stop(false); });
+$('#watchBack').addEventListener('click', e => {
+  const was = Watch.who;
+  if (e.detail) e.currentTarget.blur();
+  Watch.stop(false);
+  if (!e.detail) keyedOn(was);
+});
+// A press by the keyboard leaves the focus where the next one is (review): on "Back to me" once watching; once back, on
+// the row of the rider watched, a button again -- the table drawn at once for it. The row pressed became a row to read
+// and "Back to me" was put away: the focus fell to the page each time
+function keyedOn(was) {
+  if (Watch.who) { $('#watchBack').focus(); return; }
+  drawBoard(MP.lastInp || readInput());
+  const row = was && $('#boardList button[data-uid="' + was.uid + '"]');
+  if (row) row.focus();
+}
