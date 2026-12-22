@@ -28,6 +28,9 @@ its plan becomes a workout.
     its best watts at each of the given lengths, in one answer (`curves[{id, start_date_local, watts[]}]`);
   - `POST /athlete/{id}/events?upsertOnUid=true` -- a planned workout from `file_contents` + `filename` (.zwo),
     `category=WORKOUT`, `type=Ride`, `start_date_local`, `name`, `uid` (one event per workout, sent again in place);
+    a workout that has an `intervals_event_id` already -- fetched from intervals.icu, or sent before -- updates that
+    event (`PUT /athlete/{id}/events/{eventId}`) and keeps its id, so a fetched, edited and sent workout is still one
+    event and lists once in the ride (FR-712-030);
   - `GET /athlete/{id}/events/{eventId}/download.zwo` -- already read by the ride (`trainer/intervals.py`);
   - activities that came from Strava come back as stubs and `GET /activity/{id}/file` refuses them: `source ==
     "STRAVA"` is skipped.

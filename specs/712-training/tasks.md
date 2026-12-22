@@ -29,7 +29,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 
 ## Phase 3 -- intervals.icu
 - T020 sync: week and all (sums, peaks, Strava skipped), dedup; recorded answers in tests
-- T021 send a workout (.zwo, uid upsert) and fetch one (ZWO kept in shares of FTP); research R4 (does intervals.icu
+- T021 send a workout (.zwo; a new event by uid upsert, a workout with an event already updating that event in place)
+  and fetch one (ZWO kept in shares of FTP; the event's id kept); research R4 (does intervals.icu
   honour `ftpOverride`) settled before the send of workouts with watts ships
 - T022 intervals.icu FTP as the starting value; other services' FTP points within 10%
 
