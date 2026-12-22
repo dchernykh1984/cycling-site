@@ -8326,6 +8326,10 @@ msgstr "Салмағыңыз %(kg)s кг, виртуалды заездтегі�
 msgid "Yes, log it"
 msgstr "Иә, жазу"
 
+#: training/words.py:116
+msgid "Weight entries"
+msgstr "Салмақ жазбалары"
+
 #: training/words.py:119
 msgctxt "heart rate"
 msgid "bpm"

@@ -195,6 +195,23 @@ def test_no_beat_is_in_two_heart_rate_zones(page: Page, live_server, member):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_mistaken_weight_entry_is_deleted_on_progress(page: Page, live_server, member):
+    # FR-712-050 (review): the member deletes a mistaken entry on Training, not only through the API
+    from training.models import WeightEntry
+
+    today = timezone.localdate()
+    WeightEntry.objects.create(user=member, day=today, kg="68.5", where="training")
+    WeightEntry.objects.create(user=member, day=today + datetime.timedelta(days=1), kg="86.5", where="training")
+    _open(page, live_server, member, "progress/")
+    page.get_by_text("Weight entries").click()
+    mistaken = page.get_by_role("row").filter(has_text="86.5")
+    mistaken.get_by_role("button", name="Delete").click()
+    expect(page.get_by_role("row").filter(has_text="86.5")).to_have_count(0)  # Progress drawn again without it
+    assert [float(e.kg) for e in WeightEntry.objects.filter(user=member)] == [68.5]
+    _nothing_off_the_edge(page)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_with_nothing_logged_the_ride_s_kept_weight_is_logged_with_one_press(page: Page, live_server, member):
     # FR-712-051 (review): a member with no entry is asked to confirm the weight the virtual ride keeps
     from trainer.models import TrainerSettings
