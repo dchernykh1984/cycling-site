@@ -17,10 +17,11 @@ const stepHead = s => s.name || (ROLE_WORDS[s.role] ? ROLE_WORDS[s.role]() : '')
 const stepTitle = (s, erg) => s.f != null ? t('plan.holdOn', { g: gearLabel(s.f, s.r), teeth: gearTeeth(s.f, s.r).join('×') })
   : s.w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : erg ? t('plan.ergHolds') : t('plan.holdPower');
 // the line under step k's target: what is left of it -- its time or its metres, as given; an open step lasts until the
-// rider presses on -- and what comes next
+// rider presses on -- and what comes next: from a gear to a gear, its cadence alone; else the next step in its words --
+// a power step after a gear has no cadence to say (review)
 const stepSub = (k, left) => { const s = Work.steps[k], nx = Work.steps[k + 1];
   if (s.min == null && s.dist_m == null) return !nx ? t('plan.openLast') : t('plan.openThen', { what: stepWhat(nx) });
-  return !nx ? t('plan.leftLast', { t: left }) : s.f != null ? t('plan.leftNext', { t: left, c: nx.cad }) : t('plan.leftThen', { t: left, what: stepWhat(nx) }); };
+  return !nx ? t('plan.leftLast', { t: left }) : s.f != null && nx.f != null && nx.cad ? t('plan.leftNext', { t: left, c: nx.cad }) : t('plan.leftThen', { t: left, what: stepWhat(nx) }); };
 // what is left of the step under way, in its own measure; a length's widest, in zeros, for the room it is given
 const leftOf = (s, secs, ridden) => s.min != null ? fmtTime(Math.ceil(secs)) : s.dist_m != null ? metres(Math.max(0, s.dist_m - ridden)) : '';
 const roomOf = s => s.min != null ? fmtTime(s.min * 60).replace(/\d/g, '0') : s.dist_m != null ? metres(s.dist_m).replace(/\d/g, '0') : '';
