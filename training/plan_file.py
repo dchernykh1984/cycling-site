@@ -28,18 +28,14 @@ class PlanFileError(ValueError):
     """A plan file the site cannot take, naming the workout and its field."""
 
 
-def _whole(value: Any) -> Any:
-    return int(value) if isinstance(value, float) and value.is_integer() else value
-
-
 def _target(step: dict, key: str, target: Any, where: str) -> None:
     low = target.get("low") if isinstance(target, dict) else None
     if not isinstance(low, int | float) or isinstance(low, bool):
         raise PlanFileError(f"{where}: a target with low and high is needed")
     high = target.get("high", low)
-    step[key] = _whole(low)
+    step[key] = workout_steps.whole(low)
     if high != low:
-        step[f"{key}_hi"] = _whole(high)  # a top that is no number the step's own check refuses
+        step[f"{key}_hi"] = workout_steps.whole(high)  # a top that is no number the step's own check refuses
 
 
 def _step(raw: Any, where: str) -> list[dict]:
@@ -73,7 +69,7 @@ def _length(raw: dict, where: str) -> dict:
     if length == "open":
         return {"open": True}
     if length in ("time", "distance") and isinstance(seconds, int | float) and not isinstance(seconds, bool):
-        return {"min": seconds / 60} if length == "time" else {"dist_m": _whole(seconds)}
+        return {"min": seconds / 60} if length == "time" else {"dist_m": workout_steps.whole(seconds)}
     raise PlanFileError(f"{where}.duration_seconds: seconds, metres, or an open step")
 
 

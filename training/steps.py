@@ -40,6 +40,16 @@ class StepsError(ValueError):
     """A workout the site cannot keep, naming the field and its limit."""
 
 
+def whole(value: Any) -> Any:
+    """A workout's numbers as its files and the ride take them: a whole one sent as 90.0 kept as 90 -- a FIT's fields
+    are integers (review)."""
+    if isinstance(value, dict):
+        return {key: whole(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [whole(item) for item in value]
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
 def _number(step: dict, key: str, where: str, low: float, high: float, whole: bool = False) -> float:
     value = step.get(key)
     if isinstance(value, bool) or not isinstance(value, int | float) or (whole and value != int(value)):
