@@ -284,10 +284,18 @@ reconnecting --, and the trainer back is told the power again; a trainer that ho
 The lock goes with its ride, and with a
 trainer back that holds no power, which is said. On a 320 x 568 phone held upright the words said in a workout keep
 clear of the step's box (`js/lock.js`, `tests/e2e/test_virtual_ride_lock.py`).
-Back on the setup page a trainer is set to a flat road, not left holding a power. The plan screen
-offers the member's own plan by gears and cadence and, once they connected intervals.icu, the cycling
-workouts planned there for today and the next seven days (issue #471). A picked workout is read in
-watts through the site and ridden step by step: its target (a ramp moves from one power to the
+Back on the setup page a trainer is set to a flat road, not left holding a power. The plan screen lists (Training,
+issue #712, `specs/712-training`) the member's own workouts of the site -- the dated ones in their own eight days and the
+undated ones --, once they connected intervals.icu the cycling workouts planned there for today and the next seven days
+that are not the site's own sent there or brought from there (issue #471), and "Ready workouts", in their groups; a
+guest sees the ready ones alone. A workout by FTP with no FTP to ride it comes greyed, saying why: take an FTP test, or,
+for a guest, sign in. The own plan by gears and cadence left the ride with its editor: a member's kept plan became their
+workout "My plan" on Training (FR-712-033); the bike's chainrings and cassette stay with the bike's settings. A picked
+workout comes in watts through the site and is ridden step by step: a step lasts its minutes, its metres or -- open --
+until the rider presses on, its time then counted up and the plate saying so; a range of power is held at its middle and
+shown whole, the cadence and the heart rate a step asks for are said on the line under its target and their figures
+coloured as the power's is (within the range green), the heart rate never driving the trainer; the step's name, else
+its part -- warm-up, interval, rest, cool-down --, heads its title; its target (a ramp moves from one power to the
 other) -- a line for each, the power's saying who holds it ("ERG: the trainer holds the power" while ERG holds it) and
 the cadence's under it (the maintainer, 2026-12-02: on one line, "the trainer holds it" read as holding the cadence),
 the box keeping its size and the reading plates by it their place through the plan, ERG on or off, a strap gone
@@ -301,7 +309,8 @@ The rider steps through the plan themselves (the maintainer, 2026-12-22): either
 goes back -- to the step's own start past its first 5 s, else to the step before, as a player's back does, so a step
 gone on from by mistake is one press away -- and one goes on to the next step's start, none past the last: a plan ended
 by a press could not be gone back to, and ending early is the pause's Finish. A step gone to is said and begun from its
-start -- the own plan's gear shifted, ERG on its power, the plan's time to the end with it --; the steps passed over and
+start -- a gear step's gear shifted, ERG on its power, the plan's time to the end with it, a step passed over no longer
+ahead --; the steps passed over and
 their cues go unsaid, a step gone back to says its own again, and what was ridden of each step stays its own, the time
 on target too. The countdown's first step has not begun: the buttons wait for the ride, and the pause's window covers
 them, its arrows taking no step either. The plate keeps its size and the buttons their place from step to step, on a
@@ -309,8 +318,10 @@ short screen too, where the time left is not shown and they stand beside the tar
 taller than before; it is no wider than its column -- on a tablet held upright, between the steps' list and the map, the
 time left takes two lines --; on a phone each button answers a finger across 44 px (`js/workout.js` planStepBy,
 `js/ride.js` Work).
-Only the picked workout's id is kept in the browser, and a workout that did not load holds the start
-until it loads or another plan is picked (`tests/e2e/test_virtual_ride_workouts.py`). Under the plan screen
+Only the picked workout's source and id are kept in the browser (`settings.planPick`), and with none picked, or one that
+did not load, the start waits until one is (`tests/e2e/test_virtual_ride_workouts.py`). A finished ride names the
+workout it rode and the rider's own day, and an FTP test's results say what it came to: the FTP proposed, the same one,
+or why none (FR-712-031). Under the plan screen
 the plan to ride is drawn a bar a step, as long as the step and as high as its target: the power where the plan
 sets one (a ramp a slope), else the cadence, each bar titled with its time and target. A frame's time is ridden in steps of at most 50 ms, so the ride keeps real time on a device
 that draws few frames or many. Every ride goes on whatever becomes of its page (the maintainer, 2026-12-05;
@@ -437,7 +448,8 @@ language of the page they rode on -- the club named by
 guest's progress stays in their
 browser, as does an unconfirmed account's; for a confirmed member the page saves every finished ride through `/api/v1/virtual-ride/`
 (see [the API](api.md)), and their records -- best time per route, peak power, top speed, totals --
-are derived from those rides and shown on the profile ([accounts](accounts.md)); rides in demo mode
+are derived from those rides and shown on Training's Records, the profile keeping a summary ([accounts](accounts.md));
+the ride's records window leads there; rides in demo mode
 are kept but never count, in a guest's totals in the browser too (the maintainer, 2026-12-09). The page's own list of the member's rides names each as the profile does -- a workout, a free ride,
 a ride together, a group race, a time trial; a race alone by its route and place -- marks wind and the kilometre a
 ride from further on started at (`tests/e2e/test_virtual_ride_kinds.py`). The mode's box "Wind" sets a wind -- the bearing it blows from, one of
@@ -607,7 +619,9 @@ FinishProtocolGenerator's "Get data from site"; only while the event keeps its u
 rider's browser (`tests/test_virtual_race.py`, `tests/e2e/test_virtual_race.py`). On a phone (a coarse pointer)
 the start's summary says a route with many buildings and streets (Granfondo 2026, the Medeu climb, the centre's
 loop) may run slowly. The settings page is separate from the ride and offers racing, a workout and free riding. It
-includes rider height/mass -- from 70 cm and 10 kg, so a child rides too -- and bicycle type/mass, with third-person view as the
+includes rider height/mass -- from 70 cm and 10 kg, so a child rides too, the mass in tenths of a kilogram as
+Training's weight log keeps it (FR-712-050: a changed weight is logged there, and a page with no settings of its own takes
+the log's) -- and bicycle type/mass, with third-person view as the
 default. The rider wears UBT's orange kit unless they choose another (the maintainer, 2026-11-29): "Choose a kit" under
 the preview -- or a tap on the preview -- opens a picture of each: the teams' first, in the maintainer's order
 (2026-11-30) -- UBT's white and orange, Alatau Racing Team, RideBikes, Sundaybike, Dakam, then Almaty BroTeam
