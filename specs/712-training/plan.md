@@ -30,7 +30,9 @@ its plan becomes a workout.
     `category=WORKOUT`, `type=Ride`, `start_date_local`, `name`, `uid` (one event per workout, sent again in place);
     a workout that has an `intervals_event_id` already -- fetched from intervals.icu, or sent before -- updates that
     event (`PUT /athlete/{id}/events/{eventId}`) and keeps its id, so a fetched, edited and sent workout is still one
-    event and lists once in the ride (FR-712-030);
+    event and lists once in the ride (FR-712-030); an event deleted in intervals.icu meanwhile (the PUT answers 404)
+    is made again by uid upsert and its new id kept. Fetching an event already fetched updates that workout rather
+    than adding a second: (`owner`, `intervals_event_id`) is unique;
   - `GET /athlete/{id}/events/{eventId}/download.zwo` -- already read by the ride (`trainer/intervals.py`);
   - activities that came from Strava come back as stubs and `GET /activity/{id}/file` refuses them: `source ==
     "STRAVA"` is skipped.
