@@ -71,10 +71,12 @@ def propose(value: FtpValue) -> FtpValue:
     return value
 
 
-def estimate(user, day: datetime.date, fed_by: VirtualRide | ServiceRide | None = None) -> FtpValue | None:
+def estimate(
+    user, day: datetime.date, fed_by: VirtualRide | ServiceRide | None = None, *, proposes: bool = True
+) -> FtpValue | None:
     """The day's estimate from the hard rides of the 90 days up to it, kept (a later one that day replacing it) and
     proposed when a ride fed it and it moves more than 1% -- not over a test that waits, unless the ride that fed it
-    came after the test (FR-712-041)."""
+    came after the test (FR-712-041). A day gone by, worked out again, links its ride and proposes nothing."""
     ref = reference(user)
     if ref is None:
         return None  # a newcomer starts from a test (decision 57)
@@ -106,7 +108,7 @@ def estimate(user, day: datetime.date, fed_by: VirtualRide | ServiceRide | None 
         kind=Kind.ESTIMATE,
         defaults={"watts": cp, "w_prime_j": w_prime, "at": timezone.now(), **links},
     )
-    if fed_by is not None and rules.worth_proposing(cp, ref):
+    if fed_by is not None and proposes and rules.worth_proposing(cp, ref):
         # a test that waits is replaced only by an estimate a ride after it changed (plan, Proposals)
         waiting = FtpValue.objects.filter(user=user, proposed=True).first()
         over_test = waiting is not None and waiting.kind == Kind.TEST and day_of(fed_by) <= waiting.day
