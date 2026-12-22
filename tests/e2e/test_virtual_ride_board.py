@@ -364,6 +364,8 @@ def test_the_page_sends_its_w_per_kg_and_never_the_weight(page: Page, live_serve
     _trainer_in_its_menu(page, live_server)
     sent = page.evaluate("() => { settings.mass = 64; return [mpWkg({ P: 200 }), mpWkg({}), mpHr()]; }")
     assert sent == [3.1, 0, None], sent  # to a tenth, as the table shows it
+    # over the weight to an even kilogram: 75.3 kg goes as 76, the weight never told finer however long one watches
+    assert page.evaluate("() => { settings.mass = 75.3; return mpWkg({ P: 200 }); }") == 2.6
 
 
 @pytest.mark.django_db(transaction=True)

@@ -27,9 +27,10 @@ const GATHER = (q => {
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
 // the cookie the page needs to join -- never the trainer page (virtual-ride.html) on its own
 // the figures the riders table shows of this rider to the others (specs/714-board-fields): the power over the
-// rider's own weight -- the weight itself never leaves the page -- to a tenth, as the table shows it (finer, it gave the
-// weight back from the power beside it to a tenth of a kilogram, review), and the pulse while a strap reads one
-const mpWkg = inp => (settings.mass ? Math.round(clamp((inp.P || 0) / settings.mass, 0, 40) * 10) / 10 : null);
+// rider's own weight -- the weight itself never leaves the page --, to a tenth, as the table shows it, and over the weight
+// to an even kilogram: second after second, the power beside an exact W/kg gave the weight back to a tenth of a
+// kilogram (review); now whoever watches learns it to a kilogram or so, however long. The pulse while a strap reads one
+const mpWkg = inp => (settings.mass ? Math.round(clamp((inp.P || 0) / (Math.round(settings.mass / 2) * 2 || 2), 0, 40) * 10) / 10 : null);
 const mpHr = () => { const hr = Sensors.hr(); return hr ? Math.round(clamp(hr, 20, 250)) : null; };
 function groupLink(id) {
   const page = Records.me && Records.me.page_url;
