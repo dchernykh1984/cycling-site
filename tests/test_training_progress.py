@@ -105,3 +105,13 @@ def test_progress_and_records_are_read_through_the_api(client):
     assert read["weeks"][0]["kcal"] == 700 and read["weight"] == [{"day": "2026-12-21", "value": 70.0}]
     records = client.get("/api/v1/training/records", **headers).json()
     assert records["peaks"] == [{"seconds": 5, "watts": 800}] and records["years"][0]["year"] == 2026
+
+
+@pytest.mark.django_db
+def test_another_service_s_ftp_shows_only_within_a_tenth_of_the_estimate_before_it():
+    member = _member()
+    for day, watts, kind in ((1, 260, "service"), (2, 250, "estimate"), (3, 270, "service"), (4, 300, "service")):
+        FtpValue.objects.create(user=member, day=MONDAY + datetime.timedelta(days=day), watts=watts, kind=kind)
+    shown = [(v["kind"], v["watts"]) for v in progress.series(member)["ftp"]]
+    # none before an estimate (the starting value then), 270 within 10% of 250, 300 further off
+    assert shown == [("estimate", 250), ("service", 270)]

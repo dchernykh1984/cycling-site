@@ -19,6 +19,7 @@ from .ftp import day_of, peaks_of
 from .models import FtpValue, ServiceRide, ThresholdHr, WeightEntry
 
 _MALE = {User.Gender.MALE: True, User.Gender.FEMALE: False}
+SERVICE_NEAR = 0.10
 
 
 def service_rides(user):
@@ -91,7 +92,14 @@ def series(user) -> dict:
     rate and the weight."""
     weights = _Weights(user)
     ftp = []
+    estimate = None  # the latest estimate so far: another service's FTP is shown only within 10% of it (FR-712-042)
     for value in FtpValue.objects.filter(user=user):
+        if value.kind == FtpValue.Kind.ESTIMATE:
+            estimate = value.watts
+        elif value.kind == FtpValue.Kind.SERVICE and not (
+            estimate and abs(value.watts - estimate) <= estimate * SERVICE_NEAR
+        ):
+            continue
         kg = weights.on(value.day)
         ftp.append({
             "day": value.day, "watts": value.watts, "kind": value.kind, "source": value.source,
