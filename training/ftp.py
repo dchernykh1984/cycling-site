@@ -50,11 +50,15 @@ def weight_on(user, day: datetime.date) -> float | None:
     return float(entry.kg) if entry else None
 
 
-def _measured_rides(user, since: datetime.date):
-    site = [r for r in counted(user).filter(power_source=VirtualRide.PowerSource.MEASURED) if day_of(r) >= since]
+def _measured_rides(user, since: datetime.date, until: datetime.date):
+    """The rides with measured power from ``since`` to ``until``: a day's estimate sees nothing ridden after it."""
+    site = [
+        r for r in counted(user).filter(power_source=VirtualRide.PowerSource.MEASURED) if since <= day_of(r) <= until
+    ]
     service = ServiceRide.objects.filter(
-        user=user, measured_power=True, ridden_on__gte=since, duplicate_of_ride__isnull=True, duplicate_of__isnull=True
-    )
+        user=user, measured_power=True, ridden_on__range=(since, until), duplicate_of_ride__isnull=True,
+        duplicate_of__isnull=True,
+    )  # fmt: skip
     return [*site, *service]
 
 
@@ -68,14 +72,14 @@ def propose(value: FtpValue) -> FtpValue:
 
 
 def estimate(user, day: datetime.date, fed_by: VirtualRide | ServiceRide | None = None) -> FtpValue | None:
-    """The day's estimate from the hard rides of the last 90 days, kept (a later one that day replacing it) and
-    proposed when a ride fed it and it moves more than 1% -- not over a test that waits, unless that test's ride is
-    not the one that fed it (FR-712-041)."""
+    """The day's estimate from the hard rides of the 90 days up to it, kept (a later one that day replacing it) and
+    proposed when a ride fed it and it moves more than 1% -- not over a test that waits, unless the ride that fed it
+    came after the test (FR-712-041)."""
     ref = reference(user)
     if ref is None:
         return None  # a newcomer starts from a test (decision 57)
     best: dict[int, int] = {}
-    for ride in _measured_rides(user, day - datetime.timedelta(days=rules.WINDOW_DAYS)):
+    for ride in _measured_rides(user, day - datetime.timedelta(days=rules.WINDOW_DAYS), day):
         peaks = peaks_of(ride)
         if not rules.is_hard(peaks, ref):
             continue
@@ -98,9 +102,10 @@ def estimate(user, day: datetime.date, fed_by: VirtualRide | ServiceRide | None 
         defaults={"watts": cp, "w_prime_j": w_prime, "at": timezone.now(), **links},
     )
     if fed_by is not None and rules.worth_proposing(cp, ref):
+        # a test that waits is replaced only by an estimate a ride after it changed (plan, Proposals)
         waiting = FtpValue.objects.filter(user=user, proposed=True).first()
-        same_test = waiting is not None and waiting.kind == Kind.TEST and fed_by in (waiting.ride, waiting.service_ride)
-        if not same_test:
+        over_test = waiting is not None and waiting.kind == Kind.TEST and day_of(fed_by) <= waiting.day
+        if not over_test:
             propose(value)
     return value
 

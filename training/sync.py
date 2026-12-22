@@ -90,8 +90,18 @@ def _kept(user, activity: dict, sums: dict) -> tuple[ServiceRide, bool]:
             test = tested.first() if ride.paired_event_id else None
             if test is not None:
                 ftp.test_ridden(user, ride, test.test_rule)  # a head unit's ride of the test (FR-712-031)
-            ftp.estimate(user, ride.ridden_on, fed_by=ride)
     return ride, made
+
+
+def _estimate_after(user, rides: list[ServiceRide]) -> None:
+    """At the end of a read that brought rides with measured power, today's estimate (FR-712-040), fed by the newest of
+    them -- when it is in the 90 days today's estimate counts: a year of the history read changes no FTP of today."""
+    measured = [r for r in rides if r.measured_power and r.duplicate_of_ride_id is None and r.duplicate_of_id is None]
+    if not measured:
+        return
+    newest, today = max(measured, key=lambda r: r.ridden_on), timezone.localdate()
+    if newest.ridden_on >= today - datetime.timedelta(days=ftp.rules.WINDOW_DAYS):
+        ftp.estimate(user, today, fed_by=newest)
 
 
 @sensitive_variables("key")
@@ -104,6 +114,7 @@ def _read(user, oldest: datetime.date, newest: datetime.date) -> dict:
     peaks = _peaks(connection, key, oldest, newest) if activities else {}
     came = already = 0
     failed: list[str] = []
+    new: list[ServiceRide] = []
     for activity in activities:
         if not isinstance(activity, dict) or "id" not in activity:
             failed.append("an activity without its id")
@@ -111,8 +122,11 @@ def _read(user, oldest: datetime.date, newest: datetime.date) -> dict:
         sums = _sums(activity, peaks.get(str(activity["id"]), {}))
         if sums is None:
             continue
-        _ride, made = _kept(user, activity, sums)
+        ride, made = _kept(user, activity, sums)
         came, already = came + made, already + (not made)
+        if made:
+            new.append(ride)
+    _estimate_after(user, new)
     return {"came": came, "already": already, "failed": failed, "connection": connection, "key": key}
 
 

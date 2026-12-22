@@ -108,3 +108,22 @@ def test_a_hard_ride_with_a_pulse_gives_the_threshold_heart_rate():
     ride = _ride(member, p1200=230)
     ride.peak_20m_hr = 170
     assert ftp.threshold_from(ride).bpm == 162
+
+
+@pytest.mark.django_db
+def test_a_day_s_estimate_sees_only_the_rides_up_to_it_and_an_earlier_ride_leaves_a_waiting_test_alone():
+    """Reading the whole history must not write today's best into a past day, nor put an earlier ride's estimate over a
+    test that waits (review, cycle 1)."""
+    member = _member()
+    _accepted(member, 240)
+    _ride(member, cp=300, w_prime=20000, day=DAY)  # today's strong ride
+    old_day = DAY - datetime.timedelta(days=400)
+    assert ftp.estimate(member, old_day) is None  # nothing ridden by then: no estimate a year back
+    test = ftp.test_ridden(member, _ride(member, p60=400, day=DAY), FtpTestRule.RAMP)
+    assert test.proposed
+    earlier = _ride(member, cp=260, w_prime=20000, day=DAY - datetime.timedelta(days=3))
+    ftp.estimate(member, DAY - datetime.timedelta(days=3), fed_by=earlier)
+    assert FtpValue.objects.get(proposed=True) == test  # a ride before the test leaves it waiting
+    later = _ride(member, cp=320, w_prime=20000, day=DAY + datetime.timedelta(days=1))
+    replaced = ftp.estimate(member, DAY + datetime.timedelta(days=1), fed_by=later)
+    assert FtpValue.objects.get(proposed=True) == replaced
