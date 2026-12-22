@@ -81,6 +81,9 @@ function option(box, src, w, name, meta) {
   b.onclick = () => pick(src, w.id); box.appendChild(b);
 }
 const workoutLen = steps => { const timed = steps.reduce((a, s) => a + (s.min != null ? s.min * 60 : 0), 0); return fmtTime(timed) + (steps.some(s => s.min == null) ? '+' : ''); };
+// a listed workout's length as the site gives it -- known with no FTP too, whose workout comes without steps (review)
+// --, else from its steps (a list the desktop app kept from before)
+const listedLen = w => w.duration_s != null ? fmtTime(w.duration_s) + (w.untimed ? '+' : '') : workoutLen(w.steps);
 function heading(box, text) { const h = document.createElement('p'); h.className = 'hint'; h.textContent = text; box.appendChild(h); }
 function renderIcu() {
   const box = $('#plIcuList'), member = signedIn(), p = picked(), lang = LANG.slice(0, 2);
@@ -91,7 +94,7 @@ function renderIcu() {
   if (member) {
     heading(box, t('plan.yours'));
     if (!own.length) heading(box, Train.list == null ? t('icu.loading') : Train.failed ? t('icu.failed', { msg: Train.failed }) : t('plan.noneYours'));
-    own.forEach(w => option(box, 'site', w, w.name, (w.date ? fmtDay(w.date) : t('plan.noDate')) + ' · ' + workoutLen(w.steps)));
+    own.forEach(w => option(box, 'site', w, w.name, (w.date ? fmtDay(w.date) : t('plan.noDate')) + ' · ' + listedLen(w)));
   }
   if (icuOn()) {
     heading(box, Icu.list == null ? t('icu.loading') : Icu.failed ? t('icu.failed', { msg: Icu.failed }) : icuListed().length ? t('icu.list') : t('icu.none'));
@@ -109,7 +112,7 @@ function renderIcu() {
       const rows = (Train.ready || []).filter(r => r.group === group);
       if (!rows.length) return;
       heading(box, READY_GROUPS[group]());
-      rows.forEach(r => option(box, 'ready', r, r.name[lang] || r.name.en, workoutLen(r.steps)));
+      rows.forEach(r => option(box, 'ready', r, r.name[lang] || r.name.en, listedLen(r)));
     });
   }
   const chosen = chosenPlan();
