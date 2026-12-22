@@ -671,13 +671,15 @@ def _sees_event(user, competition: Competition) -> bool:
 
 
 def _shown(group: GroupRide, user, closed: bool | None = None, member: bool | None = None) -> bool:
-    """A ride or race an event holds is the business of whoever may open the event, its host and its riders; any other
-    is everybody's. The event that holds it -- one at most -- is the one it is raced for, else the one whose page opens
-    it: an invite-only event made from a ride gathered on the page kept it in every lobby
+    """A cancelled ride or race is nobody's. One an event holds is the business of whoever may open the event, its host
+    and its riders; any other is everybody's. The event that holds it -- one at most -- is the one it is raced for,
+    else the one whose page opens it: an invite-only event made from a ride gathered on the page kept it in every lobby
     (specs/716-invite-only-virtual-rides). A closed ride (live.closed_rides; ``closed`` and ``member`` when the caller
     asked for many at once) is shown to whoever may open its event, a race with protocols to whoever may open the event
     it is raced for. A lobby lists, a link opens and joining takes only a race shown to the member: one whose event they
     cannot open would send them to register on a page that does not open for them."""
+    if group.cancelled:
+        return False  # nobody's any more, its host's neither (the maintainer, 2026-12-22)
     if group.host_id == user.pk:
         return True
     event = group.competition
@@ -788,13 +790,10 @@ def _runs(group: GroupRide, user) -> bool:
 
 
 def _open_group(group_id: int, user) -> GroupRide:
-    """A race still on, for the member to act on: one they may not see answers 404 first -- its "cancelled" told a
-    stranger it was there."""
+    """A race still on, for the member to act on: one they may not see -- a cancelled one too -- answers 404."""
     group = get_object_or_404(GroupRide.objects.select_related("host", "competition"), pk=group_id)
     if not _shown(group, user):
         raise Http404
-    if group.cancelled:
-        raise HttpError(HTTPStatus.CONFLICT, "This group ride was cancelled")
     return group
 
 
@@ -1681,7 +1680,8 @@ def _enter(group: GroupRide, user, quiet: bool = False) -> None:
     "/groups/{group_id}", response=GroupOut, auth=virtual_ride_auth, summary="One group race, as a link names it"
 )
 def get_group(request, group_id: int):
-    """What a shared link opens: the race even when it has started or was cancelled, so the page can say so."""
+    """What a shared link opens: the race even when it has started, so the page can say so; a cancelled one is
+    nobody's (specs/716-invite-only-virtual-rides) and answers 404."""
     group = get_object_or_404(GroupRide.objects.select_related("host", "competition"), pk=group_id)
     if not _shown(group, request.auth):
         raise Http404

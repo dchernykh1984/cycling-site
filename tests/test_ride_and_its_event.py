@@ -52,3 +52,20 @@ class StartedTests(PairTestCase):
         ride = self.gather()
         self.assertEqual(self.cancel(ride).status_code, 200)
         self.assertTrue(GroupRide.objects.get(pk=ride).cancelled)
+
+
+class CancelledTests(PairTestCase):
+    def test_a_cancelled_ride_is_nobody_s_its_host_s_neither(self):
+        ride = self.gather()
+        self.assertEqual(self.client_of(self.rider).post(f"{API}/groups/{ride}/join").status_code, 200)
+        self.assertEqual(self.cancel(ride).status_code, 200)
+        for user in (self.host, self.rider, _member("stranger")):
+            client = self.client_of(user)
+            for answer in (
+                client.get(f"{API}/groups/{ride}"),
+                client.get(f"{API}/groups/{ride}/results"),
+                client.post(f"{API}/groups/{ride}/join"),
+                client.post(f"{API}/groups/{ride}/leave"),
+                client.post(f"{API}/groups/{ride}/cancel"),
+            ):
+                self.assertEqual(answer.status_code, 404, (user.username, answer.content))
