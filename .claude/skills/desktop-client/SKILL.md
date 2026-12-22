@@ -45,6 +45,13 @@ The app's own settings stand in the setup page's sixth section, Graphics (`#grap
 hidden on the web: the quality preset, the lamps along the route and the sky's date and time. A new setting of how the
 app draws goes there; the rider's headlight, switched with L in a ride, stays in the rider's section.
 
+A member may watch another rider through their eyes (#715, `js/watch.js`): the camera, the HUD, the riders drawn,
+the name tags, the sounds of a place and of the tyres, the speed's blur and the watched rider's beam follow the
+rider in view, `inView()` -- the one watched, else `me`. What the screen shows or the ears hear is counted from
+`inView()`; what the ride does (its power, its trainer, its laps, its track, a kids' map's stars taken) stays
+`me`'s. The figure of the rider in view gives way to the bars in first person, one's own then posed on the road as
+any other's; a control of one's own ride is hidden while watching (`#hud.watching`) and its key does nothing.
+
 The web must look and behave as before. The app hooks in through `appHooks` (`js/helpers.js`: `frame`, `placed`, `render`,
 and `filled` -- the setup page's fields filled anew, as when an account's copy of the settings arrives) and
 `window.desktop`; shared code checks `window.desktop` only where the app does something else (the bridge, sign-in links,
