@@ -1,10 +1,10 @@
 """Give the rides saved before Training (issue #712) what a ride saved now gets (training/saving.py), and each member
 the FTP history their rides make -- run after the deploy that brings Training (the maintainer, 2026-12-22):
 
-- a ride's start, from its finish less its track's span, else less its time; its work on the pedals and its heart rate
-  over its best 20 minutes, from its track;
 - the FTP intervals.icu gives a member's rides, for every member who connected it: the starting value (FR-712-042,
   decision 57), read as opening Training reads it; a key the site can no longer open is told and left as it is;
+- a ride's start, from its finish less its track's span, else less its time; its work on the pedals and its heart rate
+  over its best 20 minutes, from its track;
 - for a member with a starting value, an estimate for every day they rode with measured power (FR-712-040) and the
   threshold heart rate from each hard ride with a pulse (FR-712-043), oldest first. A day gone by proposes nothing;
   today's estimate, fed by the newest ride of the 90 days it counts, proposes as a ride saved now would.
@@ -41,8 +41,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, dry_run=False, **options):
         with transaction.atomic():  # a dry run does it all and takes it back: what it says is what a run would write
+            self.starting_values()  # the network first: no ride's row is held while intervals.icu answers (review)
             self.sums()
-            self.starting_values()
             self.histories()
             if dry_run:
                 transaction.set_rollback(True)
