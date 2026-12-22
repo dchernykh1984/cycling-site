@@ -39,9 +39,8 @@ pull requests to be tidy.
 
 Unless they say otherwise: a branch of its own, one atomic commit per change, review cycles for
 every feature -- asked about unprompted in the first answer to the request, run with the parameters they give, or "by
-default" (`shipping-changes`: five cycles at most, one agent of ten minutes each, stop at three Low or
-fewer and nothing above) -- each accepted finding its own commit, then the pipeline driven green --
-and no merge. Tests
+default" (what that means, and how a cycle runs: `shipping-changes`) -- each accepted finding its own commit, then
+the pipeline driven green -- and no merge. Tests
 come with the change, all three locales come with the change, and commit messages are one line with
 no co-authorship line.
 

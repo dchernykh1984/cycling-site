@@ -73,6 +73,8 @@ A cycle is run by a fresh agent that did not write the code, never by its author
   silence; one that holds and is kept as a known limit says so in a `shortcut:` comment in the code.
 
 Cycles run one after another, one agent at a time, unless the maintainer allows more at once.
+Questions for the maintainer that come up on the way are put once the next reviewer is running, not
+before it is launched (the maintainer, 2026-12-22): the review goes on while they answer.
 Between two cycles: the fixes committed, the unit suite run locally (CI queues are slow), the
 cycle's row added to the table in the pull request's body -- the chain's top one --, the branch
 pushed, then the next agent briefed. A decision of the maintainer that changes the code in the
