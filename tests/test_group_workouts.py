@@ -218,6 +218,16 @@ class TypedFtpTests(GroupWorkoutTestCase):
         self.assertEqual((kept.watts, kept.kind, kept.source), (210, FtpValue.Kind.ACCEPTED, "typed"))
         self.assertEqual(self.client_of(self.friend).get(f"{API}/training/ftp").json()["ftp_w"], 210)
 
+    def test_one_kept_is_never_replaced_by_a_typed_one(self):
+        for kind in (FtpValue.Kind.ACCEPTED, FtpValue.Kind.SERVICE):
+            FtpValue.objects.all().delete()
+            FtpValue.objects.create(user=self.friend, day=timezone.localdate(), watts=250, kind=kind)
+            answer = self.client_of(self.friend).post(
+                f"{API}/training/ftp", {"ftp_w": 120}, content_type="application/json"
+            )
+            self.assertEqual(answer.status_code, 409, kind)
+            self.assertFalse(FtpValue.objects.filter(user=self.friend, source="typed").exists())
+
     def test_one_out_of_bounds_is_refused(self):
         for watts in (0, 5000):
             answer = self.client_of(self.friend).post(
