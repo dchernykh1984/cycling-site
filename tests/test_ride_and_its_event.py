@@ -15,6 +15,7 @@ from django.utils.translation import gettext
 
 from accounts.models import User
 from api.endpoints import virtual_ride
+from calendar_app import schedule
 from calendar_app.models import Competition
 from registrations.tests import make_open_competition, make_user
 from tests.language_urls import in_language
@@ -251,3 +252,33 @@ class CabinetDeleteTests(PairTestCase):
             )
         page = self.client_of(self.host).get(in_language(reverse("account_profile"), "en"))
         self.assertContains(page, told)
+
+
+class RemovedRideTests(PairTestCase):
+    """A ride removed for good takes its event when it was the event's last ride still on (review, cycle 7)."""
+
+    def test_the_admin_removing_an_event_s_last_ride_takes_the_event(self):
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        GroupRide.objects.get(pk=ride).delete()
+        event.refresh_from_db()
+        self.assertTrue(event.is_deleted)
+
+    def test_one_ride_of_two_removed_leaves_the_event(self):
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        self.gather(kind="race", competition_id=event.pk, hours=4)
+        GroupRide.objects.get(pk=ride).delete()
+        event.refresh_from_db()
+        self.assertFalse(event.is_deleted)
+
+    def test_its_host_s_account_deleted_takes_the_event_with_its_rides(self):
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        self.gather(kind="race", competition_id=event.pk, hours=4)
+        self.host.delete()
+        self.assertTrue(Competition.objects.get(pk=event.pk).is_deleted)
+
+    def test_an_event_whose_ride_is_gone_opens_none(self):
+        event = make_open_competition(submitted_by=self.host, virtual_ride=999999)
+        self.assertIsNone(schedule.page_ride(event))
