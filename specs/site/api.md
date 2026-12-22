@@ -134,7 +134,8 @@ and protocols with the event's upload token. The API has no language prefix.
    host's before its start (409 once it has started); the last ride still on of an event deletes the event with it,
    answering 428 that names the event until `?delete_event=true` says yes (403 for one who may not delete the event);
    from then on the ride answers 404 to everyone, its host too; `DELETE /competitions/{id}` cancels the event's rides,
-   and answers 403 below an admin once the event is over (`tests/test_deleting_events_over.py`). A member's place riding a ride or race is
+   and answers 403 below an admin once the event is over (`tests/test_deleting_events_over.py`). A ride or race
+   whose host's account was deleted, no event's author taking it on, names its `host` as user 0 with no name. A member's place riding a ride or race is
    kept with their membership: a group's `resume_m` is where the asking member comes back to it after their page went
    off -- null when they never rode it, saved a ride of it, left it for good, or it closed --, `resume_finished_s` their time at its line
    when they had passed it (the `finished_s` their page sent, kept for the cool-down before they save), and `/presence`

@@ -543,7 +543,9 @@ repeated (`repeat`). A ride no longer on the site, or on a route the maps no lon
 and the line says so, and for a race, whose event only an organizer adds here, the line tells anyone else to gather
 a ride together for it (`tests/e2e/test_virtual_ride_repeat.py`). A member who leaves a race to come
 hands it on if they are its host, to the rider who joined next, and only a host alone in it cancels it that way
-("Cancel" cancels it for all). Each
+("Cancel" cancels it for all). A host's account deleted leaves the rides and races they hosted: the author of an
+event one is held in takes it on, and the rest keep no host -- their card says "A ride without a host" ("A race
+...") and nobody but an admin runs them (`trainer/pairs.py`, specs/716-invite-only-virtual-rides). Each
 race card has "Share", by the site's one rule for share buttons -- a touch screen's share sheet, a computer's
 clipboard (issue #613) --, to `/<lang>/virtual-ride/?group=<id>`;
 that address opens the trainer with the race marked on its card in words and colour and scrolled

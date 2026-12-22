@@ -58,7 +58,9 @@ who may open the event, not by everyone; where that is not so, fix it.
   -> A (later the same day): No. An event that is over is deleted only by an admin -- its riders took part, and their
   protocols and photos stay --, and then everything goes with it, its virtual rides too. A removal for good, the
   account's or the admin's, deletes no event: an admin deletes those by hand first. Q: The admin may tie a race to
-  another event, or untie it? -> A: No: read only there.
+  another event, or untie it? -> A: No: read only there. Q: "Over" from its last day gone, or from its first day? ->
+  A: From its last day gone at its place. Q: A host's account deleted still takes their races, the races' own
+  results and bibs with them? -> A: Not any more, in this change: the event's author takes such a race on, or nobody.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -206,6 +208,10 @@ lobby, the ride's link, joining it, its line and its results.
   admin and up alone (`roles.DELETE_PAST_EVENTS`, `calendar_app.visibility.can_delete`): its author below that gets
   no Delete on its page, which says who deletes it, nor in the cabinet, and 403 from the site and the API
   (`DELETE /api/v1/competitions/{id}`). Before that day is gone its author deletes it as before.
+- **FR-016**: A member's account deleted leaves the rides and races they hosted, their riders' places and results
+  with them: the author of an event one is held in takes it on when that is somebody else, and the rest keep no host
+  (`GroupRide.host` null): nobody but an admin runs them, the API names their host as user 0 with no name and their
+  card says "A ride without a host" or "A race without a host" (`trainer/pairs.py`).
 
 ### Key Entities
 
