@@ -4205,6 +4205,21 @@ def test_a_fresh_browser_rides_with_the_logged_weight_and_keeps_its_first_change
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_page_riding_with_the_logged_weight_takes_a_newer_one_typed_on_training(page: Page, live_server):
+    # (review) the page that took 70 from the log rode with 70 after 72 was typed on Training
+    from training.models import WeightEntry
+
+    member = _member_on_the_trainer(page, live_server)
+    WeightEntry.objects.create(user=member, day=datetime.date(2026, 12, 20), kg="70", where=WeightEntry.Where.TRAINING)
+    WeightEntry.objects.create(user=member, day=datetime.date(2026, 12, 22), kg="72", where=WeightEntry.Where.TRAINING)
+    took = {"mass": 70, "owner": member.pk, "synced": 0, "unsent": False, "adoptedKg": 70}
+    page.evaluate("s => localStorage.setItem('virtual-ride:settings', JSON.stringify(s))", took)
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#mass")).to_have_value("72")
+    assert _kept(member) is None  # taken, not pushed: nothing changed here
+
+
+@pytest.mark.django_db(transaction=True)
 def test_settings_kept_in_this_browser_before_go_to_an_empty_account(page: Page, live_server):
     member = _member_on_the_trainer(page, live_server, stored={"height": 185, "mass": 70})
     with page.expect_response(lambda r: r.url.endswith("/virtual-ride/settings") and r.request.method == "PUT"):

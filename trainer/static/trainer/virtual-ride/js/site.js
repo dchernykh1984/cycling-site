@@ -63,6 +63,11 @@ const SettingsSync = {
     }
     if (settings.unsent) this.push();
     else if ((kept.saved_at || 0) > (settings.synced || 0)) takeSettings(kept.settings, kept.saved_at);
+    // a page riding with the log's weight it took, not changed here, takes a newer one typed on Training since (review)
+    else if (!settings.synced && settings.adoptedKg != null && settings.mass === settings.adoptedKg && kept.weight_kg != null && kept.weight_kg !== settings.adoptedKg) {
+      const { synced, unsent, owner, adoptedKg, ...own } = settings;
+      replaceSettings({ ...own, mass: kept.weight_kg }, { owner, synced: 0, unsent: false, adoptedKg: kept.weight_kg });
+    }
   },
   later() { this.changes++; clearTimeout(this.timer); this.timer = setTimeout(() => this.push(), 1500); },
   // The page closing -- the member signing out, going elsewhere -- sends a change not sent yet at once: it would stay in

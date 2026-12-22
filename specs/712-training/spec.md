@@ -329,7 +329,8 @@ gone from the ride; the bike's gears stay in its settings.
   the settings read then carries the log's latest weight too (`weight_kg`, beside the empty settings), and that page
   puts it into its mass, pushing and logging nothing; its first push names the weight it took (`adopted_kg`), so a
   weight it changed is the member's own -- kept and logged on the rider's own day (`day`), never replaced by the
-  log's -- while the same one gives way to a newer one typed on Training since (review). Only an accepted push logs a weight: a refused one's mass is not
+  log's -- while the same one gives way to a newer one typed on Training since, which the page, its weight unchanged,
+  also takes the next time it reads the account (review). Only an accepted push logs a weight: a refused one's mass is not
   kept. One entry a day: a later change that day replaces it. The member deletes a mistaken entry (on Training and by
   the API); deleting the latest one writes the ride's copy -- where one is kept, as for any change -- from the latest one left, with a newer `saved_at`, and with
   none left the ride's value stays as it is.
