@@ -743,6 +743,8 @@ function mpSyncRemotes() {
     }
     // their drag area, for the wake they leave; their category and bib in a race with protocols
     b.CdA = r.cda || PHYS.CdA; b.group = r.group || ''; b.headlight = r.headlight || ''; // the app's lamp: on, off, or unknown
+    // whether the member may watch them through their eyes, and the ride or race they ride in (js/watch.js)
+    b.watchable = !!r.watchable; b.gid = r.group_id ?? null;
     if ((r.bib || '') !== (b.bib || '')) { b.bib = r.bib || ''; setBib(riderModels.get(b), b.bib); }
     // where they would be drawn now by what was known before: a new state's difference is measured from it -- from where
     // they were drawn at the last step, their ride since was taken for one and drew them behind, and on a screen taking

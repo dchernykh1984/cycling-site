@@ -446,8 +446,9 @@ function soundStep() {
     return;
   }
   Sound.quietAt = now;
-  // where the rider is (me.s: a hidden page draws no frame, its rider's drawn place standing where it hid)
-  const night = Math.min(1, Math.max(0, Sound.night() || 0)), zones = soundZonesAt(world, me.s);
+  // where the rider in view is (me.s, or the one watched: js/watch.js) -- not their drawn place: a hidden page draws no
+  // frame, its rider's drawn place standing where it hid
+  const night = Math.min(1, Math.max(0, Sound.night() || 0)), zones = soundZonesAt(world, inView().s);
   soundBeds(zones, night, now);
   soundSpots(zones, night, now);
   if (Sound.sources.length || Sound.voices.size) { if (!document.hidden) soundListen(); soundThings(now, document.hidden); }

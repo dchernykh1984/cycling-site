@@ -1,0 +1,53 @@
+'use strict';
+/* ---------------- Watching another rider through their eyes (specs/715-watching-riders) ----------------
+   The site names, of each rider beside a member (/presence), whether the member may watch them: an event's author its
+   ride's riders, a ride's host theirs, an admin anyone. Such a rider's row in the table of riders nearby is a button:
+   pressed, the camera, the HUD and what is counted from the rider -- the riders drawn, the name tags, the sounds of the
+   place -- are that rider's, the "rider in view", while the watcher's own ride goes on as it was, its controls put
+   away (the maintainer, 2026-12-22: "watching only"). A line under the figures says whom, with "Back to me"; the
+   watcher's own row goes back too, and so does the watched rider going -- their state not come for WATCH_LOST_S, grey,
+   gone from the road -- or the watcher's own ride ending. */
+const WATCH_LOST_S = 6;
+const Watch = {
+  who: null, // the remote rider watched (a record of `bots`), or null
+  start(b) {
+    if (!b || !b.remote || !b.watchable || b === this.who) return;
+    this.who = b;
+    $('#watchWho').textContent = t('watch.who', { name: b.name });
+    this.shown(true);
+  },
+  // back to the watcher's own rider; `lost`: the watched one went, and the page says so
+  stop(lost) {
+    const b = this.who;
+    if (!b) return;
+    this.who = null;
+    this.shown(false);
+    updateModeUI(); // the power's unit as the watcher's own devices give it: demo, measured or reckoned
+    if (lost) toast(t('watch.lost', { name: b.name }), 4);
+  },
+  // the HUD as the rider in view's, the camera put on them at once: a cut, not a flight across the route
+  shown(on) {
+    $('#hud').classList.toggle('watching', on); $('#watchBar').classList.toggle('hidden', !on);
+    cam.from = null; cam.init = false; cam.cinit = false;
+  },
+  // each time the HUD is drawn: a watched rider whose state stopped coming, turned grey or gone, or a ride over
+  check() {
+    const b = this.who;
+    if (!b) return;
+    if (phase !== 'race' && phase !== 'countdown') { this.stop(false); return; }
+    if (!bots.includes(b) || b.away || (performance.now() - b.sampleT) / 1000 > WATCH_LOST_S) this.stop(true);
+  },
+};
+// the rider the camera rides with and the HUD shows: the one watched, else the page's own
+const inView = () => Watch.who || me;
+// A row of the table pressed (js/hud.js drawBoard): a rider the member may watch, or their own row while watching. A
+// press by the pointer leaves no focus on the row: Space pauses the ride (js/events.js), and on a focused row it
+// pressed the row again
+$('#boardList').addEventListener('click', e => {
+  const row = e.target.closest('button[data-uid]');
+  if (!row) return;
+  if (e.detail) row.blur();
+  if (row.dataset.uid === 'me') Watch.stop(false);
+  else Watch.start(bots.find(b => b.remote && String(b.uid) === row.dataset.uid));
+});
+$('#watchBack').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); Watch.stop(false); });

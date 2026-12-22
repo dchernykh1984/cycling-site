@@ -97,16 +97,44 @@ const boardItt = () => !!(typeof groupRide !== 'undefined' && groupRide && group
 const boardSigned = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 const boardNum = (v, digits) => v == null || !isFinite(v) ? '—' : digits ? numF(v, digits) : String(Math.round(v));
 
-// the table's rows: a head with the columns' units, then each rider in the order shown, the rider's own row leaving
-// the gaps and the height difference empty (FR-714-005)
-function boardRows(all, shown, own) {
-  const cols = boardColumns(), now = performance.now(), T = world.T, myY = sampleAt(T, me.s, {}).y;
-  for (const [r, list] of boardSamples) if (now - list.at > BOARD_FORGET_MS) boardSamples.delete(r);
-  const head = '<li class="units" aria-hidden="true"><span></span><span></span>' + cols.map(f => '<span class="c">' + escapeHTML(f[3]()) + '</span>').join('') + '</li>';
-  return { n: cols.length, html: head + shown.map(r => {
+// the table's rows, written in place: a head with the columns' units, then each rider in the order shown, the row of the
+// rider in view -- one's own, or the rider watched (js/watch.js inView) -- leaving the gaps and the height difference
+// empty, the others' counted from it (FR-714-005). Each row's element is kept: rebuilt each tenth of a second, a click
+// begun on it was lost (#715). A rider the member may watch is a button, and so is their own row while they watch
+// (pressed, js/hud.js drawBoard), the one to watch wearing an eye in a column after the figures. Gives back the columns'
+// count
+const BOARD_ROWS = 7;
+const BOARD_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const boardText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+function boardRows(all, shown, own, eye, pressed) {
+  const list = $('#boardList'), cols = boardColumns(), keys = cols.map(f => f[0]).join(' ');
+  const now = performance.now(), T = world.T, eyeY = sampleAt(T, eye.s, {}).y;
+  for (const [r, l] of boardSamples) if (now - l.at > BOARD_FORGET_MS) boardSamples.delete(r);
+  while (list.children.length > shown.length + 1) list.lastElementChild.remove();
+  while (list.children.length < shown.length + 1) list.appendChild(document.createElement('li'));
+  const head = list.firstElementChild, heads = cols.map(f => f[3]()), headSaid = keys + '\n' + heads.join('\n');
+  if (head.dataset.said !== headSaid) {
+    head.dataset.said = headSaid; head.className = 'units'; head.setAttribute('aria-hidden', 'true');
+    head.innerHTML = '<div class="row"><span></span><span></span>' + heads.map(h => '<span class="c">' + escapeHTML(h) + '</span>').join('') + '</div>';
+  }
+  // the rider in view's category: a race's place is counted among it, another's rider has none here
+  const cat = x => (x === me ? me.group : x.group) || '';
+  shown.forEach((r, i) => {
+    const li = list.children[i + 1], press = pressed(r), mine = r === me, here = r === eye, shape = (press ? 'button ' : 'div ') + keys;
+    let row = li.firstElementChild;
+    if (!row || row.dataset.shape !== shape) {
+      const made = document.createElement(press ? 'button' : 'div');
+      made.className = 'row'; made.dataset.shape = shape; if (press) made.type = 'button';
+      // the spaces part the words a screen reader is given; a grid lays out none of them. Every cell is written as text:
+      // a bib is whatever an event's start list gave (review of #714: one with a tag ran as markup)
+      made.innerHTML = '<span class="dot"></span> <span class="nm"></span> ' + cols.map(f => '<span class="c' + (f[0] === 'bib' ? ' bib' : '') + '" aria-hidden="true"></span>').join('') + '<span class="act"></span> <span class="vh"></span>';
+      if (row) row.replaceWith(made); else li.appendChild(made);
+      row = made;
+    }
+    li.className = here ? 'me' : '';
     // "now" is now; the samples, one a fifth of a second, make the averages
-    const mine = r === me, figures = boardNow(r, mine ? own : null), list = boardKeep(r, now, figures);
-    const val = k => { const s = boardAvg(k); return s ? boardMean(list, k, s, now) : figures[k]; };
+    const figures = boardNow(r, mine ? own : null), samples = boardKeep(r, now, figures);
+    const val = k => { const s = boardAvg(k); return s ? boardMean(samples, k, s, now) : figures[k]; };
     const cell = k => {
       if (k === 'power') return boardNum(val('power'), 0);
       if (k === 'wkg') return boardNum(val('wkg'), 1);
@@ -114,9 +142,9 @@ function boardRows(all, shown, own) {
       if (k === 'vspeed') { const v = val('vspeed'); return v == null || !isFinite(v) ? '—' : boardSigned(Math.round(v)); } // a minus as the gaps'
       if (k === 'cad') return boardNum(val('cad'), 0);
       if (k === 'hr') return boardNum(val('hr'), 0);
-      if (k === 'gapT') return mine ? '' : boardSigned(Math.round((r.s - me.s) / Math.max((r.v + me.v) / 2, 3)));
-      if (k === 'gapM') return mine ? '' : boardSigned(Math.round(r.s - me.s));
-      if (k === 'height') return mine ? '' : boardSigned(Math.round(sampleAt(T, r.s, {}).y - myY));
+      if (k === 'gapT') return here ? '' : boardSigned(Math.round((r.s - eye.s) / Math.max((r.v + eye.v) / 2, 3)));
+      if (k === 'gapM') return here ? '' : boardSigned(Math.round(r.s - eye.s));
+      if (k === 'height') return here ? '' : boardSigned(Math.round(sampleAt(T, r.s, {}).y - eyeY));
       // another member's from their own start, as their page sent it (an older page sends none); a bot started here
       if (k === 'ridden') { const m = r.remote ? r.riddenM ?? null : Math.max(0, r.s - world.S0); return boardNum(m == null ? null : m / 1000, 1); }
       // to the finish where the ride has one -- a race to its finish -- and the place in a race, by the table's order
@@ -127,26 +155,30 @@ function boardRows(all, shown, own) {
       // together, which names no winner (review)
       if (k === 'place') {
         if (rideMode !== 'race' || boardItt() || rideTogether()) return '—';
-        // among this rider's own category, as the results place them; another category's rider has none here (review:
-        // a leading woman behind the men's earlier wave read 4th)
-        const cat = x => (x === me ? me.group : x.group) || '';
-        return cat(r) !== cat(me) ? '—' : String(all.filter(x => cat(x) === cat(me)).indexOf(r) + 1);
+        // among the rider in view's own category, as the results place them; another category's rider has none here
+        // (review: a leading woman behind the men's earlier wave read 4th)
+        return cat(r) !== cat(eye) ? '—' : String(all.filter(x => cat(x) === cat(eye)).indexOf(r) + 1);
       }
       return (mine ? me.bib : r.bib) || '—';
     };
     const col = mine ? '#fff' : '#' + r.color.toString(16).padStart(6, '0'), vals = cols.map(f => cell(f[0]));
     // each figure named: two of one unit -- the distance gap and the height difference -- told apart; its head word
     // after it unless the name already says it -- W/kg, a place, a bib's number (review)
-    const said = cols.map((f, i) => {
-      if (!vals[i] || vals[i] === '—') return '';
-      const name = f[2](), head = f[3](), named = head.length > 2 && name.toLowerCase().split(/\s+/).some(w => w.startsWith(head.toLowerCase()));
-      return name + ' ' + vals[i] + (named ? '' : ' ' + head);
-    }).filter(Boolean).join(', ');
-    return '<li class="' + (mine ? 'me' : '') + '"><span class="dot" style="background:' + col + '"></span><span class="nm">' + escapeHTML(r.name) + '</span>'
-      // every cell escaped: a bib is whatever an event's start list gave (review: one with a tag ran as markup); a
-      // screen reader hears the figures with their units, as the cells said them before the head row took the units
-      // (review), from one unseen line last in the row -- the cells keep their places
-      + cols.map((f, i) => '<span class="c' + (f[0] === 'bib' ? ' bib' : '') + '" aria-hidden="true">' + escapeHTML(vals[i]) + '</span>').join('')
-      + (said ? '<span class="vh">' + escapeHTML(said) + '</span>' : '') + '</li>';
-  }).join('') };
+    const said = cols.map((f, j) => {
+      if (!vals[j] || vals[j] === '—') return '';
+      const name = f[2](), unit = f[3](), named = unit.length > 2 && name.toLowerCase().split(/\s+/).some(w => w.startsWith(unit.toLowerCase()));
+      return name + ' ' + vals[j] + (named ? '' : ' ' + unit);
+    }).filter(Boolean);
+    const kids = row.children, dot = kids[0], act = kids[2 + cols.length];
+    if (dot.dataset.c !== col) { dot.dataset.c = col; dot.style.background = col; }
+    boardText(kids[1], r.name);
+    vals.forEach((v, j) => boardText(kids[2 + j], v));
+    row.dataset.uid = mine ? 'me' : String(r.uid);
+    const eyed = press && !mine ? 'eye' : '';
+    if (act.dataset.kind !== eyed) { act.dataset.kind = eyed; act.innerHTML = eyed ? BOARD_EYE : ''; }
+    // a screen reader hears the figures with their units, as the cells said them before the head row took the units
+    // (review), from one unseen line last in the row -- the cells keep their places --, and what a press does
+    boardText(kids[3 + cols.length], said.concat(press ? [mine ? t('watch.back') : t('watch.row')] : []).join(', '));
+  });
+  return cols.length;
 }

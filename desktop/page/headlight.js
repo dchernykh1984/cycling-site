@@ -146,6 +146,7 @@ export function startHeadlight(sky) {
   $('#btnLight').addEventListener('click', turn);
   window.addEventListener('keydown', e => {
     if ((e.key !== 'l' && e.key !== 'L' && e.key !== 'д' && e.key !== 'Д') || (phase !== 'race' && phase !== 'countdown')) return;
+    if (Watch.who) return; // another rider watched, the watcher's own bike is not worked (js/watch.js)
     turn();
   });
   appHooks.frame.push(() => {
@@ -176,7 +177,9 @@ export function startHeadlight(sky) {
       lamp.lit = riding && headlightLit(b.headlight === 'on' || b.headlight === 'off' ? b.headlight : 'auto', sunAlt, lamp.lit);
       const model = riderModels.get(b);
       lamp.mesh.visible = lamp.lit && !!model && model.g.visible;
-      if (!lamp.mesh.visible) continue;
+      // the rider watched (js/watch.js), at whose eyes the camera stands and whose figure gives way to the bars: their
+      // beam lights the road on before them as one's own does, its lamp unseen
+      if (!lamp.mesh.visible && !(lamp.lit && model && b === Watch.who)) continue;
       // on their bar, their beam the way their bike points
       onBar(model.g, lamp.mesh.position); heading(model.g, lamp.dir);
       lamp.at = lamp.mesh.position; lamps.push(lamp);

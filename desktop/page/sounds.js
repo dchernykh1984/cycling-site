@@ -293,7 +293,7 @@ export function startSounds(sky) {
         // its colour read as the drawing reads it, chocolate where it names none (js/fairy.js, streams.js)
         const from = b.m, to = k + 1 < route.biomes.length ? route.biomes[k + 1].m : T.L, choc = lookOf(new THREE.Color(b.river.c || '#5d3a1a').getHex()) === 'chocolate';
         out.push({ ...(choc ? things.chocolate : things.river), at: p => {
-          const r = riverPlace(b.river, from, to, me.s, T.L);
+          const r = riverPlace(b.river, from, to, inView().s, T.L); // by the rider in view (js/watch.js)
           sampleAt(T, r.s, o); p.x = o.x + o.rx * r.off; p.y = o.y; p.z = o.z + o.rz * r.off;
           return p;
         } });
@@ -370,7 +370,8 @@ export function startSounds(sky) {
     }
     const kind = T.bikes[settings.bikeType] ? settings.bikeType : 'road';
     if (!tyre || tyre.kind !== kind) { if (tyre) tyreStop(tyre); Sound.tyre = tyre = tyreVoice(kind); } // told to the smoke test
-    const at = tyre.at = tyreAt(paused ? 0 : me.v * 3.6, T); // a pause stands the bike still: rolled on, it was heard (review)
+    // the tyres of the rider in view (js/watch.js): one's own a pause stands still -- rolled on, they were heard (review)
+    const rolling = inView(), at = tyre.at = tyreAt(rolling === me && paused ? 0 : rolling.v * 3.6, T);
     tyre.layers.forEach(l => {
       if (!l.src) { // asked for till it comes, then played on whatever its asking says after
         if (!l.buf) { soundAskAgain(l, now); return; }

@@ -232,10 +232,22 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #hudTR{top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);display:grid;gap:8px;justify-items:end}
 #board{left:calc(env(safe-area-inset-left,0px) + 12px);top:50%;transform:translateY(-50%);padding:8px 10px;font-size:13px;min-width:190px}
 /* the figures the rider chose, in columns under their units (js/board.js): one grid, each row its subgrid, so a column
-   lines up from row to row */
+   lines up from row to row -- a row's list item passing the columns on to the row inside it, a button where the row can
+   be pressed (#715) */
 #board ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),auto);gap:3px 8px}
+#board li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;border-radius:8px}
 /* a browser without subgrid (Chromium before 117 still starts the page) lays each row out on its own, columns as wide */
-#board li{display:grid;grid-column:1/-1;grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),auto);grid-template-columns:subgrid;align-items:center;padding:3px 4px;border-radius:8px}
+#board .row{display:grid;grid-column:1/-1;grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),auto);grid-template-columns:subgrid;align-items:center;padding:3px 4px;border-radius:8px;width:100%;position:relative}
+/* a rider the member may watch, and their own row while watching (js/watch.js, js/hud.js drawBoard): a button; the one
+   to watch marked by an eye in a column after the figures that a table has while such a rider rides beside the member:
+   nobody else's moves */
+#board.can-watch ol{grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),auto) 14px}
+#board.can-watch .row{grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),auto) 14px;grid-template-columns:subgrid}
+#board.can-watch li:not(.units) .row{min-height:24px}
+#board:not(.can-watch) .act{display:none}
+#board .act svg{width:14px;height:14px;display:block}
+#board button.row{border:0;margin:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;pointer-events:auto}
+@media (hover:hover){ #board button.row:hover{background:rgba(255,255,255,.16)} }
 #board .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* a long name gives way to the figures */
 #board .c{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 /* a bib is whatever an event's start list gave, up to 32 characters: shortened, the names and the other figures keep
@@ -243,7 +255,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    reader's line says it whole */
 #board .c.bib{max-width:6em;overflow:hidden;text-overflow:ellipsis}
 /* the units' row low, so the table grows no taller than it was by much (review: at 1200 x 720 it reached the demo's panel) */
-#board li.units{color:var(--hud-dim);font-size:.75em;line-height:1;padding-top:0;padding-bottom:0}
+#board li.units{color:var(--hud-dim);font-size:.75em;line-height:1}
+#board li.units .row{padding-top:0;padding-bottom:0}
 #board li.me{background:rgba(195,50,59,.55)}
 /* a figure's unit for a screen reader alone: out of the row's grid, unseen (js/board.js) */
 #board .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -273,6 +286,15 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* their words take two lines rather than be cut: the column is narrower than the screen, and a Kazakh cool-down's were
    cut on a phone held sideways (review, 2026-12-04) */
 #coolBanner,#ghostBanner,#noSiteBanner{padding:8px 16px;font-weight:700;border-radius:16px;white-space:normal;text-align:center;width:max-content;max-width:100%}
+/* watching another rider (js/watch.js; the maintainer, 2026-12-22: plain that the ride on the screen is another member's,
+   and whose): whom, drawn as the cool-down's line, and the way back; the controls of the watcher's own ride put away
+   meanwhile, and the lock's colour on the power's plate -- the plate shows the watched rider's power */
+#watchBar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;padding:6px 6px 6px 16px;font-weight:700;border-radius:16px;text-align:center;width:max-content;max-width:100%;pointer-events:auto}
+#watchBar>svg{width:20px;height:20px;flex:none}
+#watchBack{min-height:44px;padding:8px 16px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:var(--hud-ink);font:700 13px/1.2 var(--display);cursor:pointer}
+@media (hover:hover){ #watchBack:hover{background:rgba(255,255,255,.26)} }
+#hud.watching :is(#hrBox,#gearBox,.srcs,#btnLock,#lockRow,.pbox .lki,#avgLine,#coolBanner,#hudFind,#hudTrainer,#demo,#gear,#target,#planList,#segBox,#btnLight){display:none}
+#hud.watching .pbox{box-shadow:none}
 #toast{left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);padding:8px 14px;font-size:14px;border-radius:999px;opacity:0;transition:opacity .3s}
 #toast.show{opacity:1}
 #tags{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
@@ -513,7 +535,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #board{width:min(calc(360px + max(var(--n,2) - 2, 0) * 70px),calc(50vw - 310px));padding:8px 10px 10px;font-size:calc(20px - max(var(--n,2) - 2, 0) * 2px)}
   #board .bh{font-size:15px;padding:0 4px 6px}
   #board ol{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),auto);gap:4px calc(12px - max(var(--n,2) - 2, 0) * 2px)}
-  #board li{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),auto);grid-template-columns:subgrid;padding:5px 6px}
+  #board .row{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),auto);grid-template-columns:subgrid;padding:5px 6px}
+  #board.can-watch ol{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),auto) 18px}
+  #board.can-watch .row{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),auto) 18px;grid-template-columns:subgrid}
+  #board .act svg{width:18px;height:18px}
   #board .dot{width:14px;height:14px}
   #board li:not(.units) .c:nth-child(3){font-weight:700} /* the first figure, read first */
 }
@@ -523,12 +548,17 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    999 m, a vertical speed past 999 m/h -- moves its own row a few pixels: a wider column for every figure squeezed the
    names again (review, #714: "209+27+141+2" ran together; then 3.4em left the names a letter at 1280 x 800) */
 @supports not (grid-template-columns:subgrid){
-  #board li{column-gap:8px;grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),minmax(2.6em,auto))}
-  #board li.units{grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),3.47em)}
+  #board .row{column-gap:8px;grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),minmax(2.6em,auto))}
+  #board li.units .row{grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),3.47em)}
   #board li.units .c{display:flex;justify-content:flex-end;min-width:0;white-space:nowrap}
+  /* the eye's column, the units' row's too, so their figures stay over the riders' (#715) */
+  #board.can-watch .row{grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),minmax(2.6em,auto)) 14px}
+  #board.can-watch li.units .row{grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),3.47em) 14px}
   @media (min-width:1200px) and (min-height:720px){
-    #board li{column-gap:calc(12px - max(var(--n,2) - 2, 0) * 2px);grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),minmax(2.6em,auto))}
-    #board li.units{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),3.47em)}
+    #board .row{column-gap:calc(12px - max(var(--n,2) - 2, 0) * 2px);grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),minmax(2.6em,auto))}
+    #board li.units .row{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),3.47em)}
+    #board.can-watch .row{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),minmax(2.6em,auto)) 18px}
+    #board.can-watch li.units .row{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),3.47em) 18px}
   }
 }
 #planList{left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);width:236px;padding:10px 0 8px;max-height:calc(100% - 130px);overflow:hidden;display:flex;flex-direction:column;border-radius:14px}
