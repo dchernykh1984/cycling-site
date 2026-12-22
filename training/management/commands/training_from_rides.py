@@ -108,8 +108,9 @@ class Command(BaseCommand):
         today = timezone.localdate()
         started = FtpValue.objects.filter(kind__in=(FtpValue.Kind.ACCEPTED, FtpValue.Kind.SERVICE)).values("user")
         for user in User.objects.filter(pk__in=started).order_by("pk"):
-            # a run again is a recomputation: today's proposes with a member's first history only (FR-712-041)
-            first = not FtpValue.objects.filter(user=user, kind=FtpValue.Kind.ESTIMATE).exists()
+            # a run again is a recomputation: today's proposes with a member's first history only (FR-712-041) --
+            # today's own estimate, which opening Training writes unproposed, aside (review)
+            first = not FtpValue.objects.filter(user=user, kind=FtpValue.Kind.ESTIMATE, day__lt=today).exists()
             rides = ftp._measured_rides(user, datetime.date.min, today)
             by_day: dict[datetime.date, list] = {}
             for ride in rides:

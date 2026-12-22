@@ -16,6 +16,7 @@ from tests.test_training_sync import _answer
 from tests.test_virtual_ride_intervals import _connected
 from trainer import tracks
 from trainer.models import IntervalsConnection, VirtualRide
+from training import ftp
 from training.models import FtpValue, ThresholdHr
 
 Kind = FtpValue.Kind
@@ -99,6 +100,20 @@ def test_a_run_again_proposes_nothing_with_no_ride_since(request):
     FtpValue.objects.create(user=member, day=today, watts=300, kind=Kind.ACCEPTED)
     _run()
     assert not FtpValue.objects.filter(user=member, proposed=True).exists()  # no ride since: a recomputation
+
+
+@pytest.mark.django_db
+@mock.patch("trainer.intervals.requests.request")
+def test_training_opened_before_the_run_leaves_the_member_s_first_history_its_proposal(request):
+    # (review) opening Training writes today's estimate, unproposed: the first history still proposes it
+    request.return_value = _answer(ATHLETE)
+    member, today = _member(), timezone.localdate()
+    _connected(member)
+    _ride(member, cp=250, day=today - datetime.timedelta(days=3))
+    FtpValue.objects.create(user=member, day=today, watts=240, kind=Kind.SERVICE)
+    ftp.estimate(member, today)  # the page's own, as it opens
+    _run()
+    assert list(FtpValue.objects.filter(user=member, proposed=True).values_list("day", "watts")) == [(today, 250)]
 
 
 @pytest.mark.django_db
