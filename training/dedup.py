@@ -38,7 +38,10 @@ def _near(queryset, field: str, start: datetime.datetime):
 
 
 def site_ride_saved(ride: VirtualRide) -> int:
-    """The service rides already read that are this site ride's twins, marked; how many."""
+    """The service rides already read that are this site ride's twins, marked; how many. A demo ride counts nowhere,
+    so it is no one's twin either -- as a service ride read after it finds it none (review)."""
+    if ride.power_source == VirtualRide.PowerSource.DEMO:
+        return 0
     span = site_span(ride)
     marked = 0
     for other in _near(
