@@ -35,5 +35,7 @@ PINNED_SCHEMAS = "3346ac4453f2b6a7e21cf4f983873ed52eeee63a846d60113f4a146bbe90df
 GATHER = "gather"
 # a link the app opens as its member, checked against the browser's session first (trainer/app_views.py app_open)
 OPEN = "open"
+# Training's reads under /virtual-ride/training/ (issue #712): the site's workouts on the plan screen, kept for offline
+TRAINING = "training"
 
-APP_FEATURES = (GATHER, OPEN)
+APP_FEATURES = (GATHER, OPEN, TRAINING)
