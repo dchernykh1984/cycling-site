@@ -6,7 +6,7 @@ import uuid
 from datetime import timedelta
 
 from django.test import Client, TestCase
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext
 
 from accounts.models import User
@@ -120,3 +120,15 @@ class LastRideTests(PairTestCase):
         answer = self.cancel(ride, delete_event="true")
         self.assertEqual(answer.status_code, 403, answer.content)
         self.assertFalse(GroupRide.objects.get(pk=ride).cancelled)
+
+    def test_the_question_comes_in_the_page_s_language(self):
+        # the page names its language on every call; the browser's is another (review, cycle 6)
+        ride = self.gather()
+        make_open_competition(submitted_by=self.host, virtual_ride=ride, title_kk="Tungi zaezd")
+        asked = self.client_of(self.host).post(
+            f"{API}/groups/{ride}/cancel", HTTP_X_PAGE_LANGUAGE="kk", HTTP_ACCEPT_LANGUAGE="en"
+        )
+        self.assertEqual(asked.status_code, 428)
+        with translation.override("kk"):
+            said = gettext('Cancelling it deletes the event "%(title)s" from the calendar: it is its last ride.')
+        self.assertTrue(asked.json()["detail"].startswith(said.split("%(title)s")[0]), asked.json()["detail"])
