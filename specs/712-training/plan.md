@@ -113,7 +113,8 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
 - **VirtualRide** (existing) gains `workout` FK (null, set null), `ready_workout` FK (null, set null), `peak_20m_hr`
   (mean heart rate over the best 20 minutes of power, written with the peaks), `started_at` (UTC, from the track's
   span on save; null for older rides, read as `finished_at - duration_s`), `ridden_on` (the rider's local date of the
-  start, as the page posts it; null for older rides).
+  start, as the page posts it; null for older rides), `work_kj` (the work on the pedals summed from the track on save,
+  as `trainer/strava.py` sums it for the services; null for older rides, worked out from `avg_power_w x duration_s`).
 
 Steps JSON (one list, the ride's own vocabulary kept): `{"kind": "power", "min": 3, "w": 250}` or `{"pct": 105}`;
 `{"kind": "ramp", "min": 10, "from": {"w": 120}, "to": {"pct": 75}}`; `{"kind": "free", "min": 5}`;

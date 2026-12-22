@@ -7,7 +7,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
   OwnPlanMoved);
   `accounts.ManagedMember.training_told` (false for every row at the release, waiting requests included)
 - T002 VirtualRide: `workout`, `ready_workout`, `peak_20m_hr`, `started_at`, `ridden_on` (the page posts its local
-  date); written on save with the peaks
+  date), `work_kj` (the track's power summed, as `trainer/strava.py` sums it, so Progress never reads tracks); written
+  on save with the peaks
 - T003 `training/access.py`: whose training a reader sees and changes (the member and their mentor, nobody else); role matrix
 - T004 `training/steps.py`: validation, repeats, % FTP to watts, limits; unit tests
 - T005 [P] `zwo_out.py` and `fit_out.py` (a ramp as one step a minute in .fit); round-trip tests
