@@ -227,8 +227,11 @@ gone from the ride; the bike's gears stay in its settings.
 
 - **FR-712-040**: The site estimates FTP from the member's best efforts of 3 to 20 minutes over the last 90 days -- the
   critical power of the two-parameter model -- once there are efforts of at least three lengths: after every saved
-  ride with measured power (not estimated, not demo), and when Training opens, as old efforts leave the 90 days. It
-  keeps at most one estimate a day, with its date; so the estimate can fall as well as rise.
+  ride with measured power (not estimated, not demo), and when Training opens, as old efforts leave the 90 days. Only
+  hard rides' efforts count (decision 3.11): a ride is hard when its best 20 minutes reach 85% of the member's FTP or
+  its best 5 minutes reach 100% of it -- so an estimate needs an FTP to measure against, and a newcomer starts from a
+  test (decision 57). An estimate whose fit is implausible -- W' outside 5 to 50 kJ, or the curve fitting its points
+  worse than R2 0.95 -- is not kept. At most one estimate a day, with its date; it can fall as well as rise.
 - **FR-712-041**: A new estimate or test result more than 1% from the accepted FTP is proposed, up or down; the member
   or their coach accepts it. Until one is accepted, intervals.icu's FTP, if connected, is the starting value.
 - **FR-712-042**: FTP from another service within 10% of the site's latest estimate is shown on the FTP chart as a

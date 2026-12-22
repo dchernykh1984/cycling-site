@@ -134,10 +134,12 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 ## Algorithms
 
 - **Critical power (FR-712-040)**: for each of 180, 240, 300, 480, 600, 900, 1200 s the best measured peak over the
-  last 90 days (site rides with `power_source = measured`, service rides with `measured_power`); with at least three
-  lengths, least squares of P = W'/t + CP over (1/t, P); the estimate is CP, rounded to the watt. Made after every
-  measured ride and on opening Training (the window moves with the days), kept once a day; a ride that raised any of
-  these bests is the "hard ride" the page names as the reason.
+  last 90 days, from hard rides only -- site rides with `power_source = measured`, service rides with
+  `measured_power`, whose peak 20 min >= 0.85 x the reference FTP or peak 5 min >= 1.0 x it (the reference: the
+  accepted FTP, else intervals.icu's starting value; with neither, no estimate); with at least three lengths, least
+  squares of P = W'/t + CP over (1/t, P); kept only when W' is 5 to 50 kJ and R2 >= 0.95; the estimate is CP, rounded
+  to the watt. Made after every measured ride and on opening Training (the window moves with the days), kept once a
+  day; the hard ride that raised a best is named as the reason.
 - **Test rules (FR-712-031)**: ramp 0.75 x peak 1 min; twenty 0.95 x peak 20 min; two by eight 0.90 x peak 8 min, read
   from the test ride's own peaks -- only a test ridden with measured power; on estimated power or in demo mode it
   proposes nothing and the results say why.
