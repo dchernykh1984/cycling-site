@@ -10,6 +10,7 @@ import pytest
 from django.core.management import call_command
 from django.utils import timezone
 
+from accounts.models import User
 from tests.test_training_ftp import _member, _ride
 from tests.test_training_sync import _answer
 from tests.test_virtual_ride_intervals import _connected
@@ -95,6 +96,18 @@ def test_a_member_without_a_starting_value_gets_no_estimate_and_a_key_that_no_lo
     assert f"member {member.pk}: their intervals.icu key can no longer be opened" in said
     assert IntervalsConnection.objects.filter(pk=connection.pk).exists()
     assert not FtpValue.objects.filter(user=member).exists()  # a newcomer starts from a test (decision 57)
+
+
+@pytest.mark.django_db
+@mock.patch("trainer.intervals.requests.request")
+def test_intervals_icu_asking_to_wait_stops_the_reads_for_a_later_run(request):
+    request.return_value = _answer({}, 429)
+    first, second = _member(), User.objects.create_user(username="other", email="other@example.com", password="x")
+    _connected(first)
+    _connected(second, athlete_id="i43")
+    said = _run()
+    assert request.call_count == 1 and "intervals.icu asks to wait; run this again later" in said
+    assert not FtpValue.objects.exists()
 
 
 @pytest.mark.django_db
