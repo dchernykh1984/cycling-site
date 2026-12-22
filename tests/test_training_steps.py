@@ -115,6 +115,7 @@ def test_a_step_keeps_its_part_its_name_its_ranges_and_a_length_in_metres_or_unt
     assert ridden[2] == {"open": True, "w": None, "w2": None, "cad": None, "hr": 110, "hr_hi": 130, "role": "rest",
                          "name": "Active recovery", "cues": []}  # fmt: skip
     assert workout_steps.total_seconds([BUILD, RECOVERY, EASY]) == 35 * 60  # the metres and the open step: the rider's
+    assert workout_steps.untimed([BUILD, RECOVERY, EASY]) is True and workout_steps.untimed([RECOVERY]) is False
 
 
 def test_a_ready_workout_s_names_and_cues_come_in_one_language_for_a_member_s_copy():

@@ -47,6 +47,7 @@ class RideReadsTests(TestCase):
         ]  # fmt: skip
         greyed = self.client.get(f"{RIDE}/training/workouts").json()[0]
         assert greyed["needs_ftp"] is True and greyed["steps"] == []  # a share and no FTP: take a test first
+        assert greyed["duration_s"] == 30 * 60 and greyed["untimed"] is False  # its length listed all the same
         FtpValue.objects.create(user=self.member, day=timezone.localdate(), watts=250, kind="accepted")
         ridden = self.client.get(f"{RIDE}/training/workouts").json()[0]
         assert ridden["ftp_w"] == 250 and ridden["steps"][0]["w"] == 200 and ridden["steps"][0]["name"] == "Steady"

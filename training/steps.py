@@ -237,6 +237,11 @@ def total_seconds(steps: list) -> float:
     return sum(step["min"] * 60 for step in flatten(steps) if "min" in step)
 
 
+def untimed(steps: list) -> bool:
+    """Whether a step lasts as long as the rider takes -- of metres, or open: the length shown is then the least."""
+    return any("min" not in step for step in flatten(steps))
+
+
 def _share(target: dict, ftp: int | None, key: str = "") -> float | None:
     if f"pct{key}" in target:
         return target[f"pct{key}"] / 100

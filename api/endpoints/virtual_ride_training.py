@@ -44,6 +44,10 @@ class RideWorkoutOut(Schema):
     needs_ftp: bool
     ftp_w: int | None
     tss: int | None
+    # its length, listed beside it -- known with no FTP too, when no steps come: the timed steps' seconds, and whether
+    # a step lasts as long as the rider takes (review)
+    duration_s: int
+    untimed: bool
 
 
 class RideReadyOut(Schema):
@@ -56,6 +60,8 @@ class RideReadyOut(Schema):
     steps: list[dict[str, Any]]
     needs_ftp: bool
     ftp_w: int | None
+    duration_s: int
+    untimed: bool
 
 
 class RideFtpOut(Schema):
@@ -80,6 +86,7 @@ def _workout_out(workout: Workout, reference: int | None, language: str) -> Ride
         id=workout.pk, name=workout.name, description=workout.description, date=workout.date, source=workout.source,
         test_rule=workout.test_rule, intervals_event_id=workout.intervals_event_id, steps=ridden["steps"],
         needs_ftp=ridden["needs_ftp"], ftp_w=ridden["ftp_w"], tss=workout_steps.tss(workout.steps, reference),
+        duration_s=round(workout_steps.total_seconds(workout.steps)), untimed=workout_steps.untimed(workout.steps),
     )  # fmt: skip
 
 
@@ -89,6 +96,7 @@ def _ready_out(ready: ReadyWorkout, reference: int | None, language: str) -> Rid
         id=ready.pk, group=ready.group, order=ready.order, name=localize_field(ready, "name"),
         description=localize_field(ready, "description"), test_rule=ready.test_rule, steps=ridden["steps"],
         needs_ftp=ridden["needs_ftp"], ftp_w=ridden["ftp_w"],
+        duration_s=round(workout_steps.total_seconds(ready.steps)), untimed=workout_steps.untimed(ready.steps),
     )  # fmt: skip
 
 
