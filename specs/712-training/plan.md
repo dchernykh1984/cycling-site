@@ -209,6 +209,10 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 - **R2**: the threshold heart rate factor (0.95 of the 20-minute test's mean) -- confirm against a published source,
   else drop the line to "mean heart rate of the best 20 minutes" without a factor.
 - **R3** (done): the own plan's example has one home, the page's `defaultPlan()`; the page converts.
+- **R4**: whether intervals.icu honours a .zwo's `ftpOverride` when it imports a planned workout (R1 checked endpoints,
+  not the ZWO import): sent workouts with steps in watts are checked against a test athlete's calendar before the send
+  ships; if it does not, those go as an .erg file (absolute watts by minute, which intervals.icu also hands out) or with
+  their shares only, and the spec's FR-712-015 says which.
 
 ## Testing
 
