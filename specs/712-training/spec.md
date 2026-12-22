@@ -243,7 +243,7 @@ gone from the ride; the bike's gears stay in its settings.
   expanded and in watts with the FTP it used (the dated ones from yesterday to today + 8 by the site's date and the 100 undated ones changed last),
   and the ready list carries the ready workouts' steps -- kept as the app keeps the member's settings and rides
   (`desktop/lib/copies.js`), under addresses that do not change by the day. A new app meeting a site without Training
-  says so and hides the site's workouts (`APP_FEATURES`, FR-DSK-026).
+  says so and hides the site's workouts (`APP_FEATURES`, FR-DSK-007 of `specs/618-desktop-client`).
 
 ### FTP and threshold heart rate
 
