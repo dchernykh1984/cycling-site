@@ -2,13 +2,14 @@
 not cancelled, a cancelled one is nobody's, an event deleted cancels its rides and the last ride cancelled deletes its
 event -- asked first --, and the link between them is set once."""
 
+import uuid
 from datetime import timedelta
 
 from django.test import Client, TestCase
 from django.utils import timezone
 
 from accounts.models import User
-from registrations.tests import make_user
+from registrations.tests import make_open_competition, make_user
 from trainer.models import GroupRide
 
 API = "/api/v1/virtual-ride"
@@ -69,3 +70,18 @@ class CancelledTests(PairTestCase):
                 client.post(f"{API}/groups/{ride}/cancel"),
             ):
                 self.assertEqual(answer.status_code, 404, (user.username, answer.content))
+
+
+class DeletedEventTests(PairTestCase):
+    def test_deleting_an_event_cancels_its_rides(self):
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        race = self.gather(kind="race", competition_id=event.pk, hours=4)
+        other = self.gather(hours=6)  # no event of this one's: it rides on
+        self.host.api_token = uuid.uuid4()
+        self.host.save(update_fields=["api_token"])
+        answer = Client().delete(f"/api/v1/competitions/{event.pk}", HTTP_AUTHORIZATION=f"Bearer {self.host.api_token}")
+        self.assertIn(answer.status_code, (200, 204), answer.content)
+        cancelled = set(GroupRide.objects.filter(cancelled=True).values_list("pk", flat=True))
+        self.assertEqual(cancelled, {ride, race})
+        self.assertNotIn(other, cancelled)

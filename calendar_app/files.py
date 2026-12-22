@@ -81,9 +81,11 @@ def replaced(comp, cleaned) -> list[str]:
 
 def delete_event(comp) -> None:
     """Delete an event: the row stays, marked deleted; every file it kept leaves the disk once that is committed, but
-    one another event names -- a repeat's, or the original a repeat took it from -- which stays theirs."""
+    one another event names -- a repeat's, or the original a repeat took it from -- which stays theirs. Its virtual
+    rides and races are cancelled with it: a ride and its event are one (specs/716-invite-only-virtual-rides)."""
     from calendar_app.models import CompetitionMaterial
     from protocols.models import Protocol, ProtocolVersion
+    from trainer.models import GroupRide
 
     with transaction.atomic():
         names = [getattr(comp, field).name for field in UPLOADS]
@@ -100,6 +102,8 @@ def delete_event(comp) -> None:
             setattr(comp, field, "")
         comp.is_deleted = True
         comp.save(update_fields=["is_deleted", *UPLOADS])
+        rides = Q(competition=comp) | Q(pk=comp.virtual_ride) if comp.virtual_ride else Q(competition=comp)
+        GroupRide.objects.filter(rides, cancelled=False).update(cancelled=True)
         forget_on_commit(names)
 
 
