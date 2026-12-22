@@ -325,3 +325,22 @@ def test_back_to_me_the_member_s_figures_are_their_own_now_not_from_before_watch
         }"""
     )
     assert shown == 300
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_member_s_own_segment_result_is_kept_not_said_over_another_s_ride(page: Page, live_server):
+    """Review of #715, cycle 2: a Strava segment's or a lap's result of the member's own ride was said, and heard, over
+    the watched rider's, its window put away."""
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").click()
+    kept = page.evaluate(
+        """() => {
+            toast('', 0.01); drawFrame(100);
+            const m = { d: { best: null, efforts: [] }, seg: { name: 'The climb', pr_s: null }, n: 1, lap: false,
+                Ls: 1000 };
+            Segs.finish(m, { t: 120, sumP: 24000, demo: 0, times: [] });
+            return [$('#toast').textContent, m.d.efforts];
+        }"""
+    )
+    assert "The climb" not in kept[0]
+    assert kept[1] == [120]  # the try counts all the same
