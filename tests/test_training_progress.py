@@ -1,0 +1,107 @@
+"""Progress and records (FR-712-070, FR-712-071, FR-712-080, FR-712-081): weeks, kilocalories, FTP per kilogram and
+the year curves, over the site's counted rides and the service rides, a twin left out."""
+
+import datetime
+import uuid
+
+import pytest
+from django.utils import timezone
+
+from accounts.models import User
+from trainer.models import VirtualRide
+from training import progress
+from training.models import FtpValue, ServiceRide, WeightEntry
+
+MONDAY = datetime.date(2026, 12, 21)
+
+
+def _member(**fields):
+    return User.objects.create_user(
+        username="rider", email="rider@example.com", password="x", api_token=uuid.uuid4(), **fields
+    )
+
+
+def _ride(member, day, power_source=VirtualRide.PowerSource.MEASURED, **fields):
+    return VirtualRide.objects.create(
+        user=member, route="center", duration_s=3600, distance_m=30000, elevation_gain_m=200,
+        finished_at=timezone.now(), ridden_on=day, power_source=power_source, **fields,
+    )  # fmt: skip
+
+
+def _outdoor(member, day, external_id="1", **fields):
+    started = timezone.make_aware(datetime.datetime.combine(day, datetime.time(8)))
+    return ServiceRide.objects.create(
+        user=member, service="intervals", external_id=external_id, started_at=started, ridden_on=day,
+        elapsed_s=7400, duration_s=7200, distance_m=60000, climb_m=500, **fields,
+    )  # fmt: skip
+
+
+@pytest.mark.django_db
+def test_a_week_sums_the_site_s_rides_and_the_service_s_a_demo_ride_and_a_twin_left_out():
+    member = _member()
+    _ride(member, MONDAY, work_kj=700)
+    _ride(member, MONDAY + datetime.timedelta(days=6), power_source=VirtualRide.PowerSource.DEMO, work_kj=900)
+    kept = _outdoor(member, MONDAY + datetime.timedelta(days=2), work_kj=1500, measured_power=True)
+    _outdoor(member, MONDAY + datetime.timedelta(days=2), external_id="2", work_kj=1500, duplicate_of=kept)
+    _ride(member, MONDAY + datetime.timedelta(days=7), work_kj=500)  # the next week's Monday
+    this, following = progress.weekly(member)
+    assert this == {
+        "week": MONDAY,
+        "rides": 2,
+        "hours": 3.0,
+        "km": 90.0,
+        "climb_m": 700,
+        "kcal": 2200,
+        "estimate": False,
+    }
+    assert following["week"] == MONDAY + datetime.timedelta(days=7) and following["kcal"] == 500
+
+
+@pytest.mark.django_db
+def test_kilocalories_without_a_power_meter_are_an_estimate():
+    member = _member(birth_date=datetime.date(1984, 5, 1), gender=User.Gender.MALE)
+    WeightEntry.objects.create(user=member, day=MONDAY, kg="75.0", where="training")
+    estimated = _ride(member, MONDAY, power_source=VirtualRide.PowerSource.ESTIMATED, avg_power_w=150)
+    assert progress.kcal(estimated, member, progress._Weights(member)) == (540, True)  # 150 W x 3600 s, no work kept
+    by_heart = _outdoor(member, MONDAY, avg_hr=140)
+    found, estimate = progress.kcal(by_heart, member, progress._Weights(member))
+    assert estimate is True and 1500 < found < 2500  # Keytel: two hours at 140 bpm
+    assert progress.kcal(
+        _outdoor(member, MONDAY, external_id="3", calories=1234), member, progress._Weights(member)
+    ) == (
+        1234,
+        False,
+    )
+
+
+@pytest.mark.django_db
+def test_ftp_comes_per_kilogram_by_the_weight_logged_by_its_day():
+    member = _member()
+    WeightEntry.objects.create(user=member, day=MONDAY, kg="80.0", where="training")
+    FtpValue.objects.create(user=member, day=MONDAY - datetime.timedelta(days=1), watts=240, kind="estimate")
+    FtpValue.objects.create(user=member, day=MONDAY + datetime.timedelta(days=1), watts=260, kind="accepted")
+    before, after = progress.series(member)["ftp"]
+    assert before["w_per_kg"] is None and after["w_per_kg"] == 3.25
+
+
+@pytest.mark.django_db
+def test_each_year_has_its_own_curve_and_the_records_their_best():
+    member = _member()
+    _ride(member, datetime.date(2025, 6, 1), peak_5s_w=900, peak_20m_w=240)
+    _ride(member, datetime.date(2026, 6, 1), peak_5s_w=850, peak_20m_w=260)
+    _outdoor(member, datetime.date(2026, 7, 1), peak_20m_w=270)
+    found = progress.records(member)
+    assert found["years"] == {2025: {5: 900, 1200: 240}, 2026: {5: 850, 1200: 270}}
+    assert found["peaks"] == {5: 900, 1200: 270}
+
+
+@pytest.mark.django_db
+def test_progress_and_records_are_read_through_the_api(client):
+    member = _member()
+    WeightEntry.objects.create(user=member, day=MONDAY, kg="70.0", where="training")
+    _ride(member, MONDAY, work_kj=700, peak_5s_w=800)
+    headers = {"HTTP_AUTHORIZATION": f"Bearer {member.api_token}"}
+    read = client.get("/api/v1/training/progress", **headers).json()
+    assert read["weeks"][0]["kcal"] == 700 and read["weight"] == [{"day": "2026-12-21", "value": 70.0}]
+    records = client.get("/api/v1/training/records", **headers).json()
+    assert records["peaks"] == [{"seconds": 5, "watts": 800}] and records["years"][0]["year"] == 2026

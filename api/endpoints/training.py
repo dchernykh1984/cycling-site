@@ -21,7 +21,7 @@ from accounts.models import ManagedMember
 from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from api.auth import member_auth
 from api.schemas import LocalizedStr, localize_field
-from training import access, ftp, plan_file, weight, workouts
+from training import access, ftp, plan_file, progress, weight, workouts
 from training import steps as workout_steps
 from training.estimates import hr_zones
 from training.fit_out import fit
@@ -428,6 +428,91 @@ def add_weight(request, payload: WeightIn):
 def delete_weight(request, entry_id: int):
     weight.delete(get_object_or_404(WeightEntry, pk=entry_id, user=request.auth))
     return Status(HTTPStatus.NO_CONTENT, None)
+
+
+# -- Progress and records -----------------------------------------------------
+
+
+class WeekOut(Schema):
+    week: datetime.date  # its Monday
+    rides: int
+    hours: float
+    km: float
+    climb_m: float
+    kcal: int
+    estimate: bool  # some of its kilocalories estimated (FR-712-071)
+
+
+class FtpPointOut(Schema):
+    day: datetime.date
+    watts: int
+    kind: str
+    source: str
+    w_per_kg: float | None
+
+
+class DayValueOut(Schema):
+    day: datetime.date
+    value: float
+
+
+class ProgressOut(Schema):
+    weeks: list[WeekOut]
+    ftp: list[FtpPointOut]
+    threshold_hr: list[DayValueOut]
+    weight: list[DayValueOut]
+
+
+class PeakOut(Schema):
+    seconds: int
+    watts: int
+
+
+class CurveOut(Schema):
+    year: int
+    peaks: list[PeakOut]
+
+
+class RouteRecordOut(Schema):
+    route: str
+    route_name: str
+    duration_s: float
+    finished_at: datetime.datetime
+    attempts: int
+    best_avg_power_w: int | None
+
+
+class RecordsOut(Schema):
+    routes: list[RouteRecordOut]
+    peaks: list[PeakOut]
+    years: list[CurveOut]
+
+
+def _peaks(found: dict[int, int]) -> list[PeakOut]:
+    return [PeakOut(seconds=seconds, watts=watts) for seconds, watts in found.items()]
+
+
+@router.get("/progress", response=ProgressOut, auth=member_auth, summary="Weekly volume, FTP, threshold HR, weight")
+def get_progress(request, member: int | None = None):
+    owner = access.member_for(request.auth, member)
+    found = progress.series(owner)
+    return ProgressOut(
+        weeks=[WeekOut(**week) for week in progress.weekly(owner)],
+        ftp=[FtpPointOut(**point) for point in found["ftp"]],
+        threshold_hr=[DayValueOut(day=v["day"], value=v["bpm"]) for v in found["threshold_hr"]],
+        weight=[DayValueOut(day=v["day"], value=v["kg"]) for v in found["weight"]],
+    )
+
+
+@router.get("/records", response=RecordsOut, auth=member_auth, summary="Route records, best peaks, curves by year")
+def get_records(request, member: int | None = None):
+    owner = access.member_for(request.auth, member)
+    found = progress.records(owner)
+    return RecordsOut(
+        routes=[RouteRecordOut(**route) for route in found["routes"]],
+        peaks=_peaks(found["peaks"]),
+        years=[CurveOut(year=year, peaks=_peaks(curve)) for year, curve in found["years"].items()],
+    )
 
 
 # -- The mentor notice --------------------------------------------------------
