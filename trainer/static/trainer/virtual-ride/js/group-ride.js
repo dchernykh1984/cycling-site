@@ -382,7 +382,14 @@ const mpStartOf = g => mpStartLocal(g) + ((g.me && g.me.start_offset_s) || 0) * 
 // (two seconds: the ride enters by itself only seven before the start, and a site slow at a race's start -- everyone
 // entering at once -- left a rider waiting most of them, onto the line after the gun)
 const LINE_WAIT_MS = 2000;
-async function mpEnter(g) {
+async function mpEnter(g, auto = false) {
+  // a workout together rides the member's own workout: one not ready yet -- an intervals.icu workout still being read,
+  // or not read -- keeps them off its line and is said, as alone (js/events.js); the ride's own entry says it once, and
+  // tries again at its next poll
+  if ((g.kind || 'race') === 'plan' && planWaits()) {
+    if (!auto || !MP.planSaid) { Folds.show($('#plIcuInfo')); $('#plIcuInfo').scrollIntoView({ block: 'center' }); }
+    MP.planSaid = true; return;
+  }
   MP.started.add(g.id);
   // onto its line: the site compares this page's copy of the route and its protocol with the riders already there --
   // before a registered rider gets a bib (FR-DSK-016). A site without the call (404), or one that does not answer
@@ -405,9 +412,6 @@ function mpLineCard(route) {
 }
 // onto a ride's or race's line as its member -- joining it first when they are not one, a latecomer too
 async function mpJoinEnter(g) {
-  // a workout together rides the member's own workout: one not ready yet -- an intervals.icu workout still being
-  // read -- is said, as alone (js/events.js)
-  if ((g.kind || 'race') === 'plan' && planWaits()) { Folds.show($('#plIcuInfo')); $('#plIcuInfo').scrollIntoView({ block: 'center' }); return; }
   MP.refused.delete(g.id);
   if (!g.is_member && !mpRegistered(g)) { try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { mpFailed(e); return; } }
   mpEnter(g);
@@ -427,7 +431,7 @@ function mpMaybeStart() {
   const g = mpMyGroup() || MP.groups.find(x => mpRegistered(x) && mpStartLocal(x) - Date.now() < MP_HOUR);
   if (!g || MP.started.has(g.id) || MP.refused.has(g.id)) return;
   const at = mpStartOf(g), now = Date.now();
-  if (now >= at - MP_ENTER_BEFORE_MS && now < at + MP_ENTER_AFTER_MS) mpEnter(g);
+  if (now >= at - MP_ENTER_BEFORE_MS && now < at + MP_ENTER_AFTER_MS) mpEnter(g, true);
 }
 // a refusal stays in the status line a while: the lobby, drawn again at once, wiped it before anyone read it
 const MP_FAILED_MS = 10000;

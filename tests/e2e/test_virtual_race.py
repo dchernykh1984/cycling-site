@@ -324,6 +324,26 @@ def test_a_workout_together_repeated_or_handed_over_is_gathered_in_workout(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_workout_not_ready_keeps_its_rider_off_the_line_however_they_come_to_it(page: Page, live_server):
+    # the check was on Join alone: the ride's own entry 7 s before the start and the card's "to the start" rode the
+    # own plan instead of the intervals.icu workout still being read (review, cycle 1)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    entered = page.evaluate(
+        """() => {
+            globalThis.icuOn = () => true; settings.planIcu = 'w1'; Icu.plan = null;
+            renderPlanEditor(); renderIcu(); // as the page says a workout still being read
+            const g = { id: 5, route: 'center', kind: 'plan', start_at: new Date(Date.now() + 5e3).toISOString(),
+                        host: { user_id: 2, name: 'Anna' }, members: [], is_member: true };
+            mpEnter(g, true); mpEnter(g);
+            return [phase, MP.started.has(5)];
+        }"""
+    )
+    assert entered == ["menu", False], entered
+    expect(page.locator("#plIcuInfo")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_together_starts_at_its_group_s_start_not_with_the_pedals(page: Page, live_server):
     # a workout alone waits for the pedals; one together waited for them too, and its rider set off before the others
     _trainer_in_its_menu(page, live_server)
