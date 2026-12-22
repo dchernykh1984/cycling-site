@@ -130,7 +130,8 @@ for eight days from `oldest`, and undated), `GET /workouts/{id}` (expanded steps
   measured ride and on opening Training (the window moves with the days), kept once a day; a ride that raised any of
   these bests is the "hard ride" the page names as the reason.
 - **Test rules (FR-712-031)**: ramp 0.75 x peak 1 min; twenty 0.95 x peak 20 min; two by eight 0.90 x peak 8 min, read
-  from the test ride's own peaks.
+  from the test ride's own peaks -- only a test ridden with measured power; on estimated power or in demo mode it
+  proposes nothing and the results say why.
 - **Proposals (FR-712-041)**: proposed when |new - accepted| / accepted > 1%; accepting writes an `accepted` value.
 - **Threshold heart rate (FR-712-043)**: 0.95 x mean HR over the best 20 minutes of power, when that 20-minute power
   is at least 0.9 x the accepted FTP (or the estimate). Research R2 checks the factor against the published 20-minute
