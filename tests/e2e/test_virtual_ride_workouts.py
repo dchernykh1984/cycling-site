@@ -464,3 +464,169 @@ def test_a_workout_without_targets_tells_no_time_on_target(page: Page, live_serv
     expect(page.locator("#plFoot")).to_have_text(page.evaluate("t('plan.footerStep', { i: 1, n: 1 })"))
     expect(page.locator("#tTitle")).to_have_text(page.evaluate("t('plan.freeHint')"))
     expect(page.locator("#tCad")).to_be_hidden()
+
+
+def test_a_workout_s_steps_go_on_and_back_at_the_rider_s_word(page: Page):
+    """The rider's own steps (the maintainer, 2026-12-22): on to the next step's start, none past the last; back to the
+    step's own start past its first 5 s, else to the step before, as a player's back does. The steps passed over and
+    their cues go unsaid, a step gone back to says its own again, and what was ridden of each step stays its own."""
+    errors = _ride_alone(page)
+    ridden = page.evaluate(
+        """() => {
+            const said = [];
+            rideHooks.planStep = i => said.push(['step', i]); rideHooks.planCue = text => said.push(['cue', text]);
+            Work.start([{ min: 1, w: 100 }, { min: 1, w: 200 }, { min: 1, w: 300 }],
+                       [{ at_s: 30, text: 'warm' }, { at_s: 60, text: 'go' }, { at_s: 90, text: 'hold' },
+                        { at_s: 120, text: 'easy' }], 'Steps');
+            const ride = s => { for (let i = 0; i < s * 20; i++) Work.update(0.05, 90, 'power', Work.target()); };
+            const at = () => [Work.idx, Math.round(Work.t), Work.target()];
+            ride(10); const seen = [at()];
+            Work.next(); seen.push(at()); // the second step from its start, its cue at its start said once ridden
+            ride(1); seen.push(at());
+            Work.back(); seen.push(at()); // within its first 5 s: the step before
+            ride(40); seen.push(at()); // its cue said again
+            Work.back(); seen.push(at()); // past its first 5 s: the same step again, the first having none before it
+            Work.next(); Work.next(); seen.push([...at(), Work.canGoOn()]);
+            Work.next(); seen.push(at()); // none past the last
+            ride(1);
+            return { seen, said, time: Work.ss.map(s => Math.round(s.time)) };
+        }"""
+    )
+    assert ridden["seen"] == [
+        [0, 10, 100],
+        [1, 60, 200],
+        [1, 61, 200],
+        [0, 0, 100],
+        [0, 40, 100],
+        [0, 0, 100],
+        [2, 120, 300, False],
+        [2, 120, 300],
+    ], ridden
+    # "warm" passed over the first time, "hold" never ridden to; each step said as it was gone to
+    assert ridden["said"] == [
+        ["step", 0],
+        ["step", 1],
+        ["cue", "go"],
+        ["step", 0],
+        ["cue", "warm"],
+        ["step", 0],
+        ["step", 1],
+        ["step", 2],
+        ["cue", "easy"],
+    ], ridden
+    assert ridden["time"] == [50, 1, 1], ridden
+    assert errors == [], errors
+
+
+# three steps of power, a smart trainer told each power it holds
+_STEPS = """() => {
+    window.told = [];
+    const trainer = { ctrl: true, ergRange: [0, 2000], status: 'online', roles: new Set(['trainer', 'power']),
+                      powerV: 0, at: { p: 0 }, setPower: async w => { told.push(w); return true; },
+                      setGrade: async () => true };
+    Sensors.trainer = () => trainer;
+    Records.me = { authenticated: true, intervals_connected: true };
+    settings.mode = 'plan'; settings.planIcu = 9; settings.bots = 0;
+    Icu.plan = { name: 'Steps', ftp: 250, cues: [],
+                 steps: [{ min: 5, w: 120, w2: 120, cad: null }, { min: 3, w: 250, w2: 250, cad: 95 },
+                         { min: 2, w: 100, w2: 100, cad: null }] };
+    startRace();
+}"""
+
+
+def _frames(page: Page, seconds: int) -> None:
+    page.evaluate(f"() => {{ for (let i = 0; i < {seconds * 2}; i++) drawFrame(500); }}")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_step_s_buttons_and_arrows_go_on_and_back_and_none_goes_past_the_last(
+    page: Page, live_server, browser_context_args
+):
+    _trainer_in_its_menu(page, live_server)
+    page.set_viewport_size({"width": 1280, "height": 720})
+    page.evaluate(_STEPS)
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("updatePlanHUD(0, 0)")  # a frame drawn would end the countdown at once: the test's clock
+    back, on = page.locator("#stepBack"), page.locator("#stepNext")
+    expect(back).to_have_attribute("aria-label", page.evaluate("t('plan.stepBack')"))
+    expect(on).to_have_attribute("aria-label", page.evaluate("t('plan.stepNext')"))
+    if not browser_context_args.get("has_touch"):  # where a mouse is, the arrow written on each (the maintainer)
+        expect(back.locator(".key-hint")).to_have_text("\u2190")
+        expect(on.locator(".key-hint")).to_have_text("\u2192")
+        expect(back).to_have_attribute("aria-keyshortcuts", "ArrowLeft")
+        expect(on).to_have_attribute("aria-keyshortcuts", "ArrowRight")
+    # the countdown's first step has not begun: neither the buttons nor the arrows go anywhere
+    expect(back).to_be_disabled()
+    expect(on).to_be_disabled()
+    page.keyboard.press("ArrowRight")
+    assert page.evaluate("Work.idx") == -1
+    page.evaluate("() => { phase = 'race'; cdT = -1; }")
+    _frames(page, 3)
+    expect(page.locator("#tVal")).to_have_text("120")
+    on.click()
+    page.evaluate("drawFrame(200)")
+    expect(page.locator("#tVal")).to_have_text("250")
+    said = page.evaluate("t('plan.stepToastW', { n: 2, what: stepWhat(Work.steps[1]) })")
+    expect(page.locator("#toast")).to_have_text(said)
+    _frames(page, 3)
+    assert page.evaluate("told[told.length - 1]") == 250  # the trainer holds the step gone to
+    # Space after the click pauses the ride, and presses no step again
+    page.keyboard.press(" ")
+    expect(page.locator("#pauseM")).to_be_visible()
+    assert page.evaluate("Work.idx") == 1
+    page.keyboard.press(" ")
+    expect(page.locator("#pauseM")).to_be_hidden()
+    # the demo's slider in hand: the arrows take the steps, and the slider stays where it was
+    slider = page.locator("#demoP")
+    slider.focus()
+    before = slider.input_value()
+    page.keyboard.press("ArrowRight")
+    page.evaluate("drawFrame(200)")
+    assert page.evaluate("Work.idx") == 2
+    assert slider.input_value() == before
+    expect(on).to_be_disabled()  # the last step: none past it
+    page.keyboard.press("ArrowRight")
+    assert page.evaluate("Work.idx") == 2
+    page.keyboard.press("ArrowLeft")  # within the step's first 5 s: the step before
+    assert page.evaluate("[Work.idx, Math.round(Work.t)]") == [1, 300]
+    page.keyboard.press("ArrowLeft")
+    assert page.evaluate("[Work.idx, Math.round(Work.t)]") == [0, 0]
+    assert slider.input_value() == before
+    page.keyboard.press("Control+ArrowRight")  # not a step
+    assert page.evaluate("Work.idx") == 0
+
+
+@pytest.mark.parametrize("size", [(360, 740), (320, 640), (844, 390)])
+@pytest.mark.django_db(transaction=True)
+def test_the_step_s_buttons_stand_still_and_take_a_finger_on_a_phone_in_kazakh(page: Page, live_server, size):
+    """The step's plate keeps its size and the buttons their place from step to step -- on a short screen too, where the
+    time left is not shown --, each button answering a finger across 44 px, inside the screen. A 320 px phone is not a
+    focus (the interface skill): there only nothing spills over, and the time left may take a line more."""
+    _trainer_in_its_menu(page, live_server, "kk")
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.evaluate(_STEPS)
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; cdT = -1; }")
+    _frames(page, 1)
+    seen = page.evaluate(
+        """() => { const at = s => { const r = document.querySelector(s).getBoundingClientRect();
+                       return [r.x, r.y, r.width, r.height].map(Math.round); };
+            const places = [];
+            for (let k = 0; k < 3; k++) {
+                if (k) Work.next();
+                drawFrame(200); places.push(['#target', '#stepBack', '#stepNext'].map(at));
+            }
+            // a finger 21 px from a button's middle either way still presses it
+            const reach = ['#stepBack', '#stepNext'].map(s => {
+                const b = document.querySelector(s), r = b.getBoundingClientRect();
+                const x = r.x + r.width / 2, y = r.y + r.height / 2;
+                return [[x - 21, y], [x + 21, y], [x, y - 21], [x, y + 21]].every(([px, py]) =>
+                    b.contains(document.elementFromPoint(px, py))); });
+            const box = at('#target');
+            return { places, reach, page: document.scrollingElement.scrollWidth, right: box[0] + box[2] };
+        }"""
+    )
+    places = seen["places"] if size[0] > 320 else [[[x, w] for x, _y, w, _h in step] for step in seen["places"]]
+    assert places[1:] == places[:1] * 2, seen["places"]
+    assert seen["reach"] == [True, True], seen
+    assert seen["page"] == size[0] and seen["right"] <= size[0], seen

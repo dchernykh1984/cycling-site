@@ -7,6 +7,8 @@
 export const KEYS = [
   ['#btnView', 'V'], ['#btnLight', 'L'], ['#btnPhoto', 'P'], ['#btnPause', 'Space'],
   ['#gDown', '['], ['#gUp', ']'], ['#lockDown', '-'], ['#lockUp', '+'],
+  // a workout's steps (the maintainer, 2026-12-22): the arrows left and right, written as arrows
+  ['#stepBack', 'ArrowLeft', '\u2190'], ['#stepNext', 'ArrowRight', '\u2192'],
 ];
 // told to a screen reader only: the demo's power and the pause window's way back
 export const SAID = [['#demoP', 'W S ArrowUp ArrowDown'], ['#btnResume', 'Space']];
@@ -23,6 +25,7 @@ const STYLE = `
 .pbox .lki .key-hint { left: 4px; top: 3px }
 #demo .key-hint { position: static; margin-left: 6px; font-size: 10px }
 #lockDown, #lockUp { position: relative }
+.target .stp .key-hint { left: 3px; top: 3px }
 .ib.light[data-mode="on"] .key-hint { color: #241703; opacity: 1 } /* white on its amber was 2.9:1, this 6:1 (review) */
 /* a word for a key -- Space, Probel, Bos oryn -- on one line across the top of its button, small enough for 44 px */
 .key-hint.word { left: 0; right: 0; text-align: center; font-size: 7px }
@@ -41,12 +44,12 @@ const hint = words => {
 export function startKeys() {
   if (!keyed()) return;
   const style = document.createElement('style'); style.textContent = STYLE; document.head.appendChild(style);
-  KEYS.forEach(([selector, key]) => {
+  KEYS.forEach(([selector, key, written = key]) => {
     const control = document.querySelector(selector);
     if (!control) return;
     // ARIA joins a shortcut's keys with a plus: the plus key itself is "Plus" (review)
     control.setAttribute('aria-keyshortcuts', key === '+' ? 'Plus' : key);
-    const words = hint(key === 'Space' ? t('keys.space') : key);
+    const words = hint(key === 'Space' ? t('keys.space') : written);
     if (key === 'Space') words.classList.add('word'); // a word, in the page's language: a new language reloads the page
     control.appendChild(words);
   });

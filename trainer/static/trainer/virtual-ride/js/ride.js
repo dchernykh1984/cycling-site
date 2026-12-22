@@ -89,12 +89,17 @@ function trackPoint(inp) {
 // A step of the own plan is { f, r, cad, min }: a gear and a cadence. A step of a workout from intervals.icu
 // (issue #471) is { w, w2, cad, min }: the power in watts at its start and at its end (a ramp moves between
 // them; none for a free ride) and the cadence it asks for, if any. Cues are { at_s, text } from the start.
+// The rider's own steps through a plan (the maintainer, 2026-12-22): back goes to the step's own start past its first
+// STEP_BACK_S seconds, else to the step before -- as a player's back does, so a step gone on from by mistake is one
+// press away
+const STEP_BACK_S = 5;
 const Work = {
   active: false, steps: [], ends: [], idx: -1, t: 0, ss: [], warned: false, cues: [], cue: 0, name: null,
+  how: { mode: null, told: false }, // the input the last step was ridden with: a step gone to shifts as one come to does
   start(steps, cues, name) {
     this.steps = steps.map(s => Object.assign({}, s)); let acc = 0; this.ends = this.steps.map(s => (acc += s.min * 60));
     this.ss = this.steps.map(() => ({ time: 0, sumCad: 0, n: 0, zone: 0, aimed: 0, sumP: 0 })); this.idx = -1; this.t = 0; this.active = true; this.warned = false;
-    this.cues = cues || []; this.cue = 0; this.name = name ?? null;
+    this.cues = cues || []; this.cue = 0; this.name = name ?? null; this.how = { mode: null, told: false };
   },
   total() { return this.ends[this.ends.length - 1] || 0; },
   cur() { return this.steps[Math.max(0, this.idx)]; },
@@ -104,16 +109,18 @@ const Work = {
     const from = i ? this.ends[i - 1] : 0, f = clamp((this.t - from) / (this.ends[i] - from), 0, 1);
     return Math.round(s.w + ((s.w2 == null ? s.w : s.w2) - s.w) * f);
   },
+  // step i begun: said, and the own plan's gear shifted -- a shifter's gear is the rider's own: the step's gear is then
+  // only said, the rider shifting to it
+  enter(i, mode, told) {
+    this.idx = i; this.warned = false; const s = this.steps[i], shift = s.f != null && (mode === 'cadence' || mode === 'demo') && !told;
+    if (shift) { gearF = s.f; gearR = s.r; }
+    rideEvent('planStep', i, s, shift);
+  },
   // told: a shifter tells the gear ridden (the input's gear)
   update(dt, cad, mode, P, told = false) {
-    this.t += dt;
+    this.t += dt; this.how = { mode, told };
     let i = this.ends.findIndex(e => this.t < e); if (i < 0) { this.active = false; return true; }
-    if (i !== this.idx) {
-      // a shifter's gear is the rider's own: the step's gear is then only said, the rider shifting to it
-      this.idx = i; this.warned = false; const s = this.steps[i], shift = s.f != null && (mode === 'cadence' || mode === 'demo') && !told;
-      if (shift) { gearF = s.f; gearR = s.r; }
-      rideEvent('planStep', i, s, shift);
-    }
+    if (i !== this.idx) this.enter(i, mode, told);
     const s = this.steps[i], st = this.ss[i], w = this.target();
     st.time += dt; st.sumP += (P || 0) * dt; if (cad > 0) { st.sumCad += cad * dt; st.n += dt; }
     // the time on the step's target: the power on it (powerOn), as its figure's green says, or else the cadence within
@@ -124,7 +131,19 @@ const Work = {
     const left = this.ends[i] - this.t, nx = this.steps[i + 1];
     if (!this.warned && left < 10 && nx) { this.warned = true; rideEvent('planSoon', nx); }
     return false;
-  }
+  },
+  // the rider's own move: step i from its start, the plan's time to its end with it -- the steps passed over and their
+  // cues unsaid, a step gone back to saying its own again; what was ridden of each step stays its own
+  goTo(i) {
+    if (!this.active || this.idx < 0 || i < 0 || i >= this.steps.length) return;
+    this.t = i ? this.ends[i - 1] : 0;
+    this.cue = this.cues.findIndex(c => c.at_s >= this.t); if (this.cue < 0) this.cue = this.cues.length;
+    this.enter(i, this.how.mode, this.how.told);
+  },
+  back() { const i = this.idx, from = i > 0 ? this.ends[i - 1] : 0; this.goTo(i > 0 && this.t - from <= STEP_BACK_S ? i - 1 : i); },
+  // on: none past the last step -- the plan ended by a press could not be gone back to
+  canGoOn() { return this.active && this.idx >= 0 && this.idx + 1 < this.steps.length; },
+  next() { if (this.canGoOn()) this.goTo(this.idx + 1); }
 };
 // A race with protocols: the rider's crossings of its finish between `from` and `to` along the route -- each lap's pass
 // of it, the last the finish -- of the route's turns (turnPoints) and of the ride's checkpoints, numbered

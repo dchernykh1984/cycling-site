@@ -318,6 +318,8 @@ const TEXT_KK = {
     "plan.leftThen": "тағы {t}, келесі {what}",
     "plan.footerW": "{n} ішінен {i}-қадам, уақыттың {p}% тапсырма бойынша",
     "plan.footerStep": "{n} ішінен {i}-қадам",
+    "plan.stepBack": "Алдыңғы қадам",
+    "plan.stepNext": "Келесі қадам",
     "plan.stepToastW": "{n}-қадам: {what}",
     "plan.soonW": "10 с кейін: {what}",
     "demo.power": "Демо қуат",

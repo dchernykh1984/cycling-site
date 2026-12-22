@@ -11,12 +11,14 @@ const headlight = read('../page/headlight.js');
 // how each key is heard: the page's handler (its letter, or its place on another alphabet's layout), the headlight's
 const heard = {
   V: "k === 'v'", P: "k === 'p'", Space: "e.key === ' '", '[': "k === '['", ']': "k === ']'",
-  '-': "e.code === 'Minus'", '+': "e.code === 'Equal'",
+  '-': "e.code === 'Minus'", '+': "e.code === 'Equal'", ArrowLeft: "e.key === 'ArrowLeft'",
+  ArrowRight: "e.key === 'ArrowRight'",
 };
 // what each control's key does there: its own button pressed, or the same thing done
 const does = {
   '#btnView': "$('#btnView').click()", '#btnPhoto': 'snapshot()', '#btnPause': "$('#btnPause').click()",
   '#gDown': "$('#gDown').click()", '#gUp': "$('#gUp').click()", '#lockDown': 'PowerLock.step(-1)', '#lockUp': 'PowerLock.step(1)',
+  '#stepBack': 'planStepBy(-1)', '#stepNext': 'planStepBy(1)',
 };
 // the page's keydown handler, to its end, cut at each `if`: a key and what it does stand in one piece -- [ and ]
 // swapped, W and S swapped fail
@@ -25,7 +27,9 @@ const pieces = handler.split(/\bif \(/);
 const works = (key, action) => pieces.some(piece => piece.includes(key) && piece.includes(action));
 
 test('every key written on a control is the one that works it (2026-12-18)', () => {
-  KEYS.forEach(([selector, key]) => {
+  KEYS.forEach(([selector, key, written]) => {
+    // a key written as a sign: the arrows as arrows
+    if (written) assert.ok({ ArrowLeft: '\u2190', ArrowRight: '\u2192' }[key] === written, `${written} for ${key}`);
     assert.ok(page.includes(`id="${selector.slice(1)}"`), selector);
     if (key === 'L') assert.ok(headlight.includes("e.key !== 'l'"), 'L, the headlight');
     else assert.ok(works(heard[key], does[selector]), `${key} on ${selector}`);
