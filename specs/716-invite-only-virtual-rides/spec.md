@@ -195,7 +195,8 @@ lobby, the ride's link, joining it, its line and its results.
   however it is deleted: the site's button and API, the admin's and Wagtail's forms, a removal for good
   (`trainer/pairs.py`); its page's and the cabinet's delete say so. Cancelling the event's last ride still on deletes
   the event: the cancel answers 428 naming the event until `?delete_event=true` says yes, the trainer page putting the
-  question; only who may delete the event may (403 for anyone else, FR-015). A ride removed for good -- the admin's
+  question; only who may delete the event may (403 for anyone else, FR-015). A race made for the event locks its row
+  and asks again, so one made as the event is deleted is refused rather than left on. A ride removed for good -- the admin's
   delete, its host's account deleted -- deletes no event: the events it was held in take their other rides' days.
 - **FR-013**: A ride or race that has started is not cancelled (409): what was ridden in it stays. Its card offers its
   host no Cancel then, and its host leaving it alone leaves it be. The admin cancels no ride and ties a saved one to
@@ -208,9 +209,10 @@ lobby, the ride's link, joining it, its line and its results.
   admin and up alone (`roles.DELETE_PAST_EVENTS`, `calendar_app.visibility.can_delete`): its author below that gets
   no Delete on its page, which says who deletes it, nor in the cabinet, and 403 from the site and the API
   (`DELETE /api/v1/competitions/{id}`). Before that day is gone its author deletes it as before. Nor does an edit
-  below an admin make it ahead again -- its days or its place moved --, which would let its author delete it after
-  all: the edit page says so under its first day, `PATCH` answers 403 (`visibility.moves_over_event_ahead`). Its
-  days mended within the past stay its author's.
+  below an admin make it ahead again -- its days or its place moved, or its own rows stretching the days its rides
+  give it --, which would let its author delete it after all: its days are asked once the edit has moved them all,
+  the edit page says so under its first day, `PATCH` answers 403 (`visibility.moves_over_event_ahead`). Its days
+  mended within the past stay its author's.
 - **FR-016**: A member's account deleted leaves the rides and races they hosted, their riders' places and results
   with them: the author of an event one is held in takes it on when that is somebody else, and the rest keep no host
   (`GroupRide.host` null): nobody but an admin runs them, the API names their host as user 0 with no name and their
