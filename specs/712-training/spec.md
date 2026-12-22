@@ -288,7 +288,9 @@ gone from the ride; the bike's gears stay in its settings.
   its older value back -- where the member has a kept copy. With none kept, Training writes the log alone: a copy
   holding only the mass would make the ride page, meeting the account first, replace every setting it keeps locally
   with it (`js/site.js` takes a kept copy over its own); the page's first push to that account then carries the
-  browser's settings, the server setting their mass from the log's latest entry, not logged again. One entry a day: a later change that day replaces it. The member deletes a mistaken entry (on Training and by
+  browser's settings, which the server keeps with their mass set from the log's latest entry, not logged again, and
+  answers as not accepted with that copy -- so the page, by the branch it already has, takes the copy and rides with
+  the typed weight. One entry a day: a later change that day replaces it. The member deletes a mistaken entry (on Training and by
   the API); deleting the latest one writes the ride's copy from the latest one left, with a newer `saved_at`, and with
   none left the ride's value stays as it is.
 - **FR-712-051**: Training draws the weight log as a chart, from the release on; nothing older is invented. A member
