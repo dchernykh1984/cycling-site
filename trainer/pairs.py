@@ -25,16 +25,24 @@ def still_on_besides(event: Competition, ride_pk: int) -> list:
     return [ride for ride in schedule.rides_of(event) if ride.pk != ride_pk and not ride.cancelled]
 
 
+def _writes_deletion(raw: bool, update_fields) -> bool:
+    """Whether a save may change ``is_deleted``: a fixture's raw save does not count, nor one naming other fields."""
+    return not raw and (update_fields is None or "is_deleted" in update_fields)
+
+
 @receiver(pre_save, sender=Competition)
-def _note_whether_deleted(sender, instance, raw=False, **kwargs):
-    if raw or instance.pk is None:
-        return
-    instance._was_deleted = Competition.objects.filter(pk=instance.pk).values_list("is_deleted", flat=True).first()
+def _note_whether_deleted(sender, instance, raw=False, update_fields=None, **kwargs):
+    # asked only of a save that writes it: one naming other fields -- catch_up's, the schedule's -- asks nothing more
+    instance._was_deleted = (
+        Competition.objects.filter(pk=instance.pk).values_list("is_deleted", flat=True).first()
+        if instance.pk is not None and _writes_deletion(raw, update_fields)
+        else None
+    )
 
 
 @receiver(post_save, sender=Competition)
-def _deleted_takes_its_rides(sender, instance, raw=False, **kwargs):
-    if not raw and instance.is_deleted and getattr(instance, "_was_deleted", None) is False:
+def _deleted_takes_its_rides(sender, instance, raw=False, update_fields=None, **kwargs):
+    if _writes_deletion(raw, update_fields) and instance.is_deleted and instance._was_deleted is False:
         end_rides_of(instance)
 
 

@@ -7,8 +7,9 @@ import uuid
 from datetime import timedelta
 from unittest import mock
 
-from django.db import connections
+from django.db import connection, connections
 from django.test import Client, TestCase, TransactionTestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext
@@ -232,6 +233,17 @@ class AnyDeletionTests(PairTestCase):
         race = self.gather(kind="race", competition_id=event.pk, hours=4)
         event.delete()
         self.assertTrue(GroupRide.objects.get(pk=race).cancelled)
+
+    def test_a_save_that_writes_no_deletion_asks_nothing_more_and_ends_nothing(self):
+        # catch_up and the schedule save events field by field: one look more each was a query for nothing
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        event.is_deleted = True  # in hand only: a save naming other fields does not write it
+        with CaptureQueriesContext(connection) as asked:
+            event.save(update_fields=["title_ru"])
+        look = 'SELECT "calendar_app_competition"."is_deleted" FROM'  # the signal's own look, as values_list asks it
+        self.assertEqual([q["sql"] for q in asked.captured_queries if q["sql"].startswith(look)], [])
+        self.assertFalse(GroupRide.objects.get(pk=ride).cancelled)
 
     def test_the_admin_cancels_no_ride_past_its_event(self):
         from django.contrib import admin
