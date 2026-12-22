@@ -206,7 +206,10 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   `GET /virtual-ride/training/workouts` call `convert(member)` first. It reads `TrainerSettings.data["plan"]["steps"]`;
   steps other than the built-in example's -- whose one home moves to `own_plan.EXAMPLE` with the editor gone (a test
   pins it to the page's old `defaultPlan()` steps; the page keeps only the chainrings' and cassette's defaults) --
-  become "My plan" (source own_plan, unique per owner), and `training.OwnPlanMoved(user)` records that it ran, so a
+  become "My plan" (source own_plan, unique per owner) -- each value clamped to the old editor's bounds (cadence 40 to
+  140, minutes 0.5 to 60, gears 1 to the bike's), a malformed step skipped, the whole cut at FR-712-012's limits, and
+  "My plan" saying what was changed; with nothing readable left, Training says the kept plan could not be read --
+  never dropped unsaid (constitution IX) --, and `training.OwnPlanMoved(user)` records that it ran, so a
   deleted "My plan" is never made again and the settings blob is never written. The page never removes
   `settings.plan.steps` -- they are the conversion's source, read whenever it runs. The chainrings and the cassette
   stay in `settings.plan`. A guest's plan is not converted (a guest has no training).
