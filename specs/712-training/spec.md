@@ -336,8 +336,9 @@ gone from the ride; the bike's gears stay in its settings.
   week, sync all; the member's intervals.icu workouts to fetch, fetch one, send one), progress and records (read), the
   mentor notice (closed) -- with the site's rules (constitution VII).
 - **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
-  `/api/v1/virtual-ride/` (the desktop app's token reaches only there); it writes nothing there (the own plan's
-  conversion is the site's, FR-712-033).
+  `/api/v1/virtual-ride/` (the desktop app's token reaches only there); it adds no writes of its own there: its
+  settings save carries the weight (FR-712-050) and its ride save the workout it rode (FR-712-032), and the own plan's
+  conversion is the site's (FR-712-033).
 
 ### Words
 
