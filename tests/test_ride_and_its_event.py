@@ -306,6 +306,18 @@ class RemovedRideTests(PairTestCase):
         self.assertIsNone(schedule.page_ride(event))
 
 
+class AdminTieTests(PairTestCase):
+    def test_the_admin_ties_a_saved_ride_to_no_other_event(self):
+        admin = make_user("root", role=User.Role.ADMIN, is_staff=True, is_superuser=True)
+        ride = self.gather()
+        staff = self.client_of(admin)
+        page = staff.get(reverse("admin:trainer_groupride_change", args=[ride]))
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, 'name="competition"')
+        # a ride added in the admin is given its event there
+        self.assertContains(staff.get(reverse("admin:trainer_groupride_add")), 'name="competition"')
+
+
 class LeavingWhileCancelledTests(TransactionTestCase):
     def test_a_rider_leaving_a_race_its_host_cancels_at_that_moment_meets_no_deadlock(self):
         host, rider = _member("host", User.Role.ORGANIZER), _member("rider")
