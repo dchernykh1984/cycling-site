@@ -7694,4 +7694,4 @@ msgstr "Discord бөлмесі клуб серверіндегілердің б�
 
 #: calendar_app/views.py
 msgid "This ride already has its event."
-msgstr "Бұл заездтың іс-шарасы бұрыннан бар."
+msgstr "Бұл заездтің іс-шарасы бұрыннан бар."
