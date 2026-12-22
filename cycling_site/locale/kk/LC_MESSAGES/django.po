@@ -8275,3 +8275,12 @@ msgid ""
 msgstr ""
 "Виртуалды заезд баптауларында сақталған жоспар оқылмады: одан жаттығу "
 "жасалмады."
+
+#: training/words.py:114
+#, python-format
+msgid "Is your weight %(kg)s kg, as the virtual ride keeps it?"
+msgstr "Салмағыңыз %(kg)s кг, виртуалды заездтегідей ме?"
+
+#: training/words.py:115
+msgid "Yes, log it"
+msgstr "Иә, жазу"

@@ -62,6 +62,14 @@ def _write_ride_copy(user, kg: Decimal) -> bool:
     return True
 
 
+def kept_on_ride(user) -> float | None:
+    """The weight the virtual ride keeps with the account, None while it keeps no copy (its default is no one's word):
+    Training offers it for one press while the log is empty (FR-712-051)."""
+    kept = TrainerSettings.objects.filter(user=user, saved_at__gt=0).first()
+    mass = (kept.data or {}).get("mass") if kept else None
+    return float(mass) if isinstance(mass, int | float) and not isinstance(mass, bool) else None
+
+
 def set_on_training(user, kg, day: datetime.date, where: str = WeightEntry.Where.TRAINING) -> WeightEntry:
     """A weight the member typed on Training (or sent through the API): logged, and the ride's kept copy written."""
     entry = log(user, kg, day, where)
