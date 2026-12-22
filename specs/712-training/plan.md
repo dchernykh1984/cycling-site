@@ -281,6 +281,12 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 One branch and PR; commits per change (models, steps, files, estimates, sync, API, page parts, ride changes, texts,
 specs/site). The 100th commit starts a PR on this branch; reviews compare the last PR with main.
 
+After the deploy that brings Training, `manage.py training_from_rides` (dry run first: `--dry-run`) gives the rides
+saved before it what a ride saved now gets -- its start, work and heart rate over its best 20 minutes from its track --
+reads intervals.icu's FTP for every member who connected it, and makes each member with a starting value their FTP
+history: an estimate a day ridden and the threshold heart rate, today's estimate alone proposing. Run again, it writes
+the same: a member who gets a starting value later gets their history from the next run.
+
 ## Complexity Tracking
 
 | Choice | Why | Simpler option rejected because |
