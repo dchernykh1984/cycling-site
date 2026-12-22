@@ -189,6 +189,16 @@ def picture(post, language: str) -> dict | None:
     return {"route": route, **lines, "language": asked if asked in ("ru", "kk", "en") else language}
 
 
+def event_of(ride: int | None):
+    """The event that already opens ``ride``, deleted ones aside: a ride has one at most
+    (specs/716-invite-only-virtual-rides, ``competition_one_event_a_ride``). None for no ride, or one with none."""
+    from calendar_app.models import Competition
+
+    if not ride:
+        return None
+    return Competition.objects.filter(virtual_ride=ride, is_deleted=False).first()
+
+
 def ride_of(user, raw: str) -> int | None:
     """The asking member's own ride or race, to come and held by no event, that the event is to be ridden in."""
     from trainer.models import GroupRide

@@ -495,6 +495,41 @@ class VirtualRaceDraftTests(TestCase):
         )
         self.assertNotIn("event_draft", self.client.session)
 
+    def _held(self, ride):
+        """An event of the organizer's that already opens ``ride``: made in another tab, or before."""
+        return Competition.objects.create(
+            title_ru="Held",
+            date_start=_upcoming(),
+            status=Competition.Status.APPROVED,
+            submitted_by=self.organizer,
+            virtual_ride=ride.pk,
+        )
+
+    def _opens(self, answer, event):
+        told = [str(m) for m in get_messages(answer.wsgi_request)]
+        self.assertEqual(answer.status_code, 302)
+        self.assertIn(f"/calendar/{event.pk}/", answer.url)
+        self.assertIn(gettext("This ride already has its event."), told)
+
+    def test_a_ride_that_has_its_event_opens_it_in_place_of_a_second(self):
+        # a ride has one event at most (specs/716-invite-only-virtual-rides)
+        ride = self.race(kind=GroupRide.Kind.RIDE)
+        held = self._held(ride)
+        self._opens(self.draft(virtual_ride=str(ride.pk)), held)
+        # a deleted one is no event of the ride's
+        Competition.objects.filter(pk=held.pk).update(is_deleted=True)
+        self.assertNotIn(f"/calendar/{held.pk}/", self.draft(virtual_ride=str(ride.pk)).url)
+
+    def test_an_event_made_for_the_ride_in_another_tab_meanwhile_opens_in_place_of_the_form_s(self):
+        ride = self.race()
+        self.draft(virtual_ride=str(ride.pk), registration="1")
+        key = self.form_page().context["draft_key"]
+        held = self._held(ride)
+        made = Competition.objects.count()
+        self._opens(self.submit(key, registers=True), held)
+        self.assertEqual(Competition.objects.count(), made)
+        self.assertNotIn("event_draft", self.client.session)
+
     def test_the_warning_names_why_the_event_does_not_hold_the_race(self):
         # it said "only an event with registration" to an organizer whose event awaited review; an invite-only one holds
         # its race, shown to whom it is open (specs/716-invite-only-virtual-rides)
