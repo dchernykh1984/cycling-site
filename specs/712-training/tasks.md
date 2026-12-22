@@ -10,7 +10,7 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T003 `training/access.py`: whose training a reader sees and changes (the member and their mentor, nobody else); role matrix
 - T004 `training/steps.py`: validation, repeats, % FTP to watts, limits; unit tests
 - T005 [P] `zwo_out.py` and `fit_out.py`; round-trip tests
-- T006 [P] `estimates.py`: CP fit, test rules, threshold HR, proposals; tests
+- T006 [P] `estimates.py`: CP fit, test rules, threshold HR and its five zones, proposals; tests
 - T007 [P] `calories.py`; tests
 - T008 the first ready workouts (data migration), modeltranslation for names, descriptions and cue texts
 

@@ -155,7 +155,8 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 - **Threshold heart rate (FR-712-043)**: 0.95 x mean HR over the best 20 minutes of power (`VirtualRide.peak_20m_hr`,
   worked out from the ride's track on save), when that 20-minute power is at least 0.9 x the accepted FTP (or the
   estimate); the site's own rides only -- a service ride's sums have no heart rate over a stretch, and no stream is
-  read. Research R2 checks the factor against the published 20-minute test practice before it ships.
+  read. Research R2 checks the factor against the published 20-minute test practice before it ships. Zones: Coggan's
+  five by share of the threshold heart rate (< 68, 69-83, 84-94, 95-105, > 106%), R2 checking them with the factor.
 - **Calories (FR-712-071)**: measured power: kJ as kcal; a site ride on estimated power: its estimated kJ, marked an
   estimate (as `js/strava.js` already sends it); else the source's `calories`; else Keytel (2005) with heart rate, age
   (profile birth date), sex (profile gender) and weight (log at the ride's date), marked an estimate; else none. Demo

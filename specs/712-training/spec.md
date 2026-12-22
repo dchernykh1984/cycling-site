@@ -248,8 +248,10 @@ gone from the ride; the bike's gears stay in its settings.
   point marked with its source; further off, it is not shown.
 - **FR-712-043**: A hard ride of the site's own with heart rate updates the threshold heart rate estimate -- 95% of the
   mean heart rate over its best 20 minutes of power when that effort is at least 90% of the FTP (NEEDS VERIFICATION in
-  the plan) -- shown as a line of its own, with the zones it sets. Rides from services do not count here: their sums
-  carry no heart rate over a stretch of the ride, and their streams are not read.
+  the plan) -- shown as a line of its own, with the zones it sets: five heart rate zones as shares of the threshold
+  heart rate (Coggan's: recovery below 68%, endurance 69-83%, tempo 84-94%, threshold 95-105%, above 106%), each with
+  its beats per minute. Rides from services do not count here: their sums carry no heart rate over a stretch of the
+  ride, and their streams are not read.
 
 ### Weight
 
