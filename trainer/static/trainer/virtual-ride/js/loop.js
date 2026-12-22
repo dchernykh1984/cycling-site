@@ -18,6 +18,8 @@ Object.assign(rideHooks, {
   // the pause stays open over a group's start, which it does not stop: its Save comes alive with it
   go: () => { updateModeUI(); pauseButtons(); },
   lap: n => {
+    // the member's own lap is not said over another's ride: read there as the watched rider's (js/watch.js; review)
+    if (Watch.who) return;
     // a lap's own window said its result in this step: the new lap's number said under it, not in its place (task 26),
     // and a sight waits for both (review)
     const el = $('#toast'), along = Segs.saidAt === raceT && el.classList.contains('show'), said = t('hud.lapToast', { n });
