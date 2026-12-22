@@ -61,8 +61,9 @@ its plan becomes a workout.
 
 ```text
 training/                     new app
-  models.py                   Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide
-  steps.py                    steps: validation, expansion of repeats, % FTP to watts, conversions (own plan, ZWO)
+  models.py                   Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide, OwnPlanMoved
+  steps.py                    steps: validation, expansion of repeats, % FTP to watts, reading a ZWO into steps
+  own_plan.py                 the own plan's example and its conversion into "My plan" (FR-712-033)
   zwo_out.py                  a workout as .zwo
   fit_out.py                  a workout as a FIT workout file (reuses trainer/fit.py's encoder)
   estimates.py                critical power fit, test rules, threshold heart rate, proposals
@@ -75,7 +76,8 @@ training/                     new app
 api/endpoints/training.py     /api/v1/training/
 api/endpoints/virtual_ride.py  + /training/... reads for the ride
 accounts/                      texts of the mentorship; the one-time notice
-trainer/                       VirtualRide + workout, ready_workout, peak_20m_hr; settings weight <-> the log
+trainer/                       VirtualRide + workout, ready_workout, peak_20m_hr, started_at, ridden_on; settings weight
+                               <-> the log
 trainer/static/trainer/virtual-ride/js/  workouts.js plan screen; gears.js own plan editor removed
 tests/test_training_*.py, tests/e2e/test_training_*.py
 specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
