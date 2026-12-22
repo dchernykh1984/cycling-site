@@ -41,4 +41,8 @@ OPEN = "open"
 # Training's reads under /virtual-ride/training/ (issue #712): the site's workouts on the plan screen, kept for offline
 TRAINING = "training"
 
-APP_FEATURES = (GATHER, OPEN, TRAINING)
+# a workout together, a group's kind an app newer than its site cannot gather there until the site's next update
+# (specs/723-group-workouts): its page offers it only once its site names it
+WORKOUT_TOGETHER = "workout_together"
+
+APP_FEATURES = (GATHER, OPEN, TRAINING, WORKOUT_TOGETHER)

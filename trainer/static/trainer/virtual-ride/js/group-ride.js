@@ -258,9 +258,12 @@ function protocolBehind(site) {
 // a group race, an interval in a time trial
 function renderRaceOpts() {
   const kind = mpKind(), ride = kind === 'ride', plan = kind === 'plan', itt = $('#mpRaceMode').value === 'itt';
-  $('.mp-create').classList.toggle('hidden', kind === null); $('#mpHint').classList.toggle('hidden', kind === null);
+  // a desktop app newer than its site: a workout together comes with the site's next update, the block saying so
+  // (FR-DSK-026); the site would refuse it
+  const later = plan && siteBehind('workout_together');
+  $('.mp-create').classList.toggle('hidden', kind === null || later); $('#mpHint').classList.toggle('hidden', kind === null);
   $('#mpCreate').textContent = ride ? t('mp.createRide') : plan ? t('mp.createPlan') : t('mp.create');
-  $('#mpHint').textContent = ride ? t('mp.hintRide') : plan ? t('mp.hintPlan') : t('mp.hint');
+  $('#mpHint').textContent = ride ? t('mp.hintRide') : later ? t('mp.planLater') : plan ? t('mp.hintPlan') : t('mp.hint');
   $('#mpEventHint').textContent = siteBehind('gather') ? t('mp.eventLater') : ride ? t('mp.eventHintRide') : plan ? t('mp.eventHintPlan') : t('mp.eventHint');
   renderDiscordBox();
   $('#mpRaceOpts').classList.toggle('hidden', kind !== 'race');
