@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "stats",
     "assistant",
     "ratings",
+    "training",
     "tracking",
     "modeltranslation",  # before apps it will translate and before django.contrib.admin
     "wagtail_localize",  # before wagtail.admin
