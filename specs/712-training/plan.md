@@ -129,7 +129,9 @@ their cues with them, and an edited step's length moves only its own cues (a .zw
 
 Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (the
 dated ones from yesterday on, and the undated), `GET /workouts/{id}` (expanded steps in watts with the FTP used),
-`GET /ready`, `GET /ready/{id}`, `GET /ftp`; and `PUT /own-plan`, the one write (idempotent, FR-712-033). The list
+`GET /ready`, `GET /ready/{id}` -- these two open to guests too (`auth=None`: ready workouts are the site's, no one's
+data), so a guest's ride lists and rides them --, `GET /ftp`; and `PUT /own-plan`, the one write (idempotent,
+FR-712-033). The list
 takes no date: it answers every workout from yesterday on and the undated ones, and the page picks today's eight days by
 the rider's own calendar -- so its address is the same every day and the app's copy of it serves offline. The app keeps
 copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), and `trainer/protocol.py`
