@@ -1,4 +1,5 @@
-"""The riders nearby, in the ride's table: each with the gap to this rider and the power they ride at now."""
+"""The riders nearby, in the ride's table: by default each with the power they ride at now and the gap to this rider;
+the figures each rider chooses instead, in columns under their units (specs/714-board-fields)."""
 
 import re
 
@@ -7,6 +8,9 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import GEAR_PLAN, _ride_plan, _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_segments import _STUBS
+
+# each rider's first figure: their row's first cell after the name
+_FIRST_FIGURES = "[...document.querySelectorAll('#boardList li:not(.units) .c:nth-child(3)')].map(e => e.textContent)"
 
 
 @pytest.mark.django_db(transaction=True)
@@ -26,15 +30,19 @@ def test_the_table_of_riders_nearby_shows_each_one_s_power(page: Page, live_serv
             bots.forEach((b, i) => { b.P = 200 + 37 * i; }); updateHUD(readInput(), 0);
         }"""
     )
-    rows = page.locator("#boardList li")
+    rows = page.locator("#boardList li:not(.units)")
     expect(rows).to_have_count(4)
-    unit = page.evaluate("t('u.w')")
-    powers = page.evaluate("[...document.querySelectorAll('#boardList .pw')].map(e => e.textContent)")
-    assert all(re.fullmatch(rf"\d+ {unit}", p) for p in powers), powers
+    # a rider who never chose: the power and the time gap, their units in the head row, numbers alone in the cells
+    assert page.evaluate("[...document.querySelectorAll('#boardList li.units .c')].map(e => e.textContent)") == [
+        page.evaluate("t('u.w')"),
+        page.evaluate("t('u.s')"),
+    ]
+    powers = page.evaluate(_FIRST_FIGURES)
+    assert all(re.fullmatch(r"\d+", p) for p in powers), powers
     # the bots' as they ride, and this rider's own, from what drives them now
-    assert {f"{200 + 37 * i} {unit}" for i in range(3)} <= set(powers), powers
-    mine = page.locator("#boardList li.me .pw").text_content()
-    assert mine == f"{round(page.evaluate('readInput().P'))} {unit}", mine
+    assert {str(200 + 37 * i) for i in range(3)} <= set(powers), powers
+    mine = page.locator("#boardList li.me .c").first.text_content()
+    assert mine == str(round(page.evaluate("readInput().P"))), mine
     # nothing spills out of a row: a long name is cut short, the power and the gap stay whole
     spilled = page.evaluate(
         "[...document.querySelectorAll('#boardList li')].filter(li => li.scrollWidth > li.clientWidth).length"
@@ -42,7 +50,7 @@ def test_the_table_of_riders_nearby_shows_each_one_s_power(page: Page, live_serv
     assert spilled == 0
     # a rider who finished rides at no power
     page.evaluate("() => { bots[1].finishT = 100; updateHUD(readInput(), 0); }")
-    assert "" in page.evaluate("[...document.querySelectorAll('#boardList .pw')].map(e => e.textContent)")
+    assert "\u2014" in page.evaluate(_FIRST_FIGURES)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -63,11 +71,11 @@ def test_on_a_desktop_the_table_reads_at_a_glance(page: Page, live_server, width
             drawFrame(100); updateHUD(readInput(), 0);
         }"""
     )
-    expect(page.locator("#boardList li")).to_have_count(7)
+    expect(page.locator("#boardList li:not(.units)")).to_have_count(7)
     board = page.locator("#board").bounding_box()
     assert board is not None and board["width"] >= 320, board
     sizes = page.evaluate(
-        "[...document.querySelectorAll('#boardList .nm, #boardList .pw, #boardList .gap')]"
+        "[...document.querySelectorAll('#boardList li:not(.units) .nm, #boardList li:not(.units) .c')]"
         ".map(e => parseFloat(getComputedStyle(e).fontSize))"
     )
     assert min(sizes) >= 18, sizes
@@ -258,3 +266,101 @@ def test_a_line_said_beside_a_segment_s_window_on_a_small_phone_held_sideways_ke
     )
     left, top, right = seen["said"]
     assert top >= seen["figures"] and left >= seen["win"] and right <= size[0], seen
+
+
+def _race_with_bots(page: Page, live_server, size=(1280, 800), lang="en", board=None):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _trainer_in_its_menu(page, live_server, lang=lang)
+    page.click("#modeSeg [data-mode='race']")
+    page.select_option("#bots", "3")
+    if board is not None:
+        page.evaluate("board => { settings.board = board; renderBoardFields(); }", board)  # the setup's frame too
+    page.evaluate("startRace()")
+    page.wait_for_function("phase === 'countdown' && bots.length === 3", polling=100)
+    page.evaluate(
+        """() => {
+            phase = 'race'; cdT = -1;
+            bots.forEach((b, i) => { b.s = me.s + (i - 1) * 20; b.v = 10; });
+            drawFrame(100); bots.forEach(b => { b.P = 210; }); updateHUD(readInput(), 0); // after the frame rode them
+        }"""
+    )
+
+
+_HEADS = "[...document.querySelectorAll('#boardList li.units .c')].map(e => e.textContent)"
+_ROWS = (
+    "[...document.querySelectorAll('#boardList li:not(.units)')]"
+    ".map(li => ({ me: li.classList.contains('me'), cells: [...li.querySelectorAll('.c')].map(e => e.textContent) }))"
+)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_four_figures_at_most_are_chosen_in_the_mode_section(page: Page, live_server):
+    # FR-714-002/003/004: the frame in section 2, power and the time gap ticked for a rider who never chose
+    page.set_viewport_size({"width": 1280, "height": 900})
+    _trainer_in_its_menu(page, live_server)
+    box = page.locator("#boardFields")
+    ticked = "[...document.querySelectorAll('#boardFields input:checked')].map(i => i.dataset.board)"
+    assert page.evaluate(ticked) == ["power", "gapT"]
+    box.locator("input[data-board='wkg']").check()
+    box.locator("input[data-board='hr']").check()
+    assert page.evaluate(ticked) == ["power", "wkg", "gapT", "hr"]
+    # four ticked: the others cannot be until one is unticked
+    assert box.locator("input:not(:checked)").evaluate_all("l => l.every(i => i.disabled)")
+    box.locator("input[data-board='gapT']").uncheck()
+    assert box.locator("input:not(:checked)").evaluate_all("l => l.every(i => !i.disabled)")
+    box.locator("select[data-board-avg='power']").select_option("10")
+    assert page.evaluate("[settings.board.fields.wkg, settings.board.fields.gapT, settings.board.avg.power]") == [
+        True,
+        False,
+        10,
+    ]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_columns_follow_the_figures_order_under_their_units(page: Page, live_server):
+    # FR-714-001/005: ticked in any order, drawn in the figures' order; the own row's gaps and height empty; a bot has
+    # no pulse, a dash in its place
+    _race_with_bots(page, live_server, board={"fields": {"hr": True, "power": True, "height": True, "gapT": True}})
+    assert page.evaluate(_HEADS) == page.evaluate("[t('u.w'), t('u.s'), t('u.m'), t('u.bpm')]")
+    # at 1280 px four columns leave each name room for several letters
+    names = page.evaluate("[...document.querySelectorAll('#boardList li:not(.units) .nm')].map(e => e.clientWidth)")
+    assert min(names) >= 60, names
+    rows = page.evaluate(_ROWS)
+    mine = next(r for r in rows if r["me"])
+    assert mine["cells"][1:3] == ["", ""], mine
+    assert all(r["cells"][3] == "\u2014" and r["cells"][0] == "210" for r in rows if not r["me"]), rows
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_narrow_layout_shows_the_first_three_ticked(page: Page, live_server):
+    # FR-714-003: 760 px and less, the first three of the four in the figures' order
+    board = {"fields": {"hr": True, "power": True, "height": True, "gapT": True}}
+    _race_with_bots(page, live_server, size=(720, 900), board=board)
+    assert page.evaluate(_HEADS) == page.evaluate("[t('u.w'), t('u.s'), t('u.m')]")
+    spilled = page.evaluate(
+        "[...document.querySelectorAll('#boardList li')].filter(li => li.scrollWidth > li.clientWidth).length"
+    )
+    assert spilled == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_average_is_of_the_last_seconds_since_the_rider_came_near(page: Page, live_server):
+    # FR-714-006: the samples a rider has given since they came near, the last 3, 10 or 30 s of them
+    _trainer_in_its_menu(page, live_server)
+    means = page.evaluate(
+        """() => {
+            const list = [{ t: 0, power: 100 }, { t: 4000, power: 200 }, { t: 9000, power: 300 },
+                          { t: 9800, power: null }];
+            return [boardMean(list, 'power', 3, 10000), boardMean(list, 'power', 10, 10000),
+                    boardMean(list, 'power', 30, 10000), boardMean([], 'power', 10, 10000)];
+        }"""
+    )
+    assert means == [300, 200, 200, None], means
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_page_sends_its_w_per_kg_and_never_the_weight(page: Page, live_server):
+    # FR-714-008: the power over the rider's own weight goes with the presence; the weight itself stays on the page
+    _trainer_in_its_menu(page, live_server)
+    sent = page.evaluate("() => { settings.mass = 64; return [mpWkg({ P: 200 }), mpWkg({}), mpHr()]; }")
+    assert sent == [3.13, 0, None], sent

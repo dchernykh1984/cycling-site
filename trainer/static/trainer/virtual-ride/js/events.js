@@ -68,6 +68,8 @@ $('#btnRecReset').onclick = e => { const b = e.currentTarget; if (!b.dataset.arm
 $('#segOn').addEventListener('change', () => { readSettings(); renderSegments(); });
 $('#segLaps').addEventListener('change', () => { readSettings(); renderSegments(); });
 $('#segFields').addEventListener('change', () => readSettings());
+// four figures at most: the others turn off and on as one is ticked or unticked (js/board.js)
+$('#boardFields').addEventListener('change', () => { readSettings(); renderBoardFields(); });
 $('#demoP').addEventListener('input', e => setDemo(+e.target.value));
 // the page's one volume is the member's, kept with their settings as their height is (0, silent, for a new one, on the
 // web and in the app alike): the menu's music and a ride's sounds (audio/sound.js). It follows the finger, and the sound
