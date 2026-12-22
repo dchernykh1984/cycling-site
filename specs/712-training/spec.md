@@ -39,7 +39,8 @@ Taken with the maintainer on 2026-12-22. Numbers in brackets are the questions t
    trainer holds power, not a pulse.
 7. **The own plan moves** [2.8, 55, 59]: the virtual ride's own plan by gears and cadence becomes an ordinary workout
    on the Training page; the ride keeps only picking. Plans the site keeps (a signed-in member's ride settings)
-   become their workout "My plan" the first time they are opened -- unless the plan is still the built-in example.
+   become their workout "My plan" the first time the site meets them -- Training opened, or the ride's list read --
+   unless the plan is still the built-in example.
    The bike's chainrings and cassette stay in the ride's settings: every mode shifts by them.
 8. **Sport** [2.9]: a field on a workout, for runs and skis one day; today every workout is a ride.
 9. **Two editors** [2.10]: the member and their coach both edit; the last save wins, and the workout says who changed
@@ -223,8 +224,9 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-032**: A ride saved with a workout -- the member's own, or a ready one -- keeps which; the workout's status
   follows (FR-712-013).
 - **FR-712-033**: The own plan's editor leaves the ride. A signed-in member's kept plan becomes their workout "My plan"
-  the first time the site meets it, unless it is the built-in example; the chainrings and the cassette stay in the
-  ride's settings. A desktop app released before Training still carries the old editor: a plan edited there after the
+  the first time the site meets it -- the member's Training opened, by them or their coach, or the ride's list read --,
+  unless it is the built-in example; once per member: the site remembers it did, so a "My plan" deleted later does not
+  come back. The chainrings and the cassette stay in the ride's settings. A desktop app released before Training still carries the old editor: a plan edited there after the
   conversion stays in that app's settings and does not reach "My plan" -- the app's next release, which the app offers
   itself, brings the new plan screen.
 - **FR-712-034**: % FTP steps ride in watts from the member's accepted FTP, else intervals.icu's (FR-712-041). With
@@ -334,9 +336,8 @@ gone from the ride; the bike's gears stay in its settings.
   week, sync all; the member's intervals.icu workouts to fetch, fetch one, send one), progress and records (read), the
   mentor notice (closed) -- with the site's rules (constitution VII).
 - **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
-  `/api/v1/virtual-ride/` (the desktop app's token reaches only there), and writes one thing there: the own plan's
-  conversion (FR-712-033), which makes "My plan" at most once however many times or from however many devices it is
-  sent.
+  `/api/v1/virtual-ride/` (the desktop app's token reaches only there); it writes nothing there (the own plan's
+  conversion is the site's, FR-712-033).
 
 ### Words
 

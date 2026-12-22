@@ -3,7 +3,8 @@
 Order of work; each line is one commit or a few. [P] parts can go in any order inside their phase.
 
 ## Phase 1 -- the app and its data
-- T001 `training` app, its models and migration (Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide);
+- T001 `training` app, its models and migration (Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide,
+  OwnPlanMoved);
   `accounts.ManagedMember.training_told` (false for every row at the release, waiting requests included)
 - T002 VirtualRide: `workout`, `ready_workout`, `peak_20m_hr`, `started_at`, `ridden_on` (the page posts its local
   date); written on save with the peaks
@@ -21,7 +22,7 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T011 ready workouts (read; owner writes; take); tests
 - T012 FTP, threshold HR, weight; tests
 - T013 progress and records; tests
-- T014 `/api/v1/virtual-ride/training/` reads for the ride and `PUT /own-plan` (idempotent); the ride's save takes
+- T014 `/api/v1/virtual-ride/training/` reads for the ride; the ride's save takes
   workout / ready ids, writes `started_at`, `ridden_on` and `peak_20m_hr`, marks a synced service ride that is its
   twin (FR-712-062), runs estimates; the ride's results say why a test proposed no FTP
 
@@ -44,7 +45,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 ## Phase 5 -- the virtual ride
 - T040 plan screen: site workouts, "Ready workouts" grouped, guests ready only; intervals.icu events that are site
   workouts left out of its list; every workout rides with the one FTP of FR-712-034
-- T041 own plan editor leaves; the page converts a kept plan into "My plan"; gears stay
+- T041 own plan editor leaves the ride; `training/own_plan.py` converts a kept plan into "My plan" once per member
+  (`OwnPlanMoved`), called by Training and both lists; the example's steps move there; gears stay
 - T042 weight: the settings' copy written from the log; a change logged
 - T043 records window links to Training; the app keeps copies of the training reads (`copies.js`), rides offline;
   `APP_FEATURES` gains `training` and the app hides the site's workouts where the site lacks it; desktop tests
