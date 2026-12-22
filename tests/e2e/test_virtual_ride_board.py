@@ -555,3 +555,21 @@ def test_without_subgrid_the_table_s_figures_stay_apart_and_in_line(page: Page, 
         assert len(row) == 4, columns
         assert all(row[i + 1][0] - row[i][1] >= 6 for i in range(3)), columns  # apart
     assert all(abs(row[i][1] - columns[0][i][1]) <= 1 for row in columns for i in range(4)), columns  # in line
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_figure_shown_as_its_average_is_the_mean_of_the_rider_s_last_seconds(page: Page, live_server):
+    # FR-714-006 (review: only a list made by hand was averaged): power chosen as its 10 s average shows the mean of
+    # what the rider rode since they came near, not the power now
+    _race_with_bots(page, live_server, board={"fields": {"power": True}, "avg": {"power": 10}})
+    shown = page.evaluate(
+        """() => { const real = performance.now; let at = real.call(performance); performance.now = () => at;
+            try {
+                boardSamples.clear();
+                for (const P of [100, 200, 300]) { bots[0].P = P; updateHUD(readInput(), 0); at += 1000; }
+                const rows = [...document.querySelectorAll('#boardList li:not(.units)')];
+                const row = rows.find(li => li.querySelector('.nm').textContent === bots[0].name);
+                return row.querySelector('.c').textContent;
+            } finally { performance.now = real; } }"""
+    )
+    assert shown == "200", shown
