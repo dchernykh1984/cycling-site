@@ -99,8 +99,7 @@ lobby, the ride's link, joining it, its line and its results.
 3. **Given** "Create a Discord room" ticked for it, **Then** the race gets its room; its link stands only on the
    race's card and the event's page, which only the people the event is open to see; the event's page says to who
    may edit it: "The Discord room is open to everyone on the club's server: the site only hides its link from those
-   the event is closed to" -- the page the event form opens after saving --, and an API's gathering answers
-   `discord_room_public: true`.
+   the event is closed to" -- the page the event form opens after saving.
 4. **Given** a hidden event, **Then** it still takes no race.
 
 ---
@@ -154,8 +153,9 @@ lobby, the ride's link, joining it, its line and its results.
   `GET /api/v1/virtual-ride/events` lists such events.
 - **FR-007**: A closed race's Discord room is opened when asked, as any other; its link reaches only the people the
   race is shown to. The event's page tells who may edit it that the room itself is open to everyone on the club's
-  server, and `POST /groups` with `competition_id` answers `discord_room_public: true` (the trainer page ties no
-  event to what it gathers: the event form does, and opens the event's page).
+  server -- the trainer page ties no event to what it gathers: the event form does, and opens the event's page;
+  through the API an invite-only event's `discord_room_url` says the same. The group schemas stay as they were: they
+  are the desktop app's protocol (trainer/protocol.py).
 - **FR-008**: The participants' rating counts invite-only events as before. A person's card names a race's event
   -- its title and link -- only to a reader who may see it in a listing (`listed_for`); anyone else reads
   "A closed event". The API gives such a race's `competition_id` as null.

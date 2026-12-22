@@ -109,28 +109,17 @@ class GatheringWithARoomTests(TestCase):
 
     @mock.patch("trainer.discord.requests.post", side_effect=_discord)
     def test_an_invite_only_event_s_race_gets_its_room_its_link_shown_to_whom_the_event_is_open(self, post):
-        # the room is open on the club's server all the same, and its host is told so (specs/716, FR-007)
+        # the room is open on the club's server all the same: the event's page tells who edits it (specs/716, FR-007)
         event = make_open_competition(submitted_by=self.organizer, invite_only=True)
         answer = self.gather(self.organizer, competition_id=event.pk)
         self.assertEqual(answer.status_code, 201, answer.content)
         made = answer.json()
-        self.assertEqual(
-            (made["discord_invite_url"], made["discord_note"], made["discord_room_public"]), (INVITE, "", True)
-        )
+        self.assertEqual((made["discord_invite_url"], made["discord_note"]), (INVITE, ""))
         self.assertEqual(self.client_of(self.participant).get(f"{API}/groups/{made['id']}").status_code, 404)
         invited = _user("invited", User.Role.PARTICIPANT)
         CompetitionInvite.objects.create(competition=event, user=invited)
         card = self.client_of(invited).get(f"{API}/groups/{made['id']}").json()
         self.assertEqual(card["discord_invite_url"], INVITE)
-        # a public event's race's room is open as its race is: nothing to tell
-        public = make_open_competition(
-            submitted_by=self.organizer, date_start=event.date_start + datetime.timedelta(days=1)
-        )
-        later = self.gather(
-            self.organizer, competition_id=public.pk, start_at=(timezone.now() + datetime.timedelta(days=2)).isoformat()
-        )
-        self.assertEqual(later.status_code, 201, later.content)
-        self.assertFalse(later.json()["discord_room_public"])
 
     @mock.patch("trainer.discord.requests.post")
     def test_discord_s_refusal_keeps_the_race_and_says_why(self, post):
