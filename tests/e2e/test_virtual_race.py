@@ -487,6 +487,33 @@ def test_block_three_sets_a_workout_for_all_and_warns_of_one_in_watts(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_creator_with_no_ftp_sets_a_workout_in_shares_of_ftp_for_all(page: Page, live_server):
+    # block 2 greyed it and block 3 asked to pick it there (review, cycle 3): anyone who gathers may set one, each
+    # rider riding it by their own FTP
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(
+        """() => {
+            MP.status = 'on'; Records.me = Object.assign({}, Records.me, { authenticated: true });
+            Train.list = [{ id: 31, name: 'Sweet spot', steps: [], needs_ftp: true, in_watts: false, ftp_w: null,
+                            duration_s: 600, untimed: false }];
+            settings.planPick = null; renderIcu();
+        }"""
+    )
+    row = page.locator("#plIcuList button", has_text="Sweet spot")
+    expect(row).to_be_disabled()
+    page.select_option("#mpPlanFor", "all")
+    expect(row).to_be_enabled()
+    row.click()
+    expect(page.locator("#mpPlanForHint")).to_have_text(page.evaluate("t('mp.planForShares', { name: 'Sweet spot' })"))
+    assert page.evaluate("mpRace({ start_in_s: 120 }).workout_id") == 31
+    # ridden alone it waits for an FTP, and says so
+    page.select_option("#mpPlanFor", "own")
+    expect(row).to_be_disabled()
+    expect(page.locator("#plIcuInfo")).to_have_text(page.evaluate("t('plan.needsFtp')"))
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_for_all_in_shares_asks_a_rider_without_ftp_for_theirs_and_then_starts(page: Page, live_server):
     # the maintainer, 2026-12-23: the FTP asked for in a window, kept on the site; without it the workout waits
     _trainer_in_its_menu(page, live_server)

@@ -73,11 +73,16 @@ async function pickIcu(id) {
   } catch (e) { if (isPicked('icu', id)) Icu.pickFailed = e.message; }
   renderIcu();
 }
-// a workout's row: its name, its day or none, its length; greyed when it rides by an FTP there is not
+// a workout's row: its name, its day or none, its length; greyed when it rides by an FTP there is not -- but picked
+// all the same as a workout together's one for all (block 3): each rider rides that by their own FTP, its creator
+// asked for theirs at its line as anyone is (review, cycle 3)
 function option(box, src, w, name, meta) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'route'; b.setAttribute('aria-pressed', isPicked(src, w.id) ? 'true' : 'false');
   b.innerHTML = '<b></b><span class="meta"></span>'; b.querySelector('b').textContent = name; b.querySelector('.meta').textContent = meta;
-  if (w.needs_ftp) { b.disabled = true; b.querySelector('.meta').textContent = meta + ' · ' + (signedIn() ? t('plan.needsFtp') : t('plan.needsSignIn')); }
+  if (w.needs_ftp) {
+    b.disabled = !(signedIn() && typeof mpPlanForOn === 'function' && mpPlanForOn());
+    b.querySelector('.meta').textContent = meta + ' · ' + (signedIn() ? t('plan.needsFtp') : t('plan.needsSignIn'));
+  }
   b.onclick = () => pick(src, w.id); box.appendChild(b);
 }
 const workoutLen = steps => { const timed = steps.reduce((a, s) => a + (s.min != null ? s.min * 60 : 0), 0); return fmtTime(timed) + (steps.some(s => s.min == null) ? '+' : ''); };
@@ -120,11 +125,13 @@ function renderIcu() {
       rows.forEach(r => option(box, 'ready', r, r.name[lang] || r.name.en, listedLen(r)));
     });
   }
-  const chosen = chosenPlan();
+  // a picked workout that rides by an FTP there is not -- picked for all in block 3 -- says so, alone it waits for one
+  const chosen = chosenPlan(), pickedRow = p && p.src !== 'icu' ? ((p.src === 'site' ? Train.list : Train.ready) || []).find(x => x.id === p.id) : null;
   $('#plIcuHint').textContent = member ? t('plan.pick') : t('plan.pickGuest');
   $('#plIcuInfo').textContent = !p ? '' : p.src === 'icu' ? (Icu.pickFailed ? t('icu.pickFailed', { name: icuName(p.id), msg: Icu.pickFailed }) : !Icu.plan ? t('icu.loadingOne', { name: icuName(p.id) })
     : t('icu.picked', { name: Icu.plan.name, n: Icu.plan.steps.length, t: workoutLen(Icu.plan.steps) }) + (Icu.plan.ftp ? t('icu.ftp', { w: Icu.plan.ftp }) : ''))
-    : chosen ? t('icu.picked', { name: chosen.name, n: chosen.steps.length, t: workoutLen(chosen.steps) }) + (chosen.ftp ? t('plan.ftpSite', { w: chosen.ftp }) : '') : '';
+    : chosen ? t('icu.picked', { name: chosen.name, n: chosen.steps.length, t: workoutLen(chosen.steps) }) + (chosen.ftp ? t('plan.ftpSite', { w: chosen.ftp }) : '')
+    : pickedRow && pickedRow.needs_ftp ? t('plan.needsFtp') : '';
   renderPlanChart(); if (phase === 'menu') renderStartSum();
   // block 3 says what a workout together's workout for all is: the one picked here (js/group-ride.js)
   if (typeof renderRaceOpts === 'function') renderRaceOpts();
