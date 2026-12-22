@@ -779,12 +779,13 @@ class GroupRaceTests(MemberClientMixin, TestCase):
         for client in (self.client, self.client_g):
             self.assertEqual(client.get(f"{API}/me").json()["page_url"], reverse("virtual_ride"))
 
-    def test_a_shared_link_opens_the_race_and_says_when_it_was_cancelled(self):
+    def test_a_shared_link_opens_the_race_and_a_cancelled_one_is_not_there(self):
         group_id = self.create().json()["id"]
         opened = self.client_g.get(f"{API}/groups/{group_id}").json()
         self.assertEqual((opened["id"], opened["cancelled"], opened["is_member"]), (group_id, False, False))
         self.post(self.client_h, f"/groups/{group_id}/cancel")
-        self.assertTrue(self.client_g.get(f"{API}/groups/{group_id}").json()["cancelled"])
+        # a cancelled ride is nobody's (specs/716-invite-only-virtual-rides): the page says its link leads nowhere
+        self.assertEqual(self.client_g.get(f"{API}/groups/{group_id}").status_code, 404)
         self.assertEqual(self.client_g.get(f"{API}/groups/{group_id + 1000}").status_code, 404)
         self.assertEqual(self.client.get(f"{API}/groups/{group_id}").status_code, 401)
 
