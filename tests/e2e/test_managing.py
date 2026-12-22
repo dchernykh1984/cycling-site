@@ -93,7 +93,8 @@ def test_the_link_goes_from_one_profile_to_the_other(page: Page, live_server, co
 
     _sign_in(page, live_server, anna)
     page.goto(link)
-    expect(page.get_by_role("heading", level=1)).to_have_text("Let Ivan Petrov manage your registrations and photos?")
+    asked = "Let Ivan Petrov manage your registrations, photos and training?"  # a mentor brings workouts too (#712)
+    expect(page.get_by_role("heading", level=1)).to_have_text(asked)
     page.get_by_role("button", name="Allow").click()
     expect(page).to_have_url(re.compile(r"/en/accounts/profile/#my-managers$"))
     expect(page.locator("#my-managers")).to_contain_text("Waiting for confirmation")
