@@ -2,10 +2,11 @@
 
 ## Server
 
-- `trainer.models.LiveRider` keeps `w_per_kg` and `heart_rate_bpm` (both optional), migration `trainer/0045`.
+- `trainer.models.LiveRider` keeps `w_per_kg`, `heart_rate_bpm` and `ridden_m` (all optional), migration
+  `trainer/0045`.
 - `PresenceIn` takes them; `RiderOut` answers them, through `trainer.live.figures_for(reader, rider, events)`: W/kg
-  always, the heart rate only when `same_event` -- the two riders' rides or races share an event (`live.events_of`),
-  the events of a ride read once a request. Away riders (`away_beside`) carry no figures.
+  and the distance ridden always, the heart rate only when `same_event` -- the two riders' rides or races share an
+  event (`live.events_of`), the events of a ride read once a request. Away riders (`away_beside`) carry no figures.
 
 ## Page
 
