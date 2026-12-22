@@ -1,0 +1,184 @@
+# Implementation Plan: Training -- workouts, ready workouts, progress and records
+
+**Branch**: `712-training` | **Date**: 2026-12-22 | **Spec**: [spec.md](spec.md)
+
+## Summary
+
+A new Django app, `training`, owns the member's workouts, the ready workouts, FTP and threshold heart rate values,
+the weight log and the sums of rides read from intervals.icu, and works out progress and records from them and from
+the virtual ride's saved rides (`trainer.VirtualRide`). A page at `/<lang>/training/` -- Plan, Progress, Records --
+serves the member and, for the members they manage, their coach. `/api/v1/training/` carries the same, and the
+virtual ride reads what it rides under `/api/v1/virtual-ride/training/`. The ride's own plan editor leaves the ride;
+its plan becomes a workout.
+
+## Technical Context
+
+- Django 6, Wagtail 7, Ninja API (`api/endpoints/*.py`), PostgreSQL, Bootstrap 5.3 (skins), translations by gettext
+  and django-modeltranslation (ready workouts), the virtual ride's own text tables (`text/*.js`).
+- The virtual ride page: `trainer/static/trainer/virtual-ride/js/` (`workouts.js` the plan screen, `gears.js` the own
+  plan and the bike's gears, `ride.js` the workout engine `Work`, `site.js` the settings kept on the site,
+  `records.js` the records window); the desktop app loads the same page and calls the site only under
+  `/api/v1/virtual-ride/` (`desktop/lib/rules.js`).
+- intervals.icu (verified on its OpenAPI description, `https://intervals.icu/api/v1/docs`, 2026-12-22):
+  - `GET /athlete/{id}/activities?oldest&newest&fields=...` -- sums per activity: `id`, `start_date_local`, `type`,
+    `moving_time`, `elapsed_time`, `distance`, `total_elevation_gain`, `icu_joules`, `calories`,
+    `average_heartrate`, `max_heartrate`, `device_watts`, `source`, `strava_id`, `external_id`, `icu_pm_ftp`;
+  - `GET /athlete/{id}/activity-power-curves?oldest&newest&secs=5,10,...&type=Ride` -- for every matching activity
+    its best watts at each of the given lengths, in one answer (`curves[{id, start_date_local, watts[]}]`);
+  - `POST /athlete/{id}/events?upsertOnUid=true` -- a planned workout from `file_contents` + `filename` (.zwo),
+    `category=WORKOUT`, `type=Ride`, `start_date_local`, `name`, `uid` (one event per workout, sent again in place);
+  - `GET /athlete/{id}/events/{eventId}/download.zwo` -- already read by the ride (`trainer/intervals.py`);
+  - activities that came from Strava come back as stubs and `GET /activity/{id}/file` refuses them: `source ==
+    "STRAVA"` is skipped.
+- Limits: the virtual ride's workout engine already caps 6 hours and 500 steps (`trainer/zwo.py`); the same caps
+  hold for a saved workout.
+
+## Constitution Check
+
+| Principle | How the plan keeps it |
+| --- | --- |
+| I Facts from their source | FTP, threshold heart rate and calories are computed by stated formulas from recorded rides; nothing is invented for the weight chart before the release (spec FR-712-051) |
+| II Maintainer's decisions | not merged by the agent; decisions recorded in spec |
+| III Tests | unit tests for models, rules, formulas, sync, files and the API; e2e for the page on phone and desktop, the coach, the ride's plan screen |
+| IV Languages | menu, page, e-mails none, ride texts in ru/kk/en; ready workouts' names, descriptions and cue texts per language (modeltranslation); a member's own workout name is their words in one language (recorded exception, as a comment is) |
+| V Small commits | one commit per change; review cycles per the maintainer's loop |
+| VI Anyone, anywhere | the sport is data (`calendar_app.DisciplineCategory`); services listed from what is connected; no city, unit or provider written in as a default |
+| VII API | `/api/v1/training/` for every member and coach action; the owner's ready-workout editing too |
+| VIII One fact, one home | weight: the log is the source, the ride's settings carry a copy written from it (FR-712-050); FTP: the accepted value is the source for the ride; peaks: the site's rides keep theirs (`VirtualRide`), imported rides theirs |
+| IX Nothing lost | the own plan converted, never dropped while the member is signed in; imported rides deleted only with the account; ready workouts soft-deleted (`active`) |
+| X Privacy, inputs | a member's training answers 404 to anyone but them, their mentor and admins as the existing rules say; every input bounded; Strava data never read |
+| XI API grows | new endpoints only; the virtual ride's existing ones keep their answers |
+| XII Every screen | phone first; tabs; every chart with its table; 44 px targets; keyboard |
+| XIII Consent | **Exception** by the maintainer's decision (spec decision 3): the mentor's consent covers training; members are told once and may end it |
+| XIV Explain | the services row says what each button does and needs; the FTP card says how it is estimated and that the site only proposes |
+| XV Priorities | a participant's page: simple first screen (today's workout, the FTP, the week) |
+
+## Project Structure
+
+```text
+training/                     new app
+  models.py                   Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide
+  steps.py                    steps: validation, expansion of repeats, % FTP to watts, conversions (own plan, ZWO)
+  zwo_out.py                  a workout as .zwo
+  fit_out.py                  a workout as a FIT workout file (reuses trainer/fit.py's encoder)
+  estimates.py                critical power fit, test rules, threshold heart rate, proposals
+  calories.py                 work, the source's count, Keytel
+  sync.py                     intervals.icu: rides' sums and peaks, dedup, send and fetch workouts
+  progress.py                 weekly volume, charts' series, records, year curves
+  access.py                   whose training a reader sees and may change (on accounts.managing)
+  views.py, urls.py, templates/training/*.html, static/training/{training.js,curve3d.js}
+  migrations/0001..           the tables; 000x the first ready workouts (data)
+api/endpoints/training.py     /api/v1/training/
+api/endpoints/virtual_ride.py  + /training/... reads for the ride
+accounts/                      texts of the mentorship; the one-time notice
+trainer/                       VirtualRide + workout, ready_workout, peak_20m_hr; settings weight <-> the log
+trainer/static/trainer/virtual-ride/js/  workouts.js plan screen; gears.js own plan editor removed
+tests/test_training_*.py, tests/e2e/test_training_*.py
+specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
+```
+
+## Data Model
+
+- **Workout**: `owner` FK user (cascade), `author` FK user (set null), `changed_by` FK user (set null), `changed_at`,
+  `created_at`, `name` (120), `date` (null), `sport` FK `DisciplineCategory` (null, protect), `steps` JSON,
+  `cues` JSON, `source` (composed / ready / intervals / own_plan), `ready` FK ReadyWorkout (null, set null),
+  `intervals_event_id` (null), `uid` (UUID, the intervals.icu event's uid). Index (`owner`, `date`).
+- **ReadyWorkout**: `group` (ftp_test / base / cadence_gears), `name` ru/kk/en, `description` ru/kk/en, `steps` JSON,
+  `cues` JSON with `text_ru/kk/en`, `test_rule` (none / ramp_1m_75 / twenty_95 / two_by_eight_90), `order`, `active`.
+- **FtpValue**: `user`, `at`, `watts`, `kind` (estimate / test / service / accepted), `source` (site / intervals),
+  `ride` FK VirtualRide (null) or `service_ride` FK ServiceRide (null), `proposed` bool (an estimate or test awaiting
+  a press), `accepted_by` FK user (null).
+- **ThresholdHr**: `user`, `at`, `bpm`, `ride` / `service_ride`.
+- **WeightEntry**: `user`, `at`, `kg` (decimal 5.1), `where` (ride / training / api).
+- **ServiceRide**: `user`, `service` (intervals), `external_id` (unique with user and service), `started_at`,
+  `duration_s`, `distance_m`, `climb_m`, `work_kj`, `calories`, `avg_hr`, `max_hr`, `measured_power`, 14 peak fields as
+  on VirtualRide, `duplicate_of_ride` FK VirtualRide (null), `hr_at_20m` (null).
+- **VirtualRide** (existing) gains `workout` FK (null, set null), `ready_workout` FK (null, set null), `peak_20m_hr`
+  (mean heart rate over the best 20 minutes of power, written with the peaks).
+
+Steps JSON (one list, the ride's own vocabulary kept): `{"kind": "power", "min": 3, "w": 250}` or `{"pct": 105}`;
+`{"kind": "ramp", "min": 10, "from": {"w": 120}, "to": {"pct": 75}}`; `{"kind": "free", "min": 5}`;
+`{"kind": "gear", "min": 5, "f": 1, "r": 3, "cad": 85}`; `{"kind": "repeat", "times": 5, "steps": [...]}` (one level);
+any step `cad`. Cues: `{"at_s": 30, "text": "..."}` relative to the workout's start after expansion.
+
+## API (`/api/v1/training/`, `ApiTokenAuth` or session; `?member=<id>` for a coach)
+
+| Operation | Who |
+| --- | --- |
+| `GET/POST /workouts`, `GET/PUT/DELETE /workouts/{id}` | owner of the training, their mentor |
+| `POST /workouts/{id}/copy-to/{member}` | a mentor, from their own workout |
+| `GET /workouts/{id}/file.zwo`, `/file.fit` | as reading |
+| `POST /workouts/{id}/intervals` (send), `POST /intervals/fetch/{eventId}` | the member (their key), the coach for them |
+| `GET /ready`, `GET /ready/{id}`; `POST/PUT/DELETE` | everyone signed in reads; the owner changes |
+| `POST /ready/{id}/take` | a member |
+| `GET /ftp`, `POST /ftp/{id}/accept` | member, mentor |
+| `GET /threshold-hr` | member, mentor |
+| `GET/POST /weight` | member (mentor reads) |
+| `POST /sync/week`, `POST /sync/all` | member, mentor for them |
+| `GET /progress`, `GET /records` | member, mentor |
+
+Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (dated
+for eight days from `oldest`, and undated), `GET /workouts/{id}` (expanded steps in watts with the FTP used),
+`GET /ready`, `GET /ready/{id}`, `GET /ftp`.
+
+## Algorithms
+
+- **Critical power (FR-712-040)**: for each of 180, 240, 300, 480, 600, 900, 1200 s the best measured peak over the
+  last 90 days (site rides with `power_source = measured`, service rides with `measured_power`); with at least three
+  lengths, least squares of P = W'/t + CP over (1/t, P); the estimate is CP, rounded to the watt. A "hard ride" is one
+  that raised any of these bests; only then is a new estimate made.
+- **Test rules (FR-712-031)**: ramp 0.75 x peak 1 min; twenty 0.95 x peak 20 min; two by eight 0.90 x peak 8 min, read
+  from the test ride's own peaks.
+- **Proposals (FR-712-041)**: proposed when |new - accepted| / accepted > 1%; accepting writes an `accepted` value.
+- **Threshold heart rate (FR-712-043)**: 0.95 x mean HR over the best 20 minutes of power, when that 20-minute power
+  is at least 0.9 x the accepted FTP (or the estimate). Research R2 checks the factor against the published 20-minute
+  test practice before it ships.
+- **Calories (FR-712-071)**: measured power: kJ as kcal; else the source's `calories`; else Keytel (2005) with heart
+  rate, age (profile birth date), sex (profile gender) and weight (log at the ride's date); else none.
+- **Dedup (FR-712-062)**: a service ride is the site's own when its id is in `trainer.IntervalsUpload`; else it
+  matches a site ride starting within 5 min and lasting within 10%; matched rides are kept as `duplicate_of_ride` and
+  left out of every sum.
+- **Year curves (FR-712-081)**: for each calendar year the best of each peak over counted rides, deduplicated.
+
+## Integration
+
+- **The ride's plan screen (FR-712-030)**: the list reads `/virtual-ride/training/workouts` beside the intervals.icu
+  list; "Ready workouts" opens a grouped list; the own plan's editor (`renderPlanEditor`) and its controls leave the
+  menu; the bike's chainrings and cassette controls stay where the bike's settings are.
+- **The own plan (FR-712-033)**: the page converts it, where the example already lives (`defaultPlan()`): on its first
+  signed-in load whose kept plan has steps other than the example's and no `plan.moved`, it creates the workout "My
+  plan" (`POST /virtual-ride/training/workouts`, source own_plan) and marks `plan.moved`; the chainrings and the
+  cassette stay in `settings.plan`. A guest's plan is not converted (a guest has no training).
+- **Weight (FR-712-050)**: `PUT /virtual-ride/settings` with a changed `weight` appends a `WeightEntry`; Training's
+  weight form writes the entry and the settings' copy.
+- **Saving a ride**: the ride posts `workout_id` / `ready_id`; the server keeps them, writes `peak_20m_hr` with the
+  peaks, then runs estimates (FTP, threshold HR, test rule) in the same request.
+- **Coach notice (FR-712-004)**: a `seen_training_notice` mark per managed link; shown until dismissed or seen once.
+
+## Research
+
+- **R1** (done 2026-12-22): intervals.icu endpoints above verified on its OpenAPI description.
+- **R2**: the threshold heart rate factor (0.95 of the 20-minute test's mean) -- confirm against a published source,
+  else drop the line to "mean heart rate of the best 20 minutes" without a factor.
+- **R3** (done): the own plan's example has one home, the page's `defaultPlan()`; the page converts.
+
+## Testing
+
+- Unit: steps validation and expansion; % FTP to watts; ZWO and FIT output (round trip through `trainer/zwo.py`);
+  CP fit on known curves; test rules; proposals; calories; dedup; sync with recorded intervals.icu answers (no network);
+  access rules (owner, mentor, stranger, ended mentorship); API per operation; the own plan conversion; weight sync.
+- e2e: Training on 360 px and desktop in ru/kk/en; the coach switch; a workout composed and saved; ready workouts;
+  the ride's plan screen lists and rides a site workout and a ready one; a guest sees ready workouts only.
+- `tests/test_role_matrix.py` grows the training rules.
+
+## Delivery
+
+One branch and PR; commits per change (models, steps, files, estimates, sync, API, page parts, ride changes, texts,
+specs/site). The 100th commit starts a PR on this branch; reviews compare the last PR with main.
+
+## Complexity Tracking
+
+| Choice | Why | Simpler option rejected because |
+| --- | --- | --- |
+| A new app | training is the site's, not the virtual ride's (runs one day) | putting it in `trainer` would tie it to the ride |
+| Sums only of service rides | disk (the maintainer, 8.33) | tracks would fill the disk |
