@@ -1,0 +1,88 @@
+"""One ride reaching the site twice is kept once (FR-712-062, decision 8.32): a ride read from a service is the site's
+own when the site sent it there (``trainer.IntervalsUpload``); else two rides are one when their starts, in UTC, are
+within five minutes and their lengths within a tenth. The one kept: the site's ride, else the one with measured power,
+else the longer; the other is marked (``duplicate_of_ride`` / ``duplicate_of``) and left out of every sum and curve.
+Run on every save of a site ride and on every service ride read, so the order the two arrive in does not matter.
+"""
+
+from __future__ import annotations
+
+import datetime
+
+from trainer.models import IntervalsUpload, VirtualRide
+from trainer.records import counted
+
+from .models import ServiceRide
+
+START_WITHIN = datetime.timedelta(minutes=5)
+LENGTH_WITHIN = 0.10
+
+
+def site_span(ride: VirtualRide) -> tuple[datetime.datetime, float]:
+    """A site ride's start and length: from its start (its track's span, pauses in it) to its finish."""
+    start = ride.started_at or ride.finished_at - datetime.timedelta(seconds=ride.duration_s)
+    return start, (ride.finished_at - start).total_seconds()
+
+
+def service_span(ride: ServiceRide) -> tuple[datetime.datetime, float]:
+    return ride.started_at, float(ride.elapsed_s or ride.duration_s)
+
+
+def one_ride(a: tuple[datetime.datetime, float], b: tuple[datetime.datetime, float]) -> bool:
+    """Whether two spans are one ride: starts within five minutes, lengths within a tenth of the longer."""
+    return abs(a[0] - b[0]) <= START_WITHIN and abs(a[1] - b[1]) <= LENGTH_WITHIN * max(a[1], b[1])
+
+
+def _near(queryset, field: str, start: datetime.datetime):
+    return queryset.filter(**{f"{field}__range": (start - START_WITHIN, start + START_WITHIN)})
+
+
+def site_ride_saved(ride: VirtualRide) -> int:
+    """The service rides already read that are this site ride's twins, marked; how many."""
+    span = site_span(ride)
+    marked = 0
+    for other in _near(
+        ServiceRide.objects.filter(user=ride.user, duplicate_of_ride__isnull=True), "started_at", span[0]
+    ):
+        if one_ride(span, service_span(other)):
+            other.duplicate_of_ride, other.duplicate_of = ride, None
+            other.save(update_fields=["duplicate_of_ride", "duplicate_of"])
+            marked += 1
+    return marked
+
+
+def _site_twin(ride: ServiceRide) -> VirtualRide | None:
+    sent = IntervalsUpload.objects.filter(ride__user=ride.user, activity_id=ride.external_id).first()
+    if sent is not None and ride.service == ServiceRide.Service.INTERVALS:
+        return sent.ride
+    span = service_span(ride)
+    # a site ride's start is near its finish less its time; the window is widened by a ride's longest pause
+    near = counted(ride.user).filter(
+        finished_at__range=(span[0] - START_WITHIN, span[0] + datetime.timedelta(seconds=span[1] * 2) + START_WITHIN)
+    )
+    return next((site for site in near if one_ride(site_span(site), span)), None)
+
+
+def service_ride_read(ride: ServiceRide) -> None:
+    """A ride just read from a service, marked when it is a site ride's or another service ride's twin -- or that one
+    marked, when this one is to be kept (it has measured power, or is longer)."""
+    site = _site_twin(ride)
+    if site is not None:
+        ride.duplicate_of_ride, ride.duplicate_of = site, None
+        ride.save(update_fields=["duplicate_of_ride", "duplicate_of"])
+        return
+    span = service_span(ride)
+    others = ServiceRide.objects.filter(user=ride.user, duplicate_of_ride__isnull=True, duplicate_of__isnull=True)
+    for other in _near(others.exclude(pk=ride.pk), "started_at", span[0]):
+        if not one_ride(span, service_span(other)):
+            continue
+        keep, drop = (ride, other) if _better(ride, other) else (other, ride)
+        drop.duplicate_of = keep
+        drop.save(update_fields=["duplicate_of"])
+        if drop == ride:
+            return
+
+
+def _better(a: ServiceRide, b: ServiceRide) -> bool:
+    """Whether ``a`` is kept over ``b``: measured power first, then the longer."""
+    return (a.measured_power, service_span(a)[1]) > (b.measured_power, service_span(b)[1])
