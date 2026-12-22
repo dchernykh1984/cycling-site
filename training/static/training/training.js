@@ -321,10 +321,12 @@
       repeat: { kind: 'repeat', times: 3, steps: [{ kind: 'power', min: 3, pct: 105 }, { kind: 'power', min: 2, pct: 55 }] } }[kind];
   }
   function tidy(steps) {
-    // a cue left empty or a list of none is no step's: dropped before saving
+    // a cue left empty -- no words in any language -- or a list of none is no step's: dropped before saving (review)
+    function said(cue) { return ['text', 'text_ru', 'text_kk', 'text_en'].some(function (key) { return (cue[key] || '').trim(); }); }
     return steps.map(function (step) {
       var out = JSON.parse(JSON.stringify(step));
       if (out.steps) out.steps = tidy(out.steps);
+      if (out.cues) out.cues = out.cues.filter(said);
       if (out.cues && !out.cues.length) delete out.cues;
       return out;
     });

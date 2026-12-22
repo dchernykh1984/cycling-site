@@ -56,6 +56,18 @@ def test_a_member_makes_a_workout_in_the_editor_and_deletes_it(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_cue_left_empty_is_dropped_when_the_workout_is_saved(page: Page, live_server, member):
+    # (review) a cue added and left without words made the save refused
+    _open(page, live_server, member)
+    page.get_by_role("button", name="New workout").click()
+    page.get_by_label("Name", exact=True).fill("Steady")
+    page.get_by_role("button", name="Add a cue").first.click()
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator(".list-group-item")).to_contain_text("Steady")
+    assert "cues" not in Workout.objects.get(owner=member).steps[0]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ready_workout_is_taken_and_a_plan_file_taken_in(page: Page, live_server, member, tmp_path):
     ReadyWorkout.objects.create(
         group="base", name="Ru", name_ru="Ru", name_kk="Kk", name_en="Recovery",
