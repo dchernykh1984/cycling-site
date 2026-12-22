@@ -5,7 +5,7 @@ rider of the same event alone, never in a free ride, a mentorship giving no more
 from django.utils import timezone
 
 from accounts.models import ManagedMember
-from calendar_app.models import CompetitionInvite
+from calendar_app.models import Competition, CompetitionInvite
 from tests.test_closed_virtual_rides import API, ClosedRideTestCase, _member
 
 
@@ -29,6 +29,17 @@ class FiguresTests(ClosedRideTestCase):
         self.ride_with(self.invited, self.ride, w_per_kg=3.42, heart_rate_bpm=151)
         seen = self.ride_with(friend, self.ride, w_per_kg=2.9, heart_rate_bpm=140)[self.invited.pk]
         self.assertEqual((seen["w_per_kg"], seen["heart_rate_bpm"]), (3.42, 151))
+
+    def test_a_deleted_event_holds_the_ride_no_more_and_its_riders_lose_the_heart_rate(self):
+        # (review) an event deleted while its ride runs: no event holds the ride, its riders see no pulse any more
+        event = self.event_opening(self.ride, invite_only=True)
+        friend = _member("friend")
+        CompetitionInvite.objects.create(competition=event, user=friend)
+        for user in (self.invited, friend):
+            self.joined(user, self.ride)
+        self.ride_with(self.invited, self.ride, heart_rate_bpm=151)
+        Competition.objects.filter(pk=event.pk).update(is_deleted=True)
+        self.assertIsNone(self.ride_with(friend, self.ride)[self.invited.pk]["heart_rate_bpm"])
 
     def test_a_free_rider_gets_the_w_per_kg_and_never_the_heart_rate(self):
         self.event_opening(self.ride)  # an open event's ride together: its riders and the free riders see one another

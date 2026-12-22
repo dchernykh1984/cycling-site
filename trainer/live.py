@@ -178,8 +178,8 @@ def same_event(reader: LiveRider, rider: LiveRider, events: dict[int, frozenset[
         return False
 
     def of(group: GroupRide) -> frozenset[int]:
-        if group.pk not in events:
-            events[group.pk] = frozenset(events_of(group).values_list("pk", flat=True))
+        if group.pk not in events:  # a deleted event holds no ride any more (review)
+            events[group.pk] = frozenset(events_of(group).filter(is_deleted=False).values_list("pk", flat=True))
         return events[group.pk]
 
     return bool(of(reader.group) & of(rider.group))
