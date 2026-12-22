@@ -425,7 +425,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   `DELETE /api/v1/competitions/{id}` alike). Once it is over -- its last day gone at its place
   (`Competition.is_over`) -- only an admin deletes it: its riders' protocols, results and photos stay theirs; its
   author is offered no Delete, on its page told who deletes it, and refused by the site and the API (403;
-  specs/716-invite-only-virtual-rides, FR-015). Its virtual rides and races are cancelled with it: a ride and its
+  specs/716-invite-only-virtual-rides, FR-015) -- nor may an edit below an admin move it ahead again, its days or
+  its place. Its virtual rides and races are cancelled with it: a ride and its
   event are one pair, and cancelling an event's last ride still on deletes the event in turn, asked first -- a ride
   removed for good, with its host's account or in the admin, deletes none --; the event's page and the cabinet say
   so before a delete. Its page's "Go to the virtual ride" (`virtual_ride_url`) opens the ride its
