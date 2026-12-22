@@ -221,6 +221,10 @@ worked out anew every 40 m.
 
 ## Traps
 
+- An app already released runs the page it was built with. An action whose side effect a person must agree to -- a
+  ride's cancel that deletes its event -- is asked on the site: 428 naming what goes, until the request says yes
+  (`?delete_event=true`); the page puts the question. An older app then shows the question as a refusal and does
+  nothing unasked (2026-12-22).
 - The presence and group schemas (`trainer/protocol.py` `SCHEMAS`: `GroupOut`, `PresenceOut`, `OnlineOut` and the
   rest) are the protocol the app and the site ride on, pinned by a hash (`tests/test_virtual_ride_protocol.py`): a
   field added to one moves `protocol.CURRENT` and `js/protocol.js` with it. Before adding a field there, ask whether
