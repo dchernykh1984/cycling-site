@@ -27,7 +27,9 @@ const BOARD_NARROW = window.matchMedia('(max-width:760px), (max-height:520px)');
 const BOARD_SAMPLE_MS = 200, BOARD_KEEP_MS = 30500, BOARD_FORGET_MS = 5000;
 const boardSamples = new Map();
 
-const boardChoice = () => (settings.board && settings.board.fields) || BOARD_DEFAULT;
+// a choice of no figure at all -- kept so in the account by another page -- is the default's: a table of no column
+// fell apart (review)
+const boardChoice = () => { const f = settings.board && settings.board.fields; return f && BOARD_FIELDS.some(x => f[x[0]]) ? f : BOARD_DEFAULT; };
 const boardOn = k => !!boardChoice()[k];
 const boardAvg = k => { const s = +(((settings.board && settings.board.avg) || {})[k]); return AVG_CHOICES.includes(s) ? s : 0; };
 // the columns shown: the ticked figures in their order, four at most, the narrow layout's first three
@@ -41,8 +43,9 @@ function renderBoardFields() {
   const box = $('#boardFields');
   if (!box.children.length) box.innerHTML = BOARD_FIELDS.map(([k, avg, name]) => '<div class="board-field"><label class="chk"><input type="checkbox" data-board="' + k + '"> <span>' + escapeHTML(name()) + '</span></label>'
     + (avg ? '<select data-board-avg="' + k + '" aria-label="' + escapeHTML(t('src.shown') + ': ' + name()) + '">' + AVG_CHOICES.map(s => '<option value="' + s + '">' + escapeHTML(s ? t('src.avg', { s }) : t('src.now')) + '</option>').join('') + '</select>' : '') + '</div>').join('');
-  const full = BOARD_FIELDS.filter(f => boardOn(f[0])).length >= BOARD_MAX;
-  box.querySelectorAll('input').forEach(i => { i.checked = boardOn(i.dataset.board); i.disabled = !i.checked && full; });
+  // four ticked: no more until one is unticked; one ticked: that one stays (the table keeps a column)
+  const ticked = BOARD_FIELDS.filter(f => boardOn(f[0])).length;
+  box.querySelectorAll('input').forEach(i => { i.checked = boardOn(i.dataset.board); i.disabled = i.checked ? ticked <= 1 : ticked >= BOARD_MAX; });
   box.querySelectorAll('select').forEach(s => { s.value = String(boardAvg(s.dataset.boardAvg)); s.disabled = !boardOn(s.dataset.boardAvg); });
 }
 function readBoardFields() {
