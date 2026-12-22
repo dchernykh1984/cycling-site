@@ -237,7 +237,9 @@ gone from the ride; the bike's gears stay in its settings.
   itself, brings the new plan screen.
 - **FR-712-034**: % FTP steps ride in watts from the member's accepted FTP, else intervals.icu's (FR-712-041). With
   neither, the ride does not start the workout and says to take an FTP test first. The ready FTP tests need no FTP:
-  their steps are in watts or free (a ramp from 100 W up 20 W a minute; a free 20 minutes; free 8 minutes twice), so
+  their steps are in watts or free (a ramp from 100 W up 20 W a minute, and a light one from 40 W up 10 W a minute for children and beginners,
+  each at most 30 one-minute steps, ridden until the rider cannot hold the step and ended by the pause's Finish, which
+  saves the ride with its test; a free 20 minutes; free 8 minutes twice), so
   anyone can ride them. A guest has no FTP and no test result kept: the ready workouts that need an FTP show to them
   greyed, saying that riding by FTP needs signing in; the tests and the ones by cadence and gears ride.
 - **FR-712-035**: The desktop app lists the same workouts through its own token; offline it shows the last list it got
