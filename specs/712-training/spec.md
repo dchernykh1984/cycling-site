@@ -160,7 +160,9 @@ gone from the ride; the bike's gears stay in its settings.
   the group, the test rule and the name, the description and every cue's text in ru, kk and en -- and through the API;
   nobody else changes them. A removed one is hidden, not erased (constitution IX).
 - **FR-712-004**: Every member with a mentor is told, on Training and beside the mentor in the profile, that the mentor
-  now handles their training too, and that ending the mentorship ends it -- until the member closes the notice (one
+  now handles their training too -- composes their workouts, sends them to and brings them from the member's connected
+  intervals.icu, reads their progress, records and rides -- and that ending the mentorship ends it -- until the member
+  closes the notice (one
   press, in either place, closes both; `POST /api/v1/training/notice/seen` too). A mentorship begun after the release
   says so in its own consent and needs no notice. The texts that describe the mentorship say "registrations, photos and
   training".
