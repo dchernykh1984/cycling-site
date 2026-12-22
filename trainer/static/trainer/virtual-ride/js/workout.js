@@ -146,7 +146,8 @@ function planOver() {
   $('#target').classList.add('hidden');
   document.querySelectorAll('#plItems li.cur').forEach(li => li.classList.replace('cur', 'done'));
   $('#plLeft').textContent = t('plan.overLeft'); $('#plProg').style.width = '100%';
-  $('#pauseHint').textContent = t('pause.planOver');
+  // a workout together's pause stops nothing: its words say so (review, cycle 1)
+  $('#pauseHint').textContent = groupRide ? t('pause.groupPlanOver') : t('pause.planOver');
   updateModeUI(); toast(t('plan.over'), 8);
 }
 function finishWorkout() {
