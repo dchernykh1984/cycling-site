@@ -190,19 +190,14 @@ function updateHUD(inp, grade) {
   else if (st.t > 10) avg = t('hud.avgPower', { w: Math.round(st.sumP / st.t) });
   $('#avgLine').textContent = avg;
   if (rideMode === 'plan') updatePlanHUD(cad, P, hr); // the figures against their target as they are shown
-  // the riders nearby: this rider and up to six around them, with the gap in seconds and the power each rides at now
-  // (a finished rider's none)
+  // the riders nearby: this rider and up to six around them, with the figures the rider chose to see of each, in
+  // columns under their units (js/board.js, specs/714-board-fields)
   const board = $('#board'); board.classList.toggle('hidden', !bots.length);
   if (bots.length) {
     const all = [me].concat(bots).slice().sort((a, b) => (b.finishT != null ? 1e9 - b.finishT : b.s) - (a.finishT != null ? 1e9 - a.finishT : a.s));
     const from = clamp(all.indexOf(me) - 3, 0, Math.max(0, all.length - 7));
-    $('#boardList').innerHTML = all.slice(from, from + 7).map(r => {
-      const dt = Math.round((r.s - me.s) / Math.max((r.v + me.v) / 2, 3));
-      const gap = r === me ? '' : (dt > 0 ? '+' : dt < 0 ? '−' : '') + Math.abs(dt) + ' ' + t('u.s');
-      const col = r === me ? '#fff' : '#' + r.color.toString(16).padStart(6, '0');
-      const pw = r.finishT != null ? '' : Math.round((r === me ? inp.P : r.P) || 0) + ' ' + t('u.w');
-      return '<li class="' + (r === me ? 'me' : '') + '"><span class="dot" style="background:' + col + '"></span><span class="nm">' + escapeHTML(r.name) + '</span><span class="pw">' + pw + '</span><span class="gap">' + gap + '</span></li>';
-    }).join('');
+    const rows = boardRows(all, all.slice(from, from + 7), { P: inp.P || 0, cad: inp.cad != null ? inp.cad : null, hr: Sensors.hr() });
+    board.style.setProperty('--n', rows.n); $('#boardList').innerHTML = rows.html;
   }
   segHUD();
   // the figures fitted to their plates once a tick, after its writes: read in the middle, it took a layout pass of
