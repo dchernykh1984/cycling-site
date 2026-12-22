@@ -127,10 +127,11 @@ class ShownTests(ClosedRideTestCase):
         Competition.objects.filter(pk=event.pk).update(virtual_ride=self.ride)
         CompetitionInvite.objects.create(competition=event, user=self.invited)
         self.assertEqual(self.client_of(self.invited).post(f"{API}/groups/{self.ride}/join").status_code, 200)
-        self.assertEqual(self.client_of(self.host).post(f"{API}/groups/{self.ride}/cancel").status_code, 200)
         race = self.gather(
             self.host, competition_id=event.pk, start_at=(timezone.now() + timedelta(hours=2)).isoformat()
         )
+        # not its last ride any more: cancelled, it leaves the event be (specs/716-invite-only-virtual-rides)
+        self.assertEqual(self.client_of(self.host).post(f"{API}/groups/{self.ride}/cancel").status_code, 200)
         event.refresh_from_db()
         self.assertEqual(event.virtual_ride, self.ride)
         self.assertEqual(self.client_of(self.stranger).get(f"{API}/groups/{self.ride}").status_code, 404)
