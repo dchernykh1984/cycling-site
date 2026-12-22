@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from calendar_app.models import Competition, CompetitionInvite
-from registrations.tests import make_competition, make_user
+from registrations.tests import make_competition, make_open_competition, make_user
 from trainer.models import GroupRide, LiveRider
 
 API = "/api/v1/virtual-ride"
@@ -97,6 +97,16 @@ class ShownTests(ClosedRideTestCase):
         self.event_opening(self.ride, invite_only=True)
         self.event_opening(self.ride)
         self.assertEqual(self.lobby(self.stranger), {self.ride})
+
+    def test_a_race_with_protocols_follows_its_own_closed_event_whatever_else_opens_it(self):
+        # its riders register through that event: one it is not open to would be sent to a page that does not open
+        event = make_open_competition(submitted_by=self.host, invite_only=True)
+        CompetitionInvite.objects.create(competition=event, user=self.invited)
+        start = (timezone.now() + timedelta(hours=2)).isoformat()
+        race = self.gather(self.host, competition_id=event.pk, start_at=start)
+        self.event_opening(race)  # a public event of the host's opens it too
+        self.assertNotIn(race, self.lobby(self.stranger))
+        self.assertIn(race, self.lobby(self.invited))
 
     def test_closing_and_opening_its_event_changes_the_next_answer(self):
         event = self.event_opening(self.ride)
