@@ -134,7 +134,11 @@ class GroupRide(models.Model):
     route_name = models.CharField(max_length=120, blank=True, default="")
     # a ride starts everyone at once and has no event; a race may be a time trial or an event's
     kind = models.CharField(max_length=4, choices=Kind.choices, default=Kind.RACE)
-    host = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="hosted_group_rides")
+    # none once its host's account is deleted and no event's author took it on: it stays, run by no member
+    # (trainer/pairs.py, specs/716-invite-only-virtual-rides)
+    host = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="hosted_group_rides"
+    )
     start_at = models.DateTimeField(db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     cancelled = models.BooleanField(default=False)

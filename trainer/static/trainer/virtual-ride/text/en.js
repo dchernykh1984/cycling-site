@@ -94,6 +94,8 @@ const TEXT_EN = {
     "mp.yoursRide": "Your ride",
     "mp.hostGathers": "{name} is gathering a race",
     "mp.hostGathersRide": "{name} is gathering a ride",
+    "mp.hostGone": "A race without a host",
+    "mp.hostGoneRide": "A ride without a host",
     "mp.startsIn": "Starts in {t}",
     "mp.toStart": "Go to the start",
     "mp.countdown": "To the start: {t}",

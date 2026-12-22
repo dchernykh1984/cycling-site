@@ -94,6 +94,8 @@ const TEXT_RU = {
     "mp.yoursRide": "Ваш заезд",
     "mp.hostGathers": "{name} собирает гонку",
     "mp.hostGathersRide": "{name} собирает заезд",
+    "mp.hostGone": "Гонка без хозяина",
+    "mp.hostGoneRide": "Заезд без хозяина",
     "mp.startsIn": "Старт через {t}",
     "mp.toStart": "Встать на старт",
     "mp.countdown": "До старта: {t}",
