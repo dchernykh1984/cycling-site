@@ -108,6 +108,15 @@ class ShownTests(ClosedRideTestCase):
         self.assertNotIn(race, self.lobby(self.stranger))
         self.assertIn(race, self.lobby(self.invited))
 
+    def test_a_closed_race_is_not_shown_to_the_people_of_another_closed_event_that_opens_it(self):
+        # its own event's people alone: a join would send anyone else to register on a page closed to them
+        event = make_open_competition(submitted_by=self.host, invite_only=True)
+        start = (timezone.now() + timedelta(hours=2)).isoformat()
+        race = self.gather(self.host, competition_id=event.pk, start_at=start)
+        self.event_opening(race, invite_only=True)  # another invite-only event of the host's opens it; invites invited
+        self.assertNotIn(race, self.lobby(self.invited))
+        self.assertEqual(self.client_of(self.invited).get(f"{API}/groups/{race}").status_code, 404)
+
     def test_closing_and_opening_its_event_changes_the_next_answer(self):
         event = self.event_opening(self.ride)
         self.assertEqual(self.lobby(self.stranger), {self.ride})
