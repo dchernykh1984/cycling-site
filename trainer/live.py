@@ -187,11 +187,13 @@ def same_event(reader: LiveRider, rider: LiveRider, events: dict[int, frozenset[
 
 def figures_for(reader: LiveRider, rider: LiveRider, events: dict[int, frozenset[int]]) -> dict:
     """The one rule for which of a rider's own figures a reader gets beyond where they ride and how hard (FR-714-009;
-    #715 takes it too): the W/kg to everyone, as the maintainer chose (no opt-out); the heart rate only to a rider of
-    the same event -- never in a free ride without one, and a mentorship gives no more (2026-12-23)."""
+    #715 takes it too): the W/kg and the distance ridden from the rider's own start to everyone, as the maintainer
+    chose (no opt-out); the heart rate only to a rider of the same event -- never in a free ride without one, and a
+    mentorship gives no more (2026-12-23)."""
     return {
         "w_per_kg": rider.w_per_kg,
         "heart_rate_bpm": rider.heart_rate_bpm if same_event(reader, rider, events) else None,
+        "ridden_m": rider.ridden_m,
     }
 
 
