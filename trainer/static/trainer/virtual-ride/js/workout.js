@@ -70,10 +70,11 @@ function updatePlanHUD(cad, P) {
     : aimsAt(Work.steps) ? t('plan.footerW', { i: i + 1, n, p: zonePct(Work.ss) }) : t('plan.footerStep', { i: i + 1, n });
 }
 // The rider's own steps (the maintainer, 2026-12-22): the buttons either side of the time left, and the arrows left and
-// right (js/events.js), the ride under way -- not its countdown, whose first step has not begun; back as js/ride.js
-// Work.back. Whether a step was taken: an arrow pressed elsewhere keeps its own work
+// right (js/events.js), the ride under way -- not its countdown, whose first step has not begun, nor its pause, whose
+// window covers the buttons (review) --; back as js/ride.js Work.back. Whether a step was taken: an arrow pressed
+// elsewhere keeps its own work
 function planStepBy(dir) {
-  if (phase !== 'race' || rideMode !== 'plan' || !Work.active) return false;
+  if (phase !== 'race' || rideMode !== 'plan' || !Work.active || paused || !$('#pauseM').classList.contains('hidden')) return false;
   if (dir < 0) Work.back(); else Work.next();
   return true;
 }

@@ -570,9 +570,11 @@ def test_the_step_s_buttons_and_arrows_go_on_and_back_and_none_goes_past_the_las
     expect(page.locator("#toast")).to_have_text(said)
     _frames(page, 3)
     assert page.evaluate("told[told.length - 1]") == 250  # the trainer holds the step gone to
-    # Space after the click pauses the ride, and presses no step again
+    # Space after the click pauses the ride, and presses no step again; the pause's window over the buttons, the arrows
+    # take none either (review)
     page.keyboard.press(" ")
     expect(page.locator("#pauseM")).to_be_visible()
+    page.keyboard.press("ArrowRight")
     assert page.evaluate("Work.idx") == 1
     page.keyboard.press(" ")
     expect(page.locator("#pauseM")).to_be_hidden()
