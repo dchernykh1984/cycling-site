@@ -187,8 +187,9 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-030**: The plan screen lists the member's dated workouts from today for eight days, their undated ones, the
   intervals.icu workouts as now, and "Ready workouts", which opens the ready workouts in their three groups. A guest
   sees "Ready workouts" alone.
-- **FR-712-031**: A ride of an FTP test, saved, makes the site propose an FTP by the test's rule: the ramp test 75% of
-  its best minute, the 20-minute test 95% of its 20 minutes, 2 x 8 minutes 90% of the better 8 minutes.
+- **FR-712-031**: A ride of an FTP test with measured power, saved, makes the site propose an FTP by the test's rule:
+  the ramp test 75% of its best minute, the 20-minute test 95% of its 20 minutes, 2 x 8 minutes 90% of the better
+  8 minutes. A test ridden on estimated power or in demo mode proposes nothing, and its results say why.
 - **FR-712-032**: A ride saved with a workout -- the member's own, or a ready one -- keeps which; the workout's status
   follows (FR-712-013).
 - **FR-712-033**: The own plan's editor leaves the ride. A signed-in member's kept plan becomes their workout "My plan"
