@@ -43,6 +43,12 @@ class ClosedRideTestCase(TestCase):
             CompetitionInvite.objects.create(competition=event, user=self.invited)
         return event
 
+    def riding(self, user, ride: int | None):
+        """The member's page reports them riding the ride (or free, with none)."""
+        state = {"status": "ride", "route": "granfondo", "mode": "free", "group_id": ride, "distance_m": 10}
+        answer = self.client_of(user).post(f"{API}/presence", state, content_type="application/json")
+        self.assertEqual(answer.status_code, 200, answer.content)
+
     def lobby(self, user) -> set[int]:
         listed = {g["id"] for g in self.client_of(user).get(f"{API}/groups").json()}
         polled = self.client_of(user).post(f"{API}/presence", {"status": "lobby"}, content_type="application/json")
@@ -111,12 +117,6 @@ class ShownTests(ClosedRideTestCase):
 
 
 class OnlineListTests(ClosedRideTestCase):
-    def riding(self, user, ride: int | None):
-        """The member's page reports them riding the ride (or free, with none)."""
-        state = {"status": "ride", "route": "granfondo", "mode": "free", "group_id": ride, "distance_m": 10}
-        answer = self.client_of(user).post(f"{API}/presence", state, content_type="application/json")
-        self.assertEqual(answer.status_code, 200, answer.content)
-
     def online_as(self, user) -> dict[int, dict]:
         polled = self.client_of(user).post(f"{API}/presence", {"status": "lobby"}, content_type="application/json")
         return {p["user_id"]: p for p in polled.json()["online"]}
@@ -138,3 +138,29 @@ class OnlineListTests(ClosedRideTestCase):
         self.riding(self.invited, self.ride)
         rider = self.online_as(self.stranger)[self.invited.pk]
         self.assertEqual((rider["group_id"], rider["group_kind"]), (self.ride, "ride"))
+
+
+class RoadTests(ClosedRideTestCase):
+    def road_of(self, user, ride: int | None) -> set[int]:
+        """Whom the member sees on the road, riding the ride (or free, with none)."""
+        state = {"status": "ride", "route": "granfondo", "mode": "free", "group_id": ride, "distance_m": 10}
+        answer = self.client_of(user).post(f"{API}/presence", state, content_type="application/json")
+        return {r["user_id"] for r in answer.json()["riders"]}
+
+    def test_a_closed_ride_together_rides_apart_from_the_free_riders_on_its_route(self):
+        self.event_opening(self.ride, invite_only=True)
+        friend = _member("friend")
+        CompetitionInvite.objects.create(competition=Competition.objects.get(virtual_ride=self.ride), user=friend)
+        for user in (self.invited, friend):
+            self.assertEqual(self.client_of(user).post(f"{API}/groups/{self.ride}/join").status_code, 200)
+            self.riding(user, self.ride)
+        self.riding(self.stranger, None)
+        self.assertEqual(self.road_of(self.stranger, None), set())
+        self.assertEqual(self.road_of(self.invited, self.ride), {friend.pk})
+
+    def test_an_open_ride_together_rides_with_the_free_riders_on_its_route(self):
+        self.assertEqual(self.client_of(self.invited).post(f"{API}/groups/{self.ride}/join").status_code, 200)
+        self.riding(self.invited, self.ride)
+        self.riding(self.stranger, None)
+        self.assertEqual(self.road_of(self.stranger, None), {self.invited.pk})
+        self.assertEqual(self.road_of(self.invited, self.ride), {self.stranger.pk})
