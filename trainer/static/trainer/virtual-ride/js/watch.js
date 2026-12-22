@@ -30,13 +30,15 @@ const Watch = {
     $('#hud').classList.toggle('watching', on); $('#watchBar').classList.toggle('hidden', !on);
     cam.from = null; cam.init = false; cam.cinit = false;
   },
-  // each time the HUD is drawn: a watched rider whose state stopped coming, turned grey or gone, or a ride over; one the
-  // site no longer lets the member watch -- asked at each answer, not at the press alone (review)
+  // each time the HUD is drawn: a ride over; a watched rider whose state stopped coming, turned grey or gone, said so --
+  // asked first: the site names a grey rider not to be watched too, and the word went unsaid (review); then one the site
+  // no longer lets the member watch -- asked at each answer, not at the press alone (review)
   check() {
     const b = this.who;
     if (!b) return;
-    if ((phase !== 'race' && phase !== 'countdown') || !b.watchable) { this.stop(false); return; }
-    if (!bots.includes(b) || b.away || (performance.now() - b.sampleT) / 1000 > WATCH_LOST_S) this.stop(true);
+    if (phase !== 'race' && phase !== 'countdown') { this.stop(false); return; }
+    if (!bots.includes(b) || b.away || (performance.now() - b.sampleT) / 1000 > WATCH_LOST_S) { this.stop(true); return; }
+    if (!b.watchable) this.stop(false);
   },
 };
 // the rider the camera rides with and the HUD shows: the one watched, else the page's own
