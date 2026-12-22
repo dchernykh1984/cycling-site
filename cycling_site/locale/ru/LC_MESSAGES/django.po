@@ -7705,3 +7705,7 @@ msgstr "Заезды"
 #: stats/templates/stats/dashboard.html:143
 msgid "Nobody rode the virtual ride in this period."
 msgstr "За этот период никто не катался в виртуальном заезде."
+
+#: api/endpoints/virtual_ride.py
+msgid "No Discord room was opened: the event is by invitation, and everyone on the club's Discord server would see the room."
+msgstr "Комната в Discord не открыта: мероприятие по приглашениям, а комнату на сервере клуба в Discord увидели бы все его участники."
