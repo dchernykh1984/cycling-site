@@ -123,8 +123,8 @@ any step `cad`. Cues: `{"at_s": 30, "text": "..."}` relative to the workout's st
 | `POST /sync/week`, `POST /sync/all` | member, mentor for them |
 | `GET /progress`, `GET /records` | member, mentor |
 
-Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (dated
-for eight days from `oldest`, and undated), `GET /workouts/{id}` (expanded steps in watts with the FTP used),
+Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (the
+dated ones from yesterday on, and the undated), `GET /workouts/{id}` (expanded steps in watts with the FTP used),
 `GET /ready`, `GET /ready/{id}`, `GET /ftp`; and `PUT /own-plan`, the one write (idempotent, FR-712-033). The list
 takes no date: it answers every workout from yesterday on and the undated ones, and the page picks today's eight days by
 the rider's own calendar -- so its address is the same every day and the app's copy of it serves offline. The app keeps
