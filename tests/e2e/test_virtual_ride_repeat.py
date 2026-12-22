@@ -311,3 +311,17 @@ def test_a_gather_form_on_a_route_the_site_does_not_have_fills_nothing_and_says_
     expect(trainer.locator("#mpRepeat")).to_have_text(trainer.evaluate("t('mp.gatherGone')"))
     expect(trainer.locator("#routes button[aria-pressed='true'] b")).to_have_text("Old centre")
     expect(trainer.locator("#mpEvent")).not_to_be_checked()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_for_all_handed_over_by_the_desktop_app_is_set_for_all_again(page: Page, live_server):
+    # the form kept its known fields alone: the workout for all's ids were dropped and block 3 said each rides their
+    # own (review, cycle 3)
+    organizer = _member("e2e_vr_gather_plan", User.Role.ORGANIZER)
+    typed = {"route": "center", "kind": "plan", "start_m": 0, "finish_m": None, "controls": [], "ready_id": 5,
+             "start_at": "2031-05-20T19:30:00+05:00"}  # fmt: skip
+    trainer = _open_gather(page, live_server, organizer, typed)
+    expect(trainer.locator("#mpRepeat")).to_have_text(trainer.evaluate("t('mp.gathered')"))
+    expect(trainer.locator("#modeSeg [data-mode='plan']")).to_have_attribute("aria-pressed", "true")
+    expect(trainer.locator("#mpPlanFor")).to_have_value("all")
+    assert trainer.evaluate("settings.planPick") == {"src": "ready", "id": 5}
