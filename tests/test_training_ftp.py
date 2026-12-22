@@ -55,6 +55,7 @@ def test_a_hard_ride_makes_an_estimate_proposed_and_a_recomputation_proposes_not
     FtpValue.objects.filter(pk=value.pk).update(proposed=False)
     again = ftp.estimate(member, DAY)  # opening Training: no new ride fed it
     assert again.pk == value.pk and not FtpValue.objects.filter(user=member, proposed=True).exists()
+    assert again.ride_id == value.ride_id is not None  # the ride that fed it stays linked
 
 
 @pytest.mark.django_db
