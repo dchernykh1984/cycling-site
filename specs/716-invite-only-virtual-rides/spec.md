@@ -179,10 +179,12 @@ lobby, the ride's link, joining it, its line and its results.
 - **FR-011**: The link from an event to the ride its page opens (`Competition.virtual_ride`) is set once and never
   moved. Its page's "Go to the virtual ride", the API's `virtual_ride_url` and its Discord room open that ride,
   unless it is cancelled or a race the event does not hold while the event holds a race still on: then the first of
-  those (`calendar_app.schedule.page_ride`).
+  those (`calendar_app.schedule.page_ride`); none when its ride is cancelled or gone and it holds none still on. Its
+  edit page links the same ride (`Competition.page_ride`).
 - **FR-012**: Deleting an event cancels its rides -- the one its page opens and the races it holds, past ones too --
   however it is deleted: the site's button and API, the admin's and Wagtail's forms, a removal for good
-  (`trainer/pairs.py`); its page's delete says so. Cancelling the event's last ride still on deletes the event: the cancel answers
+  (`trainer/pairs.py`); its page's and the cabinet's delete say so. The other way too: a ride removed for good -- the
+  admin's delete, its host's account deleted -- takes its event when it was the event's last ride still on. Cancelling the event's last ride still on deletes the event: the cancel answers
   428 naming the event until `?delete_event=true` says yes, the trainer page putting the question; only who may edit
   the event may (403 for anyone else).
 - **FR-013**: A ride or race that has started is not cancelled (409): what was ridden in it stays. Its card offers its
