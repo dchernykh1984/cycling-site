@@ -1557,12 +1557,12 @@ def create_group(request, payload: GroupIn):
         raise HttpError(HTTPStatus.CONFLICT, _("You already have a group race starting within an hour of that time"))
     if payload.discord_room and not roles.at_least(request.auth, roles.OPEN_DISCORD_ROOMS):
         raise HttpError(HTTPStatus.FORBIDDEN, _("Only organizers can open a Discord room"))
-    event = None
-    if payload.competition_id is not None:
-        event = Competition.objects.filter(pk=payload.competition_id).first()
-        if event is None or not race.can_tie(request.auth, event):
-            raise HttpError(HTTPStatus.FORBIDDEN, _("Only the event's organizer can make a race for it"))
+    event = _tied_event(payload.competition_id, request.auth)
     with transaction.atomic():
+        if event is not None:
+            # its row locked, as a cancel, a leave and a delete take it, and asked again: one deleted meanwhile takes no
+            # new race, which its delete would have missed (FR-012)
+            event = _tied_event(event.pk, request.auth, lock=True)
         group = GroupRide.objects.create(
             route=payload.route,
             route_name=payload.route_name,
@@ -1594,6 +1594,17 @@ def create_group(request, payload: GroupIn):
     answer = _answer(group, request.auth)
     answer.discord_note = note
     return Status(HTTPStatus.CREATED, answer)
+
+
+def _tied_event(competition_id: int | None, user, lock: bool = False) -> Competition | None:
+    """The event a race is made for, when the member may tie one to it (``race.can_tie``); none asked for, none."""
+    if competition_id is None:
+        return None
+    events = Competition.objects.select_for_update() if lock else Competition.objects
+    event = events.filter(pk=competition_id).first()
+    if event is None or not race.can_tie(user, event):
+        raise HttpError(HTTPStatus.FORBIDDEN, _("Only the event's organizer can make a race for it"))
+    return event
 
 
 def _opened_by(event: Competition, group: GroupRide) -> None:

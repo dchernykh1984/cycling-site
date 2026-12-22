@@ -19,9 +19,11 @@ from django.utils.translation import gettext
 from accounts.models import User
 from api.endpoints import virtual_ride
 from calendar_app import schedule
+from calendar_app.files import delete_event
 from calendar_app.models import Competition
 from registrations.tests import make_category, make_open_competition, make_registration, make_user
 from tests.language_urls import in_language
+from trainer import race
 from trainer.models import GroupRide
 
 API = "/api/v1/virtual-ride"
@@ -357,6 +359,46 @@ class AdminTieTests(PairTestCase):
         self.assertNotContains(page, 'name="competition"')
         # a ride added in the admin is given its event there
         self.assertContains(staff.get(reverse("admin:trainer_groupride_add")), 'name="competition"')
+
+
+class RaceWhileItsEventGoesTests(TransactionTestCase):
+    def test_a_race_made_as_its_event_is_deleted_is_refused(self):
+        # its make read the event before the delete and went on after it: once, it was left on, tied to a deleted
+        # event that its delete had cancelled the rides of before it was there (review, cycle 10)
+        host = _member("host", User.Role.ORGANIZER)
+        event = make_open_competition(submitted_by=host)
+        maker = Client()
+        maker.force_login(host)
+        held, go = threading.Event(), threading.Event()
+        tie = race.can_tie
+        asked = []
+        answers = []
+
+        def tie_then_hold(user, competition):
+            found = tie(user, competition)
+            asked.append(found)
+            if len(asked) == 1:
+                held.set()
+                go.wait(timeout=10)  # the event deleted meanwhile
+            return found
+
+        def make():
+            try:
+                start = (timezone.now() + timedelta(hours=2)).isoformat()
+                body = {"route": "granfondo", "start_at": start, "competition_id": event.pk}
+                answers.append(maker.post(f"{API}/groups", body, content_type="application/json").status_code)
+            finally:
+                connections.close_all()
+
+        with mock.patch("trainer.race.can_tie", tie_then_hold):
+            making = threading.Thread(target=make)
+            making.start()
+            self.assertTrue(held.wait(timeout=10))
+            delete_event(Competition.objects.get(pk=event.pk))
+            go.set()
+            making.join(timeout=20)
+        self.assertEqual(answers, [403])
+        self.assertFalse(GroupRide.objects.filter(competition=event.pk, cancelled=False).exists())
 
 
 class LeavingWhileCancelledTests(TransactionTestCase):
