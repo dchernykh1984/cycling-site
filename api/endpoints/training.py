@@ -296,7 +296,8 @@ def _ready_fields(payload: ReadyIn) -> dict:
     if not all(names[lang].strip() for lang in LANGUAGES):
         raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, "name: in ru, kk and en")
     return {
-        "group": payload.group, "steps": payload.steps, "test_rule": payload.test_rule, "order": payload.order,
+        "group": payload.group, "steps": workout_steps.whole(payload.steps), "test_rule": payload.test_rule,
+        "order": payload.order,
         "name": names["ru"], "description": descriptions["ru"],
         **{f"name_{lang}": names[lang].strip()[:120] for lang in LANGUAGES},
         **{f"description_{lang}": descriptions[lang][:2000] for lang in LANGUAGES},

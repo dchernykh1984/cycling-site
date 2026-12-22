@@ -78,6 +78,12 @@ class TrainingApiTests(ApiTestMixin, TestCase):
         assert self.post(f"{API}/workouts/{own['id']}/copy-to/{self.mentor.pk}", {}, self.mentor).status_code == 422
         assert self.post(f"{API}/workouts/{own['id']}/copy-to/{self.stranger.pk}", {}, self.mentor).status_code == 404
 
+    def test_whole_numbers_sent_as_decimals_are_kept_whole_and_its_files_made(self):
+        # (review) a cadence sent as 90.0 was kept so, and the workout's FIT answered 500
+        made = self._make(steps=[{"kind": "power", "min": 5.0, "w": 200.0, "cad": 90.0}]).json()
+        assert Workout.objects.get(pk=made["id"]).steps == [{"kind": "power", "min": 5, "w": 200, "cad": 90}]
+        assert self.get(f"{API}/workouts/{made['id']}/file.fit", user=self.member).status_code == 200
+
     def test_a_workout_downloads_as_zwo_and_fit_and_a_zwo_without_an_ftp_for_its_mix_says_why(self):
         mixed = self._make(steps=[{"kind": "power", "min": 5, "w": 150}, {"kind": "power", "min": 3, "pct": 90}]).json()
         url = f"{API}/workouts/{mixed['id']}/file"

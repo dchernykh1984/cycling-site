@@ -28,7 +28,7 @@ def _checked(steps) -> list:
         workout_steps.check(steps)
     except workout_steps.StepsError as exc:
         raise WorkoutError(str(exc)) from None
-    return steps
+    return workout_steps.whole(steps)
 
 
 def _room(owner) -> None:
