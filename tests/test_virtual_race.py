@@ -214,14 +214,30 @@ class MakingARaceTests(RaceTestCase):
             self.assertFalse(race.can_tie(self.organizer, self.event))
             self.assertEqual(self.client_of(self.organizer).get(f"{API}/events").json(), [])
 
-    def test_a_hidden_or_invite_only_event_takes_no_race_and_one_closed_later_shows_to_who_may_open_it(self):
-        for closed in ("is_hidden", "invite_only"):
-            setattr(self.event, closed, True)
-            self.event.save(update_fields=[closed])
-            self.assertEqual(self.make().status_code, 403, closed)
-            self.assertEqual(self.client_of(self.organizer).get(f"{API}/events").json(), [], closed)
-            setattr(self.event, closed, False)
-            self.event.save(update_fields=[closed])
+    def test_an_invite_only_event_takes_a_race_shown_only_to_whom_it_is_open(self):
+        # specs/716-invite-only-virtual-rides: offered to its organizer, made, and kept from everyone else
+        self.event.invite_only = True
+        self.event.save(update_fields=["invite_only"])
+        listed = self.client_of(self.organizer).get(f"{API}/events").json()
+        self.assertEqual([e["id"] for e in listed], [self.event.pk])
+        made = self.make()
+        self.assertEqual(made.status_code, 201, made.content)
+        group = made.json()["id"]
+        someone = self.client_of(_member("someone"))
+        self.assertEqual(someone.get(f"{API}/groups").json(), [])
+        self.assertEqual(someone.get(f"{API}/groups/{group}").status_code, 404)
+        # a registered rider is let into the event by their registration: they see it and join it
+        anna = self.rider("anna", self.elite)
+        self.assertEqual([g["id"] for g in self.client_of(anna).get(f"{API}/groups").json()], [group])
+        self.assertEqual(self.join(anna, group).status_code, 200)
+
+    def test_a_hidden_event_takes_no_race_and_one_closed_later_shows_to_who_may_open_it(self):
+        self.event.is_hidden = True
+        self.event.save(update_fields=["is_hidden"])
+        self.assertEqual(self.make().status_code, 403)
+        self.assertEqual(self.client_of(self.organizer).get(f"{API}/events").json(), [])
+        self.event.is_hidden = False
+        self.event.save(update_fields=["is_hidden"])
         group = self.make().json()["id"]
         self.event.invite_only = True
         self.event.save(update_fields=["invite_only"])

@@ -32,7 +32,7 @@ from api.auth import AppTokenAuth, OptionalApiTokenAuth, virtual_ride_auth
 from api.schemas import LocalizedStr, localize_field
 from calendar_app import schedule
 from calendar_app.models import Competition
-from calendar_app.visibility import can_see, public_events
+from calendar_app.visibility import can_see
 from trainer import (
     app_tokens,
     discord,
@@ -1618,11 +1618,13 @@ def close_discord_rooms(request):
     summary="Events I may make a race with protocols for",
 )
 def race_events(request):
-    """The member's own public events that are not over (every such event for an admin), soonest first."""
+    """The member's own events that may hold a race (race.can_tie: published, not hidden -- an invite-only one too --,
+    registering) and are not over -- every such event for an admin --, soonest first."""
     # from as far back as a place's day can be from the day here: an event's own place may still be on its day
     # (race.can_tie judges by the place)
     since = timezone.localdate() - race.DAYS_APART
-    events = public_events().exclude(date_end__lt=since)
+    events = Competition.objects.filter(status=Competition.Status.APPROVED, is_deleted=False, is_hidden=False)
+    events = events.exclude(date_end__lt=since)
     events = events.filter(date_start__gte=since) | events.filter(date_end__gte=since)
     if not roles.at_least(request.auth, roles.MANAGE_ALL_EVENTS):
         events = events.filter(submitted_by=request.auth)

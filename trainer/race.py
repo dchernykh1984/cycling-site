@@ -15,7 +15,6 @@ from django.utils import timezone
 
 from accounts import roles
 from calendar_app.models import Competition
-from calendar_app.visibility import is_public
 from event_photos.bindings import recompute as recompute_bindings
 from event_photos.models import IssuedBib
 from protocols import streams
@@ -40,9 +39,11 @@ def device_id(race) -> str:
 
 
 def can_tie(user, competition: Competition) -> bool:
-    """An event's own organizer ties a race to it, an admin to any; the event public -- every member's lobby names it
-    on the race's card --, not over, and registering on the site: its riders join by their registration."""
-    if not is_public(competition) or not competition.registration_enabled:
+    """An event's own organizer ties a race to it, an admin to any; the event published and not hidden -- an
+    invite-only one too: the lobby shows its race only to whom the event is open (specs/716-invite-only-virtual-rides)
+    --, not over, and registering on the site: its riders join by their registration."""
+    published = competition.status == Competition.Status.APPROVED and not competition.is_deleted
+    if not published or competition.is_hidden or not competition.registration_enabled:
         return False
     # over by the day at the event's own place, as its registration closes (Competition.is_registration_open): an event
     # that takes its day from a race made after midnight in Almaty -- still yesterday in the event's zone -- read as
