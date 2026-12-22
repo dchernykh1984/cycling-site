@@ -382,6 +382,9 @@ def test_a_workout_together_starts_at_its_group_s_start_not_with_the_pedals(page
     page.evaluate("() => { for (let i = 0; i < 4; i++) drawFrame(250); }")  # a second's pedalling, the start 30 s off
     assert page.evaluate("[phase, rideMode]") == ["countdown", "plan"]
     expect(page.locator("#count")).not_to_have_text(page.evaluate("t('count.pedal')"))
+    # its workout over, the pause stops nothing: its words say so (review, cycle 1)
+    page.evaluate("planOver()")
+    expect(page.locator("#pauseHint")).to_have_text(page.evaluate("t('pause.groupPlanOver')"))
 
 
 @pytest.mark.django_db(transaction=True)
