@@ -176,8 +176,10 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-013**: A dated workout is done once a ride with it is saved; missed when its day ends without one; planned
   until then. Both the member and the coach see it.
 - **FR-712-014**: A coach gives a member a copy of one of their own workouts with a date; the copy is the member's.
-- **FR-712-015**: A workout downloads as .zwo and as .fit (a FIT workout file a bike computer loads); % FTP steps stay
-  shares in .zwo and become watts with the member's FTP in .fit -- or stay shares where the FIT form allows them.
+- **FR-712-015**: A workout downloads as .zwo and as .fit (a FIT workout file a bike computer loads). % FTP steps stay
+  shares of FTP in both -- the FIT form's power targets take a share of FTP as they take watts -- so the device rides
+  them with its own FTP; watts stay watts. A gear step, which neither form knows, goes out as a free step with its
+  cadence and a cue naming the gear.
 
 ### Ready workouts
 
