@@ -94,9 +94,11 @@ the parts' agents said they did not reach, and the fixes the cycles themselves b
 Look for: a case the code gets wrong (nulls, ordering, empty input), behaviour that contradicts the
 docstring, a test that asserts the implementation rather than the behaviour, and duplication that
 already has a home elsewhere. Also a rule about data kept in one view that another path goes round
--- the admin, Wagtail, the API, a queryset's `update()` --, where the model's signals would hold it
-for every path (`trainer/pairs.py`); and a look followed by a write ("is this the event's last
-ride?", then delete it) with no row locked between, which two requests at once both pass.
+-- the admin, Wagtail, the API --, where the model's signals would hold it for every path that saves
+or deletes through the model (`trainer/pairs.py`); a queryset's `update()` and bulk writes send no
+signal and need a look of their own. And a look followed by a write ("is this the event's last
+ride?", then delete it) with no row locked between, which two requests at once both pass; two such
+writers locking the same rows in different orders meet in a deadlock, a 500.
 
 For a new field a person fills in, also ask who reads it before readers do (a moderator who never
 sees it cannot reject it), and what each locale shows when only one was filled; then check that
