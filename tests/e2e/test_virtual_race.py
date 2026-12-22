@@ -409,6 +409,34 @@ def test_a_workout_together_s_event_is_drafted_as_a_virtual_workout(page: Page, 
     assert fields == [["Virtual Ride", "Training / Leisure Outing"], ["Other (Road Cycling)"], True, []], fields
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_for_all_s_event_says_everyone_rides_its_one_workout(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    said = page.evaluate(
+        """() => {
+            let sent = null;
+            HTMLFormElement.prototype.submit = function () {
+                sent = [...new FormData(this)].map(([k, v]) => [k, String(v)]);
+            };
+            Records.me = Object.assign({}, Records.me, { event_draft_url: '/en/calendar/draft/' });
+            const r = ROUTES.find(x => x.id === 'center'), langs = ['en', 'ru', 'kk'];
+            const described = more => {
+                sendEventDraft(r, Object.assign({ id: 3, kind: 'plan', mode: 'group', route: 'center', wind_ms: 0,
+                                                  finish_m: null, controls: [] }, more), new Date());
+                return langs.map(l => sent.find(([k]) => k === 'description_' + l)[1]);
+            };
+            const head = (key, i) => t(key, null, langs[i]).slice(0, 150);
+            const all = described({ workout: { name: 'Sweet spot', steps: [], needs_ftp: false, ftp_w: 200,
+                                               in_watts: false } });
+            const own = described({});
+            return langs.map((l, i) => [all[i].startsWith(head('ev.planAllText', i)),
+                                        !all[i].startsWith(head('ev.planText', i)),
+                                        own[i].startsWith(head('ev.planText', i))]);
+        }"""
+    )
+    assert said == [[True, True, True]] * 3, said
+
+
 # a workout of the member's own from Training, as the plan screen lists it (js/workouts.js Train.list)
 _OWN_WORKOUT = """watts => {
     Records.me = Object.assign({}, Records.me, { authenticated: true });

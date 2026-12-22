@@ -638,7 +638,8 @@ function sendEventDraft(r, g, at) {
   Object.keys(LOCALES).forEach(lang => {
     const v = eventWords(lang, r, g), words = race
       ? [t('ev.raceTitle', null, lang), t('ev.raceText', null, lang)]
-      : plan ? [t('ev.planTitle', null, lang), t('ev.planText', null, lang)]
+      // a workout together's text says what its riders ride: each their own, or its one workout for all
+      : plan ? [t('ev.planTitle', null, lang), g.workout ? t('ev.planAllText', null, lang) : t('ev.planText', null, lang)]
       : [t('ev.rideTitle', null, lang), t('ev.rideText', null, lang)];
     put('title_' + lang, fillIn(words[0], v));
     // and its Discord room, its words the link, as a line of its own: the site takes it out when the room closes
