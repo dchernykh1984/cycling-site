@@ -138,14 +138,15 @@ class LeavingTests(TestCase):
         group.refresh_from_db()
         self.assertEqual((group.host_id, group.cancelled), (bob.pk, False))
 
-    def test_a_host_who_leaves_a_race_only_riders_who_left_are_in_cancels_it(self):
+    def test_a_host_who_leaves_a_started_race_only_riders_who_left_are_in_leaves_it_be(self):
+        # a race that has started is not cancelled: what was ridden in it stays (specs/716-invite-only-virtual-rides)
         group = self.group()
         GroupRideMember.objects.filter(group=group, user=self.host).update(seen_at=None)
         self.rode(group, self.anna)
         self.leave(self.anna, group)
         self.leave(self.host, group)
         group.refresh_from_db()
-        self.assertTrue(group.cancelled)
+        self.assertFalse(group.cancelled)
 
     def test_leaving_before_ones_own_start_lets_one_back(self):
         group = self.group(started_s_ago=-120)  # it starts in two minutes, the rider on its line counting down
