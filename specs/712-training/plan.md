@@ -101,7 +101,8 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
   a duplicate is kept, marked, and left out of every sum and curve; `paired_event_id` (null) as intervals.icu gives it.
 - **VirtualRide** (existing) gains `workout` FK (null, set null), `ready_workout` FK (null, set null), `peak_20m_hr`
   (mean heart rate over the best 20 minutes of power, written with the peaks), `started_at` (UTC, from the track's
-  span on save; null for older rides, read as `finished_at - duration_s`).
+  span on save; null for older rides, read as `finished_at - duration_s`), `ridden_on` (the rider's local date of the
+  start, as the page posts it; null for older rides).
 
 Steps JSON (one list, the ride's own vocabulary kept): `{"kind": "power", "min": 3, "w": 250}` or `{"pct": 105}`;
 `{"kind": "ramp", "min": 10, "from": {"w": 120}, "to": {"pct": 75}}`; `{"kind": "free", "min": 5}`;
@@ -169,7 +170,9 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 - **Year curves (FR-712-081)**: for each calendar year the best of each peak over counted rides, deduplicated.
 - **A workout's status (FR-712-013)**, worked out on every read, nothing stored: done when a VirtualRide has it as its
   `workout` or a ServiceRide's `paired_event_id` is its `intervals_event_id` -- "early" or "late" beside done when that
-  ride's day (the ride's start in the member's own calendar: a site ride's as the page saved it, a service ride's
+  ride's day (the ride's start in the member's own calendar: a site ride's `ridden_on`, the local date the page posts
+  with it -- `finished_at` alone, in UTC, would put an evening ride in the Americas or a 1 a.m. ride in Almaty on the
+  wrong day --, a service ride's
   `start_date_local`) is before or after the workout's date; missed when the reader's `today` (sent by the page or the
   ride; the site's date when none) is past the workout's date and it is not done; else planned. Undated: the count of
   rides with it.
