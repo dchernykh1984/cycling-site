@@ -364,9 +364,10 @@
     if (points.length > 1 && window.Chart) {
       var canvas = el('canvas', { role: 'img', 'aria-label': names.join(', ') });
       holder.appendChild(el('div', { class: 'training-chart mb-2' }, canvas));
-      var looks = [[skin('--bs-link-color'), []], [skin('--bs-secondary-color'), [6, 4]]];
+      // told apart by more than colour: solid, dashed, dotted
+      var looks = [[skin('--bs-link-color'), []], [skin('--bs-secondary-color'), [6, 4]], [skin('--bs-secondary-color'), [2, 3]]];
       new Chart(canvas, { type: 'line', data: { labels: points.map(function (p) { return p[0]; }), datasets: names.map(function (name, k) {
-        return { label: name, data: points.map(function (p) { return p[k + 1]; }), borderColor: looks[k % 2][0], borderDash: looks[k % 2][1], backgroundColor: 'transparent', borderWidth: 2, pointRadius: 2, spanGaps: true };
+        return { label: name, data: points.map(function (p) { return p[k + 1]; }), borderColor: looks[k % 3][0], borderDash: looks[k % 3][1], backgroundColor: 'transparent', borderWidth: 2, pointRadius: 2, spanGaps: true };
       }) }, options: Object.assign({ maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: names.length > 1 } } }, options || {}) });
     }
     holder.appendChild(el('details', { class: 'mb-3' }, [el('summary', { text: say('as_table') }), table([say('day')].concat(names), points.map(function (p) { return p.map(function (v) { return v === null || v === undefined ? '' : String(v); }); }))]));
@@ -388,9 +389,12 @@
         ]));
         var estimates = p.ftp.filter(function (v) { return v.kind === 'estimate'; });
         var accepted = p.ftp.filter(function (v) { return v.kind === 'accepted'; });
+        // another service's FTP, as a point beside them where the site shows it (FR-712-042)
+        var services = p.ftp.filter(function (v) { return v.kind === 'service'; });
         var days = Array.from(new Set(p.ftp.map(function (v) { return v.day; }))).sort();
         function on(list, day, key) { var hit = list.filter(function (v) { return v.day === day; }).pop(); return hit ? hit[key] : null; }
-        main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'watts'), on(accepted, d, 'watts')]; }), [say('kind_estimate') + ', W', say('kind_accepted') + ', W']));
+        var withServices = services.length ? [say('kind_service') + ', W'] : [];
+        main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'watts'), on(accepted, d, 'watts')].concat(services.length ? [on(services, d, 'watts')] : []); }), [say('kind_estimate') + ', W', say('kind_accepted') + ', W'].concat(withServices)));
         main.appendChild(el('h3', { class: 'h6', text: say('w_per_kg') }));
         main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'w_per_kg'), on(accepted, d, 'w_per_kg')]; }), [say('kind_estimate'), say('kind_accepted')]));
         // threshold heart rate and its zones
