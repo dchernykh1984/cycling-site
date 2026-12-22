@@ -108,3 +108,20 @@ def test_a_workout_s_file_keeps_its_name_in_any_language(page: Page, live_server
     with page.expect_download() as got:
         page.get_by_role("button", name=".zwo").click()
     assert got.value.suggested_filename == f"{word} 1 2.zwo"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_progress_is_drawn_when_the_week_s_read_from_intervals_icu_fails(page: Page, live_server, member):
+    # (review) a failed read of the week hid the FTP, its Accept, the weight form and the volume behind one error
+    from tests.test_virtual_ride_intervals import _connected
+
+    _connected(member)
+    FtpValue.objects.create(user=member, day=timezone.localdate(), watts=262, kind="estimate", proposed=True)
+    page.route(
+        "**/api/v1/training/sync/week",
+        lambda route: route.fulfill(status=502, json={"detail": "intervals.icu did not answer"}),
+    )
+    _open(page, live_server, member, "progress/")
+    expect(page.get_by_role("status")).to_contain_text("intervals.icu did not answer")
+    expect(page.get_by_role("button", name="Accept")).to_be_visible()
+    expect(page.get_by_role("heading", name="Weight")).to_be_visible()
