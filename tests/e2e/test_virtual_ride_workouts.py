@@ -402,6 +402,8 @@ def test_a_guest_rides_the_ready_workouts_alone(page: Page):
     expect(page.locator("#plIcuList button.route b")).to_have_text(["Ramp", "Threshold"])
     assert page.evaluate("asked") == ["/training/ready"]
     expect(page.locator("#plIcuHint")).to_have_text(page.evaluate("t('plan.pickGuest')"))
+    # (review) a guest's list is always open: a heading over it, not a button that folds nothing
+    expect(page.locator("#plIcuList button[aria-expanded]")).to_have_count(0)
     expect(page.locator("#plIcuList button.route", has_text="Threshold")).to_contain_text(
         page.evaluate("t('plan.needsSignIn')")
     )
