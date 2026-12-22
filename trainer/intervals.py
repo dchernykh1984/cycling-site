@@ -121,6 +121,11 @@ def _allowed(user, what: str, tries: int, window_s: int) -> bool:
         return True
 
 
+def _forget(user, what: str) -> None:
+    """The window of ``what`` given back: a read that failed is tried again at once."""
+    cache.delete(f"intervals-{what}:{user.pk}")
+
+
 @sensitive_variables("key")
 def connect(user, key: str) -> IntervalsConnection:
     """Check the key with intervals.icu, then keep it sealed with the athlete it belongs to."""

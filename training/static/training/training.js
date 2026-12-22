@@ -438,14 +438,17 @@
   // the whole history, a year at a time, newest first, until intervals.icu has nothing older (FR-712-060)
   function historyButton() {
     var said = el('div', { class: 'small', 'aria-live': 'polite' });
+    // a run a failure stopped goes on, pressed again, from the year it stopped at: the years read before it are held
+    // for the hour, the failed one is not (review)
+    var from = 'training-history-from-' + (C.member || 'own');
     var go = button(say('history'), function () {
       go.disabled = true;
-      var year = new Date().getFullYear();
+      var year = Number(sessionStorage.getItem(from)) || new Date().getFullYear();
       (function next() {
         api('/sync/year/' + year, { method: 'POST' }).then(function (read) {
           said.appendChild(el('div', { text: say('history_year', { year: year, came: read.came, already: read.already }) }));
-          if (read.older && year > 1990) { year -= 1; next(); } else { said.appendChild(el('div', { text: say('history_done') })); go.disabled = false; }
-        }).catch(function (error) { go.disabled = false; failed(error); });
+          if (read.older && year > 1990) { year -= 1; next(); } else { sessionStorage.removeItem(from); said.appendChild(el('div', { text: say('history_done') })); go.disabled = false; }
+        }).catch(function (error) { sessionStorage.setItem(from, String(year)); go.disabled = false; failed(error); });
       }());
     });
     return el('div', { class: 'mt-3' }, [el('p', { class: 'small text-body-secondary mb-1', text: say('history_why') }), go, said]);
