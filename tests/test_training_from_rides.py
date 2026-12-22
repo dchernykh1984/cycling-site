@@ -87,6 +87,21 @@ def test_intervals_icu_s_ftp_starts_the_history_an_estimate_a_day_ridden_and_onl
 
 
 @pytest.mark.django_db
+@mock.patch("trainer.intervals.requests.request")
+def test_a_run_again_proposes_nothing_with_no_ride_since(request):
+    request.return_value = _answer(ATHLETE)
+    member, today = _member(), timezone.localdate()
+    _connected(member)
+    _ride(member, cp=250, day=today - datetime.timedelta(days=3))
+    _run()
+    # the member decides otherwise: a ramp test of 300 W accepted, nothing waiting
+    FtpValue.objects.filter(user=member, proposed=True).update(proposed=False)
+    FtpValue.objects.create(user=member, day=today, watts=300, kind=Kind.ACCEPTED)
+    _run()
+    assert not FtpValue.objects.filter(user=member, proposed=True).exists()  # no ride since: a recomputation
+
+
+@pytest.mark.django_db
 def test_a_member_without_a_starting_value_gets_no_estimate_and_a_key_that_no_longer_opens_is_told_and_kept():
     member = _member()
     _ride(member, cp=250, day=timezone.localdate())
