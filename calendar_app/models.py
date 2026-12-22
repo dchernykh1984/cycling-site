@@ -355,6 +355,18 @@ class Competition(index.Indexed, models.Model):
         """The day the event ends: its end date, or its start when it lasts one day."""
         return self.date_end or self.date_start
 
+    @property
+    def is_over(self) -> bool:
+        """Whether its last day is gone at its place (issue #344). No zone is a day or more off UTC, so a last day
+        before yesterday or after today there decides it alone: the place's zone -- its location, and without
+        coordinates the places above it -- is read only near the end, and a list of events asks no query for most."""
+        today = timezone.now().astimezone(datetime.UTC).date()
+        if self.last_day < today - datetime.timedelta(days=1):
+            return True
+        if self.last_day > today:
+            return False
+        return timezone.localdate(timezone=self.timezone) > self.last_day
+
     def _first_approval_of_a_copy(self) -> bool:
         """Whether this save publishes a copy of someone else's event for the first time, its original's author not
         yet told of it (calendar_app.repeat): asked before the save's step is logged, which would count as one."""
@@ -645,7 +657,7 @@ class Competition(index.Indexed, models.Model):
         # ridden. It closes when the race is over instead -- and not a moment earlier, because a
         # start can be in the evening, so the window stands all through the final day -- the day
         # at the event's place, not the reader's.
-        elif timezone.localdate(timezone=self.timezone) > self.last_day:
+        elif self.is_over:
             return False
         return ignore_limit or not self.is_limit_reached()
 

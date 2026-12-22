@@ -65,6 +65,8 @@ EVENTS = {
     # timing by tracks' settings page (issue #447): its event's editors -- its author whatever their role, or a manager
     "own event: tracking settings": "-       200   200       200       200     200     200",
     "another's tracking settings":  "403     403   403       403       200     200     200",
+    # once its last day is gone, its riders' protocols and photos stay: an admin's alone (specs/716)
+    "delete own event that is over": "-      403   403       403       302     302     302",
 }
 
 EVENTS_API = {
@@ -88,6 +90,7 @@ EVENTS_API = {
     # timing by tracks (issue #447): the settings, and the riders of an event that shows them to its editors alone
     "another's tracking settings":  "401     404   404       404       200     200     200",
     "another's riders, editors'":   "404     404   404       404       200     200     200",
+    "delete own event that is over": "-      403   403       403       204     204     204",
 }
 
 NEWS_AND_KNOWLEDGE = {
@@ -352,6 +355,24 @@ def api_race_for(whose):
         return str(v.post_json("/api/v1/virtual-ride/groups", body).status_code)
 
     return probe
+
+
+def _own_event_over(site, v) -> Competition:
+    event = v.own_event(site)
+    Competition.objects.filter(pk=event.pk).update(date_start=timezone.localdate() - datetime.timedelta(days=3))
+    return event
+
+
+def delete_own_event_over(site, v):
+    if not v.user.is_authenticated:
+        return "-"
+    return str(v.browser.post(f"/en/calendar/{_own_event_over(site, v).pk}/delete/").status_code)
+
+
+def api_delete_own_event_over(site, v):
+    if not v.user.is_authenticated:
+        return "-"
+    return str(v.program.delete(f"/api/v1/competitions/{_own_event_over(site, v).pk}", **v.headers).status_code)
 
 
 def api_own_event(field):
@@ -736,6 +757,7 @@ class RoleMatrixTests(TestCase):
                 "repeat another's event": repeat_others_event,
                 "own event: tracking settings": own_tracking_settings,
                 "another's tracking settings": others_tracking_settings,
+                "delete own event that is over": delete_own_event_over,
             },
             EVENTS,
         )
@@ -756,6 +778,7 @@ class RoleMatrixTests(TestCase):
                 "repeat another's event": api_repeat_others_event,
                 "another's tracking settings": api_others_tracking_settings,
                 "another's riders, editors'": api_others_riders,
+                "delete own event that is over": api_delete_own_event_over,
             },
             EVENTS_API,
         )

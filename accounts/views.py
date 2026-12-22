@@ -328,6 +328,7 @@ def _my_submissions(user) -> list:
     the day it was sent, as each list had it."""
     from calendar_app import schedule
     from calendar_app.models import Competition
+    from calendar_app.visibility import can_delete
     from knowledge.models import DraftSubmission
 
     # the type in the reader's language: the model names its choices in English words, untranslated (review, 2026-12-06)
@@ -342,6 +343,8 @@ def _my_submissions(user) -> list:
             type_label=gettext("Event"),
             date=event.date_start,
             settled=event.status == Competition.Status.APPROVED,
+            # once it is over, only an admin deletes it (specs/716-invite-only-virtual-rides)
+            deletable=can_delete(user, event),
         )
         for event in schedule.attached(Competition.objects.filter(submitted_by=user, is_deleted=False))
     ]

@@ -492,12 +492,17 @@
         </button>
       </form>
       {% endif %}
+      {% if can_delete %}
       <form method="post" action="{% url 'competition_delete' competition.pk %}" class="d-inline"
             onsubmit="return confirm('{% if competition.held_in_rides %}{% trans "Are you sure you want to delete this event? Its virtual rides and races are cancelled with it." %}{% else %}{% trans "Are you sure you want to delete this event?" %}{% endif %}')">
         {% csrf_token %}
         <button type="submit" class="btn btn-outline-danger btn-sm">{% trans "Delete" %}</button>
       </form>
+      {% endif %}
     </div>
+    {% if not can_delete %}
+    <p class="small text-muted mt-2 mb-0" id="over-deleted-by-admins">{% trans "An event that is over is deleted only by an administrator." %}</p>
+    {% endif %}
     {% endif %}
 
     {% if competition.status == competition.Status.APPROVED %}
