@@ -502,3 +502,21 @@ def test_a_line_said_on_a_low_screen_keeps_clear_of_a_four_figure_table(page: Pa
     board_box, line = page.locator("#board").bounding_box(), page.locator("#toast").bounding_box()
     assert board_box is not None and line is not None
     assert not _intersect(board_box, line), (board_box, line)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_place_counts_this_rider_s_own_category(page: Page, live_server):
+    # (review) categories ride in waves: a leading woman behind the men's earlier wave read 4th
+    _race_with_bots(page, live_server, board={"fields": {"power": True, "place": True}})
+    places = page.evaluate(
+        """() => { me.group = 'W';
+            bots.forEach(b => { b.remote = true; });
+            bots[2].s = me.s + 20; bots[2].group = 'M'; bots[1].s = me.s + 10; bots[1].group = 'W';
+            bots[0].s = me.s - 20; bots[0].group = 'W';
+            updateHUD(readInput(), 0);
+            const rows = [...document.querySelectorAll('#boardList li:not(.units)')];
+            const of = r => rows.find(li => li.querySelector('.nm').textContent === r.name)
+                .querySelector('.c:nth-child(4)').textContent;
+            return [of(bots[2]), of(bots[1]), of(me), of(bots[0])]; }"""
+    )
+    assert places == ["\u2014", "1", "2", "3"], places

@@ -110,7 +110,13 @@ function boardRows(all, shown, own) {
         ? numF(Math.max(0, world.FIN - r.s) / 1000, 1) : '—';
       // not in a time trial -- its riders start apart, who is ahead on the road is not ahead on time -- nor in a ride
       // together, which names no winner (review)
-      if (k === 'place') return rideMode === 'race' && !boardItt() && !rideTogether() ? String(all.indexOf(r) + 1) : '—';
+      if (k === 'place') {
+        if (rideMode !== 'race' || boardItt() || rideTogether()) return '—';
+        // among this rider's own category, as the results place them; another category's rider has none here (review:
+        // a leading woman behind the men's earlier wave read 4th)
+        const cat = x => (x === me ? me.group : x.group) || '';
+        return cat(r) !== cat(me) ? '—' : String(all.filter(x => cat(x) === cat(me)).indexOf(r) + 1);
+      }
       return (mine ? me.bib : r.bib) || '—';
     };
     const col = mine ? '#fff' : '#' + r.color.toString(16).padStart(6, '0');
