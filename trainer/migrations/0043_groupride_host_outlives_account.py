@@ -16,6 +16,7 @@ class Migration(migrations.Migration):
             model_name="groupride",
             name="host",
             field=models.ForeignKey(
+                blank=True,
                 null=True,
                 on_delete=django.db.models.deletion.SET_NULL,
                 related_name="hosted_group_rides",

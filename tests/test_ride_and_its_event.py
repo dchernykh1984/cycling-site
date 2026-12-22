@@ -7,8 +7,10 @@ import uuid
 from datetime import timedelta
 from unittest import mock
 
+from django.contrib.admin import site as admin_site
 from django.db import connection, connections
-from django.test import Client, TestCase, TransactionTestCase
+from django.forms.models import model_to_dict
+from django.test import Client, RequestFactory, TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -330,6 +332,19 @@ class HostGoneTests(PairTestCase):
         self.assertEqual(card.status_code, 200, card.content)
         self.assertEqual((card.json()["host"]["user_id"], card.json()["is_host"]), (0, False))
         self.assertEqual([m["user_id"] for m in card.json()["members"]], [self.rider.pk])
+
+
+class AdminHostlessTests(PairTestCase):
+    def test_the_admin_saves_a_ride_left_with_no_host(self):
+        ride = self.gather()
+        GroupRide.objects.filter(pk=ride).update(host=None)  # its host's account deleted, nobody taking it on
+        request = RequestFactory().get("/")
+        request.user = make_user("root", role=User.Role.ADMIN, is_staff=True, is_superuser=True)
+        obj = GroupRide.objects.get(pk=ride)
+        form_class = admin_site._registry[GroupRide].get_form(request, obj)
+        data = {name: value for name, value in model_to_dict(obj).items() if name in form_class.base_fields}
+        form = form_class(data={name: value for name, value in data.items() if value is not None}, instance=obj)
+        self.assertTrue(form.is_valid(), form.errors)
 
 
 class AdminTieTests(PairTestCase):

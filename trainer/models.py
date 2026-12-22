@@ -137,7 +137,7 @@ class GroupRide(models.Model):
     # none once its host's account is deleted and no event's author took it on: it stays, run by no member
     # (trainer/pairs.py, specs/716-invite-only-virtual-rides)
     host = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="hosted_group_rides"
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="hosted_group_rides"
     )
     start_at = models.DateTimeField(db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
