@@ -152,12 +152,17 @@ def week(user) -> dict:
 def year(user, which: int) -> dict:
     """One calendar year's rides read, and whether intervals.icu has any activity before it (the button goes on)."""
     _held(user, f"training-year-{which}", YEAR_WINDOW_S)
-    found = _read(user, datetime.date(which, 1, 1), datetime.date(which, 12, 31))
-    connection, key = found.pop("connection"), found.pop("key")
-    params = {"oldest": "1970-01-01", "newest": f"{which - 1}-12-31", "limit": 1}
-    older = intervals._body(
-        intervals._get(connection, key, f"/athlete/{connection.athlete_id}/activities", params=params), list
-    )
+    try:
+        found = _read(user, datetime.date(which, 1, 1), datetime.date(which, 12, 31))
+        connection, key = found.pop("connection"), found.pop("key")
+        params = {"oldest": "1970-01-01", "newest": f"{which - 1}-12-31", "limit": 1}
+        older = intervals._body(
+            intervals._get(connection, key, f"/athlete/{connection.athlete_id}/activities", params=params), list
+        )
+    except Exception:
+        # a year whose read failed is not held for the hour: the button goes on from it (review)
+        intervals._forget(user, f"training-year-{which}")
+        raise
     return {**found, "older": bool(older)}
 
 

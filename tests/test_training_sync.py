@@ -7,6 +7,7 @@ import json
 import uuid
 from unittest import mock
 
+import requests
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -103,6 +104,17 @@ class SyncTests(ApiTestMixin, TestCase):
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json()["older"] is True
         assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 429
         assert self.post(f"{API}/sync/year/{year - 1}", {}, user=self.member).status_code == 200  # another year
+
+    @override_settings(CACHES=COUNTING_CACHE)
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_year_whose_read_failed_is_read_again_at_once(self, request):
+        # (review) the failed year was held for the hour, and the run could not go on past it
+        request.side_effect = requests.ConnectionError("intervals.icu is down")
+        year = self.start.year - 2
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 502
+        request.side_effect = self.route
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 200
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 429  # read: held
 
     @mock.patch("trainer.intervals.requests.request")
     def test_a_ride_read_that_is_the_site_s_own_is_kept_once(self, request):
