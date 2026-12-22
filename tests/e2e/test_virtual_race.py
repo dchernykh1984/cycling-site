@@ -478,6 +478,35 @@ def test_a_workout_for_all_in_shares_asks_a_rider_without_ftp_for_theirs_and_the
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_ftp_kept_meanwhile_lets_the_window_go_and_the_workout_start_by_it(page: Page, live_server):
+    # the site keeps a typed FTP only for a rider with none (409): one kept since the window opened is ridden by
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(
+        """() => {
+            const soon = new Date(Date.now() + 5e3).toISOString();
+            const asked = { id: 6, route: 'center', kind: 'plan', start_at: soon, host: { user_id: 2, name: 'Anna' },
+                            members: [], is_member: true, workout: { name: 'Sweet spot', steps: [], needs_ftp: true,
+                            ftp_w: null, in_watts: false } };
+            const ridden = Object.assign({}, asked, { workout: { name: 'Sweet spot', needs_ftp: false, ftp_w: 250,
+                            in_watts: false, steps: [{ min: 10, w: 150, cues: [] }] } });
+            MP.groups = [asked];
+            Site.post = async path => {
+                if (path === '/training/ftp') throw Object.assign(new Error('An FTP is kept already'), { status: 409 });
+                return {};
+            };
+            Site.get = async path => (path.startsWith('/groups/6') ? ridden : {});
+            mpEnter(asked);
+        }"""
+    )
+    page.fill("#ftpW", "220")
+    page.click("#btnFtpSave")
+    expect(page.locator("#ftpM")).to_be_hidden()
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate("[groupRide.workout.ftp_w, Work.steps[0].w]") == [250, 150]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_together_s_card_names_its_workout_for_all(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(

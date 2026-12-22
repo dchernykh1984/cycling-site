@@ -8359,3 +8359,7 @@ msgstr "Барлығына бір жаттығу тек бірге жаттығ�
 #: api/endpoints/virtual_ride.py
 msgid "No such workout"
 msgstr "Мұндай жаттығу жоқ"
+
+#: api/endpoints/virtual_ride_training.py
+msgid "An FTP is kept already: only a rider with none types one"
+msgstr "FTP бар: оны тек FTP-сы жоқ қатысушы енгізеді"

@@ -8377,3 +8377,7 @@ msgstr "Одна тренировка для всех бывает только 
 #: api/endpoints/virtual_ride.py
 msgid "No such workout"
 msgstr "Такой тренировки нет"
+
+#: api/endpoints/virtual_ride_training.py
+msgid "An FTP is kept already: only a rider with none types one"
+msgstr "FTP уже есть: вводит его только участник, у которого его нет"

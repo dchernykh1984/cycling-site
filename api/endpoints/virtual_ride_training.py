@@ -9,12 +9,14 @@ page greys it). The addresses take no date: the page picks its days by the rider
 from __future__ import annotations
 
 import datetime
+from http import HTTPStatus
 from typing import Any
 
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
 from ninja import Field, Router, Schema
+from ninja.errors import HttpError
 
 from accounts.access import needs_email_confirmation
 from api.auth import AppTokenAuth, OptionalApiTokenAuth, virtual_ride_auth
@@ -148,6 +150,11 @@ class TypedFtpIn(Schema):
 @router.post("/ftp", response=RideFtpOut, auth=virtual_ride_auth, summary="An FTP its rider types")
 def type_ftp(request, payload: TypedFtpIn):
     """An FTP the rider types for themselves, asked before a workout together set in shares of FTP when they have none
-    (the maintainer, 2026-12-23; specs/723-group-workouts): accepted as typed, the ride riding with it."""
+    (the maintainer, 2026-12-23; specs/723-group-workouts): accepted as typed, the ride riding with it. Only by one with
+    none: an FTP kept -- accepted, a mentor's, intervals.icu's -- is never replaced by a typed one (409)."""
+    if ftp.reference(request.auth) is not None:
+        raise HttpError(
+            HTTPStatus.CONFLICT, translation.gettext("An FTP is kept already: only a rider with none types one")
+        )
     ftp.typed(request.auth, payload.ftp_w)
     return RideFtpOut(ftp_w=payload.ftp_w)
