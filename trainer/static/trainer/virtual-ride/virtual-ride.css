@@ -538,11 +538,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .tbar{padding:5px 10px 9px} .tbar b{font-size:17px} .tbar span{font-size:10px}
   .pbox,.rbox{padding:3px 8px} .pbox .rv b{font-size:38px} .rbox .rv b{font-size:22px} .srcs{font-size:12px;margin-top:3px;padding-top:3px}
   .target{padding:5px 10px;min-width:130px} .target .t2 b{font-size:24px} .target .t3{display:none}
-  /* the time left not shown, the steps' buttons stand in the target's row, right of it, 10 px apart -- their 44 px for
-     a finger kept apart: a row of their own made the box 30 px taller, and a line said over a short phone's plates ran
-     across it (review, 2026-12-22) */
+  /* the time left not shown, the steps' buttons stand in the target's row, right of it, 12 px apart -- their 44 px for
+     a finger 2 px apart: 10 px made them meet, and WebKit gave the pixel between them to the next one --: a row of their
+     own made the box 30 px taller, and a line said over a short phone's plates ran across it (review, 2026-12-22) */
   .target{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center}
-  .target .t1,.target .tb{grid-column:1/-1} .target .t2{margin:2px 0} .target .tnav{margin:0;min-height:0;gap:10px}
+  .target .t1,.target .tb{grid-column:1/-1} .target .t2{margin:2px 0} .target .tnav{margin:0;min-height:0;gap:12px}
   .avg{font-size:14px}
   #hudTop{width:min(470px,calc(100% - 390px));min-width:250px}
   /* the steps' list ends over the line said, four lines of it -- a device lost with the browser's reason, the trainer's
