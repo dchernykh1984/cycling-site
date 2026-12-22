@@ -24,7 +24,7 @@ dependencies = [
     # Fernet: the intervals.icu keys members give are kept encrypted (trainer/secret_box.py)
     "cryptography>=50,<51",
     # the documents the event assistant reads when asked (assistant/documents.py): PDF and spreadsheets
-    "pypdf>=6,<7",
+    "pypdf>=7.2,<8",
     "openpyxl>=3.1,<4",
     # the QR code of the tracker's one-time address, for the phone that will ride (tracking/templates/tracking/hand_over.html)
     "segno>=1.6,<2",
