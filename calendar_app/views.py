@@ -2287,7 +2287,10 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 form.add_error(None, refused.message)
                 self.repeat_existing = refused.existing  # the event already on that day, linked beside the refusal
             except IntegrityError as clash:
-                # the same, made in another tab between that look and this save (competition_one_event_a_ride)
+                # the same, made in another tab between that look and this save (competition_one_event_a_ride).
+                # shortcut: the refused save has written its files already (the uploads, the draft's track and
+                # picture), left on the disk; lock the ride's row before the event is saved if two tabs saving one
+                # draft in the same moment are ever more than a rarity
                 return self._ride_has_event(request, drafts.event_of(posted.get("virtual_ride")), clash)
             else:
                 return self._saved(request, comp, not_held, lost)
