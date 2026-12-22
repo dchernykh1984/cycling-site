@@ -299,6 +299,23 @@ class RoomOnTheEventPageTests(TestCase):
         self.assertContains(page, f'href="{INVITE}"')
         self.assertNotContains(page, told)
 
+    def test_a_closed_event_s_room_is_the_one_of_the_race_its_page_opens(self):
+        # a closed event keeps opening a race it did not hold, and its page opens the race it holds: that one's room
+        # stands beside it (specs/716-invite-only-virtual-rides, review cycle 5)
+        self.event.invite_only = True
+        self.event.save()
+        held = GroupRide.objects.create(
+            route="center",
+            host=self.group.host,
+            start_at=timezone.now() + datetime.timedelta(days=2),
+            competition=self.event,
+            discord_invite_url="https://discord.gg/Held1",
+        )
+        self.client.force_login(_user("admin", User.Role.ADMIN))
+        page = self.page()
+        self.assertContains(page, 'href="https://discord.gg/Held1"')
+        self.assertContains(page, f"?group={held.pk}")
+
     def test_a_race_without_a_room_or_cancelled_offers_none(self):
         GroupRide.objects.filter(pk=self.group.pk).update(cancelled=True)
         self.assertNotContains(self.page(), "discord-room-link")

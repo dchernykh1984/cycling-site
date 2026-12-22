@@ -1067,6 +1067,9 @@ class CompetitionDetailView(View):
             # Photo and video coverage, in the order its author arranged it. Shown to everyone who
             # can see the event at all -- the links are public pages, not a manager's business.
             "materials": competition.materials.all(),
+            # the ride its "Go to the virtual ride" opens: a closed event's own one may be cancelled or untimed while
+            # it holds a race (schedule.page_ride)
+            "page_ride": schedule.page_ride(competition) if competition.virtual_ride else None,
             # the voice room of its virtual race, beside the button that opens the race (trainer.discord)
             "discord_room_url": (room := discord.room_of(competition) if competition.virtual_ride else ""),
             # a closed event's room is open to everyone on the club's server all the same: who edits it is told so

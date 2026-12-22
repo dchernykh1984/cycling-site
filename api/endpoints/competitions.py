@@ -183,7 +183,7 @@ class CompetitionOut(Schema):
 
     @staticmethod
     def resolve_virtual_ride_url(obj: Competition) -> str:
-        return f"{reverse('virtual_ride')}?group={obj.virtual_ride}" if obj.virtual_ride else ""
+        return f"{reverse('virtual_ride')}?group={schedules.page_ride(obj)}" if obj.virtual_ride else ""
 
     @staticmethod
     def resolve_location_city_id(obj: Competition) -> int | None:

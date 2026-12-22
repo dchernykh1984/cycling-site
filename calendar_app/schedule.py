@@ -76,6 +76,23 @@ def rides_of(event: Competition) -> list:
     return event.__dict__["_rides"]
 
 
+def page_ride(event: Competition) -> int | None:
+    """The ride or race the event's page opens ("Go to the virtual ride", the API's ``virtual_ride_url``, its Discord
+    room): the one it opens (``virtual_ride``) -- unless that one is cancelled, or a race the event does not hold,
+    while the event holds a race still on: then the first of those. A closed event never lets go of the ride it
+    opens, which would be left with no event and open to all (specs/716-invite-only-virtual-rides); its page opens the
+    race it holds all the same."""
+    from trainer.models import GroupRide
+
+    rides = rides_of(event)
+    opened = next((ride for ride in rides if ride.pk == event.virtual_ride), None)
+    held = [ride for ride in rides if ride.competition_id == event.pk and not ride.cancelled]
+    untimed = opened is not None and opened.kind == GroupRide.Kind.RACE and opened.competition_id != event.pk
+    if held and (opened is None or opened.cancelled or untimed):
+        return held[0].pk
+    return event.virtual_ride
+
+
 def attach_rides(events) -> None:
     """Read the rides of every one of ``events`` in one query and keep each event's on it."""
     from trainer.models import GroupRide

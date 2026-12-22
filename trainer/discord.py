@@ -109,13 +109,13 @@ def _refusal(status: int, body: str = "") -> str:
 
 
 def room_of(event: Competition) -> str:
-    """The invitation to the Discord room of the race the event's page opens, else of a race it holds; "" when none."""
+    """The invitation to the Discord room of the race the event's page opens (calendar_app.schedule.page_ride), else of
+    a race it holds; "" when none."""
+    from calendar_app.schedule import page_ride
+
     rooms = GroupRide.objects.filter(cancelled=False).exclude(discord_invite_url="")
-    opened = (
-        rooms.filter(pk=event.virtual_ride).values_list("discord_invite_url", flat=True).first()
-        if event.virtual_ride
-        else None
-    )
+    shown = page_ride(event) if event.virtual_ride else None
+    opened = rooms.filter(pk=shown).values_list("discord_invite_url", flat=True).first() if shown else None
     return opened or rooms.filter(competition=event).values_list("discord_invite_url", flat=True).first() or ""
 
 
