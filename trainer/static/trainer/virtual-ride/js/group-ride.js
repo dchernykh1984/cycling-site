@@ -26,6 +26,10 @@ const GATHER = (q => {
 })(new URLSearchParams(location.search));
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
 // the cookie the page needs to join -- never the trainer page (virtual-ride.html) on its own
+// the figures the riders table shows of this rider to the others (specs/714-board-fields): the power over the
+// rider's own weight -- the weight itself never leaves the page -- and the pulse, while a strap reads one
+const mpWkg = inp => (settings.mass ? Math.round(clamp((inp.P || 0) / settings.mass, 0, 40) * 100) / 100 : null);
+const mpHr = () => { const hr = Sensors.hr(); return hr ? Math.round(clamp(hr, 20, 250)) : null; };
 function groupLink(id) {
   const page = Records.me && Records.me.page_url;
   let base = page ? siteAddress() + langPath(page) + '?' : location.origin + location.pathname + '?lang=' + LANG + '&';
@@ -340,7 +344,7 @@ async function mpPoll() {
   const gid = riding ? (groupRide ? groupRide.gid : null) : (MP.crossings.length ? MP.crossings[0].gid : null);
   const sent = MP.crossings.filter(c => c.gid === gid).slice(0, 50), crossings = sent.map(c => ({ point: c.point, at_ms: c.at_ms, last: c.last }));
   const body = riding
-    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: Math.round(clamp(inp.cad || 0, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: Math.round(clamp(me.CdA || PHYS.CdA, .1, 1.2) * 1000) / 1000, height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings }
+    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: Math.round(clamp(inp.cad || 0, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: Math.round(clamp(me.CdA || PHYS.CdA, .1, 1.2) * 1000) / 1000, height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings }
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
   // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted --
   // the ride's last step (js/loop.js lastWall), up to a frame before the call, a hidden page's tick (review, 2026-12-06)
@@ -726,6 +730,8 @@ function mpSyncRemotes() {
     if (!!r.away !== !!b.away) b.fresh = true;
     const was = b.fresh ? null : mpReckoned(b, nowMs) + (b.off || 0);
     b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm || 0; b.P = r.power_w || 0;
+    // the riders table's figures, as the site gives them to this rider: none it may not have (js/board.js)
+    b.wkgNow = typeof r.w_per_kg === 'number' ? r.w_per_kg : null; b.hrNow = typeof r.heart_rate_bpm === 'number' ? r.heart_rate_bpm : null;
     // the difference fades as they ride on (mpStepRemote); one new, or far off, is put there at once
     const off = was == null ? 0 : was - mpReckoned(b, nowMs), put = was == null || Math.abs(off) > MP_SNAP_M;
     b.off = put ? 0 : off; if (put) b.s = mpReckoned(b, nowMs); b.fresh = false;
