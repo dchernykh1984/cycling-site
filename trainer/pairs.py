@@ -1,5 +1,6 @@
 """A virtual ride and its calendar event are one pair (specs/716-invite-only-virtual-rides): an event deleted -- marked
-so by the site, the admin or Wagtail, or removed for good -- takes its rides with it, whatever path deleted it."""
+so by the site, the admin or Wagtail, or removed for good -- takes its rides with it, whatever path deleted it. A ride
+removed for good takes no event: only its cancel, asked first, does (api.endpoints.virtual_ride.cancel_group)."""
 
 from django.db.models import Q
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
@@ -52,15 +53,11 @@ def _removed_takes_its_rides(sender, instance, **kwargs):
 
 
 @receiver(post_delete, sender=GroupRide)
-def _removed_ride_takes_its_event(sender, instance, **kwargs):
-    """A ride removed for good -- the admin's delete, its host's account deleted -- takes the event whose last ride
-    still on it was, as a cancel does (the maintainer, 2026-12-22: the admin obeys the pair). After its row is gone, so
-    that an event's rides removed at once see one another gone."""
-    from calendar_app.files import delete_event
+def _removed_ride_leaves_its_events(sender, instance, **kwargs):
+    """A ride removed for good -- the admin's delete, its host's account deleted -- takes no event with it: what its
+    riders had there, the event's protocols and photos, stays (the maintainer, 2026-12-22). The events it was held in
+    take their other rides' days, as after a cancel; one left with none keeps its own. After its row is gone, so that
+    an event's rides removed at once see one another gone."""
+    from calendar_app import schedule
 
-    held = Q(virtual_ride=instance.pk)
-    if instance.competition_id:
-        held |= Q(pk=instance.competition_id)
-    for event in Competition.objects.filter(held, is_deleted=False):
-        if not still_on_besides(event, instance.pk):
-            delete_event(event)
+    schedule.follow_ride(instance)
