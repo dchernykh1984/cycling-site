@@ -111,6 +111,8 @@ def words() -> dict[str, str]:
         "zones": _("Heart rate zones"),
         "zone": _("Zone %(n)s"),
         "weight": _("Weight"),
+        "weight_confirm": _("Is your weight %(kg)s kg, as the virtual ride keeps it?"),
+        "weight_yes": _("Yes, log it"),
         "kg": _("kg"),
         "add": _("Add"),
         "volume": _("Weekly volume"),

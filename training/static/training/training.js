@@ -416,6 +416,11 @@
         // weight: the member types it; their mentor reads it
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('weight') }));
         if (C.mine) {
+          // nothing logged yet: the ride's kept weight, for one press (FR-712-051); with none kept, the member types it
+          if (!p.weight.length && p.ride_kg !== null) main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-2' }, [
+            el('span', { text: say('weight_confirm', { kg: p.ride_kg }) }),
+            button(say('weight_yes'), function () { api('/weight', { method: 'POST', body: { kg: p.ride_kg, day: today() }, own: true }).then(progress).catch(failed); }, 'btn-primary')
+          ]));
           var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true });
           var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), required: true });
           main.appendChild(el('form', { class: 'd-flex gap-2 mb-2 align-items-end', on: { submit: function (event) {

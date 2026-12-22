@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from accounts.models import ManagedMember, User
 from api.tests import ApiTestMixin
+from trainer.models import TrainerSettings
 from training.models import FtpValue, ReadyWorkout, ThresholdHr, WeightEntry, Workout
 
 API = "/api/v1/training"
@@ -146,6 +147,12 @@ class TrainingApiTests(ApiTestMixin, TestCase):
         assert self.delete(f"{API}/weight/{logged.json()['id']}", user=self.mentor).status_code == 404  # not theirs
         assert self.delete(f"{API}/weight/{logged.json()['id']}", user=self.member).status_code == 204
         assert not WeightEntry.objects.exists()
+
+    def test_progress_offers_the_ride_s_kept_weight_for_one_press(self):
+        # FR-712-051 (review): with nothing logged, the ride's kept weight is offered; its default is no one's word
+        assert self.get(f"{API}/progress", user=self.member).json()["ride_kg"] is None
+        TrainerSettings.objects.create(user=self.member, data={"mass": 68.5}, saved_at=1000)
+        assert self.get(f"{API}/progress", user=self.member).json()["ride_kg"] == 68.5
 
     def test_closing_the_mentor_notice_leaves_a_request_still_waiting_to_be_told_once_accepted(self):
         ManagedMember.objects.update(training_told=False)

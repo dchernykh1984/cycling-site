@@ -546,6 +546,8 @@ class ProgressOut(Schema):
     ftp: list[FtpPointOut]
     threshold_hr: list[DayValueOut]
     weight: list[DayValueOut]
+    # the weight the virtual ride keeps, offered for one press while the log is empty (FR-712-051)
+    ride_kg: float | None = None
 
 
 class PeakOut(Schema):
@@ -586,6 +588,7 @@ def get_progress(request, member: int | None = None):
         ftp=[FtpPointOut(**point) for point in found["ftp"]],
         threshold_hr=[DayValueOut(day=v["day"], value=v["bpm"]) for v in found["threshold_hr"]],
         weight=[DayValueOut(day=v["day"], value=v["kg"]) for v in found["weight"]],
+        ride_kg=weight.kept_on_ride(owner),
     )
 
 

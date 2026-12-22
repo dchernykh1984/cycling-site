@@ -125,3 +125,17 @@ def test_progress_is_drawn_when_the_week_s_read_from_intervals_icu_fails(page: P
     expect(page.get_by_role("status")).to_contain_text("intervals.icu did not answer")
     expect(page.get_by_role("button", name="Accept")).to_be_visible()
     expect(page.get_by_role("heading", name="Weight")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_with_nothing_logged_the_ride_s_kept_weight_is_logged_with_one_press(page: Page, live_server, member):
+    # FR-712-051 (review): a member with no entry is asked to confirm the weight the virtual ride keeps
+    from trainer.models import TrainerSettings
+    from training.models import WeightEntry
+
+    TrainerSettings.objects.create(user=member, data={"mass": 68.5}, saved_at=1000)
+    _open(page, live_server, member, "progress/")
+    expect(page.locator("#training-main")).to_contain_text("68.5 kg")
+    page.get_by_role("button", name="Yes, log it").click()
+    expect(page.get_by_role("button", name="Yes, log it")).to_have_count(0)  # drawn again, logged
+    assert float(WeightEntry.objects.get(user=member).kg) == 68.5

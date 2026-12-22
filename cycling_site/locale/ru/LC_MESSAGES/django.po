@@ -8293,3 +8293,12 @@ msgid ""
 msgstr ""
 "План, сохранённый в настройках виртуального заезда, не удалось прочитать: "
 "тренировка из него не создана."
+
+#: training/words.py:114
+#, python-format
+msgid "Is your weight %(kg)s kg, as the virtual ride keeps it?"
+msgstr "Ваш вес %(kg)s кг, как в виртуальном заезде?"
+
+#: training/words.py:115
+msgid "Yes, log it"
+msgstr "Да, записать"
