@@ -12,13 +12,16 @@ const REPEAT = (q => /^[0-9]{1,12}$/.test(q.get('repeat') || '') ? { event: +q.g
 const GATHER = (q => {
   let g; try { g = JSON.parse(q.get('gather') || 'null'); } catch (e) { return null; }
   if (!g || typeof g !== 'object' || typeof g.route !== 'string' || typeof g.start_at !== 'string') return null;
-  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d), id = v => (Number.isInteger(v) && v > 0 ? v : null);
+  // a workout together's one workout for all, as mpRace sends it, in a group's shape for mpFillFrom (review, cycle 3)
+  const forAll = g.kind === 'plan' && (id(g.workout_id) || id(g.ready_id)) ? { workout_id: id(g.workout_id), ready_id: id(g.ready_id) } : null;
   return {
     route: g.route, start_at: g.start_at, kind: g.kind === 'ride' || g.kind === 'plan' ? g.kind : 'race', mode: g.mode === 'itt' ? 'itt' : 'group',
     start_m: Math.max(0, num(g.start_m, 0)), finish_m: g.finish_m == null ? null : Math.max(0, num(g.finish_m, 0)),
     controls: Array.isArray(g.controls) ? g.controls.filter(m => typeof m === 'number' && isFinite(m)) : [],
     wind_ms: num(g.wind_ms, 0), wind_from_deg: num(g.wind_from_deg, 0), group_gap_s: num(g.group_gap_s, 0),
     itt_interval_s: num(g.itt_interval_s, 30), draft_between_groups: g.draft_between_groups !== false, show_ghosts: g.show_ghosts === true,
+    workout: forAll,
   };
 })(new URLSearchParams(location.search));
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
