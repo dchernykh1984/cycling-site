@@ -50,6 +50,7 @@ REPEAT_EVENTS = Role.PARTICIPANT
 REPEATS_UNCAPPED = Role.ORGANIZER
 MARK_TOP_EVENTS = Role.ADMIN
 OPEN_DISCORD_ROOMS = Role.ORGANIZER  # a virtual race's room takes one of the server's 500 channels (trainer.discord)
+WATCH_ANY_RIDER = Role.ADMIN  # any rider seen on the virtual ride's road, through their eyes (live.watchable_by)
 EVENT_FILES_UNCAPPED = Role.ORGANIZER  # an event's files past EVENT_FILES_PARTICIPANT_MAX_MB (calendar_app.files)
 EVENT_ASSISTANT = Role.ORGANIZER  # it spends the site's key (specs/353-event-assistant, decision 27)
 TIMING_CONFIG = Role.ORGANIZER  # an event's FinishProtocolGenerator config, to those who hold its token too
