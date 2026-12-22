@@ -229,7 +229,12 @@ worked out anew every 40 m.
   rest) are the protocol the app and the site ride on, pinned by a hash (`tests/test_virtual_ride_protocol.py`): a
   field added to one moves `protocol.CURRENT` and `js/protocol.js` with it. Before adding a field there, ask whether
   the page needs it at all -- one only an API client would read belongs in an answer of its own, or comes from what
-  the API already gives (2026-12-22: a room flag nobody read went again).
+  the API already gives (2026-12-22: a room flag nobody read went again). A value added to one of their enums moves it
+  too -- a group's kind, a workout together (specs/723-group-workouts): an app released before it would take the new
+  kind for a race, so the calls that list groups and open one by its link name the page's version (`?protocol=`) and
+  leave it out for an older one. Two enums of one class name (`Kind`) are one schema in the API's description, the
+  other's values standing for both and the pin blind to a value added: a schema's enum gets a name of its own
+  (`GroupKind`).
 - A street lamp's pool of light is worked out in the land's and the roads' shaders (`desktop/page/lamplight.js`),
   never laid as a mesh over the ground: such a mesh went under every kerb and bank between its points, in steps and
   triangles (the maintainer, 2026-12-19). And what is drawn as flat squares -- a baked tree on high -- shows its squares
