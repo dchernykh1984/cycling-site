@@ -52,3 +52,26 @@ def test_the_release_finds_every_mentorship_untold_and_a_later_one_is_told():
     added, altered = migration.operations
     assert added.field.default is False and altered.field.default is True
     assert ManagedMember._meta.get_field("training_told").default is True
+
+
+@pytest.mark.django_db
+def test_a_ride_lets_go_of_a_deleted_workout_and_keeps_its_sums():
+    """FR-712-010: a workout is erased; the rides done with it keep their sums and lose only the link."""
+    from django.utils import timezone
+
+    from trainer.models import VirtualRide
+
+    member = _member()
+    workout = Workout.objects.create(owner=member, name="5 x 3 min")
+    ride = VirtualRide.objects.create(
+        user=member,
+        route="center",
+        duration_s=3600,
+        distance_m=30000,
+        workout=workout,
+        work_kj=700,
+        finished_at=timezone.now(),
+    )
+    workout.delete()
+    ride.refresh_from_db()
+    assert ride.workout is None and ride.work_kj == 700
