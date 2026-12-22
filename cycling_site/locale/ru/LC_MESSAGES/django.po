@@ -8329,7 +8329,7 @@ msgstr "Название"
 
 #: training/templates/training/training.html:42
 msgid ""
-"The plan kept in your virtual ride's settings could not be read: no workout "
+"The plan kept in the virtual ride's settings could not be read: no workout "
 "was made from it."
 msgstr ""
 "План, сохранённый в настройках виртуального заезда, не удалось прочитать: "
