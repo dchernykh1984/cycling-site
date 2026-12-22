@@ -224,8 +224,10 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   replaces that day's) `WeightEntry` -- a first save carrying the page's default 75 kg with no kept copy logs nothing;
   Training's form writes the entry, `TrainerSettings.data["mass"]` and a new `saved_at`, so the page takes the copy
   (`js/site.js` takes a newer `saved_at`) -- only where a copy is kept: with none, the entry alone, and the page's
-  first push (`base` 0) has its `mass` set from the log's latest entry, not logged as a change (a test: a member who
-  rode signed out keeps their bike, wheel, gears and height after typing their weight on Training).
+  first push (`base` 0) is kept with its `mass` set from the log's latest entry, not logged as a change, and answered
+  `accepted: false` with that copy, so `takeSettings` adopts it with no change to the page (tests: a member who rode
+  signed out keeps their bike, wheel, gears and height after typing their weight on Training, and the ride shows that
+  weight and logs nothing new).
 - **Saving a ride**: the ride posts `workout_id` / `ready_id`; the server keeps them -- an id that is not the member's,
   or no longer exists (a workout deleted while an offline desktop ride waited), is dropped and the ride saved without
   it, never refused: a refused ride would stay on the computer as refused --, writes `peak_20m_hr` with the
