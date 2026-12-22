@@ -59,15 +59,27 @@ class VirtualEventTests(TestCase):
         self.event.refresh_from_db()
         return self.event.date_start, self.event.date_end
 
+    def _cancelled_before_716(self, ride):
+        """An event's only ride cancelled as before a ride and its event were one: the last one cancelled now takes the
+        event with it (specs/716-invite-only-virtual-rides), and the events left so stay on the site."""
+        GroupRide.objects.filter(pk=ride).update(cancelled=True)
+        schedule.follow_ride(GroupRide.objects.get(pk=ride))
+
     def test_a_race_gathered_for_an_event_gives_it_its_day_at_the_event_s_place(self):
         start = self._at(3, hour=1)  # 01:00 at the place, the evening before in UTC
         self._gather(start)
         self.assertEqual(self._days(), (start.date(), None))
 
-    def test_a_race_cancelled_and_another_gathered_for_another_day_moves_the_event_there(self):
+    def test_a_race_gathered_for_another_day_and_the_first_cancelled_moves_the_event_there(self):
+        # the last ride cancelled takes the event with it (specs/716-invite-only-virtual-rides): the new one comes first
         first = self._gather(self._at(3))
-        self.client.post(f"{API}/groups/{first}/cancel")
-        self.assertEqual(self._days(), (self._at(3).date(), None))  # every ride cancelled: the days stay
+        self._gather(self._at(10))
+        self.assertEqual(self.client.post(f"{API}/groups/{first}/cancel").status_code, 200)
+        self.assertEqual(self._days(), (self._at(10).date(), None))
+
+    def test_an_event_left_with_every_ride_cancelled_keeps_its_days(self):
+        self._cancelled_before_716(self._gather(self._at(3)))
+        self.assertEqual(self._days(), (self._at(3).date(), None))
         self._gather(self._at(10))
         self.assertEqual(self._days(), (self._at(10).date(), None))
 
@@ -222,8 +234,7 @@ class VirtualEventTests(TestCase):
         self.assertEqual(list(self.event.schedule.values_list("day", flat=True)), [4])
 
     def test_every_ride_cancelled_offers_no_day_past_the_event_s(self):
-        ride = self._gather(self._at(3))
-        self.client.post(f"{API}/groups/{ride}/cancel")
+        self._cancelled_before_716(self._gather(self._at(3)))
         url = f"/api/v1/competitions/{self.event.pk}"
         headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}", "content_type": "application/json"}
         row = {"day": 2, "time": "00:30", "text": {"en": "Finish"}}
@@ -378,7 +389,7 @@ class VirtualEventWordsTests(VirtualEventTests):
         self.assertEqual(event.link_line("en"), f"Virtual race: Old centre, {day.day} {day:%B}, 19:00 (UTC+5)")
         page = self.client.get(in_language(reverse("competition_detail", args=[event.pk]), "en"))
         self.assertContains(page, f"Virtual race: Old centre, {day.day} {day:%B}, 19:00 (UTC+5)")
-        self.client.post(f"{API}/groups/{ride}/cancel")
+        self._cancelled_before_716(ride)
         self.assertEqual(
             Competition.objects.get(pk=event.pk).link_line("en"), f"Virtual race: Old centre, {day.day} {day:%B}"
         )
@@ -458,7 +469,7 @@ class VirtualEventWordsTests(VirtualEventTests):
     def test_the_picture_the_site_drew_is_drawn_again_when_the_start_moves_and_an_own_one_is_not(self):
         first = self._gather(self._at(3))
         self._drawn()
-        self.client.post(f"{API}/groups/{first}/cancel")
+        self._cancelled_before_716(first)
         event = Competition.objects.get(pk=self.event.pk)
         self.assertTrue(event.picture_lines["when"].endswith("The ride is cancelled"))
         self._gather(self._at(10))
