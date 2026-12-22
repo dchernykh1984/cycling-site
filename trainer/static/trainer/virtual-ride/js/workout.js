@@ -48,6 +48,9 @@ function updatePlanHUD(cad, P) {
   if (planListIdx !== i || tt.dataset.erg !== String(erg)) {
     tt.dataset.erg = erg; tt.dataset.room = [...new Set(Work.steps.flatMap(x => [stepTitle(x, false), stepTitle(x, erg)]))].join('\n');
     $('#tSub').dataset.room = [...new Set(Work.steps.map((x, k) => stepSub(k, fmtTime(x.min * 60).replace(/\d/g, '0'))))].join('\n');
+    // the cadence's line too: where the time left is not shown -- a short screen's --, it was the box's widest, and the
+    // box moved by 10 px from a step asking a cadence to one asking none
+    $('#tCad').dataset.room = [...new Set(Work.steps.filter(x => x.f == null && x.w != null && x.cad).map(x => t('plan.cadLine', { c: x.cad })))].join('\n');
   }
   // the steps on the left: three done, the current one, the next ones
   if (planListIdx !== i) {
