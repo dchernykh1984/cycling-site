@@ -45,7 +45,6 @@ $('#mpDelay').addEventListener('change', () => { renderWhen(); renderMP(); });
 $('#mpRaceMode').addEventListener('change', renderRaceOpts);
 $('#mpRaceDraft').addEventListener('change', renderRaceOpts); // categories riding apart need no gap between their starts
 // a workout together's workout -- each rider's own, or one for all -- kept with the settings
-$('#mpPlanFor').value = settings.mpPlanFor === 'all' ? 'all' : 'own';
 // block 2's list drawn again with it: a workout by an FTP the creator has not may be picked for all (renderIcu draws block 3 too)
 $('#mpPlanFor').addEventListener('change', e => { settings.mpPlanFor = e.target.value; saveSettings(); renderIcu(); renderMP(); });
 renderWhen(); // a browser may bring a chosen date and time back with the page
