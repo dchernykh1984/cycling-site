@@ -121,6 +121,11 @@ class SyncTests(ApiTestMixin, TestCase):
         )
         refused = self.post(f"{API}/workouts/{undated.pk}/intervals", {}, user=self.member)
         assert refused.status_code == 422 and "date" in refused.json()["detail"]
+        # the member's calendar is theirs to fill: their mentor does not send (the maintainer, 2026-12-22)
+        refused = self.post(
+            f"{API}/workouts/{undated.pk}/intervals?date=2026-12-25&member={self.member.pk}", {}, self.coach
+        )
+        assert refused.status_code == 403 and not any(call[0] == "POST" for call in self.sent)
         sent = self.post(f"{API}/workouts/{undated.pk}/intervals?date=2026-12-25", {}, user=self.member)
         assert sent.status_code == 200 and sent.json()["date"] == "2026-12-25"
         _method, _url, kwargs = next(call for call in self.sent if call[0] == "POST")

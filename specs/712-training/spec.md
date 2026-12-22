@@ -342,8 +342,9 @@ gone from the ride; the bike's gears stay in its settings.
   the last, counting up as they come, until intervals.icu has nothing older -- each year's answer says whether any
   activity lies before it (one call for activities older than the year with a limit of 1), so a year without rides
   does not end the run --; the result says how many rides came,
-  how many were already there, and why any failed. The coach's reads and sends go through the member's connection,
-  whose key the coach never sees (decision 4).
+  how many were already there, and why any failed. The coach's reads go through the member's connection, whose key the
+  coach never sees (decision 4); sending a workout to intervals.icu is the member's alone -- their calendar is theirs to
+  fill, a coach plans on the site (the maintainer, 2026-12-22) -- and a coach's send is refused.
 - **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum
   heart rate, the 14 peak powers the site's rides keep, the source and the source's id. No track.
 - **FR-712-062**: A ride is one ride however many times it arrives: the site's own virtual ride sent to intervals.icu is
