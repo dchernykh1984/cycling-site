@@ -152,8 +152,8 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    it may be asked by, as the page's filters offer it -- the groups somebody is in, the age groups and the places
    the group's races were run in, with their names (`groups`, `age_groups`, `places`), `GET
    /ratings/participants/{key}` a card (to the admins, with `entered_by_user_id` for an entry made in another name
-   under an account; a race's `competition_id` null to a reader its event is not open to), `GET
-   /ratings/participants/mine` a member's own; the admins read and
+   under an account; a race's `competition_id` null to a reader its event is not open to, as a list row's
+   `last_competition_id`), `GET /ratings/participants/mine` a member's own; the admins read and
    replace the groups and the age groups with `GET`/`PUT /ratings/config`: a group or an age group sent with its
    id keeps it, one left out is deleted, every discipline and kind of event rates in one group at most and the age
    groups cover every age once, the youngest first (422 otherwise). The admin's snippets "Rating groups" and

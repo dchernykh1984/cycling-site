@@ -208,7 +208,8 @@ class ParticipantRowOut(Schema):
     provisional: bool
     starts: int
     last_day: datetime.date
-    last_competition_id: int
+    # null for an event the reader may not see, as a card's (specs/716-invite-only-virtual-rides, FR-008)
+    last_competition_id: int | None
 
 
 class RatingGroupOut(Schema):
@@ -336,6 +337,7 @@ def participants_list(
     location_of_place = next((p for p in places if p.pk == place), None)
     ticked = deepest_chosen({int(part) for part in location.split(",") if part.isdecimal()})
     found = participants.listing(snap, chosen, sex, age_group, ticked or location_of_place, pool, ages=ages)
+    seen = _seen({row.entry.last_competition_id for row in found.rows}, request.auth)
     return ParticipantsOut(
         groups=[RatingGroupOut(id=g.pk, name=localize_field(g, "name")) for g in groups],
         age_groups=[
@@ -358,17 +360,21 @@ def participants_list(
                 provisional=row.entry.provisional,
                 starts=row.entry.starts,
                 last_day=row.entry.last_day,
-                last_competition_id=row.entry.last_competition_id,
+                last_competition_id=row.entry.last_competition_id if row.entry.last_competition_id in seen else None,
             )
             for row in found.rows
         ],
     )
 
 
-def _seen_events(standings: list, user) -> set[int]:
-    """The events of the standings' races the reader may see in a listing (listed_for): one query for them all."""
-    raced = {meta.competition_id for standing in standings for _score, meta in standing.entry.races}
-    return set(listed_for(Competition.objects.filter(pk__in=raced), user).values_list("pk", flat=True))
+def _seen(events: set[int], user) -> set[int]:
+    """Of ``events``, the ones the reader may see in a listing (listed_for), in one query: an invite-only event counts
+    in the rating, its id the people's it is open to (specs/716-invite-only-virtual-rides, FR-008)."""
+    return set(listed_for(Competition.objects.filter(pk__in=events), user).values_list("pk", flat=True))
+
+
+def _raced(standings: list) -> set[int]:
+    return {meta.competition_id for standing in standings for _score, meta in standing.entry.races}
 
 
 def _person_out(person, found: list, seen: set[int]) -> PersonOut:
@@ -412,7 +418,7 @@ def participants_mine(request):
     snap = participants.snapshot()
     people = participants.of_member(snap, request.auth)
     found = participants.standings_of(snap, [person.key for person in people])
-    seen = _seen_events([standing for person in people for standing in found[person.key]], request.auth)
+    seen = _seen(_raced([standing for person in people for standing in found[person.key]]), request.auth)
     return [_person_out(person, found[person.key], seen) for person in people if found[person.key]]
 
 
@@ -428,7 +434,7 @@ def participant(request, key: str):
     if not found:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
     person = snap.people[key]
-    out = _person_out(person, found, _seen_events(found, request.auth))
+    out = _person_out(person, found, _seen(_raced(found), request.auth))
     if person.flagged and roles.at_least(request.auth, roles.MANAGE_RATINGS):
         out.entered_by_user_id = person.owner_id
     return out
