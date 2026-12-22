@@ -74,6 +74,16 @@ def can_delete(user, competition) -> bool:
     return roles.at_least(user, roles.DELETE_PAST_EVENTS) or not competition.is_over
 
 
+def moves_over_event_ahead(user, was_over: bool, competition) -> bool:
+    """Whether an edit by ``user`` below an admin made an event that was over one ahead again -- its days or its place
+    moved --: refused, or its author could delete it after all (``can_delete``, FR-015)."""
+    return was_over and not competition.is_over and not roles.at_least(user, roles.DELETE_PAST_EVENTS)
+
+
+class OverEventMovedAheadError(Exception):
+    """An edit ``moves_over_event_ahead`` refuses, raised to undo what its save had begun."""
+
+
 def _let_in(user) -> Q:
     """Events this signed-in user was let into: by opening the link, or by being registered -- they, or
     a person without an account they look after.

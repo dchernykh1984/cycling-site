@@ -7733,3 +7733,7 @@ msgstr "Вы уверены, что хотите удалить это меро�
 #: calendar_app/templates/calendar_app/detail.html
 msgid "An event that is over is deleted only by an administrator."
 msgstr "Прошедшее мероприятие может удалить только администратор."
+
+#: calendar_app/views.py
+msgid "An event that is over stays over: only an administrator moves it ahead."
+msgstr "Прошедшее мероприятие остаётся прошедшим: перенести его вперёд может только администратор."

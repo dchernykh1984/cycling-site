@@ -87,6 +87,59 @@ class DeletingAnEventOverTests(TestCase):
         self.assertFalse(Competition.objects.get(pk=self.over.pk).is_deleted)
 
 
+class MovingAnEventOverAheadTests(TestCase):
+    """Moved ahead again -- its days, or its place -- an event that was over would be its author's to delete after all:
+    below an admin that is refused (review, cycle 9)."""
+
+    def setUp(self):
+        self.author = make_user("mover", role=User.Role.PARTICIPANT, first_name="Mover", last_name="Rider")
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        self.admin = make_user("admin", role=User.Role.ADMIN, first_name="Admin", last_name="Rider")
+        self.over = make_open_competition(submitted_by=self.author, date_start=_days_from_today(-3))
+
+    def patch(self, user, **fields):
+        return Client().patch(
+            f"/api/v1/competitions/{self.over.pk}",
+            fields,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {user.api_token}",
+        )
+
+    def test_its_author_does_not_move_it_ahead_through_the_api_and_so_does_not_delete_it(self):
+        answer = self.patch(self.author, date_start=_days_from_today(2).isoformat())
+        self.assertEqual(answer.status_code, 403, answer.content)
+        self.assertEqual(Competition.objects.get(pk=self.over.pk).date_start, _days_from_today(-3))
+        gone = Client().delete(
+            f"/api/v1/competitions/{self.over.pk}", HTTP_AUTHORIZATION=f"Bearer {self.author.api_token}"
+        )
+        self.assertEqual(gone.status_code, 403)
+
+    def test_nor_on_its_edit_page(self):
+        client = Client()
+        client.force_login(self.author)
+        payload = {
+            "title_ru": "Moved",
+            "date_start": _days_from_today(2).isoformat(),
+            "materials-TOTAL_FORMS": "0",
+            "materials-INITIAL_FORMS": "0",
+            "materials-MIN_NUM_FORMS": "0",
+            "materials-MAX_NUM_FORMS": "1000",
+        }
+        page = client.post(reverse("competition_edit", args=[self.over.pk]), payload)
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("date_start", page.context["form"].errors)
+        self.assertEqual(Competition.objects.get(pk=self.over.pk).date_start, _days_from_today(-3))
+
+    def test_its_author_still_mends_its_days_in_the_past(self):
+        self.assertEqual(self.patch(self.author, date_start=_days_from_today(-4).isoformat()).status_code, 200)
+
+    def test_an_admin_moves_it_ahead(self):
+        self.admin.api_token = uuid.uuid4()
+        self.admin.save(update_fields=["api_token"])
+        self.assertEqual(self.patch(self.admin, date_start=_days_from_today(2).isoformat()).status_code, 200)
+
+
 class IsOverTests(TestCase):
     """Over once its last day is gone at its place, whatever the day in UTC."""
 

@@ -34,7 +34,13 @@ from calendar_app import schedule as schedules
 from calendar_app.feeds import build_calendar, calendar_response, site_base_url
 from calendar_app.models import Competition, CompetitionScheduleItem, Discipline, EventType
 from calendar_app.tracks import route_track
-from calendar_app.visibility import can_delete, can_manage_or_own, is_public, public_events_q
+from calendar_app.visibility import (
+    can_delete,
+    can_manage_or_own,
+    is_public,
+    moves_over_event_ahead,
+    public_events_q,
+)
 from cycling_site.richtext import MAX_RICH_TEXT_LENGTH, is_too_large
 from locations.models import (
     Level,
@@ -871,6 +877,13 @@ def _refuse_nulls(data: dict) -> None:
         raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, f"{', '.join(nulls)} cannot be null")
 
 
+def _keep_over_event_over(user, was_over: bool, competition: Competition) -> None:
+    """Refuse a patch below an admin that made an event that was over one ahead again: its author could then delete it
+    after all (specs/716-invite-only-virtual-rides, FR-015)."""
+    if moves_over_event_ahead(user, was_over, competition):
+        raise HttpError(HTTPStatus.FORBIDDEN, "An event that is over is moved ahead only by an administrator")
+
+
 @router.patch("/{competition_id}", response=CompetitionDetailOut, auth=auth, summary="Update competition")
 def update_competition(request, competition_id: int, payload: CompetitionPatchIn):
     user = request.auth
@@ -879,6 +892,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
     _require_owner_or_admin(user, competition)
 
     data = payload.dict(exclude_unset=True)
+    was_over = competition.is_over  # before the patch's days and place (moves_over_event_ahead)
 
     if "is_hidden" in data and not roles.at_least(user, roles.Role.ADMIN):
         raise HttpError(HTTPStatus.FORBIDDEN, "Only admins can change visibility")
@@ -902,6 +916,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         # delete/level-change can't bind the competition to a removed or non-venue node.
         with transaction.atomic():
             update_fields = _apply_patch_fields(competition, data, user)
+            _keep_over_event_over(user, was_over, competition)
             _validate_dates(competition.date_start, competition.date_end)
             _validate_title(competition)
             dates_changed = "date_start" in data or "date_end" in data
