@@ -39,3 +39,16 @@ def test_one_weight_a_day():
     WeightEntry.objects.create(user=member, day=day, kg="62.5", where=WeightEntry.Where.TRAINING)
     with pytest.raises(IntegrityError), transaction.atomic():
         WeightEntry.objects.create(user=member, day=day, kg="63.0", where=WeightEntry.Where.RIDE)
+
+
+def test_the_release_finds_every_mentorship_untold_and_a_later_one_is_told():
+    """FR-712-004: the migration adds the flag false for every row there is -- waiting requests too -- and new rows
+    default to true, their consent page naming training."""
+    import importlib
+
+    from accounts.models import ManagedMember
+
+    migration = importlib.import_module("accounts.migrations.0037_managedmember_training_told").Migration
+    added, altered = migration.operations
+    assert added.field.default is False and altered.field.default is True
+    assert ManagedMember._meta.get_field("training_told").default is True
