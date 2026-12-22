@@ -233,6 +233,17 @@ class VirtualEventTests(TestCase):
         self.assertEqual(self._days(), (self._at(2).date(), self._at(5).date()))
         self.assertEqual(list(self.event.schedule.values_list("day", flat=True)), [4])
 
+    def test_an_event_left_with_every_ride_cancelled_opens_none_and_links_no_row(self):
+        # a cancelled ride is nobody's: its link would only say "missing" (specs/716-invite-only-virtual-rides)
+        ride = self._gather(self._at(3))
+        self._cancelled_before_716(ride)
+        page = self.client.get(in_language(reverse("competition_detail", args=[self.event.pk]), "en"))
+        self.assertNotContains(page, "virtual-ride-link")
+        self.assertNotContains(page, f"?group={ride}")
+        bearer = f"Bearer {self.organizer.api_token}"
+        detail = self.client.get(f"/api/v1/competitions/{self.event.pk}", HTTP_AUTHORIZATION=bearer).json()
+        self.assertEqual(detail["virtual_ride_url"], "")
+
     def test_every_ride_cancelled_offers_no_day_past_the_event_s(self):
         self._cancelled_before_716(self._gather(self._at(3)))
         url = f"/api/v1/competitions/{self.event.pk}"

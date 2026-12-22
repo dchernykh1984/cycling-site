@@ -79,7 +79,8 @@ def rides_of(event: Competition) -> list:
 def page_ride(event: Competition) -> int | None:
     """The ride or race the event's page opens ("Go to the virtual ride", the API's ``virtual_ride_url``, its Discord
     room): the one it opens (``virtual_ride``) -- unless that one is cancelled, or a race the event does not hold,
-    while the event holds a race still on: then the first of those. A closed event never lets go of the ride it
+    while the event holds a race still on: then the first of those; None when the one it opens is cancelled and it
+    holds none still on. A closed event never lets go of the ride it
     opens, which would be left with no event and open to all (specs/716-invite-only-virtual-rides); its page opens the
     race it holds all the same."""
     from trainer.models import GroupRide
@@ -90,7 +91,9 @@ def page_ride(event: Competition) -> int | None:
     untimed = opened is not None and opened.kind == GroupRide.Kind.RACE and opened.competition_id != event.pk
     if held and (opened is None or opened.cancelled or untimed):
         return held[0].pk
-    return event.virtual_ride
+    # every ride of an event made before a ride and its event were one cancelled: none to open, a cancelled ride
+    # being nobody's
+    return None if opened is not None and opened.cancelled else event.virtual_ride
 
 
 def attach_rides(events) -> None:
