@@ -54,8 +54,9 @@ Taken with the maintainer on 2026-12-22. Numbers in brackets are the questions t
     and shows it as a line of its own, with the heart rate zones it sets. FTP in watts comes from power alone.
 12. **Weight** [3.12, 9.37]: kept in both places -- the virtual ride's settings and Training -- as one value; every change
     is logged, and Training shows it as a chart from the day of the release. Weight from other services is not read.
-13. **Ready workouts** [3.13-3.15, 44-46, 56, 60]: the site's own, read-only: FTP tests (the ramp test, 20 minutes,
-    2 x 8 minutes and other popular protocols), base workouts (recovery, endurance, tempo, sweet spot, VO2max,
+13. **Ready workouts** [3.13-3.15, 44-46, 56, 60]: the site's own, read-only: FTP tests (the popular three, each with
+    its rule: the ramp test, 20 minutes, 2 x 8 minutes; a test the owner adds later takes one of these rules, or none
+    and then proposes nothing, saying so), base workouts (recovery, endurance, tempo, sweet spot, VO2max,
     sprints) and workouts by cadence and gears for riders without a smart trainer (named for what they are, never as
     a lesser kind). "Take it" copies one into the member's own list. The first set comes with the code (a data
     migration: popular workouts, not live content -- an exception to the rule of 2026-10-31); the site owner adds,
