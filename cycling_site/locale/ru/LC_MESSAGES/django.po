@@ -3996,10 +3996,6 @@ msgstr "набор высоты"
 msgid "in the saddle"
 msgstr "в седле"
 
-#: accounts/templates/accounts/profile.html:258
-msgid "Best times"
-msgstr "Лучшее время"
-
 #: accounts/templates/accounts/profile.html:261
 msgid "Time"
 msgstr "Время"
@@ -4007,10 +4003,6 @@ msgstr "Время"
 #: accounts/templates/accounts/profile.html:261
 msgid "Attempts"
 msgstr "Попыток"
-
-#: accounts/templates/accounts/profile.html:274
-msgid "Peak power"
-msgstr "Пиковая мощность"
 
 #: accounts/templates/accounts/profile.html:276
 msgid "5 s"
@@ -4067,16 +4059,6 @@ msgstr "Найти"
 msgid "demo"
 msgstr "демо"
 
-#: accounts/templates/accounts/profile.html:292
-msgid ""
-"Rides you finish on the virtual ride page are saved here, with your best "
-"times and peak power. Rides in demo mode are kept but never count as "
-"records."
-msgstr ""
-"Заезды, которые вы завершили на странице виртуальной езды, сохраняются здесь"
-" вместе с лучшим временем и пиковой мощностью. Заезды в демо-режиме хранятся"
-" в истории, но рекордами не считаются."
-
 #: api/endpoints/virtual_ride.py:288
 msgid "You already have a group race waiting to start"
 msgstr "У вас уже есть групповая гонка, которая ждёт старта"
@@ -4124,15 +4106,6 @@ msgstr "Настраивает заезд"
 #: trainer/models.py:97
 msgid "Riding"
 msgstr "Едет"
-
-#: accounts/templates/accounts/profile.html:266
-#: accounts/templates/accounts/profile.html:276
-#: accounts/templates/accounts/profile.html:277
-#: accounts/templates/accounts/profile.html:278
-#: accounts/templates/accounts/profile.html:279
-msgctxt "watts"
-msgid "W"
-msgstr "Вт"
 
 #: accounts/templates/accounts/profile.html:301
 msgid ""
@@ -4197,10 +4170,6 @@ msgid "Registrations and photos"
 msgstr "Заявки и фото"
 
 #, python-format
-msgid "Let %(name)s manage your registrations and photos?"
-msgstr "%(name)s просит разрешения управлять вашими заявками и фото"
-
-#, python-format
 msgid "%(name)s will be able to register you for events, change and cancel your registrations, and see your race photos and mark them \"This is me\" or \"Not me\"."
 msgstr "%(name)s сможет регистрировать вас на мероприятия, менять и отменять ваши заявки, видеть ваши фото со стартов и отмечать на них «Это я» или «Не я»."
 
@@ -4238,14 +4207,8 @@ msgstr "В личный кабинет"
 msgid "Your request is waiting for %(name)s to accept it."
 msgstr "Запрос отправлен и ждёт, пока его примет %(name)s."
 
-msgid "Who may manage my registrations and photos"
-msgstr "Кто может управлять моими заявками и фото"
-
 msgid "Waiting for confirmation"
 msgstr "Ждёт подтверждения"
-
-msgid "Take back this person's right to manage your registrations and photos?"
-msgstr "Забрать у этого человека право управлять вашими заявками и фото?"
 
 msgctxt "a person from a list"
 msgid "Remove"
@@ -7706,34 +7669,619 @@ msgstr "Заезды"
 msgid "Nobody rode the virtual ride in this period."
 msgstr "За этот период никто не катался в виртуальном заезде."
 
-#: ratings/templates/ratings/person.html
-msgid "A closed event"
-msgstr "Закрытое мероприятие"
+#: accounts/templates/accounts/_my_managers.html:8
+msgid "Who may manage my registrations, photos and training"
+msgstr "Кто может управлять моими заявками, фото и тренировками"
 
-#: calendar_app/templates/calendar_app/detail.html
-msgid "The Discord room is open to everyone on the club's server: the site only hides its link from those the event is closed to."
-msgstr "Комната в Discord открыта для всех на сервере клуба: сайт лишь скрывает ссылку на неё от тех, кому мероприятие закрыто."
+#: accounts/templates/accounts/_my_managers.html:14
+#: training/templates/training/training.html:14
+msgid ""
+"Your mentor now handles your training too, besides your registrations and "
+"photos: they plan your workouts and see your progress and records. If you do "
+"not want that, end the mentorship in your profile."
+msgstr ""
+"Теперь ваш наставник ведёт не только ваши заявки и фото, но и тренировки: "
+"составляет вам тренировки и видит ваш прогресс и рекорды. Если вы этого не "
+"хотите, прекратите наставничество в личном кабинете."
 
-#: calendar_app/views.py
-msgid "This ride already has its event."
-msgstr "У этого заезда уже есть мероприятие."
+#: accounts/templates/accounts/_my_managers.html:15
+#: training/templates/training/training.html:15
+msgid "Got it"
+msgstr "Понятно"
 
-#: api/endpoints/virtual_ride.py
-msgid "Cancelling it deletes the event \"%(title)s\" from the calendar: it is its last ride."
-msgstr "Отмена удалит мероприятие «%(title)s» из календаря: это его последний заезд."
+#: accounts/templates/accounts/_my_managers.html:23
+msgid ""
+"Take back this person's right to manage your registrations, photos and "
+"training?"
+msgstr ""
+"Забрать у этого человека право управлять вашими заявками, фото и "
+"тренировками?"
 
-#: api/endpoints/virtual_ride.py
-msgid "Only who may delete the event can cancel its last ride: the event goes with it."
-msgstr "Отменить последний заезд мероприятия может только тот, кто может его удалить: мероприятие удалится вместе с ним."
+#: accounts/templates/accounts/managing_join.html:14
+#, python-format
+msgid "Let %(name)s manage your registrations, photos and training?"
+msgstr ""
+"%(name)s просит разрешения управлять вашими заявками, фото и тренировками"
 
-#: calendar_app/templates/calendar_app/detail.html
-msgid "Are you sure you want to delete this event? Its virtual rides and races are cancelled with it."
-msgstr "Вы уверены, что хотите удалить это мероприятие? Его виртуальные заезды и гонки отменятся вместе с ним."
+#: accounts/templates/accounts/managing_join.html:16
+#, python-format
+msgid ""
+"%(name)s will also plan your workouts and see your progress and records in "
+"Training."
+msgstr ""
+"%(name)s также сможет составлять вам тренировки и видеть ваш прогресс и "
+"рекорды в разделе «Тренировки»."
 
-#: calendar_app/templates/calendar_app/detail.html
-msgid "An event that is over is deleted only by an administrator."
-msgstr "Прошедшее мероприятие может удалить только администратор."
+#: accounts/templates/accounts/profile.html:302
+msgid "Records and progress in Training"
+msgstr "Рекорды и прогресс в «Тренировках»"
 
-#: calendar_app/views.py
-msgid "An event that is over stays over: only an administrator moves it ahead."
-msgstr "Прошедшее мероприятие остаётся прошедшим: перенести его вперёд может только администратор."
+#: accounts/templates/accounts/profile.html:314
+msgid ""
+"Rides you finish on the virtual ride page are saved here, and their records "
+"go to Training. Rides in demo mode are kept but never count as records."
+msgstr ""
+"Заезды, которые вы завершаете на странице виртуального заезда, сохраняются "
+"здесь, а их рекорды попадают в «Тренировки». Заезды в демо-режиме "
+"сохраняются, но рекордами не считаются."
+
+#: cycling_site/templates/base.html:135 skins/orange/templates/base.html:140
+#: skins/ubt-dark/templates/base.html:146 training/models.py:219
+#: training/templates/training/training.html:10 training/views.py:63
+msgid "Training"
+msgstr "Тренировки"
+
+#: training/own_plan.py:108
+msgid "Moved from the virtual ride's own plan."
+msgstr "Перенесено из собственного плана виртуального заезда."
+
+#: training/own_plan.py:110
+#, python-format
+msgid "Values held to the editor's bounds: %(n)s."
+msgstr "Значений приведено к границам редактора: %(n)s."
+
+#: training/own_plan.py:112
+#, python-format
+msgid "Steps left out (unreadable, or past the limits): %(n)s."
+msgstr "Шагов пропущено (не читаются или выходят за пределы): %(n)s."
+
+#: training/models.py:26 training/words.py:50
+msgid "Not a test"
+msgstr "Не тест"
+
+#: training/models.py:27
+msgid "Ramp test: 75% of the best minute"
+msgstr "Рамп-тест: 75% лучшей минуты"
+
+#: training/models.py:28
+msgid "20 minutes: 95% of the 20 minutes"
+msgstr "20 минут: 95% этих 20 минут"
+
+#: training/models.py:29
+msgid "2 x 8 minutes: 90% of the better 8 minutes"
+msgstr "2 × 8 минут: 90% лучших 8 минут"
+
+#: training/models.py:38
+msgid "FTP tests"
+msgstr "Тесты FTP"
+
+#: training/models.py:39
+msgid "Base"
+msgstr "Базовые"
+
+#: training/models.py:40
+msgid "By cadence and gears"
+msgstr "По каденсу и передачам"
+
+#: training/models.py:62
+msgid "Composed"
+msgstr "Составлена"
+
+#: training/models.py:63
+msgid "A ready workout"
+msgstr "Готовая тренировка"
+
+#: training/models.py:64
+msgid "intervals.icu"
+msgstr "intervals.icu"
+
+#: training/models.py:65
+msgid "The virtual ride's own plan"
+msgstr "Собственный план виртуального заезда"
+
+#: training/models.py:170
+msgid "Estimate"
+msgstr "Оценка"
+
+#: training/models.py:171
+msgid "Test"
+msgstr "Тест"
+
+#: training/models.py:172
+msgid "Another service"
+msgstr "Другой сервис"
+
+#: training/models.py:173
+msgid "Accepted"
+msgstr "Принято"
+
+#: training/models.py:218
+msgid "The virtual ride's settings"
+msgstr "Настройки виртуального заезда"
+
+#: training/models.py:220
+msgid "The API"
+msgstr "API"
+
+#: training/own_plan.py:107
+msgid "My plan"
+msgstr "Мой план"
+
+#: training/templates/training/training.html:22
+msgid "Whose training"
+msgstr "Чьи тренировки"
+
+#: training/templates/training/training.html:24
+msgid "My own"
+msgstr "Мои"
+
+#: training/templates/training/training.html:32
+msgid "Parts of Training"
+msgstr "Разделы тренировок"
+
+#: training/templates/training/training.html:36
+msgctxt "the Training page's part"
+msgid "Plan"
+msgstr "План"
+
+#: training/templates/training/training.html:36
+msgid "Progress"
+msgstr "Прогресс"
+
+#: training/templates/training/training.html:36
+msgid "Records"
+msgstr "Рекорды"
+
+#: training/templates/training/training.html:46 training/words.py:12
+msgid "Loading..."
+msgstr "Загрузка..."
+
+#: training/templates/training/training.html:47
+msgid "Training needs JavaScript in your browser."
+msgstr "Для тренировок нужен JavaScript в браузере."
+
+#: training/words.py:13
+#, python-format
+msgid "Something went wrong: %(why)s"
+msgstr "Что-то пошло не так: %(why)s"
+
+#: training/words.py:20
+msgid "Day"
+msgstr "День"
+
+#: training/words.py:21
+msgid "Nothing here yet."
+msgstr "Здесь пока ничего нет."
+
+#: training/words.py:23
+msgid "New workout"
+msgstr "Новая тренировка"
+
+#: training/words.py:24
+msgid "Ready workouts"
+msgstr "Готовые тренировки"
+
+#: training/words.py:25
+msgid "Load a plan file"
+msgstr "Загрузить файл плана"
+
+#: training/words.py:26
+#, python-format
+msgid "Taken in from the plan file: %(n)s"
+msgstr "Добавлено из файла плана: %(n)s"
+
+#: training/words.py:27
+msgid "From intervals.icu"
+msgstr "Из intervals.icu"
+
+#: training/words.py:28
+msgid "By day"
+msgstr "По дням"
+
+#: training/words.py:29
+msgid "Without a day"
+msgstr "Без даты"
+
+#: training/words.py:30
+msgid "No workouts yet: make one, or take a ready one."
+msgstr "Тренировок пока нет: составьте свою или возьмите готовую."
+
+#: training/words.py:31
+msgctxt "a workout's status"
+msgid "planned"
+msgstr "запланирована"
+
+#: training/words.py:32
+msgctxt "a workout's status"
+msgid "done"
+msgstr "выполнена"
+
+#: training/words.py:33
+msgctxt "a workout's status"
+msgid "done early"
+msgstr "выполнена раньше"
+
+#: training/words.py:34
+msgctxt "a workout's status"
+msgid "done late"
+msgstr "выполнена позже"
+
+#: training/words.py:35
+msgctxt "a workout's status"
+msgid "missed"
+msgstr "пропущена"
+
+#: training/words.py:36
+#, python-format
+msgid "ridden: %(n)s"
+msgstr "выполнена раз: %(n)s"
+
+#: training/words.py:37
+#, python-format
+msgid "TSS %(n)s"
+msgstr "TSS %(n)s"
+
+#: training/words.py:38
+msgid "By FTP: rides once there is an FTP"
+msgstr "По FTP: поедет, когда будет FTP"
+
+#: training/words.py:40
+msgid "Send to intervals.icu"
+msgstr "Отправить в intervals.icu"
+
+#: training/words.py:41
+msgid "In intervals.icu"
+msgstr "В intervals.icu"
+
+#: training/words.py:42
+msgid "Copy to a member"
+msgstr "Скопировать участнику"
+
+#: training/words.py:44
+#, python-format
+msgid "Delete the workout %(name)s?"
+msgstr "Удалить тренировку %(name)s?"
+
+#: training/words.py:45
+msgid "Take"
+msgstr "Взять"
+
+#: training/words.py:47
+msgid "Add a ready workout"
+msgstr "Добавить готовую тренировку"
+
+#: training/words.py:48
+msgid "Group"
+msgstr "Группа"
+
+#: training/words.py:49
+msgid "FTP test"
+msgstr "Тест FTP"
+
+#: training/words.py:51
+msgid "Planned in intervals.icu"
+msgstr "Запланировано в intervals.icu"
+
+#: training/words.py:52
+msgid "Bring here"
+msgstr "Перенести сюда"
+
+#: training/words.py:53
+msgid "Already here"
+msgstr "Уже здесь"
+
+#: training/words.py:54
+msgid "Connect intervals.icu in your profile first."
+msgstr "Сначала подключите intervals.icu в личном кабинете."
+
+#: training/words.py:60
+msgid "Kind"
+msgstr "Вид"
+
+#: training/words.py:61
+msgctxt "a workout step"
+msgid "Power"
+msgstr "Мощность"
+
+#: training/words.py:62
+msgctxt "a workout step"
+msgid "Ramp"
+msgstr "Плавно"
+
+#: training/words.py:63
+msgctxt "a workout step"
+msgid "Free"
+msgstr "Свободно"
+
+#: training/words.py:64
+msgctxt "a workout step"
+msgid "Gear"
+msgstr "Передача"
+
+#: training/words.py:65
+msgctxt "a workout step"
+msgid "Block"
+msgstr "Блок"
+
+#: training/words.py:66
+msgid "Length"
+msgstr "Длительность"
+
+#: training/words.py:67
+msgid "Minutes"
+msgstr "Минуты"
+
+#: training/words.py:68
+msgid "Metres"
+msgstr "Метры"
+
+#: training/words.py:69
+msgid "Until the rider goes on"
+msgstr "Пока не перейдёте дальше"
+
+#: training/words.py:70
+msgid "Power in"
+msgstr "Мощность в"
+
+#: training/words.py:71
+msgid "Watts"
+msgstr "Ватты"
+
+#: training/words.py:72
+msgid "% of FTP"
+msgstr "% от FTP"
+
+#: training/words.py:73
+msgid "up to"
+msgstr "до"
+
+#: training/words.py:74
+msgctxt "a ramp"
+msgid "From"
+msgstr "От"
+
+#: training/words.py:75
+msgctxt "a ramp"
+msgid "To"
+msgstr "До"
+
+#: training/words.py:76
+msgid "Cadence, rpm"
+msgstr "Каденс, об/мин"
+
+#: training/words.py:77
+msgid "Heart rate, bpm"
+msgstr "Пульс, уд/мин"
+
+#: training/words.py:78
+msgid "Part"
+msgstr "Часть"
+
+#: training/words.py:79
+msgid "Not said"
+msgstr "Не указана"
+
+#: training/words.py:80
+msgid "Warm-up"
+msgstr "Разминка"
+
+#: training/words.py:81
+msgid "Interval"
+msgstr "Интервал"
+
+#: training/words.py:82
+msgid "Rest"
+msgstr "Отдых"
+
+#: training/words.py:83
+msgid "Cool-down"
+msgstr "Заминка"
+
+#: training/words.py:84
+msgid "Step name"
+msgstr "Название шага"
+
+#: training/words.py:85
+msgid "Cues"
+msgstr "Подсказки"
+
+#: training/words.py:86
+msgid "Add a cue"
+msgstr "Добавить подсказку"
+
+#: training/words.py:87
+msgid "Second"
+msgstr "Секунда"
+
+#: training/words.py:88
+msgid "Words"
+msgstr "Текст"
+
+#: training/words.py:89
+msgid "Add a step"
+msgstr "Добавить шаг"
+
+#: training/words.py:90
+msgid "Add a block"
+msgstr "Добавить блок"
+
+#: training/words.py:91
+msgid "Times"
+msgstr "Повторов"
+
+#: training/words.py:93
+msgid "Up"
+msgstr "Выше"
+
+#: training/words.py:94
+msgid "Down"
+msgstr "Ниже"
+
+#: training/words.py:95
+msgid "Chainring"
+msgstr "Передняя звезда"
+
+#: training/words.py:96
+msgid "Sprocket"
+msgstr "Задняя звезда"
+
+#: training/words.py:97
+#, python-format
+msgid "In %(language)s"
+msgstr "На языке: %(language)s"
+
+#: training/words.py:99
+msgid "FTP"
+msgstr "FTP"
+
+#: training/words.py:100
+#, python-format
+msgid "FTP now: %(w)s W"
+msgstr "FTP сейчас: %(w)s Вт"
+
+#: training/words.py:101
+msgid "No FTP yet: ride an FTP test from the ready workouts."
+msgstr "FTP пока нет: проедьте тест FTP из готовых тренировок."
+
+#: training/words.py:102
+#, python-format
+msgid "Proposed: %(w)s W"
+msgstr "Предложено: %(w)s Вт"
+
+#: training/words.py:104
+msgid "Watts per kilogram"
+msgstr "Ватт на килограмм"
+
+#: training/words.py:105
+msgctxt "an FTP"
+msgid "estimate"
+msgstr "оценка"
+
+#: training/words.py:106
+msgctxt "an FTP"
+msgid "test"
+msgstr "тест"
+
+#: training/words.py:107
+msgctxt "an FTP"
+msgid "from a service"
+msgstr "из сервиса"
+
+#: training/words.py:108
+msgctxt "an FTP"
+msgid "accepted"
+msgstr "принято"
+
+#: training/words.py:109
+msgid "Threshold heart rate"
+msgstr "Пороговый пульс"
+
+#: training/words.py:110
+msgid "Heart rate zones"
+msgstr "Пульсовые зоны"
+
+#: training/words.py:111
+#, python-format
+msgid "Zone %(n)s"
+msgstr "Зона %(n)s"
+
+#: training/words.py:112
+msgid "Weight"
+msgstr "Вес"
+
+#: training/words.py:113
+msgid "kg"
+msgstr "кг"
+
+#: training/words.py:115
+msgid "Weekly volume"
+msgstr "Объём за неделю"
+
+#: training/words.py:118
+msgid "Hours"
+msgstr "Часы"
+
+#: training/words.py:119
+msgid "Kilometres"
+msgstr "Километры"
+
+#: training/words.py:120
+msgid "Climb, m"
+msgstr "Набор, м"
+
+#: training/words.py:121
+msgid "Kilocalories"
+msgstr "Килокалории"
+
+#: training/words.py:122
+msgid "estimate"
+msgstr "оценка"
+
+#: training/words.py:123
+msgid "Fetch the whole history"
+msgstr "Загрузить всю историю"
+
+#: training/words.py:124
+msgid ""
+"The power curves of past years need the whole history from intervals.icu."
+msgstr "Для кривых мощности прошлых лет нужна вся история из intervals.icu."
+
+#: training/words.py:125
+#, python-format
+msgid "%(year)s: %(came)s new, %(already)s already here"
+msgstr "%(year)s: новых %(came)s, уже были %(already)s"
+
+#: training/words.py:126
+msgid "The whole history is here."
+msgstr "Вся история загружена."
+
+#: training/words.py:127
+#, python-format
+msgid "From intervals.icu: %(came)s new rides."
+msgstr "Из intervals.icu: новых заездов %(came)s."
+
+#: training/words.py:129
+msgid "Route records"
+msgstr "Рекорды маршрутов"
+
+#: training/words.py:133
+msgid "Best average power, W"
+msgstr "Лучшая средняя мощность, Вт"
+
+#: training/words.py:134
+msgid "Peak powers"
+msgstr "Пиковая мощность"
+
+#: training/words.py:135
+msgid "Effort"
+msgstr "Отрезок"
+
+#: training/words.py:136
+msgid "Power curves by year"
+msgstr "Кривые мощности по годам"
+
+#: training/words.py:138
+msgid "3D"
+msgstr "3D"
+
+#: training/words.py:139
+msgid "2D"
+msgstr "2D"
+
+#: training/templates/training/training.html:42
+msgid ""
+"The plan kept in your virtual ride's settings could not be read: no workout "
+"was made from it."
+msgstr ""
+"План, сохранённый в настройках виртуального заезда, не удалось прочитать: "
+"тренировка из него не создана."
