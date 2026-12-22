@@ -934,7 +934,9 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
                 # rows, it reaches the last of them; a patch of anything else leaves its days -- those made before
                 # #614 are the one-off catch-up's to move (FR-014)
                 competition.follow_rides()
-            # last: its days as its fields, its place, its own rows and its rides now make them
+            # last: its days as its fields, its place, its own rows and its rides now make them.
+            # shortcut: refused here, a picture its rides' start drew again for its new days stays on the disk, named
+            # by no row; drop it on this refusal if one is ever seen
             _keep_over_event_over(user, was_over, competition)
     except LocationConflictError:
         raise HttpError(HTTPStatus.CONFLICT, "Location is no longer usable for a competition") from None
