@@ -239,8 +239,20 @@ def test_a_mistaken_weight_entry_is_deleted_on_progress(page: Page, live_server,
     _open(page, live_server, member, "progress/")
     page.get_by_text("Weight entries").click()
     mistaken = page.get_by_role("row").filter(has_text="86.5")
+    asked = []
+
+    def not_after_all(dialog):
+        asked.append(dialog.message)
+        dialog.dismiss()
+
+    page.once("dialog", not_after_all)
+    mistaken.get_by_role("button", name="Delete").click()  # asked first, as a workout's delete is (review)
+    assert asked == [f"Delete the weight entry of {today + datetime.timedelta(days=1)}?"], asked
+    assert WeightEntry.objects.filter(user=member).count() == 2  # not that one after all
+    page.once("dialog", lambda dialog: dialog.accept())
     mistaken.get_by_role("button", name="Delete").click()
     expect(page.get_by_role("row").filter(has_text="86.5")).to_have_count(0)  # Progress drawn again without it
+    expect(page.get_by_role("row").filter(has_text="68.5").first).to_be_visible()  # the list still open
     assert [float(e.kg) for e in WeightEntry.objects.filter(user=member)] == [68.5]
     _nothing_off_the_edge(page)
 

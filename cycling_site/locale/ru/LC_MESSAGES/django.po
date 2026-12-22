@@ -8348,6 +8348,11 @@ msgstr "Да, записать"
 msgid "Weight entries"
 msgstr "Записи веса"
 
+#: training/words.py:117
+#, python-format
+msgid "Delete the weight entry of %(day)s?"
+msgstr "Удалить запись веса за %(day)s?"
+
 #: training/words.py:119
 msgctxt "heart rate"
 msgid "bpm"

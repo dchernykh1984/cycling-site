@@ -8330,6 +8330,11 @@ msgstr "Иә, жазу"
 msgid "Weight entries"
 msgstr "Салмақ жазбалары"
 
+#: training/words.py:117
+#, python-format
+msgid "Delete the weight entry of %(day)s?"
+msgstr "%(day)s күнгі салмақ жазбасын жою керек пе?"
+
 #: training/words.py:119
 msgctxt "heart rate"
 msgid "bpm"

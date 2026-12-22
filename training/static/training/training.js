@@ -386,6 +386,7 @@
     holder.appendChild(el('details', { class: 'mb-3' }, [el('summary', { text: say('as_table') }), table([say('day')].concat(names), points.map(function (p) { return p.map(function (v) { return v === null || v === undefined ? '' : String(v); }); }))]));
     return holder;
   }
+  var entriesOpen = false; // the weight entries' list, open again after a delete from it
   function progress() {
     // the week's read from intervals.icu: asked a moment ago (429) it says nothing, failed it says why -- either way the
     // rest of Progress is drawn (review)
@@ -440,10 +441,16 @@
           } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') })]));
         }
         main.appendChild(chart(p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')]));
-        if (entries.length) main.appendChild(el('details', { class: 'mb-3' }, [el('summary', { text: say('weight_entries') }),
+        // a delete asks first, as a workout's does, and the list stays open for the next one (review)
+        if (entries.length) main.appendChild(el('details', { class: 'mb-3', open: entriesOpen }, [el('summary', { text: say('weight_entries') }),
           table([say('day'), say('weight') + ', ' + say('kg'), ''], entries.slice().sort(function (a, b) { return a.day < b.day ? 1 : -1; }).map(function (entry) {
-            return [entry.day, String(entry.kg), button(say('delete'), function () { api('/weight/' + entry.id, { method: 'DELETE', own: true }).then(progress).catch(failed); }, 'btn-outline-danger')];
+            return [entry.day, String(entry.kg), button(say('delete'), function () {
+              if (!window.confirm(say('confirm_delete_weight', { day: entry.day }))) return;
+              entriesOpen = true;
+              api('/weight/' + entry.id, { method: 'DELETE', own: true }).then(progress).catch(failed);
+            }, 'btn-outline-danger')];
           }))]));
+        entriesOpen = false;
         // the weekly volume
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('volume') }));
         // hours alone on the chart: kilometres on the same axis flattened them; every sum is in the table

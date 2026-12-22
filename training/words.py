@@ -114,6 +114,7 @@ def words() -> dict[str, str]:
         "weight_confirm": _("Is your weight %(kg)s kg, as the virtual ride keeps it?"),
         "weight_yes": _("Yes, log it"),
         "weight_entries": _("Weight entries"),
+        "confirm_delete_weight": _("Delete the weight entry of %(day)s?"),
         "kg": _("kg"),
         # units, in the page's language (review): watts, beats a minute, an effort's length
         "w": pgettext("watts", "W"),
