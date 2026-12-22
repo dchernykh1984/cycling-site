@@ -193,7 +193,8 @@ function startRace() {
     spawnBots(planMode || freeMode || groupRide ? 0 : +settings.bots, settings.level, world.S0);
     Work.active = false;
     const plan = planMode ? planToRide() : null, first = plan && plan.steps[0];
-    if (plan) Work.start(plan.steps, plan.cues, plan.name);
+    if (plan) Work.start(plan.steps, plan.name);
+    Work.from = plan ? plan.from : {}; // the workout ridden, for the ride's save (Training, FR-712-032)
     // the own plan starts on its first step's gear; any other ride, a workout by power too, on a middle one
     if (first && first.f != null) { gearF = first.f; gearR = first.r; } else { gearF = bikeF().length; gearR = Math.ceil(bikeR().length / 2); }
     const told = shifterGear(); if (told) rideGear(told); // a shifter's gear is ridden from the start, whatever the plan's
