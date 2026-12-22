@@ -94,7 +94,8 @@ function mpFillFrom(g, day, time) {
   // its wind, in the setup's whole metres a second and eight directions
   const w = groupWind(g);
   settings.wind = w ? { on: true, from: WIND_STEP_DEG * (Math.round(w.from / WIND_STEP_DEG) % (360 / WIND_STEP_DEG)), ms: Math.round(clamp(w.ms, 1, +$('#windMs').max)) } : Object.assign({}, settings.wind, { on: false });
-  settings.mode = race ? 'race' : 'free'; settings.mpEvent = true; $('#mpEvent').checked = true;
+  // gathered in the mode of its kind: a race's race, a workout together's workout, a ride's free ride
+  settings.mode = race ? 'race' : g.kind === 'plan' ? 'plan' : 'free'; settings.mpEvent = true; $('#mpEvent').checked = true;
   if (race) {
     $('#mpRaceMode').value = g.mode === 'itt' ? 'itt' : 'group'; $('#mpRaceGap').value = g.group_gap_s || 0; $('#mpRaceInterval').value = g.itt_interval_s || 30;
     $('#mpRaceDraft').checked = g.draft_between_groups !== false; $('#mpRaceGhosts').checked = !!g.show_ghosts;
