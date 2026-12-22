@@ -130,11 +130,12 @@ their cues with them, and an edited step's length moves only its own cues (a .zw
 | `POST /notice/seen` | the member (closes the mentor notice, FR-712-004) |
 
 Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (the
-dated ones from yesterday on and the 100 undated ones changed last, each with its steps expanded and in watts and the
-FTP used, so a copy of the list rides offline), `GET /workouts/{id}` (the same for one),
+dated ones from yesterday to today + 8 by the site's own date -- every rider's eight days fall inside it -- and the 100
+undated ones changed last, each with its steps expanded and in watts and the FTP used, so a copy of the list rides
+offline; a coach's months ahead stay out of it), `GET /workouts/{id}` (the same for one),
 `GET /ready` (with every ready workout's steps), `GET /ready/{id}` -- these two open to guests too (`auth=None`: ready workouts are the site's, no one's
 data), so a guest's ride lists and rides them --, `GET /ftp`. The list
-takes no date: it answers every workout from yesterday on and the undated ones, and the page picks today's eight days by
+takes no date: it answers that window and the undated ones, and the page picks today's eight days by
 the rider's own calendar -- so its address is the same every day and the app's copy of it serves offline. The app keeps
 copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), and `trainer/protocol.py`
 `APP_FEATURES` gains `training`.
