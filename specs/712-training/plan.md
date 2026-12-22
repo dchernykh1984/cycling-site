@@ -139,9 +139,10 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   from the test ride's own peaks -- only a test ridden with measured power; on estimated power or in demo mode it
   proposes nothing and the results say why.
 - **Proposals (FR-712-041)**: proposed when |new - accepted| / accepted > 1%; accepting writes an `accepted` value.
-- **Threshold heart rate (FR-712-043)**: 0.95 x mean HR over the best 20 minutes of power, when that 20-minute power
-  is at least 0.9 x the accepted FTP (or the estimate). Research R2 checks the factor against the published 20-minute
-  test practice before it ships.
+- **Threshold heart rate (FR-712-043)**: 0.95 x mean HR over the best 20 minutes of power (`VirtualRide.peak_20m_hr`,
+  worked out from the ride's track on save), when that 20-minute power is at least 0.9 x the accepted FTP (or the
+  estimate); the site's own rides only -- a service ride's sums have no heart rate over a stretch, and no stream is
+  read. Research R2 checks the factor against the published 20-minute test practice before it ships.
 - **Calories (FR-712-071)**: measured power: kJ as kcal; else the source's `calories`; else Keytel (2005) with heart
   rate, age (profile birth date), sex (profile gender) and weight (log at the ride's date); else none.
 - **Dedup (FR-712-062)**: a service ride is the site's own when its id is in `trainer.IntervalsUpload`; else two rides

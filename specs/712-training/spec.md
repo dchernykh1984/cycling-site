@@ -215,9 +215,10 @@ gone from the ride; the bike's gears stay in its settings.
   or their coach accepts it. Until one is accepted, intervals.icu's FTP, if connected, is the starting value.
 - **FR-712-042**: FTP from another service within 10% of the site's latest estimate is shown on the FTP chart as a
   point marked with its source; further off, it is not shown.
-- **FR-712-043**: A hard ride with heart rate updates the threshold heart rate estimate -- 95% of the mean heart rate
-  over its best 20 minutes of power when that effort is at least 90% of the FTP (NEEDS VERIFICATION in the plan) --
-  shown as a line of its own, with the zones it sets.
+- **FR-712-043**: A hard ride of the site's own with heart rate updates the threshold heart rate estimate -- 95% of the
+  mean heart rate over its best 20 minutes of power when that effort is at least 90% of the FTP (NEEDS VERIFICATION in
+  the plan) -- shown as a line of its own, with the zones it sets. Rides from services do not count here: their sums
+  carry no heart rate over a stretch of the ride, and their streams are not read.
 
 ### Weight
 
