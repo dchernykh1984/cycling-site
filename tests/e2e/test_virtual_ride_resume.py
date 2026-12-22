@@ -150,6 +150,11 @@ def test_a_workout_together_comes_back_on_from_its_step_not_over_from_its_first(
     page.evaluate(_UNDER_WAY, 3020)
     page.evaluate("() => { MP.groups[0].kind = 'plan'; }")
     page.evaluate(_KEPT, 9)
+    # the workout the rider picked (js/workouts.js): two steps of ten minutes by power
+    page.evaluate(
+        "() => { globalThis.planToRide = () => ({ name: 'Tempo', from: {}, steps: [{ min: 10, w: 150, cues: [] }, "
+        "{ min: 10, w: 200, cues: [] }] }); }"
+    )
     steps = page.evaluate("planToRide().steps.length")
     page.evaluate(
         """n => { const kept = JSON.parse(localStorage.getItem('virtual-ride:resume'));
