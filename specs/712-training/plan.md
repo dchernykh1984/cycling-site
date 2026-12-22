@@ -41,7 +41,7 @@ its plan becomes a workout.
 | I Facts from their source | FTP, threshold heart rate and calories are computed by stated formulas from recorded rides; nothing is invented for the weight chart before the release (spec FR-712-051) |
 | II Maintainer's decisions | not merged by the agent; decisions recorded in spec |
 | III Tests | unit tests for models, rules, formulas, sync, files and the API; e2e for the page on phone and desktop, the coach, the ride's plan screen |
-| IV Languages | menu, page, e-mails none, ride texts in ru/kk/en; ready workouts' names, descriptions and cue texts per language (modeltranslation); a member's own workout name is their words in one language (recorded exception, as a comment is) |
+| IV Languages | menu, page, e-mails none, ride texts in ru/kk/en; ready workouts' names and descriptions per language (modeltranslation) and cue texts per language inside their steps' JSON; a member's own workout name is their words in one language (recorded exception, as a comment is) |
 | V Small commits | one commit per change; review cycles per the maintainer's loop |
 | VI Anyone, anywhere | the sport is data (`calendar_app.DisciplineCategory`); services listed from what is connected; no city, unit or provider written in as a default |
 | VII API | `/api/v1/training/` for every member and coach action; the owner's ready-workout editing too |
