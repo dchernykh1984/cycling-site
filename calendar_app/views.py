@@ -96,6 +96,7 @@ from .seo import sports_event
 from .share import chat_text, day_heading, day_label, place_words
 from .tracks import route_track
 from .visibility import (
+    OverEventMovedAheadError,
     awaiting_review,
     can_delete,
     can_manage_or_own,
@@ -105,6 +106,7 @@ from .visibility import (
     listed_events,
     manages,
     moderates,
+    moves_over_event_ahead,
     own_copy,
     public_events,
 )
@@ -2302,6 +2304,19 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         )
 
 
+def _keep_over_event_over(user, was_over: bool, comp) -> None:
+    """Refuse an edit below an admin that made an event that was over one ahead again (FR-015)."""
+    if moves_over_event_ahead(user, was_over, comp):
+        raise OverEventMovedAheadError
+
+
+def _edit_refusal(refused: Exception) -> tuple[str, str]:
+    """The field an edit's refused save names, and what it says there."""
+    if isinstance(refused, OverEventMovedAheadError):
+        return "date_start", _("An event that is over stays over: only an administrator moves it ahead.")
+    return "location", _("This location is not available.")
+
+
 class EditCompetitionView(View):
     template_name = "calendar_app/edit.html"
 
@@ -2339,6 +2354,7 @@ class EditCompetitionView(View):
 
     def post(self, request, pk):
         comp = _competition_or_403(request, pk)
+        was_over = comp.is_over  # before the form's days and place (moves_over_event_ahead)
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
         form = SubmitCompetitionForm(
             request.POST,
@@ -2402,6 +2418,7 @@ class EditCompetitionView(View):
                     comp.location = lock_competition_location(
                         location, request.user, is_admin=roles.at_least(request.user, roles.APPROVE_PLACES)
                     )
+                    _keep_over_event_over(request.user, was_over, comp)
                     # After the location: the deadline is read in the zone of the event's place.
                     _apply_registration_settings(comp, reg_form, is_org)
                     comp.unpublish_if_geography_is_pending(request.user)
@@ -2425,8 +2442,8 @@ class EditCompetitionView(View):
                         # start, categories starting apart, may move past midnight (issue #614). An edit of anything
                         # else leaves its days -- those made before the change are the one-off catch-up's (FR-014)
                         comp.follow_rides()
-            except LocationConflictError:
-                form.add_error("location", _("This location is not available."))
+            except (LocationConflictError, OverEventMovedAheadError) as refused:
+                form.add_error(*_edit_refusal(refused))
             else:
                 return redirect("competition_detail", pk=comp.pk)
         # In the shape the editor reads, for the birth date mode just submitted: a YEAR event's

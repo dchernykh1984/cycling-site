@@ -7711,3 +7711,7 @@ msgstr "Бұл іс-шараны жойғыңыз келетінін раста�
 #: calendar_app/templates/calendar_app/detail.html
 msgid "An event that is over is deleted only by an administrator."
 msgstr "Өткен іс-шараны тек әкімші жоя алады."
+
+#: calendar_app/views.py
+msgid "An event that is over stays over: only an administrator moves it ahead."
+msgstr "Өткен іс-шара өткен күйінде қалады: оны алға тек әкімші ауыстыра алады."
