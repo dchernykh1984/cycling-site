@@ -38,7 +38,7 @@ class TrainingPageTests(TestCase):
         self.client.force_login(self.member)
         for name in ("training_plan", "training_progress", "training_records"):
             page = self.client.get(reverse(name)).content.decode()
-            assert f'href="{reverse(name)}" class="btn btn-outline-primary active" aria-current="page"' in page, name
+            assert f'href="{reverse(name)}" class="btn btn-outline-secondary active" aria-current="page"' in page, name
 
     def test_a_mentor_opens_their_member_s_training_and_nobody_else_s(self):
         self.client.force_login(self.mentor)
