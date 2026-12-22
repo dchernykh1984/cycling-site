@@ -292,7 +292,9 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-060**: With intervals.icu connected, opening Training -- the member's own, or their coach opening it --
   reads the rides of the last 7 days; "Fetch the whole history", a button on Progress with a line saying the curves of
   past years need it, reads the rest -- a year at a time, newest first, each year one request the page makes after
-  the last, counting up as they come, until intervals.icu has nothing older; the result says how many rides came,
+  the last, counting up as they come, until intervals.icu has nothing older -- each year's answer says whether any
+  activity lies before it (one call for activities older than the year with a limit of 1), so a year without rides
+  does not end the run --; the result says how many rides came,
   how many were already there, and why any failed. The coach's reads and sends go through the member's connection,
   whose key the coach never sees (decision 4).
 - **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum
@@ -309,8 +311,9 @@ gone from the ride; the bike's gears stay in its settings.
   (`trainer.intervals.CYCLING`: road, virtual, mountain, gravel, track, cyclocross and e-bike rides); runs, walks and
   the rest stay out of every sum until the site trains them (decision 8).
 - **FR-712-065**: intervals.icu is asked as the ride's reads are now (`trainer.intervals._allowed`): the week's rides at
-  most once in 10 minutes for a member, the whole history at most once an hour; a refused read says the most the wait
-  can be (the window's length) and Training shows what it already has.
+  most once in 10 minutes for a member, each year of the history at most once an hour (so one run of the button reads
+  every year, and a second run within the hour reads none twice); a refused read says the most the wait can be (the
+  window's length) and Training shows what it already has.
 
 ### Progress
 
