@@ -318,6 +318,8 @@ const TEXT_EN = {
     "plan.leftThen": "{t} left, then {what}",
     "plan.footerW": "Step {i} of {n}, {p}% of the time on target",
     "plan.footerStep": "Step {i} of {n}",
+    "plan.stepBack": "Previous step",
+    "plan.stepNext": "Next step",
     "plan.stepToastW": "Step {n}: {what}",
     "plan.soonW": "In 10 s: {what}",
     "demo.power": "Demo power",

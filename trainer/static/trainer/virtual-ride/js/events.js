@@ -155,6 +155,7 @@ $('#btnAgain').onclick = () => { $('#resM').classList.add('hidden'); groupRide =
 $('#btnMenu').onclick = () => { startMenu(); renderMenu(); };
 $('#btnPhoto').onclick = snapshot; // a snapshot at once, the ride going on (js/shots.js)
 $('#btnView').onclick = () => setView(nextView(viewMode)); // first person, steady, near, far, first person again
+$('#stepBack').onclick = () => planStepBy(-1); $('#stepNext').onclick = () => planStepBy(1); // a workout's steps
 // The letter a key stands for: its own where it types a Latin one, in either case -- Caps Lock, Shift --, else its
 // place's where it types another alphabet's (a Russian or a Kazakh layout); a sign is its own and never its place's --
 // a German + typed where [ ] stand, a Japanese [ typed where ] stands, pressed a gear (review, 2026-12-19)
@@ -192,6 +193,10 @@ window.addEventListener('keydown', e => {
   if (plain && e.code === 'KeyE') PowerLock.toggle();
   if (plain && (e.code === 'Equal' || e.code === 'NumpadAdd')) PowerLock.step(1);
   if (plain && (e.code === 'Minus' || e.code === 'NumpadSubtract')) PowerLock.step(-1);
+  // a workout's steps (js/workout.js planStepBy; the maintainer, 2026-12-22): the arrows left and right, one a press --
+  // the demo's slider in hand moved by neither then
+  if (plain && e.key === 'ArrowLeft' && planStepBy(-1)) e.preventDefault();
+  if (plain && e.key === 'ArrowRight' && planStepBy(1)) e.preventDefault();
   // Space shuts the pause window whenever it is open: a group ride's opens with the ride going on, paused false, and
   // Space pressed the pause button again -- the window stayed, the rider reaching for the mouse (review)
   if (e.key === ' ' && (phase === 'race' || phase === 'countdown')) { e.preventDefault(); paused || !$('#pauseM').classList.contains('hidden') ? $('#btnResume').click() : $('#btnPause').click(); }

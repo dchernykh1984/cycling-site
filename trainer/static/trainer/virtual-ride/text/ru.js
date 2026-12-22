@@ -318,6 +318,8 @@ const TEXT_RU = {
     "plan.leftThen": "ещё {t}, далее {what}",
     "plan.footerW": "Шаг {i} из {n}, по заданию {p}% времени",
     "plan.footerStep": "Шаг {i} из {n}",
+    "plan.stepBack": "Предыдущий шаг",
+    "plan.stepNext": "Следующий шаг",
     "plan.stepToastW": "Шаг {n}: {what}",
     "plan.soonW": "Через 10 с: {what}",
     "demo.power": "Демо-мощность",

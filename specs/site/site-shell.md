@@ -297,6 +297,15 @@ within 5 % of the step's power and yellow within 10 %, never closer than 5 W and
 less than a reading jumps; the maintainer, 2026-12-17) -- and the time on the target, counted on the power as read
 within the same 5 % and 5 W (the figure is graded on the power as shown, a mean of the seconds chosen if one is); a
 rider without a smart trainer sees the target over their estimated power, and the demo rides it.
+The rider steps through the plan themselves (the maintainer, 2026-12-22): either side of the step's time left a button
+goes back -- to the step's own start past its first 5 s, else to the step before, as a player's back does, so a step
+gone on from by mistake is one press away -- and one goes on to the next step's start, none past the last: a plan ended
+by a press could not be gone back to, and ending early is the pause's Finish. A step gone to is said and begun from its
+start -- the own plan's gear shifted, ERG on its power, the plan's time to the end with it --; the steps passed over and
+their cues go unsaid, a step gone back to says its own again, and what was ridden of each step stays its own, the time
+on target too. The countdown's first step has not begun: the buttons wait for the ride. The plate keeps its size and
+the buttons their place from step to step, on a short screen too, where the time left is not shown and they stand at
+the row's ends; on a phone each answers a finger across 44 px (`js/workout.js` planStepBy, `js/ride.js` Work).
 Only the picked workout's id is kept in the browser, and a workout that did not load holds the start
 until it loads or another plan is picked (`tests/e2e/test_virtual_ride_workouts.py`). Under the plan screen
 the plan to ride is drawn a bar a step, as long as the step and as high as its target: the power where the plan
@@ -641,7 +650,8 @@ round the rider, its looks and its sliders (`tests/e2e/test_virtual_ride_shots.p
 Where a mouse is (`(hover: hover) and (pointer: fine)`), and so a keyboard, each of the ride's controls has its key
 written small in its corner, as the desktop app writes it (the maintainer, 2026-12-19; `js/keys.js`): V the view, P a
 snapshot, Space -- its word in the page's language -- the pause, E on the power plate's padlock, - and + its steps, [
-and ] the gears, W/S by the demo's power; `aria-keyshortcuts` tells a screen reader. A phone's or a tablet's finger has
+and ] the gears, W/S by the demo's power, the arrows left and right -- written as arrows -- a workout's steps back and
+on (the maintainer, 2026-12-22: the arrows, not the angle brackets); `aria-keyshortcuts` tells a screen reader. A phone's or a tablet's finger has
 no keys to press: there none is written (`tests/e2e/test_virtual_ride.py`).
 A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
 have one word for both), and her figure -- in the menu's preview and on the road, and on the other members' pages as she

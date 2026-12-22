@@ -32,6 +32,10 @@ function updatePlanHUD(cad, P) {
     $('#tVal').textContent = w != null ? w : s.cad || '—'; $('#tUnit').textContent = w != null ? t('u.w') : s.cad ? t('u.rpm') : '';
   }
   $('#tSub').textContent = stepSub(i, fmtTime(Math.ceil(left)));
+  // the rider's own steps: none before the ride is under way, none on past the last step
+  const going = phase === 'race', back = !going || Work.idx < 0, on = !going || !Work.canGoOn();
+  if ($('#stepBack').disabled !== back) $('#stepBack').disabled = back;
+  if ($('#stepNext').disabled !== on) $('#stepNext').disabled = on;
   // the cadence a power step asks for, a line of its own: on one line with "ERG: the trainer holds it" it read as the
   // trainer holding the cadence (the maintainer, 2026-12-02); with no power the cadence is the big figure itself
   // its room kept through a plan any of whose power steps asks for one, so the box keeps its height from step to step
@@ -64,6 +68,14 @@ function updatePlanHUD(cad, P) {
   $('#plProg').style.width = clamp(Work.t / total * 100, 0, 100).toFixed(1) + '%';
   $('#plFoot').textContent = Work.name == null ? t('plan.footer', { i: i + 1, n, p: zonePct(Work.ss) })
     : aimsAt(Work.steps) ? t('plan.footerW', { i: i + 1, n, p: zonePct(Work.ss) }) : t('plan.footerStep', { i: i + 1, n });
+}
+// The rider's own steps (the maintainer, 2026-12-22): the buttons either side of the time left, and the arrows left and
+// right (js/events.js), the ride under way -- not its countdown, whose first step has not begun; back as js/ride.js
+// Work.back. Whether a step was taken: an arrow pressed elsewhere keeps its own work
+function planStepBy(dir) {
+  if (phase !== 'race' || rideMode !== 'plan' || !Work.active) return false;
+  if (dir < 0) Work.back(); else Work.next();
+  return true;
 }
 Records.addWorkout = function (ride, powerLog) {
   const D = this.data, news = [], now = ride.date;
