@@ -1,0 +1,144 @@
+"""Training and intervals.icu (FR-712-060..065, FR-712-042): rides read a week or a year at a time, their twins marked,
+Strava's and runs left out, the service's FTP kept, a workout sent as a .zwo and one brought back. Every call to
+intervals.icu is a patched ``requests.request``."""
+
+import datetime
+import json
+import uuid
+from unittest import mock
+
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from accounts.models import ManagedMember, User
+from api.tests import ApiTestMixin
+from tests.test_virtual_ride_intervals import COUNTING_CACHE, _connected
+from trainer.models import VirtualRide
+from training.models import FtpValue, ServiceRide, Workout
+
+API = "/api/v1/training"
+ZWO = (
+    b'<?xml version="1.0"?><workout_file><name>VO2</name><workout>'
+    b'<Warmup Duration="600" PowerLow="0.5" PowerHigh="0.75"/>'
+    b'<SteadyState Duration="180" Power="1.15" Cadence="95"><textevent timeoffset="10" message="Go"/></SteadyState>'
+    b'<FreeRide Duration="300"/></workout></workout_file>'
+)
+
+
+def _user(name):
+    return User.objects.create_user(
+        username=name, email=f"{name}@example.com", password="pw", api_token=uuid.uuid4(), role=User.Role.PARTICIPANT
+    )
+
+
+def _answer(body, status=200):
+    response = mock.Mock(status_code=status, content=body if isinstance(body, bytes) else json.dumps(body).encode())
+    response.json.return_value = body
+    return response
+
+
+def _activity(activity_id, start, **fields):
+    return {
+        "id": activity_id, "type": "Ride", "source": "GARMIN_CONNECT",
+        "start_date": start.isoformat().replace("+00:00", "Z"), "start_date_local": start.isoformat()[:19],
+        "elapsed_time": 3700, "moving_time": 3600, "distance": 30000.0,
+        "total_elevation_gain": 300.0, "icu_joules": 720000, "device_watts": True, **fields,
+    }  # fmt: skip
+
+
+class SyncTests(ApiTestMixin, TestCase):
+    def setUp(self):
+        self.member, self.coach = _user("member"), _user("coach")
+        ManagedMember.objects.create(manager=self.coach, member=self.member, accepted_at=timezone.now())
+        _connected(self.member)
+        self.start = timezone.now().replace(microsecond=0) - datetime.timedelta(days=2)
+        self.activities = [
+            _activity("i1", self.start, paired_event_id=None),
+            _activity("i2", self.start, source="STRAVA"),  # Strava's: never read
+            _activity("i3", self.start, type="Run"),  # not a ride
+        ]
+        self.sent = []
+
+    def route(self, method, url, **kwargs):
+        self.sent.append((method, url, kwargs))
+        path = url.split("/api/v1", 1)[1]
+        if method == "POST" and path.endswith("/events"):
+            return _answer({"id": 77})
+        if path.endswith("/activity-power-curves"):
+            return _answer({"secs": [5, 1200], "curves": [{"id": "i1", "watts": [900, 270]}]})
+        if path.endswith("/activities"):
+            older = kwargs["params"].get("limit") == 1
+            return _answer([{"id": "i0"}] if older else self.activities)
+        if path.endswith("/events/5/download.zwo"):
+            return _answer(ZWO)
+        if path.endswith("/events/5"):
+            return _answer({"id": 5, "category": "WORKOUT", "type": "Ride", "name": "VO2",
+                            "start_date_local": "2026-12-24T00:00:00", "description": "Hard"})  # fmt: skip
+        if path.endswith("/athlete/i42"):
+            return _answer({"sportSettings": [{"types": ["Ride", "VirtualRide"], "ftp": 255}]})
+        return _answer({}, 404)
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_coach_reads_their_member_s_week_its_rides_and_ftp_kept_strava_s_and_runs_left_out(self, request):
+        request.side_effect = self.route
+        read = self.post(f"{API}/sync/week?member={self.member.pk}", {}, user=self.coach)
+        assert read.status_code == 200, read.content
+        assert read.json() == {"came": 1, "already": 0, "failed": [], "older": None}
+        (ride,) = ServiceRide.objects.filter(user=self.member)
+        assert (ride.external_id, ride.work_kj, ride.peak_5s_w, ride.peak_20m_w) == ("i1", 720.0, 900, 270)
+        assert ride.ridden_on == self.start.date() and ride.measured_power is True
+        assert FtpValue.objects.get(user=self.member, kind="service").watts == 255  # the starting value
+        assert self.post(f"{API}/sync/week?member={self.member.pk}", {}, user=self.coach).json()["already"] == 1
+
+    @override_settings(CACHES=COUNTING_CACHE)
+    @mock.patch("trainer.intervals.requests.request")
+    def test_the_week_is_read_at_most_once_in_ten_minutes_and_a_year_once_an_hour(self, request):
+        request.side_effect = self.route
+        assert self.post(f"{API}/sync/week", {}, user=self.member).status_code == 200
+        again = self.post(f"{API}/sync/week", {}, user=self.member)
+        assert again.status_code == 429 and "600 s" in again.json()["detail"]
+        year = self.start.year
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).json()["older"] is True
+        assert self.post(f"{API}/sync/year/{year}", {}, user=self.member).status_code == 429
+        assert self.post(f"{API}/sync/year/{year - 1}", {}, user=self.member).status_code == 200  # another year
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_ride_read_that_is_the_site_s_own_is_kept_once(self, request):
+        request.side_effect = self.route
+        site = VirtualRide.objects.create(
+            user=self.member, route="center", duration_s=3600, distance_m=30000, power_source="measured",
+            finished_at=self.start + datetime.timedelta(seconds=3650),
+            started_at=self.start + datetime.timedelta(seconds=60),
+        )  # fmt: skip
+        self.post(f"{API}/sync/week", {}, user=self.member)
+        assert ServiceRide.objects.get(external_id="i1").duplicate_of_ride == site
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_workout_goes_to_the_calendar_as_a_zwo_on_its_day_and_comes_back_in_shares(self, request):
+        request.side_effect = self.route
+        undated = Workout.objects.create(
+            owner=self.member, name="Tempo", steps=[{"kind": "power", "min": 20, "pct": 80}]
+        )
+        refused = self.post(f"{API}/workouts/{undated.pk}/intervals", {}, user=self.member)
+        assert refused.status_code == 422 and "date" in refused.json()["detail"]
+        sent = self.post(f"{API}/workouts/{undated.pk}/intervals?date=2026-12-25", {}, user=self.member)
+        assert sent.status_code == 200 and sent.json()["date"] == "2026-12-25"
+        _method, _url, kwargs = next(call for call in self.sent if call[0] == "POST")
+        assert kwargs["params"] == {"upsertOnUid": "true"} and kwargs["json"]["uid"] == str(undated.uid)
+        assert "<SteadyState" in kwargs["json"]["file_contents"] and kwargs["json"]["start_date_local"].startswith(
+            "2026-12-25"
+        )
+        assert Workout.objects.get(pk=undated.pk).intervals_event_id == 77
+        brought = self.post(f"{API}/intervals/fetch/5?member={self.member.pk}", {}, user=self.coach)
+        assert brought.status_code == 201, brought.content
+        warm, on, free = brought.json()["steps"]
+        assert warm == {"kind": "ramp", "min": 10, "from": {"pct": 50.0}, "to": {"pct": 75.0}}
+        assert on == {"kind": "power", "min": 3, "pct": 115.0, "cad": 95, "cues": [{"at_s": 10.0, "text": "Go"}]}
+        assert free == {"kind": "free", "min": 5} and brought.json()["date"] == "2026-12-24"
+        again = self.post(f"{API}/intervals/fetch/5", {}, user=self.member)
+        assert again.json()["id"] == brought.json()["id"]  # brought again: replaced, not doubled
+
+    def test_without_intervals_icu_connected_the_reads_say_so(self):
+        other = _user("other")
+        answer = self.post(f"{API}/sync/week", {}, user=other)
+        assert answer.status_code == 409

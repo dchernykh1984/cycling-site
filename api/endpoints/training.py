@@ -14,14 +14,15 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
-from ninja import Body, Field, Router, Schema, Status
+from ninja import Body, Field, Path, Router, Schema, Status
 from ninja.errors import HttpError
 
 from accounts.models import ManagedMember
 from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from api.auth import member_auth
 from api.schemas import LocalizedStr, localize_field
-from training import access, ftp, own_plan, plan_file, progress, weight, workouts
+from trainer import intervals
+from training import access, ftp, own_plan, plan_file, progress, sync, weight, workouts
 from training import steps as workout_steps
 from training.estimates import hr_zones
 from training.fit_out import fit
@@ -429,6 +430,76 @@ def add_weight(request, payload: WeightIn):
 def delete_weight(request, entry_id: int):
     weight.delete(get_object_or_404(WeightEntry, pk=entry_id, user=request.auth))
     return Status(HTTPStatus.NO_CONTENT, None)
+
+
+# -- intervals.icu ------------------------------------------------------------
+
+
+class SyncOut(Schema):
+    came: int  # rides read for the first time
+    already: int  # rides read before
+    failed: list[str]
+    older: bool | None = None  # a year's read: intervals.icu has activities before it (the button goes on)
+
+
+class PlannedOut(Schema):
+    id: int
+    date: str
+    name: str
+    duration_s: int | None
+    workout_id: int | None  # the site's workout it is, sent from here or brought here
+
+
+def _intervals(call, *args):
+    """A call through the member's own intervals.icu connection, its refusals as the API's answers."""
+    try:
+        return call(*args)
+    except sync.WaitError as exc:
+        raise HttpError(HTTPStatus.TOO_MANY_REQUESTS, f"{exc} -- wait at most {exc.wait_s} s") from None
+    except intervals.TooManyTriesError as exc:
+        raise HttpError(HTTPStatus.TOO_MANY_REQUESTS, str(exc)) from None
+    except intervals.NotConnectedError as exc:
+        raise HttpError(HTTPStatus.CONFLICT, str(exc)) from None
+    except intervals.NotFoundError as exc:
+        raise HttpError(HTTPStatus.NOT_FOUND, str(exc)) from None
+    except (intervals.NotRideableError, workouts.WorkoutError) as exc:
+        raise _refused(exc) from None
+    except intervals.IntervalsError as exc:
+        raise HttpError(HTTPStatus.BAD_GATEWAY, str(exc)) from None
+
+
+@router.post("/sync/week", response=SyncOut, auth=member_auth, summary="Read the last week's rides from intervals.icu")
+def sync_week(request, member: int | None = None):
+    return _intervals(sync.week, access.member_for(request.auth, member))
+
+
+@router.post("/sync/year/{year}", response=SyncOut, auth=member_auth, summary="Read one year of the ride history")
+def sync_year(request, year: int = Path(..., ge=1990, le=2100), member: int | None = None):
+    return _intervals(sync.year, access.member_for(request.auth, member), year)
+
+
+@router.get("/intervals/workouts", response=list[PlannedOut], auth=member_auth, summary="intervals.icu's planned ones")
+def intervals_planned(request, member: int | None = None):
+    return _intervals(sync.planned, access.member_for(request.auth, member))
+
+
+@router.post("/workouts/{workout_id}/intervals", response=WorkoutOut, auth=member_auth, summary="Send to intervals.icu")
+def send_to_intervals(request, workout_id: int, member: int | None = None, date: datetime.date | None = None):
+    workout = _owned(request, workout_id, member)
+    return _one(_intervals(sync.send, workout, request.auth, date))
+
+
+@router.post(
+    "/intervals/fetch/{event_id}",
+    response={HTTPStatus.CREATED: WorkoutOut},
+    auth=member_auth,
+    summary="Bring a planned workout from intervals.icu",
+)
+def fetch_from_intervals(
+    request, event_id: int = Path(..., ge=1, le=2**31 - 1), member: int | None = None
+):  # intervals.icu's ids are int32
+    owner = access.member_for(request.auth, member)
+    return Status(HTTPStatus.CREATED, _one(_intervals(sync.fetch, owner, request.auth, event_id)))
 
 
 # -- Progress and records -----------------------------------------------------
