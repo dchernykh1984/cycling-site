@@ -143,7 +143,8 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
 - **Test rules (FR-712-031)**: ramp 0.75 x peak 1 min; twenty 0.95 x peak 20 min; two by eight 0.90 x peak 8 min, read
   from the test ride's own peaks -- only a test ridden with measured power; on estimated power or in demo mode it
   proposes nothing and the results say why.
-- **Proposals (FR-712-041)**: proposed when |new - accepted| / accepted > 1%; accepting writes an `accepted` value.
+- **Proposals (FR-712-041)**: proposed when |new - reference| / reference > 1% (the reference: accepted, else the
+  starting value); a test's result with nothing accepted is proposed as it is; accepting writes an `accepted` value.
 - **Threshold heart rate (FR-712-043)**: 0.95 x mean HR over the best 20 minutes of power (`VirtualRide.peak_20m_hr`,
   worked out from the ride's track on save), when that 20-minute power is at least 0.9 x the accepted FTP (or the
   estimate); the site's own rides only -- a service ride's sums have no heart rate over a stretch, and no stream is
