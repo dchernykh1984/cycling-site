@@ -29,9 +29,10 @@ training/training.js from /api/v1/training/; the words it shows come translated 
   {% endif %}
 
   <nav aria-label="{% trans 'Parts of Training' %}" class="mb-3">
-    <div class="btn-group w-100 training-parts">
+    {# the site's view switch, as the calendar's and the ratings' (interface: one look for one kind of thing) #}
+    <div class="btn-group btn-group-sm view-switcher training-parts">
       {% for key, url in parts %}
-      <a href="{{ url }}" class="btn btn-outline-primary{% if key == part %} active{% endif %}"{% if key == part %} aria-current="page"{% endif %}>
+      <a href="{{ url }}" class="btn btn-outline-secondary{% if key == part %} active{% endif %}"{% if key == part %} aria-current="page"{% endif %}>
         {% if key == "plan" %}{% trans "Plan" context "the Training page's part" %}{% elif key == "progress" %}{% trans "Progress" %}{% else %}{% trans "Records" %}{% endif %}
       </a>
       {% endfor %}

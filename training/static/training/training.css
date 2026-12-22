@@ -4,6 +4,11 @@
 .training-3d { display: block; width: 100%; max-width: 48rem; aspect-ratio: 8 / 5; }
 .training-description { white-space: pre-line; }
 .training-parts .btn { min-height: 2.75rem; display: flex; align-items: center; justify-content: center; }
+/* the part on screen filled, as the calendar's view switch draws its tab: the same border and width as the others */
+.training-parts .btn.active {
+  background: var(--bs-emphasis-color) !important; border-color: var(--bs-emphasis-color) !important;
+  color: var(--bs-body-bg) !important;
+}
 .training-editor fieldset .btn, .training .list-group-item .btn { min-height: 2.75rem; }
 /* the editor's fields in rows that wrap on a phone, each wide enough for its longest word (Kazakh first) */
 .training-row { display: flex; flex-wrap: wrap; gap: 0 .5rem; align-items: flex-end; }

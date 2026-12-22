@@ -194,6 +194,17 @@ def test_no_beat_is_in_two_heart_rate_zones(page: Page, live_server, member):
     ]
 
 
+@pytest.mark.parametrize(("lang", "width"), [("en", 360), ("kk", 360), ("kk", 320)])
+@pytest.mark.django_db(transaction=True)
+def test_the_training_parts_fit_a_narrow_phone(page: Page, live_server, member, lang, width):
+    # (review) its own buttons, wider than the site's view switch, ran 52 px past a 360 px phone in Kazakh
+    page.set_viewport_size({"width": width, "height": 740})
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/{lang}/training/")
+    expect(page.locator(".training-parts .btn.active")).to_have_attribute("aria-current", "page")
+    _nothing_off_the_edge(page)
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_mistaken_weight_entry_is_deleted_on_progress(page: Page, live_server, member):
     # FR-712-050 (review): the member deletes a mistaken entry on Training, not only through the API
