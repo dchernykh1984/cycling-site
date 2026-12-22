@@ -4195,7 +4195,7 @@ def test_a_fresh_browser_rides_with_the_logged_weight_and_keeps_its_first_change
         page.fill("#mass", "68")
         page.dispatch_event("#mass", "change")
     body, today = put.value.request.post_data_json or {}, page.evaluate("localDay(new Date())")
-    assert body.get("adopted") is True and body.get("day") == today, body
+    assert body.get("adopted_kg") == 70 and body.get("day") == today, body
     page.wait_for_timeout(500)  # an answer that put the log's weight back would show by now
     expect(page.locator("#mass")).to_have_value("68")
     kept = _kept(member)

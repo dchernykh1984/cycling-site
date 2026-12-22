@@ -71,20 +71,21 @@ def set_on_training(user, kg, day: datetime.date, where: str = WeightEntry.Where
 
 
 def from_ride(
-    user, settings: dict, kept_mass, first: bool, day: datetime.date, adopted: bool = False
+    user, settings: dict, kept_mass, first: bool, day: datetime.date, adopted_kg: float | None = None
 ) -> tuple[dict, bool]:
     """The ride's settings as an account keeps them (FR-712-050): the page's first push to an account with no copy
     kept takes the log's latest weight, logging nothing, and is answered as not accepted so the page adopts it -- unless
-    the page rides with the log's weight already (``adopted``): its weight is then the member's own, and logged if
-    changed, as is a later accepted push's. The settings to keep, and whether the push stands as it came."""
+    the page changed the weight it took from the log (``adopted_kg``): that is the member's own, kept and logged, as a
+    later accepted push's change is. The settings to keep, and whether the push stands as it came."""
     mass = settings.get("mass")
     if first:
         entry = latest(user)
         if entry is None:
             return settings, True  # nothing logged yet: the page's default is no weight the member gave
-        if not adopted:
+        if adopted_kg is None or mass == adopted_kg:
+            # no change of the page's own: the log's latest stands -- one typed on Training since the page took one
             return {**settings, "mass": float(entry.kg)}, mass == float(entry.kg)
-        kept_mass = float(entry.kg)  # the weight the page took from the log: a change of it is the member's
+        kept_mass = adopted_kg  # the member changed the weight the page took: theirs, logged
     if mass is not None and mass != kept_mass:
         try:
             log(user, mass, day, WeightEntry.Where.RIDE)

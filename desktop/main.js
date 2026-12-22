@@ -455,7 +455,7 @@ async function offerGuestSetup(got, words) {
   const kept = await callSite({ path: '/api/v1/virtual-ride/settings', owner: got.user_id });
   if (kept.status !== 200 || !kept.data || kept.data.saved_at) return; // the site unreachable, or the account has its own
   if (ask({ type: 'question', message: words.guestSetup.replace('{name}', got.name), buttons: [words.carry, words.notCarry], defaultId: 0, cancelId: 1 }) !== 0) return;
-  if (settings) { const { owner, synced, unsent, ...theirs } = settings; carried = { owner: got.user_id, settings: theirs }; }
+  if (settings) { const { owner, synced, unsent, adoptedKg, ...theirs } = settings; carried = { owner: got.user_id, settings: theirs }; }
   if (devices.length && !own.length) prefs.set(String(got.user_id), 'devices', devices);
 }
 ipcMain.handle('desktop:guest-settings', event => {
