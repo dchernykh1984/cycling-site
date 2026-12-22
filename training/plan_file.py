@@ -17,7 +17,7 @@ from django.db import transaction
 
 from . import steps as workout_steps
 from . import workouts
-from .models import Workout
+from .models import DESCRIPTION_LENGTH, NAME_LENGTH, Workout
 
 #: the file's own word for a bike workout (training_plan_generator's SUPPORTED_SPORTS): the site rides only these
 CYCLING = "cycling"
@@ -38,17 +38,27 @@ def _target(step: dict, key: str, target: Any, where: str) -> None:
         step[f"{key}_hi"] = workout_steps.whole(high)  # a top that is no number the step's own check refuses
 
 
+def _block(raw: dict, where: str) -> list[dict]:
+    """A block of the file's: repeated, or -- once -- its steps laid out."""
+    inner = raw.get("steps")
+    if not isinstance(inner, list) or not inner:
+        raise PlanFileError(f"{where}.steps: at least one step is needed")
+    laid = [step for k, item in enumerate(inner) for step in _step(item, f"{where}.steps[{k}]")]
+    times = raw.get("count")
+    if times == 1:
+        return laid
+    low, high = workout_steps.REPEATS
+    if isinstance(times, bool) or not isinstance(times, int) or not low <= times <= high:
+        raise PlanFileError(f"{where}.count: 1 to {high} times")
+    return [{"kind": "repeat", "times": times, "steps": laid}]
+
+
 def _step(raw: Any, where: str) -> list[dict]:
     """One of the file's steps as the site's -- a block repeated once as its steps laid out."""
     if not isinstance(raw, dict):
         raise PlanFileError(f"{where}: a step is needed")
     if raw.get("type") == "repeat":
-        inner = raw.get("steps")
-        if not isinstance(inner, list) or not inner:
-            raise PlanFileError(f"{where}.steps: at least one step is needed")
-        laid = [step for k, item in enumerate(inner) for step in _step(item, f"{where}.steps[{k}]")]
-        times = raw.get("count")
-        return laid if times == 1 else [{"kind": "repeat", "times": times, "steps": laid}]
+        return _block(raw, where)
     if raw.get("type") not in workout_steps.ROLES:
         raise PlanFileError(f"{where}.type: one of {', '.join(workout_steps.ROLES)} or repeat")
     step: dict[str, Any] = {"kind": "free", "role": raw["type"], **_length(raw, where)}
@@ -60,6 +70,12 @@ def _step(raw: Any, where: str) -> list[dict]:
     _targets(step, raw.get("targets") or [], where)
     if "w" in step:
         step["kind"] = "power"
+    # checked here, where the file's own place of it is known: once a block repeated once is laid out, the site's
+    # index of a step is not the file's (review)
+    try:
+        workout_steps.check_step(step, where)
+    except workout_steps.StepsError as exc:
+        raise PlanFileError(str(exc)) from None
     return [step]
 
 
@@ -91,6 +107,9 @@ def _workout(raw: Any, where: str) -> dict:
     if not isinstance(name, str) or not name.strip():
         raise PlanFileError(f"{where}.name: words are needed")
     where = f'{where} "{name.strip()}"'
+    # the workout's own limits, here where its place in the file is known (review)
+    if len(name.strip()) > NAME_LENGTH:
+        raise PlanFileError(f"{where}.name: 1 to {NAME_LENGTH} characters")
     if raw.get("sport") != CYCLING:
         raise PlanFileError(f"{where}.sport: only cycling workouts are ridden on the site")
     day = raw.get("date")
@@ -101,6 +120,8 @@ def _workout(raw: Any, where: str) -> dict:
     description = raw.get("description") or ""
     if not isinstance(description, str):
         raise PlanFileError(f"{where}.description: words are needed")
+    if len(description.strip()) > DESCRIPTION_LENGTH:
+        raise PlanFileError(f"{where}.description: at most {DESCRIPTION_LENGTH} characters")
     raw_steps = raw.get("steps")
     if not isinstance(raw_steps, list) or not raw_steps:
         raise PlanFileError(f"{where}.steps: at least one step is needed")
