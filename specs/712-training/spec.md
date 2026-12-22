@@ -241,7 +241,8 @@ gone from the ride; the bike's gears stay in its settings.
 ### Rides from services
 
 - **FR-712-060**: With intervals.icu connected, opening Training -- the member's own, or their coach opening it --
-  reads the rides of the last 7 days; "Fetch the whole history" reads the rest; the result says how many rides came,
+  reads the rides of the last 7 days; "Fetch the whole history", a button on Progress with a line saying the curves of
+  past years need it, reads the rest; the result says how many rides came,
   how many were already there, and why any failed. The coach's reads and sends go through the member's connection,
   whose key the coach never sees (decision 4).
 - **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum
