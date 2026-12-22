@@ -730,8 +730,12 @@ plates' column finds no room beside it); on the right the grade over the
 minimap -- the ride's start and finish marked on it by a stick across the road each, green and white, one stick in
 both colours where they are one line, with no word by them -- and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
 between two villages that no street runs along by the route's own name; nothing where the map names none) and,
-when there are other riders, those nearby with the gaps in seconds and the power each rides at now (a finished rider's
-none) -- on a desktop (1200 px wide and 720 high, and up) in a table up to 360 px wide -- never as far as the plates in the middle --, its rows' words 20 px and the powers bold, read
+when there are other riders, those nearby with the figures the rider chose in section 2, "What the Nearby table shows"
+(specs/714-board-fields: up to four of thirteen -- power, W/kg, time and distance gaps, height difference, speed,
+vertical speed, cadence, heart rate, ridden, to the finish, place, bib --, each averaged figure now or over 3, 10 or 30
+s; a rider who never chose sees the power now and the time gap), in columns under their units, the rider's own row
+leaving the gaps empty, a dash where a rider has none of a figure, the narrow layout's first three; another member's
+heart rate only to riders of the same event (`trainer.live.figures_for`) -- on a desktop (1200 px wide and 720 high, and up) in a table up to 360 px wide -- never as far as the plates in the middle --, its rows' words 20 px and the powers bold, read
 at a glance from the saddle (the maintainer, 2026-12-05), lying over none of the HUD's other panels -- a line said
 over the road wraps beside it --, its heading 15 px
 (`tests/e2e/test_virtual_ride_board.py`); hints read as a large line over
