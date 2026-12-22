@@ -190,6 +190,8 @@ def test_a_step_s_gear_past_the_rider_s_bike_is_its_last(page: Page, live_server
     _trainer_in_its_menu(page, live_server)
     _riding(page, "ride", "center")
     assert page.evaluate(_PLAN_STEP.replace("{ f: 1, r: 2, cad: 80", "{ f: 3, r: 15, cad: 80")) == [2, 10]
+    # and every line says the gear ridden, not the one written past the bike
+    assert page.evaluate("[Work.steps[0].f, Work.steps[0].r]") == [2, 10]
 
 
 @pytest.mark.django_db(transaction=True)
