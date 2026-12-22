@@ -264,6 +264,10 @@ class LiveRider(models.Model):
     speed_ms = models.FloatField(default=0)
     cadence_rpm = models.PositiveIntegerField(default=0)
     power_w = models.PositiveIntegerField(default=0)
+    # the power over the rider's own weight, as their page reckons it -- never the weight -- and the heart rate it
+    # reads: the riders table's figures (specs/714-board-fields), each given to a reader as live.figures_for says
+    w_per_kg = models.FloatField(null=True, blank=True)
+    heart_rate_bpm = models.PositiveSmallIntegerField(null=True, blank=True)
     lane_m = models.FloatField(default=2)
     finished_s = models.FloatField(null=True, blank=True)
     # the rider's drag area, m2, as their page reckons it: the wake they leave others depends on it
