@@ -262,7 +262,9 @@ gone from the ride; the bike's gears stay in its settings.
   deletes), FTP (history, proposals, accept), threshold heart rate, weight (log, add), rides from services (sync the
   week, sync all), progress and records (read) -- with the site's rules (constitution VII).
 - **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
-  `/api/v1/virtual-ride/` (the desktop app's token reaches only there).
+  `/api/v1/virtual-ride/` (the desktop app's token reaches only there), and writes one thing there: the own plan's
+  conversion (FR-712-033), which makes "My plan" at most once however many times or from however many devices it is
+  sent.
 
 ### Words
 
