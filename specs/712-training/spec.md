@@ -291,7 +291,8 @@ gone from the ride; the bike's gears stay in its settings.
 
 - **FR-712-060**: With intervals.icu connected, opening Training -- the member's own, or their coach opening it --
   reads the rides of the last 7 days; "Fetch the whole history", a button on Progress with a line saying the curves of
-  past years need it, reads the rest; the result says how many rides came,
+  past years need it, reads the rest -- a year at a time, newest first, each year one request the page makes after
+  the last, counting up as they come, until intervals.icu has nothing older; the result says how many rides came,
   how many were already there, and why any failed. The coach's reads and sends go through the member's connection,
   whose key the coach never sees (decision 4).
 - **FR-712-061**: Of a ride only its sums are kept: start, time, distance, climb, work (kJ), calories, mean and maximum
@@ -336,7 +337,7 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-090**: Everything a member or a coach reads or changes on Training is in `/api/v1/training/`: workouts (list,
   read, create, change, delete, copy to a member, files), ready workouts (list, read; the owner creates, changes,
   deletes), FTP (history, proposals, accept), threshold heart rate, weight (log, add, delete), rides from services (sync the
-  week, sync all; the member's intervals.icu workouts to fetch, fetch one, send one), progress and records (read), the
+  week, sync a year; the member's intervals.icu workouts to fetch, fetch one, send one), progress and records (read), the
   mentor notice (closed) -- with the site's rules (constitution VII).
 - **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
   `/api/v1/virtual-ride/` (the desktop app's token reaches only there); it adds no writes of its own there: its

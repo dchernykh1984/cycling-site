@@ -132,7 +132,7 @@ their cues with them, and an edited step's length moves only its own cues (a .zw
 | `GET /ftp`, `POST /ftp/{id}/accept` | member, mentor |
 | `GET /threshold-hr` | member, mentor |
 | `GET/POST /weight`, `DELETE /weight/{id}` | member (mentor reads) |
-| `POST /sync/week`, `POST /sync/all` | member, mentor for them |
+| `POST /sync/week`, `POST /sync/year/{year}` (the whole history read a year a request, so no request runs long) | member, mentor for them |
 | `GET /progress`, `GET /records` | member, mentor |
 | `POST /notice/seen` | the member (closes the mentor notice, FR-712-004) |
 
