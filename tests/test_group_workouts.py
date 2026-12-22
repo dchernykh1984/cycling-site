@@ -80,6 +80,23 @@ class KnownToTests(GroupWorkoutTestCase):
         self.assertNotIn(group, {g["id"] for g in old})
         self.assertIn(group, {g["id"] for g in new})
 
+    def test_its_riders_are_named_riding_a_workout_to_a_page_that_names_no_protocol(self):
+        # an app before it read their group as a group race (review, cycle 1)
+        group = self.gather().json()["id"]
+        self.assertEqual(self.client_of(self.friend).post(f"{API}/groups/{group}/join").status_code, 200)
+        self.riding(self.friend, group, "plan")
+        lobby = {"status": "lobby"}
+
+        def told(suffix):
+            online = self.client_of(self.stranger).post(
+                f"{API}/presence{suffix}", lobby, content_type="application/json"
+            )
+            rider = next(r for r in online.json()["online"] if r["user_id"] == self.friend.pk)
+            return rider["mode"], rider["group_id"], rider["group_kind"]
+
+        self.assertEqual(told(""), ("plan", None, None))
+        self.assertEqual(told(KNOWS), ("plan", group, "plan"))
+
     def test_a_ride_together_and_a_race_are_given_to_every_page_as_before(self):
         ride = self.gather(kind="ride").json()["id"]
         self.assertIn(ride, {g["id"] for g in self.client_of(self.friend).get(f"{API}/groups").json()})

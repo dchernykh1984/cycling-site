@@ -836,16 +836,19 @@ def _open_group(group_id: int, user) -> GroupRide:
     return group
 
 
-def _online_out(row: LiveRider) -> dict:
+def _online_out(row: LiveRider, speaks: int) -> dict:
+    """A rider on the page as the asking page or app is told of them: to one before a workout together (``speaks``),
+    a rider of one rides their workout, with no group it would take for a race (specs/723-group-workouts)."""
+    group = row.group if row.group and _known_to([row.group], speaks) else None
     return {
         "user_id": row.user_id,
         "name": row.user.public_display_name,
         "status": row.status,
         "route": row.route,
         "mode": row.mode,
-        "group_id": row.group_id,
-        "group_kind": row.group.kind if row.group else None,
-        "group_mode": row.group.mode if row.group else None,
+        "group_id": group.pk if group else None,
+        "group_kind": group.kind if group else None,
+        "group_mode": group.mode if group else None,
     }
 
 
@@ -2024,7 +2027,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
             bibs[m.user_id] = (m.bib, race.group_of(m) if m.bib else "")
     riders = [
         RiderOut(
-            **_online_out(row),
+            **_online_out(row, speaks),
             distance_m=row.distance_m,
             speed_ms=row.speed_ms,
             cadence_rpm=row.cadence_rpm,
@@ -2063,5 +2066,5 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
     shown = {g.pk for g in _shown_among(ridden, request.auth, member_of)}
     # a rider of a ride or race not shown to the member is not on the page for them: a closed one's riders are its own
     # people's alone, as on its road (specs/716-invite-only-virtual-rides, FR-004)
-    online_out = [OnlineOut(**_online_out(r)) for r in online_rows if r.group_id is None or r.group_id in shown]
+    online_out = [OnlineOut(**_online_out(r, speaks)) for r in online_rows if r.group_id is None or r.group_id in shown]
     return PresenceOut(server_now=now, online=online_out, groups=groups, riders=riders)
