@@ -768,8 +768,8 @@ function renderMP() {
     // as the pause asks -- when the site says so (abandons)
     else if (g.is_member) { relabel(btn, t('mp.leave')); btn.onclick = () => { if (g.abandons && !confirm(t('mp.leaveRace'))) return; mpAction('/groups/' + g.id + '/leave'); }; }
     else { relabel(btn, t('mp.join')); btn.disabled = mpClash(g); btn.onclick = () => mpAction('/groups/' + g.id + '/join'); }
-    // under way, its first button joins; left, nothing to leave again -- its host still runs it
-    btn.classList.toggle('hidden', (!!g.left && !g.is_host) || (late && !g.is_member && !g.is_host && !ev));
+    // under way, its first button joins; left, nothing to leave again -- its host's neither: started, it has no Cancel
+    btn.classList.toggle('hidden', !!g.left || (late && !g.is_member && !g.is_host && !ev));
   });
   // one race to wait for at a time; one at a date and time keeps an hour from the others, as the site checks
   create.disabled = !mpKind() || !!MP.eventBusy || (!!mine && $('#mpDelay').value !== 'at');
