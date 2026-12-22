@@ -1583,14 +1583,8 @@ def create_group(request, payload: GroupIn):
         )
         # a race with protocols takes its host as a rider only when they are registered for the event
         _enter(group, request.auth, quiet=True)
-        # and its event's page opens it, as an event made from the race on the page does (Competition.virtual_ride) --
-        # in place of a race cancelled, or one the event did not hold (its registration closed then): that page went
-        # on opening a race nobody could be timed in
         if event is not None:
-            stale = GroupRide.objects.filter(Q(cancelled=True) | Q(kind=GroupRide.Kind.RACE, competition__isnull=True))
-            Competition.objects.filter(pk=event.pk).filter(
-                Q(virtual_ride__isnull=True) | Q(virtual_ride__in=stale.values("pk"))
-            ).update(virtual_ride=group.pk)
+            _opened_by(event, group)
     # an event held in it now takes its days from its rides (issue #614)
     schedule.follow_ride(group)
     # after the race is saved and its transaction over: Discord is not waited for inside it
@@ -1598,6 +1592,19 @@ def create_group(request, payload: GroupIn):
     answer = _answer(group, request.auth)
     answer.discord_note = note
     return Status(HTTPStatus.CREATED, answer)
+
+
+def _opened_by(event: Competition, group: GroupRide) -> None:
+    """The race's event's page opens it, as an event made from the race on the page does (Competition.virtual_ride) --
+    in place of a race cancelled, or one the event did not hold (its registration closed then): that page went on
+    opening a race nobody could be timed in. A closed event keeps opening a live race it did not hold: moved away, that
+    race would hold no event and be everybody's (specs/716-invite-only-virtual-rides)."""
+    stale = GroupRide.objects.filter(Q(cancelled=True) | Q(kind=GroupRide.Kind.RACE, competition__isnull=True))
+    if event.invite_only or event.is_hidden:
+        stale = stale.filter(cancelled=True)
+    Competition.objects.filter(pk=event.pk).filter(
+        Q(virtual_ride__isnull=True) | Q(virtual_ride__in=stale.values("pk"))
+    ).update(virtual_ride=group.pk)
 
 
 class ClosedRoomsOut(Schema):

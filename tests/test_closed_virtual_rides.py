@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from calendar_app.models import Competition, CompetitionInvite
-from registrations.tests import make_competition, make_user
+from registrations.tests import make_competition, make_open_competition, make_user
 from trainer.models import GroupRide, LiveRider
 
 API = "/api/v1/virtual-ride"
@@ -92,6 +92,18 @@ class ShownTests(ClosedRideTestCase):
         self.assertEqual(self.lobby(self.stranger), set())
         self.assertEqual(self.lobby(_member("organizer", User.Role.ORGANIZER)), set())
         self.assertEqual(self.lobby(self.admin), {self.ride})
+
+    def test_a_closed_event_keeps_opening_a_race_it_did_not_hold_when_a_race_is_made_for_it(self):
+        # moved away, that race would hold no event and be everybody's (review, cycle 4)
+        loose = self.gather(self.host, start_at=(timezone.now() + timedelta(hours=2)).isoformat())
+        event = make_open_competition(submitted_by=self.host, invite_only=True)
+        Competition.objects.filter(pk=event.pk).update(virtual_ride=loose)  # made from it, unable to hold it then
+        race = self.gather(
+            self.host, competition_id=event.pk, start_at=(timezone.now() + timedelta(hours=4)).isoformat()
+        )
+        event.refresh_from_db()
+        self.assertEqual(event.virtual_ride, loose)
+        self.assertEqual(self.lobby(self.stranger) & {loose, race}, set())
 
     def test_closing_and_opening_its_event_changes_the_next_answer(self):
         event = self.event_opening(self.ride)
