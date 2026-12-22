@@ -25,7 +25,8 @@ const PowerLock = {
   freeRide() { return rideTogether() || (!groupRide && rideMode === 'free'); },
   // one under way; its countdown keeps no power to hold yet (review)
   where() { return phase === 'race' && this.freeRide(); },
-  // a workout of power steps, from its countdown on: a group ride is never one (race.js: its rideMode is 'race')
+  // a workout of power steps, from its countdown on, alone or together (a workout together's rideMode is 'plan'); a
+  // ride or a race together is never one (race.js: its rideMode is 'race')
   planHere() { return (phase === 'race' || phase === 'countdown') && rideMode === 'plan' && Work.active && Work.steps.some(s => s.w != null); },
   // the watts the trainer is to hold now, or null for the road's grade
   held() { return rideMode === 'plan' ? (this.plan ? Work.target() : null) : this.on ? this.w : null; },
