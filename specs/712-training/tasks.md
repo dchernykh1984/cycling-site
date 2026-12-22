@@ -27,6 +27,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 ## Phase 4 -- the page
 - T030 menu item; `/<lang>/training/` with Plan, Progress, Records; coach's member switch; the one-time notice
 - T031 Plan: the list, statuses, the editor (steps, repeats, cues), take a ready workout, copy to a member, services row
+- T031b the owner's editor of ready workouts: the same editor with group, test rule and three languages for name,
+  description and cue texts; hide and show
 - T032 Progress: FTP W and W/kg with proposals and accept, threshold HR, weight with its form, weekly volume, calories
 - T033 Records: route bests, peaks, year curves 2D and 3D, tables
 - T034 profile: the virtual ride section becomes a summary with a link; mentorship texts
