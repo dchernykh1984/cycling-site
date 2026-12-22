@@ -18,6 +18,7 @@ from tests import trainer_page
 from tests.e2e import contrast
 from tests.e2e.conftest import inject_session
 from tests.e2e.test_interface_rules import _REACH
+from trainer import protocol
 from trainer.models import GroupRide
 
 
@@ -1204,7 +1205,8 @@ _A_MEMBER_ASKS = {
     "GET /api/v1/virtual-ride/rides?limit=30",
     "GET /api/v1/virtual-ride/settings",
     "GET /api/v1/virtual-ride/training/workouts",
-    "POST /api/v1/virtual-ride/presence",
+    # the protocol the page speaks named, so a site leaves out of its answer what the page does not know (#723)
+    f"POST /api/v1/virtual-ride/presence?protocol={protocol.CURRENT}",
 }
 
 

@@ -111,7 +111,8 @@ def test_a_repeat_opens_the_gather_form_filled_as_the_event_s_ride_was_on_the_co
         re.compile(r"/api/v1/virtual-ride/settings$"),
         lambda route: held.append(route) if route.request.method == "GET" else route.continue_(),
     )
-    with page.expect_response(re.compile(rf"/api/v1/virtual-ride/groups/{race.pk}$")):
+    # the page names the protocol it speaks (#723)
+    with page.expect_response(re.compile(rf"/api/v1/virtual-ride/groups/{race.pk}(\?protocol=\d+)?$")):
         trainer = _open_repeat(page, live_server, organizer, event)
     assert held, "the page never asked for the member's settings"
     held[0].continue_()
