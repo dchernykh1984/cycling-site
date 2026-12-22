@@ -111,9 +111,25 @@ def test_training_opened_before_the_run_leaves_the_member_s_first_history_its_pr
     _connected(member)
     _ride(member, cp=250, day=today - datetime.timedelta(days=3))
     FtpValue.objects.create(user=member, day=today, watts=240, kind=Kind.SERVICE)
-    ftp.estimate(member, today)  # the page's own, as it opens
+    ftp.estimate(member, today - datetime.timedelta(days=1))  # the page's own, as it opened the day before the run
+    ftp.estimate(member, today)  # and as it opens today
     _run()
     assert list(FtpValue.objects.filter(user=member, proposed=True).values_list("day", "watts")) == [(today, 250)]
+
+
+@pytest.mark.django_db
+@mock.patch("trainer.intervals.requests.request")
+def test_a_member_who_rode_only_today_gets_no_proposal_again_after_accepting_another_ftp(request):
+    # (review) with no estimate before today, every run again counted as the first history and proposed once more
+    request.return_value = _answer(ATHLETE)
+    member, today = _member(), timezone.localdate()
+    _connected(member)
+    _ride(member, cp=250, day=today)
+    _run()
+    FtpValue.objects.filter(user=member, proposed=True).update(proposed=False)
+    FtpValue.objects.create(user=member, day=today, watts=300, kind=Kind.ACCEPTED)
+    _run()
+    assert not FtpValue.objects.filter(user=member, proposed=True).exists()
 
 
 @pytest.mark.django_db
