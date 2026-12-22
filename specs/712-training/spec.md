@@ -357,8 +357,8 @@ gone from the ride; the bike's gears stay in its settings.
 - **Threshold heart rate value**: member, date, beats per minute, the ride it came from.
 - **Weight entry**: member, date, kilograms, where it was made.
 - **Ride from a service**: member, source and its id, the sums of FR-712-061.
-- **Virtual ride** (existing): gains the workout or ready workout it rode, and the mean heart rate over its best 20
-  minutes of power.
+- **Virtual ride** (existing): gains the workout or ready workout it rode, the mean heart rate over its best 20
+  minutes of power, its start in UTC and its rider's local date.
 
 ## Success Criteria
 
