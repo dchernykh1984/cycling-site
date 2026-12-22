@@ -84,6 +84,14 @@ Taken with the maintainer on 2026-12-22. Numbers in brackets are the questions t
 18. **The page** [11.42]: three parts -- Plan, Progress, Records -- tabs on top on a phone.
 19. **Delivery** [7.27-7.29]: one pull request; its 100th commit starts the next on its branch. The desktop app shows the
     site's workouts in the same list as the web, and the last list it got when offline.
+20. **Workouts as training_plan_generator writes them** [the maintainer's message of 2026-12-22, G1-G10 in the
+    decisions file]: the maintainer's own tool (`training_plan_generator`, which sends plans to intervals.icu, Garmin
+    and Zwift) is the model the step format is completed from. A step also says its part (warm-up, interval, rest,
+    cool-down) and its name; power and cadence may be ranges, ridden at their middle; a step may ask for a heart rate
+    (a range, shown and sent on, never driving the trainer -- decision 2.7's "heart rate later" brought forward); it
+    may last a distance or until the rider goes on. A workout has a description, and shows its planned training stress.
+    Its plan files -- one workout or many, with their days -- are taken in by Training. Sending to intervals.icu stays
+    the .zwo the plan names (the maintainer's answer). Its .erg output is not taken up (.zwo serves the same apps).
 
 ## User Scenarios
 
@@ -173,17 +181,21 @@ gone from the ride; the bike's gears stay in its settings.
 
 ### Workouts
 
-- **FR-712-010**: A workout has a name (the author's own words, one language), an optional date, an optional sport
+- **FR-712-010**: A workout has a name (the author's own words, one language), an optional description (how to ride it,
+  up to 5000 characters), an optional date, an optional sport
   (`calendar_app.DisciplineCategory`), its steps and cues, who made it, who changed it last and when. The member or
   their mentor deletes a workout, and it is erased (the rule constitution IX asks the area to state); rides done with
   it keep their sums and lose only the link to it.
-- **FR-712-011**: A step is one of: power (watts, or a share of FTP), a ramp (from one power to another), free, gear
-  (chainring and sprocket numbers with a cadence). A power, ramp or free step may ask for a cadence. A block repeats
-  its steps 2 to 100 times, one level deep (a block holds no block). A cue says its text at a second of the step it
-  belongs to -- kept with that step, repeated with its block, and counted after the repeats (FR-712-012).
-- **FR-712-012**: A workout is checked whole on save: at most 500 steps after its repeats, at most 6 hours, powers 1 to
-  3000 W or 1 to 300% FTP, cadences 20 to 200 rpm, at most 200 cues of 200 characters; an error names the field and
-  its limit. A member keeps at most 1000 workouts and the site at most 200 ready ones; past that, saving says so.
+- **FR-712-011**: A step is one of: power (watts, or a share of FTP, either a value or a range), a ramp (from one
+  power to another), free, gear (chainring and sprocket numbers with a cadence). It lasts minutes, metres, or is open --
+  until the rider goes on to the next step (a ramp lasts minutes). Any step may ask for a cadence and a heart rate, each
+  a value or a range, and say its part -- warm-up, interval, rest or cool-down -- and its name. A block repeats its
+  steps 2 to 100 times, one level deep (a block holds no block). A cue says its text at a second of the step it belongs
+  to -- kept with that step, repeated with its block, and counted after the repeats (FR-712-012).
+- **FR-712-012**: A workout is checked whole on save: at most 500 steps after its repeats, at most 6 hours of timed
+  steps, powers 1 to 3000 W or 1 to 300% FTP, cadences 20 to 200 rpm, heart rates 20 to 250 bpm (a range's top no
+  lower than its bottom), distances 10 m to 200 km, names of 80 characters, at most 200 cues of 200 characters; an error
+  names the field and its limit. A member keeps at most 1000 workouts and the site at most 200 ready ones; past that, saving says so.
 - **FR-712-013**: A workout's date is a calendar day of the member's own (no time zone kept): the day the page or the
   ride shows. A dated workout is done once a ride with it is saved -- on its day or later, then "done late" -- or once
   intervals.icu pairs one of the member's rides with it (the activity's `paired_event_id` is the workout's event);
@@ -200,7 +212,20 @@ gone from the ride; the bike's gears stay in its settings.
   turned into watts with the member's FTP -- under an `ftpOverride` that makes every share exact; with steps in watts
   and in shares and no FTP to turn them, its .zwo is refused saying why (the .fit still works). Sending to
   intervals.icu takes the same .zwo. A gear step, which neither form knows, goes out as a free step with its cadence
-  and a cue naming the gear.
+  and a cue naming the gear. The .fit keeps a step's part as its intensity, its name, its ranges, its heart rate and
+  a distance or open length, two targets a step (power before heart rate before cadence). The .zwo holds what it can as
+  training_plan_generator writes one for Zwift: a range as its middle, a distance or open step as five minutes, a
+  warm-up's or cool-down's power as Zwift's Warmup and Cooldown blocks, a step's name and heart rate said at its start.
+- **FR-712-016**: A plan file as training_plan_generator writes it -- one workout, or a list of them, each with its
+  name, steps and optional day and description -- is taken into the member's list, by the member or their mentor:
+  checked whole first, and none kept if any is refused, the refusal naming the workout and its field. Its steps map
+  one to one (a part, a name, a duration of seconds, metres or open, power, heart rate and cadence ranges in absolute
+  units, blocks); a block repeated once is laid out. A workout of the same name on the same day as one already in the
+  list replaces its steps and description, as the tool updates intervals.icu; an undated one is added. Only cycling
+  workouts are taken; the file's FTP, training stress and indoor flag are not kept (the member's own FTP rides it).
+- **FR-712-017**: A workout shows its planned training stress (TSS) when it can be measured: from its timed power and
+  ramp steps against the member's FTP (shares need none), 100 an hour at FTP; free, gear, distance and open steps are
+  the rider's own and count nothing.
 
 ### Ready workouts
 
@@ -242,6 +267,10 @@ gone from the ride; the bike's gears stay in its settings.
   saves the ride with its test; a free 20 minutes; free 8 minutes twice), so
   anyone can ride them. A guest has no FTP and no test result kept: the ready workouts that need an FTP show to them
   greyed, saying that riding by FTP needs signing in; the tests and the ones by cadence and gears ride.
+- **FR-712-036**: The ride rides a step as FR-712-011 has it: a power range at its middle with the range shown, a cadence
+  and a heart rate range shown and their figures coloured as the target power's is, a distance step ending when its
+  metres are ridden, an open step lasting until the rider presses on (its time counted up), and the step's part and
+  name on its plate. A cue is said at its second of its step.
 - **FR-712-035**: The desktop app lists the same workouts through its own token; offline it shows the last list it got
   and rides any workout in it, opened before or not: the ride's list read carries every listed workout's steps,
   expanded and in watts with the FTP it used (the dated ones from yesterday to today + 8 by the site's date and the 100 undated ones changed last),
@@ -356,7 +385,7 @@ gone from the ride; the bike's gears stay in its settings.
 ### API
 
 - **FR-712-090**: Everything a member or a coach reads or changes on Training is in `/api/v1/training/`: workouts (list,
-  read, create, change, delete, copy to a member with a date, files), ready workouts (list, read, take; the owner
+  read, create, change, delete, copy to a member with a date, files, a plan file taken in), ready workouts (list, read, take; the owner
   creates, changes, deletes), FTP (history, proposals, accept), threshold heart rate, weight (log, add, delete), rides from services (sync the
   week, sync a year; the member's intervals.icu workouts to fetch, fetch one, send one), progress and records (read), the
   mentor notice (closed) -- with the site's rules (constitution VII).
