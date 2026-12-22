@@ -47,12 +47,16 @@ window.drawCurve3d = function (canvas, years, lengths, units) {
     ctx.globalAlpha = 1; ctx.fillStyle = ink; ctx.fillText(String(years[k].year), b[0] + 6, b[1] + 4);
   }
   // the lengths along the nearest floor, the watts up its left
-  var near = years.length - 1;
+  var near = years.length - 1, lastEnd = -Infinity;
   ctx.fillStyle = ink;
   lengths.forEach(function (s, i) {
     if (i % Math.ceil(lengths.length / 7)) return;
-    var p = at(i, near, 0);
-    ctx.fillText(units.length(s), p[0] - 8, p[1] + 16);
+    // a length's label only where the one before it leaves room: on a phone some are left out, none run together
+    // (review)
+    var text = units.length(s), p = at(i, near, 0), x = p[0] - 8;
+    if (x < lastEnd + 6) return;
+    ctx.fillText(text, x, p[1] + 16);
+    lastEnd = x + ctx.measureText(text).width;
   });
   [0, 0.5, 1].forEach(function (f) { var p = at(0, near, top * f); ctx.fillText(Math.round(top * f) + ' ' + units.w, 4, p[1] + 4); });
 };

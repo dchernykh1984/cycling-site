@@ -2,6 +2,7 @@
 the FTP proposed accepted, the curves in 3D -- on a phone, its fields and buttons in reach and nothing off its edge."""
 
 import datetime
+import itertools
 import json
 import uuid
 
@@ -93,7 +94,9 @@ def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live
     FtpValue.objects.create(user=member, day=today, watts=262, kind="estimate", proposed=True)
     VirtualRide.objects.create(
         user=member, route="center", duration_s=3600, distance_m=30000, finished_at=timezone.now(), ridden_on=today,
-        power_source="measured", peak_5s_w=800, peak_20m_w=250,
+        power_source="measured", peak_5s_w=800, peak_10s_w=780, peak_30s_w=600, peak_1m_w=450, peak_2m_w=380,
+        peak_3m_w=340, peak_4m_w=320, peak_5m_w=300, peak_8m_w=280, peak_10m_w=270, peak_15m_w=260, peak_20m_w=250,
+        peak_30m_w=240, peak_60m_w=220,
     )  # fmt: skip
     _open(page, live_server, member, "progress/")
     page.get_by_role("button", name="Accept").click()
@@ -101,6 +104,14 @@ def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live
     assert FtpValue.objects.filter(user=member, kind="accepted", watts=262).exists()
     _nothing_off_the_edge(page)
     page.goto(f"{live_server.url}/en/training/records/")
+    # every text the canvas draws, with its place and width: the 3D floor's labels must not run together (review)
+    page.evaluate(
+        """() => { window.drawn = []; const draw = CanvasRenderingContext2D.prototype.fillText;
+                   CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+                       if (this.canvas.classList.contains('training-3d'))
+                           window.drawn.push([text, x, y, this.measureText(text).width]);
+                       return draw.apply(this, arguments); }; }"""
+    )
     page.get_by_role("button", name="3D").click()
     # the same button, now offering the lines back
     expect(page.get_by_role("button", name="2D")).to_have_attribute("aria-pressed", "true")
@@ -111,6 +122,12 @@ def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live
                    return [c.width / devicePixelRatio, r.width, r.width / r.height]; }"""
     )
     assert abs(drawn[0] - drawn[1]) <= 1 and abs(drawn[2] - 1.6) < 0.02, drawn
+    rows: dict = {}
+    for text, x, y, width in page.evaluate("window.drawn"):
+        rows.setdefault(round(y), []).append((x, x + width, text))
+    for row in rows.values():
+        row.sort()
+        assert all(a[1] <= b[0] for a, b in itertools.pairwise(row)), row
     _nothing_off_the_edge(page)
 
 
