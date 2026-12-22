@@ -209,7 +209,8 @@ gone from the ride; the bike's gears stay in its settings.
 
 ### The virtual ride
 
-- **FR-712-030**: The plan screen lists the member's dated workouts from today for eight days, their undated ones, the
+- **FR-712-030**: The plan screen lists the member's dated workouts from today for eight days, their undated ones (the
+  100 changed last), the
   intervals.icu workouts as now -- except those that are a site workout sent there or brought from there (the event's
   id is the workout's `intervals_event_id`), which show once, as the site's --, and "Ready workouts", which opens the
   ready workouts in their three groups. A guest sees "Ready workouts" alone. Every workout listed rides with one FTP,
@@ -240,14 +241,15 @@ gone from the ride; the bike's gears stay in its settings.
 
 ### FTP and threshold heart rate
 
-- **FR-712-040**: The site estimates FTP from the member's best efforts of 3 to 20 minutes over the last 90 days -- the
-  critical power of the two-parameter model -- once there are efforts of at least three lengths: after every saved
+- **FR-712-040**: The site estimates FTP from the member's best efforts of 3 to 20 minutes over the last 90 days --
+  the critical power of the two-parameter model -- once there are efforts of at least three lengths: after every saved
   ride with measured power (not estimated, not demo), and when Training opens, as old efforts leave the 90 days. Only
-  hard rides' efforts count (decision 3.11): a ride is hard when its best 20 minutes reach 85% of the member's FTP or
-  its best 5 minutes reach 100% of it -- so an estimate needs an FTP to measure against, and a newcomer starts from a
-  test (decision 57). An estimate whose fit is implausible -- W' outside 80 to 800 J per kilogram of the logged weight (2 to 60 kJ with no weight logged: a light child's W' is
-  a few kJ, an adult's tens), or the curve fitting its points
-  with a coefficient of determination under 0.95 -- is not kept. At most one estimate a day, with its date; it can fall as well as rise.
+  hard rides' efforts count [3.11]: a ride is hard when its best 20 minutes reach 85% of the member's FTP or its best
+  5 minutes reach 100% of it -- so an estimate needs an FTP to measure against, and a newcomer starts from a test
+  [57]. An estimate whose fit is implausible -- W' outside 80 to 800 J per kilogram of the logged weight (2 to 60 kJ
+  with no weight logged: a light child's W' is a few kJ, an adult's tens), or the curve fitting its points with a
+  coefficient of determination under 0.95 -- is not kept. At most one estimate a day, with its date; it can fall as
+  well as rise.
 - **FR-712-041**: A new estimate or test result more than 1% from the accepted FTP is proposed, up or down; the member
   or their coach accepts it. Until one is accepted, intervals.icu's FTP, if connected, is the starting value: the
   ride uses it, estimates are measured against it, and it is never written as accepted. With no FTP accepted, a test's
