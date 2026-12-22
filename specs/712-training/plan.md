@@ -81,13 +81,14 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
 ## Data Model
 
 - **Workout**: `owner` FK user (cascade), `author` FK user (set null), `changed_by` FK user (set null), `changed_at`,
-  `created_at`, `name` (120), `date` (null), `sport` FK `DisciplineCategory` (null, protect), `steps` JSON,
-  `cues` JSON, `source` (composed / ready / intervals / own_plan), `ready` FK ReadyWorkout (null, set null),
+  `created_at`, `name` (120), `date` (null), `sport` FK `DisciplineCategory` (null, protect), `steps` JSON (cues in
+  their steps), `source` (composed / ready / intervals / own_plan), `ready` FK ReadyWorkout (null, set null),
   `intervals_event_id` (null), `uid` (UUID, the intervals.icu event's uid), `test_rule` (copied from a ready FTP test,
   cleared when the steps change). Index (`owner`, `date`); unique (`owner`)
   where `source = own_plan`.
-- **ReadyWorkout**: `group` (ftp_test / base / cadence_gears), `name` ru/kk/en, `description` ru/kk/en, `steps` JSON,
-  `cues` JSON with `text_ru/kk/en`, `test_rule` (none / ramp_1m_75 / twenty_95 / two_by_eight_90), `order`, `active`.
+- **ReadyWorkout**: `group` (ftp_test / base / cadence_gears), `name` ru/kk/en, `description` ru/kk/en, `steps` JSON
+  (cues in their steps, each cue's text as `text_ru`, `text_kk`, `text_en`), `test_rule` (none / ramp_1m_75 /
+  twenty_95 / two_by_eight_90), `order`, `active`.
 - **FtpValue**: `user`, `at`, `watts`, `kind` (estimate / test / service / accepted), `source` (site / intervals),
   `ride` FK VirtualRide (null) or `service_ride` FK ServiceRide (null), `proposed` bool (an estimate or test awaiting
   a press), `accepted_by` FK user (null).
@@ -105,7 +106,9 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
 Steps JSON (one list, the ride's own vocabulary kept): `{"kind": "power", "min": 3, "w": 250}` or `{"pct": 105}`;
 `{"kind": "ramp", "min": 10, "from": {"w": 120}, "to": {"pct": 75}}`; `{"kind": "free", "min": 5}`;
 `{"kind": "gear", "min": 5, "f": 1, "r": 3, "cad": 85}`; `{"kind": "repeat", "times": 5, "steps": [...]}` (one level);
-any step `cad`. Cues: `{"at_s": 30, "text": "..."}` relative to the workout's start after expansion.
+any step `cad`; any step `cues`: `[{"at_s": 30, "text": "..."}]`, seconds into that step -- a block's steps repeat
+their cues with them, and an edited step's length moves only its own cues (a .zwo `textevent` is per element too). The
+200-cue limit is counted after the repeats are expanded.
 
 ## API (`/api/v1/training/`, `ApiTokenAuth` or session; `?member=<id>` for a coach)
 
