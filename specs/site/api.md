@@ -138,7 +138,10 @@ and protocols with the event's upload token. The API has no language prefix.
    it for two hours and never after the day after its start, as its Discord room lasts (409 then); `/presence` gives
    each rider only the riders they see (site shell), and names for everyone on the page the group they ride in
    (`group_id`, `group_kind`, `group_mode`; null riding without one), leaving out the riders of a ride or race not
-   shown to the asking member. A ride or race has one event at most -- the one it is raced for, else the one whose
+   shown to the asking member. Each rider beside the member says whether the member may watch them through their eyes
+   (`watchable`): an admin and up anyone they see; anyone else the riders of a ride or race they host or that an event
+   of theirs holds; a grey one never; through the desktop app's token a participant's powers
+   (`tests/test_virtual_ride_watch.py`, specs/715-watching-riders). A ride or race has one event at most -- the one it is raced for, else the one whose
    page opens it -- and is closed when that event is invite-only or hidden: only its host, its riders and the people
    the event is open to find it in `/groups` and `/presence`, and anyone else gets 404 for its link, joining, its line, leaving,
    cancelling, its wind and its results (`tests/test_closed_virtual_rides.py`, specs/716-invite-only-virtual-rides).
