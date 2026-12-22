@@ -124,6 +124,12 @@ const Work = {
   left() { const n = this.len(this.idx); return n == null ? null : n - (this.idx < 0 ? 0 : this.st); },
   // whether any step from the one under way on lasts as long as the rider takes
   untimedAhead() { return this.steps.some((s, i) => i >= Math.max(this.idx, 0) && s.min == null); },
+  // back in a workout together after the page went off (mpResume): the same workout on from its step, with the time and
+  // metres ridden in it, its cues said and each step's figures as kept; another workout starts from its first step
+  resume(kept) {
+    if (kept.n !== this.steps.length || (kept.name ?? null) !== this.name) return;
+    Object.assign(this, { t: kept.t, idx: kept.idx, st: kept.st, sd: kept.sd, cue: kept.cue, ss: kept.ss, active: kept.active });
+  },
   cur() { return this.steps[Math.max(0, this.idx)]; },
   // the power the step under way asks for at this second, in watts, or null for a step without one
   target() {

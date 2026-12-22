@@ -196,6 +196,7 @@ function startRace() {
     const plan = planMode ? planToRide() : null, first = plan && plan.steps[0];
     if (plan) Work.start(plan.steps, plan.name);
     Work.from = plan ? plan.from : {}; // the workout ridden, for the ride's save (Training, FR-712-032)
+    if (plan && world.workBack) { Work.resume(world.workBack); world.workBack = null; } // back in a workout together (mpResume)
     // the own plan starts on its first step's gear; any other ride, a workout by power too, on a middle one
     if (first && first.f != null) { gearF = clamp(first.f, 1, bikeF().length); gearR = clamp(first.r, 1, bikeR().length); } else { gearF = bikeF().length; gearR = Math.ceil(bikeR().length / 2); }
     const told = shifterGear(); if (told) rideGear(told); // a shifter's gear is ridden from the start, whatever the plan's

@@ -140,3 +140,24 @@ def test_a_rider_back_in_their_cool_down_carries_on_from_the_race_s_result(page:
     expect(page.locator("#pauseHint")).to_have_text(page.evaluate("t('pause.cool')"))
     page.click("#btnFinish")
     assert page.evaluate("[phase, Records.data.history.length, Records.data.history[0].time]") == ["done", 1, time]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_together_comes_back_on_from_its_step_not_over_from_its_first(page: Page, live_server):
+    # its kept ride carried on, but its workout started over from the first step (review, cycle 1)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(_UNDER_WAY, 3020)
+    page.evaluate("() => { MP.groups[0].kind = 'plan'; }")
+    page.evaluate(_KEPT, 9)
+    steps = page.evaluate("planToRide().steps.length")
+    page.evaluate(
+        """n => { const kept = JSON.parse(localStorage.getItem('virtual-ride:resume'));
+            kept.work = { t: 400, idx: 0, st: 400, sd: 0, cue: 0, ss: Array.from({ length: n }, () => ({ time: 0,
+                          dist: 0, sumCad: 0, n: 0, zone: 0, aimed: 0, sumP: 0 })), active: true, n,
+                          name: planToRide().name ?? null };
+            localStorage.setItem('virtual-ride:resume', JSON.stringify(kept)); }""",
+        steps,
+    )
+    _back_in(page)
+    assert page.evaluate("[rideMode, Work.t >= 400]") == ["plan", True]
