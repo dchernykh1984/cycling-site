@@ -7725,3 +7725,7 @@ msgstr "Отмена удалит мероприятие «%(title)s» из ка
 #: api/endpoints/virtual_ride.py
 msgid "Only who may edit the event can cancel its last ride: the event goes with it."
 msgstr "Отменить последний заезд мероприятия может только тот, кто может его редактировать: мероприятие удалится вместе с ним."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "Are you sure you want to delete this event? Its virtual rides and races are cancelled with it."
+msgstr "Вы уверены, что хотите удалить это мероприятие? Его виртуальные заезды и гонки отменятся вместе с ним."

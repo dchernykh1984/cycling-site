@@ -15,7 +15,8 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext
 
 from accounts.models import User
 from calendar_app import catch_up, ride_picture, schedule
@@ -243,6 +244,16 @@ class VirtualEventTests(TestCase):
         bearer = f"Bearer {self.organizer.api_token}"
         detail = self.client.get(f"/api/v1/competitions/{self.event.pk}", HTTP_AUTHORIZATION=bearer).json()
         self.assertEqual(detail["virtual_ride_url"], "")
+
+    def test_its_delete_says_its_rides_go_with_it(self):
+        # deleting an event cancels its virtual rides, past ones too (the maintainer, 2026-12-22)
+        self._gather(self._at(3))
+        with translation.override("en"):
+            told = gettext(
+                "Are you sure you want to delete this event? Its virtual rides and races are cancelled with it."
+            )
+        page = self.client.get(in_language(reverse("competition_detail", args=[self.event.pk]), "en"))
+        self.assertContains(page, told)
 
     def test_every_ride_cancelled_offers_no_day_past_the_event_s(self):
         self._cancelled_before_716(self._gather(self._at(3)))
