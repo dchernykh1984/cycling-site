@@ -20,7 +20,7 @@ from api.auth import OptionalApiTokenAuth, member_auth
 from api.schemas import LocalizedStr, localize_field
 from assistant import llm
 from calendar_app.models import Competition
-from calendar_app.visibility import can_manage_or_own
+from calendar_app.visibility import can_manage_or_own, listed_for
 from locations.models import deepest_chosen
 from ratings import digest, form, participants, rules, scores
 from ratings.config import ConfigRefusedError, replace_config
@@ -249,7 +249,9 @@ class ParticipantsOut(Schema):
 
 
 class RaceOut(Schema):
-    competition_id: int
+    # null for an event the reader may not see: an invite-only one counts, named to whom it is open
+    # (specs/716-invite-only-virtual-rides, FR-008)
+    competition_id: int | None
     day: datetime.date
     place: int
     field: int
@@ -363,7 +365,13 @@ def participants_list(
     )
 
 
-def _person_out(person, found: list) -> PersonOut:
+def _seen_events(standings: list, user) -> set[int]:
+    """The events of the standings' races the reader may see in a listing (listed_for): one query for them all."""
+    raced = {meta.competition_id for standing in standings for _score, meta in standing.entry.races}
+    return set(listed_for(Competition.objects.filter(pk__in=raced), user).values_list("pk", flat=True))
+
+
+def _person_out(person, found: list, seen: set[int]) -> PersonOut:
     standings = []
     for standing in found:
         entry = standing.entry
@@ -381,7 +389,7 @@ def _person_out(person, found: list) -> PersonOut:
                 age_group_of=standing.in_age_group[1] if standing.in_age_group else None,
                 races=[
                     RaceOut(
-                        competition_id=meta.competition_id,
+                        competition_id=meta.competition_id if meta.competition_id in seen else None,
                         day=meta.day,
                         place=score.place,
                         field=score.field,
@@ -404,7 +412,8 @@ def participants_mine(request):
     snap = participants.snapshot()
     people = participants.of_member(snap, request.auth)
     found = participants.standings_of(snap, [person.key for person in people])
-    return [_person_out(person, found[person.key]) for person in people if found[person.key]]
+    seen = _seen_events([standing for person in people for standing in found[person.key]], request.auth)
+    return [_person_out(person, found[person.key], seen) for person in people if found[person.key]]
 
 
 @router.get(
@@ -419,7 +428,7 @@ def participant(request, key: str):
     if not found:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
     person = snap.people[key]
-    out = _person_out(person, found)
+    out = _person_out(person, found, _seen_events(found, request.auth))
     if person.flagged and roles.at_least(request.auth, roles.MANAGE_RATINGS):
         out.entered_by_user_id = person.owner_id
     return out

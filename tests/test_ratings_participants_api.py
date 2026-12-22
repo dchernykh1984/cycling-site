@@ -30,6 +30,22 @@ class ApiTest(_World):
         self.assertEqual(card["standings"][0]["races"][0]["place"], 1)
         self.assertEqual(self.client.get("/api/v1/ratings/participants/u0").status_code, HTTPStatus.NOT_FOUND)
 
+    def test_a_card_gives_a_closed_event_s_id_only_to_whom_it_is_open(self):
+        # specs/716-invite-only-virtual-rides, FR-008: it counts, its id null to a reader the event is not open to
+        event = self._race(["Ann Bell", "Bob Card"], invite_only=True)
+        ann = self.riders["Ann Bell"]
+
+        def raced(answer):
+            return [race["competition_id"] for standing in answer.json()["standings"] for race in standing["races"]]
+
+        self.assertEqual(raced(self.client.get(f"/api/v1/ratings/participants/u{ann.pk}")), [None])
+        stranger = _bearer(make_user("stranger"))
+        self.assertEqual(raced(self.client.get(f"/api/v1/ratings/participants/u{ann.pk}", **stranger)), [None])
+        bob = _bearer(self.riders["Bob Card"])
+        self.assertEqual(raced(self.client.get(f"/api/v1/ratings/participants/u{ann.pk}", **bob)), [event.pk])
+        mine = self.client.get("/api/v1/ratings/participants/mine", **_bearer(ann)).json()
+        self.assertEqual([race["competition_id"] for race in mine[0]["standings"][0]["races"]], [event.pk])
+
     def test_the_list_names_what_it_may_be_asked_by_and_opens_the_biggest_group_for_one_nobody_is_in(self):
         self._race(["Ann Bell", "Bob Card"])
         listed = self.client.get("/api/v1/ratings/participants", {"group": self.mtb_group.pk, "sex": "M"}).json()

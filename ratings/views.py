@@ -19,7 +19,7 @@ from assistant import llm
 from calendar_app.guest_region import OFFERED_COOKIE, guest_region
 from calendar_app.models import Competition
 from calendar_app.views import _user_filter_default_params
-from calendar_app.visibility import can_manage_or_own
+from calendar_app.visibility import can_manage_or_own, listed_for
 from locations.models import deepest_chosen
 from ratings import digest, form, participants, rules, scores
 from ratings.models import AgeGroup
@@ -270,9 +270,10 @@ class PersonView(TemplateView):
         found = participants.standings(snap, key)
         if person is None or not found:
             raise Http404
-        competitions = Competition.objects.in_bulk(
-            {meta.competition_id for standing in found for _score, meta in standing.entry.races}
-        )
+        # a race's event named and linked only to a reader who may see it: an invite-only one counts, a stranger
+        # reads "A closed event" (specs/716-invite-only-virtual-rides, FR-008)
+        raced = {meta.competition_id for standing in found for _score, meta in standing.entry.races}
+        competitions = listed_for(Competition.objects.filter(pk__in=raced), self.request.user).in_bulk()
         cards = [
             {
                 "standing": standing,

@@ -115,6 +115,23 @@ class PagesTest(_World):
         self.assertContains(card, "Race")
         self.assertEqual(self.client.get(_url("ratings:person", "u999999")).status_code, HTTPStatus.NOT_FOUND)
 
+    def test_a_card_names_a_closed_event_s_race_only_to_whom_it_is_open(self):
+        # it counts; a stranger reads "A closed event", no title, no link (specs/716-invite-only-virtual-rides, FR-008)
+        event = self._race(["Ann Bell", "Bob Card"], invite_only=True, title_ru="Secret race")
+        card = _url("ratings:person", f"u{self.riders['Ann Bell'].pk}")
+        with translation.override("en"):
+            closed = gettext("A closed event")
+            url = event.get_absolute_url()
+        page = self.client.get(card).content.decode()
+        self.assertIn(closed, page)
+        self.assertNotIn("Secret race", page)
+        self.assertNotIn(url, page)
+        # Bob raced it: his registration let him in
+        self.client.force_login(self.riders["Bob Card"])
+        page = self.client.get(card).content.decode()
+        self.assertIn("Secret race", page)
+        self.assertNotIn(closed, page)
+
     def test_a_card_says_why_somebody_who_has_not_raced_for_long_holds_no_place(self):
         self._race(["Ann Bell", "Bob Card"], days_ago=participants.SHOWN_FOR_DAYS + 10)
         with translation.override("en"):
