@@ -61,7 +61,7 @@ from trainer.models import (
     TrainerSettings,
     VirtualRide,
 )
-from training import saving, weight
+from training import ftp, saving, weight
 
 logger = logging.getLogger(__name__)
 router = Router(tags=["virtual-ride"])
@@ -1383,8 +1383,10 @@ def planned_workouts(request, oldest: date | None = None):
     summary="One of my planned workouts: its steps, the power in watts",
 )
 def planned_workout(request, event_id: int = Path(..., ge=1, le=2**31 - 1)):  # intervals.icu's ids are int32
-    """Read from intervals.icu each time: the site keeps neither the workout nor the FTP."""
-    return _from_intervals(lambda: intervals.planned_workout(request.auth, event_id))
+    """Read from intervals.icu each time: the site keeps neither the workout nor intervals.icu's FTP. It rides with the
+    one FTP the site rides every workout with (Training, FR-712-034): the member's accepted, else intervals.icu's."""
+    accepted = ftp.accepted(request.auth)
+    return _from_intervals(lambda: intervals.planned_workout(request.auth, event_id, ftp=accepted))
 
 
 @router.delete(
