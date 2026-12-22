@@ -197,7 +197,10 @@ gone from the ride; the bike's gears stay in its settings.
   ride's settings.
 - **FR-712-034**: % FTP steps ride in watts from the member's accepted FTP, else intervals.icu's (FR-712-041). With
   neither, the ride does not start the workout and says to take an FTP test first.
-- **FR-712-035**: The desktop app lists the same workouts through its own token; offline it shows the last list it got.
+- **FR-712-035**: The desktop app lists the same workouts through its own token; offline it shows the last list it got
+  and rides any workout in it: the list, each workout opened, the ready workouts and the FTP are kept as the app keeps
+  the member's settings and rides (`desktop/lib/copies.js`), under addresses that do not change by the day. A new app
+  meeting a site without Training says so and hides the site's workouts (`APP_FEATURES`, FR-DSK-026).
 
 ### FTP and threshold heart rate
 
