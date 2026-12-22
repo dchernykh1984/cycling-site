@@ -251,7 +251,9 @@ gone from the ride; the bike's gears stay in its settings.
   proposal waits at a time: a newer estimate or test result replaces the one waiting, which is kept in the history but
   can no longer be accepted.
 - **FR-712-042**: FTP from another service within 10% of the site's latest estimate is shown on the FTP chart as a
-  point marked with its source; further off, it is not shown.
+  point marked with its source; further off, it is not shown. From intervals.icu it is the FTP of the member's ride
+  settings there (the one the ride already reads, indoor first), taken on each sync and kept as a point when it
+  changes; before the site has an estimate none is shown -- that value is the starting one (FR-712-041) instead.
 - **FR-712-043**: A hard ride of the site's own with heart rate updates the threshold heart rate estimate -- 95% of the
   mean heart rate over its best 20 minutes of power when that effort is at least 90% of the reference FTP of FR-712-041
   (NEEDS VERIFICATION in
