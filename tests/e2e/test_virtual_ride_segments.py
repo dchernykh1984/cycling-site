@@ -1016,3 +1016,58 @@ def test_a_segment_read_after_the_rider_rode_past_its_end_is_not_joined(page: Pa
     page.evaluate("window.answer()")
     page.wait_for_function("Segs.on.length === 1", polling=100)
     assert page.evaluate("Segs.on[0].run") is None
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    "size,seg,figures,mode,wide",
+    [
+        ((800, 600), True, 2, "race", 250),
+        ((800, 600), True, 4, "race", 180),
+        ((800, 600), False, 4, "race", 400),
+        ((1024, 690), True, 4, "race", 400),
+        ((1024, 600), True, 4, "race", 400),
+        ((800, 600), True, 2, "free", 500),
+        ((1024, 600), True, 2, "free", 700),
+    ],
+    ids=["800-seg-two", "800-seg-four", "800-four", "1024x690-seg-four", "1024x600-seg-four", "800-seg-alone",
+         "1024-seg-alone"],
+)  # fmt: skip
+def test_on_a_low_screen_a_line_said_keeps_its_room_clear_of_the_table_a_window_and_the_top(
+    page: Page, live_server, size, seg, figures, mode, wide
+):
+    # (review, #714) under 720 px tall the line was narrowed by the table on both sides, and with no table on screen as
+    # well: 54 px wide at 800 x 600 beside a segment's window, over the table's rows and the figures at the top at
+    # 1024 x 600; now it is centred in the room the table leaves, and as before with none
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _trainer_in_its_menu(page, live_server, lang="kk")
+    page.evaluate(_STUBS, {"route": "center", "segs": [[11, "Ridden", 800, 1800]]})
+    page.evaluate("pickRoute('center')")
+    if seg:
+        page.locator("#segOn").check()
+    if figures == 4:
+        four = {"fields": {"power": True, "wkg": True, "gapT": True, "hr": True}}
+        page.evaluate("board => { settings.board = board; renderBoardFields(); }", four)
+    page.evaluate("mode => { settings.mode = mode; $('#bots').value = '3'; startRace(); }", mode)
+    page.wait_for_function(f"phase === 'countdown' && Segs.on.length === {int(seg)}", polling=100)
+    page.evaluate(
+        """() => { phase = 'race'; cdT = -5; const m = Segs.on.find(x => x.seg.id === 11);
+            if (m) Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 });
+            me.s = 1600; for (let i = 0; i < 4; i++) drawFrame(50);
+            segHUD(); toast(t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5);
+        }"""
+    )
+    expect(page.locator("#toast.show")).to_be_visible()
+    expect(page.locator("#board")).to_be_visible() if mode == "race" else expect(page.locator("#board")).to_be_hidden()
+    where = page.evaluate(
+        """() => { const r = s => { const e = $(s).getBoundingClientRect(); return [e.x, e.y, e.right, e.bottom]; };
+            return { toast: r('#toast'), board: r('#board'), top: r('#hudTop'), seg: r('#segBox') }; }"""
+    )
+    line = where["toast"]
+
+    def apart(other):
+        return line[2] <= other[0] or line[0] >= other[2] or line[3] <= other[1] or line[1] >= other[3]
+
+    assert apart(where["board"]) and apart(where["top"]) and apart(where["seg"]), where
+    assert 0 <= line[0] and line[2] <= size[0], where
+    assert line[2] - line[0] >= wide, where  # room to be read: 0-96 px with the table, 278 px with none (review)

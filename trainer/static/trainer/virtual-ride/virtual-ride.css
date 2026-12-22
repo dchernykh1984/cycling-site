@@ -705,11 +705,13 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    was 64 px wide at 768 x 1024 with four figures (review, #714) */
 @media (max-width:1199px){ #hud.seg-on.seg-many #toast{left:calc((100% - 24px - (236px + max(var(--n,2) - 2, 0) * 46px)) / 2);max-width:min(760px,calc(100% - 48px - (236px + max(var(--n,2) - 2, 0) * 46px)))} }
 /* a screen 761 px wide and 521-719 px tall keeps the table at its 236 px and more with each figure past two, its
-   rows down to where a line said over the road stands: the line keeps clear of them, beside a segment's window too
-   (review, #714: at 1366 x 657 with four figures a long line ran 29-74 px into the rows) */
+   rows down to where a line said over the road stands: while the table shows, the line is centred in the room it
+   leaves on the left, right of a segment's window too (review, #714: at 1366 x 657 with four figures a long line ran
+   29-74 px into the rows; narrowed by the table on both sides, and with none on screen as well, it was 54 px wide at
+   800 x 600 beside a segment's window) */
 @media (min-width:761px) and (min-height:521px) and (max-height:719px){
-  #toast{max-width:min(760px,82%,calc(100% - 2 * ((236px + max(var(--n,2) - 2, 0) * 46px) + 24px)))}
-  #hud.seg-on #toast{max-width:min(760px,calc(100% - 274px - 2 * (236px + max(var(--n,2) - 2, 0) * 46px)))}
+  #hud:has(#board:not(.hidden)) #toast{left:calc((100% - 24px - (236px + max(var(--n,2) - 2, 0) * 46px)) / 2);max-width:min(760px,calc(100% - 48px - (236px + max(var(--n,2) - 2, 0) * 46px)))}
+  #hud.seg-on:not(.seg-many):has(#board:not(.hidden)) #toast{left:calc((100% + 208px - (236px + max(var(--n,2) - 2, 0) * 46px)) / 2);max-width:min(760px,calc(100% - 280px - (236px + max(var(--n,2) - 2, 0) * 46px)))}
 }
 /* the riders table's figures in the setup: a row a figure, its checkbox and, for an averaged one, what of it to show
    (js/board.js) */
