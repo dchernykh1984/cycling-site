@@ -101,7 +101,9 @@ const Work = {
   // a step lasts its minutes, its metres (dist_m), or -- open -- until the rider goes on (Training, FR-712-036); its
   // cues are said at their seconds into it
   start(steps, name) {
-    this.steps = steps.map(s => Object.assign({ cues: [] }, s));
+    // a step's cues by their seconds, whatever order they were written in: one added later in the editor is said on
+    // time, not after the one listed before it (review)
+    this.steps = steps.map(s => Object.assign({}, s, { cues: (s.cues || []).slice().sort((a, b) => a.at_s - b.at_s) }));
     this.ss = this.steps.map(() => ({ time: 0, dist: 0, sumCad: 0, n: 0, zone: 0, aimed: 0, sumP: 0 })); this.idx = -1; this.t = 0; this.st = 0; this.sd = 0;
     this.active = true; this.warned = false; this.cue = 0; this.name = name ?? null; this.how = { mode: null, told: false };
   },

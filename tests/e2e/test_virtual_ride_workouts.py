@@ -124,6 +124,22 @@ def test_a_workout_s_ramp_moves_its_target_and_its_cues_come_on_time(page: Page)
     assert errors == [], errors
 
 
+def test_a_step_s_cues_are_said_at_their_seconds_whatever_their_order(page: Page):
+    errors = _ride_alone(page)
+    said = page.evaluate(
+        """() => {
+            // (review) a cue added later in the editor, listed last, waited behind the one before it
+            const cues = []; rideHooks.planCue = text => cues.push([Math.round(Work.t), text]);
+            const cuesListed = [{ at_s: 300, text: 'Halfway' }, { at_s: 30, text: 'Settle in' }];
+            Work.start([{ min: 10, w: 150, cues: cuesListed }], 'Cues');
+            for (let i = 0; i < 400 * 20; i++) Work.update(0.05, 90, 'power', 150);
+            return cues;
+        }"""
+    )
+    assert said == [[30, "Settle in"], [300, "Halfway"]], said
+    assert errors == [], errors
+
+
 def test_a_step_of_metres_ends_by_them_and_an_open_one_waits_for_the_rider_s_press(page: Page):
     errors = _ride_alone(page)
     ridden = page.evaluate(
