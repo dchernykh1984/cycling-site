@@ -264,6 +264,20 @@ def test_the_eye_is_said_in_words_over_the_table(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_row_pressed_by_the_keyboard_leads_on_to_back_to_me_and_back_to_the_row(page: Page, live_server):
+    """Review of #715, cycle 1: the row pressed became the rider in view, a row to read, and "Back to me" pressed was
+    put away: the focus fell to the page each time."""
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate("Watch.who && Watch.who.uid") == 5
+    assert page.evaluate("document.activeElement.id") == "watchBack"
+    page.keyboard.press("Enter")
+    assert page.evaluate("Watch.who") is None
+    assert page.evaluate("document.activeElement.dataset.uid") == "5"
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
     """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
     own rider far off, and the member's own count of stars stood over another's ride."""
