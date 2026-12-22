@@ -23,10 +23,11 @@ $('#finishAt').addEventListener('change', readFinishAt);
 $('#finishKm').addEventListener('input', readFinishAt);
 $('#finishPoint').addEventListener('change', readFinishAt);
 $('#btnStart').onclick = async () => {
+  // the ride or race the page's link named, or the member's own within the hour: ridden as its card's button rides it --
+  // a workout together weighs its own workout there (mpEnter): its one for all needs none of the rider's, its FTP asked
+  const g = mpStartTarget(); if (g) { MP.started.delete(g.id); mpJoinEnter(g); return; }
   // a workout picked from intervals.icu that has not loaded: the line under the list says why, and nothing starts
   if (settings.mode === 'plan' && planWaits()) { Folds.show($('#plIcuInfo')); $('#plIcuInfo').scrollIntoView({ block: 'center' }); return; }
-  // the ride or race the page's link named, or the member's own within the hour: ridden as its card's button rides it
-  const g = mpStartTarget(); if (g) { MP.started.delete(g.id); mpJoinEnter(g); return; }
   groupRide = null; startRace();
 };
 $('#mpCreate').onclick = mpCreateGroup;

@@ -478,6 +478,26 @@ def test_a_workout_for_all_in_shares_asks_a_rider_without_ftp_for_theirs_and_the
 
 
 @pytest.mark.django_db(transaction=True)
+def test_start_asks_for_the_ftp_of_a_workout_for_all_whatever_the_rider_s_own_workout(page: Page, live_server):
+    # FR-009 "by any way": Start too, the rider's own workout in block 2 not ready (an intervals.icu one, not read)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(
+        """() => {
+            settings.planPick = { src: 'icu', id: 'w1' };
+            const soon = new Date(Date.now() + 600e3).toISOString();
+            MP.status = 'on';
+            MP.groups = [{ id: 6, route: 'center', kind: 'plan', start_at: soon, host: { user_id: 2, name: 'Anna' },
+                           members: [], is_member: true, workout: { name: 'Sweet spot', steps: [], needs_ftp: true,
+                           ftp_w: null, in_watts: false } }];
+        }"""
+    )
+    assert page.evaluate("planWaits()") is True
+    page.click("#btnStart")
+    expect(page.locator("#ftpM")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_ftp_kept_meanwhile_lets_the_window_go_and_the_workout_start_by_it(page: Page, live_server):
     # the site keeps a typed FTP only for a rider with none (409): one kept since the window opened is ridden by
     _trainer_in_its_menu(page, live_server)
