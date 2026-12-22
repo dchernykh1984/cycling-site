@@ -45,7 +45,10 @@
       if (response.status === 204) return null;
       if (options.raw && response.ok) return response;
       return response.json().catch(function () { return {}; }).then(function (body) {
-        if (!response.ok) { var error = new Error(typeof body.detail === 'string' ? body.detail : String(response.status)); error.status = response.status; throw error; }
+        // a refused field comes as a list of its reasons: each said, not the bare status (review)
+        var why = typeof body.detail === 'string' ? body.detail : Array.isArray(body.detail) && body.detail.length
+          ? body.detail.map(function (d) { return d && d.msg ? d.msg : String(d); }).join('; ') : String(response.status);
+        if (!response.ok) { var error = new Error(why); error.status = response.status; throw error; }
         return body;
       });
     });
@@ -97,7 +100,9 @@
       button('.fit', function () { download(workout, 'fit'); }),
       C.intervals && C.mine ? button(say('send_intervals'), function () { // the member alone sends (a mentor does not)
         var date = workout.date || window.prompt(say('date'), today());
+        while (date && !/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) date = window.prompt(say('date'), today()); // asked again until it is a date
         if (!date) return;
+        date = date.trim();
         api('/workouts/' + workout.id + '/intervals?date=' + encodeURIComponent(date), { method: 'POST' }).then(plan).catch(failed);
       }) : null,
       C.mine && C.mentees.length ? button(say('copy_to'), function () { copyTo(workout); }) : null,
@@ -122,7 +127,8 @@
       el('h2', { class: 'h6', text: say('copy_to') + ': ' + workout.name }), select, date,
       el('div', { class: 'd-flex gap-2 mt-2' }, [
         button(say('copy'), function () {
-          api('/workouts/' + workout.id + '/copy-to/' + select.value + '?date=' + date.value, { method: 'POST', own: true }).then(plan).catch(failed);
+          // a date cleared gives an undated copy, as the API takes one (review)
+          api('/workouts/' + workout.id + '/copy-to/' + select.value + (date.value ? '?date=' + date.value : ''), { method: 'POST', own: true }).then(plan).catch(failed);
         }, 'btn-primary'),
         button(say('cancel'), function () { box.remove(); })
       ])

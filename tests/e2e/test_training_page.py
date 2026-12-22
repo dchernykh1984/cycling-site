@@ -212,6 +212,35 @@ def test_a_mistaken_weight_entry_is_deleted_on_progress(page: Page, live_server,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_mentor_s_copy_with_its_date_cleared_is_undated_and_a_refusal_says_its_reason(
+    page: Page, live_server, member
+):
+    # (review) a cleared date was sent as ``?date=`` and answered a bare "422"
+    from accounts.models import ManagedMember
+
+    mentee = User.objects.create_user(username="kid", email="kid@example.com", password="pw", first_name="Kid")
+    ManagedMember.objects.create(manager=member, member=mentee, accepted_at=timezone.now())
+    Workout.objects.create(owner=member, author=member, name="Spin", steps=[{"kind": "power", "min": 30, "w": 150}])
+    _open(page, live_server, member)
+    page.get_by_role("button", name="Copy to a member").click()
+    page.locator("input[type=date]").first.fill("")
+    page.get_by_role("button", name="Copy", exact=True).click()
+    for _ in range(50):
+        if Workout.objects.filter(owner=mentee).exists():
+            break
+        page.wait_for_timeout(100)
+    assert list(Workout.objects.filter(owner=mentee).values_list("date", flat=True)) == [None]
+    expect(page.locator(".alert-danger")).to_have_count(0)
+    page.route(
+        "**/api/v1/training/workouts/*/copy-to/**",
+        lambda route: route.fulfill(status=422, json={"detail": [{"msg": "Input should be a valid date"}]}),
+    )
+    page.get_by_role("button", name="Copy to a member").first.click()
+    page.get_by_role("button", name="Copy", exact=True).click()
+    expect(page.locator(".alert-danger")).to_contain_text("Input should be a valid date")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_with_nothing_logged_the_ride_s_kept_weight_is_logged_with_one_press(page: Page, live_server, member):
     # FR-712-051 (review): a member with no entry is asked to confirm the weight the virtual ride keeps
     from trainer.models import TrainerSettings
