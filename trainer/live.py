@@ -11,7 +11,6 @@ from django.db.models import Q
 from django.utils import timezone
 
 from calendar_app.models import Competition
-from calendar_app.visibility import public_events
 
 from . import race
 from .models import GroupRide, GroupRideMember, LiveRider, VirtualRide
@@ -75,11 +74,11 @@ def _held_by(events) -> Q:
 
 
 def closed_rides():
-    """The rides and races an invite-only or hidden event holds and no event published for everybody announces: theirs
-    alone whom one of those events is open to (specs/716-invite-only-virtual-rides, FR-001). Asked each time, so an
-    event closed or opened changes the next answer."""
+    """The rides and races an invite-only or hidden event holds -- a ride has one event at most -- theirs alone whom
+    that event is open to (specs/716-invite-only-virtual-rides, FR-001). Asked each time, so an event closed or opened
+    changes the next answer."""
     closing = Competition.objects.filter(Q(invite_only=True) | Q(is_hidden=True), is_deleted=False)
-    return GroupRide.objects.filter(_held_by(closing)).exclude(_held_by(public_events()))
+    return GroupRide.objects.filter(_held_by(closing))
 
 
 def is_closed(group: GroupRide) -> bool:

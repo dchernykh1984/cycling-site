@@ -672,11 +672,11 @@ def _sees_event(user, competition: Competition) -> bool:
 
 def _shown(group: GroupRide, user, closed: bool | None = None, member: bool | None = None) -> bool:
     """A ride or race an event holds is the business of whoever may open the event, its host and its riders; any other
-    is everybody's. The events that hold it are the one it is raced for and those whose page opens it: an invite-only
-    event made from a ride gathered on the page kept it in every lobby (specs/716-invite-only-virtual-rides). A closed
-    ride (live.closed_rides; ``closed`` and ``member`` when the caller asked for many at once) is shown to whoever may
-    open one of the events whose page opens it; a race with protocols to whoever may open its own event alone, whatever
-    else opens it. A lobby lists, a link opens and joining takes only a race shown to the member: one whose event they
+    is everybody's. The event that holds it -- one at most -- is the one it is raced for, else the one whose page opens
+    it: an invite-only event made from a ride gathered on the page kept it in every lobby
+    (specs/716-invite-only-virtual-rides). A closed ride (live.closed_rides; ``closed`` and ``member`` when the caller
+    asked for many at once) is shown to whoever may open its event, a race with protocols to whoever may open the event
+    it is raced for. A lobby lists, a link opens and joining takes only a race shown to the member: one whose event they
     cannot open would send them to register on a page that does not open for them."""
     if group.host_id == user.pk:
         return True
@@ -687,8 +687,8 @@ def _shown(group: GroupRide, user, closed: bool | None = None, member: bool | No
         member = any(m.user_id == user.pk for m in group.memberships.all())
     if member:
         return True
-    # a race with protocols follows its own event, whatever else opens it: its riders register through that event.
-    # shortcut: each closed ride or race someone rides costs a presence call a query or two (its events, the reader's
+    # a race with protocols follows the event it is raced for: its riders register through it.
+    # shortcut: each closed ride or race someone rides costs a presence call a query or two (its event, the reader's
     # invitation); judge can_see for many events at once if many closed ones are ever ridden at a time
     if event is not None:
         return _sees_event(user, event)
