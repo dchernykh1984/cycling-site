@@ -342,6 +342,15 @@ def hide_ready(request, ready_id: int):
 
 
 @router.post(
+    "/ready/{ready_id}/show", response={HTTPStatus.NO_CONTENT: None}, auth=member_auth, summary="Show it again"
+)
+def show_ready(request, ready_id: int):
+    _owner(request)
+    ReadyWorkout.objects.filter(pk=ready_id).update(active=True)
+    return Status(HTTPStatus.NO_CONTENT, None)
+
+
+@router.post(
     "/ready/{ready_id}/take",
     response={HTTPStatus.CREATED: WorkoutOut},
     auth=member_auth,

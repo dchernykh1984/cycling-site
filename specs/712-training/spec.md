@@ -170,7 +170,8 @@ gone from the ride; the bike's gears stay in its settings.
   included --, and a member's training the reader may not see answers as missing (constitution X).
 - **FR-712-003**: The site owner adds, edits and removes ready workouts on Training itself -- the workout editor with
   the group, the test rule and the name, the description and every cue's text in ru, kk and en -- and through the API;
-  nobody else changes them. A removed one is hidden, not erased (constitution IX).
+  nobody else changes them. A removed one is hidden, not erased (constitution IX), and the owner, who still sees it
+  greyed in the list, shows it again (review).
 - **FR-712-004**: Every member with a mentor is told, on Training and beside the mentor in the profile, that the mentor
   now handles their training too -- composes their workouts, sends them to and brings them from the member's connected
   intervals.icu, reads their progress, records and rides -- and that ending the mentorship ends it -- until the member
@@ -389,7 +390,7 @@ gone from the ride; the bike's gears stay in its settings.
 
 - **FR-712-090**: Everything a member or a coach reads or changes on Training is in `/api/v1/training/`: workouts (list,
   read, create, change, delete, copy to a member with a date, files, a plan file taken in), ready workouts (list, read, take; the owner
-  creates, changes, deletes), FTP (history, proposals, accept), threshold heart rate, weight (log, add, delete), rides from services (sync the
+  creates, changes, deletes, shows a deleted one again), FTP (history, proposals, accept), threshold heart rate, weight (log, add, delete), rides from services (sync the
   week, sync a year; the member's intervals.icu workouts to fetch, fetch one, send one), progress and records (read), the
   mentor notice (closed) -- with the site's rules (constitution VII).
 - **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
