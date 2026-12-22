@@ -308,3 +308,20 @@ def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_
         }"""
     )
     assert heeded[0] == pytest.approx(heeded[1], abs=1), heeded
+
+
+@pytest.mark.django_db(transaction=True)
+def test_back_to_me_the_member_s_figures_are_their_own_now_not_from_before_watching(page: Page, live_server):
+    """Review of #715, cycle 2: a figure shown as its mean over the last seconds took no figure while another's were
+    shown; back, the last one from before watching stood for the whole time watched."""
+    _riding_beside_them(page, live_server)
+    shown = page.evaluate(
+        """() => {
+            settings.avg = { power: 3 }; Sensors.ranked = () => [{}];  // a meter's power shown as its 3 s mean
+            const t0 = performance.now();
+            Shown.of('power', 'power', 100, t0);
+            Watch.start(bots.find(b => b.uid === 5)); Watch.stop(false);  // twenty seconds of another's ride
+            return Math.round(Shown.of('power', 'power', 300, t0 + 20000));
+        }"""
+    )
+    assert shown == 300
