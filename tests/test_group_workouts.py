@@ -208,6 +208,14 @@ class WorkoutForAllTests(GroupWorkoutTestCase):
         theirs = Workout.objects.create(owner=self.friend, name="Theirs", steps=SHARES)
         self.assertEqual(self.gather(workout_id=theirs.pk).status_code, 404)
 
+    def test_it_names_what_it_was_copied_from_for_a_repeat(self):
+        own = self._own()
+        self.assertEqual(self.gather(workout_id=own.pk).json()["workout"]["workout_id"], own.pk)
+        ready = ReadyWorkout.objects.create(group=ReadyWorkout.Group.BASE, name="Tempo", steps=SHARES)
+        later = (timezone.now() + timedelta(hours=5)).isoformat()  # one group of a member's within an hour
+        card = self.gather(ready_id=ready.pk, start_at=later).json()["workout"]
+        self.assertEqual((card["workout_id"], card["ready_id"]), (None, ready.pk))
+
     def test_each_rides_their_own_when_none_is_set(self):
         self.assertIsNone(self.gather().json()["workout"])
 

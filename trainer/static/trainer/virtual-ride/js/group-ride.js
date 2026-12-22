@@ -96,6 +96,12 @@ function mpFillFrom(g, day, time) {
   settings.wind = w ? { on: true, from: WIND_STEP_DEG * (Math.round(w.from / WIND_STEP_DEG) % (360 / WIND_STEP_DEG)), ms: Math.round(clamp(w.ms, 1, +$('#windMs').max)) } : Object.assign({}, settings.wind, { on: false });
   // gathered in the mode of its kind: a race's race, a workout together's workout, a ride's free ride
   settings.mode = race ? 'race' : g.kind === 'plan' ? 'plan' : 'free'; settings.mpEvent = true; $('#mpEvent').checked = true;
+  // a workout together's one workout for all, set for all again in block 3 and picked again in block 2 -- the creator's
+  // own for its creator alone, a ready one for anyone; a workout no longer theirs leaves block 3 asking for one
+  if (g.kind === 'plan') {
+    const w = g.workout; settings.mpPlanFor = w ? 'all' : 'own'; $('#mpPlanFor').value = settings.mpPlanFor;
+    if (w && (w.workout_id || w.ready_id)) settings.planPick = w.workout_id ? { src: 'site', id: w.workout_id } : { src: 'ready', id: w.ready_id };
+  }
   if (race) {
     $('#mpRaceMode').value = g.mode === 'itt' ? 'itt' : 'group'; $('#mpRaceGap').value = g.group_gap_s || 0; $('#mpRaceInterval').value = g.itt_interval_s || 30;
     $('#mpRaceDraft').checked = g.draft_between_groups !== false; $('#mpRaceGhosts').checked = !!g.show_ghosts;
