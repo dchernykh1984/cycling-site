@@ -2313,6 +2313,14 @@ def _keep_over_event_over(user, was_over: bool, comp) -> None:
         raise OverEventMovedAheadError
 
 
+def _keep_unheld_event_over(user, was_over: bool, comp) -> None:
+    """``_keep_over_event_over`` before the save, for an event whose days are its form's: one held in virtual rides
+    takes its days from them at its new place only as it is saved, and is asked then (review, cycle 12: moved west, it
+    was refused by its old days read at its new place)."""
+    if not comp.held_in_rides:
+        _keep_over_event_over(user, was_over, comp)
+
+
 def _edit_refusal(refused: Exception) -> tuple[str, str]:
     """The field an edit's refused save names, and what it says there."""
     if isinstance(refused, OverEventMovedAheadError):
@@ -2422,7 +2430,7 @@ class EditCompetitionView(View):
                         location, request.user, is_admin=roles.at_least(request.user, roles.APPROVE_PLACES)
                     )
                     # its days and place moved by the form decide most refusals before a file is written
-                    _keep_over_event_over(request.user, was_over, comp)
+                    _keep_unheld_event_over(request.user, was_over, comp)
                     # After the location: the deadline is read in the zone of the event's place.
                     _apply_registration_settings(comp, reg_form, is_org)
                     comp.unpublish_if_geography_is_pending(request.user)

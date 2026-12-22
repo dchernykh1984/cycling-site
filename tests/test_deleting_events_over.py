@@ -5,6 +5,7 @@ import datetime
 import shutil
 import tempfile
 import uuid
+from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
@@ -15,7 +16,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from calendar_app.models import Competition
-from locations.models import Location
+from locations.models import Location, add_location_child
 from registrations.tests import make_open_competition, make_user
 from trainer.models import GroupRide
 
@@ -225,6 +226,55 @@ class OwnRowsOfAnEventOverTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn("date_start", page.context["form"].errors)
         self.assertEqual(self._days(), (self.day, self.day))
+
+
+class MovedWestTests(TestCase):
+    """An event held in a ride takes its days from it at its new place only once saved: moved west across the date
+    line it stays over, and was refused all the same by its old days read at its new place (review, cycle 12)."""
+
+    def setUp(self):
+        self.author = make_user("west", role=User.Role.ORGANIZER, first_name="West", last_name="Rider")
+        kiribati = add_location_child(None, name="Kiribati", name_ru="Kiribati")
+        islands = add_location_child(kiribati, name="Line Islands", name_ru="Line Islands")
+        kiritimati = add_location_child(
+            islands, name="Kiritimati", name_ru="Kiritimati", lat=Decimal("1.87"), lng=Decimal("-157.36")
+        )
+        self.east = add_location_child(  # UTC+14
+            kiritimati, name="K venue", name_ru="K venue", lat=Decimal("1.871"), lng=Decimal("-157.361")
+        )
+        usa = add_location_child(None, name="USA", name_ru="USA")
+        hawaii = add_location_child(usa, name="Hawaii", name_ru="Hawaii")
+        honolulu = add_location_child(
+            hawaii, name="Honolulu", name_ru="Honolulu", lat=Decimal("21.31"), lng=Decimal("-157.86")
+        )
+        self.west = add_location_child(  # UTC-10
+            honolulu, name="H venue", name_ru="H venue", lat=Decimal("21.311"), lng=Decimal("-157.861")
+        )
+        ride = GroupRide.objects.create(
+            route="granfondo",
+            route_name="G",
+            kind=GroupRide.Kind.RIDE,
+            host=self.author,
+            start_at=timezone.now() - datetime.timedelta(hours=24),
+        )
+        event = make_open_competition(
+            submitted_by=self.author, location=self.east, date_start=datetime.date(2000, 1, 1), virtual_ride=ride.pk
+        )
+        event.follow_rides()  # its ride's day at Kiritimati: yesterday there
+        self.event = Competition.objects.get(pk=event.pk)
+
+    def test_moved_west_it_stays_over_and_the_move_is_taken(self):
+        self.assertTrue(self.event.is_over)
+        client = Client()
+        client.force_login(self.author)
+        answer = client.post(
+            reverse("competition_edit", args=[self.event.pk]),
+            {"title_ru": self.event.title_ru, "location": str(self.west.pk)},
+        )
+        self.assertEqual(answer.status_code, 302)
+        moved = Competition.objects.get(pk=self.event.pk)
+        self.assertEqual(moved.location_id, self.west.pk)
+        self.assertTrue(moved.is_over)
 
 
 class IsOverTests(TestCase):
