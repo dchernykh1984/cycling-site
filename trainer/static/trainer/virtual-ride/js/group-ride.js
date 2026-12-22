@@ -450,11 +450,14 @@ async function mpEnter(g, auto = false) {
 const FTP_TYPED_W = [30, 1000];
 function mpAskFtp(g) {
   if (!$('#ftpM').classList.contains('hidden')) return;
-  MP.ftpFor = g.id;
+  MP.ftpFor = g.id; MP.ftpBack = document.activeElement; // where the focus goes back as it closes
   $('#ftpWhat').textContent = t('ftp.what', { name: g.workout.name });
   $('#ftpErr').classList.add('hidden'); $('#ftpM').classList.remove('hidden'); $('#ftpW').focus();
 }
-function mpCloseFtp() { $('#ftpM').classList.add('hidden'); MP.ftpFor = null; }
+function mpCloseFtp() {
+  $('#ftpM').classList.add('hidden'); MP.ftpFor = null;
+  const back = MP.ftpBack; MP.ftpBack = null; if (back && back.isConnected && back !== document.body) back.focus();
+}
 async function mpSaveFtp() {
   const w = Math.round(+$('#ftpW').value), err = $('#ftpErr'), say = text => { err.textContent = text; err.classList.remove('hidden'); };
   if (!(w >= FTP_TYPED_W[0] && w <= FTP_TYPED_W[1])) { say(t('ftp.range', { lo: FTP_TYPED_W[0], hi: FTP_TYPED_W[1] })); return; }
