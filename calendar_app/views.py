@@ -1684,6 +1684,10 @@ class SubmitDraftView(ParticipantRequiredMixin, View):
         if track:
             draft["track"] = track
         ride = drafts.ride_of(request.user, request.POST.get("virtual_ride"))
+        # a ride has one event at most (specs/716-invite-only-virtual-rides): the one it has opens in place of a second
+        if (held := drafts.event_of(ride)) is not None:
+            messages.info(request, _("This ride already has its event."))
+            return redirect(held.get_absolute_url())
         if ride:
             draft["virtual_ride"] = ride
             # its day where its venue is, not the member's browser's: gathered at UTC+1 for 01:00 in Almaty, the
@@ -2077,6 +2081,13 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             messages.warning(request, _lost_files_text())
         return redirect("competition_detail", pk=comp.pk)
 
+    def _ride_has_event(self, request, held):
+        """The event the draft's ride already has, in place of a second (specs/716-invite-only-virtual-rides): the
+        draft is spent, as one made into an event is."""
+        request.session.pop(EVENT_DRAFT, None)
+        messages.info(request, _("This ride already has its event."))
+        return redirect(held.get_absolute_url())
+
     def _publishes(self, source) -> bool:
         """Whether the form's save publishes the event at once: an organizer's own, not a copy of someone else's nor
         a repeat of their copy of one still waiting (calendar_app.repeat.as_own)."""
@@ -2205,6 +2216,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     self.template_name,
                     self._error_context(request, form, reg_form, is_organizer, schedule_formset, source),
                 )
+            # a ride has one event at most: one made for the draft's ride meanwhile, in another tab, opens instead
+            if (held := drafts.event_of(posted.get("virtual_ride"))) is not None:
+                return self._ride_has_event(request, held)
             not_held = None  # the draft's race held, or none to hold
             lost: list[str] = []  # the original's files gone from the disk, which the copy could not keep
             try:

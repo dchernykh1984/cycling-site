@@ -7713,3 +7713,7 @@ msgstr "Закрытое мероприятие"
 #: calendar_app/templates/calendar_app/detail.html
 msgid "The Discord room is open to everyone on the club's server: the site only hides its link from those the event is closed to."
 msgstr "Комната в Discord открыта для всех на сервере клуба: сайт лишь скрывает ссылку на неё от тех, кому мероприятие закрыто."
+
+#: calendar_app/views.py
+msgid "This ride already has its event."
+msgstr "У этого заезда уже есть мероприятие."
