@@ -203,6 +203,20 @@ def test_the_line_under_a_step_names_the_next_step_in_its_own_words(page: Page, 
     assert said[1] == "1:00 left, then 200 W", said
 
 
+@pytest.mark.django_db(transaction=True)
+def test_an_open_step_s_line_counts_its_time_up(page: Page, live_server):
+    # FR-712-036 (review): the time ridden on an open step, counted up on its plate
+    _trainer_in_its_menu(page, live_server)
+    said = page.evaluate(
+        """() => {
+            Work.start([{ open: true }, { min: 1, w: 200 }, { open: true }], 'Open');
+            const s = Work.steps;
+            return [stepSub(0, leftOf(s[0], null, 0, 135)), stepSub(2, leftOf(s[2], null, 0, 3725))];
+        }"""
+    )
+    assert said == ["2:15, until you press \u23ed, then 200 W", "1:02:05, until you press \u23ed, the last step"], said
+
+
 # the plan screen's own part of the page, the words and the store, and stand-ins for the rest
 _PLAN_SCREEN = """
 <style>.hidden{display:none}</style>
