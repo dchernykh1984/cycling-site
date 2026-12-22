@@ -20,8 +20,9 @@ const BOARD_FIELDS = [
 const BOARD_DEFAULT = { power: true, gapT: true };
 const BOARD_MAX = 4;         // figures ticked at most (FR-714-003)
 const BOARD_NARROW_MAX = 3;  // the narrow layout's columns: the first three ticked
-// the layout the table is narrow in (virtual-ride.css: 760 px and less, or a screen held sideways)
-const BOARD_NARROW = window.matchMedia('(max-width:760px), (max-height:520px)');
+// where the table has no room for four (virtual-ride.css): 760 px and less, a screen held sideways, and a desktop
+// under 1280 px, its table kept off the plates in the middle (at 1200 px four columns left a name its ellipsis, review)
+const BOARD_NARROW = window.matchMedia('(max-width:760px), (max-height:520px), (min-width:1200px) and (max-width:1279px) and (min-height:720px)');
 // a rider's samples for the averages: one this often, the last 30 s of them kept, all dropped when they have been out
 // of the table this long -- their average starts again when they come near again (FR-714-006)
 const BOARD_SAMPLE_MS = 200, BOARD_KEEP_MS = 30500, BOARD_FORGET_MS = 5000;
