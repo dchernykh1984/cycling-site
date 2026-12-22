@@ -57,6 +57,12 @@ class GatheringTests(GroupWorkoutTestCase):
         self.assertEqual(self.gather(competition_id=event.pk).status_code, 422)
         self.assertEqual(self.gather(mode="itt").status_code, 422)
 
+    def test_it_has_no_finish_nor_checkpoints(self):
+        # each rider's workout ends it (review, cycle 1: a finish kept from a free ride or a race went with it)
+        self.assertEqual(self.gather(finish_m=3000).status_code, 422)
+        self.assertEqual(self.gather(controls=[1000]).status_code, 422)
+        self.assertEqual(self.gather(kind="ride", finish_m=3000).status_code, 201)
+
 
 class KnownToTests(GroupWorkoutTestCase):
     """A page or app on the protocol before it would take a workout together for a race: it is not given one."""
