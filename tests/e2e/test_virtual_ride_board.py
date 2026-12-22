@@ -360,12 +360,22 @@ def test_an_average_is_of_the_last_seconds_since_the_rider_came_near(page: Page,
 
 @pytest.mark.django_db(transaction=True)
 def test_the_page_sends_its_w_per_kg_and_never_the_weight(page: Page, live_server):
-    # FR-714-008: the power over the rider's own weight goes with the presence; the weight itself stays on the page
-    _trainer_in_its_menu(page, live_server)
-    sent = page.evaluate("() => { settings.mass = 64; return [mpWkg({ P: 200 }), mpWkg({}), mpHr()]; }")
-    assert sent == [3.1, 0, None], sent  # to a tenth, as the table shows it
-    # over the weight to an even kilogram: 75.3 kg goes as 76, the weight never told finer however long one watches
-    assert page.evaluate("() => { settings.mass = 75.3; return mpWkg({ P: 200 }); }") == 2.6
+    # FR-714-008: the power over the rider's own weight goes with the presence, to a tenth, over the weight to an even
+    # kilogram -- 75.3 kg goes as 76 --, the weight itself never; the rider's own row shows what the others get (review)
+    _race_with_bots(page, live_server, board={"fields": {"power": True, "wkg": True}})
+    sent = page.evaluate(
+        """() => { settings.mass = 75.3; let body = null;
+            Site.post = async (path, b) => { if (path === '/presence') body = b; return new Promise(() => {}); };
+            MP.status = 'on'; MP.busy = false; MP.lastInp = { P: 200, cad: 90 }; mpPoll(); return body; }"""
+    )
+    assert sent["w_per_kg"] == 2.6, sent
+    assert not [k for k in sent if "mass" in k or "weight" in k], sent
+    own = page.evaluate(
+        """() => { updateHUD(Object.assign(readInput(), { P: 200 }), 0);
+            return [...document.querySelectorAll('#boardList li.me .c')].map(e => e.textContent); }"""
+    )
+    assert own == ["200", "2.6"], own
+    assert page.evaluate("() => { settings.mass = 64; return [mpWkg({ P: 200 }), mpWkg({})]; }") == [3.1, 0]
 
 
 @pytest.mark.django_db(transaction=True)
