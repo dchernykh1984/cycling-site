@@ -1156,6 +1156,17 @@ def _time_on_its_route(ride: VirtualRide, said: float | None, named: bool, laps:
         ride.save(update_fields=["route_time_s", "route_laps"])
 
 
+def _ridden_for_all(group: GroupRide, user, data: dict) -> str:
+    """A workout together's one workout for all is the ride's workout, whatever a page says (spec 723: it counts where
+    the workout ridden alone counts): the ready one it was copied from, the creator's own for the creator alone. Its
+    FTP test's rule, as gathered, is returned: it counts for everyone who rode it."""
+    if group.kind != GroupRide.Kind.PLAN or not group.workout:
+        return ""
+    data["workout"] = saving.workout_of(user, group.workout.get("workout_id"))
+    data["ready_workout"] = saving.ready_of(group.workout.get("ready_id"))
+    return group.workout.get("test_rule", "")
+
+
 def _mark_demo(member: GroupRideMember, power_source: str) -> None:
     """A ride of a group race saved in demo mode, its power set by hand, marks the rider's membership: deleting the
     ride leaves the mark, by which the participants' rating counts the race's row for nothing (ratings/results.py)."""
@@ -1187,11 +1198,13 @@ def save_ride(request, payload: RideIn):
     data["ridden_on"] = saving.ridden_on(data["ridden_on"], data["started_at"])
     data.update(saving.track_sums(track))
     group = None
+    test_rule = ""
     if group_id is not None:
         joined = get_object_or_404(GroupRide, pk=group_id)
         mine = joined.memberships.filter(user=request.auth).first()
         if mine is None:
             raise HttpError(HTTPStatus.FORBIDDEN, "You did not ride in this group race")
+        test_rule = _ridden_for_all(joined, request.auth, data)
         # a group race is ridden in its host's wind and from its start, whatever a page says
         data.update(wind_ms=joined.wind_ms, wind_from_deg=joined.wind_from_deg, start_m=joined.start_m)
         _mark_demo(mine, data["power_source"])
@@ -1212,7 +1225,7 @@ def save_ride(request, payload: RideIn):
         if group is not None:
             records.rank_group(group)
             ride.refresh_from_db(fields=["place", "field_size"])
-        trained = saving.after_save(ride)
+        trained = saving.after_save(ride, test_rule)
         if track:
             # last, so a save that fails before it leaves no file behind; one whose file fails saves nothing
             try:
@@ -1640,12 +1653,12 @@ def _workout_for_all(payload: GroupIn, user) -> dict | None:
         own = Workout.objects.filter(pk=payload.workout_id, owner=user).first()
         if own is None:
             raise HttpError(HTTPStatus.NOT_FOUND, _("No such workout"))
-        return {"name": own.name, "steps": own.steps}
+        return {"name": own.name, "steps": own.steps, "workout_id": own.pk, "test_rule": own.test_rule}
     ready = ReadyWorkout.objects.filter(pk=payload.ready_id or 0, active=True).first()
     if ready is None:
         raise HttpError(HTTPStatus.NOT_FOUND, _("No such workout"))
     names = {code: getattr(ready, f"name_{code}", "") or ready.name for code, _name in site_settings.LANGUAGES}
-    return {"name": names, "steps": ready.steps}
+    return {"name": names, "steps": ready.steps, "ready_id": ready.pk, "test_rule": ready.test_rule}
 
 
 def _together_starts_at_once(payload: GroupIn) -> None:

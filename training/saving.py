@@ -60,12 +60,16 @@ def ridden_on(said: datetime.date | None, start: datetime.datetime) -> datetime.
     return said
 
 
-def after_save(ride: VirtualRide) -> dict:
-    """The twins marked, the estimates run; what an FTP test ridden came to: its proposal's watts, or why none."""
+def after_save(ride: VirtualRide, group_rule: str = "") -> dict:
+    """The twins marked, the estimates run; what an FTP test ridden came to: its proposal's watts, or why none.
+    ``group_rule``: the test rule of a workout together's one workout for all, as gathered -- a creator's own test
+    counts for the riders it is not linked to (specs/723-group-workouts)."""
     dedup.site_ride_saved(ride)
     test: dict | None = None
-    rule = (ride.workout.test_rule if ride.workout else "") or (
-        ride.ready_workout.test_rule if ride.ready_workout else ""
+    rule = (
+        (ride.workout.test_rule if ride.workout else "")
+        or (ride.ready_workout.test_rule if ride.ready_workout else "")
+        or group_rule
     )
     measured = ride.power_source == VirtualRide.PowerSource.MEASURED
     if rule:

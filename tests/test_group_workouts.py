@@ -1,6 +1,7 @@
 """A workout together (specs/723-group-workouts): a third kind of group, gathered in Workout, everyone riding their own
 workout; it rides the road as a ride together does, and is given only to a page or app that knows it."""
 
+import json
 from datetime import timedelta
 
 from django.test import Client, TestCase
@@ -11,12 +12,15 @@ from api.endpoints.virtual_ride import GroupKind
 from api.router import api
 from calendar_app.models import Competition, CompetitionInvite
 from registrations.tests import make_competition, make_open_competition, make_user
+from tests.test_virtual_ride_api import _ride
 from trainer import protocol, records
 from trainer.models import GroupRide, VirtualRide
 from training.models import FtpValue, ReadyWorkout, Workout
 
 API = "/api/v1/virtual-ride"
 KNOWS = f"?protocol={protocol.WORKOUTS_TOGETHER}"
+# a ramp test's one step, as #712's tests write it
+RAMP = [{"kind": "power", "min": 1, "w": 100}]
 
 
 def _member(username, role=User.Role.PARTICIPANT):
@@ -206,6 +210,37 @@ class WorkoutForAllTests(GroupWorkoutTestCase):
 
     def test_each_rides_their_own_when_none_is_set(self):
         self.assertIsNone(self.gather().json()["workout"])
+
+
+class SavedForAllTests(GroupWorkoutTestCase):
+    """A ride on a workout for all counts as its workout ridden alone counts (spec 723): linked to the ready one, the
+    creator's own for the creator, and an FTP test proposing everyone's FTP."""
+
+    def saved(self, user, group):
+        if user != self.host:
+            joined = self.client_of(user).post(f"{API}/groups/{group}/join{KNOWS}", content_type="application/json")
+            self.assertEqual(joined.status_code, 200, joined.content)
+        answer = self.client_of(user).post(
+            f"{API}/rides",
+            json.dumps(_ride(kind="plan", group_id=group, peak_1m_w=380)),
+            content_type="application/json",
+        )
+        self.assertEqual(answer.status_code, 201, answer.content)
+        return answer.json(), VirtualRide.objects.get(pk=answer.json()["ride"]["id"])
+
+    def test_a_ready_ftp_test_ridden_together_proposes_each_rider_s_ftp(self):
+        ramp = ReadyWorkout.objects.create(group="ftp_test", name="Ramp", test_rule="ramp_1m_75", steps=RAMP)
+        answer, ride = self.saved(self.friend, self.gather(ready_id=ramp.pk).json()["id"])
+        self.assertEqual(ride.ready_workout, ramp)
+        self.assertEqual(answer["ftp_test"], {"watts": 285, "proposed": True, "why": None})
+
+    def test_the_creator_s_own_test_proposes_everyone_s_ftp_and_is_linked_to_the_creator_s_ride_alone(self):
+        own = Workout.objects.create(owner=self.host, name="My ramp", test_rule="ramp_1m_75", steps=RAMP)
+        group = self.gather(workout_id=own.pk).json()["id"]
+        answer, ride = self.saved(self.friend, group)
+        self.assertIsNone(ride.workout)
+        self.assertEqual(answer["ftp_test"]["watts"], 285)
+        self.assertEqual(self.saved(self.host, group)[1].workout, own)
 
 
 class TypedFtpTests(GroupWorkoutTestCase):
