@@ -1,13 +1,17 @@
 """A virtual ride and its calendar event are one pair (specs/716-invite-only-virtual-rides): an event deleted -- marked
 so by the site, the admin or Wagtail, or removed for good -- takes its rides with it, whatever path deleted it. A ride
-removed for good takes no event: only its cancel, asked first, does (api.endpoints.virtual_ride.cancel_group)."""
+removed for good takes no event: only its cancel, asked first, does (api.endpoints.virtual_ride.cancel_group). Nor
+does a member's account deleted take the rides and races they hosted: the author of the event one is held in takes it
+on, and the rest keep no host."""
 
+from django.conf import settings
 from django.db.models import Q
 from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 
 from calendar_app.models import Competition
 
+from . import live
 from .models import GroupRide
 
 
@@ -61,3 +65,19 @@ def _removed_ride_leaves_its_events(sender, instance, **kwargs):
     from calendar_app import schedule
 
     schedule.follow_ride(instance)
+
+
+@receiver(pre_delete, sender=settings.AUTH_USER_MODEL)
+def _hosted_rides_outlive_their_host(sender, instance, **kwargs):
+    """A member's account deleted leaves the rides and races they hosted, with their riders' places and results (the
+    maintainer, 2026-12-22): each passes to the author of an event it is held in, when that is somebody else, and keeps
+    no host else -- nobody runs it then but an admin."""
+    for ride in GroupRide.objects.filter(host=instance):
+        author = (
+            live.events_of(ride)
+            .filter(is_deleted=False, submitted_by__isnull=False)
+            .exclude(submitted_by=instance)
+            .values_list("submitted_by", flat=True)
+            .first()
+        )
+        GroupRide.objects.filter(pk=ride.pk).update(host=author)

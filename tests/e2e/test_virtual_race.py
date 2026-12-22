@@ -382,6 +382,27 @@ def test_a_card_tells_a_ride_from_a_race_and_a_time_trial_says_the_rider_s_own_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_card_whose_host_s_account_is_gone_says_it_has_no_host(page: Page, live_server):
+    # its host's account deleted and no event's author taking it on, the site names nobody (user 0, trainer/pairs.py)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            const soon = new Date(Date.now() + 600e3).toISOString();
+            const gone = { user_id: 0, name: '' };
+            MP.status = 'on';
+            MP.groups = [
+                { id: 1, route: 'center', start_at: soon, host: gone, members: [], kind: 'ride', mode: 'group' },
+                { id: 2, route: 'center', start_at: soon, host: gone, members: [], kind: 'race', mode: 'group' },
+            ];
+            renderMP();
+        }"""
+    )
+    cards = page.locator("#mpGroups .mp-group")
+    expect(cards.nth(0).locator("b")).to_contain_text("A ride without a host")
+    expect(cards.nth(1).locator("b")).to_contain_text("A race without a host")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_member_waits_on_the_start_line_for_the_real_start_however_far_ahead(page: Page, live_server):
     """ "Start" while waiting rode alone, and the race took its riders onto its line seven seconds before it: a member
     now goes to its start line when they like and counts down there to its start, in days, hours, minutes and

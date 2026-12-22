@@ -749,7 +749,9 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         route=group.route,
         route_name=group.route_name,
         start_at=group.start_at,
-        host=_member(group.host),
+        # none when its host's account was deleted and no event's author took it on (trainer/pairs.py): the page
+        # names it so itself
+        host=_member(group.host) if group.host is not None else MemberOut(user_id=0, name=""),
         members=[_member(m.user, m) for m in memberships],
         is_member=mine is not None,
         is_host=group.host_id == user.pk,

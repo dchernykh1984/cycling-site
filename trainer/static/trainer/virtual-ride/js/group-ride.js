@@ -713,7 +713,10 @@ function renderMP() {
     card.className = 'mp-group' + (g.is_member ? ' on' : '') + (g.id === LINKED ? ' linked' : '');
     if (g.id === LINKED && !MP.linkShown) { MP.linkShown = true; card.scrollIntoView({ block: 'center' }); } // what the link named
     const ride = (g.kind || 'race') === 'ride';
-    const who = g.is_host ? (ride ? t('mp.yoursRide') : t('mp.yours')) : ride ? t('mp.hostGathersRide', { name: g.host.name }) : t('mp.hostGathers', { name: g.host.name });
+    // a host whose account was deleted, none taking it on, is no one's (user 0): the card says so
+    const who = g.is_host ? (ride ? t('mp.yoursRide') : t('mp.yours'))
+      : !g.host.user_id ? (ride ? t('mp.hostGoneRide') : t('mp.hostGone'))
+      : ride ? t('mp.hostGathersRide', { name: g.host.name }) : t('mp.hostGathers', { name: g.host.name });
     card.querySelector('b').textContent = who + ': ' + routeTitle(g);
     // a ride or race the member is in: the time left to its start, ticking each second, from the day they joined
     // its riders count down: its members -- a host of a race no event holds always one -- and an event's registered riders

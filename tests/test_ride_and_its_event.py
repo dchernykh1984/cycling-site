@@ -285,12 +285,16 @@ class RemovedRideTests(PairTestCase):
         GroupRide.objects.get(pk=ride).delete()
         self.assertFalse(Competition.objects.get(pk=event.pk).is_deleted)
 
-    def test_its_host_s_account_deleted_leaves_the_event(self):
+    def test_its_host_s_account_deleted_leaves_the_event_and_its_rides(self):
         ride = self.gather()
         event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
-        self.gather(kind="race", competition_id=event.pk, hours=4)
+        race = self.gather(kind="race", competition_id=event.pk, hours=4)
         self.host.delete()
         self.assertFalse(Competition.objects.get(pk=event.pk).is_deleted)
+        # the event was the host's own: no one else takes its rides on
+        self.assertEqual(
+            list(GroupRide.objects.filter(pk__in=[ride, race]).values_list("host", flat=True)), [None, None]
+        )
 
     def test_one_day_s_ride_removed_leaves_the_event_the_days_of_the_others(self):
         ride = self.gather(hours=24)
@@ -304,6 +308,28 @@ class RemovedRideTests(PairTestCase):
     def test_an_event_whose_ride_is_gone_opens_none(self):
         event = make_open_competition(submitted_by=self.host, virtual_ride=999999)
         self.assertIsNone(schedule.page_ride(event))
+
+
+class HostGoneTests(PairTestCase):
+    """A member's account deleted leaves the rides and races they hosted (the maintainer, 2026-12-22): the author of an
+    event one is held in takes it on, the rest keep no host -- their riders' places and results stay."""
+
+    def test_a_race_for_another_s_event_passes_to_the_event_s_author(self):
+        admin = _member("admin", User.Role.ADMIN)
+        event = make_open_competition(submitted_by=self.host)
+        race = self.gather(user=admin, kind="race", competition_id=event.pk)
+        admin.delete()
+        self.assertEqual(GroupRide.objects.get(pk=race).host_id, self.host.pk)
+
+    def test_a_ride_no_one_takes_on_stays_with_its_riders_and_no_host(self):
+        ride = self.gather()
+        self.assertEqual(self.client_of(self.rider).post(f"{API}/groups/{ride}/join").status_code, 200)
+        self.host.delete()
+        self.assertIsNone(GroupRide.objects.get(pk=ride).host_id)
+        card = self.client_of(self.rider).get(f"{API}/groups/{ride}")
+        self.assertEqual(card.status_code, 200, card.content)
+        self.assertEqual((card.json()["host"]["user_id"], card.json()["is_host"]), (0, False))
+        self.assertEqual([m["user_id"] for m in card.json()["members"]], [self.rider.pk])
 
 
 class AdminTieTests(PairTestCase):

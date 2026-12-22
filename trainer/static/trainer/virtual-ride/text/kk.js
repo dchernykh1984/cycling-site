@@ -94,6 +94,8 @@ const TEXT_KK = {
     "mp.yoursRide": "Сіздің заездіңіз",
     "mp.hostGathers": "{name} жарыс жинап жатыр",
     "mp.hostGathersRide": "{name} заезд жинап жатыр",
+    "mp.hostGone": "Иесі жоқ жарыс",
+    "mp.hostGoneRide": "Иесі жоқ заезд",
     "mp.startsIn": "Старт {t} кейін",
     "mp.toStart": "Стартқа тұру",
     "mp.countdown": "Стартқа дейін: {t}",
