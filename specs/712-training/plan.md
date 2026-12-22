@@ -241,7 +241,8 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   request. A sync marks twins the same way as rides arrive: the dedup runs on every save and every sync, both ways.
 - **Coach notice (FR-712-004)**: `ManagedMember.training_told` -- false for every row the release finds, requests still
   waiting for the manager included (their consent never named training), true for requests made after it, whose
-  consent page names training; shown on Training and in the profile while any of the member's links is false; closing
+  consent page names training; shown on Training and in the profile while any of the member's accepted links is false (a request still waiting
+  has no mentor yet: it stays false and shows once accepted); closing
   it in either place, or `POST /notice/seen`, sets all the member's links true.
 
 ## Research
