@@ -214,6 +214,10 @@ class ManagedMember(models.Model):
     member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="managers")
     created_at = models.DateTimeField(auto_now_add=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
+    # whether the member was told the manager handles their training too (issue #712, FR-712-004): every link the
+    # release found starts untold, requests still waiting included -- their consent never named training -- and a later
+    # one's consent page names it
+    training_told = models.BooleanField(default=True)
 
     class Meta:
         constraints: ClassVar[list] = [
