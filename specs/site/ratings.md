@@ -137,7 +137,9 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    list. People whose last race is more than two years old leave the lists and keep their card.
 6. **Given** a person's card (`/ratings/participants/<key>/`), **Then** it shows each group they rate in: the
    rating, their place in their sex's list overall and in their age group, and every race with its place of the
-   field and the race score it gave, the latest first; an unknown person is a 404.
+   field and the race score it gave, the latest first; an unknown person is a 404. A race's event is named and
+   linked only to a reader who may see it in a listing: an invite-only event's race reads "A closed event" to anyone
+   else, its day, place and score kept (specs/716-invite-only-virtual-rides).
 7. **Given** a member with places in the rating, theirs or those of the people they answer for -- the people
    without an account they added and the entries they made in another name --, **Then** the cabinet's "My
    ratings", after "My registrations", lists each with their groups, ratings in points ("1222 points", a
@@ -150,7 +152,8 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    it may be asked by, as the page's filters offer it -- the groups somebody is in, the age groups and the places
    the group's races were run in, with their names (`groups`, `age_groups`, `places`), `GET
    /ratings/participants/{key}` a card (to the admins, with `entered_by_user_id` for an entry made in another name
-   under an account), `GET /ratings/participants/mine` a member's own; the admins read and
+   under an account; a race's `competition_id` null to a reader its event is not open to), `GET
+   /ratings/participants/mine` a member's own; the admins read and
    replace the groups and the age groups with `GET`/`PUT /ratings/config`: a group or an age group sent with its
    id keeps it, one left out is deleted, every discipline and kind of event rates in one group at most and the age
    groups cover every age once, the youngest first (422 otherwise). The admin's snippets "Rating groups" and
