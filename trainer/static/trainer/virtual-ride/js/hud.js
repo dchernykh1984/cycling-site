@@ -138,8 +138,9 @@ function watchedHUD(inp) {
   const o = sampleAt(T, b.s, {});
   placeHUD(b, gradeAt(T, b.s), tailwind(rideWind, o.tx, o.tz));
   $('#uGrade').textContent = t('hud.grade');
-  // the member's workout's list put away (#hud.watching): the lines said keep no room beside it
-  $('#hud').classList.remove('plan-on');
+  // the member's segment windows and workout's list put away (#hud.watching): the lines said keep no room beside them
+  // (review); segHUD and updateHUD give it back to them with the member's own HUD
+  $('#hud').classList.remove('seg-on', 'seg-many', 'plan-on');
   drawBoard(inp);
   ['#vPower', '#vCad'].forEach(s => fitFigure($(s)));
   drawMini(); drawProfile();

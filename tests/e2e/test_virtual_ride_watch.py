@@ -232,6 +232,17 @@ def test_a_rider_the_member_may_no_longer_watch_is_left(page: Page, live_server)
 
 
 @pytest.mark.django_db(transaction=True)
+def test_watching_gives_a_segment_window_s_room_back(page: Page, live_server):
+    """Review of #715, cycle 1: the windows of the member's segments are put away while watching; the lines said kept
+    their room beside them."""
+    _riding_beside_them(page, live_server)
+    page.evaluate("() => { $('#hud').classList.add('seg-on', 'seg-many'); }")
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    assert page.evaluate("['seg-on', 'seg-many'].filter(c => $('#hud').classList.contains(c))") == []
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
     """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
     own rider far off, and the member's own count of stars stood over another's ride."""
