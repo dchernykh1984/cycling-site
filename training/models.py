@@ -19,7 +19,7 @@ from django.utils.translation import gettext_lazy as _
 NAME_LENGTH = 120
 
 
-class TestRule(models.TextChoices):
+class FtpTestRule(models.TextChoices):
     """How an FTP test's ride becomes an FTP (FR-712-031), from the ride's own peaks."""
 
     NONE = "", _("Not a test")
@@ -42,7 +42,7 @@ class ReadyWorkout(models.Model):
     name = models.CharField(max_length=NAME_LENGTH)
     description = models.TextField(max_length=2000, blank=True, default="")
     steps = models.JSONField(default=list)
-    test_rule = models.CharField(max_length=16, choices=TestRule.choices, blank=True, default="")
+    test_rule = models.CharField(max_length=16, choices=FtpTestRule.choices, blank=True, default="")
     order = models.PositiveIntegerField(default=0)
     active = models.BooleanField(default=True)
 
@@ -84,7 +84,7 @@ class Workout(models.Model):
     source = models.CharField(max_length=10, choices=Source.choices, default=Source.COMPOSED)
     ready = models.ForeignKey(ReadyWorkout, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     # a copy of an FTP test keeps its rule until its steps change (FR-712-022)
-    test_rule = models.CharField(max_length=16, choices=TestRule.choices, blank=True, default="")
+    test_rule = models.CharField(max_length=16, choices=FtpTestRule.choices, blank=True, default="")
     # the intervals.icu event it was sent to or brought from, and the uid that sends it again in place
     intervals_event_id = models.BigIntegerField(null=True, blank=True)
     uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
