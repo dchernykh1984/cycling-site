@@ -330,6 +330,25 @@ def test_a_workout_together_repeated_or_handed_over_is_gathered_in_workout(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_workout_together_repeated_sets_its_workout_for_all_again(page: Page, live_server):
+    # block 3's choice stayed as last set and nothing picked the workout again (review, cycle 2)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.select_option("#mpPlanFor", "own")
+    filled = page.evaluate(
+        """() => {
+            const g = { route: 'center', kind: 'plan', start_m: 0, finish_m: null, controls: [] };
+            mpFillFrom(Object.assign({}, g, { workout: { name: 'Tempo', steps: [], needs_ftp: false, ftp_w: 200,
+                                                          in_watts: false, workout_id: null, ready_id: 5 } }));
+            const all = [settings.mpPlanFor, $('#mpPlanFor').value, settings.planPick];
+            mpFillFrom(g);
+            return [all, [settings.mpPlanFor, $('#mpPlanFor').value]];
+        }"""
+    )
+    assert filled == [["all", "all", {"src": "ready", "id": 5}], ["own", "own"]], filled
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_not_ready_keeps_its_rider_off_the_line_however_they_come_to_it(page: Page, live_server):
     # the check was on Join alone: the ride's own entry 7 s before the start and the card's "to the start" rode the
     # own plan instead of the intervals.icu workout still being read (review, cycle 1)

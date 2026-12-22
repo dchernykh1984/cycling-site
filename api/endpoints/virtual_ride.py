@@ -526,6 +526,10 @@ class GroupWorkoutOut(Schema):
     ftp_w: int | None
     # a step's power in watts: everyone rides the same watts, not a share of their own FTP
     in_watts: bool
+    # what it was copied from, for a page repeating the group to pick it again: its creator's own workout (theirs alone
+    # to pick) or a ready one
+    workout_id: int | None = None
+    ready_id: int | None = None
 
 
 class GroupOut(Schema):
@@ -798,6 +802,8 @@ def _workout_out(group: GroupRide, user, language: str | None) -> GroupWorkoutOu
         needs_ftp=ridden["needs_ftp"],
         ftp_w=ridden["ftp_w"],
         in_watts=workout_steps.in_watts(kept),
+        workout_id=group.workout.get("workout_id"),
+        ready_id=group.workout.get("ready_id"),
     )
 
 
