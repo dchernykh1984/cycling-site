@@ -120,9 +120,13 @@ function boardRows(all, shown, own) {
       }
       return (mine ? me.bib : r.bib) || '—';
     };
-    const col = mine ? '#fff' : '#' + r.color.toString(16).padStart(6, '0');
+    const col = mine ? '#fff' : '#' + r.color.toString(16).padStart(6, '0'), vals = cols.map(f => cell(f[0]));
+    const said = cols.map((f, i) => vals[i] && vals[i] !== '—' ? vals[i] + ' ' + f[3]() : '').filter(Boolean).join(', ');
     return '<li class="' + (mine ? 'me' : '') + '"><span class="dot" style="background:' + col + '"></span><span class="nm">' + escapeHTML(r.name) + '</span>'
-      // every cell escaped: a bib is whatever an event's start list gave (review: one with a tag ran as markup)
-      + cols.map(f => '<span class="c">' + escapeHTML(cell(f[0])) + '</span>').join('') + '</li>';
+      // every cell escaped: a bib is whatever an event's start list gave (review: one with a tag ran as markup); a
+      // screen reader hears the figures with their units, as the cells said them before the head row took the units
+      // (review), from one unseen line last in the row -- the cells keep their places
+      + vals.map(v => '<span class="c" aria-hidden="true">' + escapeHTML(v) + '</span>').join('')
+      + (said ? '<span class="vh">' + escapeHTML(said) + '</span>' : '') + '</li>';
   }).join('') };
 }
