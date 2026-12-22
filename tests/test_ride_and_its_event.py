@@ -7,8 +7,10 @@ from datetime import timedelta
 
 from django.test import Client, TestCase
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from accounts.models import User
+from calendar_app.models import Competition
 from registrations.tests import make_open_competition, make_user
 from trainer.models import GroupRide
 
@@ -85,3 +87,36 @@ class DeletedEventTests(PairTestCase):
         cancelled = set(GroupRide.objects.filter(cancelled=True).values_list("pk", flat=True))
         self.assertEqual(cancelled, {ride, race})
         self.assertNotIn(other, cancelled)
+
+
+class LastRideTests(PairTestCase):
+    def test_cancelling_an_event_s_last_ride_deletes_it_asked_first(self):
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride, title_ru="Night ride")
+        asked = self.cancel(ride)
+        self.assertEqual(asked.status_code, 428, asked.content)
+        said = gettext('Cancelling it deletes the event "%(title)s" from the calendar: it is its last ride.')
+        self.assertEqual(asked.json()["detail"], said % {"title": event.title})
+        event.refresh_from_db()
+        self.assertFalse(event.is_deleted)
+        self.assertFalse(GroupRide.objects.get(pk=ride).cancelled)
+        self.assertEqual(self.cancel(ride, delete_event="true").status_code, 200)
+        event.refresh_from_db()
+        self.assertTrue(event.is_deleted)
+        self.assertTrue(GroupRide.objects.get(pk=ride).cancelled)
+
+    def test_one_of_its_rides_cancelled_while_another_is_still_on_leaves_the_event(self):
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        self.gather(kind="race", competition_id=event.pk, hours=4)
+        self.assertEqual(self.cancel(ride).status_code, 200)
+        event.refresh_from_db()
+        self.assertFalse(event.is_deleted)
+
+    def test_only_who_may_edit_the_event_cancels_its_last_ride(self):
+        ride = self.gather()
+        author = _member("author", User.Role.ORGANIZER)
+        Competition.objects.filter(pk=make_open_competition(submitted_by=author).pk).update(virtual_ride=ride)
+        answer = self.cancel(ride, delete_event="true")
+        self.assertEqual(answer.status_code, 403, answer.content)
+        self.assertFalse(GroupRide.objects.get(pk=ride).cancelled)

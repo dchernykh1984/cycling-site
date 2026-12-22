@@ -435,6 +435,21 @@ async function mpAction(path, body) {
   try { mpRoomNote(await Site.post(path, body)); MP.failed = null; } catch (e) { mpFailed(e); }
   MP.acting = false; mpSchedule(50);
 }
+// cancelling the last ride of an event deletes the event: the site asks first, naming it (428), and goes on on a yes
+// (specs/716-invite-only-virtual-rides)
+async function mpCancel(id) {
+  if (MP.acting) return;
+  MP.acting = true;
+  const path = '/groups/' + id + '/cancel';
+  try { await Site.post(path); MP.failed = null; }
+  catch (e) {
+    if (e.status !== 428) mpFailed(e);
+    else if (confirm(e.message)) {
+      try { await Site.post(path + '?delete_event=true'); MP.failed = null; } catch (again) { mpFailed(again); }
+    }
+  }
+  MP.acting = false; mpSchedule(50);
+}
 // a ride or a race, as the mode gathers, on the chosen route in the host's wind, which is its riders'
 function mpRace(when) {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], w = ownWind(), kind = mpKind();
@@ -743,7 +758,7 @@ function renderMP() {
     if (g.discord_invite_url) { room.href = g.discord_invite_url; relabel(room, t('mp.discordRoom')); }
     const btn = card.querySelector('.act'); btn.disabled = false;
     const ev = g.event;
-    if (g.is_host) { relabel(btn, t('mp.cancel')); btn.onclick = () => mpAction('/groups/' + g.id + '/cancel'); }
+    if (g.is_host) { relabel(btn, t('mp.cancel')); btn.onclick = () => mpCancel(g.id); }
     // a race an event holds is its registered riders': theirs see who else is, anyone else is sent to register
     else if (ev && ev.registered) { relabel(btn, t('mp.registered')); btn.onclick = () => window.open(langPath(ev.participants_url), '_top'); }
     else if (ev) { relabel(btn, t('mp.register')); btn.onclick = () => window.open(langPath(ev.register_url), '_top'); }
