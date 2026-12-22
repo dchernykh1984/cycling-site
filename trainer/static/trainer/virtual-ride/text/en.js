@@ -603,6 +603,7 @@ const TEXT_EN = {
     "mp.discordHint": "A voice channel on the club's Discord server: its link shows on the race's card and in the event's text. The channel is deleted once the day of the start and the day after are over.",
     "mp.discordRoom": "Discord room",
     "mp.discordNote": "The race is gathered, but its Discord room is not: {msg}",
+    "mp.discordPublic": "The Discord room is open to everyone on the club's server: the site only hides its link from those the event is closed to.",
     "ev.discord": "Voice room on Discord",
     "mp.badTime": "Choose the start's date and time: a minute from now at the soonest, a year at the latest.",
     "mp.eventHint": "With “Add it to the calendar as an event” ticked, “Gather a race” opens the event form filled from the route in three languages, with its track and registration on the site — the categories Men and Women: check it and save it. Unticked, only the race is gathered.",

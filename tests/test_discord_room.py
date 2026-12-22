@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 
 from accounts.models import User
-from calendar_app.models import Competition
+from calendar_app.models import Competition, CompetitionInvite
 from cycling_site.sanitize import sanitize_rich_html
 from registrations.tests import make_open_competition
 from trainer import discord
@@ -108,17 +108,29 @@ class GatheringWithARoomTests(TestCase):
             self.assertIs(self.client_of(self.organizer).get(f"{API}/me").json()["discord_rooms"], False)
 
     @mock.patch("trainer.discord.requests.post", side_effect=_discord)
-    def test_a_race_of_an_invite_only_event_gets_no_room_and_says_why(self, post):
-        # a channel on the club's server is seen by everyone there (specs/716-invite-only-virtual-rides, FR-007)
+    def test_an_invite_only_event_s_race_gets_its_room_its_link_shown_to_whom_the_event_is_open(self, post):
+        # the room is open on the club's server all the same, and its host is told so (specs/716, FR-007)
         event = make_open_competition(submitted_by=self.organizer, invite_only=True)
         answer = self.gather(self.organizer, competition_id=event.pk)
         self.assertEqual(answer.status_code, 201, answer.content)
-        said = gettext(
-            "No Discord room was opened: the event is by invitation, and everyone on the club's Discord server would "
-            "see the room."
+        made = answer.json()
+        self.assertEqual(
+            (made["discord_invite_url"], made["discord_note"], made["discord_room_public"]), (INVITE, "", True)
         )
-        self.assertEqual((answer.json()["discord_invite_url"], answer.json()["discord_note"]), ("", said))
-        post.assert_not_called()
+        self.assertEqual(self.client_of(self.participant).get(f"{API}/groups/{made['id']}").status_code, 404)
+        invited = _user("invited", User.Role.PARTICIPANT)
+        CompetitionInvite.objects.create(competition=event, user=invited)
+        card = self.client_of(invited).get(f"{API}/groups/{made['id']}").json()
+        self.assertEqual(card["discord_invite_url"], INVITE)
+        # a public event's race's room is open as its race is: nothing to tell
+        public = make_open_competition(
+            submitted_by=self.organizer, date_start=event.date_start + datetime.timedelta(days=1)
+        )
+        later = self.gather(
+            self.organizer, competition_id=public.pk, start_at=(timezone.now() + datetime.timedelta(days=2)).isoformat()
+        )
+        self.assertEqual(later.status_code, 201, later.content)
+        self.assertFalse(later.json()["discord_room_public"])
 
     @mock.patch("trainer.discord.requests.post")
     def test_discord_s_refusal_keeps_the_race_and_says_why(self, post):
@@ -279,6 +291,24 @@ class RoomOnTheEventPageTests(TestCase):
         self.assertContains(page, f'href="{INVITE}"')
         self.assertContains(page, gettext("Voice chat on Discord"))
         self.assertEqual(Client().get(f"/api/v1/competitions/{self.event.pk}").json()["discord_room_url"], INVITE)
+
+    def test_who_edits_a_closed_event_is_told_its_room_is_open_all_the_same(self):
+        # specs/716-invite-only-virtual-rides, FR-007: its link is the people's it lets in, the room is not
+        told = gettext(
+            "The Discord room is open to everyone on the club's server: the site only hides its link from those the "
+            "event is closed to."
+        )
+        self.client.force_login(_user("admin", User.Role.ADMIN))
+        self.assertNotContains(self.page(), told)
+        self.event.invite_only = True
+        self.event.save()  # its invitation made, as the form makes it
+        self.assertContains(self.page(), told)
+        invited = _user("invited", User.Role.PARTICIPANT)
+        CompetitionInvite.objects.create(competition=self.event, user=invited)
+        self.client.force_login(invited)
+        page = self.page()
+        self.assertContains(page, f'href="{INVITE}"')
+        self.assertNotContains(page, told)
 
     def test_a_race_without_a_room_or_cancelled_offers_none(self):
         GroupRide.objects.filter(pk=self.group.pk).update(cancelled=True)

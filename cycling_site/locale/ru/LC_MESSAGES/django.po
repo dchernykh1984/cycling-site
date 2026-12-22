@@ -7706,10 +7706,10 @@ msgstr "Заезды"
 msgid "Nobody rode the virtual ride in this period."
 msgstr "За этот период никто не катался в виртуальном заезде."
 
-#: api/endpoints/virtual_ride.py
-msgid "No Discord room was opened: the event is by invitation, and everyone on the club's Discord server would see the room."
-msgstr "Комната в Discord не открыта: мероприятие по приглашениям, а комнату на сервере клуба в Discord увидели бы все его участники."
-
 #: ratings/templates/ratings/person.html
 msgid "A closed event"
 msgstr "Закрытое мероприятие"
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "The Discord room is open to everyone on the club's server: the site only hides its link from those the event is closed to."
+msgstr "Комната в Discord открыта для всех на сервере клуба: сайт лишь скрывает ссылку на неё от тех, кому мероприятие закрыто."

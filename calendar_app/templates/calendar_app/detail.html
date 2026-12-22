@@ -203,6 +203,9 @@
       <a href="{{ discord_room_url }}" class="btn btn-outline-primary" target="_blank" rel="noopener"
          id="discord-room-link">{% trans "Voice chat on Discord" %}</a>
       {% endif %}
+      {% if discord_room_public %}
+      <p class="small text-muted mb-0 w-100" id="discord-room-public">{% trans "The Discord room is open to everyone on the club's server: the site only hides its link from those the event is closed to." %}</p>
+      {% endif %}
     </div>
     {% endif %}
 

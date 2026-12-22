@@ -507,6 +507,8 @@ class GroupOut(Schema):
     # its Discord room's invitation, and after gathering it why the room asked for is not there
     discord_invite_url: str = ""
     discord_note: str = ""
+    # a closed race's room opened: open to everyone on the club's server all the same (specs/716, FR-007)
+    discord_room_public: bool = False
     # where the asking member comes back to a ride or race their page went off in the middle of: their last place on its
     # course, the page's metres (live.left_off); null: they join from its start
     resume_m: float | None = None
@@ -1595,21 +1597,17 @@ def create_group(request, payload: GroupIn):
     # an event held in it now takes its days from its rides (issue #614)
     schedule.follow_ride(group)
     # after the race is saved and its transaction over: Discord is not waited for inside it
-    note = _room_note(group) if payload.discord_room else ""
+    note = discord.open_room(group) if payload.discord_room else ""
     answer = _answer(group, request.auth)
     answer.discord_note = note
+    answer.discord_room_public = _room_public(group)
     return Status(HTTPStatus.CREATED, answer)
 
 
-def _room_note(group: GroupRide) -> str:
-    """The race's Discord room opened: "" when it is open, else why there is none. A closed race gets none: its room
-    would be a channel everyone on the club's server sees (specs/716-invite-only-virtual-rides, FR-007)."""
-    if live.is_closed(group):
-        return _(
-            "No Discord room was opened: the event is by invitation, and everyone on the club's Discord server would "
-            "see the room."
-        )
-    return discord.open_room(group)
+def _room_public(group: GroupRide) -> bool:
+    """Whether the race's Discord room is a closed race's: open to everyone on the club's server all the same, the site
+    only keeping its link from those the event is closed to (specs/716-invite-only-virtual-rides, FR-007)."""
+    return bool(group.discord_invite_url) and live.is_closed(group)
 
 
 class ClosedRoomsOut(Schema):
