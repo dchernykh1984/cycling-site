@@ -7703,3 +7703,7 @@ msgstr "Тоқтатсаңыз, «%(title)s» іс-шарасы күнтізбе
 #: api/endpoints/virtual_ride.py
 msgid "Only who may edit the event can cancel its last ride: the event goes with it."
 msgstr "Іс-шараның соңғы заездін тек оны өңдей алатын адам тоқтата алады: іс-шара онымен бірге жойылады."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "Are you sure you want to delete this event? Its virtual rides and races are cancelled with it."
+msgstr "Бұл іс-шараны жойғыңыз келетінін растайсыз ба? Оның виртуалды заездтері мен жарыстары онымен бірге тоқтатылады."
