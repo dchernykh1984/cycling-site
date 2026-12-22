@@ -259,7 +259,8 @@ gone from the ride; the bike's gears stay in its settings.
   mean heart rate over its best 20 minutes of power when that effort is at least 90% of the reference FTP of FR-712-041
   (NEEDS VERIFICATION in
   the plan) -- shown as a line of its own, with the zones it sets: five heart rate zones as shares of the threshold
-  heart rate (Coggan's: recovery below 68%, endurance 69-83%, tempo 84-94%, threshold 95-105%, above 106%), each with
+  heart rate (Coggan's, with no gaps between them: recovery below 68%, endurance 68% to below 84%, tempo 84% to below
+  95%, threshold 95% to below 106%, 106% and above), each with
   its beats per minute. Rides from services do not count here: their sums carry no heart rate over a stretch of the
   ride, and their streams are not read.
 
