@@ -1,0 +1,126 @@
+"""Progress and records (FR-712-070, FR-712-071, FR-712-080, FR-712-081): the weekly volume, the FTP, weight and
+threshold heart rate over time, the route records and a power curve per calendar year -- over the site's counted rides
+(``trainer.records.counted``: no demo ride) and the rides read from services, a duplicate left out (FR-712-062). Every
+day is the member's own (``ftp.day_of``); weeks run Monday to Sunday.
+"""
+
+from __future__ import annotations
+
+import bisect
+import datetime
+from dataclasses import asdict
+
+from accounts.models import User
+from trainer.models import VirtualRide
+from trainer.records import PEAK_SECONDS, counted, route_bests
+
+from .calories import calories
+from .ftp import day_of, peaks_of
+from .models import FtpValue, ServiceRide, ThresholdHr, WeightEntry
+
+_MALE = {User.Gender.MALE: True, User.Gender.FEMALE: False}
+
+
+def service_rides(user):
+    """The rides read from services that are not another ride's twin."""
+    return ServiceRide.objects.filter(user=user, duplicate_of_ride__isnull=True, duplicate_of__isnull=True)
+
+
+def _rides(user) -> list[VirtualRide | ServiceRide]:
+    return [*counted(user), *service_rides(user)]
+
+
+class _Weights:
+    """The member's weight log, read once: the weight on a day is the latest entry on it or before."""
+
+    def __init__(self, user) -> None:
+        entries = list(WeightEntry.objects.filter(user=user).order_by("day").values_list("day", "kg"))
+        self.days, self.kgs = [day for day, _ in entries], [float(kg) for _, kg in entries]
+
+    def on(self, day: datetime.date) -> float | None:
+        at = bisect.bisect_right(self.days, day)
+        return self.kgs[at - 1] if at else None
+
+
+def _age(user, day: datetime.date) -> int | None:
+    born = user.birth_date
+    return day.year - born.year - ((day.month, day.day) < (born.month, born.day)) if born else None
+
+
+def kcal(ride: VirtualRide | ServiceRide, user, weights: _Weights) -> tuple[int | None, bool]:
+    """A ride's kilocalories and whether they are an estimate (FR-712-071)."""
+    day = day_of(ride)
+    if isinstance(ride, VirtualRide):
+        work = ride.work_kj
+        if work is None and ride.avg_power_w:  # an older ride: its average power over its time
+            work = ride.avg_power_w * ride.duration_s / 1000
+        measured, source, hr = ride.power_source == VirtualRide.PowerSource.MEASURED, None, ride.avg_hr_bpm
+    else:
+        work, measured, source, hr = ride.work_kj, ride.measured_power, ride.calories, ride.avg_hr
+    return calories(
+        work_kj=work, measured=measured, source_kcal=source, avg_hr=hr, minutes=ride.duration_s / 60,
+        age=_age(user, day), male=_MALE.get(user.gender), weight_kg=weights.on(day),
+    )  # fmt: skip
+
+
+def weekly(user) -> list[dict]:
+    """Each week's rides, hours, kilometres, climb and kilocalories (any of them an estimate, the week's too)."""
+    weights = _Weights(user)
+    weeks: dict[datetime.date, dict] = {}
+    for ride in _rides(user):
+        day = day_of(ride)
+        monday = day - datetime.timedelta(days=day.weekday())
+        week = weeks.setdefault(
+            monday, {"week": monday, "rides": 0, "hours": 0.0, "km": 0.0, "climb_m": 0.0, "kcal": 0, "estimate": False}
+        )
+        found, estimate = kcal(ride, user, weights)
+        climb = ride.elevation_gain_m if isinstance(ride, VirtualRide) else ride.climb_m
+        week["rides"] += 1
+        week["hours"] += ride.duration_s / 3600
+        week["km"] += (ride.distance_m or 0) / 1000
+        week["climb_m"] += climb or 0
+        week["kcal"] += found or 0
+        week["estimate"] = week["estimate"] or estimate
+    for week in weeks.values():
+        week.update(hours=round(week["hours"], 2), km=round(week["km"], 1), climb_m=round(week["climb_m"]))
+    return [weeks[monday] for monday in sorted(weeks)]
+
+
+def series(user) -> dict:
+    """FTP over time -- each value in watts and per kilogram by the weight logged by its day --, the threshold heart
+    rate and the weight."""
+    weights = _Weights(user)
+    ftp = []
+    for value in FtpValue.objects.filter(user=user):
+        kg = weights.on(value.day)
+        ftp.append({
+            "day": value.day, "watts": value.watts, "kind": value.kind, "source": value.source,
+            "w_per_kg": round(value.watts / kg, 2) if kg else None,
+        })  # fmt: skip
+    return {
+        "ftp": ftp,
+        "threshold_hr": [{"day": v.day, "bpm": v.bpm} for v in ThresholdHr.objects.filter(user=user)],
+        "weight": [{"day": day, "kg": kg} for day, kg in zip(weights.days, weights.kgs, strict=True)],
+    }
+
+
+def year_curves(user) -> dict[int, dict[int, int]]:
+    """For each calendar year the best of each peak length over its rides."""
+    curves: dict[int, dict[int, int]] = {}
+    for ride in _rides(user):
+        best = curves.setdefault(day_of(ride).year, {})
+        for seconds, watts in peaks_of(ride).items():
+            if watts and watts > best.get(seconds, 0):
+                best[seconds] = watts
+    return {year: dict(sorted(curves[year].items())) for year in sorted(curves)}
+
+
+def records(user) -> dict:
+    """The best time on each route, the best of each peak length, and the curve of each year."""
+    years = year_curves(user)
+    peaks = {seconds: max((curve.get(seconds, 0) for curve in years.values()), default=0) for seconds in PEAK_SECONDS}
+    return {
+        "routes": [asdict(best) for best in route_bests(user)],
+        "peaks": {seconds: watts for seconds, watts in peaks.items() if watts},
+        "years": years,
+    }
