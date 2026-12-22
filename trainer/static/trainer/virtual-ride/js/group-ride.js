@@ -452,13 +452,17 @@ function mpCloseFtp() { $('#ftpM').classList.add('hidden'); MP.ftpFor = null; }
 async function mpSaveFtp() {
   const w = Math.round(+$('#ftpW').value), err = $('#ftpErr'), say = text => { err.textContent = text; err.classList.remove('hidden'); };
   if (!(w >= FTP_TYPED_W[0] && w <= FTP_TYPED_W[1])) { say(t('ftp.range', { lo: FTP_TYPED_W[0], hi: FTP_TYPED_W[1] })); return; }
-  const gid = MP.ftpFor;
-  // 409: an FTP is kept already -- typed in another tab, a mentor's accepted meanwhile --, and the group read again rides by it
-  try { await Site.post('/training/ftp', { ftp_w: w }); } catch (e) { if (e.status !== 409) { say(t('ftp.failed', { why: e.message || '' })); return; } }
-  mpCloseFtp();
-  let g; try { g = await Site.get('/groups/' + gid + SPEAKS); } catch (e) { mpFailed(e); return; }
-  MP.groups = MP.groups.map(x => (x.id === g.id ? g : x));
-  mpEnter(g);
+  // one save at a time: a double click, or Enter pressed twice, types the FTP once and comes to the line once
+  const button = $('#btnFtpSave'); if (button.disabled) return;
+  const gid = MP.ftpFor; button.disabled = true;
+  try {
+    // 409: an FTP is kept already -- typed in another tab, a mentor's accepted meanwhile --, and the group read again rides by it
+    try { await Site.post('/training/ftp', { ftp_w: w }); } catch (e) { if (e.status !== 409) { say(t('ftp.failed', { why: e.message || '' })); return; } }
+    mpCloseFtp();
+    let g; try { g = await Site.get('/groups/' + gid + SPEAKS); } catch (e) { mpFailed(e); return; }
+    MP.groups = MP.groups.map(x => (x.id === g.id ? g : x));
+    mpEnter(g);
+  } finally { button.disabled = false; }
 }
 $('#btnFtpSave').onclick = mpSaveFtp;
 $('#btnFtpClose').onclick = mpCloseFtp;
