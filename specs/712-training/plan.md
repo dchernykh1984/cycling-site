@@ -101,7 +101,7 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
 - **FtpValue**: `user`, `at`, `watts`, `kind` (estimate / test / service / accepted), `source` (site / intervals),
   `ride` FK VirtualRide (null) or `service_ride` FK ServiceRide (null), `proposed` bool (an estimate or test awaiting
   a press), `accepted_by` FK user (null).
-- **ThresholdHr**: `user`, `at`, `bpm`, `ride` / `service_ride`.
+- **ThresholdHr**: `user`, `at`, `bpm`, `ride` (the site's own: service rides never count, FR-712-043).
 - **WeightEntry**: `user`, `day` (unique with the user: one a day), `kg` (decimal 4.1, 10 to 160), `where` (ride /
   training / api); deleted by the member.
 - **ServiceRide**: `user`, `service` (intervals), `external_id` (unique with user and service), `started_at` (UTC),
