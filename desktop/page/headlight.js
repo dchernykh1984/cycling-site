@@ -178,7 +178,8 @@ export function startHeadlight(sky) {
       const model = riderModels.get(b);
       lamp.mesh.visible = lamp.lit && !!model && model.g.visible;
       // the rider watched (js/watch.js), at whose eyes the camera stands and whose figure gives way to the bars: their
-      // beam lights the road on before them as one's own does, its lamp unseen
+      // beam lights the road on before them as one's own does, its lamp unseen -- on medium and high: on low no other
+      // rider's beam lights, theirs neither, only one's own
       if (!lamp.mesh.visible && !(lamp.lit && model && b === Watch.who)) continue;
       // on their bar, their beam the way their bike points
       onBar(model.g, lamp.mesh.position); heading(model.g, lamp.dir);
