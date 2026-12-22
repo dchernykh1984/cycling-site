@@ -16,15 +16,16 @@ const stepHead = s => s.name || (ROLE_WORDS[s.role] ? ROLE_WORDS[s.role]() : '')
 // the line over a step's target: its gear, or how its power is held -- by the rider, or by the trainer in ERG
 const stepTitle = (s, erg) => s.f != null ? t('plan.holdOn', { g: gearLabel(s.f, s.r), teeth: gearTeeth(s.f, s.r).join('×') })
   : s.w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : erg ? t('plan.ergHolds') : t('plan.holdPower');
-// the line under step k's target: what is left of it -- its time or its metres, as given; an open step lasts until the
-// rider presses on -- and what comes next: from a gear to a gear, its cadence alone; else the next step in its words --
-// a power step after a gear has no cadence to say (review)
+// the line under step k's target: what is left of it -- its time or its metres, as given; an open step, lasting until
+// the rider presses on, its time ridden, counted up (FR-712-036) -- and what comes next: from a gear to a gear, its
+// cadence alone; else the next step in its words -- a power step after a gear has no cadence to say (review)
 const stepSub = (k, left) => { const s = Work.steps[k], nx = Work.steps[k + 1];
-  if (s.min == null && s.dist_m == null) return !nx ? t('plan.openLast') : t('plan.openThen', { what: stepWhat(nx) });
+  if (s.min == null && s.dist_m == null) return !nx ? t('plan.openLast', { t: left }) : t('plan.openThen', { t: left, what: stepWhat(nx) });
   return !nx ? t('plan.leftLast', { t: left }) : s.f != null && nx.f != null && nx.cad ? t('plan.leftNext', { t: left, c: nx.cad }) : t('plan.leftThen', { t: left, what: stepWhat(nx) }); };
-// what is left of the step under way, in its own measure; a length's widest, in zeros, for the room it is given
-const leftOf = (s, secs, ridden) => s.min != null ? fmtTime(Math.ceil(secs)) : s.dist_m != null ? metres(Math.max(0, s.dist_m - ridden)) : '';
-const roomOf = s => s.min != null ? fmtTime(s.min * 60).replace(/\d/g, '0') : s.dist_m != null ? metres(s.dist_m).replace(/\d/g, '0') : '';
+// what is left of the step under way, in its own measure -- of an open one, the time ridden on it (on: its seconds); a
+// length's widest, in zeros, for the room it is given -- an open step's an hour's
+const leftOf = (s, secs, ridden, on) => s.min != null ? fmtTime(Math.ceil(secs)) : s.dist_m != null ? metres(Math.max(0, s.dist_m - ridden)) : fmtTime(on);
+const roomOf = s => (s.min != null ? fmtTime(s.min * 60) : s.dist_m != null ? metres(s.dist_m) : fmtTime(3600)).replace(/\d/g, '0');
 // how near a figure is to its target: within near, within far, or off -- to a range's nearer end, within it on target
 const onTarget = (v, aim, near, far, top) => { const d = rangeGap(v, aim, top); return d <= (top != null ? 0 : near) ? 'act-ok' : d <= far ? 'act-near' : 'act-off'; };
 // a power against its target, by the ride's bands (js/ride.js powerOn, powerNear): its figure's colour and the lock's
@@ -50,7 +51,7 @@ function updatePlanHUD(cad, P, hr) {
     $('#tTitle').textContent = headed(s, stepTitle(s, Trainer.held != null));
     $('#tVal').textContent = w != null ? w : s.cad ? ranged(s.cad, s.cad_hi) : '—'; $('#tUnit').textContent = w != null ? t('u.w') : s.cad ? t('u.rpm') : '';
   }
-  $('#tSub').textContent = stepSub(i, leftOf(s, left, Work.idx < 0 ? 0 : Work.sd));
+  $('#tSub').textContent = stepSub(i, leftOf(s, left, Work.idx < 0 ? 0 : Work.sd, Work.idx < 0 ? 0 : Work.st));
   // the rider's own steps: none before the ride is under way, none on past the last step
   const going = phase === 'race', back = !going || Work.idx < 0, on = !going || !Work.canGoOn();
   if ($('#stepBack').disabled !== back) $('#stepBack').disabled = back;
