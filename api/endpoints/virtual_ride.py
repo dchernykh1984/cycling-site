@@ -507,7 +507,8 @@ class GroupOut(Schema):
     # its Discord room's invitation, and after gathering it why the room asked for is not there
     discord_invite_url: str = ""
     discord_note: str = ""
-    # a closed race's room opened: open to everyone on the club's server all the same (specs/716, FR-007)
+    # a closed race's room opened -- a race the API ties to an invite-only event: open to everyone on the club's server
+    # all the same (specs/716, FR-007); the trainer page ties none, its event's page tells who may edit it
     discord_room_public: bool = False
     # where the asking member comes back to a ride or race their page went off in the middle of: their last place on its
     # course, the page's metres (live.left_off); null: they join from its start

@@ -92,14 +92,15 @@ lobby, the ride's link, joining it, its line and its results.
 
 **Acceptance Scenarios**:
 
-1. **Given** an organizer's invite-only event, published, not over and registering on the site, **When** they open
-   the trainer's race form, **Then** the event is offered (`GET /events`) and a race is made for it
-   (`POST /groups` with `competition_id`).
+1. **Given** an organizer's invite-only event, published, not over and registering on the site, **Then** the API
+   offers it (`GET /events`) and makes a race for it (`POST /groups` with `competition_id`), and an invite-only
+   event made on the site from a race gathered on the trainer page holds that race (the event form's draft).
 2. **Given** that race, **Then** only its host, its riders and the people the event is open to see it (Story 1).
 3. **Given** "Create a Discord room" ticked for it, **Then** the race gets its room; its link stands only on the
-   race's card and the event's page, which only the people the event is open to see; the trainer page and the
-   event's page (to who may edit it) say: "The Discord room is open to everyone on the club's server: the site only
-   hides its link from those the event is closed to."
+   race's card and the event's page, which only the people the event is open to see; the event's page says to who
+   may edit it: "The Discord room is open to everyone on the club's server: the site only hides its link from those
+   the event is closed to" -- the page the event form opens after saving --, and an API's gathering answers
+   `discord_room_public: true`.
 4. **Given** a hidden event, **Then** it still takes no race.
 
 ---
@@ -152,8 +153,9 @@ lobby, the ride's link, joining it, its line and its results.
   one too -- not over and registering on the site, by its organizer or an admin (`race.can_tie`);
   `GET /api/v1/virtual-ride/events` lists such events.
 - **FR-007**: A closed race's Discord room is opened when asked, as any other; its link reaches only the people the
-  race is shown to. `POST /groups` answers `discord_room_public: true` for it, and the trainer page and the event's
-  page (to who may edit it) tell the organizer that the room itself is open to everyone on the club's server.
+  race is shown to. The event's page tells who may edit it that the room itself is open to everyone on the club's
+  server, and `POST /groups` with `competition_id` answers `discord_room_public: true` (the trainer page ties no
+  event to what it gathers: the event form does, and opens the event's page).
 - **FR-008**: The participants' rating counts invite-only events as before. A person's card names a race's event
   -- its title and link -- only to a reader who may see it in a listing (`listed_for`); anyone else reads
   "A closed event". The API gives such a race's `competition_id` as null.
