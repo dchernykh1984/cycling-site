@@ -148,7 +148,8 @@ def test_a_watched_rider_who_goes_brings_the_camera_back_with_a_word(page: Page,
         assert page.evaluate("Watch.who && Watch.who.uid") == 5
         page.evaluate("takeTime(1500); drawFrame(100); drawFrame(100)")
     else:
-        page.evaluate(_OTHERS, {"away": True})
+        # as the site names a grey rider: away, and not to be watched (api/endpoints/virtual_ride.py _away_out)
+        page.evaluate(_OTHERS, {"away": True, "watchable": False})
     assert page.evaluate("Watch.who") is None
     expect(page.locator("#watchBar")).to_be_hidden()
     expect(page.locator("#toast")).to_have_text("Boris: no connection")
