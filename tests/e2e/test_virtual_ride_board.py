@@ -363,7 +363,7 @@ def test_the_page_sends_its_w_per_kg_and_never_the_weight(page: Page, live_serve
     # FR-714-008: the power over the rider's own weight goes with the presence; the weight itself stays on the page
     _trainer_in_its_menu(page, live_server)
     sent = page.evaluate("() => { settings.mass = 64; return [mpWkg({ P: 200 }), mpWkg({}), mpHr()]; }")
-    assert sent == [3.13, 0, None], sent
+    assert sent == [3.1, 0, None], sent  # to a tenth, as the table shows it
 
 
 @pytest.mark.django_db(transaction=True)

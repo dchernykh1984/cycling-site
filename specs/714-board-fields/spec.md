@@ -40,7 +40,9 @@ answers to its four questions).
 - **FR-714-007**: The choice is kept with the ride's settings (`settings.board`) and goes to the account with them
   through `GET/PUT /api/v1/virtual-ride/settings`, as the segment window's fields do: no API operation of its own.
 - **FR-714-008**: A rider's page sends with its presence (`POST /api/v1/virtual-ride/presence`) its W/kg -- its power
-  over its own weight, never the weight -- and its heart rate, when it reads one.
+  over its own weight, never the weight -- to a tenth, as the table shows it, and its heart rate, when it reads one.
+  With the power beside it, the W/kg still tells the weight roughly (a kilogram or so): W/kg is everyone's to see, as the
+  maintainer chose.
 - **FR-714-009**: One function of the site decides which of a rider's figures a reader gets (`trainer.live.figures_for`;
   #715 takes the same): W/kg to everyone; the heart rate only to a rider of the same event -- both riding a ride or a
   race held by one event --; never in a free ride without one, and a mentorship gives no more (answers 2 and 3 of
