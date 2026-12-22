@@ -507,9 +507,6 @@ class GroupOut(Schema):
     # its Discord room's invitation, and after gathering it why the room asked for is not there
     discord_invite_url: str = ""
     discord_note: str = ""
-    # a closed race's room opened -- a race the API ties to an invite-only event: open to everyone on the club's server
-    # all the same (specs/716, FR-007); the trainer page ties none, its event's page tells who may edit it
-    discord_room_public: bool = False
     # where the asking member comes back to a ride or race their page went off in the middle of: their last place on its
     # course, the page's metres (live.left_off); null: they join from its start
     resume_m: float | None = None
@@ -1603,14 +1600,7 @@ def create_group(request, payload: GroupIn):
     note = discord.open_room(group) if payload.discord_room else ""
     answer = _answer(group, request.auth)
     answer.discord_note = note
-    answer.discord_room_public = _room_public(group)
     return Status(HTTPStatus.CREATED, answer)
-
-
-def _room_public(group: GroupRide) -> bool:
-    """Whether the race's Discord room is a closed race's: open to everyone on the club's server all the same, the site
-    only keeping its link from those the event is closed to (specs/716-invite-only-virtual-rides, FR-007)."""
-    return bool(group.discord_invite_url) and live.is_closed(group)
 
 
 class ClosedRoomsOut(Schema):

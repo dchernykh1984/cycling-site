@@ -147,8 +147,8 @@ and protocols with the event's upload token. The API has no language prefix.
    A ride or race gathered with `discord_room` (403 for anyone below an organizer) gets a voice room on the club's
    Discord server: every card names its invitation (`discord_invite_url`), and the gathering's answer says why one
    asked for is not there (`discord_note`); a race of an invite-only event gets its room as any other, its link only
-   on the cards of the people the event is open to, and the gathering's answer (`discord_room_public`, on no card)
-   tells its host the room itself is open to everyone on the club's server. `POST /discord-rooms/close-due`, open to anyone and changing nothing
+   on the cards of the people the event is open to; the room itself is open to everyone on the club's server, as an
+   invite-only event's `discord_room_url` tells its organizer. `POST /discord-rooms/close-due`, open to anyone and changing nothing
    before its time, closes the rooms of the races that are over or cancelled -- the nightly cron's call.
    A group race may be a race with protocols for an event (specs/495-virtual-race): `GET /events` lists the
    asking member's own events to come that a race may be made for (any for an admin); a race made with
