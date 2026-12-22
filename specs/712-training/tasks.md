@@ -56,7 +56,9 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T041 own plan editor leaves the ride; `training/own_plan.py` converts a kept plan into "My plan" once per member
   (`OwnPlanMoved`), called by Training and both lists; the example's steps move there; gears stay
 - T042 weight: the settings' copy written from the log; a change logged; the first push to an account with no kept
-  copy kept with the log's mass and answered not accepted, so the page takes it; the ride's mass field takes tenths
+  copy kept with the log's mass and answered not accepted, so the page takes it; the settings read with no row carries
+  `weight_kg`, which a page with no settings of its own takes (a test); only an accepted push logs; the ride's mass
+  field takes tenths
   (`step="0.1"`, `inputmode="decimal"` so a phone's keypad has the point), as the log keeps them
 - T043 records window links to Training; the app keeps copies of the training reads (`copies.js`), rides offline;
   `APP_FEATURES` gains `training` and the app hides the site's workouts where the site lacks it; desktop tests

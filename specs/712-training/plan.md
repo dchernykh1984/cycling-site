@@ -222,7 +222,9 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   deleted "My plan" is never made again and the settings blob is never written. The page never removes
   `settings.plan.steps` -- they are the conversion's source, read whenever it runs. The chainrings and the cassette
   stay in `settings.plan`. A guest's plan is not converted (a guest has no training).
-- **Weight (FR-712-050)**: `PUT /virtual-ride/settings` whose `mass` differs from the kept copy's appends (or
+- **Weight (FR-712-050)**: `GET /virtual-ride/settings` with no row answers `weight_kg` (the log's latest) beside the
+  empty settings, and a page with no settings of its own sets its mass from it, pushing and logging nothing. An
+  accepted `PUT /virtual-ride/settings` -- only an accepted one -- whose `mass` differs from the kept copy's appends (or
   replaces that day's) `WeightEntry` -- a first save carrying the page's default 75 kg with no kept copy logs nothing;
   Training's form writes the entry, `TrainerSettings.data["mass"]` and a new `saved_at`, so the page takes the copy
   (`js/site.js` takes a newer `saved_at`) -- only where a copy is kept: with none, the entry alone, and the page's
