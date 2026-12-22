@@ -152,6 +152,24 @@ def test_a_step_of_metres_ends_by_them_and_an_open_one_waits_for_the_rider_s_pre
     assert errors == [], errors
 
 
+def test_an_open_last_step_is_ended_by_the_rider_s_press(page: Page):
+    errors = _ride_alone(page)
+    ridden = page.evaluate(
+        """() => {
+            // a cool-down until the rider presses on, as training_plan_generator writes one, last (review)
+            let done = 0; rideHooks.planDone = () => done++;
+            Work.start([{ min: 0.1, w: 150 }, { open: true }], 'Open end');
+            for (let i = 0; i < 60 * 20; i++) Work.update(0.05, 90, 'power', 150);
+            const before = { idx: Work.idx, can: Work.canGoOn(), active: Work.active };
+            Work.next();
+            return { before, done, active: Work.active, can: Work.canGoOn() };
+        }"""
+    )
+    assert ridden["before"] == {"idx": 1, "can": True, "active": True}, ridden
+    assert ridden["done"] == 1 and ridden["active"] is False and ridden["can"] is False, ridden
+    assert errors == [], errors
+
+
 # the plan screen's own part of the page, the words and the store, and stand-ins for the rest
 _PLAN_SCREEN = """
 <style>.hidden{display:none}</style>
