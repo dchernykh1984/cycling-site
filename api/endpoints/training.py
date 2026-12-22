@@ -25,7 +25,7 @@ from trainer import intervals
 from training import access, ftp, own_plan, plan_file, progress, sync, weight, workouts
 from training import steps as workout_steps
 from training.estimates import hr_zones
-from training.fit_out import fit
+from training.fit_out import FitRefusedError, fit
 from training.models import (
     DESCRIPTION_LENGTH,
     NAME_LENGTH,
@@ -248,14 +248,14 @@ def copy_workout(request, workout_id: int, member_id: int, date: datetime.date |
 
 def _file(workout: Workout, kind: str) -> HttpResponse:
     owner_ftp = ftp.reference(workout.owner)
-    if kind == "zwo":
-        try:
+    try:
+        if kind == "zwo":
             data = zwo(workout.name, workout.steps, owner_ftp, description=workout.description)
-        except ZwoRefusedError as exc:
-            raise _refused(exc) from None
-        content_type = "application/xml"
-    else:
-        data, content_type = fit(workout.name, workout.steps), "application/octet-stream"
+        else:
+            data = fit(workout.name, workout.steps, owner_ftp)
+    except (ZwoRefusedError, FitRefusedError) as exc:
+        raise _refused(exc) from None
+    content_type = "application/xml" if kind == "zwo" else "application/octet-stream"
     response = HttpResponse(data, content_type=content_type)
     response["Content-Disposition"] = f'attachment; filename="workout-{workout.pk}.{kind}"'
     return response
