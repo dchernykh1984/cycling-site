@@ -39,6 +39,7 @@ from trainer import (
     intervals,
     limits,
     live,
+    pairs,
     protocol,
     race,
     records,
@@ -1789,8 +1790,7 @@ def _ending_event(group: GroupRide) -> Competition | None:
     event = Competition.objects.select_for_update().filter(pk=held, is_deleted=False).first() if held else None
     if event is None:
         return None
-    others = [ride for ride in schedule.rides_of(event) if ride.pk != group.pk and not ride.cancelled]
-    return None if others else event
+    return None if pairs.still_on_besides(event, group.pk) else event
 
 
 @router.patch("/groups/{group_id}", response=GroupOut, auth=virtual_ride_auth, summary="Change a group race's wind")
