@@ -30,11 +30,12 @@ const Watch = {
     $('#hud').classList.toggle('watching', on); $('#watchBar').classList.toggle('hidden', !on);
     cam.from = null; cam.init = false; cam.cinit = false;
   },
-  // each time the HUD is drawn: a watched rider whose state stopped coming, turned grey or gone, or a ride over
+  // each time the HUD is drawn: a watched rider whose state stopped coming, turned grey or gone, or a ride over; one the
+  // site no longer lets the member watch -- asked at each answer, not at the press alone (review)
   check() {
     const b = this.who;
     if (!b) return;
-    if (phase !== 'race' && phase !== 'countdown') { this.stop(false); return; }
+    if ((phase !== 'race' && phase !== 'countdown') || !b.watchable) { this.stop(false); return; }
     if (!bots.includes(b) || b.away || (performance.now() - b.sampleT) / 1000 > WATCH_LOST_S) this.stop(true);
   },
 };
