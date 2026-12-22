@@ -238,15 +238,17 @@ const Segs = {
       : !best ? t('seg.done', words) : r.t < best ? t('seg.doneFaster', Object.assign(words, { d })) : t('seg.doneSlower', Object.assign(words, { d }));
     // the results of one step -- segments ending together at a climb's top -- said together, a line each: the second
     // took the first's place in the same frame (review, 2026-12-08)
-    const el = $('#toast'), along = this.saidAt === raceT && el.classList.contains('show');
-    toast(along ? el.textContent + '\n' + said : said, SEG_SAID_S); this.saidAt = raceT;
+    // watching another rider (js/watch.js), the member's own result is kept, its window put away, and neither said nor
+    // heard over the watched rider's ride (review)
+    const quiet = !!Watch.who, el = $('#toast'), along = this.saidAt === raceT && el.classList.contains('show');
+    if (!quiet) { toast(along ? el.textContent + '\n' + said : said, SEG_SAID_S); this.saidAt = raceT; }
     // heard as it is said: a Strava segment's try, a record's sound when faster than its best (a lap's own is heard as
     // its lap is, rideEvent 'lap', and its record below, once it counts)
-    if (!m.lap) soundEvent(best && r.t < best ? 'segmentBest' : 'segment');
+    if (!m.lap && !quiet) soundEvent(best && r.t < best ? 'segmentBest' : 'segment');
     // a lap with demo mode's seconds in it, or ridden in a wind over the record's, counts for nothing, as the route's
     // record has it (review); a Strava segment's try always counts
     if (m.lap && (me.stats.noRoute || me.stats.demoT !== r.demo || (typeof rideWind !== 'undefined' && rideWind && rideWind.ms > ROUTE_TIME_WIND_MS))) return;
-    if (m.lap && best && r.t < best) soundEvent('lapRecord'); // a lap faster than the best before it: a lap record
+    if (m.lap && best && r.t < best && !quiet) soundEvent('lapRecord'); // a lap faster than the best before it: a lap record
     // the try counts for the rest of the visit, kept in the page alone: among the member's efforts, in their count, and
     // as their best -- its own pace the ghost -- when it beat it, so a loop's next lap races it
     if (Array.isArray(m.d.efforts)) m.d.efforts = [...m.d.efforts, r.t].sort((a, b) => a - b);
