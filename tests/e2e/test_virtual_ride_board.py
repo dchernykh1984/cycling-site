@@ -486,3 +486,19 @@ def test_another_category_s_rider_shows_no_distance_to_this_rider_s_finish(page:
             return [of(bots[0]), of(bots[1])]; }"""
     )
     assert cells[0] == "\u2014" and cells[1] != "\u2014", cells
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", [(1366, 657), (1280, 600)])
+def test_a_line_said_on_a_low_screen_keeps_clear_of_a_four_figure_table(page: Page, live_server, size):
+    # (review) under 720 px tall the table keeps its 236 px and more with each figure: a long line ran into its rows
+    board = {"fields": {"power": True, "wkg": True, "gapT": True, "hr": True}}
+    _race_with_bots(page, live_server, size=size, lang="kk", board=board)
+    page.evaluate(
+        """() => { bots.forEach((b, i) => { b.s = me.s + (i - 1) * 25; }); updateHUD(readInput(), 0);
+            toast(t('bt.trainerNoCtrl'), 8); }"""
+    )
+    expect(page.locator("#toast.show")).to_be_visible()
+    board_box, line = page.locator("#board").bounding_box(), page.locator("#toast").bounding_box()
+    assert board_box is not None and line is not None
+    assert not _intersect(board_box, line), (board_box, line)
