@@ -108,3 +108,33 @@ class ShownTests(ClosedRideTestCase):
     def test_a_ride_no_event_holds_stays_everybody_s(self):
         self.assertEqual(self.lobby(self.stranger), {self.ride})
         self.assertEqual(self.client_of(self.stranger).get(f"{API}/groups/{self.ride}").status_code, 200)
+
+
+class OnlineListTests(ClosedRideTestCase):
+    def riding(self, user, ride: int | None):
+        """The member's page reports them riding the ride (or free, with none)."""
+        state = {"status": "ride", "route": "granfondo", "mode": "free", "group_id": ride, "distance_m": 10}
+        answer = self.client_of(user).post(f"{API}/presence", state, content_type="application/json")
+        self.assertEqual(answer.status_code, 200, answer.content)
+
+    def online_as(self, user) -> dict[int, dict]:
+        polled = self.client_of(user).post(f"{API}/presence", {"status": "lobby"}, content_type="application/json")
+        return {p["user_id"]: p for p in polled.json()["online"]}
+
+    def test_a_closed_ride_s_rider_is_named_riding_it_only_to_whom_it_is_shown(self):
+        self.event_opening(self.ride, invite_only=True)
+        self.assertEqual(self.client_of(self.invited).post(f"{API}/groups/{self.ride}/join").status_code, 200)
+        self.riding(self.invited, self.ride)
+        rider = self.online_as(self.stranger)[self.invited.pk]
+        self.assertEqual(
+            (rider["status"], rider["route"], rider["group_id"], rider["group_kind"], rider["group_mode"]),
+            ("ride", "granfondo", None, None, None),
+        )
+        seen = self.online_as(self.host)[self.invited.pk]
+        self.assertEqual((seen["group_id"], seen["group_kind"]), (self.ride, "ride"))
+
+    def test_an_open_ride_s_rider_is_named_riding_it_to_everybody(self):
+        self.assertEqual(self.client_of(self.invited).post(f"{API}/groups/{self.ride}/join").status_code, 200)
+        self.riding(self.invited, self.ride)
+        rider = self.online_as(self.stranger)[self.invited.pk]
+        self.assertEqual((rider["group_id"], rider["group_kind"]), (self.ride, "ride"))

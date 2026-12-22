@@ -13,7 +13,7 @@ from typing import Annotated, Any
 
 from django.conf import settings as site_settings
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Q, prefetch_related_objects
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -793,16 +793,19 @@ def _open_group(group_id: int, user) -> GroupRide:
     return group
 
 
-def _online_out(row: LiveRider) -> dict:
+def _online_out(row: LiveRider, group_shown: bool = True) -> dict:
+    """A member on the page; their ride or race named only to one it is shown to (_shown): a closed one's rider rides
+    on their route, unnamed, as a race alone does (specs/716-invite-only-virtual-rides, FR-004)."""
+    group = row.group if group_shown else None
     return {
         "user_id": row.user_id,
         "name": row.user.public_display_name,
         "status": row.status,
         "route": row.route,
         "mode": row.mode,
-        "group_id": row.group_id,
-        "group_kind": row.group.kind if row.group else None,
-        "group_mode": row.group.mode if row.group else None,
+        "group_id": group.pk if group else None,
+        "group_kind": group.kind if group else None,
+        "group_mode": group.mode if group else None,
     }
 
 
@@ -1896,7 +1899,7 @@ def presence(request, payload: PresenceIn):
     ]
     if group is not None:
         riders += [_away_out(m, group, now) for m in live.away_beside(me_row, now)]
-    online_rows = live.online(now).exclude(user=request.auth)
+    online_rows = list(live.online(now).exclude(user=request.auth))
     riding = me_row.status == LiveRider.Status.RIDE
     # riding, the lobby is not drawn; on a race's line before its start, the race alone -- its host may change its wind
     listed = []
@@ -1906,5 +1909,8 @@ def presence(request, payload: PresenceIn):
         listed = [g for g in live.open_groups(now, pk=me_row.group_id) if g.start_at > now]
     registered = race.registered_for(request.auth, {g.competition_id for g in listed if g.competition_id})
     groups = [_group_out(g, request.auth, registered) for g in listed]
-    online_out = [OnlineOut(**_online_out(r)) for r in online_rows]
+    ridden = list({r.group_id: r.group for r in online_rows if r.group is not None}.values())
+    prefetch_related_objects(ridden, "memberships")
+    shown = {g.pk for g in _shown_among(ridden, request.auth)}
+    online_out = [OnlineOut(**_online_out(r, r.group_id in shown)) for r in online_rows]
     return PresenceOut(server_now=now, online=online_out, groups=groups, riders=riders)
