@@ -172,7 +172,7 @@ def test_a_ride_without_a_shifter_keeps_its_points_as_they_were(page: Page, live
 
 # a plan by gears ridden a second on a cadence sensor, as the ride's step takes its input: [gearF, gearR] after it
 _PLAN_STEP = """() => { rideMode = 'plan';
-    Work.start([{ f: 1, r: 2, cad: 80, min: 1 }, { f: 1, r: 1, cad: 75, min: 1 }], [], null);
+    Work.start([{ f: 1, r: 2, cad: 80, min: 1 }, { f: 1, r: 1, cad: 75, min: 1 }], null);
     stepRide(1, Object.assign(readInput(), { mode: 'cadence', cad: 80, P: 100 }), 0); return [gearF, gearR]; }"""
 
 

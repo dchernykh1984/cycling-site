@@ -103,9 +103,10 @@ def test_a_workout_s_ramp_moves_its_target_and_its_cues_come_on_time(page: Page)
     ridden = page.evaluate(
         """() => {
             const cues = []; rideHooks.planCue = text => cues.push([Math.round(Work.t), text]);
-            // a minute's ramp from 100 to 200 W, then half a minute at 150 W and 90 rpm
-            Work.start([{ min: 1, w: 100, w2: 200 }, { min: 0.5, w: 150, cad: 90 }],
-                       [{ at_s: 30, text: 'Halfway up' }, { at_s: 75, text: 'Hold it' }], 'Ramp');
+            // a minute's ramp from 100 to 200 W, then half a minute at 150 W and 90 rpm, each step's cues by its own
+            // seconds (Training, FR-712-036)
+            Work.start([{ min: 1, w: 100, w2: 200, cues: [{ at_s: 30, text: 'Halfway up' }] },
+                        { min: 0.5, w: 150, cad: 90, cues: [{ at_s: 15, text: 'Hold it' }] }], 'Ramp');
             const targets = {};
             for (let i = 1; i <= 100 * 20; i++) {
                 const w = Work.target();
@@ -123,16 +124,44 @@ def test_a_workout_s_ramp_moves_its_target_and_its_cues_come_on_time(page: Page)
     assert errors == [], errors
 
 
+def test_a_step_of_metres_ends_by_them_and_an_open_one_waits_for_the_rider_s_press(page: Page):
+    errors = _ride_alone(page)
+    ridden = page.evaluate(
+        """() => {
+            // 100 m at 150 W, then until the rider presses on, then half a minute (training_plan_generator's own kinds)
+            Work.start([{ dist_m: 100, w: 150 }, { open: true }, { min: 0.5, w: 100 }], 'Mixed');
+            const at = [];
+            const ride = (seconds, metresEach) => {
+                for (let i = 0; i < seconds * 20; i++) {
+                    if (Work.update(0.05, 90, 'power', 150, false, metresEach)) return true;
+                }
+                return false;
+            };
+            ride(9.9, 0.5); at.push(Work.idx);   // 10 m/s: 99 m of 100
+            ride(0.2, 0.5); at.push(Work.idx);   // past 100 m: the open step
+            ride(60, 0.5); at.push(Work.idx);    // a minute on: it waits
+            const left = Work.left(), ahead = Work.untimedAhead();
+            Work.next(); at.push(Work.idx);
+            const over = ride(31, 0.5);
+            return { at, left, ahead, over, active: Work.active };
+        }"""
+    )
+    assert ridden["at"] == [0, 1, 1, 2], ridden
+    assert ridden["left"] is None and ridden["ahead"] is True, ridden
+    assert ridden["over"] is True and ridden["active"] is False, ridden
+    assert errors == [], errors
+
+
 # the plan screen's own part of the page, the words and the store, and stand-ins for the rest
 _PLAN_SCREEN = """
 <style>.hidden{display:none}</style>
 <div id="plIcu" class="hidden"><p id="plIcuHint"></p><div id="plIcuList"></div><p id="plIcuInfo"></p></div>
-<div id="plOwn"><p>the own plan by gears and cadence</p></div>
 <figure id="plChart" class="hidden"><svg id="plChartSvg"></svg><figcaption id="plChartCap"></figcaption></figure>
 """
 _LIST = [
     {"id": 8, "date": "2026-11-20", "name": "Openers", "duration_s": None},
     {"id": 9, "date": "2026-11-21", "name": "Sweet spot", "duration_s": 3600},
+    {"id": 10, "date": "2026-11-21", "name": "Sent from the site", "duration_s": 1800},
 ]
 _WORKOUT = {
     "id": 9,
@@ -146,82 +175,145 @@ _WORKOUT = {
     ],
     "cues": [{"at_s": 300, "text": "Hold it"}],
 }
+_STEADY: list[dict] = [
+    {"min": 20, "w": 200, "w2": 200, "w_lo": 190, "w_hi": 210, "cad": None, "role": "interval", "cues": []}
+]
+_MINE = [
+    # today's, by the rider's own calendar (filled in below), one without a day, and one long past: not listed
+    {
+        "id": 1,
+        "name": "Tempo",
+        "date": None,
+        "steps": _STEADY,
+        "needs_ftp": False,
+        "ftp_w": 250,
+        "intervals_event_id": 10,
+    },
+    {
+        "id": 2,
+        "name": "My plan",
+        "date": None,
+        "steps": _STEADY,
+        "needs_ftp": False,
+        "ftp_w": 250,
+        "intervals_event_id": None,
+    },
+    {
+        "id": 3,
+        "name": "Last year",
+        "date": "2025-01-01",
+        "steps": _STEADY,
+        "needs_ftp": False,
+        "ftp_w": 250,
+        "intervals_event_id": None,
+    },
+]
+_READY = [
+    {
+        "id": 5,
+        "group": "ftp_test",
+        "order": 1,
+        "name": {"ru": "Ramp", "kk": "Ramp", "en": "Ramp"},
+        "steps": [{"min": 1, "w": 100, "w2": 100, "cad": None, "cues": []}],
+        "needs_ftp": False,
+        "ftp_w": None,
+    },
+    {
+        "id": 6,
+        "group": "base",
+        "order": 1,
+        "name": {"ru": "Threshold", "kk": "Threshold", "en": "Threshold"},
+        "steps": [],
+        "needs_ftp": True,
+        "ftp_w": None,
+    },
+]
 
 
-def _plan_screen(page: Page, connected: bool = True, workout_fails: bool = False) -> list[str]:
+def _plan_screen(page: Page, member: bool = True, connected: bool = True, workout_fails: bool = False) -> list[str]:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_content(_PLAN_SCREEN)
     for name in ("text/ru.js", "text/kk.js", "text/en.js", "js/page.js", "js/i18n.js", "js/helpers.js"):
         page.add_script_tag(path=_FILES / name)
     page.evaluate(
-        """({ connected, list, workout, fails }) => {
+        """({ member, connected, list, workout, fails, mine, ready }) => {
             globalThis.asked = [];
-            globalThis.settings = { plan: { steps: [{ f: 1, r: 1, cad: 80, min: 5 }] } }; globalThis.phase = 'menu';
-            globalThis.planTotalMin = () => 28; globalThis.renderStartSum = () => {};
+            globalThis.settings = {}; globalThis.phase = 'menu';
+            globalThis.renderStartSum = () => {}; globalThis.siteBehind = () => false;
             globalThis.saveSettings = () => store.set('settings', settings);
-            globalThis.Records = { me: { authenticated: true, intervals_connected: connected } };
+            globalThis.Records = { me: { authenticated: member, intervals_connected: connected } };
+            const d = new Date(), two = n => String(n).padStart(2, '0');
+            mine[0].date = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); // the rider's today
             globalThis.Site = { get: async path => {
                 asked.push(path);
+                if (path === '/training/ready') return ready;
+                if (path === '/training/workouts') return mine;
                 if (path.startsWith('/intervals/workouts?')) return list;
                 if (fails) throw new Error('intervals.icu answered 503');
                 return workout;
             } };
         }""",
-        {"connected": connected, "list": _LIST, "workout": _WORKOUT, "fails": workout_fails},
+        {
+            "member": member,
+            "connected": connected,
+            "list": _LIST,
+            "workout": _WORKOUT,
+            "fails": workout_fails,
+            "mine": _MINE,
+            "ready": _READY,
+        },
     )
+    page.add_script_tag(path=_FILES / "js" / "workout.js")
     page.add_script_tag(path=_FILES / "js" / "workouts.js")
-    page.evaluate("() => loadIcuWorkouts()")
+    page.evaluate("() => loadPlanLists()")
     return errors
 
 
-def test_the_plan_screen_lists_the_week_from_intervals_icu_and_rides_the_one_picked(page: Page):
+def test_the_plan_screen_lists_the_member_s_workouts_intervals_icu_s_and_the_ready_ones(page: Page):
     errors = _plan_screen(page)
-    options = page.locator("#plIcuList button")
-    expect(options).to_have_count(3)
-    expect(page.locator("#plIcuHint")).to_have_text(page.evaluate("t('icu.list')"))
-    # the own plan comes first and is ridden until a workout is picked
-    expect(options.nth(0)).to_have_attribute("aria-pressed", "true")
-    expect(options.nth(0).locator("b")).to_have_text(page.evaluate("t('plan.mine')"))
-    expect(options.nth(2).locator(".meta")).to_contain_text("1:00:00")
-    # the list is asked for from the rider's own today
-    assert page.evaluate("asked[0]") == page.evaluate("'/intervals/workouts?oldest=' + localDay(new Date())")
-    options.nth(2).click()
-    expect(options.nth(2)).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#plOwn")).to_be_hidden()
-    said = page.evaluate("t('icu.picked', { name: 'Sweet spot', n: 2, t: '15:00' }) + t('icu.ftp', { w: 250 })")
-    expect(page.locator("#plIcuInfo")).to_have_text(said)
+    names = page.locator("#plIcuList button.route b")
+    # the member's own in their eight days and the undated; intervals.icu's but the site's own sent there
+    expect(names).to_have_text(["Tempo", "My plan", "Openers", "Sweet spot"])
+    assert page.evaluate("planWaits()") is True  # nothing picked: no plan ride starts
+    page.locator("#plIcuList button.route", has_text="Tempo").click()
     ride = page.evaluate("planToRide()")
-    assert ride == {
-        "name": "Sweet spot",
-        "cues": [{"at_s": 300, "text": "Hold it"}],
-        "steps": [{"min": 5, "w": 100, "w2": 200, "cad": None}, {"min": 10, "w": 225, "w2": 225, "cad": 90}],
-    }, ride
-    assert page.evaluate("planWaits()") is False
-    # the settings the page keeps in the browser carry only the picked event's id, not the workout
-    assert page.evaluate("settings.planIcu") == 9
+    assert ride["name"] == "Tempo" and ride["from"] == {"workout_id": 1} and ride["steps"][0]["w_lo"] == 190, ride
+    # an intervals.icu workout: its cues go to the step they fall in
+    page.locator("#plIcuList button.route", has_text="Sweet spot").click()
+    expect(page.locator("#plIcuInfo")).to_contain_text("Sweet spot")
+    ride = page.evaluate("planToRide()")
+    assert ride["steps"][1]["cues"] == [{"at_s": 0, "text": "Hold it"}] and ride["steps"][0]["cues"] == [], ride
+    assert page.evaluate("settings.planPick") == {"src": "icu", "id": 9}
+    # the ready ones behind their button, by group; one by FTP with none greyed
+    page.get_by_role("button", name=page.evaluate("t('plan.readyOpen')")).click()
+    expect(page.locator("#plIcuList button.route", has_text="Ramp")).to_be_enabled()
+    expect(page.locator("#plIcuList button.route", has_text="Threshold")).to_be_disabled()
     assert errors == [], errors
 
 
 def test_a_workout_that_did_not_load_says_why_and_holds_the_start(page: Page):
     errors = _plan_screen(page, workout_fails=True)
-    page.locator("#plIcuList button").nth(2).click()
+    page.locator("#plIcuList button.route", has_text="Sweet spot").click()
     said = page.evaluate("t('icu.pickFailed', { name: 'Sweet spot', msg: 'intervals.icu answered 503' })")
     expect(page.locator("#plIcuInfo")).to_have_text(said)
     assert page.evaluate("planWaits()") is True
-    # the own plan is one tap away
-    page.locator("#plIcuList button").nth(0).click()
-    expect(page.locator("#plOwn")).to_be_visible()
+    # another one is one tap away
+    page.locator("#plIcuList button.route", has_text="My plan").click()
     assert page.evaluate("planWaits()") is False
     assert errors == [], errors
 
 
-def test_without_intervals_icu_the_plan_screen_is_the_own_plan_alone(page: Page):
-    errors = _plan_screen(page, connected=False)
-    expect(page.locator("#plIcu")).to_be_hidden()
-    expect(page.locator("#plOwn")).to_be_visible()
-    assert page.evaluate("asked") == []
-    assert page.evaluate("planToRide().name") is None
+def test_a_guest_rides_the_ready_workouts_alone(page: Page):
+    errors = _plan_screen(page, member=False, connected=False)
+    expect(page.locator("#plIcuList button.route b")).to_have_text(["Ramp", "Threshold"])
+    assert page.evaluate("asked") == ["/training/ready"]
+    expect(page.locator("#plIcuHint")).to_have_text(page.evaluate("t('plan.pickGuest')"))
+    expect(page.locator("#plIcuList button.route", has_text="Threshold")).to_contain_text(
+        page.evaluate("t('plan.needsSignIn')")
+    )
+    page.locator("#plIcuList button.route", has_text="Ramp").click()
+    assert page.evaluate("planToRide().from") == {"ready_id": 5}
     assert errors == [], errors
 
 
@@ -475,11 +567,12 @@ def test_a_workout_s_steps_go_on_and_back_at_the_rider_s_word(page: Page):
         """() => {
             const said = [];
             rideHooks.planStep = i => said.push(['step', i]); rideHooks.planCue = text => said.push(['cue', text]);
-            Work.start([{ min: 1, w: 100 }, { min: 1, w: 200 }, { min: 1, w: 300 }],
-                       [{ at_s: 30, text: 'warm' }, { at_s: 60, text: 'go' }, { at_s: 90, text: 'hold' },
-                        { at_s: 120, text: 'easy' }], 'Steps');
+            // each step's cues by its own seconds (Training, FR-712-036)
+            Work.start([{ min: 1, w: 100, cues: [{ at_s: 30, text: 'warm' }] },
+                        { min: 1, w: 200, cues: [{ at_s: 0, text: 'go' }, { at_s: 30, text: 'hold' }] },
+                        { min: 1, w: 300, cues: [{ at_s: 0, text: 'easy' }] }], 'Steps');
             const ride = s => { for (let i = 0; i < s * 20; i++) Work.update(0.05, 90, 'power', Work.target()); };
-            const at = () => [Work.idx, Math.round(Work.t), Work.target()];
+            const at = () => [Work.idx, Math.round(Work.st), Work.target()]; // the seconds into the step under way
             ride(10); const seen = [at()];
             Work.next(); seen.push(at()); // the second step from its start, its cue at its start said once ridden
             ride(1); seen.push(at());
@@ -494,13 +587,13 @@ def test_a_workout_s_steps_go_on_and_back_at_the_rider_s_word(page: Page):
     )
     assert ridden["seen"] == [
         [0, 10, 100],
-        [1, 60, 200],
-        [1, 61, 200],
+        [1, 0, 200],
+        [1, 1, 200],
         [0, 0, 100],
         [0, 40, 100],
         [0, 0, 100],
-        [2, 120, 300, False],
-        [2, 120, 300],
+        [2, 0, 300, False],
+        [2, 0, 300],
     ], ridden
     # "warm" passed over the first time, "hold" never ridden to; each step said as it was gone to
     assert ridden["said"] == [
@@ -589,10 +682,10 @@ def test_the_step_s_buttons_and_arrows_go_on_and_back_and_none_goes_past_the_las
     expect(on).to_be_disabled()  # the last step: none past it
     page.keyboard.press("ArrowRight")
     assert page.evaluate("Work.idx") == 2
-    page.keyboard.press("ArrowLeft")  # within the step's first 5 s: the step before
-    assert page.evaluate("[Work.idx, Math.round(Work.t)]") == [1, 300]
+    page.keyboard.press("ArrowLeft")  # within the step's first 5 s: the step before, from its own start
+    assert page.evaluate("[Work.idx, Math.round(Work.st)]") == [1, 0]
     page.keyboard.press("ArrowLeft")
-    assert page.evaluate("[Work.idx, Math.round(Work.t)]") == [0, 0]
+    assert page.evaluate("[Work.idx, Math.round(Work.st)]") == [0, 0]
     assert slider.input_value() == before
     page.keyboard.press("Control+ArrowRight")  # not a step
     assert page.evaluate("Work.idx") == 0

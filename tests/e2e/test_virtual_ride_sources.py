@@ -8,7 +8,7 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _REACH, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _REACH, _ride_plan, _trainer_in_its_menu
 
 # a device as the page holds one: online, its roles, its readings, each as just sent
 _DEVICES = """(list) => {
@@ -170,6 +170,8 @@ def _riding(page: Page, live_server, devices, mode: str = "free", lang: str = "e
     # the page's fonts in: a plate measured in a stand-in font, then in its own, has moved (under load they come late)
     page.wait_for_function("document.fonts.status === 'loaded'", polling=100)
     _with(page, devices)
+    if mode == "plan":
+        _ride_plan(page)  # a workout by gears picked, as the plan screen picks one
     page.click(f"#modeSeg [data-mode='{mode}']")
     page.click("#btnStart")
     page.wait_for_function("phase === 'countdown'", polling=100)

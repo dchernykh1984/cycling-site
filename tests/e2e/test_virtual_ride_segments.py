@@ -7,7 +7,7 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _luminance, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _luminance, _ride_plan, _trainer_in_its_menu
 
 SEG_STEP = 4  # js/segments.js's SEG_STEP_M: how finely the route is searched for a segment's ends
 MINUS = chr(0x2212)  # the gap's sign, as the window writes it
@@ -203,6 +203,7 @@ def _workout_with_a_segment(page: Page, live_server, a: float, b: float) -> None
     page.evaluate(_STUB, {"route": "center", "a": a, "b": b})
     page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
+    _ride_plan(page)
     page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
     page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
     page.evaluate("drawFrame(100)")
@@ -527,6 +528,7 @@ def test_in_a_workout_a_row_of_windows_and_the_line_said_over_it_keep_clear_of_i
     page.evaluate(_STUBS, {"route": "center", "segs": segs})
     page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
+    _ride_plan(page)
     page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
     page.wait_for_function("phase === 'countdown' && Segs.on.length === 3", polling=100)
     page.evaluate(

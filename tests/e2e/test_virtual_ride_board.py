@@ -5,7 +5,7 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import GEAR_PLAN, _ride_plan, _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_segments import _STUBS
 
 
@@ -147,7 +147,7 @@ def test_a_line_said_on_a_phone_keeps_clear_of_its_panels(page: Page, live_serve
     if ride == "kids":
         page.evaluate("pickRoute(ROUTES.find(r => r.biomes).id)")
     if ride == "plan":  # a workout of 16 steps, its list as long as a phone lets it be
-        page.evaluate("() => { const s = settings.plan.steps; while (s.length < 16) s.push({ ...s[s.length - 1] }); }")
+        _ride_plan(page, GEAR_PLAN + [GEAR_PLAN[-1]] * (16 - len(GEAR_PLAN)))
     page.evaluate(f"() => {{ settings.mode = '{'plan' if ride == 'plan' else 'free'}'; startRace(); }}")
     page.wait_for_function("phase === 'countdown'", polling=100)
     if ride == "segment":

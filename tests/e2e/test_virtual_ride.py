@@ -1196,11 +1196,14 @@ def test_a_browser_too_old_for_three_js_is_told_so_and_one_that_lost_it_to_check
     expect(page.locator("#loading")).to_have_text(page.evaluate(told))
 
 
+# a guest's page asks who rides and the ready workouts (Training, issue #712); a member's, theirs too
+_A_GUEST_ASKS = {"GET /api/v1/virtual-ride/me", "GET /api/v1/virtual-ride/training/ready"}
 _A_MEMBER_ASKS = {
-    "GET /api/v1/virtual-ride/me",
+    *_A_GUEST_ASKS,
     "GET /api/v1/virtual-ride/records",
     "GET /api/v1/virtual-ride/rides?limit=30",
     "GET /api/v1/virtual-ride/settings",
+    "GET /api/v1/virtual-ride/training/workouts",
     "POST /api/v1/virtual-ride/presence",
 }
 
@@ -1231,7 +1234,7 @@ def test_the_trainer_asks_the_site_only_what_a_ride_needs(page: Page, live_serve
     page.wait_for_timeout(1500)  # the lobby reports itself once settled
     # the ride itself runs in the browser: a guest is only asked who they are, a member also gets their
     # records and settings and tells the lobby where they are -- in the fields the site takes, nothing more
-    assert set(asked) <= (_A_MEMBER_ASKS if member else {"GET /api/v1/virtual-ride/me"}), asked
+    assert set(asked) <= (_A_MEMBER_ASKS if member else _A_GUEST_ASKS), asked
     assert all(set(body) <= set(PresenceIn.model_fields) for body in sent), sent
     ready = page.frame_locator("iframe.virtual-ride-frame").locator("html").evaluate("() => phase === 'menu'")
     if ready:  # a browser that draws 3D reaches the menu, and asks; one that cannot stops before asking
@@ -1534,7 +1537,7 @@ def test_a_cadence_sensor_alone_rides_by_the_physics_unless_the_gears_speed_is_c
                 globalThis.settings = { circ: 2105, trainer: 'fluid', cadSpeed }; return readInput().direct;
             };
             const ride = [by(undefined), by('physics'), by('direct')];
-            Work.start([{ f: 2, r: 6, cad: 90, min: 5 }], [], null); Work.update(.1, 90, 'cadence', 0);
+            Work.start([{ f: 2, r: 6, cad: 90, min: 5 }], null); Work.update(.1, 90, 'cadence', 0);
             return { ride, plan: [by(undefined), by('physics'), by('direct')] };
         }"""
     )
@@ -2002,6 +2005,26 @@ _SIDEWAYS = """() => {
   }).map(e => e.tagName + '#' + e.id + '.' + e.className + ' ' + Math.round(e.getBoundingClientRect().right));
   return [setup.scrollWidth, setup.clientWidth, out.slice(0, 5)];
 }"""
+
+
+# the gear steps the page's own plan offered before Training (training/own_plan.py EXAMPLE): a ride's steps by gears
+GEAR_PLAN = [
+    {"f": 1, "r": 1, "cad": 80, "min": 5}, {"f": 1, "r": 2, "cad": 80, "min": 5}, {"f": 1, "r": 3, "cad": 85, "min": 5},
+    {"f": 1, "r": 4, "cad": 85, "min": 5}, {"f": 2, "r": 3, "cad": 90, "min": 3}, {"f": 1, "r": 1, "cad": 75, "min": 5},
+]  # fmt: skip
+
+
+def _ride_plan(page: Page, steps=None, name: str = "Plan") -> None:
+    """A plan ride's workout picked as the plan screen picks one (Training, issue #712): a ready workout of these steps,
+    the gear plan's by default -- the own plan by gears left the ride for Training."""
+    page.evaluate(
+        """({ steps, name }) => {
+            Train.ready = [{ id: 1, group: 'base', order: 1, name: { ru: name, kk: name, en: name }, steps,
+                             needs_ftp: false, ftp_w: null }];
+            settings.planPick = { src: 'ready', id: 1 };
+        }""",
+        {"steps": steps if steps is not None else GEAR_PLAN, "name": name},
+    )
 
 
 def _trainer_in_its_menu(page: Page, live_server, lang: str = "en", query: str = "") -> None:
@@ -3159,16 +3182,17 @@ def test_the_demo_power_goes_to_five_kilowatts_finer_where_riders_ride(page: Pag
 def test_a_plan_to_ride_draws_what_each_step_asks_for_under_it(page: Page, live_server):
     """A picked workout said how many steps and how long, not what each step asks for."""
     _trainer_in_its_menu(page, live_server)
+    _ride_plan(page)
     page.evaluate("() => { settings.mode = 'plan'; renderPlanEditor(); }")
-    # the own plan by gears and cadence: its cadence, a bar a step
+    # a workout by gears and cadence: its cadence, a bar a step
     expect(page.locator("#plChart")).to_be_visible()
-    expect(page.locator("#plChartSvg polygon")).to_have_count(page.evaluate("settings.plan.steps.length"))
+    expect(page.locator("#plChartSvg polygon")).to_have_count(len(GEAR_PLAN))
     expect(page.locator("#plChartCap")).to_contain_text(page.evaluate("t('u.rpm')"))
     # a workout from intervals.icu: its power, a ramp a slope, a step without a target no bar
     got = page.evaluate(
         """() => {
             Records.me = { authenticated: true, intervals_connected: true };
-            settings.planIcu = 7; Icu.list = [{ id: 7, name: 'Ramps', date: '2026-11-27' }];
+            settings.planPick = { src: 'icu', id: 7 }; Icu.list = [{ id: 7, name: 'Ramps', date: '2026-11-27' }];
             const steps = [{ min: 10, w: 150 }, { min: 5, w: 200, w2: 250 }, { min: 2, w: null }];
             Icu.plan = { name: 'Ramps', steps };
             renderIcu();
@@ -3275,11 +3299,12 @@ def test_the_heart_rate_s_unit_stands_as_the_cadence_s(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_a_cadence_plan_shows_its_first_step_while_it_waits_for_the_pedals(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
+    _ride_plan(page)
     page.evaluate("() => { setDemo(0); settings.mode = 'plan'; startRace(); }")  # the demo's rider not pedalling
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("drawFrame(200)")
     assert page.evaluate("phase") == "countdown"
-    first = page.evaluate("settings.plan.steps[0].cad")
+    first = GEAR_PLAN[0]["cad"]
     expect(page.locator("#tVal")).to_have_text(str(first))
     expect(page.locator("#plItems li.cur")).to_have_count(1)
 
@@ -3289,9 +3314,8 @@ def test_a_finished_plan_rides_on_freely_until_the_rider_ends_it(page: Page, liv
     """The plan done, nothing stops the ride, nor saves it or sends it to the services (the maintainer, 2026-11-26):
     it rides on freely, the trainer let go of the plan's power; End the ride saves the workout, its extra time in."""
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(
-        "() => { settings.mode = 'plan'; settings.plan.steps = [{ f: 2, r: 6, cad: 90, min: 0.05 }]; startRace(); }"
-    )
+    _ride_plan(page, [{"f": 2, "r": 6, "cad": 90, "min": 0.05}])
+    page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     # the demo's rider pedals from the first frame, so the plan starts at once: its three seconds, then more
     page.evaluate("() => { for (let i = 0; i < 40; i++) drawFrame(250); }")
@@ -3318,6 +3342,7 @@ def test_a_workout_waits_for_the_pedals_and_starts_with_their_first_turn(page: P
     """No seconds counted down: a workout starts when its rider starts pedalling, whatever the sensor says it with
     (the maintainer, 2026-11-29)."""
     _trainer_in_its_menu(page, live_server)
+    _ride_plan(page)
     page.evaluate(
         """sensor => {
             // only the chosen sensor ever reports a turn: the others stay at 0, so it alone starts the workout
@@ -3360,6 +3385,7 @@ def test_the_start_s_go_is_gone_whatever_the_countdown_lands_on(page: Page, live
 @pytest.mark.django_db(transaction=True)
 def test_ending_a_workout_still_waiting_for_the_pedals_leaves_with_nothing_saved(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
+    _ride_plan(page)
     page.evaluate("() => { setDemo(0); settings.mode = 'plan'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("drawFrame(200)")
@@ -3387,6 +3413,7 @@ def test_a_free_ride_still_counts_its_seconds_down_without_waiting_for_the_pedal
 def test_the_words_asking_for_the_pedals_fit_a_320_px_phone(page: Page, live_server):
     page.set_viewport_size(_PHONE_FRAME)
     _trainer_in_its_menu(page, live_server, lang="kk")  # the longest words
+    _ride_plan(page)
     page.evaluate("() => { setDemo(0); settings.mode = 'plan'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("drawFrame(200)")
@@ -3420,6 +3447,7 @@ _OVERLAPS = """() => {
 def test_on_a_tablet_the_hud_s_blocks_keep_apart_in_a_cadence_plan(page: Page, live_server, size):
     page.set_viewport_size({"width": size[0], "height": size[1]})
     _trainer_in_its_menu(page, live_server)
+    _ride_plan(page)
     page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("drawFrame(200)")
@@ -3444,6 +3472,7 @@ def test_a_cadence_plan_s_time_to_the_end_is_not_cut_off_on_a_phone_held_sideway
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")  # the page's clock is the test's
     if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
         pytest.skip("this browser cannot draw 3D, so no ride starts in it")
+    _ride_plan(page)
     page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("drawFrame(200)")
@@ -4338,7 +4367,13 @@ def test_a_workout_that_waits_opens_its_folded_section_to_say_why(page: Page, li
     page.click("#modeSeg [data-mode='plan']")
     page.locator("#hMode button").click()
     expect(page.locator("#fMode")).to_be_hidden()
-    page.evaluate("() => { window.icuPicked = () => 9; Icu.plan = null; }")  # a workout from intervals.icu not loaded
+    # a workout from intervals.icu picked and not loaded
+    page.evaluate(
+        """() => {
+            Records.me = { authenticated: true, intervals_connected: true };
+            settings.planPick = { src: 'icu', id: 9 }; Icu.plan = null;
+        }"""
+    )
     page.click("#btnStart")
     expect(page.locator("#fMode")).to_be_visible()
     assert page.evaluate("[phase, settings.folded]") == ["menu", ["mode"]]
