@@ -100,7 +100,10 @@ already has a home elsewhere. Also a rule about data kept in one view that anoth
 or deletes through the model (`trainer/pairs.py`); a queryset's `update()` and bulk writes send no
 signal and need a look of their own. And a look followed by a write ("is this the event's last
 ride?", then delete it) with no row locked between, which two requests at once both pass; two such
-writers locking the same rows in different orders meet in a deadlock, a 500.
+writers locking the same rows in different orders meet in a deadlock, a 500 -- an insert of a row that names
+another takes a share of that one for its foreign key, and counts in the order. A rule read from data its subject
+may still edit ("an event is over by its days") holds only where no edit undoes it: the edit is asked too, after
+everything it moves (its own rows, its rides), and before a file is written where it can be.
 
 For a new field a person fills in, also ask who reads it before readers do (a moderator who never
 sees it cannot reject it), and what each locale shows when only one was filled; then check that
