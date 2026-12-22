@@ -429,3 +429,27 @@ def test_the_vertical_speed_signs_as_the_gaps_do(page: Page, live_server):
             return [...cells].map(e => e.textContent); }"""
     )
     assert "\u2212720" in cells, cells  # 10 m/s down a 2% grade: 720 m an hour
+
+
+@pytest.mark.django_db(transaction=True)
+def test_one_figure_keeps_the_table_s_size(page: Page, live_server):
+    # (review) one figure ticked made the desktop's words larger and the table wider than with two
+    _race_with_bots(page, live_server, size=(1920, 1080), board={"fields": {"power": True}})
+    size = page.evaluate("parseFloat(getComputedStyle(document.querySelector('#board')).fontSize)")
+    box = page.locator("#board").bounding_box()
+    assert box is not None and size == 20 and box["width"] <= 360, (size, box)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("figures", [2, 4])
+def test_at_1200_by_720_the_table_with_its_units_keeps_clear_of_the_panels(page: Page, live_server, figures):
+    # (review) the units' row made the table taller: at 1200 x 720 it reached the demo's panel
+    board = None if figures == 2 else {"fields": {"power": True, "wkg": True, "gapT": True, "hr": True}}
+    _race_with_bots(page, live_server, size=(1200, 720), board=board)
+    page.evaluate("() => { bots.forEach((b, i) => { b.s = me.s + (i - 1) * 25; }); updateHUD(readInput(), 0); }")
+    board_box = page.locator("#board").bounding_box()
+    assert board_box is not None
+    for other in ("#hudTop", ".mapcard", "#demo"):
+        box = page.locator(other).first.bounding_box()
+        assert box is None or not _intersect(board_box, box), (other, board_box, box)
+    assert board_box["y"] + board_box["height"] <= 720
