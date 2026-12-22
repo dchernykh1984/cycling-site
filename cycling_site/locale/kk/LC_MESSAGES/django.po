@@ -7656,13 +7656,15 @@ msgstr ""
 #: training/templates/training/training.html:14
 msgid ""
 "Your mentor now handles your training too, besides your registrations and "
-"photos: they plan your workouts and see your progress and records. If you do "
-"not want that, end the mentorship in your profile."
+"photos: they plan your workouts, bring them from your intervals.icu and read "
+"your rides there through your connection, and see your progress and records. "
+"If you do not want that, end the mentorship in your profile."
 msgstr ""
 "Енді тәлімгеріңіз тіркелулеріңіз бен фотоларыңызды ғана емес, "
-"жаттығуларыңызды да басқарады: сізге жаттығу құрастырады, прогресіңіз бен "
-"рекордтарыңызды көреді. Мұны қаламасаңыз, жеке кабинетте тәлімгерлікті "
-"тоқтатыңыз."
+"жаттығуларыңызды да басқарады: сізге жаттығу құрастырады, оларды "
+"intervals.icu-дан көшіреді және сіздің қосылымыңыз арқылы ондағы "
+"заездтеріңізді оқиды, прогресіңіз бен рекордтарыңызды көреді. Мұны "
+"қаламасаңыз, жеке кабинетте тәлімгерлікті тоқтатыңыз."
 
 #: accounts/templates/accounts/_my_managers.html:15
 #: training/templates/training/training.html:15
@@ -7687,11 +7689,12 @@ msgstr ""
 #: accounts/templates/accounts/managing_join.html:16
 #, python-format
 msgid ""
-"%(name)s will also plan your workouts and see your progress and records in "
-"Training."
+"%(name)s will also plan your workouts, bring them from your intervals.icu and"
+" read your rides there, and see your progress and records in Training."
 msgstr ""
-"%(name)s сондай-ақ сізге жаттығу құрастыра алады және «Жаттығулар» бөлімінде "
-"прогресіңіз бен рекордтарыңызды көреді."
+"%(name)s сондай-ақ сізге жаттығу құрастыра алады, оларды intervals.icu-дан "
+"көшіріп, ондағы заездтеріңізді оқи алады, «Жаттығулар» бөлімінде прогресіңіз "
+"бен рекордтарыңызды көреді."
 
 #: accounts/templates/accounts/profile.html:302
 msgid "Records and progress in Training"

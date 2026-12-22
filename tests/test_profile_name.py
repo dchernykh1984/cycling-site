@@ -18,8 +18,9 @@ PAGE = ("a member's own page", "Profile")
 SENT_THERE = [
     "To your profile",
     # Training (issue #712): ending a mentorship, and connecting intervals.icu, are done in the profile
-    "Your mentor now handles your training too, besides your registrations and photos: they plan your workouts and "
-    "see your progress and records. If you do not want that, end the mentorship in your profile.",
+    "Your mentor now handles your training too, besides your registrations and photos: they plan your workouts, bring "
+    "them from your intervals.icu and read your rides there through your connection, and see your progress and "
+    "records. If you do not want that, end the mentorship in your profile.",
     "Connect intervals.icu in your profile first.",
     "Confirm your email address: until then you cannot enter races, add events or comment. Look for the "
     "letter in your inbox, or send it again from your profile.",
