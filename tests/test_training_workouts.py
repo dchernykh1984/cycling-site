@@ -90,3 +90,20 @@ def test_a_workout_s_status_by_its_rides_and_the_reader_s_today():
         "planned", "missed", "done_early", "done_late", None, "done"
     ]  # fmt: skip
     assert found[undated.pk]["rides"] == 1
+
+
+@pytest.mark.django_db
+def test_a_ride_and_its_twin_from_intervals_icu_count_once_for_their_workout():
+    # (review) a site ride with the workout and its copy intervals.icu paired with the workout's event made "2 rides"
+    member = _user("m")
+    workout = workouts.create(member, member, name="u", steps=STEADY, date=None)
+    Workout.objects.filter(pk=workout.pk).update(intervals_event_id=77)
+    workout.refresh_from_db()
+    site = VirtualRide.objects.create(
+        user=member, route="center", duration_s=600, distance_m=5000, finished_at=timezone.now(), workout=workout
+    )
+    ServiceRide.objects.create(
+        user=member, service="intervals", external_id="i1", started_at=timezone.now(), ridden_on=DAY,
+        paired_event_id=77, duplicate_of_ride=site,
+    )  # fmt: skip
+    assert workouts.statuses([workout], DAY)[workout.pk]["rides"] == 1

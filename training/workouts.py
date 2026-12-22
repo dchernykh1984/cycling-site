@@ -116,9 +116,11 @@ def statuses(workouts: list[Workout], today: datetime.date) -> dict[int, dict]:
         days.setdefault(workout_id, []).append(ridden_on or finished_at.date())
     by_event = {w.intervals_event_id: w.pk for w in workouts if w.intervals_event_id}
     if by_event:
+        # a ride's twin -- the site's own ride come back from intervals.icu, or another device's copy -- counts once
         for event_id, ridden_on in ServiceRide.objects.filter(
-            user__in={w.owner_id for w in workouts}, paired_event_id__in=list(by_event)
-        ).values_list("paired_event_id", "ridden_on"):
+            user__in={w.owner_id for w in workouts}, paired_event_id__in=list(by_event),
+            duplicate_of_ride__isnull=True, duplicate_of__isnull=True,
+        ).values_list("paired_event_id", "ridden_on"):  # fmt: skip
             if event_id is not None:
                 days.setdefault(by_event[event_id], []).append(ridden_on)
     out: dict[int, dict] = {}
