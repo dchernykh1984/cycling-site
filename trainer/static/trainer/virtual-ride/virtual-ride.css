@@ -246,6 +246,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #board.can-watch li:not(.units) .row{min-height:24px}
 #board:not(.can-watch) .act{display:none}
 #board .act svg{width:14px;height:14px;display:block}
+/* the eye said in words over the table (the interface's rule 8: no icon carries its meaning alone), where it has one */
+#board .bh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#board .bh-watch{display:none;align-items:center;gap:4px;white-space:nowrap}
+#board.can-watch .bh-watch{display:inline-flex}
+#board .bh-watch svg{width:1.1em;height:1.1em;align-self:center}
 #board button.row{border:0;margin:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;pointer-events:auto}
 @media (hover:hover){ #board button.row:hover{background:rgba(255,255,255,.16)} }
 #board .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* a long name gives way to the figures */
