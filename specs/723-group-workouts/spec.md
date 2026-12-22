@@ -115,7 +115,8 @@ it is missing; rides together and races are listed and ridden as before.
   workout in watts is warned of there too, everyone riding the same watts. A creator with no FTP sets one in shares
   of FTP too: block 2 lets a workout greyed for want of an FTP be picked while block 3 sets one for all (riding it
   alone, it waits for an FTP and says so), and the creator is asked for theirs at its line like anyone (review,
-  cycle 3).
+  cycle 3). Block 3's choice is kept with the member's settings, the account's copy too, as its other boxes are
+  (review, cycle 4).
 - **FR-009**: A rider with no FTP, the workout for all in shares of it, is asked for theirs in a window as they come
   to its line, by any way; typed (30 to 1000 W), it is kept as their accepted FTP (`POST /api/v1/virtual-ride/training/
   ftp`, `source` "typed": the one place an FTP is typed, #712's FTP rule bent by the maintainer -- and only by a
@@ -124,7 +125,8 @@ it is missing; rides together and races are listed and ridden as before.
   rides a workout together before it weighs the rider's own workout, which a workout for all does not need. The window
   saves once however often pressed and gives the focus back to what opened it; it stays until the group is read
   again in the rider's watts -- the ride's own entry asking for nothing meanwhile -- and goes as a ride starts, a ride
-  entered meanwhile never entered twice (review, cycle 3).
+  entered meanwhile never entered twice (review, cycle 3); closed while its save is out, it starts nothing, nor a ride
+  already under way (review, cycle 4).
 - **FR-010**: The setup page's third section is "Group rides" (`sec.friends` in the trainer's text files, its Russian
   and Kazakh there): it gathers rides, races and workouts together.
 
