@@ -35,7 +35,7 @@ from protocols.models import Protocol
 from registrations.wagtail_hooks import TeamViewSet
 from stats.counting import is_team
 from tracking.models import EventTracking
-from trainer.models import GroupRide
+from trainer.models import GroupRide, LiveRider
 from training.models import ReadyWorkout
 
 KINDS = ("visitor", "guest", "participant", "organizer", "admin", "owner", "superuser")
@@ -92,6 +92,10 @@ EVENTS_API = {
     "another's tracking settings":  "401     404   404       404       200     200     200",
     "another's riders, editors'":   "404     404   404       404       200     200     200",
     "delete own event that is over": "-      403   403       403       204     204     204",
+    # whom a member riding on the virtual ride may watch through their eyes (specs/715-watching-riders): a free rider
+    # beside them an admin and up, a rider of the ride their own event holds its author
+    "watch a free rider":           "401     n     n         n         y       y       y",
+    "watch own event's rider":      "401     y     y         y         y       y       y",
 }
 
 NEWS_AND_KNOWLEDGE = {
@@ -433,6 +437,31 @@ def api_invite_only_ride(site, v):
     if answer.status_code != 200:
         return str(answer.status_code)
     return "listed" if site.invite_only_ride.pk in {g["id"] for g in answer.json()} else "-"
+
+
+def api_watch(whose):
+    """Whether a member riding free on the virtual ride may watch the rider beside them: a free rider, or a rider of a
+    ride together the member's own event holds. Each ask on a route of its own: the riders of the asks before are not
+    beside them."""
+
+    def probe(site, v):
+        route, now = f"watch-{uuid.uuid4().hex[:8]}", timezone.now()
+        rider = _member(f"rider-{uuid.uuid4().hex[:8]}", User.Role.PARTICIPANT)
+        ride = None
+        if whose == "own event's" and v.user.is_authenticated:
+            ride = GroupRide.objects.create(
+                route=route, kind=GroupRide.Kind.RIDE, host=rider, start_at=now - datetime.timedelta(minutes=1)
+            )
+            ride.memberships.create(user=rider)
+            Competition.objects.filter(pk=v.own_event(site).pk).update(virtual_ride=ride.pk)
+        mode = LiveRider.Status.RIDE
+        LiveRider.objects.create(user=rider, status=mode, route=route, mode="free", group=ride, updated_at=now)
+        answer = v.post_json("/api/v1/virtual-ride/presence", {"status": mode, "route": route, "mode": "free"})
+        if answer.status_code != 200:
+            return str(answer.status_code)
+        return _yn(*(r["watchable"] for r in answer.json()["riders"] if r["user_id"] == rider.pk))
+
+    return probe
 
 
 def api_invite_only_protocols(site, v):
@@ -825,6 +854,8 @@ class RoleMatrixTests(TestCase):
                 "another's tracking settings": api_others_tracking_settings,
                 "another's riders, editors'": api_others_riders,
                 "delete own event that is over": api_delete_own_event_over,
+                "watch a free rider": api_watch("free"),
+                "watch own event's rider": api_watch("own event's"),
             },
             EVENTS_API,
         )

@@ -713,6 +713,9 @@ class RiderOut(OnlineOut):
     team: str = ""  # the team the rider's profile names: the others' pages write it on the back of a bot's kit
     # a member of the ride or race whose page went off on its road: stood grey where they last were (live.away_beside)
     away: bool = False
+    # whether the asking member may watch the rider through their eyes (live.watchable_by, specs/715-watching-riders):
+    # never one stood grey
+    watchable: bool = False
 
 
 class PresenceOut(Schema):
@@ -2150,6 +2153,8 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
         for m in group.memberships.select_related("registration", "registration__category"):
             bibs[m.user_id] = (m.bib, race.group_of(m) if m.bib else "")
     events: dict[int, frozenset[int]] = {}  # each ride's events, asked once for the whole answer
+    beside = list(live.riders_beside(me_row, now).select_related("user", "group"))
+    watchable = live.watchable_by(request.auth, beside)
     riders = [
         RiderOut(
             **_online_out(row, speaks),
@@ -2169,8 +2174,9 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
             group=bibs.get(row.user_id, ("", ""))[1],
             female=_drawn_female(row),
             team=row.user.team,
+            watchable=row.user_id in watchable,
         )
-        for row in live.riders_beside(me_row, now).select_related("user", "group")
+        for row in beside
     ]
     if group is not None:
         riders += [_away_out(m, group, now) for m in live.away_beside(me_row, now)]

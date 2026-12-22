@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from django.db.models import Q
 from django.utils import timezone
 
+from accounts import roles
 from calendar_app.models import Competition
 
 from . import race
@@ -195,6 +196,24 @@ def figures_for(reader: LiveRider, rider: LiveRider, events: dict[int, frozenset
         "heart_rate_bpm": rider.heart_rate_bpm if same_event(reader, rider, events) else None,
         "ridden_m": rider.ridden_m,
     }
+
+
+def watchable_by(viewer, rows) -> set[int]:
+    """The members of ``rows`` (LiveRider) whom ``viewer`` may watch through their eyes (specs/715-watching-riders,
+    FR-001): an admin and up any of them; anyone else the riders of a ride or race they host, or that an event of theirs
+    holds -- the one it is raced for, or the one whose page opens it. Through the desktop app's token ``viewer`` has a
+    participant's powers (roles.member_powers): the host's and the author's riders alone."""
+    rows = list(rows)
+    if roles.at_least(viewer, roles.WATCH_ANY_RIDER):
+        return {r.user_id for r in rows}
+    groups = {r.group_id for r in rows if r.group_id is not None}
+    if not groups:
+        return set()
+    theirs = Competition.objects.filter(submitted_by_id=viewer.pk, is_deleted=False)
+    own = set(
+        GroupRide.objects.filter(Q(host_id=viewer.pk) | _held_by(theirs), pk__in=groups).values_list("pk", flat=True)
+    )
+    return {r.user_id for r in rows if r.group_id in own}
 
 
 def keep_place(group: GroupRide, user, distance_m: float, finished_s: float | None, now) -> None:
