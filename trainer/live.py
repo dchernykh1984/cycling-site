@@ -171,6 +171,30 @@ def riders_beside(me: LiveRider, now=None):
     return LiveRider.objects.none()
 
 
+def same_event(reader: LiveRider, rider: LiveRider, events: dict[int, frozenset[int]]) -> bool:
+    """Whether two riders ride a ride or a race one event holds (specs/714-board-fields, FR-714-009): a free rider, or a
+    ride no event holds, shares none with anyone. ``events`` keeps each ride's events for the request: asked once."""
+    if reader.group is None or rider.group is None:
+        return False
+
+    def of(group: GroupRide) -> frozenset[int]:
+        if group.pk not in events:
+            events[group.pk] = frozenset(events_of(group).values_list("pk", flat=True))
+        return events[group.pk]
+
+    return bool(of(reader.group) & of(rider.group))
+
+
+def figures_for(reader: LiveRider, rider: LiveRider, events: dict[int, frozenset[int]]) -> dict:
+    """The one rule for which of a rider's own figures a reader gets beyond where they ride and how hard (FR-714-009;
+    #715 takes it too): the W/kg to everyone, as the maintainer chose (no opt-out); the heart rate only to a rider of
+    the same event -- never in a free ride without one, and a mentorship gives no more (2026-12-23)."""
+    return {
+        "w_per_kg": rider.w_per_kg,
+        "heart_rate_bpm": rider.heart_rate_bpm if same_event(reader, rider, events) else None,
+    }
+
+
 def keep_place(group: GroupRide, user, distance_m: float, finished_s: float | None, now) -> None:
     """Where a rider is on the ride's road, kept with their membership as they ride it: their page may go off
     (left_off). Once past its line, their time there is kept too, for the cool-down they ride on in before saving the

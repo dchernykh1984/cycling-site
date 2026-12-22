@@ -657,6 +657,10 @@ class PresenceIn(Schema):
     speed_ms: float = Field(0, ge=0, le=_MAX_SPEED_MS)
     cadence_rpm: int = Field(0, ge=0, le=250)
     power_w: int = Field(0, ge=0, le=3000)
+    # the riders table's figures (specs/714-board-fields): the power over the rider's own weight -- never the weight --
+    # and the heart rate the page reads, if any; whom each goes to, live.figures_for decides
+    w_per_kg: float | None = Field(None, ge=0, le=40)
+    heart_rate_bpm: int | None = Field(None, ge=20, le=250)
     lane_m: float = Field(2, ge=0, le=15)
     finished_s: float | None = Field(None, ge=0, le=24 * 3600)
     cda: float = Field(0.32, ge=0.1, le=1.2)  # the rider's drag area, m2: the wake they leave depends on it
@@ -689,6 +693,9 @@ class RiderOut(OnlineOut):
     speed_ms: float
     cadence_rpm: int
     power_w: int
+    # as trainer.live.figures_for gives them to this reader: none when the rider sent none, or the reader may not
+    w_per_kg: float | None = None
+    heart_rate_bpm: int | None = None
     lane_m: float
     finished_s: float | None
     # how long before the answer's server_now the rider's page read this state: their way to the site counted when
@@ -2106,6 +2113,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
     if group is not None and group.competition_id:
         for m in group.memberships.select_related("registration", "registration__category"):
             bibs[m.user_id] = (m.bib, race.group_of(m) if m.bib else "")
+    events: dict[int, frozenset[int]] = {}  # each ride's events, asked once for the whole answer
     riders = [
         RiderOut(
             **_online_out(row, speaks),
@@ -2113,6 +2121,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
             speed_ms=row.speed_ms,
             cadence_rpm=row.cadence_rpm,
             power_w=row.power_w,
+            **live.figures_for(me_row, row, events),
             lane_m=row.lane_m,
             finished_s=row.finished_s,
             age_s=max(0.0, (now - (row.sampled_at or row.updated_at)).total_seconds()),
