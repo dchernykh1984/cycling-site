@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% comment %}The Training page (training.views.training): Plan, Progress and Records, each its own address -- links,
+the one on screen marked -- for the member's own training or one they mentor. What each part shows is drawn by
+training/training.js from /api/v1/training/; the words it shows come translated in "training-words".{% endcomment %}
+{% block content %}
+<div class="training" data-part="{{ part }}">
+  <h1 class="h3">{% trans "Training" %}{% if not mine %} <span class="text-body-secondary">&mdash; {{ member.public_display_name }}</span>{% endif %}</h1>
+
+  {% if notice %}
+  <div class="alert alert-info d-flex gap-2 align-items-start training-notice" role="status">
+    <div class="flex-grow-1">{% blocktrans %}Your mentor now handles your training too, besides your registrations and photos: they plan your workouts and see your progress and records. If you do not want that, end the mentorship in your profile.{% endblocktrans %}</div>
+    <button type="button" class="btn btn-sm btn-outline-secondary training-notice-close">{% trans "Got it" %}</button>
+  </div>
+  {% endif %}
+
+  {% if mentees %}
+  <form method="get" class="training-member mb-3 d-flex gap-2 align-items-end">
+    <div class="flex-grow-1">
+      <label for="training-member" class="form-label small mb-1">{% trans "Whose training" %}</label>
+      <select id="training-member" name="member" class="form-select">
+        <option value="">{% trans "My own" %}</option>
+        {% for person in mentees %}<option value="{{ person.pk }}"{% if person.pk == member.pk %} selected{% endif %}>{{ person.public_display_name }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-outline-secondary">{% trans "Show" %}</button>
+  </form>
+  {% endif %}
+
+  <nav aria-label="{% trans 'Parts of Training' %}" class="mb-3">
+    <div class="btn-group w-100 training-parts">
+      {% for key, url in parts %}
+      <a href="{{ url }}" class="btn btn-outline-primary{% if key == part %} active{% endif %}"{% if key == part %} aria-current="page"{% endif %}>
+        {% if key == "plan" %}{% trans "Plan" context "the Training page's part" %}{% elif key == "progress" %}{% trans "Progress" %}{% else %}{% trans "Records" %}{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </nav>
+
+  {% if unreadable and part == "plan" %}
+  <div class="alert alert-warning" role="status">{% trans "The plan kept in your virtual ride's settings could not be read, so no \"My plan\" was made from it." %}</div>
+  {% endif %}
+
+  <div id="training-main" aria-live="polite"><p class="text-body-secondary">{% trans "Loading..." %}</p></div>
+  <noscript><p>{% trans "Training needs JavaScript in your browser." %}</p></noscript>
+</div>
+{{ words|json_script:"training-words" }}
+{{ config|json_script:"training-config" }}
+{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'training/training.css' %}">{% endblock %}
+
+{% block extra_js %}
+{% if part != "plan" %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>{% endif %}
+<script src="{% static 'training/training.js' %}"></script>
+{% if part == "records" %}<script src="{% static 'training/curve3d.js' %}"></script>{% endif %}
+{% endblock %}

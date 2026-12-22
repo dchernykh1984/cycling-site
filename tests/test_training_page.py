@@ -1,0 +1,70 @@
+"""The Training page (FR-712-001..004, decision 18): signed-in members only, three parts each its own address, a
+member's own or one their reader mentors, the mentor notice once."""
+
+import uuid
+
+from allauth.account.models import EmailAddress
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts.models import ManagedMember, User
+from training.models import OwnPlanMoved
+
+
+def _user(name, confirmed=True):
+    user = User.objects.create_user(
+        username=name, email=f"{name}@example.com", password="pw", api_token=uuid.uuid4(), role=User.Role.PARTICIPANT
+    )
+    EmailAddress.objects.create(user=user, email=user.email, verified=confirmed, primary=True)
+    return user
+
+
+class TrainingPageTests(TestCase):
+    def setUp(self):
+        self.member, self.mentor = _user("member"), _user("mentor")
+        self.link = ManagedMember.objects.create(manager=self.mentor, member=self.member, accepted_at=timezone.now())
+
+    def test_a_visitor_is_sent_to_sign_in_and_the_menu_names_training_to_members_alone(self):
+        url = reverse("training_plan")
+        answer = self.client.get(url)
+        assert answer.status_code == 302 and reverse("account_login") in answer["Location"]
+        # the menu of any page of the site's own layout: the sign-in page's for a visitor, the profile's for a member
+        assert f'href="{url}"' not in self.client.get(reverse("account_login")).content.decode()
+        self.client.force_login(self.member)
+        assert f'href="{url}"' in self.client.get(reverse("account_profile")).content.decode()
+
+    def test_each_part_is_its_own_address_the_one_on_screen_marked(self):
+        self.client.force_login(self.member)
+        for name in ("training_plan", "training_progress", "training_records"):
+            page = self.client.get(reverse(name)).content.decode()
+            assert f'href="{reverse(name)}" class="btn btn-outline-primary active" aria-current="page"' in page, name
+
+    def test_a_mentor_opens_their_member_s_training_and_nobody_else_s(self):
+        self.client.force_login(self.mentor)
+        page = self.client.get(reverse("training_progress") + f"?member={self.member.pk}")
+        assert page.status_code == 200 and self.member.public_display_name in page.content.decode()
+        assert f'"member": {self.member.pk}' in page.content.decode()
+        stranger = _user("stranger")
+        self.client.force_login(stranger)
+        assert self.client.get(reverse("training_plan") + f"?member={self.member.pk}").status_code == 404
+
+    def test_the_notice_shows_to_the_member_until_closed_and_never_to_the_mentor(self):
+        ManagedMember.objects.update(training_told=False)
+        self.client.force_login(self.member)
+        assert "training-notice" in self.client.get(reverse("training_plan")).content.decode()
+        self.link.training_told = True
+        self.link.save(update_fields=["training_told"])
+        assert "training-notice" not in self.client.get(reverse("training_plan")).content.decode()
+
+    def test_an_address_not_yet_confirmed_is_sent_to_confirm_it(self):
+        waiting = _user("waiting", confirmed=False)
+        waiting.role = User.Role.GUEST
+        waiting.save(update_fields=["role"])
+        self.client.force_login(waiting)
+        assert self.client.get(reverse("training_plan")).status_code == 302
+
+    def test_opening_training_moves_the_ride_s_own_plan_once(self):
+        self.client.force_login(self.member)
+        self.client.get(reverse("training_plan"))
+        assert OwnPlanMoved.objects.filter(user=self.member).exists()

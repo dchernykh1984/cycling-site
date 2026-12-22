@@ -1,0 +1,64 @@
+"""The Training page (FR-712-001..004, FR-712-070..082, decision 18): Plan, Progress and Records, each its own
+address; the member's own, or -- ``?member=<id>`` -- a member their reader mentors. The page draws what
+``/api/v1/training/`` answers (``static/training/training.js``); the words it shows come with it, translated here.
+"""
+
+from __future__ import annotations
+
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils.translation import gettext as _
+
+from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
+from accounts.models import ManagedMember
+from accounts.roles import EDIT_READY_WORKOUTS, at_least
+from trainer.models import IntervalsConnection
+
+from . import access, own_plan
+from .models import FtpTestRule, OwnPlanMoved, ReadyWorkout
+from .words import words
+
+PARTS = ("plan", "progress", "records")
+
+
+def _member_asked(request) -> int | None:
+    try:
+        return int(request.GET["member"])
+    except (KeyError, ValueError):
+        return None
+
+
+@login_required
+def training(request, part: str = "plan"):
+    if needs_email_confirmation(request.user):
+        return redirect_to_profile_for_email_confirmation(request)
+    member = access.member_for(request.user, _member_asked(request))
+    own_plan.convert(member)  # the member's Training met: the ride's own plan moves once (FR-712-033)
+    mine = member == request.user
+    query = "" if mine else f"?member={member.pk}"
+    context = {
+        "part": part,
+        "member": member,
+        "mine": mine,
+        "mentees": access.mentees(request.user),
+        "parts": [(key, reverse(f"training_{key}") + query) for key in PARTS],
+        # the one-time line that a mentor now handles training too (FR-712-004): the member's own page alone
+        "notice": mine
+        and ManagedMember.objects.filter(member=member, accepted_at__isnull=False, training_told=False).exists(),
+        "unreadable": OwnPlanMoved.objects.filter(user=member, unreadable=True).exists(),
+        "config": {
+            "part": part,
+            "api": "/api/v1/training",
+            "member": None if mine else member.pk,
+            "mine": mine,
+            "edits_ready": at_least(request.user, EDIT_READY_WORKOUTS),
+            "intervals": IntervalsConnection.objects.filter(user=member).exists(),
+            "mentees": [{"id": m.pk, "name": m.public_display_name} for m in access.mentees(request.user)],
+            "groups": [[value, str(label)] for value, label in ReadyWorkout.Group.choices],
+            "test_rules": [[value, str(label)] for value, label in FtpTestRule.choices if value],
+        },
+        "words": words(),
+        "meta_title": _("Training"),
+    }
+    return render(request, "training/training.html", context)
