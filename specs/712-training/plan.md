@@ -122,7 +122,11 @@ any step `cad`. Cues: `{"at_s": 30, "text": "..."}` relative to the workout's st
 
 Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (dated
 for eight days from `oldest`, and undated), `GET /workouts/{id}` (expanded steps in watts with the FTP used),
-`GET /ready`, `GET /ready/{id}`, `GET /ftp`; and `PUT /own-plan`, the one write (idempotent, FR-712-033).
+`GET /ready`, `GET /ready/{id}`, `GET /ftp`; and `PUT /own-plan`, the one write (idempotent, FR-712-033). The list
+takes no date: it answers every workout from yesterday on and the undated ones, and the page picks today's eight days by
+the rider's own calendar -- so its address is the same every day and the app's copy of it serves offline. The app keeps
+copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), and `trainer/protocol.py`
+`APP_FEATURES` gains `training`.
 
 ## Algorithms
 

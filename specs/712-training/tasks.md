@@ -35,7 +35,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T040 plan screen: site workouts, "Ready workouts" grouped, guests ready only; % FTP rides with the site's FTP
 - T041 own plan editor leaves; the page converts a kept plan into "My plan"; gears stay
 - T042 weight: the settings' copy written from the log; a change logged
-- T043 records window links to Training; desktop list offline (the app's cache of the list)
+- T043 records window links to Training; the app keeps copies of the training reads (`copies.js`), rides offline;
+  `APP_FEATURES` gains `training` and the app hides the site's workouts where the site lacks it; desktop tests
 
 ## Phase 6 -- words, specs, tests
 - T050 ru / kk / en for the page, the ride, the notices
