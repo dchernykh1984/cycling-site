@@ -27,10 +27,23 @@ site down for a few minutes, so they batch. Each task still gets its own commit.
 
 ## Review cycles
 
-Cycles run on the maintainer's word, and only then: they say how many and how big ("three cycles,
-one agent of 20 minutes each"). Without that word, finish the findings already known, get the
-pipeline green, report and stop. Scale a review to the change: a few numbers on a screen need no
-cycle after cycle of edge cases -- such findings go to the maintainer as a list.
+Every feature gets review cycles (the maintainer, 2026-12-22): ask about them unprompted, as the
+task starts -- by the time its code is done at the latest --, for whatever of these they have not
+said: the most cycles, how long one agent reviews, how many independent agents a cycle takes, and
+when the series stops. "By default" ("po umolchaniyu") means:
+
+- five cycles at most;
+- each cycle one independent agent, reviewing for about ten minutes;
+- the series stops when its last finished cycle found nothing above Low and three Low or fewer:
+  those are fixed, the pipeline driven green, the series reported;
+- five cycles that do not get there stop all the same, with a report: the next step is the
+  maintainer's.
+
+A series runs on their answer, never before it. A small fix that is no feature gets the same
+question, put as "a cycle, or none?": without their word it gets none -- the findings already known
+are finished, the pipeline driven green, the work reported. Scale a review to the change: a few
+numbers on a screen need no cycle after cycle of edge cases -- such findings go to the maintainer as
+a list.
 
 They come once, at the end, when every task of the pull request is done, and cover its whole diff;
 for a stacked pull request, its top branch against `main`.
@@ -38,15 +51,27 @@ for a stacked pull request, its top branch against `main`.
 A cycle is run by a fresh agent that did not write the code, never by its author:
 
 - Its brief: the diff range, the working tree, the repository's rules (`CLAUDE.md`, the skills the
-  change touches), what the maintainer asked for, its part when the work is split (at most two
-  agents in a cycle, each on its own part), and its time.
-- It edits no code. It writes its progress to one file as it goes -- "Checked" (each item done,
-  with its verdict), "Findings" (each added the moment it is found: severity, `file:line`, what
-  goes wrong and when) and "Next" (the item it is on) -- so an agent cut off and started again goes
-  on from "Next".
+  change touches), what the maintainer asked for and the decisions they made on the way, its part
+  when the work is split (at most two agents in a cycle, each on its own part), its time, the
+  earlier cycles' notes -- naming the findings answered on purpose, so that they are not raised
+  again --, a test database of its own (`DATABASE_URL=postgres://localhost/cycling_site_<pr>r<cycle>`)
+  and what it must not do: read `tmp/tasks.txt` (it holds a secret), start a server, the desktop
+  app or an emulator, touch production, comment on GitHub.
+- It edits no code. It writes its progress to one file as it goes, `tmp/tasks-reviews/pr<N>-cycle-<K>.md`
+  -- "Checked" (each item done, with its verdict), "Findings" (each added the moment it is found:
+  severity, `file:line`, what goes wrong and when, how it was verified) and "Next" (the item it is
+  on) -- so an agent cut off and started again goes on from "Next".
 - The author checks every finding against the code and fixes each one that holds in a **separate**
-  commit, with a test that fails without the fix where it has behaviour. One that does not hold is
-  said out loud, with why, never dropped in silence.
+  commit, with a test that fails without the fix where it has behaviour -- shown failing, by running
+  it once without the fix. One that does not hold is said out loud, with why, never dropped in
+  silence; one that holds and is kept as a known limit says so in a `shortcut:` comment in the code.
+
+Cycles run one after another, one agent at a time, unless the maintainer allows more at once.
+Between two cycles: the fixes committed, the unit suite run locally (CI queues are slow), the
+cycle's row added to the table in the pull request's body -- the chain's top one --, the branch
+pushed, then the next agent briefed. A decision of the maintainer that changes the code in the
+middle of a series is built first; a new series then reviews the whole diff with the same
+parameters. Merging stays the maintainer's.
 
 A cycle that finds a High shows the review had a hole: with the maintainer's word, the next cycle
 is a full one again, over the whole diff, and a short safety cycle on its fixes follows; their rows
