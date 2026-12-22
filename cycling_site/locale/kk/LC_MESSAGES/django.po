@@ -7656,6 +7656,38 @@ msgstr "Заездтер"
 msgid "Nobody rode the virtual ride in this period."
 msgstr "Бұл кезеңде виртуалды заездте ешкім жүрмеді."
 
+#: ratings/templates/ratings/person.html
+msgid "A closed event"
+msgstr "Жабық іс-шара"
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "The Discord room is open to everyone on the club's server: the site only hides its link from those the event is closed to."
+msgstr "Discord бөлмесі клуб серверіндегілердің бәріне ашық: сайт оның сілтемесін тек іс-шараға кіре алмайтындардан жасырады."
+
+#: calendar_app/views.py
+msgid "This ride already has its event."
+msgstr "Бұл заездтің іс-шарасы бұрыннан бар."
+
+#: api/endpoints/virtual_ride.py
+msgid "Cancelling it deletes the event \"%(title)s\" from the calendar: it is its last ride."
+msgstr "Тоқтатсаңыз, «%(title)s» іс-шарасы күнтізбеден жойылады: бұл оның соңғы заезді."
+
+#: api/endpoints/virtual_ride.py
+msgid "Only who may delete the event can cancel its last ride: the event goes with it."
+msgstr "Іс-шараның соңғы заездін тек оны жоя алатын адам тоқтата алады: іс-шара онымен бірге жойылады."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "Are you sure you want to delete this event? Its virtual rides and races are cancelled with it."
+msgstr "Бұл іс-шараны жойғыңыз келетінін растайсыз ба? Оның виртуалды заездтері мен жарыстары онымен бірге тоқтатылады."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "An event that is over is deleted only by an administrator."
+msgstr "Өткен іс-шараны тек әкімші жоя алады."
+
+#: calendar_app/views.py
+msgid "An event that is over stays over: only an administrator moves it ahead."
+msgstr "Өткен іс-шара өткен күйінде қалады: оны алға тек әкімші ауыстыра алады."
+
 #: accounts/templates/accounts/_my_managers.html:8
 msgid "Who may manage my registrations, photos and training"
 msgstr ""
