@@ -12,7 +12,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T005 [P] `zwo_out.py` and `fit_out.py` (a ramp as one step a minute in .fit); round-trip tests
 - T006 [P] `estimates.py`: CP fit, test rules, threshold HR and its five zones, proposals; tests
 - T007 [P] `calories.py`; tests
-- T008 the first ready workouts (data migration), modeltranslation for names, descriptions and cue texts
+- T008 the first ready workouts (data migration); modeltranslation for names and descriptions; cue texts per
+  language inside the steps' JSON (`text_ru`, `text_kk`, `text_en`)
 
 ## Phase 2 -- the API
 - T010 `/api/v1/training/` workouts, copy-to, files; tests
