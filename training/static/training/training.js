@@ -379,12 +379,15 @@
     return holder;
   }
   function progress() {
-    var synced = C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : Promise.reject(error); }) : Promise.resolve(null);
+    // the week's read from intervals.icu: asked a moment ago (429) it says nothing, failed it says why -- either way the
+    // rest of Progress is drawn (review)
+    var synced = C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : { failed: error.message }; }) : Promise.resolve(null);
     return synced.then(function (read) {
       return Promise.all([api('/progress'), api('/ftp'), api('/threshold-hr')]).then(function (found) {
         var p = found[0], ftp = found[1], hr = found[2];
         clear(main);
         if (read && read.came) main.appendChild(el('div', { class: 'alert alert-success', role: 'status', text: say('week_read', { came: read.came }) }));
+        if (read && read.failed) main.appendChild(el('div', { class: 'alert alert-warning', role: 'status', text: say('failed', { why: read.failed }) }));
         // FTP: the one the ride uses, the one waiting, the history in watts and per kilogram
         main.appendChild(el('h2', { class: 'h5', text: say('ftp') }));
         main.appendChild(el('p', { text: ftp.reference ? say('ftp_now', { w: ftp.reference }) : say('no_ftp') }));
