@@ -468,3 +468,19 @@ def test_another_member_s_ridden_is_theirs_from_their_own_start(page: Page, live
             return [of(bots[0]), of(bots[1])]; }"""
     )
     assert cells == ["4.3", "\u2014"], cells  # an older page sends none
+
+
+@pytest.mark.django_db(transaction=True)
+def test_another_category_s_rider_shows_no_distance_to_this_rider_s_finish(page: Page, live_server):
+    # (review) the finish is where this rider's laps end: a rider of another category may ride other laps
+    _race_with_bots(page, live_server, board={"fields": {"power": True, "toFinish": True}})
+    cells = page.evaluate(
+        """() => { me.group = 'M'; bots[0].remote = true; bots[0].group = 'W';
+            bots[1].remote = true; bots[1].group = 'M';
+            updateHUD(readInput(), 0);
+            const rows = [...document.querySelectorAll('#boardList li:not(.units)')];
+            const of = b => rows.find(li => li.querySelector('.nm').textContent === b.name)
+                .querySelector('.c:nth-child(4)').textContent;
+            return [of(bots[0]), of(bots[1])]; }"""
+    )
+    assert cells[0] == "\u2014" and cells[1] != "\u2014", cells
