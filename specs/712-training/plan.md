@@ -111,7 +111,7 @@ any step `cad`. Cues: `{"at_s": 30, "text": "..."}` relative to the workout's st
 | `GET/POST /workouts`, `GET/PUT/DELETE /workouts/{id}` | owner of the training, their mentor |
 | `POST /workouts/{id}/copy-to/{member}` | a mentor, from their own workout |
 | `GET /workouts/{id}/file.zwo`, `/file.fit` | as reading |
-| `POST /workouts/{id}/intervals` (send), `POST /intervals/fetch/{eventId}` | the member (their key), the coach for them |
+| `GET /intervals/workouts` (the member's planned ones, to fetch from), `POST /workouts/{id}/intervals` (send), `POST /intervals/fetch/{eventId}` | the member (their key), the coach for them through the member's connection |
 | `GET /ready`, `GET /ready/{id}`; `POST/PUT/DELETE` | everyone signed in reads; the owner changes |
 | `POST /ready/{id}/take` | a member |
 | `GET /ftp`, `POST /ftp/{id}/accept` | member, mentor |
