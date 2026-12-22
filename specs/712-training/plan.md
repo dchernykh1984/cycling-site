@@ -129,8 +129,9 @@ their cues with them, and an edited step's length moves only its own cues (a .zw
 | `POST /notice/seen` | the member (closes the mentor notice, FR-712-004) |
 
 Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (the
-dated ones from yesterday on, and the undated), `GET /workouts/{id}` (expanded steps in watts with the FTP used),
-`GET /ready`, `GET /ready/{id}` -- these two open to guests too (`auth=None`: ready workouts are the site's, no one's
+dated ones from yesterday on and the 100 undated ones changed last, each with its steps expanded and in watts and the
+FTP used, so a copy of the list rides offline), `GET /workouts/{id}` (the same for one),
+`GET /ready` (with every ready workout's steps), `GET /ready/{id}` -- these two open to guests too (`auth=None`: ready workouts are the site's, no one's
 data), so a guest's ride lists and rides them --, `GET /ftp`; and `PUT /own-plan`, the one write (idempotent,
 FR-712-033). The list
 takes no date: it answers every workout from yesterday on and the undated ones, and the page picks today's eight days by
