@@ -41,13 +41,21 @@ const Watch = {
 // the rider the camera rides with and the HUD shows: the one watched, else the page's own
 const inView = () => Watch.who || me;
 // A row of the table pressed (js/hud.js drawBoard): a rider the member may watch, or their own row while watching. A
-// press by the pointer leaves no focus on the row: Space pauses the ride (js/events.js), and on a focused row it
-// pressed the row again
+// press by the pointer watches the rider it began on: the rows are sorted anew ten times a second, and the row let go of
+// may hold another rider by then (review). It leaves no focus on the row: Space pauses the ride (js/events.js), and on a
+// focused row it pressed the row again
+let pressedOn = null;
+$('#boardList').addEventListener('pointerdown', e => {
+  const row = e.target.closest('button[data-uid]');
+  pressedOn = row ? row.dataset.uid : null;
+});
 $('#boardList').addEventListener('click', e => {
   const row = e.target.closest('button[data-uid]');
   if (!row) return;
+  const uid = e.detail && pressedOn != null ? pressedOn : row.dataset.uid;
+  pressedOn = null;
   if (e.detail) row.blur();
-  if (row.dataset.uid === 'me') Watch.stop(false);
-  else Watch.start(bots.find(b => b.remote && String(b.uid) === row.dataset.uid));
+  if (uid === 'me') Watch.stop(false);
+  else Watch.start(bots.find(b => b.remote && String(b.uid) === uid));
 });
 $('#watchBack').addEventListener('click', e => { if (e.detail) e.currentTarget.blur(); Watch.stop(false); });

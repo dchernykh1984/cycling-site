@@ -205,6 +205,23 @@ def test_the_table_keeps_its_eye_column_while_a_watchable_rider_rides_beyond_its
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_press_watches_the_rider_it_began_on_however_the_rows_move_under_it(page: Page, live_server):
+    """Review of #715, cycle 1: a row is kept by its place and the table sorted anew ten times a second; a press begun
+    on one rider and let go as another took the row watched the other."""
+    _riding_beside_them(page, live_server)
+    page.evaluate("() => { MP.riders[1].watchable = true; mpSyncRemotes(); drawFrame(100); drawFrame(100); }")
+    row = page.locator("#boardList li:not(.units)").first.bounding_box()
+    assert row is not None
+    page.mouse.move(row["x"] + row["width"] / 2, row["y"] + row["height"] / 2)
+    page.mouse.down()
+    # Vera rides to the front meanwhile: the first row is hers when the press is let go
+    page.evaluate("() => { bots.find(b => b.uid === 6).s = me.s + 400; updateHUD(readInput(), 0); }")
+    assert page.locator("#boardList li:not(.units)").first.locator(".nm").text_content() == "Vera"
+    page.mouse.up()
+    assert page.evaluate("Watch.who && Watch.who.uid") == 5
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
     """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
     own rider far off, and the member's own count of stars stood over another's ride."""
