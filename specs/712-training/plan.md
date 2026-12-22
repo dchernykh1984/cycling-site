@@ -129,7 +129,7 @@ their cues with them, and an edited step's length moves only its own cues (a .zw
 | `GET/POST /workouts`, `GET/PUT/DELETE /workouts/{id}` | owner of the training, their mentor |
 | `POST /workouts/{id}/copy-to/{member}?date=` (the copy, dated, keeps a test rule until its steps change) | a mentor, from their own workout |
 | `GET /workouts/{id}/file.zwo`, `/file.fit` | as reading |
-| `GET /intervals/workouts` (the member's planned ones, to fetch from), `POST /workouts/{id}/intervals` (send), `POST /intervals/fetch/{eventId}` | the member (their key), the coach for them through the member's connection |
+| `GET /intervals/workouts` (the member's planned ones, to fetch from), `POST /workouts/{id}/intervals?date=` (send; the date required for an undated workout, and it becomes its date), `POST /intervals/fetch/{eventId}` | the member (their key), the coach for them through the member's connection |
 | `GET /ready`, `GET /ready/{id}`; `POST/PUT/DELETE` | everyone signed in reads; the owner changes |
 | `POST /ready/{id}/take` (`?member=` and `?date=` for a coach; `?lang=` ru/kk/en the copy's words, else the reader's language) | a member, a mentor for them |
 | `GET /ftp`, `POST /ftp/{id}/accept` | member, mentor |
