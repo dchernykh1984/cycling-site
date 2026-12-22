@@ -35,6 +35,18 @@ def accepted(user) -> int | None:
     return value.watts if value else None
 
 
+#: an FTP a rider types for themselves, in watts (typed)
+TYPED_W = (30, 1000)
+
+
+def typed(user, watts: int) -> FtpValue:
+    """An FTP the rider typed for themselves, accepted as they typed it: asked before a workout together set in shares
+    of FTP when they have none (the maintainer, 2026-12-23: the one place an FTP is typed; specs/723-group-workouts)."""
+    return FtpValue.objects.create(
+        user=user, day=timezone.localdate(), watts=watts, kind=Kind.ACCEPTED, source="typed", accepted_by=user
+    )
+
+
 def reference(user) -> int | None:
     """The FTP proposals and hard rides are measured against: the accepted one, else intervals.icu's starting value."""
     for kind in (Kind.ACCEPTED, Kind.SERVICE):

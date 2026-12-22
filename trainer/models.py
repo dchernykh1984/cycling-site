@@ -192,6 +192,10 @@ class GroupRide(models.Model):
     last_active_at = models.DateTimeField(null=True, blank=True)
     # a time trial whose riders see the others as ghosts -- see-through, never drafting -- rather than not at all
     show_ghosts = models.BooleanField(default=False)
+    # a workout together's one workout for all, copied as its creator gathered it -- {"name": its name, a ready
+    # workout's in each language, "steps": its steps as Training keeps them, shares of FTP as shares} -- each rider
+    # riding it by their own FTP; none: each rides their own (specs/723-group-workouts)
+    workout = models.JSONField(null=True, blank=True)
     # its Discord room, when its host asked for one (trainer.discord): the voice channel and its invitation
     discord_channel_id = models.CharField(max_length=30, blank=True, default="", editable=False)
     discord_invite_url = models.URLField(blank=True, default="", editable=False)

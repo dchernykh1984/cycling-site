@@ -8369,3 +8369,11 @@ msgstr "Совместная тренировка стартует сразу д
 #: api/endpoints/virtual_ride.py
 msgid "A workout together has no finish of its own: each rider's workout ends it"
 msgstr "У совместной тренировки нет своего финиша: каждый заканчивает её своей тренировкой"
+
+#: api/endpoints/virtual_ride.py
+msgid "One workout for all is a workout together's, one at a time"
+msgstr "Одна тренировка для всех бывает только у совместной тренировки, и одна за раз"
+
+#: api/endpoints/virtual_ride.py
+msgid "No such workout"
+msgstr "Такой тренировки нет"

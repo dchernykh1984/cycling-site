@@ -14,7 +14,7 @@ from typing import Any
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
-from ninja import Router, Schema
+from ninja import Field, Router, Schema
 
 from accounts.access import needs_email_confirmation
 from api.auth import AppTokenAuth, OptionalApiTokenAuth, virtual_ride_auth
@@ -48,6 +48,8 @@ class RideWorkoutOut(Schema):
     # a step lasts as long as the rider takes (review)
     duration_s: int
     untimed: bool
+    # a step's power in watts: set for a workout together, everyone rides the same watts (specs/723-group-workouts)
+    in_watts: bool
 
 
 class RideReadyOut(Schema):
@@ -62,6 +64,7 @@ class RideReadyOut(Schema):
     ftp_w: int | None
     duration_s: int
     untimed: bool
+    in_watts: bool
 
 
 class RideFtpOut(Schema):
@@ -87,6 +90,7 @@ def _workout_out(workout: Workout, reference: int | None, language: str) -> Ride
         test_rule=workout.test_rule, intervals_event_id=workout.intervals_event_id, steps=ridden["steps"],
         needs_ftp=ridden["needs_ftp"], ftp_w=ridden["ftp_w"], tss=workout_steps.tss(workout.steps, reference),
         duration_s=round(workout_steps.total_seconds(workout.steps)), untimed=workout_steps.untimed(workout.steps),
+        in_watts=workout_steps.in_watts(workout.steps),
     )  # fmt: skip
 
 
@@ -97,6 +101,7 @@ def _ready_out(ready: ReadyWorkout, reference: int | None, language: str) -> Rid
         description=localize_field(ready, "description"), test_rule=ready.test_rule, steps=ridden["steps"],
         needs_ftp=ridden["needs_ftp"], ftp_w=ridden["ftp_w"],
         duration_s=round(workout_steps.total_seconds(ready.steps)), untimed=workout_steps.untimed(ready.steps),
+        in_watts=workout_steps.in_watts(ready.steps),
     )  # fmt: skip
 
 
@@ -134,3 +139,15 @@ def ride_ready_one(request, ready_id: int):
 @router.get("/ftp", response=RideFtpOut, auth=virtual_ride_auth, summary="The FTP the ride rides with")
 def ride_ftp(request):
     return RideFtpOut(ftp_w=ftp.reference(request.auth))
+
+
+class TypedFtpIn(Schema):
+    ftp_w: int = Field(..., ge=ftp.TYPED_W[0], le=ftp.TYPED_W[1])
+
+
+@router.post("/ftp", response=RideFtpOut, auth=virtual_ride_auth, summary="An FTP its rider types")
+def type_ftp(request, payload: TypedFtpIn):
+    """An FTP the rider types for themselves, asked before a workout together set in shares of FTP when they have none
+    (the maintainer, 2026-12-23; specs/723-group-workouts): accepted as typed, the ride riding with it."""
+    ftp.typed(request.auth, payload.ftp_w)
+    return RideFtpOut(ftp_w=payload.ftp_w)

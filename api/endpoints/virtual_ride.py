@@ -63,6 +63,8 @@ from trainer.models import (
     VirtualRide,
 )
 from training import ftp, saving, weight
+from training import steps as workout_steps
+from training.models import ReadyWorkout, Workout
 
 logger = logging.getLogger(__name__)
 router = Router(tags=["virtual-ride"])
@@ -514,6 +516,18 @@ class RaceMeOut(Schema):
     start_offset_s: int
 
 
+class GroupWorkoutOut(Schema):
+    """A workout together's one workout for all, as the asking member rides it: its steps in watts with their own FTP
+    (training.steps.expand); with none, one in shares of FTP says so and rides nothing (``needs_ftp``)."""
+
+    name: str
+    steps: list[dict[str, Any]]
+    needs_ftp: bool
+    ftp_w: int | None
+    # a step's power in watts: everyone rides the same watts, not a share of their own FTP
+    in_watts: bool
+
+
 class GroupOut(Schema):
     id: int
     route: str
@@ -555,6 +569,8 @@ class GroupOut(Schema):
     abandons: bool = False
     # to its host: the route's shape changed since it was gathered (FR-DSK-016) -- cancel and gather it again
     route_changed: bool = False
+    # a workout together's one workout for all, as the asking member rides it; none: each rides their own
+    workout: GroupWorkoutOut | None = None
 
 
 class GroupWindIn(Schema):
@@ -591,6 +607,10 @@ class GroupIn(Schema):
     show_ghosts: bool = False
     # a voice room for it on the club's Discord server (trainer.discord): an organizer's or up
     discord_room: bool = False
+    # a workout together's one workout for all (specs/723-group-workouts): one of its creator's own workouts, or a
+    # ready one -- copied as it is now; neither: each rides their own
+    workout_id: int | None = None
+    ready_id: int | None = None
 
 
 class RaceEventChoiceOut(RaceEventOut):
@@ -752,7 +772,7 @@ def _event_out(competition: Competition, registered: bool) -> RaceEventOut:
     )
 
 
-def _answer(group: GroupRide, user) -> GroupOut:
+def _answer(group: GroupRide, user, language: str | None = None) -> GroupOut:
     """One race's card, read again with its members, their registrations and categories at once, as the lobby reads
     its races: read member by member, a race with a hundred riders cost three hundred queries an answer."""
     fresh = (
@@ -760,10 +780,28 @@ def _answer(group: GroupRide, user) -> GroupOut:
         .prefetch_related("memberships__user", "memberships__registration__category")
         .get(pk=group.pk)
     )
-    return _group_out(fresh, user)
+    return _group_out(fresh, user, language=language)
 
 
-def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> GroupOut:
+def _workout_out(group: GroupRide, user, language: str | None) -> GroupWorkoutOut | None:
+    """The group's workout for all as ``user`` rides it -- its cues and a ready workout's name in ``language``, the
+    page's -- or None when each rides their own."""
+    if not group.workout:
+        return None
+    language = language or translation.get_language()
+    name, kept = group.workout["name"], group.workout["steps"]
+    # a few queries, for a group that sets a workout alone: a lobby lists few at a time
+    ridden = workout_steps.expand(kept, ftp.reference(user), language)
+    return GroupWorkoutOut(
+        name=(name.get(language) or next(iter(name.values()), "")) if isinstance(name, dict) else name,
+        steps=ridden["steps"],
+        needs_ftp=ridden["needs_ftp"],
+        ftp_w=ridden["ftp_w"],
+        in_watts=workout_steps.in_watts(kept),
+    )
+
+
+def _group_out(group: GroupRide, user, registered: set[int] | None = None, language: str | None = None) -> GroupOut:
     """A race's card for the member; ``registered``: the events of a lobby's races they hold a registration for,
     found for all of them at once (race.registered_for), else asked for this race's own."""
     # the lobby's races come with their members, their registrations and categories (live.open_groups)
@@ -820,6 +858,7 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         discord_invite_url=group.discord_invite_url,
         resume_m=back,
         resume_finished_s=mine.finished_s if mine is not None and back is not None else None,
+        workout=_workout_out(group, user, language),
     )
 
 
@@ -1585,7 +1624,28 @@ def _known_to(groups, speaks: int) -> list[GroupRide]:
 def list_groups(request, speaks: int = SPEAKS):
     groups = _shown_among(_known_to(live.open_groups(), speaks), request.auth)
     registered = race.registered_for(request.auth, {g.competition_id for g in groups if g.competition_id})
-    return [_group_out(g, request.auth, registered) for g in groups]
+    return [_group_out(g, request.auth, registered, _page_language(request)) for g in groups]
+
+
+def _workout_for_all(payload: GroupIn, user) -> dict | None:
+    """A workout together's one workout for all, copied as its creator gathers it (specs/723-group-workouts): one of
+    their own workouts or an active ready one; neither asked for, each rides their own."""
+    if payload.workout_id is None and payload.ready_id is None:
+        return None
+    if payload.kind != GroupRide.Kind.PLAN or (payload.workout_id is not None and payload.ready_id is not None):
+        raise HttpError(
+            HTTPStatus.UNPROCESSABLE_ENTITY, _("One workout for all is a workout together's, one at a time")
+        )
+    if payload.workout_id is not None:
+        own = Workout.objects.filter(pk=payload.workout_id, owner=user).first()
+        if own is None:
+            raise HttpError(HTTPStatus.NOT_FOUND, _("No such workout"))
+        return {"name": own.name, "steps": own.steps}
+    ready = ReadyWorkout.objects.filter(pk=payload.ready_id or 0, active=True).first()
+    if ready is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, _("No such workout"))
+    names = {code: getattr(ready, f"name_{code}", "") or ready.name for code, _name in site_settings.LANGUAGES}
+    return {"name": names, "steps": ready.steps}
 
 
 def _together_starts_at_once(payload: GroupIn) -> None:
@@ -1626,6 +1686,7 @@ def create_group(request, payload: GroupIn):
     """A ride or a race on a route: starting in so many seconds, or at a date and time up to a year ahead. A host's
     rides and races start an hour apart at least, as a rider rides one at a time."""
     _together_starts_at_once(payload)
+    workout = _workout_for_all(payload, request.auth)
     shape = _site_shape(payload.route)
     now = timezone.now()
     start = payload.start_at or now + timedelta(seconds=payload.start_in_s)
@@ -1673,6 +1734,7 @@ def create_group(request, payload: GroupIn):
             draft_between_groups=payload.draft_between_groups,
             show_ghosts=payload.show_ghosts and payload.mode == GroupRide.Mode.ITT,  # a time trial's alone
             shape_v=shape["v"],
+            workout=workout,
         )
         # a race with protocols takes its host as a rider only when they are registered for the event
         _enter(group, request.auth, quiet=True)
@@ -1682,7 +1744,7 @@ def create_group(request, payload: GroupIn):
     schedule.follow_ride(group)
     # after the race is saved and its transaction over: Discord is not waited for inside it
     note = discord.open_room(group) if payload.discord_room else ""
-    answer = _answer(group, request.auth)
+    answer = _answer(group, request.auth, _page_language(request))
     answer.discord_note = note
     return Status(HTTPStatus.CREATED, answer)
 
@@ -1786,7 +1848,7 @@ def get_group(request, group_id: int, speaks: int = SPEAKS):
     group = get_object_or_404(GroupRide.objects.select_related("host", "competition"), pk=group_id)
     if not _shown(group, request.auth) or not _known_to([group], speaks):
         raise Http404
-    return _answer(group, request.auth)
+    return _answer(group, request.auth, _page_language(request))
 
 
 @router.post("/groups/{group_id}/join", response=GroupOut, auth=virtual_ride_auth, summary="Join a group race")
@@ -1801,7 +1863,7 @@ def join_group(request, group_id: int):
             _("This ride takes no more riders: nobody has ridden it for two hours, or the day after its start is over"),
         )
     _enter(group, request.auth)
-    return _answer(group, request.auth)
+    return _answer(group, request.auth, _page_language(request))
 
 
 @router.post("/groups/{group_id}/leave", response=GroupOut, auth=virtual_ride_auth, summary="Leave a group race")
@@ -2057,7 +2119,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
     elif me_row.group_id is not None:
         listed = [g for g in _known_to(live.open_groups(now, pk=me_row.group_id), speaks) if g.start_at > now]
     registered = race.registered_for(request.auth, {g.competition_id for g in listed if g.competition_id})
-    groups = [_group_out(g, request.auth, registered) for g in listed]
+    groups = [_group_out(g, request.auth, registered, _page_language(request)) for g in listed]
     # whose ride or race to name: a few queries, however many are ridden -- the page asks every second
     ridden = list({r.group_id: r.group for r in online_rows if r.group is not None}.values())
     member_of = set(
