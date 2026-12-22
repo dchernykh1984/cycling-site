@@ -40,7 +40,10 @@ def latest(user) -> WeightEntry | None:
 
 
 def log(user, kg, day: datetime.date, where: str) -> WeightEntry:
-    """The day's entry, a later one that day replacing it."""
+    """The day's entry, a later one that day replacing it; no later than tomorrow -- a member's own today may be the
+    site's tomorrow --, as an entry ahead would stand for the latest weight until deleted (review)."""
+    if day > timezone.localdate() + datetime.timedelta(days=1):
+        raise WeightError("day: not later than today")
     entry, _ = WeightEntry.objects.update_or_create(
         user=user, day=day, defaults={"kg": kilograms(kg), "where": where, "at": timezone.now()}
     )
