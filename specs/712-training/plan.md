@@ -193,7 +193,9 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   Training's form writes the entry, `TrainerSettings.data["mass"]` and a new `saved_at`, so the page takes the copy
   (`js/site.js` takes a newer `saved_at`).
 - **Saving a ride**: the ride posts `workout_id` / `ready_id`; the server keeps them, writes `peak_20m_hr` with the
-  peaks, then runs estimates (FTP, threshold HR, test rule) in the same request.
+  peaks, marks any service ride already synced that is this ride's twin (FR-712-062: an offline desktop ride saved
+  late, a head unit recording the same session), then runs estimates (FTP, threshold HR, test rule) in the same
+  request. A sync marks twins the same way as rides arrive: the dedup runs on every save and every sync, both ways.
 - **Coach notice (FR-712-004)**: `ManagedMember.training_told` (false for every link accepted before the release, true
   for later ones, whose consent page names training); shown on Training and in the profile while any of the member's
   links is false; closing it in either place, or `POST /notice/seen`, sets all the member's links true.
