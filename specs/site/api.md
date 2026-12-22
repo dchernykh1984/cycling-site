@@ -125,10 +125,10 @@ and protocols with the event's upload token. The API has no language prefix.
    race, and `POST /groups/{id}/join` takes a rider into it, after its start too, until none of its riders has ridden
    it for two hours and never after the day after its start, as its Discord room lasts (409 then); `/presence` gives
    each rider only the riders they see (site shell), and names for everyone on the page the group they ride in
-   (`group_id`, `group_kind`, `group_mode`; null riding without one, and to a member a closed one is not shown to).
-   A ride or race an invite-only or hidden event holds -- the one it is raced for, or one whose page opens it -- and
-   no event published for everybody announces is closed: only its host, its riders and the people its own event (a
-   race with protocols) or one of the events opening it (a ride) is open to find it in `/groups` and `/presence`, and anyone else gets 404 for its link, joining, its line, leaving,
+   (`group_id`, `group_kind`, `group_mode`; null riding without one), leaving out the riders of a ride or race not
+   shown to the asking member. A ride or race has one event at most -- the one it is raced for, else the one whose
+   page opens it -- and is closed when that event is invite-only or hidden: only its host, its riders and the people
+   the event is open to find it in `/groups` and `/presence`, and anyone else gets 404 for its link, joining, its line, leaving,
    cancelling, its wind and its results (`tests/test_closed_virtual_rides.py`, specs/716-invite-only-virtual-rides). A member's place riding a ride or race is
    kept with their membership: a group's `resume_m` is where the asking member comes back to it after their page went
    off -- null when they never rode it, saved a ride of it, left it for good, or it closed --, `resume_finished_s` their time at its line

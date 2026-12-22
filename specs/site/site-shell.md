@@ -584,11 +584,11 @@ event ride it, and registering is joining: a registered member's card counts dow
 takes them into the race -- and, in place of "Join", the list of the event's registered riders; anyone else's -- its host's
 too, who rides it only once registered -- sends them to the event's registration (the card says which: `event.registered`, `register_url`, `participants_url`). A
 race an event holds is the business of whoever may open the event, its host and its riders: no one else's lobby
-lists it, a link to it opens nothing for them and they cannot join it. A ride or race an invite-only or hidden event
-holds -- the one it is raced for, or one whose page opens it, as an event made from a ride gathered here does -- and
-no event published for everybody announces is closed: only its host, its riders and the people its own event (a race
-with protocols, whatever else opens it) or one of the events opening it (a ride) is open to find it, and the lobby's list of who is on the page names it to nobody else -- they see its rider riding
-their route, unnamed (`trainer/live.py` `closed_rides`, `tests/test_closed_virtual_rides.py`). A refusal stays in the lobby's status line
+lists it, a link to it opens nothing for them and they cannot join it. A ride or race has one event at most -- the
+one it is raced for, else the one whose page opens it, as an event made from a ride gathered here does -- and is
+closed when that event is invite-only or hidden: only its host, its riders and the people the event is open to find
+it, and the lobby's list of who is on the page leaves its riders out for anybody else (`trainer/live.py`
+`closed_rides`, `tests/test_closed_virtual_rides.py`). A refusal stays in the lobby's status line
 for ten seconds. Each rides with a bib: the one the event gave their registration, else the first free one
 in their category's range, kept across leaving and joining; the bib is drawn on every rider's back and named on
 the race's card with the event, the rider's category, laps and own start. A rider rides their category's laps on a

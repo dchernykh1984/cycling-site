@@ -88,7 +88,9 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    leaves it for its own form. A form opened from the draft sends its key back, and only then does the event made from it take the track (unless the
    member chose a file of their own), is ridden in the ride or race -- its page opens it as "Go to the virtual ride", with "Voice chat on Discord" beside it when the race has a room (`discord_room_url` in the API's detail), its
    forms show the link, nobody types it, the API names it as `virtual_ride_url` -- and, an organizer's, holds a race; what is not a drawable track, someone
-   else's race or a ride is taken by none (`calendar_app/draft.py`). "Virtual ride" is a type of event of its own
+   else's race or a ride is taken by none (`calendar_app/draft.py`). A ride or race has one event at most, its deleted
+   ones aside (`competition_one_event_a_ride`): the draft of one that has its event opens that event's page instead,
+   saying "This ride already has its event", and so does a save meeting one made meanwhile in another tab. "Virtual ride" is a type of event of its own
    (`tests/test_event_draft.py`). An event made from a ride's or a race's draft is held in it (Story 11): the form
    the draft opens shows the ride's start among the schedule's rows, and the days, the line under the link and
    the picture fixed.

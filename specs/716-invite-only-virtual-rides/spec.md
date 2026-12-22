@@ -42,6 +42,10 @@ who may open the event, not by everyone; where that is not so, fix it.
 - Q: Why no Discord room for it? -> A (later the same day): a closed event is not a secret one, it is only not shown
   to everybody. Its race gets its room when asked; the site shows the room's link only to the people the event is
   open to, and tells its organizer that the room itself is open to everyone on the club's server.
+- Q: The list of who is on the page shows a closed ride's riders to everyone, only not naming the ride. -> A: Nobody
+  outside the ride should see them in the virtual ride: the list leaves them out for whom the ride is not shown to.
+- Q: Why may several calendar events point at one virtual ride? -> A: No reason to: one ride, one event at most; an
+  event keeps several rides (a multi-day one, #614). Production checked: no ride had two events.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -71,9 +75,9 @@ lobby, the ride's link, joining it, its line and its results.
 **Acceptance Scenarios**:
 
 1. **Given** a member riding a closed ride or race, **When** a member it is not shown to reads who is on the
-   page, **Then** they see the rider on their route with no ride or race named -- `group_id`, `group_kind` and
-   `group_mode` empty --, as the rider's own mode says: "Free ride" for a ride together, "Race" for a race.
-2. **Given** a member it is shown to, **Then** the list names it as before.
+   page, **Then** the rider is not in the list (nor counted among the others on the page).
+2. **Given** a member it is shown to, **Then** the list names the rider and their ride as before.
+3. **Given** the same rider in the lobby, or riding free after leaving the ride, **Then** everybody's list has them.
 
 ---
 
@@ -117,9 +121,9 @@ lobby, the ride's link, joining it, its line and its results.
 
 ### Edge Cases
 
-- A ride both an open published event and a closed one hold is announced to everyone by the open one: it is
-  everybody's. A race with protocols follows its own event whatever else opens it: its riders register through that
-  event, and one it is not open to would be sent to a page that does not open for them.
+- A ride has one event at most (FR-010): the event form's draft of a ride that has its event opens that event's
+  page instead, saying so, and a save meeting one made meanwhile in another tab does the same.
+- Restoring a deleted event by hand (the admin) while another event opens its ride fails on the database's rule.
 - A closed event not published yet (pending, rejected) shows its ride to its host and riders alone, as a race of
   an unpublished event is shown today.
 - A hidden event closes its ride as an invite-only one does: only the people who may see a hidden event (admins)
@@ -135,17 +139,16 @@ lobby, the ride's link, joining it, its line and its results.
 
 ### Functional Requirements
 
-- **FR-001**: The events that hold a ride or race are the one it is raced for (`GroupRide.competition`) and those
-  whose page opens it (`Competition.virtual_ride`), not deleted. A ride or race is **closed** when one of them is
-  invite-only or hidden and none is published and open to everyone (`trainer/live.py`: `closed_rides`,
-  `is_closed`).
-- **FR-002**: A ride or race is shown to its host and its riders; else a race with protocols to whoever may see its
-  own event published (approved, not deleted, `can_see`), whatever else opens it; a closed ride to whoever may see
-  one of the events whose page opens it; any other ride to everyone (`_shown`).
+- **FR-001**: The event that holds a ride or race -- one at most (FR-010) -- is the one it is raced for
+  (`GroupRide.competition`), else the one whose page opens it (`Competition.virtual_ride`), not deleted. A ride or
+  race is **closed** when that event is invite-only or hidden (`trainer/live.py`: `closed_rides`, `is_closed`).
+- **FR-002**: A ride or race is shown to its host and its riders; else a race with protocols to whoever may see the
+  event it is raced for published (approved, not deleted, `can_see`); a closed ride to whoever may see its event;
+  any other ride to everyone (`_shown`).
 - **FR-003**: Shown covers the lobby's list, a link, joining, leaving, cancelling, the wind, the start line and the
   results: a member it is not shown to gets 404 for each, as for a ride that is not there.
-- **FR-004**: The list of who is on the page names a rider's ride or race (`group_id`, `group_kind`,
-  `group_mode`) only to a member it is shown to; to anyone else those are null.
+- **FR-004**: The list of who is on the page (`online` of `POST /presence`) leaves out, for a member, the riders
+  of a ride or race not shown to them; the others it names as before.
 - **FR-005**: A closed ride together rides apart: its riders see their ride alone, and a free rider sees no closed
   ride's riders.
 - **FR-006**: A race with protocols may be tied to an event approved, not deleted and not hidden -- an invite-only
@@ -160,6 +163,9 @@ lobby, the ride's link, joining it, its line and its results.
   -- its title and link -- only to a reader who may see it in a listing (`listed_for`); anyone else reads
   "A closed event". The API gives such a race's `competition_id` as null.
 - **FR-009**: Each check is made when asked: closing or opening an event changes the next answer.
+- **FR-010**: A virtual ride or race has one calendar event at most, its deleted ones aside: the database refuses
+  a second (`competition_one_event_a_ride`), and the event form's draft of a ride that has its event opens that
+  event's page, saying "This ride already has its event". An event may hold several rides (#614).
 
 ### Key Entities
 
@@ -172,7 +178,7 @@ lobby, the ride's link, joining it, its line and its results.
 
 ### Measurable Outcomes
 
-- **SC-001**: Each of FR-002 to FR-008 has a test that fails without its change
+- **SC-001**: Each of FR-002 to FR-008 and FR-010 has a test that fails without its change
   (`tests/test_closed_virtual_rides.py`, `tests/test_virtual_race.py`, `tests/test_event_draft.py`,
   `tests/test_discord_room.py`, `tests/test_ratings_participant_pages.py`, `tests/test_ratings_participants_api.py`).
 - **SC-002**: The role matrix (`tests/test_role_matrix.py`) pins who finds an invite-only event's ride in the lobby.
