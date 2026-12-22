@@ -165,9 +165,15 @@ const Work = {
     this.enter(i, this.how.mode, this.how.told);
   },
   back() { const i = this.idx; this.goTo(i > 0 && this.st <= STEP_BACK_S ? i - 1 : i); },
-  // on: none past the last step -- the plan ended by a press could not be gone back to
-  canGoOn() { return this.active && this.idx >= 0 && this.idx + 1 < this.steps.length; },
-  next() { if (this.canGoOn()) this.goTo(this.idx + 1); }
+  // on: none past the last step -- the plan ended by a press could not be gone back to --, but from an open last step,
+  // which ends no other way: the press ends the plan, as its plate says (review)
+  open(i) { const s = this.steps[i]; return !!s && s.min == null && s.dist_m == null; },
+  canGoOn() { return this.active && this.idx >= 0 && (this.idx + 1 < this.steps.length || this.open(this.idx)); },
+  next() {
+    if (!this.canGoOn()) return;
+    if (this.idx + 1 < this.steps.length) this.goTo(this.idx + 1);
+    else { this.active = false; rideEvent('planDone'); }
+  }
 };
 // how far a figure is from its target, or from its range's nearer end: 0 within it
 const rangeGap = (v, lo, hi) => v < lo ? lo - v : hi != null && v > hi ? v - hi : hi == null ? Math.abs(v - lo) : 0;
