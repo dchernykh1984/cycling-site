@@ -376,3 +376,13 @@ def test_a_bib_is_shown_as_its_text_never_as_markup(page: Page, live_server):
                     [...document.querySelectorAll('#boardList li:not(.units) .c')].map(e => e.textContent)]; }"""
     )
     assert cells[0] == 0 and "<b>7</b>" in cells[1], cells
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_table_always_keeps_a_column(page: Page, live_server):
+    # (review) unticking every figure left a table of no column, its rows falling apart: the last one ticked stays, and
+    # a choice of none kept in the account is the default's
+    _race_with_bots(page, live_server, board={"fields": {}})
+    assert page.evaluate(_HEADS) == page.evaluate("[t('u.w'), t('u.s')]")
+    page.evaluate("() => { settings.board = { fields: { cad: true } }; renderBoardFields(); }")
+    assert page.locator("#boardFields input[data-board='cad']").is_disabled()
