@@ -6,7 +6,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("trainer", "0043_ride_training_fields"),
+        ("trainer", "0044_ride_training_fields"),
         ("training", "0002_ready_workouts"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
