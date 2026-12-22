@@ -97,6 +97,21 @@ class SyncTests(ApiTestMixin, TestCase):
         assert (estimate.day, estimate.watts, estimate.proposed) == (timezone.localdate(), 250, True)
 
     @mock.patch("trainer.intervals.requests.request")
+    def test_the_week_s_hard_rides_make_today_s_estimate_when_intervals_icu_s_ftp_cannot_be_read(self, request):
+        # the rides are kept as they come: a read failing after them is their one chance to feed an estimate (review)
+        FtpValue.objects.create(user=self.member, day=timezone.localdate(), watts=240, kind="accepted")
+        curve = {"secs": list(CP_SECONDS), "curves": [{"id": "i1", "watts": [250 + 20000 / s for s in CP_SECONDS]}]}
+
+        def answer(method, url, **kwargs):
+            if url.endswith("/athlete/i42"):
+                return _answer({}, 500)
+            return _answer(curve) if url.endswith("/activity-power-curves") else self.route(method, url, **kwargs)
+
+        request.side_effect = answer
+        assert self.post(f"{API}/sync/week", {}, user=self.member).status_code == 502
+        assert FtpValue.objects.get(user=self.member, kind="estimate").watts == 250
+
+    @mock.patch("trainer.intervals.requests.request")
     def test_a_coach_reads_their_member_s_week_its_rides_and_ftp_kept_strava_s_and_runs_left_out(self, request):
         request.side_effect = self.route
         read = self.post(f"{API}/sync/week?member={self.member.pk}", {}, user=self.coach)
