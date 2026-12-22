@@ -2124,7 +2124,6 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
             cadence_rpm=row.cadence_rpm,
             power_w=row.power_w,
             **live.figures_for(me_row, row, events),
-            ridden_m=row.ridden_m,
             lane_m=row.lane_m,
             finished_s=row.finished_s,
             age_s=max(0.0, (now - (row.sampled_at or row.updated_at)).total_seconds()),
