@@ -148,10 +148,11 @@ const Work = {
     this.st += dt; this.sd += ds;
     const st = this.ss[this.idx], w = this.target();
     st.time += dt; st.dist += ds; st.sumP += (P || 0) * dt; if (cad > 0) { st.sumCad += cad * dt; st.n += dt; }
-    // the time on the step's target: the power on it (powerOn), as its figure's green says, or else the cadence within
-    // 5 rpm of it -- of its range, where it asks for one
-    if (w != null) { st.aimed += dt; if (Math.abs((P || 0) - w) <= powerOn(w)) st.zone += dt; }
-    else if (s.cad) { st.aimed += dt; if (rangeGap(cad || 0, s.cad, s.cad_hi) <= 5) st.zone += dt; }
+    // the time on the step's target, as its figure's green says (js/workout.js updatePlanHUD): the power on it
+    // (powerOn), anywhere in its range where it asks for one, or else the cadence within 5 rpm of it, within its range
+    // where it asks for one -- a range held at its middle counted only near the middle (review)
+    if (w != null) { st.aimed += dt; if (s.w_lo != null ? rangeGap(P || 0, s.w_lo, s.w_hi) === 0 : Math.abs((P || 0) - w) <= powerOn(w)) st.zone += dt; }
+    else if (s.cad) { st.aimed += dt; if (rangeGap(cad || 0, s.cad, s.cad_hi) <= (s.cad_hi != null ? 0 : 5)) st.zone += dt; }
     while (this.cue < s.cues.length && s.cues[this.cue].at_s <= this.st) rideEvent('planCue', s.cues[this.cue++].text);
     const nx = this.steps[this.idx + 1], speed = dt > 0 ? ds / dt : 0;
     const soon = this.len(this.idx) != null ? this.len(this.idx) - this.st : s.dist_m != null && speed > 0 ? (s.dist_m - this.sd) / speed : null;
