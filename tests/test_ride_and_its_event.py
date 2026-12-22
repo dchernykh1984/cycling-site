@@ -2,14 +2,18 @@
 not cancelled, a cancelled one is nobody's, an event deleted cancels its rides and the last ride cancelled deletes its
 event -- asked first --, and the link between them is set once."""
 
+import threading
 import uuid
 from datetime import timedelta
+from unittest import mock
 
-from django.test import Client, TestCase
+from django.db import connections
+from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone, translation
 from django.utils.translation import gettext
 
 from accounts.models import User
+from api.endpoints import virtual_ride
 from calendar_app.models import Competition
 from registrations.tests import make_open_competition, make_user
 from trainer.models import GroupRide
@@ -132,3 +136,50 @@ class LastRideTests(PairTestCase):
         with translation.override("kk"):
             said = gettext('Cancelling it deletes the event "%(title)s" from the calendar: it is its last ride.')
         self.assertTrue(asked.json()["detail"].startswith(said.split("%(title)s")[0]), asked.json()["detail"])
+
+
+class CancellingAtOnceTests(TransactionTestCase):
+    def test_two_cancels_of_an_event_s_last_two_rides_at_once_take_the_event(self):
+        host = _member("host", User.Role.ORGANIZER)
+        maker = Client()
+        maker.force_login(host)
+        start = (timezone.now() + timedelta(hours=2)).isoformat()
+        ride = maker.post(
+            f"{API}/groups", {"route": "granfondo", "start_at": start, "kind": "ride"}, "application/json"
+        ).json()["id"]
+        event = make_open_competition(submitted_by=host, virtual_ride=ride)
+        later = (timezone.now() + timedelta(hours=4)).isoformat()
+        race = maker.post(
+            f"{API}/groups", {"route": "granfondo", "start_at": later, "competition_id": event.pk}, "application/json"
+        )
+        self.assertEqual(race.status_code, 201, race.content)
+        held, go = threading.Event(), threading.Event()
+        ending = virtual_ride._ending_event
+
+        def ending_then_hold(group):
+            found = ending(group)
+            if not held.is_set():
+                held.set()
+                go.wait(timeout=10)  # the first cancel still open with what it found
+            return found
+
+        def cancel(group_id):
+            try:
+                client = Client()
+                client.force_login(host)
+                client.post(f"{API}/groups/{group_id}/cancel?delete_event=true")
+            finally:
+                connections.close_all()
+
+        with mock.patch.object(virtual_ride, "_ending_event", side_effect=ending_then_hold):
+            first = threading.Thread(target=cancel, args=(ride,))
+            first.start()
+            self.assertTrue(held.wait(timeout=10))
+            second = threading.Thread(target=cancel, args=(race.json()["id"],))
+            second.start()
+            second.join(timeout=1)
+            go.set()
+            first.join(timeout=10)
+            second.join(timeout=10)
+        self.assertEqual(GroupRide.objects.filter(cancelled=True).count(), 2)
+        self.assertTrue(Competition.objects.get(pk=event.pk).is_deleted)

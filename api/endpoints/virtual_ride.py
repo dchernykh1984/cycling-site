@@ -1759,29 +1759,33 @@ def cancel_group(request, group_id: int, delete_event: bool = False):
         raise HttpError(HTTPStatus.FORBIDDEN, _("Only the host can cancel this group race"))
     if group.start_at <= timezone.now():
         raise HttpError(HTTPStatus.CONFLICT, _("This group race has already started"))
-    ending = _ending_event(group)
-    if ending is not None and not can_manage_or_own(request.auth, ending):
-        raise HttpError(
-            HTTPStatus.FORBIDDEN, _("Only who may edit the event can cancel its last ride: the event goes with it.")
-        )
-    if ending is not None and not delete_event:
-        # the question the page puts to its host, in the page's language (X-Page-Language), the event named in it
-        with _in_page_language(request):
-            asked = _('Cancelling it deletes the event "%(title)s" from the calendar: it is its last ride.')
-            raise HttpError(HTTPStatus.PRECONDITION_REQUIRED, asked % {"title": ending.title})
-    group.cancelled = True
-    group.save(update_fields=["cancelled"])
-    if ending is not None:
-        event_files.delete_event(ending)
-    else:
-        schedule.follow_ride(group)  # an event held in it takes its days from the rides it has left (issue #614)
+    with transaction.atomic():
+        ending = _ending_event(group)
+        if ending is not None and not can_manage_or_own(request.auth, ending):
+            raise HttpError(
+                HTTPStatus.FORBIDDEN, _("Only who may edit the event can cancel its last ride: the event goes with it.")
+            )
+        if ending is not None and not delete_event:
+            # the question the page puts to its host, in the page's language (X-Page-Language), the event named in it
+            with _in_page_language(request):
+                asked = _('Cancelling it deletes the event "%(title)s" from the calendar: it is its last ride.')
+                raise HttpError(HTTPStatus.PRECONDITION_REQUIRED, asked % {"title": ending.title})
+        group.cancelled = True
+        group.save(update_fields=["cancelled"])
+        if ending is not None:
+            event_files.delete_event(ending)
+        else:
+            schedule.follow_ride(group)  # an event held in it takes its days from the rides it has left (issue #614)
     return _answer(group, request.auth)
 
 
 def _ending_event(group: GroupRide) -> Competition | None:
     """The event, not deleted, whose last ride still on -- ridden or to come, not cancelled -- is this one: cancelled,
     it takes the event with it (specs/716-invite-only-virtual-rides). A ride has one event at most."""
-    event = live.events_of(group).filter(is_deleted=False).first()
+    held = live.events_of(group).filter(is_deleted=False).values_list("pk", flat=True).first()
+    # the event's row locked till the cancel is done: two cancels of its last two rides at once each saw the other
+    # still on, and the event stayed with none (review, cycle 6)
+    event = Competition.objects.select_for_update().filter(pk=held, is_deleted=False).first() if held else None
     if event is None:
         return None
     others = [ride for ride in schedule.rides_of(event) if ride.pk != group.pk and not ride.cancelled]
