@@ -27,6 +27,8 @@ from trainer.models import VirtualRide
 
 MEDIA = tempfile.mkdtemp()
 PART = 600_000  # bytes: two of them are over 1 MB, one is not
+# the events here still to come: one that is over is deleted by an admin alone (tests/test_deleting_events_over.py)
+AHEAD = datetime.date.today() + datetime.timedelta(days=30)
 
 
 def _pdf(name: str, size: int = PART) -> SimpleUploadedFile:
@@ -48,7 +50,7 @@ class EventFilesTestCase(TestCase):
         self.author = _member("files-author", User.Role.PARTICIPANT)
         self.comp = Competition.objects.create(
             title_ru="Race with files",
-            date_start=datetime.date(2026, 7, 1),
+            date_start=AHEAD,
             status=Competition.Status.APPROVED,
             submitted_by=self.author,
         )
@@ -58,7 +60,7 @@ class EventFilesTestCase(TestCase):
     def _edit(self, files=None, materials=None, **fields):
         payload = {
             "title_ru": "Race with files",
-            "date_start": "2026-07-01",
+            "date_start": AHEAD.isoformat(),
             "materials-TOTAL_FORMS": str(len(materials or [])),
             "materials-INITIAL_FORMS": str(sum(1 for row in materials or [] if "id" in row)),
             "materials-MIN_NUM_FORMS": "0",
@@ -132,7 +134,7 @@ class DeletedEventTests(EventFilesTestCase):
 
     def test_deleting_one_event_leaves_another_s_files_alone(self):
         other = Competition.objects.create(
-            title_ru="Another race", date_start=datetime.date(2026, 8, 1), submitted_by=self.author
+            title_ru="Another race", date_start=AHEAD + datetime.timedelta(days=31), submitted_by=self.author
         )
         other.file_regulations.save("rules.pdf", ContentFile(b"%PDF-1.4 rules"))
         theirs = Path(other.file_regulations.path)
@@ -149,7 +151,7 @@ class DeletedEventTests(EventFilesTestCase):
         kept = Path(self.comp.file_announcement.path)
         other = Competition.objects.create(
             title_ru="Its repeat",
-            date_start=datetime.date(2026, 7, 8),
+            date_start=AHEAD + datetime.timedelta(days=7),
             submitted_by=self.author,
             file_announcement=self.comp.file_announcement.name,
         )
