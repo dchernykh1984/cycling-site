@@ -170,6 +170,25 @@ def test_an_open_last_step_is_ended_by_the_rider_s_press(page: Page):
     assert errors == [], errors
 
 
+def test_time_on_target_is_the_time_its_figure_shows_green(page: Page):
+    errors = _ride_alone(page)
+    ridden = page.evaluate(
+        """() => {
+            // 260-300 W held at 262 W, then 85-95 rpm ridden at 97, then 90 rpm alone ridden at 94 (review)
+            Work.start([{ min: 1, w: 280, w2: 280, w_lo: 260, w_hi: 300 }, { min: 1, cad: 85, cad_hi: 95 },
+                        { min: 1, cad: 90 }], 'Ranges');
+            const ridden = [[262, 90], [0, 97], [0, 94]];
+            for (let i = 0; i < 180 * 20; i++) {
+                const [P, cad] = ridden[Math.max(Work.idx, 0)];
+                if (Work.update(0.05, cad, 'power', P)) break;
+            }
+            return Work.ss.map(s => [Math.round(s.zone), Math.round(s.aimed)]);
+        }"""
+    )
+    assert ridden == [[60, 60], [0, 60], [60, 60]], ridden
+    assert errors == [], errors
+
+
 # the plan screen's own part of the page, the words and the store, and stand-ins for the rest
 _PLAN_SCREEN = """
 <style>.hidden{display:none}</style>
