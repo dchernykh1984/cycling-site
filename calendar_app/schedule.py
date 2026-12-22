@@ -96,6 +96,13 @@ def page_ride(event: Competition) -> int | None:
     return None if opened is not None and opened.cancelled else event.virtual_ride
 
 
+def attached(events) -> list:
+    """``events`` read, each with its rides kept on it (attach_rides): one query for the rides of them all."""
+    events = list(events)
+    attach_rides(events)
+    return events
+
+
 def attach_rides(events) -> None:
     """Read the rides of every one of ``events`` in one query and keep each event's on it."""
     from trainer.models import GroupRide

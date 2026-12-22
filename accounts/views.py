@@ -326,6 +326,7 @@ def _my_submissions(user) -> list:
     article or a news item turned down has nothing left to do, and goes by its date with the rest (review,
     2026-12-06) --, the newest first within. An event's date is the day it takes place, an article's or a news item's
     the day it was sent, as each list had it."""
+    from calendar_app import schedule
     from calendar_app.models import Competition
     from knowledge.models import DraftSubmission
 
@@ -342,7 +343,7 @@ def _my_submissions(user) -> list:
             date=event.date_start,
             settled=event.status == Competition.Status.APPROVED,
         )
-        for event in Competition.objects.filter(submitted_by=user, is_deleted=False)
+        for event in schedule.attached(Competition.objects.filter(submitted_by=user, is_deleted=False))
     ]
     rows += [
         SimpleNamespace(
