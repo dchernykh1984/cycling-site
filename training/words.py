@@ -53,7 +53,7 @@ def words() -> dict[str, str]:
         "already_here": _("Already here"),
         "unconnected": _("Connect intervals.icu in your profile first."),
         # the editor
-        "name": _("Name"),
+        "name": pgettext("a workout's", "Name"),  # "Name" alone is a person's in the catalogues
         "date": _("Date"),
         "description": _("Description"),
         "steps": _("Steps"),

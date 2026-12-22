@@ -8260,6 +8260,11 @@ msgstr "3D"
 msgid "2D"
 msgstr "2D"
 
+#: training/words.py:58
+msgctxt "a workout's"
+msgid "Name"
+msgstr "Атауы"
+
 #: training/templates/training/training.html:42
 msgid ""
 "The plan kept in your virtual ride's settings could not be read: no workout "
