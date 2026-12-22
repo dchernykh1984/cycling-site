@@ -7,6 +7,8 @@ from django.test import Client, TestCase
 from django.utils import timezone, translation
 
 from accounts.models import User
+from api.endpoints.virtual_ride import GroupKind
+from api.router import api
 from calendar_app.models import Competition, CompetitionInvite
 from registrations.tests import make_competition, make_open_competition, make_user
 from trainer import protocol, records
@@ -116,3 +118,13 @@ class SavedTests(GroupWorkoutTestCase):
         self.assertEqual(set(group.rides.values_list("place", "field_size")), {(None, None)})
         with translation.override("en"):
             self.assertEqual(group.rides.first().kind_label, "Workout together")
+
+
+class DescribedTests(TestCase):
+    def test_the_api_tells_a_group_s_own_kinds(self):
+        # a ride's kinds stood for a group's in the description, both enums named "Kind", and the protocol's pin
+        # (trainer/protocol.py) did not see a kind added
+        self.assertEqual({kind.value for kind in GroupKind}, set(GroupRide.Kind.values))
+        schemas = api.get_openapi_schema()["components"]["schemas"]
+        ref = schemas["GroupOut"]["properties"]["kind"]["allOf"][0]["$ref"].rsplit("/", 1)[-1]
+        self.assertEqual(set(schemas[ref]["enum"]), set(GroupRide.Kind.values))
