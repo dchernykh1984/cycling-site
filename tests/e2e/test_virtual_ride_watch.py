@@ -243,6 +243,16 @@ def test_watching_gives_a_segment_window_s_room_back(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_member_s_own_lap_is_not_said_over_another_s_ride(page: Page, live_server):
+    """Review of #715, cycle 1: a sight beside the member's own road waited while another's ride was on the screen, and
+    their own lap's number was said over it all the same."""
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").click()
+    page.evaluate("() => { toast('', 0.01); drawFrame(100); rideHooks.lap(2); }")
+    assert page.evaluate("$('#toast').textContent") != page.evaluate("t('hud.lapToast', { n: 2 })")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_kids_map_the_animals_heed_the_rider_in_view_and_the_own_stars_are_put_away(page: Page, live_server):
     """Review of #715, cycle 1: what the screen shows counts from the rider in view -- an animal turned to the member's
     own rider far off, and the member's own count of stars stood over another's ride."""
