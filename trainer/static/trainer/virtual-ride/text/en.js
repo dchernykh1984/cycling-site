@@ -513,6 +513,7 @@ const TEXT_EN = {
     "mp.gathered": "From the app: the ride is set up as you gathered it there — gather it here, then check the event's form.",
     "mp.gatherGone": "From the app: this route is not on the site's maps, so the form is not filled — set up the ride yourself.",
     "mp.eventLater": "Adding an event from the app works after the site's next update; until then, on the site's page.",
+    "mp.planLater": "A workout together comes to the app after the site's next update; until then, “Free ride” or “Race against rivals” rides with friends.",
     "mp.updateApp": "The site speaks a newer version of riding together: update the app to ride with others.",
     "mp.siteBehind": "The app is newer than the site: riding together works after the site's next update.",
     "mp.routeChanged": " The route changed after you gathered it: cancel it and gather it again.",

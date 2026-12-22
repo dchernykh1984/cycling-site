@@ -350,6 +350,22 @@ def test_a_workout_not_ready_keeps_its_rider_off_the_line_however_they_come_to_i
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_app_newer_than_its_site_offers_no_workout_together_until_the_site_names_it(page: Page, live_server):
+    # released at the merge, the app met a site of the night before, which refused the kind with a bare 422
+    # (review, cycle 1)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(
+        "() => { window.desktop = {}; Records.me = Object.assign({}, Records.me, { features: ['gather', 'open'] }); "
+        "renderRaceOpts(); }"
+    )
+    expect(page.locator("#mpCreate")).to_be_hidden()
+    expect(page.locator("#mpHint")).to_have_text(page.evaluate("t('mp.planLater')"))
+    page.evaluate("() => { Records.me.features.push('workout_together'); renderRaceOpts(); }")
+    expect(page.locator("#mpCreate")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_together_starts_at_its_group_s_start_not_with_the_pedals(page: Page, live_server):
     # a workout alone waits for the pedals; one together waited for them too, and its rider set off before the others
     _trainer_in_its_menu(page, live_server)
