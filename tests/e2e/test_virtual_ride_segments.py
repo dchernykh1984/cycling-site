@@ -488,8 +488,10 @@ def test_a_segment_s_window_keeps_its_place_as_it_ends_where_the_next_begins(pag
         ({"width": 1024, "height": 768}, 4),
         ({"width": 1440, "height": 900}, 4),
         ({"width": 1600, "height": 900}, 4),
+        # a tablet held upright, two windows: the line was narrowed from both sides to 64 px (review, #714)
+        ({"width": 768, "height": 1024}, 4),
     ],
-    ids=["1024", "1200x700", "short", "1024-four", "1440-four", "1600-four"],
+    ids=["1024", "1200x700", "short", "1024-four", "1440-four", "1600-four", "768-four"],
 )
 def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_screen_s_top(
     page: Page, live_server, size, figures
@@ -518,7 +520,7 @@ def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_scre
     if size["height"] < 700:
         expect(plates).to_have_count(1)
         return
-    expect(plates).to_have_count(3)
+    expect(plates).to_have_count(min(3, (size["width"] - 256) // 222))  # js/segments.js segRoom
     page.wait_for_function(_ROW_SIZED, polling=50)
     where = page.evaluate(
         """() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect();
@@ -526,6 +528,7 @@ def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_scre
     )
     (tl, tt, tr, tb), (bl, bt, br, bb) = where
     assert tr <= bl or tl >= br or tb <= bt or tt >= bb, where  # the line clear of the table
+    assert tr - tl >= 300, where  # and wide enough to be read
 
 
 @pytest.mark.django_db(transaction=True)
