@@ -403,16 +403,16 @@
         var services = p.ftp.filter(function (v) { return v.kind === 'service'; });
         var days = Array.from(new Set(p.ftp.map(function (v) { return v.day; }))).sort();
         function on(list, day, key) { var hit = list.filter(function (v) { return v.day === day; }).pop(); return hit ? hit[key] : null; }
-        var withServices = services.length ? [say('kind_service') + ', W'] : [];
-        main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'watts'), on(accepted, d, 'watts')].concat(services.length ? [on(services, d, 'watts')] : []); }), [say('kind_estimate') + ', W', say('kind_accepted') + ', W'].concat(withServices)));
+        var withServices = services.length ? [say('kind_service') + ', ' + say('w')] : [];
+        main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'watts'), on(accepted, d, 'watts')].concat(services.length ? [on(services, d, 'watts')] : []); }), [say('kind_estimate') + ', ' + say('w'), say('kind_accepted') + ', ' + say('w')].concat(withServices)));
         main.appendChild(el('h3', { class: 'h6', text: say('w_per_kg') }));
         main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'w_per_kg'), on(accepted, d, 'w_per_kg')]; }), [say('kind_estimate'), say('kind_accepted')]));
         // threshold heart rate and its zones
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('threshold') }));
         if (hr.length) {
           var last = hr[hr.length - 1];
-          main.appendChild(el('p', { text: last.bpm + ' bpm (' + last.day + ')' }));
-          main.appendChild(table([say('zones'), 'bpm'], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), (z[0] === null ? '<' : z[0] + (z[1] === null ? '+' : '-')) + (z[1] === null ? '' : z[1])]; })));
+          main.appendChild(el('p', { text: last.bpm + ' ' + say('bpm') + ' (' + last.day + ')' }));
+          main.appendChild(table([say('zones'), say('bpm')], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), (z[0] === null ? '<' : z[0] + (z[1] === null ? '+' : '-')) + (z[1] === null ? '' : z[1])]; })));
           main.appendChild(chart(hr.map(function (v) { return [v.day, v.bpm]; }), [say('threshold')]));
         } else main.appendChild(el('p', { class: 'text-body-secondary', text: say('none_yet') }));
         // weight: the member types it; their mentor reads it
@@ -462,7 +462,7 @@
   }
 
   // -------------------------------------------------------------- Records
-  function seconds(s) { return s < 60 ? s + ' s' : s < 3600 ? (s / 60) + ' min' : (s / 3600) + ' h'; }
+  function seconds(s) { return s < 60 ? say('len_s', { seconds: s }) : s < 3600 ? say('len_min', { minutes: s / 60 }) : say('len_h', { hours: s / 3600 }); }
   function clock(total) { var s = Math.round(total), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); }
   function records() {
     return api('/records').then(function (r) {
@@ -472,7 +472,7 @@
         return [x.route_name, clock(x.duration_s), String(x.attempts), x.best_avg_power_w === null ? '' : String(x.best_avg_power_w)];
       })) : el('p', { class: 'text-body-secondary', text: say('none_yet') }));
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('peaks') }));
-      main.appendChild(table([say('effort'), 'W'], r.peaks.map(function (x) { return [seconds(x.seconds), String(x.watts)]; })));
+      main.appendChild(table([say('effort'), say('w')], r.peaks.map(function (x) { return [seconds(x.seconds), String(x.watts)]; })));
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('curves') }));
       if (!r.years.length) { main.appendChild(el('p', { class: 'text-body-secondary', text: say('none_yet') })); return; }
       var lengths = Array.from(new Set([].concat.apply([], r.years.map(function (y) { return y.peaks.map(function (p) { return p.seconds; }); })))).sort(function (a, b) { return a - b; });
@@ -489,11 +489,11 @@
         solid.classList.toggle('d-none', !three); flat.classList.toggle('d-none', three);
         toggle.textContent = three ? say('show_2d') : say('show_3d');
         toggle.setAttribute('aria-pressed', three ? 'true' : 'false');
-        if (three && window.drawCurve3d) window.drawCurve3d(solid.firstChild, r.years, lengths);
+        if (three && window.drawCurve3d) window.drawCurve3d(solid.firstChild, r.years, lengths, { length: seconds, w: say('w') });
       });
       // drawn again at the box's new size when the window changes (a phone turned)
       window.addEventListener('resize', function () {
-        if (!solid.classList.contains('d-none') && document.body.contains(solid) && window.drawCurve3d) window.drawCurve3d(solid.firstChild, r.years, lengths);
+        if (!solid.classList.contains('d-none') && document.body.contains(solid) && window.drawCurve3d) window.drawCurve3d(solid.firstChild, r.years, lengths, { length: seconds, w: say('w') });
       });
       toggle.setAttribute('aria-pressed', 'false');
       main.appendChild(el('div', { class: 'mb-2' }, toggle));
