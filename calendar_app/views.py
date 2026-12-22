@@ -2081,9 +2081,12 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             messages.warning(request, _lost_files_text())
         return redirect("competition_detail", pk=comp.pk)
 
-    def _ride_has_event(self, request, held):
+    def _ride_has_event(self, request, held, clash: IntegrityError | None = None):
         """The event the draft's ride already has, in place of a second (specs/716-invite-only-virtual-rides): the
-        draft is spent, as one made into an event is."""
+        draft is spent, as one made into an event is. ``clash``: the database refused the save, raised again when no
+        such event explains it."""
+        if held is None and clash is not None:
+            raise clash
         request.session.pop(EVENT_DRAFT, None)
         messages.info(request, _("This ride already has its event."))
         return redirect(held.get_absolute_url())
@@ -2278,6 +2281,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             except repeat.RepeatRefusedError as refused:
                 form.add_error(None, refused.message)
                 self.repeat_existing = refused.existing  # the event already on that day, linked beside the refusal
+            except IntegrityError as clash:
+                # the same, made in another tab between that look and this save (competition_one_event_a_ride)
+                return self._ride_has_event(request, drafts.event_of(posted.get("virtual_ride")), clash)
             else:
                 return self._saved(request, comp, not_held, lost)
         return render(

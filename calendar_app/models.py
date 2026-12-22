@@ -172,7 +172,8 @@ class Competition(index.Indexed, models.Model):
     url_regulations = models.URLField(blank=True)
     url_results = models.URLField(blank=True)
     # The virtual ride or race (trainer.GroupRide's id) the event is ridden in, when it was made from the virtual
-    # ride's page: the event's page opens it. Set by the site, never typed.
+    # ride's page: the event's page opens it. Set by the site, never typed; a ride has one event at most, its deleted
+    # ones aside (specs/716-invite-only-virtual-rides).
     virtual_ride = models.PositiveIntegerField(null=True, blank=True, editable=False)
     file_announcement = models.FileField(upload_to="competitions/announcements/", blank=True)
     file_regulations = models.FileField(upload_to="competitions/regulations/", blank=True)
@@ -305,6 +306,13 @@ class Competition(index.Indexed, models.Model):
         ordering: ClassVar[list] = ["date_start"]
         verbose_name = "Competition"
         verbose_name_plural = "Competitions"
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(
+                fields=["virtual_ride"],
+                condition=models.Q(virtual_ride__isnull=False, is_deleted=False),
+                name="competition_one_event_a_ride",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.title or f"Competition #{self.pk}"
