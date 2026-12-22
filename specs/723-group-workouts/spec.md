@@ -80,7 +80,12 @@ it is missing; rides together and races are listed and ridden as before.
 - A late joiner's workout starts when they start riding, not from the group's start.
 - A member whose workout cannot be ridden yet (an intervals.icu workout still loading) is told so at the start, as alone.
 - Saved, a workout together's ride is a workout (`VirtualRide.Kind.PLAN`) with its group: it counts where a workout
-  alone counts; no protocols, no places.
+  alone counts; no protocols, no places. Ridden on a workout for all, it is that workout ridden whatever the page sends:
+  linked to the ready one it was copied from, the creator's own for the creator alone (no one else's ride is linked to
+  it), and an FTP test's rule, as copied, proposing every rider's FTP (review, cycle 2).
+- A workout together repeated (an event's, the desktop app's form) is gathered with its workout for all set again:
+  block 3 on "All ride", block 2's pick on what the group was copied from (`workout_id`, `ready_id` in its
+  `workout`); a workout no longer the creator's leaves block 3 asking for one.
 
 ## Requirements *(mandatory)*
 
@@ -110,8 +115,11 @@ it is missing; rides together and races are listed and ridden as before.
   workout in watts is warned of there too, everyone riding the same watts.
 - **FR-009**: A rider with no FTP, the workout for all in shares of it, is asked for theirs in a window as they come
   to its line, by any way; typed (30 to 1000 W), it is kept as their accepted FTP (`POST /api/v1/virtual-ride/training/
-  ftp`, `source` "typed": the one place an FTP is typed, #712's FTP rule bent by the maintainer) and the group read
-  again in their watts; closed, the workout does not start, the window coming again.
+  ftp`, `source` "typed": the one place an FTP is typed, #712's FTP rule bent by the maintainer -- and only by a
+  rider with none: one with an FTP kept is refused, 409, and the window then rides by that one) and the group read
+  again in their watts; closed, the workout does not start, the window coming again. "By any way" is Start too: Start
+  rides a workout together before it weighs the rider's own workout, which a workout for all does not need. The window
+  saves once however often pressed and gives the focus back to what opened it.
 - **FR-010**: The setup page's third section is "Group rides" (`sec.friends` in the trainer's text files, its Russian
   and Kazakh there): it gathers rides, races and workouts together.
 

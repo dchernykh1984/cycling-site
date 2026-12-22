@@ -116,7 +116,10 @@ and protocols with the event's upload token. The API has no language prefix.
    `ready_id`, a ready one; 422 for another kind, 404 for a workout not theirs), copied as it is then: each member
    gets it as `workout` in their own watts (`needs_ftp` without an FTP, `in_watts` for a step in watts), and one with
    no FTP types theirs at `POST /virtual-ride/training/ftp` (`ftp_w`, 30 to 1000; kept as accepted, `source` "typed";
-   specs/723-group-workouts). Its host,
+   409 for one with an FTP kept; specs/723-group-workouts). The `workout` names what it was copied from (`workout_id`
+   or `ready_id`), for a page repeating the group; a member's ride saved in it is that workout ridden, whatever the page
+   sends: linked to the ready one, the maker's own for the maker alone, and an FTP test's rule, as copied, proposing
+   every rider's FTP. Its host,
    or an admin, changes its wind until the start (`PATCH /groups/{id}` with `wind_ms`, at most 30, and
    `wind_from_deg`: 403 for anyone else, 409 once started, 422 beyond), and a rider on its line before the start
    gets the race back from `/presence` -- its wind, their own start. A time trial without an event starts its riders
