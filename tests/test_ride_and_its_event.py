@@ -9,6 +9,7 @@ from unittest import mock
 
 from django.db import connections
 from django.test import Client, TestCase, TransactionTestCase
+from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext
 
@@ -16,6 +17,7 @@ from accounts.models import User
 from api.endpoints import virtual_ride
 from calendar_app.models import Competition
 from registrations.tests import make_open_competition, make_user
+from tests.language_urls import in_language
 from trainer.models import GroupRide
 
 API = "/api/v1/virtual-ride"
@@ -236,3 +238,16 @@ class AnyDeletionTests(PairTestCase):
         rides = admin.site._registry[GroupRide]
         self.assertIn("cancelled", rides.get_readonly_fields(None))
         self.assertIn("cancelled", rides.get_readonly_fields(None, GroupRide.objects.get(pk=self.gather())))
+
+
+class CabinetDeleteTests(PairTestCase):
+    def test_the_cabinet_s_delete_says_the_event_s_rides_go_with_it(self):
+        # the cabinet's own button deletes the event as the event page's does (review, cycle 7)
+        ride = self.gather()
+        make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        with translation.override("en"):
+            told = gettext(
+                "Are you sure you want to delete this event? Its virtual rides and races are cancelled with it."
+            )
+        page = self.client_of(self.host).get(in_language(reverse("account_profile"), "en"))
+        self.assertContains(page, told)
