@@ -131,6 +131,8 @@ class TrainingApiTests(ApiTestMixin, TestCase):
         logged = self.post(f"{API}/weight", {"kg": 71.4, "day": "2026-12-22"}, user=self.member)
         assert logged.status_code == 201 and logged.json()["kg"] == 71.4
         assert self.post(f"{API}/weight", {"kg": 9}, user=self.member).status_code == 422
+        ahead = (timezone.localdate() + datetime.timedelta(days=5)).isoformat()
+        assert self.post(f"{API}/weight", {"kg": 70, "day": ahead}, user=self.member).status_code == 422
         assert [e["kg"] for e in self.get(f"{API}/weight?member={self.member.pk}", user=self.mentor).json()] == [71.4]
         assert self.delete(f"{API}/weight/{logged.json()['id']}", user=self.mentor).status_code == 404  # not theirs
         assert self.delete(f"{API}/weight/{logged.json()['id']}", user=self.member).status_code == 204
