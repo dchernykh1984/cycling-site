@@ -378,6 +378,10 @@ opens on a list of the three and Guest, and each picks their own.
   - Each side speaks a range, from its oldest to its current version. The shared code's copy of the range is
     checked against `trainer/protocol.py` by a test, and the app keeps the range it was released with.
   - "Oldest" moves only by an incompatible change.
+  - Version 2 brings a workout together, a group's third kind (specs/723-group-workouts): the calls that list groups
+    and open one by its link name the page's current version (`?protocol=`), and one older than 2 -- an app released
+    before it -- is not given a workout together, which it would take for a race; its rides together and races ride
+    on with it.
   - An app and a site ride together when their ranges overlap: a newer app on a compatible site rides as usual.
     Otherwise the app keeps out of group rides and races, saying which side has to be updated.
   - A rider whose range does not overlap the ranges of the riders already on a race's line is refused, so an old

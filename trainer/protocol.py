@@ -10,8 +10,11 @@ The app is released when a change merges and the site deploys at night, so for h
 It reads APP_FEATURES in ``/me`` and hides what its site does not take yet, with a line saying so (FR-DSK-026).
 """
 
-CURRENT = 1
+# 2: a workout together, a group's third kind (specs/723-group-workouts); an app on 1 is not given one
+CURRENT = 2
 OLDEST = 1
+# the first protocol that knows a workout together: the groups' lists leave it out for a page on an older one
+WORKOUTS_TOGETHER = 2
 
 # the schemas a ride together and a race run on, and the SHA-256 of their OpenAPI JSON with every schema they refer to
 # (keys sorted) at CURRENT

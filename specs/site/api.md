@@ -109,7 +109,10 @@ and protocols with the event's upload token. The API has no language prefix.
    results, and reports their live position to get the riders beside them ([site shell](site-shell.md)).
    A group race starts `start_in_s` from now (20 s to 1 h) or `start_at`, a moment with its time zone up to a
    year ahead (422 otherwise); one host's races start an hour apart at least, ten waiting at most (409). It is a
-   `kind`: a `race`, or a `ride` together -- everyone at once, never a time trial nor held by an event (422). Its host,
+   `kind`: a `race`, a `ride` together or a workout together, `plan` -- everyone at once, never a time trial nor held
+   by an event (422; `tests/test_group_workouts.py`); `GET /groups`, `GET /groups/{id}` and `/presence` give a workout
+   together only to a call naming `protocol` 2 or more, as the page does (`?protocol=`): an app before it would take one
+   for a race. Its host,
    or an admin, changes its wind until the start (`PATCH /groups/{id}` with `wind_ms`, at most 30, and
    `wind_from_deg`: 403 for anyone else, 409 once started, 422 beyond), and a rider on its line before the start
    gets the race back from `/presence` -- its wind, their own start. A time trial without an event starts its riders
@@ -194,7 +197,8 @@ and protocols with the event's upload token. The API has no language prefix.
    cool-down apart -- and given back in `GET /rides` (`GET /records`, `tests/test_virtual_ride_kinds.py`). A ride or race together carries its host's finish (`finish_m`; a ride of it takes the race's whatever
    the page sends) and checkpoints (`controls`, at most ten, metres past the start line each, kept in their order once
    each), given with it in `GET /groups`, the join and the lobby (`tests/test_virtual_ride_route_points.py`). A saved ride of a group names
-   what the group was -- `group_kind` (`ride`: a ride together, `race`), `group_mode` (`group`, `itt`) and the
+   what the group was -- `group_kind` (`ride`: a ride together, `plan`: a workout together, `race`), `group_mode`
+   (`group`, `itt`) and the
    race's `event_id`, all null for a ride without one -- since a page saves every group ride as a race
    (`tests/test_virtual_ride_kinds.py`).
    A saved ride may carry its track, and with it the rider's RR intervals (`rr`, 220 to 2500 ms each, 422

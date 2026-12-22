@@ -8357,3 +8357,11 @@ msgstr "Удалить запись веса за %(day)s?"
 msgctxt "heart rate"
 msgid "bpm"
 msgstr "уд/мин"
+
+#: trainer/models.py api/endpoints/virtual_ride.py
+msgid "Workout together"
+msgstr "Совместная тренировка"
+
+#: trainer/models.py api/endpoints/virtual_ride.py
+msgid "A workout together starts everyone at once and has no event of its own: gather a race"
+msgstr "Совместная тренировка стартует сразу для всех и без своего мероприятия: соберите гонку"

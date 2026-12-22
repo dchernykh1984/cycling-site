@@ -469,10 +469,13 @@ of it, with its subscription or without: the best's day, the times ridden, its s
 the ride's own word of a lap counts from where it began), against the member's best lap (the route's record, its day and laps ridden; no place among them, the record keeping no list): a ride begun on the line itself has its first lap under way from the go, one begun further on -- a metre on too -- counts down to the next; each lap counts for the rest of the ride as a segment's try does, so the second races the first -- a ride saved counts in the record, and so in the next ride's window -- but none with demo mode's seconds in it, ridden in a wind over the record's or in a ride come from another browser, as the record keeps them; it gives way to the Strava segments -- under way, done or coming -- on a screen of fewer windows; a segment read after the go that begins where the ride did is timed from the go; its result is said with the new lap's number, or a race's finish words, under it. Members ride together as the mode says: a free ride gathers a ride together
 (everyone starting at once; never a time trial nor held by an event, though one may announce it), a race a race with its settings at hand -- a group race or
 an individual time trial, the gap between the categories' starts or the interval between the riders', whether
-categories draft each other -- and a workout nothing: each rides their own plan, and block 3 says so and where to
-go instead; a link to a ride or a race opened in a workout turns the page once to the mode that rides it. The
+categories draft each other -- and a workout a workout together (specs/723-group-workouts): everyone starting at
+once, each on the workout they chose for themselves in Workout, on the road as a ride together, with no finish, saved
+as each rider's workout with its group and no places; a link to a ride or a race opened in a workout turns the page
+once to the mode that rides it, and a link to a workout together any other page to a workout. The
 settings page lists who else is on it, each with what they ride and where -- a workout, a free ride, a race alone,
-or their group's kind: a ride together, a group race, a time trial (`tests/e2e/test_virtual_ride_kinds.py`) -- and
+or their group's kind: a ride or a workout together, a group race, a time trial
+(`tests/e2e/test_virtual_ride_kinds.py`) -- and
 the open rides and races, each card saying which; a member gathers one
 on the chosen route with a start 20 s to 1 h away (the
 page offers 30 s to 1 h) or at a date and time on their own clock, up to a year ahead; one host's races start an

@@ -257,12 +257,15 @@ def test_block_three_gathers_what_the_mode_rides_together(page: Page, live_serve
     expect(page.locator("#mpEventL")).to_be_visible()
     asked = page.evaluate("mpRace({ start_in_s: 120 })")
     assert asked["kind"] == "ride" and "mode" not in asked, asked
-    # a workout gathers nothing: each rides their own plan, and the block says so and where to go instead -- but
-    # the rides the member is in, a link's word and how things stand are still theirs to see
+    # a workout gathers a workout together, each rider on their own workout (specs/723-group-workouts): no race's
+    # settings, and anyone adds its event
     page.click("#modeSeg [data-mode='plan']")
-    expect(page.locator("#mpPlanNote")).to_have_text(page.evaluate("t('mp.planNote')"))
-    for gathering in ("#mpCreate", "#mpRaceOpts", "#mpEventHint", "#mpHint"):
-        expect(page.locator(gathering)).to_be_hidden()
+    expect(page.locator("#mpCreate")).to_have_text(page.evaluate("t('mp.createPlan')"))
+    expect(page.locator("#mpHint")).to_have_text(page.evaluate("t('mp.hintPlan')"))
+    expect(page.locator("#mpRaceOpts")).to_be_hidden()
+    expect(page.locator("#mpEventL")).to_be_visible()
+    asked = page.evaluate("mpRace({ start_in_s: 120 })")
+    assert asked["kind"] == "plan" and "mode" not in asked, asked
     page.evaluate("mpNote('note')")
     for seen in ("#mpStatus", "#mpNote"):
         expect(page.locator(seen)).to_be_visible()
@@ -286,6 +289,46 @@ def test_a_link_to_a_ride_switches_a_workout_to_its_mode_once_and_leaves_a_mode_
         }"""
     )
     assert modes == ["free", "plan", True], modes
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_link_to_a_workout_together_turns_any_other_mode_to_a_workout_once(page: Page, live_server):
+    page.add_init_script("localStorage.setItem('virtual-ride:settings', JSON.stringify({ mode: 'free' }))")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en&group=7")
+    page.wait_for_function("typeof mpFollowLink === 'function' && typeof LINKED !== 'undefined'")
+    modes = page.evaluate(
+        """() => {
+            MP.groups = [{ id: 7, kind: 'plan', route: 'center', host: { user_id: 2, name: 'Anna' }, members: [] }];
+            mpFollowLink(); const first = settings.mode;   // listed while the member's page is set to a free ride
+            settings.mode = 'free'; mpFollowLink();         // then a free ride, picked after it, stays
+            return [first, settings.mode];
+        }"""
+    )
+    assert modes == ["plan", "free"], modes
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_together_s_card_and_its_riders_say_so(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            const soon = new Date(Date.now() + 600e3).toISOString(), anna = { user_id: 7, name: 'Anna' };
+            MP.status = 'on';
+            MP.online = [
+                { user_id: 8, name: 'Boris', status: 'ride', route: 'center', group_kind: 'plan', group_mode: 'group' },
+            ];
+            MP.groups = [
+                { id: 1, route: 'center', start_at: soon, host: anna, members: [anna], kind: 'plan', mode: 'group' },
+                { id: 2, route: 'center', start_at: soon, host: { user_id: 0, name: '' }, members: [], kind: 'plan',
+                  mode: 'group' },
+            ];
+            renderMP();
+        }"""
+    )
+    cards = page.locator("#mpGroups .mp-group")
+    expect(cards.nth(0).locator("b")).to_contain_text("Anna is gathering a workout")
+    expect(cards.nth(1).locator("b")).to_contain_text("A workout without a host")
+    expect(page.locator(".mp-chip small")).to_contain_text("workout together")
 
 
 @pytest.mark.django_db(transaction=True)

@@ -112,7 +112,7 @@ function renderStartSum() {
   const el = $('#startSum'); if (!el) return;
   const mine = typeof MP !== 'undefined' && mpStartTarget(); // what Start rides: a linked ride, the member's own
   const r = ROUTES.find(x => x.id === (mine ? mine.route : routeSel)) || ROUTES[0]; // on its route, in its wind
-  const mode = mine ? ((mine.kind || 'race') === 'ride' ? t('sum.groupRide') : t('sum.group')) : settings.mode === 'plan' ? planSummary() : settings.mode === 'free' ? t('where.free') : +settings.bots ? t('sum.raceBots', { n: settings.bots }) : t('sum.raceAlone');
+  const mode = mine ? ((mine.kind || 'race') === 'ride' ? t('sum.groupRide') : mine.kind === 'plan' ? t('sum.groupPlan') : t('sum.group')) : settings.mode === 'plan' ? planSummary() : settings.mode === 'free' ? t('where.free') : +settings.bots ? t('sum.raceBots', { n: settings.bots }) : t('sum.raceAlone');
   const sm = Sensors.mode(), dev = sm === 'demo' ? t('sum.demo') : sm === 'power' ? t('sum.power') : sm === 'speed' ? t('sum.speed') : t('sum.cadence');
   el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = r.name;
   const w = mine ? groupWind(mine) : ownWind(), from = mine ? mine.start_m || 0 : resolveStart(r).m; // and from its start
@@ -133,7 +133,8 @@ function startRace() {
   PowerLock.reset(); // its power held by its own lock, if any
   readSettings();
   Calib.close(false); // a meter's calibration window, open as the ride starts: a calibration under way goes on, said on the screen
-  rideMode = groupRide ? 'race' : settings.mode;
+  // a group rides as a race -- a ride together endless --, a workout together as the rider's own workout
+  rideMode = groupRide ? (groupRide.kind === 'plan' ? 'plan' : 'race') : settings.mode;
   rideWind = groupRide ? groupRide.wind : ownWind(); // in a group race, its host's: everyone in it rides in one air
   const route = ROUTES.find(r => r.id === routeSel);
   showLoading(true);
@@ -170,7 +171,7 @@ function startRace() {
     // a ride together has no finish (the maintainer, 2026-12-05: "just ride as long as you like"): its riders lap it as
     // long as they like, as in a free ride, and end it from the pause menu; a race is over at its laps, and its riders
     // ride on, cooling down (me.cooling)
-    world.endless = !!(groupRide && groupRide.kind === 'ride');
+    world.endless = !!(groupRide && (groupRide.kind === 'ride' || groupRide.kind === 'plan'));
     // a finish of its own ends a race there, at its laps' last pass of it; a free ride rides on past its arch
     world.ownFinish = world.finishM != null && rideMode === 'race' && !world.endless;
     world.FIN = world.ownFinish ? world.S0 + rideLength(route, startM, world.finishM) + (laps - 1) * world.T.L
@@ -205,9 +206,9 @@ function startRace() {
     // kids' route's map card to their end
     if (freeMode) setTimeout(() => toast(t('toast.free'), 5), 5000);
     if (groupRide) {
-      const ride = groupRide.kind === 'ride', itt = groupRide.race && groupRide.race.mode === 'itt';
-      $('#pauseHint').textContent = world.endless ? t('pause.groupRideLoop') : ride ? t('pause.groupRide') : t('pause.group');
-      setTimeout(() => toast(me.bib ? t('toast.race', { bib: me.bib }) : ride ? t('toast.groupRide') : itt ? t('toast.groupItt') : t('toast.group'), 4), 300);
+      const ride = groupRide.kind === 'ride', plan = groupRide.kind === 'plan', itt = groupRide.race && groupRide.race.mode === 'itt';
+      $('#pauseHint').textContent = plan ? t('pause.groupPlan') : world.endless ? t('pause.groupRideLoop') : ride ? t('pause.groupRide') : t('pause.group');
+      setTimeout(() => toast(me.bib ? t('toast.race', { bib: me.bib }) : ride ? t('toast.groupRide') : plan ? t('toast.groupPlan') : itt ? t('toast.groupItt') : t('toast.group'), 4), 300);
       if (me.finishT != null) coolDownOn(); // back in a race over, its cool-down going on (mpResume)
     }
     raceT = 0; pausedT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;

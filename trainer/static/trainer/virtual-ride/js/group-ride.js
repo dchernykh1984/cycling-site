@@ -14,7 +14,7 @@ const GATHER = (q => {
   if (!g || typeof g !== 'object' || typeof g.route !== 'string' || typeof g.start_at !== 'string') return null;
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
   return {
-    route: g.route, start_at: g.start_at, kind: g.kind === 'ride' ? 'ride' : 'race', mode: g.mode === 'itt' ? 'itt' : 'group',
+    route: g.route, start_at: g.start_at, kind: g.kind === 'ride' || g.kind === 'plan' ? g.kind : 'race', mode: g.mode === 'itt' ? 'itt' : 'group',
     start_m: Math.max(0, num(g.start_m, 0)), finish_m: g.finish_m == null ? null : Math.max(0, num(g.finish_m, 0)),
     controls: Array.isArray(g.controls) ? g.controls.filter(m => typeof m === 'number' && isFinite(m)) : [],
     wind_ms: num(g.wind_ms, 0), wind_from_deg: num(g.wind_from_deg, 0), group_gap_s: num(g.group_gap_s, 0),
@@ -33,26 +33,29 @@ function mpNote(text) { const el = $('#mpNote'); el.textContent = text; el.class
 async function mpShare(g) {
   const url = groupLink(g.id);
   try {
-    const title = (g.kind || 'race') === 'ride' ? t('mp.shareTitleRide', { route: routeTitle(g) }) : t('mp.shareTitle', { route: routeTitle(g) });
+    const kind = g.kind || 'race', route = routeTitle(g);
+    const title = kind === 'ride' ? t('mp.shareTitleRide', { route }) : kind === 'plan' ? t('mp.shareTitlePlan', { route }) : t('mp.shareTitle', { route });
     // the site's one rule for a share button (issue #613): a touch screen's share sheet, else the link copied
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title, url }); return; }
     await navigator.clipboard.writeText(url); mpNote(t('mp.copied', { url }));
   } catch (e) { if (e.name !== 'AbortError') mpNote(t('mp.copyFailed', { url })); }
 }
-// A link names a ride or a race: a page set to a workout, which gathers neither, turns once to the mode that rides it
+// A link names a ride, a race or a workout together: a page set to a workout turns once to the mode that rides a ride
+// or a race, and any other page to a workout for a workout together, each rider's own (specs/723-group-workouts)
 function mpFollowLink() {
   const g = LINKED && !MP.linkFollowed && MP.groups.find(x => x.id === LINKED);
   if (!g) return;
   MP.linkFollowed = true; // once, the first time it is listed: a mode picked after it is the member's
-  if (settings.mode !== 'plan') return;
-  settings.mode = (g.kind || 'race') === 'ride' ? 'free' : 'race'; saveSettings(); renderPlanEditor();
+  const kind = g.kind || 'race', plan = kind === 'plan';
+  if (plan === (settings.mode === 'plan')) return;
+  settings.mode = plan ? 'plan' : kind === 'ride' ? 'free' : 'race'; saveSettings(); renderPlanEditor();
 }
 // a linked race that is not open any more says why, once
 async function mpCheckLink() {
   if (!LINKED || MP.linkChecked || MP.groups.some(g => g.id === LINKED)) return;
   MP.linkChecked = true;
   // a cancelled one is nobody's (specs/716-invite-only-virtual-rides): it answers 404, "missing"
-  try { await Site.get('/groups/' + LINKED); mpNote(t('mp.linkOver')); }
+  try { await Site.get('/groups/' + LINKED + SPEAKS); mpNote(t('mp.linkOver')); }
   catch (e) { if (e.status === 404) mpNote(t('mp.linkMissing')); }
 }
 // the line over block 3's gathering naming the event repeated, there from the page's first moment
@@ -65,7 +68,7 @@ async function mpRepeatRide() {
   if (!REPEAT || REPEAT.busy || REPEAT.done) return;
   REPEAT.busy = true;
   let g;
-  try { g = REPEAT.ride == null ? null : await Site.get('/groups/' + REPEAT.ride); }
+  try { g = REPEAT.ride == null ? null : await Site.get('/groups/' + REPEAT.ride + SPEAKS); }
   catch (e) { g = e.status === 404 ? null : undefined; } // undefined: not read this time
   try { await Records.settled; } catch (e) {} // the settings as they are, the account's not come
   REPEAT.busy = false;
@@ -213,8 +216,12 @@ function mpResume(s) {
     : world.FIN - world.S0 > T.L * 1.5 ? Math.floor((s - world.S0 + (world.finBack || 0)) / T.L) : 0;
   setTimeout(() => toast(t('toast.resumed', { km: fmt1((s - world.S0) / 1000) }), 5), 600);
 }
-// what block 3 gathers: the mode's -- a free ride's ride together, a race -- and nothing in a workout, ridden alone
-const mpKind = () => settings.mode === 'race' ? 'race' : settings.mode === 'free' ? 'ride' : null;
+// what block 3 gathers: the mode's -- a free ride's ride together, a race, a workout's workout together, everyone on
+// their own workout (specs/723-group-workouts)
+const mpKind = () => settings.mode === 'race' ? 'race' : settings.mode === 'free' ? 'ride' : settings.mode === 'plan' ? 'plan' : null;
+// the protocol this page speaks, named to the calls that list rides and races: a workout together is given only to a
+// page or app that knows one (trainer/protocol.py)
+const SPEAKS = '?protocol=' + PROTOCOL.current;
 // who may make a race an event with its registration: an organizer, as the event form lets them register riders
 const mpOrganizes = () => !!(Records.me && Records.me.organizes);
 // a crossing the ride reports (js/ride.js), `ago` seconds ago: queued with its race for the site, at the moment it
@@ -241,16 +248,14 @@ function protocolBehind(site) {
   if (site.current < PROTOCOL.oldest) return 'siteBehind';
   return null;
 }
-// Block 3 by the mode: in a workout only why there is nothing to gather; else the button for the mode's kind, its
-// hints, and a race's settings -- a gap between categories in a group race, an interval in a time trial
+// Block 3 by the mode: the button for the mode's kind, its hints, and a race's settings -- a gap between categories in
+// a group race, an interval in a time trial
 function renderRaceOpts() {
-  const kind = mpKind(), ride = kind === 'ride', itt = $('#mpRaceMode').value === 'itt';
-  // a workout gathers nothing, but its rider still sees the rides they are in, a link's word and how things stand
-  $('#mpPlanNote').classList.toggle('hidden', kind !== null); $('.mp-create').classList.toggle('hidden', kind === null);
-  $('#mpHint').classList.toggle('hidden', kind === null);
-  $('#mpCreate').textContent = ride ? t('mp.createRide') : t('mp.create');
-  $('#mpHint').textContent = ride ? t('mp.hintRide') : t('mp.hint');
-  $('#mpEventHint').textContent = siteBehind('gather') ? t('mp.eventLater') : ride ? t('mp.eventHintRide') : t('mp.eventHint');
+  const kind = mpKind(), ride = kind === 'ride', plan = kind === 'plan', itt = $('#mpRaceMode').value === 'itt';
+  $('.mp-create').classList.toggle('hidden', kind === null); $('#mpHint').classList.toggle('hidden', kind === null);
+  $('#mpCreate').textContent = ride ? t('mp.createRide') : plan ? t('mp.createPlan') : t('mp.create');
+  $('#mpHint').textContent = ride ? t('mp.hintRide') : plan ? t('mp.hintPlan') : t('mp.hint');
+  $('#mpEventHint').textContent = siteBehind('gather') ? t('mp.eventLater') : ride ? t('mp.eventHintRide') : plan ? t('mp.eventHintPlan') : t('mp.eventHint');
   renderDiscordBox();
   $('#mpRaceOpts').classList.toggle('hidden', kind !== 'race');
   // categories riding together start apart by the gap; riding apart, each rides a route of its own and needs none
@@ -305,7 +310,7 @@ async function mpPoll() {
   if (riding && ROUTE_SHAPES[world.route.id]) body.shape_fp = ROUTE_SHAPES[world.route.id].fp;
   let late = false;
   try {
-    const res = await Site.post('/presence', body, MP.patience), t1 = Date.now();
+    const res = await Site.post('/presence' + SPEAKS, body, MP.patience), t1 = Date.now();
     // the call's time there and back by both clocks, the longer: the page's own is never set, the real one runs on
     // through a sleep that stops the page's -- set back while the call was out, the real one made it negative, and the
     // quickest of all
@@ -361,9 +366,10 @@ function mpWhen() {
 // a date and time to start from: the next whole hour but one, today or tomorrow
 function renderWhen() {
   const at = $('#mpDelay').value === 'at', pad = n => String(n).padStart(2, '0'), day = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  // an event for a ride, by anyone; for a race, with its registration, by an organizer -- in the desktop app through the
-  // site's page, which a site a deploy behind does not take yet: the box then hidden and its hint saying so
-  const may = at && (mpKind() === 'ride' || (mpKind() === 'race' && mpOrganizes())), offered = may && !siteBehind('gather');
+  // an event for a ride or a workout together, by anyone; for a race, with its registration, by an organizer -- in the
+  // desktop app through the site's page, which a site a deploy behind does not take yet: the box then hidden and its
+  // hint saying so
+  const may = at && (mpKind() === 'ride' || mpKind() === 'plan' || (mpKind() === 'race' && mpOrganizes())), offered = may && !siteBehind('gather');
   $('#mpWhen').classList.toggle('hidden', !at); $('#mpEventL').classList.toggle('hidden', !offered); $('#mpEventHint').classList.toggle('hidden', !may);
   if (at && !$('#mpDate').value) { const d = new Date(Date.now() + 2 * MP_HOUR); $('#mpDate').value = day(d); $('#mpTime').value = pad(d.getHours()) + ':00'; }
   $('#mpDate').min = day(new Date()); $('#mpDate').max = day(new Date(Date.now() + 365 * 864e5));
@@ -398,6 +404,9 @@ function mpLineCard(route) {
 }
 // onto a ride's or race's line as its member -- joining it first when they are not one, a latecomer too
 async function mpJoinEnter(g) {
+  // a workout together rides the member's own workout: one not ready yet -- an intervals.icu workout still being
+  // read -- is said, as alone (js/events.js)
+  if ((g.kind || 'race') === 'plan' && planWaits()) { Folds.show($('#plIcuInfo')); $('#plIcuInfo').scrollIntoView({ block: 'center' }); return; }
   MP.refused.delete(g.id);
   if (!g.is_member && !mpRegistered(g)) { try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { mpFailed(e); return; } }
   mpEnter(g);
@@ -511,9 +520,11 @@ async function mpAddEvent() {
 }
 const LOCALES = { ru: 'ru-RU', kk: 'kk-KZ', en: 'en-GB' };
 // The event's type and discipline by the English names every database has them under (calendar's draft): a virtual
-// ride either way, a ride a coffee ride, a race a road race or a time trial by its mode
+// ride either way, a workout together a training too; a ride a coffee ride, a workout together road cycling's other, a
+// race a road race or a time trial by its mode
 const EVENT_TYPES = ['Virtual Ride'];
-const EVENT_DISCIPLINE = { ride: 'Coffee Ride', group: 'Road Race', itt: 'Individual Time Trial' };
+const EVENT_TYPES_PLAN = ['Virtual Ride', 'Training / Leisure Outing'];
+const EVENT_DISCIPLINE = { ride: 'Coffee Ride', plan: 'Other (Road Cycling)', group: 'Road Race', itt: 'Individual Time Trial' };
 // a race's registration as its event starts with it: men and women born from 1900 on, its laps, the women's bibs
 // and the men's -- each category as many riders as its bibs, the race all of them -- and a Strava link asked of each
 const RACE_LAPS = 3, FIRST_BIRTH_YEAR = 1900, RACE_BIBS = { women: [1, 99], men: [100, 999] };
@@ -555,7 +566,7 @@ function routeGpx(r) {
 // race in every language, the date of the start for the event's date, its type and discipline, the route's start
 // as its venue in the virtual world, the route's track; for a race its registration with men and women and the race it is to hold
 function sendEventDraft(r, g, at) {
-  const form = document.createElement('form'), race = (g.kind || 'race') === 'race';
+  const form = document.createElement('form'), race = (g.kind || 'race') === 'race', plan = g.kind === 'plan';
   form.method = 'post'; form.action = langPath(Records.me.event_draft_url); form.target = '_top';
   const put = (name, value) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = name; i.value = value; form.appendChild(i); };
   const pad = n => String(n).padStart(2, '0');
@@ -563,13 +574,14 @@ function sendEventDraft(r, g, at) {
   Object.keys(LOCALES).forEach(lang => {
     const v = eventWords(lang, r, g), words = race
       ? [t('ev.raceTitle', null, lang), t('ev.raceText', null, lang)]
+      : plan ? [t('ev.planTitle', null, lang), t('ev.planText', null, lang)]
       : [t('ev.rideTitle', null, lang), t('ev.rideText', null, lang)];
     put('title_' + lang, fillIn(words[0], v));
     // and its Discord room, its words the link, as a line of its own: the site takes it out when the room closes
     const room = g.discord_invite_url ? '<p><a href="' + escapeHTML(g.discord_invite_url) + '">' + escapeHTML(t('ev.discord', null, lang)) + '</a></p>' : '';
     put('description_' + lang, fillIn(words[1], v, escapeHTML) + room);
   });
-  EVENT_TYPES.forEach(n => put('event_type', n)); put('discipline', EVENT_DISCIPLINE[race ? g.mode : 'ride']);
+  (plan ? EVENT_TYPES_PLAN : EVENT_TYPES).forEach(n => put('event_type', n)); put('discipline', EVENT_DISCIPLINE[race ? g.mode : g.kind]);
   put('virtual_ride', g.id); // the ride or race the event is ridden in: its page opens it
   if (REPEAT) put('repeat', REPEAT.event); // the event it repeats: the site copies that by the rules of a repeat (#613)
   // its start in the virtual world, named after the route in each language, for the event's venue
@@ -579,7 +591,7 @@ function sendEventDraft(r, g, at) {
   // length and climb over it, and the day and time the site gives it at the event's place (calendar_app/ride_picture.py)
   const here = eventWords(LANG, r, g);
   put('picture_route', r.id); put('picture_language', LANG);
-  put('picture_title', fillIn(race ? t('ev.raceTitle') : t('ev.rideTitle'), here));
+  put('picture_title', fillIn(race ? t('ev.raceTitle') : plan ? t('ev.planTitle') : t('ev.rideTitle'), here));
   put('picture_facts', t('route.meta', { d: here.km, g: here.climb }));
   if (race) {
     const laps = RACE_LAPS, born = { birth_from: FIRST_BIRTH_YEAR, birth_to: new Date().getFullYear() };
@@ -689,7 +701,7 @@ function renderMP() {
   MP.online.forEach(p => {
     const el = document.createElement('span'); el.className = 'mp-chip';
     const held = heldOf(p.group_kind, p.group_mode);
-    const where = p.status === 'ride' ? (held === 'ride' ? t('where.ride') : held === 'itt' ? t('where.itt') : held ? t('where.group') : p.mode === 'free' ? t('where.free') : p.mode === 'plan' ? t('where.plan') : t('where.race')) + ': ' + routeName(p.route) : t('where.lobby');
+    const where = p.status === 'ride' ? (held === 'ride' ? t('where.ride') : held === 'plan' ? t('where.groupPlan') : held === 'itt' ? t('where.itt') : held ? t('where.group') : p.mode === 'free' ? t('where.free') : p.mode === 'plan' ? t('where.plan') : t('where.race')) + ': ' + routeName(p.route) : t('where.lobby');
     el.innerHTML = '<i></i><b></b><small></small>'; el.querySelector('i').style.background = hexs(mpColor(p.user_id));
     el.querySelector('b').textContent = p.name; el.querySelector('small').textContent = where;
     online.appendChild(el);
@@ -712,11 +724,11 @@ function renderMP() {
     }
     card.className = 'mp-group' + (g.is_member ? ' on' : '') + (g.id === LINKED ? ' linked' : '');
     if (g.id === LINKED && !MP.linkShown) { MP.linkShown = true; card.scrollIntoView({ block: 'center' }); } // what the link named
-    const ride = (g.kind || 'race') === 'ride';
+    const ride = (g.kind || 'race') === 'ride', plan = g.kind === 'plan', name = g.host.name;
     // a host whose account was deleted, none taking it on, is no one's (user 0): the card says so
-    const who = g.is_host ? (ride ? t('mp.yoursRide') : t('mp.yours'))
-      : !g.host.user_id ? (ride ? t('mp.hostGoneRide') : t('mp.hostGone'))
-      : ride ? t('mp.hostGathersRide', { name: g.host.name }) : t('mp.hostGathers', { name: g.host.name });
+    const who = g.is_host ? (ride ? t('mp.yoursRide') : plan ? t('mp.yoursPlan') : t('mp.yours'))
+      : !g.host.user_id ? (ride ? t('mp.hostGoneRide') : plan ? t('mp.hostGonePlan') : t('mp.hostGone'))
+      : ride ? t('mp.hostGathersRide', { name }) : plan ? t('mp.hostGathersPlan', { name }) : t('mp.hostGathers', { name });
     card.querySelector('b').textContent = who + ': ' + routeTitle(g);
     // a ride or race the member is in: the time left to its start, ticking each second, from the day they joined
     // its riders count down: its members -- a host of a race no event holds always one -- and an event's registered riders

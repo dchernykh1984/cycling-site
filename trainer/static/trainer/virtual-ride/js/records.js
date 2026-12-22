@@ -148,10 +148,10 @@ const Records = {
 // a demo ride's kilometres were not ridden: listed, never counted in the totals, as the site counts a member's
 // (trainer/records.py; the maintainer, 2026-12-09)
 function countRide(T, ride) { if (!ride.demo) { T.rides++; T.dist += ride.dist; T.gain += ride.gain; T.time += ride.time; } }
-// what a group ride was, as its card named it: a ride together, a time trial or a group race (a page saves each as a race)
-const heldOf = (kind, mode) => !kind ? undefined : kind === 'ride' ? 'ride' : mode === 'itt' ? 'itt' : 'group';
+// what a group ride was, as its card named it: a ride or a workout together, a time trial or a group race
+const heldOf = (kind, mode) => !kind ? undefined : kind === 'ride' || kind === 'plan' ? kind : mode === 'itt' ? 'itt' : 'group';
 // what a ride was, before its route in the history: a workout, a free ride, its group's kind; a race alone says nothing
-const histKind = h => h.kind === 'plan' ? t('hist.plan') : h.kind === 'free' ? t('hist.free') : h.held === 'ride' ? t('hist.ride')
+const histKind = h => h.held === 'plan' ? t('hist.groupPlan') : h.kind === 'plan' ? t('hist.plan') : h.kind === 'free' ? t('hist.free') : h.held === 'ride' ? t('hist.ride')
   : h.held === 'itt' ? t('hist.itt') : h.held === 'group' ? t('hist.group') : '';
 const routeName = id => (ROUTES.find(r => r.id === id) || { name: id }).name;
 // a group race in the language of the page when the page knows its route, else as its host named it
