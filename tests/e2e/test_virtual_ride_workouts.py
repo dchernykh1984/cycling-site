@@ -630,3 +630,39 @@ def test_the_step_s_buttons_stand_still_and_take_a_finger_on_a_phone_in_kazakh(p
     assert places[1:] == places[:1] * 2, seen["places"]
     assert seen["reach"] == [True, True], seen
     assert seen["page"] == size[0] and seen["right"] <= size[0], seen
+
+
+@pytest.mark.parametrize("size", [(768, 1024), (724, 1000)])
+@pytest.mark.django_db(transaction=True)
+def test_on_an_upright_tablet_the_step_s_plate_keeps_to_its_column_clear_of_the_steps_list(
+    page: Page, live_server, size
+):
+    """Between the steps' list and the map the column is 300 px wide: the widest time left -- a ramp's, with a
+    cadence, in Kazakh -- kept on one line beside the steps' buttons ran 14 px under the list (review, 2026-12-22); it
+    takes two lines there, the plate its size from step to step."""
+    _trainer_in_its_menu(page, live_server, "kk")
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.evaluate(
+        _STEPS.replace("steps: [{ min: 5, w: 120", "steps: [{ min: 12, w: 120").replace(
+            "{ min: 3, w: 250, w2: 250, cad: 95 }", "{ min: 10, w: 150, w2: 280, cad: 100 }"
+        )
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; cdT = -1; }")
+    _frames(page, 1)
+    seen = page.evaluate(
+        """() => { const at = s => { const r = document.querySelector(s).getBoundingClientRect();
+                       return [r.left, r.right, r.height].map(Math.round); };
+            const steps = [];
+            for (let k = 0; k < 3; k++) {
+                if (k) Work.next();
+                drawFrame(200);
+                const sub = document.querySelector('#tSub');
+                steps.push({ box: at('#target'), cut: sub.scrollWidth > sub.clientWidth });
+            }
+            return { steps, list: at('#planList'), column: at('#hudTop') };
+        }"""
+    )
+    box, list_, column = seen["steps"][0]["box"], seen["list"], seen["column"]
+    assert column[0] <= box[0] and box[1] <= column[1] and list_[1] <= box[0], seen
+    assert all(step == seen["steps"][0] for step in seen["steps"]) and not seen["steps"][0]["cut"], seen
