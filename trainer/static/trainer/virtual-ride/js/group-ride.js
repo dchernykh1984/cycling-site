@@ -172,7 +172,10 @@ let keptRideAt = 0;
 function mpKeepRide() {
   if (!groupRide || phase !== 'race' || !me || Date.now() - keptRideAt < KEEP_RIDE_MS) return;
   keptRideAt = Date.now();
-  const slot = { gid: groupRide.gid, uid: Records.me && Records.me.user_id, s: me.s, lap: me.lap, stats: me.stats, track: me.track, powerLog: me.powerLog, rr: me.rr, finishT: me.finishT, result: me.finishT != null ? world.result : null, stars: world.fair && world.fair.stars ? world.fair.starsGot : null };
+  const slot = { gid: groupRide.gid, uid: Records.me && Records.me.user_id, s: me.s, lap: me.lap, stats: me.stats, track: me.track, powerLog: me.powerLog, rr: me.rr, finishT: me.finishT, result: me.finishT != null ? world.result : null, stars: world.fair && world.fair.stars ? world.fair.starsGot : null,
+    // a workout together's own workout: on from its step and second, not over from its first (review, cycle 1)
+    work: rideMode === 'plan' ? { t: Work.t, idx: Work.idx, st: Work.st, sd: Work.sd, cue: Work.cue, ss: Work.ss, active: Work.active,
+      n: Work.steps.length, name: Work.name } : null };
   try { localStorage.setItem(RESUME_KEY, JSON.stringify(slot)); }
   catch (e) { try { localStorage.setItem(RESUME_KEY, JSON.stringify(Object.assign(slot, { rr: [] }))); } catch (e2) { mpForgetRide(); } }
 }
@@ -208,6 +211,8 @@ function mpResume(s) {
   // over at its line before the page went off (the maintainer, 2026-12-05: the rider cools down before saving it): its
   // result there, this browser's, else built from the time at the line the site kept -- another device knows no more of
   // the race -- and the cool-down goes on; finished anew, the race took the time the page came back at
+  // a workout together's place in its workout, this browser's, taken once the workout has started (startRace)
+  world.workBack = ours && kept.work ? kept.work : null;
   const finishT = ours && kept.finishT != null ? kept.finishT : groupRide.resumeFinishedS;
   if (finishT != null) { me.finishT = finishT; world.result = ours && kept.result ? kept.result : raceResult(); }
   me.s = s;
