@@ -287,8 +287,8 @@ gone from the ride; the bike's gears stay in its settings.
   the API); deleting the latest one writes the ride's copy from the latest one left, with a newer `saved_at`, and with
   none left the ride's value stays as it is.
 - **FR-712-051**: Training draws the weight log as a chart, from the release on; nothing older is invented. A member
-  with no entry is asked to confirm their weight -- one press logs the ride's current value -- and W/kg starts from
-  the first entry.
+  with no entry is asked to confirm their weight -- one press logs the ride's kept value; with no kept value (the ride
+  never saved one, so only its default would show) the member types it -- and W/kg starts from the first entry.
 
 ### Rides from services
 
