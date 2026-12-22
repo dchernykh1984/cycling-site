@@ -197,7 +197,8 @@ function updateHUD(inp, grade) {
     const all = [me].concat(bots).slice().sort((a, b) => (b.finishT != null ? 1e9 - b.finishT : b.s) - (a.finishT != null ? 1e9 - a.finishT : a.s));
     const from = clamp(all.indexOf(me) - 3, 0, Math.max(0, all.length - 7));
     const rows = boardRows(all, all.slice(from, from + 7), { P: inp.P || 0, cad: inp.cad != null ? inp.cad : null, hr: Sensors.hr() });
-    board.style.setProperty('--n', rows.n); $('#boardList').innerHTML = rows.html;
+    // the columns' count on the whole HUD: the table's width and the room a line said leaves it both read it
+    $('#hud').style.setProperty('--n', rows.n); $('#boardList').innerHTML = rows.html;
   }
   segHUD();
   // the figures fitted to their plates once a tick, after its writes: read in the middle, it took a layout pass of
