@@ -462,8 +462,8 @@ def _intervals(call, *args):
         raise HttpError(HTTPStatus.CONFLICT, str(exc)) from None
     except intervals.NotFoundError as exc:
         raise HttpError(HTTPStatus.NOT_FOUND, str(exc)) from None
-    except (intervals.NotRideableError, workouts.WorkoutError) as exc:
-        raise _refused(exc) from None
+    except (intervals.NotRideableError, workouts.WorkoutError, ZwoRefusedError) as exc:
+        raise _refused(exc) from None  # a workout its .zwo cannot hold says why, as its download does
     except intervals.IntervalsError as exc:
         raise HttpError(HTTPStatus.BAD_GATEWAY, str(exc)) from None
 

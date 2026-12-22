@@ -143,6 +143,16 @@ class SyncTests(ApiTestMixin, TestCase):
         again = self.post(f"{API}/intervals/fetch/5", {}, user=self.member)
         assert again.json()["id"] == brought.json()["id"]  # brought again: replaced, not doubled
 
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_workout_its_zwo_cannot_hold_is_refused_saying_why(self, request):
+        request.side_effect = self.route
+        mixed = Workout.objects.create(
+            owner=self.member, name="Mixed", date=timezone.localdate(),
+            steps=[{"kind": "power", "min": 5, "w": 150}, {"kind": "power", "min": 3, "pct": 105}],
+        )  # fmt: skip
+        refused = self.post(f"{API}/workouts/{mixed.pk}/intervals", {}, user=self.member)  # no FTP to turn the shares
+        assert refused.status_code == 422 and "FTP" in refused.json()["detail"]
+
     def test_without_intervals_icu_connected_the_reads_say_so(self):
         other = _user("other")
         answer = self.post(f"{API}/sync/week", {}, user=other)
