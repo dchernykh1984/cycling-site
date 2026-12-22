@@ -80,3 +80,22 @@ class ProfileNoticeTests(TestCase):
         answer = self.client.post(reverse("training_notice_seen"))
         assert answer.status_code == 302 and answer["Location"].endswith("#my-managers")
         assert reverse("training_notice_seen") not in self.client.get(profile).content.decode()
+
+
+def test_the_page_s_units_come_in_its_language():
+    # (review) "5 s", "152 bpm" and "W" stood in English beside "FTP now: 250 W" in Russian; an effort's lengths are
+    # said as the ride page says them
+    from django.utils import translation
+
+    from training.words import words
+
+    with translation.override("en"):
+        en = words()
+    with translation.override("ru"):
+        ru = words()
+    assert (en["w"], en["bpm"], en["len_s"], en["len_min"], en["len_h"]) == (
+        "W", "bpm", "%(seconds)s s", "%(minutes)s min", "%(hours)s h",
+    )  # fmt: skip
+    # Russian from code points: the source stays ASCII
+    watts, beats = "\u0412\u0442", "\u0443\u0434/\u043c\u0438\u043d"
+    assert (ru["w"], ru["bpm"], ru["len_s"]) == (watts, beats, "%(seconds)s \u0441")

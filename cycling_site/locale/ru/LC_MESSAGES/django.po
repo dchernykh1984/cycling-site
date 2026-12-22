@@ -4107,6 +4107,15 @@ msgstr "Настраивает заезд"
 msgid "Riding"
 msgstr "Едет"
 
+#: accounts/templates/accounts/profile.html:266
+#: accounts/templates/accounts/profile.html:276
+#: accounts/templates/accounts/profile.html:277
+#: accounts/templates/accounts/profile.html:278
+#: accounts/templates/accounts/profile.html:279
+msgctxt "watts"
+msgid "W"
+msgstr "Вт"
+
 #: accounts/templates/accounts/profile.html:301
 msgid ""
 "Strava is connected: every ride you finish on the virtual ride page goes "
@@ -8302,3 +8311,8 @@ msgstr "Ваш вес %(kg)s кг, как в виртуальном заезде
 #: training/words.py:115
 msgid "Yes, log it"
 msgstr "Да, записать"
+
+#: training/words.py:119
+msgctxt "heart rate"
+msgid "bpm"
+msgstr "уд/мин"

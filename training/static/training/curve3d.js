@@ -2,7 +2,8 @@
 // drawn on a canvas in a fixed slant -- the same numbers as the lines and the table beside it. Drawn at the size its box
 // shows, in the screen's own pixels, so its words keep their size on a phone and nothing is stretched on a desktop; the
 // newest year in front, all of it inside the canvas (review)
-window.drawCurve3d = function (canvas, years, lengths) {
+// units: { length(seconds), w } in the page's language
+window.drawCurve3d = function (canvas, years, lengths, units) {
   'use strict';
   var box = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   var w = Math.max(240, box.width), h = Math.max(160, box.height);
@@ -51,7 +52,7 @@ window.drawCurve3d = function (canvas, years, lengths) {
   lengths.forEach(function (s, i) {
     if (i % Math.ceil(lengths.length / 7)) return;
     var p = at(i, near, 0);
-    ctx.fillText(s < 60 ? s + 's' : s < 3600 ? (s / 60) + 'm' : (s / 3600) + 'h', p[0] - 8, p[1] + 16);
+    ctx.fillText(units.length(s), p[0] - 8, p[1] + 16);
   });
-  [0, 0.5, 1].forEach(function (f) { var p = at(0, near, top * f); ctx.fillText(Math.round(top * f) + ' W', 4, p[1] + 4); });
+  [0, 0.5, 1].forEach(function (f) { var p = at(0, near, top * f); ctx.fillText(Math.round(top * f) + ' ' + units.w, 4, p[1] + 4); });
 };
