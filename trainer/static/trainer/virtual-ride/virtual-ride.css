@@ -676,18 +676,20 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    than the room the table leaves on each side; with a segment's window on the left, moved and narrowed as measured
    in ru and kk from 1200x720 up. Last in the file, after the segment's own rules for the line. */
 @media (min-width:1200px) and (min-height:720px){
-  #toast{max-width:min(760px,calc(100% - 768px))}
-  #hud.seg-on #toast{left:calc(50% - 71px);max-width:min(760px,calc(100% - 650px))}
+  /* the table's own width as its rule has it, wider with each figure past two (js/board.js; --n on #hud): never less
+     room than before (review, #714) */
+  #toast{max-width:min(760px,calc(100% - max(768px, 2 * (min(360px + max(var(--n,2) - 2, 0) * 70px, 50vw - 310px) + 24px))))}
+  #hud.seg-on #toast{left:calc(50% - 71px);max-width:min(760px,calc(100% - 650px - 2 * max(min(360px + max(var(--n,2) - 2, 0) * 70px, 50vw - 310px) - 360px, 0px)))}
 }
 /* Several segments' windows in a row along the bottom (a desktop's, js/segments.js segRoom): the line said goes above
    their row, centred as with none -- beside it, it had no room left on a desktop with the table of riders nearby */
 #hud.seg-on.seg-many #toast{left:50%;max-width:min(760px,82%);bottom:calc(env(safe-area-inset-bottom,0px) + 100px + var(--seg-h,200px))}
 /* from 700 px tall, where a row of them begins (js/segments.js SEG_ONE_ONLY): from 720 alone, at 1200 x 700 it ran over
    the table's last rows (review, 2026-12-08) */
-@media (min-width:1200px) and (min-height:700px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - 768px))} }
+@media (min-width:1200px) and (min-height:700px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - max(768px, 2 * (min(360px + max(var(--n,2) - 2, 0) * 70px, 50vw - 310px) + 24px))))} }
 /* narrower, the table of riders nearby on the right reaches down to it: the line kept left of it (at 1024 x 768 it ran
    over the table's last rows, review 2026-12-08) */
-@media (max-width:1199px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - 520px))} }
+@media (max-width:1199px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - 520px - max(var(--n,2) - 2, 0) * 92px))} }
 /* the riders table's figures in the setup: a row a figure, its checkbox and, for an averaged one, what of it to show
    (js/board.js) */
 #boardFields{display:grid;gap:0;max-width:560px}

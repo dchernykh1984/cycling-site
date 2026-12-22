@@ -479,11 +479,21 @@ def test_a_segment_s_window_keeps_its_place_as_it_ends_where_the_next_begins(pag
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(
-    "size",
-    [{"width": 1024, "height": 768}, {"width": 1200, "height": 700}, {"width": 1280, "height": 640}],
-    ids=["1024", "1200x700", "short"],
+    "size, figures",
+    [
+        ({"width": 1024, "height": 768}, 2),
+        ({"width": 1200, "height": 700}, 2),
+        ({"width": 1280, "height": 640}, 2),
+        # the table wider with four figures (specs/714-board-fields): the line kept clear of it all the same (review)
+        ({"width": 1024, "height": 768}, 4),
+        ({"width": 1440, "height": 900}, 4),
+        ({"width": 1600, "height": 900}, 4),
+    ],
+    ids=["1024", "1200x700", "short", "1024-four", "1440-four", "1600-four"],
 )
-def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_screen_s_top(page: Page, live_server, size):
+def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_screen_s_top(
+    page: Page, live_server, size, figures
+):
     # (review, 2026-12-08) at 1024 x 768, and at 1200 x 700, the line said over a row of windows ran over the table of
     # riders nearby; on a screen under 700 px a row of them, and that line, reached the figures at its top: there one
     # window shows
@@ -493,6 +503,9 @@ def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_scre
     page.evaluate(_STUBS, {"route": "center", "segs": segs})
     page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
+    if figures == 4:
+        four = {"fields": {"power": True, "wkg": True, "gapT": True, "hr": True}}
+        page.evaluate("board => { settings.board = board; renderBoardFields(); }", four)
     page.evaluate("() => { settings.mode = 'race'; $('#bots').value = '6'; startRace(); }")
     page.wait_for_function("phase === 'countdown' && Segs.on.length === 3", polling=100)
     page.evaluate(
