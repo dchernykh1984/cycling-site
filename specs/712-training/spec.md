@@ -173,8 +173,12 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-012**: A workout is checked whole on save: at most 500 steps after its repeats, at most 6 hours, powers 1 to
   3000 W or 1 to 300% FTP, cadences 20 to 200 rpm, at most 200 cues of 200 characters; an error names the field and
   its limit.
-- **FR-712-013**: A dated workout is done once a ride with it is saved; missed when its day ends without one; planned
-  until then. Both the member and the coach see it.
+- **FR-712-013**: A workout's date is a calendar day of the member's own (no time zone kept): the day the page or the
+  ride shows. A dated workout is done once a ride with it is saved -- on its day or later, then "done late" -- or once
+  intervals.icu pairs one of the member's rides with it (the activity's `paired_event_id` is the workout's event);
+  missed when the reader's own today (the browser's date, sent with the read; the site's date when none is sent) is
+  past its day and it is not done; planned until then. An undated workout has no status, only how many times it was
+  ridden. Both the member and the coach see it.
 - **FR-712-014**: A coach gives a member a copy of one of their own workouts with a date; the copy is the member's.
 - **FR-712-015**: A workout downloads as .zwo and as .fit (a FIT workout file a bike computer loads). % FTP steps stay
   shares of FTP in both -- the FIT form's power targets take a share of FTP as they take watts -- so the device rides
