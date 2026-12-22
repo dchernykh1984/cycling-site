@@ -15,6 +15,7 @@ from accounts.models import ManagedMember, User
 from api.tests import ApiTestMixin
 from tests.test_virtual_ride_intervals import COUNTING_CACHE, _connected
 from trainer.models import VirtualRide
+from training.estimates import CP_SECONDS
 from training.models import FtpValue, ServiceRide, Workout
 
 API = "/api/v1/training"
@@ -80,6 +81,20 @@ class SyncTests(ApiTestMixin, TestCase):
         if path.endswith("/athlete/i42"):
             return _answer({"sportSettings": [{"types": ["Ride", "VirtualRide"], "ftp": 255}]})
         return _answer({}, 404)
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_member_s_first_week_read_estimates_against_the_ftp_it_brings(self, request):
+        # a hard hour with efforts of every length the estimate fits (CP 250 W, W' 20 kJ): intervals.icu's FTP, 255 W,
+        # is the member's first, kept before the week's rides are measured against it (review)
+        curve = {"secs": list(CP_SECONDS), "curves": [{"id": "i1", "watts": [250 + 20000 / s for s in CP_SECONDS]}]}
+
+        def answer(method, url, **kwargs):
+            return _answer(curve) if url.endswith("/activity-power-curves") else self.route(method, url, **kwargs)
+
+        request.side_effect = answer
+        assert self.post(f"{API}/sync/week", {}, user=self.member).status_code == 200
+        estimate = FtpValue.objects.get(user=self.member, kind="estimate")
+        assert (estimate.day, estimate.watts, estimate.proposed) == (timezone.localdate(), 250, True)
 
     @mock.patch("trainer.intervals.requests.request")
     def test_a_coach_reads_their_member_s_week_its_rides_and_ftp_kept_strava_s_and_runs_left_out(self, request):

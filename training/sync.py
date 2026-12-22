@@ -126,8 +126,8 @@ def _read(user, oldest: datetime.date, newest: datetime.date) -> dict:
         came, already = came + made, already + (not made)
         if made:
             new.append(ride)
-    _estimate_after(user, new)
-    return {"came": came, "already": already, "failed": failed, "connection": connection, "key": key}
+    # the rides it kept, for the caller to estimate from once it has what the estimate measures against (review)
+    return {"came": came, "already": already, "failed": failed, "connection": connection, "key": key, "new": new}
 
 
 def _held(user, what: str, window_s: int) -> None:
@@ -141,10 +141,14 @@ def week(user) -> dict:
     _held(user, "training-week", WEEK_WINDOW_S)
     today = timezone.localdate()
     found = _read(user, today - datetime.timedelta(days=WEEK_DAYS), today)
-    connection, key = found.pop("connection"), found.pop("key")
-    watts = intervals._ride_ftp(connection, key)
-    if watts:
-        ftp.service_ftp(user, watts, today)
+    connection, key, new = found.pop("connection"), found.pop("key"), found.pop("new")
+    try:
+        watts = intervals._ride_ftp(connection, key)
+        if watts:
+            ftp.service_ftp(user, watts, today)
+    finally:
+        # after intervals.icu's FTP is kept: a member's first read has it to measure the week's hard rides against
+        _estimate_after(user, new)
     return found
 
 
@@ -155,6 +159,7 @@ def year(user, which: int) -> dict:
     try:
         found = _read(user, datetime.date(which, 1, 1), datetime.date(which, 12, 31))
         connection, key = found.pop("connection"), found.pop("key")
+        _estimate_after(user, found.pop("new"))
         params = {"oldest": "1970-01-01", "newest": f"{which - 1}-12-31", "limit": 1}
         older = intervals._body(
             intervals._get(connection, key, f"/athlete/{connection.athlete_id}/activities", params=params), list
