@@ -36,7 +36,7 @@ const TEXT_EN = {
     "kit.diag": "Diagonals",
     "kit.dots": "Dots",
     "kit.wave": "Wave",
-    "sec.friends": "With friends",
+    "sec.friends": "Group rides",
     "sec.devices": "Devices and bike",
     "sec.graphics": "Graphics",
     "mode.raceBots": "Race against rivals",
