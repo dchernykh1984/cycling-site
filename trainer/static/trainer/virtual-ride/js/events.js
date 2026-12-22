@@ -43,6 +43,9 @@ $('#mpDiscord').addEventListener('change', e => { settings.discordRoom = e.targe
 $('#mpDelay').addEventListener('change', () => { renderWhen(); renderMP(); });
 $('#mpRaceMode').addEventListener('change', renderRaceOpts);
 $('#mpRaceDraft').addEventListener('change', renderRaceOpts); // categories riding apart need no gap between their starts
+// a workout together's workout -- each rider's own, or one for all -- kept with the settings
+$('#mpPlanFor').value = settings.mpPlanFor === 'all' ? 'all' : 'own';
+$('#mpPlanFor').addEventListener('change', e => { settings.mpPlanFor = e.target.value; saveSettings(); renderRaceOpts(); renderMP(); });
 renderWhen(); // a browser may bring a chosen date and time back with the page
 // когда шрифт загрузится, перерисовываем форму, чтобы надпись была нужным шрифтом
 try { document.fonts && document.fonts.ready.then(() => { if (!renderer) return; setPlayerChar(settings.char); setPreview(settings.char); }); } catch (e) {} // no 3D on this device: the page already said so
@@ -158,6 +161,17 @@ $('#stepBack').onclick = () => planStepBy(-1); $('#stepNext').onclick = () => pl
 const KEY_PLACES = { KeyW: 'w', KeyS: 's', KeyV: 'v', KeyP: 'p', BracketLeft: '[', BracketRight: ']' };
 const keyLetter = e => /^[a-z[\]]$/i.test(e.key) ? e.key.toLowerCase() : /^\p{L}$/u.test(e.key) ? KEY_PLACES[e.code] || null : null;
 window.addEventListener('keydown', e => {
+  // the window asking a workout together's FTP: Escape closes it, Enter in its field saves it, and Tab goes round it
+  // (aria-modal), as the calibration's does
+  if (!$('#ftpM').classList.contains('hidden')) {
+    if (e.key === 'Escape') mpCloseFtp();
+    else if (e.key === 'Enter' && document.activeElement === $('#ftpW')) { e.preventDefault(); mpSaveFtp(); }
+    else if (e.key === 'Tab') {
+      const keys = [$('#ftpW'), $('#btnFtpSave'), $('#btnFtpClose')], at = keys.indexOf(document.activeElement);
+      e.preventDefault(); keys[(at + (e.shiftKey ? keys.length - 1 : 1)) % keys.length].focus();
+    }
+    return;
+  }
   if (!$('#zeroM').classList.contains('hidden')) {
     if (e.key === 'Escape') Calib.close();
     // the window holds the focus (aria-modal): Tab goes round its buttons, not on to the page under it, where its

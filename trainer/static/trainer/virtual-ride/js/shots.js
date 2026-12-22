@@ -17,7 +17,7 @@ const Shots = { list: [], busy: false, saving: false, first: 0 };
 const PAINTER_SRC = 'vendor/html2canvas-pro/2.6.6/html2canvas-pro.min.js';
 // what a picture of the page leaves out: the flash, and what a ride hides -- the menu, the loading screen and the
 // windows, whose copies took most of a picture's time
-const UNDRAWN = new Set(['flash', 'menu', 'loading', 'pauseM', 'antM', 'zeroM', 'recM', 'resM']);
+const UNDRAWN = new Set(['flash', 'menu', 'loading', 'pauseM', 'antM', 'zeroM', 'ftpM', 'recM', 'resM']);
 let painter = null;
 
 // a snapshot is taken in a ride, its windows closed: the pause's and the results' are not the ride

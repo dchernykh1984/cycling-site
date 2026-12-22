@@ -126,6 +126,8 @@ function renderIcu() {
     : t('icu.picked', { name: Icu.plan.name, n: Icu.plan.steps.length, t: workoutLen(Icu.plan.steps) }) + (Icu.plan.ftp ? t('icu.ftp', { w: Icu.plan.ftp }) : ''))
     : chosen ? t('icu.picked', { name: chosen.name, n: chosen.steps.length, t: workoutLen(chosen.steps) }) + (chosen.ftp ? t('plan.ftpSite', { w: chosen.ftp }) : '') : '';
   renderPlanChart(); if (phase === 'menu') renderStartSum();
+  // block 3 says what a workout together's workout for all is: the one picked here (js/group-ride.js)
+  if (typeof renderRaceOpts === 'function') renderRaceOpts();
 }
 const icuName = id => { const w = (Icu.list || []).find(x => x.id === id); return w ? w.name : ''; };
 // the picked workout of the site's, as the ride rides it: its expanded steps, its name, which it is

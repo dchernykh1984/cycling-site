@@ -114,6 +114,12 @@
           <label class="mp-check hidden" id="mpRaceGhostsL"><input type="checkbox" id="mpRaceGhosts"><span data-t="mp.raceGhosts"></span></label>
           <p class="hint" data-t="mp.raceHint"></p>
         </div>
+        <!-- a workout together's workout: each rider's own, or one for all -- the one picked in block 2 -- its words
+             saying which, and a workout in watts warned of (specs/723-group-workouts) -->
+        <div class="mp-race-opts hidden" id="mpPlanOpts">
+          <label class="mp-field"><span data-t="mp.planFor"></span><select id="mpPlanFor"><option value="own" data-t="mp.planForOwn"></option><option value="all" data-t="mp.planForAll"></option></select></label>
+          <p class="hint" id="mpPlanForHint" role="status"></p>
+        </div>
         <p class="hint" id="mpHint" data-t="mp.hint"></p>
         </div>
         </div>
@@ -407,6 +413,18 @@
     <h3 id="zeroTitle"></h3>
     <p class="hint" id="zeroWhat" aria-live="polite"></p>
     <div class="row2"><button class="btn" id="btnZeroGo" type="button"></button><button class="btn" id="btnZeroClose" type="button" data-t="close"></button></div>
+  </div>
+</div>
+
+<!-- a workout together's one workout for all in shares of FTP, its rider with none: their FTP asked for, kept on the
+     site (specs/723-group-workouts) -->
+<div class="modal hidden" id="ftpM">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="ftpTitle" aria-describedby="ftpWhat">
+    <h3 id="ftpTitle" data-t="ftp.title"></h3>
+    <p class="hint" id="ftpWhat"></p>
+    <label class="mp-field"><span data-t="ftp.label"></span><input type="number" id="ftpW" min="30" max="1000" step="1" inputmode="numeric"></label>
+    <p class="hint warn hidden" id="ftpErr" role="alert"></p>
+    <div class="row2"><button class="btn" id="btnFtpSave" type="button" data-t="ftp.save"></button><button class="btn" id="btnFtpClose" type="button" data-t="close"></button></div>
   </div>
 </div>
 

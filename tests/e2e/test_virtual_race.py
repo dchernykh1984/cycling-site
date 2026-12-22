@@ -409,6 +409,94 @@ def test_a_workout_together_s_event_is_drafted_as_a_virtual_workout(page: Page, 
     assert fields == [["Virtual Ride", "Training / Leisure Outing"], ["Other (Road Cycling)"], True, []], fields
 
 
+# a workout of the member's own from Training, as the plan screen lists it (js/workouts.js Train.list)
+_OWN_WORKOUT = """watts => {
+    Records.me = Object.assign({}, Records.me, { authenticated: true });
+    Train.list = [{ id: 31, name: 'Sweet spot', steps: [{ min: 10, w: 150, cues: [] }], needs_ftp: false,
+                    in_watts: watts, ftp_w: 200, duration_s: 600, untimed: false }];
+    settings.planPick = { src: 'site', id: 31 }; renderIcu();
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_block_three_sets_a_workout_for_all_and_warns_of_one_in_watts(page: Page, live_server):
+    # the maintainer, 2026-12-23: the workout the organizer points to, one in watts warned of where it is gathered
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate("() => { MP.status = 'on'; }")
+    page.select_option("#mpPlanFor", "all")
+    hint = page.locator("#mpPlanForHint")
+    expect(hint).to_have_text(page.evaluate("t('mp.planForNone')"))
+    expect(hint).to_have_class(re.compile(r"\balert\b"))
+    page.evaluate(_OWN_WORKOUT, True)
+    expect(hint).to_have_text(page.evaluate("t('mp.planForWatts', { name: 'Sweet spot' })"))
+    expect(hint).to_have_class(re.compile(r"\balert\b"))
+    page.evaluate(_OWN_WORKOUT, False)
+    expect(hint).to_have_text(page.evaluate("t('mp.planForShares', { name: 'Sweet spot' })"))
+    expect(hint).not_to_have_class(re.compile(r"\balert\b"))
+    assert page.evaluate("mpRace({ start_in_s: 120 }).workout_id") == 31
+    page.select_option("#mpPlanFor", "own")
+    assert page.evaluate("mpRace({ start_in_s: 120 }).workout_id") is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_for_all_in_shares_asks_a_rider_without_ftp_for_theirs_and_then_starts(page: Page, live_server):
+    # the maintainer, 2026-12-23: the FTP asked for in a window, kept on the site; without it the workout waits
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(
+        """() => {
+            window.posted = null; const soon = new Date(Date.now() + 5e3).toISOString();
+            const asked = { id: 6, route: 'center', kind: 'plan', start_at: soon, host: { user_id: 2, name: 'Anna' },
+                            members: [], is_member: true, workout: { name: 'Sweet spot', steps: [], needs_ftp: true,
+                            ftp_w: null, in_watts: false } };
+            const ridden = Object.assign({}, asked, { workout: { name: 'Sweet spot', needs_ftp: false, ftp_w: 220,
+                            in_watts: false, steps: [{ min: 10, w: 132, cues: [] }] } });
+            MP.groups = [asked];
+            Site.post = async (path, body) => { if (path === '/training/ftp') window.posted = body; return {}; };
+            Site.get = async path => (path.startsWith('/groups/6') ? ridden : {});
+            mpEnter(asked);
+        }"""
+    )
+    expect(page.locator("#ftpM")).to_be_visible()
+    expect(page.locator("#ftpWhat")).to_have_text(page.evaluate("t('ftp.what', { name: 'Sweet spot' })"))
+    page.fill("#ftpW", "5")
+    page.click("#btnFtpSave")
+    expect(page.locator("#ftpErr")).to_have_text(page.evaluate("t('ftp.range', { lo: 30, hi: 1000 })"))
+    assert page.evaluate("window.posted") is None
+    page.fill("#ftpW", "220")
+    page.click("#btnFtpSave")
+    expect(page.locator("#ftpM")).to_be_hidden()
+    assert page.evaluate("window.posted") == {"ftp_w": 220}
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate("[groupRide.workout.ftp_w, Work.steps.length, Work.steps[0].w, Work.name]") == [
+        220,
+        1,
+        132,
+        "Sweet spot",
+    ]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_together_s_card_names_its_workout_for_all(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            const soon = new Date(Date.now() + 600e3).toISOString(), anna = { user_id: 7, name: 'Anna' };
+            MP.status = 'on';
+            MP.groups = [
+                { id: 1, route: 'center', start_at: soon, host: anna, members: [anna], kind: 'plan', mode: 'group',
+                  workout: { name: 'Sweet spot', steps: [], needs_ftp: false, ftp_w: 200, in_watts: false } },
+                { id: 2, route: 'center', start_at: soon, host: anna, members: [anna], kind: 'plan', mode: 'group' },
+            ];
+            renderMP();
+        }"""
+    )
+    cards = page.locator("#mpGroups .mp-group small")
+    expect(cards.nth(0)).to_contain_text(page.evaluate("t('mp.planAll', { name: 'Sweet spot' }).trim()"))
+    expect(cards.nth(1)).to_contain_text(page.evaluate("t('mp.planEach').trim()"))
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_workout_together_starts_at_its_group_s_start_not_with_the_pedals(page: Page, live_server):
     # a workout alone waits for the pedals; one together waited for them too, and its rider set off before the others
