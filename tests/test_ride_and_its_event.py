@@ -17,7 +17,7 @@ from accounts.models import User
 from api.endpoints import virtual_ride
 from calendar_app import schedule
 from calendar_app.models import Competition
-from registrations.tests import make_open_competition, make_user
+from registrations.tests import make_category, make_open_competition, make_registration, make_user
 from tests.language_urls import in_language
 from trainer.models import GroupRide
 
@@ -282,3 +282,48 @@ class RemovedRideTests(PairTestCase):
     def test_an_event_whose_ride_is_gone_opens_none(self):
         event = make_open_competition(submitted_by=self.host, virtual_ride=999999)
         self.assertIsNone(schedule.page_ride(event))
+
+
+class LeavingWhileCancelledTests(TransactionTestCase):
+    def test_a_rider_leaving_a_race_its_host_cancels_at_that_moment_meets_no_deadlock(self):
+        host, rider = _member("host", User.Role.ORGANIZER), _member("rider")
+        event = make_open_competition(submitted_by=host)
+        category = make_category(event, "Open", laps=1, bib_from=11, bib_to=20, order=0)
+        make_registration(event, user=rider, category=category, first_name="Rider", last_name="Rider")
+        maker = Client()
+        maker.force_login(host)
+        made = maker.post(
+            f"{API}/groups", {"route": "granfondo", "start_in_s": 600, "competition_id": event.pk}, "application/json"
+        )
+        race = made.json()["id"]
+        leaver = Client()
+        leaver.force_login(rider)
+        self.assertEqual(leaver.post(f"{API}/groups/{race}/join").status_code, 200)
+        held, go = threading.Event(), threading.Event()
+        ending = virtual_ride._ending_event
+        answers = []
+
+        def ending_then_hold(group):
+            found = ending(group)
+            held.set()
+            go.wait(timeout=10)  # the cancel holding the event's row
+            return found
+
+        def call(client, path):
+            try:
+                answers.append(client.post(path).status_code)
+            finally:
+                connections.close_all()
+
+        with mock.patch.object(virtual_ride, "_ending_event", side_effect=ending_then_hold):
+            first = threading.Thread(target=call, args=(maker, f"{API}/groups/{race}/cancel?delete_event=true"))
+            first.start()
+            self.assertTrue(held.wait(timeout=10))
+            second = threading.Thread(target=call, args=(leaver, f"{API}/groups/{race}/leave"))
+            second.start()
+            second.join(timeout=1)
+            go.set()
+            first.join(timeout=10)
+            second.join(timeout=10)
+        self.assertNotIn(500, answers)
+        self.assertEqual(len(answers), 2)
