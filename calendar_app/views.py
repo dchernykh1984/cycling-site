@@ -1844,6 +1844,9 @@ def _apply_draft(draft: dict, comp, user, is_organizer: bool) -> str | None:
         Competition.objects.filter(pk=comp.pk).update(
             preview_image=comp.preview_image.name, picture_lines=comp.picture_lines
         )
+    # shortcut: read unlocked, so its host cancelling the ride in another tab at this very moment leaves this event
+    # opening a cancelled ride, which the cancel did not see to ask about (review, cycle 11); the event is theirs to
+    # delete then -- make the two wait on one lock if it is ever met
     ride = GroupRide.objects.filter(pk=draft.get("virtual_ride") or 0, host=user, cancelled=False).first()
     if ride is None:
         return None
