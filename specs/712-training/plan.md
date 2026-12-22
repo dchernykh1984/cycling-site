@@ -200,8 +200,9 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   steps other than the built-in example's -- whose one home moves to `own_plan.EXAMPLE` with the editor gone (a test
   pins it to the page's old `defaultPlan()` steps; the page keeps only the chainrings' and cassette's defaults) --
   become "My plan" (source own_plan, unique per owner), and `training.OwnPlanMoved(user)` records that it ran, so a
-  deleted "My plan" is never made again and the settings blob is never written. The chainrings and the cassette stay
-  in `settings.plan`. A guest's plan is not converted (a guest has no training).
+  deleted "My plan" is never made again and the settings blob is never written. The page never removes
+  `settings.plan.steps` -- they are the conversion's source, read whenever it runs. The chainrings and the cassette
+  stay in `settings.plan`. A guest's plan is not converted (a guest has no training).
 - **Weight (FR-712-050)**: `PUT /virtual-ride/settings` whose `mass` differs from the kept copy's appends (or
   replaces that day's) `WeightEntry` -- a first save carrying the page's default 75 kg with no kept copy logs nothing;
   Training's form writes the entry, `TrainerSettings.data["mass"]` and a new `saved_at`, so the page takes the copy
