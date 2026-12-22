@@ -61,6 +61,11 @@ def test_a_gear_step_goes_free_with_its_cadence_and_its_gear_said():
 
 def _fit_steps(data):
     """The workout_step messages' (duration ms, target type, low, high) of a file the site's FIT writer made."""
+    return [(v.get(2), v[3], v.get(5), v.get(6)) for v in _fit_messages(data)]
+
+
+def _fit_messages(data):
+    """The workout_step messages of a file the site's FIT writer made, each as its fields' values by number."""
     assert data[8:12] == b".FIT" and struct.unpack("<H", data[-2:])[0] == _crc(data[:-2])
     body, at, shapes, steps = data[14:-2], 0, {}, []
     while at < len(body):
@@ -79,7 +84,7 @@ def _fit_steps(data):
             values[num] = int.from_bytes(raw, "little") if size in (1, 2, 4) else raw
             at += size
         if number == 27:
-            steps.append((values[2], values[3], values.get(5), values.get(6)))
+            steps.append(values)
     return steps
 
 
@@ -99,3 +104,36 @@ def test_the_fit_file_lays_out_blocks_and_gives_a_free_step_its_cadence():
         fit("Gears", [{"kind": "repeat", "times": 2, "steps": [{"kind": "gear", "min": 1, "f": 1, "r": 3, "cad": 85}]}])
     )
     assert rows == [(60000, 3, 85, 85), (60000, 3, 85, 85)]
+
+
+# As training_plan_generator keeps them (the maintainer, 2026-12-22)
+GENERATOR_LIKE = [
+    {"kind": "power", "min": 10, "w": 130, "w_hi": 170, "role": "warmup", "name": "Easy spin"},
+    {"kind": "power", "dist_m": 1000, "w": 200, "w_hi": 240, "role": "interval", "name": "1 km build"},
+    {"kind": "power", "min": 8, "w": 260, "w_hi": 300, "cad": 88, "cad_hi": 92, "hr": 155, "hr_hi": 165},
+    {"kind": "free", "open": True, "hr": 110, "hr_hi": 130, "role": "rest", "name": "Active recovery"},
+    {"kind": "power", "min": 5, "w": 90, "w_hi": 120, "role": "cooldown"},
+]
+
+
+def test_the_fit_file_keeps_parts_names_ranges_heart_rate_metres_and_open_steps():
+    warm, build, effort, rest, cool = _fit_messages(fit("3x8", GENERATOR_LIKE))
+    assert warm[7] == 2 and warm[0].rstrip(b"\0") == b"Easy spin" and (warm[5], warm[6]) == (1130, 1170)
+    assert (build[1], build[2], build[7]) == (1, 100000, 5)  # 1000 m in centimetres; an interval
+    # two targets at most, power before heart rate before cadence
+    assert (effort[3], effort[5], effort[6], effort[19], effort[21], effort[22]) == (4, 1260, 1300, 1, 255, 265)
+    assert effort[7] == 0  # no part said: active
+    assert rest[1] == 5 and 2 not in rest and (rest[3], rest[5], rest[6]) == (1, 210, 230) and rest[7] == 1
+    assert cool[7] == 3
+
+
+def test_the_zwo_holds_a_range_s_middle_an_untimed_step_as_five_minutes_and_says_the_name_and_heart_rate():
+    data = zwo("3x8", GENERATOR_LIKE, ftp=None)
+    text = data.decode()
+    assert '<Warmup Duration="600" PowerLow="1.5" PowerHigh="1.5"' in text  # 150 W of the file's own 100
+    assert '<SteadyState Duration="300" Power="2.2"' in text  # the 1000 m step, its range's middle
+    assert 'Cadence="90"' in text and 'message="HR 155-165 bpm"' in text
+    assert '<FreeRide Duration="300"' in text and 'message="Active recovery - HR 110-130 bpm"' in text
+    parsed = zwo_reader.parse(data, None)  # and the site's own reader takes it
+    assert [s["duration_s"] for s in parsed["steps"]] == [600, 300, 480, 300, 300]
+    assert parsed["steps"][0]["power_w"] == 150 and parsed["steps"][4]["power_w"] == 105
