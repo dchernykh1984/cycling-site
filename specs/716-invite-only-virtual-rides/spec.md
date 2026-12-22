@@ -1,0 +1,177 @@
+# Feature Specification: A closed event's virtual rides and races stay with the people it is open to
+
+**Feature Branch**: `716-invite-only-virtual-rides`
+
+**Created**: 2026-12-22
+
+**Status**: Decided with the maintainer on 2026-12-22; built in the same pull request
+
+**Input**: Issue #716. Check that the virtual rides and races of invite-only events are seen only by the people
+who may open the event, not by everyone; where that is not so, fix it.
+
+## What the code did (main at 74f97f16d)
+
+- A race with protocols (`GroupRide.competition`) followed its event already: `_shown` in
+  `api/endpoints/virtual_ride.py` kept the lobby's list, a link, joining, leaving, cancelling, the wind, the start
+  line and the results to whoever may open the event, the race's host and its riders
+  (`tests/test_virtual_race.py`). Protocols follow their event as well (`protocols/access.py`, `shows_protocols`).
+- A ride or race an event's page opens (`Competition.virtual_ride`: an event made from a ride gathered on the
+  trainer page, a quick repeat's ride) was everybody's: `_shown` read `GroupRide.competition` alone, and a ride
+  together has none. An invite-only event's ride was listed in every member's lobby, opened by its link and joined
+  by anyone.
+- The lobby's list of who is on the page (`online` of `POST /api/v1/virtual-ride/presence`) told every member each
+  rider's ride or race -- its id, kind and mode --, a closed one's too: "Group race: Granfondo".
+- A ride together rides with the free riders on its route (`trainer/live.py`, `riders_beside`): an invite-only
+  event's ride was seen on the road, and drafted, by anyone riding free there.
+- The participants' rating counts invite-only events (decided in #436), and a person's card named each race's event,
+  with its link, to everyone: the closed event's title, its day, the place and the field.
+- An invite-only event took no race with protocols: `race.can_tie` asked for a public event, and
+  `GET /api/v1/virtual-ride/events` listed public ones.
+
+## Clarifications
+
+### Session 2026-12-22
+
+- Q: The participants' rating counts invite-only events, and a card names them to everyone. -> A: They count as
+  before; a card names such a race's event only to a reader who may open it. Anyone else reads "A closed event",
+  with no link; the day, the place in the field and the score stay.
+- Q: A closed event's ride together rides with everyone on its route. -> A: Apart, as a race does: its riders see
+  one another alone, and nobody else sees them.
+- Q: A race with protocols for an invite-only event? -> A: Yes, in this change. Its organizer makes one (an admin
+  for any); only the people the event is open to see it. No Discord room is opened for it: a channel on the club's
+  server is seen by everyone there.
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - A closed event's ride is not in a stranger's lobby (Priority: P1)
+
+An organizer gathers a ride together on the trainer page and makes an invite-only event from it, for their own
+riders. A member the event is not open to must not find the ride.
+
+**Independent Test**: a ride an invite-only event's page opens; a member not let into the event asks for the
+lobby, the ride's link, joining it, its line and its results.
+
+**Acceptance Scenarios**:
+
+1. **Given** a ride an invite-only event's page opens, **When** a member the event is not open to opens the
+   lobby (`GET /groups`, `groups` of `POST /presence`), **Then** the ride is not listed.
+2. **Given** the same member, **When** they open the ride's link, join it, step onto its line, leave it or read
+   its results, **Then** each answers 404, as for a ride that is not there.
+3. **Given** the ride's host, a rider in it, the event's organizer, an admin, or a member let into the event (its
+   invitation link opened, or registered for it), **Then** they see and join the ride as before.
+4. **Given** the event is made invite-only after the ride was gathered, **Then** the next answer already leaves
+   the ride out for a stranger; made open again, the ride is everybody's again.
+
+---
+
+### User Story 2 - The list of who is on the page keeps a closed ride to itself (Priority: P1)
+
+**Acceptance Scenarios**:
+
+1. **Given** a member riding a closed ride or race, **When** a member it is not shown to reads who is on the
+   page, **Then** they see the rider on their route with no ride or race named -- `group_id`, `group_kind` and
+   `group_mode` empty, the page saying "Race" as for a race alone.
+2. **Given** a member it is shown to, **Then** the list names it as before.
+
+---
+
+### User Story 3 - A closed ride together rides apart (Priority: P1)
+
+**Acceptance Scenarios**:
+
+1. **Given** a closed ride together on a route and a member riding free on the same route, **Then** neither sees
+   the other on the road.
+2. **Given** two riders of the closed ride, **Then** they see one another.
+3. **Given** a ride together no closed event holds, **Then** it rides with the free riders on its route as before.
+
+---
+
+### User Story 4 - An organizer makes a race with protocols for their invite-only event (Priority: P2)
+
+**Acceptance Scenarios**:
+
+1. **Given** an organizer's invite-only event, published, not over and registering on the site, **When** they open
+   the trainer's race form, **Then** the event is offered (`GET /events`) and a race is made for it
+   (`POST /groups` with `competition_id`).
+2. **Given** that race, **Then** only its host, its riders and the people the event is open to see it (Story 1).
+3. **Given** "Create a Discord room" ticked for it, **Then** the race is made without a room, and the answer's
+   `discord_note` says why; Discord is not asked.
+4. **Given** a hidden event, **Then** it still takes no race.
+
+---
+
+### User Story 5 - A person's card names a closed race only to who may open it (Priority: P2)
+
+**Acceptance Scenarios**:
+
+1. **Given** a person rated from an invite-only event's race, **When** a reader the event is not open to reads
+   their card (`/ratings/participants/<key>/`), **Then** that race is "A closed event": its day, its place of the
+   field and its score, no title and no link.
+2. **Given** the same through the API (`GET /api/v1/ratings/participants/{key}`, `/participants/mine`), **Then**
+   its `competition_id` is null.
+3. **Given** a reader the event is open to, **Then** the card names it and links it as before.
+
+### Edge Cases
+
+- A ride both an open published event and a closed one hold is announced to everyone by the open one: it is
+  everybody's.
+- A closed event not published yet (pending, rejected) shows its ride to its host and riders alone, as a race of
+  an unpublished event is shown today.
+- A hidden event closes its ride as an invite-only one does: only the people who may see a hidden event (admins)
+  see it.
+- A deleted event holds nothing: its ride is as if no event held it -- a race with protocols stays its host's,
+  named after no event, as before.
+- A replaced invitation link: who opened the old one stays let in (the event's own rule, `CompetitionInvite`), and
+  so sees its ride.
+- A Discord room opened before its event was closed stays: a channel on the club's server cannot be shown to some
+  of its members alone. Not in scope.
+- The rating's filter of places lists the places of closed events' races: they count. Not in scope.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: The events that hold a ride or race are the one it is raced for (`GroupRide.competition`) and those
+  whose page opens it (`Competition.virtual_ride`), not deleted. A ride or race is **closed** when one of them is
+  invite-only or hidden and none is published and open to everyone (`trainer/live.py`: `closed_rides`,
+  `is_closed`).
+- **FR-002**: A closed ride or race is shown to its host, its riders, and whoever may see one of its events
+  published (approved, not deleted, `can_see`); anything else as before -- a race with protocols to whoever may
+  see its event, a ride no event closes to everyone (`_shown`).
+- **FR-003**: Shown covers the lobby's list, a link, joining, leaving, cancelling, the wind, the start line and the
+  results: a member it is not shown to gets 404 for each, as for a ride that is not there.
+- **FR-004**: The list of who is on the page names a rider's ride or race (`group_id`, `group_kind`,
+  `group_mode`) only to a member it is shown to; to anyone else those are null.
+- **FR-005**: A closed ride together rides apart: its riders see their ride alone, and a free rider sees no closed
+  ride's riders.
+- **FR-006**: A race with protocols may be tied to an event approved, not deleted and not hidden -- an invite-only
+  one too -- not over and registering on the site, by its organizer or an admin (`race.can_tie`);
+  `GET /api/v1/virtual-ride/events` lists such events.
+- **FR-007**: No Discord room is opened for a closed ride or race: `POST /groups` with `discord_room` makes it
+  without one and says why in `discord_note`.
+- **FR-008**: The participants' rating counts invite-only events as before. A person's card names a race's event
+  -- its title and link -- only to a reader who may see it in a listing (`listed_for`); anyone else reads
+  "A closed event". The API gives such a race's `competition_id` as null.
+- **FR-009**: Each check is made when asked: closing or opening an event changes the next answer.
+
+### Key Entities
+
+- **GroupRide**: a ride together or a race on the trainer; `competition` -- the event a race with protocols is
+  raced for.
+- **Competition**: `invite_only`, `is_hidden`, `virtual_ride` -- the ride its page opens.
+- **LiveRider**: a member on the trainer page; `group` -- the ride or race they are in.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Each of FR-002 to FR-008 has a test that fails without its change
+  (`tests/test_closed_virtual_rides.py`, `tests/test_virtual_race.py`, `tests/test_ratings_participant_pages.py`).
+- **SC-002**: The role matrix (`tests/test_role_matrix.py`) pins who finds an invite-only event's ride in the lobby.
+- **SC-003**: `specs/site/site-shell.md` and `specs/site/ratings.md` say what the code does.
+
+## Assumptions
+
+- An event's invitation is its own rule (`calendar_app/visibility.py`): opening its link or being registered
+  lets a member in; this change reads it and does not change it.
+- Watching another member ride (#715) and the riders' table (#714) come later and read the same rule.
