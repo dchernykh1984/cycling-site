@@ -159,9 +159,11 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-003**: The site owner adds, edits and removes ready workouts on Training itself -- the workout editor with
   the group, the test rule and the name, the description and every cue's text in ru, kk and en -- and through the API;
   nobody else changes them. A removed one is hidden, not erased (constitution IX).
-- **FR-712-004**: Every member with a mentor is told once, on Training and beside the mentor in the profile, that the
-  mentor now handles their training too, and that ending the mentorship ends it. The texts that describe the
-  mentorship say "registrations, photos and training".
+- **FR-712-004**: Every member with a mentor is told, on Training and beside the mentor in the profile, that the mentor
+  now handles their training too, and that ending the mentorship ends it -- until the member closes the notice (one
+  press, in either place, closes both; `POST /api/v1/training/notice/seen` too). A mentorship begun after the release
+  says so in its own consent and needs no notice. The texts that describe the mentorship say "registrations, photos and
+  training".
 
 ### Workouts
 

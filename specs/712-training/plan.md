@@ -169,7 +169,9 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   (`js/site.js` takes a newer `saved_at`).
 - **Saving a ride**: the ride posts `workout_id` / `ready_id`; the server keeps them, writes `peak_20m_hr` with the
   peaks, then runs estimates (FTP, threshold HR, test rule) in the same request.
-- **Coach notice (FR-712-004)**: a `seen_training_notice` mark per managed link; shown until dismissed or seen once.
+- **Coach notice (FR-712-004)**: `ManagedMember.training_told` (false for every link accepted before the release, true
+  for later ones, whose consent page names training); shown on Training and in the profile while any of the member's
+  links is false; closing it in either place, or `POST /notice/seen`, sets all the member's links true.
 
 ## Research
 
