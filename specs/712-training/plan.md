@@ -82,7 +82,8 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
 - **Workout**: `owner` FK user (cascade), `author` FK user (set null), `changed_by` FK user (set null), `changed_at`,
   `created_at`, `name` (120), `date` (null), `sport` FK `DisciplineCategory` (null, protect), `steps` JSON,
   `cues` JSON, `source` (composed / ready / intervals / own_plan), `ready` FK ReadyWorkout (null, set null),
-  `intervals_event_id` (null), `uid` (UUID, the intervals.icu event's uid). Index (`owner`, `date`).
+  `intervals_event_id` (null), `uid` (UUID, the intervals.icu event's uid). Index (`owner`, `date`); unique (`owner`)
+  where `source = own_plan`.
 - **ReadyWorkout**: `group` (ftp_test / base / cadence_gears), `name` ru/kk/en, `description` ru/kk/en, `steps` JSON,
   `cues` JSON with `text_ru/kk/en`, `test_rule` (none / ramp_1m_75 / twenty_95 / two_by_eight_90), `order`, `active`.
 - **FtpValue**: `user`, `at`, `watts`, `kind` (estimate / test / service / accepted), `source` (site / intervals),
@@ -121,7 +122,7 @@ any step `cad`. Cues: `{"at_s": 30, "text": "..."}` relative to the workout's st
 
 Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (dated
 for eight days from `oldest`, and undated), `GET /workouts/{id}` (expanded steps in watts with the FTP used),
-`GET /ready`, `GET /ready/{id}`, `GET /ftp`.
+`GET /ready`, `GET /ready/{id}`, `GET /ftp`; and `PUT /own-plan`, the one write (idempotent, FR-712-033).
 
 ## Algorithms
 
@@ -152,9 +153,11 @@ for eight days from `oldest`, and undated), `GET /workouts/{id}` (expanded steps
   list; "Ready workouts" opens a grouped list; the own plan's editor (`renderPlanEditor`) and its controls leave the
   menu; the bike's chainrings and cassette controls stay where the bike's settings are.
 - **The own plan (FR-712-033)**: the page converts it, where the example already lives (`defaultPlan()`): on its first
-  signed-in load whose kept plan has steps other than the example's and no `plan.moved`, it creates the workout "My
-  plan" (`POST /virtual-ride/training/workouts`, source own_plan) and marks `plan.moved`; the chainrings and the
-  cassette stay in `settings.plan`. A guest's plan is not converted (a guest has no training).
+  signed-in load whose kept plan has steps other than the example's and no `plan.moved`, it sends the steps to
+  `PUT /virtual-ride/training/own-plan` and marks `plan.moved`; the server makes "My plan" (source own_plan) only if
+  the member has none -- a unique constraint on (`owner`) where `source = own_plan` -- and answers the one there is, so a
+  second device or a settings save that failed after it makes no second one. The chainrings and the cassette stay in
+  `settings.plan`. A guest's plan is not converted (a guest has no training).
 - **Weight (FR-712-050)**: `PUT /virtual-ride/settings` whose `mass` differs from the kept copy's appends (or
   replaces that day's) `WeightEntry` -- a first save carrying the page's default 75 kg with no kept copy logs nothing;
   Training's form writes the entry, `TrainerSettings.data["mass"]` and a new `saved_at`, so the page takes the copy
