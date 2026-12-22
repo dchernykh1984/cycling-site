@@ -1765,8 +1765,10 @@ def cancel_group(request, group_id: int, delete_event: bool = False):
             HTTPStatus.FORBIDDEN, _("Only who may edit the event can cancel its last ride: the event goes with it.")
         )
     if ending is not None and not delete_event:
-        asked = _('Cancelling it deletes the event "%(title)s" from the calendar: it is its last ride.')
-        raise HttpError(HTTPStatus.PRECONDITION_REQUIRED, asked % {"title": ending.title})
+        # the question the page puts to its host, in the page's language (X-Page-Language), the event named in it
+        with _in_page_language(request):
+            asked = _('Cancelling it deletes the event "%(title)s" from the calendar: it is its last ride.')
+            raise HttpError(HTTPStatus.PRECONDITION_REQUIRED, asked % {"title": ending.title})
     group.cancelled = True
     group.save(update_fields=["cancelled"])
     if ending is not None:
