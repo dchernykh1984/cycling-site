@@ -122,6 +122,7 @@ any step `cad`. Cues: `{"at_s": 30, "text": "..."}` relative to the workout's st
 | `GET/POST /weight`, `DELETE /weight/{id}` | member (mentor reads) |
 | `POST /sync/week`, `POST /sync/all` | member, mentor for them |
 | `GET /progress`, `GET /records` | member, mentor |
+| `POST /notice/seen` | the member (closes the mentor notice, FR-712-004) |
 
 Ride side (`/api/v1/virtual-ride/training/`, `virtual_ride_auth`, the app token reaches it): `GET /workouts` (the
 dated ones from yesterday on, and the undated), `GET /workouts/{id}` (expanded steps in watts with the FTP used),

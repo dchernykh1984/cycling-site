@@ -3,7 +3,8 @@
 Order of work; each line is one commit or a few. [P] parts can go in any order inside their phase.
 
 ## Phase 1 -- the app and its data
-- T001 `training` app, its models and migration (Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide)
+- T001 `training` app, its models and migration (Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide);
+  `accounts.ManagedMember.training_told` (false for links accepted before the release)
 - T002 VirtualRide: `workout`, `ready_workout`, `peak_20m_hr`; written on save with the peaks
 - T003 `training/access.py`: whose training a reader sees and changes (the member and their mentor, nobody else); role matrix
 - T004 `training/steps.py`: validation, repeats, % FTP to watts, limits; unit tests
@@ -17,7 +18,9 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T011 ready workouts (read; owner writes; take); tests
 - T012 FTP, threshold HR, weight; tests
 - T013 progress and records; tests
-- T014 `/api/v1/virtual-ride/training/` reads for the ride; the ride's save takes workout / ready ids and runs estimates
+- T014 `/api/v1/virtual-ride/training/` reads for the ride and `PUT /own-plan` (idempotent); the ride's save takes
+  workout / ready ids, writes `started_at` and `peak_20m_hr`, runs estimates; the ride's results say why a test
+  proposed no FTP
 
 ## Phase 3 -- intervals.icu
 - T020 sync: week and all (sums, peaks, Strava skipped), dedup; recorded answers in tests
@@ -29,7 +32,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T031 Plan: the list, statuses, the editor (steps, repeats, cues), take a ready workout, copy to a member, services row
 - T031b the owner's editor of ready workouts: the same editor with group, test rule and three languages for name,
   description and cue texts; hide and show
-- T032 Progress: FTP W and W/kg with proposals and accept, threshold HR, weight with its form, weekly volume, calories
+- T032 Progress: FTP W and W/kg with proposals and accept, threshold HR, weight with its form, weekly volume, calories;
+  "Fetch the whole history" with its line about the past years' curves
 - T033 Records: route bests, peaks, year curves 2D and 3D, tables
 - T034 profile: the virtual ride section becomes a summary with a link; mentorship texts
 
