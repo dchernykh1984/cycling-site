@@ -247,7 +247,9 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-041**: A new estimate or test result more than 1% from the accepted FTP is proposed, up or down; the member
   or their coach accepts it. Until one is accepted, intervals.icu's FTP, if connected, is the starting value: the
   ride uses it, estimates are measured against it, and it is never written as accepted. With no FTP accepted, a test's
-  result is proposed whatever it is; estimates are proposed only against the accepted FTP or the starting value.
+  result is proposed whatever it is; estimates are proposed only against the accepted FTP or the starting value. One
+  proposal waits at a time: a newer estimate or test result replaces the one waiting, which is kept in the history but
+  can no longer be accepted.
 - **FR-712-042**: FTP from another service within 10% of the site's latest estimate is shown on the FTP chart as a
   point marked with its source; further off, it is not shown.
 - **FR-712-043**: A hard ride of the site's own with heart rate updates the threshold heart rate estimate -- 95% of the
