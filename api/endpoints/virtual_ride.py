@@ -670,14 +670,31 @@ def _sees_event(user, competition: Competition) -> bool:
     )
 
 
-def _shown(group: GroupRide, user) -> bool:
-    """A race an event holds is the business of whoever may open the event, its host and its riders; any other race is
-    everybody's. A lobby lists, a link opens and joining takes only a race shown to the member: one whose event they
-    cannot open would send them to register on a page that does not open for them."""
-    event = group.competition
-    if event is None or group.host_id == user.pk:
+def _shown(group: GroupRide, user, closed: bool | None = None) -> bool:
+    """A ride or race an event holds is the business of whoever may open the event, its host and its riders; any other
+    is everybody's. The events that hold it are the one it is raced for and those whose page opens it: an invite-only
+    event made from a ride gathered on the page kept it in every lobby (specs/716-invite-only-virtual-rides). A closed
+    one (live.closed_rides; ``closed`` when the caller asked for many at once) is shown to whoever may open one of its
+    events; a race with protocols otherwise to whoever may open its event. A lobby lists, a link opens and joining
+    takes only a race shown to the member: one whose event they cannot open would send them to register on a page
+    that does not open for them."""
+    if group.host_id == user.pk:
         return True
-    return any(m.user_id == user.pk for m in group.memberships.all()) or _sees_event(user, event)
+    closed = live.is_closed(group) if closed is None else closed
+    event = group.competition
+    if event is None and not closed:
+        return True
+    if any(m.user_id == user.pk for m in group.memberships.all()):
+        return True
+    if closed:
+        return any(_sees_event(user, held) for held in live.events_of(group))
+    return event is not None and _sees_event(user, event)
+
+
+def _shown_among(groups: list[GroupRide], user) -> list[GroupRide]:
+    """The rides and races of ``groups`` shown to the member (_shown): which are closed asked once for them all."""
+    closed = set(live.closed_rides().filter(pk__in=[g.pk for g in groups]).values_list("pk", flat=True))
+    return [g for g in groups if _shown(g, user, g.pk in closed)]
 
 
 def _event_out(competition: Competition, registered: bool) -> RaceEventOut:
@@ -1479,7 +1496,7 @@ def keep_settings(request, payload: TrainerSettingsIn):
 
 @router.get("/groups", response=list[GroupOut], auth=virtual_ride_auth, summary="Group races open to join")
 def list_groups(request):
-    groups = [g for g in live.open_groups() if _shown(g, request.auth)]
+    groups = _shown_among(live.open_groups(), request.auth)
     registered = race.registered_for(request.auth, {g.competition_id for g in groups if g.competition_id})
     return [_group_out(g, request.auth, registered) for g in groups]
 
@@ -1884,7 +1901,7 @@ def presence(request, payload: PresenceIn):
     # riding, the lobby is not drawn; on a race's line before its start, the race alone -- its host may change its wind
     listed = []
     if not riding:
-        listed = [g for g in live.open_groups(now) if _shown(g, request.auth)]
+        listed = _shown_among(live.open_groups(now), request.auth)
     elif me_row.group_id is not None:
         listed = [g for g in live.open_groups(now, pk=me_row.group_id) if g.start_at > now]
     registered = race.registered_for(request.auth, {g.competition_id for g in listed if g.competition_id})

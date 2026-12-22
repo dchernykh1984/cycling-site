@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from calendar_app.models import Competition
+from calendar_app.visibility import public_events
 
 from . import race
 from .models import GroupRide, GroupRideMember, LiveRider, VirtualRide
@@ -66,6 +67,23 @@ def online(now=None):
 def events_of(group: GroupRide):
     """The events the race is ridden in: the one it holds the timing of, and those made from it on the page."""
     return Competition.objects.filter(Q(virtual_races=group) | Q(virtual_ride=group.pk)).distinct()
+
+
+def _held_by(events) -> Q:
+    """The rides and races ``events`` hold: the one each is raced for, and the one each one's page opens."""
+    return Q(competition__in=events) | Q(pk__in=events.filter(virtual_ride__isnull=False).values("virtual_ride"))
+
+
+def closed_rides():
+    """The rides and races an invite-only or hidden event holds and no event published for everybody announces: theirs
+    alone whom one of those events is open to (specs/716-invite-only-virtual-rides, FR-001). Asked each time, so an
+    event closed or opened changes the next answer."""
+    closing = Competition.objects.filter(Q(invite_only=True) | Q(is_hidden=True), is_deleted=False)
+    return GroupRide.objects.filter(_held_by(closing)).exclude(_held_by(public_events()))
+
+
+def is_closed(group: GroupRide) -> bool:
+    return closed_rides().filter(pk=group.pk).exists()
 
 
 def zone_of(group: GroupRide, default=None):
