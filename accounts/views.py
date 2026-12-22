@@ -31,7 +31,7 @@ from accounts.access import (
     redirect_to_profile_for_email_confirmation,
 )
 from accounts.forms import PrivacyConsentForm
-from accounts.models import User, VirtualMember
+from accounts.models import ManagedMember, User, VirtualMember
 from cycling_site.skins import registry
 from cycling_site.typed_date import TypedDateField, TypedDateInput
 
@@ -225,6 +225,10 @@ def _managing_context(request, user):
         if live
         else "",
         "managers": list(managing.managers(user)),
+        # the one-time line that a mentor handles training too (Training, FR-712-004)
+        "training_untold": ManagedMember.objects.filter(
+            member=user, accepted_at__isnull=False, training_told=False
+        ).exists(),
         "waiting": list(managing.waiting(user)),
         "members": list(managing.members(user)),
     }

@@ -4,14 +4,21 @@ while there is anybody, right after the card of the people the reader handles (t
 {% if managing.managers %}
 {% section_open SECTIONS.MY_MANAGERS as open %}
 <details class="card mb-4 managing cabinet-section" id="{{ SECTIONS.MY_MANAGERS }}" data-section="{{ SECTIONS.MY_MANAGERS }}"{% if open %} open{% endif %}>
-    <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Who may manage my registrations and photos" %}</h2> <span class="badge bg-secondary">{{ managing.managers|length }}</span></summary>
+    <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Who may manage my registrations, photos and training" %}</h2> <span class="badge bg-secondary">{{ managing.managers|length }}</span></summary>
     <div class="card-body">
+        {% comment %}Once, for the mentors the member had before Training came (FR-712-004): closed here or on Training.{% endcomment %}
+        {% if managing.training_untold %}
+        <div class="alert alert-info d-flex flex-wrap gap-2 align-items-start" role="status">
+            <div class="flex-grow-1">{% blocktrans %}Your mentor now handles your training too, besides your registrations and photos: they plan your workouts and see your progress and records. If you do not want that, end the mentorship in your profile.{% endblocktrans %}</div>
+            <form method="post" action="{% url 'training_notice_seen' %}" class="m-0">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Got it" %}</button></form>
+        </div>
+        {% endif %}
         <ul class="list-group">
             {% for row in managing.managers %}
             <li class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
                 <span>{{ row.manager.public_display_name }}{% if not row.accepted_at %} <span class="badge bg-warning text-dark">{% trans "Waiting for confirmation" %}</span>{% endif %}</span>
                 <form method="post" action="{% url 'account_managing_leave' row.manager_id %}"
-                      {% if row.accepted_at %}onsubmit="return confirm('{% filter escapejs %}{% trans "Take back this person's right to manage your registrations and photos?" %}{% endfilter %}')"{% endif %}>
+                      {% if row.accepted_at %}onsubmit="return confirm('{% filter escapejs %}{% trans "Take back this person's right to manage your registrations, photos and training?" %}{% endfilter %}')"{% endif %}>
                     {% csrf_token %}
                     {% if row.accepted_at %}{% trans "Remove" context "a person from a list" as act %}{% else %}{% trans "Withdraw" as act %}{% endif %}
                     <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ act }}: {{ row.manager.public_display_name }}">{{ act }}</button>

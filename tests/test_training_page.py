@@ -68,3 +68,15 @@ class TrainingPageTests(TestCase):
         self.client.force_login(self.member)
         self.client.get(reverse("training_plan"))
         assert OwnPlanMoved.objects.filter(user=self.member).exists()
+
+
+class ProfileNoticeTests(TestCase):
+    def test_the_profile_tells_the_member_once_beside_their_mentor_and_closes_it_there(self):
+        member, mentor = _user("member"), _user("mentor")
+        ManagedMember.objects.create(manager=mentor, member=member, accepted_at=timezone.now(), training_told=False)
+        self.client.force_login(member)
+        profile = reverse("account_profile")
+        assert reverse("training_notice_seen") in self.client.get(profile).content.decode()
+        answer = self.client.post(reverse("training_notice_seen"))
+        assert answer.status_code == 302 and answer["Location"].endswith("#my-managers")
+        assert reverse("training_notice_seen") not in self.client.get(profile).content.decode()
