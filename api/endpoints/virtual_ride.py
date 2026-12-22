@@ -1727,6 +1727,10 @@ def leave_group(request, group_id: int):
     if opened.mode == GroupRide.Mode.ITT and opened.start_at <= timezone.now():
         raise HttpError(HTTPStatus.CONFLICT, _("This group race has already started"))
     with transaction.atomic():
+        # the event before the race, in the order a cancel and a join take them: the other way round, a leave and a
+        # cancel at once each held what the other waited for (review, cycle 7)
+        if opened.competition_id is not None:
+            Competition.objects.select_for_update().filter(pk=opened.competition_id).first()
         group = GroupRide.objects.select_for_update().get(pk=group_id)
         gone = GroupRideMember.objects.filter(group=group, user=request.auth).first()
         if group.competition_id is not None and gone is not None and gone.bib and gone.registration_id:
