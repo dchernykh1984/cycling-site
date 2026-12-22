@@ -30,10 +30,18 @@ class ApiTest(_World):
         self.assertEqual(card["standings"][0]["races"][0]["place"], 1)
         self.assertEqual(self.client.get("/api/v1/ratings/participants/u0").status_code, HTTPStatus.NOT_FOUND)
 
-    def test_a_card_gives_a_closed_event_s_id_only_to_whom_it_is_open(self):
+    def test_a_card_and_the_list_give_a_closed_event_s_id_only_to_whom_it_is_open(self):
         # specs/716-invite-only-virtual-rides, FR-008: it counts, its id null to a reader the event is not open to
         event = self._race(["Ann Bell", "Bob Card"], invite_only=True)
         ann = self.riders["Ann Bell"]
+        asked = {"group": self.road_group.pk, "sex": "M"}
+
+        def lasts(**reader):
+            rows = self.client.get("/api/v1/ratings/participants", asked, **reader).json()["rows"]
+            return {row["last_competition_id"] for row in rows}
+
+        self.assertEqual(lasts(), {None})
+        self.assertEqual(lasts(**_bearer(self.riders["Bob Card"])), {event.pk})
 
         def raced(answer):
             return [race["competition_id"] for standing in answer.json()["standings"] for race in standing["races"]]
