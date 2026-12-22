@@ -53,11 +53,12 @@ def whole(value: Any) -> Any:
 
 def _number(step: dict, key: str, where: str, low: float, high: float, whole: bool = False) -> float:
     value = step.get(key)
-    # NaN and Infinity, which a JSON body may carry, are no numbers here (review)
+    # NaN and Infinity, which a JSON body may carry, are no numbers here (review) -- a float's test alone: an integer
+    # of hundreds of digits is a number, past every limit, and too big for a float
     if (
         isinstance(value, bool)
         or not isinstance(value, int | float)
-        or not math.isfinite(value)
+        or (isinstance(value, float) and not math.isfinite(value))
         or (whole and value != int(value))
     ):
         raise StepsError(f"{where}.{key}: a number from {low} to {high} is needed")

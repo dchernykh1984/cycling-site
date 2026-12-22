@@ -109,6 +109,8 @@ def test_a_refusal_names_the_file_s_own_place_of_its_step_and_workout():
         ({**EXAMPLE, "steps": [{**once, "count": 101}]}, ".steps[0].count: 1 to 100 times"),
         ({**EXAMPLE, "name": "x" * 121}, ".name: 1 to 120 characters"),
         ({**EXAMPLE, "description": "x" * 5001}, '"3x8 Cycling Intervals".description: at most 5000'),
+        ({**EXAMPLE, "steps": [{**hard, "duration_seconds": 10**400}]}, ".steps[0].duration_seconds: at most"),
+        ({**EXAMPLE, "steps": [{**hard, "targets": [{"type": "power", "low": 10**400, "high": 10**400}]}]}, ".w: from"),
     ):
         with pytest.raises(plan_file.PlanFileError, match=re.escape(said)):
             plan_file.parse(bad)

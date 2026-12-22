@@ -11,6 +11,7 @@ member's own FTP rides it.
 from __future__ import annotations
 
 import datetime
+import math
 from typing import Any
 
 from django.db import transaction
@@ -22,6 +23,10 @@ from .models import DESCRIPTION_LENGTH, NAME_LENGTH, Workout
 #: the file's own word for a bike workout (training_plan_generator's SUPPORTED_SPORTS): the site rides only these
 CYCLING = "cycling"
 MAX_WORKOUTS = 200
+
+
+# more seconds or metres than any step of the site's limits has, refused before they are divided
+_NO_STEP_IS_LONGER = 10**7
 
 
 class PlanFileError(ValueError):
@@ -84,7 +89,10 @@ def _length(raw: dict, where: str) -> dict:
     length, seconds = raw.get("duration_type", "time"), raw.get("duration_seconds")
     if length == "open":
         return {"open": True}
+    # a number a step's limits can say no to: not NaN, nor one too big to divide (review)
     if length in ("time", "distance") and isinstance(seconds, int | float) and not isinstance(seconds, bool):
+        if (isinstance(seconds, float) and not math.isfinite(seconds)) or abs(seconds) > _NO_STEP_IS_LONGER:
+            raise PlanFileError(f"{where}.duration_seconds: at most {_NO_STEP_IS_LONGER}")
         return {"min": seconds / 60} if length == "time" else {"dist_m": workout_steps.whole(seconds)}
     raise PlanFileError(f"{where}.duration_seconds: seconds, metres, or an open step")
 
