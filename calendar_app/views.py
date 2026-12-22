@@ -1686,8 +1686,7 @@ class SubmitDraftView(ParticipantRequiredMixin, View):
         ride = drafts.ride_of(request.user, request.POST.get("virtual_ride"))
         # a ride has one event at most (specs/716-invite-only-virtual-rides): the one it has opens in place of a second
         if (held := drafts.event_of(ride)) is not None:
-            messages.info(request, _("This ride already has its event."))
-            return redirect(held.get_absolute_url())
+            return _to_the_rides_event(request, held)
         if ride:
             draft["virtual_ride"] = ride
             # its day where its venue is, not the member's browser's: gathered at UTC+1 for 01:00 in Almaty, the
@@ -1798,6 +1797,13 @@ class DraftPictureView(ParticipantRequiredMixin, View):
         if data is None:
             raise Http404
         return HttpResponse(data, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
+def _to_the_rides_event(request, held):
+    """The event a draft's ride already has, in place of a second (specs/716-invite-only-virtual-rides); the virtual
+    ride's page for its author when they may not open it -- one an admin hid --, saying the same."""
+    messages.info(request, _("This ride already has its event."))
+    return redirect(held.get_absolute_url() if can_open(request.user, held) else reverse("virtual_ride"))
 
 
 def _race_not_held(comp) -> str:
@@ -2088,8 +2094,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         if held is None and clash is not None:
             raise clash
         request.session.pop(EVENT_DRAFT, None)
-        messages.info(request, _("This ride already has its event."))
-        return redirect(held.get_absolute_url())
+        return _to_the_rides_event(request, held)
 
     def _publishes(self, source) -> bool:
         """Whether the form's save publishes the event at once: an organizer's own, not a copy of someone else's nor

@@ -522,6 +522,27 @@ class VirtualRaceDraftTests(TestCase):
         Competition.objects.filter(pk=held.pk).update(is_deleted=True)
         self.assertNotIn(f"/calendar/{held.pk}/", self.draft(virtual_ride=str(ride.pk)).url)
 
+    def test_a_ride_s_event_its_author_may_not_open_sends_them_back_to_the_virtual_ride(self):
+        # a participant's event an admin hid opens for nobody but the admins: not a 404 for its author (review, cycle 4)
+        member = User.objects.create_user(
+            username="part", email="part@example.com", password="Pass1234!", role=User.Role.PARTICIPANT
+        )
+        ride = self.race(host=member, kind=GroupRide.Kind.RIDE)
+        hidden = Competition.objects.create(
+            title_ru="Hidden",
+            date_start=_upcoming(),
+            status=Competition.Status.APPROVED,
+            is_hidden=True,
+            submitted_by=member,
+            virtual_ride=ride.pk,
+        )
+        self.client.force_login(member)
+        answer = self.draft(virtual_ride=str(ride.pk))
+        self.assertEqual(answer.status_code, 302)
+        self.assertIn("/virtual-ride/", answer.url)
+        self.assertNotIn(f"/calendar/{hidden.pk}/", answer.url)
+        self.assertIn(gettext("This ride already has its event."), [str(m) for m in get_messages(answer.wsgi_request)])
+
     def test_an_event_made_for_the_ride_in_another_tab_meanwhile_opens_in_place_of_the_form_s(self):
         ride = self.race()
         self.draft(virtual_ride=str(ride.pk), registration="1")
