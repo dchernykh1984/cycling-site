@@ -1,15 +1,19 @@
 """A workout's steps (FR-712-011, FR-712-012): checked whole on save, and expanded into the steps the virtual ride rides
-(js/ride.js Work: ``{min, w, w2, cad}`` for power, ``{min, f, r, cad}`` for a gear) with the cues at their seconds from
-the workout's start.
+(js/ride.js Work: ``{w, w2, cad}`` for power, ``{f, r, cad}`` for a gear, with the step's length and its cues).
 
-A step is one of ``power`` (``w`` watts or ``pct`` of FTP), ``ramp`` (``from`` and ``to``, each ``{"w": ..}`` or
-``{"pct": ..}``), ``free``, ``gear`` (``f`` and ``r``, the chainring and sprocket numbers) -- each with ``min``, its
-length in minutes, an optional ``cad`` and its own ``cues`` (``at_s`` seconds into the step, ``text``, or for a ready
-workout ``text_ru``/``text_kk``/``text_en``) -- or ``repeat``, ``times`` over its ``steps``, one level deep.
+A step is one of ``power`` (``w`` watts or ``pct`` of FTP, a range up to ``w_hi`` or ``pct_hi``), ``ramp`` (``from``
+and ``to``, each ``{"w": ..}`` or ``{"pct": ..}``), ``free``, ``gear`` (``f`` and ``r``, the chainring and sprocket
+numbers) -- or ``repeat``, ``times`` over its ``steps``, one level deep. A step lasts ``min`` minutes, ``dist_m``
+metres, or is ``open``: until the rider goes on to the next (a ramp runs over minutes). Any step may ask for a cadence
+(``cad``, up to ``cad_hi``) and a heart rate (``hr``, up to ``hr_hi``), the ride showing them without driving the
+trainer by them; say its ``role`` -- ``warmup``, ``interval``, ``rest`` or ``cooldown``, as training_plan_generator
+and the FIT form name a step's part -- and its ``name``; and carry its own ``cues`` (``at_s`` seconds into the step,
+``text``). A ready workout's names and cue texts are ``name_ru``/``_kk``/``_en`` and ``text_ru``/``_kk``/``_en``.
 """
 
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 #: The ride keeps six hours of track, and its engine 500 steps (trainer/zwo.py): a workout longer is refused
@@ -17,14 +21,19 @@ MAX_SECONDS = 6 * 3600
 MAX_STEPS = 500
 MAX_CUES = 200
 MAX_CUE_CHARS = 200
+MAX_NAME_CHARS = 80
 WATTS = (1, 3000)
 PCT = (1, 300)
 CADENCE = (20, 200)
+HEART_RATE = (20, 250)
+DISTANCE_M = (10, 200_000)
 REPEATS = (2, 100)
 CHAINRINGS = (1, 3)
 SPROCKETS = (1, 15)
 LANGUAGES = ("ru", "kk", "en")
 KINDS = ("power", "ramp", "free", "gear", "repeat")
+ROLES = ("warmup", "interval", "rest", "cooldown")
+DURATIONS = ("min", "dist_m", "open")
 
 
 class StepsError(ValueError):
@@ -40,22 +49,53 @@ def _number(step: dict, key: str, where: str, low: float, high: float, whole: bo
     return value
 
 
-def _target(value: Any, where: str) -> None:
-    if not isinstance(value, dict) or len(value) != 1 or not ({"w", "pct"} & value.keys()):
+def _range(holder: dict, key: str, where: str, bounds: tuple[float, float], whole: bool = True) -> None:
+    """A value and, if given, the top of its range (``key`` + ``_hi``) no lower than it."""
+    low, high = bounds
+    _number(holder, key, where, low, high, whole=whole)
+    top = f"{key}_hi"
+    if top in holder and _number(holder, top, where, low, high, whole=whole) < holder[key]:
+        raise StepsError(f"{where}.{top}: from {key} to {high}")
+
+
+def _target(value: Any, where: str, ranged: bool = False) -> None:
+    keys = [key for key in ("w", "pct") if isinstance(value, dict) and key in value]
+    if len(keys) != 1 or (not ranged and len(value) != 1):
         raise StepsError(f"{where}: watts (w) or a share of FTP (pct) is needed")
-    if "w" in value:
-        _number(value, "w", where, *WATTS, whole=True)
-    else:
-        _number(value, "pct", where, *PCT)
+    other = "pct_hi" if keys[0] == "w" else "w_hi"
+    if other in value:
+        raise StepsError(f"{where}.{other}: a range's top is in its bottom's unit ({keys[0]}_hi)")
+    _range(value, keys[0], where, WATTS if keys[0] == "w" else PCT, whole=keys[0] == "w")
+
+
+def _words(holder: dict, key: str, where: str, limit: int, needed: bool) -> None:
+    """Words of one language (``key``) or of each (``key_ru``...), 1 to ``limit`` characters."""
+    texts = [holder[k] for k in (key, *(f"{key}_{lang}" for lang in LANGUAGES)) if k in holder]
+    if (needed and not texts) or not all(isinstance(t, str) and t.strip() and len(t) <= limit for t in texts):
+        raise StepsError(f"{where}.{key}: words of 1 to {limit} characters")
+
+
+def _duration(step: dict, where: str) -> None:
+    given = [key for key in DURATIONS if key in step]
+    if len(given) != 1:
+        raise StepsError(f"{where}: one of min, dist_m and open is needed")
+    if given[0] == "min":
+        _number(step, "min", where, 1 / 60, MAX_SECONDS / 60)
+    elif given[0] == "dist_m":
+        _number(step, "dist_m", where, *DISTANCE_M, whole=True)
+    elif step["open"] is not True:
+        raise StepsError(f"{where}.open: true is needed")
+    if step["kind"] == "ramp" and given[0] != "min":
+        raise StepsError(f"{where}.min: a ramp runs over minutes")
 
 
 def _check_step(step: Any, where: str) -> None:
     if not isinstance(step, dict) or step.get("kind") not in KINDS[:-1]:
         raise StepsError(f"{where}.kind: one of power, ramp, free, gear")
-    _number(step, "min", where, 1 / 60, MAX_SECONDS / 60)
+    _duration(step, where)
     kind = step["kind"]
     if kind == "power":
-        _target({k: step[k] for k in ("w", "pct") if k in step} or None, where)
+        _target({k: step[k] for k in ("w", "pct", "w_hi", "pct_hi") if k in step}, where, ranged=True)
     elif kind == "ramp":
         _target(step.get("from"), where + ".from")
         _target(step.get("to"), where + ".to")
@@ -63,8 +103,17 @@ def _check_step(step: Any, where: str) -> None:
         _number(step, "f", where, *CHAINRINGS, whole=True)
         _number(step, "r", where, *SPROCKETS, whole=True)
         _number(step, "cad", where, *CADENCE, whole=True)
-    if "cad" in step and kind != "gear":
-        _number(step, "cad", where, *CADENCE, whole=True)
+    if "cad" in step or "cad_hi" in step:
+        _range(step, "cad", where, CADENCE)
+    if "hr" in step or "hr_hi" in step:
+        _range(step, "hr", where, HEART_RATE)
+    if "role" in step and step["role"] not in ROLES:
+        raise StepsError(f"{where}.role: one of {', '.join(ROLES)}")
+    _words(step, "name", where, MAX_NAME_CHARS, needed=False)
+    _check_cues(step, where)
+
+
+def _check_cues(step: dict, where: str) -> None:
     cues = step.get("cues", [])
     if not isinstance(cues, list):
         raise StepsError(f"{where}.cues: a list is needed")
@@ -72,10 +121,8 @@ def _check_step(step: Any, where: str) -> None:
         here = f"{where}.cues[{k}]"
         if not isinstance(cue, dict):
             raise StepsError(f"{here}: a cue is needed")
-        _number(cue, "at_s", here, 0, step["min"] * 60)
-        texts = [cue.get(key) for key in ("text", *(f"text_{lang}" for lang in LANGUAGES)) if key in cue]
-        if not texts or not all(isinstance(t, str) and t.strip() and len(t) <= MAX_CUE_CHARS for t in texts):
-            raise StepsError(f"{here}.text: words of 1 to {MAX_CUE_CHARS} characters")
+        _number(cue, "at_s", here, 0, step["min"] * 60 if "min" in step else MAX_SECONDS)
+        _words(cue, "text", here, MAX_CUE_CHARS, needed=True)
 
 
 def flatten(steps: Any) -> list[dict]:
@@ -107,7 +154,7 @@ def check(steps: Any) -> None:
     laid = flatten(steps)
     if len(laid) > MAX_STEPS:
         raise StepsError(f"steps: at most {MAX_STEPS} after the repeats, not {len(laid)}")
-    if sum(step["min"] * 60 for step in laid) > MAX_SECONDS + 1e-6:
+    if total_seconds(steps) > MAX_SECONDS + 1e-6:
         raise StepsError(f"steps: at most {MAX_SECONDS // 3600} hours after the repeats")
     if sum(len(step.get("cues", [])) for step in laid) > MAX_CUES:
         raise StepsError(f"steps.cues: at most {MAX_CUES} after the repeats")
@@ -122,44 +169,97 @@ def needs_ftp(steps: list) -> bool:
     return False
 
 
-def _watts(target: dict, ftp: int | None) -> int | None:
-    if "w" in target:
-        return int(target["w"])
-    return None if ftp is None else round(target["pct"] * ftp / 100)
+def _watts(target: dict, ftp: int | None, key: str = "") -> int | None:
+    if f"w{key}" in target:
+        return int(target[f"w{key}"])
+    return None if ftp is None else round(target[f"pct{key}"] * ftp / 100)
 
 
-def _cue_text(cue: dict, language: str) -> str:
+def _said(holder: dict, key: str, language: str) -> str:
+    """The words of ``key`` in one language: its own, else the language asked for, else the first there is."""
     return (
-        cue.get("text")
-        or cue.get(f"text_{language}")
-        or next((cue[f"text_{lang}"] for lang in LANGUAGES if cue.get(f"text_{lang}")), "")
+        holder.get(key)
+        or holder.get(f"{key}_{language}")
+        or next((holder[f"{key}_{lang}"] for lang in LANGUAGES if holder.get(f"{key}_{lang}")), "")
     )
 
 
+def one_language(steps: list, language: str) -> list:
+    """The steps with each name and cue in one language, as a member's own workout keeps them (FR-712-022)."""
+    out = copy.deepcopy(steps)
+    for step in flatten(out):
+        for holder, key in ((step, "name"), *((cue, "text") for cue in step.get("cues", []))):
+            words = _said(holder, key, language)
+            for lang in LANGUAGES:
+                holder.pop(f"{key}_{lang}", None)
+            if words:
+                holder[key] = words
+    return out
+
+
+def _power(step: dict, ftp: int | None) -> dict:
+    low = _watts(step, ftp)
+    high = _watts(step, ftp, "_hi") if "w_hi" in step or "pct_hi" in step else low
+    if low is None or high is None:
+        raise StepsError("an FTP is needed for a share of it")  # expand() greys such a workout before it gets here
+    middle = round((low + high) / 2)  # a range is held at its middle, as other trainers hold it
+    return {"w": middle, "w2": middle, **({"w_lo": low, "w_hi": high} if high != low else {})}
+
+
+def _ridden(step: dict, ftp: int | None, language: str) -> dict:
+    kind, cad = step["kind"], int(step["cad"]) if step.get("cad") else None
+    if kind == "gear":
+        out: dict[str, Any] = {"f": int(step["f"]), "r": int(step["r"]), "cad": cad}
+    elif kind == "power":
+        out = {**_power(step, ftp), "cad": cad}
+    elif kind == "ramp":
+        out = {"w": _watts(step["from"], ftp), "w2": _watts(step["to"], ftp), "cad": cad}
+    else:
+        out = {"w": None, "w2": None, "cad": cad}
+    out.update({key: step[key] for key in (*DURATIONS, "cad_hi", "hr", "hr_hi", "role") if key in step})
+    name = _said(step, "name", language)
+    if name:
+        out["name"] = name
+    out["cues"] = [{"at_s": cue["at_s"], "text": _said(cue, "text", language)} for cue in step.get("cues", [])]
+    return out
+
+
 def expand(steps: list, ftp: int | None, language: str = "en") -> dict:
-    """The steps the ride rides, in watts with ``ftp`` where a step is a share of it, and the cues at their seconds from
-    the start. With no FTP and a share among them, ``needs_ftp`` and no steps: the ride greys the workout."""
+    """The steps the ride rides, in watts with ``ftp`` where a step is a share of it, each with its cues at their
+    seconds into it. With no FTP and a share among them, ``needs_ftp`` and no steps: the ride greys the workout."""
     if ftp is None and needs_ftp(steps):
-        return {"steps": [], "cues": [], "needs_ftp": True, "ftp_w": None}
-    ridden, cues, at = [], [], 0.0
-    for step in flatten(steps):
-        kind, minutes = step["kind"], step["min"]
-        if kind == "gear":
-            out = {"min": minutes, "f": int(step["f"]), "r": int(step["r"]), "cad": int(step["cad"])}
-        else:
-            if kind == "power":
-                w = w2 = _watts(step, ftp)
-            elif kind == "ramp":
-                w, w2 = _watts(step["from"], ftp), _watts(step["to"], ftp)
-            else:
-                w = w2 = None
-            out = {"min": minutes, "w": w, "w2": w2, "cad": int(step["cad"]) if step.get("cad") else None}
-        ridden.append(out)
-        for cue in step.get("cues", []):
-            cues.append({"at_s": round(at + cue["at_s"], 1), "text": _cue_text(cue, language)})
-        at += minutes * 60
-    return {"steps": ridden, "cues": sorted(cues, key=lambda c: c["at_s"]), "needs_ftp": False, "ftp_w": ftp}
+        return {"steps": [], "needs_ftp": True, "ftp_w": None}
+    return {"steps": [_ridden(step, ftp, language) for step in flatten(steps)], "needs_ftp": False, "ftp_w": ftp}
 
 
 def total_seconds(steps: list) -> float:
-    return sum(step["min"] * 60 for step in flatten(steps))
+    """The timed steps' seconds: a step of metres or an open one lasts as long as the rider takes."""
+    return sum(step["min"] * 60 for step in flatten(steps) if "min" in step)
+
+
+def _share(target: dict, ftp: int | None, key: str = "") -> float | None:
+    if f"pct{key}" in target:
+        return target[f"pct{key}"] / 100
+    return target[f"w{key}"] / ftp if ftp else None
+
+
+def tss(steps: list, ftp: int | None) -> int | None:
+    """The workout's training stress as a plan, from its timed steps with a power (seconds x the share of FTP squared,
+    100 an hour at FTP): None when a step in watts has no FTP to be measured against, or no step has a power."""
+    total, counted = 0.0, False
+    for step in flatten(steps):
+        if "min" not in step or step["kind"] not in ("power", "ramp"):
+            continue  # a free, gear, distance or open step: its power is the rider's own
+        if step["kind"] == "power":
+            low, high = _share(step, ftp), _share(step, ftp, "_hi" if "w_hi" in step or "pct_hi" in step else "")
+            if low is None or high is None:
+                return None
+            square = ((low + high) / 2) ** 2
+        else:
+            a, b = _share(step["from"], ftp), _share(step["to"], ftp)
+            if a is None or b is None:
+                return None
+            square = (a * a + a * b + b * b) / 3  # a straight ramp's mean square
+        total += step["min"] * 60 * square
+        counted = True
+    return round(total / 36) if counted else None

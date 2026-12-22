@@ -13,7 +13,7 @@ from django.utils import timezone
 from trainer.models import VirtualRide
 
 from . import steps as workout_steps
-from .models import ReadyWorkout, ServiceRide, Workout
+from .models import DESCRIPTION_LENGTH, ReadyWorkout, ServiceRide, Workout
 
 #: The most workouts a member keeps (FR-712-012)
 LIMIT = 1000
@@ -43,15 +43,27 @@ def _name(name: str) -> str:
     return name
 
 
-def create(owner, by, *, name: str, steps: list, date: datetime.date | None = None, **extra) -> Workout:
+def _description(text: str) -> str:
+    text = (text or "").strip()
+    if len(text) > DESCRIPTION_LENGTH:
+        raise WorkoutError(f"description: at most {DESCRIPTION_LENGTH} characters")
+    return text
+
+
+def create(
+    owner, by, *, name: str, steps: list, date: datetime.date | None = None, description: str = "", **extra
+) -> Workout:
     """A new workout of ``owner``'s, made by ``by`` (the member or their mentor)."""
     _room(owner)
     return Workout.objects.create(
-        owner=owner, author=by, changed_by=by, name=_name(name), date=date, steps=_checked(steps), **extra
-    )
+        owner=owner, author=by, changed_by=by, name=_name(name), date=date, steps=_checked(steps),
+        description=_description(description), **extra,
+    )  # fmt: skip
 
 
-def change(workout: Workout, by, *, name: str | None = None, steps: list | None = None, date=..., **extra) -> Workout:
+def change(
+    workout: Workout, by, *, name: str | None = None, steps: list | None = None, date=..., description=None, **extra
+) -> Workout:
     """The workout changed by the member or their mentor: the last save wins, and it says who and when. An FTP test's
     copy whose steps change is no longer the protocol, and its rule goes (FR-712-022)."""
     if name is not None:
@@ -62,6 +74,8 @@ def change(workout: Workout, by, *, name: str | None = None, steps: list | None 
         workout.steps = _checked(steps)
     if date is not ...:
         workout.date = date
+    if description is not None:
+        workout.description = _description(description)
     for key, value in extra.items():
         setattr(workout, key, value)
     workout.changed_by, workout.changed_at = by, timezone.now()
@@ -74,32 +88,19 @@ def copy_to(workout: Workout, member, by, date: datetime.date | None) -> Workout
     no intervals.icu event, its test rule kept (FR-712-014)."""
     return create(
         member, by, name=workout.name, steps=copy.deepcopy(workout.steps), date=date, sport=workout.sport,
+        description=workout.description,
         test_rule=workout.test_rule, ready=workout.ready,
         source=Workout.Source.READY if workout.source == Workout.Source.READY else Workout.Source.COMPOSED,
     )  # fmt: skip
 
 
-def _in_language(steps: list, language: str) -> list:
-    """The steps with each cue's words in one language, as a member's own workout keeps them."""
-    out = copy.deepcopy(steps)
-    for step in workout_steps.flatten(out):
-        for cue in step.get("cues", []):
-            text = (
-                cue.get("text")
-                or cue.get(f"text_{language}")
-                or next((cue[k] for k in ("text_ru", "text_kk", "text_en") if cue.get(k)), "")
-            )
-            for key in ("text_ru", "text_kk", "text_en"):
-                cue.pop(key, None)
-            cue["text"] = text
-    return out
-
-
 def take(ready: ReadyWorkout, member, by, *, language: str, date: datetime.date | None = None) -> Workout:
     """A ready workout copied into the member's list, editable, in the page's language (FR-712-022)."""
     name = getattr(ready, f"name_{language}", None) or ready.name
+    description = getattr(ready, f"description_{language}", None) or ready.description
     return create(
-        member, by, name=name, steps=_in_language(ready.steps, language), date=date, sport=None,
+        member, by, name=name, steps=workout_steps.one_language(ready.steps, language), date=date, sport=None,
+        description=description,
         source=Workout.Source.READY, ready=ready, test_rule=ready.test_rule,
     )  # fmt: skip
 

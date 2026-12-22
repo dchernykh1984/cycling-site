@@ -40,6 +40,17 @@ def test_a_workout_of_a_ramp_five_blocks_and_a_free_cool_down_is_kept():
         ([{"kind": "repeat", "times": 100, "steps": [OFF] * 6}], "steps: at most 500"),
         ([{"kind": "free", "min": 361}], "steps[0].min"),
         ([{"kind": "repeat", "times": 61, "steps": [{"kind": "free", "min": 6}]}], "6 hours"),
+        ([{"kind": "power", "min": 3, "w": 200, "w_hi": 190}], "steps[0].w_hi"),
+        ([{"kind": "power", "min": 3, "w": 200, "pct_hi": 90}], "steps[0].pct_hi"),
+        ([{"kind": "free", "min": 3, "hr": 120, "hr_hi": 251}], "steps[0].hr_hi"),
+        ([{"kind": "free", "min": 3, "cad_hi": 90}], "steps[0].cad"),
+        ([{"kind": "free", "min": 3, "role": "sprint"}], "steps[0].role"),
+        ([{"kind": "free", "min": 3, "name": "x" * 81}], "steps[0].name"),
+        ([{"kind": "free", "min": 3, "open": True}], "steps[0]: one of min, dist_m and open"),
+        ([{"kind": "free", "dist_m": 5}], "steps[0].dist_m"),
+        ([{"kind": "free", "open": 1}], "steps[0].open"),
+        ([{"kind": "ramp", "dist_m": 1000, "from": {"w": 100}, "to": {"w": 200}}], "steps[0].min"),
+        ([{"kind": "ramp", "min": 3, "from": {"w": 100, "w_hi": 120}, "to": {"w": 200}}], "steps[0].from"),
     ],
 )
 def test_a_workout_out_of_bounds_names_its_field(steps, field):
@@ -56,15 +67,16 @@ def test_cues_after_the_repeats_count_against_their_limit():
 def test_expanded_steps_ride_in_watts_with_their_cues_at_their_seconds_repeated_with_the_block():
     ridden = workout_steps.expand([WARM, BLOCK, COOL], ftp=250)
     first, on, off = ridden["steps"][0], ridden["steps"][1], ridden["steps"][2]
-    assert first == {"min": 10, "w": 120, "w2": 188, "cad": None}  # 75% of 250, rounded
-    assert on == {"min": 3, "w": 262, "w2": 262, "cad": 95} and off["w"] == 138
+    assert first == {"min": 10, "w": 120, "w2": 188, "cad": None, "cues": []}  # 75% of 250, rounded
+    cues = [{"at_s": 0, "text": "Go"}, {"at_s": 170, "text": "Ten"}]  # seconds into their step
+    assert on == {"min": 3, "w": 262, "w2": 262, "cad": 95, "cues": cues} and off["w"] == 138
     assert len(ridden["steps"]) == 1 + 10 + 1 and ridden["steps"][-1]["w"] is None
-    assert [c["at_s"] for c in ridden["cues"]][:4] == [600, 770, 900, 1070]  # each block's start and its 10 s left
+    assert all(step["cues"] == cues for step in ridden["steps"][1:11:2])  # each block's work says them again
     assert ridden["needs_ftp"] is False and ridden["ftp_w"] == 250
 
 
 def test_a_share_of_ftp_without_an_ftp_rides_nothing_and_says_so():
-    assert workout_steps.expand([BLOCK], ftp=None) == {"steps": [], "cues": [], "needs_ftp": True, "ftp_w": None}
+    assert workout_steps.expand([BLOCK], ftp=None) == {"steps": [], "needs_ftp": True, "ftp_w": None}
     # watts and free steps need none: an FTP test rides without one
     ramp_test = [{"kind": "power", "min": 1, "w": 100 + 20 * k} for k in range(30)]
     assert workout_steps.expand(ramp_test, ftp=None)["steps"][29]["w"] == 680
@@ -80,4 +92,42 @@ def test_a_gear_step_keeps_its_gear_and_a_ready_workout_s_cue_speaks_the_page_s_
         "cues": [{"at_s": 0, "text_ru": "r", "text_kk": "k", "text_en": "e"}],
     }
     out = workout_steps.expand([gear], ftp=None, language="kk")
-    assert out["steps"] == [{"min": 5, "f": 1, "r": 3, "cad": 85}] and out["cues"] == [{"at_s": 0, "text": "k"}]
+    assert out["steps"] == [{"min": 5, "f": 1, "r": 3, "cad": 85, "cues": [{"at_s": 0, "text": "k"}]}]
+
+
+# As training_plan_generator writes a workout (the maintainer, 2026-12-22): a part and a name for each step, a range of
+# power, cadence and heart rate, a step of metres or one ridden until the rider goes on
+RECOVERY = {
+    "kind": "power", "min": 35, "w": 125, "w_hi": 135, "cad": 85, "cad_hi": 100, "role": "interval", "name": "Recovery",
+}  # fmt: skip
+EASY = {"kind": "free", "open": True, "hr": 110, "hr_hi": 130, "role": "rest", "name": "Active recovery"}
+BUILD = {"kind": "power", "dist_m": 1000, "pct": 80, "pct_hi": 90, "role": "warmup"}
+
+
+def test_a_step_keeps_its_part_its_name_its_ranges_and_a_length_in_metres_or_until_the_rider_goes_on():
+    workout_steps.check([BUILD, RECOVERY, EASY])
+    ridden = workout_steps.expand([BUILD, RECOVERY, EASY], ftp=300)["steps"]
+    # a range is held at its middle and shown whole; the heart rate only shown
+    assert ridden[0] == {"dist_m": 1000, "w": 255, "w2": 255, "w_lo": 240, "w_hi": 270, "cad": None, "role": "warmup",
+                         "cues": []}  # fmt: skip
+    assert ridden[1] == {"min": 35, "w": 130, "w2": 130, "w_lo": 125, "w_hi": 135, "cad": 85, "cad_hi": 100,
+                         "role": "interval", "name": "Recovery", "cues": []}  # fmt: skip
+    assert ridden[2] == {"open": True, "w": None, "w2": None, "cad": None, "hr": 110, "hr_hi": 130, "role": "rest",
+                         "name": "Active recovery", "cues": []}  # fmt: skip
+    assert workout_steps.total_seconds([BUILD, RECOVERY, EASY]) == 35 * 60  # the metres and the open step: the rider's
+
+
+def test_a_ready_workout_s_names_and_cues_come_in_one_language_for_a_member_s_copy():
+    ready = [{"kind": "free", "min": 1, "name_ru": "r", "name_en": "e", "cues": [{"at_s": 0, "text_en": "go"}]}]
+    assert workout_steps.one_language(ready, "kk") == [
+        {"kind": "free", "min": 1, "name": "r", "cues": [{"at_s": 0, "text": "go"}]}
+    ]  # a language left empty takes the first there is
+
+
+def test_a_workout_s_training_stress_counts_its_timed_powers_against_ftp():
+    hour_at_ftp = [{"kind": "power", "min": 60, "pct": 100}]
+    assert workout_steps.tss(hour_at_ftp, ftp=None) == 100  # shares need no FTP to be measured
+    assert workout_steps.tss([{"kind": "power", "min": 60, "w": 150}], ftp=300) == 25
+    assert workout_steps.tss([{"kind": "ramp", "min": 60, "from": {"pct": 50}, "to": {"pct": 100}}], 300) == 58
+    assert workout_steps.tss([{"kind": "power", "min": 60, "w": 150}], ftp=None) is None  # watts against nothing
+    assert workout_steps.tss([COOL, EASY], ftp=300) is None  # no power asked for: the rider's own

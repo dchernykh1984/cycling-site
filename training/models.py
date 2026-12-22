@@ -17,6 +17,7 @@ from django.utils.translation import gettext_lazy as _
 
 #: A workout's or a ready workout's name, the author's own words
 NAME_LENGTH = 120
+DESCRIPTION_LENGTH = 5000
 
 
 class FtpTestRule(models.TextChoices):
@@ -73,6 +74,8 @@ class Workout(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     changed_at = models.DateTimeField(default=timezone.now)
     name = models.CharField(max_length=NAME_LENGTH)
+    # the author's words on how to ride it, as training_plan_generator's plans carry them (FR-712-010)
+    description = models.TextField(max_length=DESCRIPTION_LENGTH, blank=True, default="")
     # a calendar day of the member's own, no time zone kept (FR-712-013)
     date = models.DateField(null=True, blank=True)
     # for runs and skis one day (decision 8): the sport as data, never in the code
