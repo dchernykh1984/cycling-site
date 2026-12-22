@@ -3631,7 +3631,11 @@ class ResubmitCompetitionViewTests(TestCase):
         self.author = _make_user("author@example.com", User.Role.PARTICIPANT)
         self.stranger = _make_user("stranger@example.com", User.Role.PARTICIPANT)
         self.comp = _make_competition(
-            status=Competition.Status.REJECTED, submitted_by=self.author, rejection_reason="Fix it"
+            status=Competition.Status.REJECTED,
+            submitted_by=self.author,
+            rejection_reason="Fix it",
+            # still to come: one that is over is deleted by an admin alone (tests/test_deleting_events_over.py)
+            date_start=datetime.date.today() + datetime.timedelta(days=30),
         )
 
     def test_author_resubmits_rejected_to_pending(self):

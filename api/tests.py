@@ -1066,7 +1066,8 @@ class CompetitionDeleteTest(TestCase, ApiTestMixin):
     def setUp(self):
         self.owner = _user("owner", role=User.Role.ORGANIZER)
         self.stranger = _user("stranger", role=User.Role.ORGANIZER)
-        self.comp = _competition(submitted_by=self.owner)
+        # still to come: one that is over is deleted by an admin alone (tests/test_deleting_events_over.py)
+        self.comp = _competition(submitted_by=self.owner, date_start=date.today() + timedelta(days=30))
 
     def test_owner_can_delete(self):
         resp = self.delete(f"/api/v1/competitions/{self.comp.pk}", user=self.owner)
@@ -3216,7 +3217,7 @@ class CompetitionAccessTest(TestCase, ApiTestMixin):
         self.assertEqual(self.delete(f"/api/v1/competitions/{self.approved.pk}", user=self.organizer).status_code, 403)
 
     def test_delete_owner_returns_204(self):
-        comp = _competition(submitted_by=self.owner)
+        comp = _competition(submitted_by=self.owner, date_start=date.today() + timedelta(days=30))  # still to come
         self.assertEqual(self.delete(f"/api/v1/competitions/{comp.pk}", user=self.owner).status_code, 204)
 
     def test_delete_admin_returns_204(self):
