@@ -314,6 +314,18 @@ and protocols with the event's upload token. The API has no language prefix.
    one answer per entry), lists those entries (`GET /registrations/`), and changes or cancels one
    (`PATCH`, `DELETE /registrations/{id}`) while registration is open: 404 for an event or an entry
    the caller cannot reach, 409 while registration is closed, for a relay, or for an entry rejected.
+14. **Given** Training (issue #712, `specs/712-training`), **Then** a member -- and, with `?member=<id>`, their
+   mentor; any other caller 404, whatever their role -- lists, reads, makes, changes and deletes workouts
+   (`/training/workouts`), downloads one as .zwo or .fit (`.../file.zwo`, `.../file.fit`), takes in a
+   training_plan_generator plan file (`POST /training/workouts/import`: all of it or none), gives a dated copy of their
+   own to a member they mentor (`POST /training/workouts/{id}/copy-to/{member}`), brings one from intervals.icu
+   (`GET /training/intervals/workouts`, `POST /training/intervals/fetch/{event}`) -- sending one there,
+   `POST /training/workouts/{id}/intervals`, is the member's alone, a mentor's 403 --, reads rides from there (`POST /training/sync/week`, `.../sync/year/{y}`:
+   429 within their windows), takes a ready workout (`POST /training/ready/{id}/take`), reads and accepts the FTP
+   proposed (`/training/ftp`), reads the threshold heart rate, the weight log (the member writes it), progress and
+   records, and closes the mentor notice (`POST /training/notice/seen`); everybody signed in reads the ready workouts,
+   which the owner adds, changes and hides (`/training/ready`). The virtual ride reads its lists and FTP under
+   `/virtual-ride/training/` (the ready ones open to guests), and its ride save names the workout ridden.
 
 ### Story 2 -- The timing tools exchange race data (P1)
 
@@ -386,6 +398,7 @@ and protocols with the event's upload token. The API has no language prefix.
   ([event photos](event-photos.md)), `/virtual-ride/` (with `/services/`, where a member's rides go,
   and `/intervals/workouts`, the workouts planned there: [accounts](accounts.md), FR-ACC-015), `/services/` (the
   profile's card of connected services, [accounts](accounts.md), Story 3), `/managing/` ([accounts](accounts.md)),
+  `/training/` and `/virtual-ride/training/` (Story 14),
   `/assistant/` ([event assistant](assistant.md)), `/stats/` ([statistics](statistics.md)),
   `/version/` (the commit the site runs), `/cabinet/` (the folds of the member's cabinet: keeping one is the one
   operation that takes a guest's session too, [accounts](accounts.md) FR-ACC-020; `/cabinet/repeats`, the

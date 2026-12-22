@@ -192,12 +192,13 @@ once; confirming the address unlocks everything that writes.
    be generated; regenerating invalidates the old one; guests get no API section.
 4. **Given** a member picks a skin, **Then** it is kept in their profile (see [skins](skins.md)).
 5. **Given** a member has finished rides on the virtual ride page, **Then** the profile shows their
-   totals, best time per route with attempts -- every whole lap ridden on the route, two in one ride two attempts
+   totals, the latest rides and the way to Training's Records (issue #712, FR-712-082), where their best time per
+   route with attempts -- every whole lap ridden on the route, two in one ride two attempts
    (the maintainer, 2026-12-14) --, peak power over 5, 10 and 30 s, 1, 2, 3, 4, 5, 8, 10, 15, 20,
    30 and 60 min (the maintainer, 2026-12-18: the lengths interval sessions are made of; 4 and 15 min, 2026-12-19;
-   rides saved before them given theirs from their tracks by `manage.py peaks_from_tracks`) and the
-   latest rides -- no top speed, which a second of a steep descent makes and says nothing of the rider (the
-   maintainer, 2026-12-13; the ride page's own records keep it) --, each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
+   rides saved before them given theirs from their tracks by `manage.py peaks_from_tracks`) are. No top speed is
+   shown, which a second of a steep descent makes and says nothing of the rider (the maintainer, 2026-12-13; the ride
+   page's own records keep it). The latest rides are each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
    together, a group race, a time trial, an event's race with the event's title in quotes; demo rides are listed
    but never count, in the totals either (the maintainer, 2026-12-09: their kilometres were not ridden), a ride
    with wind is marked "wind" and sets a best time only in a wind of up to 10 m/s, and a ride from further on says the kilometre it
@@ -279,7 +280,9 @@ their consent. Not a role: a link between two accounts (issue #315; the decision
    photos", of the people whose registrations and photos the member handles -- members with an account
    and the people without one (story 8) in one list, each marked "With an account" or "Without an
    account" (the maintainer, 2026-12-06) -- and after it, only while anybody manages the member or asks
-   to, a small card "Who may manage my registrations and photos"; nothing names a role. The card's two
+   to, a small card "Who may manage my registrations, photos and training" (Training, issue #712: a mentor plans the
+   member's workouts and sees their progress and records; the mentors from before Training are named once, beside
+   them and on Training, until closed in either place); nothing names a role. The card's two
    buttons are the two ways in: "Create link" and "Add a person".
 2. **Given** "Create link", **Then** the member (the manager) gets a link with a key, valid for 30
    days, with the site's share button; "New link" makes the old one stop working and "Delete link"
