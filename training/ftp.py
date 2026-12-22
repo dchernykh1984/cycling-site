@@ -91,10 +91,15 @@ def estimate(user, day: datetime.date, fed_by: VirtualRide | ServiceRide | None 
     if fit is None or not rules.plausible(fit[1], fit[2], weight_on(user, day)):
         return None
     cp, w_prime = round(fit[0]), round(fit[1])
-    links = {
-        "ride": fed_by if isinstance(fed_by, VirtualRide) else None,
-        "service_ride": fed_by if isinstance(fed_by, ServiceRide) else None,
-    }
+    # the ride that fed it; a recomputation no ride fed (opening Training) keeps the day's link as it is (review)
+    links = (
+        {
+            "ride": fed_by if isinstance(fed_by, VirtualRide) else None,
+            "service_ride": fed_by if isinstance(fed_by, ServiceRide) else None,
+        }
+        if fed_by is not None
+        else {}
+    )
     value, _ = FtpValue.objects.update_or_create(
         user=user,
         day=day,
