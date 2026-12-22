@@ -104,8 +104,9 @@ function boardRows(all, shown, own) {
       if (k === 'ridden') return numF(Math.max(0, r.s - world.S0) / 1000, 1);
       // to the finish where the ride has one -- a race to its finish -- and the place in a race, by the table's order
       if (k === 'toFinish') return rideMode === 'race' && !world.endless && isFinite(world.FIN) ? numF(Math.max(0, world.FIN - r.s) / 1000, 1) : '—';
-      // not in a time trial: its riders start apart, and who is ahead on the road is not who is ahead on time (review)
-      if (k === 'place') return rideMode === 'race' && !boardItt() ? String(all.indexOf(r) + 1) : '—';
+      // not in a time trial -- its riders start apart, who is ahead on the road is not ahead on time -- nor in a ride
+      // together, which names no winner (review)
+      if (k === 'place') return rideMode === 'race' && !boardItt() && !rideTogether() ? String(all.indexOf(r) + 1) : '—';
       return (mine ? me.bib : r.bib) || '—';
     };
     const col = mine ? '#fff' : '#' + r.color.toString(16).padStart(6, '0');
