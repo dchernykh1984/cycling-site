@@ -386,3 +386,21 @@ def test_the_table_always_keeps_a_column(page: Page, live_server):
     assert page.evaluate(_HEADS) == page.evaluate("[t('u.w'), t('u.s')]")
     page.evaluate("() => { settings.board = { fields: { cad: true } }; renderBoardFields(); }")
     assert page.locator("#boardFields input[data-board='cad']").is_disabled()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_time_trial_shows_no_place_by_the_road(page: Page, live_server):
+    # (review) its riders start apart: the one ahead on the road need not be ahead on time
+    _race_with_bots(page, live_server, board={"fields": {"power": True, "place": True}})
+    places = "[...document.querySelectorAll('#boardList li:not(.units) .c:nth-child(4)')].map(e => e.textContent)"
+    assert sorted(page.evaluate(places)) == ["1", "2", "3", "4"]
+    assert _places_in_a_time_trial(page) == ["\u2014"] * 4
+
+
+def _places_in_a_time_trial(page: Page) -> list[str]:
+    return page.evaluate(
+        """() => { const was = groupRide; groupRide = { race: { mode: 'itt' } };
+            try { updateHUD(readInput(), 0); } finally { groupRide = was; }
+            const cells = document.querySelectorAll('#boardList li:not(.units) .c:nth-child(4)');
+            return [...cells].map(e => e.textContent); }"""
+    )

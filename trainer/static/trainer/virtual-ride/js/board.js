@@ -77,6 +77,7 @@ function boardMean(list, key, seconds, now) {
   for (let i = list.length - 1; i >= 0 && list[i].t >= now - seconds * 1000; i--) { const v = list[i][key]; if (v != null) { sum += v; n++; } }
   return n ? sum / n : null;
 }
+const boardItt = () => !!(typeof groupRide !== 'undefined' && groupRide && groupRide.race && groupRide.race.mode === 'itt');
 const boardSigned = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 const boardNum = (v, digits) => v == null || !isFinite(v) ? '—' : digits ? numF(v, digits) : String(Math.round(v));
 
@@ -103,7 +104,8 @@ function boardRows(all, shown, own) {
       if (k === 'ridden') return numF(Math.max(0, r.s - world.S0) / 1000, 1);
       // to the finish where the ride has one -- a race to its finish -- and the place in a race, by the table's order
       if (k === 'toFinish') return rideMode === 'race' && !world.endless && isFinite(world.FIN) ? numF(Math.max(0, world.FIN - r.s) / 1000, 1) : '—';
-      if (k === 'place') return rideMode === 'race' ? String(all.indexOf(r) + 1) : '—';
+      // not in a time trial: its riders start apart, and who is ahead on the road is not who is ahead on time (review)
+      if (k === 'place') return rideMode === 'race' && !boardItt() ? String(all.indexOf(r) + 1) : '—';
       return (mine ? me.bib : r.bib) || '—';
     };
     const col = mine ? '#fff' : '#' + r.color.toString(16).padStart(6, '0');
