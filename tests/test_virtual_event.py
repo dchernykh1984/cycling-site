@@ -244,6 +244,9 @@ class VirtualEventTests(TestCase):
         bearer = f"Bearer {self.organizer.api_token}"
         detail = self.client.get(f"/api/v1/competitions/{self.event.pk}", HTTP_AUTHORIZATION=bearer).json()
         self.assertEqual(detail["virtual_ride_url"], "")
+        # nor does its edit page link it (review, cycle 7)
+        form = self.client.get(in_language(reverse("competition_edit", args=[self.event.pk]), "en"))
+        self.assertNotContains(form, f"?group={ride}")
 
     def test_its_delete_says_its_rides_go_with_it(self):
         # deleting an event cancels its virtual rides, past ones too (the maintainer, 2026-12-22)
