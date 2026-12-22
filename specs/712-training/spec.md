@@ -244,7 +244,9 @@ gone from the ride; the bike's gears stay in its settings.
   takes): changed in the ride's settings or on Training, it shows in both; every change the member makes is logged
   with its date and where it was made. The ride's own default (75 kg) is not a member's word and is never logged.
   Training's change writes the ride's copy with a newer `saved_at`, so an open ride page takes it rather than sending
-  its older value back. One entry a day: a later change that day replaces it. The member deletes a mistaken entry.
+  its older value back. One entry a day: a later change that day replaces it. The member deletes a mistaken entry (on Training and by
+  the API); deleting the latest one writes the ride's copy from the latest one left, with a newer `saved_at`, and with
+  none left the ride's value stays as it is.
 - **FR-712-051**: Training draws the weight log as a chart, from the release on; nothing older is invented. A member
   with no entry is asked to confirm their weight -- one press logs the ride's current value -- and W/kg starts from
   the first entry.
@@ -294,7 +296,7 @@ gone from the ride; the bike's gears stay in its settings.
 
 - **FR-712-090**: Everything a member or a coach reads or changes on Training is in `/api/v1/training/`: workouts (list,
   read, create, change, delete, copy to a member, files), ready workouts (list, read; the owner creates, changes,
-  deletes), FTP (history, proposals, accept), threshold heart rate, weight (log, add), rides from services (sync the
+  deletes), FTP (history, proposals, accept), threshold heart rate, weight (log, add, delete), rides from services (sync the
   week, sync all), progress and records (read) -- with the site's rules (constitution VII).
 - **FR-712-091**: The virtual ride reads the workouts it lists, the ready workouts and the FTP to ride with under
   `/api/v1/virtual-ride/` (the desktop app's token reaches only there), and writes one thing there: the own plan's

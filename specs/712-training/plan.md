@@ -119,7 +119,7 @@ any step `cad`. Cues: `{"at_s": 30, "text": "..."}` relative to the workout's st
 | `POST /ready/{id}/take` | a member |
 | `GET /ftp`, `POST /ftp/{id}/accept` | member, mentor |
 | `GET /threshold-hr` | member, mentor |
-| `GET/POST /weight` | member (mentor reads) |
+| `GET/POST /weight`, `DELETE /weight/{id}` | member (mentor reads) |
 | `POST /sync/week`, `POST /sync/all` | member, mentor for them |
 | `GET /progress`, `GET /records` | member, mentor |
 
