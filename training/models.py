@@ -190,6 +190,12 @@ class FtpValue(models.Model):
     class Meta:
         ordering: ClassVar[list[str]] = ["day", "at", "pk"]
         indexes: ClassVar[list] = [models.Index(fields=["user", "kind", "day"], name="training_ftp_day")]
+        # one estimate a day: two made at once (a ride saved as Training opens) would make every later one fail (review)
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(
+                fields=["user", "day"], condition=models.Q(kind="estimate"), name="training_one_estimate_a_day"
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.kind} {self.watts} W on {self.day} (u{self.user_id})"
@@ -206,6 +212,9 @@ class ThresholdHr(models.Model):
 
     class Meta:
         ordering: ClassVar[list[str]] = ["day", "at", "pk"]
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["user", "day"], name="training_one_threshold_hr_a_day"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.bpm} bpm on {self.day} (u{self.user_id})"
