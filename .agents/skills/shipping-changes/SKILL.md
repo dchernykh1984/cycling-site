@@ -93,7 +93,10 @@ the parts' agents said they did not reach, and the fixes the cycles themselves b
 
 Look for: a case the code gets wrong (nulls, ordering, empty input), behaviour that contradicts the
 docstring, a test that asserts the implementation rather than the behaviour, and duplication that
-already has a home elsewhere.
+already has a home elsewhere. Also a rule about data kept in one view that another path goes round
+-- the admin, Wagtail, the API, a queryset's `update()` --, where the model's signals would hold it
+for every path (`trainer/pairs.py`); and a look followed by a write ("is this the event's last
+ride?", then delete it) with no row locked between, which two requests at once both pass.
 
 For a new field a person fills in, also ask who reads it before readers do (a moderator who never
 sees it cannot reject it), and what each locale shows when only one was filled; then check that
