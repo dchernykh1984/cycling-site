@@ -745,13 +745,14 @@ heart rate only to riders of the same event (`trainer.live.figures_for`) -- on a
 at a glance from the saddle (the maintainer, 2026-12-05), lying over none of the HUD's other panels -- a line said
 over the road wraps beside it --, its heading 15 px
 (`tests/e2e/test_virtual_ride_board.py`); a rider the site lets the member watch (`watchable` of `/presence`: an
-event's author its ride's riders, a ride's host theirs, an admin anyone) is a button in the table, marked by an eye:
-pressed, the camera rides with that rider in the view chosen and the HUD shows their speed, power, cadence and
+event's author its ride's riders, a ride's host theirs, an admin anyone) is a button in the table, marked by an eye
+said in words over it: pressed, the camera rides with the rider the press began on, in the view chosen and the HUD shows their speed, power, cadence and
 distance, the grade, the wind and the street where they are, the table centred on them -- the time and the climbing a
 dash; the heart rate's, the gear's and the lock's plates and the watcher's own controls (the demo's power, the gears,
-the lock, a workout's target, the device search, the headlight) put away and their keys idle, V, P and Space working
---, and under the figures a line "You are watching: Name" holds "Back to me", the watcher's own row a way back too;
-the watched rider's state not come for 6 s, or them grey or gone, the camera comes back saying "Name: no connection"
+the lock, a workout's target, the device search, the headlight, a kids' map's own stars) put away and their keys
+idle, V, P and Space working, the own lap and sights not said --, and under the figures a line "You are watching: Name" holds "Back to me", the watcher's own row a way back too;
+the watched rider's state not come for 6 s, or them grey or gone, the camera comes back saying "Name: no connection",
+and silently once the site no longer names them watchable
 (specs/715-watching-riders, `tests/e2e/test_virtual_ride_watch.py`); hints read as a large line over
 the road -- on a phone held upright over the map card, as tall as the card is when the line is said and kept there while read, a street's name that may yet come under the map counted in, a line said during the countdown kept under its digits; held sideways left of the column at the bottom right (the demo's power, the gears), beside a segment's window between the two (under 760 px wide, with no room between them, right of the window over that column), a workout's list of steps ending above four lines of it (the maintainer, 2026-12-08). Beside the table of riders nearby it keeps clear of the room the page measures the table takes -- the figures and a workout's target, the windows, a workout's list and the map card coming first, the table last -- and narrower than 960 px and 600 to 719 px tall, in a race or a ride, goes above a segment's window while the table shows (specs/714-board-fields FR-714-012). The smallest screens leave the line no room clear of the figures, as measured: a workout at 568 by 320 held sideways, a segment's window at 360 by 740 held upright, and a phone held upright 500 px tall or less. A phone held upright gets one column, a tablet keeps the blocks apart, and nothing animates for a reader
 who asked for less motion (issue #434). Record labels keep the date and demo marker distinct. Tests:

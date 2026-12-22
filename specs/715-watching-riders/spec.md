@@ -134,22 +134,27 @@ a control, and the site says `watchable: false` of everyone.
   an older app rides on, never watching.
 - **FR-003**: Through the desktop app's token a member has a participant's powers (FR-DSK-010): the host's and the
   author's riders alone.
-- **FR-004**: On the page, a watchable rider's row of the table is a button; pressing it watches them. While watching,
-  the watcher's own row is a button back.
+- **FR-004**: On the page, a watchable rider's row of the table is a button, marked by an eye in a column of its own,
+  the eye said in words over the table ("watch their ride") while such a rider rides beside the member; pressing it
+  watches the rider the press began on, however the rows move meanwhile. While watching, the watcher's own row is a
+  button back. Pressed by the keyboard, the focus goes on to "Back to me", and back to the rider's row.
 - **FR-005**: Watching, the camera follows the watched rider in the view chosen, the four views and V going round them;
   the HUD shows their speed, power, cadence and distance -- from the start of the watcher's ride or race for one of its
   riders, else their place on the lap --, the grade, the wind and the street where they are; the time and the metres
   climbed read a dash; the table is centred on them, its gaps theirs; the mini-map and the profile mark them.
 - **FR-006**: While watching, the controls of the watcher's own ride are hidden and their keys do nothing: the lock and
   its steps, the gears, the demo's power, a workout's target and steps, the search for devices; the heart rate's and
-  the gear's plates, the power's devices and the own ride's average go too, with the own ride's cool-down line. The
-  view, the snapshot and the pause stay.
+  the gear's plates, the power's devices and the own ride's average go too, with the own ride's cool-down line and a
+  kids' map's own count of stars; the own lap and the sights beside the own road are not said. The view, the snapshot
+  and the pause stay.
 - **FR-007**: A line in the column under the ride's figures, as the cool-down's is drawn, says "You are watching:
   Name" and holds "Back to me"; the watched rider's row is the table's marked one.
 - **FR-008**: Watching ends by "Back to me" or the watcher's own row; by itself when the watched rider's state is older
-  than 6 s, or they are grey or gone ("Name: no connection"); and with the watcher's ride, at its results or the menu.
-- **FR-009**: The riders drawn, the name tags' gaps, the sounds of the place and the tyres and the speed's blur count
-  from the rider in view; the watched rider's own name tag is not drawn.
+  than 6 s, or they are grey or gone ("Name: no connection"); when the site no longer names them watchable; and with
+  the watcher's ride, at its results or the menu.
+- **FR-009**: The riders drawn, the name tags' gaps, the sounds of the place and the tyres, the speed's blur and a
+  kids' map's animals count from the rider in view; the watched rider's own name tag is not drawn; in the desktop app
+  their beam lights the road on medium and high.
 - **FR-010**: The watched rider is not told, and nothing new about them leaves the site.
 - **FR-011**: Nothing changes on a phone (the table is not shown there).
 
