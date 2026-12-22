@@ -257,6 +257,9 @@ gone from the ride; the bike's gears stay in its settings.
   ends at its `finished_at` and starts its `duration_s` earlier; a service ride's starts at `start_date` and lasts its
   `elapsed_time`). The one kept is the site's own virtual ride, else the one with measured power, else the longer.
 - **FR-712-063**: Rides intervals.icu got from Strava are not read; Strava is not read.
+- **FR-712-064**: Only rides are read -- the activity types the site already rides with intervals.icu
+  (`trainer.intervals.CYCLING`: road, virtual, mountain, gravel, track, cyclocross and e-bike rides); runs, walks and
+  the rest stay out of every sum until the site trains them (decision 8).
 
 ### Progress
 
