@@ -121,7 +121,14 @@ Steps JSON (one list, the ride's own vocabulary kept): `{"kind": "power", "min":
 `{"kind": "gear", "min": 5, "f": 1, "r": 3, "cad": 85}`; `{"kind": "repeat", "times": 5, "steps": [...]}` (one level);
 any step `cad`; any step `cues`: `[{"at_s": 30, "text": "..."}]`, seconds into that step -- a block's steps repeat
 their cues with them, and an edited step's length moves only its own cues (a .zwo `textevent` is per element too). The
-200-cue limit is counted after the repeats are expanded.
+200-cue limit is counted after the repeats are expanded. From training_plan_generator (decision 20): a step's length is
+one of `min`, `dist_m` (metres) and `open: true` (a ramp takes `min`); a power step's range `w`..`w_hi` or
+`pct`..`pct_hi`; any step `cad_hi` with `cad`, `hr` and `hr_hi` (bpm), `role` (`warmup`, `interval`, `rest`,
+`cooldown`) and `name` (`name_ru`/`_kk`/`_en` in a ready workout). The ride's expanded step (`training.steps.expand`)
+holds a range at its middle as `w`/`w2` and shows it as `w_lo`/`w_hi`, carries `dist_m`/`open`, `cad_hi`, `hr`,
+`hr_hi`, `role`, `name`, and its own `cues` with seconds into it -- a length in metres or an open one puts no later cue
+at a second of the whole. `training.steps.tss` sums each timed power or ramp step's seconds times its share of FTP
+squared (a range's middle; a straight ramp's mean square `(a^2 + ab + b^2) / 3`), / 36.
 
 ## API (`/api/v1/training/`, `ApiTokenAuth` or session; `?member=<id>` for a coach)
 
@@ -130,6 +137,7 @@ their cues with them, and an edited step's length moves only its own cues (a .zw
 | `GET/POST /workouts`, `GET/PUT/DELETE /workouts/{id}` | owner of the training, their mentor |
 | `POST /workouts/{id}/copy-to/{member}?date=` (the copy, dated, keeps a test rule until its steps change) | a mentor, from their own workout |
 | `GET /workouts/{id}/file.zwo`, `/file.fit` | as reading |
+| `POST /workouts/import` (`?member=`; a training_plan_generator plan file, one workout or a list) | owner of the training, their mentor |
 | `GET /intervals/workouts` (the member's planned ones, to fetch from), `POST /workouts/{id}/intervals?date=` (send; the date required for an undated workout, and it becomes its date), `POST /intervals/fetch/{eventId}` (the workout dated by the event's `start_date_local`) | the member (their key), the coach for them through the member's connection |
 | `GET /ready`, `GET /ready/{id}`; `POST/PUT/DELETE` | everyone signed in reads; the owner changes |
 | `POST /ready/{id}/take` (`?member=` and `?date=` for a coach; `?lang=` ru/kk/en the copy's words, else the reader's language) | a member, a mentor for them |

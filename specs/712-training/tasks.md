@@ -19,10 +19,14 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
   language inside the steps' JSON (`text_ru`, `text_kk`, `text_en`)
 
 ## Phase 2 -- the API
+- T009 the step format completed from training_plan_generator (decision 20): parts, names, ranges, heart rate,
+  metres and open steps in `steps.py`, `fit_out.py`, `zwo_out.py`; a workout's description; TSS; tests
 - T010 `/api/v1/training/` workouts, copy-to, files; tests
 - T011 ready workouts (read; owner writes; take); tests
 - T012 FTP, threshold HR, weight; `POST /notice/seen`; tests
 - T013 progress and records; tests
+- T015 a training_plan_generator plan file taken in (`training/plan_file.py`, `POST /workouts/import`, the page's
+  button); tests
 - T014 `/api/v1/virtual-ride/training/` reads for the ride; the ride's save takes
   workout / ready ids (one not the member's, or gone, dropped and the ride still saved; a test), writes `started_at`,
   `ridden_on` and `peak_20m_hr`, marks a synced service ride that is its
@@ -54,6 +58,10 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 ## Phase 5 -- the virtual ride
 - T040 plan screen: site workouts, "Ready workouts" grouped, guests ready only; intervals.icu events that are site
   workouts left out of its list; every workout rides with the one FTP of FR-712-034
+- T044 the ride's engine (`js/ride.js` Work) rides FR-712-036's steps: a range's middle and the range shown, cadence
+  and heart-rate ranges coloured, a distance step ended by its metres, an open step until the rider presses on, cues
+  by their step, the part and the name on the step's plate; the .zwo the ride brings from intervals.icu read the same
+  way; e2e
 - T041 own plan editor leaves the ride; `training/own_plan.py` converts a kept plan into "My plan" once per member
   (`OwnPlanMoved`), called by Training and both lists; the example's steps move there; gears stay
 - T042 weight: the settings' copy written from the log; a change logged; the first push to an account with no kept
