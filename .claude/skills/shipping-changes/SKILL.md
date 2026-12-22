@@ -27,10 +27,11 @@ site down for a few minutes, so they batch. Each task still gets its own commit.
 
 ## Review cycles
 
-Every feature gets review cycles (the maintainer, 2026-12-22): ask about them unprompted, as the
-task starts -- by the time its code is done at the latest --, for whatever of these they have not
-said: the most cycles, how long one agent reviews, how many independent agents a cycle takes, and
-when the series stops. "By default" ("po umolchaniyu") means:
+Every feature gets review cycles (the maintainer, 2026-12-22). They ask for a feature in a
+conversation ("please build such-and-such"); the work starts as usual, and the first answer also
+asks, unprompted, for whatever of these they have not said: the most cycles, how long one agent
+reviews, how many independent agents a cycle takes, and when the series stops. "By default" ("po
+umolchaniyu") means:
 
 - five cycles at most;
 - each cycle one independent agent, reviewing for about ten minutes;
