@@ -125,6 +125,16 @@ class TwinsTests(TestCase):
         twin.refresh_from_db(), other.refresh_from_db()
         assert twin.duplicate_of_ride == site and other.duplicate_of_ride is None
 
+    def test_a_demo_ride_is_no_one_s_twin_whichever_comes_first(self):
+        # (review) a demo ride saved after a head unit's record marked it its twin, and the record counted nowhere
+        record = self._outdoor("5")
+        demo = self._site()
+        demo.power_source = VirtualRide.PowerSource.DEMO
+        demo.save(update_fields=["power_source"])
+        assert dedup.site_ride_saved(demo) == 0
+        record.refresh_from_db()
+        assert record.duplicate_of_ride is None
+
     def test_a_record_read_later_is_marked_as_the_site_s_twin_or_its_own_upload(self):
         site = self._site()
         late = self._outdoor("3")
