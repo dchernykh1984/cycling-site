@@ -272,6 +272,7 @@ class Migration(migrations.Migration):
                 ("created_at", models.DateTimeField(default=django.utils.timezone.now)),
                 ("changed_at", models.DateTimeField(default=django.utils.timezone.now)),
                 ("name", models.CharField(max_length=120)),
+                ("description", models.TextField(blank=True, default="", max_length=5000)),
                 ("date", models.DateField(blank=True, null=True)),
                 ("steps", models.JSONField(default=list)),
                 (
