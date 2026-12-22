@@ -8351,3 +8351,11 @@ msgstr "Бірге жаттығу бәріне бірден басталады �
 #: api/endpoints/virtual_ride.py
 msgid "A workout together has no finish of its own: each rider's workout ends it"
 msgstr "Бірге жаттығудың өз мәресі жоқ: әркім оны өз жаттығуымен аяқтайды"
+
+#: api/endpoints/virtual_ride.py
+msgid "One workout for all is a workout together's, one at a time"
+msgstr "Барлығына бір жаттығу тек бірге жаттығуда болады, бір мезетте біреу"
+
+#: api/endpoints/virtual_ride.py
+msgid "No such workout"
+msgstr "Мұндай жаттығу жоқ"

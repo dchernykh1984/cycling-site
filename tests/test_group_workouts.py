@@ -13,6 +13,7 @@ from calendar_app.models import Competition, CompetitionInvite
 from registrations.tests import make_competition, make_open_competition, make_user
 from trainer import protocol, records
 from trainer.models import GroupRide, VirtualRide
+from training.models import FtpValue, ReadyWorkout, Workout
 
 API = "/api/v1/virtual-ride"
 KNOWS = f"?protocol={protocol.WORKOUTS_TOGETHER}"
@@ -151,3 +152,75 @@ class DescribedTests(TestCase):
         schemas = api.get_openapi_schema()["components"]["schemas"]
         ref = schemas["GroupOut"]["properties"]["kind"]["allOf"][0]["$ref"].rsplit("/", 1)[-1]
         self.assertEqual(set(schemas[ref]["enum"]), set(GroupRide.Kind.values))
+
+
+SHARES = [{"kind": "power", "min": 10, "pct": 50}, {"kind": "power", "min": 5, "pct": 100}]
+
+
+class WorkoutForAllTests(GroupWorkoutTestCase):
+    """The creator's one workout for all (the maintainer, 2026-12-23): a copy as gathered, each rider riding it by their
+    own FTP; one with none is told so, and may type theirs."""
+
+    def _own(self, steps=SHARES, name="Sweet spot"):
+        return Workout.objects.create(owner=self.host, name=name, steps=steps)
+
+    def _ftp(self, user, watts):
+        FtpValue.objects.create(user=user, day=timezone.localdate(), watts=watts, kind=FtpValue.Kind.ACCEPTED)
+
+    def test_each_rider_is_given_it_in_their_own_watts(self):
+        group = self.gather(workout_id=self._own().pk).json()["id"]
+        self._ftp(self.friend, 200)
+        card = self.client_of(self.friend).get(f"{API}/groups/{group}{KNOWS}").json()["workout"]
+        self.assertEqual((card["name"], card["needs_ftp"], card["in_watts"]), ("Sweet spot", False, False))
+        self.assertEqual([step["w"] for step in card["steps"]], [100, 200])
+
+    def test_a_rider_with_no_ftp_is_told_it_needs_one(self):
+        group = self.gather(workout_id=self._own().pk).json()["id"]
+        card = self.client_of(self.stranger).get(f"{API}/groups/{group}{KNOWS}").json()["workout"]
+        self.assertTrue(card["needs_ftp"])
+
+    def test_one_in_watts_says_so(self):
+        workout = self._own(steps=[{"kind": "power", "min": 10, "w": 180}])
+        card = self.gather(workout_id=workout.pk).json()["workout"]
+        self.assertTrue(card["in_watts"])
+
+    def test_its_copy_stays_as_gathered_whatever_its_creator_changes_afterwards(self):
+        workout = self._own()
+        group = self.gather(workout_id=workout.pk).json()["id"]
+        Workout.objects.filter(pk=workout.pk).update(name="Changed", steps=[{"kind": "free", "min": 1}])
+        workout.delete()
+        self.assertEqual(GroupRide.objects.get(pk=group).workout["name"], "Sweet spot")
+
+    def test_a_ready_workout_is_named_in_the_page_s_language(self):
+        ready = ReadyWorkout.objects.create(
+            group=ReadyWorkout.Group.BASE, name_ru="Tempo RU", name_kk="Tempo KK", name_en="Tempo", steps=SHARES
+        )
+        group = self.gather(ready_id=ready.pk).json()["id"]
+        card = self.client_of(self.friend).get(f"{API}/groups/{group}{KNOWS}", HTTP_X_PAGE_LANGUAGE="en").json()
+        self.assertEqual(card["workout"]["name"], "Tempo")
+
+    def test_it_is_a_workout_together_s_one_of_the_creator_s_own_or_a_ready_one(self):
+        self.assertEqual(self.gather(kind="ride", workout_id=self._own().pk).status_code, 422)
+        theirs = Workout.objects.create(owner=self.friend, name="Theirs", steps=SHARES)
+        self.assertEqual(self.gather(workout_id=theirs.pk).status_code, 404)
+
+    def test_each_rides_their_own_when_none_is_set(self):
+        self.assertIsNone(self.gather().json()["workout"])
+
+
+class TypedFtpTests(GroupWorkoutTestCase):
+    def test_a_rider_types_their_ftp_and_rides_with_it(self):
+        answer = self.client_of(self.friend).post(
+            f"{API}/training/ftp", {"ftp_w": 210}, content_type="application/json"
+        )
+        self.assertEqual(answer.status_code, 200, answer.content)
+        kept = FtpValue.objects.get(user=self.friend)
+        self.assertEqual((kept.watts, kept.kind, kept.source), (210, FtpValue.Kind.ACCEPTED, "typed"))
+        self.assertEqual(self.client_of(self.friend).get(f"{API}/training/ftp").json()["ftp_w"], 210)
+
+    def test_one_out_of_bounds_is_refused(self):
+        for watts in (0, 5000):
+            answer = self.client_of(self.friend).post(
+                f"{API}/training/ftp", {"ftp_w": watts}, content_type="application/json"
+            )
+            self.assertEqual(answer.status_code, 422)

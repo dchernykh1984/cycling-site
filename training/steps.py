@@ -187,6 +187,16 @@ def needs_ftp(steps: list) -> bool:
     return False
 
 
+def in_watts(steps: list) -> bool:
+    """Whether a step's power is in watts: such a workout rides the same watts for everyone, not a share of each one's
+    FTP (a workout together's creator is told so: specs/723-group-workouts)."""
+    for step in flatten(steps):
+        targets = [step] if step.get("kind") == "power" else [step.get("from"), step.get("to")]
+        if any(isinstance(t, dict) and "w" in t for t in targets):
+            return True
+    return False
+
+
 def _watts(target: dict, ftp: int | None, key: str = "") -> int | None:
     if f"w{key}" in target:
         return int(target[f"w{key}"])
