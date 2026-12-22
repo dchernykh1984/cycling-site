@@ -146,8 +146,10 @@ copies of these reads (`desktop/lib/copies.js` `COPIED` grows `training/...`), a
   worked out from the ride's track on save), when that 20-minute power is at least 0.9 x the accepted FTP (or the
   estimate); the site's own rides only -- a service ride's sums have no heart rate over a stretch, and no stream is
   read. Research R2 checks the factor against the published 20-minute test practice before it ships.
-- **Calories (FR-712-071)**: measured power: kJ as kcal; else the source's `calories`; else Keytel (2005) with heart
-  rate, age (profile birth date), sex (profile gender) and weight (log at the ride's date); else none.
+- **Calories (FR-712-071)**: measured power: kJ as kcal; a site ride on estimated power: its estimated kJ, marked an
+  estimate (as `js/strava.js` already sends it); else the source's `calories`; else Keytel (2005) with heart rate, age
+  (profile birth date), sex (profile gender) and weight (log at the ride's date), marked an estimate; else none. Demo
+  rides count for nothing (`trainer.records.counted_rides`).
 - **Dedup (FR-712-062)**: a service ride is the site's own when its id is in `trainer.IntervalsUpload`; else two rides
   are one when their UTC starts are within 5 min and their lengths within 10% (the maintainer's rule, 8.32): a site
   ride's start is `VirtualRide.started_at` (written on save as `finished_at` less the track's last point's time --
