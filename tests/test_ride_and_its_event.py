@@ -212,3 +212,27 @@ class CancellingAtOnceTests(TransactionTestCase):
             second.join(timeout=10)
         self.assertEqual(GroupRide.objects.filter(cancelled=True).count(), 2)
         self.assertTrue(Competition.objects.get(pk=event.pk).is_deleted)
+
+
+class AnyDeletionTests(PairTestCase):
+    """The admin's and Wagtail's ways too (the maintainer, 2026-12-22): they save the event, or remove it for good."""
+
+    def test_an_event_marked_deleted_takes_its_rides(self):
+        ride = self.gather()
+        event = make_open_competition(submitted_by=self.host, virtual_ride=ride)
+        event.is_deleted = True
+        event.save()
+        self.assertTrue(GroupRide.objects.get(pk=ride).cancelled)
+
+    def test_an_event_removed_for_good_takes_its_races(self):
+        event = make_open_competition(submitted_by=self.host)
+        race = self.gather(kind="race", competition_id=event.pk, hours=4)
+        event.delete()
+        self.assertTrue(GroupRide.objects.get(pk=race).cancelled)
+
+    def test_the_admin_cancels_no_ride_past_its_event(self):
+        from django.contrib import admin
+
+        rides = admin.site._registry[GroupRide]
+        self.assertIn("cancelled", rides.get_readonly_fields(None))
+        self.assertIn("cancelled", rides.get_readonly_fields(None, GroupRide.objects.get(pk=self.gather())))

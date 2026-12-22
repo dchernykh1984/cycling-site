@@ -263,10 +263,10 @@ class MakingARaceTests(RaceTestCase):
         GroupRide.objects.filter(pk=group).update(cancelled=False)
         organizer = self.client_of(self.organizer)
         self.assertEqual(organizer.get(f"{API}/groups/{group}").json()["event"]["id"], self.event.pk)
-        # a deleted event's race stays its host's to cancel, named after no event
+        # a deleted event takes its race with it: cancelled, it is nobody's (specs/716-invite-only-virtual-rides)
         self.event.is_deleted = True
         self.event.save(update_fields=["is_deleted"])
-        self.assertIsNone(organizer.get(f"{API}/groups/{group}").json()["event"])
+        self.assertEqual(organizer.get(f"{API}/groups/{group}").status_code, 404)
 
     def test_the_organizer_s_list_of_events_holds_their_own_to_come(self):
         mine = self.client_of(self.organizer).get(f"{API}/events").json()
