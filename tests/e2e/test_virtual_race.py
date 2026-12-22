@@ -666,6 +666,40 @@ def test_a_ride_entered_while_its_group_is_read_again_is_not_entered_twice(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_ftp_window_closed_while_its_save_is_out_starts_nothing(page: Page, live_server):
+    # FR-009: closed, the workout does not start -- the read's answer took the rider onto the line all the same
+    # (review, cycle 4)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.evaluate(
+        """() => {
+            window.starts = 0; const start = startRace;
+            startRace = function () { window.starts += 1; return start.apply(this, arguments); };
+            const later = new Date(Date.now() + 1800e3).toISOString();
+            const asked = { id: 6, route: 'center', kind: 'plan', start_at: later, host: { user_id: 2, name: 'Anna' },
+                            members: [], is_member: true, workout: { name: 'Sweet spot', steps: [], needs_ftp: true,
+                            ftp_w: null, in_watts: false } };
+            const ridden = Object.assign({}, asked, { workout: { name: 'Sweet spot', needs_ftp: false, ftp_w: 220,
+                            in_watts: false, steps: [{ min: 10, w: 132, cues: [] }] } });
+            MP.groups = [asked];
+            Site.post = async () => ({});
+            Site.get = async path => {
+                if (!path.startsWith('/groups/6')) return {};
+                await new Promise(done => setTimeout(done, 1500));
+                return ridden;
+            };
+            mpEnter(asked);
+        }"""
+    )
+    page.fill("#ftpW", "220")
+    page.click("#btnFtpSave")
+    page.click("#btnFtpClose")
+    expect(page.locator("#ftpM")).to_be_hidden()
+    page.wait_for_timeout(2500)  # the read answered
+    assert page.evaluate("[phase, window.starts]") == ["menu", 0]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_ftp_kept_meanwhile_lets_the_window_go_and_the_workout_start_by_it(page: Page, live_server):
     # the site keeps a typed FTP only for a rider with none (409): one kept since the window opened is ridden by
     _trainer_in_its_menu(page, live_server)
