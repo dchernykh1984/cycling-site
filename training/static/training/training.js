@@ -93,7 +93,7 @@
       button(say('edit'), function () { editor(workout); }),
       button('.zwo', function () { download(workout, 'zwo'); }),
       button('.fit', function () { download(workout, 'fit'); }),
-      C.intervals ? button(say('send_intervals'), function () {
+      C.intervals && C.mine ? button(say('send_intervals'), function () { // the member alone sends (a mentor does not)
         var date = workout.date || window.prompt(say('date'), today());
         if (!date) return;
         api('/workouts/' + workout.id + '/intervals?date=' + encodeURIComponent(date), { method: 'POST' }).then(plan).catch(failed);

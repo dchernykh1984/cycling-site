@@ -486,6 +486,9 @@ def intervals_planned(request, member: int | None = None):
 @router.post("/workouts/{workout_id}/intervals", response=WorkoutOut, auth=member_auth, summary="Send to intervals.icu")
 def send_to_intervals(request, workout_id: int, member: int | None = None, date: datetime.date | None = None):
     workout = _owned(request, workout_id, member)
+    # the member's calendar is theirs to fill: a mentor plans on the site, the member sends (the maintainer, 2026-12-22)
+    if workout.owner != request.auth:
+        raise HttpError(HTTPStatus.FORBIDDEN, "Only the member sends their workouts to intervals.icu")
     return _one(_intervals(sync.send, workout, request.auth, date))
 
 

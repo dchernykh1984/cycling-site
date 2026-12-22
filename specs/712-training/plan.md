@@ -138,7 +138,8 @@ squared (a range's middle; a straight ramp's mean square `(a^2 + ab + b^2) / 3`)
 | `POST /workouts/{id}/copy-to/{member}?date=` (the copy, dated, keeps a test rule until its steps change) | a mentor, from their own workout |
 | `GET /workouts/{id}/file.zwo`, `/file.fit` | as reading |
 | `POST /workouts/import` (`?member=`; a training_plan_generator plan file, one workout or a list) | owner of the training, their mentor |
-| `GET /intervals/workouts` (the member's planned ones, to fetch from), `POST /workouts/{id}/intervals?date=` (send; the date required for an undated workout, and it becomes its date), `POST /intervals/fetch/{eventId}` (the workout dated by the event's `start_date_local`) | the member (their key), the coach for them through the member's connection |
+| `GET /intervals/workouts` (the member's planned ones, to fetch from), `POST /intervals/fetch/{eventId}` (the workout dated by the event's `start_date_local`) | the member (their key), the coach for them through the member's connection |
+| `POST /workouts/{id}/intervals?date=` (send; the date required for an undated workout, and it becomes its date) | the member alone (the maintainer, 2026-12-22): a coach's send is 403 |
 | `GET /ready`, `GET /ready/{id}`; `POST/PUT/DELETE` | everyone signed in reads; the owner changes |
 | `POST /ready/{id}/take` (`?member=` and `?date=` for a coach; `?lang=` ru/kk/en the copy's words, else the reader's language) | a member, a mentor for them |
 | `GET /ftp`, `POST /ftp/{id}/accept` | member, mentor |
