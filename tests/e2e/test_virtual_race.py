@@ -542,6 +542,10 @@ def test_start_asks_for_the_ftp_of_a_workout_for_all_whatever_the_rider_s_own_wo
     assert page.evaluate("planWaits()") is True
     page.click("#btnStart")
     expect(page.locator("#ftpM")).to_be_visible()
+    # closed, the focus goes back to what opened it, as the calibration window's does (review, cycle 2)
+    page.keyboard.press("Escape")
+    expect(page.locator("#ftpM")).to_be_hidden()
+    assert page.evaluate("document.activeElement.id") == "btnStart"
 
 
 @pytest.mark.django_db(transaction=True)
