@@ -758,7 +758,8 @@ function renderMP() {
     if (g.discord_invite_url) { room.href = g.discord_invite_url; relabel(room, t('mp.discordRoom')); }
     const btn = card.querySelector('.act'); btn.disabled = false;
     const ev = g.event;
-    if (g.is_host) { relabel(btn, t('mp.cancel')); btn.onclick = () => mpCancel(g.id); }
+    // started, a ride is not cancelled (specs/716-invite-only-virtual-rides): its host then has a rider's button
+    if (g.is_host && left > 0) { relabel(btn, t('mp.cancel')); btn.onclick = () => mpCancel(g.id); }
     // a race an event holds is its registered riders': theirs see who else is, anyone else is sent to register
     else if (ev && ev.registered) { relabel(btn, t('mp.registered')); btn.onclick = () => window.open(langPath(ev.participants_url), '_top'); }
     else if (ev) { relabel(btn, t('mp.register')); btn.onclick = () => window.open(langPath(ev.register_url), '_top'); }

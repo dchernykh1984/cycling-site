@@ -864,6 +864,9 @@ def test_the_host_is_asked_before_a_cancel_deletes_the_event_and_a_no_leaves_it(
     page.locator(".mp-group .act").click()
     page.wait_for_function("window.cancels.length === 3")
     assert page.evaluate("window.cancels")[1:] == ["/groups/5/cancel", "/groups/5/cancel?delete_event=true"]
+    # started, it is not cancelled: its host, riding in it, has the rider's button
+    page.evaluate("() => { MP.groups[0].start_at = new Date(Date.now() - 60e3).toISOString(); renderMP(); }")
+    expect(page.locator(".mp-group .act")).to_have_text(page.evaluate("t('mp.leave')"))
 
 
 @pytest.mark.django_db(transaction=True)
