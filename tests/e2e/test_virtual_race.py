@@ -308,6 +308,22 @@ def test_a_link_to_a_workout_together_turns_any_other_mode_to_a_workout_once(pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_workout_together_repeated_or_handed_over_is_gathered_in_workout(page: Page, live_server):
+    # an event's workout together repeated, or the desktop app's form, set the page to a free ride: block 3 then
+    # gathered a ride together (review, cycle 1)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='race']")
+    filled = page.evaluate(
+        """() => {
+            const ok = mpFillFrom({ route: 'center', kind: 'plan', start_m: 0, finish_m: null, controls: [] });
+            renderMenu(); return [ok, settings.mode, mpKind()];
+        }"""
+    )
+    assert filled == [True, "plan", "plan"], filled
+    expect(page.locator("#mpCreate")).to_have_text(page.evaluate("t('mp.createPlan')"))
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_workout_together_starts_at_its_group_s_start_not_with_the_pedals(page: Page, live_server):
     # a workout alone waits for the pedals; one together waited for them too, and its rider set off before the others
     _trainer_in_its_menu(page, live_server)
