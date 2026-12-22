@@ -14,6 +14,7 @@ and the FIT form name a step's part -- and its ``name``; and carry its own ``cue
 from __future__ import annotations
 
 import copy
+import math
 from typing import Any
 
 #: The ride keeps six hours of track, and its engine 500 steps (trainer/zwo.py): a workout longer is refused
@@ -52,7 +53,13 @@ def whole(value: Any) -> Any:
 
 def _number(step: dict, key: str, where: str, low: float, high: float, whole: bool = False) -> float:
     value = step.get(key)
-    if isinstance(value, bool) or not isinstance(value, int | float) or (whole and value != int(value)):
+    # NaN and Infinity, which a JSON body may carry, are no numbers here (review)
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or (whole and value != int(value))
+    ):
         raise StepsError(f"{where}.{key}: a number from {low} to {high} is needed")
     if not low <= value <= high:
         raise StepsError(f"{where}.{key}: from {low} to {high}")
