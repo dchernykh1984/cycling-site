@@ -52,6 +52,20 @@ def test_a_workout_all_in_watts_needs_no_ftp():
     assert _read_back(zwo("Ramp test", RAMP_TEST, ftp=None), None) == _ours(RAMP_TEST, None)
 
 
+def test_a_cue_past_the_length_written_stays_inside_its_step():
+    # (review) an open step is written as 300 s: its cue at 400 s, and a step's cue at its very last second, fell into
+    # the step after it when read back
+    steps = [
+        {"kind": "free", "open": True, "cues": [{"at_s": 400, "text": "Drink"}]},
+        {"kind": "free", "min": 1, "cues": [{"at_s": 60, "text": "Next"}]},
+        {"kind": "free", "min": 1},
+    ]
+    assert zwo_reader.parse(zwo("Cues", steps, ftp=None), None)["cues"] == [
+        {"at_s": 299, "text": "Drink"},
+        {"at_s": 359, "text": "Next"},
+    ]
+
+
 def test_a_gear_step_goes_free_with_its_cadence_and_its_gear_said():
     data = zwo("Gears", [{"kind": "gear", "min": 5, "f": 1, "r": 3, "cad": 85}], ftp=None)
     parsed = zwo_reader.parse(data, None)

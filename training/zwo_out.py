@@ -95,5 +95,8 @@ def zwo(name: str, steps: list, ftp: int | None, language: str = "en", descripti
         for cue in step.get("cues", []):
             text = cue.get("text") or cue.get(f"text_{language}") or ""
             if text:
-                ElementTree.SubElement(element, "textevent", timeoffset=str(round(cue["at_s"])), message=text)
+                # inside its step: a cue past the length written -- an open step's 300 s, a step's very last second --
+                # is said at its last second, not in the step after it (review)
+                at = min(round(cue["at_s"]), int(seconds) - 1)
+                ElementTree.SubElement(element, "textevent", timeoffset=str(max(0, at)), message=text)
     return ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
