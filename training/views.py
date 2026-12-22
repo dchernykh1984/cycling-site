@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
 from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
@@ -31,6 +32,7 @@ def _member_asked(request) -> int | None:
 
 
 @login_required
+@ensure_csrf_cookie  # the page's script changes the member's training through the API with this session
 def training(request, part: str = "plan"):
     if needs_email_confirmation(request.user):
         return redirect_to_profile_for_email_confirmation(request)

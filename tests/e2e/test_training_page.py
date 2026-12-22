@@ -1,0 +1,96 @@
+"""The Training page in a browser (issue #712): a workout made in the editor, a ready one taken, a plan file taken in,
+the FTP proposed accepted, the curves in 3D -- on a phone, its fields and buttons in reach and nothing off its edge."""
+
+import datetime
+import json
+import uuid
+
+import pytest
+from allauth.account.models import EmailAddress
+from django.utils import timezone
+from playwright.sync_api import Page, expect
+
+from accounts.models import User
+from tests.e2e.conftest import inject_session
+from trainer.models import VirtualRide
+from training.models import FtpValue, ReadyWorkout, Workout
+
+
+@pytest.fixture
+def member(db):
+    user = User.objects.create_user(
+        username="rider", email="rider@example.com", password="pw", api_token=uuid.uuid4(), first_name="Rider",
+        role=User.Role.PARTICIPANT,
+    )  # fmt: skip
+    EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
+    return user
+
+
+def _open(page: Page, live_server, member, part=""):
+    page.set_viewport_size({"width": 390, "height": 844})  # a phone
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/en/training/{part}")
+    expect(page.locator("#training-main")).not_to_contain_text("Loading")
+
+
+def _nothing_off_the_edge(page: Page):
+    wide = page.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    assert wide <= 1, f"the page scrolls sideways by {wide} px"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_member_makes_a_workout_in_the_editor_and_deletes_it(page: Page, live_server, member):
+    _open(page, live_server, member)
+    page.get_by_role("button", name="New workout").click()
+    page.get_by_label("Name", exact=True).fill("Tempo 2 x 15")
+    page.get_by_role("button", name="Add a block").click()
+    _nothing_off_the_edge(page)
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator(".list-group-item")).to_contain_text("Tempo 2 x 15")
+    made = Workout.objects.get(owner=member)
+    assert made.steps[0]["kind"] == "power" and made.steps[1]["kind"] == "repeat"
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator(".list-group-item").get_by_role("button", name="Delete").click()
+    expect(page.locator(".list-group-item")).to_have_count(0)
+    assert not Workout.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ready_workout_is_taken_and_a_plan_file_taken_in(page: Page, live_server, member, tmp_path):
+    ReadyWorkout.objects.create(
+        group="base", name="Ru", name_ru="Ru", name_kk="Kk", name_en="Recovery",
+        steps=[{"kind": "power", "min": 45, "pct": 50}],
+    )  # fmt: skip
+    _open(page, live_server, member)
+    page.get_by_role("button", name="Ready workouts").click()
+    page.get_by_role("button", name="Take").click()
+    expect(page.locator(".list-group-item")).to_contain_text("Recovery")
+    plan = tmp_path / "plan.json"
+    day = (timezone.localdate() + datetime.timedelta(days=1)).isoformat()
+    easy = {"type": "interval", "duration_seconds": 2100, "targets": [{"type": "power", "low": 125, "high": 135}]}
+    plan.write_text(json.dumps([{"name": "Easy spin", "sport": "cycling", "date": day, "steps": [easy]}]))
+    page.locator("input[type=file]").set_input_files(str(plan))
+    expect(page.get_by_role("status")).to_contain_text("1")
+    expect(page.locator(".list-group-item")).to_contain_text(["Easy spin"])
+    assert Workout.objects.get(owner=member, name="Easy spin").steps[0]["w_hi"] == 135
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live_server, member):
+    today = timezone.localdate()
+    FtpValue.objects.create(user=member, day=today, watts=262, kind="estimate", proposed=True)
+    VirtualRide.objects.create(
+        user=member, route="center", duration_s=3600, distance_m=30000, finished_at=timezone.now(), ridden_on=today,
+        power_source="measured", peak_5s_w=800, peak_20m_w=250,
+    )  # fmt: skip
+    _open(page, live_server, member, "progress/")
+    page.get_by_role("button", name="Accept").click()
+    expect(page.locator("#training-main")).to_contain_text("FTP now: 262")  # drawn again once accepted
+    assert FtpValue.objects.filter(user=member, kind="accepted", watts=262).exists()
+    _nothing_off_the_edge(page)
+    page.goto(f"{live_server.url}/en/training/records/")
+    page.get_by_role("button", name="3D").click()
+    # the same button, now offering the lines back
+    expect(page.get_by_role("button", name="2D")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("canvas.training-3d")).to_be_visible()
+    _nothing_off_the_edge(page)

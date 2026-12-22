@@ -247,7 +247,7 @@
       if (event.target.value === 'open') step.open = true; else step[event.target.value] = event.target.value === 'min' ? 5 : 1000;
       redraw();
     } } }, kinds.map(function (k) { return el('option', { value: k[0], selected: k[0] === how, text: k[1] }); }));
-    return el('div', { class: 'training-row' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, { type: 'number', min: how === 'min' ? 0.1 : 10, step: how === 'min' ? 0.5 : 10 }))]);
+    return el('div', { class: 'training-row' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, { type: 'number', min: how === 'min' ? 0.02 : 10, step: how === 'min' ? 'any' : 1 }))]);
   }
   function target(holder, redraw, ranged) {
     var unit = 'pct' in holder ? 'pct' : 'w';
@@ -258,8 +258,10 @@
       redraw();
     } } }, [['w', say('watts')], ['pct', say('pct')]].map(function (k) { return el('option', { value: k[0], selected: k[0] === unit, text: k[1] }); }));
     var label = unit === 'w' ? say('watts') : say('pct');
-    return el('div', { class: 'training-row' }, [field(say('unit'), chooser), field(label, input(holder, unit, { type: 'number' })),
-      ranged ? field(say('up_to'), input(holder, unit + '_hi', { type: 'number' })) : null]);
+    // a share of FTP may be a fraction (a plan file's, a .zwo's): no step of its own; watts are whole
+    var grid = { type: 'number', step: unit === 'pct' ? 'any' : 1 };
+    return el('div', { class: 'training-row' }, [field(say('unit'), chooser), field(label, input(holder, unit, grid)),
+      ranged ? field(say('up_to'), input(holder, unit + '_hi', grid)) : null]);
   }
   function stepCard(steps, index, redraw, languages, inBlock) {
     var step = steps[index];
@@ -299,7 +301,7 @@
         clear(cues);
         cues.appendChild(el('div', { class: 'small fw-semibold', text: say('cues') }));
         step.cues.forEach(function (cue, k) {
-          cues.appendChild(el('div', { class: 'training-row' }, [field(say('second'), input(cue, 'at_s', { type: 'number', min: 0 })), words(cue, 'text', say('words'), languages),
+          cues.appendChild(el('div', { class: 'training-row' }, [field(say('second'), input(cue, 'at_s', { type: 'number', min: 0, step: 'any' })), words(cue, 'text', say('words'), languages),
             button(say('remove'), function () { step.cues.splice(k, 1); drawCues(); }, 'btn-outline-danger')]));
         });
         cues.appendChild(button(say('add_cue'), function () { step.cues.push({ at_s: 0 }); drawCues(); }));
