@@ -1,0 +1,77 @@
+"""A member's weight (FR-712-050, FR-712-051): one value -- the virtual ride's "mass" setting -- logged on every change
+the member makes, one entry a day of their own, a later change that day replacing it. Training writes the ride's kept
+copy of its settings with a newer stamp, so an open ride page takes it -- only where a copy is kept: a copy holding the
+mass alone would make the ride page, meeting the account first, replace every setting it keeps locally with it.
+"""
+
+from __future__ import annotations
+
+import datetime
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+
+from django.db import transaction
+from django.utils import timezone
+
+from trainer.models import TrainerSettings
+
+from .models import WeightEntry
+
+#: The kilograms the ride's mass field takes (trainer/static/trainer/virtual-ride.html, #mass)
+BOUNDS = (Decimal(10), Decimal(160))
+
+
+class WeightError(ValueError):
+    """A weight the site does not keep, saying why."""
+
+
+def kilograms(value) -> Decimal:
+    """A weight to a tenth of a kilogram, within the ride's bounds."""
+    try:
+        kg = Decimal(str(value)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError):
+        raise WeightError("kg: a number of kilograms is needed") from None
+    if not BOUNDS[0] <= kg <= BOUNDS[1]:
+        raise WeightError(f"kg: from {BOUNDS[0]} to {BOUNDS[1]}")
+    return kg
+
+
+def latest(user) -> WeightEntry | None:
+    return WeightEntry.objects.filter(user=user).order_by("-day", "-pk").first()
+
+
+def log(user, kg, day: datetime.date, where: str) -> WeightEntry:
+    """The day's entry, a later one that day replacing it."""
+    entry, _ = WeightEntry.objects.update_or_create(
+        user=user, day=day, defaults={"kg": kilograms(kg), "where": where, "at": timezone.now()}
+    )
+    return entry
+
+
+def _write_ride_copy(user, kg: Decimal) -> bool:
+    """The ride's kept settings take the weight, with a newer stamp -- only where a copy is kept."""
+    with transaction.atomic():
+        kept = TrainerSettings.objects.select_for_update().filter(user=user, saved_at__gt=0).first()
+        if kept is None:
+            return False
+        kept.data = {**kept.data, "mass": float(kg)}
+        kept.saved_at = max(int(timezone.now().timestamp() * 1000), kept.saved_at + 1)
+        kept.save(update_fields=["data", "saved_at", "updated_at"])
+    return True
+
+
+def set_on_training(user, kg, day: datetime.date, where: str = WeightEntry.Where.TRAINING) -> WeightEntry:
+    """A weight the member typed on Training (or sent through the API): logged, and the ride's kept copy written."""
+    entry = log(user, kg, day, where)
+    if entry == latest(user):
+        _write_ride_copy(user, entry.kg)
+    return entry
+
+
+def delete(entry: WeightEntry) -> None:
+    """A mistaken entry deleted: deleting the latest writes the ride's kept copy from the latest one left; with none
+    left the ride's value stays as it is."""
+    user, was_latest = entry.user, entry == latest(entry.user)
+    entry.delete()
+    left = latest(user) if was_latest else None
+    if left is not None:
+        _write_ride_copy(user, left.kg)
