@@ -45,20 +45,30 @@ def _power(target: dict, key: str = "") -> int:
     return round(target[f"w{key}"]) + _WATTS_OFFSET
 
 
-def _ramp_minutes(step: dict) -> list[tuple[float, dict]]:
+class FitRefusedError(ValueError):
+    """A workout that cannot be written as a FIT workout file, saying why."""
+
+
+def _ramp_ends(step: dict, ftp: int | None) -> tuple[str, float, float]:
+    """A ramp's unit and its two ends in it: one in watts and one in a share is laid out in watts with the FTP."""
+    start, end = step["from"], step["to"]
+    for key in ("w", "pct"):
+        if key in start and key in end:
+            return key, start[key], end[key]
+    if ftp is None:
+        raise FitRefusedError("A ramp from watts to a share of FTP, and no FTP to turn the share into watts")
+    watts = [t["w"] if "w" in t else t["pct"] * ftp / 100 for t in (start, end)]
+    return "w", watts[0], watts[1]
+
+
+def _ramp_minutes(step: dict, ftp: int | None) -> list[tuple[float, dict]]:
     """A ramp as one-minute steps (seconds, target), each at the ramp's power in the middle of its minute."""
     total, out, at = step["min"] * 60, [], 0.0
-    start, end = step["from"], step["to"]
-    key = "w" if "w" in start and "w" in end else None
+    key, low, high = _ramp_ends(step, ftp)
     while at < total - 1e-6:
         length = min(60.0, total - at)
         middle = (at + length / 2) / total
-        if key:
-            out.append((length, {"w": start["w"] + (end["w"] - start["w"]) * middle}))
-        else:  # a share at either end: shares all along (a ramp from watts to a share keeps shares where it can)
-            low = start.get("pct", start.get("w"))
-            high = end.get("pct", end.get("w"))
-            out.append((length, {"pct": low + (high - low) * middle}))
+        out.append((length, {key: low + (high - low) * middle}))
         at += length
     return out
 
@@ -75,12 +85,12 @@ def _targets(step: dict, power: tuple[int, int] | None) -> list[tuple[int, int, 
     return found[:2]
 
 
-def _rows(step: dict) -> list[dict]:
+def _rows(step: dict, ftp: int | None) -> list[dict]:
     """The FIT steps of one step: a ramp's one a minute, else one."""
     kind = step["kind"]
     parts: list[tuple[float, tuple[int, int] | None]]
     if kind == "ramp":
-        parts = [(seconds, (_power(m), _power(m))) for seconds, m in _ramp_minutes(step)]
+        parts = [(seconds, (_power(m), _power(m))) for seconds, m in _ramp_minutes(step, ftp)]
     elif kind == "power":
         top = "_hi" if "w_hi" in step or "pct_hi" in step else ""
         parts = [(step.get("min", 0) * 60, (_power(step), _power(step, top)))]
@@ -119,9 +129,9 @@ def _fields(index: int, row: dict) -> list[tuple[int, tuple, object]]:
     return fields
 
 
-def fit(name: str, steps: list) -> bytes:
-    """The workout as FIT workout file bytes."""
-    rows = [row for step in workout_steps.flatten(steps) for row in _rows(step)]
+def fit(name: str, steps: list, ftp: int | None = None) -> bytes:
+    """The workout as FIT workout file bytes; ``ftp`` lays a ramp from watts to a share of it out in watts."""
+    rows = [row for step in workout_steps.flatten(steps) for row in _rows(step, ftp)]
     out = _Writer()
     now = _stamp(datetime.now(UTC))
     out.message(

@@ -7,7 +7,7 @@ import pytest
 from trainer import zwo as zwo_reader
 from trainer.fit import _crc
 from training import steps as workout_steps
-from training.fit_out import fit
+from training.fit_out import FitRefusedError, fit
 from training.zwo_out import ZwoRefusedError, zwo
 
 SHARES = [
@@ -137,3 +137,12 @@ def test_the_zwo_holds_a_range_s_middle_an_untimed_step_as_five_minutes_and_says
     parsed = zwo_reader.parse(data, None)  # and the site's own reader takes it
     assert [s["duration_s"] for s in parsed["steps"]] == [600, 300, 480, 300, 300]
     assert parsed["steps"][0]["power_w"] == 150 and parsed["steps"][4]["power_w"] == 105
+
+
+def test_a_ramp_from_watts_to_a_share_rides_in_watts_with_the_ftp_and_is_refused_without_one():
+    """A ramp from 150 W to 90% of FTP went to the head unit as 150% to 90% (review, cycle 1)."""
+    mixed = [{"kind": "ramp", "min": 2, "from": {"w": 150}, "to": {"pct": 90}}]
+    rows = _fit_steps(fit("Mixed", mixed, ftp=250))
+    assert [r[2] for r in rows] == [1000 + 169, 1000 + 206]  # 150 W to 225 W, each minute at its middle
+    with pytest.raises(FitRefusedError):
+        fit("Mixed", mixed)
