@@ -234,7 +234,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* the figures the rider chose, in columns under their units (js/board.js): one grid, each row its subgrid, so a column
    lines up from row to row */
 #board ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),auto);gap:3px 8px}
-#board li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;padding:3px 4px;border-radius:8px}
+/* a browser without subgrid (Chromium before 117 still starts the page) lays each row out on its own, columns as wide */
+#board li{display:grid;grid-column:1/-1;grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),auto);grid-template-columns:subgrid;align-items:center;padding:3px 4px;border-radius:8px}
 #board .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* a long name gives way to the figures */
 #board .c{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 /* the units' row low, so the table grows no taller than it was by much (review: at 1200 x 720 it reached the demo's panel) */
@@ -506,7 +507,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #board{width:min(calc(360px + max(var(--n,2) - 2, 0) * 70px),calc(50vw - 310px));padding:8px 10px 10px;font-size:calc(20px - max(var(--n,2) - 2, 0) * 2px)}
   #board .bh{font-size:15px;padding:0 4px 6px}
   #board ol{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),auto);gap:4px calc(12px - max(var(--n,2) - 2, 0) * 2px)}
-  #board li{padding:5px 6px}
+  #board li{grid-template-columns:22px minmax(0,1fr) repeat(var(--n,2),auto);grid-template-columns:subgrid;padding:5px 6px}
   #board .dot{width:14px;height:14px}
   #board li:not(.units) .c:nth-child(3){font-weight:700} /* the first figure, read first */
 }
