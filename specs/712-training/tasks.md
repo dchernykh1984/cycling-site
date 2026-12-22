@@ -34,7 +34,7 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
   recorded answers in tests
 - T021 send a workout (.zwo; `?date=` required for an undated one, becoming its date -- a test; a new event by uid
   upsert, a workout with an event already updating that event in place)
-  and fetch one (a .zwo's steps kept as it gives them: shares of FTP, or watts where it names its own FTP in
+  and fetch one, dated by the event's `start_date_local` (a test) (a .zwo's steps kept as it gives them: shares of FTP, or watts where it names its own FTP in
   `ftpOverride`; the event's id kept); research R4 (does intervals.icu
   honour `ftpOverride`) settled before the send of workouts with watts ships
 - T022 intervals.icu FTP as the starting value; other services' FTP points within 10%
