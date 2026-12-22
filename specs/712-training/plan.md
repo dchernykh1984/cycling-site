@@ -91,8 +91,10 @@ specs/site/training.md (new), accounts.md, site-shell.md, api.md updated
   `created_at`, `name` (120), `date` (null), `sport` FK `DisciplineCategory` (null, protect), `steps` JSON (cues in
   their steps), `source` (composed / ready / intervals / own_plan), `ready` FK ReadyWorkout (null, set null),
   `intervals_event_id` (null), `uid` (UUID, the intervals.icu event's uid), `test_rule` (copied from a ready FTP test,
-  cleared when the steps change). Index (`owner`, `date`); unique (`owner`)
-  where `source = own_plan`.
+  cleared when the steps change). Index (`owner`, `date`); unique (`owner`) where `source = own_plan`; unique
+  (`owner`, `intervals_event_id`) where the id is set. A copy -- copy-to a member, take a ready workout -- is a new
+  workout: source composed (or ready), a fresh `uid`, no event id, so it neither meets those constraints nor points at
+  the other's intervals.icu event.
 - **ReadyWorkout**: `group` (ftp_test / base / cadence_gears), `name` ru/kk/en, `description` ru/kk/en, `steps` JSON
   (cues in their steps, each cue's text as `text_ru`, `text_kk`, `text_en`), `test_rule` (none / ramp_1m_75 /
   twenty_95 / two_by_eight_90), `order`, `active`.
