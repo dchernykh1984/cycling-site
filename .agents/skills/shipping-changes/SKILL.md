@@ -100,6 +100,9 @@ Locally: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e` for the unit s
 
 A red `audit` job usually means a new CVE in a dependency rather than anything you wrote: bump the
 patch release (`uv lock --upgrade-package "django==6.0.8"`), re-export requirements, run the suite.
+When the package has no fixed release yet, say so to the maintainer; on their word the advisory is passed over in
+`scripts/audit_ignores.py`, with why the site is safe meanwhile. The job then fails by itself once a fix is released:
+bump the package and drop the advisory there in one pull request.
 
 ## Migrations
 

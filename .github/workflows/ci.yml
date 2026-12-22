@@ -56,11 +56,12 @@ jobs:
           python-version: "3.13"
       - name: Export dependencies
         run: uv export --locked --no-hashes --no-annotate --no-default-groups --no-emit-project -o requirements.txt
-      # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940, published 2026-12-22): Pillow's ImageMath can raise a hardware exception
-      # on integer division; Pillow has no fixed release yet, and the site calls ImageMath nowhere. Drop the ignore with
-      # the bump to Pillow's fix.
+      # An advisory whose package has no fixed release yet is passed over (scripts/audit_ignores.py), each only until
+      # its fix is released: the check then fails the job, to bump the package and drop the advisory there
+      - name: Check the advisories passed over still have no fixed release
+        run: python3 scripts/audit_ignores.py check
       - name: Run pip-audit
-        run: uvx pip-audit -r requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9
+        run: uvx pip-audit -r requirements.txt $(python3 scripts/audit_ignores.py flags)
       # The agents' packages run beside production secrets: their known vulnerabilities count too
       - name: Run pip-audit on the agents' packages
         run: |
