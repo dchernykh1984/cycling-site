@@ -10,7 +10,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T003 `training/access.py`: whose training a reader sees and changes (the member and their mentor, nobody else); role matrix
 - T004 `training/steps.py`: validation, repeats, % FTP to watts, limits; unit tests
 - T005 [P] `zwo_out.py` and `fit_out.py` (a ramp as one step a minute in .fit); round-trip tests
-- T006 [P] `estimates.py`: CP fit, test rules, threshold HR and its five zones, proposals; tests
+- T006 [P] `estimates.py`: CP fit, test rules, threshold HR and its five zones, proposals; tests; research R2 (the
+  threshold heart rate factor, the zones) and R5 (W' bounds) settled first, their sources in the plan
 - T007 [P] `calories.py`; tests
 - T008 the first ready workouts (data migration); modeltranslation for names and descriptions; cue texts per
   language inside the steps' JSON (`text_ru`, `text_kk`, `text_en`)
@@ -21,12 +22,13 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T012 FTP, threshold HR, weight; tests
 - T013 progress and records; tests
 - T014 `/api/v1/virtual-ride/training/` reads for the ride and `PUT /own-plan` (idempotent); the ride's save takes
-  workout / ready ids, writes `started_at` and `peak_20m_hr`, runs estimates; the ride's results say why a test
-  proposed no FTP
+  workout / ready ids, writes `started_at`, `ridden_on` and `peak_20m_hr`, marks a synced service ride that is its
+  twin (FR-712-062), runs estimates; the ride's results say why a test proposed no FTP
 
 ## Phase 3 -- intervals.icu
 - T020 sync: week and all (sums, peaks, Strava skipped), dedup; recorded answers in tests
-- T021 send a workout (.zwo, uid upsert) and fetch one (ZWO kept in shares of FTP)
+- T021 send a workout (.zwo, uid upsert) and fetch one (ZWO kept in shares of FTP); research R4 (does intervals.icu
+  honour `ftpOverride`) settled before the send of workouts with watts ships
 - T022 intervals.icu FTP as the starting value; other services' FTP points within 10%
 
 ## Phase 4 -- the page
@@ -40,7 +42,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T034 profile: the virtual ride section becomes a summary with a link; mentorship texts
 
 ## Phase 5 -- the virtual ride
-- T040 plan screen: site workouts, "Ready workouts" grouped, guests ready only; % FTP rides with the site's FTP
+- T040 plan screen: site workouts, "Ready workouts" grouped, guests ready only; intervals.icu events that are site
+  workouts left out of its list; every workout rides with the one FTP of FR-712-034
 - T041 own plan editor leaves; the page converts a kept plan into "My plan"; gears stay
 - T042 weight: the settings' copy written from the log; a change logged
 - T043 records window links to Training; the app keeps copies of the training reads (`copies.js`), rides offline;
