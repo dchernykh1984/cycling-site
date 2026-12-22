@@ -37,8 +37,11 @@ pull requests to be tidy.
 
 ## The default shape of a task
 
-Unless they say otherwise: a branch of its own, one atomic commit per change, three review cycles
-with each accepted finding as its own commit, then the pipeline driven green -- and no merge. Tests
+Unless they say otherwise: a branch of its own, one atomic commit per change, review cycles for
+every feature -- asked about unprompted as the task starts, run with the parameters they give, or "by
+default" (`shipping-changes`: five cycles at most, one agent of ten minutes each, stop at three Low or
+fewer and nothing above) -- each accepted finding its own commit, then the pipeline driven green --
+and no merge. Tests
 come with the change, all three locales come with the change, and commit messages are one line with
 no co-authorship line.
 
