@@ -8,6 +8,7 @@ from __future__ import annotations
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
@@ -17,7 +18,7 @@ from accounts.models import ManagedMember
 from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from trainer.models import IntervalsConnection
 
-from . import access, own_plan
+from . import access, ftp, own_plan
 from .models import FtpTestRule, OwnPlanMoved, ReadyWorkout
 from .words import words
 
@@ -38,6 +39,7 @@ def training(request, part: str = "plan"):
         return redirect_to_profile_for_email_confirmation(request)
     member = access.member_for(request.user, _member_asked(request))
     own_plan.convert(member)  # the member's Training met: the ride's own plan moves once (FR-712-033)
+    ftp.estimate(member, timezone.localdate())  # and today's estimate, as old efforts leave the 90 days (FR-712-040)
     mine = member == request.user
     query = "" if mine else f"?member={member.pk}"
     context = {
