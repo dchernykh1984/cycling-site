@@ -23,6 +23,9 @@ const Watch = {
     this.who = null;
     this.shown(false);
     updateModeUI(); // the power's unit as the watcher's own devices give it: demo, measured or reckoned
+    // the own figures' means over the last seconds begun anew: they took no figure while another's were shown, and the
+    // last one from before watching stood for the whole time watched (review; js/bluetooth.js Shown)
+    Shown.past.clear();
     if (lost) toast(t('watch.lost', { name: b.name }), 4);
   },
   // the HUD as the rider in view's, the camera put on them at once: a cut, not a flight across the route
