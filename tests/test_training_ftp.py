@@ -3,6 +3,7 @@
 import datetime
 
 import pytest
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from accounts.models import User
@@ -10,7 +11,7 @@ from trainer.models import VirtualRide
 from trainer.records import peak_field
 from training import ftp
 from training.estimates import CP_SECONDS
-from training.models import FtpTestRule, FtpValue, WeightEntry
+from training.models import FtpTestRule, FtpValue, ThresholdHr, WeightEntry
 
 DAY = datetime.date(2026, 12, 22)
 
@@ -128,3 +129,16 @@ def test_a_day_s_estimate_sees_only_the_rides_up_to_it_and_an_earlier_ride_leave
     later = _ride(member, cp=320, w_prime=20000, day=DAY + datetime.timedelta(days=1))
     replaced = ftp.estimate(member, DAY + datetime.timedelta(days=1), fed_by=later)
     assert FtpValue.objects.get(proposed=True) == replaced
+
+
+@pytest.mark.django_db
+def test_a_day_keeps_one_estimate_and_one_threshold_heart_rate():
+    # (review) two made at once -- a ride saved as Training opens -- made every later one of that day fail
+    member = _member()
+    FtpValue.objects.create(user=member, day=DAY, watts=250, kind="estimate")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        FtpValue.objects.create(user=member, day=DAY, watts=251, kind="estimate")
+    FtpValue.objects.create(user=member, day=DAY, watts=252, kind="test")  # tests and the rest: as many as come
+    ThresholdHr.objects.create(user=member, day=DAY, bpm=170)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        ThresholdHr.objects.create(user=member, day=DAY, bpm=171)
