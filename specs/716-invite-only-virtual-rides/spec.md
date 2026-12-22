@@ -46,6 +46,11 @@ who may open the event, not by everyone; where that is not so, fix it.
   outside the ride should see them in the virtual ride: the list leaves them out for whom the ride is not shown to.
 - Q: Why may several calendar events point at one virtual ride? -> A: No reason to: one ride, one event at most; an
   event keeps several rides (a multi-day one, #614). Production checked: no ride had two events.
+- Q: What of a ride whose event was deleted, or an event whose ride was cancelled? -> A: A ride and its event are one
+  pair. A ride may live without an event; one added to it is linked once. Deleting the event cancels its rides;
+  cancelling the event's last ride still on deletes the event -- the trainer page warns first, a warning is enough.
+  A cancelled ride is nobody's: nobody sees it. A ride or race that has started is not cancelled. An event rejected in
+  review is not deleted: its ride stays.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -124,12 +129,13 @@ lobby, the ride's link, joining it, its line and its results.
 - A ride has one event at most (FR-010): the event form's draft of a ride that has its event opens that event's
   page instead, saying so, and a save meeting one made meanwhile in another tab does the same.
 - Restoring a deleted event by hand (the admin) while another event opens its ride fails on the database's rule.
+- An event made from a ride before this change and left with every ride cancelled stays on the site, as it was.
+- A multi-day event loses one day's ride and keeps the others: only its last ride still on takes it with it.
 - A closed event not published yet (pending, rejected) shows its ride to its host and riders alone, as a race of
   an unpublished event is shown today.
 - A hidden event closes its ride as an invite-only one does: only the people who may see a hidden event (admins)
   see it.
-- A deleted event holds nothing: its ride is as if no event held it -- a race with protocols stays its host's,
-  named after no event, as before.
+- A deleted event's rides are cancelled with it (FR-012), so none is left to anyone without its event.
 - A replaced invitation link: who opened the old one stays let in (the event's own rule, `CompetitionInvite`), and
   so sees its ride.
 - A Discord room is a channel on the club's server, which a closed event does not hide: its organizer is told so.
@@ -165,7 +171,19 @@ lobby, the ride's link, joining it, its line and its results.
 - **FR-009**: Each check is made when asked: closing or opening an event changes the next answer.
 - **FR-010**: A virtual ride or race has one calendar event at most, its deleted ones aside: the database refuses
   a second (`competition_one_event_a_ride`), and the event form's draft of a ride that has its event opens that
-  event's page, saying "This ride already has its event". An event may hold several rides (#614).
+  event's page, saying "This ride already has its event" -- the virtual ride's page for an author who may not open
+  it (one an admin hid). An event may hold several rides (#614).
+- **FR-011**: The link from an event to the ride its page opens (`Competition.virtual_ride`) is set once and never
+  moved. Its page's "Go to the virtual ride", the API's `virtual_ride_url` and its Discord room open that ride,
+  unless it is cancelled or a race the event does not hold while the event holds a race still on: then the first of
+  those (`calendar_app.schedule.page_ride`).
+- **FR-012**: Deleting an event cancels its rides -- the one its page opens and the races it holds
+  (`calendar_app.files.delete_event`). Cancelling the event's last ride still on deletes the event: the cancel answers
+  428 naming the event until `?delete_event=true` says yes, the trainer page putting the question; only who may edit
+  the event may (403 for anyone else).
+- **FR-013**: A ride or race that has started is not cancelled (409): what was ridden in it stays.
+- **FR-014**: A cancelled ride or race is nobody's: its link, its results and every action on it answer 404 to
+  everyone, its host too.
 
 ### Key Entities
 

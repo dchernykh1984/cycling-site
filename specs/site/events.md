@@ -420,7 +420,11 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   disk at once -- documents, route, poster, materials, protocols and their versions, save one another event still
   names (FR-EVT-003b) -- and the row keeps no name of them: the row stays as the import agents' key, the files
   with it would be kept for nobody (the maintainer, 2026-12-02; `calendar_app/files.py`, the page's button and
-  `DELETE /api/v1/competitions/{id}` alike).
+  `DELETE /api/v1/competitions/{id}` alike). Its virtual rides and races are cancelled with it: a ride and its event
+  are one pair, and cancelling an event's last ride still on deletes the event in turn, asked first
+  (specs/716-invite-only-virtual-rides). Its page's "Go to the virtual ride" (`virtual_ride_url`) opens the ride its
+  page was made from, set once, else -- that one cancelled, or a race it does not hold -- the first race it holds still
+  on (`calendar_app.schedule.page_ride`).
 - **FR-EVT-003b**: A repeat keeps its original's files rather than writing them again (issue #613; the
   maintainer's review, 2026-12-07): the copy's fields name the original's stored files, read under the original's
   row lock, so one stored file may be named by several events. A file one of them lets go -- replaced, removed,
