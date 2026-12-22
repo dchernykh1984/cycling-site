@@ -207,7 +207,10 @@ lobby, the ride's link, joining it, its line and its results.
 - **FR-015**: An event that is over -- its last day gone at its place (`Competition.is_over`) -- is deleted by an
   admin and up alone (`roles.DELETE_PAST_EVENTS`, `calendar_app.visibility.can_delete`): its author below that gets
   no Delete on its page, which says who deletes it, nor in the cabinet, and 403 from the site and the API
-  (`DELETE /api/v1/competitions/{id}`). Before that day is gone its author deletes it as before.
+  (`DELETE /api/v1/competitions/{id}`). Before that day is gone its author deletes it as before. Nor does an edit
+  below an admin make it ahead again -- its days or its place moved --, which would let its author delete it after
+  all: the edit page says so under its first day, `PATCH` answers 403 (`visibility.moves_over_event_ahead`). Its
+  days mended within the past stay its author's.
 - **FR-016**: A member's account deleted leaves the rides and races they hosted, their riders' places and results
   with them: the author of an event one is held in takes it on when that is somebody else, and the rest keep no host
   (`GroupRide.host` null): nobody but an admin runs them, the API names their host as user 0 with no name and their
