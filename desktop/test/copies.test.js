@@ -18,3 +18,15 @@ test('an account\'s last answers are kept for offline -- the reads the page ride
   copies.forget(7);
   assert.equal(copies.get(7, '/api/v1/virtual-ride/me'), null);
 });
+
+test('Training\'s reads are kept too, so a workout listed rides offline -- a workout\'s one copy by its id', () => {
+  const copies = new Copies(mkdtempSync(path.join(tmpdir(), 'copies-')));
+  copies.set(7, '/api/v1/virtual-ride/training/workouts', [{ id: 3, steps: [{ min: 5, w: 150 }] }]);
+  copies.set(7, '/api/v1/virtual-ride/training/ready', [{ id: 1 }]);
+  copies.set(7, '/api/v1/virtual-ride/training/ftp', { ftp_w: 250 });
+  copies.set(7, '/api/v1/virtual-ride/training/workouts/3', { id: 3 }); // one workout's own read is not kept
+  assert.deepEqual(copies.get(7, '/api/v1/virtual-ride/training/workouts'), [{ id: 3, steps: [{ min: 5, w: 150 }] }]);
+  assert.deepEqual(copies.get(7, '/api/v1/virtual-ride/training/ready'), [{ id: 1 }]);
+  assert.deepEqual(copies.get(7, '/api/v1/virtual-ride/training/ftp'), { ftp_w: 250 });
+  assert.equal(copies.get(7, '/api/v1/virtual-ride/training/workouts/3'), null);
+});

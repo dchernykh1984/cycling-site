@@ -1,5 +1,6 @@
 // The last answers the site gave an account, for the app offline (issue #618, FR-DSK-012): who the member is, their
-// records, their rides and their settings -- answered as copies, so the page keeps what it has rather than going back
+// records, their rides and their settings, and Training's workouts, ready workouts and FTP (issue #712, FR-712-035,
+// their steps expanded so a workout rides offline) -- answered as copies, so the page keeps what it has rather than going back
 // to an older state. One file per account in the app's user data.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -7,7 +8,7 @@ import path from 'node:path';
 import { siteFolder } from './accounts.js';
 
 // what is kept: the virtual ride API's reads the page needs to ride as the member offline
-export const COPIED = /^\/api\/v1\/virtual-ride\/(?:me|records|settings|rides)(?:\?[^#]*)?$/;
+export const COPIED = /^\/api\/v1\/virtual-ride\/(?:me|records|settings|rides|training\/(?:workouts|ready|ftp))(?:\?[^#]*)?$/;
 
 export class Copies {
   constructor(folder, site = '') { this.folder = path.join(folder, 'copies', siteFolder(site)); }
