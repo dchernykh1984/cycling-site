@@ -236,7 +236,7 @@ gone from the ride; the bike's gears stay in its settings.
   greyed, saying that riding by FTP needs signing in; the tests and the ones by cadence and gears ride.
 - **FR-712-035**: The desktop app lists the same workouts through its own token; offline it shows the last list it got
   and rides any workout in it, opened before or not: the ride's list read carries every listed workout's steps,
-  expanded and in watts with the FTP it used (the dated ones from yesterday on and the 100 undated ones changed last),
+  expanded and in watts with the FTP it used (the dated ones from yesterday to today + 8 by the site's date and the 100 undated ones changed last),
   and the ready list carries the ready workouts' steps -- kept as the app keeps the member's settings and rides
   (`desktop/lib/copies.js`), under addresses that do not change by the day. A new app meeting a site without Training
   says so and hides the site's workouts (`APP_FEATURES`, FR-DSK-026).
