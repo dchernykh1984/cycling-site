@@ -264,7 +264,9 @@ gone from the ride; the bike's gears stay in its settings.
   ride uses it, estimates are measured against it, and it is never written as accepted. With no FTP accepted, a test's
   result is proposed whatever it is; estimates are proposed only against the accepted FTP or the starting value. One
   proposal waits at a time: a newer estimate or test result replaces the one waiting, which is kept in the history but
-  can no longer be accepted.
+  can no longer be accepted -- yet a recomputation with no ride since the last one (opening Training, a sync that
+  brought nothing) proposes nothing, and a waiting test result gives way only to a later test or to an estimate a
+  later ride changed: the ramp test's 75% stays proposed until the member decides.
 - **FR-712-042**: FTP from another service within 10% of the site's latest estimate is shown on the FTP chart as a
   point marked with its source; further off, it is not shown. From intervals.icu it is the FTP of the member's ride
   settings there (the one the ride already reads, indoor first), taken on each sync and kept as a point when it
