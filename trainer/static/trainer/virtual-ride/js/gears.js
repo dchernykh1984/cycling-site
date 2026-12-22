@@ -54,9 +54,9 @@ function renderGearWarn() {
   if (el.textContent !== said) el.textContent = said;
 }
 function defaultPlan() {
-  return { front: '50-34', cass: '10:11-28', updated: 0, steps: [
-    { f: 1, r: 1, cad: 80, min: 5 }, { f: 1, r: 2, cad: 80, min: 5 }, { f: 1, r: 3, cad: 85, min: 5 },
-    { f: 1, r: 4, cad: 85, min: 5 }, { f: 2, r: 3, cad: 90, min: 3 }, { f: 1, r: 1, cad: 75, min: 5 }] };
+  // the chainrings and the cassette alone: the own plan's steps left the ride for Training (FR-712-033), its example
+  // with them (training/own_plan.py EXAMPLE); steps kept from before stay, the conversion's source
+  return { front: '50-34', cass: '10:11-28', updated: 0, steps: [] };
 }
 // what every copy of the settings is made to hold: as the page opens, and when another copy takes this browser's place
 function fitSettings() {
@@ -84,18 +84,11 @@ let planSaveT = null;
 function savePlan() {
   settings.plan.updated = Date.now(); saveSettings();
   if (Records.data) { Records.data.plan = settings.plan; clearTimeout(planSaveT); planSaveT = setTimeout(() => Records.save(), 1200); }
-  renderPlanTotal();
 }
 function syncPlanFromRecords() {
   const rp = Records.data && Records.data.plan;
   if (rp && Array.isArray(rp.steps) && (rp.updated || 0) > (settings.plan.updated || 0)) { settings.plan = JSON.parse(JSON.stringify(rp)); saveSettings(); renderPlanEditor(); }
 }
-const planTotalMin = () => settings.plan.steps.reduce((a, s) => a + (+s.min || 0), 0);
-function renderPlanTotal() {
-  const m = planTotalMin(); $('#plTotal').textContent = t('plan.total', { n: settings.plan.steps.length, t: fmtTime(m * 60) });
-  renderPlanChart();
-}
-function opts(n, teeth, sel) { let h = ''; for (let i = 1; i <= n; i++) h += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + i + ' (' + teeth[i - 1] + ')</option>'; return h; }
 function renderPlanEditor() {
   const P = settings.plan, F = bikeF(), R = bikeR();
   document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === settings.mode ? 'true' : 'false'));
@@ -108,31 +101,7 @@ function renderPlanEditor() {
   if (document.activeElement !== $('#plFrontCustom')) $('#plFrontCustom').value = (P.frontCustom || []).slice().reverse().join('-');
   if (document.activeElement !== $('#plCassCustom')) $('#plCassCustom').value = (P.cassCustom || []).slice().reverse().join('-');
   $('#plBikeInfo').textContent = t('bike.info', { f: F.length, fl: F.slice().reverse().join('/'), r: R.length, rl: R[R.length - 1] + '–' + R[0] });
-  P.steps.forEach(s => { s.f = clamp(s.f, 1, F.length); s.r = clamp(s.r, 1, R.length); });
-  const s0 = P.steps[0] || { f: 1, r: 1 };
-  $('#plStartF').innerHTML = opts(F.length, F, s0.f); $('#plStartR').innerHTML = opts(R.length, R, s0.r);
-  const ol = $('#plSteps'); ol.innerHTML = '';
-  P.steps.forEach((s, i) => {
-    const li = document.createElement('li');
-    li.innerHTML = '<span class="n">' + (i + 1) + '</span>' +
-      '<span class="g"><select class="sf" aria-label="' + t('plan.stepFront', { n: i + 1 }) + '">' + opts(F.length, F, s.f) + '</select><span>×</span><select class="sr" aria-label="' + t('plan.stepRear', { n: i + 1 }) + '">' + opts(R.length, R, s.r) + '</select></span>' +
-      '<label class="c"><input class="sc" type="number" min="40" max="140" step="5" inputmode="numeric" value="' + s.cad + '" aria-label="' + t('plan.stepCad', { n: i + 1 }) + '"><span>' + t('u.rpm') + '</span></label>' +
-      '<label class="m"><input class="sm" type="number" min="0.5" max="60" step="0.5" inputmode="decimal" value="' + s.min + '" aria-label="' + t('plan.stepMin', { n: i + 1 }) + '"><span>' + t('u.min') + '</span></label>' +
-      '<button class="x" type="button" aria-label="' + t('plan.stepDel', { n: i + 1 }) + '">×</button>';
-    li.querySelector('.sf').onchange = e => { s.f = +e.target.value; savePlan(); if (i === 0) renderPlanEditor(); };
-    li.querySelector('.sr').onchange = e => { s.r = +e.target.value; savePlan(); if (i === 0) renderPlanEditor(); };
-    li.querySelector('.sc').onchange = e => { s.cad = clamp(Math.round(+e.target.value || 80), 40, 140); e.target.value = s.cad; savePlan(); };
-    li.querySelector('.sm').onchange = e => { s.min = clamp(Math.round((+e.target.value || 1) * 2) / 2, .5, 60); e.target.value = s.min; savePlan(); };
-    li.querySelector('.x').onclick = () => { if (P.steps.length > 1) { P.steps.splice(i, 1); savePlan(); renderPlanEditor(); } };
-    ol.appendChild(li);
-  });
   // a shifter's gear ridden on the chainrings and cassette as now set, and said where they differ from its own
   const told = shifterGear(); if (told) rideGear(told); else renderGearWarn();
-  renderPlanTotal(); if (phase === 'menu') renderStartSum();
-}
-// смена стартовой передачи сдвигает весь план на ту же разницу
-function shiftPlan(df, dr) {
-  const F = bikeF(), R = bikeR();
-  settings.plan.steps.forEach(s => { s.f = clamp(s.f + df, 1, F.length); s.r = clamp(s.r + dr, 1, R.length); });
-  savePlan(); renderPlanEditor();
+  renderPlanChart(); if (phase === 'menu') renderStartSum();
 }

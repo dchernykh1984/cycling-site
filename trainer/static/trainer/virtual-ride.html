@@ -73,13 +73,6 @@
         <div class="icu-list" id="plIcuList"></div>
         <p class="hint" id="plIcuInfo" role="status"></p>
       </div>
-      <div id="plOwn">
-      <p class="hint" data-t="plan.hint"></p>
-      <div class="field"><label data-t="plan.startGear"></label><span class="gearpick"><select id="plStartF" data-t-label="plan.startFront"></select><span>×</span><select id="plStartR" data-t-label="plan.startRear"></select></span></div>
-      <ol class="steps" id="plSteps"></ol>
-      <div class="row2"><button class="btn" id="plAdd" type="button" data-t="plan.add"></button><button class="btn" id="plTpl" type="button" data-t="plan.example"></button></div>
-      <p class="hint" id="plTotal"></p>
-      </div>
       <figure class="plan-chart hidden" id="plChart"><svg id="plChartSvg" viewBox="0 0 600 80" preserveAspectRatio="none" role="img" aria-labelledby="plChartCap"></svg><figcaption class="hint" id="plChartCap"></figcaption></figure>
     </div>
     <label class="chk"><input type="checkbox" id="windOn"> <span data-t="wind.on"></span></label>
@@ -138,7 +131,7 @@
           </div>
           <div>
     <div class="field"><label for="height" data-t="body.height"></label><input id="height" type="number" min="70" max="220" step="1" value="178" inputmode="numeric"></div>
-<div class="field"><label for="mass" data-t="body.mass"></label><input id="mass" type="number" min="10" max="160" step="1" value="75" inputmode="numeric"></div>
+<div class="field"><label for="mass" data-t="body.mass"></label><input id="mass" type="number" min="10" max="160" step="0.1" value="75" inputmode="decimal"></div>
 <p class="hint" id="bodyHint"></p>
     <div class="field"><label for="view" data-t="view.label"></label>
       <select id="view"><option value="fpv" data-t="view.first"></option><option value="steady" data-t="view.steady"></option><option value="near" data-t="view.near"></option><option value="chase" selected data-t="view.far"></option></select></div>

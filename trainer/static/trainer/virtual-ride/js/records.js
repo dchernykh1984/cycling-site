@@ -27,8 +27,8 @@ const Records = {
     try {
       const me = await Site.get('/me'); this.me = me; this.loginUrl = langPath(me.login_url || '');
       this.known(me.authenticated ? me.user_id : null);
-      if (!me.authenticated) return;
-      this.synced = true; this.accountUrl = langPath(me.profile_url || ''); renderStravaNote(); renderIntervalsNote(); renderSegState(); loadIcuWorkouts();
+      if (!me.authenticated) { loadPlanLists(); return; } // a guest's: the ready workouts alone (Training, decision 58)
+      this.synced = true; this.accountUrl = langPath(me.profile_url || ''); this.trainingUrl = langPath(me.training_url || ''); renderStravaNote(); renderIntervalsNote(); renderSegState(); loadPlanLists();
       renderRaceOpts(); // an organizer's calendar box, now that the site says who the member is
       // a woman's words and figure, if she is one: a model that fails to build keeps the member signed in all the same
       try { renderKits(); setPreview(settings.char); setPlayerChar(settings.char); } catch (e) { console.error(e); }
@@ -81,7 +81,10 @@ const Records = {
       rr: !ride.demo && me && me.track && me.track.length > 1 && me.rr && me.rr.length ? me.rr : null,
       wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0,
       start_m: Math.round(ride.startM || 0), route_time_s: ride.routeTime, route_laps: ride.routeLaps || 0, // null: none, the page's word; undefined, left out: no word (js/ride.js routeTimeOf)
-      finish_m: ride.finishM == null ? null : Math.round(ride.finishM)
+      finish_m: ride.finishM == null ? null : Math.round(ride.finishM),
+      // the workout ridden, and the rider's own day of the ride's start (Training, FR-712-032, FR-712-013)
+      ...(ride.kind === 'plan' && Work.from ? Work.from : {}),
+      ridden_on: localDay(new Date((window.desktop ? fairySiteNow() : Date.now()) - ride.time * 1000))
     };
     if (body.group_id != null) mpForgetRide(); // saved: nothing of it to come back to
     // the desktop app keeps the ride as a file first, with its own id and date, and sends it when it can
@@ -93,7 +96,7 @@ const Records = {
       return Site.answer(answer);
     });
     sent
-      .then(res => { if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); } return this.pull(); })
+      .then(res => { if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); showFtpTest(res.ftp_test); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); } return this.pull(); })
       .then(() => { if (phase === 'menu') renderMenu(); })
       .catch(e => { const box = $('#resRec'); box.innerHTML = e.kept ? '<b>' + escapeHTML(e.message) + '</b>' : '<b>' + t('rec.notSaved') + '</b><ul><li>' + escapeHTML(e.message) + '</li></ul>'; box.classList.remove('hidden'); });
   },
@@ -157,7 +160,12 @@ function renderRecords() {
   const D = Records.data, T = D.totals;
   $('#recSync').textContent = Records.synced ? t('records.synced') : t('records.local');
   if (!Records.synced && Records.loginUrl) { const a = document.createElement('a'); a.href = Site.loginHref(); a.target = '_top'; a.textContent = ' ' + t('signIn'); $('#recSync').appendChild(a); }
-  if (Records.synced && Records.accountUrl) { const a = document.createElement('a'); a.href = Records.accountUrl + '#virtual-rides'; a.target = '_top'; a.textContent = ' ' + t('openProfile'); $('#recSync').appendChild(a); }
+  // the records and progress on Training (FR-712-082); a site from before it, the profile's card
+  if (Records.synced && (Records.trainingUrl || Records.accountUrl)) {
+    const a = document.createElement('a'); a.target = '_top';
+    if (Records.trainingUrl) { a.href = Records.trainingUrl; a.textContent = ' ' + t('rec.toTraining'); } else { a.href = Records.accountUrl + '#virtual-rides'; a.textContent = ' ' + t('openProfile'); }
+    $('#recSync').appendChild(a);
+  }
   const tile = (v, u) => '<div class="stat"><div class="v">' + v + '</div><div class="u">' + u + '</div></div>';
   $('#recTotals').innerHTML = tile(T.rides, tn('rides', T.rides)) + tile(fmt1(T.dist) + ' ' + t('u.km'), t('rec.totalDist')) + tile(Math.round(T.gain) + ' ' + t('u.m'), t('rec.gain')) + tile(fmtTime(T.time), t('rec.saddle'));
   $('#recPeaks').innerHTML = PEAKS.map(([k, , label]) => { const p = D.peaks[k]; return tile(p ? p.w + ' ' + t('u.w') : '—', label + (p && p.est ? t('rec.estShort') : '')); }).join('') + tile(D.maxSpeed ? fmt1(D.maxSpeed.v) + ' ' + t('u.kmh') : '—', t('rec.topSpeed'));

@@ -55,8 +55,9 @@ const SettingsSync = {
       else if (window.desktop && (guest = await window.desktop.guestSettings())) { replaceSettings(guest, { owner: null, synced: 0, unsent: true }); this.push(); }
       // kept here before the account kept anything: they go to an account still empty
       else if (settings.owner == null && store.get('settings', null) !== null) this.push();
-      // another member's: this one has never ridden, and nothing goes to their account until they change something
-      else if (settings.owner != null) replaceSettings({}, { owner: this.me(), synced: 0, unsent: false });
+      // another member's, or none: this one has never ridden here, and nothing goes to their account until they change
+      // something -- their weight from Training's log, if they gave one there (FR-712-050)
+      else if (settings.owner != null || kept.weight_kg != null) replaceSettings(kept.weight_kg != null ? { mass: kept.weight_kg } : {}, { owner: this.me(), synced: 0, unsent: false });
       return;
     }
     if (settings.unsent) this.push();

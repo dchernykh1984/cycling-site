@@ -123,6 +123,8 @@ class MeOut(Schema):
     # the language the account speaks, "" while it follows the page's: the desktop app speaks it too (issue #618)
     language: str = ""
     profile_url: str = ""
+    # Training's records (issue #712, FR-712-082): the ride's records window leads there
+    training_url: str = ""
     # where the profile is edited, and the team it names: the page writes the team on the back of a bot's kit and,
     # where there is none, sends the member to fill it in there (the maintainer, 2026-11-30)
     profile_edit_url: str = ""
@@ -1009,6 +1011,7 @@ def me(request):
         name=user.public_display_name,
         language=request.user.preferred_language,
         profile_url=reverse("account_profile"),
+        training_url=reverse("training_records"),
         profile_edit_url=reverse("account_profile_edit"),
         team=user.team,
         page_url=reverse("virtual_ride"),
