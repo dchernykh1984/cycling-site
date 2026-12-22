@@ -46,13 +46,20 @@ class Command(BaseCommand):
         parser.add_argument("--dry-run", action="store_true", help="Say what would be written, write nothing.")
 
     def handle(self, *args, dry_run=False, **options):
-        with transaction.atomic():  # a dry run does it all and takes it back: what it says is what a run would write
-            self.starting_values()  # the network first: no ride's row is held while intervals.icu answers (review)
-            self.sums()
-            self.histories()
-            if dry_run:
-                transaction.set_rollback(True)
-                self.stdout.write("a dry run: nothing written")
+        if not dry_run:  # each write commits as it is made, as a ride saved now does: no row waits on the run (review)
+            self.everything()
+            return
+        # a dry run does it all and takes it back: what it says is what a run would write. Meeting intervals.icu's
+        # "wait", it holds that pause until it ends -- seconds -- and then takes it back too
+        with transaction.atomic():
+            self.everything()
+            transaction.set_rollback(True)
+        self.stdout.write("a dry run: nothing written")
+
+    def everything(self) -> None:
+        self.starting_values()  # the network first: in a dry run no ride's row is held while intervals.icu answers
+        self.sums()
+        self.histories()
 
     def sums(self) -> None:
         rides = (
