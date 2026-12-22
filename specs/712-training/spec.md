@@ -46,7 +46,9 @@ Taken with the maintainer on 2026-12-22. Numbers in brackets are the questions t
 9. **Two editors** [2.10]: the member and their coach both edit; the last save wins, and the workout says who changed
    it and when.
 10. **FTP** [3.11, 9.34, 9.35, 51, 57]: worked out by the site from the member's rides -- after every hard ride and
-    every FTP test, from power; never typed in. The site only proposes a new value, up or down; the member or the
+    every FTP test, from power; never typed in -- but in one place (specs/723-group-workouts, the maintainer,
+    2026-12-23): a rider with none, about to ride a workout together set in shares of FTP, types theirs in a window
+    and it is kept as accepted, `source` "typed". The site only proposes a new value, up or down; the member or the
     coach accepts it. A newcomer with no history: the site offers an FTP test first, and until a value exists takes
     intervals.icu's FTP as the starting one, if intervals.icu is connected. FTP from another service that stays within
     10% of the site's own estimate is shown on the FTP chart as a point marked with its source [9.36].

@@ -112,7 +112,11 @@ and protocols with the event's upload token. The API has no language prefix.
    `kind`: a `race`, a `ride` together or a workout together, `plan` -- everyone at once, never a time trial nor held
    by an event (422; `tests/test_group_workouts.py`); `GET /groups`, `GET /groups/{id}` and `/presence` give a workout
    together only to a call naming `protocol` 2 or more, as the page does (`?protocol=`): an app before it would take one
-   for a race. Its host,
+   for a race. A workout together may set one workout for all (`workout_id`, one of its maker's own workouts, or
+   `ready_id`, a ready one; 422 for another kind, 404 for a workout not theirs), copied as it is then: each member
+   gets it as `workout` in their own watts (`needs_ftp` without an FTP, `in_watts` for a step in watts), and one with
+   no FTP types theirs at `POST /virtual-ride/training/ftp` (`ftp_w`, 30 to 1000; kept as accepted, `source` "typed";
+   specs/723-group-workouts). Its host,
    or an admin, changes its wind until the start (`PATCH /groups/{id}` with `wind_ms`, at most 30, and
    `wind_from_deg`: 403 for anyone else, 409 once started, 422 beyond), and a rider on its line before the start
    gets the race back from `/presence` -- its wind, their own start. A time trial without an event starts its riders
