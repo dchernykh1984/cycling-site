@@ -2418,7 +2418,6 @@ class EditCompetitionView(View):
                     comp.location = lock_competition_location(
                         location, request.user, is_admin=roles.at_least(request.user, roles.APPROVE_PLACES)
                     )
-                    _keep_over_event_over(request.user, was_over, comp)
                     # After the location: the deadline is read in the zone of the event's place.
                     _apply_registration_settings(comp, reg_form, is_org)
                     comp.unpublish_if_geography_is_pending(request.user)
@@ -2442,6 +2441,8 @@ class EditCompetitionView(View):
                         # start, categories starting apart, may move past midnight (issue #614). An edit of anything
                         # else leaves its days -- those made before the change are the one-off catch-up's (FR-014)
                         comp.follow_rides()
+                    # last: its days as its fields, its place, its own rows and its rides now make them
+                    _keep_over_event_over(request.user, was_over, comp)
             except (LocationConflictError, OverEventMovedAheadError) as refused:
                 form.add_error(*_edit_refusal(refused))
             else:

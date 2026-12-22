@@ -916,7 +916,6 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         # delete/level-change can't bind the competition to a removed or non-venue node.
         with transaction.atomic():
             update_fields = _apply_patch_fields(competition, data, user)
-            _keep_over_event_over(user, was_over, competition)
             _validate_dates(competition.date_start, competition.date_end)
             _validate_title(competition)
             dates_changed = "date_start" in data or "date_end" in data
@@ -935,6 +934,8 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
                 # rows, it reaches the last of them; a patch of anything else leaves its days -- those made before
                 # #614 are the one-off catch-up's to move (FR-014)
                 competition.follow_rides()
+            # last: its days as its fields, its place, its own rows and its rides now make them
+            _keep_over_event_over(user, was_over, competition)
     except LocationConflictError:
         raise HttpError(HTTPStatus.CONFLICT, "Location is no longer usable for a competition") from None
 
