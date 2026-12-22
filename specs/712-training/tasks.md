@@ -20,7 +20,7 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 ## Phase 2 -- the API
 - T010 `/api/v1/training/` workouts, copy-to, files; tests
 - T011 ready workouts (read; owner writes; take); tests
-- T012 FTP, threshold HR, weight; tests
+- T012 FTP, threshold HR, weight; `POST /notice/seen`; tests
 - T013 progress and records; tests
 - T014 `/api/v1/virtual-ride/training/` reads for the ride; the ride's save takes
   workout / ready ids (one not the member's, or gone, dropped and the ride still saved; a test), writes `started_at`,
@@ -28,7 +28,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
   twin (FR-712-062), runs estimates; the ride's results say why a test proposed no FTP
 
 ## Phase 3 -- intervals.icu
-- T020 sync: week and all (sums, peaks, Strava skipped), dedup; recorded answers in tests
+- T020 sync: week and all (sums, peaks, Strava skipped), dedup; a synced ride paired with an FTP test proposes an
+  FTP by the test's rule (twins skipped); recorded answers in tests
 - T021 send a workout (.zwo; a new event by uid upsert, a workout with an event already updating that event in place)
   and fetch one (ZWO kept in shares of FTP; the event's id kept); research R4 (does intervals.icu
   honour `ftpOverride`) settled before the send of workouts with watts ships
@@ -42,7 +43,8 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 - T032 Progress: FTP W and W/kg with proposals and accept, threshold HR, weight with its form, weekly volume, calories;
   "Fetch the whole history" with its line about the past years' curves
 - T033 Records: route bests, peaks, year curves 2D and 3D, tables
-- T034 profile: the virtual ride section becomes a summary with a link; mentorship texts
+- T034 profile: the virtual ride section becomes a summary with a link; mentorship texts; the mentor notice beside
+  the mentor, closed there or on Training
 
 ## Phase 5 -- the virtual ride
 - T040 plan screen: site workouts, "Ready workouts" grouped, guests ready only; intervals.icu events that are site
