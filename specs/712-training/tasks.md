@@ -4,7 +4,7 @@ Order of work; each line is one commit or a few. [P] parts can go in any order i
 
 ## Phase 1 -- the app and its data
 - T001 `training` app, its models and migration (Workout, ReadyWorkout, FtpValue, ThresholdHr, WeightEntry, ServiceRide);
-  `accounts.ManagedMember.training_told` (false for links accepted before the release)
+  `accounts.ManagedMember.training_told` (false for every row at the release, waiting requests included)
 - T002 VirtualRide: `workout`, `ready_workout`, `peak_20m_hr`, `started_at`, `ridden_on` (the page posts its local
   date); written on save with the peaks
 - T003 `training/access.py`: whose training a reader sees and changes (the member and their mentor, nobody else); role matrix
