@@ -201,7 +201,10 @@ gone from the ride; the bike's gears stay in its settings.
   the first time the site meets it, unless it is the built-in example; the chainrings and the cassette stay in the
   ride's settings.
 - **FR-712-034**: % FTP steps ride in watts from the member's accepted FTP, else intervals.icu's (FR-712-041). With
-  neither, the ride does not start the workout and says to take an FTP test first.
+  neither, the ride does not start the workout and says to take an FTP test first. The ready FTP tests need no FTP:
+  their steps are in watts or free (a ramp from 100 W up 20 W a minute; a free 20 minutes; free 8 minutes twice), so
+  anyone can ride them. A guest has no FTP and no test result kept: the ready workouts that need an FTP show to them
+  greyed, saying that riding by FTP needs signing in; the tests and the ones by cadence and gears ride.
 - **FR-712-035**: The desktop app lists the same workouts through its own token; offline it shows the last list it got
   and rides any workout in it: the list, each workout opened, the ready workouts and the FTP are kept as the app keeps
   the member's settings and rides (`desktop/lib/copies.js`), under addresses that do not change by the day. A new app
