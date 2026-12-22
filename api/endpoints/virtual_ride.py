@@ -682,17 +682,19 @@ def _shown(group: GroupRide, user, closed: bool | None = None, member: bool | No
     send them to register on a page that does not open for them."""
     if group.host_id == user.pk:
         return True
-    closed = live.is_closed(group) if closed is None else closed
     event = group.competition
-    if event is None and not closed:
+    if event is None and not (live.is_closed(group) if closed is None else closed):
         return True
     if member is None:
         member = any(m.user_id == user.pk for m in group.memberships.all())
     if member:
         return True
-    if closed:
-        return any(_sees_event(user, held) for held in live.events_of(group))
-    return event is not None and _sees_event(user, event)
+    # a race with protocols follows its own event, whatever else opens it: its riders register through that event.
+    # shortcut: each closed ride or race someone rides costs a presence call a query or two (its events, the reader's
+    # invitation); judge can_see for many events at once if many closed ones are ever ridden at a time
+    if event is not None:
+        return _sees_event(user, event)
+    return any(_sees_event(user, held) for held in live.events_of(group))
 
 
 def _shown_among(groups: list[GroupRide], user, members: set[int] | None = None) -> list[GroupRide]:
