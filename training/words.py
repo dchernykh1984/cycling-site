@@ -44,6 +44,7 @@ def words() -> dict[str, str]:
         "confirm_delete": _("Delete the workout %(name)s?"),
         "take": _("Take"),
         "hide": _("Hide"),
+        "show": _("Show"),
         "add_ready": _("Add a ready workout"),
         "group": _("Group"),
         "test_rule": _("FTP test"),

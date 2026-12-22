@@ -109,6 +109,9 @@ class TrainingApiTests(ApiTestMixin, TestCase):
         assert ready_id not in [r["id"] for r in self.get(f"{API}/ready", user=self.member).json()]
         assert ReadyWorkout.objects.filter(pk=ready_id, active=False).exists()  # hidden, not erased
         assert self.get(f"{API}/ready/{ready_id}", user=self.member).status_code == 404
+        assert self.post(f"{API}/ready/{ready_id}/show", {}, self.member).status_code == 403
+        assert self.post(f"{API}/ready/{ready_id}/show", {}, owner).status_code == 204  # shown again (T031b)
+        assert self.get(f"{API}/ready/{ready_id}", user=self.member).status_code == 200
 
     def test_the_mentor_or_the_member_accepts_the_waiting_ftp_proposal(self):
         waiting = FtpValue.objects.create(

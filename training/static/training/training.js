@@ -178,7 +178,7 @@
     }).catch(failed);
   }
 
-  // ready workouts: grouped, taken into the list; the owner adds, changes and hides them (T031b)
+  // ready workouts: grouped, taken into the list; the owner adds, changes, hides and shows them again (T031b)
   function readyList() {
     api('/ready' + (C.edits_ready ? '?hidden=true' : ''), { own: true }).then(function (rows) {
       var lang = document.documentElement.lang.slice(0, 2);
@@ -201,6 +201,9 @@
               C.edits_ready ? button(say('edit'), function () { editor(ready, true); }) : null,
               C.edits_ready && ready.active ? button(say('hide'), function () {
                 api('/ready/' + ready.id, { method: 'DELETE', own: true }).then(function () { box.remove(); readyList(); }).catch(failed);
+              }) : null,
+              C.edits_ready && !ready.active ? button(say('show'), function () {
+                api('/ready/' + ready.id + '/show', { method: 'POST', own: true }).then(function () { box.remove(); readyList(); }).catch(failed);
               }) : null
             ])
           ]));
