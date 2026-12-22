@@ -4183,6 +4183,28 @@ def test_a_fresh_browser_never_sends_its_defaults_over_the_account(page: Page, l
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_fresh_browser_rides_with_the_logged_weight_and_keeps_its_first_change_of_it(page: Page, live_server):
+    # (review) the first change of the weight taken from Training's log was put back to the log's on its first push
+    from training.models import WeightEntry
+
+    member = _member_on_the_trainer(page, live_server)
+    WeightEntry.objects.create(user=member, day=datetime.date(2026, 12, 20), kg="70", where=WeightEntry.Where.TRAINING)
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#mass")).to_have_value("70")
+    with page.expect_response(lambda r: r.url.endswith("/virtual-ride/settings") and r.request.method == "PUT") as put:
+        page.fill("#mass", "68")
+        page.dispatch_event("#mass", "change")
+    body, today = put.value.request.post_data_json or {}, page.evaluate("localDay(new Date())")
+    assert body.get("adopted") is True and body.get("day") == today, body
+    page.wait_for_timeout(500)  # an answer that put the log's weight back would show by now
+    expect(page.locator("#mass")).to_have_value("68")
+    kept = _kept(member)
+    assert kept is not None and kept[0]["mass"] == 68, kept
+    logged = WeightEntry.objects.get(user=member, day=datetime.date.fromisoformat(today))
+    assert float(logged.kg) == 68 and logged.where == WeightEntry.Where.RIDE
+
+
+@pytest.mark.django_db(transaction=True)
 def test_settings_kept_in_this_browser_before_go_to_an_empty_account(page: Page, live_server):
     member = _member_on_the_trainer(page, live_server, stored={"height": 185, "mass": 70})
     with page.expect_response(lambda r: r.url.endswith("/virtual-ride/settings") and r.request.method == "PUT"):

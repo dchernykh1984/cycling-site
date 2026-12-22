@@ -173,6 +173,9 @@ class TrainerSettingsIn(Schema):
     base: int = Field(ge=0, le=10**15)
     # the rider's own day, for a weight changed in the settings (Training's weight log, FR-712-050)
     day: date | None = None
+    # the page rides with the account's own state, taken when it kept none -- the log's latest weight among it --, so a
+    # weight it sends otherwise is the member's own change (FR-712-050)
+    adopted: bool = False
 
 
 class TrainerSettingsOut(Schema):
@@ -1535,7 +1538,7 @@ def keep_settings(request, payload: TrainerSettingsIn):
             now = int(timezone.now().timestamp() * 1000)
             day = payload.day or timezone.localdate()
             data, accepted = weight.from_ride(
-                request.auth, payload.settings, (kept.data or {}).get("mass"), kept.saved_at == 0, day
+                request.auth, payload.settings, (kept.data or {}).get("mass"), kept.saved_at == 0, day, payload.adopted
             )
             kept.data, kept.saved_at = data, max(now, kept.saved_at + 1)
             kept.save(update_fields=["data", "saved_at", "updated_at"])
