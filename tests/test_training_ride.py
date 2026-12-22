@@ -1,0 +1,173 @@
+"""The virtual ride and Training (FR-712-030..036, FR-712-062): what the ride reads, a ride saved with its workout and
+its sums, twins kept once, the ride's own plan moved into "My plan"."""
+
+import datetime
+import json
+import uuid
+
+from django.conf import settings
+from django.test import Client, TestCase
+from django.utils import timezone, translation
+from django.utils.translation import gettext
+
+from accounts.models import User
+from tests.test_virtual_ride_api import _ride
+from trainer.models import IntervalsUpload, TrainerSettings, VirtualRide
+from training import dedup, own_plan
+from training.models import FtpValue, OwnPlanMoved, ReadyWorkout, ServiceRide, Workout
+
+RIDE = "/api/v1/virtual-ride"
+STEADY = [{"kind": "power", "min": 30, "pct": 80, "role": "interval", "name": "Steady"}]
+
+
+def _user(name):
+    return User.objects.create_user(
+        username=name, email=f"{name}@example.com", password="pw", api_token=uuid.uuid4(), role=User.Role.PARTICIPANT
+    )
+
+
+def _track(seconds, power=200, pulse=150):
+    """A point a second: [t, lat, lon, ele, distance, speed, power, cadence, pulse]."""
+    return [[t, 43.24, 76.93, 830.0, t * 8.0, 8.0, power, 88, pulse] for t in range(seconds)]
+
+
+class RideReadsTests(TestCase):
+    def setUp(self):
+        self.member = _user("member")
+        self.client = Client(HTTP_AUTHORIZATION=f"Bearer {self.member.api_token}")
+        today = timezone.localdate()
+        for days in (-2, -1, 0, 8, 9):
+            Workout.objects.create(owner=self.member, name=f"day {days}", date=today + datetime.timedelta(days=days),
+                                   steps=STEADY)  # fmt: skip
+        Workout.objects.create(owner=self.member, name="undated", steps=STEADY)
+
+    def test_the_ride_lists_yesterday_to_eight_days_ahead_and_the_undated_in_watts_of_the_member_s_ftp(self):
+        assert [w["name"] for w in self.client.get(f"{RIDE}/training/workouts").json()] == [
+            "day -1", "day 0", "day 8", "undated",
+        ]  # fmt: skip
+        greyed = self.client.get(f"{RIDE}/training/workouts").json()[0]
+        assert greyed["needs_ftp"] is True and greyed["steps"] == []  # a share and no FTP: take a test first
+        FtpValue.objects.create(user=self.member, day=timezone.localdate(), watts=250, kind="accepted")
+        ridden = self.client.get(f"{RIDE}/training/workouts").json()[0]
+        assert ridden["ftp_w"] == 250 and ridden["steps"][0]["w"] == 200 and ridden["steps"][0]["name"] == "Steady"
+        assert self.client.get(f"{RIDE}/training/ftp").json() == {"ftp_w": 250}
+
+    def test_a_guest_reads_the_ready_workouts_and_those_by_ftp_come_greyed(self):
+        ReadyWorkout.objects.create(group="base", name="Sweet spot", steps=STEADY)
+        ReadyWorkout.objects.create(group="ftp_test", name="Ramp", steps=[{"kind": "power", "min": 1, "w": 100}])
+        read = {r["name"]["en"]: r for r in Client().get(f"{RIDE}/training/ready").json()}
+        assert read["Sweet spot"]["needs_ftp"] is True and read["Ramp"]["steps"][0]["w"] == 100
+        assert Client().get(f"{RIDE}/training/workouts").status_code == 401  # a member's own
+
+
+class RideSavedTests(TestCase):
+    def setUp(self):
+        self.member = _user("member")
+        self.client = Client(HTTP_AUTHORIZATION=f"Bearer {self.member.api_token}")
+
+    def save(self, **fields):
+        answer = self.client.post(f"{RIDE}/rides", json.dumps(_ride(**fields)), content_type="application/json")
+        assert answer.status_code == 201, answer.content
+        return answer.json(), VirtualRide.objects.get(pk=answer.json()["ride"]["id"])
+
+    def test_a_ride_keeps_its_workout_and_drops_one_not_the_member_s_or_gone(self):
+        mine = Workout.objects.create(owner=self.member, name="Mine", steps=STEADY, date=timezone.localdate())
+        theirs = Workout.objects.create(owner=_user("other"), name="Theirs", steps=STEADY)
+        ready = ReadyWorkout.objects.create(group="base", name="Ready", steps=STEADY)
+        assert self.save(workout_id=mine.pk)[1].workout == mine
+        assert self.save(workout_id=theirs.pk)[1].workout is None
+        assert self.save(workout_id=10**9)[1].workout is None
+        assert self.save(ready_id=ready.pk)[1].ready_workout == ready
+
+    def test_a_ride_keeps_its_start_its_rider_s_day_its_work_and_its_best_twenty_minutes_heart_rate(self):
+        finished = timezone.now().replace(microsecond=0)
+        track = _track(1300, power=200, pulse=150)
+        _answer, ride = self.save(track=track, duration_s=1300, finished_at=finished.isoformat(),
+                                  ridden_on=str(finished.date()))  # fmt: skip
+        assert ride.started_at == finished - datetime.timedelta(seconds=1299)
+        assert ride.ridden_on == finished.date() and ride.work_kj == 260.0 and ride.peak_20m_hr == 150
+        _answer, far = self.save(ridden_on="2001-01-01")
+        assert far.ridden_on is None  # not within a day of its start: the page's day not trusted
+
+    def test_an_ftp_test_ridden_on_measured_power_proposes_and_on_estimated_power_says_why_not(self):
+        ramp = ReadyWorkout.objects.create(group="ftp_test", name="Ramp", test_rule="ramp_1m_75",
+                                           steps=[{"kind": "power", "min": 1, "w": 100}])  # fmt: skip
+        answer, _ride_saved = self.save(ready_id=ramp.pk, peak_1m_w=380)
+        assert answer["ftp_test"] == {"watts": 285, "proposed": True, "why": None}
+        answer, _ride_saved = self.save(ready_id=ramp.pk, peak_1m_w=380, power_source="estimated")
+        assert answer["ftp_test"] == {"watts": None, "proposed": False, "why": "estimated"}
+        assert self.save()[0]["ftp_test"] is None  # no test ridden
+
+
+class TwinsTests(TestCase):
+    def setUp(self):
+        self.member = _user("member")
+        self.finish = timezone.now().replace(microsecond=0)
+
+    def _site(self):
+        return VirtualRide.objects.create(
+            user=self.member, route="center", duration_s=3600, distance_m=30000, finished_at=self.finish,
+            started_at=self.finish - datetime.timedelta(seconds=3600), power_source="measured",
+        )  # fmt: skip
+
+    def _outdoor(self, external_id, minutes_late=2, seconds=3500, measured=False):
+        started = self.finish - datetime.timedelta(seconds=3600 - minutes_late * 60)
+        return ServiceRide.objects.create(
+            user=self.member, service="intervals", external_id=external_id, started_at=started,
+            ridden_on=started.date(), elapsed_s=seconds, duration_s=seconds, measured_power=measured,
+        )  # fmt: skip
+
+    def test_a_head_unit_s_record_read_first_is_marked_when_the_site_s_ride_is_saved(self):
+        twin, other = self._outdoor("1"), self._outdoor("2", minutes_late=30)
+        site = self._site()
+        assert dedup.site_ride_saved(site) == 1
+        twin.refresh_from_db(), other.refresh_from_db()
+        assert twin.duplicate_of_ride == site and other.duplicate_of_ride is None
+
+    def test_a_record_read_later_is_marked_as_the_site_s_twin_or_its_own_upload(self):
+        site = self._site()
+        late = self._outdoor("3")
+        dedup.service_ride_read(late)
+        assert late.duplicate_of_ride == site
+        IntervalsUpload.objects.create(ride=site, status="sent", activity_id="i42")
+        uploaded = self._outdoor("i42", minutes_late=40)  # its own upload, whatever its times
+        dedup.service_ride_read(uploaded)
+        assert uploaded.duplicate_of_ride == site
+
+    def test_of_two_records_from_services_the_one_with_measured_power_is_kept(self):
+        plain = self._outdoor("a", minutes_late=200)
+        dedup.service_ride_read(plain)
+        powered = self._outdoor("b", minutes_late=201, measured=True)
+        dedup.service_ride_read(powered)
+        plain.refresh_from_db()
+        assert plain.duplicate_of == powered and powered.duplicate_of is None
+
+
+class OwnPlanTests(TestCase):
+    def setUp(self):
+        self.member = _user("member")
+
+    def keep(self, steps):
+        TrainerSettings.objects.create(user=self.member, data={"plan": {"front": "50-34", "steps": steps}})
+
+    def test_a_kept_plan_becomes_my_plan_once_its_values_held_to_the_editor_s_bounds(self):
+        self.keep([{"f": 1, "r": 3, "cad": 200, "min": 5}, {"f": 2, "r": 1, "cad": 90, "min": 2}, "junk"])
+        made = own_plan.convert(self.member)
+        assert made.source == Workout.Source.OWN_PLAN and made.steps[0] == {"kind": "gear", "f": 1, "r": 3, "cad": 140,
+                                                                            "min": 5}  # fmt: skip
+        with translation.override(settings.LANGUAGE_CODE):  # the member named no language: the site's
+            said = [
+                gettext("Moved from the virtual ride's own plan."),
+                gettext("Values held to the editor's bounds: %(n)s.") % {"n": 1},
+                gettext("Steps left out (unreadable, or past the limits): %(n)s.") % {"n": 1},
+            ]
+        assert made.description == " ".join(said)
+        made.delete()
+        assert own_plan.convert(self.member) is None and not Workout.objects.exists()  # deleted stays deleted
+
+    def test_the_page_s_example_is_not_moved_and_an_unreadable_plan_is_said(self):
+        self.keep(own_plan.EXAMPLE)
+        assert own_plan.convert(self.member) is None and OwnPlanMoved.objects.get(user=self.member).unreadable is False
+        other = _user("other")
+        TrainerSettings.objects.create(user=other, data={"plan": {"steps": [{"f": "x"}]}})
+        assert own_plan.convert(other) is None and OwnPlanMoved.objects.get(user=other).unreadable is True
