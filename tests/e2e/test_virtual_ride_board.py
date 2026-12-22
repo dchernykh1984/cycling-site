@@ -416,3 +416,16 @@ def test_a_desktop_under_1280_px_shows_three_columns_with_room_for_the_names(pag
     assert len(page.evaluate(_HEADS)) == 3
     names = page.evaluate("[...document.querySelectorAll('#boardList li:not(.units) .nm')].map(e => e.clientWidth)")
     assert min(names) >= 60, names
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_vertical_speed_signs_as_the_gaps_do(page: Page, live_server):
+    # (review) a descent printed a hyphen beside the gaps' minus signs
+    _race_with_bots(page, live_server, board={"fields": {"power": True, "vspeed": True}})
+    cells = page.evaluate(
+        """() => { const was = gradeAt; gradeAt = () => -0.02;
+            try { updateHUD(readInput(), 0); } finally { gradeAt = was; }
+            const cells = document.querySelectorAll('#boardList li:not(.units) .c:nth-child(4)');
+            return [...cells].map(e => e.textContent); }"""
+    )
+    assert "\u2212720" in cells, cells  # 10 m/s down a 2% grade: 720 m an hour

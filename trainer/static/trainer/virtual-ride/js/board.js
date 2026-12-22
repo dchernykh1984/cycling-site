@@ -96,7 +96,7 @@ function boardRows(all, shown, own) {
       if (k === 'power') return boardNum(val('power'), 0);
       if (k === 'wkg') return boardNum(val('wkg'), 1);
       if (k === 'speed') return boardNum(val('speed'), 1);
-      if (k === 'vspeed') return boardNum(val('vspeed'), 0);
+      if (k === 'vspeed') { const v = val('vspeed'); return v == null || !isFinite(v) ? '—' : boardSigned(Math.round(v)); } // a minus as the gaps'
       if (k === 'cad') return boardNum(val('cad'), 0);
       if (k === 'hr') return boardNum(val('hr'), 0);
       if (k === 'gapT') return mine ? '' : boardSigned(Math.round((r.s - me.s) / Math.max((r.v + me.v) / 2, 3)));
