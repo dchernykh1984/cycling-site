@@ -4409,10 +4409,7 @@ def test_folds_an_account_keeps_as_anything_but_a_list_fold_nothing(page: Page, 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_group_s_link_opens_the_folded_friends_section_for_that_visit_alone(page: Page, live_server):
-    page.add_init_script(
-        "if (!sessionStorage.getItem('preset')) { sessionStorage.setItem('preset', '1');"
-        " localStorage.setItem('virtual-ride:settings', JSON.stringify({ folded: ['friends'] })); }"
-    )
+    _browser_keeps(page, {"folded": ["friends"]})
     _trainer_in_its_menu(page, live_server, query="&group=7")
     # a guest is asked there to sign in to join what the link named
     expect(page.locator("#mpStatus")).to_contain_text(page.evaluate("t('mp.guestLinked')"))
