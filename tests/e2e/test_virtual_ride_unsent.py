@@ -490,3 +490,26 @@ def test_a_guest_the_site_names_only_on_asking_again_lets_the_last_member_s_reco
     page.unroute("**/api/v1/virtual-ride/me")  # the site back: a guest
     page.wait_for_function("Records.me !== null", polling=100, timeout=10000)
     assert page.evaluate("[Records.data.history.length, settings.owner ?? null]") == [0, None]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_send_again_pressed_while_a_round_sends_the_ride_keeps_what_the_site_made_of_it(page: Page, live_server):
+    # the round drew the ride's FTP test and "on the site now"; the press's own pass after it put "on the site now"
+    # alone in their place (review, cycle 4)
+    _ride_ended_unsent(page, live_server)
+    page.evaluate(
+        """() => { const post = Site.post;
+            Site.post = async (url, body) => {
+                const res = await post(url, body);
+                const test = { watts: 250, proposed: true, why: null };
+                return url === '/rides' ? Object.assign({}, res, { ftp_test: test }) : res;
+            };
+            window.answer = 'ok'; window.hold = true; Records.sendWaiting(true); }"""
+    )
+    page.wait_for_function("window.held.length === 1", polling=100)  # the round's send, out
+    page.click("#btnSendAgain")
+    page.evaluate("() => { window.hold = false; window.held.shift()(); }")
+    box = page.locator("#resRec")
+    expect(box).to_contain_text(page.evaluate("t('rec.sentNow')"))
+    page.wait_for_timeout(500)  # the press's pass, after the round
+    expect(box).to_contain_text(page.evaluate("t('res.ftpProposed', { w: 250 })"))

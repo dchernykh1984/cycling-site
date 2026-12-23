@@ -254,8 +254,10 @@ const Records = {
     const uid = this.me.user_id, kept = Unsent.all(uid), unkept = this.unkept.filter(b => !kept.some(k => k.client_id === b.client_id));
     const waiting = [...kept, ...unkept].filter(b => b.client_id !== this.inFlight), shown = this.onScreen;
     // the results' ride no longer waiting nor on its first try: the site took it -- from another page of this browser,
-    // or a round out as "Send again" was pressed -- or refused it, said with its reason (review, cycle 2)
-    if (now && shown && shown.id !== this.inFlight && (phase === 'done' || (me && me.cooling)) && !waiting.some(b => b.client_id === shown.id)) {
+    // or a round out as "Send again" was pressed -- or refused it, said with its reason (review, cycle 2); only while
+    // the results still offer it, as the storage listener: a round that sent it drew what the site made of it there
+    // (review, cycle 4)
+    if (now && shown && shown.id !== this.inFlight && $('#btnSendAgain') && (phase === 'done' || (me && me.cooling)) && !waiting.some(b => b.client_id === shown.id)) {
       const no = Unsent.refused(uid).find(b => b.client_id === shown.id);
       if (no) this.notSaved(new Error(no.refused)); else this.saySent();
     }
