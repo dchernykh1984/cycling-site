@@ -14,7 +14,7 @@ from calendar_app.models import Competition, CompetitionInvite
 from registrations.tests import make_competition, make_open_competition, make_user
 from tests.test_virtual_ride_api import _ride
 from trainer import protocol, records
-from trainer.models import GroupRide, VirtualRide
+from trainer.models import GroupRide, GroupRideMember, VirtualRide
 from training.models import FtpValue, ReadyWorkout, Workout
 
 API = "/api/v1/virtual-ride"
@@ -249,6 +249,20 @@ class SavedForAllTests(GroupWorkoutTestCase):
         self.assertIsNone(ride.workout)
         self.assertEqual(answer["ftp_test"]["watts"], 285)
         self.assertEqual(self.saved(self.host, group)[1].workout, own)
+
+    def test_a_rider_who_left_and_sends_their_ride_again_is_answered_the_same_test(self):
+        # left before the save, the ride keeps no group, the creator's own workout none of theirs: its resend found no
+        # rule and said no test, though the first save proposed one (review, cycle 6)
+        own = Workout.objects.create(owner=self.host, name="My ramp", test_rule="ramp_1m_75", steps=RAMP)
+        group = self.gather(workout_id=own.pk).json()["id"]
+        self.client_of(self.friend).post(f"{API}/groups/{group}/join{KNOWS}", content_type="application/json")
+        GroupRideMember.objects.filter(group_id=group, user=self.friend).update(left_at=timezone.now())
+        body = json.dumps(_ride(kind="plan", group_id=group, peak_1m_w=380, client_id="ride-left-0001"))
+        rider = self.client_of(self.friend)
+        first = rider.post(f"{API}/rides", body, content_type="application/json").json()
+        again = rider.post(f"{API}/rides", body, content_type="application/json").json()
+        self.assertIsNone(VirtualRide.objects.get(pk=first["ride"]["id"]).group)
+        self.assertEqual((first["ftp_test"]["watts"], again["ftp_test"]), (285, first["ftp_test"]))
 
 
 class TypedFtpTests(GroupWorkoutTestCase):
