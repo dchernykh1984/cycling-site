@@ -365,7 +365,7 @@ def test_the_page_sends_its_w_per_kg_and_never_the_weight(page: Page, live_serve
     _race_with_bots(page, live_server, board={"fields": {"power": True, "wkg": True}})
     sent = page.evaluate(
         """() => { settings.mass = 75.3; let body = null;
-            Site.post = async (path, b) => { if (path === '/presence') body = b; return new Promise(() => {}); };
+            Site.post = async (url, b) => { if (url.startsWith('/presence')) body = b; return new Promise(() => {}); };
             MP.status = 'on'; MP.busy = false; MP.lastInp = { P: 200, cad: 90 }; mpPoll(); return body; }"""
     )
     assert sent["w_per_kg"] == 2.6, sent
