@@ -235,6 +235,10 @@ def _trainer_only_keeps_to_its_page(page, live_server, request):
 
     page.context.on("response", seen)
     yield
+    # the browser's events reach the test only inside a call to it: a page the test's last step opened is waited for
+    for opened in page.context.pages:
+        with contextlib.suppress(PlaywrightError):
+            opened.wait_for_load_state("domcontentloaded", timeout=2000)
     assert not drawn, f"it opens {drawn[0]}, a page the site draws: mark it @pytest.mark.site_pages"
 
 
