@@ -418,3 +418,14 @@ def test_a_new_member_s_devices_are_noted_in_settings_no_one_owns_yet(page: Page
     page.evaluate("Sensors.rider = 111; delete settings.owner; settings.gives = []")
     _with(page, [["HRM-Pro", ["hr"], {"hrV": 140}]])
     assert [key for key, _ in page.evaluate("settings.gives")] == ["HRM-Pro"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_order_of_another_shape_written_through_the_api_breaks_no_reading(page: Page, live_server):
+    """(review) the settings are kept as any object the API is sent: an order holding a number threw as it was matched
+    by name, and the ride's readings, the devices' list and Readings broke with it."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate("settings.sources = { power: { mode: 'order', order: [5, {}, null, 'KICKR CORE'] } }")
+    _with(page, TRAINER_AND_METER)
+    assert page.evaluate("Sensors.power()") == 200  # the trainer's, the one name the order holds
+    assert page.evaluate(_ROWS)[0]["devs"][0] == "Bluetooth: KICKR CORE"
