@@ -55,14 +55,24 @@ _DROPDOWNS = """() => {
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_dropdown_s_words_stop_short_of_its_arrow(page: Page, live_server):
+def test_the_nearby_table_s_dropdowns_show_their_longest_choice_whole(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("renderBoardFields()")
+    board = [d for d in page.evaluate(_DROPDOWNS) if d["board"]]
+    assert board
+    cut = [d for d in board if not d["longest"] <= d["wordsEnd"] + 0.5]
+    assert not cut, cut
+
+
+@pytest.mark.django_db(transaction=True)
+def test_where_the_page_draws_a_dropdown_s_arrow_its_words_stop_short_of_it(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER)
     page.evaluate("renderBoardFields()")
     dropdowns = page.evaluate(_DROPDOWNS)
-    assert len(dropdowns) > 20
+    if not any(d["own"] for d in dropdowns):
+        pytest.skip("this browser draws a dropdown's arrow itself")  # Chromium and Firefox: their arrow, their room
+    assert len(dropdowns) > 20 and all(d["own"] for d in dropdowns)
     # WebKit's words ran under the arrow drawn for it (2026-12-23); an arrow the test cannot place fails too (NaN)
-    under = [d for d in dropdowns if d["own"] and not d["wordsEnd"] <= d["arrowStart"] + 0.5]
+    under = [d for d in dropdowns if not d["wordsEnd"] <= d["arrowStart"] + 0.5]
     assert not under, under
-    cut = [d for d in dropdowns if d["board"] and not d["longest"] <= d["wordsEnd"] + 0.5]
-    assert not cut, cut
