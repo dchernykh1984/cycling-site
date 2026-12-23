@@ -266,3 +266,23 @@ def test_a_kept_ride_the_site_refuses_later_is_listed_refused_with_its_reason(pa
         ["c" + sent, "HTTP 422"]
     ]
     assert page.evaluate(_KEPT, 5) == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_page_names_its_member_on_its_calls_so_the_site_refuses_another_s_session(page: Page, live_server):
+    # the first try of a ride went with the browser's session, another member's by then (review, cycle 2): the site
+    # refuses a call naming a member its session is not (api/auth.py PAGE_MEMBER_HEADER)
+    _trainer_in_its_menu(page, live_server)
+    named = page.evaluate(
+        """async () => {
+            const said = [];
+            window.fetch = async (url, options) => { said.push(options.headers['X-Page-Member'] || null);
+                                                     return new Response('{}', { status: 200 }); };
+            Records.me = Object.assign({}, Records.me, { user_id: 5, authenticated: true });
+            await Site.post('/rides', {});
+            Records.me = { authenticated: false, user_id: null };
+            await Site.post('/rides', {});
+            return said;
+        }"""
+    )
+    assert named == ["5", None]

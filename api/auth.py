@@ -22,14 +22,24 @@ class ApiTokenAuth(HttpBearer):
         return user
 
 
+# The trainer page names the member it rides as on its calls (issue #730): the session is the browser's, and once it
+# is another member's -- signed out on another page, another signed in there -- the page's calls are refused as
+# unsigned, never made as that member: its rides, settings and place on the road are its own member's
+PAGE_MEMBER_HEADER = "X-Page-Member"
+
+
 class ConfirmedSessionAuth(SessionAuth):
-    """The site's session, for a member who confirmed their address: an unconfirmed one may not use the API."""
+    """The site's session, for a member who confirmed their address: an unconfirmed one may not use the API; nor a
+    session another member's than the page's calling names (PAGE_MEMBER_HEADER)."""
 
     def authenticate(self, request, key):
         from accounts.access import needs_email_confirmation
 
         user = super().authenticate(request, key)
-        return None if user is None or needs_email_confirmation(user) else user
+        if user is None or needs_email_confirmation(user):
+            return None
+        said = request.headers.get(PAGE_MEMBER_HEADER, "")
+        return None if said and said != str(user.pk) else user
 
 
 # A confirmed member signed in on the site or holding a personal API token: what a member's own
