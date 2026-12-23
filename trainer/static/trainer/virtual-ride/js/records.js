@@ -21,11 +21,11 @@ const Records = {
   async refreshMe() {
     if (!this.synced) return;
     try { this.me = await Site.get('/me'); } catch (e) { return; }
-    renderStravaNote(); renderIntervalsNote(); renderSegState();
+    renderStravaNote(); renderIntervalsNote(); renderSegState(); renderBoardBehind();
   },
   async connect() {
     try {
-      const me = await Site.get('/me'); this.me = me; this.loginUrl = langPath(me.login_url || '');
+      const me = await Site.get('/me'); this.me = me; this.loginUrl = langPath(me.login_url || ''); renderBoardBehind();
       this.known(me.authenticated ? me.user_id : null);
       if (!me.authenticated) { loadPlanLists(); return; } // a guest's: the ready workouts alone (Training, decision 58)
       this.synced = true; this.accountUrl = langPath(me.profile_url || ''); this.trainingUrl = langPath(me.training_url || ''); renderStravaNote(); renderIntervalsNote(); renderSegState(); loadPlanLists();
@@ -36,7 +36,7 @@ const Records = {
       this.settled = SettingsSync.pull();
       await this.pull(); renderMenu();
       if (!$('#recM').classList.contains('hidden')) renderRecords();
-    } catch (e) { this.me = null; this.known(); }
+    } catch (e) { this.me = null; this.known(); renderBoardBehind(); }
   },
   // Who rides on this page, once the site says: a member's id, null for a guest. What this browser keeps of another
   // member's is not theirs (the maintainer, 2026-11-29): the records it kept are let go, a guest gets the default

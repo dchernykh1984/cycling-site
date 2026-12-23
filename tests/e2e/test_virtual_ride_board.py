@@ -600,20 +600,37 @@ def test_a_screen_reader_hears_each_figure_with_its_unit(page: Page, live_server
     assert len(widths) == 1 and widths[0] <= 1, read
 
 
+# the desktop app's bridge as far as the page asks it before a ride: its calls go to the test's site; a site of the
+# night before is played by taking one feature off its answer
+_APP = """(behind) => { window.desktop = {
+    quality: 'low', siteAddress: location.origin, asset: () => null, expectDevice() {}, onFocus() {},
+    guestSettings: async () => null, waitingRides: async () => [],
+    site: async ({ method, path, body }) => {
+        const headers = { Accept: 'application/json' }, token = document.cookie.match(/(?:^|;\\s*)csrftoken=([^;]+)/);
+        if (body) headers['Content-Type'] = 'application/json';
+        if (method !== 'GET' && token) headers['X-CSRFToken'] = decodeURIComponent(token[1]);
+        const sent = body ? JSON.stringify(body) : undefined;
+        const r = await fetch(path, { method, credentials: 'same-origin', headers, body: sent });
+        const data = r.status === 204 ? null : await r.json().catch(() => null);
+        if (behind && data && Array.isArray(data.features)) {
+            data.features = data.features.filter(f => f !== 'nearby_figures');
+        }
+        return { status: r.status, data };
+    } }; }"""
+
+
 @pytest.mark.django_db(transaction=True)
-def test_an_app_newer_than_its_site_says_others_new_figures_come_with_its_update(page: Page, live_server):
+@pytest.mark.parametrize("app", ["web", "app-site-current", "app-site-behind"])
+def test_an_app_newer_than_its_site_says_others_new_figures_come_with_its_update(page: Page, live_server, app):
     # FR-DSK-007 (review): released at the merge, the app meets a site of the night before, which sends no W/kg, pulse
-    # nor metres of other riders: the setup says so until the site names the feature; a web page never says it
+    # nor metres of other riders: the setup says so once the site has answered, as the app starts -- not before, when
+    # it was said on a current site too and never taken back (review) --; a web page never says it
+    if app != "web":
+        page.add_init_script(f"({_APP})({'true' if app.endswith('behind') else 'false'})")
     _trainer_in_its_menu(page, live_server)
-    hidden = "() => { renderBoardFields(); return $('#boardBehind').classList.contains('hidden'); }"
-    assert page.evaluate(hidden)
-    page.evaluate(
-        "() => { window.desktop = {}; Records.me = Object.assign({}, Records.me, { features: ['gather'] }); }"
-    )
-    assert not page.evaluate(hidden)
-    assert page.evaluate("$('#boardBehind').textContent") == page.evaluate("t('board.siteBehind')")
-    page.evaluate("() => Records.me.features.push('nearby_figures')")
-    assert page.evaluate(hidden)
+    page.wait_for_function("Records.me !== null", polling=100)
+    said = page.evaluate("() => $('#boardBehind').classList.contains('hidden') ? null : $('#boardBehind').textContent")
+    assert said == (page.evaluate("t('board.siteBehind')") if app == "app-site-behind" else None), said
 
 
 @pytest.mark.django_db(transaction=True)
