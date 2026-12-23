@@ -68,6 +68,17 @@ class TrainingApiTests(ApiTestMixin, TestCase):
         assert self.get(url, user=self.stranger).status_code == 404  # another's workout as one's own: not there
         assert self.get(f"{url}?member={self.member.pk}", user=self.mentor).status_code == 200
 
+    def test_a_mentor_lists_the_members_whose_training_they_handle(self):
+        # the ids ?member= takes, by name as Training's own list: an accepted link alone, nobody else's, whatever the
+        # caller's role
+        ManagedMember.objects.create(manager=self.mentor, member=_user("waiting"))  # asked, not accepted
+        listed = self.get(f"{API}/members", user=self.mentor)
+        assert listed.status_code == 200
+        assert listed.json() == [{"id": self.member.pk, "name": self.member.public_display_name}]
+        assert self.get(f"{API}/members", user=self.member).json() == []  # a member mentors nobody
+        assert self.get(f"{API}/members", user=_user("owner", role=User.Role.OWNER)).json() == []
+        assert self.client.get(f"{API}/members").status_code == 401
+
     def test_a_mentor_gives_a_dated_copy_of_their_own_workout_to_a_member_they_mentor(self):
         own = self._make(user=self.mentor).json()
         copy = self.post(f"{API}/workouts/{own['id']}/copy-to/{self.member.pk}?date=2026-12-25", {}, self.mentor)

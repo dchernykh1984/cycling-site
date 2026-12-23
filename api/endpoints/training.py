@@ -163,6 +163,22 @@ def _refused(exc: Exception) -> HttpError:
     return HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
 
 
+# -- Members -----------------------------------------------------------------
+
+
+class MenteeOut(Schema):
+    id: int
+    name: str
+
+
+@router.get("/members", response=list[MenteeOut], auth=member_auth, summary="The members whose training I handle")
+def list_members(request):
+    """The members the caller mentors with their consent, whose training ``?member=<id>`` names (FR-712-002) -- by
+    name, as Training's own list of whose training to show; the caller's own needs no id. Nobody else's, whatever the
+    caller's role."""
+    return [MenteeOut(id=m.pk, name=m.public_display_name) for m in access.mentees(request.auth)]
+
+
 # -- Workouts ---------------------------------------------------------------
 
 
