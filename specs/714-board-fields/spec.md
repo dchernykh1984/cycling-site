@@ -56,6 +56,22 @@ answers to its four questions).
   and a mentorship gives no more (answers 2 and 3 of 2026-12-23). Everything else the presence already carried stays
   as it was.
 - **FR-714-010**: The words exist in ru, kk and en; the desktop app shows the same table (its page is the site's).
+- **FR-714-011**: Each figure shows in each kind of ride as the table below says (from `js/board.js`; the kinds are
+  `rideMode` and `groupRide` in `js/race.js` and `js/group-ride.js`). "Yes" is the figure; a dash is shown where it has
+  no meaning. In every kind: the rider's own row leaves the gaps and the height difference empty; a finished rider shows
+  no power and no W/kg; a bot has no cadence and no heart rate; an older page sends no W/kg, heart rate or metres ridden
+  (a dash).
+
+| Figure | Free ride | Workout, alone or together | Race with bots | Group race | Time trial | Race in category waves | Ride together |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Power, W/kg, speed, vertical speed | yes | yes | yes | yes | yes | yes | yes |
+| Time gap, distance gap, height difference | on the road | on the road | on the road | on the road | on the road | on the road | on the road |
+| Cadence | yes | yes | own only | yes | yes | yes | yes |
+| Heart rate | own only | same event only | own only | same event only | same event only | same event only | same event only |
+| Ridden | from each one's own start | the same | the same | the same | the same | the same | the same |
+| To finish | dash | dash | yes | yes | yes | own category only | yes |
+| Place | dash | dash | yes | yes | dash | within own category | dash |
+| Bib | dash | dash | dash | from the event's start list | the same | the same | the same |
 
 ## Out of scope
 
