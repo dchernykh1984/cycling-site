@@ -351,8 +351,9 @@ function givesOf() {
   }
   return givesRead.list;
 }
-// a device's place in it by its key, -1 for none; what it gave
-const givesAt = key => { givesOf(); const i = givesRead.at.get(plainName(key)); return i === undefined ? -1 : i; };
+// a device's place in it by its key, -1 for none -- one with neither a name nor an id has none, and is no reason for
+// every reading to break (CI) --; what it gave
+const givesAt = key => { givesOf(); const i = key ? givesRead.at.get(plainName(key)) : undefined; return i === undefined ? -1 : i; };
 const gaveOf = key => { const i = givesAt(key); return i < 0 ? [] : givesRead.list[i][1]; };
 const sameKey = (a, b) => a === b || sameName(a, b);
 const Sensors = {
