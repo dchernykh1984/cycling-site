@@ -382,6 +382,10 @@ opens on a list of the three and Guest, and each picks their own.
     and open one by its link name the page's current version (`?protocol=`), and one older than 2 -- an app released
     before it -- is not given a workout together, which it would take for a race; its rides together and races ride
     on with it.
+  - Version 3 brings the riders table's figures (specs/714-board-fields): the presence carries a rider's W/kg, heart
+    rate and metres ridden, all optional, so an app of 1 or 2 rides on with 3; its drag area, of the exact weight, is
+    not kept -- the default is. An app newer than its site shows dashes for others' new figures until the site's next
+    update, its setup saying so (`nearby_figures`, FR-DSK-007's line).
   - An app and a site ride together when their ranges overlap: a newer app on a compatible site rides as usual.
     Otherwise the app keeps out of group rides and races, saying which side has to be updated.
   - A rider whose range does not overlap the ranges of the riders already on a race's line is refused, so an old
