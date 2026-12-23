@@ -702,6 +702,8 @@ class Watched(Schema):
     ride_s: float = Field(0, ge=0, le=7 * 24 * 3600)
     gain_m: float = Field(0, ge=0, le=100_000)
     hr_zone: int | None = Field(None, ge=1, le=5)
+    # a strap on them, whether it reads now or not: their pulse's plate stays, a dash while it is silent, as one's own
+    hr_strap: bool = False
     # [front, its teeth, rear, its teeth], from 1, 0 where unknown: a shifter's, or the page's own where the trainer
     # rides by its gears
     gear: list[Annotated[int, Field(ge=0, le=99)]] | None = Field(None, min_length=4, max_length=4)

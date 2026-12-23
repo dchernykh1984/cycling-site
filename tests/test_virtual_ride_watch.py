@@ -135,6 +135,7 @@ HUD = {
     "ride_s": 754.2,
     "gain_m": 81,
     "hr_zone": 3,
+    "hr_strap": True,
     "gear": [2, 50, 6, 17],
     "lock_w": 300,
     "avg_w": 187,
@@ -184,16 +185,22 @@ class WatchedHudTests(_Riding):
         self.assertEqual([(s["w"], s["name"]) for s in plan["steps"]], [(150, ""), (300, "Sprint")])
         self.assertIsNone(self.seen(self.free, mode="free", watching=self.rider.pk)[self.rider.pk]["watch"])
 
-    def test_the_pulse_s_zone_goes_where_the_pulse_goes(self):
+    def test_the_pulse_s_zone_and_its_strap_go_where_the_pulse_goes(self):
         # the host of a ride no event holds watches its rider, but sees no pulse, nor its zone
         host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk, watching=self.rider.pk)[self.rider.pk]
-        self.assertEqual((host_sees["heart_rate_bpm"], host_sees["watch"]["hr_zone"]), (None, None))
+        self.assertEqual(
+            [host_sees["heart_rate_bpm"], host_sees["watch"]["hr_zone"], host_sees["watch"]["hr_strap"]],
+            [None, None, False],
+        )
         # the author of the event that holds the ride, riding in it, gets both
         author = _user("author")
         Competition.objects.filter(pk=self.event(author).pk).update(virtual_ride=self.ride.pk)
         self.ride.memberships.create(user=author)
         author_sees = self.seen(author, mode="free", group_id=self.ride.pk, watching=self.rider.pk)[self.rider.pk]
-        self.assertEqual((author_sees["heart_rate_bpm"], author_sees["watch"]["hr_zone"]), (150, 3))
+        self.assertEqual(
+            [author_sees["heart_rate_bpm"], author_sees["watch"]["hr_zone"], author_sees["watch"]["hr_strap"]],
+            [150, 3, True],
+        )
 
     def test_a_hud_the_site_cannot_take_is_dropped_and_the_presence_kept(self):
         many = {**HUD, "plan": {**HUD["plan"], "steps": [{"min": 1, "w": 200}] * 13}}
