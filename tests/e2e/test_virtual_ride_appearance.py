@@ -288,3 +288,15 @@ def test_what_devices_gave_goes_only_into_the_settings_of_the_rider_whose_device
     assert page.evaluate("[settings.gives, settings.unsent]") == [[], False]
     page.evaluate("settings.owner = 111; Sensors.changed()")  # the settings are this rider's: kept
     assert [key for key, _ in page.evaluate("settings.gives")] == ["HRM-Pro"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_devices_here_are_kept_in_mind_when_another_copy_of_the_settings_takes_its_place(page: Page, live_server):
+    """(review) a copy of the settings taken whole -- the account's, a push refused -- lacked what the devices here had
+    given, and nothing noted it again: a strap taken off then left Readings."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate("Sensors.saved = [{ id: 'HRM-Pro', name: 'HRM-Pro' }]")
+    _with(page, [["HRM-Pro", ["hr"], {"hrV": 140}]])
+    page.evaluate("replaceSettings({}, {})")  # a copy that knows nothing of the strap
+    page.evaluate("Sensors.remove(fake['HRM-Pro'])")
+    assert [(r["reading"], r["devs"]) for r in page.evaluate(_ROWS)] == [("src-hr", ["Bluetooth: HRM-Pro"])]

@@ -69,6 +69,7 @@ function replaceSettings(kept, marks) {
   // the rider on the road as well as in the preview: at the height, and on the bike, the copy brings
   // block 2's list drawn again too: the copy's pick, and its rows a workout for all may pick (review, cycle 4)
   fillSettings(); renderMenu(); renderPlanEditor(); renderIcu(); setPreview(settings.char); setPlayerChar(settings.char); renderStartSum();
+  Sensors.noteGives(); // what the devices here gave, which the copy may lack (review)
   renderSources(); // the Readings' choices -- the way each is taken, what it shows -- as the copy has them
   Sensors.fromAccount(); // and its devices: the ones the account names, remembered here too
   renderDevs(); Calib.recheck(); // and the meters it ticks to be calibrated as they connect (js/bluetooth.js Calib)
