@@ -79,13 +79,17 @@ answers to its four questions).
 "Own category": in a race with categories -- started in waves or together -- the distance to the finish and the place
 are of the rider's own category; a rider of another category shows a dash (review).
 
-- **FR-714-012**: A line said over the road keeps clear of the table by the room the page measures the table takes
-  (`js/board.js` `boardRoom`, `--board-room`: its width and 12 px either side, none while it is hidden), not by copies
-  of its width rule -- with no table the line stands as before. Narrower than 960 px and 600 to 719 px tall, while the
-  table shows, the line goes above a segment's window; under 600 px tall with a window beside the table no room is
-  left above or beside it, and the line keeps what there is, a long word broken.
-  `tests/e2e/test_virtual_ride_board_matrix.py` holds this from 641 to 1920 px wide and 600 to 900 px tall, with one
-  to four figures, no window, one and a row of them.
+- **FR-714-012**: A line said over the road keeps clear first of what it must never cover -- the figures and a
+  workout's target at the top, the segments' windows, a workout's list of steps, the map card -- then of the table, by
+  the room the page measures the table takes (`js/board.js` `boardRoom`, `--board-room`: its width and 12 px either
+  side, none while it is hidden), not by copies of its width rule; with no table the line stands as before. On a
+  screen 521 to 719 px tall it is centred in the room the table leaves on the left, right of a segment's window or a
+  workout's list (`#hud.plan-on`); narrower than 960 px and from 600 px tall, in a race or a ride, it goes above a
+  segment's window while the table shows (`#hud.board-on`). Where those leave it less than 200 px beside the table, it
+  keeps 200 px and runs over the table's foot, as before; under 600 px tall in a workout, whose target fills the top,
+  it keeps its width right of the list, over the table's foot. `tests/e2e/test_virtual_ride_board_matrix.py` holds
+  this from 641 to 1920 px wide and 560 to 900 px tall, with one to four figures, in a race and in a workout, with no
+  window, one and a row of them, and alone.
 
 ## Out of scope
 
