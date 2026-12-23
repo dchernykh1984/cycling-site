@@ -71,12 +71,15 @@ def pytest_collection_modifyitems(config, items):
 # The live server's threads in the middle of a request, from Django's start and end signals.
 _live_requests: set[threading.Thread] = set()
 _live_requests_changed = threading.Condition()
+_page_closed = threading.Event()
 
 
 def _live_request_started(**kwargs):
     thread = threading.current_thread()
     if "process_request_thread" in thread.name:
         with _live_requests_changed:
+            if _page_closed.is_set():
+                raise RuntimeError("the test's page has closed")  # answered 500, no table touched
             _live_requests.add(thread)
 
 
@@ -101,11 +104,15 @@ def _finish_live_requests():
     and tears down last.
 
     It waits for the requests in progress, not for the server's threads: a thread lives as long as the
-    browser keeps its connection open, and Firefox keeps an idle one open well past the test.
+    browser keeps its connection open, and Firefox keeps an idle one open well past the test. What the page
+    had sent and a busy server comes to only after the wait is turned away until the next test: let in, it
+    met the flush halfway all the same (iPhone 15, CI).
     """
+    _page_closed.clear()
     yield
     with _live_requests_changed:
         _live_requests_changed.wait_for(lambda: not any(t.is_alive() for t in _live_requests), timeout=10)
+        _page_closed.set()
 
 
 @pytest.fixture
