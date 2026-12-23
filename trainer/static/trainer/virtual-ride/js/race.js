@@ -131,6 +131,7 @@ function startRace() {
   ErgMatch.reset(); // each ride measures its trainer against its power anew
   shotsClear(); // and takes its own snapshots
   PowerLock.reset(); // its power held by its own lock, if any
+  Records.onScreen = null; // a ride before, sent later, writes nothing into this one's results (issue #730)
   readSettings();
   Calib.close(false); // a meter's calibration window, open as the ride starts: a calibration under way goes on, said on the screen
   // a group rides as a race -- a ride together endless --, a workout together as the rider's own workout
