@@ -202,3 +202,20 @@ def test_on_a_computer_readings_stands_as_narrow_as_the_nearby_table_s_figures(p
     _with(page, TRAINER_AND_METER)
     widths = page.evaluate("[$('#srcList'), $('#boardFields')].map(e => Math.round(e.getBoundingClientRect().width))")
     assert widths[0] == widths[1] <= 560, widths
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_route_s_checkpoints_stand_on_the_same_plate_as_appearance_s_parts(page: Page, live_server):
+    """(the maintainer, 2026-12-23) the route's checkpoints were the one named group of settings left a bold line over
+    boxes: one kind, one look."""
+    _trainer_in_its_menu(page, live_server, "en")
+    look = """e => { const c = getComputedStyle(e);
+      return [c.borderTopWidth, c.borderTopStyle, c.borderTopColor, c.backgroundColor, c.borderTopLeftRadius]
+        .join(' '); }"""
+    page.evaluate("$('#routeControls').classList.remove('hidden')")
+    assert page.locator("#routeControls").evaluate(look) == page.locator("#graphicsBox .board-fields").evaluate(look)
+    inside = page.evaluate(
+        """() => { const box = $('#routeControls').getBoundingClientRect(), name = $('#routeControls > legend');
+          return name.getBoundingClientRect().top >= box.top + 1; }"""
+    )
+    assert inside  # its name within its frame, not on the line
