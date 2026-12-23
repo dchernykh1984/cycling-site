@@ -563,8 +563,8 @@ const Sensors = {
   live(role) { return this.devs.filter(d => d.roles.has(role)); },
   trainer() { return this.live('trainer')[0] || null; },
   // how a reading is taken: { mode: 'order' | 'mean', order: [devKey, ...] }, the member's (settings.sources)
-  // untouched by the member, a reading is taken as before (the maintainer, 2026-12-03): from the first device
-  // connected, the power from a smart trainer first; set, it is taken as set
+  // untouched by the member, a reading is taken as Readings lists its devices (place; the maintainer, 2026-12-23):
+  // the power from a smart trainer first; set, it is taken as set
   source(metric) {
     const s = (settings.sources || {})[metric];
     if (!s) return { mode: 'order', order: [], set: false };
