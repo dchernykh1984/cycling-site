@@ -286,3 +286,18 @@ def test_the_page_names_its_member_on_its_calls_so_the_site_refuses_another_s_se
         }"""
     )
     assert named == ["5", None]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_send_again_for_a_ride_refused_meanwhile_says_the_refusal_not_that_it_is_on_the_site(page: Page, live_server):
+    # refused by a round out as "Send again" was pressed, or by another page's, it was said to be on the site
+    # (review, cycle 2)
+    _ride_ended_unsent(page, live_server)
+    page.evaluate(
+        "() => { const b = Unsent.all(5)[0]; Unsent.drop(5, b.client_id); Unsent.refuse(5, b, 'Its route is gone'); }"
+    )
+    page.click("#btnSendAgain")
+    box = page.locator("#resRec")
+    expect(box).to_contain_text(page.evaluate("t('rec.notSaved')"))
+    expect(box).to_contain_text("Its route is gone")
+    expect(box).not_to_contain_text(page.evaluate("t('rec.sentNow')"))
