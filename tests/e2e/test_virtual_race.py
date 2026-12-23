@@ -1424,6 +1424,8 @@ def test_a_page_refused_by_the_site_asks_again_in_a_while(page: Page, live_serve
             window.calls = 0; const wait = window.setTimeout;
             window.setTimeout = (f, ms, ...rest) => wait(f, ms === 30000 ? 50 : ms, ...rest); // half a minute, at once
             Records.synced = true; Records.me = Object.assign({}, Records.me, { user_id: 5, authenticated: true });
+            window.who = 5; // whom the site takes the page's calls for now
+            Site.get = async path => (path === '/me' ? { authenticated: true, user_id: window.who } : {});
             Site.post = async () => {
                 window.calls += 1;
                 if (window.calls === 1) throw Object.assign(new Error('Forbidden'), { status: 403 });
@@ -1433,3 +1435,23 @@ def test_a_page_refused_by_the_site_asks_again_in_a_while(page: Page, live_serve
         }"""
     )
     page.wait_for_function("window.calls >= 2 && MP.status === 'on'", polling=100, timeout=10000)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_page_refused_while_another_member_signed_in_rides_as_no_one(page: Page, live_server):
+    # the browser's session another member's by now: the page asked again as them, its rider's lobby theirs (review)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            window.calls = 0; const wait = window.setTimeout;
+            window.setTimeout = (f, ms, ...rest) => wait(f, ms === 30000 ? 50 : ms, ...rest);
+            Records.synced = true; Records.me = Object.assign({}, Records.me, { user_id: 5, authenticated: true });
+            Site.get = async path => (path === '/me' ? { authenticated: true, user_id: 6 } : {});
+            Site.post = async () => {
+                window.calls += 1; throw Object.assign(new Error('Forbidden'), { status: 403 });
+            };
+            MP.status = 'on'; mpPoll();
+        }"""
+    )
+    page.wait_for_timeout(1500)  # some thirty rounds of the shortened half minute
+    assert page.evaluate("[window.calls, MP.status]") == [1, "guest"]
