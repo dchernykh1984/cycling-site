@@ -45,6 +45,16 @@ class ResumeTests(MemberClientMixin, TestCase):
         (anna,) = [r for r in self.ride(self.boris, metres)["riders"] if r["user_id"] == self.anna_user.pk]
         return anna
 
+    def test_an_away_rider_s_drag_area_goes_out_to_a_hundredth(self):
+        # (review of #714) a row last written before the drag area came rounded holds it to a thousandth, of the exact
+        # weight: shown standing away, it goes out to a hundredth as every other
+        self.ride(self.anna, 5230.5)
+        LiveRider.objects.filter(user=self.anna_user).update(cda=0.4137)
+        self.gone_off(self.anna_user)
+        anna = self.seen_by_boris()
+        self.assertTrue(anna["away"])
+        self.assertEqual(anna["cda"], 0.41)
+
     def test_a_member_s_last_place_is_kept_and_offered_back_to_them_alone(self):
         self.ride(self.anna, 5230.5)
         self.assertEqual(self.resume_m(self.anna), 5230.5)

@@ -942,7 +942,9 @@ def _away_out(member: GroupRideMember, group: GroupRide, now) -> RiderOut:
         lane_m=row.lane_m if row else 2,
         finished_s=member.finished_s,
         age_s=max(0.0, (now - member.seen_at).total_seconds()),
-        cda=row.cda if row else 0.32,
+        # to a hundredth on the way out too: a row last written before the drag area came rounded holds it to a
+        # thousandth, of the exact weight, while its rider stays away (review of #714)
+        cda=round(row.cda, 2) if row else 0.32,
         height_cm=row.height_cm if row else 178,
         kit=row.kit if row else "",
         bib=member.bib if group.competition_id else "",
