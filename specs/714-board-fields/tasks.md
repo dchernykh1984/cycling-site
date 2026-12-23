@@ -4,7 +4,7 @@
   unit tests.
 - [x] T002 The page sends W/kg and the heart rate and keeps the others' (`js/group-ride.js`).
 - [x] T003 `js/board.js`: the figures, the frame in section 2, the limit, the samples and averages.
-- [x] T004 The table drawn from the choice (`js/hud.js`, css), the phone's three.
+- [x] T004 The table drawn from the choice (`js/hud.js`, css), a narrow table's three (a phone shows none).
 - [x] T005 Words in ru, kk, en.
 - [x] T006 e2e tests.
 - [x] T007 `specs/site/` (site-shell.md, api.md) updated.

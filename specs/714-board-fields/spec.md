@@ -65,16 +65,19 @@ answers to its four questions).
   no power and no W/kg; a bot has no cadence and no heart rate; an older page sends no W/kg, heart rate or metres ridden
   (a dash).
 
-| Figure | Free ride | Workout, alone or together | Race with bots | Group race | Time trial | Race in category waves | Ride together |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Power, W/kg, speed, vertical speed | yes | yes | yes | yes | yes | yes | yes |
-| Time gap, distance gap, height difference | on the road | on the road | on the road | on the road | on the road | on the road | on the road |
-| Cadence | yes | yes | own only | yes | yes | yes | yes |
-| Heart rate | own only | same event only | own only | same event only | same event only | same event only | same event only |
-| Ridden | from each one's own start | the same | the same | the same | the same | the same | the same |
-| To finish | dash | dash | yes | yes | yes | own category only | yes |
-| Place | dash | dash | yes | yes | dash | within own category | dash |
-| Bib | dash | dash | dash | from the event's start list | the same | the same | the same |
+| Figure | Free ride | Workout, alone or together | Race with bots | Group race | Time trial | Ride together |
+| --- | --- | --- | --- | --- | --- | --- |
+| Power, W/kg, speed, vertical speed | yes | yes | yes | yes | yes | yes |
+| Time gap, distance gap, height difference | on the road | on the road | on the road | on the road | on the road | on the road |
+| Cadence | yes | yes | own only | yes | yes | yes |
+| Heart rate | own only | same event only | own only | same event only | same event only | same event only |
+| Ridden | from each one's own start | the same | the same | the same | the same | the same |
+| To finish | dash | dash | yes | yes, own category | yes, own category | dash: it rides on |
+| Place | dash | dash | yes | within own category | dash | dash |
+| Bib | dash | dash | dash | from the event's start list | the same | dash: no event's list |
+
+"Own category": in a race with categories -- started in waves or together -- the distance to the finish and the place
+are of the rider's own category; a rider of another category shows a dash (review).
 
 - **FR-714-012**: A line said over the road keeps clear of the table by the room the page measures the table takes
   (`js/board.js` `boardRoom`, `--board-room`: its width and 12 px either side, none while it is hidden), not by copies
