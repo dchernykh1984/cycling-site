@@ -8,9 +8,10 @@ one's, leaves the line to the background thread to build again from the file.
 """
 
 import datetime
+from collections.abc import Iterable
+from typing import NamedTuple
 
 from django.db import transaction
-from django.db.models import Q
 
 from . import geometry, store
 from .crossings import Point
@@ -173,11 +174,25 @@ def _held(track: Track) -> set[int]:
     return set(Piece.objects.filter(track=track, state=PieceState.HELD).values_list("pk", flat=True))
 
 
-def visible(track: Track, until: datetime.datetime | None = None, since: datetime.datetime | None = None):
-    """The line's points from ``since`` up to ``until``, in time order."""
-    found = LinePoint.objects.filter(track=track)
-    if until is not None:
-        found = found.filter(moment__lte=until)
-    if since is not None:
-        found = found.filter(Q(moment__gte=since))
-    return found.order_by("moment")
+class Place(NamedTuple):
+    """A point of a line as it is given out."""
+
+    moment: datetime.datetime
+    lat: float
+    lon: float
+    after_gap: bool
+
+
+def lines(tracks: Iterable[Track]) -> dict[int, list[Place]]:
+    """Every one of ``tracks``' lines, by the track, each in time order: one read for them all, of plain values -- an
+    event of three hundred riders has some two hundred thousand points, asked for by every reader of its map."""
+    found: dict[int, list[Place]] = {track.pk: [] for track in tracks}
+    rows = LinePoint.objects.filter(track__in=found).order_by("track_id", "moment")
+    for track_id, *place in rows.values_list("track_id", *Place._fields).iterator():
+        found[track_id].append(Place(*place))
+    return found
+
+
+def between(line: list[Place], until: datetime.datetime | None, since: datetime.datetime | None) -> list[Place]:
+    """The line's points from ``since`` up to ``until``."""
+    return [p for p in line if (until is None or p.moment <= until) and (since is None or p.moment >= since)]
