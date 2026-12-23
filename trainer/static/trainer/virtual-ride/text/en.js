@@ -701,7 +701,7 @@ const TEXT_EN = {
     "seg.fields": "What the segment window shows",
     "board.fields": "What the Nearby table shows",
     "board.hint": "Four at most; where the table is short of room, the first three.",
-    "board.siteBehind": "The app is newer than the site: other riders' W/kg, heart rate and ridden distance come after its next update.",
+    "board.siteBehind": "The app is newer than the site: other riders' W/kg, heart rate and ridden distance come after the site's next update.",
     "board.f.power": "Power",
     "board.f.wkg": "W/kg",
     "board.f.gapT": "Time gap",
