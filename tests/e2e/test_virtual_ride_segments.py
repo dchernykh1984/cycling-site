@@ -780,8 +780,12 @@ def test_a_ride_begun_mid_lap_counts_down_to_the_line_with_the_record_and_its_la
 def test_the_lap_box_alone_asks_nothing_of_strava(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate("pickRoute('center')")
+    # the whole section: an empty line's margin sticks out of its folding part
+    tall = "$('#fMode').closest('.box').getBoundingClientRect().height"
+    before = page.evaluate(tall)
     page.locator("#segLaps").check()
     expect(page.locator("#segState")).to_have_text("")  # no sign-in nor Strava's permission asked for a lap
+    assert page.evaluate(tall) == before  # nor a gap left where Strava's line would stand (review)
     assert page.evaluate("settings.segments.laps") is True and page.evaluate("settings.segments.on") is False
     expect(page.locator("#segLapsHint")).to_have_text(page.evaluate("t('seg.lapsHint')"))
 
