@@ -513,3 +513,54 @@ def test_send_again_pressed_while_a_round_sends_the_ride_keeps_what_the_site_mad
     expect(box).to_contain_text(page.evaluate("t('rec.sentNow')"))
     page.wait_for_timeout(500)  # the press's pass, after the round
     expect(box).to_contain_text(page.evaluate("t('res.ftpProposed', { w: 250 })"))
+
+
+# the page opened as the site was deployed, asking again who rides every 0.3 s (not 30 s) until it answers
+_SITE_AWAY = (
+    "(() => { const wait = window.setTimeout;"
+    " window.setTimeout = (f, ms, ...rest) => wait(f, ms === 30000 ? 300 : ms, ...rest); })()"
+)
+
+
+def _site_back_mid_ride(page: Page, live_server) -> None:
+    """A free ride started while the site did not say who rides, the site back during it: its member named."""
+    page.route("**/api/v1/virtual-ride/me", lambda route: route.fulfill(status=502, body="Bad Gateway"))
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    page.evaluate("window.figure = playerAvatar")
+    page.unroute("**/api/v1/virtual-ride/me")
+    page.wait_for_function("Records.me !== null", polling=100, timeout=10000)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_guest_named_mid_ride_keeps_the_ride_s_settings_and_figure_till_the_menu(page: Page, live_server):
+    # the site back during a ride as the page opened without it: a guest's settings were swapped for the defaults and
+    # the figure rebuilt under the rider (review, cycle 5)
+    page.add_init_script(_SITE_AWAY)
+    page.add_init_script("localStorage.setItem('virtual-ride:settings', JSON.stringify({ owner: 7, mode: 'free' }))")
+    _site_back_mid_ride(page, live_server)
+    assert page.evaluate("[settings.owner, playerAvatar === window.figure]") == [7, True]
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    page.click("#btnMenu")
+    assert page.evaluate("[settings.owner ?? null, playerAvatar === window.figure]") == [None, False]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_member_named_mid_ride_keeps_the_figure_and_sends_no_settings_till_the_menu(page: Page, live_server):
+    # the member named during the ride: their figure rebuilt in their kit under them, and a change made in the ride sent
+    # the browser's settings -- another member's perhaps -- before the account's copy was read (review, cycle 5)
+    rider = make_user("e2e_vr_unsent_mid_ride")
+    inject_session(page, live_server, rider)
+    page.add_init_script(_SITE_AWAY)
+    puts = []
+    page.on("request", lambda r: puts.append(r.url) if r.method == "PUT" and r.url.endswith("/settings") else None)
+    _site_back_mid_ride(page, live_server)
+    page.wait_for_function("Records.synced", polling=100, timeout=10000)  # its ride kept and sent as theirs
+    page.evaluate("saveSettings()")  # a change in the ride
+    page.wait_for_timeout(2500)  # the push's 1.5 s gone by
+    assert (page.evaluate("playerAvatar === window.figure"), puts) == (True, [])
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    page.click("#btnMenu")
+    page.wait_for_function("!SettingsSync.held && playerAvatar !== window.figure", polling=100, timeout=10000)

@@ -51,7 +51,8 @@ const Site = {
 // chose elsewhere; nor does a browser another member used send that member's settings into this one's account, nor
 // show them: a member who has never ridden starts from the defaults (the maintainer, 2026-11-29).
 const SettingsSync = {
-  timer: null, changes: 0, busy: false, again: false,
+  // held: the account's copy not read yet, its member named during a ride (Records.connect)
+  timer: null, changes: 0, busy: false, again: false, held: false,
   me() { return Records.me && Records.me.user_id; },
   async pull() {
     let kept; try { kept = await Site.get('/settings'); } catch (e) { return; }
@@ -83,6 +84,7 @@ const SettingsSync = {
   // one at a time: a second copy sent before the first is answered would be behind it, and refused -- but not as the
   // page closes, when there is no later
   push(closing) {
+    if (this.held) return; // nothing of this browser's -- perhaps another member's -- before the account's copy is read
     if (this.busy && !closing) { this.again = true; return; }
     this.busy = true; this.again = false;
     const { synced, unsent, owner, adoptedKg, ...own } = settings, sent = this.changes, me = this.me();
