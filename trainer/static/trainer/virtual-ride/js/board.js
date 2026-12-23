@@ -130,7 +130,8 @@ function boardRows(all, shown, own) {
       return (mine ? me.bib : r.bib) || '—';
     };
     const col = mine ? '#fff' : '#' + r.color.toString(16).padStart(6, '0'), vals = cols.map(f => cell(f[0]));
-    const said = cols.map((f, i) => vals[i] && vals[i] !== '—' ? vals[i] + ' ' + f[3]() : '').filter(Boolean).join(', ');
+    // each figure named: two of one unit -- the distance gap and the height difference -- told apart (review)
+    const said = cols.map((f, i) => vals[i] && vals[i] !== '—' ? f[2]() + ' ' + vals[i] + ' ' + f[3]() : '').filter(Boolean).join(', ');
     return '<li class="' + (mine ? 'me' : '') + '"><span class="dot" style="background:' + col + '"></span><span class="nm">' + escapeHTML(r.name) + '</span>'
       // every cell escaped: a bib is whatever an event's start list gave (review: one with a tag ran as markup); a
       // screen reader hears the figures with their units, as the cells said them before the head row took the units
