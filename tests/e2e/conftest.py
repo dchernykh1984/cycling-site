@@ -240,7 +240,8 @@ def _trainer_only_keeps_to_its_page(page, live_server, request):
 
     page.context.on("response", seen)
     yield
-    # the browser's events reach the test only inside a call to it: a page the test's last step opened is waited for
+    # the browser's events reach the test only inside a call to it: a page a goto or a click in the test's last step
+    # opened is waited for; one a script sends elsewhere at the very end is beyond it
     for opened in page.context.pages:
         with contextlib.suppress(PlaywrightError):
             opened.wait_for_load_state("domcontentloaded", timeout=2000)
