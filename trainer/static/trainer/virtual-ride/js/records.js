@@ -223,9 +223,6 @@ const Records = {
       throw Object.assign(new Error(whyUnsent(e)), { unsent: true, kept });
     } finally { this.inFlight = null; }
   },
-  // The member's kept rides sent one after another, and the one this browser could not keep -- by "Send again" (now),
-  // else at most every UNSENT_AGAIN_MS: with the site's answers to the page, and as it opens. One the results show,
-  // sent, shows what the site made of it; tried again in vain, why. Offline or the site down, the rest wait as well.
   // Whether the site still takes the page's calls for its member: false once they signed out on another page or
   // another member signed in there -- the session is the browser's, the page's member its own, never read again on
   // the web -- null when it cannot be told (the site away, or not answering in STILL_ME_MS). Their kept rides never go
@@ -245,6 +242,9 @@ const Records = {
   // whether the results on screen are this ride's at this moment: an answer for one before, come late -- a first try
   // or a round out as the next ride ended --, writes nothing into another's (review, cycle 3)
   showing(id) { return !!this.onScreen && this.onScreen.id === id && (phase === 'done' || !!(me && me.cooling)); },
+  // The member's kept rides sent one after another, and the one this browser could not keep -- by "Send again" (now),
+  // else at most every UNSENT_AGAIN_MS: with the site's answers to the page, and as it opens. One the results show,
+  // sent, shows what the site made of it; tried again in vain, why. Offline or the site down, the rest wait as well.
   async sendWaiting(now = false) {
     if (window.desktop || !this.synced || !this.me) return;
     // "Send again" while a round is out: a round of its own after it -- the one out may not hold this ride, its first
