@@ -746,7 +746,8 @@ at a glance from the saddle (the maintainer, 2026-12-05), lying over none of the
 over the road wraps beside it --, its heading 15 px
 (`tests/e2e/test_virtual_ride_board.py`); a rider the site lets the member watch (`watchable` of `/presence`: an
 event's author its ride's riders, a ride's host theirs, an admin anyone) is a button in the table, marked by an eye
-said in words over it: pressed, the camera rides with the rider the press began on, in the view chosen, and the HUD is
+said in words over it: pressed, the site is asked at once for that rider's HUD and, once it answers (3 s at most), the
+camera rides with the rider the press began on, in the view chosen, and the HUD is
 theirs -- their speed, power, cadence, distance, time and climbing, their pulse and its zone where the site gives the
 pulse, their gear, their lock shut with the power it holds, the average under the power, a workout's target and list of
 steps, the grade, the wind and the street where they are, what their page does not send a dash --, the table centred on
