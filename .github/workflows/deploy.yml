@@ -7,7 +7,8 @@ name: nightly-deploy
 #
 # scripts/deploy_if_behind.py deploys main only when the site names another commit at
 # /api/v1/version/ and every check main's push started is green (CI, the Dropbox check, any later
-# one): it waits for a check still running, and deploys nothing while one is red. It then waits until
+# one; not the desktop app's release, which puts nothing on the site): it waits for a check still
+# running, and deploys nothing while one is red. It then waits until
 # the site names main's commit, so a deploy that fails turns the run red. "Run workflow" deploys at once, for an urgent change: on the
 # maintainer's word only, since it takes the site down.
 #
