@@ -10,8 +10,8 @@ Django 6 + Wagtail, three locales (ru / kk / en), deployed on Render at universa
 - **Never merge a pull request** unless the maintainer asks for it in the message you are answering.
   Drive the pipeline green and stop.
 - **A review series ends at its exit.** Check the exit after every cycle, before anything else: a
-  cycle that meets it (by default nothing above Low and three Low or fewer) is the last one --
-  fix its Low and stop, whatever cycles the limit leaves (`shipping-changes`).
+  cycle that meets it (the maintainer's exit, by default nothing above Low and three Low or fewer) is
+  the last one -- fix what it found and stop, whatever cycles the limit leaves (`shipping-changes`).
 - **Never run an events agent** (`agent.yml`, `telegram-agent.yml`) without
   being asked: every run spends money on the LLM provider.
 - **Never invent facts.** Announcements, articles and event data carry only what the source says.

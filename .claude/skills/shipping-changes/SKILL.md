@@ -46,11 +46,11 @@ umolchaniyu") means:
   maintainer's.
 
 **The exit is checked after every cycle, before anything else is done.** A cycle that meets it --
-nothing above Low and three Low or fewer, or the exit the maintainer named -- ends the series there,
-whatever the series still has in hand: cycles left under the limit, the seams of a split cycle, the
-fixes the cycle itself brings. Its Low are fixed, each in its own commit with its test, the suite
-run, the branch pushed, the pipeline driven green, and the report names those commits as seen by no
-reviewer. No cycle follows it: no seams cycle, no safety cycle, none "to check the fixes". The limit
+the exit the maintainer named for the task, else nothing above Low and three Low or fewer -- ends the
+series there, whatever the series still has in hand: cycles left under the limit, the seams of a
+split cycle, the fixes the cycle itself brings. What it found is fixed, each finding in its own
+commit with its test, the suite run, the branch pushed, the pipeline driven green, and the report
+names those commits as seen by no reviewer. No cycle follows it: no seams cycle, no safety cycle, none "to check the fixes". The limit
 is a ceiling, never a count of cycles to reach. Agents ran on past a met exit more than once (the
 maintainer, 2026-12-23): a cycle nobody needed spends their money and their time. What opens review
 again is the maintainer's word or new work in the pull request -- a task added, a rebase onto
