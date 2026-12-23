@@ -4135,19 +4135,25 @@ def test_forget_drops_a_remembered_device_here_and_in_the_browser(page: Page, li
     page.wait_for_function("hrm.forgotten === true")
 
 
+def _browser_keeps(page: Page, stored: dict) -> None:
+    """The settings this browser kept before: written once, ahead of the first page's own scripts, not on a reload."""
+    page.add_init_script(
+        "if (!sessionStorage.getItem('preset')) { sessionStorage.setItem('preset', '1');"
+        f" localStorage.setItem('virtual-ride:settings', {json.dumps(json.dumps(stored))}); }}"
+    )
+
+
 def _member_on_the_trainer(page: Page, live_server, stored: dict | None = None) -> User:
-    """A member signed in, a page of the site having handed out its CSRF cookie -- one without the trainer in a
-    frame, which would sync on its own; `stored` is what this browser kept before."""
+    """A member signed in, the site's CSRF cookie fetched into the browser without opening a page of the site -- no
+    page syncs on its own then, and the skin runs need none of these tests; `stored` is what this browser kept
+    before."""
     member = User.objects.create_user(
         username="e2e_settings", email="e2e_settings@test.local", password="testpass123!", role=User.Role.PARTICIPANT
     )
     if stored is not None:
-        page.add_init_script(
-            "if (!sessionStorage.getItem('preset')) { sessionStorage.setItem('preset', '1');"
-            f" localStorage.setItem('virtual-ride:settings', {json.dumps(json.dumps(stored))}); }}"
-        )
+        _browser_keeps(page, stored)
     inject_session(page, live_server, member)
-    page.goto(f"{live_server.url}/en/accounts/profile/")
+    page.request.get(f"{live_server.url}/en/accounts/profile/")
     return member
 
 
@@ -4158,7 +4164,6 @@ def _kept(member: User) -> tuple[dict, int] | None:
     return (kept.data, kept.saved_at) if kept else None
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_member_s_settings_come_from_their_account_and_go_back_to_it(page: Page, live_server):
     from trainer.models import TrainerSettings
@@ -4179,7 +4184,6 @@ def test_a_member_s_settings_come_from_their_account_and_go_back_to_it(page: Pag
     assert "synced" not in data and "unsent" not in data, "the browser's own marks stay with it"
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_rider_on_the_road_is_drawn_at_the_height_the_account_brings(page: Page, live_server):
     # (the maintainer, 2026-11-29) the preview took the account's height, the rider on the road kept the browser's
@@ -4192,7 +4196,6 @@ def test_the_rider_on_the_road_is_drawn_at_the_height_the_account_brings(page: P
     assert page.evaluate("[playerAvatar.g.scale.x, prev.model.g.scale.x]") == pytest.approx([130 / 178] * 2)
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_fresh_browser_never_sends_its_defaults_over_the_account(page: Page, live_server):
     member = _member_on_the_trainer(page, live_server)
@@ -4204,7 +4207,6 @@ def test_a_fresh_browser_never_sends_its_defaults_over_the_account(page: Page, l
     assert _kept(member) is None
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_fresh_browser_rides_with_the_logged_weight_and_keeps_its_first_change_of_it(page: Page, live_server):
     # (review) the first change of the weight taken from Training's log was put back to the log's on its first push
@@ -4227,7 +4229,6 @@ def test_a_fresh_browser_rides_with_the_logged_weight_and_keeps_its_first_change
     assert float(logged.kg) == 68 and logged.where == WeightEntry.Where.RIDE
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_page_riding_with_the_logged_weight_takes_a_newer_one_typed_on_training(page: Page, live_server):
     # (review) the page that took 70 from the log rode with 70 after 72 was typed on Training
@@ -4236,14 +4237,12 @@ def test_a_page_riding_with_the_logged_weight_takes_a_newer_one_typed_on_trainin
     member = _member_on_the_trainer(page, live_server)
     WeightEntry.objects.create(user=member, day=datetime.date(2026, 12, 20), kg="70", where=WeightEntry.Where.TRAINING)
     WeightEntry.objects.create(user=member, day=datetime.date(2026, 12, 22), kg="72", where=WeightEntry.Where.TRAINING)
-    took = {"mass": 70, "owner": member.pk, "synced": 0, "unsent": False, "adoptedKg": 70}
-    page.evaluate("s => localStorage.setItem('virtual-ride:settings', JSON.stringify(s))", took)
+    _browser_keeps(page, {"mass": 70, "owner": member.pk, "synced": 0, "unsent": False, "adoptedKg": 70})
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#mass")).to_have_value("72")
     assert _kept(member) is None  # taken, not pushed: nothing changed here
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_settings_kept_in_this_browser_before_go_to_an_empty_account(page: Page, live_server):
     member = _member_on_the_trainer(page, live_server, stored={"height": 185, "mass": 70})
@@ -4254,7 +4253,6 @@ def test_settings_kept_in_this_browser_before_go_to_an_empty_account(page: Page,
     assert (kept[0]["height"], kept[0]["mass"]) == (185, 70), kept
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_an_old_browser_s_settings_never_replace_the_account_s(page: Page, live_server):
     from trainer.models import TrainerSettings
@@ -4270,7 +4268,6 @@ def test_an_old_browser_s_settings_never_replace_the_account_s(page: Page, live_
     assert _kept(member) == ({"height": 191, "mass": 82}, 1000)
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("own_copy", [True, False])
 def test_a_browser_another_member_used_never_sends_their_settings_into_this_one_s_account(
@@ -4310,7 +4307,6 @@ def test_a_browser_another_member_used_never_sends_their_settings_into_this_one_
         assert _kept(member) is None
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_member_who_never_rode_here_sends_the_defaults_and_their_own_change_only(page: Page, live_server):
     other = {"height": 185, "mass": 70, "hrmax": 200, "bikeKg": 12, "owner": 987654, "synced": 5}
@@ -4344,7 +4340,6 @@ def test_a_change_not_sent_yet_goes_to_the_account_as_the_page_closes(page: Page
     assert kept is not None and kept[0]["mass"] == 64, kept
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_calendar_box_is_kept_with_the_member_s_settings(page: Page, live_server):
     member = _member_on_the_trainer(page, live_server)
@@ -4382,7 +4377,6 @@ def test_a_setup_section_folds_by_its_header_and_the_next_visit_finds_it_folded(
     assert page.evaluate("settings.folded") == []
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_sections_a_member_folds_are_kept_in_their_account(page: Page, live_server):
     from trainer.models import TrainerSettings
@@ -4398,7 +4392,6 @@ def test_the_sections_a_member_folds_are_kept_in_their_account(page: Page, live_
     assert kept is not None and kept[0]["folded"] == ["friends", "rider"], kept
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("folded", ["friends", {"friends": True}])
 def test_folds_an_account_keeps_as_anything_but_a_list_fold_nothing(page: Page, live_server, folded):
@@ -4497,7 +4490,6 @@ def _devices_of(page: Page, kept: dict) -> None:
     )
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_each_rider_s_devices_are_their_own_in_one_browser(page: Page, live_server):
     # (the maintainer, 2026-11-29) the devices went from one member to the next as the settings did
@@ -4519,7 +4511,6 @@ def test_each_rider_s_devices_are_their_own_in_one_browser(page: Page, live_serv
     expect(page.locator("#btAuto")).not_to_be_checked()
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_account_s_devices_are_listed_in_a_browser_that_never_knew_them_one_press_from_connected(
     page: Page, live_server
@@ -4552,7 +4543,6 @@ def test_the_account_s_devices_are_listed_in_a_browser_that_never_knew_them_one_
     assert TrainerSettings.objects.get(user=member).data["devices"]["bt"] == ["HRM Pro"]
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_devices_a_browser_keeps_go_to_an_account_that_keeps_none_and_a_guest_s_go_nowhere(page: Page, live_server):
     from trainer.models import TrainerSettings
@@ -4593,7 +4583,6 @@ def test_a_site_that_does_not_answer_lets_nothing_go(page: Page, live_server):
     assert page.evaluate("[Records.data.totals.rides, settings.unsent]") == [3, True]
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_devices_kept_before_they_were_each_rider_s_go_with_the_member_whose_settings_the_browser_kept(
     page: Page, live_server
