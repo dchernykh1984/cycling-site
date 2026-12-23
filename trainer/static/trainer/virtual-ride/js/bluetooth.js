@@ -336,6 +336,11 @@ const nameKey = name => 'name:' + plainName(name);
 const SEARCH_EVERY_MS = 20000, WAKE_AFTER_MS = 2500; // the desktop app's own search for devices that are away; a held one woken so far into it
 const ACCOUNT_DEV = 'account:';
 const GIVES_KEPT = 32; // devices whose readings settings.gives keeps (Sensors.noteGives)
+// settings.gives as the page keeps it: [key, roles] each; a copy of another shape -- an older page's, one written
+// through the API -- counts as none, and is written anew with the next device's readings
+const givesOf = () => (Array.isArray(settings.gives) ? settings.gives : [])
+  .filter(e => Array.isArray(e) && typeof e[0] === 'string' && Array.isArray(e[1]) && e[1].every(r => typeof r === 'string'));
+const gaveOf = key => (givesOf().find(e => e[0] === key) || [key, []])[1];
 const Sensors = {
   devs: [],
   saved: [], auto: false, rider: null,
@@ -612,36 +617,39 @@ const Sensors = {
   },
   mode() { if (this.power() != null) return 'power'; if (this.wheel() != null) return 'speed'; if (this.crank() != null) return 'cadence'; return 'demo'; },
   changed() { this.noteGives(); renderDevs(); renderFind(); updateModeUI(); renderPauseZero(); Calib.render(); },
-  // What each device has given -- its readings, and whether it is a trainer --, kept with the settings under its key in
-  // the member's order (devKey), in the order the devices first gave anything: "Readings" lists a remembered device by
-  // it while the device is away, in that order where the member set none (the maintainer, 2026-12-23: settings.gives)
+  // What each device has given -- its readings, and whether it is a trainer --, kept with the settings as a list of
+  // [its key in the member's order (devKey), what it gave], in the order the devices first gave anything: "Readings"
+  // lists a remembered device by it while the device is away, in that order where the member set none (the
+  // maintainer, 2026-12-23: settings.gives). A list, for the account keeps a list's order and not an object's keys'
+  // (review: jsonb sorts them by length)
   noteGives() {
-    const gives = { ...(settings.gives || {}) }; let more = false;
+    const was = givesOf(), now = was.map(([k, r]) => [k, [...r]]);
     this.devs.forEach(d => {
-      const key = devKey(d), had = Array.isArray(gives[key]) ? gives[key] : [], now = [...new Set([...had, ...d.roles])];
-      if (now.length !== had.length) { gives[key] = now; more = true; }
+      const key = devKey(d), e = now.find(x => x[0] === key), more = [...d.roles].filter(r => !(e ? e[1] : []).includes(r));
+      if (!more.length) return;
+      if (e) e[1].push(...more); else now.push([key, more]);
     });
     // shortcut: past GIVES_KEPT devices the first ones seen go, a stray few never forgotten by hand among them; a
     // cleanup by the devices kept if that grows
-    const keys = Object.keys(gives); keys.slice(0, Math.max(0, keys.length - GIVES_KEPT)).forEach(k => { delete gives[k]; more = true; });
-    if (more) { settings.gives = gives; saveSettings(); }
+    if (now.length > GIVES_KEPT) now.splice(0, now.length - GIVES_KEPT);
+    if (JSON.stringify(now) !== JSON.stringify(was)) { settings.gives = now; saveSettings(); }
   },
   // a device forgotten takes what it gave with it
   forgetGives(key) {
-    if (!settings.gives || !(key in settings.gives)) return;
-    const gives = { ...settings.gives }; delete gives[key]; settings.gives = gives; saveSettings();
+    const was = givesOf(), now = was.filter(e => e[0] !== key);
+    if (now.length !== was.length) { settings.gives = now; saveSettings(); }
   },
   // "Readings" counts every device the member keeps as connected (the maintainer, 2026-12-23: a device coming or going
   // in Devices must not change Appearance): those connected now and the remembered ones away -- a Bluetooth device by
   // what it has given, an ANT+ sensor by its kind --, in the member's order, the rest after them as a ride takes them
   // untouched, a trainer first for the power, then in the order they first gave anything: never by who came in first
   listed(metric) {
-    const { order } = this.source(metric), role = METRICS[metric].role, gives = settings.gives || {}, seen = Object.keys(gives);
+    const { order } = this.source(metric), role = METRICS[metric].role, seen = givesOf().map(e => e[0]);
     const away = s => !this.devs.some(d => d.dev.id === s.id || sameName(d.dev.name, s.name));
     const all = [
       ...this.live(role).map(d => ({ key: devKey(d), label: d.label(), roles: [...d.roles] })),
       ...this.saved.filter(away).map(s => ({ key: s.name || s.id, label: 'Bluetooth: ' + (s.name || t('dev.unnamed')),
-        roles: Array.isArray(gives[s.name || s.id]) ? gives[s.name || s.id] : [] })),
+        roles: gaveOf(s.name || s.id) })),
       ...Ant.saved.filter(away).map(s => ({ key: s.id, label: antName(s.number, s.maker), roles: ANT_KINDS[s.type].roles }))
     ].filter((x, i, xs) => x.roles.includes(role) && xs.findIndex(y => y.key === x.key) === i);
     const at = (x, i) => {
