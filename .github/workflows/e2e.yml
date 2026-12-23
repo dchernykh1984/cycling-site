@@ -93,8 +93,9 @@ jobs:
           path: test-results/
           retention-days: 7
 
-  # Every skin but light, the default the jobs above already run in: the same suite, once per skin,
-  # in desktop Chromium. A skin added under skins/ joins the list by itself.
+  # Every skin but light, the default the jobs above already run in: the suite once per skin, in
+  # desktop Chromium, without the virtual ride's own tests, whose trainer no skin reaches
+  # (tests/e2e/conftest.py). A skin added under skins/ joins the list by itself.
   skins:
     runs-on: ubuntu-latest
     outputs:
