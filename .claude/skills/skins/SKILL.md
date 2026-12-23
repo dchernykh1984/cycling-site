@@ -48,8 +48,9 @@ view's context or anything the browser tests rely on:
 1. `grep -rl "<the template's path>" skins/*/templates` -- does any skin carry its own copy?
 2. Run the browser suite in every skin, not only light: `E2E_SKIN=<key> .venv/bin/python -m
    pytest tests/e2e -n 8` for each folder under `skins/` (CI does the same in the
-   `e2e-skin (<key>)` jobs). A skin's run leaves out the virtual ride's own tests: its page takes no
-   skin, and a test of it that opens a page the site draws is marked `site_pages` and stays.
+   `e2e-skin (<key>)` jobs). A skin's run leaves out the virtual ride's own tests: the trainer, a
+   static page, takes no skin. The site's page around it (`/<lang>/virtual-ride/`) does, and a test
+   that opens that page or another the site draws is marked `site_pages` and stays.
 3. A skin that goes red holds the pull request: it does not merge until the skin is green. Either
    the skin's designers fix it, or you fix `skins/<key>/` in a commit of its own in the same pull
    request -- bringing the new part of the page into their copy, in their markup, not replacing

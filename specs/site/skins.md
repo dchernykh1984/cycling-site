@@ -61,9 +61,10 @@ UBT Almaty's templates of its own.
 
 1. **Given** every skin but light, **Then** the site's browser tests run again with it as the
    starting skin, including the contrast check; a change that turns a skin red does not merge until
-   the skin is green again. The virtual ride's own tests stay out of a skin's run: its page is a
-   static file no skin reaches. One that opens a page the site draws as well is marked `site_pages`
-   and stays; one that does so unmarked fails in the light run (`tests/e2e/conftest.py`).
+   the skin is green again. The virtual ride's own tests stay out of a skin's run: the trainer is a
+   static file no skin reaches. The site's page that frames it (`/<lang>/virtual-ride/`) takes the
+   skin, so a test that opens it, or any other page the site draws, is marked `site_pages` and stays;
+   one that does so unmarked fails in the light run (`tests/e2e/conftest.py`).
 
 ### Edge Cases
 
