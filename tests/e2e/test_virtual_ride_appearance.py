@@ -276,3 +276,15 @@ def test_what_a_device_gave_is_its_own_whatever_the_spelling_of_its_name(page: P
     here = [(r["reading"], len(r["devs"])) for r in page.evaluate(_ROWS)]
     assert here == away, here
     assert [key for key, _ in page.evaluate("settings.gives")] == ["KICKR CORE 5D9A"]  # one device, one entry
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_devices_gave_goes_only_into_the_settings_of_the_rider_whose_devices_they_are(page: Page, live_server):
+    """(review) the site away at the start, the devices are one member's while the settings taken later are another's:
+    the first member's device names went into the second's settings, and to their account."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate("Sensors.rider = 111; settings.owner = 222; settings.gives = []; settings.unsent = false")
+    _with(page, [["HRM-Pro", ["hr"], {"hrV": 140}]])
+    assert page.evaluate("[settings.gives, settings.unsent]") == [[], False]
+    page.evaluate("settings.owner = 111; Sensors.changed()")  # the settings are this rider's: kept
+    assert [key for key, _ in page.evaluate("settings.gives")] == ["HRM-Pro"]
