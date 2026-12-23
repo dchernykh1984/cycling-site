@@ -239,6 +239,9 @@ const RACE_OVER_S = 6, COOL_SAID_S = 6;
 // is saved then, its results shown at once.
 function finishRace() {
   rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
+  // the member's own race over: back to their own ride, its result said there -- said over another's, under "You are
+  // watching", it was read as theirs (js/watch.js; review)
+  Watch.stop(false);
   const cool = !world.endless;
   world.result = raceResult();
   const { list, place } = world.result;
