@@ -4,6 +4,7 @@ import datetime
 import os
 import re
 import threading
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -46,10 +47,16 @@ E2E_SKIN = os.environ.get("E2E_SKIN", "light")
 # The virtual ride's and race's own tests open the trainer's page, a static file no skin reaches, so a skin's job
 # leaves them out (#637) -- all but those marked site_pages, which open a page the site draws as well.
 _TRAINER_MODULES = ("test_virtual_ride", "test_virtual_race")
+_E2E_FOLDER = Path(__file__).parent
 
 
 def _trainer_only(item) -> bool:
-    return item.path.name.startswith(_TRAINER_MODULES) and item.get_closest_marker("site_pages") is None
+    # this folder's files only: the unit tests beside it in tests/ share the names
+    return (
+        item.path.parent == _E2E_FOLDER
+        and item.path.name.startswith(_TRAINER_MODULES)
+        and item.get_closest_marker("site_pages") is None
+    )
 
 
 def pytest_collection_modifyitems(config, items):
