@@ -674,6 +674,7 @@ class WatchedPlan(Schema):
     the one ridden on -- and how far into the step and the workout they are."""
 
     named: bool = False  # a workout of its own name, not one built on the page: its list's foot says so
+    over: bool = False  # ridden to its end: its list kept as it ended, no target
     i: int = Field(0, ge=0, le=10_000)  # the step ridden, from 0
     n: int = Field(1, ge=1, le=10_000)  # the workout's steps
     base: int = Field(0, ge=0, le=10_000)  # the place in the workout of the first of the steps sent

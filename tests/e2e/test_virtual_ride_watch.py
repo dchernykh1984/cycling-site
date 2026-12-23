@@ -710,6 +710,8 @@ def test_the_rider_s_page_sends_its_hud_for_a_member_who_may_watch_them(page: Pa
     assert len(steps) == 12 and max(len(s["name"]) for s in steps) == 80, steps
     assert steps[0] == {"min": 1, "w": 300, "cad": 95, "name": ("Sprint 5 " + "x" * 90)[:80]}, steps[0]
     assert sent["plan"]["target_w"] == 300 and sent["lock_w"] is None
+    # (review, cycle 5) the workout over, its list is still sent: the rider's own page keeps it as it ended
+    assert page.evaluate("() => { Work.active = false; return hudSent({}).plan.over; }") is True
 
 
 @pytest.mark.django_db(transaction=True)
@@ -784,3 +786,17 @@ def test_the_watched_rider_s_lock_keeps_its_room_as_their_own_plate_does(page: P
         "lockable"
     ]
     assert page.locator("#cadBox").bounding_box() == shut_at
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_watched_rider_s_workout_over_keeps_its_list_as_it_ended(page: Page, live_server):
+    """Review of #715, cycle 5: their own page keeps the list of a workout over, every step done; the watcher's dropped
+    it with the target, the line said moving across."""
+    _watching_boris_with(page, live_server, {**_HUD, "lock_w": None, "plan": {**_PLAN, "over": True}})
+    expect(page.locator("#planList")).to_be_visible()
+    expect(page.locator("#target")).to_be_hidden()
+    expect(page.locator("#plLeft")).to_have_text(page.evaluate("t('plan.overLeft')"))
+    assert page.evaluate("document.querySelectorAll('#plItems li.cur').length") == 0
+    # under the power the ride's average, as their own page says it once the workout is over
+    expect(page.locator("#avgLine")).to_have_text(page.evaluate("t('hud.avgPower', { w: 187 })"))
+    assert page.evaluate("$('#hud').classList.contains('plan-on')")

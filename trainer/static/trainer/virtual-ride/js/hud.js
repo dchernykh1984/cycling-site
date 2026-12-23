@@ -133,7 +133,8 @@ function watchedHUD(inp) {
   $('#uDist').textContent = !shared ? t('u.km') : once ? t('hud.ofKm', { total: fmt1(span / 1000) }) : t('hud.lapKm', { lap: Math.floor(from / span) + 1 });
   $('#vGain').textContent = h.gain_m != null ? Math.round(h.gain_m) : '—';
   $('#vTime').textContent = h.ride_s != null ? fmtTime(h.ride_s) : '—';
-  const prog = h.plan ? h.plan.progress : shared ? (once ? from / span : (from % span) / span) : lapAt / T.L;
+  const going = !!h.plan && !h.plan.over; // a workout under way: its share ridden, its step's figures
+  const prog = going ? h.plan.progress : shared ? (once ? from / span : (from % span) / span) : lapAt / T.L;
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
   // a finished rider rides on at no power the table names; their figures as their page sends them, a dash for a
   // cadence it reads none of
@@ -158,11 +159,13 @@ function watchedHUD(inp) {
   boardText($('#lockW'), lockW); row.classList.toggle('hidden', !lockW);
   if (row.classList.contains('hidden') + lockW !== was) placeSteps(); // under the plate's middle, as one's own is
   // under the power: the step's average cadence in a workout, the ride's average power otherwise
-  $('#avgLine').textContent = h.plan ? (h.plan.avg_cad != null ? t('hud.avgCad', { c: h.plan.avg_cad }) : '') : h.avg_w != null ? t('hud.avgPower', { w: h.avg_w }) : '';
+  $('#avgLine').textContent = going ? (h.plan.avg_cad != null ? t('hud.avgCad', { c: h.plan.avg_cad }) : '') : h.avg_w != null ? t('hud.avgPower', { w: h.avg_w }) : '';
+  // their workout: its target and list while it runs; over, its list as it ended, as their own page keeps it
   const plan = watchedPlan(h.plan);
-  $('#target').classList.toggle('hidden', !plan); $('#planList').classList.toggle('hidden', !plan);
+  $('#target').classList.toggle('hidden', !plan || plan.over); $('#planList').classList.toggle('hidden', !plan);
   if (plan) drawPlan(plan, b.cad, b.P, hr);
-  else { $('#vCad').className = ''; $('#vPower').className = ''; $('#vHR').className = ''; }
+  if (plan && plan.over) planOverShown();
+  if (!plan || plan.over) { $('#vCad').className = ''; $('#vPower').className = ''; $('#vHR').className = ''; }
   const o = sampleAt(T, b.s, {});
   placeHUD(b, gradeAt(T, b.s), tailwind(rideWind, o.tx, o.tz));
   $('#uGrade').textContent = t('hud.grade');
