@@ -1,0 +1,68 @@
+"""Every field of the virtual ride's setup and its windows looks alike -- a dropdown, a number, a date or a time,
+wherever it stands (the maintainer, 2026-12-23: the Nearby table's figures and a group ride's fields had looks of
+their own, the table's the browser's) -- and is tall enough to tap where a finger taps (the interface's rule 9)."""
+
+import pytest
+from playwright.sync_api import Page
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_sources import TRAINER_AND_METER, _with
+
+# every part of the setup and its windows shown -- the desktop app's Graphics section too, drawn by the same rules --,
+# then each field's look and height, and whether a finger taps here
+_FIELDS = """() => {
+  document.querySelectorAll('.hidden').forEach(e => { if (!e.closest('#hud')) e.classList.remove('hidden'); });
+  const kinds = 'select, input:not([type=checkbox]):not([type=radio]):not([type=range])'
+    + ':not([type=hidden]):not([type=file])';
+  return [...document.querySelectorAll(kinds)].filter(e => e.getBoundingClientRect().width && !e.closest('#hud'))
+    .map(e => { const c = getComputedStyle(e);
+      return { field: e.id || e.parentElement.className, height: e.getBoundingClientRect().height, disabled: e.disabled,
+        look: [c.borderTopLeftRadius, c.borderTopWidth, c.borderTopStyle, c.borderTopColor, c.backgroundColor, c.color,
+               c.paddingLeft, c.paddingTop, c.fontSize].join(' ') }; });
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_field_of_the_setup_looks_alike_and_is_tall_enough_to_tap(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _with(page, TRAINER_AND_METER)  # the devices' readings, with their own dropdowns
+    page.evaluate("renderBoardFields()")  # the Nearby table's figures, some of their averages out of use
+    fields = page.evaluate(_FIELDS)
+    looks = {f["look"] for f in fields}
+    assert len(fields) > 40 and len(looks) == 1, {
+        look: [f["field"] for f in fields if f["look"] == look] for look in looks
+    }
+    assert any(f["disabled"] for f in fields)  # one out of use looks as the others, only fainter
+    touch = page.evaluate("matchMedia('(pointer: coarse)').matches")
+    low = [(f["field"], f["height"]) for f in fields if f["height"] < (44 if touch else 24)]
+    assert not low, (touch, low)
+
+
+# each dropdown's box for its words and, where the page draws the arrow itself (WebKit's), the arrow's box; and the
+# Nearby table's dropdowns, as wide as their choices, against their longest choice measured in their own font
+_DROPDOWNS = """() => {
+  document.querySelectorAll('.hidden').forEach(e => { if (!e.closest('#hud')) e.classList.remove('hidden'); });
+  const pen = document.createElement('canvas').getContext('2d');
+  return [...document.querySelectorAll('select')].filter(s => s.getBoundingClientRect().width && !s.closest('#hud'))
+    .map(s => { const c = getComputedStyle(s); pen.font = c.font;
+      const own = c.appearance === 'none' || c.webkitAppearance === 'none';
+      const at = /(?:right\\s+|100% - )([\\d.]+)px/.exec(c.backgroundPositionX || c.backgroundPosition);
+      return { field: s.id || s.parentElement.className, own, board: !!s.closest('.board-field'),
+        wordsEnd: s.clientWidth - parseFloat(c.paddingRight),
+        arrowStart: own ? s.clientWidth - (at ? parseFloat(at[1]) : NaN) - parseFloat(c.backgroundSize) : null,
+        longest: parseFloat(c.paddingLeft) + Math.max(...[...s.options].map(o => pen.measureText(o.text).width)) }; });
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_dropdown_s_words_stop_short_of_its_arrow(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _with(page, TRAINER_AND_METER)
+    page.evaluate("renderBoardFields()")
+    dropdowns = page.evaluate(_DROPDOWNS)
+    assert len(dropdowns) > 20
+    # WebKit's words ran under the arrow drawn for it (2026-12-23); an arrow the test cannot place fails too (NaN)
+    under = [d for d in dropdowns if d["own"] and not d["wordsEnd"] <= d["arrowStart"] + 0.5]
+    assert not under, under
+    cut = [d for d in dropdowns if d["board"] and not d["longest"] <= d["wordsEnd"] + 0.5]
+    assert not cut, cut
