@@ -73,7 +73,8 @@ chest), or as the average of all that send it, chosen for each reading apart and
 the maintainer moved it, 2026-12-23) shows every reading a device the member keeps gives, one device's too (2026-12-08):
 every remembered device counts as connected (2026-12-23: a device coming or going in Devices must not change
 Appearance), a Bluetooth device by what it has given -- its readings, whether it is a trainer, kept with the settings
-under its key in the member's order (`settings.gives`) as it gives them --, an ANT+ sensor by its kind; Forget takes a
+under its key in the member's order (`settings.gives`) as it gives them --, an ANT+ sensor by its kind and what it
+gave (a power meter's cadence); Forget takes a
 device and what it gave out of it, and a device coming or going changes only its figures there, a dash while it is
 away. For each reading: its way, what its figures show -- now, or their mean over the last 3, 10 or 30 s
 (`settings.avg`, the choice shown as made; in force while a connected device gives the reading and kept for its
