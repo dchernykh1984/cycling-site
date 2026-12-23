@@ -37,6 +37,8 @@ const whyUnsent = e => !navigator.onLine ? t('rec.whyOffline') : e.status === 40
 // a ride's upload given up after so long, kept to be sent again (the desktop app's too); its kept rides tried by
 // themselves at most this often
 const RIDE_SEND_MS = 120000, UNSENT_AGAIN_MS = 60000;
+// how long the site is waited for to say whom it takes the page's calls for (Records.stillMe)
+const STILL_ME_MS = 10000;
 // a ride this browser could not keep, not sent yet: closing the page asks first (issue #730)
 addEventListener('beforeunload', e => { if (Records.unkept) { e.preventDefault(); e.returnValue = ''; } });
 const Records = {
@@ -165,6 +167,18 @@ const Records = {
   // The member's kept rides sent one after another, and the one this browser could not keep -- by "Send again" (now),
   // else at most every UNSENT_AGAIN_MS: with the site's answers to the page, and as it opens. One the results show,
   // sent, shows what the site made of it; tried again in vain, why. Offline or the site down, the rest wait as well.
+  // Whether the site still takes the page's calls for its member: false once they signed out on another page or
+  // another member signed in there -- the session is the browser's, the page's member its own, never read again on
+  // the web -- null when it cannot be told (the site away, or not answering in STILL_ME_MS). Their kept rides never go
+  // as another, nor the page's calls on (review, cycle 1)
+  async stillMe() {
+    if (window.desktop) return true; // the app sends with the account's own token
+    const late = new Promise(done => setTimeout(() => done(undefined), STILL_ME_MS));
+    try {
+      const who = await Promise.race([Site.get('/me'), late]);
+      return who === undefined ? null : !!(who && who.authenticated && this.me && who.user_id === this.me.user_id);
+    } catch (e) { return null; }
+  },
   async sendWaiting(now = false) {
     if (window.desktop || !this.synced || !this.me || this.sending || (!now && Date.now() - (this.triedAt || 0) < UNSENT_AGAIN_MS)) return;
     const uid = this.me.user_id, kept = Unsent.all(uid), unkept = this.unkept && !kept.some(b => b.client_id === this.unkept.client_id) ? [this.unkept] : [];
@@ -173,6 +187,14 @@ const Records = {
     this.sending = true; this.triedAt = Date.now();
     let sent = 0;
     try {
+      const same = await this.stillMe();
+      if (same !== true) { // another member, or none, or the site away: kept for this one
+        if (shown && waiting.some(b => b.client_id === shown.id) && (phase === 'done' || (me && me.cooling))) {
+          const e = same === false ? { status: 401 } : { name: 'AbortError' };
+          this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !(this.unkept && this.unkept.client_id === shown.id) }));
+        }
+        return;
+      }
       for (const body of waiting) {
         const mine = shown && shown.id === body.client_id && (phase === 'done' || (me && me.cooling));
         try {

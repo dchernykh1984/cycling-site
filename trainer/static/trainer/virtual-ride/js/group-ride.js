@@ -344,7 +344,12 @@ const MP_REFUSED_AGAIN_MS = 30000;
 // (issue #730): its first answer takes the line away and carries where the rider got to. A page that talks to it only.
 const MP_NO_SITE_MS = 10000;
 const mpNoSite = () => MP.status === 'on' && Date.now() - (MP.recv || MP.since || Date.now()) > MP_NO_SITE_MS;
-function mpAgain() { if (MP.status === 'guest' && Records.synced) mpInit(); }
+// the same member still (Records.stillMe): another signed in on another page meanwhile -- the browser's session -- is
+// not this page's to ride as, nor one signed out (review, cycle 1)
+async function mpAgain() {
+  if (MP.status !== 'guest' || !Records.synced) return;
+  if (await Records.stillMe()) mpInit(); else { clearTimeout(MP.again); MP.again = setTimeout(mpAgain, MP_REFUSED_AGAIN_MS); }
+}
 async function mpPoll() {
   if (MP.status !== 'on') return;
   if (MP.busy) { mpSchedule(300); return; }

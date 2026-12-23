@@ -22,7 +22,8 @@ _SITE = """() => {
         }
         return { server_now: new Date().toISOString(), online: [], riders: [], groups: [] };
     };
-    Site.get = () => new Promise(() => {});
+    window.who = 5; // whom the site takes the page's calls for: the browser's session (Records.stillMe)
+    Site.get = async path => (path === '/me' ? { authenticated: true, user_id: window.who } : new Promise(() => {}));
 }"""
 _KEPT = "uid => JSON.parse(localStorage.getItem('virtual-ride:unsent:' + uid) || '[]').map(b => b.client_id)"
 
@@ -108,11 +109,15 @@ def test_a_ride_the_browser_cannot_keep_asks_before_the_page_closes_until_it_is_
 
 @pytest.mark.django_db(transaction=True)
 def test_a_member_s_kept_ride_goes_only_as_that_member(page: Page, live_server):
+    # the page's member stays as it opened; the browser's session may be another's by now -- signed out on another
+    # page and another signed in there: their rides went to that one (review, cycle 1)
     sent = _ride_ended_unsent(page, live_server)
-    page.evaluate("() => { window.answer = 'ok'; Records.me = Object.assign({}, Records.me, { user_id: 6 }); }")
-    page.evaluate("() => Records.sendWaiting(true)")
-    assert page.evaluate("window.rides") == [sent]  # another member on this browser sends none of it
-    page.evaluate("() => { Records.me = Object.assign({}, Records.me, { user_id: 5 }); Records.sendWaiting(true); }")
+    page.evaluate("() => { window.answer = 'ok'; window.who = 6; }")
+    page.click("#btnSendAgain")
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.whySignedOut')"))
+    assert page.evaluate("window.rides") == [sent]  # none of it as another member
+    page.evaluate("() => { window.who = 5; }")
+    page.click("#btnSendAgain")
     page.wait_for_function("window.rides.length === 2", polling=100)
     assert page.evaluate("window.rides") == [sent, sent]
 
