@@ -1571,6 +1571,7 @@ def test_a_smart_trainer_that_answers_each_command_is_given_the_grade(page: Page
         """async () => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // as FTMS asks: each control point command is answered by an indication a moment later, and a
             // command written before the last one is answered is refused (Procedure Already In Progress)
             const written = [], point = { listeners: [], busy: false,
@@ -1617,6 +1618,7 @@ def test_a_smart_trainer_that_takes_back_control_is_asked_once_then_left_alone(p
         """async () => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // another app took the trainer: every command is answered "control not permitted" (5)
             const trainer = new BLEDev({ name: 'trainer' }), written = [];
             trainer.ctrl = true; trainer.roles.add('trainer');
@@ -1646,6 +1648,7 @@ def test_a_smart_trainer_that_never_answers_is_driven_all_the_same(page: Page):
         """() => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // a trainer that takes every command and never indicates an answer, as some do
             const written = [], point = { addEventListener() {}, async startNotifications() {},
                 async writeValueWithResponse(data) { written.push(data[0]); } };
@@ -1682,6 +1685,7 @@ def test_a_trainer_that_does_not_ride_the_route_says_why(page: Page):
         """async () => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // a trainer under control that answers the grade with `code`, as FTMS answers: 3 is Invalid Parameter
             let code = 3;
             const trainer = new BLEDev({ name: 'trainer' });
@@ -1711,6 +1715,7 @@ def test_a_bike_that_only_sends_its_data_is_not_said_to_be_off_the_route(page: P
         """async () => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // FTMS bike data and no control point: a spin bike whose resistance is a knob
             const bikeData = { addEventListener() {}, async startNotifications() {} };
             const ftms = {
@@ -1736,6 +1741,7 @@ def test_a_trainer_whose_control_point_is_missed_on_a_reconnect_is_still_warned(
         """async () => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // a trainer whose control point answers every command, until a connection misses it
             let found = true;
             const point = { listeners: [], addEventListener(name, fn) { this.listeners.push(fn); },
@@ -1771,6 +1777,7 @@ def test_a_refusal_is_the_connection_s_that_made_it(page: Page):
         """async () => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // a trainer that gives control and starts, and answers the grade with `code` (3: Invalid Parameter)
             const trainerAnswering = code => {
                 const point = { listeners: [], addEventListener(name, fn) { this.listeners.push(fn); },
@@ -1809,6 +1816,7 @@ def test_a_trainer_that_holds_a_workout_s_power_is_not_said_to_be_off_the_route(
         """async () => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // a trainer that holds a power (FTMS Set Target Power) and refuses the grade (Invalid Parameter)
             const trainer = new BLEDev({ name: 'trainer' });
             trainer.ctrl = true; trainer.status = 'online'; trainer.roles.add('trainer'); trainer.cpt = {};
@@ -1953,6 +1961,7 @@ def test_a_grade_sent_before_the_trainer_reconnected_is_not_counted_as_on_it(pag
         """async () => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // the link drops while the trainer has not answered the grade; the device comes back and answers
             const point = { listeners: [], answers: false,
                 addEventListener(name, fn) { this.listeners.push(fn); },

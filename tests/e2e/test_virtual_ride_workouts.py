@@ -21,6 +21,7 @@ def _with_bluetooth(page: Page) -> list[str]:
         """() => {
             globalThis.settings = { difficulty: 100 };
             globalThis.toast = () => {}; globalThis.renderDevs = () => {}; globalThis.updateModeUI = () => {};
+            globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
         }"""
     )
     return errors
