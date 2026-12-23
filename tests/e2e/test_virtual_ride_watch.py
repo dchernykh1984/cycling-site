@@ -387,3 +387,26 @@ def test_what_the_app_draws_round_the_rider_is_drawn_round_the_rider_in_view(pag
     assert page.evaluate(f"figureInView() === riderModels.get({_BORIS})")
     page.locator("#watchBack").click()
     assert page.evaluate("figureInView() === playerAvatar")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_kids_map_a_star_is_heard_as_the_rider_in_view_rides_through_it(page: Page, live_server):
+    """Review of #715, cycle 3: while watching, a star the member's own rider took far off was heard, none popping on
+    the screen, and the stars the watched rider rode through were silent; the member's own count goes on all the
+    same."""
+    _watching_on_a_kids_map(page, live_server, "dragon-volcano")
+    heard = page.evaluate(
+        """() => {
+          const real = soundEvent, said = []; window.soundEvent = name => { said.push(name); };
+          const p = world.fair.stars.list[0], L = world.fair.T.L, b = bots.find(x => x.uid === 5);
+          const own = Math.floor(me.s / L) * L + p.s, got = world.fair.starsGot;
+          fairyRidden(world, own - 1, own + 1);  // the member's own rider takes a star, far from the screen
+          const ownHeard = said.length, gotNow = world.fair.starsGot;
+          const at = Math.floor(b.s / L) * L + p.s + L;  // the watched rider rides through one
+          b.v = 0; b.sampleT = performance.now(); b.sampleS = at - 2; drawFrame(100);
+          b.sampleT = performance.now(); b.sampleS = at + 2; drawFrame(100);
+          window.soundEvent = real;
+          return [ownHeard, gotNow - got, said.filter(n => n === 'star').length];
+        }"""
+    )
+    assert heard == [0, 1, 1], heard

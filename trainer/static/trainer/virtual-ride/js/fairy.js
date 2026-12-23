@@ -1124,8 +1124,16 @@ function fairyTick(w, now) {
   fairyEggsTick(fair, now, cx, cz);
   fair.ticks.forEach(o => o.userData.tick(now));
   if (fair.stars) {
+    // a star heard as the rider watched rides through it, as one's own is as it is taken (fairyRidden; js/watch.js):
+    // from where they were at the frame before, while the same one is watched
+    const R = inView(), seen = fair.starsSeen;
+    if (R === me) fair.starsSeen = null;
+    else {
+      if (seen && seen.r === R && R.s > seen.s) { const passes = fairyPasses(fair.T.L, seen.s, R.s); if (fair.stars.list.some(p => passes(p.s))) soundEvent('star'); }
+      fair.starsSeen = { r: R, s: R.s };
+    }
     // taken as the rider in view rides through them; the count, the member's own (put away while watching)
-    fairyStarsDraw(fair, now, inView().s);
+    fairyStarsDraw(fair, now, R.s);
     const el = $('#hudStars b'), n = String(fair.starsGot);
     if (el && el.textContent !== n) el.textContent = n;
   }
@@ -1136,10 +1144,13 @@ function fairyTick(w, now) {
 // move the rider without a step. And the plates they come to, FAIRY_PLATE_SAID_M before each: told as a sight is, on
 // its side -- a phone's screen held them too small to read (review, 2026-12-06)
 const FAIRY_PLATE_SAID_M = 40;
+// whether a stretch ridden, from `from` to `to` metres, passes the lap's point s -- on whichever lap
+const fairyPasses = (L, from, to) => s => { const at = s + Math.floor((to - s) / L) * L; return at > from && at <= to; };
 function fairyRidden(w, from, to) {
-  const fair = w.fair, st = fair.stars, L = fair.T.L, passes = s => { const at = s + Math.floor((to - s) / L) * L; return at > from && at <= to; };
+  const fair = w.fair, st = fair.stars, passes = fairyPasses(fair.T.L, from, to);
   if (!(to > from)) return;
-  if (st) st.list.forEach(p => { if (passes(p.s)) { fair.starsGot++; soundEvent('star'); } });
+  // counted as ever, heard unless another's ride is on the screen: its rider's stars are heard there (fairyTick)
+  if (st) st.list.forEach(p => { if (passes(p.s)) { fair.starsGot++; if (!Watch.who) soundEvent('star'); } });
   fair.plates.forEach(p => { if (passes(p.s - FAIRY_PLATE_SAID_M)) rideHooks.sight({ name: p.name, side: p.side, said: p.side }); });
 }
 // Where an animal stands at (x, z): on the ground as drawn, or a road's bank -- and on the road or its shoulder, one
