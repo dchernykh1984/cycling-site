@@ -76,3 +76,30 @@ def test_where_the_page_draws_a_dropdown_s_arrow_its_words_stop_short_of_it(page
     # WebKit's words ran under the arrow drawn for it (2026-12-23); an arrow the test cannot place fails too (NaN)
     under = [d for d in dropdowns if not d["wordsEnd"] <= d["arrowStart"] + 0.5]
     assert not under, under
+
+
+# the arrow's colour, read from the picture the page draws it with, against the dropdown's own background: WCAG's ratio
+_ARROW_CONTRAST = """() => {
+  const lum = rgb => {
+    const c = rgb.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const s = document.querySelector('.board-field select'), c = getComputedStyle(s);
+  const hex = /stroke='(?:%23|#)([0-9a-fA-F]{6})'/.exec(decodeURIComponent(c.backgroundImage));
+  const ink = hex ? [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16)) : null;
+  const back = c.backgroundColor.match(/[\\d.]+/g).slice(0, 3).map(Number);
+  if (!ink) return null;
+  const [a, b] = [lum(ink), lum(back)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_arrow_the_page_draws_stands_out_from_its_dropdown(page: Page, live_server, theme):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"document.documentElement.dataset.theme = '{theme}'; renderBoardFields()")
+    ratio = page.evaluate(_ARROW_CONTRAST)
+    if ratio is None:
+        pytest.skip("this browser draws a dropdown's arrow itself")
+    assert ratio >= 3, ratio  # the one mark that shows a dropdown: 3:1, the interface's rule 11 (WCAG 1.4.11)
