@@ -62,24 +62,37 @@ const inView = () => Watch.who || me;
 // their figure: what the desktop app lays round the rider -- the sun's shadows, the far ridges' shade -- is laid round
 // it (desktop/page/post.js, farsun.js); round one's own, the scene round the rider watched had no shadows (review)
 const figureInView = () => (Watch.who && riderModels.get(Watch.who)) || playerAvatar;
-// A row of the table pressed (js/hud.js drawBoard): a rider the member may watch, or their own row while watching. A
-// press by the pointer watches the rider it began on: the rows are sorted anew ten times a second, and the row let go of
-// may hold another rider by then (review). It leaves no focus on the row: Space pauses the ride (js/events.js), and on a
-// focused row it pressed the row again
-let pressedOn = null;
-$('#boardList').addEventListener('pointerdown', e => {
-  const row = e.target.closest('button[data-uid]');
-  pressedOn = row ? row.dataset.uid : null;
-});
-$('#boardList').addEventListener('click', e => {
-  const row = e.target.closest('button[data-uid]');
-  if (!row) return;
-  const uid = e.detail && pressedOn != null ? pressedOn : row.dataset.uid, was = Watch.who;
-  pressedOn = null;
-  if (e.detail) row.blur();
+// A row of the table pressed (js/hud.js drawBoard): a rider the member may watch, or their own row while watching
+function pressRow(uid) {
   if (uid === 'me') Watch.stop(false);
   else Watch.start(bots.find(b => b.remote && String(b.uid) === uid));
-  if (!e.detail) keyedOn(was);
+}
+// By the pointer: the rider the press began on, as it is let go anywhere over the table -- the rows are sorted anew ten
+// times a second, and the row let go of may hold another rider by then (review), or no button at all, the press lost
+// (review). It leaves no focus on the row: Space pauses the ride (js/events.js), and on a focused row it pressed it again
+let pressedOn = null;
+$('#boardList').addEventListener('pointerdown', e => {
+  const row = e.button === 0 && e.target.closest('button[data-uid]');
+  pressedOn = row ? row.dataset.uid : null;
+});
+// heard on the page: a row become one to read lets the pointer through to the scene, where the press was let go
+document.addEventListener('pointerup', e => {
+  const uid = pressedOn;
+  pressedOn = null;
+  if (uid == null || e.button !== 0) return;
+  const box = $('#board').getBoundingClientRect();
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return; // let go off it
+  pressRow(uid);
+  const held = document.activeElement;
+  if (held && held.closest && held.closest('#boardList')) held.blur();
+});
+// By the keyboard -- a click no pointer made: the row in focus, and the focus led on after it (keyedOn)
+$('#boardList').addEventListener('click', e => {
+  const row = e.target.closest('button[data-uid]');
+  if (!row || e.detail) return;
+  const was = Watch.who;
+  pressRow(row.dataset.uid);
+  keyedOn(was);
 });
 $('#watchBack').addEventListener('click', e => {
   const was = Watch.who;

@@ -441,3 +441,19 @@ def test_a_time_trial_s_ghost_watched_is_drawn_whole_while_watched(page: Page, l
     assert page.evaluate(f"({_OPACITIES})({_BORIS})") == [1]
     page.locator("#watchBack").click()
     assert page.evaluate(f"({_OPACITIES})({_BORIS})") == [0.35]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_press_let_go_on_a_row_no_longer_a_button_still_watches_the_rider_it_began_on(page: Page, live_server):
+    """Review of #715, cycle 3: a rider who may not be watched took the row between the press and its letting go, the
+    button became a row to read, and the press was lost."""
+    _riding_beside_them(page, live_server)
+    row = page.locator("#boardList li:not(.units)").first.bounding_box()
+    assert row is not None
+    page.mouse.move(row["x"] + row["width"] / 2, row["y"] + row["height"] / 2)
+    page.mouse.down()
+    page.evaluate("() => { bots.find(b => b.uid === 6).s = me.s + 400; updateHUD(readInput(), 0); }")
+    # Vera's row now, none to press
+    assert page.locator("#boardList li:not(.units)").first.locator("button").count() == 0
+    page.mouse.up()
+    assert page.evaluate("Watch.who && Watch.who.uid") == 5
