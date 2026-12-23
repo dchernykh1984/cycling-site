@@ -99,8 +99,8 @@ const Records = {
     try { me = await Site.get('/me'); } catch (e) {
       // the site away as the page opened -- deployed between the page and this call, the network down --: the member
       // asked for again in a while, so they are known and their ride kept and sent (review, cycle 2)
-      // shortcut: the devices started as no one's (known runs once) stay as they are when the member comes; start them
-      // anew if a page ever opens on another member's browser in a deploy's minute
+      // shortcut: the devices started as no one's stay as they are when the rider is known (known lets them in, its
+      // records and settings); start them anew if a page ever opens on another member's browser in a deploy's minute
       this.me = null; this.known(); renderBoardBehind(); setTimeout(() => this.connect().then(mpInit), RECONNECT_MS); return;
     }
     try {
@@ -126,14 +126,17 @@ const Records = {
   // answer -- a page with no site behind it, a network down -- and nothing is let go: the devices are those of the member
   // whose settings this browser keeps.
   known(who) {
-    if (this.started) return;
+    // the rider the site names once it answers after it did not as the page opened (connect's retry): let in now,
+    // the devices left as they were started (review, cycle 3: a guest kept the last member's records and settings)
+    if (this.started) { if (who !== undefined && this.rider === undefined) this.letIn(who); return; }
     this.started = true;
-    if (who !== undefined) {
-      this.rider = who;
-      if ((this.data.owner ?? null) !== who) this.reset();
-      if (who == null && settings.owner != null) replaceSettings({}, { owner: null, synced: 0, unsent: false });
-    }
+    if (who !== undefined) this.letIn(who);
     Sensors.start(who !== undefined ? who : settings.owner ?? null);
+  },
+  letIn(who) {
+    this.rider = who;
+    if ((this.data.owner ?? null) !== who) this.reset();
+    if (who == null && settings.owner != null) replaceSettings({}, { owner: null, synced: 0, unsent: false });
   },
   // сводка и история из личного кабинета; план тренировки остаётся свой
   async pull() {
