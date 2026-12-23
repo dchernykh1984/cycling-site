@@ -75,17 +75,22 @@ $('#boardList').addEventListener('pointerdown', e => {
   const row = e.button === 0 && e.target.closest('button[data-uid]');
   pressedOn = row ? row.dataset.uid : null;
 });
+// the row a press began on keeps no focus, whatever became of the press: let go off the table it stayed in focus, and
+// Space, the pause, pressed it (review)
+const unfocusRows = () => { const held = document.activeElement; if (held && held.closest && held.closest('#boardList')) held.blur(); };
 // heard on the page: a row become one to read lets the pointer through to the scene, where the press was let go
 document.addEventListener('pointerup', e => {
   const uid = pressedOn;
   pressedOn = null;
-  if (uid == null || e.button !== 0) return;
+  if (uid == null) return;
+  unfocusRows();
+  if (e.button !== 0) return;
   const box = $('#board').getBoundingClientRect();
   if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return; // let go off it
   pressRow(uid);
-  const held = document.activeElement;
-  if (held && held.closest && held.closest('#boardList')) held.blur();
 });
+// a touch the browser took for a pan is no press: kept, a later letting go over the table watched its rider (review)
+document.addEventListener('pointercancel', () => { if (pressedOn == null) return; pressedOn = null; unfocusRows(); });
 // By the keyboard -- a click no pointer made: the row in focus, and the focus led on after it (keyedOn)
 $('#boardList').addEventListener('click', e => {
   const row = e.target.closest('button[data-uid]');
