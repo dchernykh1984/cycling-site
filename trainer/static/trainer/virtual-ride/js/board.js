@@ -39,7 +39,7 @@ function boardColumns() {
   return BOARD_NARROW.matches ? on.slice(0, BOARD_NARROW_MAX) : on;
 }
 
-// the frame in section 2: a checkbox a figure, and beside an averaged one the Devices block's choice of what to show
+// the frame in Appearance: a checkbox a figure, and beside an averaged one Readings' choice of what to show
 // an app newer than its site: others' W/kg, pulse and metres come with the site's next update (FR-DSK-007) -- said
 // once the site has said what it takes (/me), drawn again each time it answers (js/records.js): before, unknown, it was
 // said on a site that took them (review)

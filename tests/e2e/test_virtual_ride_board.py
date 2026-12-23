@@ -294,8 +294,8 @@ _ROWS = (
 
 
 @pytest.mark.django_db(transaction=True)
-def test_four_figures_at_most_are_chosen_in_the_mode_section(page: Page, live_server):
-    # FR-714-002/003/004: the frame in section 2, power and the time gap ticked for a rider who never chose
+def test_four_figures_at_most_are_chosen_in_appearance(page: Page, live_server):
+    # FR-714-002/003/004: the frame in Appearance, power and the time gap ticked for a rider who never chose
     page.set_viewport_size({"width": 1280, "height": 900})
     _trainer_in_its_menu(page, live_server)
     box = page.locator("#boardFields")

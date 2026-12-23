@@ -246,8 +246,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    brand without a sideways scroll */
 @media (max-width:340px){.vol{gap:4px}.vol input{width:44px}#btnRecords{padding-left:10px;padding-right:10px}}
 
-/* the Strava segments' fields, two columns of boxes under their box; one on a phone */
-
+/* the fields of a segment's window and a lap's, two columns of boxes on their plate in Appearance; one on a phone */
 #segFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 @media (max-width:420px){ #segFields{grid-template-columns:1fr} }
 
