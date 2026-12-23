@@ -64,8 +64,8 @@ UBT Almaty's templates of its own.
    the skin is green again. The virtual ride's own tests stay out of a skin's run: the trainer is a
    static file no skin reaches. The site's page that frames it (`/<lang>/virtual-ride/`) takes the
    skin, so a test that opens it, or any other page the site draws, is marked `site_pages` and stays;
-   one that opens such a page in its own browser unmarked fails in the light run
-   (`tests/e2e/conftest.py`).
+   one that opens such a page unmarked in the test's own browser context fails in the light run
+   (`tests/e2e/conftest.py`), and one that looks at a page fetched another way is marked by hand.
 
 ### Edge Cases
 
