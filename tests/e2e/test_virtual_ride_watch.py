@@ -510,3 +510,42 @@ def test_a_press_let_go_off_the_table_leaves_no_focus_for_space_and_a_cancelled_
         }"""
     )
     assert watched is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_rider_s_page_sends_its_hud_for_a_member_who_may_watch_them(page: Page, live_server):
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            Records.me = { authenticated: true, intervals_connected: true };
+            settings.mode = 'plan'; settings.planIcu = 9;
+            const steps = [{ min: 5, w: 150, role: 'warmup' }];
+            for (let i = 0; i < 20; i++) {
+                steps.push({ min: 1, w: 300, cad: 95, name: 'Sprint ' + i + ' ' + 'x'.repeat(90) });
+            }
+            Icu.plan = { name: 'Many', ftp: 250, cues: [], steps };
+            pickRoute('center'); $('#bots').value = '0'; startRace();
+        }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    sent = page.evaluate(
+        """() => {
+            setDemo(200); phase = 'race'; cdT = -1; drawFrame(16);
+            Work.goTo(9); me.stats.gain = 42.4; raceT = 61.25;
+            let body = null;
+            Site.post = async (url, b) => { if (url.startsWith('/presence')) body = b; return new Promise(() => {}); };
+            MP.status = 'on'; MP.busy = false; MP.lastInp = { P: 200, cad: 90 }; mpPoll(); return body.watch; }"""
+    )
+    assert (sent["ride_s"], sent["gain_m"], sent["plan"]["i"], sent["plan"]["base"], sent["plan"]["n"]) == (
+        61.3,
+        42,
+        9,
+        6,
+        21,
+    ), sent
+    steps = sent["plan"]["steps"]
+    # the dozen the list shows, each name cut to the site's 80 letters, what a step leaves out its own default
+    assert len(steps) == 12 and max(len(s["name"]) for s in steps) == 80, steps
+    assert steps[0] == {"min": 1, "w": 300, "cad": 95, "name": ("Sprint 5 " + "x" * 90)[:80]}, steps[0]
+    assert sent["plan"]["target_w"] == 300 and sent["lock_w"] is None

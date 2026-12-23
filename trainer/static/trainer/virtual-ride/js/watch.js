@@ -114,3 +114,50 @@ function keyedOn(was) {
   const row = was && $('#boardList button[data-uid="' + was.uid + '"]');
   if (row) row.focus();
 }
+
+// What this rider's HUD shows beyond the riders table's figures, sent with their presence for a member who may watch
+// them (specs/715-watching-riders; the site gives it to such a member alone, the pulse's zone only where the pulse goes):
+// the ride's time and climbing, the pulse's zone, the gear ridden, the power a trainer holds, the ride's average power
+// and a workout's step. Each within the site's bounds (api/endpoints/virtual_ride.py Watched): past one, the site drops
+// the whole of it
+const WATCH_STEPS = 12; // a workout's steps sent: the dozen its list shows, from three before the one ridden
+const sentInt = (v, hi, lo = 0) => (v == null || !isFinite(v) ? null : Math.round(clamp(v, lo, hi)));
+const sentTenth = (v, hi) => Math.round(clamp(v || 0, 0, hi) * 10) / 10;
+function hudSent() {
+  const st = me.stats, hr = Sensors.hr();
+  return {
+    ride_s: sentTenth(raceT, 7 * 86400), gain_m: sentInt(st.gain || 0, 100000), hr_zone: hr ? hrZone(hr) : null,
+    gear: gearSent(), lock_w: PowerLock.holding ? sentInt(PowerLock.held(), 3000) : null,
+    avg_w: st.t > 10 ? sentInt(st.sumP / st.t, 3000) : null, plan: rideMode === 'plan' && Work.active ? planSent() : null
+  };
+}
+// the gear ridden, as the HUD says it: a shifter's, or the page's own where the trainer rides by its gears -- [front,
+// its teeth, rear, its teeth] on the rider's own bike, 0 for what is unknown; none else
+function gearSent() {
+  const g = shifterTells() ? gearOfPoint() : Sensors.mode() === 'cadence' ? [gearF, gearTeeth(gearF, gearR)[0], gearR, gearTeeth(gearF, gearR)[1]] : null;
+  return g && g.map(x => sentInt(x || 0, 99));
+}
+// the workout's step under way and the dozen steps around it (js/workout.js drawPlan), each step with what its plate and
+// its list say of it: its own name cut to the site's 80 letters, a part the page names
+function planSent() {
+  const i = Math.max(Work.idx, 0), base = Math.max(0, i - 3), done = Work.ss[i];
+  const step = s => {
+    const o = { min: s.min != null ? clamp(s.min, 0, 1440) : null, dist_m: s.dist_m != null ? clamp(s.dist_m, 0, 1e6) : null,
+      w: sentInt(s.w, 3000), w2: sentInt(s.w2, 3000), w_lo: sentInt(s.w_lo, 3000), w_hi: sentInt(s.w_hi, 3000),
+      cad: sentInt(s.cad, 250), cad_hi: sentInt(s.cad_hi, 250), hr: s.hr ? sentInt(s.hr, 250, 20) : null,
+      hr_hi: s.hr_hi ? sentInt(s.hr_hi, 250, 20) : null, name: String(s.name || '').slice(0, 80), role: ROLE_WORDS[s.role] ? s.role : '' };
+    if (s.f != null) Object.assign(o, { f: sentInt(s.f, 9, 1), r: sentInt(s.r, 20, 1), teeth: gearTeeth(s.f, s.r).map(x => sentInt(x, 99, 1)) });
+    if (o.min != null) o.min = Math.round(o.min * 1000) / 1000;
+    Object.keys(o).forEach(key => { if (o[key] == null || o[key] === '') delete o[key]; }); // the site's own defaults
+    return o;
+  };
+  return {
+    named: Work.name != null, i: Math.min(i, 10000), n: clamp(Work.steps.length, 1, 10000), base: Math.min(base, 10000),
+    steps: Work.steps.slice(base, base + WATCH_STEPS).map(step), target_w: sentInt(Work.target(), 3000),
+    left_s: Work.left() == null ? null : sentTenth(Work.left(), 86400), sd: sentTenth(Work.idx < 0 ? 0 : Work.sd, 1e6),
+    st: sentTenth(Work.idx < 0 ? 0 : Work.st, 86400), started: Work.idx >= 0, erg: Trainer.held != null,
+    remaining_s: sentTenth(Work.remaining(), 7 * 86400), more: Work.untimedAhead(), progress: Math.round(clamp(Work.progress(), 0, 1) * 1000) / 1000,
+    zone_pct: sentInt(zonePct(Work.ss), 100), aims: aimsAt(Work.steps), asks: Work.steps.some(x => asksLine(x)),
+    avg_cad: done && done.n > 3 ? sentInt(done.sumCad / done.n, 250) : null
+  };
+}
