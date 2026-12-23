@@ -68,7 +68,7 @@ function watchedPlan(p) {
   if (!p || !Array.isArray(p.steps) || !p.steps[p.i - p.base]) return null;
   return { own: false, who: Watch.who.uid, room: Watch.room, steps: p.steps, base: p.base, i: p.i, n: p.n, w: p.target_w,
     left: p.left_s, sd: p.sd, st: p.st, erg: p.erg, remaining: p.remaining_s, more: p.more, progress: p.progress,
-    zone: p.zone_pct, aims: p.aims, asks: p.asks, named: p.named };
+    zone: p.zone_pct, aims: p.aims, asks: p.asks, named: p.named, over: !!p.over };
 }
 // the rider the camera rides with and the HUD shows: the one watched, else the page's own
 const inView = () => Watch.who || me;
@@ -145,7 +145,8 @@ function hudSent(inp) {
     // the trainer keeps the power held, the plate's colour (js/lock.js)
     gear: gearSent(), lock: !look.room ? '' : !look.shown ? 'room' : look.shut ? 'shut' : 'open',
     lock_w: PowerLock.on ? sentInt(PowerLock.w, 3000) : null, hold: PowerLock.holdOf(inp.P || 0, inp.cad),
-    avg_w: st.t > 10 ? sentInt(st.sumP / st.t, 3000) : null, plan: rideMode === 'plan' && Work.active ? planSent() : null
+    // a workout's, over too: their own page keeps its list as it ended (review)
+    avg_w: st.t > 10 ? sentInt(st.sumP / st.t, 3000) : null, plan: rideMode === 'plan' && Work.steps.length ? planSent() : null
   };
 }
 // the gear ridden, as the HUD says it: a shifter's, or the page's own where the trainer rides by its gears -- [front,
@@ -172,7 +173,7 @@ function planSent() {
     return o;
   };
   return {
-    named: Work.name != null, i: Math.min(i, 10000), n: clamp(Work.steps.length, 1, 10000), base: Math.min(base, 10000),
+    named: Work.name != null, over: !Work.active, i: Math.min(i, 10000), n: clamp(Work.steps.length, 1, 10000), base: Math.min(base, 10000),
     steps: Work.steps.slice(base, base + WATCH_STEPS).map(step), target_w: sentInt(Work.target(), 3000),
     left_s: Work.left() == null ? null : sentTenth(Work.left(), 86400), sd: sentTenth(Work.idx < 0 ? 0 : Work.sd, 1e6),
     st: sentTenth(Work.idx < 0 ? 0 : Work.st, 86400), started: Work.idx >= 0, erg: Trainer.held != null,
