@@ -698,3 +698,24 @@ def test_a_rider_s_figures_as_the_site_answers_them_reach_the_table(page: Page, 
         riders,
     )
     assert cells == ["3.4", "\u2014", "\u2014", "4.2"], (cells, riders)  # no cadence read: a dash, not 0 (review)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", [(1280, 800), (1024, 768), (800, 600)])
+def test_a_long_bib_is_shortened_and_leaves_the_names_their_room(page: Page, live_server, size):
+    # (review) a bib from an event's start list may be 32 characters: it squeezed the names to nothing and ran the cells
+    # off the screen; shortened, the table keeps its names and its cells, and a screen reader hears it whole
+    board = {"fields": {"power": True, "wkg": True, "gapT": True, "bib": True}}
+    _race_with_bots(page, live_server, size=size, lang="ru", board=board)
+    seen = page.evaluate(
+        """() => { bots[0].bib = 'Elite-M-00123-' + 'X'.repeat(18); updateHUD(readInput(), 0);
+            const table = $('#board').getBoundingClientRect();
+            const rows = [...document.querySelectorAll('#boardList li:not(.units)')];
+            const row = rows.find(li => li.querySelector('.nm').textContent === bots[0].name);
+            return { names: rows.map(li => li.querySelector('.nm').getBoundingClientRect().width),
+                     out: [...document.querySelectorAll('#boardList .c')]
+                         .filter(c => c.getBoundingClientRect().right > table.right + 1).length,
+                     said: row.querySelector('.vh').textContent }; }"""
+    )
+    assert min(seen["names"]) >= 40 and seen["out"] == 0, seen
+    assert "Elite-M-00123-" + "X" * 18 in seen["said"], seen
