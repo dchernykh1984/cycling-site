@@ -5,6 +5,7 @@ me", and the watcher's own ride goes on with its controls put away -- watching o
 import pytest
 from playwright.sync_api import Page, expect
 
+from api.endpoints.virtual_ride import PresenceIn
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_hidden import _riding
 
@@ -690,14 +691,15 @@ def test_the_rider_s_page_sends_its_hud_for_a_member_who_may_watch_them(page: Pa
         }"""
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
-    sent = page.evaluate(
+    body = page.evaluate(
         """() => {
             setDemo(200); phase = 'race'; cdT = -1; drawFrame(16);
             Work.goTo(9); me.stats.gain = 42.4; raceT = 61.25;
             let body = null;
             Site.post = async (url, b) => { if (url.startsWith('/presence')) body = b; return new Promise(() => {}); };
-            MP.status = 'on'; MP.busy = false; MP.lastInp = { P: 200, cad: 90 }; mpPoll(); return body.watch; }"""
+            MP.status = 'on'; MP.busy = false; MP.lastInp = { P: 200, cad: 90 }; mpPoll(); return body; }"""
     )
+    sent = body["watch"]
     assert (sent["ride_s"], sent["gain_m"], sent["plan"]["i"], sent["plan"]["base"], sent["plan"]["n"]) == (
         61.3,
         42,
@@ -711,7 +713,10 @@ def test_the_rider_s_page_sends_its_hud_for_a_member_who_may_watch_them(page: Pa
     assert steps[0] == {"min": 1, "w": 300, "cad": 95, "name": ("Sprint 5 " + "x" * 90)[:80]}, steps[0]
     assert sent["plan"]["target_w"] == 300 and sent["lock_w"] is None
     # (review, cycle 5) the workout over, its list is still sent: the rider's own page keeps it as it ended
-    assert page.evaluate("() => { Work.active = false; return hudSent({}).plan.over; }") is True
+    # (review, cycle 8) the HUD as the page builds it is one the site takes: one it cannot, it drops without a word
+    assert PresenceIn.model_validate(body).watch is not None
+    over = page.evaluate("() => { Work.active = false; return hudSent({}); }")
+    assert over["plan"]["over"] is True and PresenceIn.model_validate({"watch": over}).watch is not None
 
 
 @pytest.mark.django_db(transaction=True)
