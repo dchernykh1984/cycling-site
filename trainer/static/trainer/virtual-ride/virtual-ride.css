@@ -59,7 +59,9 @@ button{cursor:pointer}
    stands: the Nearby table's figures and a group ride's own fields had their own looks, the table's the browser's (the
    maintainer, 2026-12-23). 44 px tall where a finger taps, the interface's rule 9; 37 under a mouse, a dropdown's own
    height, held for a number's 35 too -- a date or a time stands a little taller by its own controls.
-   The kinds of input left out weigh nothing (:where): weighed, they outweighed WebKit's room for its arrow below */
+   The kinds of input left out weigh nothing (:where): weighed, they outweighed WebKit's room for its arrow below.
+   shortcut: an iPhone's Safari zooms the page into a field under 16 px as it takes the finger, as it did into the
+   setup's other fields before; 16 px under (pointer:coarse) if the maintainer finds the zoom a bother */
 :is(.field, .board-field, .mp-field, .mp-create, .mp-when) :is(select, input:where(:not([type=checkbox]):not([type=radio]):not([type=range]))){border:1px solid var(--line);background-color:var(--panel);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:14px;min-height:37px}
 @media (pointer:coarse){ :is(.field, .board-field, .mp-field, .mp-create, .mp-when) :is(select, input:where(:not([type=checkbox]):not([type=radio]):not([type=range]))){min-height:44px} }
 .field select,.field input{width:100%}
