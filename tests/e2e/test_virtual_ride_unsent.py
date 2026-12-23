@@ -1,0 +1,132 @@
+"""A ride the site cannot take as it ends -- the internet gone, the site deployed (issue #730): the web page keeps it in
+the browser under its member and sends it by itself, never twice -- with the site's answers to the page, as the page
+opens, or by "Send again" -- and the results say why it is not on the site yet."""
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_hidden import _riding
+
+# a member's page (user 5) whose site answers a ride's save with `answer` -- a status, or 'ok' -- and its other calls
+# as an empty lobby; the rides it was sent, by their client ids, in `rides`
+_SITE = """() => {
+    Records.synced = true; Records.me = Object.assign({}, Records.me, { user_id: 5, authenticated: true });
+    window.rides = []; window.answer = 502;
+    Site.post = async (url, body) => {
+        if (url === '/rides') {
+            window.rides.push(body.client_id);
+            const status = window.answer;
+            if (status !== 'ok') throw Object.assign(new Error('HTTP ' + status), { status });
+            return { ride: { id: 9, client_id: body.client_id }, records: [] };
+        }
+        return { server_now: new Date().toISOString(), online: [], riders: [], groups: [] };
+    };
+    Site.get = () => new Promise(() => {});
+}"""
+_KEPT = "uid => JSON.parse(localStorage.getItem('virtual-ride:unsent:' + uid) || '[]').map(b => b.client_id)"
+
+
+def _ride_ended_unsent(page: Page, live_server) -> str:
+    """A member's free ride ended while the site answers 502: its client id."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE)
+    _riding(page)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#btnSendAgain")).to_be_visible()
+    return page.evaluate("window.rides[0]")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_the_site_cannot_take_is_kept_said_and_sent_once_the_site_answers(page: Page, live_server):
+    sent = _ride_ended_unsent(page, live_server)
+    box = page.locator("#resRec")
+    for said in ("t('rec.notOnSite')", "t('rec.whySite')", "t('rec.keptHere')"):
+        expect(box).to_contain_text(page.evaluate(said))
+    assert page.evaluate(_KEPT, 5) == [sent]
+    assert page.evaluate("Records.data.history[0].waiting") is True  # the history says it is not sent yet
+    # the site back: its first answer to the page takes the ride there, the same one
+    page.evaluate("() => { window.answer = 'ok'; MP.status = 'on'; mpPoll(); }")
+    expect(box).to_contain_text(page.evaluate("t('rec.sentNow')"))
+    assert page.evaluate("window.rides") == [sent, sent]
+    assert page.evaluate(_KEPT, 5) == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_send_again_sends_it_at_once_and_a_failure_says_why_again(page: Page, live_server):
+    sent = _ride_ended_unsent(page, live_server)
+    page.evaluate("() => { window.answer = 401; }")  # signed out on another page meanwhile
+    page.click("#btnSendAgain")
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.whySignedOut')"))
+    assert page.evaluate(_KEPT, 5) == [sent]
+    page.evaluate("() => { window.answer = 'ok'; }")
+    page.click("#btnSendAgain")
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.sentNow')"))
+    assert page.evaluate(_KEPT, 5) == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_the_site_refuses_for_itself_is_not_kept_and_its_reason_is_said(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE)
+    page.evaluate("() => { window.answer = 422; }")
+    _riding(page)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.notSaved')"))
+    expect(page.locator("#btnSendAgain")).to_have_count(0)
+    assert page.evaluate(_KEPT, 5) == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_the_browser_cannot_keep_asks_before_the_page_closes_until_it_is_sent(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE)
+    page.evaluate(
+        """() => { const put = Storage.prototype.setItem;  // the browser's storage full
+            Storage.prototype.setItem = function (k, v) {
+                if (k.includes('unsent')) throw new Error('QuotaExceededError');
+                return put.call(this, k, v);
+            }; }"""
+    )
+    _riding(page)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.notKept')"))
+    # closing the page: whether it asks first
+    closing = (
+        "() => { const e = new Event('beforeunload', { cancelable: true }); "
+        "dispatchEvent(e); return e.defaultPrevented; }"
+    )
+    assert page.evaluate(closing) is True
+    page.evaluate("() => { window.answer = 'ok'; }")
+    page.click("#btnSendAgain")
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.sentNow')"))
+    assert page.evaluate(closing) is False
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_member_s_kept_ride_goes_only_as_that_member(page: Page, live_server):
+    sent = _ride_ended_unsent(page, live_server)
+    page.evaluate("() => { window.answer = 'ok'; Records.me = Object.assign({}, Records.me, { user_id: 6 }); }")
+    page.evaluate("() => Records.sendWaiting(true)")
+    assert page.evaluate("window.rides") == [sent]  # another member on this browser sends none of it
+    page.evaluate("() => { Records.me = Object.assign({}, Records.me, { user_id: 5 }); Records.sendWaiting(true); }")
+    page.wait_for_function("window.rides.length === 2", polling=100)
+    assert page.evaluate("window.rides") == [sent, sent]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_results_say_why_a_ride_is_not_on_the_site(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    why = page.evaluate(
+        """() => [whyUnsent({ status: 503 }), whyUnsent({ status: 429 }), whyUnsent({ status: 401 }),
+                  whyUnsent({ name: 'AbortError' }), whyUnsent(new TypeError('Failed to fetch'))]"""
+    )
+    assert why == page.evaluate(
+        "[t('rec.whySite'), t('rec.whySite'), t('rec.whySignedOut'), t('rec.whyLate'), t('rec.whyUnreachable')]"
+    )
+    page.context.set_offline(True)
+    assert page.evaluate("whyUnsent(new TypeError('Failed to fetch'))") == page.evaluate("t('rec.whyOffline')")
+    page.context.set_offline(False)

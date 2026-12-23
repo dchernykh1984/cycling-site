@@ -376,6 +376,7 @@ async function mpPoll() {
     MP.crossings = MP.crossings.filter(c => !sent.includes(c));
     mpClock(t0, t1, Date.parse(res.server_now), rtt);
     MP.online = res.online || []; MP.riders = res.riders || []; MP.recv = t1;
+    Records.sendWaiting(); // the site answering again: the rides this browser kept go to it (issue #730)
     // a ride or race on a route the maps no longer have is not offered: its page could not draw it, and stood loading
     // (one gathered on the Al-Farabi sprint before it went; review, 2026-12-05)
     if (!riding) MP.groups = (res.groups || []).filter(g => ROUTES.some(r => r.id === g.route));

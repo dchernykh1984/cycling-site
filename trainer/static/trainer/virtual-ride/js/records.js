@@ -9,6 +9,36 @@ const peakField = sec => 'peak_' + (sec < 60 ? sec + 's' : sec / 60 + 'm') + '_w
 // the strongest wind a ride's time on its route counts in, m/s: the site's own limit (trainer/records.py), where why
 const ROUTE_TIME_WIND_MS = 10;
 const fmtDate = d => d ? new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+// A ride the web page sends, kept in this browser under its member until the site takes it (issue #730): the internet
+// gone, the site deployed, the member signed out meanwhile -- it goes by itself, with the site's answers to the page
+// (js/group-ride.js mpPoll), as the page opens, or by the results' "Send again"; never twice, by its client id. A ride
+// the site refuses for itself is not kept: its reason is said. The desktop app keeps its own as files (desktop/main.js).
+const UNSENT_KEY = uid => STORE_PREFIX + 'unsent:' + uid;
+const Unsent = {
+  all(uid) { try { return JSON.parse(localStorage.getItem(UNSENT_KEY(uid)) || '[]'); } catch (e) { return []; } },
+  // kept, or false: the browser's storage full -- the heart's RR intervals go first, as a ride to come back to's do
+  keep(uid, body) {
+    const others = this.all(uid).filter(b => b.client_id !== body.client_id);
+    for (const one of [body, Object.assign({}, body, { rr: null })]) {
+      try { localStorage.setItem(UNSENT_KEY(uid), JSON.stringify([...others, one])); return true; } catch (e) {}
+    }
+    return false;
+  },
+  drop(uid, id) {
+    const left = this.all(uid).filter(b => b.client_id !== id);
+    try { if (left.length) localStorage.setItem(UNSENT_KEY(uid), JSON.stringify(left)); else localStorage.removeItem(UNSENT_KEY(uid)); } catch (e) {}
+  }
+};
+// the site's word on the ride itself -- never to be taken as it is -- against a site that could not take it now
+const refusedForGood = e => e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 408 && e.status !== 429;
+// why a ride did not reach the site, in the rider's words: no internet, the site not answering (deployed), late, away
+const whyUnsent = e => !navigator.onLine ? t('rec.whyOffline') : e.status === 401 ? t('rec.whySignedOut')
+  : e.status >= 500 || e.status === 429 ? t('rec.whySite') : e.name === 'AbortError' ? t('rec.whyLate') : t('rec.whyUnreachable');
+// a ride's upload given up after so long, kept to be sent again (the desktop app's too); its kept rides tried by
+// themselves at most this often
+const RIDE_SEND_MS = 120000, UNSENT_AGAIN_MS = 60000;
+// a ride this browser could not keep, not sent yet: closing the page asks first (issue #730)
+addEventListener('beforeunload', e => { if (Records.unkept) { e.preventDefault(); e.returnValue = ''; } });
 const Records = {
   data: null, synced: false, me: null, loginUrl: '', accountUrl: '',
   empty() { return { v: 1, routes: {}, peaks: {}, maxSpeed: null, totals: { rides: 0, dist: 0, gain: 0, time: 0 }, history: [] }; },
@@ -35,6 +65,7 @@ const Records = {
       // the account's settings, not waited for here; what the page fills in by itself waits for them (group-ride.js)
       this.settled = SettingsSync.pull();
       await this.pull(); renderMenu();
+      this.sendWaiting(); // the rides this browser kept, the site not taking them before (issue #730)
       if (!$('#recM').classList.contains('hidden')) renderRecords();
     } catch (e) { this.me = null; this.known(); renderBoardBehind(); }
   },
@@ -59,8 +90,9 @@ const Records = {
     // offline, the desktop app's last copies: the records kept here, rides set since included, stay as they are
     if (Site.copy(sum) || Site.copy(rides)) return;
     this.data = Object.assign(recordsFromServer(sum, rides, this.data && this.data.plan), { owner: this.me.user_id });
-    // the desktop app's rides still on this computer, listed as such: not sent yet, or refused with the site's reason
-    const kept = window.desktop && await window.desktop.waitingRides();
+    // the rides still on this computer -- the desktop app's, or kept in this browser (issue #730) -- listed as such: not
+    // sent yet, or refused with the site's reason
+    const kept = window.desktop ? await window.desktop.waitingRides() : { waiting: Unsent.all(this.me.user_id), refused: [] };
     if (kept) this.data.history = [...kept.waiting.map(h => ({ ...historyEntry(h), waiting: true })), ...kept.refused.map(h => ({ ...historyEntry(h), refused: String(h.refused) })), ...this.data.history].sort((a, b) => b.date - a.date).slice(0, 30);
     store.set('records', this.data);
   },
@@ -87,18 +119,80 @@ const Records = {
       ridden_on: localDay(new Date((window.desktop ? fairySiteNow() : Date.now()) - ride.time * 1000))
     };
     if (body.group_id != null) mpForgetRide(); // saved: nothing of it to come back to
-    // the desktop app keeps the ride as a file first, with its own id and date, and sends it when it can
-    if (window.desktop) { body.client_id = crypto.randomUUID(); body.finished_at = new Date(fairySiteNow()).toISOString(); }
-    const sent = !window.desktop ? Site.post('/rides', body) : window.desktop.keepRide(body).then(answer => {
+    // its own id and the moment it finished: the desktop app keeps the ride as a file first, the web page in the
+    // browser (Unsent), and either sends it when it can, never twice (issue #730)
+    body.client_id = crypto.randomUUID(); body.finished_at = new Date(fairySiteNow()).toISOString();
+    this.onScreen = { id: body.client_id, ride, peaks }; // the ride the results show, sent later perhaps
+    const sent = !window.desktop ? this.keepAndSend(body, ride) : window.desktop.keepRide(body).then(answer => {
       // the history says so: kept on this computer, or refused with the site's reason (the same ride, added above)
       if (answer.kept) { ride.waiting = true; this.save(); const e = new Error(answer.kept === 'guest' ? t('rec.keptGuest') : t('rec.kept')); e.kept = true; throw e; }
       if (answer.refused) { const why = (answer.data && answer.data.detail) || answer.status; ride.refused = typeof why === 'string' ? why : JSON.stringify(why); this.save(); }
       return Site.answer(answer);
     });
     sent
-      .then(res => { if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); showFtpTest(res.ftp_test); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); } return this.pull(); })
+      .then(res => { this.shown(res, ride, peaks); return this.pull(); })
       .then(() => { if (phase === 'menu') renderMenu(); })
-      .catch(e => { const box = $('#resRec'); box.innerHTML = e.kept ? '<b>' + escapeHTML(e.message) + '</b>' : '<b>' + t('rec.notSaved') + '</b><ul><li>' + escapeHTML(e.message) + '</li></ul>'; box.classList.remove('hidden'); });
+      .catch(e => this.notSaved(e));
+  },
+  // the ride's results once the site took it: the records it set, its FTP test, its way to Strava and intervals.icu
+  shown(res, ride, peaks) {
+    if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); showFtpTest(res.ftp_test); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); }
+  },
+  // the results' word on a ride the site did not take: kept on this computer (the app), kept in this browser or not
+  // and why, with "Send again" (the web page), or the site's own reason
+  notSaved(e) {
+    const box = $('#resRec');
+    if (e.unsent) {
+      box.innerHTML = '<b>' + t('rec.notOnSite') + '</b><p>' + escapeHTML(e.message) + ' ' + (e.kept ? t('rec.keptHere') : t('rec.notKept')) + '</p>'
+        + '<p><button class="btn" type="button" id="btnSendAgain">' + t('rec.sendAgain') + '</button></p>';
+      const again = $('#btnSendAgain');
+      again.onclick = () => { again.disabled = true; again.textContent = t('rec.sending'); this.sendWaiting(true); };
+    } else box.innerHTML = e.kept ? '<b>' + escapeHTML(e.message) + '</b>' : '<b>' + t('rec.notSaved') + '</b><ul><li>' + escapeHTML(e.message) + '</li></ul>';
+    box.classList.remove('hidden');
+  },
+  // a ride the web page sends: kept first, sent, let go once taken; one the site could not take now stays kept, said so
+  async keepAndSend(body, ride) {
+    const uid = this.me && this.me.user_id, kept = uid != null && Unsent.keep(uid, body);
+    this.inFlight = body.client_id; // its first try: the kept rides' round leaves it to it
+    try { const res = await Site.post('/rides', body, RIDE_SEND_MS); Unsent.drop(uid, body.client_id); return res; }
+    catch (e) {
+      if (refusedForGood(e)) { Unsent.drop(uid, body.client_id); throw e; }
+      ride.waiting = true; this.save(); // the history says so
+      if (!kept) this.unkept = body; // its only copy, in the page: closing it asks first
+      throw Object.assign(new Error(whyUnsent(e)), { unsent: true, kept });
+    } finally { this.inFlight = null; }
+  },
+  // The member's kept rides sent one after another, and the one this browser could not keep -- by "Send again" (now),
+  // else at most every UNSENT_AGAIN_MS: with the site's answers to the page, and as it opens. One the results show,
+  // sent, shows what the site made of it; tried again in vain, why. Offline or the site down, the rest wait as well.
+  async sendWaiting(now = false) {
+    if (window.desktop || !this.synced || !this.me || this.sending || (!now && Date.now() - (this.triedAt || 0) < UNSENT_AGAIN_MS)) return;
+    const uid = this.me.user_id, kept = Unsent.all(uid), unkept = this.unkept && !kept.some(b => b.client_id === this.unkept.client_id) ? [this.unkept] : [];
+    const waiting = [...kept, ...unkept].filter(b => b.client_id !== this.inFlight), shown = this.onScreen;
+    if (!waiting.length) return;
+    this.sending = true; this.triedAt = Date.now();
+    let sent = 0;
+    try {
+      for (const body of waiting) {
+        const mine = shown && shown.id === body.client_id && (phase === 'done' || (me && me.cooling));
+        try {
+          const res = await Site.post('/rides', body, RIDE_SEND_MS);
+          Unsent.drop(uid, body.client_id); sent++;
+          if (this.unkept && this.unkept.client_id === body.client_id) this.unkept = null;
+          if (mine) { this.shown(res, shown.ride, shown.peaks); const box = $('#resRec'); box.insertAdjacentHTML('afterbegin', '<p><b>' + t('rec.sentNow') + '</b></p>'); box.classList.remove('hidden'); }
+        } catch (e) {
+          if (refusedForGood(e)) {
+            Unsent.drop(uid, body.client_id);
+            if (this.unkept && this.unkept.client_id === body.client_id) this.unkept = null;
+            if (mine) this.notSaved(e);
+            continue;
+          }
+          if (mine) this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !(this.unkept && this.unkept.client_id === body.client_id) }));
+          break;
+        }
+      }
+    } finally { this.sending = false; }
+    if (sent) { try { await this.pull(); } catch (e) { return; } if (phase === 'menu') renderMenu(); }
   },
   save() { store.set('records', this.data); return Promise.resolve(); },
   best(routeId) { const r = this.data && this.data.routes[routeId]; return r && r.time ? r.time : null; },
