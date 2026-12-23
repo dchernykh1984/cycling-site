@@ -790,20 +790,24 @@ function showReadings() {
 // width (review: a breakpoint at 420 px left the larger phones' names cut), each figure held as wide as the widest it
 // shows -- a dash, then watts -- so that a device coming or going moves no line; again as the block's width changes and
 // once the page's font has come
-const SRC_WIDEST = { power: 8888, cadence: 888, hr: 888, speed: 88.8 };
+const SRC_WIDEST = { power: 8888, cadence: 888, hr: 888, speed: 88.8 }, srcRoom = {};
 function fitSources() {
   const list = $('#srcList'); if (!list || !list.offsetWidth) return;
   list.querySelectorAll('.src-val').forEach(v => {
-    const m = v.dataset.metric, was = v.textContent;
+    const m = v.dataset.metric;
     // as wide as the widest of its figures: the font's kerning sets "888" a little narrower than "140" (review), so
-    // the digits each figure is made of are tried, the widest kept
-    v.style.minWidth = '';
-    const base = m === 'speed' ? fmt1(SRC_WIDEST[m]) : String(SRC_WIDEST[m]);
-    const widest = Math.max(...'0123456789'.split('').map(d => {
-      v.textContent = base.replace(/8/g, d) + ' ' + READING_UNIT[m]();
-      return v.getBoundingClientRect().width;
-    }));
-    v.style.minWidth = Math.ceil(widest) + 'px'; v.textContent = was;
+    // the digits each figure is made of are tried, the widest kept -- once a reading, the page's font come (review: ten
+    // layouts a figure on every fit)
+    if (srcRoom[m] == null) {
+      const was = v.textContent, base = m === 'speed' ? fmt1(SRC_WIDEST[m]) : String(SRC_WIDEST[m]);
+      v.style.minWidth = '';
+      srcRoom[m] = Math.ceil(Math.max(...'0123456789'.split('').map(d => {
+        v.textContent = base.replace(/8/g, d) + ' ' + READING_UNIT[m]();
+        return v.getBoundingClientRect().width;
+      })));
+      v.textContent = was;
+    }
+    v.style.minWidth = srcRoom[m] + 'px';
   });
   list.classList.remove('src-wrap');
   list.classList.toggle('src-wrap', [...list.querySelectorAll('.src-name')].some(n => n.scrollWidth > n.clientWidth + 1));
@@ -823,7 +827,7 @@ function renderSources() {
     // fitted just after the watcher's report, not inside it: a name's line given or taken back changes the block's
     // height, which inside its own report the browser calls a loop (review)
     new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== width) { width = w; setTimeout(fitSources); } }).observe(list);
-    if (document.fonts) document.fonts.ready.then(fitSources);
+    if (document.fonts) document.fonts.ready.then(() => { Object.keys(srcRoom).forEach(m => { delete srcRoom[m]; }); fitSources(); });
   }
   box.classList.toggle('hidden', !shown.length); list.innerHTML = '';
   shown.forEach(metric => {
