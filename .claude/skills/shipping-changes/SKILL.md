@@ -45,16 +45,19 @@ umolchaniyu") means:
 - five cycles that do not get there stop all the same, with a report: the next step is the
   maintainer's.
 
-**The exit is checked after every cycle, before anything else is done.** A cycle that meets it --
-the exit the maintainer named for the task, else nothing above Low and three Low or fewer -- ends the
-series there, whatever the series still has in hand: cycles left under the limit, the seams of a
-split cycle, the fixes the cycle itself brings. What it found is fixed, each finding in its own
-commit with its test, the suite run, the branch pushed, the pipeline driven green, and the report
-names those commits as seen by no reviewer. No cycle follows it: no seams cycle, no safety cycle, none "to check the fixes". The limit
-is a ceiling, never a count of cycles to reach. Agents ran on past a met exit more than once (the
-maintainer, 2026-12-23): a cycle nobody needed spends their money and their time. What opens review
-again is the maintainer's word or new work in the pull request -- a task added, a rebase onto
-changed code, a decision of theirs that changes the code --, never the series' own fixes.
+**The exit is checked after every cycle, once its findings are checked against the code (below),
+before anything else is done.** A cycle's findings are counted together, all its agents' and parts':
+one raised by two agents counts once, and only those that hold count, at the severity they hold at.
+A cycle that meets it -- the exit the maintainer named for the task, else nothing above Low and
+three Low or fewer -- ends the series there, whatever the series still has in hand: cycles left
+under the limit, the seams of a split cycle, the fixes the cycle itself brings. What it found is
+fixed, each finding in its own commit with its test, the suite run, the branch pushed, the pipeline
+driven green, and the report names those commits as seen by no reviewer. No cycle follows it: no
+seams cycle, no safety cycle, none "to check the fixes". The limit is a ceiling, never a count of
+cycles to reach. Agents ran on past a met exit more than once (the maintainer, 2026-12-23): a cycle
+nobody needed spends their money and their time. What opens review again is the maintainer's word or
+new work in the pull request -- a task added, a rebase onto changed code, a decision of theirs that
+changes the code --, never the series' own fixes.
 
 A series runs on their answer, never before it. A small fix that is no feature gets the same
 question, put as "a cycle, or none?": without their word it gets none -- the findings already known
