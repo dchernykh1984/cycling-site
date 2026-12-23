@@ -701,3 +701,20 @@ def test_the_rider_s_page_sends_its_hud_for_a_member_who_may_watch_them(page: Pa
     assert len(steps) == 12 and max(len(s["name"]) for s in steps) == 80, steps
     assert steps[0] == {"min": 1, "w": 300, "cad": 95, "name": ("Sprint 5 " + "x" * 90)[:80]}, steps[0]
     assert sent["plan"]["target_w"] == 300 and sent["lock_w"] is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_step_s_name_is_cut_to_eighty_letters_never_inside_one(page: Page, live_server):
+    """Review of #715, cycle 5: the name was cut by UTF-16 units, an emoji at its 80th letter halved -- and the half
+    letter left made the site drop the whole HUD sent."""
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    cut = page.evaluate(
+        """() => {
+            const bike = String.fromCodePoint(0x1F6B4), name = 'y'.repeat(79) + bike + 'z';
+            Work.start([{ min: 1, w: 200, name }], 'Named');
+            const sent = planSent().steps[0].name;
+            return [Array.from(sent).length, sent === 'y'.repeat(79) + bike];
+        }"""
+    )
+    assert cut == [80, True], cut
