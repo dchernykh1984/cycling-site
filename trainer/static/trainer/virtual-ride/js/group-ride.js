@@ -587,6 +587,8 @@ function mpRace(when) {
 // whose riders start apart, time alone. In an event's race the crossing goes to its timing with the turns'
 // (raceCrossings).
 function controlPassed(i, s, ago) {
+  // the member's own time and place there, not said over another's ride, where they read as its rider's (js/watch.js)
+  if (Watch.who) return;
   const m = world.controls[i], p = pointNear(world.route, m);
   const name = p ? p.name.charAt(0).toUpperCase() + p.name.slice(1) : kmWords(m), time = fmtTime(Math.max(0, raceT - ago));
   const together = groupRide ? groupRide.kind === 'race' && !(groupRide.race && groupRide.race.mode === 'itt') : rideMode === 'race' && bots.length > 0;

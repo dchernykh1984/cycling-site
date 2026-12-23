@@ -457,3 +457,22 @@ def test_a_press_let_go_on_a_row_no_longer_a_button_still_watches_the_rider_it_b
     assert page.locator("#boardList li:not(.units)").first.locator("button").count() == 0
     page.mouse.up()
     assert page.evaluate("Watch.who && Watch.who.uid") == 5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_member_s_own_lap_and_checkpoint_are_neither_said_nor_heard_over_another_s_ride(page: Page, live_server):
+    """Review of #715, cycle 4: each moment of the ride is heard after it is told (audio/sound.js), so the own lap
+    unsaid was heard still, and the own checkpoint's time and place were said over the watched rider's ride."""
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").click()
+    told = page.evaluate(
+        """() => {
+            toast('', 0.01); drawFrame(100);
+            const real = soundEvent, heard = []; window.soundEvent = name => { heard.push(name); };
+            rideHooks.lap(2); rideHooks.control(0, me.s, 0);
+            window.soundEvent = real;
+            return [heard, $('#toast').textContent];
+        }"""
+    )
+    assert told[0] == [], told
+    assert told[1] == "", told

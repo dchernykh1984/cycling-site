@@ -384,9 +384,12 @@ function soundEvent(type) {
   });
 }
 // a ride's moments heard as the ride tells them (js/ride.js rideEvent, through its hooks): each hook kept, the sound after it
+// -- but the member's own road's, a lap, a checkpoint, a line crossed, not while another's ride is on the screen: they
+// are not said there either (js/watch.js; review)
+const WATCHING_UNHEARD = ['lap', 'control', 'crossing'];
 Object.keys(SOUND_TABLE.events).forEach(type => {
   const told = rideHooks[type];
-  rideHooks[type] = (...args) => { if (told) told(...args); soundEvent(type); };
+  rideHooks[type] = (...args) => { if (told) told(...args); if (!(Watch.who && WATCHING_UNHEARD.includes(type))) soundEvent(type); };
 });
 // the countdown's last three seconds, a beep each, as its number on the screen changes
 function soundCountdown() {
