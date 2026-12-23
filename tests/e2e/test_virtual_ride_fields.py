@@ -34,7 +34,8 @@ def test_every_field_of_the_setup_looks_alike_and_is_tall_enough_to_tap(page: Pa
     }
     assert any(f["disabled"] for f in fields)  # one out of use looks as the others, only fainter
     touch = page.evaluate("matchMedia('(pointer: coarse)').matches")
-    low = [(f["field"], f["height"]) for f in fields if f["height"] < (44 if touch else 24)]
+    # a finger's 44 (the interface's rule 9); under a mouse the page's own 37, the maintainer's choice (2026-12-23)
+    low = [(f["field"], f["height"]) for f in fields if f["height"] < (44 if touch else 37) - 0.5]
     assert not low, (touch, low)
 
 
