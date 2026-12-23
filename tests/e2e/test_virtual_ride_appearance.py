@@ -313,3 +313,46 @@ def test_a_choice_of_what_a_reading_shows_keeps_the_block_through_the_next_devic
     page.evaluate("document.querySelectorAll('#srcList select').forEach(s => { s.marked = true; }); Sensors.changed()")
     assert all(r["same"] for r in page.evaluate(_ROWS))
     assert page.evaluate("document.activeElement.id") == "src-power-shown"
+
+
+_WIDTHS = [320, 340, 360, 375, 390, 412, 420, 428, 430, 440, 460, 470, 480, 500, 540, 600, 700, 768, 1024, 1280]
+# each width's names cut, the block's rows laid out (whether a name has a line of its own), and its rows' heights --
+# read after the browser has laid the page out at the width (the page's own frames are the test's, js _FRAMES)
+_FIT = """() => { const list = $('#srcList');
+  return { cut: [...list.querySelectorAll('.src-name')].filter(n => n.scrollWidth > n.clientWidth + 1)
+             .map(n => n.textContent),
+           wrap: list.classList.contains('src-wrap'),
+           rows: [...list.querySelectorAll('.src-devs li')]
+             .map(li => Math.round(li.getBoundingClientRect().height)) }; }"""
+
+
+def _fit_at(page: Page, width: int) -> dict:
+    page.set_viewport_size({"width": width, "height": 900})
+    page.wait_for_timeout(120)  # the browser's own layout at the width, and what is measured at it
+    return page.evaluate(_FIT)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_every_width_shows_each_device_s_whole_name_and_a_device_going_moves_no_line(page: Page, live_server, lang):
+    """(review) the names were given a line of their own under 420 px only: on the larger phones, 421 to 470 px, the
+    plate's padding still cut them. Measured now, at every width -- and each figure as wide as its widest, so that a
+    device going, its figure a dash, moves no line (the maintainer's rule for a layout that hangs on a size)."""
+    _trainer_in_its_menu(page, live_server, lang)
+    names = ["KICKR CORE", "Stages L", "HRM-Pro Plus"]
+    page.evaluate("names => { Sensors.saved = names.map(n => ({ id: n, name: n })); }", names)
+    _with(
+        page,
+        [
+            ["KICKR CORE", ["trainer", "power", "cadence"], {"powerV": 200, "crankRpm": 88}],
+            ["Stages L", ["power", "cadence"], {"powerV": 220, "crankRpm": 90}],
+            ["HRM-Pro Plus", ["hr"], {"hrV": 140}],
+        ],
+    )
+    here = {width: _fit_at(page, width) for width in _WIDTHS}
+    cut = {width: seen["cut"] for width, seen in here.items() if seen["cut"]}
+    assert cut == {}, cut
+    page.evaluate("Sensors.devs.length = 0, Sensors.changed()")  # all of them away: their figures dashes
+    for width in _WIDTHS:
+        away = _fit_at(page, width)
+        assert (away["wrap"], away["rows"]) == (here[width]["wrap"], here[width]["rows"]), (width, away, here[width])
