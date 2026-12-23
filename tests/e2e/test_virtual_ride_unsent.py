@@ -301,3 +301,18 @@ def test_send_again_for_a_ride_refused_meanwhile_says_the_refusal_not_that_it_is
     expect(box).to_contain_text(page.evaluate("t('rec.notSaved')"))
     expect(box).to_contain_text("Its route is gone")
     expect(box).not_to_contain_text(page.evaluate("t('rec.sentNow')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_send_again_while_the_site_is_deployed_says_so_not_that_it_was_late(page: Page, live_server):
+    # the site's word on whom it takes the page for, a 502 as it is deployed, was said as "did not answer in time"
+    # (review, cycle 2)
+    _ride_ended_unsent(page, live_server)
+    page.evaluate(
+        """() => { Site.get = async path => {
+                if (path === '/me') throw Object.assign(new Error('HTTP 502'), { status: 502 });
+                return new Promise(() => {});
+            }; }"""
+    )
+    page.click("#btnSendAgain")
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.whySite')"))

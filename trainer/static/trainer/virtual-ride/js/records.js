@@ -195,10 +195,12 @@ const Records = {
   async stillMe() {
     if (window.desktop) return true; // the app sends with the account's own token
     const late = new Promise(done => setTimeout(() => done(undefined), STILL_ME_MS));
+    // why it could not be told, for the results' word: the site deployed, no network, late (review, cycle 2)
+    this.meError = { name: 'AbortError' };
     try {
       const who = await Promise.race([Site.get('/me'), late]);
       return who === undefined ? null : !!(who && who.authenticated && this.me && who.user_id === this.me.user_id);
-    } catch (e) { return null; }
+    } catch (e) { this.meError = e; return null; }
   },
   // the results' ride reached the site from another page of this browser: said so, its button gone
   saySent() { const box = $('#resRec'); box.innerHTML = '<p><b>' + t('rec.sentNow') + '</b></p>'; box.classList.remove('hidden'); },
@@ -224,7 +226,7 @@ const Records = {
       const same = await this.stillMe();
       if (same !== true) { // another member, or none, or the site away: kept for this one
         if (shown && waiting.some(b => b.client_id === shown.id) && (phase === 'done' || (me && me.cooling))) {
-          const e = same === false ? { status: 401 } : { name: 'AbortError' };
+          const e = same === false ? { status: 401 } : this.meError;
           this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !this.isUnkept(shown.id) }));
         }
         return;
