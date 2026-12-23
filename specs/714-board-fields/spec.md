@@ -48,9 +48,10 @@ answers to its four questions).
   kilogram, its heart rate, when it reads one, and the distance it has ridden from its own start (`ridden_m`): a rider
   who joined later shows their own ridden distance, not the route's. With the power beside it, the W/kg tells the
   weight only to a kilogram or so, however long one watches (an exact W/kg, second after second, told it to a tenth of
-  a kilogram): W/kg is everyone's to see, as the maintainer chose. The drag area the presence carries (`cda`) goes to
-  a hundredth: to a thousandth, beside the height, it told the weight to under a kilogram (the maintainer,
-  2026-12-23).
+  a kilogram): W/kg is everyone's to see, as the maintainer chose. The drag area the presence carries (`cda`) is of
+  the weight to an even kilogram too, and to a hundredth: to a thousandth of the exact weight, beside the height, it
+  told the weight to under a kilogram, and of the exact weight beside the W/kg, it narrowed the W/kg's two kilograms
+  for one rider in four (the maintainer, 2026-12-23; review). The rider's own ride keeps the exact drag area.
 - **FR-714-009**: One function of the site decides which of a rider's figures a reader gets
   (`trainer.live.figures_for`; #715 takes the same): W/kg and the distance ridden to everyone; the heart rate only to
   a rider of the same event -- both riding a ride or a race held by one event --; never in a free ride without one,

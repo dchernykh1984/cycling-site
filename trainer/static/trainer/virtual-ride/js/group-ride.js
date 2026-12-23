@@ -31,6 +31,9 @@ const GATHER = (q => {
 // to an even kilogram: second after second, the power beside an exact W/kg gave the weight back to a tenth of a
 // kilogram (review); now whoever watches learns it to a kilogram or so, however long. The pulse while a strap reads one
 const mpWkg = inp => (settings.mass ? Math.round(clamp((inp.P || 0) / (Math.round(settings.mass / 2) * 2 || 2), 0, 40) * 10) / 10 : null);
+// the drag area the others draw this rider's wake by: of the weight to an even kilogram too, as the W/kg sent is, so the
+// two tell no more of the weight together than the W/kg alone (review of #714); the rider's own ride keeps the exact one
+const mpCda = () => Math.round(clamp(riderAero(settings.height, Math.round((settings.mass || 75) / 2) * 2).CdA * bikeType().aero, .1, 1.2) * 100) / 100;
 const mpHr = () => { const hr = Sensors.hr(); return hr ? Math.round(clamp(hr, 20, 250)) : null; };
 function groupLink(id) {
   const page = Records.me && Records.me.page_url;
@@ -346,7 +349,7 @@ async function mpPoll() {
   const gid = riding ? (groupRide ? groupRide.gid : null) : (MP.crossings.length ? MP.crossings[0].gid : null);
   const sent = MP.crossings.filter(c => c.gid === gid).slice(0, 50), crossings = sent.map(c => ({ point: c.point, at_ms: c.at_ms, last: c.last }));
   const body = riding
-    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: Math.round(clamp(inp.cad || 0, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(Math.max(0, me.s - world.S0)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: Math.round(clamp(me.CdA || PHYS.CdA, .1, 1.2) * 100) / 100, height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings }
+    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: Math.round(clamp(inp.cad || 0, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(Math.max(0, me.s - world.S0)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: mpCda(), height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings }
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
   // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted --
   // the ride's last step (js/loop.js lastWall), up to a frame before the call, a hidden page's tick (review, 2026-12-06)
