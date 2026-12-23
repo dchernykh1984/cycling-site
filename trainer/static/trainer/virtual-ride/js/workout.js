@@ -14,7 +14,8 @@ const stepLen = s => s.min != null ? fmtTime(s.min * 60) : s.dist_m != null ? me
 const ROLE_WORDS = { warmup: () => t('role.warmup'), interval: () => t('role.interval'), rest: () => t('role.rest'), cooldown: () => t('role.cooldown') };
 const stepHead = s => s.name || (ROLE_WORDS[s.role] ? ROLE_WORDS[s.role]() : '');
 // the line over a step's target: its gear, or how its power is held -- by the rider, or by the trainer in ERG
-const stepTitle = (s, erg) => s.f != null ? t('plan.holdOn', { g: gearLabel(s.f, s.r), teeth: gearTeeth(s.f, s.r).join('×') })
+// -- a watched rider's gear step brings the teeth of their own bike (js/watch.js)
+const stepTitle = (s, erg) => s.f != null ? t('plan.holdOn', { g: gearLabel(s.f, s.r), teeth: (s.teeth || gearTeeth(s.f, s.r)).join('×') })
   : s.w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : erg ? t('plan.ergHolds') : t('plan.holdPower');
 // the line under a step's target -- one's own step k's, stepSub: what is left of it -- its time or its metres, as given;
 // an open step, lasting until
@@ -116,6 +117,14 @@ function drawPlan(v, cad, P, hr) {
   $('#plFoot').textContent = !v.named ? t('plan.footer', { i: i + 1, n, p: v.zone })
     : v.aims ? t('plan.footerW', { i: i + 1, n, p: v.zone }) : t('plan.footerStep', { i: i + 1, n });
 }
+// The member's own workout's plate and list as their own ride has them, back from watching another's (js/watch.js):
+// drawn anew at the next tick while it runs; over, its list as it ended
+function ownPlanShown() {
+  const plan = rideMode === 'plan';
+  $('#planList').classList.toggle('hidden', !plan); $('#target').classList.toggle('hidden', !(plan && Work.active));
+  planListIdx = -2;
+  if (plan && !Work.active && Work.steps.length) { drawPlan(ownPlan(), 0, 0, null); planOverShown(); }
+}
 // The rider's own steps (the maintainer, 2026-12-22): the buttons either side of the time left, and the arrows left and
 // right (js/events.js), the ride under way -- not its countdown, whose first step has not begun, nor its pause, whose
 // window covers the buttons (review) --; back as js/ride.js Work.back. Whether a step was taken: an arrow pressed
@@ -165,12 +174,17 @@ function finishFree() {
 // from the pause menu, the time after the plan in it too (the maintainer, 2026-11-26). The trainer is let go of the
 // plan's power: Work.target() gives none once the plan is over.
 function planOver() {
-  $('#target').classList.add('hidden');
-  document.querySelectorAll('#plItems li.cur').forEach(li => li.classList.replace('cur', 'done'));
-  $('#plLeft').textContent = t('plan.overLeft'); $('#plProg').style.width = '100%';
+  // the panels the rider watched has while watched (js/watch.js), the own ones drawn so when back (ownPlanShown)
+  if (!Watch.who) planOverShown();
   // a workout together's pause stops nothing: its words say so (review, cycle 1)
   $('#pauseHint').textContent = groupRide ? t('pause.groupPlanOver') : t('pause.planOver');
   updateModeUI(); toast(t('plan.over'), 8);
+}
+// a workout over, as its panels show it: no target, the step that was under way done, nothing left to its end
+function planOverShown() {
+  $('#target').classList.add('hidden');
+  document.querySelectorAll('#plItems li.cur').forEach(li => li.classList.replace('cur', 'done'));
+  $('#plLeft').textContent = t('plan.overLeft'); $('#plProg').style.width = '100%';
 }
 function finishWorkout() {
   phase = 'done'; rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu

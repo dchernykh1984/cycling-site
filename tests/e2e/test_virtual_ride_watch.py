@@ -512,6 +512,158 @@ def test_a_press_let_go_off_the_table_leaves_no_focus_for_space_and_a_cancelled_
     assert watched is None
 
 
+# Boris's HUD as his page sends it and the site gives it to a member who may watch him (the maintainer, 2026-12-23: all
+# of it to see): his time and climbing, his pulse's zone, the gear his shifter tells, the power his trainer holds and
+# his average; with _PLAN, a workout's fifth step of nine -- a sprint at 300 W, 31.5 s of it left
+_HUD = {"ride_s": 754.2, "gain_m": 81, "hr_zone": 3, "gear": [2, 50, 6, 17], "lock_w": 300, "avg_w": 187}
+_PLAN = {
+    "named": True,
+    "i": 4,
+    "n": 9,
+    "base": 1,
+    "steps": [
+        {"min": 5, "w": 150, "role": "warmup"},
+        {"min": 2, "w": 200},
+        {"min": 1, "w": 250, "cad": 90},
+        {"min": 1, "w": 300, "cad": 95, "name": "Sprint"},
+        {"min": 2, "w": 150, "role": "rest"},
+        {"min": 1, "w": 300, "name": "Sprint"},
+        {"min": 2, "w": 150, "role": "rest"},
+        {"min": 5, "w": 120, "role": "cooldown"},
+    ],
+    "target_w": 300,
+    "left_s": 31.5,
+    "sd": 0,
+    "st": 28.5,
+    "started": True,
+    "erg": True,
+    "remaining_s": 900,
+    "more": False,
+    "progress": 0.4,
+    "zone_pct": 80,
+    "aims": True,
+    "asks": True,
+    "avg_cad": 93,
+}
+# whether a control can be seen: not put away, nor in a box put away
+_SHOWN = (
+    "s => getComputedStyle(document.querySelector(s)).visibility === 'visible'"
+    " && !document.querySelector(s).closest('.hidden')"
+)
+
+
+def _watching_boris_with(page: Page, live_server, hud: dict) -> None:
+    _riding_beside_them(page, live_server)
+    page.evaluate(_OTHERS, {"heart_rate_bpm": 151, "watch": hud})
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    assert page.evaluate("Watch.who && Watch.who.uid") == 5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_watched_rider_s_hud_shows_all_their_page_sends_and_none_of_it_to_press(page: Page, live_server):
+    _watching_boris_with(page, live_server, _HUD)
+    said = page.evaluate(
+        """() => ['#vTime', '#vGain', '#vHR', '#uHR', '#vGear', '#uGear', '#lockW', '#avgLine']
+                 .map(s => document.querySelector(s).textContent)"""
+    )
+    assert said == page.evaluate(
+        """() => [fmtTime(754.2), '81', '151', t('hud.hrZone', { z: 3 }), gearLabel(2, 6), gearLabel(50, 17),
+                  '300 ' + t('u.w'), t('hud.avgPower', { w: 187 })]"""
+    )
+    for plate in ("#hrBox", "#gearBox", "#lockRow"):
+        expect(page.locator(plate)).to_be_visible()
+    # his lock shut, coloured by how his trainer keeps it: 250 W ridden against 300 held; its steps not the member's
+    pbox = page.locator(".pbox")
+    assert "shut" in (pbox.get_attribute("class") or "") and pbox.get_attribute("data-hold") == "act-off"
+    assert page.evaluate(f"[({_SHOWN})('#lockDown'), ({_SHOWN})('#lockUp'), ({_SHOWN})('#btnLock')]") == [False] * 3
+    # no workout of his: no target, no list
+    expect(page.locator("#target")).to_be_hidden()
+    expect(page.locator("#planList")).to_be_hidden()
+
+    page.locator("#watchBack").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    # the member's own HUD again: no strap, no shifter, no lock of theirs
+    for plate in ("#hrBox", "#gearBox", "#lockRow"):
+        expect(page.locator(plate)).to_be_hidden()
+    assert "shut" not in (pbox.get_attribute("class") or "") and not pbox.get_attribute("data-hold")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_watched_rider_s_pulse_and_its_zone_go_where_the_site_gives_the_pulse(page: Page, live_server):
+    # the site gives no pulse -- the member rides no event with him --, the zone sent with his HUD none of it either
+    _riding_beside_them(page, live_server)
+    page.evaluate(_OTHERS, {"watch": _HUD})
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(page.locator("#hrBox")).to_be_hidden()
+    expect(page.locator("#vTime")).to_have_text(page.evaluate("fmtTime(754.2)"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_watched_rider_s_workout_shows_its_step_s_target_and_its_list(page: Page, live_server):
+    _watching_boris_with(page, live_server, {**_HUD, "plan": _PLAN})
+    expect(page.locator("#target")).to_be_visible()
+    expect(page.locator("#planList")).to_be_visible()
+    shown = page.evaluate(
+        """() => [$('#tTitle').textContent, $('#tVal').textContent, $('#tUnit').textContent, $('#tCad').textContent,
+                  $('#tSub').textContent, $('#plLeft').textContent, $('#plFoot').textContent, $('#avgLine').textContent,
+                  $('#vPower').className]"""
+    )
+    assert shown == page.evaluate(
+        """() => [headed({ name: 'Sprint' }, t('plan.ergHolds')), '300', t('u.w'), t('plan.cadLine', { c: 95 }),
+                  t('plan.leftThen', { t: '0:32', what: '150 ' + t('u.w') }), t('plan.toEnd', { t: '15:00' }),
+                  t('plan.footerW', { i: 5, n: 9, p: 80 }), t('hud.avgCad', { c: 93 }), 'act-off']"""
+    )
+    # his steps from three before the one ridden, that one marked; his lock his workout's, its power on the target
+    items = page.evaluate("[...document.querySelectorAll('#plItems li')].map(li => li.className)")
+    assert items == ["done", "done", "done", "cur", "", "", "", ""], items
+    expect(page.locator("#lockRow")).to_be_hidden()
+    assert page.evaluate(f"[({_SHOWN})('#stepBack'), ({_SHOWN})('#stepNext')]") == [False, False]
+
+    page.locator("#watchBack").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    # the member rides free: no workout of theirs to show
+    expect(page.locator("#target")).to_be_hidden()
+    expect(page.locator("#planList")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_back_from_a_watched_workout_the_member_s_own_is_shown_again_running_or_over(page: Page, live_server):
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            Records.me = { authenticated: true, intervals_connected: true };
+            settings.mode = 'plan'; settings.planIcu = 9;
+            Icu.plan = { name: 'Own', ftp: 250, cues: [], steps: [{ min: 1, w: 180 }, { min: 1, w: 220 }] };
+            pickRoute('center'); $('#bots').value = '0'; startRace();
+        }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { setDemo(200); phase = 'race'; cdT = -1; drawFrame(16); setView('fpv', true); }")
+    page.evaluate(_OTHERS, {"watch": {**_HUD, "plan": _PLAN}})
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(page.locator("#plItems li")).to_have_count(8)  # his
+
+    page.locator("#watchBack").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(page.locator("#plItems li")).to_have_count(2)  # the member's own again
+    expect(page.locator("#tVal")).to_have_text("180")
+
+    # the member's own workout over while watching: back, its list as it ended
+    page.locator("#boardList button.row").click()
+    page.evaluate("() => { drawFrame(100); Work.active = false; planOver(); drawFrame(100); }")
+    expect(page.locator("#plItems li")).to_have_count(8)  # his still
+    page.locator("#watchBack").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(page.locator("#plItems li")).to_have_count(2)
+    expect(page.locator("#plLeft")).to_have_text(page.evaluate("t('plan.overLeft')"))
+    expect(page.locator("#target")).to_be_hidden()
+    assert page.evaluate("document.querySelectorAll('#plItems li.cur').length") == 0
+
+
 @pytest.mark.django_db(transaction=True)
 def test_the_rider_s_page_sends_its_hud_for_a_member_who_may_watch_them(page: Page, live_server):
     page.set_viewport_size({"width": 1280, "height": 800})

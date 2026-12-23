@@ -760,6 +760,8 @@ function mpSyncRemotes() {
     // the riders table's figures, as the site gives them to this rider: none it may not have (js/board.js)
     b.wkgNow = typeof r.w_per_kg === 'number' ? r.w_per_kg : null; b.hrNow = typeof r.heart_rate_bpm === 'number' ? r.heart_rate_bpm : null;
     b.riddenM = typeof r.ridden_m === 'number' ? r.ridden_m : null; // from their own start: theirs is not this rider's
+    // their HUD, given to a member who may watch them alone (js/watch.js)
+    b.hud = r.watch && typeof r.watch === 'object' ? r.watch : null;
     // the difference fades as they ride on (mpStepRemote); one new, or far off, is put there at once
     const off = was == null ? 0 : was - mpReckoned(b, nowMs), put = was == null || Math.abs(off) > MP_SNAP_M;
     b.off = put ? 0 : off; if (put) b.s = mpReckoned(b, nowMs); b.fresh = false;
