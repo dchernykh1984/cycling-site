@@ -90,12 +90,18 @@ function renderPreview(dt) {
   prev.rot += dt * .45; prev.ph += dt * 8; prev.model.g.rotation.y = prev.rot; poseRider(prev.model, prev.ph); prev.r.render(prev.sc, prev.c);
 }
 function renderChars() {} // выбор героев убран
+// What would change a ride under way -- the rider's figure, the settings it started with -- waits for the menu: the
+// site answering again mid-ride (Records.connect's retry) rebuilt the figure in the member's kit and swapped a guest's
+// settings for the defaults under them (review, cycle 5)
+const atMenu = [];
+function whenMenu(f) { if (phase === 'menu' || phase === 'loading') f(); else atMenu.push(f); }
 function startMenu() { // страница 1: настройки (3D-сцена скрыта и не рисуется)
   if (phase !== 'menu') rememberEnd(); // back from a ride: where it ended, for the next one to start there
   // back from a start line before its start: the ride waits for the member again, by itself or their button -- but not
   // in its last seconds, when it would take them straight back
   if (phase === 'countdown' && groupRide && typeof MP !== 'undefined' && groupRide.startAt - Date.now() > MP_ENTER_BEFORE_MS) MP.started.delete(groupRide.gid);
   phase = 'menu'; paused = false; Segs.stop(); shotsClear(); PowerLock.reset(); // a ride's snapshots go with it: the results were their place; its lock too
+  atMenu.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); // before the rider below takes the settings
   // a ride's words end with it, those kept to be read whole and the one on screen: one kept came back in the next ride
   // (review, 2026-12-16)
   toastKept = []; toastNow = null; toastT = 0; $('#toast').classList.remove('show');

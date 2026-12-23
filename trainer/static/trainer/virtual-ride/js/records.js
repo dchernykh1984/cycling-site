@@ -109,10 +109,16 @@ const Records = {
       if (!me.authenticated) { loadPlanLists(); return; } // a guest's: the ready workouts alone (Training, decision 58)
       this.synced = true; this.accountUrl = langPath(me.profile_url || ''); this.trainingUrl = langPath(me.training_url || ''); renderStravaNote(); renderIntervalsNote(); renderSegState(); loadPlanLists();
       renderRaceOpts(); // an organizer's calendar box, now that the site says who the member is
-      // a woman's words and figure, if she is one: a model that fails to build keeps the member signed in all the same
-      try { renderKits(); setPreview(settings.char); setPlayerChar(settings.char); } catch (e) { console.error(e); }
-      // the account's settings, not waited for here; what the page fills in by itself waits for them (group-ride.js)
-      this.settled = SettingsSync.pull();
+      // a woman's words and figure, if she is one, and the account's settings -- not waited for here; what the page fills
+      // in by itself waits for them (group-ride.js) --: at once as the page opens, at the menu after a ride the site came
+      // back during (the retry above), the ride going on as it started; nothing of this browser's goes to the account
+      // before its copy is read (review, cycle 5)
+      SettingsSync.held = true;
+      this.settled = new Promise(done => whenMenu(() => {
+        // a model that fails to build keeps the member signed in all the same
+        try { renderKits(); setPreview(settings.char); setPlayerChar(settings.char); } catch (e) { console.error(e); }
+        SettingsSync.held = false; done(SettingsSync.pull());
+      }));
       await this.pull(); renderMenu();
       this.sendWaiting(); // the rides this browser kept, the site not taking them before (issue #730)
       if (!$('#recM').classList.contains('hidden')) renderRecords();
@@ -136,7 +142,8 @@ const Records = {
   letIn(who) {
     this.rider = who;
     if ((this.data.owner ?? null) !== who) this.reset();
-    if (who == null && settings.owner != null) replaceSettings({}, { owner: null, synced: 0, unsent: false });
+    // a guest's settings the defaults: at the menu, a ride under way going on with those it started with (review, cycle 5)
+    if (who == null && settings.owner != null) whenMenu(() => { if (settings.owner != null) replaceSettings({}, { owner: null, synced: 0, unsent: false }); });
   },
   // сводка и история из личного кабинета; план тренировки остаётся свой
   async pull() {
