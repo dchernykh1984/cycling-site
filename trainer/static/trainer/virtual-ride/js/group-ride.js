@@ -349,7 +349,7 @@ async function mpPoll() {
   const gid = riding ? (groupRide ? groupRide.gid : null) : (MP.crossings.length ? MP.crossings[0].gid : null);
   const sent = MP.crossings.filter(c => c.gid === gid).slice(0, 50), crossings = sent.map(c => ({ point: c.point, at_ms: c.at_ms, last: c.last }));
   const body = riding
-    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: Math.round(clamp(inp.cad || 0, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(Math.max(0, me.s - world.S0)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: mpCda(), height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings }
+    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: inp.cad == null ? null : Math.round(clamp(inp.cad, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(Math.max(0, me.s - world.S0)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: mpCda(), height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings }
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
   // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted --
   // the ride's last step (js/loop.js lastWall), up to a frame before the call, a hidden page's tick (review, 2026-12-06)
@@ -734,7 +734,7 @@ function mpSyncRemotes() {
     // their last state while their page was silent, they glided backwards to it (review, 2026-12-06)
     if (!!r.away !== !!b.away) b.fresh = true;
     const was = b.fresh ? null : mpReckoned(b, nowMs) + (b.off || 0);
-    b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm || 0; b.P = r.power_w || 0;
+    b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm ?? null; /* none from a rider with no cadence: a dash in the table, not 0 (review) */ b.P = r.power_w || 0;
     // the riders table's figures, as the site gives them to this rider: none it may not have (js/board.js)
     b.wkgNow = typeof r.w_per_kg === 'number' ? r.w_per_kg : null; b.hrNow = typeof r.heart_rate_bpm === 'number' ? r.heart_rate_bpm : null;
     b.riddenM = typeof r.ridden_m === 'number' ? r.ridden_m : null; // from their own start: theirs is not this rider's

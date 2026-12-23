@@ -86,6 +86,15 @@ class FiguresTests(ClosedRideTestCase):
         self.assertEqual(self.ride_with(self.stranger, None)[self.invited.pk]["cda"], 0.41)
         self.assertEqual(LiveRider.objects.get(user=self.invited).cda, 0.41)
 
+    def test_a_rider_whose_page_reads_no_cadence_is_given_none_not_zero(self):
+        # (review) the others saw 0 rpm where the rider saw a dash: a page reading no cadence sends none, and none goes
+        state = {"status": "ride", "route": "granfondo", "mode": "free", "distance_m": 10, "cadence_rpm": None}
+        sent = self.client_of(self.invited).post(
+            f"{API}/presence?protocol={protocol.CURRENT}", state, content_type="application/json"
+        )
+        self.assertEqual(sent.status_code, 200, sent.content)
+        self.assertIsNone(self.ride_with(self.stranger, None)[self.invited.pk]["cadence_rpm"])
+
     def test_an_older_app_s_drag_area_of_the_exact_weight_is_not_kept(self):
         # (review) beside the W/kg the same rider's newer page sends, it narrowed their weight below its two kilograms:
         # an app older than the table's figures names no protocol, or one before them, and the default is kept

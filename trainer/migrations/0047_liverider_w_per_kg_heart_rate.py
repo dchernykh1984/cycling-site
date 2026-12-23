@@ -24,4 +24,9 @@ class Migration(migrations.Migration):
             name="ridden_m",
             field=models.FloatField(blank=True, null=True),
         ),
+        migrations.AlterField(
+            model_name="liverider",
+            name="cadence_rpm",
+            field=models.PositiveIntegerField(blank=True, default=0, null=True),
+        ),
     ]
