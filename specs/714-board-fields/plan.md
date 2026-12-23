@@ -19,5 +19,5 @@
 ## Tests
 
 - Unit: `figures_for` (same event, another event, a free rider, a mentor), the presence's new fields both ways.
-- e2e: the frame (four at most, defaults), the table's header and columns, a phone's three, a bot's dashes, an
+- e2e: the frame (four at most, defaults), the table's header and columns, a narrow table's three, a bot's dashes, an
   average.
