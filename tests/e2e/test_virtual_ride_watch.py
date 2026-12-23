@@ -800,3 +800,53 @@ def test_a_watched_rider_s_workout_over_keeps_its_list_as_it_ended(page: Page, l
     # under the power the ride's average, as their own page says it once the workout is over
     expect(page.locator("#avgLine")).to_have_text(page.evaluate("t('hud.avgPower', { w: 187 })"))
     assert page.evaluate("$('#hud').classList.contains('plan-on')")
+
+
+# the site played by a stub: each /presence call kept, answered when the test says, Boris given his HUD -- `hud`, or
+# none as from an older page -- in an answer to a call that names him watched, as the site does
+_SITE = """(hud) => {
+    window.calls = []; window.answer = null;
+    Site.post = (url, body) => new Promise(done => {
+        if (!url.startsWith('/presence')) return;
+        calls.push(body.watching);
+        const riders = MP.riders.map(r => Object.assign({}, r, { watch: r.user_id === body.watching ? hud : null }));
+        window.answer = () => done({ server_now: new Date().toISOString(), online: [], groups: [], riders });
+    });
+    clearTimeout(MP.timer); MP.status = 'on'; MP.busy = false;
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("old", [False, True])
+def test_a_press_asks_the_site_at_once_and_watches_once_its_answer_comes(page: Page, live_server, old):
+    """Review of #715, cycle 6: the site gives a rider's HUD once the page names them watched, and the page watched from
+    the press on -- for a second or two the HUD stood as an older page's, then every plate moved as their own came."""
+    _riding_beside_them(page, live_server)
+    page.evaluate(_SITE, None if old else {**_HUD, "lock_w": None, "plan": _PLAN})
+    page.locator("#boardList button.row").click()
+    page.wait_for_function("calls.length === 1", polling=50)
+    # asked at once, naming him; nothing changes until the answer
+    assert page.evaluate("[calls, Watch.who, Watch.asked && Watch.asked.uid]") == [[5], None, 5]
+    expect(page.locator("#watchBar")).to_be_hidden()
+    page.evaluate("answer()")
+    page.wait_for_function("!!Watch.who", polling=50)
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(page.locator("#watchBar")).to_be_visible()
+    if old:  # an older page sends no HUD: watched with what the table shows of him
+        expect(page.locator("#vTime")).to_have_text("\N{EM DASH}")
+        expect(page.locator("#target")).to_be_hidden()
+    else:  # his whole HUD from the first frame watched
+        expect(page.locator("#vTime")).to_have_text(page.evaluate("fmtTime(754.2)"))
+        expect(page.locator("#gearBox")).to_be_visible()
+        expect(page.locator("#target")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_press_whose_answer_does_not_come_watches_all_the_same(page: Page, live_server):
+    _riding_beside_them(page, live_server)
+    page.evaluate(_SITE, _HUD)
+    page.locator("#boardList button.row").click()
+    page.wait_for_function("calls.length === 1", polling=50)
+    page.evaluate("() => { Watch.askedAt -= WATCH_WAIT_MS + 1; drawFrame(100); drawFrame(100); }")
+    assert page.evaluate("Watch.who && Watch.who.uid") == 5
+    expect(page.locator("#watchBar")).to_be_visible()
