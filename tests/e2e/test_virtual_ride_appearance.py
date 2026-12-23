@@ -219,3 +219,28 @@ def test_the_route_s_checkpoints_stand_on_the_same_plate_as_appearance_s_parts(p
           return name.getBoundingClientRect().top >= box.top + 1; }"""
     )
     assert inside  # its name within its frame, not on the line
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_ant_power_meter_that_gave_its_cadence_keeps_both_rows_away_or_here(page: Page, live_server):
+    """(review) an ANT+ power meter sends its cadence too: away it was listed by its kind alone, the power, so taking it
+    off took it out of the cadence's row, the block rebuilt."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate(
+        """() => { Ant.saved = [{ id: 'ant:11:12345', type: 11, number: 12345 }];
+          settings.gives = [['ant:11:12345', ['power', 'cadence']]]; Sensors.changed(); }"""
+    )
+    away = page.evaluate(_ROWS)
+    assert [(r["reading"], r["devs"]) for r in away] == [
+        ("src-power", ["ANT+: 12345"]),
+        ("src-cadence", ["ANT+: 12345"]),
+    ]
+    page.evaluate("document.querySelectorAll('#srcList select').forEach(s => { s.marked = true; })")
+    page.evaluate(
+        """() => { const m = new AntDev(11, 12345); ['power', 'cadence'].forEach(r => m.roles.add(r));
+          Sensors.devs.push(m); Sensors.changed(); }"""
+    )
+    page.evaluate("Sensors.remove(Sensors.devs[0])")
+    after = page.evaluate(_ROWS)
+    assert [(r["reading"], r["devs"]) for r in after] == [(r["reading"], r["devs"]) for r in away], after
+    assert all(r["same"] for r in after), after
