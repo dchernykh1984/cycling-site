@@ -87,6 +87,7 @@ def _open_repeat(page: Page, live_server, member: User, event: Competition) -> F
     return trainer
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_repeat_opens_the_gather_form_filled_as_the_event_s_ride_was_on_the_copy_s_day(page: Page, live_server):
     organizer = _member("e2e_vr_repeat", User.Role.ORGANIZER)
@@ -155,6 +156,7 @@ def test_a_repeat_opens_the_gather_form_filled_as_the_event_s_ride_was_on_the_co
     assert datetime.datetime.fromisoformat(asked["start_at"].replace("Z", "+00:00")) == start, asked
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_gathering_a_repeat_opens_the_event_form_that_repeats_the_event_with_its_categories(page: Page, live_server):
     organizer = _member("e2e_vr_repeat", User.Role.ORGANIZER)
@@ -176,6 +178,7 @@ def test_gathering_a_repeat_opens_the_event_form_that_repeats_the_event_with_its
     assert [row["name"] for row in rows] == ["Elite"], rows
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_any_member_repeats_a_ride_together_as_a_free_ride_whose_event_repeats_it(page: Page, live_server):
     organizer = _member("e2e_vr_repeat", User.Role.ORGANIZER)
@@ -197,6 +200,7 @@ def test_any_member_repeats_a_ride_together_as_a_free_ride_whose_event_repeats_i
     expect(page.locator("input[name=repeat]")).to_have_value(str(event.pk))
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_repeat_whose_ride_is_gone_leaves_the_form_as_it_was_and_says_so(page: Page, live_server):
     organizer = _member("e2e_vr_repeat", User.Role.ORGANIZER)
@@ -216,6 +220,7 @@ def test_a_repeat_whose_ride_is_gone_leaves_the_form_as_it_was_and_says_so(page:
     expect(trainer.locator("#mpEvent")).not_to_be_checked()
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_member_who_may_not_add_a_race_to_the_calendar_is_told_to_repeat_its_event_as_a_ride(page: Page, live_server):
     organizer = _member("e2e_vr_repeat", User.Role.ORGANIZER)
@@ -242,6 +247,7 @@ def _open_gather(page: Page, live_server, member: User, typed: dict) -> Frame:
     return trainer
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_gather_form_handed_over_by_the_desktop_app_is_filled_to_gather_here(page: Page, live_server):
     organizer = _member("e2e_vr_gather", User.Role.ORGANIZER)
@@ -278,6 +284,7 @@ def test_a_gather_form_handed_over_by_the_desktop_app_is_filled_to_gather_here(p
     expect(trainer.locator("#mpEvent")).to_be_checked()
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_gather_link_s_fields_of_the_wrong_kind_are_left_out_and_the_trainer_keeps_working(page: Page, live_server):
     """Any link may carry a gather form (a review, 2026-12-12): its controls as a string were kept in the settings, and
@@ -300,6 +307,7 @@ def test_a_gather_link_s_fields_of_the_wrong_kind_are_left_out_and_the_trainer_k
     expect(trainer.locator("#routes button[aria-pressed='true'] b")).to_have_text("Central loop")
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_gather_form_on_a_route_the_site_does_not_have_fills_nothing_and_says_so(page: Page, live_server):
     member = _member("e2e_vr_gather_gone", User.Role.PARTICIPANT)
@@ -314,6 +322,7 @@ def test_a_gather_form_on_a_route_the_site_does_not_have_fills_nothing_and_says_
     expect(trainer.locator("#mpEvent")).not_to_be_checked()
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_workout_for_all_handed_over_by_the_desktop_app_is_set_for_all_again(page: Page, live_server):
     # the form kept its known fields alone: the workout for all's ids were dropped and block 3 said each rides their

@@ -193,6 +193,7 @@ def test_a_race_far_ahead_names_its_day_and_wind_and_one_too_near_a_member_s_own
     expect(cards.nth(2).locator("button.act")).to_be_disabled()
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_profile_link_to_the_ride_is_big_enough_to_tap(page: Page, live_server):
     member = User.objects.create_user(
@@ -207,6 +208,7 @@ def test_the_profile_link_to_the_ride_is_big_enough_to_tap(page: Page, live_serv
     assert wide >= 44 and high >= 44, (wide, high)
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_all_rides_open_from_the_cabinet_a_page_at_a_time_on_a_phone(page: Page, live_server):
     from django.utils import timezone
@@ -258,6 +260,7 @@ def test_all_rides_open_from_the_cabinet_a_page_at_a_time_on_a_phone(page: Page,
     assert row_width <= card_width, (row_width, card_width)
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_ride_s_file_is_downloaded_from_its_row_which_keeps_inside_a_phone(
     page: Page, live_server, settings, tmp_path
@@ -299,6 +302,7 @@ def test_a_ride_s_file_is_downloaded_from_its_row_which_keeps_inside_a_phone(
     assert got.value.suggested_filename == f"virtual-ride-{ride.pk}.tcx"
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_page_of_all_rides_finds_a_route_and_shows_demo_rides_on_a_tap(page: Page, live_server):
     from trainer import records
@@ -359,6 +363,7 @@ def test_the_page_of_all_rides_finds_a_route_and_shows_demo_rides_on_a_tap(page:
     expect(rows.first).to_contain_text(medeu)
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["kk", "en"])
 def test_the_trainer_speaks_the_language_of_the_page(page: Page, live_server, lang: str):
@@ -371,6 +376,7 @@ def test_the_trainer_speaks_the_language_of_the_page(page: Page, live_server, la
     expect(frame.locator("#hRoute")).to_contain_text(words[2])
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_wait_before_a_ride_names_the_route_being_built(page: Page, live_server):
     """Whatever map it lies on: a kids' map's ride waited under "Building Almaty", as every other did."""
@@ -389,6 +395,7 @@ def test_the_wait_before_a_ride_names_the_route_being_built(page: Page, live_ser
         assert name in line and "Almaty" not in line.replace(name, ""), said
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_link_to_a_group_race_reaches_the_framed_trainer(page: Page, live_server):
     page.goto(f"{live_server.url}/en/virtual-ride/?group=5")
@@ -741,6 +748,7 @@ def test_a_road_ridden_out_and_back_is_drawn_once_and_finishes_at_its_start(page
     assert all(route["finish"] == pytest.approx(route["end"]) and route["arches"] == 1 for route in back), back
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_open_full_screen_puts_the_trainer_on_the_whole_screen(page: Page, live_server):
     page.goto(f"{live_server.url}/en/virtual-ride/")
@@ -756,6 +764,7 @@ def test_open_full_screen_puts_the_trainer_on_the_whole_screen(page: Page, live_
     page.wait_for_function("() => document.fullscreenElement === null")
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_where_a_frame_cannot_go_full_screen_the_trainer_opens_on_a_page_of_its_own(page: Page, live_server):
     # an iPhone gives a frame no full screen
@@ -951,6 +960,7 @@ def test_a_route_passes_the_sights_of_its_own_map_only(page: Page):
     assert passed == {"a": ["Tower"], "b": ["Tower"]}
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("connected", [False, True])
 def test_the_profile_s_service_controls_are_big_enough_to_tap(page: Page, live_server, settings, connected: bool):
@@ -1010,6 +1020,7 @@ def test_the_profile_s_service_controls_are_big_enough_to_tap(page: Page, live_s
     assert wide[0] <= wide[1], wide
 
 
+@pytest.mark.site_pages
 @pytest.mark.parametrize("width", [360, 320])
 def test_a_recent_ride_on_both_services_fits_a_phone(page: Page, live_server, width: int):
     """Issue #471: a ride linked on Strava and on intervals.icu, in the longest words, scrolls nothing sideways."""
@@ -1031,6 +1042,7 @@ def test_a_recent_ride_on_both_services_fits_a_phone(page: Page, live_server, wi
     assert wide[0] <= wide[1], wide
 
 
+@pytest.mark.site_pages
 @pytest.mark.parametrize("width", [360, 320])
 def test_the_rides_waiting_for_a_service_and_its_send_again_fit_a_phone(page: Page, live_server, width: int):
     """What waits for a service on the card of connected services and its "Send again", in the longest words, scroll
@@ -1210,6 +1222,7 @@ _A_MEMBER_ASKS = {
 }
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("member", [False, True])
 def test_the_trainer_asks_the_site_only_what_a_ride_needs(page: Page, live_server, member: bool):
@@ -2865,6 +2878,7 @@ def _add_event_tomorrow(page: Page, live_server, member: User, mode: str):
     return frame, day, start
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_add_event_gathers_a_ride_and_opens_the_event_form_filled_from_the_route(page: Page, live_server):
     rider = User.objects.create_user(
@@ -2902,6 +2916,7 @@ def test_add_event_gathers_a_ride_and_opens_the_event_form_filled_from_the_route
     expect(page.locator("#reg_enabled")).to_have_count(0)  # a participant's form registers no one
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_an_organizer_s_race_becomes_an_event_with_its_registration_track_start_and_race(
     page: Page, live_server, settings, tmp_path
@@ -4143,6 +4158,7 @@ def _kept(member: User) -> tuple[dict, int] | None:
     return (kept.data, kept.saved_at) if kept else None
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_member_s_settings_come_from_their_account_and_go_back_to_it(page: Page, live_server):
     from trainer.models import TrainerSettings
@@ -4163,6 +4179,7 @@ def test_a_member_s_settings_come_from_their_account_and_go_back_to_it(page: Pag
     assert "synced" not in data and "unsent" not in data, "the browser's own marks stay with it"
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_rider_on_the_road_is_drawn_at_the_height_the_account_brings(page: Page, live_server):
     # (the maintainer, 2026-11-29) the preview took the account's height, the rider on the road kept the browser's
@@ -4175,6 +4192,7 @@ def test_the_rider_on_the_road_is_drawn_at_the_height_the_account_brings(page: P
     assert page.evaluate("[playerAvatar.g.scale.x, prev.model.g.scale.x]") == pytest.approx([130 / 178] * 2)
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_fresh_browser_never_sends_its_defaults_over_the_account(page: Page, live_server):
     member = _member_on_the_trainer(page, live_server)
@@ -4186,6 +4204,7 @@ def test_a_fresh_browser_never_sends_its_defaults_over_the_account(page: Page, l
     assert _kept(member) is None
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_fresh_browser_rides_with_the_logged_weight_and_keeps_its_first_change_of_it(page: Page, live_server):
     # (review) the first change of the weight taken from Training's log was put back to the log's on its first push
@@ -4208,6 +4227,7 @@ def test_a_fresh_browser_rides_with_the_logged_weight_and_keeps_its_first_change
     assert float(logged.kg) == 68 and logged.where == WeightEntry.Where.RIDE
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_page_riding_with_the_logged_weight_takes_a_newer_one_typed_on_training(page: Page, live_server):
     # (review) the page that took 70 from the log rode with 70 after 72 was typed on Training
@@ -4223,6 +4243,7 @@ def test_a_page_riding_with_the_logged_weight_takes_a_newer_one_typed_on_trainin
     assert _kept(member) is None  # taken, not pushed: nothing changed here
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_settings_kept_in_this_browser_before_go_to_an_empty_account(page: Page, live_server):
     member = _member_on_the_trainer(page, live_server, stored={"height": 185, "mass": 70})
@@ -4233,6 +4254,7 @@ def test_settings_kept_in_this_browser_before_go_to_an_empty_account(page: Page,
     assert (kept[0]["height"], kept[0]["mass"]) == (185, 70), kept
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_an_old_browser_s_settings_never_replace_the_account_s(page: Page, live_server):
     from trainer.models import TrainerSettings
@@ -4248,6 +4270,7 @@ def test_an_old_browser_s_settings_never_replace_the_account_s(page: Page, live_
     assert _kept(member) == ({"height": 191, "mass": 82}, 1000)
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("own_copy", [True, False])
 def test_a_browser_another_member_used_never_sends_their_settings_into_this_one_s_account(
@@ -4287,6 +4310,7 @@ def test_a_browser_another_member_used_never_sends_their_settings_into_this_one_
         assert _kept(member) is None
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_member_who_never_rode_here_sends_the_defaults_and_their_own_change_only(page: Page, live_server):
     other = {"height": 185, "mass": 70, "hrmax": 200, "bikeKg": 12, "owner": 987654, "synced": 5}
@@ -4302,6 +4326,7 @@ def test_a_member_who_never_rode_here_sends_the_defaults_and_their_own_change_on
     assert kept[0]["bikeKg"] != 12, kept
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_change_not_sent_yet_goes_to_the_account_as_the_page_closes(page: Page, live_server):
     # (the maintainer, 2026-11-29) a change sent a moment and a half later stayed in the browser when the page closed
@@ -4319,6 +4344,7 @@ def test_a_change_not_sent_yet_goes_to_the_account_as_the_page_closes(page: Page
     assert kept is not None and kept[0]["mass"] == 64, kept
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_calendar_box_is_kept_with_the_member_s_settings(page: Page, live_server):
     member = _member_on_the_trainer(page, live_server)
@@ -4356,6 +4382,7 @@ def test_a_setup_section_folds_by_its_header_and_the_next_visit_finds_it_folded(
     assert page.evaluate("settings.folded") == []
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_sections_a_member_folds_are_kept_in_their_account(page: Page, live_server):
     from trainer.models import TrainerSettings
@@ -4371,6 +4398,7 @@ def test_the_sections_a_member_folds_are_kept_in_their_account(page: Page, live_
     assert kept is not None and kept[0]["folded"] == ["friends", "rider"], kept
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("folded", ["friends", {"friends": True}])
 def test_folds_an_account_keeps_as_anything_but_a_list_fold_nothing(page: Page, live_server, folded):
@@ -4469,6 +4497,7 @@ def _devices_of(page: Page, kept: dict) -> None:
     )
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_each_rider_s_devices_are_their_own_in_one_browser(page: Page, live_server):
     # (the maintainer, 2026-11-29) the devices went from one member to the next as the settings did
@@ -4490,6 +4519,7 @@ def test_each_rider_s_devices_are_their_own_in_one_browser(page: Page, live_serv
     expect(page.locator("#btAuto")).not_to_be_checked()
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_account_s_devices_are_listed_in_a_browser_that_never_knew_them_one_press_from_connected(
     page: Page, live_server
@@ -4522,6 +4552,7 @@ def test_the_account_s_devices_are_listed_in_a_browser_that_never_knew_them_one_
     assert TrainerSettings.objects.get(user=member).data["devices"]["bt"] == ["HRM Pro"]
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_the_devices_a_browser_keeps_go_to_an_account_that_keeps_none_and_a_guest_s_go_nowhere(page: Page, live_server):
     from trainer.models import TrainerSettings
@@ -4562,6 +4593,7 @@ def test_a_site_that_does_not_answer_lets_nothing_go(page: Page, live_server):
     assert page.evaluate("[Records.data.totals.rides, settings.unsent]") == [3, True]
 
 
+@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_devices_kept_before_they_were_each_rider_s_go_with_the_member_whose_settings_the_browser_kept(
     page: Page, live_server

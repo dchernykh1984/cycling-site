@@ -132,4 +132,5 @@ markers = [
     "debug: mark test for local debugging and run it in isolation",
     "e2e: end-to-end Playwright tests (run separately via tests/e2e/)",
     "counts_pages: a browser test whose pages' pings reach the server (tests/e2e/conftest.py)",
+    "site_pages: a virtual ride test that opens a page the site draws, so the skin jobs run it (tests/e2e/conftest.py)",
 ]
