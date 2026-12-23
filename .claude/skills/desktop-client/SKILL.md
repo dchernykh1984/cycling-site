@@ -47,7 +47,8 @@ app draws goes there; the rider's headlight, switched with L in a ride, stays in
 
 A member may watch another rider through their eyes (#715, `js/watch.js`): the camera, the HUD, the riders drawn,
 the name tags, the sounds of a place and of the tyres, the speed's blur and the watched rider's beam (on medium and
-high: on low no other rider's beam lights) follow the rider in view, `inView()` -- the one watched, else `me`. What the screen shows or the ears hear is counted from
+high: on low no other rider's beam lights) and the sun's shadows and the far ridges' shade, laid round their figure
+(`figureInView()`), follow the rider in view, `inView()` -- the one watched, else `me`. What the screen shows or the ears hear is counted from
 `inView()`; what the ride does (its power, its trainer, its laps, its track, a kids' map's stars taken) stays
 `me`'s. The figure of the rider in view gives way to the bars in first person, one's own then posed on the road as
 any other's; a control of one's own ride is hidden while watching (`#hud.watching`) and its key does nothing.

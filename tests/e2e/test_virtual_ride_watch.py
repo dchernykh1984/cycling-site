@@ -375,3 +375,15 @@ def test_on_a_kids_map_the_stars_go_as_the_rider_in_view_rides_through_them(page
         }"""
     )
     assert drawn[0] == pytest.approx(drawn[1], abs=1), drawn
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_the_app_draws_round_the_rider_is_drawn_round_the_rider_in_view(page: Page, live_server):
+    """Review of #715, cycle 3: the desktop app's sun shadows and far shade are laid round a figure; it was one's own
+    while another's ride was on the screen, the scene round them without shadows (desktop/page/post.js, farsun.js)."""
+    _riding_beside_them(page, live_server)
+    assert page.evaluate("figureInView() === playerAvatar")
+    page.locator("#boardList button.row").click()
+    assert page.evaluate(f"figureInView() === riderModels.get({_BORIS})")
+    page.locator("#watchBack").click()
+    assert page.evaluate("figureInView() === playerAvatar")

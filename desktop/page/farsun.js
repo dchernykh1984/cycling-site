@@ -186,7 +186,7 @@ export function startFarSun(sky) {
     U.farSunOn.value = sun.y >= -0.02 && field && !stale ? 1 : 0;
     if (sun.y < -0.02) { job = null; return; }
     if (!ground) { let land = null; scenery.traverse(o => { if (o.isMesh && o.name === 'land') land = o; }); ground = groundAt(world.T, land); }
-    const at = playerAvatar.g.position;
+    const at = figureInView().g.position; // round the rider in view: the one watched, else one's own (js/watch.js)
     // a field begun for a sun since jumped -- the sky's time changed -- is begun again
     if (job && turned(sun, job.sun, FAR_SUN.jump)) job = null;
     const far = !field || Math.hypot(at.x - field.cx, at.z - field.cz) > FAR_SUN.move;
