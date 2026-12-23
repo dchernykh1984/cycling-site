@@ -379,7 +379,11 @@ the button, a finger's 44 px, its chevron down while the section is open and asi
 section is its header alone; each is open until folded, and the folded ones are kept with the settings -- in the
 browser and with a member's account. A section the page opens to show what is in it -- the friends' one on a group's
 link, the mode's when a workout from intervals.icu has not loaded and holds the start -- is open for that visit alone
-(`tests/e2e/test_virtual_ride.py`). The right corner of its top bar holds the page's one volume (the maintainer, 2026-12-19): the menu's music
+(`tests/e2e/test_virtual_ride.py`). Every field of its sections and their windows -- a dropdown, a number, a date or a
+time, the Nearby table's figures and a group ride's own among them -- takes one look (the maintainer, 2026-12-23): the
+line's frame on the panel's colour, rounded 10 px, 14 px words; 44 px tall where a finger taps, 37 under a mouse; one put
+out of use fainter. Safari draws a dropdown its own way otherwise: there the page draws its arrow and keeps the words
+short of it (`tests/e2e/test_virtual_ride_fields.py`). The right corner of its top bar holds the page's one volume (the maintainer, 2026-12-19): the menu's music
 (`data/menu-music.mp3`, looped) while the setup page is on screen, and a ride's world's sounds through a ride -- no
 music in a ride (`audio/sound.js`). It sits above My records on a phone, which leaves it no room beside (the records
 close by their Close button or by a click on the dimmed page beside their card); its volume is kept with the member's
