@@ -45,6 +45,17 @@ umolchaniyu") means:
 - five cycles that do not get there stop all the same, with a report: the next step is the
   maintainer's.
 
+**The exit is checked after every cycle, before anything else is done.** A cycle that meets it --
+nothing above Low and three Low or fewer, or the exit the maintainer named -- ends the series there,
+whatever the series still has in hand: cycles left under the limit, the seams of a split cycle, the
+fixes the cycle itself brings. Its Low are fixed, each in its own commit with its test, the suite
+run, the branch pushed, the pipeline driven green, and the report names those commits as seen by no
+reviewer. No cycle follows it: no seams cycle, no safety cycle, none "to check the fixes". The limit
+is a ceiling, never a count of cycles to reach. Agents ran on past a met exit more than once (the
+maintainer, 2026-12-23): a cycle nobody needed spends their money and their time. What opens review
+again is the maintainer's word or new work in the pull request -- a task added, a rebase onto
+changed code, a decision of theirs that changes the code --, never the series' own fixes.
+
 A series runs on their answer, never before it. A small fix that is no feature gets the same
 question, put as "a cycle, or none?": without their word it gets none -- the findings already known
 are finished, the pipeline driven green, the work reported. Scale a review to the change: a few
@@ -74,12 +85,12 @@ A cycle is run by a fresh agent that did not write the code, never by its author
 
 Cycles run one after another, one agent at a time, unless the maintainer allows more at once.
 Questions for the maintainer that come up on the way are put once the next reviewer is running, not
-before it is launched (the maintainer, 2026-12-22): the review goes on while they answer.
-Between two cycles: the fixes committed, the unit suite run locally (CI queues are slow), the
-cycle's row added to the table in the pull request's body -- the chain's top one --, the branch
-pushed, then the next agent briefed. A decision of the maintainer that changes the code in the
-middle of a series is built first; a new series then reviews the whole diff with the same
-parameters. Merging stays the maintainer's.
+before it is launched (the maintainer, 2026-12-22): the review goes on while they answer. Between
+two cycles, which come only after a cycle that did not meet the exit: the fixes committed, the unit
+suite run locally (CI queues are slow), the cycle's row added to the table in the pull request's
+body -- the chain's top one --, the branch pushed, then the next agent briefed. A decision of the
+maintainer that changes the code in the middle of a series is built first; a new series then reviews
+the whole diff with the same parameters. Merging stays the maintainer's.
 
 While a reviewer runs, the files it reads stay as they are -- the worktree, and the skills it was
 told to follow: a change asked for meanwhile is made in a scratch copy and lands as the first thing
@@ -89,9 +100,10 @@ A cycle that finds a High shows the review had a hole: with the maintainer's wor
 is a full one again, over the whole diff, and a short safety cycle on its fixes follows; their rows
 go into the table before they run.
 
-Cycles split into parts (the site, the app, its page) leave the seams between them: one more cycle
-then reviews the whole diff with no part of its own -- the calls one part makes to another, what
-the parts' agents said they did not reach, and the fixes the cycles themselves brought.
+Cycles split into parts (the site, the app, its page) leave the seams between them: when such a
+cycle does not meet the exit, the next one reviews the whole diff with no part of its own -- the
+calls one part makes to another, what the parts' agents said they did not reach, and the fixes the
+cycles themselves brought. A split cycle that meets the exit ends the series as any other does.
 
 Look for: a case the code gets wrong (nulls, ordering, empty input), behaviour that contradicts the
 docstring, a test that asserts the implementation rather than the behaviour, and duplication that
