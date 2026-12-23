@@ -760,14 +760,18 @@ def test_a_rider_laps_ahead_and_just_ahead_on_the_road_is_just_ahead_outside_a_r
 
 
 @pytest.mark.django_db(transaction=True)
-def test_in_a_ride_together_the_profile_strip_shows_a_rider_on_the_lap_ridden(page: Page, live_server):
+@pytest.mark.parametrize(("kind", "where"), [("together", 0.25), ("race", 0.0)])
+def test_the_profile_strip_shows_a_rider_on_the_lap_or_along_the_race(page: Page, live_server, kind, where):
     """(review) a ride together runs as a race with no finish, its strip one lap: from the second lap on a rider's mark
-    stood at the strip's right end, though the table says how near they are."""
+    stood at the strip's right end, though the table says how near they are. A race ridden to its finish once goes
+    along it all: a rider still behind its line is at the strip's start, not wrapped round to its end."""
     _race_with_bots(page, live_server)
     marks = page.evaluate(
-        """() => {
-            groupRide = { kind: 'ride' }; world.endless = true; const L = world.T.L; world.FIN = world.S0 + L;
-            me.s = world.S0 + L + L / 4; // a lap and a quarter on
+        """kind => {
+            const L = world.T.L;
+            if (kind === 'together') {
+              groupRide = { kind: 'ride' }; world.endless = true; world.FIN = world.S0 + L; me.s = world.S0 + L + L / 4;
+            } else { world.endless = false; world.FIN = world.S0 + 2 * L; me.s = world.S0 - 19; } // behind the line
             const drawn = [], arc = CanvasRenderingContext2D.prototype.arc;
             CanvasRenderingContext2D.prototype.arc = function (x, y, r, ...rest) {
               if (this.canvas.id === 'profile') drawn.push([x / this.canvas.width, r]);
@@ -776,6 +780,7 @@ def test_in_a_ride_together_the_profile_strip_shows_a_rider_on_the_lap_ridden(pa
             try { drawProfile(); } finally { CanvasRenderingContext2D.prototype.arc = arc; groupRide = null; }
             const big = Math.max(...drawn.map(d => d[1]));
             return drawn.filter(d => d[1] === big).map(d => d[0]); // one's own mark, the largest
-        }"""
+        }""",
+        kind,
     )
-    assert marks and abs(marks[0] - 0.25) < 0.02, marks
+    assert marks and abs(marks[0] - where) < 0.02, marks
