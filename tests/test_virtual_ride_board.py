@@ -5,8 +5,10 @@ rider of the same event alone, never in a free ride, a mentorship giving no more
 from django.utils import timezone
 
 from accounts.models import ManagedMember
+from api.endpoints.virtual_ride import PresenceIn
 from calendar_app.models import Competition, CompetitionInvite
 from tests.test_closed_virtual_rides import API, ClosedRideTestCase, _member
+from trainer import protocol
 from trainer.models import LiveRider
 
 
@@ -68,11 +70,27 @@ class FiguresTests(ClosedRideTestCase):
         self.assertEqual(self.ride_with(self.stranger, None)[self.invited.pk]["ridden_m"], 5321.4)
 
     def test_a_drag_area_is_kept_and_given_to_a_hundredth(self):
-        # (review) to a thousandth, beside the exact height, it told the rider's weight to under a kilogram; an older
-        # page or app still sends it so
-        self.ride_with(self.invited, None, cda=0.3237, height_cm=181)
-        self.assertEqual(self.ride_with(self.stranger, None)[self.invited.pk]["cda"], 0.32)
-        self.assertEqual(LiveRider.objects.get(user=self.invited).cda, 0.32)
+        # (review) to a thousandth, beside the exact height, it told the rider's weight to under a kilogram
+        state = {
+            "status": "ride",
+            "route": "granfondo",
+            "mode": "free",
+            "distance_m": 10,
+            "cda": 0.4137,
+            "height_cm": 181,
+        }
+        sent = self.client_of(self.invited).post(
+            f"{API}/presence?protocol={protocol.CURRENT}", state, content_type="application/json"
+        )
+        self.assertEqual(sent.status_code, 200, sent.content)
+        self.assertEqual(self.ride_with(self.stranger, None)[self.invited.pk]["cda"], 0.41)
+        self.assertEqual(LiveRider.objects.get(user=self.invited).cda, 0.41)
+
+    def test_an_older_app_s_drag_area_of_the_exact_weight_is_not_kept(self):
+        # (review) beside the W/kg the same rider's newer page sends, it narrowed their weight below its two kilograms:
+        # an app older than the table's figures names no protocol, or one before them, and the default is kept
+        self.ride_with(self.invited, None, cda=0.4137, height_cm=181)
+        self.assertEqual(LiveRider.objects.get(user=self.invited).cda, PresenceIn.model_fields["cda"].default)
 
     def test_figures_out_of_range_are_refused_and_none_is_none(self):
         state = {"status": "ride", "route": "granfondo", "mode": "free", "distance_m": 10, "heart_rate_bpm": 300}
