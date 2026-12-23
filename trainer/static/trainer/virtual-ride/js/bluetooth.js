@@ -635,9 +635,11 @@ const Sensors = {
   // maintainer, 2026-12-23: settings.gives). A list, for the account keeps a list's order and not an object's keys'
   // (review: jsonb sorts them by length)
   noteGives() {
-    // into the settings of the rider whose devices these are alone: a browser whose settings are another member's
-    // takes none of them (review), as their account takes none of the devices (mine)
-    if ((settings.owner ?? null) !== this.rider) return;
+    // never into another member's settings: a browser whose settings are another's takes none of them (review), as
+    // their account takes none of the devices (mine); a copy no one owns yet -- a guest's, a new member's before its
+    // first save -- takes them, as it becomes the member's when it is saved (review)
+    const owner = settings.owner ?? null;
+    if (owner !== null && owner !== this.rider) return;
     const was = givesOf(), now = was.map(([k, r]) => [k, [...r]]);
     this.devs.forEach(d => {
       const key = devKey(d), e = now.find(x => sameKey(x[0], key)), more = [...d.roles].filter(r => !(e ? e[1] : []).includes(r));
