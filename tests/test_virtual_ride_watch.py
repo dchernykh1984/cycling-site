@@ -19,7 +19,9 @@ from trainer.models import GroupRide
 RIDE = {"status": "ride", "route": "center", "distance_m": 100, "speed_ms": 8}
 
 
-class WatchingTests(MemberClientMixin, TestCase):
+class _Riding(MemberClientMixin, TestCase):
+    """A ride's host and its rider, and a free rider beside them, on one route."""
+
     def setUp(self):
         self.host, self.rider, self.free = _user("host"), _user("rider"), _user("free")
         self.ride = GroupRide.objects.create(
@@ -50,6 +52,8 @@ class WatchingTests(MemberClientMixin, TestCase):
             **fields,
         )
 
+
+class WatchingTests(_Riding):
     def test_the_host_of_a_ride_watches_its_riders_and_not_a_free_rider_beside_them(self):
         seen = self.watchable(self.host, mode="free", group_id=self.ride.pk)
         self.assertEqual(seen, {self.rider.pk: True, self.free.pk: False})
@@ -123,3 +127,78 @@ class WatchingTests(MemberClientMixin, TestCase):
         riders = self.ride_as(self.host, mode="free", group_id=self.ride.pk)
         grey = [r for r in riders if r["user_id"] == self.rider.pk]
         self.assertEqual([(r["away"], r["watchable"]) for r in grey], [(True, False)])
+
+
+# what the rider's page sends of its HUD (specs/715-watching-riders): a workout's fifth step of nine, its power held by
+# the trainer
+HUD = {
+    "ride_s": 754.2,
+    "gain_m": 81,
+    "hr_zone": 3,
+    "gear": [2, 50, 6, 17],
+    "lock_w": 300,
+    "avg_w": 187,
+    "plan": {
+        "named": True,
+        "i": 4,
+        "n": 9,
+        "base": 1,
+        "steps": [{"min": 5, "w": 150, "role": "warmup"}, {"min": 1, "w": 300, "cad": 95, "name": "Sprint"}],
+        "target_w": 300,
+        "left_s": 31.5,
+        "st": 28.5,
+        "started": True,
+        "erg": True,
+        "remaining_s": 900,
+        "progress": 0.4,
+        "zone_pct": 80,
+        "aims": True,
+        "avg_cad": 93,
+    },
+}
+
+
+class WatchedHudTests(_Riding):
+    """What a rider's HUD shows beyond the riders table's figures goes to a member who may watch them alone, the
+    pulse's zone only where the pulse goes too (the maintainer, 2026-12-23)."""
+
+    def setUp(self):
+        super().setUp()
+        self.ride_as(self.rider, mode="free", group_id=self.ride.pk, heart_rate_bpm=150, watch=HUD)
+
+    def seen(self, user, **state):
+        return {r["user_id"]: r for r in self.ride_as(user, **state)}
+
+    def test_the_host_who_may_watch_gets_the_rider_s_hud_and_a_free_rider_beside_them_none(self):
+        host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk)[self.rider.pk]["watch"]
+        self.assertEqual(
+            [host_sees[k] for k in ("ride_s", "gain_m", "gear", "lock_w", "avg_w")],
+            [754.2, 81, [2, 50, 6, 17], 300, 187],
+        )
+        plan = host_sees["plan"]
+        self.assertEqual(
+            [plan[k] for k in ("i", "n", "base", "target_w", "left_s", "avg_cad")], [4, 9, 1, 300, 31.5, 93]
+        )
+        self.assertEqual([(s["w"], s["name"]) for s in plan["steps"]], [(150, ""), (300, "Sprint")])
+        self.assertIsNone(self.seen(self.free, mode="free")[self.rider.pk]["watch"])
+
+    def test_the_pulse_s_zone_goes_where_the_pulse_goes(self):
+        # the host of a ride no event holds watches its rider, but sees no pulse, nor its zone
+        host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk)[self.rider.pk]
+        self.assertEqual((host_sees["heart_rate_bpm"], host_sees["watch"]["hr_zone"]), (None, None))
+        # the author of the event that holds the ride, riding in it, gets both
+        author = _user("author")
+        Competition.objects.filter(pk=self.event(author).pk).update(virtual_ride=self.ride.pk)
+        self.ride.memberships.create(user=author)
+        author_sees = self.seen(author, mode="free", group_id=self.ride.pk)[self.rider.pk]
+        self.assertEqual((author_sees["heart_rate_bpm"], author_sees["watch"]["hr_zone"]), (150, 3))
+
+    def test_a_hud_the_site_cannot_take_is_dropped_and_the_presence_kept(self):
+        many = {**HUD, "plan": {**HUD["plan"], "steps": [{"min": 1, "w": 200}] * 13}}
+        self.ride_as(self.rider, mode="free", group_id=self.ride.pk, distance_m=150, watch=many)
+        host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk)[self.rider.pk]
+        self.assertEqual((host_sees["distance_m"], host_sees["watch"]), (150, None))
+
+    def test_a_page_that_sends_no_hud_leaves_none_from_before(self):
+        self.ride_as(self.rider, mode="free", group_id=self.ride.pk)
+        self.assertIsNone(self.seen(self.host, mode="free", group_id=self.ride.pk)[self.rider.pk]["watch"])
