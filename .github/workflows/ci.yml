@@ -114,27 +114,14 @@ jobs:
           xvfb-run -a npm run smoke
 
   tests:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        # Docker's official image from AWS's public mirror of them: Docker Hub refused the runners' anonymous pulls for
-        # an evening ("authentication required"), and no test ran (2026-12-16)
-        image: public.ecr.aws/docker/library/postgres:16
-        env:
-          POSTGRES_DB: cycling_site_test
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
+    # the runner's own PostgreSQL, as the browser tests start it (.github/actions/postgres): no image pulled from a
+    # registry, which refused the runners twice
+    runs-on: ubuntu-24.04
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost/cycling_site_test
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/postgres
       # main's route shapes, for the test that a route's shape version only rises (tests/test_virtual_ride_shapes.py)
       - name: Fetch main
         run: git fetch --no-tags --depth=1 origin +main:refs/remotes/origin/main
