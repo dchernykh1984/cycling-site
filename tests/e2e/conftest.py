@@ -43,6 +43,24 @@ AROUND_UPCOMING = f"date_from={UPCOMING - _FORTNIGHT:%Y-%m-%d}&date_to={UPCOMING
 # pick freely.
 E2E_SKIN = os.environ.get("E2E_SKIN", "light")
 
+# The virtual ride's and race's own tests open the trainer's page, a static file no skin reaches, so a skin's job
+# leaves them out (#637) -- all but those marked site_pages, which open a page the site draws as well.
+_TRAINER_MODULES = ("test_virtual_ride", "test_virtual_race")
+
+
+def _trainer_only(item) -> bool:
+    return item.path.name.startswith(_TRAINER_MODULES) and item.get_closest_marker("site_pages") is None
+
+
+def pytest_collection_modifyitems(config, items):
+    if E2E_SKIN == "light":
+        return
+    left_out = [item for item in items if _trainer_only(item)]
+    if left_out:
+        config.hook.pytest_deselected(items=left_out)
+        items[:] = [item for item in items if not _trainer_only(item)]
+
+
 # The live server's threads in the middle of a request, from Django's start and end signals.
 _live_requests: set[threading.Thread] = set()
 _live_requests_changed = threading.Condition()
@@ -186,6 +204,31 @@ def _pings_answered_in_the_browser(page, request):
     the counting itself (``@pytest.mark.counts_pages``)."""
     if "counts_pages" not in request.keywords:
         page.route("**/api/v1/stats/hit", lambda route: route.fulfill(status=204))
+
+
+@pytest.fixture(autouse=True)
+def _trainer_only_keeps_to_its_page(page, live_server, request):
+    """A virtual ride test the skin jobs leave out keeps to the trainer's own page: one that opens a page the site
+    draws is marked ``@pytest.mark.site_pages``, or no skin's job would ever see that page in its skin."""
+    if not _trainer_only(request.node):
+        yield
+        return
+    from django.conf import settings
+
+    drawn: list[str] = []
+
+    def seen(response):
+        if (
+            response.request.resource_type == "document"
+            and response.url.startswith(live_server.url)
+            and not response.url.startswith(live_server.url + settings.STATIC_URL)
+            and "text/html" in (response.headers.get("content-type") or "")
+        ):
+            drawn.append(response.url)
+
+    page.context.on("response", seen)
+    yield
+    assert not drawn, f"it opens {drawn[0]}, a page the site draws: mark it @pytest.mark.site_pages"
 
 
 @pytest.fixture(autouse=True)

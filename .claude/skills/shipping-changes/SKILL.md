@@ -125,7 +125,9 @@ Medium: wrong behaviour a person meets. Low: rough edges, wording, speed.
 `ci.yml` runs pre-commit (ruff, mypy, ASCII check, requirements export), commitizen, the unit tests
 with coverage (the gate is 90%), and a dependency audit. `e2e.yml` runs Playwright on five
 browser/device combinations, and once more in desktop Chromium for every skin under `skins/` but
-light (`E2E_SKIN`). Every check must be green before you report the work done.
+light (`E2E_SKIN`) -- there without the virtual ride's own tests, whose page no skin reaches (one that
+opens a page the site draws as well is marked `site_pages` and stays). Every check must be green
+before you report the work done.
 
 A change to the site that breaks a designer's skin -- its `e2e-skin (<key>)` job goes red -- does
 not merge until that skin is green: the pull request waits for the skin's designers, or fixes the

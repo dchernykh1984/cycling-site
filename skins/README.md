@@ -110,8 +110,8 @@ maintainer.
 
 Two things to keep in a copy:
 
-- **The parts the site's tests work through.** The whole browser test suite runs in every skin
-  (see "Checks"), so a button or a field it can no longer find fails it -- the failure names the
+- **The parts the site's tests work through.** The site's browser tests run in every skin (see
+  "Checks"), so a button or a field they can no longer find fails them -- the failure names the
   missing element.
 - **Translations.** Keep `{% trans %}` / `{% blocktrans %}` around the text; a new phrase needs its
   Russian and Kazakh in the translation catalogues, which is the maintainer's part.
@@ -157,10 +157,10 @@ On every pull request, and locally:
 
 - `.venv/bin/python -m pytest tests/test_skins.py -n 0` -- every folder is a valid skin: manifest
   complete, key short enough, names escaped, fonts named for the skin, present and licensed.
-- `E2E_SKIN=<key> .venv/bin/python -m pytest tests/e2e` -- the whole browser suite with the skin
+- `E2E_SKIN=<key> .venv/bin/python -m pytest tests/e2e` -- the site's browser tests with the skin
   as everyone's starting skin, including `test_skin_contrast.py`: text at least 4.5:1 against what
-  it is drawn on (3:1 for large text), at rest, under the pointer and in focus. CI runs this for
-  every skin in its own job.
+  it is drawn on (3:1 for large text), at rest, under the pointer and in focus. The virtual ride's
+  own tests stay out: its page takes no skin. CI runs this for every skin in its own job.
 - `E2E_SKIN=<key> .venv/bin/python -m pytest tests/e2e/test_interface_rules.py -n 8` -- the part of
   that suite a skin most often breaks: the header of the calendar, the list and the map measured by
   the interface rules (`.claude/skills/interface/SKILL.md`) -- every control big enough to tap,
