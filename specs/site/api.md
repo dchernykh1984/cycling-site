@@ -166,7 +166,10 @@ and protocols with the event's upload token. The API has no language prefix.
    (`w_per_kg`, never the weight), heart rate (`heart_rate_bpm`) and distance ridden from its own start (`ridden_m`)
    for the riders table (specs/714-board-fields) and gives each rider's to the asking member as
    `trainer.live.figures_for` decides: the W/kg and the distance to everyone, the heart rate only to a rider of the same
-   event. `/presence` takes the kit the rider
+   event. It takes what the rider's HUD shows beyond these too (`watch`: the ride's time and climbing, the pulse's zone,
+   the gear ridden, the power a trainer holds, the ride's average power and a workout's step with the dozen steps its
+   list shows; dropped, the rest kept, where out of the site's bounds) and gives it (`watch`) to a member who may watch
+   the rider alone, the zone only where the pulse goes (specs/715-watching-riders). `/presence` takes the kit the rider
    wears (`kit`, the page's id, `^[a-z]{0,16}$`) and, for a profile naming neither, the figure chosen (`figure_female`),
    and gives each rider beside with their `kit` and `female` -- the profile's word, else that choice -- and their
    profile's `team`, never a page's.
