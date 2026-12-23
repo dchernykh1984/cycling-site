@@ -137,7 +137,8 @@ HUD = {
     "hr_zone": 3,
     "hr_strap": True,
     "gear": [2, 50, 6, 17],
-    "lock_w": 300,
+    "lock": "shut",
+    "hold": "act-ok",
     "avg_w": 187,
     "plan": {
         "named": True,
@@ -175,8 +176,8 @@ class WatchedHudTests(_Riding):
             "watch"
         ]
         self.assertEqual(
-            [host_sees[k] for k in ("ride_s", "gain_m", "gear", "lock_w", "avg_w")],
-            [754.2, 81, [2, 50, 6, 17], 300, 187],
+            [host_sees[k] for k in ("ride_s", "gain_m", "gear", "lock", "lock_w", "hold", "avg_w")],
+            [754.2, 81, [2, 50, 6, 17], "shut", None, "act-ok", 187],
         )
         plan = host_sees["plan"]
         self.assertEqual(

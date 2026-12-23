@@ -515,7 +515,16 @@ def test_a_press_let_go_off_the_table_leaves_no_focus_for_space_and_a_cancelled_
 # Boris's HUD as his page sends it and the site gives it to a member who may watch him (the maintainer, 2026-12-23: all
 # of it to see): his time and climbing, his pulse's zone, the gear his shifter tells, the power his trainer holds and
 # his average; with _PLAN, a workout's fifth step of nine -- a sprint at 300 W, 31.5 s of it left
-_HUD = {"ride_s": 754.2, "gain_m": 81, "hr_zone": 3, "gear": [2, 50, 6, 17], "lock_w": 300, "avg_w": 187}
+_HUD = {
+    "ride_s": 754.2,
+    "gain_m": 81,
+    "hr_zone": 3,
+    "gear": [2, 50, 6, 17],
+    "lock": "shut",
+    "lock_w": 300,
+    "hold": "act-off",
+    "avg_w": 187,
+}
 _PLAN = {
     "named": True,
     "i": 4,
@@ -602,7 +611,7 @@ def test_the_watched_rider_s_pulse_and_its_zone_go_where_the_site_gives_the_puls
 
 @pytest.mark.django_db(transaction=True)
 def test_the_watched_rider_s_workout_shows_its_step_s_target_and_its_list(page: Page, live_server):
-    _watching_boris_with(page, live_server, {**_HUD, "plan": _PLAN})
+    _watching_boris_with(page, live_server, {**_HUD, "lock_w": None, "hold": "act-off", "plan": _PLAN})
     expect(page.locator("#target")).to_be_visible()
     expect(page.locator("#planList")).to_be_visible()
     shown = page.evaluate(
@@ -642,7 +651,7 @@ def test_back_from_a_watched_workout_the_member_s_own_is_shown_again_running_or_
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("() => { setDemo(200); phase = 'race'; cdT = -1; drawFrame(16); setView('fpv', true); }")
-    page.evaluate(_OTHERS, {"watch": {**_HUD, "plan": _PLAN}})
+    page.evaluate(_OTHERS, {"watch": {**_HUD, "lock_w": None, "hold": "act-off", "plan": _PLAN}})
     page.locator("#boardList button.row").click()
     page.evaluate("drawFrame(100); drawFrame(100)")
     expect(page.locator("#plItems li")).to_have_count(8)  # his
@@ -750,3 +759,28 @@ def test_the_watched_rider_s_pulse_and_gear_plates_stay_while_their_strap_and_sh
     page.evaluate(_OTHERS, {"heart_rate_bpm": None, "watch": {**_HUD, "hr_strap": False}})
     page.evaluate("drawFrame(100); drawFrame(100)")
     expect(page.locator("#hrBox")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_watched_rider_s_lock_keeps_its_room_as_their_own_plate_does(page: Page, live_server):
+    """Review of #715, cycle 5: the lock's room followed the power held, so the plates moved by 14-42 px each time the
+    watched rider's lock opened or shut -- their own plate keeps it wherever the lock may hold (js/lock.js)."""
+    _watching_boris_with(page, live_server, {**_HUD, "lock": "shut", "lock_w": 300, "hold": "act-off"})
+    pbox = page.locator(".pbox")
+    shut_at = page.locator("#cadBox").bounding_box()
+    page.evaluate(_OTHERS, {"heart_rate_bpm": 151, "watch": {**_HUD, "lock": "open", "lock_w": None, "hold": ""}})
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    assert page.evaluate("[...document.querySelector('.pbox').classList].filter(c => /lock|shut/.test(c))") == [
+        "lockable",
+        "lockshown",
+    ]
+    assert pbox.get_attribute("data-hold") == ""
+    expect(page.locator("#lockRow")).to_be_hidden()
+    assert page.locator("#cadBox").bounding_box() == shut_at  # nothing moved
+    # a lock their trainer cannot hold now, its room kept as their page keeps it
+    page.evaluate(_OTHERS, {"heart_rate_bpm": 151, "watch": {**_HUD, "lock": "room", "lock_w": None, "hold": ""}})
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    assert page.evaluate("[...document.querySelector('.pbox').classList].filter(c => /lock|shut/.test(c))") == [
+        "lockable"
+    ]
+    assert page.locator("#cadBox").bounding_box() == shut_at

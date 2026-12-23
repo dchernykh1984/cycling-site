@@ -67,13 +67,16 @@ const PowerLock = {
   // workout's figures against their target -- the power within 5 % and 10 %, at least 5 and 10 W (js/workout.js
   // powerOnTarget), and a workout's step's cadence within 5 and 10 rpm where a cadence is read, the worse of the two
   // (the maintainer, 2026-12-17): with none read the plate stayed red through the step (review)
+  // the same for a member who may watch the rider (js/watch.js hudSent): holdOf, the plate's colour
+  holdOf(P, cad) {
+    if (!this.holding) return '';
+    const w = this.held(), s = rideMode === 'plan' ? Work.steps[Math.max(Work.idx, 0)] : null;
+    let state = powerOnTarget(P, w);
+    if (s && s.cad && cad != null) { const c = onTarget(Math.round(cad), s.cad, 5, 10); if (HOLD_RANK.indexOf(c) > HOLD_RANK.indexOf(state)) state = c; }
+    return state;
+  },
   keeps(P, cad) {
-    let state = '';
-    if (this.holding) {
-      const w = this.held(), s = rideMode === 'plan' ? Work.steps[Math.max(Work.idx, 0)] : null;
-      state = powerOnTarget(P, w);
-      if (s && s.cad && cad != null) { const c = onTarget(Math.round(cad), s.cad, 5, 10); if (HOLD_RANK.indexOf(c) > HOLD_RANK.indexOf(state)) state = c; }
-    }
+    const state = this.holdOf(P, cad);
     if (state !== this.hold) { this.hold = state; $('#vPower').closest('.pbox').dataset.hold = state; }
   },
   // a ride's start and its end: nothing of the last ride's power kept, and a workout's lock shut again
@@ -90,17 +93,22 @@ function sayAway() { if (trainerAway()) toast(t('dev.lost', { name: Sensors.trai
 // plates moving for it (review, 2026-12-17); the plate's figures keep its room from a ride's countdown on, so that they
 // stay put when it shows at the start; and while it holds in a ride free or together, the power held and its steps in a
 // line under the plate
+// What the power's plate shows of the lock, as renderLock draws it and a member who may watch the rider is sent it
+// (js/watch.js hudSent): the lock's room kept, the lock shown, shut
+function lockLook() {
+  const plan = PowerLock.planHere(), where = PowerLock.where(), may = trainerAway() ? PowerLock.could : Trainer.canErg();
+  const room = plan || ((phase === 'race' || phase === 'countdown') && PowerLock.freeRide());
+  return { plan, where, may, room: room && may, shown: (plan || where) && may, shut: plan ? PowerLock.plan : PowerLock.on };
+}
 function renderLock() {
-  const plan = PowerLock.planHere(), where = PowerLock.where(), can = Trainer.canErg(), away = trainerAway();
-  if (!away) PowerLock.could = can;
-  const may = away ? PowerLock.could : can;
+  if (!trainerAway()) PowerLock.could = Trainer.canErg();
+  const { plan, where, may } = lockLook();
   if (PowerLock.on && (!where || !may)) {
     PowerLock.on = false; Trainer.last = -10;
     if (where) toast(t('lock.lost')); // the trainer back holds no power: said, not dropped unseen
   }
-  const on = PowerLock.on, btn = $('#btnLock'), plate = $('#vPower').closest('.pbox'), shut = plan ? PowerLock.plan : on;
-  const room = plan || ((phase === 'race' || phase === 'countdown') && PowerLock.freeRide()), shown = (plan || where) && may;
-  plate.classList.toggle('lockable', room && may); plate.classList.toggle('lockshown', shown); plate.classList.toggle('shut', shut);
+  const on = PowerLock.on, btn = $('#btnLock'), plate = $('#vPower').closest('.pbox'), { room, shown, shut } = lockLook();
+  plate.classList.toggle('lockable', room); plate.classList.toggle('lockshown', shown); plate.classList.toggle('shut', shut);
   btn.classList.toggle('hidden', !shown);
   btn.setAttribute('aria-pressed', shut ? 'true' : 'false');
   // what it does; whether it holds, aria-pressed says, and the power held is the line's under the plate
