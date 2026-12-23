@@ -142,7 +142,8 @@ def test_the_desktop_app_s_release_holds_no_deploy_of_the_site():
     for release in (ran(RELEASE, "failure"), ran(RELEASE, "cancelled"), ran(RELEASE, None)):
         site = Site(runs=[[ran(CI), ran(DROPBOX), release]])
         assert site.run() == 0
-        assert site.deployed == [(HOOK, MAIN)]
+        # deployed at once: main's runs read once, a release still running not waited for (review, cycle 1)
+        assert (site.deployed, site.asked) == ([(HOOK, MAIN)], 1)
 
 
 def test_a_check_started_again_counts_by_its_last_run():
