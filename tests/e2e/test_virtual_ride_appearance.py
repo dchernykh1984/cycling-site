@@ -123,3 +123,19 @@ def test_what_devices_gave_keeps_its_order_and_a_copy_of_any_shape_is_borne(page
     expect(page.locator("#srcBox")).to_be_hidden()
     page.evaluate("Sensors.forget(Sensors.saved.find(s => s.name === 'HRM'))")  # throws nothing, forgets all the same
     assert page.evaluate("Sensors.saved.map(s => s.name)") == ["Polar H10 long name"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_past_the_devices_kept_in_mind_a_device_still_kept_never_goes(page: Page, live_server):
+    """(review) past 32 devices the first seen went, the member's own trainer among them: it left Readings away."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate(
+        """() => { Sensors.saved = [{ id: 'bt-kickr', name: 'KICKR CORE' }];
+          settings.gives = [['KICKR CORE', ['trainer', 'power']],
+                            ...Array.from({ length: 32 }, (_, i) => ['gone ' + i, ['power']])];
+          Sensors.changed(); }"""
+    )
+    _with(page, TRAINER_AND_METER[1:])  # one more device gives its readings: one entry too many
+    kept = [key for key, _ in page.evaluate("settings.gives")]
+    assert len(kept) == 32 and kept[0] == "KICKR CORE" and "gone 0" not in kept and kept[-1] == "Stages L", kept
+    assert "Bluetooth: KICKR CORE" in page.evaluate(_ROWS)[0]["devs"]

@@ -629,9 +629,11 @@ const Sensors = {
       if (!more.length) return;
       if (e) e[1].push(...more); else now.push([key, more]);
     });
-    // shortcut: past GIVES_KEPT devices the first ones seen go, a stray few never forgotten by hand among them; a
-    // cleanup by the devices kept if that grows
-    if (now.length > GIVES_KEPT) now.splice(0, now.length - GIVES_KEPT);
+    if (now.length > GIVES_KEPT && this.known) {
+      // past GIVES_KEPT, those of devices no longer kept go, the first seen first: never a device still kept (review)
+      const kept = new Set([...this.saved.map(s => s.name || s.id), ...Ant.saved.map(s => s.id), ...this.devs.map(devKey)]);
+      for (let i = 0; i < now.length && now.length > GIVES_KEPT;) { if (kept.has(now[i][0])) i++; else now.splice(i, 1); }
+    }
     if (JSON.stringify(now) !== JSON.stringify(was)) { settings.gives = now; saveSettings(); }
   },
   // a device forgotten takes what it gave with it
