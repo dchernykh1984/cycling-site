@@ -1,6 +1,7 @@
-"""What the rides' background sending and their track files meet where no request shows it (``trainer.sending``,
-``trainer.tracks``): logged as an error -- which mails the admins (``cycling_site.logconfig``) -- once an hour for its
-kind, the rest as warnings in the log only. A disk gone for an hour must not send a letter a track a round, nor spend
+"""What the background work meets where no request shows it -- the rides' sending and their track files
+(``trainer.sending``, ``trainer.tracks``), the rounds of timing by tracks (``tracking.recount``): logged as an error --
+which mails the admins (``cycling_site.logconfig``) -- once an hour for its kind, a kind of each one's own, the rest as
+warnings in the log only. A disk gone for an hour must not send a letter a track a round, nor spend
 the mail account's daily allowance the site's own letters need (review, 2026-12-06).
 """
 
