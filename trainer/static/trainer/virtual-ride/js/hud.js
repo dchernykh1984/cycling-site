@@ -148,13 +148,13 @@ function watchedHUD(inp) {
   gb.classList.toggle('hidden', !g);
   // as js/gears.js gearText says it: a dash while the shifter tells neither side
   if (g) { boardText($('#vGear'), g[0] || g[2] ? (g[0] || '–') + '×' + (g[2] || '–') : '—'); boardText($('#uGear'), g[1] && g[3] ? g[1] + '×' + g[3] : ''); }
-  // the lock shut while their trainer holds a power, coloured by how it keeps it, the power held under the plate in a
-  // ride -- a workout's is its step's target, on its own plate (js/lock.js renderLock) --, its steps not to be pressed
-  const plate = $('#vPower').closest('.pbox'), held = h.lock_w;
-  plate.classList.toggle('lockable', held != null); plate.classList.toggle('lockshown', held != null); plate.classList.toggle('shut', held != null);
-  const keeps = held != null ? powerOnTarget(b.P, held) : '';
+  // the lock as their own plate shows it (js/lock.js renderLock): its room kept wherever it may hold, so nothing moves
+  // as it opens and shuts (review), open or shut, coloured by how their trainer keeps the power; under the plate the
+  // power a ride's lock holds -- a workout's is its step's target, on its own plate --, its steps not to be pressed
+  const plate = $('#vPower').closest('.pbox'), look = h.lock || '', keeps = h.hold || '';
+  plate.classList.toggle('lockable', !!look); plate.classList.toggle('lockshown', look === 'open' || look === 'shut'); plate.classList.toggle('shut', look === 'shut');
   if (plate.dataset.hold !== keeps) plate.dataset.hold = keeps;
-  const lockW = held != null && !h.plan ? held + ' ' + t('u.w') : '', row = $('#lockRow'), was = row.classList.contains('hidden') + $('#lockW').textContent;
+  const lockW = h.lock_w != null ? h.lock_w + ' ' + t('u.w') : '', row = $('#lockRow'), was = row.classList.contains('hidden') + $('#lockW').textContent;
   boardText($('#lockW'), lockW); row.classList.toggle('hidden', !lockW);
   if (row.classList.contains('hidden') + lockW !== was) placeSteps(); // under the plate's middle, as one's own is
   // under the power: the step's average cadence in a workout, the ride's average power otherwise

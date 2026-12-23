@@ -130,18 +130,21 @@ function keyedOn(was) {
 
 // What this rider's HUD shows beyond the riders table's figures, sent with their presence for a member who may watch
 // them (specs/715-watching-riders; the site gives it to such a member alone, the pulse's zone only where the pulse goes):
-// the ride's time and climbing, the pulse's zone, the gear ridden, the power a trainer holds, the ride's average power
+// the ride's time and climbing, the pulse's zone, the gear ridden, the lock, the ride's average power
 // and a workout's step. Each within the site's bounds (api/endpoints/virtual_ride.py Watched): past one, the site drops
 // the whole of it
 const WATCH_STEPS = 12; // a workout's steps sent: the dozen its list shows, from three before the one ridden
 const sentInt = (v, hi, lo = 0) => (v == null || !isFinite(v) ? null : Math.round(clamp(v, lo, hi)));
 const sentTenth = (v, hi) => Math.round(clamp(v || 0, 0, hi) * 10) / 10;
-function hudSent() {
-  const st = me.stats, hr = Sensors.hr();
+function hudSent(inp) {
+  const st = me.stats, hr = Sensors.hr(), look = lockLook();
   return {
     ride_s: sentTenth(raceT, 7 * 86400), gain_m: sentInt(st.gain || 0, 100000), hr_zone: hr ? hrZone(hr) : null,
     hr_strap: Sensors.reading('hr') != null, // its plate kept while a strap is on, as one's own (js/hud.js)
-    gear: gearSent(), lock_w: PowerLock.holding ? sentInt(PowerLock.held(), 3000) : null,
+    // the lock as their plate shows it -- its room, open or shut --, the power a ride's lock holds under it, and how
+    // the trainer keeps the power held, the plate's colour (js/lock.js)
+    gear: gearSent(), lock: !look.room ? '' : !look.shown ? 'room' : look.shut ? 'shut' : 'open',
+    lock_w: PowerLock.on ? sentInt(PowerLock.w, 3000) : null, hold: PowerLock.holdOf(inp.P || 0, inp.cad),
     avg_w: st.t > 10 ? sentInt(st.sumP / st.t, 3000) : null, plan: rideMode === 'plan' && Work.active ? planSent() : null
   };
 }

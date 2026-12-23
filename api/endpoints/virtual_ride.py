@@ -696,7 +696,7 @@ class WatchedPlan(Schema):
 class Watched(Schema):
     """What a rider's HUD shows beyond the riders table's figures (specs/715-watching-riders), as their page sends it
     and as a member who may watch them alone gets it back (trainer.live.figures_for): the ride's time and climbing, the
-    pulse's zone -- where the pulse goes --, the gear ridden, the power a trainer holds, the ride's average power and
+    pulse's zone -- where the pulse goes --, the gear ridden, the lock, the ride's average power and
     a workout's step."""
 
     ride_s: float = Field(0, ge=0, le=7 * 24 * 3600)
@@ -707,7 +707,11 @@ class Watched(Schema):
     # [front, its teeth, rear, its teeth], from 1, 0 where unknown: a shifter's, or the page's own where the trainer
     # rides by its gears
     gear: list[Annotated[int, Field(ge=0, le=99)]] | None = Field(None, min_length=4, max_length=4)
-    lock_w: _WATTS | None = None  # the lock shut: the power the trainer holds
+    # the lock as the rider's plate shows it: its room kept, open or shut, none; the power a ride's lock holds, and how
+    # the trainer keeps the power it holds (the plate's colour, js/lock.js)
+    lock: str = Field("", pattern=r"^(|room|open|shut)$", max_length=4)
+    lock_w: _WATTS | None = None
+    hold: str = Field("", pattern=r"^(|act-ok|act-near|act-off)$", max_length=8)
     avg_w: _WATTS | None = None  # the ride's average power, from its tenth second
     plan: WatchedPlan | None = None
 
