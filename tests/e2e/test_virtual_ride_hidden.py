@@ -258,3 +258,47 @@ def test_a_system_asleep_that_stopped_the_page_s_own_clock_is_seen_by_the_real_o
     )
     assert got[1] > 120 and got[0] == pytest.approx(got[1], abs=0.1) and got[2], got
     expect(page.locator("#toast")).to_have_text(got[3])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_site_not_answering_for_ten_seconds_is_said_and_unsaid_with_its_answer(page: Page, live_server):
+    # the internet gone, the site deployed: the ride went on and nobody said so -- the others only stood still (#730)
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    banner = page.locator("#noSiteBanner")
+    # the site away: every call fails as with no network; a frame of 150 ms draws the HUD (it is drawn every 100 ms)
+    page.evaluate(
+        """() => { Site.post = async () => { throw new TypeError('Failed to fetch'); }; mpSchedule = () => {};
+                   MP.status = 'on'; MP.recv = Date.now() - 9000; drawFrame(150); }"""
+    )
+    expect(banner).to_be_hidden()
+    page.evaluate("() => { MP.recv = Date.now() - 11000; drawFrame(150); }")
+    expect(banner).to_be_visible()
+    expect(banner).to_have_text(page.evaluate("t('hud.noSite')"))
+    # back: the ride's next call answered
+    page.evaluate(
+        """() => { Site.post = async () => ({ server_now: new Date().toISOString(), online: [], riders: [],
+                                                groups: [] });
+                   mpPoll(); }"""
+    )
+    page.wait_for_function("Date.now() - MP.recv < 5000", polling=100)
+    page.evaluate("() => drawFrame(150)")
+    expect(banner).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["kk", "ru", "en"])
+def test_the_no_site_banner_fits_a_320_px_phone_in_every_language(page: Page, live_server, lang):
+    page.set_viewport_size({"width": 320, "height": 640})
+    _trainer_in_its_menu(page, live_server, lang)
+    _riding(page)
+    page.evaluate(
+        """() => { Site.post = async () => { throw new TypeError('Failed to fetch'); }; mpSchedule = () => {};
+                   MP.status = 'on'; MP.recv = Date.now() - 11000; drawFrame(150); }"""
+    )
+    expect(page.locator("#noSiteBanner")).to_be_visible()
+    fit = page.evaluate(
+        "() => { const e = $('#noSiteBanner'), r = e.getBoundingClientRect(); "
+        "return [e.scrollWidth <= e.clientWidth, r.left >= 0, r.right <= innerWidth, r.height < 80]; }"
+    )
+    assert fit == [True, True, True, True], fit

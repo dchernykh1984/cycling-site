@@ -3693,10 +3693,11 @@ def test_the_ride_s_search_and_banners_lie_over_none_of_the_ride_s_figures(page:
     page.set_viewport_size(size)
     _riding_without_the_strap(page, live_server)
     expect(page.locator("#hudFind")).to_be_visible()
-    page.evaluate("['#coolBanner', '#ghostBanner'].forEach(s => $(s).classList.remove('hidden'))")
+    page.evaluate("['#coolBanner', '#ghostBanner', '#noSiteBanner'].forEach(s => $(s).classList.remove('hidden'))")
     hits = page.evaluate(
         """() => {
-          const boxes = ['#hudTop .tbar', '#hudTop .prow', '#avgLine', '#coolBanner', '#ghostBanner', '#hudFind']
+          const boxes = ['#hudTop .tbar', '#hudTop .prow', '#avgLine', '#coolBanner', '#ghostBanner', '#noSiteBanner',
+                         '#hudFind']
             .map(s => [s, document.querySelector(s).getBoundingClientRect()]), out = [];
           for (const [i, [a, p]] of boxes.entries()) for (const [b, q] of boxes.slice(i + 1)) {
             const wide = Math.min(p.right, q.right) - Math.max(p.left, q.left);
@@ -3729,9 +3730,9 @@ def test_the_ride_s_banners_take_two_lines_rather_than_be_cut(page: Page, live_s
     # held sideways (review, 2026-12-04)
     page.set_viewport_size(size)
     _riding_without_the_strap(page, live_server, "kk")
-    page.evaluate("['#coolBanner', '#ghostBanner'].forEach(s => $(s).classList.remove('hidden'))")
+    page.evaluate("['#coolBanner', '#ghostBanner', '#noSiteBanner'].forEach(s => $(s).classList.remove('hidden'))")
     cut = page.evaluate(
-        """() => ['#coolBanner', '#ghostBanner'].filter(s => {
+        """() => ['#coolBanner', '#ghostBanner', '#noSiteBanner'].filter(s => {
           const b = $(s), r = b.getBoundingClientRect();
           return !b.textContent.trim() || b.scrollWidth > b.clientWidth + 1 || r.left < 0 || r.right > innerWidth;
         })"""
