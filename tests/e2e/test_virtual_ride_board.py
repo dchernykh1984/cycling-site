@@ -368,8 +368,15 @@ def test_the_page_sends_its_w_per_kg_and_never_the_weight(page: Page, live_serve
             Site.post = async (url, b) => { if (url.startsWith('/presence')) body = b; return new Promise(() => {}); };
             MP.status = 'on'; MP.busy = false; MP.lastInp = { P: 200, cad: 90 }; mpPoll(); return body; }"""
     )
-    assert sent["w_per_kg"] == 2.6, sent
+    assert sent["w_per_kg"] == 2.6 and sent["cadence_rpm"] == 90, sent
     assert not [k for k in sent if "mass" in k or "weight" in k], sent
+    # no cadence read: none goes, not 0 -- the others saw 0 where the rider saw a dash (review)
+    none = page.evaluate(
+        """() => { let body = null;
+            Site.post = async (url, b) => { if (url.startsWith('/presence')) body = b; return new Promise(() => {}); };
+            MP.busy = false; MP.lastInp = { P: 200 }; mpPoll(); return body.cadence_rpm; }"""
+    )
+    assert none is None, none
     assert sent["cda"] == round(sent["cda"], 2), sent  # to a thousandth, beside the height, it told the weight (review)
     # and of the weight to an even kilogram, as the W/kg: two weights in one such band send one drag area (review)
     cdas = page.evaluate(
@@ -666,7 +673,7 @@ def test_a_rider_s_figures_as_the_site_answers_them_reach_the_table(page: Page, 
 
     anna, boris = member("anna"), member("boris")
     state = {"status": "ride", "route": "center", "mode": "free", "distance_m": 1500}
-    figures = {"w_per_kg": 3.4, "heart_rate_bpm": 151, "ridden_m": 4200}
+    figures = {"w_per_kg": 3.4, "heart_rate_bpm": 151, "ridden_m": 4200, "cadence_rpm": None}
     for client, extra in ((anna, figures), (boris, {})):
         sent = client.post(
             f"{API}/presence?protocol={protocol.CURRENT}",
@@ -679,7 +686,7 @@ def test_a_rider_s_figures_as_the_site_answers_them_reach_the_table(page: Page, 
     page.evaluate("pickRoute('center')")
     page.evaluate(
         "board => { settings.board = board; renderBoardFields(); }",
-        {"fields": {"wkg": True, "hr": True, "ridden": True}},
+        {"fields": {"wkg": True, "cad": True, "hr": True, "ridden": True}},
     )
     page.evaluate("() => { settings.mode = 'free'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
@@ -690,4 +697,4 @@ def test_a_rider_s_figures_as_the_site_answers_them_reach_the_table(page: Page, 
             return row ? [...row.querySelectorAll('.c')].map(e => e.textContent) : null; }""",
         riders,
     )
-    assert cells == ["3.4", "\u2014", "4.2"], (cells, riders)
+    assert cells == ["3.4", "\u2014", "\u2014", "4.2"], (cells, riders)  # no cadence read: a dash, not 0 (review)

@@ -11,8 +11,8 @@ It reads APP_FEATURES in ``/me`` and hides what its site does not take yet, with
 """
 
 # 2: a workout together, a group's third kind (specs/723-group-workouts); an app on 1 is not given one
-# 3: the presence carries a rider's W/kg, heart rate and metres ridden for the riders table
-# (specs/714-board-fields) -- optional both ways, so a page or an app of 1 or 2 still rides with 3
+# 3: the presence carries a rider's W/kg, heart rate and metres ridden for the riders table, and no cadence where the
+# page reads none (specs/714-board-fields) -- optional both ways, so a page or an app of 1 or 2 still rides with 3
 CURRENT = 3
 OLDEST = 1
 # the first protocol that knows a workout together: the groups' lists leave it out for a page on an older one
@@ -37,7 +37,7 @@ SCHEMAS = (
     "PresenceOut",
     "RiderOut",
 )
-PINNED_SCHEMAS = "ad3702e87768e5a5abfc59bf504ccd34f90ab365e039cd885d67d3825f488993"
+PINNED_SCHEMAS = "0b1ec1319fdf12969728cceb7eaba344a595ceb00bb54765b2cfde45301f6284"
 
 # a gather form the app hands over to the site's page, filled there as typed (trainer/views.py, js/group-ride.js)
 GATHER = "gather"

@@ -262,7 +262,7 @@ class LiveRider(models.Model):
     group = models.ForeignKey(GroupRide, null=True, blank=True, on_delete=models.SET_NULL, related_name="live_riders")
     distance_m = models.FloatField(default=0)
     speed_ms = models.FloatField(default=0)
-    cadence_rpm = models.PositiveIntegerField(default=0)
+    cadence_rpm = models.PositiveIntegerField(default=0, null=True, blank=True)  # none: no cadence read (#714)
     power_w = models.PositiveIntegerField(default=0)
     # the power over the rider's own weight, as their page reckons it -- never the weight -- and the heart rate it
     # reads: the riders table's figures (specs/714-board-fields), each given to a reader as live.figures_for says

@@ -655,7 +655,7 @@ class PresenceIn(Schema):
     group_id: int | None = None
     distance_m: float = Field(0, ge=-1000, le=1_000_000)
     speed_ms: float = Field(0, ge=0, le=_MAX_SPEED_MS)
-    cadence_rpm: int = Field(0, ge=0, le=250)
+    cadence_rpm: int | None = Field(0, ge=0, le=250)  # none: the rider's page reads no cadence (#714)
     power_w: int = Field(0, ge=0, le=3000)
     # the riders table's figures (specs/714-board-fields): the power over the rider's own weight -- never the weight --
     # and the heart rate the page reads, if any; whom each goes to, live.figures_for decides
@@ -692,7 +692,7 @@ class OnlineOut(Schema):
 class RiderOut(OnlineOut):
     distance_m: float
     speed_ms: float
-    cadence_rpm: int
+    cadence_rpm: int | None
     power_w: int
     # as trainer.live.figures_for gives them to this reader: none when the rider sent none, or the reader may not
     w_per_kg: float | None = None
