@@ -238,6 +238,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #board li{display:grid;grid-column:1/-1;grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),auto);grid-template-columns:subgrid;align-items:center;padding:3px 4px;border-radius:8px}
 #board .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} /* a long name gives way to the figures */
 #board .c{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+/* a bib is whatever an event's start list gave, up to 32 characters: shortened, the names and the other figures keep
+   their room (review, #714: one of 32 squeezed the names to nothing and ran the cells off the screen); the screen
+   reader's line says it whole */
+#board .c.bib{max-width:6em;overflow:hidden;text-overflow:ellipsis}
 /* the units' row low, so the table grows no taller than it was by much (review: at 1200 x 720 it reached the demo's panel) */
 #board li.units{color:var(--hud-dim);font-size:.75em;line-height:1;padding-top:0;padding-bottom:0}
 #board li.me{background:rgba(195,50,59,.55)}

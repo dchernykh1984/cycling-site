@@ -146,7 +146,7 @@ function boardRows(all, shown, own) {
       // every cell escaped: a bib is whatever an event's start list gave (review: one with a tag ran as markup); a
       // screen reader hears the figures with their units, as the cells said them before the head row took the units
       // (review), from one unseen line last in the row -- the cells keep their places
-      + vals.map(v => '<span class="c" aria-hidden="true">' + escapeHTML(v) + '</span>').join('')
+      + cols.map((f, i) => '<span class="c' + (f[0] === 'bib' ? ' bib' : '') + '" aria-hidden="true">' + escapeHTML(vals[i]) + '</span>').join('')
       + (said ? '<span class="vh">' + escapeHTML(said) + '</span>' : '') + '</li>';
   }).join('') };
 }
