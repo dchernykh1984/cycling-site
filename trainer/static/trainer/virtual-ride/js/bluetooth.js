@@ -578,7 +578,7 @@ const Sensors = {
   // the devices that give a reading, as Readings lists them (place): the ride goes by that list (the maintainer,
   // 2026-12-23; by who came in first until then)
   ranked(metric) {
-    // a trainer by what it gave too, as Readings has it: one connecting without its control this time stays one (review)
+    // a trainer by what it gave too, as Readings has it: one whose FTMS is not found this time stays one (review)
     const devs = this.live(METRICS[metric].role).map((d, i) => [d, this.place(metric, devKey(d), [...d.roles, ...gaveOf(devKey(d))], i)]);
     return devs.sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1]).map(x => x[0]);
   },
@@ -656,8 +656,9 @@ const Sensors = {
   },
   // "Readings" counts every device the member keeps as connected (the maintainer, 2026-12-23: a device coming or going
   // in Devices must not change Appearance): those connected now and the remembered ones away -- a Bluetooth device by
-  // what it has given, an ANT+ sensor by its kind --, in the member's order, the rest after them as a ride takes them
-  // untouched, a trainer first for the power, then in the order they first gave anything: never by who came in first
+  // what it has given, an ANT+ sensor by its kind and what it gave --, in the member's order, the rest after them as a
+  // ride takes them untouched, a trainer first for the power, then in the order they first gave anything: never by who
+  // came in first
   listed(metric) {
     const role = METRICS[metric].role;
     const away = s => !this.devs.some(d => d.dev.id === s.id || sameName(d.dev.name, s.name));
