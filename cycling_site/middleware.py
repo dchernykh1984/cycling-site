@@ -174,7 +174,10 @@ class NoindexAccountPagesMiddleware:
 
     They are the same few forms in three languages, with nothing a search should lead to, and an
     engine was filing /ru/accounts/signup/ among duplicates. Sent as a header, so it holds whatever
-    template draws the page.
+    template draws the page. A provider's own sign-in and its way back are named for the provider
+    (``google_login``, ``strava_callback``), not ``account_``: told by their allauth view -- Google
+    reached them from the sign-in page, ?next= and all, and filed them among duplicates (Search
+    Console, 2026-12-23).
     """
 
     def __init__(self, get_response):
@@ -183,7 +186,10 @@ class NoindexAccountPagesMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         match = getattr(request, "resolver_match", None)
-        if match and (match.url_name or "").startswith(("account_", "socialaccount_")):
+        if match and (
+            (match.url_name or "").startswith(("account_", "socialaccount_"))
+            or getattr(match.func, "__module__", "").startswith("allauth.")
+        ):
             response.setdefault("X-Robots-Tag", "noindex")
         return response
 

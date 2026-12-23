@@ -110,8 +110,9 @@ and an IndexNow notice whenever something is published.
 ### Edge Cases
 
 - The account pages (sign-in, sign-up, password reset, profile -- every `account_*` and
-  `socialaccount_*` route) answer `X-Robots-Tag: noindex`: the same forms in three languages, with
-  nothing a search should lead to.
+  `socialaccount_*` route, and a provider's own sign-in and its way back, `google_login`,
+  `strava_callback` and the like, told by their allauth view) answer `X-Robots-Tag: noindex`: the same
+  forms in three languages, with nothing a search should lead to.
 - A link an author wrote without a language (`/calendar/719/`) is shown with the reader's one
   (`/ru/calendar/719/`) on event, news, knowledge and home pages, as the page is drawn
   (`localized_links`); nothing stored changes, and addresses served without a language (media,
