@@ -227,6 +227,7 @@ def _trainer_only_keeps_to_its_page(page, live_server, request):
     def seen(response):
         if (
             response.request.resource_type == "document"
+            and not 300 <= response.status < 400  # a redirect only passes through: it draws nothing
             and response.url.startswith(live_server.url)
             and not response.url.startswith(live_server.url + settings.STATIC_URL)
             and "text/html" in (response.headers.get("content-type") or "")
