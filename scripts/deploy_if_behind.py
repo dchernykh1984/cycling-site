@@ -68,7 +68,8 @@ def live_commit(site: str, fetch: Fetch = fetch_json) -> str:
 def main_checks(repo: str, sha: str, token: str, fetch: Fetch = fetch_json) -> dict[str, tuple[str, str]]:
     """Each workflow main's push of ``sha`` started, by its file: its name and how it ended ("" while it runs).
 
-    Only push runs count: the agents and this deploy run on main's commit too, and are no check of it.
+    Only push runs count: the agents and this deploy run on main's commit too, and are no check of it; nor do those
+    in NOT_THE_SITE, which put nothing on the site.
     The newest run of a workflow counts, so one started again counts by how it ended the last time.
     """
     query = urllib.parse.urlencode({"head_sha": sha, "event": "push", "branch": "main", "per_page": 100})
