@@ -56,10 +56,11 @@ driven green, and the report names those commits as seen by no reviewer. No cycl
 seams cycle, no safety cycle, none "to check the fixes". The limit is a ceiling, never a count of
 cycles to reach. Agents ran on past a met exit more than once (the maintainer, 2026-12-23): a cycle
 nobody needed spends their money and their time. What opens review again is the maintainer's word or
-new work in the pull request -- a task added, a rebase onto changed code, a decision of theirs that
-changes the code, their answers built after the last cycle --, never the series' own fixes: new work
-gets a series of its own, one cycle at least, with the parameters the maintainer gives, else those
-of the series before.
+new work in the pull request -- a feature added, a rebase onto changed code, a decision of theirs
+that changes the code, their answers built after the last cycle --, never the series' own fixes:
+such work gets a series of its own, one cycle at least, with the parameters the maintainer gives,
+else those of the series before; a small fix added to the pull request is asked about first, as any
+small fix is: "a cycle, or none?".
 
 A series runs on their answer, never before it. A small fix that is no feature gets the same
 question, put as "a cycle, or none?": without their word it gets none -- the findings already known
