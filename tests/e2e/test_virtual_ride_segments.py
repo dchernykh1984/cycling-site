@@ -759,9 +759,10 @@ def test_a_ride_begun_mid_lap_counts_down_to_the_line_with_the_record_and_its_la
 def test_the_lap_box_alone_opens_the_fields_and_asks_nothing_of_strava(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate("pickRoute('center')")
-    expect(page.locator("#segOpts")).to_be_hidden()
+    # the windows' fields in Appearance since the maintainer moved them there (2026-12-23)
+    expect(page.locator("#segWindow")).to_be_hidden()
     page.locator("#segLaps").check()
-    expect(page.locator("#segOpts")).to_be_visible()
+    expect(page.locator("#segWindow")).to_be_visible()
     expect(page.locator("#segState")).to_have_text("")  # no sign-in nor Strava's permission asked for a lap
     assert page.evaluate("settings.segments.laps") is True and page.evaluate("settings.segments.on") is False
     expect(page.locator("#segLapsHint")).to_have_text(page.evaluate("t('seg.lapsHint')"))
