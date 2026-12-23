@@ -755,3 +755,25 @@ def test_a_rider_laps_ahead_and_just_ahead_on_the_road_is_just_ahead_outside_a_r
         assert rows[0]["cells"] == ["+10", "+100"], rows
         assert [r["cells"][1] for r in rows[2:]] == ["\u221230", "\u221260"], rows  # behind: a minus sign, as drawn
         assert seen["tag"] == "+10"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_in_a_ride_together_the_profile_strip_shows_a_rider_on_the_lap_ridden(page: Page, live_server):
+    """(review) a ride together runs as a race with no finish, its strip one lap: from the second lap on a rider's mark
+    stood at the strip's right end, though the table says how near they are."""
+    _race_with_bots(page, live_server)
+    marks = page.evaluate(
+        """() => {
+            groupRide = { kind: 'ride' }; world.endless = true; const L = world.T.L; world.FIN = world.S0 + L;
+            me.s = world.S0 + L + L / 4; // a lap and a quarter on
+            const drawn = [], arc = CanvasRenderingContext2D.prototype.arc;
+            CanvasRenderingContext2D.prototype.arc = function (x, y, r, ...rest) {
+              if (this.canvas.id === 'profile') drawn.push([x / this.canvas.width, r]);
+              return arc.call(this, x, y, r, ...rest);
+            };
+            try { drawProfile(); } finally { CanvasRenderingContext2D.prototype.arc = arc; groupRide = null; }
+            const big = Math.max(...drawn.map(d => d[1]));
+            return drawn.filter(d => d[1] === big).map(d => d[0]); // one's own mark, the largest
+        }"""
+    )
+    assert marks and abs(marks[0] - 0.25) < 0.02, marks

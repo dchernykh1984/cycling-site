@@ -59,8 +59,10 @@ function drawProfileBase() {
 function drawProfile() {
   const cv = $('#profile'); if (!profBase) return; const g = cv.getContext('2d'), dpr = cv.width / (cv.clientWidth || 1);
   g.clearRect(0, 0, cv.width, cv.height); g.drawImage(profBase, 0, 0);
-  const span = world.FIN - world.S0, pr = profScale, o = {};
-  const mark = (R, c, r) => { const rel = R.s - world.S0, f = rideMode !== 'race' ? (((rel % span) + span) % span) / span : clamp(rel / span, 0, 1), y = sampleAt(world.T, R.s, o).y; const X = f * cv.width, Y = cv.height - 6 * dpr - (y - pr.mn) / pr.rng * (cv.height - 14 * dpr); g.fillStyle = c; g.beginPath(); g.arc(X, Y, r * dpr, 0, 7); g.fill(); };
+  // a race ridden to its finish once goes along it all; any other ride round its lap -- a ride together too, a race
+  // with no finish whose strip is one lap: from the second its marks stood at the strip's end (review)
+  const span = world.FIN - world.S0, pr = profScale, o = {}, once = rideMode === 'race' && !world.endless;
+  const mark = (R, c, r) => { const rel = R.s - world.S0, f = !once ? (((rel % span) + span) % span) / span : clamp(rel / span, 0, 1), y = sampleAt(world.T, R.s, o).y; const X = f * cv.width, Y = cv.height - 6 * dpr - (y - pr.mn) / pr.rng * (cv.height - 14 * dpr); g.fillStyle = c; g.beginPath(); g.arc(X, Y, r * dpr, 0, 7); g.fill(); };
   bots.forEach(b => mark(b, '#' + b.color.toString(16).padStart(6, '0'), 3));
   mark(me, '#ffffff', 6); mark(me, '#C3323B', 4);
   const w = Watch.who; // the rider watched, as large as one's own, in their colour (js/watch.js)
