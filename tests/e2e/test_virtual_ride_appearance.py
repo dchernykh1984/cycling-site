@@ -408,3 +408,13 @@ def test_the_member_s_order_holds_a_device_whatever_the_spelling_it_comes_in_und
     rows = {r["reading"]: r["devs"] for r in page.evaluate(_ROWS)}
     assert rows["src-cadence"][0].lower().startswith("bluetooth: kickr core"), rows
     assert page.evaluate("Sensors.crank()") == 88  # the trainer's, first in the member's order
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_new_member_s_devices_are_noted_in_settings_no_one_owns_yet(page: Page, live_server):
+    """(review) a member signed in on a browser that kept no settings, with an account that keeps none: the copy has no
+    owner until it is first saved, and the devices' readings went unnoted -- a strap taken off left Readings."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate("Sensors.rider = 111; delete settings.owner; settings.gives = []")
+    _with(page, [["HRM-Pro", ["hr"], {"hrV": 140}]])
+    assert [key for key, _ in page.evaluate("settings.gives")] == ["HRM-Pro"]
