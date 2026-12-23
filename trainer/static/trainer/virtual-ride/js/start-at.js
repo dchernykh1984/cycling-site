@@ -195,7 +195,8 @@ function renderControls(r, room) {
     list.dataset.key = key; list.innerHTML = '';
     offered.forEach(p => {
       const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
-      l.className = 'mp-check'; i.type = 'checkbox'; i.value = String(p.m); s.textContent = pointWords(p); i.onchange = readControls;
+      // the setup's own box, as on every other plate (the maintainer, 2026-12-23: a group ride window's, 22 px, before)
+      l.className = 'chk'; i.type = 'checkbox'; i.value = String(p.m); s.textContent = pointWords(p); i.onchange = readControls;
       l.append(i, s); list.appendChild(l);
     });
   }
