@@ -39,7 +39,8 @@ and the rider is where they got to, for the site and the others.
 ### US2 -- A ride the web page could not save (P1)
 
 A member finishes a ride while the site cannot be reached. The results say the ride is not on the site yet and why --
-no internet, or the site not answering (probably being updated), or not answering in time, or the member signed out --
+no internet, or the site not answering (probably being updated), or not answering in time, or not reached, or the
+member signed out --
 that it is kept in this browser and goes to the site by itself, with a "Send again" button and "Save to file" beside
 it. The menu's history lists it as not sent yet. It is sent once the site answers the page again, at the next page
 opened, or by the button; once sent, the history lists it as the site's.
@@ -66,7 +67,7 @@ records, settings, rides and Training's workouts.
   browser's session for the page's own member (`Records.stillMe`, its `/me`): another signed in on another page
   meanwhile is not the page's to ride as (review, cycle 1). The no-connection line counts its 10 s from each start of
   asking.
-- **FR-004**: The web page keeps a ride it sends in the browser, under its member (`virtual-ride:unsent:<user_id>`),
+- **FR-004**: The web page keeps a ride it sends in the browser, under its member (`virtual-ride:unsent:<user_id>:<client_id>`),
   with its `client_id` and the moment it finished by the site's clock, before sending it; the site's answer taking it
   removes it. A ride refused by the site for itself (a 4xx but 401, 408 and 429) is not kept: the results say why. A
   member's kept rides are sent only as that member -- the site asked whom it takes the browser's session for first
