@@ -74,6 +74,14 @@ answers to its four questions).
 | Place | dash | dash | yes | yes | dash | within own category | dash |
 | Bib | dash | dash | dash | from the event's start list | the same | the same | the same |
 
+- **FR-714-012**: A line said over the road keeps clear of the table by the room the page measures the table takes
+  (`js/board.js` `boardRoom`, `--board-room`: its width and 12 px either side, none while it is hidden), not by copies
+  of its width rule -- with no table the line stands as before. Narrower than 960 px and 600 to 719 px tall, while the
+  table shows, the line goes above a segment's window; under 600 px tall with a window beside the table no room is
+  left above or beside it, and the line keeps what there is, a long word broken.
+  `tests/e2e/test_virtual_ride_board_matrix.py` holds this from 641 to 1920 px wide and 600 to 900 px tall, with one
+  to four figures, no window, one and a row of them.
+
 ## Out of scope
 
 - Whole-ride averages; a figure not in the list (a step's target in a workout together is #715's).
