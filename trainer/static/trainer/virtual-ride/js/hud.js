@@ -192,7 +192,8 @@ function updateHUD(inp, grade) {
   if (rideMode === 'plan') updatePlanHUD(cad, P, hr); // the figures against their target as they are shown
   // the riders nearby: this rider and up to six around them, with the figures the rider chose to see of each, in
   // columns under their units (js/board.js, specs/714-board-fields)
-  const board = $('#board'); board.classList.toggle('hidden', !bots.length);
+  // board-on: the table shown, for the rules that move the line said to make room for it (virtual-ride.css)
+  const board = $('#board'); board.classList.toggle('hidden', !bots.length); $('#hud').classList.toggle('board-on', !!bots.length);
   if (bots.length) {
     const all = [me].concat(bots).slice().sort((a, b) => (b.finishT != null ? 1e9 - b.finishT : b.s) - (a.finishT != null ? 1e9 - a.finishT : a.s));
     const from = clamp(all.indexOf(me) - 3, 0, Math.max(0, all.length - 7));
