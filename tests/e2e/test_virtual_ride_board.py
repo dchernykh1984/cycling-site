@@ -722,3 +722,36 @@ def test_a_long_bib_is_shortened_and_leaves_the_names_their_room(page: Page, liv
     )
     assert min(seen["names"]) >= 40 and seen["out"] == 0, seen
     assert "Elite-M-00123-" + "X" * 18 in seen["said"], seen
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("mode", ["race", "free"])
+def test_a_rider_laps_ahead_and_just_ahead_on_the_road_is_just_ahead_outside_a_race(page: Page, live_server, mode):
+    """(the maintainer, 2026-12-23) in a ride of one's own a rider 100 m ahead read +1692 s, the laps between counted.
+    A race counts them -- who leads by a lap leads --; any other ride gives the nearer way round the loop, in the table
+    -- its order too -- and over the rider alike."""
+    _race_with_bots(page, live_server, board={"fields": {"gapT": True, "gapM": True}})
+    seen = page.evaluate(
+        """mode => {
+            rideMode = mode; const L = world.T.L; me.v = 10;
+            // a lap and 100 m ahead, 30 m behind, two laps less 60 m ahead
+            [L + 100, -30, 2 * L - 60].forEach((d, i) => { bots[i].s = me.s + d; bots[i].v = 10; });
+            updateHUD(readInput(), 0); updateTagText();
+            const rows = [...document.querySelectorAll('#boardList li:not(.units)')].map(li => ({
+              who: li.classList.contains('me') ? 'me'
+                : bots.findIndex(b => b.name === li.querySelector('.nm').textContent),
+              cells: [...li.querySelectorAll('.c')].map(e => e.textContent) }));
+            return { L, rows, tag: tagEls.find(t => t.b === bots[0]).g.textContent };
+        }""",
+        mode,
+    )
+    lap, rows = seen["L"], seen["rows"]
+    if mode == "race":
+        assert [r["who"] for r in rows] == [2, 0, "me", 1], rows
+        assert rows[1]["cells"] == [f"+{round((lap + 100) / 10)}", f"+{round(lap + 100)}"], rows
+        assert seen["tag"] == f"+{round((lap + 100) / 10)}"
+    else:
+        assert [r["who"] for r in rows] == [0, "me", 1, 2], rows
+        assert rows[0]["cells"] == ["+10", "+100"], rows
+        assert [r["cells"][1] for r in rows[2:]] == ["\u221230", "\u221260"], rows  # behind: a minus sign, as drawn
+        assert seen["tag"] == "+10"

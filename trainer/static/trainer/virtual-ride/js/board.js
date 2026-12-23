@@ -94,6 +94,16 @@ function boardMean(list, key, seconds, now) {
   return n ? sum / n : null;
 }
 const boardItt = () => !!(typeof groupRide !== 'undefined' && groupRide && groupRide.race && groupRide.race.mode === 'itt');
+// How far a rider is from the one in view along the road, in metres, + ahead: in a race all of it, its laps counted --
+// who leads by a lap leads --; in any other ride -- one's own, a workout, a ride or a workout together -- the nearer way
+// round the loop, as the road shows them (the maintainer, 2026-12-23: a rider 100 m ahead read +1692 s, laps away)
+const gapsByLaps = () => rideMode === 'race' && !rideTogether();
+function roadGap(r, eye) {
+  const d = r.s - eye.s, L = world.T.L;
+  if (gapsByLaps() || !(L > 0)) return d;
+  const m = ((d % L) + L) % L;
+  return m > L / 2 ? m - L : m;
+}
 const boardSigned = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 const boardNum = (v, digits) => v == null || !isFinite(v) ? '—' : digits ? numF(v, digits) : String(Math.round(v));
 
@@ -142,8 +152,8 @@ function boardRows(all, shown, own, eye, pressed) {
       if (k === 'vspeed') { const v = val('vspeed'); return v == null || !isFinite(v) ? '—' : boardSigned(Math.round(v)); } // a minus as the gaps'
       if (k === 'cad') return boardNum(val('cad'), 0);
       if (k === 'hr') return boardNum(val('hr'), 0);
-      if (k === 'gapT') return here ? '' : boardSigned(Math.round((r.s - eye.s) / Math.max((r.v + eye.v) / 2, 3)));
-      if (k === 'gapM') return here ? '' : boardSigned(Math.round(r.s - eye.s));
+      if (k === 'gapT') return here ? '' : boardSigned(Math.round(roadGap(r, eye) / Math.max((r.v + eye.v) / 2, 3)));
+      if (k === 'gapM') return here ? '' : boardSigned(Math.round(roadGap(r, eye)));
       if (k === 'height') return here ? '' : boardSigned(Math.round(sampleAt(T, r.s, {}).y - eyeY));
       // another member's from their own start, as their page sent it (an older page sends none); a bot started here
       if (k === 'ridden') { const m = r.remote ? r.riddenM ?? null : Math.max(0, r.s - world.S0); return boardNum(m == null ? null : m / 1000, 1); }
