@@ -19,6 +19,7 @@ ENV = {"GITHUB_REPOSITORY": "owner/site", "GITHUB_TOKEN": "t", "SITE_BASE_URL": 
 NIGHT = datetime(2026, 11, 19, 21, 7, tzinfo=UTC)
 CI = (".github/workflows/ci.yml", "CI")
 DROPBOX = (".github/workflows/dropbox-integration.yml", "Dropbox Integration")
+RELEASE = (".github/workflows/desktop-release.yml", "Desktop release")
 
 
 def ran(workflow, conclusion="success"):
@@ -134,6 +135,14 @@ def test_a_skipped_check_counts_as_green():
     site = Site(runs=[[ran(CI), ran(DROPBOX, "skipped"), ran((".github/workflows/x.yml", "X"), "neutral")]])
     assert site.run() == 0
     assert site.deployed == [(HOOK, MAIN)]
+
+
+def test_the_desktop_app_s_release_holds_no_deploy_of_the_site():
+    # its Mac build waiting for a runner in vain left main red for a deploy it puts nothing on (2026-12-23)
+    for release in (ran(RELEASE, "failure"), ran(RELEASE, "cancelled"), ran(RELEASE, None)):
+        site = Site(runs=[[ran(CI), ran(DROPBOX), release]])
+        assert site.run() == 0
+        assert site.deployed == [(HOOK, MAIN)]
 
 
 def test_a_check_started_again_counts_by_its_last_run():

@@ -4,7 +4,8 @@ Run at night by a Render Cron Job (render.yaml), and by .github/workflows/deploy
 the fallback for a night the cron deployed nothing, and "Run workflow" deploys by hand. The site
 names the commit it runs at /api/v1/version/; the host's deploy hook takes the commit to deploy as
 ``ref``. "Green" is every workflow main's push of the commit started -- CI, the Dropbox check, any
-added later -- ending in success (or skipped). A check still running is waited for; one that is
+added later, but the desktop app's release, which puts nothing on the site -- ending in success (or
+skipped). A check still running is waited for; one that is
 red, or one that never finishes, deploys nothing. A night run that starts outside its window
 deploys nothing either. The run then waits until the site names the new commit, so a deploy that
 fails or never starts turns the run red instead of passing unseen.
@@ -33,6 +34,9 @@ WAIT_SECONDS = 20 * 60
 CHECKS_WAIT_SECONDS = 30 * 60
 POLL_SECONDS = 20
 GREEN = {"success", "skipped", "neutral"}
+# main's push starts it, but it puts nothing on the site: the desktop app's release, whose Mac build waited for a runner
+# in vain twice on 2026-12-23 and held the site's deploy as red (the maintainer, 2026-12-23: no check of the deploy)
+NOT_THE_SITE = {"desktop-release.yml"}
 
 Fetch = Callable[[str, str], dict]
 
@@ -71,6 +75,8 @@ def main_checks(repo: str, sha: str, token: str, fetch: Fetch = fetch_json) -> d
     checks: dict[str, tuple[str, str]] = {}
     for run in runs:  # newest first, as GitHub lists them
         workflow = str(run.get("path") or run.get("name") or "").split("@")[0].rsplit("/", 1)[-1]
+        if workflow in NOT_THE_SITE:
+            continue
         ended = str(run.get("conclusion") or "") if run.get("status") == "completed" else ""
         checks.setdefault(workflow, (str(run.get("name") or workflow), ended))
     return checks
