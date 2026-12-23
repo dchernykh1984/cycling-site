@@ -244,3 +244,18 @@ def test_an_ant_power_meter_that_gave_its_cadence_keeps_both_rows_away_or_here(p
     after = page.evaluate(_ROWS)
     assert [(r["reading"], r["devs"]) for r in after] == [(r["reading"], r["devs"]) for r in away], after
     assert all(r["same"] for r in after), after
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_trainer_known_as_one_leads_the_power_in_the_ride_as_in_readings_on_a_lesser_connect(page: Page, live_server):
+    """(review) a trainer that connects this time without its control (its FTMS not found) is still a trainer by what it
+    gave: first in Readings' power, it came behind the meter in the ride, which read the meter's 220 W."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate(
+        """() => { Sensors.saved = [{ id: 'KICKR CORE', name: 'KICKR CORE' }, { id: 'Stages L', name: 'Stages L' }];
+          settings.gives = [['Stages L', ['power', 'cadence']], ['KICKR CORE', ['trainer', 'power', 'cadence']]]; }"""
+    )
+    _with(page, [["Stages L", ["power"], {"powerV": 220}], ["KICKR CORE", ["power"], {"powerV": 200}]])
+    assert page.evaluate(_ROWS)[0]["devs"] == ["Bluetooth: KICKR CORE", "Bluetooth: Stages L"]
+    assert page.evaluate("Sensors.ranked('power').map(d => d.name)") == ["KICKR CORE", "Stages L"]
+    assert page.evaluate("Sensors.power()") == 200

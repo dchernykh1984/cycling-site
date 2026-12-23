@@ -574,7 +574,8 @@ const Sensors = {
   // the devices that give a reading, as Readings lists them (place): the ride goes by that list (the maintainer,
   // 2026-12-23; by who came in first until then)
   ranked(metric) {
-    const devs = this.live(METRICS[metric].role).map((d, i) => [d, this.place(metric, devKey(d), [...d.roles], i)]);
+    // a trainer by what it gave too, as Readings has it: one connecting without its control this time stays one (review)
+    const devs = this.live(METRICS[metric].role).map((d, i) => [d, this.place(metric, devKey(d), [...d.roles, ...gaveOf(devKey(d))], i)]);
     return devs.sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1]).map(x => x[0]);
   },
   // a device's place among a reading's: in the member's order; those it names not after them, a trainer first for the
