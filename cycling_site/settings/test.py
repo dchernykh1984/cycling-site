@@ -17,6 +17,6 @@ ASSISTANT_LLM_API_KEY = ""
 # A key of the tests' own, so sealing works whatever a developer's .env holds; no real secret.
 INTEGRATIONS_ENCRYPTION_KEY = "dGVzdHMtb25seS1pbnRlZ3JhdGlvbnMta2V5LTMyYjo="
 
-# A quick hasher for the tests' own passwords: PBKDF2's 1.5 million rounds took 0.16 s a password, about
-# half the unit tests' time (#637). No test checks which hasher the site uses.
+# A quick hasher for the tests' own passwords: PBKDF2's 1.5 million rounds took 0.16 s a password, half the
+# workers' time of a unit run without coverage (#637). No test checks which hasher the site uses.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
