@@ -142,10 +142,10 @@ def test_the_desktop_app_s_release_and_packs_hold_no_deploy_of_the_site():
     # the release's Mac build waiting for a runner in vain left main red for a deploy it puts nothing on, nor do the
     # app's packs (2026-12-23)
     for app in (RELEASE, PACKS):
-        for release in (ran(app, "failure"), ran(app, "cancelled"), ran(app, None)):
-            site = Site(runs=[[ran(CI), ran(DROPBOX), release]])
+        for run in (ran(app, "failure"), ran(app, "cancelled"), ran(app, None)):
+            site = Site(runs=[[ran(CI), ran(DROPBOX), run]])
             assert site.run() == 0
-            # deployed at once: main's runs read once, a release still running not waited for (review, cycle 1)
+            # deployed at once: main's runs read once, a release or packs run still going not waited for (review)
             assert (site.deployed, site.asked) == ([(HOOK, MAIN)], 1)
 
 
