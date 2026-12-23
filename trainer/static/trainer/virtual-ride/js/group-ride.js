@@ -1,6 +1,6 @@
 'use strict';
 /* ---------------- Совместная езда: лобби, групповые гонки и соперники онлайн ---------------- */
-const MP = { status: 'connecting', online: [], groups: [], riders: [], offset: 0, busy: false, timer: null, started: new Set(), refused: new Set(), leaving: new Set(), failed: null, acting: false, lastInp: null, resultsFor: null, linkShown: false, linkChecked: false, crossings: [], clock: [], serverNow: null };
+const MP = { status: 'connecting', online: [], groups: [], riders: [], offset: 0, busy: false, timer: null, started: new Set(), refused: new Set(), leaving: new Set(), failed: null, acting: false, askAgain: false, lastInp: null, resultsFor: null, linkShown: false, linkChecked: false, crossings: [], clock: [], serverNow: null };
 // a group race named by the link the page was opened with (?group=)
 const LINKED = (g => /^[0-9]{1,12}$/.test(g || '') ? +g : null)(new URLSearchParams(location.search).get('group'));
 // An event tied to a virtual ride, repeated here with a ride of its own (issue #613): the site's page passes on, for a
@@ -362,7 +362,7 @@ async function mpPoll() {
   const gid = riding ? (groupRide ? groupRide.gid : null) : (MP.crossings.length ? MP.crossings[0].gid : null);
   const sent = MP.crossings.filter(c => c.gid === gid).slice(0, 50), crossings = sent.map(c => ({ point: c.point, at_ms: c.at_ms, last: c.last }));
   const body = riding
-    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: inp.cad == null ? null : Math.round(clamp(inp.cad, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(Math.max(0, me.s - world.S0)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: mpCda(), height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings, watch: hudSent(inp), watching: Watch.who ? Watch.who.uid : null }
+    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: inp.cad == null ? null : Math.round(clamp(inp.cad, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(Math.max(0, me.s - world.S0)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: mpCda(), height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings, watch: hudSent(inp), watching: (Watch.asked || Watch.who) ? (Watch.asked || Watch.who).uid : null }
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
   // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted --
   // the ride's last step (js/loop.js lastWall), up to a frame before the call, a hidden page's tick (review, 2026-12-06)
@@ -395,7 +395,7 @@ async function mpPoll() {
       if (g) { groupRide.wind = groupWind(g); rideWind = groupRide.wind; groupRide.startAt = mpStartOf(g); groupRide.startUtc = Date.parse(g.start_at); groupRide.race = groupRules(g); groupRide.startM = g.start_m || 0; groupRide.finishM = g.finish_m ?? null; groupRide.controls = g.controls || []; }
       else if (Date.now() < groupRide.raceAt - MP_GONE_MARGIN_MS) { startMenu(); mpNote(t('mp.linkCancelled')); }
     }
-    if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); mpRepeatRide(); mpGatherFill(); } else mpSyncRemotes();
+    if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); mpRepeatRide(); mpGatherFill(); } else { mpSyncRemotes(); Watch.answered(body.watching); }
   } catch (e) {
     // refused -- signed out on another page, a check of the site's network -- the lobby says so, and the page asks
     // again in a while: refused once, it never asked again until reloaded (issue #730)
@@ -405,7 +405,9 @@ async function mpPoll() {
     late = e.name === 'AbortError'; if (late) MP.patience = Math.min(MP.patience * 2, MP_PATIENCE_MAX_MS);
   }
   MP.busy = false;
-  mpSchedule(late ? 0 : mpAskEvery());
+  // a rider pressed to watch while the call was out: the next call names them at once (js/watch.js Watch.ask)
+  const again = MP.askAgain; MP.askAgain = false;
+  mpSchedule(late || again ? 0 : mpAskEvery());
 }
 // The hour a page waits for a race to start, and the least gap between one host's races (trainer/live.py). The race
 // a page waits for is its member's first to start within the hour; one further ahead waits on its own, and a

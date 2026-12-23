@@ -8,21 +8,43 @@
    watcher's own row goes back too, and so does the watched rider going -- their state not come for WATCH_LOST_S, grey,
    gone from the road -- or the watcher's own ride ending. */
 const WATCH_LOST_S = 6;
+// a rider pressed whose HUD the site has not answered with by then is watched without it, as an older page's
+const WATCH_WAIT_MS = 3000;
 const Watch = {
   who: null, // the remote rider watched (a record of `bots`), or null
+  // the rider pressed and asked for (ask): watched once the site answers a call naming them, their HUD with it
+  asked: null, askedAt: 0, keyed: false,
   // the words a watched rider's workout plate has shown, for its room (js/workout.js drawPlan): it widens as their steps
   // come, never narrows, so the plates beside it stay put
   room: null,
+  // A press (pressRow): the site gives a rider's HUD to the member who names them watched alone (review), so it is
+  // asked at once, and the camera and the HUD go over to them together once its answer comes -- shown before it, the
+  // HUD stood as an older page's for a second or two, and moved as their own came (review). With no site to ask --
+  // the page riding alone, its riders the tests' -- at once; one whose answer does not come, after WATCH_WAIT_MS
+  ask(b, keyed) {
+    if (!b || !b.remote || !b.watchable || b === this.who) return;
+    this.keyed = !!keyed;
+    if (MP.status !== 'on' || b.hud) { this.start(b); return; }
+    this.asked = b; this.askedAt = performance.now();
+    if (MP.busy) MP.askAgain = true; else mpSchedule(0); // a call under way named whom it named: the next one at once
+  },
+  // the site's answer to a call that named `named` (js/group-ride.js mpPoll): the rider asked for, their HUD with it --
+  // none from a page too old to send one
+  answered(named) { if (this.asked && named === this.asked.uid) this.start(this.asked); },
   start(b) {
+    this.asked = null;
     if (!b || !b.remote || !b.watchable || b === this.who) return;
     ghostLook(this.who, true); ghostLook(b, false);
     this.who = b; this.room = { title: new Set(), sub: new Set(), cad: new Set() }; planListIdx = -2;
     $('#watchWho').textContent = t('watch.who', { name: b.name });
     this.shown(true);
+    if (this.keyed) $('#watchBack').focus(); // pressed by the keyboard: the focus where the next press is (keyedOn)
+    this.keyed = false;
   },
   // back to the watcher's own rider; `lost`: the watched one went, and the page says so
   stop(lost) {
     const b = this.who;
+    this.asked = null;
     if (!b) return;
     this.who = null;
     ghostLook(b, true);
@@ -44,6 +66,10 @@ const Watch = {
   // asked first: the site names a grey rider not to be watched too, and the word went unsaid (review); then one the site
   // no longer lets the member watch -- asked at each answer, not at the press alone (review)
   check() {
+    const a = this.asked;
+    // the rider asked for gone, no longer to be watched, or the ride over: asked no more; their answer late: watched
+    if (a && ((phase !== 'race' && phase !== 'countdown') || !bots.includes(a) || a.away || !a.watchable)) this.asked = null;
+    else if (a && performance.now() - this.askedAt > WATCH_WAIT_MS) this.start(a);
     const b = this.who;
     if (!b) return;
     if (phase !== 'race' && phase !== 'countdown') { this.stop(false); return; }
@@ -76,9 +102,9 @@ const inView = () => Watch.who || me;
 // it (desktop/page/post.js, farsun.js); round one's own, the scene round the rider watched had no shadows (review)
 const figureInView = () => (Watch.who && riderModels.get(Watch.who)) || playerAvatar;
 // A row of the table pressed (js/hud.js drawBoard): a rider the member may watch, or their own row while watching
-function pressRow(uid) {
+function pressRow(uid, keyed) {
   if (uid === 'me') Watch.stop(false);
-  else Watch.start(bots.find(b => b.remote && String(b.uid) === uid));
+  else Watch.ask(bots.find(b => b.remote && String(b.uid) === uid), keyed);
 }
 // By the pointer: the rider the press began on, as it is let go anywhere over the table -- the rows are sorted anew ten
 // times a second, and the row let go of may hold another rider by then (review), or no button at all, the press lost
@@ -109,7 +135,7 @@ $('#boardList').addEventListener('click', e => {
   const row = e.target.closest('button[data-uid]');
   if (!row || e.detail) return;
   const was = Watch.who;
-  pressRow(row.dataset.uid);
+  pressRow(row.dataset.uid, true);
   keyedOn(was);
 });
 $('#watchBack').addEventListener('click', e => {
@@ -122,6 +148,7 @@ $('#watchBack').addEventListener('click', e => {
 // the row of the rider watched, a button again -- the table drawn at once for it. The row pressed became a row to read
 // and "Back to me" was put away: the focus fell to the page each time
 function keyedOn(was) {
+  if (Watch.asked) return; // its answer to come: Watch.start leads the focus on then
   if (Watch.who) { $('#watchBack').focus(); return; }
   drawBoard(MP.lastInp || readInput());
   const row = was && $('#boardList button[data-uid="' + was.uid + '"]');
