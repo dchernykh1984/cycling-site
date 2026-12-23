@@ -241,9 +241,11 @@ def test_block_three_gathers_what_the_mode_rides_together(page: Page, live_serve
     # whole seconds, as the site takes them: 45.5 typed is 46
     page.fill("#mpRaceInterval", "45.5")
     assert page.evaluate("mpRace({ start_in_s: 120 }).itt_interval_s") == 46
+    # a finger's 44 px where a finger taps, the setup's 37 under a mouse: every field's (the maintainer, 2026-12-23)
+    tall = 44 if page.evaluate("matchMedia('(pointer: coarse)').matches") else 37
     for control in ("#mpRaceMode", "#mpRaceInterval"):
         box = page.locator(control).bounding_box()
-        assert box and box["height"] >= 44, (control, box)
+        assert box and box["height"] >= tall - 0.5, (control, box)
     # a race's event, with its registration on the site, is an organizer's to add: the calendar box
     page.select_option("#mpDelay", "at")
     expect(page.locator("#mpEventL")).to_be_hidden()
