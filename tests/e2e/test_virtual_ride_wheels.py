@@ -128,7 +128,9 @@ def test_every_wheel_fits_its_menu_on_a_phone_and_a_desktop(page: Page, live_ser
     cut = page.evaluate(
         """() => {
             const sel = document.querySelector('#circ'), c = getComputedStyle(sel);
-            const room = sel.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 16;  // the arrow's
+            // the browser's arrow 16 px past the padding; one the page draws (WebKit's) lies in the padding itself
+            const own = c.appearance === 'none' || c.webkitAppearance === 'none';
+            const room = sel.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - (own ? 0 : 16);
             const g = document.createElement('canvas').getContext('2d');
             g.font = c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily;
             return [...sel.options].filter(o => g.measureText(o.textContent).width > room).map(o => o.textContent);
