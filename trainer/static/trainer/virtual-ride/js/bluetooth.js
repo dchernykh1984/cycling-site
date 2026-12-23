@@ -293,7 +293,9 @@ const Shown = {
   past: new Map(),
   // in force while a device in the list gives the reading, as "Readings" shows the choice: kept for its return, not
   // averaging the demo's power once the meter was gone, out of sight and out of reach (review, 2026-12-08)
-  seconds(metric) { const s = +((settings.avg || {})[metric]); return AVG_CHOICES.includes(s) && Sensors.ranked(metric).length ? s : 0; },
+  seconds(metric) { return Sensors.ranked(metric).length ? this.chosen(metric) : 0; },
+  // the choice as the member made it, which Readings shows whether a device giving the reading is connected or away
+  chosen(metric) { const s = +((settings.avg || {})[metric]); return AVG_CHOICES.includes(s) ? s : 0; },
   // the figure v of key -- a reading, or a device's own of it -- as its reading's choice shows it; null (silent) stays
   of(metric, key, v, now = performance.now()) {
     let past = this.past.get(key); if (!past) this.past.set(key, past = []);
@@ -333,6 +335,7 @@ const sameName = (a, b) => !!a && !!b && plainName(a) === plainName(b);
 const nameKey = name => 'name:' + plainName(name);
 const SEARCH_EVERY_MS = 20000, WAKE_AFTER_MS = 2500; // the desktop app's own search for devices that are away; a held one woken so far into it
 const ACCOUNT_DEV = 'account:';
+const GIVES_KEPT = 32; // devices whose readings settings.gives keeps (Sensors.noteGives)
 const Sensors = {
   devs: [],
   saved: [], auto: false, rider: null,
@@ -451,7 +454,8 @@ const Sensors = {
     }
   },
   forget(entry) {
-    this.saved = this.saved.filter(s => s.id !== entry.id); if (this.known) store.set(this.key('devices'), this.saved); this.changed(); this.toAccount();
+    this.saved = this.saved.filter(s => s.id !== entry.id); if (this.known) store.set(this.key('devices'), this.saved);
+    this.forgetGives(entry.name || entry.id); this.changed(); this.toAccount();
     this.permitted(entry).then(dev => { if (dev && dev.forget) dev.forget().catch(() => {}); });
   },
   setAuto(on) {
@@ -607,7 +611,45 @@ const Sensors = {
     return !!d && d.hrFrom != null && now - d.hrFrom >= NO_RR_MS && !(d.rrAt != null && now - d.rrAt < NO_RR_MS);
   },
   mode() { if (this.power() != null) return 'power'; if (this.wheel() != null) return 'speed'; if (this.crank() != null) return 'cadence'; return 'demo'; },
-  changed() { renderDevs(); renderFind(); updateModeUI(); renderPauseZero(); Calib.render(); }
+  changed() { this.noteGives(); renderDevs(); renderFind(); updateModeUI(); renderPauseZero(); Calib.render(); },
+  // What each device has given -- its readings, and whether it is a trainer --, kept with the settings under its key in
+  // the member's order (devKey), in the order the devices first gave anything: "Readings" lists a remembered device by
+  // it while the device is away, in that order where the member set none (the maintainer, 2026-12-23: settings.gives)
+  noteGives() {
+    const gives = { ...(settings.gives || {}) }; let more = false;
+    this.devs.forEach(d => {
+      const key = devKey(d), had = Array.isArray(gives[key]) ? gives[key] : [], now = [...new Set([...had, ...d.roles])];
+      if (now.length !== had.length) { gives[key] = now; more = true; }
+    });
+    // shortcut: past GIVES_KEPT devices the first ones seen go, a stray few never forgotten by hand among them; a
+    // cleanup by the devices kept if that grows
+    const keys = Object.keys(gives); keys.slice(0, Math.max(0, keys.length - GIVES_KEPT)).forEach(k => { delete gives[k]; more = true; });
+    if (more) { settings.gives = gives; saveSettings(); }
+  },
+  // a device forgotten takes what it gave with it
+  forgetGives(key) {
+    if (!settings.gives || !(key in settings.gives)) return;
+    const gives = { ...settings.gives }; delete gives[key]; settings.gives = gives; saveSettings();
+  },
+  // "Readings" counts every device the member keeps as connected (the maintainer, 2026-12-23: a device coming or going
+  // in Devices must not change Appearance): those connected now and the remembered ones away -- a Bluetooth device by
+  // what it has given, an ANT+ sensor by its kind --, in the member's order, the rest after them as a ride takes them
+  // untouched, a trainer first for the power, then in the order they first gave anything: never by who came in first
+  listed(metric) {
+    const { order } = this.source(metric), role = METRICS[metric].role, gives = settings.gives || {}, seen = Object.keys(gives);
+    const away = s => !this.devs.some(d => d.dev.id === s.id || sameName(d.dev.name, s.name));
+    const all = [
+      ...this.live(role).map(d => ({ key: devKey(d), label: d.label(), roles: [...d.roles] })),
+      ...this.saved.filter(away).map(s => ({ key: s.name || s.id, label: 'Bluetooth: ' + (s.name || t('dev.unnamed')),
+        roles: Array.isArray(gives[s.name || s.id]) ? gives[s.name || s.id] : [] })),
+      ...Ant.saved.filter(away).map(s => ({ key: s.id, label: antName(s.number, s.maker), roles: ANT_KINDS[s.type].roles }))
+    ].filter((x, i, xs) => x.roles.includes(role) && xs.findIndex(y => y.key === x.key) === i);
+    const at = (x, i) => {
+      const o = order.indexOf(x.key), first = seen.indexOf(x.key);
+      return o >= 0 ? [o, 0] : [order.length + (metric === 'power' && !x.roles.includes('trainer') ? 1 : 0), first >= 0 ? first : seen.length + i];
+    };
+    return all.map((x, i) => [x, at(x, i)]).sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1]).map(([{ key, label }]) => ({ key, label }));
+  }
 };
 // Управление сопротивлением: шлём уклон маршрута не чаще раза в секунду и только при изменении (и раз в 5 с без него);
 // сопротивление самого гонщика уходит вместе с каждым уклоном. Power to hold (watts, a workout's step with ERG
@@ -700,16 +742,20 @@ function showReadings() {
     if (el.textContent !== said) el.textContent = said;
   });
 }
-// "Readings": each reading a device gives -- one device's too, while it is in the list, connected or reconnecting,
-// until the member removes it with Disconnect (the maintainer, 2026-12-08) --: taken in order or as their average, in
-// order which device leads, and what its figures show
+// "Readings", in Appearance: each reading a device the member keeps gives -- one device's too (the maintainer,
+// 2026-12-08), every remembered device counted as connected, by the readings it has given (2026-12-23) --: taken in
+// order or as their average, in order which device leads, and what its figures show. Drawn again only when what it
+// says changes: a device coming or going changes its figures alone, and a dropdown open in it stays open
 function renderSources() {
   const box = $('#srcBox'), list = $('#srcList');
   if (!box || !list) return;
-  const shown = Object.keys(METRICS).filter(m => Sensors.ranked(m).length);
+  const shown = Object.keys(METRICS).filter(m => Sensors.listed(m).length);
+  const said = JSON.stringify(shown.map(m => [m, Sensors.source(m), Shown.chosen(m), Sensors.listed(m)]));
+  if (said === renderSources.said) { showReadings(); return; }
+  renderSources.said = said;
   box.classList.toggle('hidden', !shown.length); list.innerHTML = '';
   shown.forEach(metric => {
-    const src = Sensors.source(metric), devs = Sensors.ranked(metric), word = READING_WORD[metric]();
+    const src = Sensors.source(metric), devs = Sensors.listed(metric), word = READING_WORD[metric]();
     const row = document.createElement('div'); row.className = 'src';
     // the way it is taken and what its figures show, fields as the setup page's others, their dropdowns drawn as theirs
     // (the maintainer, 2026-12-03); the second's name its words, then its reading's for a screen reader: "Shown: power"
@@ -727,18 +773,18 @@ function renderSources() {
     AVG_CHOICES.forEach(sec => {
       const o = document.createElement('option'); o.value = sec; o.textContent = sec ? t('src.avg', { s: sec }) : t('src.now'); shownSel.appendChild(o);
     });
-    shownSel.value = Shown.seconds(metric);
+    shownSel.value = Shown.chosen(metric);
     shownSel.onchange = () => { settings.avg = { ...(settings.avg || {}), [metric]: +shownSel.value }; saveSettings(); showReadings(); };
-    devs.forEach((d, i) => {
-      const li = document.createElement('li'), key = devKey(d);
+    devs.forEach(({ key, label: name }, i) => {
+      const li = document.createElement('li');
       li.innerHTML = '<span class="src-name"></span><span class="src-val"></span>';
-      li.querySelector('.src-name').textContent = d.label();
+      li.querySelector('.src-name').textContent = name;
       Object.assign(li.querySelector('.src-val').dataset, { metric, key });
       if (src.mode === 'order') [['up', t('src.up'), '↑', i - 1], ['down', t('src.down'), '↓', i + 1]].forEach(([dir, words, arrow, to]) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn src-move'; b.textContent = arrow;
-        b.setAttribute('aria-label', words + ': ' + d.label()); b.disabled = to < 0 || to >= devs.length; b.dataset.move = metric + ':' + key + ':' + dir;
+        b.setAttribute('aria-label', words + ': ' + name); b.disabled = to < 0 || to >= devs.length; b.dataset.move = metric + ':' + key + ':' + dir;
         b.onclick = () => {
-          const keys = devs.map(devKey); [keys[i], keys[to]] = [keys[to], keys[i]];
+          const keys = devs.map(x => x.key); [keys[i], keys[to]] = [keys[to], keys[i]];
           // devices not here now keep their places after these
           Sensors.setSource(metric, { order: [...keys, ...src.order.filter(k => !keys.includes(k))] });
           const again = document.querySelector('[data-move="' + b.dataset.move + '"]');

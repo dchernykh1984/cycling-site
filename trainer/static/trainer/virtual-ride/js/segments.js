@@ -393,6 +393,8 @@ function renderSegments() {
   const s = settings.segments || {}; $('#segOn').checked = !!s.on; $('#segLaps').checked = !!s.laps;
   // the fields serve both windows, a Strava segment's and a lap's
   $('#segOpts').classList.toggle('hidden', !(s.on || s.laps));
+  // and their plate in Appearance, there while either window is (the maintainer, 2026-12-23)
+  $('#segWindow').classList.toggle('hidden', !(s.on || s.laps));
   const box = $('#segFields');
   if (!box.children.length) box.innerHTML = SEG_FIELDS.map(f => '<label class="chk"><input type="checkbox" data-seg="' + f[0] + '"> <span>' + escapeHTML(f[1]()) + '</span></label>').join('');
   box.querySelectorAll('input').forEach(i => { i.checked = segField(i.dataset.seg); });

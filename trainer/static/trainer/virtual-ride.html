@@ -88,12 +88,7 @@
     <p class="hint" id="segLapsHint" data-t="seg.lapsHint"></p>
     <div id="segOpts" class="hidden">
       <p class="hint" id="segState" role="status"></p>
-      <fieldset class="seg-fields"><legend data-t="seg.fields"></legend><div id="segFields"></div></fieldset>
     </div>
-    <!-- the figures the "Nearby" table shows of each rider, four at most (js/board.js, specs/714-board-fields) -->
-    <fieldset class="seg-fields board-fields"><legend data-t="board.fields"></legend>
-      <p class="hint" id="boardHint" data-t="board.hint"></p><p class="hint hidden" id="boardBehind" data-t="board.siteBehind"></p>
-      <div id="boardFields"></div></fieldset>
 
         </div>
       </section>
@@ -168,12 +163,6 @@
       <p class="hint" id="findWhat"></p>
       <button class="btn" id="btnFind" type="button" data-t="dev.find"></button>
     </div>
-    <!-- where each reading comes from, once two or more devices give it: in order or their average (settings.sources) -->
-    <div class="srcbox hidden" id="srcBox">
-      <h3 data-t="src.title"></h3>
-      <p class="hint" data-t="src.hint"></p>
-      <div id="srcList"></div>
-    </div>
     <label class="chk"><input type="checkbox" id="btAuto"> <span data-t="bt.auto"></span></label>
     <p class="hint" id="btHint" data-t="bt.default" aria-live="polite"></p>
     <label class="chk"><input type="checkbox" id="hrvOn" aria-describedby="hrvHint"> <span data-t="bt.hrv"></span></label>
@@ -223,10 +212,12 @@
       <!-- the desktop app's graphics, a section of their own (the maintainer, 2026-12-14): how this computer draws, the
            moment the sky shows and the lamps along the route; the web draws as it always has and shows none of it
            (js/menu.js fillSettings) -->
-      <section class="box hidden" id="graphicsBox" aria-labelledby="hGraphics">
+      <!-- What the ride's screen shows, and in the desktop app how it draws (the maintainer, 2026-12-23: Graphics, the app's
+           alone, until then); each part on a plate of its own under its name -->
+      <section class="box" id="graphicsBox" aria-labelledby="hGraphics">
         <h2 id="hGraphics"><button class="fold" type="button" aria-expanded="true" aria-controls="fGraphics" data-fold="graphics"><span class="num">6</span><span data-t="sec.graphics"></span></button></h2>
         <div class="fold-body" id="fGraphics">
-        <div class="cols">
+        <div class="cols hidden" id="appLook">
           <div>
     <!-- per computer (quality(), js/site.js) -->
     <div class="field" id="qualityField"><label for="quality" data-t="quality.label"></label>
@@ -245,6 +236,19 @@
     <p class="hint hidden" id="skyHint" data-t="sky.together"></p>
           </div>
         </div>
+    <!-- the figures the "Nearby" table shows of each rider, four at most (js/board.js, specs/714-board-fields) -->
+    <fieldset class="sub board-fields"><legend data-t="board.fields"></legend>
+      <p class="hint" id="boardHint" data-t="board.hint"></p><p class="hint hidden" id="boardBehind" data-t="board.siteBehind"></p>
+      <div id="boardFields"></div></fieldset>
+    <!-- the figures a Strava segment's window and a lap's show, while either is on in the mode's section (js/segments.js) -->
+    <fieldset class="sub seg-fields hidden" id="segWindow"><legend data-t="seg.fields"></legend><div id="segFields"></div></fieldset>
+    <!-- where each reading comes from: in order or their average (settings.sources), of every device the member keeps,
+         connected or away, by the readings each has given (settings.gives; the maintainer, 2026-12-23) -->
+    <div class="sub srcbox hidden" id="srcBox">
+      <h3 data-t="src.title"></h3>
+      <p class="hint" data-t="src.hint"></p>
+      <div id="srcList"></div>
+    </div>
         </div>
       </section>
     </div>

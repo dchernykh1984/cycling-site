@@ -38,7 +38,7 @@ const TEXT_RU = {
     "kit.wave": "Волна",
     "sec.friends": "Совместные заезды",
     "sec.devices": "Устройства и велосипед",
-    "sec.graphics": "Графика",
+    "sec.graphics": "Внешний вид",
     "mode.raceBots": "Гонка с соперниками",
     "mode.plan": "Тренировка",
     "mode.free": "Свободная езда",

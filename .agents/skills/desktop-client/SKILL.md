@@ -1,6 +1,6 @@
 ---
 name: desktop-client
-description: The virtual ride as a desktop app (Electron, desktop/) - the web trainer's own files over app://, its sky, lights and what glows at night, its Graphics section, accounts, offline rides, device chooser, packs and releases, the rules that keep a member's token safe, and how to run, test, build, look at and release it. Read before changing desktop/ or the trainer code the app hooks into.
+description: The virtual ride as a desktop app (Electron, desktop/) - the web trainer's own files over app://, its sky, lights and what glows at night, its graphics in Appearance, accounts, offline rides, device chooser, packs and releases, the rules that keep a member's token safe, and how to run, test, build, look at and release it. Read before changing desktop/ or the trainer code the app hooks into.
 ---
 
 # The desktop client
@@ -41,9 +41,11 @@ first person held steady (`steady`: no bob, no lean, no roll, the bars still), t
 button and V in that order. A view's name in the setup page's select has about 125 px of text at 14 px (a `.field`'s
 170 px column): the steady one is "No sway" there, after "First person", and its toast says it whole.
 
-The app's own settings stand in the setup page's sixth section, Graphics (`#graphicsBox`, the maintainer, 2026-12-14),
-hidden on the web: the quality preset, the lamps along the route and the sky's date and time. A new setting of how the
-app draws goes there; the rider's headlight, switched with L in a ride, stays in the rider's section.
+The app's own settings stand first in the setup page's sixth section, Appearance (`#graphicsBox`; Graphics, the app's
+alone, until the maintainer made it the web's too, 2026-12-23), in `#appLook`, hidden on the web: the quality preset,
+the lamps along the route and the sky's date and time (2026-12-14). A new setting of how the app draws goes there; the
+rider's headlight, switched with L in a ride, stays in the rider's section. After them, on the web too, what the ride's
+screen shows, each on a plate of its own (`.sub`): the Nearby table's figures, a segment window's, "Readings".
 
 A member may watch another rider through their eyes (#715, `js/watch.js`): the camera, the HUD, the riders drawn,
 the name tags, the sounds of a place and of the tyres, the speed's blur and the watched rider's beam (on medium and
