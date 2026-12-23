@@ -31,7 +31,11 @@ const Site = {
     if (error) { const e = new Error(error); if (error === 'timeout') e.name = 'AbortError'; throw e; }
     if (copy && data && typeof data === 'object') this.copies.add(data);
     if (status === 204) return null;
-    if (status < 200 || status > 299) { const e = new Error((data && (data.detail || data.message)) || ('HTTP ' + status)); e.status = status; throw e; }
+    if (status < 200 || status > 299) {
+      // the site's words -- a validation's list of them as text, not "[object Object]" (review, #730)
+      const said = data && (data.detail || data.message);
+      const e = new Error(typeof said === 'string' ? said : said ? JSON.stringify(said) : 'HTTP ' + status); e.status = status; throw e;
+    }
     return data;
   },
   get(p) { return this.req('GET', p); },
