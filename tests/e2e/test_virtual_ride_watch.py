@@ -410,3 +410,18 @@ def test_on_a_kids_map_a_star_is_heard_as_the_rider_in_view_rides_through_it(pag
         }"""
     )
     assert heard == [0, 1, 1], heard
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_member_s_own_finish_brings_them_back_to_their_own_ride_its_result_said_there(page: Page, live_server):
+    """Review of #715, cycle 3: the member's race over at its line, its result was said over the watched rider's ride,
+    under "You are watching", and read as theirs."""
+    _riding_beside_them(page, live_server)
+    page.locator("#boardList button.row").click()
+    said = page.evaluate(
+        """() => { me.finishT = raceT || 1; finishRace();
+            return [Watch.who, $('#toast').textContent, fmtTime(me.finishT)]; }"""
+    )
+    assert said[0] is None
+    assert said[2] in said[1], said  # the member's own time said, in their own view
+    expect(page.locator("#watchBar")).to_be_hidden()
