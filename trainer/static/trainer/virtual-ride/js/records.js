@@ -182,9 +182,9 @@ const Records = {
     });
     sent
       // the ride taken, the records failing after it -- deployed a moment later -- are no failure of the ride's (review)
-      .then(res => { this.shown(res, ride, peaks); return this.pull().catch(() => {}); })
+      .then(res => { if (this.showing(body.client_id)) this.shown(res, ride, peaks); return this.pull().catch(() => {}); })
       .then(() => { if (phase === 'menu') renderMenu(); })
-      .catch(e => this.notSaved(e));
+      .catch(e => { if (this.showing(body.client_id)) this.notSaved(e); });
   },
   // the ride's results once the site took it: the records it set, its FTP test, its way to Strava and intervals.icu
   shown(res, ride, peaks) {
@@ -239,6 +239,9 @@ const Records = {
   },
   // the results' ride reached the site from another page of this browser: said so, its button gone
   saySent() { const box = $('#resRec'); box.innerHTML = '<p><b>' + t('rec.sentNow') + '</b></p>'; box.classList.remove('hidden'); },
+  // whether the results on screen are this ride's at this moment: an answer for one before, come late -- a first try
+  // or a round out as the next ride ended --, writes nothing into another's (review, cycle 3)
+  showing(id) { return !!this.onScreen && this.onScreen.id === id && (phase === 'done' || !!(me && me.cooling)); },
   async sendWaiting(now = false) {
     if (window.desktop || !this.synced || !this.me) return;
     // "Send again" while a round is out: a round of its own after it -- the one out may not hold this ride, its first
@@ -260,26 +263,27 @@ const Records = {
     try {
       const same = await this.stillMe();
       if (same !== true) { // another member, or none, or the site away: kept for this one
-        if (shown && waiting.some(b => b.client_id === shown.id) && (phase === 'done' || (me && me.cooling))) {
+        const here = waiting.find(b => this.showing(b.client_id));
+        if (here) {
           const e = same === false ? { status: 401 } : this.meError;
-          this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !this.isUnkept(shown.id) }));
+          this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !this.isUnkept(here.client_id) }));
         }
         return;
       }
       for (const body of waiting) {
-        const mine = shown && shown.id === body.client_id && (phase === 'done' || (me && me.cooling));
+        const mine = () => this.showing(body.client_id); // asked as each answer comes
         try {
           const res = await sendRide(body);
           Unsent.drop(uid, body.client_id); sent++; this.letGo(body.client_id);
-          if (mine) { this.shown(res, shown.ride, shown.peaks); const box = $('#resRec'); box.insertAdjacentHTML('afterbegin', '<p><b>' + t('rec.sentNow') + '</b></p>'); box.classList.remove('hidden'); }
+          if (mine()) { this.shown(res, this.onScreen.ride, this.onScreen.peaks); const box = $('#resRec'); box.insertAdjacentHTML('afterbegin', '<p><b>' + t('rec.sentNow') + '</b></p>'); box.classList.remove('hidden'); }
         } catch (e) {
           if (refusedForGood(e)) {
             // listed refused before it is let go: another page, told it went, looks for its refusal first
             Unsent.refuse(uid, body, e.message); Unsent.drop(uid, body.client_id); this.letGo(body.client_id); refused++;
-            if (mine) this.notSaved(e);
+            if (mine()) this.notSaved(e);
             continue;
           }
-          if (mine) this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !this.isUnkept(body.client_id) }));
+          if (mine()) this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !this.isUnkept(body.client_id) }));
           // offline, or signed out: the rest wait as well; one the site could not take now -- a 5xx for that ride alone
           // -- keeps no other back, as the desktop app's rides (review, cycle 1)
           if (!e.status || e.status === 401) break;
