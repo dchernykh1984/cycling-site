@@ -18,7 +18,6 @@ from event_photos import index as index_module
 from event_photos.dropbox import DropboxError, get_adapter, open_url
 from event_photos.models import (
     FILE_URL_MAX_LENGTH,
-    THUMBNAIL_LIMIT_BYTES,
     BibObservation,
     DeclaredBib,
     ExternalAlbum,
@@ -263,15 +262,16 @@ def _bib_album(competition_id, bibs, registration=None) -> QuerySet:
 
 def registration_summary(registration) -> dict:
     """What a registration's photo card shows: its bibs, my counts, a cover from my own photos,
-    and a state while there is nothing to show yet. Database only -- no call to Dropbox."""
-    bibs = registration_bibs(registration)
-    conflict = IssuedBib.objects.filter(registration=registration, state=IssuedBib.State.CONFLICT).exists()
-    summary = _album_summary(registration_photos(registration), registration.competition_id)
-    if conflict and not bibs:
+    and a state while there is nothing to show yet. Database only -- no call to Dropbox. The bibs and the photos are
+    read once each: a coach's cabinet draws a card for every entry of everybody they look after."""
+    issued = list(IssuedBib.objects.filter(registration=registration).values_list("bib", "state"))
+    bibs = [bib for bib, state in issued if state != IssuedBib.State.CONFLICT]
+    summary = _album_summary(_bib_album(registration.competition_id, bibs, registration), registration.competition_id)
+    if issued and not bibs:
         state = "conflict"
     elif not bibs:
         state = "no-bib"
-    elif IssuedBib.objects.filter(registration=registration, state=IssuedBib.State.REVIEW).exists():
+    elif any(state == IssuedBib.State.REVIEW for _bib, state in issued):
         state = "review"
     elif summary["indexing"]:
         state = "indexing"
@@ -281,21 +281,17 @@ def registration_summary(registration) -> dict:
 
 
 def _album_summary(photos, competition_id) -> dict:
-    """A personal album's counts, a cover from its confirmed photos that can be thumbnailed, and
+    """A personal album's counts, its photos' ids, a cover from its confirmed photos that can be thumbnailed, and
     whether the event's albums are still being indexed."""
-    count = photos.count()
-    confirmed = photos.filter(confirmed=True).count() if count else 0
+    mine = list(photos.select_related("album"))
+    confirmed = [photo for photo in mine if photo.confirmed]
     albums = ExternalAlbum.objects.filter(competition_id=competition_id, is_hidden=False)
     return {
-        "count": count,
-        "confirmed": confirmed,
-        "to_check": count - confirmed,
-        "cover": photos.filter(confirmed=True)  # type: ignore[misc]  # annotated
-        .filter(~Q(preview_path="") | Q(original_bytes__lte=THUMBNAIL_LIMIT_BYTES))
-        .select_related("album")
-        .first()
-        if count
-        else None,
+        "count": len(mine),
+        "photo_ids": [photo.pk for photo in mine],
+        "confirmed": len(confirmed),
+        "to_check": len(mine) - len(confirmed),
+        "cover": next((photo for photo in confirmed if not photo.needs_preview), None),
         "indexing": any(not a.inventory_complete or a.processed_count < a.photo_count for a in albums),
     }
 
