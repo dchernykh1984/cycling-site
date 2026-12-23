@@ -64,8 +64,9 @@ button{cursor:pointer}
 .field select,.field input{width:100%}
 /* WebKit -- Safari, and every browser on an iPhone -- draws a dropdown its own way, whatever the look above says:
    unpadded and 22 px tall, under the 24 a click needs and the 44 a finger does. There it takes the look above, its
-   arrow ours; Chromium and Firefox, the desktop app's among them, keep their own arrow */
-@supports (font: -apple-system-body){
+   arrow ours; Chromium and Firefox, the desktop app's among them, keep their own arrow. Hanging punctuation is
+   WebKit's alone, Linux's -- the one CI runs -- included, where the Apple system font is not (review) */
+@supports (hanging-punctuation: first){
   :is(.field, .board-field, .mp-field, .mp-create, .mp-when) select{-webkit-appearance:none;appearance:none;padding-right:28px;background-repeat:no-repeat;background-position:right 10px center;background-size:12px 8px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b97a5' stroke-width='1.6'/%3E%3C/svg%3E")}
 }
 /* one put out of use -- a figure's average while the figure is not shown -- says so, as a button out of use does */
