@@ -140,13 +140,14 @@ function watchedHUD(inp) {
   $('#vPower').textContent = Math.round(b.P || 0); $('#uPower').textContent = t('u.w');
   $('#vCad').textContent = b.cad == null ? '—' : Math.round(b.cad);
   const hr = b.hrNow != null ? Math.round(b.hrNow) : null, hb = $('#hrBox'), z = hr != null ? h.hr_zone : null;
-  hb.classList.toggle('hidden', hr == null);
+  hb.classList.toggle('hidden', hr == null && !h.hr_strap); // kept, a dash, while a strap is on and silent
   $('#vHR').textContent = hr != null ? hr : '—';
   if (z) { $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
   else { $('#uHR').textContent = t('u.bpm'); hb.style.removeProperty('--zone'); }
   const g = h.gear, gb = $('#gearBox');
   gb.classList.toggle('hidden', !g);
-  if (g) { boardText($('#vGear'), (g[0] || '–') + '×' + (g[2] || '–')); boardText($('#uGear'), g[1] && g[3] ? g[1] + '×' + g[3] : ''); }
+  // as js/gears.js gearText says it: a dash while the shifter tells neither side
+  if (g) { boardText($('#vGear'), g[0] || g[2] ? (g[0] || '–') + '×' + (g[2] || '–') : '—'); boardText($('#uGear'), g[1] && g[3] ? g[1] + '×' + g[3] : ''); }
   // the lock shut while their trainer holds a power, coloured by how it keeps it, the power held under the plate in a
   // ride -- a workout's is its step's target, on its own plate (js/lock.js renderLock) --, its steps not to be pressed
   const plate = $('#vPower').closest('.pbox'), held = h.lock_w;

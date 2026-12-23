@@ -731,3 +731,22 @@ def test_the_page_names_the_rider_it_watches_for_their_hud_alone(page: Page, liv
     assert page.evaluate(sent) is None
     page.locator("#boardList button.row").click()
     assert page.evaluate(sent) == 5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_watched_rider_s_pulse_and_gear_plates_stay_while_their_strap_and_shifter_are_silent(
+    page: Page, live_server
+):
+    """Review of #715, cycle 5: the plates came and went with every dropout of the watched rider's strap, all the plates
+    moving, where one's own HUD keeps the plate with a dash while the strap is on (2026-12-05); so the gear's."""
+    _watching_boris_with(page, live_server, {**_HUD, "hr_strap": True, "gear": [0, 0, 0, 0]})
+    page.evaluate(_OTHERS, {"heart_rate_bpm": None, "watch": {**_HUD, "hr_strap": True, "gear": [0, 0, 0, 0]}})
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(page.locator("#hrBox")).to_be_visible()
+    expect(page.locator("#vHR")).to_have_text("\N{EM DASH}")
+    expect(page.locator("#gearBox")).to_be_visible()
+    expect(page.locator("#vGear")).to_have_text("\N{EM DASH}")
+    # no strap on them at all: no plate
+    page.evaluate(_OTHERS, {"heart_rate_bpm": None, "watch": {**_HUD, "hr_strap": False}})
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(page.locator("#hrBox")).to_be_hidden()

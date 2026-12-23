@@ -140,14 +140,17 @@ function hudSent() {
   const st = me.stats, hr = Sensors.hr();
   return {
     ride_s: sentTenth(raceT, 7 * 86400), gain_m: sentInt(st.gain || 0, 100000), hr_zone: hr ? hrZone(hr) : null,
+    hr_strap: Sensors.reading('hr') != null, // its plate kept while a strap is on, as one's own (js/hud.js)
     gear: gearSent(), lock_w: PowerLock.holding ? sentInt(PowerLock.held(), 3000) : null,
     avg_w: st.t > 10 ? sentInt(st.sumP / st.t, 3000) : null, plan: rideMode === 'plan' && Work.active ? planSent() : null
   };
 }
 // the gear ridden, as the HUD says it: a shifter's, or the page's own where the trainer rides by its gears -- [front,
-// its teeth, rear, its teeth] on the rider's own bike, 0 for what is unknown; none else
+// its teeth, rear, its teeth] on the rider's own bike, 0 for what is unknown, all of it while a shifter tells none yet
+// (its plate a dash, as one's own: review); none else
 function gearSent() {
-  const g = shifterTells() ? gearOfPoint() : Sensors.mode() === 'cadence' ? [gearF, gearTeeth(gearF, gearR)[0], gearR, gearTeeth(gearF, gearR)[1]] : null;
+  const own = () => [gearF, gearTeeth(gearF, gearR)[0], gearR, gearTeeth(gearF, gearR)[1]];
+  const g = shifterTells() ? gearOfPoint() : Sensors.mode() === 'cadence' ? own() : shifterGear() ? [0, 0, 0, 0] : null;
   return g && g.map(x => sentInt(x || 0, 99));
 }
 // the workout's step under way and the dozen steps around it (js/workout.js drawPlan), each step with what its plate and
