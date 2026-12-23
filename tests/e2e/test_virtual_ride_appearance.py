@@ -356,3 +356,21 @@ def test_every_width_shows_each_device_s_whole_name_and_a_device_going_moves_no_
     for width in _WIDTHS:
         away = _fit_at(page, width)
         assert (away["wrap"], away["rows"]) == (here[width]["wrap"], here[width]["rows"]), (width, away, here[width])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_checkpoints_boxes_are_the_setup_s_own_as_on_every_other_plate(page: Page, live_server):
+    """(the maintainer, 2026-12-23) on plates of one kind the checkpoints' boxes were a group ride window's, 22 px, the
+    Nearby table's and the rest of the setup's the page's own."""
+    from tests.e2e.test_virtual_ride_points import _choose
+
+    _trainer_in_its_menu(page, live_server, lang="en")
+    _choose(page, "center", at="point", point="almaty-museum-of-arts")
+    expect(page.locator("#routeControls")).to_be_visible()
+    box = """e => { const c = getComputedStyle(e), l = getComputedStyle(e.closest('label'));
+      return [Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height), l.fontSize,
+              l.minHeight].join(' '); }"""
+    page.evaluate("renderBoardFields()")
+    assert page.locator("#routeControlList input").first.evaluate(box) == page.locator(
+        "#boardFields input"
+    ).first.evaluate(box)
