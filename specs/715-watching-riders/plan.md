@@ -38,7 +38,7 @@ Playwright (`tests/e2e/`). One migration: `LiveRider.watch`, a JSON field (0048)
 - `api/endpoints/virtual_ride.py`: `RiderOut.watchable: bool = False`, set in `presence` from `watchable_by`; the
   grey riders (`_away_out`) keep false. `Watched` (with `WatchedPlan`, `WatchedStep`): the rider's HUD --
   `PresenceIn.watch`, dropped by a wrap validator where it is out of bounds so the presence still counts, and
-  `RiderOut.watch`.
+  `RiderOut.watch`, given for the rider `PresenceIn.watching` names alone.
 - `trainer/models.py`: `LiveRider.watch` (JSON, null), migration 0048.
 - `trainer/live.py`: `figures_for(reader, rider, events, may_watch)` -- #714's one rule for a rider's figures -- adds
   the HUD for a reader who may watch, the pulse's zone only where the pulse goes.
