@@ -62,8 +62,9 @@ const sendRide = async body => {
   if (!res || !res.ride) throw Object.assign(new Error('HTTP 200'), { status: 502 });
   return res;
 };
-// how long the site is waited for to say whom it takes the page's calls for (Records.stillMe)
-const STILL_ME_MS = 10000;
+// how long the site is waited for to say whom it takes the page's calls for (Records.stillMe); how long a page whose
+// site did not say who rides as it opened waits to ask again (Records.connect)
+const STILL_ME_MS = 10000, RECONNECT_MS = 30000;
 // a ride of this member's another page of the browser sent or refused while these results say it is not on the site:
 // they say what came of it (review, cycle 2)
 addEventListener('storage', e => {
@@ -94,8 +95,16 @@ const Records = {
     renderStravaNote(); renderIntervalsNote(); renderSegState(); renderBoardBehind();
   },
   async connect() {
+    let me;
+    try { me = await Site.get('/me'); } catch (e) {
+      // the site away as the page opened -- deployed between the page and this call, the network down --: the member
+      // asked for again in a while, so they are known and their ride kept and sent (review, cycle 2)
+      // shortcut: the devices started as no one's (known runs once) stay as they are when the member comes; start them
+      // anew if a page ever opens on another member's browser in a deploy's minute
+      this.me = null; this.known(); renderBoardBehind(); setTimeout(() => this.connect().then(mpInit), RECONNECT_MS); return;
+    }
     try {
-      const me = await Site.get('/me'); this.me = me; this.loginUrl = langPath(me.login_url || ''); renderBoardBehind();
+      this.me = me; this.loginUrl = langPath(me.login_url || ''); renderBoardBehind();
       this.known(me.authenticated ? me.user_id : null);
       if (!me.authenticated) { loadPlanLists(); return; } // a guest's: the ready workouts alone (Training, decision 58)
       this.synced = true; this.accountUrl = langPath(me.profile_url || ''); this.trainingUrl = langPath(me.training_url || ''); renderStravaNote(); renderIntervalsNote(); renderSegState(); loadPlanLists();

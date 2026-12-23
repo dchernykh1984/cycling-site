@@ -401,3 +401,17 @@ def test_dropping_one_kept_ride_never_takes_another_with_it(page: Page, live_ser
         }"""
     )
     assert left == ["ride-b-0002"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_page_whose_site_did_not_say_who_rides_as_it_opened_asks_again(page: Page, live_server):
+    # deployed between the page and its first call: it rode as no one for good, its ride neither kept nor sent (review)
+    page.add_init_script(  # half a minute, at once
+        "(() => { const wait = window.setTimeout;"
+        " window.setTimeout = (f, ms, ...rest) => wait(f, ms === 30000 ? 300 : ms, ...rest); })()"
+    )
+    page.route("**/api/v1/virtual-ride/me", lambda route: route.fulfill(status=502, body="Bad Gateway"))
+    _trainer_in_its_menu(page, live_server)
+    assert page.evaluate("Records.me") is None
+    page.unroute("**/api/v1/virtual-ride/me")  # the site back
+    page.wait_for_function("Records.me !== null", polling=100, timeout=10000)
