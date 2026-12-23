@@ -182,7 +182,8 @@ a control, and the site says `watchable: false` of everyone.
 
 - Issue #714 (another pull request) adds W/kg and, to some, the heart rate to `/presence`; once it is merged this
   pull request is rebased on it and shows them while watching.
-- A workout sees nobody on `main`: a group workout (#723) makes the table there, and FR-006 already hides the
-  workout's own target and steps while watching; whether a coach should see the watched rider's step is #714's open
-  question, for later.
+- A workout together (#723, merged) rides the road as a ride together does: its host -- the coach who gathered it --
+  watches its riders as a ride's host does (`tests/test_virtual_ride_watch.py`). While watching, the watcher's own
+  workout's target and steps are put away (FR-006); whether a coach should see the watched rider's step, and whether
+  the watcher's own step cues should be said over the watched ride, are open questions for the maintainer.
 - No key goes back to one's own view: watching begins with a click, and the button sits where the pointer is.
