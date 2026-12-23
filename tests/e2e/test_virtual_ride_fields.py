@@ -8,8 +8,8 @@ from playwright.sync_api import Page
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_sources import TRAINER_AND_METER, _with
 
-# every part of the setup and its windows shown -- the desktop app's Graphics section too, drawn by the same rules --,
-# then each field's look and height, and whether a finger taps here
+# every part of the setup and its windows shown -- the desktop app's own graphics in Appearance too, drawn by the same
+# rules --, then each field's look and height, and whether a finger taps here
 _FIELDS = """() => {
   document.querySelectorAll('.hidden').forEach(e => { if (!e.closest('#hud')) e.classList.remove('hidden'); });
   const kinds = 'select, input:not([type=checkbox]):not([type=radio]):not([type=range])'

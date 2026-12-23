@@ -7,9 +7,9 @@ answers to its four questions).
 
 ## User scenarios
 
-1. A rider opens the setup's section 2 "Mode", ticks "W/kg" and "Heart rate" in the frame "What the Nearby table
-   shows", leaves "Power" and "Time gap" ticked, and rides: the table has four columns in the figures' order, the units
-   in a header row, numbers in the cells.
+1. A rider opens the setup's section 2 "Mode" (section 6 "Appearance" since 2026-12-23), ticks "W/kg" and "Heart rate"
+   in the frame "What the Nearby table shows", leaves "Power" and "Time gap" ticked, and rides: the table has four
+   columns in the figures' order, the units in a header row, numbers in the cells.
 2. Where the table is narrow -- a window 760 px wide or less, a desktop under 1280 px -- the same rider sees the first
    three of the four ticked, in the figures' order (a tablet held upright, 768 px and more, shows all four); a phone
    shows no table, as before (the maintainer, 2026-12-23).
@@ -27,11 +27,12 @@ answers to its four questions).
   9 heart rate (bpm, averaged), 10 ridden (km), 11 to the finish (km, only where the ride has a finish), 12 place (a
   race), 13 bib (a race with protocols). A figure a rider has none of shows a dash: a bot's cadence and heart rate, a
   free ride's place and finish.
-- **FR-714-002**: The choice is made in section 2 "Mode", in a frame "What the Nearby table shows", drawn as "What the
-  segment window shows" is: a checkbox a figure, and beside each averaged one a list "Now" (the default), "Average
-  over 3 s", "Average over 10 s", "Average over 30 s" -- the words and choices of "Show" in the Devices block
-  (`AVG_CHOICES`, `js/bluetooth.js`). The frame shows in every mode, a workout too (a group workout has riders nearby,
-  answer 4 of 2026-12-23).
+- **FR-714-002**: The choice is made in section 2 "Mode" (in Appearance, on a plate of its own, since the maintainer
+  moved it, 2026-12-23), in a frame "What the Nearby table shows", drawn as "What the segment window shows" is: a
+  checkbox a figure, and beside each averaged one a list "Now" (the default), "Average over 3 s", "Average over 10 s",
+  "Average over 30 s" -- the words and choices of "Show" in Readings, the Devices block's until 2026-12-23
+  (`AVG_CHOICES`, `js/bluetooth.js`). The
+  frame shows in every mode, a workout too (a group workout has riders nearby, answer 4 of 2026-12-23).
 - **FR-714-003**: At most four figures are ticked; with four, the others cannot be ticked until one is unticked, and
   the last one ticked stays. Where the table has no room for four -- the page's narrow layout (760 px and less, a screen
   held sideways) and a desktop under 1280 px, its table kept off the plates in the middle -- it shows the first three
