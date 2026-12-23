@@ -344,7 +344,13 @@ the names in `maps/` and `data/`, the formats from its language and locale (`LAN
 rather than from the translation catalogues: an exception to FR-SHL-006 that keeps the page standing on its own, apart
 from the site's templates. A route name the page sends with a saved ride or a group race is in the
 language the page spoke then; the page itself shows the routes it knows in its current language,
-the profile shows the stored name. A member's page records the ride's track, a point a second, each at the real time
+the profile shows the stored name. The site out of reach -- the internet gone, the site deployed (issue #730): a
+ride rides on, and the ride screen says after 10 s without an answer that there is no connection, until its
+first; a page the site refused (401, 403) asks it again in 30 s; a ride the site did not take as it ended is kept
+in the browser under its member (`virtual-ride:unsent:<id>`) and sent by itself, never twice (its client id) --
+with the site's answers to the page, as the page opens, or by the results' "Send again" -- its results saying
+why and the history "not sent to the site yet"; one the browser could not keep says not to close the page, and
+closing it asks first (`tests/e2e/test_virtual_ride_unsent.py`, `test_virtual_ride_hidden.py`). A member's page records the ride's track, a point a second, each at the real time
 it was ridden -- its pauses in, so a pause is a stop in it, the ride's own time leaving them out; on a pause nothing is
 ridden or written, and the plates still show what the devices read, the demo alone standing with the ride (the
 maintainer, 2026-12-12); a rider who stops is a cadence of 0 in the ride's files where its cranks were read at all,
