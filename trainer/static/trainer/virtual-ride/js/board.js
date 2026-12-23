@@ -56,6 +56,15 @@ function readBoardFields() {
   settings.board = { fields, avg };
 }
 
+// the room the table takes at the right edge, measured -- its width and the 12 px either side of it, none while it is
+// hidden: the line said over the road keeps clear of it by this (virtual-ride.css --board-room), whatever its columns,
+// words and layout make of its width (review, #714: six rules carrying copies of its width rule drifted from it)
+function boardRoom() {
+  const w = $('#board').getBoundingClientRect().width;
+  $('#hud').style.setProperty('--board-room', w ? Math.ceil(w) + 24 + 'px' : '0px');
+}
+if (window.ResizeObserver) new ResizeObserver(boardRoom).observe($('#board'));
+
 // a rider's figures now: the rider's own from their devices, a member's as their page sent them, a bot's from its ride
 // (it has no cadence nor pulse); a finished rider rides no power. The rider's own W/kg is the one their page sends
 // (js/group-ride.js mpWkg), so they see what the others see (review)
