@@ -150,8 +150,8 @@ class WhoIsRidingTests(MemberClientMixin, TestCase):
 
     def test_the_desktop_app_is_told_what_the_site_offers_it_signed_in_or_not(self):
         # an app newer than its site hides what the site does not take yet (issue #618); Training's reads (issue #712),
-        # a workout together (#723)
-        offered = ["gather", "open", "training", "workout_together"]
+        # a workout together (#723), the riders table's figures of others (#714)
+        offered = ["gather", "open", "training", "workout_together", "nearby_figures"]
         self.assertEqual(self.client.get(f"{API}/me").json()["features"], offered)
         self.assertEqual(self.member(_user("anna")).get(f"{API}/me").json()["features"], offered)
 

@@ -50,4 +50,8 @@ TRAINING = "training"
 # (specs/723-group-workouts): its page offers it only once its site names it
 WORKOUT_TOGETHER = "workout_together"
 
-APP_FEATURES = (GATHER, OPEN, TRAINING, WORKOUT_TOGETHER)
+# the riders table's figures of others -- W/kg, heart rate, metres ridden (specs/714-board-fields): an app newer than
+# its site shows dashes for them until the site's next update, and its setup says so
+NEARBY_FIGURES = "nearby_figures"
+
+APP_FEATURES = (GATHER, OPEN, TRAINING, WORKOUT_TOGETHER, NEARBY_FIGURES)

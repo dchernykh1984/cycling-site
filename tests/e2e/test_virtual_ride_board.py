@@ -598,3 +598,19 @@ def test_a_screen_reader_hears_each_figure_with_its_unit(page: Page, live_server
     text, cells, widths = read
     assert f"Power {cells[0]} W" in text and f"Time gap {cells[1]} s" in text, read
     assert len(widths) == 1 and widths[0] <= 1, read
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_app_newer_than_its_site_says_others_new_figures_come_with_its_update(page: Page, live_server):
+    # FR-DSK-007 (review): released at the merge, the app meets a site of the night before, which sends no W/kg, pulse
+    # nor metres of other riders: the setup says so until the site names the feature; a web page never says it
+    _trainer_in_its_menu(page, live_server)
+    hidden = "() => { renderBoardFields(); return $('#boardBehind').classList.contains('hidden'); }"
+    assert page.evaluate(hidden)
+    page.evaluate(
+        "() => { window.desktop = {}; Records.me = Object.assign({}, Records.me, { features: ['gather'] }); }"
+    )
+    assert not page.evaluate(hidden)
+    assert page.evaluate("$('#boardBehind').textContent") == page.evaluate("t('board.siteBehind')")
+    page.evaluate("() => Records.me.features.push('nearby_figures')")
+    assert page.evaluate(hidden)
