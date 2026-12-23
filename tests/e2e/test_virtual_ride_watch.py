@@ -476,3 +476,37 @@ def test_the_member_s_own_lap_and_checkpoint_are_neither_said_nor_heard_over_ano
     )
     assert told[0] == [], told
     assert told[1] == "", told
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_press_let_go_off_the_table_leaves_no_focus_for_space_and_a_cancelled_one_watches_nobody(
+    page: Page, live_server
+):
+    """Review of #715, cycle 4: a press let go off the table left the row in focus, and Space -- the pause -- pressed
+    it, watching its rider; a touch the browser took for a pan kept its press, and a later letting go watched its
+    rider."""
+    _riding_beside_them(page, live_server)
+    row = page.locator("#boardList button.row").bounding_box()
+    assert row is not None
+    page.mouse.move(row["x"] + row["width"] / 2, row["y"] + row["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(640, 420)
+    page.mouse.up()
+    assert page.evaluate("[Watch.who, !!document.activeElement.closest('#boardList')]") == [None, False]
+    page.keyboard.press(" ")
+    assert page.evaluate("Watch.who") is None
+    expect(page.locator("#pauseM")).to_be_visible()
+    page.keyboard.press(" ")  # the ride on again
+    # a touch cancelled, then a letting go over the table that no press began
+    watched = page.evaluate(
+        """() => {
+            const b = document.querySelector('#boardList button.row'), r = b.getBoundingClientRect();
+            const at = { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0,
+                pointerType: 'touch' };
+            b.dispatchEvent(new PointerEvent('pointerdown', at));
+            b.dispatchEvent(new PointerEvent('pointercancel', at));
+            document.body.dispatchEvent(new PointerEvent('pointerup', at));
+            return Watch.who;
+        }"""
+    )
+    assert watched is None
