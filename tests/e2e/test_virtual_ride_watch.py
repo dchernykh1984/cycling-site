@@ -900,3 +900,33 @@ def test_a_press_waiting_for_the_site_shows_its_row_taken_and_a_second_press_wai
     page.wait_for_function("!!Watch.who", polling=50)
     page.evaluate("drawFrame(100); drawFrame(100)")
     assert page.locator("#boardList button.row.asked").count() == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_press_while_a_call_is_out_names_the_rider_in_the_next_call_at_once(page: Page, live_server):
+    """Review of #715, cycle 7: a press while a call was on its way (a third of presses at a call a second) had no
+    test -- that call's answer starts nothing, the next goes at once naming the rider."""
+    _riding_beside_them(page, live_server)
+    page.evaluate(_SITE, _HUD)
+    page.evaluate("() => { mpPoll(); }")  # a call out, naming nobody
+    page.wait_for_function("calls.length === 1 && MP.busy", polling=50)
+    page.locator("#boardList button.row[data-uid='5']").click()
+    page.evaluate("answer()")
+    page.wait_for_function("calls.length === 2", polling=50)
+    assert page.evaluate("[calls, Watch.who]") == [[None, 5], None]
+    page.evaluate("answer()")
+    page.wait_for_function("!!Watch.who", polling=50)
+    assert page.evaluate("Watch.who.uid") == 5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_press_by_the_keyboard_waits_for_the_answer_and_leads_the_focus_to_back_to_me(page: Page, live_server):
+    """Review of #715, cycle 7: the focus on to "Back to me" once the site answers had no test with a site there."""
+    _riding_beside_them(page, live_server)
+    page.evaluate(_SITE, _HUD)
+    page.locator("#boardList button.row[data-uid='5']").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_function("calls.length === 1", polling=50)
+    page.evaluate("answer()")
+    page.wait_for_function("!!Watch.who", polling=50)
+    assert page.evaluate("document.activeElement.id") == "watchBack"
