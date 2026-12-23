@@ -20,6 +20,7 @@ NIGHT = datetime(2026, 11, 19, 21, 7, tzinfo=UTC)
 CI = (".github/workflows/ci.yml", "CI")
 DROPBOX = (".github/workflows/dropbox-integration.yml", "Dropbox Integration")
 RELEASE = (".github/workflows/desktop-release.yml", "Desktop release")
+PACKS = (".github/workflows/desktop-packs.yml", "Desktop packs")
 
 
 def ran(workflow, conclusion="success"):
@@ -137,13 +138,15 @@ def test_a_skipped_check_counts_as_green():
     assert site.deployed == [(HOOK, MAIN)]
 
 
-def test_the_desktop_app_s_release_holds_no_deploy_of_the_site():
-    # its Mac build waiting for a runner in vain left main red for a deploy it puts nothing on (2026-12-23)
-    for release in (ran(RELEASE, "failure"), ran(RELEASE, "cancelled"), ran(RELEASE, None)):
-        site = Site(runs=[[ran(CI), ran(DROPBOX), release]])
-        assert site.run() == 0
-        # deployed at once: main's runs read once, a release still running not waited for (review, cycle 1)
-        assert (site.deployed, site.asked) == ([(HOOK, MAIN)], 1)
+def test_the_desktop_app_s_release_and_packs_hold_no_deploy_of_the_site():
+    # the release's Mac build waiting for a runner in vain left main red for a deploy it puts nothing on, nor do the
+    # app's packs (2026-12-23)
+    for app in (RELEASE, PACKS):
+        for release in (ran(app, "failure"), ran(app, "cancelled"), ran(app, None)):
+            site = Site(runs=[[ran(CI), ran(DROPBOX), release]])
+            assert site.run() == 0
+            # deployed at once: main's runs read once, a release still running not waited for (review, cycle 1)
+            assert (site.deployed, site.asked) == ([(HOOK, MAIN)], 1)
 
 
 def test_every_workflow_left_out_of_the_deploy_s_checks_is_one_of_the_repository_s():
