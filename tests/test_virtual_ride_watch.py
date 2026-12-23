@@ -13,6 +13,7 @@ from calendar_app.models import Competition
 from locations.models import Location
 from tests.test_virtual_ride_api import API, MemberClientMixin, _user
 from tests.test_virtual_ride_app_tokens import _token
+from trainer import protocol
 from trainer.models import GroupRide
 
 RIDE = {"status": "ride", "route": "center", "distance_m": 100, "speed_ms": 8}
@@ -100,6 +101,21 @@ class WatchingTests(MemberClientMixin, TestCase):
         self.assertEqual(answer.status_code, 200)
         seen = {r["user_id"]: r["watchable"] for r in answer.json()["riders"]}
         self.assertEqual(seen, {self.rider.pk: False, self.free.pk: False})
+
+    def test_a_workout_together_s_host_watches_its_riders_as_a_coach_would(self):
+        """A workout together rides the road as a ride together does (specs/723-group-workouts): its host -- the coach
+        who gathered it -- watches its riders, each on their own workout (tmp tasks: the coach watching them)."""
+        coach, trainee = _user("coach"), _user("trainee")
+        workout = GroupRide.objects.create(
+            route="center", host=coach, start_at=timezone.now() - timedelta(minutes=1), kind=GroupRide.Kind.PLAN
+        )
+        for member in (coach, trainee):
+            workout.memberships.create(user=member)
+        knows = f"/presence?protocol={protocol.CURRENT}"
+        state = {**RIDE, "mode": "plan", "group_id": workout.pk}
+        self.assertEqual(self.post(self.member(trainee), knows, state).status_code, 200)
+        riders = self.post(self.member(coach), knows, state).json()["riders"]
+        self.assertEqual({r["user_id"]: r["watchable"] for r in riders}[trainee.pk], True)
 
     def test_a_ride_s_rider_whose_page_went_off_is_never_watched(self):
         self.ride.memberships.filter(user=self.rider).update(seen_at=timezone.now(), distance_m=100)
