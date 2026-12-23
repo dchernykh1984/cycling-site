@@ -135,3 +135,28 @@ def test_the_results_say_why_a_ride_is_not_on_the_site(page: Page, live_server):
     page.context.set_offline(True)
     assert page.evaluate("whyUnsent(new TypeError('Failed to fetch'))") == page.evaluate("t('rec.whyOffline')")
     page.context.set_offline(False)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_ride_the_browser_cannot_keep_stays_in_the_page_till_it_is_sent(page: Page, live_server):
+    # one slot: a second ride the browser could not keep took the first one's place, its only copy (review, cycle 1)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE)
+    page.evaluate(
+        """() => { const put = Storage.prototype.setItem;  // the browser's storage full
+            Storage.prototype.setItem = function (k, v) {
+                if (k.includes('unsent')) throw new Error('QuotaExceededError');
+                return put.call(this, k, v);
+            }; }"""
+    )
+    for _ride in range(2):
+        _riding(page)
+        page.click("#btnPause")
+        page.click("#btnFinish")
+        expect(page.locator("#btnSendAgain")).to_be_visible()
+        page.evaluate("() => startMenu()")
+    two = page.evaluate("window.rides")
+    assert len(set(two)) == 2 and page.evaluate("Records.unkept.map(b => b.client_id)") == two
+    page.evaluate("() => { window.answer = 'ok'; Records.sendWaiting(true); }")
+    page.wait_for_function("Records.unkept.length === 0", polling=100)
+    assert sorted(page.evaluate("window.rides")[2:]) == sorted(two)
