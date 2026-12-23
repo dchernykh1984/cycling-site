@@ -14,6 +14,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
+from django.utils.functional import cached_property
 from django.utils.translation import gettext
 
 from accounts.models import User
@@ -1319,11 +1320,16 @@ class ApiTests(RepeatTestCase):
 class VirtualRideRepeatTests(RepeatTestCase):
     """An event tied to a virtual ride is repeated on the virtual ride page, with a ride of its own (decision 14)."""
 
+    @cached_property
+    def _start(self):
+        """One start for every ride of a test: a start counts to the minute (``repeat.same_day``), and where the minute
+        turned between two rides, the second copy was another event, not the one refused (CI, 2026-12-23)."""
+        return timezone.now() + datetime.timedelta(days=2)
+
     def _ride(self, host, kind="race"):
         from trainer.models import GroupRide
 
-        start = timezone.now() + datetime.timedelta(days=2)
-        return GroupRide.objects.create(route="oldtown", host=host, kind=kind, start_at=start)
+        return GroupRide.objects.create(route="oldtown", host=host, kind=kind, start_at=self._start)
 
     def _ride_event(self, author=None, **fields):
         author = author or self.organizer
