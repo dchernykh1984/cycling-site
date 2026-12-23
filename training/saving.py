@@ -11,7 +11,7 @@ import datetime
 from trainer.models import VirtualRide
 
 from . import dedup, ftp
-from .models import ReadyWorkout, Workout
+from .models import FtpValue, ReadyWorkout, Workout
 
 #: the effort whose heart rate gives the threshold (FR-712-043): the track's points come one a second
 PEAK_HR_SECONDS = 1200
@@ -65,19 +65,35 @@ def after_save(ride: VirtualRide, group_rule: str = "") -> dict:
     ``group_rule``: the test rule of a workout together's one workout for all, as gathered -- a creator's own test
     counts for the riders it is not linked to (specs/723-group-workouts)."""
     dedup.site_ride_saved(ride)
-    test: dict | None = None
-    rule = (
-        (ride.workout.test_rule if ride.workout else "")
-        or (ride.ready_workout.test_rule if ride.ready_workout else "")
-        or group_rule
-    )
+    rule = _test_rule(ride, group_rule)
     measured = ride.power_source == VirtualRide.PowerSource.MEASURED
-    if rule:
-        value = ftp.test_ridden(ride.user, ride, rule) if measured else None
-        # none: the test was ridden on estimated power or in demo mode (the power source says which), or gave no result
-        why = None if value else (ride.power_source if not measured else "no_result")
-        test = {"watts": value.watts if value else None, "proposed": bool(value and value.proposed), "why": why}
+    test = _test_came_to(ride, rule, ftp.test_ridden(ride.user, ride, rule) if rule and measured else None)
     if measured:
         ftp.estimate(ride.user, ftp.day_of(ride), fed_by=ride)
         ftp.threshold_from(ride)
     return {"ftp_test": test}
+
+
+def test_of(ride: VirtualRide, group_rule: str = "") -> dict | None:
+    """What the FTP test of a ride saved before came to, as its save answered it (after_save), its proposal as it
+    stands now: a retried upload of the ride is answered as its first was (issue #730)."""
+    ridden = FtpValue.objects.filter(ride=ride, kind=FtpValue.Kind.TEST).first()
+    return _test_came_to(ride, _test_rule(ride, group_rule), ridden)
+
+
+def _test_rule(ride: VirtualRide, group_rule: str) -> str:
+    return (
+        (ride.workout.test_rule if ride.workout else "")
+        or (ride.ready_workout.test_rule if ride.ready_workout else "")
+        or group_rule
+    )
+
+
+def _test_came_to(ride: VirtualRide, rule: str, value: FtpValue | None) -> dict | None:
+    """A test ridden by ``rule``: its proposal's watts, or why none -- ridden on estimated power or in demo mode (the
+    power source says which), or no result; no rule, no test."""
+    if not rule:
+        return None
+    measured = ride.power_source == VirtualRide.PowerSource.MEASURED
+    why = None if value else (ride.power_source if not measured else "no_result")
+    return {"watts": value.watts if value else None, "proposed": bool(value and value.proposed), "why": why}

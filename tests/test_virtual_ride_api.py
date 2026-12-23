@@ -21,7 +21,16 @@ from accounts.models import User
 from calendar_app.models import Competition
 from trainer import records, tracks
 from trainer.live import ONLINE_SECONDS
-from trainer.models import GroupRide, GroupRideMember, LiveRider, TrainerSettings, VirtualRide
+from trainer.models import (
+    GroupRide,
+    GroupRideMember,
+    IntervalsUpload,
+    LiveRider,
+    StravaUpload,
+    TrainerSettings,
+    VirtualRide,
+)
+from training.models import ReadyWorkout
 
 API = "/api/v1/virtual-ride"
 
@@ -912,6 +921,25 @@ class RidesSentLaterTests(MemberClientMixin, TestCase):
         self.post(self.client_a, "/rides", _ride())
         self.post(self.client_a, "/rides", _ride())
         self.assertEqual(VirtualRide.objects.filter(user=self.anna).count(), 3)
+
+    def test_a_retried_upload_is_answered_as_its_first_with_its_records_test_and_services(self):
+        # the web page's kept ride sent again when its first try's answer was lost (issue #730): its results say what
+        # the first save did, not "no records, no test, sent nowhere" (review, cycle 5)
+        ramp = ReadyWorkout.objects.create(
+            group="ftp_test", name="Ramp", test_rule="ramp_1m_75", steps=[{"kind": "power", "min": 1, "w": 100}]
+        )
+        ride = _ride(client_id="ride-0004-abcd", ready_id=ramp.pk, peak_1m_w=380, route_time_s=1500)
+        first = self.post(self.client_a, "/rides", ride).json()
+        self.assertTrue(first["records"])
+        self.assertEqual(first["ftp_test"], {"watts": 285, "proposed": True, "why": None})
+        again = self.post(self.client_a, "/rides", ride).json()
+        self.assertEqual((again["records"], again["ftp_test"]), (first["records"], first["ftp_test"]))
+        # and where it stands with Strava and intervals.icu as the site knows it now
+        saved = VirtualRide.objects.get(pk=first["ride"]["id"])
+        StravaUpload.objects.create(ride=saved, status=StravaUpload.Status.DONE, activity_id="77")
+        IntervalsUpload.objects.create(ride=saved, status=IntervalsUpload.Status.DONE, activity_id="i88")
+        again = self.post(self.client_a, "/rides", ride).json()
+        self.assertEqual((again["strava"]["status"], again["intervals"]["status"]), ("done", "done"))
 
     def test_two_uploads_of_one_ride_at_once_answer_with_the_one_saved(self):
         # the twin saved by the other upload between this one's check and its insert (review, 2026-12-12)

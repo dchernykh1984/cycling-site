@@ -1160,6 +1160,24 @@ def _saved(ride: VirtualRide, found=(), strava_out=None, intervals_out=None, ftp
     }
 
 
+def _held(ride: VirtualRide) -> dict:
+    """The answer to a ride saved before under the same client id -- the desktop app's retry, the web page's kept ride
+    sent again when its first try's answer was lost (issue #730) --: its first save's, as the site knows it now: the
+    records it set against the rides before it, its FTP test, where it stands with Strava and intervals.icu. The ride
+    alone said it set none and went nowhere, and the results lost what its first save had done (review, cycle 5)."""
+    to_strava = StravaUpload.objects.filter(ride=ride).first() or services.queued(ride, services.STRAVA)
+    to_intervals = IntervalsUpload.objects.filter(ride=ride).first() or services.queued(ride, services.INTERVALS)
+    group = ride.group  # a workout together's test rule for all, as _ridden_for_all read it
+    rule = group.workout.get("test_rule", "") if group and group.kind == GroupRide.Kind.PLAN and group.workout else ""
+    return _saved(
+        ride,
+        records.new_records(ride.user, ride),
+        _strava_out(to_strava) if to_strava else None,
+        _intervals_out(to_intervals) if to_intervals else None,
+        saving.test_of(ride, rule),
+    )
+
+
 def _time_on_its_route(ride: VirtualRide, said: float | None, named: bool, laps: int) -> None:
     """The ride's time on its route, kept once its start and its group are the site's own: what its page said, or a
     whole race's own time (trainer.records.route_time) -- of a ride that named no time at all: one that named none
@@ -1203,7 +1221,7 @@ def save_ride(request, payload: RideIn):
     # a retried upload of the desktop app: the ride it sent before, saved once (FR-DSK-013)
     kept = _saved_twin(request.auth, data["client_id"])
     if kept is not None:
-        return Status(HTTPStatus.OK, _saved(kept))
+        return Status(HTTPStatus.OK, _held(kept))
     data["finished_at"] = _ridden_at(data.pop("finished_at"), request.auth)
     group_id = data.pop("group_id")
     track = data.pop("track")
@@ -1236,7 +1254,7 @@ def save_ride(request, payload: RideIn):
             group = GroupRide.objects.select_for_update().get(pk=group.pk)
         ride, new = _save_once(request, group, data)
         if not new:
-            return Status(HTTPStatus.OK, _saved(ride))
+            return Status(HTTPStatus.OK, _held(ride))
         _time_on_its_route(ride, said_route_time, "route_time_s" in payload.model_fields_set, said_laps)
         found = records.new_records(request.auth, ride)
         if group is not None:
