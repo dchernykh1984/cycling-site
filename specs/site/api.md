@@ -268,7 +268,8 @@ and protocols with the event's upload token. The API has no language prefix.
    follows its pages'), and `PUT /me/language` sets it to one of the site's (422 otherwise), as the site's own
    switch does -- the app's menu calls it, so the app, the site and the account's mails speak one. `POST /rides`
    takes an optional `client_id` (letters, digits and dashes, 8-64): a ride already saved with it answers 200 with that
-   ride, once per member; and an optional `finished_at`, the ride's own date unless it is ahead of the site's clock or
+   ride, once per member, as its first save answered -- the records it set against the rides before it, its FTP test,
+   where it stands with Strava and intervals.icu as the site knows it now; and an optional `finished_at`, the ride's own date unless it is ahead of the site's clock or
    before 2020, when it is dated now and logged; two uploads of one client id at once answer with the one saved.
    Presence takes an optional `headlight` (`on`, `off`) the others get back, empty for a web page, and `shape_fp`, the
    page's copy of the route: riders on another copy do not see each other. `/me` names `features`, what the site

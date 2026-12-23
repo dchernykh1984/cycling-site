@@ -83,7 +83,9 @@ records, settings, rides and Training's workouts.
   goes after); kept in this browser, it goes by itself; "Send again". Once sent, they say so; sent or refused by
   another page of the browser, they say what came of it (the `storage` event). An answer naming no ride took nothing.
   A ride before, sent during the next one's results, writes nothing into them (review, cycle 2), nor an answer for it
-  come late; a ride taken whose records then fail to come is not said unsaved (review, cycle 3).
+  come late; a ride taken whose records then fail to come is not said unsaved (review, cycle 3). A ride the site held
+  already -- its first try's answer lost, or another page of the browser sending it first -- is answered as its first
+  save was: the records it set, its FTP test, where it stands with Strava and intervals.icu (review, cycle 5).
 - **FR-006**: A ride the browser could not keep says: do not close the page, or save the ride to a file; while it is
   not sent -- its first try out too -- closing the page asks first (`beforeunload`), every such ride kept in the page
   till it is sent (review, cycle 1).
@@ -96,7 +98,9 @@ records, settings, rides and Training's workouts.
 - **FR-012**: A page whose site did not say who rides as it opened (`/me` failing: deployed, the network down) asks
   again every 30 s (`RECONNECT_MS`) until it does, the member then known and their ride kept (review, cycle 2); a
   guest named so lets the last member's records and settings go, as a page opening as one does; a member named whose
-  records then fail to come stays known (review, cycle 3).
+  records then fail to come stays known (review, cycle 3). Named during a ride, the ride goes on as it started: the
+  rider's figure, a guest's default settings and the account's copy of a member's come at the menu, and nothing of
+  the browser's settings goes to the account before that copy is read (`SettingsSync.held`; review, cycle 5).
 - **FR-008**: The desktop app answers a read it keeps a copy of (`desktop/lib/copies.js` COPIED) from the copy when
   the site answers 5xx or 429, as when it cannot be reached (FR-DSK-012).
 
