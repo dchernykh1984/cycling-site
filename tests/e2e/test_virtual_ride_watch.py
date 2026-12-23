@@ -880,3 +880,23 @@ def test_switching_to_a_rider_no_longer_watchable_keeps_the_one_watched_whole(pa
     assert page.evaluate("Watch.who && Watch.who.uid") == 5
     expect(page.locator("#vTime")).to_have_text(page.evaluate("fmtTime(754.2)"))
     expect(page.locator("#gearBox")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_press_waiting_for_the_site_shows_its_row_taken_and_a_second_press_waits_no_longer(page: Page, live_server):
+    """Review of #715, cycle 7: nothing showed a press was taken while its answer was on the way, and each press again
+    put the 3 s it waits at most off anew."""
+    _riding_beside_them(page, live_server)
+    page.evaluate(_SITE, _HUD)
+    row = page.locator("#boardList button.row[data-uid='5']")
+    row.click()
+    page.wait_for_function("calls.length === 1", polling=50)
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    assert "asked" in (row.get_attribute("class") or "") and row.get_attribute("aria-busy") == "true"
+    asked_at = page.evaluate("Watch.askedAt")
+    row.click()
+    assert page.evaluate("[Watch.askedAt, calls.length]") == [asked_at, 1]
+    page.evaluate("answer()")
+    page.wait_for_function("!!Watch.who", polling=50)
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    assert page.locator("#boardList button.row.asked").count() == 0
