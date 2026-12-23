@@ -11,7 +11,7 @@ never a rider whose entry is deleted or whom an editor hid.
 import datetime
 import itertools
 
-from django.db.models import Q
+from django.db.models import OuterRef, Q, Subquery
 from django.utils import timezone
 
 from event_photos.bindings import line_bibs
@@ -98,26 +98,54 @@ def newest_place(track: Track) -> dict | None:
     return _where(track, None, ahead_too=True)
 
 
+#: A track's newest line point and its newest held piece, either None where it has none.
+Newest = tuple[LinePoint | None, Piece | None]
+
+
+def _held_ends():
+    """The pieces a position may be taken from: held, with a last one."""
+    return Piece.objects.filter(state=PieceState.HELD, last__isnull=False)
+
+
+def _newest_of(tracks: list[Track], until: datetime.datetime) -> dict[int, Newest]:
+    """Each track's newest line point and held piece up to ``until``, read for all of them at once: asked for rider by
+    rider, one round of an event of three hundred cost fourteen hundred queries, every five seconds."""
+    points = LinePoint.objects.filter(track=OuterRef("pk"), moment__lte=until).order_by("-moment")
+    held = _held_ends().filter(track=OuterRef("pk"), t_last__lte=until).order_by("-t_last")
+    asked = list(
+        Track.objects.filter(pk__in=[track.pk for track in tracks]).values_list(
+            "pk", Subquery(points.values("pk")[:1]), Subquery(held.values("pk")[:1])
+        )
+    )
+    point_of = LinePoint.objects.in_bulk([point for _track, point, _piece in asked if point is not None])
+    piece_of = Piece.objects.in_bulk([piece for _track, _point, piece in asked if piece is not None])
+    return {track: (point_of.get(point), piece_of.get(piece)) for track, point, piece in asked}
+
+
 def _where(
-    track: Track, until: datetime.datetime | None, ahead_too: bool, since: datetime.datetime | None = None
+    track: Track,
+    until: datetime.datetime | None,
+    ahead_too: bool,
+    since: datetime.datetime | None = None,
+    newest: Newest | None = None,
 ) -> dict | None:
     """The rider's last position at or before ``until`` (now when None) and, for a reader, at or after ``since``,
     the window's opening -- the way from home is never shown, not one thinned step of it: of the line, the pieces'
     ends and, where allowed, the positions ahead of the track -- never one stamped ahead of the site's clock, a
-    phone's wrong clock, held in a piece or not."""
+    phone's wrong clock, held in a piece or not. ``newest``: the track's, read with the others' (_newest_of); what of
+    it is after the moment asked is looked for again behind that."""
     latest = timezone.now() + pieces.CLOCK_LEAD
     until = latest if until is None else min(until, latest)
     found: list[tuple[int, float, float]] = []
-    points = LinePoint.objects.filter(track=track, moment__lte=until)
-    held = Piece.objects.filter(track=track, state=PieceState.HELD, last__isnull=False, t_last__lte=until)
-    if since is not None:
-        points, held = points.filter(moment__gte=since), held.filter(t_last__gte=since)
-    last = points.order_by("-moment").first()
-    if last is not None:
+    last, piece = newest if newest is not None else (None, None)
+    if newest is None or (last is not None and last.moment > until):
+        last = LinePoint.objects.filter(track=track, moment__lte=until).order_by("-moment").first()
+    if last is not None and (since is None or last.moment >= since):
         found.append((_ms(last.moment), last.lat, last.lon))
-    newest = held.order_by("-t_last").first()
-    if newest is not None and newest.last:
-        found.append((newest.last["t"], newest.last["lat"] / 1e6, newest.last["lon"] / 1e6))
+    if newest is None or (piece is not None and piece.t_last is not None and piece.t_last > until):
+        piece = _held_ends().filter(track=track, t_last__lte=until).order_by("-t_last").first()
+    if piece is not None and piece.last and piece.t_last is not None and (since is None or piece.t_last >= since):
+        found.append((piece.last["t"], piece.last["lat"] / 1e6, piece.last["lon"] / 1e6))
     if ahead_too:
         low, high = _ms(since) if since is not None else 0, _ms(until)
         found += [(p["t"], p["lat"] / 1e6, p["lon"] / 1e6) for p in track.ahead if low <= p["t"] <= high]
@@ -165,9 +193,11 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
     built = ShownMarks.objects.filter(tracking=tracking, level=ShownLevel.READER).first()
     last = {str(r["registration"]): r for r in built.riders} if built is not None else {}
     editors, readers, shown_at, opened_at = [], [], {}, {}
+    newest_of = _newest_of(tracks, timezone.now() + pieces.CLOCK_LEAD)
     for track in tracks:
+        newest = newest_of.get(track.pk, (None, None))
         fields = _fields(track, tracking, bibs)
-        here = _where(track, None, ahead_too=True)
+        here = _where(track, None, ahead_too=True, newest=newest)
         if here is not None:
             silent = int((now - track.newest_at).total_seconds()) if track.newest_at else None
             editors.append(
@@ -183,9 +213,9 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
                 }
             )
         key = str(track.registration_id)
-        rider = _for_reader(track, tracking, now, fields, crossings.serving(track, gates))
+        rider = _for_reader(track, tracking, now, fields, crossings.serving(track, gates), newest)
         if rider is None and built is not None and _set_back(track) and key in last and key in built.opened_at:
-            rider = _kept(track, tracking, now, fields, last[key], built.shown_at[key], built.opened_at[key])
+            rider = _kept(track, tracking, now, fields, last[key], built.shown_at[key], built.opened_at[key], newest)
         if rider is not None:
             rider["help"] = track.pk in calling  # to everyone who sees the rider (FR-042)
             readers.append(rider)
@@ -217,7 +247,14 @@ def _rejected(track: Track) -> bool:
 
 
 def _kept(
-    track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict, was: dict, was_at: int, opened: int
+    track: Track,
+    tracking: EventTracking,
+    now: datetime.datetime,
+    fields: dict,
+    was: dict,
+    was_at: int,
+    opened: int,
+    newest: Newest,
 ) -> dict | None:
     """While its analysis is set back, a rider as last built -- nothing new until it catches up, and no vanishing
     from the map for the minutes it takes --, cut at the earlier of then and their shown moment now, so a delay raised
@@ -230,7 +267,7 @@ def _kept(
         return None
     rider = {name: value for name, value in was.items() if name != "silent_s"}
     if cut < was_at:
-        here = _where(track, _moment(cut), ahead_too=True, since=_moment(opened))
+        here = _where(track, _moment(cut), ahead_too=True, since=_moment(opened), newest=newest)
         if here is None:
             return None
         rider |= {"lat": here["lat"], "lon": here["lon"], "at": here["t"], "finished": False, "stopped": False}
@@ -239,7 +276,7 @@ def _kept(
     return rider | {"fields": fields, "_moment": cut, "_from": opened}
 
 
-def _finish_ahead(track: Track, gates: list[Gate]) -> datetime.datetime | None:
+def _finish_ahead(track: Track, gates: list[Gate], newest: Newest) -> datetime.datetime | None:
     """The first finish among the positions ahead of the track, each with the one before it, coarsely, as they come:
     a reader is shown nothing past it until the analysis has read the piece that holds it (R10) -- a lap's crossing
     too, for that minute. A start gate's crossing within its pause of the window's opening is the rider rolling over
@@ -247,7 +284,7 @@ def _finish_ahead(track: Track, gates: list[Gate]) -> datetime.datetime | None:
     finishes = [gate for gate in gates if FINISH_POINT in gate.points()]
     if not finishes or not track.ahead:
         return None
-    seam = _where(track, None, ahead_too=False)
+    seam = _where(track, None, ahead_too=False, newest=newest)
     chain = [crossings.Point(seam["t"], seam["lat"], seam["lon"], 0)] if seam is not None else []
     chain += sorted((crossings.Point.brief(p) for p in track.ahead), key=lambda p: p.t)
     opened = _ms(track.shown_from) if track.shown_from is not None else None
@@ -264,7 +301,7 @@ def _finish_ahead(track: Track, gates: list[Gate]) -> datetime.datetime | None:
 
 
 def _for_reader(
-    track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict, gates: list[Gate]
+    track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict, gates: list[Gate], newest: Newest
 ) -> dict | None:
     if track.hidden_at is not None or _rejected(track):
         return None
@@ -279,10 +316,10 @@ def _for_reader(
     elif track.shown_to is not None:
         until = min(moment, track.shown_to)
     if not finished and not tracking.delay_moving_only:
-        ahead = _finish_ahead(track, gates)
+        ahead = _finish_ahead(track, gates, newest)
         if ahead is not None:
             until = min(until, ahead)
-    here = _where(track, until, ahead_too=not tracking.delay_moving_only, since=track.shown_from)
+    here = _where(track, until, ahead_too=not tracking.delay_moving_only, since=track.shown_from, newest=newest)
     if here is None:
         return None
     rider = {
