@@ -325,11 +325,12 @@
     <div class="panel hidden" id="coolBanner" role="status" data-t="hud.raceOver"></div>
     <!-- a time trial's others drawn as ghosts: said, as long as they are, that none of them gives a wake -->
     <div class="panel hidden" id="ghostBanner" role="status" data-t="hud.ittGhosts"></div>
-    <!-- the site not answering for a while -- the internet gone, the site deployed: the ride goes on (issue #730) -->
-    <div class="panel hidden" id="noSiteBanner" role="status" data-t="hud.noSite"></div>
-    <!-- the search for the remembered devices not connected: last, so nothing moves when it shows -- among the buttons
-         below it took the profile's room and pushed Pause off a phone's screen -->
+    <!-- the search for the remembered devices not connected: last of what can be pressed, so nothing moves when it
+         shows -- among the buttons below it took the profile's room and pushed Pause off a phone's screen -->
     <button class="find hidden" id="hudFind" type="button" data-t="dev.find"></button>
+    <!-- the site not answering for a while -- the internet gone, the site deployed: the ride goes on (issue #730); after
+         the search, as a flaky network brings and takes it, so it never moves a button (review, cycle 3) -->
+    <div class="panel hidden" id="noSiteBanner" role="status" data-t="hud.noSite"></div>
   </div>
   <!-- top right: one card, the grade over the map; the riders nearby under it -->
   <div class="hud" id="hudTR">
