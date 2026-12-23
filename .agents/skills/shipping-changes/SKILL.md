@@ -57,7 +57,9 @@ seams cycle, no safety cycle, none "to check the fixes". The limit is a ceiling,
 cycles to reach. Agents ran on past a met exit more than once (the maintainer, 2026-12-23): a cycle
 nobody needed spends their money and their time. What opens review again is the maintainer's word or
 new work in the pull request -- a task added, a rebase onto changed code, a decision of theirs that
-changes the code --, never the series' own fixes.
+changes the code, their answers built after the last cycle --, never the series' own fixes: new work
+gets a series of its own, one cycle at least, with the parameters the maintainer gives, else those
+of the series before.
 
 A series runs on their answer, never before it. A small fix that is no feature gets the same
 question, put as "a cycle, or none?": without their word it gets none -- the findings already known
