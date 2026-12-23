@@ -13,25 +13,33 @@ const fmtDate = d => d ? new Date(d).toLocaleDateString(LOCALE, { day: 'numeric'
 // gone, the site deployed, the member signed out meanwhile -- it goes by itself, with the site's answers to the page
 // (js/group-ride.js mpPoll), as the page opens, or by the results' "Send again"; never twice, by its client id. A ride
 // the site refuses for itself is not kept: its reason is said. The desktop app keeps its own as files (desktop/main.js).
-const UNSENT_KEY = uid => STORE_PREFIX + 'unsent:' + uid, REFUSED_KEY = uid => STORE_PREFIX + 'unsent-refused:' + uid;
+// each kept ride under a key of its own (UNSENT_KEY(uid) + its client id): two pages of the browser keeping and
+// sending at once never write over one list, losing a ride (review, cycle 2)
+const UNSENT_KEY = uid => STORE_PREFIX + 'unsent:' + uid + ':', REFUSED_KEY = uid => STORE_PREFIX + 'unsent-refused:' + uid;
 // a ride the site refused once it was kept: its history line kept, with the site's reason, as the desktop app lists
 // its own -- the last REFUSED_KEPT, the fields a line shows (site-records.js historyEntry), no track (review, cycle 1)
 const REFUSED_KEPT = 10, REFUSED_FIELDS = ['client_id', 'finished_at', 'route', 'kind', 'duration_s', 'avg_speed_kmh', 'avg_power_w',
   'place', 'field_size', 'power_source', 'wind_ms', 'wind_from_deg', 'start_m', 'finish_m'];
 const Unsent = {
-  all(uid) { try { return JSON.parse(localStorage.getItem(UNSENT_KEY(uid)) || '[]'); } catch (e) { return []; } },
+  // the member's kept rides, the earliest finished first
+  all(uid) {
+    const from = UNSENT_KEY(uid), out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(from)) { try { out.push(JSON.parse(localStorage.getItem(k))); } catch (e) {} }
+      }
+    } catch (e) { return []; }
+    return out.filter(b => b && b.client_id).sort((a, b) => String(a.finished_at).localeCompare(String(b.finished_at)));
+  },
   // kept, or false: the browser's storage full -- the heart's RR intervals go first, as a ride to come back to's do
   keep(uid, body) {
-    const others = this.all(uid).filter(b => b.client_id !== body.client_id);
     for (const one of [body, Object.assign({}, body, { rr: null })]) {
-      try { localStorage.setItem(UNSENT_KEY(uid), JSON.stringify([...others, one])); return true; } catch (e) {}
+      try { localStorage.setItem(UNSENT_KEY(uid) + body.client_id, JSON.stringify(one)); return true; } catch (e) {}
     }
     return false;
   },
-  drop(uid, id) {
-    const left = this.all(uid).filter(b => b.client_id !== id);
-    try { if (left.length) localStorage.setItem(UNSENT_KEY(uid), JSON.stringify(left)); else localStorage.removeItem(UNSENT_KEY(uid)); } catch (e) {}
-  },
+  drop(uid, id) { try { localStorage.removeItem(UNSENT_KEY(uid) + id); } catch (e) {} },
   refused(uid) { try { return JSON.parse(localStorage.getItem(REFUSED_KEY(uid)) || '[]'); } catch (e) { return []; } },
   refuse(uid, body, why) {
     const line = Object.fromEntries(REFUSED_FIELDS.filter(k => body[k] !== undefined).map(k => [k, body[k]]));
@@ -56,6 +64,14 @@ const sendRide = async body => {
 };
 // how long the site is waited for to say whom it takes the page's calls for (Records.stillMe)
 const STILL_ME_MS = 10000;
+// a ride of this member's another page of the browser sent or refused while these results say it is not on the site:
+// they say what came of it (review, cycle 2)
+addEventListener('storage', e => {
+  const shown = Records.onScreen, uid = Records.me && Records.me.user_id;
+  if (!shown || uid == null || e.key !== UNSENT_KEY(uid) + shown.id || e.newValue !== null || !$('#btnSendAgain')) return;
+  const no = Unsent.refused(uid).find(b => b.client_id === shown.id);
+  if (no) Records.notSaved(new Error(no.refused)); else Records.saySent();
+});
 // a ride this browser could not keep, not sent yet: closing the page asks first (issue #730)
 addEventListener('beforeunload', e => { if (Records.unkept.length) { e.preventDefault(); e.returnValue = ''; } });
 const Records = {
@@ -246,7 +262,8 @@ const Records = {
           if (mine) { this.shown(res, shown.ride, shown.peaks); const box = $('#resRec'); box.insertAdjacentHTML('afterbegin', '<p><b>' + t('rec.sentNow') + '</b></p>'); box.classList.remove('hidden'); }
         } catch (e) {
           if (refusedForGood(e)) {
-            Unsent.drop(uid, body.client_id); this.letGo(body.client_id); Unsent.refuse(uid, body, e.message); refused++;
+            // listed refused before it is let go: another page, told it went, looks for its refusal first
+            Unsent.refuse(uid, body, e.message); Unsent.drop(uid, body.client_id); this.letGo(body.client_id); refused++;
             if (mine) this.notSaved(e);
             continue;
           }
