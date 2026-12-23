@@ -71,13 +71,18 @@ answers to its four questions).
 | Figure | Free ride | Workout, alone or together | Race with bots | Group race | Time trial | Ride together |
 | --- | --- | --- | --- | --- | --- | --- |
 | Power, W/kg, speed, vertical speed | yes | yes | yes | yes | yes | yes |
-| Time gap, distance gap, height difference | on the road | on the road | on the road | on the road | on the road | on the road |
+| Time gap, distance gap | nearer way round the loop | nearer way round the loop | laps counted | laps counted | laps counted | nearer way round the loop |
+| Height difference | on the road | on the road | on the road | on the road | on the road | on the road |
 | Cadence | yes | yes | own only | yes | yes | yes |
 | Heart rate | own only | same event only | own only | same event only | same event only | same event only |
 | Ridden | from each one's own start | the same | the same | the same | the same | the same |
 | To finish | dash | dash | yes | yes, own category | yes, own category | dash: it rides on |
 | Place | dash | dash | yes | within own category | dash | dash |
 | Bib | dash | dash | dash | from the event's start list | the same | dash: no event's list |
+
+The gaps (the maintainer, 2026-12-23; `roadGap`): a race counts the laps between two riders -- who leads by a lap
+leads -- and orders its rows so; any other ride gives the nearer way round the loop, those ahead on the road above, and
+the seconds over each rider on the road alike: a rider 100 m ahead read +1692 s in a ride, the laps between counted.
 
 "Own category": in a race with categories -- started in waves or together -- the distance to the finish and the place
 are of the rider's own category; a rider of another category shows a dash (review).
