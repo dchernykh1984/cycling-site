@@ -753,7 +753,10 @@ when there are other riders, those nearby with the figures the rider chose in Ap
 (specs/714-board-fields: up to four of thirteen -- power, W/kg, time and distance gaps, height difference, speed,
 vertical speed, cadence, heart rate, ridden, to the finish, place, bib --, each averaged figure now or over 3, 10 or 30
 s; a rider who never chose sees the power now and the time gap), in columns under their units, the rider's own row
-leaving the gaps empty, a dash where a rider has none of a figure, the narrow layout's first three; another member's
+leaving the gaps empty, a dash where a rider has none of a figure, the narrow layout's first three; the gaps -- and the
+seconds over each rider on the road (`js/tags.js`) -- a race's all along, its laps counted, and the rows in its order,
+any other ride's -- one's own, a workout, a ride or a workout together -- the nearer way round the loop, the rows those
+ahead on the road above (the maintainer, 2026-12-23: a rider 100 m ahead read +1692 s; `roadGap`); another member's
 heart rate only to riders of the same event (`trainer.live.figures_for`) -- on a desktop (1200 px wide and 720 high, and up) in a table 360 px wide with two figures and 70 px wider with each more, up to 500 px -- never as far as the plates in the middle --, its rows' words 20 px with two figures and 2 px smaller with each more (3 px under 1280 px, where it shows the first three), the first figure bold, read
 at a glance from the saddle (the maintainer, 2026-12-05), lying over none of the HUD's other panels -- a line said
 over the road wraps beside it --, its heading 15 px

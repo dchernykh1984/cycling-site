@@ -16,7 +16,7 @@ function updateTagText() {
   ensureTags();
   const eye = inView(); // the gaps to the rider in view: the one watched, else one's own (js/watch.js)
   tagEls.forEach(t => {
-    const b = t.b, dist = b.s - eye.s, sec = Math.round(Math.abs(dist) / Math.max((eye.v + b.v) / 2, 3));
+    const b = t.b, dist = roadGap(b, eye), sec = Math.round(Math.abs(dist) / Math.max((eye.v + b.v) / 2, 3));
     t.g.textContent = sec === 0 ? '0' : (dist > 0 ? '+' : '−') + sec;
     t.g.className = 'g ' + (sec === 0 ? '' : dist > 0 ? 'ahead' : 'behind');
     if (t.nm.textContent !== b.name) t.nm.textContent = b.name;

@@ -191,7 +191,9 @@ function drawBoard(inp) {
   // board-on: the table shown -- for the rules that move the line said to make room for it (virtual-ride.css)
   $('#hud').classList.toggle('board-on', !!bots.length);
   if (!bots.length) return;
-  const all = [me].concat(bots).sort((a, b) => (b.finishT != null ? 1e9 - b.finishT : b.s) - (a.finishT != null ? 1e9 - a.finishT : a.s));
+  // a race's order, its laps counted; any other ride's, those ahead on the road above, as near as the loop has them
+  const all = [me].concat(bots).sort(gapsByLaps() ? (a, b) => (b.finishT != null ? 1e9 - b.finishT : b.s) - (a.finishT != null ? 1e9 - a.finishT : a.s)
+    : (a, b) => roadGap(b, eye) - roadGap(a, eye));
   const from = clamp(all.indexOf(eye) - 3, 0, Math.max(0, all.length - BOARD_ROWS)), shown = all.slice(from, from + BOARD_ROWS);
   const pressed = r => (r === me ? !!Watch.who : !!(r.remote && r.watchable && r !== eye));
   board.classList.toggle('can-watch', !!Watch.who || bots.some(b => b.remote && b.watchable));
