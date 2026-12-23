@@ -62,9 +62,10 @@ def test_untouched_a_reading_is_taken_as_before_and_set_as_set(page: Page, live_
     # the meter connected first, the trainer's power still leads; the meter's cadence 0, the turning one leads
     assert page.evaluate("fresh(), [Sensors.power(), Sensors.crank()]") == [200, 88]
     assert page.evaluate("settings.sources") is None
-    # the cadence set in order: the first in it leads, turning or not
-    page.get_by_label("Cadence", exact=True).select_option("mean")
-    page.get_by_label("Cadence", exact=True).select_option("order")
+    # the cadence set in order: the first in it leads, turning or not -- the devices' own choice: the Nearby table's
+    # figures of the same names are checkboxes in section 2 (specs/714-board-fields)
+    page.locator("#srcBox").get_by_label("Cadence", exact=True).select_option("mean")
+    page.locator("#srcBox").get_by_label("Cadence", exact=True).select_option("order")
     assert page.evaluate("fresh(), Sensors.crank()") == 0
     assert page.evaluate("settings.sources.cadence") == {"mode": "order", "order": []}
 
@@ -75,7 +76,7 @@ def test_each_reading_is_taken_in_order_or_as_the_average_and_kept(page: Page, l
     _with(page, TRAINER_AND_METER)
     block = page.locator("#srcBox")
     expect(block).to_be_visible()
-    power = page.get_by_label("Power", exact=True)
+    power = page.locator("#srcBox").get_by_label("Power", exact=True)
     expect(power).to_have_value("order")
     # drawn as the setup page's other dropdowns, the trainer's type one (the maintainer, 2026-12-03)
     look = (
@@ -87,7 +88,7 @@ def test_each_reading_is_taken_in_order_or_as_the_average_and_kept(page: Page, l
     power.select_option("mean")
     assert page.evaluate("fresh(), Sensors.power()") == 210
     assert page.evaluate("fresh(), Sensors.crank()") == 88  # the cadence apart: still in order
-    page.get_by_label("Cadence", exact=True).select_option("mean")
+    page.locator("#srcBox").get_by_label("Cadence", exact=True).select_option("mean")
     assert page.evaluate("fresh(), Sensors.crank()") == 89
     assert page.evaluate("[settings.sources.power.mode, settings.sources.cadence.mode]") == ["mean", "mean"]
     _trainer_in_its_menu(page, live_server)
@@ -146,7 +147,7 @@ def test_the_pulse_and_its_rr_intervals_come_from_the_strap_that_leads(page: Pag
     assert page.evaluate("fresh(), [Sensors.hr(), Sensors.takeRR()]") == [140, [430]]
     # the first strap off the chest (0): the second leads, the pulse and its beats alike
     assert page.evaluate("fresh(), fake['HRM-Pro'].hrV = 0, [Sensors.hr(), Sensors.takeRR()]") == [142, [425]]
-    page.get_by_label("Heart rate", exact=True).select_option("mean")
+    page.locator("#srcBox").get_by_label("Heart rate", exact=True).select_option("mean")
     assert page.evaluate("fresh(), fake['HRM-Pro'].hrV = 140, Sensors.hr()") == 141
 
 
