@@ -139,3 +139,24 @@ def test_past_the_devices_kept_in_mind_a_device_still_kept_never_goes(page: Page
     kept = [key for key, _ in page.evaluate("settings.gives")]
     assert len(kept) == 32 and kept[0] == "KICKR CORE" and "gone 0" not in kept and kept[-1] == "Stages L", kept
     assert "Bluetooth: KICKR CORE" in page.evaluate(_ROWS)[0]["devs"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kept_device_coming_in_stays_in_readings_before_it_gives_anything(page: Page, live_server):
+    """(review) a remembered device opening -- connecting, or asleep and tried again -- has given nothing yet this
+    visit: it left Readings until it did, the rows rebuilt; an ANT+ sensor wanted and not heard yet, likewise."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate(
+        """() => { Sensors.saved = [{ id: 'bt-kickr', name: 'KICKR CORE' }, { id: 'bt-stages', name: 'Stages L' }];
+          Ant.saved = [{ id: 'ant:11:12345', type: 11, number: 12345 }];
+          settings.gives = [['Stages L', ['power', 'cadence']], ['KICKR CORE', ['trainer', 'power', 'cadence']]];
+          Sensors.changed(); document.querySelectorAll('#srcList select').forEach(s => { s.marked = true; }); }"""
+    )
+    away = page.evaluate(_ROWS)
+    page.evaluate(
+        """() => { const meter = new BLEDev({ id: 'bt-stages', name: 'Stages L' }), ant = new AntDev(11, 12345);
+          Sensors.devs.push(meter, ant); Sensors.changed(); }"""
+    )
+    coming = page.evaluate(_ROWS)
+    assert [(r["reading"], r["devs"]) for r in coming] == [(r["reading"], r["devs"]) for r in away], coming
+    assert all(r["same"] for r in coming), coming

@@ -649,7 +649,10 @@ const Sensors = {
     const { order } = this.source(metric), role = METRICS[metric].role, seen = givesOf().map(e => e[0]);
     const away = s => !this.devs.some(d => d.dev.id === s.id || sameName(d.dev.name, s.name));
     const all = [
-      ...this.live(role).map(d => ({ key: devKey(d), label: d.label(), roles: [...d.roles] })),
+      // here now -- connected, or coming in and yet to give anything this visit (review) --: by what it gives and has
+      // given, an ANT+ sensor by its kind too
+      ...this.devs.map(d => ({ key: devKey(d), label: d.label(),
+        roles: [...new Set([...d.roles, ...gaveOf(devKey(d)), ...(d instanceof AntDev ? ANT_KINDS[d.type].roles : [])])] })),
       ...this.saved.filter(away).map(s => ({ key: s.name || s.id, label: 'Bluetooth: ' + (s.name || t('dev.unnamed')),
         roles: gaveOf(s.name || s.id) })),
       ...Ant.saved.filter(away).map(s => ({ key: s.id, label: antName(s.number, s.maker), roles: ANT_KINDS[s.type].roles }))
