@@ -8,7 +8,9 @@ event whose DTEND is the day after the last one.
 import datetime
 from decimal import Decimal
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from calendar_app.models import Competition, Discipline, DisciplineCategory
@@ -95,6 +97,28 @@ class ICSFeedTests(TestCase):
         self.assertNotIn("\n\n", body)
         for line in body.split("\r\n"):
             self.assertLessEqual(len(line.encode()), 75, line)
+
+    def test_more_events_ask_the_database_no_more_often(self):
+        # every subscriber's calendar asks for the whole feed again and again (audit, 2026-12-24)
+        def add(n):
+            region = add_location_child(add_location_child(None, name=f"Country {n}"), name=f"Region {n}")
+            city = add_location_child(region, name=f"City {n}")
+            Competition.objects.create(
+                title_ru=f"Race {n}",
+                date_start=TODAY + datetime.timedelta(days=20 + n),
+                status=Competition.Status.APPROVED,
+                location=add_location_child(city, name=f"Other {n}", is_hidden=True),
+            )
+
+        add(1)
+        with CaptureQueriesContext(connection) as few:
+            self._body()
+        for n in range(2, 6):
+            add(n)
+        with CaptureQueriesContext(connection) as many:
+            body = self._body()
+        self.assertIn("LOCATION:City 5", body)  # a hidden stand-in still reads as its city
+        self.assertEqual(len(many), len(few))
 
     def test_a_multi_day_event_ends_the_day_after_its_last_one(self):
         """All-day DTEND is exclusive -- off by one and the last day drops out of the phone."""
