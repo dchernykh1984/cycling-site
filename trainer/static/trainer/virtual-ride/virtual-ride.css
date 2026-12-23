@@ -88,9 +88,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .dev small{color:var(--muted);font-size:12.5px}
 .dev-vals{display:block;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums} /* its own readings */
 /* the readings' block: each reading two or more devices give, how it is taken, and in order which device leads */
-/* A part of Appearance -- the Nearby table's figures, a segment's window's, the readings' sources -- on a plate of its
-   own under its name (the maintainer, 2026-12-23: a bold line over fields did not read as a part of its own), drawn
-   as a group ride's card is; a fieldset's legend set inside the plate's frame, not on it */
+/* A named group of settings -- Appearance's parts: the Nearby table's figures, a segment's window's, the readings'
+   sources; the route's checkpoints -- on a plate of its own under its name (the maintainer, 2026-12-23: a bold line
+   over fields did not read as a part of its own), drawn as a group ride's card is; a fieldset's legend set inside the
+   plate's frame, not on it */
 .sub{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;margin:12px 0 0;min-width:0}
 .sub > legend{float:left;width:100%;padding:0}
 .sub > legend + *{clear:both}
@@ -221,8 +222,6 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .mp-check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
 .mp-check input{width:22px;height:22px;flex:none}
 /* the checkpoints ticked in the route block: the route's points the ride passes, one under another */
-.route-controls{border:0;margin:10px 0 0;padding:0;min-width:0}
-.route-controls legend{padding:0;font-size:14px;font-weight:600;margin-bottom:2px}
 .mp-race-opts .hint{flex-basis:100%;margin:0}
 .mp-when{display:flex;gap:8px;flex-wrap:wrap}
 .btn:disabled{opacity:.5;cursor:not-allowed}
