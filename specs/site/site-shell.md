@@ -746,11 +746,14 @@ at a glance from the saddle (the maintainer, 2026-12-05), lying over none of the
 over the road wraps beside it --, its heading 15 px
 (`tests/e2e/test_virtual_ride_board.py`); a rider the site lets the member watch (`watchable` of `/presence`: an
 event's author its ride's riders, a ride's host theirs, an admin anyone) is a button in the table, marked by an eye
-said in words over it: pressed, the camera rides with the rider the press began on, in the view chosen and the HUD shows their speed, power, cadence and
-distance, the grade, the wind and the street where they are, the table centred on them -- the time and the climbing a
-dash; the heart rate's, the gear's and the lock's plates and the watcher's own controls (the demo's power, the gears,
-the lock, a workout's target, the device search, the headlight, a kids' map's own stars) put away and their keys
-idle, V, P and Space working, the own lap and sights not said --, and under the figures a line "You are watching: Name" holds "Back to me", the watcher's own row a way back too;
+said in words over it: pressed, the camera rides with the rider the press began on, in the view chosen, and the HUD is
+theirs -- their speed, power, cadence, distance, time and climbing, their pulse and its zone where the site gives the
+pulse, their gear, their lock shut with the power it holds, the average under the power, a workout's target and list of
+steps, the grade, the wind and the street where they are, what their page sends not a dash --, the table centred on
+them; the watcher's own controls (the demo's power, the gears, the lock and its steps, a workout's steps, the device
+search, the headlight, a kids' map's own stars) put away and their keys idle, V, P and Space working, the own lap and
+sights not said, the own workout's cues said --, and under the figures a line "You are watching: Name" holds "Back to
+me", the watcher's own row a way back too;
 the watched rider's state not come for 6 s, or them grey or gone, the camera comes back saying "Name: no connection",
 and silently once the site no longer names them watchable or the member's own race is over at its line, its result
 then said in their own view; a time trial's ghost watched is drawn whole
