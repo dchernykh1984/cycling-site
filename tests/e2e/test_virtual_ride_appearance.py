@@ -259,3 +259,20 @@ def test_a_trainer_known_as_one_leads_the_power_in_the_ride_as_in_readings_on_a_
     assert page.evaluate(_ROWS)[0]["devs"] == ["Bluetooth: KICKR CORE", "Bluetooth: Stages L"]
     assert page.evaluate("Sensors.ranked('power').map(d => d.name)") == ["KICKR CORE", "Stages L"]
     assert page.evaluate("Sensors.power()") == 200
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_a_device_gave_is_its_own_whatever_the_spelling_of_its_name(page: Page, live_server):
+    """(review) the account's spelling of a name and a browser's or the app's may differ by a space or a letter's case,
+    as the saved list allows: what the device gave was matched letter for letter, and it left Readings as it came in."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate(
+        """() => { Sensors.saved = [{ id: 'account:KICKR CORE 5D9A', name: 'KICKR CORE 5D9A' }];
+          settings.gives = [['KICKR CORE 5D9A', ['trainer', 'power', 'cadence']]]; Sensors.changed(); }"""
+    )
+    away = [(r["reading"], len(r["devs"])) for r in page.evaluate(_ROWS)]
+    assert away == [("src-power", 1), ("src-cadence", 1)], away
+    _with(page, [["Kickr Core  5D9A", ["power"], {"powerV": 200}]])  # read by this browser so
+    here = [(r["reading"], len(r["devs"])) for r in page.evaluate(_ROWS)]
+    assert here == away, here
+    assert [key for key, _ in page.evaluate("settings.gives")] == ["KICKR CORE 5D9A"]  # one device, one entry

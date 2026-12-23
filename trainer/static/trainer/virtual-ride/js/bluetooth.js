@@ -340,7 +340,10 @@ const GIVES_KEPT = 32; // devices whose readings settings.gives keeps (Sensors.n
 // through the API -- counts as none, and is written anew with the next device's readings
 const givesOf = () => (Array.isArray(settings.gives) ? settings.gives : [])
   .filter(e => Array.isArray(e) && typeof e[0] === 'string' && Array.isArray(e[1]) && e[1].every(r => typeof r === 'string'));
-const gaveOf = key => (givesOf().find(e => e[0] === key) || [key, []])[1];
+// a device's entry by its key, a name matched as the saved list matches it -- a space or a letter's case apart: the
+// account's spelling and a browser's or the app's may differ (review)
+const sameKey = (a, b) => a === b || sameName(a, b);
+const gaveOf = key => (givesOf().find(e => sameKey(e[0], key)) || [key, []])[1];
 const Sensors = {
   devs: [],
   saved: [], auto: false, rider: null,
@@ -581,7 +584,7 @@ const Sensors = {
   // a device's place among a reading's: in the member's order; those it names not after them, a trainer first for the
   // power, then in the order they first gave anything (settings.gives), one new to them after those in the order it came
   place(metric, key, roles, i) {
-    const { order } = this.source(metric), o = order.indexOf(key), seen = givesOf().map(e => e[0]), first = seen.indexOf(key);
+    const { order } = this.source(metric), o = order.indexOf(key), seen = givesOf().map(e => e[0]), first = seen.findIndex(k => sameKey(k, key));
     return o >= 0 ? [o, 0] : [order.length + (metric === 'power' && !roles.includes('trainer') ? 1 : 0), first >= 0 ? first : seen.length + i];
   },
   sending(metric, d, now = performance.now()) {
@@ -631,20 +634,20 @@ const Sensors = {
   noteGives() {
     const was = givesOf(), now = was.map(([k, r]) => [k, [...r]]);
     this.devs.forEach(d => {
-      const key = devKey(d), e = now.find(x => x[0] === key), more = [...d.roles].filter(r => !(e ? e[1] : []).includes(r));
+      const key = devKey(d), e = now.find(x => sameKey(x[0], key)), more = [...d.roles].filter(r => !(e ? e[1] : []).includes(r));
       if (!more.length) return;
       if (e) e[1].push(...more); else now.push([key, more]);
     });
     if (now.length > GIVES_KEPT && this.known) {
       // past GIVES_KEPT, those of devices no longer kept go, the first seen first: never a device still kept (review)
-      const kept = new Set([...this.saved.map(s => s.name || s.id), ...Ant.saved.map(s => s.id), ...this.devs.map(devKey)]);
-      for (let i = 0; i < now.length && now.length > GIVES_KEPT;) { if (kept.has(now[i][0])) i++; else now.splice(i, 1); }
+      const kept = [...this.saved.map(s => s.name || s.id), ...Ant.saved.map(s => s.id), ...this.devs.map(devKey)];
+      for (let i = 0; i < now.length && now.length > GIVES_KEPT;) { if (kept.some(k => sameKey(k, now[i][0]))) i++; else now.splice(i, 1); }
     }
     if (JSON.stringify(now) !== JSON.stringify(was)) { settings.gives = now; saveSettings(); }
   },
   // a device forgotten takes what it gave with it
   forgetGives(key) {
-    const was = givesOf(), now = was.filter(e => e[0] !== key);
+    const was = givesOf(), now = was.filter(e => !sameKey(e[0], key));
     if (now.length !== was.length) { settings.gives = now; saveSettings(); }
   },
   // "Readings" counts every device the member keeps as connected (the maintainer, 2026-12-23: a device coming or going
