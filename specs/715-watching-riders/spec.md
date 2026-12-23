@@ -143,6 +143,9 @@ a control, and the site says `watchable: false` of everyone.
   zone, gear, lock, average and workout are not shown.
 - A watched rider's workout: the dozen steps its list shows come with each presence, from three before the step ridden
   on; its target's plate keeps the widest words of the steps seen while watched, so the plates beside it stay put.
+  Ridden to its end, its list stays as it ended, the target put away, as on their own screen.
+- The watched rider's pulse and gear plates stay, a dash, while their strap and shifter are on and silent, and their
+  lock keeps its room wherever their own plate keeps it: nothing moves as their devices drop out or their lock opens.
 - The watcher's own lock on: it keeps holding. E, + and -, the gears' [ and ], the demo's W, S and arrows and a
   workout's arrows do nothing while watching; V, P and Space work as always.
 
@@ -192,14 +195,18 @@ a control, and the site says `watchable: false` of everyone.
   map's animals, its stars drawn taken and heard, and in the desktop app the sun's shadows and the far shade count from
   the rider in view; a time trial's ghost watched is drawn whole; the watched rider's own name tag is not drawn; in the desktop app
   their beam lights the road on medium and high.
-- **FR-010**: The watched rider is not told, and nothing new about them leaves the site.
+- **FR-010**: The watched rider is not told. Nothing about them beyond what the road already shows reaches a member
+  who may not watch them; the site keeps no record of who watches whom.
 - **FR-011**: Nothing changes on a phone (the table is not shown there).
 - **FR-012**: A rider's page sends what its HUD shows with its presence (`PresenceIn.watch`: the time, the climbing,
-  the pulse's zone, the gear ridden, the power a trainer holds, the ride's average power, and in a workout the dozen
-  steps its list shows with where the rider is in the step and the workout), each figure within the site's bounds; the
-  site keeps it with the rider (`LiveRider.watch`) and gives it back (`RiderOut.watch`) only to a member who may watch
-  them (`live.figures_for` with `watchable_by`), the pulse's zone only where the pulse goes too. A HUD the site cannot
-  take is dropped and the rest of the presence kept; a page that sends none leaves none from before.
+  the pulse's zone and whether a strap is on, the gear ridden -- all unknown while a shifter tells none --, the lock as
+  its plate shows it (its room, open, shut), the power a ride's lock holds and the plate's colour, the ride's average
+  power, and in a workout -- under way or over -- the dozen steps its list shows with where the rider is in the step
+  and the workout, a step's name cut to 80 letters), each figure within the site's bounds; the site keeps it with the
+  rider (`LiveRider.watch`) and gives it back (`RiderOut.watch`) only to a member who may watch them and watches them
+  now -- the watcher's page names whom (`PresenceIn.watching`) --, the pulse's zone and its strap only where the pulse
+  goes too (`live.figures_for` with `watchable_by`). A HUD the site cannot take is dropped and the rest of the presence
+  kept; a page that sends none leaves none from before.
 
 ### Key Entities
 

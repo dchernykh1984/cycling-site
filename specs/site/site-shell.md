@@ -749,7 +749,7 @@ event's author its ride's riders, a ride's host theirs, an admin anyone) is a bu
 said in words over it: pressed, the camera rides with the rider the press began on, in the view chosen, and the HUD is
 theirs -- their speed, power, cadence, distance, time and climbing, their pulse and its zone where the site gives the
 pulse, their gear, their lock shut with the power it holds, the average under the power, a workout's target and list of
-steps, the grade, the wind and the street where they are, what their page sends not a dash --, the table centred on
+steps, the grade, the wind and the street where they are, what their page does not send a dash --, the table centred on
 them; the watcher's own controls (the demo's power, the gears, the lock and its steps, a workout's steps, the device
 search, the headlight, a kids' map's own stars) put away and their keys idle, V, P and Space working, the own lap and
 sights not said, the own workout's cues said --, and under the figures a line "You are watching: Name" holds "Back to
