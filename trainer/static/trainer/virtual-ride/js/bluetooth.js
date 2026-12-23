@@ -660,7 +660,8 @@ const Sensors = {
         roles: [...new Set([...d.roles, ...gaveOf(devKey(d)), ...(d instanceof AntDev ? ANT_KINDS[d.type].roles : [])])] })),
       ...this.saved.filter(away).map(s => ({ key: s.name || s.id, label: 'Bluetooth: ' + (s.name || t('dev.unnamed')),
         roles: gaveOf(s.name || s.id) })),
-      ...Ant.saved.filter(away).map(s => ({ key: s.id, label: antName(s.number, s.maker), roles: ANT_KINDS[s.type].roles }))
+      // an ANT+ sensor by its kind and what it gave: a power meter's cadence too (review)
+      ...Ant.saved.filter(away).map(s => ({ key: s.id, label: antName(s.number, s.maker), roles: [...new Set([...ANT_KINDS[s.type].roles, ...gaveOf(s.id)])] }))
     ].filter((x, i, xs) => x.roles.includes(role) && xs.findIndex(y => y.key === x.key) === i);
     return all.map((x, i) => [x, this.place(metric, x.key, x.roles, i)]).sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1]).map(([{ key, label }]) => ({ key, label }));
   }
