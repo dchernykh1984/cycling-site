@@ -718,3 +718,16 @@ def test_a_step_s_name_is_cut_to_eighty_letters_never_inside_one(page: Page, liv
         }"""
     )
     assert cut == [80, True], cut
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_page_names_the_rider_it_watches_for_their_hud_alone(page: Page, live_server):
+    """Review of #715, cycle 5: the site gives a rider's HUD to the member who watches them alone, so the page says
+    whom -- none while it watches nobody."""
+    _riding_beside_them(page, live_server)
+    sent = """() => { let body = null;
+        Site.post = async (url, b) => { if (url.startsWith('/presence')) body = b; return new Promise(() => {}); };
+        MP.status = 'on'; MP.busy = false; MP.lastInp = { P: 200, cad: 90 }; mpPoll(); return body.watching; }"""
+    assert page.evaluate(sent) is None
+    page.locator("#boardList button.row").click()
+    assert page.evaluate(sent) == 5

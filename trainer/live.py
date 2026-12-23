@@ -193,8 +193,9 @@ def figures_for(
     #715 takes it too): the W/kg and the distance ridden from the rider's own start to everyone, as the maintainer
     chose (no opt-out); the heart rate only to a rider of the same event -- never in a free ride without one, and a
     mentorship gives no more (2026-12-23). What the rider's HUD shows beyond these -- its time, climbing, gear, lock,
-    average and a workout's step (specs/715-watching-riders) -- only to a reader who ``may_watch`` them
-    (``watchable_by``), the pulse's zone only where the pulse goes too (the maintainer, 2026-12-23)."""
+    average and a workout's step (specs/715-watching-riders) -- only to a reader who ``may_watch`` them now
+    (``watchable_by``, and watching them: the presence names whom), the pulse's zone only where the pulse goes too (the
+    maintainer, 2026-12-23)."""
     pulse = rider.heart_rate_bpm if same_event(reader, rider, events) else None
     figures: dict[str, object] = {"w_per_kg": rider.w_per_kg, "heart_rate_bpm": pulse, "ridden_m": rider.ridden_m}
     if may_watch and rider.watch:

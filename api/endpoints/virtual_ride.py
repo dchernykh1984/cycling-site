@@ -744,6 +744,9 @@ class PresenceIn(Schema):
     # what the rider's HUD shows beyond the figures above, for a member who may watch them (specs/715-watching-riders):
     # dropped, not refused, where the page sends what the site cannot take -- the rest of the presence still counts
     watch: Watched | None = None
+    # the rider the member watches now, if any (js/watch.js): their HUD comes with them alone -- a coach of twenty
+    # riders, watching one at most, got all twenty each second (review); the site keeps no record of it
+    watching: int | None = Field(None, ge=1)
 
     @field_validator("watch", mode="wrap")
     @classmethod
@@ -2206,6 +2209,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
     # kilograms (review): the default is kept for it
     data["cda"] = round(data["cda"], 2) if speaks >= protocol.BOARD_FIGURES else PresenceIn.model_fields["cda"].default
     group_id = data.pop("group_id")
+    watching = data.pop("watching")
     crossings = data.pop("crossings")
     sampled_at = live.sample_time(data.pop("at_ms"), now)
     member = None
@@ -2241,7 +2245,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
             speed_ms=row.speed_ms,
             cadence_rpm=row.cadence_rpm,
             power_w=row.power_w,
-            **live.figures_for(me_row, row, events, row.user_id in watchable),
+            **live.figures_for(me_row, row, events, row.user_id in watchable and row.user_id == watching),
             lane_m=row.lane_m,
             finished_s=row.finished_s,
             age_s=max(0.0, (now - (row.sampled_at or row.updated_at)).total_seconds()),

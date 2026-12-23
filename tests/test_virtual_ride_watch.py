@@ -170,7 +170,9 @@ class WatchedHudTests(_Riding):
         return {r["user_id"]: r for r in self.ride_as(user, **state)}
 
     def test_the_host_who_may_watch_gets_the_rider_s_hud_and_a_free_rider_beside_them_none(self):
-        host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk)[self.rider.pk]["watch"]
+        host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk, watching=self.rider.pk)[self.rider.pk][
+            "watch"
+        ]
         self.assertEqual(
             [host_sees[k] for k in ("ride_s", "gain_m", "gear", "lock_w", "avg_w")],
             [754.2, 81, [2, 50, 6, 17], 300, 187],
@@ -180,25 +182,36 @@ class WatchedHudTests(_Riding):
             [plan[k] for k in ("i", "n", "base", "target_w", "left_s", "avg_cad")], [4, 9, 1, 300, 31.5, 93]
         )
         self.assertEqual([(s["w"], s["name"]) for s in plan["steps"]], [(150, ""), (300, "Sprint")])
-        self.assertIsNone(self.seen(self.free, mode="free")[self.rider.pk]["watch"])
+        self.assertIsNone(self.seen(self.free, mode="free", watching=self.rider.pk)[self.rider.pk]["watch"])
 
     def test_the_pulse_s_zone_goes_where_the_pulse_goes(self):
         # the host of a ride no event holds watches its rider, but sees no pulse, nor its zone
-        host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk)[self.rider.pk]
+        host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk, watching=self.rider.pk)[self.rider.pk]
         self.assertEqual((host_sees["heart_rate_bpm"], host_sees["watch"]["hr_zone"]), (None, None))
         # the author of the event that holds the ride, riding in it, gets both
         author = _user("author")
         Competition.objects.filter(pk=self.event(author).pk).update(virtual_ride=self.ride.pk)
         self.ride.memberships.create(user=author)
-        author_sees = self.seen(author, mode="free", group_id=self.ride.pk)[self.rider.pk]
+        author_sees = self.seen(author, mode="free", group_id=self.ride.pk, watching=self.rider.pk)[self.rider.pk]
         self.assertEqual((author_sees["heart_rate_bpm"], author_sees["watch"]["hr_zone"]), (150, 3))
 
     def test_a_hud_the_site_cannot_take_is_dropped_and_the_presence_kept(self):
         many = {**HUD, "plan": {**HUD["plan"], "steps": [{"min": 1, "w": 200}] * 13}}
         self.ride_as(self.rider, mode="free", group_id=self.ride.pk, distance_m=150, watch=many)
-        host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk)[self.rider.pk]
+        host_sees = self.seen(self.host, mode="free", group_id=self.ride.pk, watching=self.rider.pk)[self.rider.pk]
         self.assertEqual((host_sees["distance_m"], host_sees["watch"]), (150, None))
 
     def test_a_page_that_sends_no_hud_leaves_none_from_before(self):
         self.ride_as(self.rider, mode="free", group_id=self.ride.pk)
+        self.assertIsNone(
+            self.seen(self.host, mode="free", group_id=self.ride.pk, watching=self.rider.pk)[self.rider.pk]["watch"]
+        )
+
+    def test_only_the_rider_the_member_watches_comes_with_their_hud(self):
+        """Review of #715, cycle 5: a coach of a workout of twenty got every rider's HUD each second, watching one."""
+        self.ride_as(self.free, mode="free", watch=HUD)
+        admin = _user("admin", role=User.Role.ADMIN)
+        seen = self.seen(admin, mode="free", watching=self.rider.pk)
+        self.assertEqual((seen[self.rider.pk]["watch"]["ride_s"], seen[self.free.pk]["watch"]), (754.2, None))
+        # watching nobody, the host gets the HUD of none of the riders they may watch
         self.assertIsNone(self.seen(self.host, mode="free", group_id=self.ride.pk)[self.rider.pk]["watch"])
