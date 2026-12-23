@@ -167,8 +167,9 @@ function mpApart(r) {
 }
 // a time trial's others as ghosts: see-through, never drafting (js/ride.js leaves a time trial's wakes out)
 const mpGhosts = () => !!(groupRide && groupRide.race && groupRide.race.mode === 'itt' && groupRide.race.ghosts);
+const GHOST_OPACITY = .35;
 function ghostModel(m) {
-  m.g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .35; o.material.depthWrite = false; } });
+  m.g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = GHOST_OPACITY; o.material.depthWrite = false; } });
 }
 // A member whose page went off on the road -- a power cut, a crash -- stands there grey on the others' pages, leaving no
 // wake, until they come back (the maintainer, 2026-12-03: as if they had fallen there); their own colours then again

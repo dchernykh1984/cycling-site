@@ -425,3 +425,19 @@ def test_the_member_s_own_finish_brings_them_back_to_their_own_ride_its_result_s
     assert said[0] is None
     assert said[2] in said[1], said  # the member's own time said, in their own view
     expect(page.locator("#watchBar")).to_be_hidden()
+
+
+_OPACITIES = """b => { const out = new Set();
+    riderModels.get(b).g.traverse(o => { if (o.isMesh) out.add(o.material.opacity); }); return [...out]; }"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_time_trial_s_ghost_watched_is_drawn_whole_while_watched(page: Page, live_server):
+    """Review of #715, cycle 3: a time trial draws the others as see-through ghosts; the rider watched, the one in view,
+    stood see-through before the camera while the member's own figure was whole."""
+    _riding_beside_them(page, live_server)
+    page.evaluate(f"() => {{ const b = {_BORIS}; b.ghost = true; ghostModel(riderModels.get(b)); }}")
+    page.locator("#boardList button.row").click()
+    assert page.evaluate(f"({_OPACITIES})({_BORIS})") == [1]
+    page.locator("#watchBack").click()
+    assert page.evaluate(f"({_OPACITIES})({_BORIS})") == [0.35]
