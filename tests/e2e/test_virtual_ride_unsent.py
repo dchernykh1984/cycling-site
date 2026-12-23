@@ -316,3 +316,16 @@ def test_send_again_while_the_site_is_deployed_says_so_not_that_it_was_late(page
     )
     page.click("#btnSendAgain")
     expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.whySite')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_refusal_s_list_of_reasons_is_said_as_text(page: Page, live_server):
+    # a validation's 422 names its reasons in a list: the history and the results said "[object Object]" (review)
+    _trainer_in_its_menu(page, live_server)
+    said = page.evaluate(
+        """() => {
+            const detail = [{ msg: 'Field required', loc: ['body', 'route'] }];
+            try { Site.answer({ status: 422, data: { detail } }); } catch (e) { return e.message; }
+        }"""
+    )
+    assert "Field required" in said and "[object Object]" not in said
