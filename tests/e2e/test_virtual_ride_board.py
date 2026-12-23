@@ -614,3 +614,18 @@ def test_an_app_newer_than_its_site_says_others_new_figures_come_with_its_update
     assert page.evaluate("$('#boardBehind').textContent") == page.evaluate("t('board.siteBehind')")
     page.evaluate("() => Records.me.features.push('nearby_figures')")
     assert page.evaluate(hidden)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["en", "ru", "kk"])
+def test_a_screen_reader_hears_no_word_twice_where_a_figure_s_name_is_its_unit(page: Page, live_server, lang):
+    # (review) "W/kg 2.7 W/kg", "Place 1 Place": a head word the name already says is not said again
+    _race_with_bots(page, live_server, lang=lang, board={"fields": {"wkg": True, "place": True}})
+    said = page.evaluate(
+        """() => { const row = [...document.querySelectorAll('#boardList li:not(.units)')]
+                .find(li => li.querySelector('.nm').textContent === bots[0].name);
+            const cells = [...row.querySelectorAll('.c')].map(e => e.textContent);
+            return [row.querySelector('.vh').textContent, cells, t('board.f.wkg'), t('board.f.place')]; }"""
+    )
+    line, cells, wkg, place = said
+    assert line == f"{wkg} {cells[0]}, {place} {cells[1]}", said
