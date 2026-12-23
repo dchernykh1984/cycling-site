@@ -63,7 +63,7 @@ def test_untouched_a_reading_is_taken_as_before_and_set_as_set(page: Page, live_
     assert page.evaluate("fresh(), [Sensors.power(), Sensors.crank()]") == [200, 88]
     assert page.evaluate("settings.sources") is None
     # the cadence set in order: the first in it leads, turning or not -- the devices' own choice: the Nearby table's
-    # figures of the same names are checkboxes in section 2 (specs/714-board-fields)
+    # figures of the same names are checkboxes beside them in Appearance (specs/714-board-fields)
     page.locator("#srcBox").get_by_label("Cadence", exact=True).select_option("mean")
     page.locator("#srcBox").get_by_label("Cadence", exact=True).select_option("order")
     assert page.evaluate("fresh(), Sensors.crank()") == 0
