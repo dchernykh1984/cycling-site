@@ -146,6 +146,12 @@ def test_the_desktop_app_s_release_holds_no_deploy_of_the_site():
         assert (site.deployed, site.asked) == ([(HOOK, MAIN)], 1)
 
 
+def test_every_workflow_left_out_of_the_deploy_s_checks_is_one_of_the_repository_s():
+    # renamed, its file would come back among main's checks unseen (review, cycle 1)
+    for name in deploy.NOT_THE_SITE:
+        assert (ROOT / ".github" / "workflows" / name).is_file(), name
+
+
 def test_a_check_started_again_counts_by_its_last_run():
     # GitHub lists the newest run first: a red Dropbox check started again and passed lets main deploy
     again = Site(runs=[[ran(CI), ran(DROPBOX), ran(DROPBOX, "failure")]])
