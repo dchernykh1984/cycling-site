@@ -448,3 +448,26 @@ def test_a_ride_taken_whose_records_then_fail_is_not_said_unsaved(page: Page, li
     page.wait_for_function("window.rides.length === 1", polling=100)
     page.wait_for_timeout(500)
     expect(page.locator("#resRec")).not_to_contain_text(page.evaluate("t('rec.notSaved')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_late_answer_for_a_ride_before_writes_nothing_into_the_next_one_s_results(page: Page, live_server):
+    # the first ride's first try answered 502 after the second ride ended: "not on the site yet" and its button stood
+    # over the second ride's results (review, cycle 3)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE)
+    page.evaluate("() => { window.hold = true; }")
+    _riding(page)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    page.wait_for_function("window.held.length === 1", polling=100)  # the first ride's first try, out
+    page.evaluate("() => startMenu()")
+    page.evaluate("() => { window.hold = false; window.answer = 'ok'; }")
+    _riding(page)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    page.wait_for_function("window.rides.length === 2", polling=100)
+    page.evaluate("() => { window.answer = 502; window.held.shift()(); }")  # the first ride's answer, late
+    page.wait_for_timeout(500)
+    expect(page.locator("#btnSendAgain")).to_have_count(0)
+    expect(page.locator("#resRec")).not_to_contain_text(page.evaluate("t('rec.notOnSite')"))
