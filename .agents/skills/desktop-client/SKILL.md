@@ -310,3 +310,7 @@ worked out anew every 40 m.
 - In a working tree the app draws with `desktop/packs/build/` only until it has fetched the published packs into
   user data, a few seconds into a ride: a model built locally and not yet published is gone from then on. To look
   at a local build, start the app with `VIRTUAL_RIDE_PACKS` pointing at an address that answers nothing.
+- Offline is also a site that answers but cannot serve: a 5xx or a 429 to a read the app keeps a copy of gives the
+  copy (`lib/site.js` copyOf, issue #730) -- a deploy answers 502 for a minute, and the app opened then took its member
+  for none. The web page keeps its own unsent rides in the browser (`js/records.js` Unsent); the app's stay files
+  (`lib/rides.js`), and `Records.sendWaiting` leaves them to it.
