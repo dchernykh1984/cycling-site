@@ -302,3 +302,18 @@ def test_the_no_site_banner_fits_a_320_px_phone_in_every_language(page: Page, li
         "return [e.scrollWidth <= e.clientWidth, r.left >= 0, r.right <= innerWidth, r.height < 80]; }"
     )
     assert fit == [True, True, True, True], fit
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_page_asking_again_after_a_refusal_counts_its_ten_seconds_from_then(page: Page, live_server):
+    # its last answer long gone, the page asking again after a refusal showed the line at once, for a round's trip
+    # (review, cycle 1)
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    page.evaluate(
+        """() => { Site.post = async () => { throw new TypeError('Failed to fetch'); }; mpSchedule = () => {};
+                   Records.synced = true;
+                   Records.me = Object.assign({}, Records.me, { user_id: 5, authenticated: true });
+                   MP.recv = Date.now() - 40000; MP.since = Date.now() - 50000; mpInit(); drawFrame(150); }"""
+    )
+    expect(page.locator("#noSiteBanner")).to_be_hidden()
