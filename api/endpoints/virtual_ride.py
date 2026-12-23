@@ -2090,8 +2090,10 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
     now = timezone.now()
     data = payload.dict()
     # the drag area kept to a hundredth: to a thousandth, beside the height, it told the rider's weight to under a
-    # kilogram (review of #714; the maintainer, 2026-12-23) -- an older page or app still sends it finer
-    data["cda"] = round(data["cda"], 2)
+    # kilogram (review of #714; the maintainer, 2026-12-23). An app older than the riders table's figures sends it of
+    # the exact weight, which beside the W/kg the same rider's newer page sends narrowed their weight below its two
+    # kilograms (review): the default is kept for it
+    data["cda"] = round(data["cda"], 2) if speaks >= protocol.BOARD_FIGURES else PresenceIn.model_fields["cda"].default
     group_id = data.pop("group_id")
     crossings = data.pop("crossings")
     sampled_at = live.sample_time(data.pop("at_ms"), now)

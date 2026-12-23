@@ -51,7 +51,8 @@ answers to its four questions).
   a kilogram): W/kg is everyone's to see, as the maintainer chose. The drag area the presence carries (`cda`) is of
   the weight to an even kilogram too, and to a hundredth: to a thousandth of the exact weight, beside the height, it
   told the weight to under a kilogram, and of the exact weight beside the W/kg, it narrowed the W/kg's two kilograms
-  for one rider in four (the maintainer, 2026-12-23; review). The rider's own ride keeps the exact drag area.
+  for one rider in four (the maintainer, 2026-12-23; review). The rider's own ride keeps the exact drag area. An app
+  older than protocol 3 sends the drag area of the exact weight: the site keeps the default for it (review).
 - **FR-714-009**: One function of the site decides which of a rider's figures a reader gets
   (`trainer.live.figures_for`; #715 takes the same): W/kg and the distance ridden to everyone; the heart rate only to
   a rider of the same event -- both riding a ride or a race held by one event --; never in a free ride without one,

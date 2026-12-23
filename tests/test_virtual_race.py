@@ -24,7 +24,7 @@ from event_photos.models import IssuedBib
 from protocols.models import FinishTimesUpload, GroupTimesUpload, RemotePointUpload, StartListUpload
 from registrations.tests import make_category, make_open_competition, make_registration, make_user
 from tests.test_virtual_ride_api import _ride as _saved_ride
-from trainer import race
+from trainer import protocol, race
 from trainer.models import GroupRide, GroupRideMember, VirtualRide
 
 API = "/api/v1/virtual-ride"
@@ -550,7 +550,7 @@ class TimingTests(RaceTestCase):
         self.join(anna, group)
         self.join(boris, group)
         self.client_of(boris).post(
-            f"{API}/presence",
+            f"{API}/presence?protocol={protocol.CURRENT}",
             {"status": "ride", "route": "granfondo", "group_id": group, "cda": 0.41},
             content_type="application/json",
         )

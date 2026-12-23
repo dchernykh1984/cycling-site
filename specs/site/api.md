@@ -181,7 +181,7 @@ and protocols with the event's upload token. The API has no language prefix.
    category, laps and own start; made through the API, it becomes the race its event's page opens when it opens
    none yet (`virtual_ride_url` on the event; the event's detail names the race's Discord room, `discord_room_url`). Joining one needs a registration for the event that is not rejected
    (403 with the event's link) and a free bib in the category's range (409); a race whose event the member may not
-   open is no business of theirs -- not listed, 404 by its id and on joining. `/presence` takes the rider's drag area (`cda`, kept to a hundredth: finer, beside the height, it told the weight), their height (`height_cm`, 70 to 220, 178 unsaid), the moment the page
+   open is no business of theirs -- not listed, 404 by its id and on joining. `/presence` takes the rider's drag area (`cda`, kept to a hundredth, the default for an app older than protocol 3: finer, beside the height, it told the weight), their height (`height_cm`, 70 to 220, 178 unsaid), the moment the page
    read what it sends (`at_ms`, Unix milliseconds by the site's clock as the page reckons it from `server_now`; said more than 5 s before
    it came, or after, the moment it came) and up to 50 `crossings` (a point, its moment
    `at_ms` in Unix milliseconds, `last` for the finish), each written once into the event's timing streams while the event has its

@@ -17,6 +17,9 @@ CURRENT = 3
 OLDEST = 1
 # the first protocol that knows a workout together: the groups' lists leave it out for a page on an older one
 WORKOUTS_TOGETHER = 2
+# the first protocol whose presence carries the riders table's figures and a drag area of the weight to an even kilogram
+# (specs/714-board-fields): an older app's drag area, of the exact weight, is not kept
+BOARD_FIGURES = 3
 
 # the schemas a ride together and a race run on, and the SHA-256 of their OpenAPI JSON with every schema they refer to
 # (keys sorted) at CURRENT
