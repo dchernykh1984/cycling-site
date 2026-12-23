@@ -810,6 +810,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* the riders table's figures in the setup: a row a figure, its checkbox and, for an averaged one, what of it to show
    (js/board.js) */
 #boardFields{display:grid;gap:0;max-width:560px}
+#srcList{max-width:560px} /* Readings as narrow: on a computer a reading's name ran 900 px from its dropdown (review) */
 .board-field select{margin-left:auto} /* a long figure's name sends its choice to the next line: at the right, as above */
 /* a desktop under 1280 px keeps its table under 300 px, off the plates in the middle: its three columns a size smaller,
    from the third on, so the names keep some letters (review, 1200 x 720) */
