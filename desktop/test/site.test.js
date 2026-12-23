@@ -67,6 +67,20 @@ test('offline, a member\'s reads answer from their own last copy, marked as one;
   assert.deepEqual(await call({ method: 'POST', path: RIDES, body: {}, owner: 7 }), { status: 0, error: 'network' });
 });
 
+test('a site deployed or too busy answers a member\'s reads from their copy as offline, and its writes as it said', async () => {
+  // a deploy answers 502 or 503 for a minute (issue #730): the app opened then took its member for none
+  let status = 200;
+  const { call } = app(() => answer(status, status === 200 ? { name: 'Anna' } : undefined));
+  await call({ path: ME, owner: 7 });
+  for (status of [502, 503, 429]) {
+    assert.deepEqual(await call({ path: ME, owner: 7 }), { status: 200, data: { name: 'Anna' }, copy: true }, String(status));
+    assert.deepEqual(await call({ path: ME, owner: 8 }), { status, data: null }); // Boris has no copy
+    assert.deepEqual(await call({ method: 'POST', path: RIDES, body: {}, owner: 7 }), { status, data: null });
+  }
+  status = 404;
+  assert.deepEqual(await call({ path: ME, owner: 7 }), { status: 404, data: null }); // the site's own word stands
+});
+
 test('a call that outlasts its time is given up and says so', async () => {
   const { call } = app((url, options) => new Promise((_done, fail) => options.signal.addEventListener('abort', () => fail(Object.assign(new Error('aborted'), { name: 'AbortError' })))));
   assert.deepEqual(await call({ path: ME, owner: GUEST, timeoutMs: 20 }), { status: 0, error: 'timeout' });

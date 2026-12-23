@@ -211,7 +211,8 @@ opens on a list of the three and Guest, and each picks their own.
 - Two app windows of one member: one app instance only (the second start focuses the first).
 - A member signed in on the app deletes their account: the token stops working; local rides stay, marked
   unsent.
-- The site's address unreachable while online: as offline; uploads wait.
+- The site's address unreachable while online: as offline; uploads wait. A site that answers but cannot serve -- 5xx
+  while it is deployed, 429 -- is the same: a member's kept reads come from their copies (issue #730).
 - A route crossing midnight in "now" mode: the sky follows; the date in the start dialog is the place's.
 - A clock wrong on the computer: "now" uses the site's clock when online (as the web does), the computer's
   otherwise.
