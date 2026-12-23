@@ -1160,15 +1160,14 @@ def _saved(ride: VirtualRide, found=(), strava_out=None, intervals_out=None, ftp
     }
 
 
-def _held(ride: VirtualRide) -> dict:
+def _held(ride: VirtualRide, rule: str) -> dict:
     """The answer to a ride saved before under the same client id -- the desktop app's retry, the web page's kept ride
     sent again when its first try's answer was lost (issue #730) --: its first save's, as the site knows it now: the
     records it set against the rides before it, its FTP test, where it stands with Strava and intervals.icu. The ride
-    alone said it set none and went nowhere, and the results lost what its first save had done (review, cycle 5)."""
+    alone said it set none and went nowhere, and the results lost what its first save had done (review, cycle 5).
+    ``rule``: a workout together's test rule for all, as its first save read it."""
     to_strava = StravaUpload.objects.filter(ride=ride).first() or services.queued(ride, services.STRAVA)
     to_intervals = IntervalsUpload.objects.filter(ride=ride).first() or services.queued(ride, services.INTERVALS)
-    group = ride.group  # a workout together's test rule for all, as _ridden_for_all read it
-    rule = group.workout.get("test_rule", "") if group and group.kind == GroupRide.Kind.PLAN and group.workout else ""
     return _saved(
         ride,
         records.new_records(ride.user, ride),
@@ -1176,6 +1175,16 @@ def _held(ride: VirtualRide) -> dict:
         _intervals_out(to_intervals) if to_intervals else None,
         saving.test_of(ride, rule),
     )
+
+
+def _rule_named(user, group_id: int | None) -> str:
+    """The test rule for all of the workout together a resent ride's page names, read as its first save read it
+    (_ridden_for_all): a rider who left before the save keeps no group on the ride, nor the creator's own workout as
+    theirs (review, cycle 6)."""
+    group = GroupRide.objects.filter(pk=group_id, memberships__user=user).first() if group_id is not None else None
+    if group is None or group.kind != GroupRide.Kind.PLAN or not group.workout:
+        return ""
+    return group.workout.get("test_rule", "")
 
 
 def _time_on_its_route(ride: VirtualRide, said: float | None, named: bool, laps: int) -> None:
@@ -1221,7 +1230,7 @@ def save_ride(request, payload: RideIn):
     # a retried upload of the desktop app: the ride it sent before, saved once (FR-DSK-013)
     kept = _saved_twin(request.auth, data["client_id"])
     if kept is not None:
-        return Status(HTTPStatus.OK, _held(kept))
+        return Status(HTTPStatus.OK, _held(kept, _rule_named(request.auth, data["group_id"])))
     data["finished_at"] = _ridden_at(data.pop("finished_at"), request.auth)
     group_id = data.pop("group_id")
     track = data.pop("track")
@@ -1254,7 +1263,7 @@ def save_ride(request, payload: RideIn):
             group = GroupRide.objects.select_for_update().get(pk=group.pk)
         ride, new = _save_once(request, group, data)
         if not new:
-            return Status(HTTPStatus.OK, _held(ride))
+            return Status(HTTPStatus.OK, _held(ride, test_rule))
         _time_on_its_route(ride, said_route_time, "route_time_s" in payload.model_fields_set, said_laps)
         found = records.new_records(request.auth, ride)
         if group is not None:
