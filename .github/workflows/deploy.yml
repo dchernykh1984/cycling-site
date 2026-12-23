@@ -5,12 +5,12 @@ name: nightly-deploy
 # the new one, so every deploy takes the site down for up to a minute. The web service's
 # auto-deploy is off.
 #
-# scripts/deploy_if_behind.py deploys main only when the site names another commit at
-# /api/v1/version/ and every check main's push started is green (CI, the Dropbox check, any later
-# one; not the desktop app's release, which puts nothing on the site): it waits for a check still
-# running, and deploys nothing while one is red. It then waits until
-# the site names main's commit, so a deploy that fails turns the run red. "Run workflow" deploys at once, for an urgent change: on the
-# maintainer's word only, since it takes the site down.
+# scripts/deploy_if_behind.py deploys main only when the site names another commit at /api/v1/version/
+# and every check main's push started is green (CI, the Dropbox check, any later one; not the desktop
+# app's release, which puts nothing on the site): it waits for a check still running, and deploys
+# nothing while one is red. It then waits until the site names main's commit, so a deploy that fails
+# turns the run red. "Run workflow" deploys at once, for an urgent change: on the maintainer's word
+# only, since it takes the site down.
 #
 # The night run is a Render Cron Job at 21:07 UTC (render.yaml): GitHub started this workflow's
 # scheduled runs hours late or not at all. The schedule below is its fallback.
