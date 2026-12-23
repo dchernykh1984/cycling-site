@@ -24,8 +24,9 @@ const Watch = {
   ask(b, keyed) {
     if (!b || !b.remote || !b.watchable || b === this.who) return;
     this.keyed = !!keyed;
-    if (MP.status !== 'on' || b.hud) { this.start(b); return; }
-    this.asked = b; this.askedAt = performance.now();
+    if (MP.status !== 'on') { this.start(b); return; }
+    // a HUD kept of them from an earlier watching is old: theirs comes with the answer, or none after WATCH_WAIT_MS
+    b.hud = null; this.asked = b; this.askedAt = performance.now();
     if (MP.busy) MP.askAgain = true; else mpSchedule(0); // a call under way named whom it named: the next one at once
   },
   // the site's answer to a call that named `named` (js/group-ride.js mpPoll): the rider asked for, their HUD with it --

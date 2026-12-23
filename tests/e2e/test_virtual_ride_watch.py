@@ -809,8 +809,9 @@ _SITE = """(hud) => {
     Site.post = (url, body) => new Promise(done => {
         if (!url.startsWith('/presence')) return;
         calls.push(body.watching);
-        const riders = MP.riders.map(r => Object.assign({}, r, { watch: r.user_id === body.watching ? hud : null }));
-        window.answer = () => done({ server_now: new Date().toISOString(), online: [], groups: [], riders });
+        // the riders as they are when the answer comes: a test may change them meanwhile
+        window.answer = () => done({ server_now: new Date().toISOString(), online: [], groups: [], riders:
+            MP.riders.map(r => Object.assign({}, r, { watch: r.user_id === body.watching ? hud : null })) });
     });
     clearTimeout(MP.timer); MP.status = 'on'; MP.busy = false;
 }"""
@@ -850,3 +851,32 @@ def test_a_press_whose_answer_does_not_come_watches_all_the_same(page: Page, liv
     page.evaluate("() => { Watch.askedAt -= WATCH_WAIT_MS + 1; drawFrame(100); drawFrame(100); }")
     assert page.evaluate("Watch.who && Watch.who.uid") == 5
     expect(page.locator("#watchBar")).to_be_visible()
+
+
+def _watching_boris_through_the_site(page: Page, live_server) -> None:
+    """Boris watched as a press does it with the site there: asked, answered with his HUD; Vera made watchable too, and
+    the page's own calls stopped, so a test makes each call itself."""
+    _riding_beside_them(page, live_server)
+    page.evaluate("() => { MP.riders.find(r => r.user_id === 6).watchable = true; mpSyncRemotes(); drawFrame(100); }")
+    page.evaluate(_SITE, _HUD)
+    page.locator("#boardList button.row[data-uid='5']").click()
+    page.wait_for_function("calls.length === 1", polling=50)
+    page.evaluate("answer()")
+    page.wait_for_function("!!Watch.who", polling=50)
+    page.evaluate("() => { clearTimeout(MP.timer); drawFrame(100); drawFrame(100); }")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_switching_to_a_rider_no_longer_watchable_keeps_the_one_watched_whole(page: Page, live_server):
+    """Review of #715, cycle 7: pressed while watching Boris, Vera no longer watchable when the answer came -- the
+    answer, naming her, brought no HUD of Boris, and his stood as an older page's for a second, the plates moving."""
+    _watching_boris_through_the_site(page, live_server)
+    expect(page.locator("#vTime")).to_have_text(page.evaluate("fmtTime(754.2)"))
+    page.locator("#boardList button.row[data-uid='6']").click()
+    page.wait_for_function("calls.length === 2", polling=50)
+    page.evaluate("() => { MP.riders.find(r => r.user_id === 6).watchable = false; answer(); }")
+    page.wait_for_function("!Watch.asked", polling=50)
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    assert page.evaluate("Watch.who && Watch.who.uid") == 5
+    expect(page.locator("#vTime")).to_have_text(page.evaluate("fmtTime(754.2)"))
+    expect(page.locator("#gearBox")).to_be_visible()
