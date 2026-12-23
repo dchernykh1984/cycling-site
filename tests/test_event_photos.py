@@ -28,6 +28,7 @@ from event_photos.models import (
     PhotoDecision,
     PhotoDecisionEvent,
 )
+from event_photos.templatetags.event_photos_tags import photos_in
 from registrations.models import CompetitionRegistration
 
 EXAMPLE = Path(settings.BASE_DIR) / "specs" / "349-external-photo-albums" / "examples" / "photo-index.v1.json"
@@ -1100,6 +1101,15 @@ class PageAndApiTests(EventPhotosTestCase):
         page = self.client.get(self._url("registration", self.reg.pk))
         self.assertContains(page, self.photo.file_name)
         self.assertEqual(page.context["bibs"], [])
+
+    def test_a_card_reads_its_bibs_and_its_photos_once(self):
+        # a coach's cabinet draws one for every entry of everybody they look after (audit, 2026-12-24)
+        with self.assertNumQueries(3):  # the bibs, the photos, the event's albums
+            card = actions.registration_summary(self.reg)
+        self.assertIn(self.photo.pk, card["photo_ids"])
+        self.assertEqual(card["count"], len(card["photo_ids"]))
+        with self.assertNumQueries(0):
+            self.assertEqual(photos_in([card, card]), card["count"])
 
     def test_a_restored_bib_is_reported_for_review_in_the_card_and_page(self):
         IssuedBib.objects.filter(registration=self.reg).update(state=IssuedBib.State.REVIEW)
