@@ -338,12 +338,23 @@ const ACCOUNT_DEV = 'account:';
 const GIVES_KEPT = 32; // devices whose readings settings.gives keeps (Sensors.noteGives)
 // settings.gives as the page keeps it: [key, roles] each; a copy of another shape -- an older page's, one written
 // through the API -- counts as none, and is written anew with the next device's readings
-const givesOf = () => (Array.isArray(settings.gives) ? settings.gives : [])
-  .filter(e => Array.isArray(e) && typeof e[0] === 'string' && Array.isArray(e[1]) && e[1].every(r => typeof r === 'string'));
-// a device's entry by its key, a name matched as the saved list matches it -- a space or a letter's case apart: the
-// account's spelling and a browser's or the app's may differ (review)
+// -- read once for each copy of it, its names as the saved list matches them, a space or a letter's case apart: the
+// account's spelling and a browser's or the app's may differ (review); the ride asks it for each device every frame
+let givesRead = { of: undefined, list: [], at: new Map() };
+function givesOf() {
+  const g = settings.gives;
+  if (givesRead.of !== g) {
+    const list = (Array.isArray(g) ? g : [])
+      .filter(e => Array.isArray(e) && typeof e[0] === 'string' && Array.isArray(e[1]) && e[1].every(r => typeof r === 'string'));
+    const at = new Map(); list.forEach((e, i) => { if (!at.has(plainName(e[0]))) at.set(plainName(e[0]), i); });
+    givesRead = { of: g, list, at };
+  }
+  return givesRead.list;
+}
+// a device's place in it by its key, -1 for none; what it gave
+const givesAt = key => { givesOf(); const i = givesRead.at.get(plainName(key)); return i === undefined ? -1 : i; };
+const gaveOf = key => { const i = givesAt(key); return i < 0 ? [] : givesRead.list[i][1]; };
 const sameKey = (a, b) => a === b || sameName(a, b);
-const gaveOf = key => (givesOf().find(e => sameKey(e[0], key)) || [key, []])[1];
 const Sensors = {
   devs: [],
   saved: [], auto: false, rider: null,
@@ -587,8 +598,8 @@ const Sensors = {
   place(metric, key, roles, i) {
     // the member's order matched as the saved list matches a name: ordered under one spelling, a device that comes in
     // under another keeps its place (review)
-    const { order } = this.source(metric), o = order.findIndex(k => sameKey(k, key)), seen = givesOf().map(e => e[0]), first = seen.findIndex(k => sameKey(k, key));
-    return o >= 0 ? [o, 0] : [order.length + (metric === 'power' && !roles.includes('trainer') ? 1 : 0), first >= 0 ? first : seen.length + i];
+    const { order } = this.source(metric), o = order.findIndex(k => sameKey(k, key)), first = givesAt(key);
+    return o >= 0 ? [o, 0] : [order.length + (metric === 'power' && !roles.includes('trainer') ? 1 : 0), first >= 0 ? first : givesOf().length + i];
   },
   sending(metric, d, now = performance.now()) {
     const m = METRICS[metric];
