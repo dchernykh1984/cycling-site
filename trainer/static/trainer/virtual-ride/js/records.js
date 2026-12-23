@@ -116,7 +116,9 @@ const Records = {
       await this.pull(); renderMenu();
       this.sendWaiting(); // the rides this browser kept, the site not taking them before (issue #730)
       if (!$('#recM').classList.contains('hidden')) renderRecords();
-    } catch (e) { this.me = null; this.known(); renderBoardBehind(); }
+    // the site said who rides and then failed -- its records or rides, as it is deployed --: the member stays known,
+    // their page naming them and keeping their rides (review, cycle 3: it went on as no one's, synced all the same)
+    } catch (e) { this.known(); renderBoardBehind(); }
   },
   // Who rides on this page, once the site says: a member's id, null for a guest. What this browser keeps of another
   // member's is not theirs (the maintainer, 2026-11-29): the records it kept are let go, a guest gets the default
