@@ -80,9 +80,10 @@ away. For each reading: its way, what its figures show -- now, or their mean ove
 return; shown only, the ride goes by the reading itself, on its plate and its devices' figures under it alike, a
 workout's colours against the figure shown) --, and in order the devices with up and down buttons, those the member
 has not ordered after them, a trainer first for the power, then in the order they first gave anything; a new device
-goes after those ordered. A reading the member has not set is taken as before: from the first device connected, the power
-from a smart trainer first and the cadence from the first device that turns -- only now a device that dropped out or
-fell silent is passed over. Each device's own readings show under its name in the list and in the block. In a ride every
+goes after those ordered. A reading the member has not set is taken as Readings lists its devices (the maintainer,
+2026-12-23; from the first device connected until then): the power from a smart trainer first, then the devices in
+the order they first gave anything, the cadence from the first device that turns -- a device that dropped out or fell
+silent passed over. Each device's own readings show under its name in the list and in the block. In a ride every
 reading has a plate of its own -- the power large, the cadence and the pulse beside it -- with the reading it takes
 large and, where two or more devices give it, each device's own under it in the member's order, named as shortly as
 tells it from the others ("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never

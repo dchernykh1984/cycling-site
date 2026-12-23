@@ -571,12 +571,17 @@ const Sensors = {
     settings.sources = { ...(settings.sources || {}), [metric]: { mode, order, ...change } };
     saveSettings(); renderDevs();
   },
-  // the devices that give a reading, in the member's order; those it names not yet after them in the order they were
-  // connected -- a trainer before them for the power, as the power was taken before
+  // the devices that give a reading, as Readings lists them (place): the ride goes by that list (the maintainer,
+  // 2026-12-23; by who came in first until then)
   ranked(metric) {
-    const { order } = this.source(metric), devs = this.live(METRICS[metric].role);
-    const rank = d => { const i = order.indexOf(devKey(d)); return i >= 0 ? i : order.length + (metric === 'power' && !d.roles.has('trainer') ? 1 : 0); };
-    return devs.map((d, i) => [d, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+    const devs = this.live(METRICS[metric].role).map((d, i) => [d, this.place(metric, devKey(d), [...d.roles], i)]);
+    return devs.sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1]).map(x => x[0]);
+  },
+  // a device's place among a reading's: in the member's order; those it names not after them, a trainer first for the
+  // power, then in the order they first gave anything (settings.gives), one new to them after those in the order it came
+  place(metric, key, roles, i) {
+    const { order } = this.source(metric), o = order.indexOf(key), seen = givesOf().map(e => e[0]), first = seen.indexOf(key);
+    return o >= 0 ? [o, 0] : [order.length + (metric === 'power' && !roles.includes('trainer') ? 1 : 0), first >= 0 ? first : seen.length + i];
   },
   sending(metric, d, now = performance.now()) {
     const m = METRICS[metric];
@@ -646,7 +651,7 @@ const Sensors = {
   // what it has given, an ANT+ sensor by its kind --, in the member's order, the rest after them as a ride takes them
   // untouched, a trainer first for the power, then in the order they first gave anything: never by who came in first
   listed(metric) {
-    const { order } = this.source(metric), role = METRICS[metric].role, seen = givesOf().map(e => e[0]);
+    const role = METRICS[metric].role;
     const away = s => !this.devs.some(d => d.dev.id === s.id || sameName(d.dev.name, s.name));
     const all = [
       // here now -- connected, or coming in and yet to give anything this visit (review) --: by what it gives and has
@@ -657,11 +662,7 @@ const Sensors = {
         roles: gaveOf(s.name || s.id) })),
       ...Ant.saved.filter(away).map(s => ({ key: s.id, label: antName(s.number, s.maker), roles: ANT_KINDS[s.type].roles }))
     ].filter((x, i, xs) => x.roles.includes(role) && xs.findIndex(y => y.key === x.key) === i);
-    const at = (x, i) => {
-      const o = order.indexOf(x.key), first = seen.indexOf(x.key);
-      return o >= 0 ? [o, 0] : [order.length + (metric === 'power' && !x.roles.includes('trainer') ? 1 : 0), first >= 0 ? first : seen.length + i];
-    };
-    return all.map((x, i) => [x, at(x, i)]).sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1]).map(([{ key, label }]) => ({ key, label }));
+    return all.map((x, i) => [x, this.place(metric, x.key, x.roles, i)]).sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1]).map(([{ key, label }]) => ({ key, label }));
   }
 };
 // Управление сопротивлением: шлём уклон маршрута не чаще раза в секунду и только при изменении (и раз в 5 с без него);
