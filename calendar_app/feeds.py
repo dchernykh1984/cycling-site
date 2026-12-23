@@ -24,7 +24,7 @@ from cycling_site.sanitize import without_control_characters
 from locations.maps import start_point
 
 from . import schedule
-from .models import Competition, usual_event_type_id
+from .models import Competition, attach_places, usual_event_type_id
 from .views import _apply_id_filters, _apply_organizer_filter, _location_descendant_pks, _parse_int_ids
 from .visibility import can_open, public_events
 
@@ -152,6 +152,7 @@ def build_calendar(competitions: list[Competition], base_url: str) -> str:
     # the rides of every event at once, and the zone of each place an event with a schedule is at worked out once a
     # build (issue #614)
     schedule.attach_rides(competitions)
+    attach_places(competitions)
     zones: dict = {}
     for competition in competitions:
         zone = None

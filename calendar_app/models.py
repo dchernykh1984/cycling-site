@@ -1,5 +1,6 @@
 import datetime
 import uuid
+from collections.abc import Iterable
 from typing import ClassVar
 
 from django.conf import settings
@@ -725,13 +726,8 @@ class Competition(index.Indexed, models.Model):
             return loc.name
 
         # A hidden fallback venue -> show its city
-        if loc.depth == Level.VENUE:
-            step = len(loc.path) // Level.VENUE
-            try:
-                return Location.objects.get(path=loc.path[: step * Level.CITY], depth=Level.CITY).name
-            except Location.DoesNotExist:
-                pass
-        return loc.name
+        city = self._location_nodes_by_depth.get(Level.CITY) if loc.depth == Level.VENUE else None
+        return city.name if city is not None else loc.name
 
     @property
     def place_parts(self) -> list[str]:
@@ -809,6 +805,19 @@ class Competition(index.Indexed, models.Model):
 
         node = self._location_nodes_by_depth.get(Level.CITY)
         return node.name if node else ""
+
+
+def attach_places(competitions: Iterable[Competition]) -> None:
+    """Read the places above every one of ``competitions``' own in one query and keep each one's chain on it: asked
+    for one by one, a listing cost a query an event."""
+    step = Location.steplen
+    placed = [(c, c.location, c.location.path) for c in competitions if c.location]
+    paths = {path[:end] for _c, _place, path in placed for end in range(step, len(path), step)}
+    above = {node.path: node for node in Location.objects.filter(path__in=paths)}
+    for competition, place, path in placed:
+        chain = [above.get(path[:end]) for end in range(step, len(path), step)]
+        nodes = [node for node in [*chain, place] if node is not None]
+        competition.__dict__["_location_nodes_by_depth"] = {node.depth: node for node in nodes}
 
 
 class CompetitionMaterial(models.Model):
