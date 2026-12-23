@@ -317,3 +317,15 @@ def test_a_page_asking_again_after_a_refusal_counts_its_ten_seconds_from_then(pa
                    MP.recv = Date.now() - 40000; MP.since = Date.now() - 50000; mpInit(); drawFrame(150); }"""
     )
     expect(page.locator("#noSiteBanner")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_no_site_banner_looks_as_the_ride_screen_s_other_banners(page: Page, live_server):
+    # a bare panel, its words against its rounded edge, beside two banners drawn otherwise (review, cycle 3)
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    looks = page.evaluate(
+        """() => ['#ghostBanner', '#noSiteBanner'].map(s => { const e = $(s); e.classList.remove('hidden');
+            const c = getComputedStyle(e); return [c.padding, c.fontWeight, c.textAlign, c.borderRadius]; })"""
+    )
+    assert looks[0] == looks[1], looks
