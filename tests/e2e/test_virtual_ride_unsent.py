@@ -26,7 +26,11 @@ _SITE = """() => {
     window.who = 5; // whom the site takes the page's calls for: the browser's session (Records.stillMe)
     Site.get = async path => (path === '/me' ? { authenticated: true, user_id: window.who } : new Promise(() => {}));
 }"""
-_KEPT = "uid => JSON.parse(localStorage.getItem('virtual-ride:unsent:' + uid) || '[]').map(b => b.client_id)"
+# the member's kept rides, by their client ids: each under a key of its own
+_KEPT = (
+    "uid => Object.keys(localStorage).filter(k => k.startsWith('virtual-ride:unsent:' + uid + ':'))"
+    ".map(k => JSON.parse(localStorage.getItem(k)).client_id).sort()"
+)
 
 
 def _ride_ended_unsent(page: Page, live_server) -> str:
@@ -217,7 +221,10 @@ def test_send_again_says_a_ride_sent_from_another_page_is_on_the_site(page: Page
     # gone from the browser's kept rides -- another page of it sent the ride -- "Send again" stood at "Sending..."
     # (review, cycle 1)
     sent = _ride_ended_unsent(page, live_server)
-    page.evaluate("() => localStorage.removeItem('virtual-ride:unsent:5')")
+    page.evaluate(
+        "() => Object.keys(localStorage).filter(k => k.startsWith('virtual-ride:unsent:5:'))"
+        ".forEach(k => localStorage.removeItem(k))"
+    )
     page.click("#btnSendAgain")
     expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.sentNow')"))
     expect(page.locator("#btnSendAgain")).to_have_count(0)
@@ -360,3 +367,37 @@ def test_an_answer_naming_no_ride_takes_nothing_and_the_ride_stays_kept(page: Pa
     page.click("#btnFinish")
     expect(page.locator("#btnSendAgain")).to_be_visible()
     assert page.evaluate(_KEPT, 5) == page.evaluate("window.rides")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_sent_by_another_page_of_the_browser_is_said_on_the_site_here(page: Page, live_server):
+    # the results said "not on the site yet" after another page sent the ride, till "Send again" was pressed; and two
+    # pages keeping and sending at once wrote over one list (review, cycle 2)
+    _ride_ended_unsent(page, live_server)
+    other = page.context.new_page()  # another page of the same browser, the same storage
+    other.goto(page.url)
+    other.evaluate(
+        "() => Object.keys(localStorage).filter(k => k.startsWith('virtual-ride:unsent:5:'))"
+        ".forEach(k => localStorage.removeItem(k))"  # it sent the ride
+    )
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.sentNow')"))
+    other.close()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_dropping_one_kept_ride_never_takes_another_with_it(page: Page, live_server):
+    # a drop on a list read before another page kept a ride wrote the list back without it (review, cycle 2)
+    _trainer_in_its_menu(page, live_server)
+    left = page.evaluate(
+        """() => {
+            Unsent.keep(5, { client_id: 'ride-a-0001', finished_at: '2026-12-23T10:00:00Z' });
+            const read = Unsent.all;  // the other page read its list before this one kept the second ride
+            const stale = read.call(Unsent, 5);
+            Unsent.keep(5, { client_id: 'ride-b-0002', finished_at: '2026-12-23T11:00:00Z' });
+            Unsent.all = () => stale;
+            Unsent.drop(5, 'ride-a-0001');
+            Unsent.all = read;
+            return Unsent.all(5).map(b => b.client_id);
+        }"""
+    )
+    assert left == ["ride-b-0002"]
