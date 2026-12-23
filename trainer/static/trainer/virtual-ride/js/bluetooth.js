@@ -820,7 +820,9 @@ function renderSources() {
   if (!renderSources.watched && typeof ResizeObserver === 'function') {
     // fitted again as its width changes -- shown, unfolded, turned --, never for the height its own lines give it
     let width = -1; renderSources.watched = true;
-    new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== width) { width = w; fitSources(); } }).observe(list);
+    // fitted just after the watcher's report, not inside it: a name's line given or taken back changes the block's
+    // height, which inside its own report the browser calls a loop (review)
+    new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== width) { width = w; setTimeout(fitSources); } }).observe(list);
     if (document.fonts) document.fonts.ready.then(fitSources);
   }
   box.classList.toggle('hidden', !shown.length); list.innerHTML = '';

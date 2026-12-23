@@ -429,3 +429,17 @@ def test_an_order_of_another_shape_written_through_the_api_breaks_no_reading(pag
     _with(page, TRAINER_AND_METER)
     assert page.evaluate("Sensors.power()") == 200  # the trainer's, the one name the order holds
     assert page.evaluate(_ROWS)[0]["devs"][0] == "Bluetooth: KICKR CORE"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_width_that_turns_the_names_lines_raises_no_resize_loop_error(page: Page, live_server):
+    """(review) the names fitted inside the watcher of the block's own size: each width that gave a name a line of its
+    own or took it back changed that size in its own report, and the browser said "ResizeObserver loop" on the page."""
+    _trainer_in_its_menu(page, live_server, "kk")
+    names = ["KICKR CORE 5D9A", "HRM-Pro Plus"]
+    page.evaluate("names => { Sensors.saved = names.map(n => ({ id: n, name: n })); }", names)
+    _with(page, [["KICKR CORE 5D9A", ["trainer", "power"], {"powerV": 200}], ["HRM-Pro Plus", ["hr"], {"hrV": 140}]])
+    page.evaluate("window.loops = []; addEventListener('error', e => loops.push(String(e.message)))")
+    for width in [1280, 320, 1024, 360, 1280]:
+        _fit_at(page, width)
+    assert [m for m in page.evaluate("loops") if "ResizeObserver" in m] == []
