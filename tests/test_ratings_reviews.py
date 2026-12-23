@@ -66,7 +66,8 @@ class ReviewTests(TestCase):
         self.client.force_login(self.rider)
         self.assertContains(self.client.get(_url("news_index")), "review-requests")
         self.assertEqual(rules.reviewable(self.rider), [self.event])
-        today = self._event(TODAY)
+        # today as it is now: TODAY is the day the run began on, over by now where midnight has passed since
+        today = self._event(datetime.datetime.now(datetime.UTC).date())
         self._enter(today, self.rider, "7")
         _protocol(today, [_row("7")])
         self.assertEqual(rules.reviewable(self.rider), [self.event])  # not on the day itself
