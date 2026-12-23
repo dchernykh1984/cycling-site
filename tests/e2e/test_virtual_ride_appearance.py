@@ -374,3 +374,26 @@ def test_the_checkpoints_boxes_are_the_setup_s_own_as_on_every_other_plate(page:
     assert page.locator("#routeControlList input").first.evaluate(box) == page.locator(
         "#boardFields input"
     ).first.evaluate(box)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_member_s_order_holds_a_device_whatever_the_spelling_it_comes_in_under(page: Page, live_server):
+    """(review) ordered while away under the account's spelling, a device that came in under this browser's lost its
+    place: the rows turned round and the ride took the other device's cadence."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate(
+        """() => { const k = 'KICKR CORE 5D9A';
+          Sensors.saved = [{ id: 'account:' + k, name: k }, { id: 'Stages L', name: 'Stages L' }];
+          settings.gives = [['Stages L', ['power', 'cadence']], [k, ['trainer', 'power', 'cadence']]];
+          settings.sources = { cadence: { mode: 'order', order: [k, 'Stages L'] } }; Sensors.changed(); }"""
+    )
+    _with(
+        page,
+        [
+            ["Kickr Core 5D9A", ["trainer", "power", "cadence"], {"powerV": 200, "crankRpm": 88}],
+            ["Stages L", ["power", "cadence"], {"powerV": 220, "crankRpm": 90}],
+        ],
+    )
+    rows = {r["reading"]: r["devs"] for r in page.evaluate(_ROWS)}
+    assert rows["src-cadence"][0].lower().startswith("bluetooth: kickr core"), rows
+    assert page.evaluate("Sensors.crank()") == 88  # the trainer's, first in the member's order
