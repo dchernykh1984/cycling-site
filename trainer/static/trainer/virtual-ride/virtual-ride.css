@@ -514,9 +514,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #board li:not(.units) .c:nth-child(3){font-weight:700} /* the first figure, read first */
 }
 /* a browser without subgrid lays each row out on its own: the row's own gaps, each figure's column 2.6em at least, the
-   most a figure usually takes, so the figures stay apart and in line, and the name keeps the rest; the units' row's
-   columns just that, a longer unit running out to the left into the gap (review, #714: "209+27+141+2" ran together;
-   then 3.4em left the names a letter at 1280 x 800) */
+   most a figure of four characters takes, so those stay apart and in line, and the name keeps the rest; the units'
+   row's columns just that, a longer unit running out to the left into the gap. A figure of five -- a distance gap past
+   999 m, a vertical speed past 999 m/h -- moves its own row a few pixels: a wider column for every figure squeezed the
+   names again (review, #714: "209+27+141+2" ran together; then 3.4em left the names a letter at 1280 x 800) */
 @supports not (grid-template-columns:subgrid){
   #board li{column-gap:8px;grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),minmax(2.6em,auto))}
   #board li.units{grid-template-columns:18px minmax(0,1fr) repeat(var(--n,2),3.47em)}
