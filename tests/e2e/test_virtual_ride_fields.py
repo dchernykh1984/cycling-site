@@ -26,13 +26,23 @@ _FIELDS = """() => {
 def test_every_field_of_the_setup_looks_alike_and_is_tall_enough_to_tap(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER)  # the devices' readings, with their own dropdowns
-    page.evaluate("renderBoardFields()")  # the Nearby table's figures, some of their averages out of use
+    # the Nearby table's figures, one ticked: its box out of use (the table keeps a column), the others' averages too
+    page.evaluate("settings.board = { fields: { power: true } }; renderBoardFields()")
     fields = page.evaluate(_FIELDS)
     looks = {f["look"] for f in fields}
     assert len(fields) > 40 and len(looks) == 1, {
         look: [f["field"] for f in fields if f["look"] == look] for look in looks
     }
     assert any(f["disabled"] for f in fields)  # one out of use looks as the others, only fainter
+    # fainter a field alone: a box out of use -- the Nearby table's last ticked figure -- keeps the browser's own look
+    faint = page.evaluate(
+        """() => [...document.querySelectorAll('#menu :is(input, select):disabled')]
+          .filter(e => e.getBoundingClientRect().width)
+          .map(e => ({ field: e.id || e.parentElement.className, box: ['checkbox', 'radio', 'range'].includes(e.type),
+                       opacity: +getComputedStyle(e).opacity }))"""
+    )
+    assert any(f["box"] for f in faint) and any(not f["box"] for f in faint), faint
+    assert all((f["opacity"] == 1) == f["box"] for f in faint), faint
     touch = page.evaluate("matchMedia('(pointer: coarse)').matches")
     # a finger's 44 (the interface's rule 9); under a mouse the page's own 37, the maintainer's choice (2026-12-23)
     low = [(f["field"], f["height"]) for f in fields if f["height"] < (44 if touch else 37) - 0.5]
