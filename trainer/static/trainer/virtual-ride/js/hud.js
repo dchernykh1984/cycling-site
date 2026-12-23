@@ -117,32 +117,59 @@ function placeHUD(R, grade, tail) {
   if (hs.textContent !== named) hs.textContent = named;
   hs.classList.toggle('hidden', !named);
 }
-// The HUD of the rider watched (js/watch.js; specs/715-watching-riders): what the site sends of them -- their speed,
-// power, cadence and place on the road -- and where they are; the time and the climbing it does not send read a dash.
-// Their distance from the start of the watcher's own ride or race for one of its riders, its laps counted as the
-// watcher's are (js/ride.js); a free rider's own start the site does not know: their place on the lap
+// The HUD of the rider watched (js/watch.js; specs/715-watching-riders), as their own HUD shows it as far as the site
+// sends it: their speed, power, cadence and place on the road, and to a member who may watch them their HUD's own --
+// its time and climbing, the pulse and its zone where the pulse goes (live.figures_for), the gear ridden, the lock, the
+// average under the power and a workout's step, its target and its list (the maintainer, 2026-12-23: all of it to
+// see, nothing to press). What an older page does not send reads a dash, its plate put away as one's own is without
+// its device. Their distance: of a ride or race of the watcher's, counted as the watcher's is, its laps or its whole
+// (js/ride.js); another's from their own start as their page counts it -- an older page's, their place on the lap
 function watchedHUD(inp) {
-  const b = Watch.who, T = world.T, span = world.FIN - world.S0, once = rideMode === 'race' && !world.endless;
-  const shared = !!groupRide && b.gid === groupRide.gid, from = shared ? Math.max(0, b.s - world.S0) : ((b.s % T.L) + T.L) % T.L;
+  const b = Watch.who, h = b.hud || {}, T = world.T, span = world.FIN - world.S0, once = rideMode === 'race' && !world.endless;
+  const shared = !!groupRide && b.gid === groupRide.gid, lapAt = ((b.s % T.L) + T.L) % T.L;
+  const from = shared ? Math.max(0, b.s - world.S0) : b.riddenM != null ? b.riddenM : lapAt;
   $('#vSpeed').textContent = Math.round(b.v * 3.6); $('#uSpeed').textContent = t('u.kmh');
   $('#vDist').textContent = fmt1((shared && once ? Math.min(from, span) : from) / 1000);
   $('#uDist').textContent = !shared ? t('u.km') : once ? t('hud.ofKm', { total: fmt1(span / 1000) }) : t('hud.lapKm', { lap: Math.floor(from / span) + 1 });
-  $('#vGain').textContent = '—'; $('#vTime').textContent = '—';
-  const prog = shared && once ? from / span : (from % span) / span;
+  $('#vGain').textContent = h.gain_m != null ? Math.round(h.gain_m) : '—';
+  $('#vTime').textContent = h.ride_s != null ? fmtTime(h.ride_s) : '—';
+  const prog = h.plan ? h.plan.progress : shared ? (once ? from / span : (from % span) / span) : lapAt / T.L;
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
-  // a finished rider rides on at no power the table names; their figures as their page sends them
+  // a finished rider rides on at no power the table names; their figures as their page sends them, a dash for a
+  // cadence it reads none of
   $('#vPower').textContent = Math.round(b.P || 0); $('#uPower').textContent = t('u.w');
-  $('#vCad').textContent = Math.round(b.cad || 0); $('#vHR').textContent = '—';
-  $('#vCad').className = ''; $('#vPower').className = '';
-  $('#avgLine').textContent = '';
+  $('#vCad').textContent = b.cad == null ? '—' : Math.round(b.cad);
+  const hr = b.hrNow != null ? Math.round(b.hrNow) : null, hb = $('#hrBox'), z = hr != null ? h.hr_zone : null;
+  hb.classList.toggle('hidden', hr == null);
+  $('#vHR').textContent = hr != null ? hr : '—';
+  if (z) { $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
+  else { $('#uHR').textContent = t('u.bpm'); hb.style.removeProperty('--zone'); }
+  const g = h.gear, gb = $('#gearBox');
+  gb.classList.toggle('hidden', !g);
+  if (g) { boardText($('#vGear'), (g[0] || '–') + '×' + (g[2] || '–')); boardText($('#uGear'), g[1] && g[3] ? g[1] + '×' + g[3] : ''); }
+  // the lock shut while their trainer holds a power, coloured by how it keeps it, the power held under the plate in a
+  // ride -- a workout's is its step's target, on its own plate (js/lock.js renderLock) --, its steps not to be pressed
+  const plate = $('#vPower').closest('.pbox'), held = h.lock_w;
+  plate.classList.toggle('lockable', held != null); plate.classList.toggle('lockshown', held != null); plate.classList.toggle('shut', held != null);
+  const keeps = held != null ? powerOnTarget(b.P, held) : '';
+  if (plate.dataset.hold !== keeps) plate.dataset.hold = keeps;
+  const lockW = held != null && !h.plan ? held + ' ' + t('u.w') : '', row = $('#lockRow'), was = row.classList.contains('hidden') + $('#lockW').textContent;
+  boardText($('#lockW'), lockW); row.classList.toggle('hidden', !lockW);
+  if (row.classList.contains('hidden') + lockW !== was) placeSteps(); // under the plate's middle, as one's own is
+  // under the power: the step's average cadence in a workout, the ride's average power otherwise
+  $('#avgLine').textContent = h.plan ? (h.plan.avg_cad != null ? t('hud.avgCad', { c: h.plan.avg_cad }) : '') : h.avg_w != null ? t('hud.avgPower', { w: h.avg_w }) : '';
+  const plan = watchedPlan(h.plan);
+  $('#target').classList.toggle('hidden', !plan); $('#planList').classList.toggle('hidden', !plan);
+  if (plan) drawPlan(plan, b.cad, b.P, hr);
+  else { $('#vCad').className = ''; $('#vPower').className = ''; $('#vHR').className = ''; }
   const o = sampleAt(T, b.s, {});
   placeHUD(b, gradeAt(T, b.s), tailwind(rideWind, o.tx, o.tz));
   $('#uGrade').textContent = t('hud.grade');
-  // the member's segment windows and workout's list put away (#hud.watching): the lines said keep no room beside them
-  // (review); segHUD and updateHUD give it back to them with the member's own HUD
-  $('#hud').classList.remove('seg-on', 'seg-many', 'plan-on');
+  // the member's segment windows put away (#hud.watching): the lines said keep no room beside them (review); a workout's
+  // list is the watched rider's, its room kept while it shows; segHUD and updateHUD give the member's own back
+  $('#hud').classList.remove('seg-on', 'seg-many'); $('#hud').classList.toggle('plan-on', !!plan);
   drawBoard(inp);
-  ['#vPower', '#vCad'].forEach(s => fitFigure($(s)));
+  ['#vPower', '#vCad', '#vHR', '#vGear'].forEach(s => fitFigure($(s)));
   drawMini(); drawProfile();
   updateTagText();
 }

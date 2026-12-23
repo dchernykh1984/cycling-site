@@ -10,10 +10,13 @@
 const WATCH_LOST_S = 6;
 const Watch = {
   who: null, // the remote rider watched (a record of `bots`), or null
+  // the words a watched rider's workout plate has shown, for its room (js/workout.js drawPlan): it widens as their steps
+  // come, never narrows, so the plates beside it stay put
+  room: null,
   start(b) {
     if (!b || !b.remote || !b.watchable || b === this.who) return;
     ghostLook(this.who, true); ghostLook(b, false);
-    this.who = b;
+    this.who = b; this.room = { title: new Set(), sub: new Set(), cad: new Set() }; planListIdx = -2;
     $('#watchWho').textContent = t('watch.who', { name: b.name });
     this.shown(true);
   },
@@ -25,6 +28,8 @@ const Watch = {
     ghostLook(b, true);
     this.shown(false);
     updateModeUI(); // the power's unit as the watcher's own devices give it: demo, measured or reckoned
+    // the watcher's own workout, lock and its colour where the rider watched had theirs (js/hud.js watchedHUD)
+    ownPlanShown(); PowerLock.hold = null; renderLock();
     // the own figures' means over the last seconds begun anew: they took no figure while another's were shown, and the
     // last one from before watching stood for the whole time watched (review; js/bluetooth.js Shown)
     Shown.past.clear();
@@ -56,6 +61,14 @@ function ghostLook(b, ghost) {
     if (!o.isMesh) return;
     o.material.transparent = ghost; o.material.opacity = ghost ? GHOST_OPACITY : 1; o.material.depthWrite = !ghost; o.material.needsUpdate = true;
   });
+}
+// a watched rider's workout as their page sends it (planSent), for drawPlan; none where the step ridden is not among the
+// steps sent
+function watchedPlan(p) {
+  if (!p || !Array.isArray(p.steps) || !p.steps[p.i - p.base]) return null;
+  return { own: false, who: Watch.who.uid, room: Watch.room, steps: p.steps, base: p.base, i: p.i, n: p.n, w: p.target_w,
+    left: p.left_s, sd: p.sd, st: p.st, erg: p.erg, remaining: p.remaining_s, more: p.more, progress: p.progress,
+    zone: p.zone_pct, aims: p.aims, asks: p.asks, named: p.named };
 }
 // the rider the camera rides with and the HUD shows: the one watched, else the page's own
 const inView = () => Watch.who || me;
