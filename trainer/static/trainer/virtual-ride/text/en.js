@@ -38,7 +38,7 @@ const TEXT_EN = {
     "kit.wave": "Wave",
     "sec.friends": "Group rides",
     "sec.devices": "Devices and bike",
-    "sec.graphics": "Graphics",
+    "sec.graphics": "Appearance",
     "mode.raceBots": "Race against rivals",
     "mode.plan": "Workout",
     "mode.free": "Free ride",

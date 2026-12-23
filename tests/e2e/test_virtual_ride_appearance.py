@@ -1,0 +1,105 @@
+"""Appearance, the setup's sixth section (the maintainer, 2026-12-23; Graphics, the desktop app's alone, until then):
+what the ride's screen shows -- the Nearby table's figures, a segment window's, where each reading comes from -- each
+on a plate of its own under its name, on the web too; and "Readings" counts every device the member keeps as connected,
+by what each has given, so that a device coming or going in Devices changes nothing there."""
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_sources import TRAINER_AND_METER, _with
+
+# each plate: whether it is framed and shaded apart from its section, and whether its name stands inside its frame
+_PLATES = """() => [...document.querySelectorAll('#graphicsBox .sub')].filter(e => e.getBoundingClientRect().height)
+  .map(e => {
+    const c = getComputedStyle(e), box = e.getBoundingClientRect();
+    const head = e.querySelector(':scope > legend, :scope > h3'), name = head.getBoundingClientRect();
+    return { name: head.textContent.trim(), framed: parseFloat(c.borderTopWidth) >= 1,
+      apart: c.backgroundColor !== getComputedStyle(e.closest('.box')).backgroundColor,
+      inside: name.top >= box.top + parseFloat(c.borderTopWidth) && name.bottom <= box.bottom }; })"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_appearance_holds_what_the_ride_s_screen_shows_each_part_on_a_plate_under_its_name(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, "en")
+    box = page.locator("#graphicsBox")
+    expect(box.locator("h2")).to_have_text("6Appearance")
+    expect(page.locator("#appLook")).to_be_hidden()  # the desktop app's own graphics
+    # a segment's window's figures there while a segment's or a lap's window is on, the readings once a device gives one
+    expect(page.locator("#segWindow")).to_be_hidden()
+    page.evaluate("settings.segments = { on: true }; renderSegments()")
+    _with(page, TRAINER_AND_METER)
+    plates = page.evaluate(_PLATES)
+    assert [p["name"] for p in plates] == ["What the Nearby table shows", "What the segment window shows", "Readings"]
+    assert all(p["framed"] and p["apart"] and p["inside"] for p in plates), plates
+    # none of them left in the mode's section or the devices'
+    assert page.evaluate("['#boardFields', '#segFields', '#srcList'].every(s => $('#graphicsBox').contains($(s)))")
+    page.evaluate("settings.segments = { on: false, laps: true }; renderSegments()")
+    expect(page.locator("#segWindow")).to_be_visible()  # a lap's window shows the same figures
+    page.evaluate("settings.segments = { on: false, laps: false }; renderSegments()")
+    expect(page.locator("#segWindow")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_readings_a_device_gives_are_kept_in_the_order_the_devices_first_gave_them(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, "en")
+    _with(page, TRAINER_AND_METER)
+    gives = page.evaluate("settings.gives")
+    assert list(gives) == ["KICKR CORE", "Stages L"], gives
+    assert set(gives["KICKR CORE"]) == {"trainer", "power", "cadence"} and set(gives["Stages L"]) == {
+        "power",
+        "cadence",
+    }
+
+
+# the rows of "Readings": a reading's devices by name, each with its figure, and its dropdown kept as the same element
+_ROWS = """() => [...document.querySelectorAll('#srcList .src')].map(r => ({
+  reading: r.querySelector('select').id, devs: [...r.querySelectorAll('.src-name')].map(n => n.textContent),
+  figures: [...r.querySelectorAll('.src-val')].map(v => v.textContent),
+  same: r.querySelector('select').marked === true }))"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_readings_list_every_kept_device_by_what_it_gave_connected_or_away(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, "en")
+    # two remembered devices, away, and what each gave when it was here -- the meter seen first, the trainer after it
+    page.evaluate(
+        """() => { Sensors.saved = [{ id: 'bt-kickr', name: 'KICKR CORE' }, { id: 'bt-stages', name: 'Stages L' }];
+          settings.gives = { 'Stages L': ['power', 'cadence'], 'KICKR CORE': ['trainer', 'power', 'cadence'] };
+          Sensors.changed(); }"""
+    )
+    away = page.evaluate(_ROWS)
+    # the power from the trainer first, as a ride takes it untouched; the cadence in the order they first gave it
+    assert [(r["reading"], r["devs"]) for r in away] == [
+        ("src-power", ["Bluetooth: KICKR CORE", "Bluetooth: Stages L"]),
+        ("src-cadence", ["Bluetooth: Stages L", "Bluetooth: KICKR CORE"]),
+    ], away
+    assert all(f == "\u2014" for r in away for f in r["figures"]), away  # a dash, each away
+    page.evaluate("document.querySelectorAll('#srcList select').forEach(s => { s.marked = true; })")
+    # the trainer comes in: its figures, and nothing else of the block -- the same rows, the same elements
+    _with(page, TRAINER_AND_METER[:1])
+    here = page.evaluate(_ROWS)
+    assert [(r["reading"], r["devs"]) for r in here] == [(r["reading"], r["devs"]) for r in away], here
+    assert all(r["same"] for r in here), here
+    expect(page.locator("#srcList .src-val").first).to_have_text("200 W")
+    # and goes again: still the same rows
+    page.evaluate("Sensors.devs.length = 0, Sensors.changed()")
+    gone = page.evaluate(_ROWS)
+    assert [(r["reading"], r["devs"]) for r in gone] == [(r["reading"], r["devs"]) for r in away], gone
+    assert all(r["same"] for r in gone), gone
+    # forgotten, the meter leaves the block, and what it gave goes with it
+    page.evaluate("Sensors.forget(Sensors.saved.find(s => s.name === 'Stages L'))")
+    left = page.evaluate(_ROWS)
+    assert [(r["reading"], r["devs"]) for r in left] == [
+        ("src-power", ["Bluetooth: KICKR CORE"]),
+        ("src-cadence", ["Bluetooth: KICKR CORE"]),
+    ], left
+    assert "Stages L" not in page.evaluate("settings.gives")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_ant_sensor_kept_is_listed_by_its_kind_s_readings_while_it_is_away(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate("Ant.saved = [{ id: 'ant:11:12345', type: 11, number: 12345 }]; Sensors.changed()")
+    rows = page.evaluate(_ROWS)
+    assert [(r["reading"], r["devs"]) for r in rows] == [("src-power", ["ANT+: 12345"])], rows

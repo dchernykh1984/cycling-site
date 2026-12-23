@@ -69,13 +69,18 @@ page says the type matters only then. Each reading -- the power, the cadence, th
 from the devices that send it (`Sensors.reading`, the maintainer, 2026-12-03): in the member's order, the first that
 sends it leading and the next taking over once it drops out or falls silent (3 s; a pulse of 0 is a strap off the
 chest), or as the average of all that send it, chosen for each reading apart and kept with the member's settings
-(`settings.sources`). The devices section's block "Readings" (once "Where the readings come from") shows every reading a
-device in the list gives, one device's too, while the device is listed -- connected, or reconnecting after a dropout --
-until the member removes it with Disconnect (the maintainer, 2026-12-08): its way, what its figures show -- now, or
-their mean over the last 3, 10 or 30 s (`settings.avg`, in force while a device in the list gives the reading and kept
-for its return; shown only, the ride goes by the reading itself, on its plate and its devices' figures under it alike, a
-workout's colours against the figure shown) --, and in order the devices with up and down buttons; a new device goes
-after those ordered. A reading the member has not set is taken as before: from the first device connected, the power
+(`settings.sources`). Appearance's block "Readings" (once "Where the readings come from"; in the devices section until
+the maintainer moved it, 2026-12-23) shows every reading a device the member keeps gives, one device's too (2026-12-08):
+every remembered device counts as connected (2026-12-23: a device coming or going in Devices must not change
+Appearance), a Bluetooth device by what it has given -- its readings, whether it is a trainer, kept with the settings
+under its key in the member's order (`settings.gives`) as it gives them --, an ANT+ sensor by its kind; Forget takes a
+device and what it gave out of it, and a device coming or going changes only its figures there, a dash while it is
+away. For each reading: its way, what its figures show -- now, or their mean over the last 3, 10 or 30 s
+(`settings.avg`, the choice shown as made; in force while a connected device gives the reading and kept for its
+return; shown only, the ride goes by the reading itself, on its plate and its devices' figures under it alike, a
+workout's colours against the figure shown) --, and in order the devices with up and down buttons, those the member
+has not ordered after them, a trainer first for the power, then in the order they first gave anything; a new device
+goes after those ordered. A reading the member has not set is taken as before: from the first device connected, the power
 from a smart trainer first and the cadence from the first device that turns -- only now a device that dropped out or
 fell silent is passed over. Each device's own readings show under its name in the list and in the block. In a ride every
 reading has a plate of its own -- the power large, the cadence and the pulse beside it -- with the reading it takes
@@ -370,9 +375,12 @@ the admins told: a ride is not kept without its track, and its page says so in i
 2026-12-06). A file lost, cut short or garbled reads as no track, the admins told; a ride's file goes with the ride.
 The setup page lays its sections one a row -- the route, the mode, group rides ("With friends" until #723), the rider, the devices and
 the bike, the ones set
-once last; in the desktop app a sixth after them, its graphics (the maintainer, 2026-12-14): how the app draws on
-this computer, the date and time the sky shows -- now, or one chosen -- and the lamps along the route, none of it on
-the web -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
+once last; then a sixth, Appearance (the maintainer, 2026-12-23; Graphics, the desktop app's alone, until then): what
+the ride's screen shows -- the Nearby table's figures, a segment window's while a segment's or a lap's window is on,
+"Readings" --, each on a plate of its own under its name, framed and shaded apart from the section, as a group ride's
+card is (`tests/e2e/test_virtual_ride_appearance.py`), and in the desktop app first of all how it draws (2026-12-14):
+how the app draws on this computer, the date and time the sky shows -- now, or one chosen -- and the lamps along the
+route, none of these on the web -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
 whatever a remembered device is called or a menu has chosen, Safari included, and the route cards keep
 inside their section. Each section folds by its header, as the cabinet's do (the maintainer, 2026-12-09): the whole header is
 the button, a finger's 44 px, its chevron down while the section is open and aside while it is folded, and a folded
@@ -741,7 +749,7 @@ plates' column finds no room beside it); on the right the grade over the
 minimap -- the ride's start and finish marked on it by a stick across the road each, green and white, one stick in
 both colours where they are one line, with no word by them -- and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
 between two villages that no street runs along by the route's own name; nothing where the map names none) and,
-when there are other riders, those nearby with the figures the rider chose in section 2, "What the Nearby table shows"
+when there are other riders, those nearby with the figures the rider chose in Appearance, "What the Nearby table shows"
 (specs/714-board-fields: up to four of thirteen -- power, W/kg, time and distance gaps, height difference, speed,
 vertical speed, cadence, heart rate, ridden, to the finish, place, bib --, each averaged figure now or over 3, 10 or 30
 s; a rider who never chose sees the power now and the time gap), in columns under their units, the rider's own row

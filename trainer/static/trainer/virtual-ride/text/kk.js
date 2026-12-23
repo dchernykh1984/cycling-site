@@ -38,7 +38,7 @@ const TEXT_KK = {
     "kit.wave": "Толқын",
     "sec.friends": "Бірге заездтер",
     "sec.devices": "Құрылғылар және велосипед",
-    "sec.graphics": "Графика",
+    "sec.graphics": "Сыртқы көрініс",
     "mode.raceBots": "Қарсыластармен жарыс",
     "mode.plan": "Жаттығу",
     "mode.free": "Еркін жүріс",

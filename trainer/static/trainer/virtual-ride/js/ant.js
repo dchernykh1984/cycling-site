@@ -210,7 +210,7 @@ const Ant = {
   },
   // a remembered sensor's Connect, in the devices' list
   async reopen(s) { if (await this.open(true)) this.want(s); },
-  forget(s) { this.saved = this.saved.filter(x => x.id !== s.id); if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved); Sensors.changed(); Sensors.toAccount(); },
+  forget(s) { this.saved = this.saved.filter(x => x.id !== s.id); if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved); Sensors.forgetGives(s.id); Sensors.changed(); Sensors.toAccount(); },
   // The stick open and listening: true once it is. `ask`: a tap's, which may open the browser's chooser of sticks the
   // first time; with the page, only a stick the site was given before
   open(ask) {

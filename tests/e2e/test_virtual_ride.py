@@ -1174,8 +1174,10 @@ def test_the_web_draws_as_it_always_has_with_no_choice_of_graphics(page: Page, l
     page.wait_for_function("typeof quality === 'function'")
     assert page.evaluate("quality()") == "low"
     expect(page.locator("#qualityField")).to_be_hidden()
-    # nor its section of graphics, the app's own (the maintainer, 2026-12-14)
-    expect(page.locator("#graphicsBox")).to_be_hidden()
+    # nor its graphics, the app's own (the maintainer, 2026-12-14): their section, Appearance since 2026-12-23, holds on
+    # the web what the ride's screen shows
+    expect(page.locator("#graphicsBox")).to_be_visible()
+    expect(page.locator("#appLook")).to_be_hidden()
 
 
 def test_a_device_without_3d_is_told_so_and_the_page_raises_nothing_more(page: Page, live_server):
