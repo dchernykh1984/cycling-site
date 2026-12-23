@@ -395,7 +395,7 @@ async function mpPoll() {
       if (g) { groupRide.wind = groupWind(g); rideWind = groupRide.wind; groupRide.startAt = mpStartOf(g); groupRide.startUtc = Date.parse(g.start_at); groupRide.race = groupRules(g); groupRide.startM = g.start_m || 0; groupRide.finishM = g.finish_m ?? null; groupRide.controls = g.controls || []; }
       else if (Date.now() < groupRide.raceAt - MP_GONE_MARGIN_MS) { startMenu(); mpNote(t('mp.linkCancelled')); }
     }
-    if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); mpRepeatRide(); mpGatherFill(); } else { mpSyncRemotes(); Watch.answered(body.watching); }
+    if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); mpRepeatRide(); mpGatherFill(); } else { mpSyncRemotes(body.watching); Watch.answered(body.watching); }
   } catch (e) {
     // refused -- signed out on another page, a check of the site's network -- the lobby says so, and the page asks
     // again in a while: refused once, it never asked again until reloaded (issue #730)
@@ -725,7 +725,8 @@ function sendEventDraft(r, g, at) {
   document.body.appendChild(form); form.submit(); form.remove();
 }
 // живые соперники: те же записи, что у ботов, но без своей физики
-function mpSyncRemotes() {
+// `named`: the rider the call named watched (js/watch.js), whose HUD alone the site gives; none, every rider's as given
+function mpSyncRemotes(named) {
   if (!world || phase === 'menu') return;
   const want = new Map(MP.riders.filter(r => r.route === world.route.id && !mpApart(r)).map(r => [r.user_id, r]));
   // кто пропал из ответа, остаётся на трассе ещё 20 с: связь у соседа могла просто запнуться
@@ -762,8 +763,10 @@ function mpSyncRemotes() {
     // the riders table's figures, as the site gives them to this rider: none it may not have (js/board.js)
     b.wkgNow = typeof r.w_per_kg === 'number' ? r.w_per_kg : null; b.hrNow = typeof r.heart_rate_bpm === 'number' ? r.heart_rate_bpm : null;
     b.riddenM = typeof r.ridden_m === 'number' ? r.ridden_m : null; // from their own start: theirs is not this rider's
-    // their HUD, given to a member who may watch them alone (js/watch.js)
-    b.hud = r.watch && typeof r.watch === 'object' ? r.watch : null;
+    // their HUD, given to a member who may watch them alone (js/watch.js); a rider the call did not name keeps theirs --
+    // the one watched while another is asked for, whose answer may start no watching: blank for a second, their HUD
+    // stood as an older page's (review)
+    if (r.watch && typeof r.watch === 'object') b.hud = r.watch; else if (named === undefined || named === b.uid) b.hud = null;
     // the difference fades as they ride on (mpStepRemote); one new, or far off, is put there at once
     const off = was == null ? 0 : was - mpReckoned(b, nowMs), put = was == null || Math.abs(off) > MP_SNAP_M;
     b.off = put ? 0 : off; if (put) b.s = mpReckoned(b, nowMs); b.fresh = false;
