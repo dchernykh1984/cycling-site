@@ -191,3 +191,14 @@ def test_on_a_phone_each_device_in_readings_keeps_its_whole_name(page: Page, liv
           .filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.textContent)"""
     )
     assert cut == [], cut
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_computer_readings_stands_as_narrow_as_the_nearby_table_s_figures(page: Page, live_server):
+    """(review) on a 1280 px screen Readings ran the whole section, a reading's name 900 px from its dropdown, while the
+    Nearby table's figures beside it are held to 560 px: one width for both."""
+    page.set_viewport_size({"width": 1280, "height": 900})
+    _trainer_in_its_menu(page, live_server, "en")
+    _with(page, TRAINER_AND_METER)
+    widths = page.evaluate("[$('#srcList'), $('#boardFields')].map(e => Math.round(e.getBoundingClientRect().width))")
+    assert widths[0] == widths[1] <= 560, widths
