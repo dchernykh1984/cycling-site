@@ -429,3 +429,22 @@ def test_a_member_whose_records_did_not_come_as_the_page_opened_stays_its_member
     _trainer_in_its_menu(page, live_server)
     page.wait_for_function("Records.synced", polling=100, timeout=10000)
     assert page.evaluate("Records.me && Records.me.user_id") == rider.pk
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_taken_whose_records_then_fail_is_not_said_unsaved(page: Page, live_server):
+    # saved, then the records' read failed (the site deployed a moment later): "not saved" stood over a saved ride
+    # (review, cycle 3)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE)
+    page.evaluate(
+        """() => { window.answer = 'ok';
+            Site.get = async path => { if (path === '/me') return { authenticated: true, user_id: 5 };
+                                       throw Object.assign(new Error('HTTP 502'), { status: 502 }); }; }"""
+    )
+    _riding(page)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    page.wait_for_function("window.rides.length === 1", polling=100)
+    page.wait_for_timeout(500)
+    expect(page.locator("#resRec")).not_to_contain_text(page.evaluate("t('rec.notSaved')"))
