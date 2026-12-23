@@ -329,7 +329,10 @@ class Piece(models.Model):
         constraints: ClassVar[list] = [
             models.UniqueConstraint(fields=["source", "seq"], name="tracking_piece_unique_in_source")
         ]
-        indexes: ClassVar[list] = [models.Index(fields=["track", "t_first"], name="tracking_piece_moment")]
+        indexes: ClassVar[list] = [
+            models.Index(fields=["track", "t_first"], name="tracking_piece_moment"),
+            models.Index(fields=["track", "t_last"], name="tracking_piece_last_moment"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.source_id}#{self.seq} {self.state}"

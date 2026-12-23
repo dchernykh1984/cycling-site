@@ -9,6 +9,8 @@ import uuid
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
@@ -27,6 +29,7 @@ from tracking.models import (
     Gate,
     GateKind,
     HelpCall,
+    LinePoint,
     ShownLevel,
     ShownMarks,
     StreamChange,
@@ -91,6 +94,25 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         self.assertLessEqual(rider["at"], int(time.time() * 1000) - DELAY_S * 1000)
         self.assertNotIn("silent_s", rider)
         self.assertEqual(rider["fields"], {"bib": ""})
+
+    def test_a_round_of_more_riders_asks_the_database_no_more_often(self):
+        # every five seconds, whether anybody looks or not (audit, 2026-12-24)
+        self._build()
+        with CaptureQueriesContext(connection) as one:
+            shown.build(self.tracking)
+        for n in range(3):
+            rider = _user(f"rider{n}")
+            track = Track.objects.create(
+                tracking=self.tracking,
+                user=rider,
+                registration=_registration(self.comp, user=rider),
+                newest_at=timezone.now(),
+            )
+            LinePoint.objects.create(track=track, moment=timezone.now(), lat=LINE_LAT / 1e6, lon=LON / 1e6)
+        with CaptureQueriesContext(connection) as four:
+            shown.build(self.tracking)
+        self.assertEqual(len(ShownMarks.objects.get(tracking=self.tracking, level=ShownLevel.EDITOR).riders), 4)
+        self.assertEqual(len(four), len(one))
 
     def test_a_delay_under_a_minute_is_told_as_a_minute_late_never_as_they_ride(self):
         self._delay(30)
