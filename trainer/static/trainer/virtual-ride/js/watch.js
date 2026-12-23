@@ -151,14 +151,15 @@ function gearSent() {
   return g && g.map(x => sentInt(x || 0, 99));
 }
 // the workout's step under way and the dozen steps around it (js/workout.js drawPlan), each step with what its plate and
-// its list say of it: its own name cut to the site's 80 letters, a part the page names
+// its list say of it: its own name cut to the site's 80 letters -- letters, not UTF-16 halves: an emoji cut in two left
+// a half the site refuses, and the whole HUD with it (review) --, a part the page names
 function planSent() {
   const i = Math.max(Work.idx, 0), base = Math.max(0, i - 3), done = Work.ss[i];
   const step = s => {
     const o = { min: s.min != null ? clamp(s.min, 0, 1440) : null, dist_m: s.dist_m != null ? clamp(s.dist_m, 0, 1e6) : null,
       w: sentInt(s.w, 3000), w2: sentInt(s.w2, 3000), w_lo: sentInt(s.w_lo, 3000), w_hi: sentInt(s.w_hi, 3000),
       cad: sentInt(s.cad, 250), cad_hi: sentInt(s.cad_hi, 250), hr: s.hr ? sentInt(s.hr, 250, 20) : null,
-      hr_hi: s.hr_hi ? sentInt(s.hr_hi, 250, 20) : null, name: String(s.name || '').slice(0, 80), role: ROLE_WORDS[s.role] ? s.role : '' };
+      hr_hi: s.hr_hi ? sentInt(s.hr_hi, 250, 20) : null, name: Array.from(String(s.name || '')).slice(0, 80).join(''), role: ROLE_WORDS[s.role] ? s.role : '' };
     if (s.f != null) Object.assign(o, { f: sentInt(s.f, 9, 1), r: sentInt(s.r, 20, 1), teeth: gearTeeth(s.f, s.r).map(x => sentInt(x, 99, 1)) });
     if (o.min != null) o.min = Math.round(o.min * 1000) / 1000;
     Object.keys(o).forEach(key => { if (o[key] == null || o[key] === '') delete o[key]; }); // the site's own defaults
