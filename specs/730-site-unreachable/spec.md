@@ -62,17 +62,26 @@ records, settings, rides and Training's workouts.
   site" with the ride going on, among its other banners (`#noSiteBanner`); it goes with the first answer. Only a page
   that talks to the site -- a member's -- shows it.
 - **FR-003**: A call refused with 401 or 403 stops the page's calls for a while (`MP_REFUSED_AGAIN_MS`, 30 s), not for
-  good: then it asks again, and talks to the site as before once it answers.
+  good: then it asks again, and talks to the site as before once it answers -- only if the site still takes the
+  browser's session for the page's own member (`Records.stillMe`, its `/me`): another signed in on another page
+  meanwhile is not the page's to ride as (review, cycle 1). The no-connection line counts its 10 s from each start of
+  asking.
 - **FR-004**: The web page keeps a ride it sends in the browser, under its member (`virtual-ride:unsent:<user_id>`),
   with its `client_id` and the moment it finished by the site's clock, before sending it; the site's answer taking it
   removes it. A ride refused by the site for itself (a 4xx but 401, 408 and 429) is not kept: the results say why. A
-  member's kept rides are sent only as that member, one after another: with the site's first answer to the page, when
-  the page opens, and by "Send again".
+  member's kept rides are sent only as that member -- the site asked whom it takes the browser's session for first
+  (`/me`), the session being the browser's and the page's member its own -- one after another: with the site's first
+  answer to the page, when the page opens, and by "Send again". A ride the site cannot take now (a 5xx) keeps no other
+  back; no network or a sign-out stops the round. One it refuses later is listed in the history as refused, with its
+  reason, as the desktop app's (the last 10, `virtual-ride:unsent-refused:<user_id>`). "Send again" pressed while a
+  round is out sends after it; a ride sent from another page of the browser is said to be on the site (review,
+  cycle 1).
 - **FR-005**: The results of a ride kept say: not on the site yet; why (no internet; the site not answering, probably
   being updated; not answering in time; signed out -- sign in again and it goes after); kept in this browser, it goes by
   itself; "Send again". Once sent, they say so.
 - **FR-006**: A ride the browser could not keep says: do not close the page, or save the ride to a file; while it is
-  not sent, closing the page asks first (`beforeunload`).
+  not sent -- its first try out too -- closing the page asks first (`beforeunload`), every such ride kept in the page
+  till it is sent (review, cycle 1).
 - **FR-007**: The menu's history lists a member's kept rides as not sent yet, as the desktop app lists its own.
 - **FR-008**: The desktop app answers a read it keeps a copy of (`desktop/lib/copies.js` COPIED) from the copy when
   the site answers 5xx or 429, as when it cannot be reached (FR-DSK-012).
