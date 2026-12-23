@@ -378,9 +378,9 @@ the admins told: a ride is not kept without its track, and its page says so in i
 The setup page lays its sections one a row -- the route, the mode, group rides ("With friends" until #723), the rider, the devices and
 the bike, the ones set
 once last; then a sixth, Appearance (the maintainer, 2026-12-23; Graphics, the desktop app's alone, until then): what
-the ride's screen shows -- the Nearby table's figures, a segment window's while a segment's or a lap's window is on,
-"Readings" --, each on a plate of its own under its name, framed and shaded apart from the section, as a group ride's
-card is, and so are the route's checkpoints in the first (`tests/e2e/test_virtual_ride_appearance.py`), and in the desktop app first of all how it draws (2026-12-14):
+the ride's screen shows -- the Nearby table's figures, a segment window's, chosen there whether or not the mode's boxes
+have a segment's or a lap's window on (`tests/e2e/test_virtual_ride_segments.py`), "Readings" --, each on a plate of
+its own under its name, framed and shaded apart from the section, as a group ride's card is, and so are the route's checkpoints in the first (`tests/e2e/test_virtual_ride_appearance.py`), and in the desktop app first of all how it draws (2026-12-14):
 how the app draws on this computer, the date and time the sky shows -- now, or one chosen -- and the lamps along the
 route, none of these on the web -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
 whatever a remembered device is called or a menu has chosen, Safari included, and the route cards keep

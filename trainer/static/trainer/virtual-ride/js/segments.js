@@ -391,10 +391,9 @@ function segSayMissing() {
 /* ---- the setup: the box, its fields, and whether the member's Strava lets it work ---- */
 function renderSegments() {
   const s = settings.segments || {}; $('#segOn').checked = !!s.on; $('#segLaps').checked = !!s.laps;
-  // the fields serve both windows, a Strava segment's and a lap's
-  $('#segOpts').classList.toggle('hidden', !(s.on || s.laps));
-  // and their plate in Appearance, there while either window is (the maintainer, 2026-12-23)
-  $('#segWindow').classList.toggle('hidden', !(s.on || s.laps));
+  // what Strava's segments need first, while they are on. What the window shows, a segment's or a lap's, is a setting
+  // of its own in Appearance, there whatever these boxes say (the maintainer, 2026-12-23)
+  $('#segOpts').classList.toggle('hidden', !s.on);
   const box = $('#segFields');
   if (!box.children.length) box.innerHTML = SEG_FIELDS.map(f => '<label class="chk"><input type="checkbox" data-seg="' + f[0] + '"> <span>' + escapeHTML(f[1]()) + '</span></label>').join('');
   box.querySelectorAll('input').forEach(i => { i.checked = segField(i.dataset.seg); });

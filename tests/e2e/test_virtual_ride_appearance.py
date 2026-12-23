@@ -25,19 +25,14 @@ def test_appearance_holds_what_the_ride_s_screen_shows_each_part_on_a_plate_unde
     box = page.locator("#graphicsBox")
     expect(box.locator("h2")).to_have_text("6Appearance")
     expect(page.locator("#appLook")).to_be_hidden()  # the desktop app's own graphics
-    # a segment's window's figures there while a segment's or a lap's window is on, the readings once a device gives one
-    expect(page.locator("#segWindow")).to_be_hidden()
-    page.evaluate("settings.segments = { on: true }; renderSegments()")
+    # a segment window's figures are there with its windows off in the mode's section, a setting of their own (the
+    # maintainer, 2026-12-23); the readings once a device gives one
     _with(page, TRAINER_AND_METER)
     plates = page.evaluate(_PLATES)
     assert [p["name"] for p in plates] == ["What the Nearby table shows", "What the segment window shows", "Readings"]
     assert all(p["framed"] and p["apart"] and p["inside"] for p in plates), plates
     # none of them left in the mode's section or the devices'
     assert page.evaluate("['#boardFields', '#segFields', '#srcList'].every(s => $('#graphicsBox').contains($(s)))")
-    page.evaluate("settings.segments = { on: false, laps: true }; renderSegments()")
-    expect(page.locator("#segWindow")).to_be_visible()  # a lap's window shows the same figures
-    page.evaluate("settings.segments = { on: false, laps: false }; renderSegments()")
-    expect(page.locator("#segWindow")).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)
