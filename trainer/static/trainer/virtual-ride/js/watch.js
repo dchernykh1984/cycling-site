@@ -12,6 +12,7 @@ const Watch = {
   who: null, // the remote rider watched (a record of `bots`), or null
   start(b) {
     if (!b || !b.remote || !b.watchable || b === this.who) return;
+    ghostLook(this.who, true); ghostLook(b, false);
     this.who = b;
     $('#watchWho').textContent = t('watch.who', { name: b.name });
     this.shown(true);
@@ -21,6 +22,7 @@ const Watch = {
     const b = this.who;
     if (!b) return;
     this.who = null;
+    ghostLook(b, true);
     this.shown(false);
     updateModeUI(); // the power's unit as the watcher's own devices give it: demo, measured or reckoned
     // the own figures' means over the last seconds begun anew: they took no figure while another's were shown, and the
@@ -44,6 +46,17 @@ const Watch = {
     if (!b.watchable) this.stop(false);
   },
 };
+// A time trial's others drawn as ghosts (js/group-ride.js ghostModel): the one watched is drawn whole while watched, as
+// one's own figure is -- through their eyes they are the rider, and see-through before the camera they read as nobody
+// (review); back to a ghost as watching ends
+function ghostLook(b, ghost) {
+  const m = b && b.ghost && riderModels.get(b);
+  if (!m) return;
+  m.g.traverse(o => {
+    if (!o.isMesh) return;
+    o.material.transparent = ghost; o.material.opacity = ghost ? GHOST_OPACITY : 1; o.material.depthWrite = !ghost; o.material.needsUpdate = true;
+  });
+}
 // the rider the camera rides with and the HUD shows: the one watched, else the page's own
 const inView = () => Watch.who || me;
 // their figure: what the desktop app lays round the rider -- the sun's shadows, the far ridges' shade -- is laid round
