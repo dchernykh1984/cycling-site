@@ -214,7 +214,9 @@ const Records = {
             continue;
           }
           if (mine) this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !this.isUnkept(body.client_id) }));
-          break;
+          // offline, or signed out: the rest wait as well; one the site could not take now -- a 5xx for that ride alone
+          // -- keeps no other back, as the desktop app's rides (review, cycle 1)
+          if (!e.status || e.status === 401) break;
         }
       }
     } finally { this.sending = false; }

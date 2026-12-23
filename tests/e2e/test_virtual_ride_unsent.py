@@ -16,7 +16,7 @@ _SITE = """() => {
     Site.post = async (url, body) => {
         if (url === '/rides') {
             window.rides.push(body.client_id);
-            const status = window.answer;
+            const status = (window.answerFor || {})[body.client_id] || window.answer;
             if (status !== 'ok') throw Object.assign(new Error('HTTP ' + status), { status });
             return { ride: { id: 9, client_id: body.client_id }, records: [] };
         }
@@ -189,3 +189,23 @@ def test_closing_asks_while_the_first_try_of_a_ride_the_browser_cannot_keep_is_o
     page.evaluate("() => { window.answer = 'ok'; window.release(); }")
     page.wait_for_function("Records.unkept.length === 0", polling=100)
     assert page.evaluate(closing) is False
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_the_site_cannot_take_now_keeps_no_other_back(page: Page, live_server):
+    # the round stopped at the first ride the site answered 5xx: one it could never write held every later one back,
+    # and went again with its whole track every minute (review, cycle 1)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE)
+    for _ride in range(2):
+        _riding(page)
+        page.click("#btnPause")
+        page.click("#btnFinish")
+        expect(page.locator("#btnSendAgain")).to_be_visible()
+        page.evaluate("() => startMenu()")
+    first, _second = page.evaluate("window.rides")
+    page.evaluate(
+        "ids => { window.answer = 'ok'; window.answerFor = { [ids[0]]: 503 }; Records.sendWaiting(true); }", [first]
+    )
+    page.wait_for_function("window.rides.length === 4", polling=100)
+    assert page.evaluate(_KEPT, 5) == [first]
