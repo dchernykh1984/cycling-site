@@ -5,6 +5,8 @@ opens, or by "Send again" -- and the results say why it is not on the site yet."
 import pytest
 from playwright.sync_api import Page, expect
 
+from registrations.tests import make_user
+from tests.e2e.conftest import inject_session
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_hidden import _riding
 
@@ -415,3 +417,15 @@ def test_a_page_whose_site_did_not_say_who_rides_as_it_opened_asks_again(page: P
     assert page.evaluate("Records.me") is None
     page.unroute("**/api/v1/virtual-ride/me")  # the site back
     page.wait_for_function("Records.me !== null", polling=100, timeout=10000)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_member_whose_records_did_not_come_as_the_page_opened_stays_its_member(page: Page, live_server):
+    # the site said who rides, then its records failed (deployed a moment later): the page went on as no one's, its
+    # rides neither kept nor named for their member (review, cycle 3)
+    rider = make_user("e2e_vr_unsent_records")  # its address confirmed: /me takes no other for a member
+    inject_session(page, live_server, rider)
+    page.route("**/api/v1/virtual-ride/records", lambda route: route.fulfill(status=502, body="Bad Gateway"))
+    _trainer_in_its_menu(page, live_server)
+    page.wait_for_function("Records.synced", polling=100, timeout=10000)
+    assert page.evaluate("Records.me && Records.me.user_id") == rider.pk
