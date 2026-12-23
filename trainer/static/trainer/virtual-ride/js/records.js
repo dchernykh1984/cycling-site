@@ -160,12 +160,13 @@ const Records = {
   // a ride the web page sends: kept first, sent, let go once taken; one the site could not take now stays kept, said so
   async keepAndSend(body, ride) {
     const uid = this.me && this.me.user_id, kept = uid != null && Unsent.keep(uid, body);
+    // not kept, its only copy is the page's: closing it asks first from now, its first try out too (review, cycle 1)
+    if (!kept) this.unkept.push(body);
     this.inFlight = body.client_id; // its first try: the kept rides' round leaves it to it
-    try { const res = await Site.post('/rides', body, RIDE_SEND_MS); Unsent.drop(uid, body.client_id); return res; }
+    try { const res = await Site.post('/rides', body, RIDE_SEND_MS); Unsent.drop(uid, body.client_id); this.letGo(body.client_id); return res; }
     catch (e) {
-      if (refusedForGood(e)) { Unsent.drop(uid, body.client_id); throw e; }
+      if (refusedForGood(e)) { Unsent.drop(uid, body.client_id); this.letGo(body.client_id); throw e; }
       ride.waiting = true; this.save(); // the history says so
-      if (!kept) this.unkept.push(body); // its only copy, in the page: closing it asks first
       throw Object.assign(new Error(whyUnsent(e)), { unsent: true, kept });
     } finally { this.inFlight = null; }
   },

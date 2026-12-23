@@ -160,3 +160,32 @@ def test_every_ride_the_browser_cannot_keep_stays_in_the_page_till_it_is_sent(pa
     page.evaluate("() => { window.answer = 'ok'; Records.sendWaiting(true); }")
     page.wait_for_function("Records.unkept.length === 0", polling=100)
     assert sorted(page.evaluate("window.rides")[2:]) == sorted(two)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_closing_asks_while_the_first_try_of_a_ride_the_browser_cannot_keep_is_out(page: Page, live_server):
+    # it asked only once that try had failed: a page closed at once lost the ride (review, cycle 1)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE)
+    page.evaluate(
+        """() => { const put = Storage.prototype.setItem;  // the browser's storage full
+            Storage.prototype.setItem = function (k, v) {
+                if (k.includes('unsent')) throw new Error('QuotaExceededError');
+                return put.call(this, k, v);
+            };
+            const post = Site.post;  // the save's first try out till the test lets it answer
+            Site.post = (url, body) => url !== '/rides' ? post(url, body)
+                : new Promise(done => { window.release = () => done(post(url, body)); }); }"""
+    )
+    _riding(page)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    page.wait_for_function("typeof window.release === 'function'", polling=100)
+    closing = (
+        "() => { const e = new Event('beforeunload', { cancelable: true }); "
+        "dispatchEvent(e); return e.defaultPrevented; }"
+    )
+    assert page.evaluate(closing) is True
+    page.evaluate("() => { window.answer = 'ok'; window.release(); }")
+    page.wait_for_function("Records.unkept.length === 0", polling=100)
+    assert page.evaluate(closing) is False
