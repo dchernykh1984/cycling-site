@@ -13,7 +13,11 @@ const fmtDate = d => d ? new Date(d).toLocaleDateString(LOCALE, { day: 'numeric'
 // gone, the site deployed, the member signed out meanwhile -- it goes by itself, with the site's answers to the page
 // (js/group-ride.js mpPoll), as the page opens, or by the results' "Send again"; never twice, by its client id. A ride
 // the site refuses for itself is not kept: its reason is said. The desktop app keeps its own as files (desktop/main.js).
-const UNSENT_KEY = uid => STORE_PREFIX + 'unsent:' + uid;
+const UNSENT_KEY = uid => STORE_PREFIX + 'unsent:' + uid, REFUSED_KEY = uid => STORE_PREFIX + 'unsent-refused:' + uid;
+// a ride the site refused once it was kept: its history line kept, with the site's reason, as the desktop app lists
+// its own -- the last REFUSED_KEPT, the fields a line shows (site-records.js historyEntry), no track (review, cycle 1)
+const REFUSED_KEPT = 10, REFUSED_FIELDS = ['client_id', 'finished_at', 'route', 'kind', 'duration_s', 'avg_speed_kmh', 'avg_power_w',
+  'place', 'field_size', 'power_source', 'wind_ms', 'wind_from_deg', 'start_m', 'finish_m'];
 const Unsent = {
   all(uid) { try { return JSON.parse(localStorage.getItem(UNSENT_KEY(uid)) || '[]'); } catch (e) { return []; } },
   // kept, or false: the browser's storage full -- the heart's RR intervals go first, as a ride to come back to's do
@@ -27,6 +31,12 @@ const Unsent = {
   drop(uid, id) {
     const left = this.all(uid).filter(b => b.client_id !== id);
     try { if (left.length) localStorage.setItem(UNSENT_KEY(uid), JSON.stringify(left)); else localStorage.removeItem(UNSENT_KEY(uid)); } catch (e) {}
+  },
+  refused(uid) { try { return JSON.parse(localStorage.getItem(REFUSED_KEY(uid)) || '[]'); } catch (e) { return []; } },
+  refuse(uid, body, why) {
+    const line = Object.fromEntries(REFUSED_FIELDS.filter(k => body[k] !== undefined).map(k => [k, body[k]]));
+    const all = [...this.refused(uid).filter(b => b.client_id !== body.client_id), { ...line, refused: why }].slice(-REFUSED_KEPT);
+    try { localStorage.setItem(REFUSED_KEY(uid), JSON.stringify(all)); } catch (e) {}
   }
 };
 // the site's word on the ride itself -- never to be taken as it is -- against a site that could not take it now
@@ -99,7 +109,7 @@ const Records = {
     this.data = Object.assign(recordsFromServer(sum, rides, this.data && this.data.plan), { owner: this.me.user_id });
     // the rides still on this computer -- the desktop app's, or kept in this browser (issue #730) -- listed as such: not
     // sent yet, or refused with the site's reason
-    const kept = window.desktop ? await window.desktop.waitingRides() : { waiting: Unsent.all(this.me.user_id), refused: [] };
+    const kept = window.desktop ? await window.desktop.waitingRides() : { waiting: Unsent.all(this.me.user_id), refused: Unsent.refused(this.me.user_id) };
     if (kept) this.data.history = [...kept.waiting.map(h => ({ ...historyEntry(h), waiting: true })), ...kept.refused.map(h => ({ ...historyEntry(h), refused: String(h.refused) })), ...this.data.history].sort((a, b) => b.date - a.date).slice(0, 30);
     store.set('records', this.data);
   },
@@ -205,7 +215,7 @@ const Records = {
     if (!waiting.length) return;
     let roundOver; this.roundDone = new Promise(done => { roundOver = done; });
     this.sending = true; this.triedAt = Date.now();
-    let sent = 0;
+    let sent = 0, refused = 0;
     try {
       const same = await this.stillMe();
       if (same !== true) { // another member, or none, or the site away: kept for this one
@@ -223,7 +233,7 @@ const Records = {
           if (mine) { this.shown(res, shown.ride, shown.peaks); const box = $('#resRec'); box.insertAdjacentHTML('afterbegin', '<p><b>' + t('rec.sentNow') + '</b></p>'); box.classList.remove('hidden'); }
         } catch (e) {
           if (refusedForGood(e)) {
-            Unsent.drop(uid, body.client_id); this.letGo(body.client_id);
+            Unsent.drop(uid, body.client_id); this.letGo(body.client_id); Unsent.refuse(uid, body, e.message); refused++;
             if (mine) this.notSaved(e);
             continue;
           }
@@ -234,7 +244,8 @@ const Records = {
         }
       }
     } finally { this.sending = false; roundOver(); }
-    if (sent) { try { await this.pull(); } catch (e) { return; } if (phase === 'menu') renderMenu(); }
+    // the history from the site anew: the rides sent, and those it refused listed so (review, cycle 1)
+    if (sent || refused) { try { await this.pull(); } catch (e) { return; } if (phase === 'menu') renderMenu(); }
   },
   save() { store.set('records', this.data); return Promise.resolve(); },
   best(routeId) { const r = this.data && this.data.routes[routeId]; return r && r.time ? r.time : null; },
