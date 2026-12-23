@@ -5,7 +5,9 @@ away_beside)."""
 
 from datetime import timedelta
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
@@ -94,6 +96,23 @@ class ResumeTests(MemberClientMixin, TestCase):
         self.assertEqual((anna["away"], anna["distance_m"], anna["speed_ms"], anna["power_w"]), (True, 5230.5, 0.0, 0))
         self.ride(self.anna, 5231.0)  # back on her page
         self.assertFalse(self.seen_by_boris()["away"])
+
+    def test_riders_gone_off_cost_the_others_no_query_each(self):
+        # asked every second by every rider of the ride (audit, 2026-12-24)
+        self.ride(self.anna, 5230.5)
+        self.gone_off(self.anna_user)
+        self.ride(self.boris, 3999)  # his first call makes his row
+        with CaptureQueriesContext(connection) as one:
+            self.ride(self.boris, 4000)
+        for name in ("clara", "dana", "erlan"):
+            user = _user(name)
+            GroupRideMember.objects.create(group=self.group, user=user, seen_at=timezone.now(), distance_m=100.0)
+            LiveRider.objects.create(user=user, group=self.group, status=LiveRider.Status.RIDE)
+            self.gone_off(user)
+        with CaptureQueriesContext(connection) as four:
+            riders = self.ride(self.boris, 4001)["riders"]
+        self.assertEqual(len([r for r in riders if r["away"]]), 4)
+        self.assertEqual(len(four), len(one))
 
     def test_a_rider_who_saved_the_ride_or_never_rode_it_is_not_stood_on_the_road(self):
         riders = self.ride(self.boris, 4000)["riders"]

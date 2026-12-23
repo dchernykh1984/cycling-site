@@ -1016,8 +1016,8 @@ def _in_page_language(request):
 def _away_out(member: GroupRideMember, group: GroupRide, now) -> RiderOut:
     """A member whose page went off on the ride's road, as the others draw them: stood where they last were, in what
     they rode in when the site last saw their page."""
-    row = LiveRider.objects.filter(user_id=member.user_id).select_related("user").first()
     user = member.user
+    row = getattr(user, "live_ride", None)  # read with the members (live.away_beside); none: no page since
     return RiderOut(
         user_id=user.pk,
         name=user.public_display_name,

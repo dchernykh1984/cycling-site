@@ -290,6 +290,8 @@ def away_beside(me: LiveRider, now=None) -> list[GroupRideMember]:
         .exclude(user_id=me.user_id)
         .exclude(user_id__in=riding)
         .exclude(user_id__in=group.rides.values_list("user_id", flat=True))
-        .select_related("user", "registration", "registration__category")
+        # with the row their page last wrote (_away_out): asked for each by itself, a query a rider gone off for every
+        # rider's call, each second
+        .select_related("user__live_ride", "registration", "registration__category")
         .order_by("user_id")
     )
