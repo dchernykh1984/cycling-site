@@ -246,3 +246,23 @@ def test_send_again_pressed_while_a_round_without_its_ride_is_out_sends_it_after
     expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.sentNow')"))
     second = page.evaluate("window.rides[1]")
     assert page.evaluate(_KEPT, 5) == [] and page.evaluate("window.rides").count(second) == 2 and first != second
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kept_ride_the_site_refuses_later_is_listed_refused_with_its_reason(page: Page, live_server):
+    # refused in a round out of the results' sight, it went without a word, the history saying "not sent yet" on
+    # (review, cycle 1)
+    sent = _ride_ended_unsent(page, live_server)
+    page.evaluate("() => startMenu()")
+    page.evaluate(
+        """() => { window.answer = 422;
+            const sum = { routes: [], peaks: {}, rides: 0, distance_km: 0, elevation_m: 0, time_s: 0 };
+            Site.get = async path => (path === '/me' ? { authenticated: true, user_id: 5 }
+                : path === '/records' ? sum : path.startsWith('/rides') ? [] : new Promise(() => {}));
+            Records.sendWaiting(true); }"""
+    )
+    page.wait_for_function("Records.data.history.some(h => h.refused)", polling=100)
+    assert page.evaluate("Records.data.history.filter(h => h.refused).map(h => [h.id, h.refused])") == [
+        ["c" + sent, "HTTP 422"]
+    ]
+    assert page.evaluate(_KEPT, 5) == []
