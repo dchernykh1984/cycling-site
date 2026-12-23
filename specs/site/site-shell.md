@@ -347,7 +347,7 @@ language the page spoke then; the page itself shows the routes it knows in its c
 the profile shows the stored name. The site out of reach -- the internet gone, the site deployed (issue #730): a
 ride rides on, and the ride screen says after 10 s without an answer that there is no connection, until its
 first; a page the site refused (401, 403) asks it again in 30 s; a ride the site did not take as it ended is kept
-in the browser under its member (`virtual-ride:unsent:<id>`) and sent by itself, never twice (its client id) --
+in the browser under its member (`virtual-ride:unsent:<id>:<client id>`, the page naming its member on its calls) and sent by itself, never twice (its client id) --
 with the site's answers to the page, as the page opens, or by the results' "Send again" -- its results saying
 why and the history "not sent to the site yet"; one the browser could not keep says not to close the page, and
 closing it asks first (`tests/e2e/test_virtual_ride_unsent.py`, `test_virtual_ride_hidden.py`). A member's page records the ride's track, a point a second, each at the real time
