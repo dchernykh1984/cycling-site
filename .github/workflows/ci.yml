@@ -117,9 +117,10 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        # Docker's official image from AWS's public mirror of them: Docker Hub refused the runners' anonymous pulls for
-        # an evening ("authentication required"), and no test ran (2026-12-16)
-        image: public.ecr.aws/docker/library/postgres:16
+        # Docker's official image from Google's mirror of Docker Hub: Docker Hub refused the runners' anonymous pulls
+        # for an evening ("authentication required", 2026-12-16), then AWS's public mirror refused one for its data
+        # limit ("Data limit exceeded", 2026-12-23) -- no test ran either time
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_DB: cycling_site_test
           POSTGRES_USER: postgres
