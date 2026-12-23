@@ -229,6 +229,26 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         [whole] = self._history(self.author).json()["riders"]
         self.assertEqual({k: whole[k] for k in ("line", "points", "breaks")}, self.get(url, user=self.author).json())
 
+    def test_the_sliders_ways_are_read_at_once_however_many_the_riders(self):
+        # every opened event page asks for them (audit, 2026-12-24)
+        self._build()
+        address = f"/api/v1/competitions/{self.comp.pk}/tracking/history"
+        self.get(address, user=self.author)
+        with CaptureQueriesContext(connection) as one:
+            self.get(address, user=self.author)
+        for n in range(3):
+            rider = _user(f"rider{n}")
+            track = Track.objects.create(
+                tracking=self.tracking, user=rider, registration=_registration(self.comp, user=rider)
+            )
+            LinePoint.objects.create(track=track, moment=timezone.now(), lat=LINE_LAT / 1e6, lon=LON / 1e6)
+        self._build()
+        self.get(address, user=self.author)  # the marks built anew are read once and kept a few seconds
+        with CaptureQueriesContext(connection) as four:
+            riders = self.get(address, user=self.author).json()["riders"]
+        self.assertEqual([len(rider["line"]) > 0 for rider in riders], [True] * 4)
+        self.assertEqual(len(four), len(one))
+
     def test_the_slider_way_ends_where_the_riders_mark_stands(self):
         # the mark may be a held piece's own last place, which the thinned line need not keep: the way ended up to
         # 250 m behind it, and opening the slider moved the rider back (review)

@@ -466,17 +466,17 @@ def track(request, competition_id: int, registration: int, response: HttpRespons
     response["Cache-Control"] = "no-store"
     competition, seen = _seen_event(request.auth, competition_id)
     found = Track.objects.filter(tracking__competition=competition, registration_id=registration).first()
-    way = _way(found, seen, _marks(competition, seen)) if found is not None else None
+    way = _way(found, line.lines([found])[found.pk], seen, _marks(competition, seen)) if found is not None else None
     if way is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
     return way
 
 
-def _way(found: Track, seen: View, marks: ShownMarks | None) -> dict | None:
-    """The rider's line as the asker may see it, None where it is not given them: an editor every position, a reader
-    their window up to their shown moment."""
+def _way(found: Track, held: list[line.Place], seen: View, marks: ShownMarks | None) -> dict | None:
+    """The rider's line, ``held`` whole, as the asker may see it, None where it is not given them: an editor every
+    position, a reader their window up to their shown moment."""
     if seen.level == Level.EDITOR:
-        return _line_out(found, None, None, ahead_until=None, moments=True)
+        return _line_out(found, held, None, None, ahead_until=None, moments=True)
     until_ms = (marks.shown_at if marks else {}).get(str(found.registration_id))
     since_ms = (marks.opened_at if marks else {}).get(str(found.registration_id))
     if until_ms is None or since_ms is None:
@@ -485,7 +485,7 @@ def _way(found: Track, seen: View, marks: ShownMarks | None) -> dict | None:
     until = datetime.fromtimestamp(until_ms / 1000, tz=UTC)
     since = datetime.fromtimestamp(since_ms / 1000, tz=UTC)
     ahead = None if seen.moving_only else until_ms
-    return _line_out(found, since, until, ahead_until=ahead, moments=not seen.moving_only)
+    return _line_out(found, held, since, until, ahead_until=ahead, moments=not seen.moving_only)
 
 
 @router.get("/{competition_id}/tracking/history", auth=reader_auth, summary="The riders' ways for the map's slider")
@@ -505,10 +505,11 @@ def history(request, competition_id: int, response: HttpResponse):
             tracking__competition=competition, registration_id__in=[rider["registration"] for rider in given]
         )
     }
+    held = line.lines(tracks.values())
     riders = []
     for rider in given:
         found = tracks.get(rider["registration"])
-        way = _way(found, seen, marks) if found is not None else None
+        way = _way(found, held[found.pk], seen, marks) if found is not None else None
         if way is None:
             continue
         # the way ends where the mark stands: the mark may be a held piece's own last place, which the thinned line
@@ -520,11 +521,11 @@ def history(request, competition_id: int, response: HttpResponse):
     return {"moments": True, "riders": riders}
 
 
-def _line_out(found: Track, since, until, *, ahead_until: int | None, moments: bool) -> dict:
+def _line_out(found: Track, held: list[line.Place], since, until, *, ahead_until: int | None, moments: bool) -> dict:
     def point(lat, lon, at):
         return [lat, lon, at] if moments else [lat, lon]
 
-    rows = list(line.visible(found, until=until, since=since))
+    rows = line.between(held, until, since)
     if until is None:
         ahead = found.ahead  # an editor: every position told, now
     elif ahead_until is None:
