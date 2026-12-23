@@ -4322,7 +4322,6 @@ def test_a_member_who_never_rode_here_sends_the_defaults_and_their_own_change_on
     assert kept[0]["bikeKg"] != 12, kept
 
 
-@pytest.mark.site_pages
 @pytest.mark.django_db(transaction=True)
 def test_a_change_not_sent_yet_goes_to_the_account_as_the_page_closes(page: Page, live_server):
     # (the maintainer, 2026-11-29) a change sent a moment and a half later stayed in the browser when the page closed
@@ -4331,7 +4330,7 @@ def test_a_change_not_sent_yet_goes_to_the_account_as_the_page_closes(page: Page
     page.wait_for_function("Records.synced", polling=100)
     page.fill("#mass", "64")
     page.dispatch_event("#mass", "change")
-    page.goto(f"{live_server.url}/en/")  # signing out, or going elsewhere, before the pause is over
+    page.goto("about:blank")  # going elsewhere, or signing out, before the pause is over
     for _ in range(25):
         kept = _kept(member)
         if kept:
