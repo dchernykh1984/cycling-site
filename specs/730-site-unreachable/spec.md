@@ -60,7 +60,8 @@ records, settings, rides and Training's workouts.
 - **FR-001**: The page's calls to the site carry on as before while it cannot be reached; a ride rides on, and the
   first answer carries where the rider got to (unchanged; `js/group-ride.js` mpPoll).
 - **FR-002**: After 10 s with no answer from the site (`MP_NO_SITE_MS`), the ride screen shows "No connection to the
-  site" with the ride going on, among its other banners (`#noSiteBanner`); it goes with the first answer. Only a page
+  site" with the ride going on, among its other banners and drawn as they are (`#noSiteBanner`), after the device
+  search so its coming and going moves no button; it goes with the first answer. Only a page
   that talks to the site -- a member's -- shows it.
 - **FR-003**: A call refused with 401 or 403 stops the page's calls for a while (`MP_REFUSED_AGAIN_MS`, 30 s), not for
   good: then it asks again, and talks to the site as before once it answers -- only if the site still takes the
@@ -81,7 +82,8 @@ records, settings, rides and Training's workouts.
   being updated; not answering in time; the site not reached, the browser online; signed out -- sign in again and it
   goes after); kept in this browser, it goes by itself; "Send again". Once sent, they say so; sent or refused by
   another page of the browser, they say what came of it (the `storage` event). An answer naming no ride took nothing.
-  A ride before, sent during the next one's results, writes nothing into them (review, cycle 2).
+  A ride before, sent during the next one's results, writes nothing into them (review, cycle 2), nor an answer for it
+  come late; a ride taken whose records then fail to come is not said unsaved (review, cycle 3).
 - **FR-006**: A ride the browser could not keep says: do not close the page, or save the ride to a file; while it is
   not sent -- its first try out too -- closing the page asks first (`beforeunload`), every such ride kept in the page
   till it is sent (review, cycle 1).
@@ -92,7 +94,9 @@ records, settings, rides and Training's workouts.
   session is another member's by then as unsigned (401), so no call of the page -- a ride's first try, a kept ride, its
   settings, its place on the road -- goes as that member (review, cycle 2).
 - **FR-012**: A page whose site did not say who rides as it opened (`/me` failing: deployed, the network down) asks
-  again every 30 s (`RECONNECT_MS`) until it does, the member then known and their ride kept (review, cycle 2).
+  again every 30 s (`RECONNECT_MS`) until it does, the member then known and their ride kept (review, cycle 2); a
+  guest named so lets the last member's records and settings go, as a page opening as one does; a member named whose
+  records then fail to come stays known (review, cycle 3).
 - **FR-008**: The desktop app answers a read it keeps a copy of (`desktop/lib/copies.js` COPIED) from the copy when
   the site answers 5xx or 429, as when it cannot be reached (FR-DSK-012).
 
