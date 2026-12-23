@@ -8,8 +8,9 @@ js/protocol.js. The race rules' own files join the pin when they move into files
 
 The app is released when a change merges and the site deploys at night, so for hours an app may be newer than its site.
 It reads APP_FEATURES in ``/me`` and hides what its site does not take yet, with a line saying so (FR-DSK-026). The
-deploy does not wait for that release (scripts/deploy_if_behind.py NOT_THE_SITE): a change that raises OLDEST deploys
-once the app that speaks it is out, or every older app is told to update with nothing newer to get.
+deploy does not wait for that release (scripts/deploy_if_behind.py NOT_THE_SITE), so a change that raises OLDEST must
+not reach the site before the app that speaks it is out: see its release green before the night's deploy (run it
+again if red), or every older app is told to update with nothing newer to get.
 """
 
 # 2: a workout together, a group's third kind (specs/723-group-workouts); an app on 1 is not given one
