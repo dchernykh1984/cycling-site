@@ -11,6 +11,9 @@ const Site = {
     if (window.desktop) return this.answer(await window.desktop.site({ method, path: API_BASE + path, body, language: LANG, timeoutMs }));
     // the page's language, for what the site writes out in words for this rider (a ride's line on Strava)
     const headers = { 'Accept': 'application/json', 'X-Page-Language': LANG };
+    // the member the page rides as (issue #730): the site refuses the call once the browser's session is another's
+    const member = typeof Records !== 'undefined' && Records.me && Records.me.user_id;
+    if (member) headers['X-Page-Member'] = String(member);
     if (body) headers['Content-Type'] = 'application/json';
     if (method !== 'GET') headers['X-CSRFToken'] = this.csrf();
     const ctl = timeoutMs ? new AbortController() : null, timer = ctl && setTimeout(() => ctl.abort(), timeoutMs);
