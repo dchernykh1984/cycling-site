@@ -40,9 +40,12 @@ function boardColumns() {
 }
 
 // the frame in section 2: a checkbox a figure, and beside an averaged one the Devices block's choice of what to show
+// an app newer than its site: others' W/kg, pulse and metres come with the site's next update (FR-DSK-007) -- said
+// once the site has said what it takes (/me), drawn again each time it answers (js/records.js): before, unknown, it was
+// said on a site that took them (review)
+function renderBoardBehind() { $('#boardBehind').classList.toggle('hidden', !(Records.me && siteBehind('nearby_figures'))); }
 function renderBoardFields() {
-  // an app newer than its site: others' W/kg, pulse and metres come with the site's next update (FR-DSK-007)
-  $('#boardBehind').classList.toggle('hidden', !siteBehind('nearby_figures'));
+  renderBoardBehind();
   const box = $('#boardFields');
   if (!box.children.length) box.innerHTML = BOARD_FIELDS.map(([k, avg, name]) => '<div class="board-field"><label class="chk"><input type="checkbox" data-board="' + k + '"> <span>' + escapeHTML(name()) + '</span></label>'
     + (avg ? '<select data-board-avg="' + k + '" aria-label="' + escapeHTML(t('src.shown') + ': ' + name()) + '">' + AVG_CHOICES.map(s => '<option value="' + s + '">' + escapeHTML(s ? t('src.avg', { s }) : t('src.now')) + '</option>').join('') + '</select>' : '') + '</div>').join('');
