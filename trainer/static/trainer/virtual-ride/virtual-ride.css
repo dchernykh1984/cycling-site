@@ -691,29 +691,29 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    than the room the table leaves on each side; with a segment's window on the left, moved and narrowed as measured
    in ru and kk from 1200x720 up. Last in the file, after the segment's own rules for the line. */
 @media (min-width:1200px) and (min-height:720px){
-  /* the table's own width as its rule has it, wider with each figure past two (js/board.js; --n on #hud): never less
-     room than before (review, #714) */
-  #toast{max-width:min(760px,calc(100% - max(768px, 2 * (min(360px + max(var(--n,2) - 2, 0) * 70px, 50vw - 310px) + 24px))))}
-  #hud.seg-on #toast{left:calc(50% - 71px);max-width:min(760px,calc(100% - 650px - 2 * max(min(360px + max(var(--n,2) - 2, 0) * 70px, 50vw - 310px) - 360px, 0px)))}
+  /* the table's room as measured (js/board.js boardRoom), wider with each figure past two: never more room than with
+     the table's 360 px before, less where it is wider (review, #714) */
+  #toast{max-width:min(760px,calc(100% - max(768px, 2 * var(--board-room, 384px))))}
+  #hud.seg-on #toast{left:calc(50% - 71px);max-width:min(760px,calc(100% - 650px - 2 * max(var(--board-room, 384px) - 384px, 0px)))}
 }
 /* Several segments' windows in a row along the bottom (a desktop's, js/segments.js segRoom): the line said goes above
    their row, centred as with none -- beside it, it had no room left on a desktop with the table of riders nearby */
 #hud.seg-on.seg-many #toast{left:50%;max-width:min(760px,82%);bottom:calc(env(safe-area-inset-bottom,0px) + 100px + var(--seg-h,200px))}
 /* from 700 px tall, where a row of them begins (js/segments.js SEG_ONE_ONLY): from 720 alone, at 1200 x 700 it ran over
    the table's last rows (review, 2026-12-08) */
-@media (min-width:1200px) and (min-height:700px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - max(768px, 2 * (min(360px + max(var(--n,2) - 2, 0) * 70px, 50vw - 310px) + 24px))))} }
+@media (min-width:1200px) and (min-height:700px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - max(768px, 2 * var(--board-room, 384px))))} }
 /* narrower, the table of riders nearby on the right reaches down to it: the line kept left of it (at 1024 x 768 it ran
    over the table's last rows, review 2026-12-08), centred in the room the table leaves: narrowed from both sides, it
    was 64 px wide at 768 x 1024 with four figures (review, #714) */
-@media (max-width:1199px){ #hud.seg-on.seg-many #toast{left:calc((100% - 24px - (236px + max(var(--n,2) - 2, 0) * 46px)) / 2);max-width:min(760px,calc(100% - 48px - (236px + max(var(--n,2) - 2, 0) * 46px)))} }
+@media (max-width:1199px){ #hud.seg-on.seg-many #toast{left:calc(50% - var(--board-room, 260px) / 2);max-width:min(760px,82%,calc(100% - 24px - var(--board-room, 260px)))} }
 /* a screen 761 px wide and 521-719 px tall keeps the table at its 236 px and more with each figure past two, its
-   rows down to where a line said over the road stands: while the table shows, the line is centred in the room it
-   leaves on the left, right of a segment's window too (review, #714: at 1366 x 657 with four figures a long line ran
-   29-74 px into the rows; narrowed by the table on both sides, and with none on screen as well, it was 54 px wide at
-   800 x 600 beside a segment's window) */
+   rows down to where a line said over the road stands: the line is centred in the room the table leaves on the left,
+   right of a segment's window too, by the table's room as measured -- none while it is hidden, where the line stands as
+   it did before (review, #714: at 1366 x 657 with four figures a long line ran 29-74 px into the rows; narrowed by the
+   table on both sides, and with none on screen as well, it was 54 px wide at 800 x 600 beside a segment's window) */
 @media (min-width:761px) and (min-height:521px) and (max-height:719px){
-  #hud:has(#board:not(.hidden)) #toast{left:calc((100% - 24px - (236px + max(var(--n,2) - 2, 0) * 46px)) / 2);max-width:min(760px,calc(100% - 48px - (236px + max(var(--n,2) - 2, 0) * 46px)))}
-  #hud.seg-on:not(.seg-many):has(#board:not(.hidden)) #toast{left:calc((100% + 208px - (236px + max(var(--n,2) - 2, 0) * 46px)) / 2);max-width:min(760px,calc(100% - 280px - (236px + max(var(--n,2) - 2, 0) * 46px)))}
+  #toast{left:calc(50% - var(--board-room, 260px) / 2);max-width:min(760px,82%,calc(100% - 24px - var(--board-room, 260px)))}
+  #hud.seg-on:not(.seg-many) #toast{left:calc(50% + 113px - var(--board-room, 260px) / 2);max-width:min(760px,calc(100% - 262px - var(--board-room, 260px)))}
 }
 /* the riders table's figures in the setup: a row a figure, its checkbox and, for an averaged one, what of it to show
    (js/board.js) */
