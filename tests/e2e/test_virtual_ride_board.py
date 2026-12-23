@@ -629,3 +629,48 @@ def test_a_screen_reader_hears_no_word_twice_where_a_figure_s_name_is_its_unit(p
     )
     line, cells, wkg, place = said
     assert line == f"{wkg} {cells[0]}, {place} {cells[1]}", said
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_s_figures_as_the_site_answers_them_reach_the_table(page: Page, live_server):
+    # (review) a rider's W/kg and metres as /presence answers them to another member -- the site's own JSON -- into the
+    # table's cells: the names on both sides held by one test; the pulse of a rider of no shared event stays a dash
+    import json
+
+    from django.test import Client
+
+    from tests.test_virtual_ride_api import API, _user
+    from trainer import protocol
+
+    def member(name):
+        client = Client()
+        client.force_login(_user(name))
+        return client
+
+    anna, boris = member("anna"), member("boris")
+    state = {"status": "ride", "route": "center", "mode": "free", "distance_m": 1500}
+    figures = {"w_per_kg": 3.4, "heart_rate_bpm": 151, "ridden_m": 4200}
+    for client, extra in ((anna, figures), (boris, {})):
+        sent = client.post(
+            f"{API}/presence?protocol={protocol.CURRENT}",
+            json.dumps({**state, **extra}),
+            content_type="application/json",
+        )
+        assert sent.status_code == 200, sent.content
+    riders = sent.json()["riders"]
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("pickRoute('center')")
+    page.evaluate(
+        "board => { settings.board = board; renderBoardFields(); }",
+        {"fields": {"wkg": True, "hr": True, "ridden": True}},
+    )
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    cells = page.evaluate(
+        """(riders) => { phase = 'race'; cdT = -5; MP.riders = riders; mpSyncRemotes(); updateHUD(readInput(), 0);
+            const rows = [...document.querySelectorAll('#boardList li:not(.units)')];
+            const row = rows.find(li => !li.classList.contains('me'));
+            return row ? [...row.querySelectorAll('.c')].map(e => e.textContent) : null; }""",
+        riders,
+    )
+    assert cells == ["3.4", "\u2014", "4.2"], (cells, riders)
