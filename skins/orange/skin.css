@@ -1166,3 +1166,8 @@ main h1.gallery-title::after { display: none; }
 @media (min-width: 992px) and (max-width: 1399.98px) {
     .navbar .ubt-nav .nav-link { padding: 0.5rem 0.5rem !important; font-size: 0.9rem; }
 }
+/* Ten sections since Training (#712): below 1400px the links' words are smaller again, 12.5px, above the 12px
+   floor and still 8px from their pill, so that the search stays on their line in Russian and Kazakh. */
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    .navbar .ubt-nav .nav-link { font-size: 0.78rem; }
+}
