@@ -769,6 +769,21 @@ function showReadings() {
 // 2026-12-08), every remembered device counted as connected, by the readings it has given (2026-12-23) --: taken in
 // order or as their average, in order which device leads, and what its figures show. Drawn again only when what it
 // says changes: a device coming or going changes its figures alone, and a dropdown open in it stays open
+// A device's name on a line of its own over its figure and buttons where its row would cut it, measured at the block's
+// width (review: a breakpoint at 420 px left the larger phones' names cut), each figure held as wide as the widest it
+// shows -- a dash, then watts -- so that a device coming or going moves no line; again as the block's width changes and
+// once the page's font has come
+const SRC_WIDEST = { power: 8888, cadence: 888, hr: 888, speed: 88.8 };
+function fitSources() {
+  const list = $('#srcList'); if (!list || !list.offsetWidth) return;
+  list.querySelectorAll('.src-val').forEach(v => {
+    const m = v.dataset.metric, was = v.textContent;
+    v.style.minWidth = ''; v.textContent = (m === 'speed' ? fmt1(SRC_WIDEST[m]) : SRC_WIDEST[m]) + ' ' + READING_UNIT[m]();
+    v.style.minWidth = Math.ceil(v.getBoundingClientRect().width) + 'px'; v.textContent = was;
+  });
+  list.classList.remove('src-wrap');
+  list.classList.toggle('src-wrap', [...list.querySelectorAll('.src-name')].some(n => n.scrollWidth > n.clientWidth + 1));
+}
 // what the block says, which it is drawn again for
 const sourcesSaid = () => JSON.stringify(Object.keys(METRICS).filter(m => Sensors.listed(m).length)
   .map(m => [m, Sensors.source(m), Shown.chosen(m), Sensors.listed(m)]));
@@ -778,6 +793,12 @@ function renderSources() {
   const shown = Object.keys(METRICS).filter(m => Sensors.listed(m).length), said = sourcesSaid();
   if (said === renderSources.said) { showReadings(); return; }
   renderSources.said = said;
+  if (!renderSources.watched && typeof ResizeObserver === 'function') {
+    // fitted again as its width changes -- shown, unfolded, turned --, never for the height its own lines give it
+    let width = -1; renderSources.watched = true;
+    new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w !== width) { width = w; fitSources(); } }).observe(list);
+    if (document.fonts) document.fonts.ready.then(fitSources);
+  }
   box.classList.toggle('hidden', !shown.length); list.innerHTML = '';
   shown.forEach(metric => {
     const src = Sensors.source(metric), devs = Sensors.listed(metric), word = READING_WORD[metric]();
@@ -822,7 +843,7 @@ function renderSources() {
     });
     list.appendChild(row);
   });
-  showReadings();
+  showReadings(); fitSources();
 }
 // In a ride, on a reading's plate: each device's own where two or more give it, [name, value], in the member's order
 // (Sensors.ranked) -- a device fallen silent or reconnecting keeps its place with a dash, so that the order never
