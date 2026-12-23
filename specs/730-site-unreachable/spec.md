@@ -77,12 +77,21 @@ records, settings, rides and Training's workouts.
   round is out sends after it; a ride sent from another page of the browser is said to be on the site (review,
   cycle 1).
 - **FR-005**: The results of a ride kept say: not on the site yet; why (no internet; the site not answering, probably
-  being updated; not answering in time; signed out -- sign in again and it goes after); kept in this browser, it goes by
-  itself; "Send again". Once sent, they say so.
+  being updated; not answering in time; the site not reached, the browser online; signed out -- sign in again and it
+  goes after); kept in this browser, it goes by itself; "Send again". Once sent, they say so; sent or refused by
+  another page of the browser, they say what came of it (the `storage` event). An answer naming no ride took nothing.
+  A ride before, sent during the next one's results, writes nothing into them (review, cycle 2).
 - **FR-006**: A ride the browser could not keep says: do not close the page, or save the ride to a file; while it is
   not sent -- its first try out too -- closing the page asks first (`beforeunload`), every such ride kept in the page
   till it is sent (review, cycle 1).
-- **FR-007**: The menu's history lists a member's kept rides as not sent yet, as the desktop app lists its own.
+- **FR-007**: The menu's history lists a member's kept rides as not sent yet, as the desktop app lists its own. Each
+  ride is kept under a key of its own (`virtual-ride:unsent:<user_id>:<client_id>`): two pages keeping and sending at
+  once lose none (review, cycle 2).
+- **FR-011**: The page names the member it rides as on its calls (`X-Page-Member`); the site refuses a call whose
+  session is another member's by then as unsigned (401), so no call of the page -- a ride's first try, a kept ride, its
+  settings, its place on the road -- goes as that member (review, cycle 2).
+- **FR-012**: A page whose site did not say who rides as it opened (`/me` failing: deployed, the network down) asks
+  again every 30 s (`RECONNECT_MS`) until it does, the member then known and their ride kept (review, cycle 2).
 - **FR-008**: The desktop app answers a read it keeps a copy of (`desktop/lib/copies.js` COPIED) from the copy when
   the site answers 5xx or 429, as when it cannot be reached (FR-DSK-012).
 
