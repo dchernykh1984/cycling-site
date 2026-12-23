@@ -351,8 +351,8 @@ function givesOf() {
   }
   return givesRead.list;
 }
-// a device's place in it by its key, -1 for none -- one with neither a name nor an id has none, and is no reason for
-// every reading to break (CI) --; what it gave
+// a device's place in it by its key, -1 for none; what it gave. A real device is always called something, a test's
+// stand-in for one may have no key at all: no reason for every reading to break (CI)
 const givesAt = key => { givesOf(); const i = key ? givesRead.at.get(plainName(key)) : undefined; return i === undefined ? -1 : i; };
 const gaveOf = key => { const i = givesAt(key); return i < 0 ? [] : givesRead.list[i][1]; };
 const sameKey = (a, b) => a === b || sameName(a, b);
