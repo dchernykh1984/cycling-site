@@ -7,7 +7,7 @@ next)."""
 import pytest
 from playwright.sync_api import Page
 
-from tests.e2e.test_virtual_ride import _ride_plan, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import GEAR_PLAN, _ride_plan, _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_segments import _STUBS
 
 _WIDTHS = (641, 761, 768, 800, 1024, 1199, 1200, 1280, 1366, 1600, 1920)
@@ -63,7 +63,8 @@ def _ride(page: Page, live_server, size, segs: int, scenario: str, still: bool =
         page.locator("#segOn").check()
     workout = scenario.startswith("plan")
     if workout:
-        _ride_plan(page)
+        # sixteen steps: the list reaches down beside the line (review: six never reached it)
+        _ride_plan(page, GEAR_PLAN + [GEAR_PLAN[-1]] * 10)
     mode, bots = {"race": ("race", "6"), "free": ("free", "0")}.get(scenario, ("plan", "0"))
     page.evaluate("([mode, bots]) => { settings.mode = mode; $('#bots').value = bots; startRace(); }", [mode, bots])
     page.wait_for_function(f"phase === 'countdown' && Segs.on.length === {segs}", polling=100)
