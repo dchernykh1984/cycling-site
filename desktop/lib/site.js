@@ -10,6 +10,11 @@ import { METHODS, bridgePath } from './rules.js';
 export function siteCaller({ site, fetch, accounts, copies, refused }) {
   // owner: whose call it is -- the account of the window that made it, or of the rides being sent -- never whoever is
   // current when it starts or answers: a switch of account meanwhile must not send one member's ride as another's
+  // a member's read the app keeps, answered from their last copy, marked as one; else null
+  const copyOf = (verb, path, owner) => {
+    const kept = verb === 'GET' && COPIED.test(path) && owner !== GUEST ? copies().get(owner, path) : null;
+    return kept !== null ? { status: 200, data: kept, copy: true } : null;
+  };
   return async function callSite({ method = 'GET', path, body, language, timeoutMs, owner = GUEST } = {}) {
     const verb = String(method).toUpperCase();
     if (!METHODS.has(verb) || !bridgePath(path)) return { status: 400, data: { detail: 'Refused by the app' } };
@@ -30,12 +35,13 @@ export function siteCaller({ site, fetch, accounts, copies, refused }) {
       try { data = text ? JSON.parse(text) : null; } catch { data = null; }
       // an account's reads kept for offline (FR-DSK-012)
       if (verb === 'GET' && answer.status === 200 && owner !== GUEST) copies().set(owner, path, data);
-      return { status: answer.status, data };
+      // a site that answers but cannot serve -- deployed (502, 503), too busy (429) -- is no site: its copy as offline
+      // (issue #730)
+      const kept = answer.status >= 500 || answer.status === 429 ? copyOf(verb, path, owner) : null;
+      return kept || { status: answer.status, data };
     } catch (error) {
       // offline: the account's last copy, marked as one -- the page then keeps its own records and history
-      const kept = verb === 'GET' && COPIED.test(path) && owner !== GUEST ? copies().get(owner, path) : null;
-      if (kept !== null) return { status: 200, data: kept, copy: true };
-      return { status: 0, error: error.name === 'AbortError' ? 'timeout' : 'network' };
+      return copyOf(verb, path, owner) || { status: 0, error: error.name === 'AbortError' ? 'timeout' : 'network' };
     } finally {
       clearTimeout(timer);
     }
