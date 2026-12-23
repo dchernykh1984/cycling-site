@@ -343,3 +343,20 @@ def test_a_ride_before_sent_during_the_next_one_s_results_writes_nothing_into_th
     page.wait_for_function("window.rides.length === 2", polling=100)
     page.wait_for_timeout(300)
     expect(page.locator("#resRec")).not_to_contain_text(page.evaluate("t('rec.sentNow')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_answer_naming_no_ride_takes_nothing_and_the_ride_stays_kept(page: Page, live_server):
+    # any 2xx counted as taken: an empty one -- a 204, a page that is no JSON -- let the kept ride go (review, cycle 2)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE)
+    page.evaluate(
+        """() => { const post = Site.post;
+            Site.post = (url, body) => (url === '/rides' ? (window.rides.push(body.client_id), Promise.resolve(null))
+                                                         : post(url, body)); }"""
+    )
+    _riding(page)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#btnSendAgain")).to_be_visible()
+    assert page.evaluate(_KEPT, 5) == page.evaluate("window.rides")

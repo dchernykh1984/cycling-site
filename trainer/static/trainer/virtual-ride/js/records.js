@@ -47,6 +47,13 @@ const whyUnsent = e => !navigator.onLine ? t('rec.whyOffline') : e.status === 40
 // a ride's upload given up after so long, kept to be sent again (the desktop app's too); its kept rides tried by
 // themselves at most this often
 const RIDE_SEND_MS = 120000, UNSENT_AGAIN_MS = 60000;
+// the site's answer taking a ride names it: an empty one -- a 204, a page that is no JSON -- took nothing, and the
+// ride stays kept (review, cycle 2; the desktop app's lib/rides.js settle, alike)
+const sendRide = async body => {
+  const res = await Site.post('/rides', body, RIDE_SEND_MS);
+  if (!res || !res.ride) throw Object.assign(new Error('HTTP 200'), { status: 502 });
+  return res;
+};
 // how long the site is waited for to say whom it takes the page's calls for (Records.stillMe)
 const STILL_ME_MS = 10000;
 // a ride this browser could not keep, not sent yet: closing the page asks first (issue #730)
@@ -178,7 +185,7 @@ const Records = {
     // not kept, its only copy is the page's: closing it asks first from now, its first try out too (review, cycle 1)
     if (!kept) this.unkept.push(body);
     this.inFlight = body.client_id; // its first try: the kept rides' round leaves it to it
-    try { const res = await Site.post('/rides', body, RIDE_SEND_MS); Unsent.drop(uid, body.client_id); this.letGo(body.client_id); return res; }
+    try { const res = await sendRide(body); Unsent.drop(uid, body.client_id); this.letGo(body.client_id); return res; }
     catch (e) {
       if (refusedForGood(e)) { Unsent.drop(uid, body.client_id); this.letGo(body.client_id); throw e; }
       ride.waiting = true; this.save(); // the history says so
@@ -234,7 +241,7 @@ const Records = {
       for (const body of waiting) {
         const mine = shown && shown.id === body.client_id && (phase === 'done' || (me && me.cooling));
         try {
-          const res = await Site.post('/rides', body, RIDE_SEND_MS);
+          const res = await sendRide(body);
           Unsent.drop(uid, body.client_id); sent++; this.letGo(body.client_id);
           if (mine) { this.shown(res, shown.ride, shown.peaks); const box = $('#resRec'); box.insertAdjacentHTML('afterbegin', '<p><b>' + t('rec.sentNow') + '</b></p>'); box.classList.remove('hidden'); }
         } catch (e) {
