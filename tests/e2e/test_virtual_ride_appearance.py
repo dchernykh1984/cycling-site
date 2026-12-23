@@ -160,3 +160,19 @@ def test_a_kept_device_coming_in_stays_in_readings_before_it_gives_anything(page
     coming = page.evaluate(_ROWS)
     assert [(r["reading"], r["devs"]) for r in coming] == [(r["reading"], r["devs"]) for r in away], coming
     assert all(r["same"] for r in coming), coming
+
+
+@pytest.mark.django_db(transaction=True)
+def test_untouched_a_ride_takes_a_reading_in_readings_order_not_by_who_came_in_first(page: Page, live_server):
+    """(the maintainer, 2026-12-23) a reading the member has not ordered is taken as Readings lists its devices -- a
+    trainer first for the power, then in the order they first gave anything --, not from the first connected today:
+    the two could name different leaders (review)."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate(
+        """() => { Sensors.saved = [{ id: 'bt-h10', name: 'Polar H10' }, { id: 'bt-hrm', name: 'HRM-Pro' }];
+          settings.gives = [['Polar H10', ['hr']], ['HRM-Pro', ['hr']]]; }"""
+    )
+    _with(page, [["HRM-Pro", ["hr"], {"hrV": 140}], ["Polar H10", ["hr"], {"hrV": 150}]])  # the HRM-Pro first today
+    assert page.evaluate(_ROWS)[0]["devs"] == ["Bluetooth: Polar H10", "Bluetooth: HRM-Pro"]
+    assert page.evaluate("Sensors.ranked('hr').map(d => d.name)") == ["Polar H10", "HRM-Pro"]
+    assert page.evaluate("Sensors.hr()") == 150  # the H10's, first in the list
