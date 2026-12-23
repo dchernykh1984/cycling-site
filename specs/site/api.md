@@ -3,7 +3,9 @@
 **Status**: Baseline -- describes the site as it works today
 **Verified against**: `main` on 2026-10-21; `/managing/` (issue #315) against branch `315-managing-registrations` on 2026-10-28; `/virtual-members/` and `/registrations/` (issue #438) against branch `438-virtual-members` on 2026-11-05; `/virtual-ride/settings` and the ride's invitation against branch `virtual-ride-tweaks` on 2026-11-24; `/cabinet/` (the cabinet's folds) against branch feat/cabinet-sections-fold on 2026-12-07; repeating an event (issue #613) against branch 613-quick-repeat on 2026-12-08
 **Code**: `api/` (`router.py`, `auth.py` -- the token, and `member_auth`: a confirmed member's session or
-token --, `schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
+token; a session call naming another member in `X-Page-Member` -- the trainer page names the member it rides as --
+is refused as unsigned, 401, the session another's by then, issue #730, `tests/test_page_member.py` --,
+`schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
 **Tests**: `api/tests.py`, `registrations/tests.py` (participants), `protocols/tests.py`,
 `tests/test_gallery_api.py`, `tests/test_input_length_limits.py`, `tests/test_virtual_ride_api.py`,
 `tests/test_event_schedule_api.py`, `tests/test_virtual_event.py`,
