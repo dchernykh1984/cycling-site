@@ -585,7 +585,9 @@ const Sensors = {
   // a device's place among a reading's: in the member's order; those it names not after them, a trainer first for the
   // power, then in the order they first gave anything (settings.gives), one new to them after those in the order it came
   place(metric, key, roles, i) {
-    const { order } = this.source(metric), o = order.indexOf(key), seen = givesOf().map(e => e[0]), first = seen.findIndex(k => sameKey(k, key));
+    // the member's order matched as the saved list matches a name: ordered under one spelling, a device that comes in
+    // under another keeps its place (review)
+    const { order } = this.source(metric), o = order.findIndex(k => sameKey(k, key)), seen = givesOf().map(e => e[0]), first = seen.findIndex(k => sameKey(k, key));
     return o >= 0 ? [o, 0] : [order.length + (metric === 'power' && !roles.includes('trainer') ? 1 : 0), first >= 0 ? first : seen.length + i];
   },
   sending(metric, d, now = performance.now()) {
