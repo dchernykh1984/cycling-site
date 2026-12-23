@@ -794,8 +794,15 @@ function fitSources() {
   const list = $('#srcList'); if (!list || !list.offsetWidth) return;
   list.querySelectorAll('.src-val').forEach(v => {
     const m = v.dataset.metric, was = v.textContent;
-    v.style.minWidth = ''; v.textContent = (m === 'speed' ? fmt1(SRC_WIDEST[m]) : SRC_WIDEST[m]) + ' ' + READING_UNIT[m]();
-    v.style.minWidth = Math.ceil(v.getBoundingClientRect().width) + 'px'; v.textContent = was;
+    // as wide as the widest of its figures: the font's kerning sets "888" a little narrower than "140" (review), so
+    // the digits each figure is made of are tried, the widest kept
+    v.style.minWidth = '';
+    const base = m === 'speed' ? fmt1(SRC_WIDEST[m]) : String(SRC_WIDEST[m]);
+    const widest = Math.max(...'0123456789'.split('').map(d => {
+      v.textContent = base.replace(/8/g, d) + ' ' + READING_UNIT[m]();
+      return v.getBoundingClientRect().width;
+    }));
+    v.style.minWidth = Math.ceil(widest) + 'px'; v.textContent = was;
   });
   list.classList.remove('src-wrap');
   list.classList.toggle('src-wrap', [...list.querySelectorAll('.src-name')].some(n => n.scrollWidth > n.clientWidth + 1));
