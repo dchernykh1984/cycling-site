@@ -329,7 +329,8 @@ and protocols with the event's upload token. The API has no language prefix.
    (`PATCH`, `DELETE /registrations/{id}`) while registration is open: 404 for an event or an entry
    the caller cannot reach, 409 while registration is closed, for a relay, or for an entry rejected.
 14. **Given** Training (issue #712, `specs/712-training`), **Then** a member -- and, with `?member=<id>`, their
-   mentor; any other caller 404, whatever their role -- lists, reads, makes, changes and deletes workouts
+   mentor; any other caller 404, whatever their role -- lists the members it mentors, by name, whose `?member=` a
+   mentor gives (`GET /training/members`), lists, reads, makes, changes and deletes workouts
    (`/training/workouts`), downloads one as .zwo or .fit (`.../file.zwo`, `.../file.fit`), takes in a
    training_plan_generator plan file (`POST /training/workouts/import`: all of it or none), gives a dated copy of their
    own to a member they mentor (`POST /training/workouts/{id}/copy-to/{member}`), brings one from intervals.icu
