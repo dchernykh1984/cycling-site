@@ -1,0 +1,22 @@
+name: PostgreSQL for the tests
+description: >-
+  Starts the runner's own PostgreSQL (16 on ubuntu-24.04) with the test database, so no job pulls an image from a
+  registry: Docker Hub refused the runners' anonymous pulls (2026-12-16), then AWS's public mirror its data limit
+  (2026-12-23), and no test ran either time.
+runs:
+  using: composite
+  steps:
+    - name: Set up PostgreSQL
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          sudo systemctl start postgresql && break
+          echo "Attempt $attempt failed, retrying in 5s..."
+          sleep 5
+        done
+        sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'postgres';"
+        sudo -u postgres psql -c "ALTER SYSTEM SET max_connections = 200;"
+        sudo systemctl restart postgresql
+        timeout 30 bash -c 'until pg_isready -h localhost -U postgres; do sleep 1; done'
+        sudo -u postgres createdb cycling_site_test
+        sudo -u postgres psql -tAc "SHOW server_version;"
