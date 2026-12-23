@@ -106,6 +106,8 @@ function startPage(t, { step = 0 } = {}) {
     renderer: { properties: { get: () => ({}) } }, world: { T: {} }, scenery: new THREE.Group(),
     playerAvatar: { g: { position: { x: 0, z: 0 } } }, farReliefAt: (T, x) => ridge(x),
   });
+  // the figure of the rider in view, as the page's js/watch.js gives it: one's own, nobody watched
+  globalThis.figureInView = () => globalThis.playerAvatar;
   // the shared uniforms as a page starts with them, whatever the test before left: a loop waiting for the shade began
   // with it on and ran no frame
   FAR_SUN_UNIFORMS.farSunOn.value = 0;
