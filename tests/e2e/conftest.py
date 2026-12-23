@@ -105,14 +105,21 @@ def _finish_live_requests():
 
     It waits for the requests in progress, not for the server's threads: a thread lives as long as the
     browser keeps its connection open, and Firefox keeps an idle one open well past the test. What the page
-    had sent and a busy server comes to only after the wait is turned away until the next test: let in, it
-    met the flush halfway all the same (iPhone 15, CI).
+    had sent, and a busy server comes to only after the wait, is turned away until the next test: let in,
+    it met the flush halfway all the same (iPhone 15, CI).
     """
     _page_closed.clear()
     yield
     with _live_requests_changed:
         _live_requests_changed.wait_for(lambda: not any(t.is_alive() for t in _live_requests), timeout=10)
         _page_closed.set()
+
+
+@pytest.fixture(scope="package", autouse=True)
+def _live_server_answers_after_the_last_browser_test():
+    """A unit test run after the browser tests in the same process may have a live server of its own."""
+    yield
+    _page_closed.clear()
 
 
 @pytest.fixture
