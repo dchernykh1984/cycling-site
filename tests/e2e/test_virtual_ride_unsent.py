@@ -329,3 +329,17 @@ def test_a_refusal_s_list_of_reasons_is_said_as_text(page: Page, live_server):
         }"""
     )
     assert "Field required" in said and "[object Object]" not in said
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_before_sent_during_the_next_one_s_results_writes_nothing_into_them(page: Page, live_server):
+    # a race's cool-down shows its results: the ride before, sent then, wrote its own word into them (review, cycle 2)
+    _ride_ended_unsent(page, live_server)
+    page.evaluate("() => startMenu()")
+    _riding(page)
+    page.evaluate(
+        "() => { $('#resRec').innerHTML = ''; me.cooling = true; window.answer = 'ok'; Records.sendWaiting(true); }"
+    )
+    page.wait_for_function("window.rides.length === 2", polling=100)
+    page.wait_for_timeout(300)
+    expect(page.locator("#resRec")).not_to_contain_text(page.evaluate("t('rec.sentNow')"))
