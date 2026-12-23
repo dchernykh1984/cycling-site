@@ -38,7 +38,9 @@ answers to its four questions).
   ticked, by the figures' order. A phone under 641 px, or held sideways, shows no table, as before.
 - **FR-714-004**: A rider who never chose sees power (now) and time gap, as before.
 - **FR-714-005**: The columns go in the figures' order; units in a header row, numbers alone in the cells; the rider's
-  own row leaves the two gaps and the height difference empty.
+  own row leaves the two gaps and the height difference empty. A browser without subgrid (Chromium 89 to 116) keeps
+  the columns in line for figures of up to four characters; one of five -- a distance gap past 999 m, a vertical speed
+  past 999 m/h -- moves its own row a few pixels, a wider column for every figure squeezing the names (review).
 - **FR-714-006**: There are no whole-ride averages: another rider's average is of what came of them since they came
   near (the page's samples), the rider's own of their own last seconds.
 - **FR-714-007**: The choice is kept with the ride's settings (`settings.board`) and goes to the account with them
