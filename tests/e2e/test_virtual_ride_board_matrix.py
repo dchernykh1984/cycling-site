@@ -22,7 +22,7 @@ _FIGURES = ["power", "wkg", "gapT", "hr"]
 # paint (js/board.js boardRoom, js/segments.js --seg-h) -- a 3D frame drawn without a graphics card takes too long to
 # wait for at every size --; then whatever the line covers, a box null when its element is not shown. The table comes
 # last (FR-714-012): kept at its least, 200 px, beside a window or a workout's list, or under 600 px tall in a workout,
-# the line may run over the table's foot, as before -- the table is not counted there
+# the line may run over the table's rows, as before -- the table is not counted there
 _SWEEP = """({ figures, text, least }) => {
     const box = e => { if (!e) return null; const r = e.getBoundingClientRect();
         return r.width && r.height ? [r.left, r.top, r.right, r.bottom] : null; };

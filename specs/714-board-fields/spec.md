@@ -86,9 +86,11 @@ are of the rider's own category; a rider of another category shows a dash (revie
   screen 521 to 719 px tall it is centred in the room the table leaves on the left, right of a segment's window or a
   workout's list (`#hud.plan-on`); narrower than 960 px and from 600 px tall, in a race or a ride, it goes above a
   segment's window while the table shows (`#hud.board-on`). Where those leave it less than 200 px beside the table, it
-  keeps 200 px and runs over the table's foot, as before; under 600 px tall in a workout, whose target fills the top,
-  it keeps its width right of the list, over the table's foot. `tests/e2e/test_virtual_ride_board_matrix.py` holds
-  this from 641 to 1920 px wide and 560 to 900 px tall, with one to four figures, in a race and in a workout, with no
+  keeps 200 px and runs over the table's rows, as before; under 600 px tall in a workout, whose target fills the top,
+  it keeps its width right of the list, over the table's rows. Those rows may be any of the table's, the rider's own
+  among them -- at 1024 by 560 with four figures in a workout, the rider's own row and two more (review): the table
+  comes last, as it did before, where it was covered as well. `tests/e2e/test_virtual_ride_board_matrix.py` holds this
+  from 641 to 1920 px wide and 560 to 900 px tall, with one to four figures, in a race and in a workout, with no
   window, one and a row of them, and alone.
 
 ## Out of scope
