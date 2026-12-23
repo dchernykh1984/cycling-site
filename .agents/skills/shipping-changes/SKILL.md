@@ -97,8 +97,9 @@ told to follow: a change asked for meanwhile is made in a scratch copy and lands
 once the reviewer is back, before its findings are fixed.
 
 A cycle that finds a High shows the review had a hole: with the maintainer's word, the next cycle
-is a full one again, over the whole diff, and a short safety cycle on its fixes follows; their rows
-go into the table before they run.
+is a full one again, over the whole diff, its row in the table before it runs. When that full cycle
+does not meet the exit, a short safety cycle on its fixes follows, its row added then; when it does,
+the series ends there, as after any cycle.
 
 Cycles split into parts (the site, the app, its page) leave the seams between them: when such a
 cycle does not meet the exit, the next one reviews the whole diff with no part of its own -- the
