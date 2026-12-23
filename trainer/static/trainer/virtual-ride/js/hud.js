@@ -223,6 +223,9 @@ function fitFigure(b) {
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
   Watch.check(); // the watched rider gone, or the ride over: back to one's own (js/watch.js)
+  // the site away a while: the member's own connection, said whoever is watched (review: drawn below the watched HUD's
+  // return, it stood on through a watching the site answered again)
+  $('#noSiteBanner').classList.toggle('hidden', !(typeof mpNoSite === 'function' && mpNoSite()));
   if (Watch.who) { watchedHUD(inp); return; }
   const spd = me.v * 3.6, st = me.stats, span = world.FIN - world.S0, done = clamp(me.s - world.S0, 0, span);
   const once = rideMode === 'race' && !world.endless; // a race, ridden to its finish once
@@ -230,7 +233,6 @@ function updateHUD(inp, grade) {
   // ...reminded to, once the race's finish and its result have been said (finishRace)
   if (me.cooling && world.coolSayAt && clockT >= world.coolSayAt) { world.coolSayAt = 0; toast(t('race.coolDown'), COOL_SAID_S); }
   $('#ghostBanner').classList.toggle('hidden', me.cooling || !mpGhosts()); // a time trial's ghosts give no wake
-  $('#noSiteBanner').classList.toggle('hidden', !(typeof mpNoSite === 'function' && mpNoSite())); // the site away a while
   // the ride in one row: speed, distance, climbing, time; the bar under it is the route (or the plan) done
   $('#vSpeed').textContent = Math.round(Shown.of('speed', 'speed', spd)); // as the member chose to see the speed (Readings)
   $('#uSpeed').textContent = inp.direct ? t('u.kmh') + ', ' + gearLabel(gearF, gearR) : t('u.kmh');

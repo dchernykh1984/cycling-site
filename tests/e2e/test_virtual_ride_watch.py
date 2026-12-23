@@ -930,3 +930,19 @@ def test_a_press_by_the_keyboard_waits_for_the_answer_and_leads_the_focus_to_bac
     page.evaluate("answer()")
     page.wait_for_function("!!Watch.who", polling=50)
     assert page.evaluate("document.activeElement.id") == "watchBack"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_no_connection_line_follows_the_site_while_watching(page: Page, live_server):
+    """Review of #715, cycle 8: the line "no connection to the site" stood on through the whole watching once it showed
+    at the press -- the watched HUD returned before the line was drawn, though the site answered again (#730)."""
+    _riding_beside_them(page, live_server)
+    page.evaluate(_SITE, _HUD)
+    page.evaluate("() => { MP.recv = MP.since = Date.now() - MP_NO_SITE_MS - 1000; drawFrame(100); drawFrame(100); }")
+    expect(page.locator("#noSiteBanner")).to_be_visible()
+    page.locator("#boardList button.row[data-uid='5']").click()
+    page.wait_for_function("calls.length === 1", polling=50)
+    page.evaluate("answer()")
+    page.wait_for_function("!!Watch.who", polling=50)
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    expect(page.locator("#noSiteBanner")).to_be_hidden()  # the site answered: the line goes, watching or not
