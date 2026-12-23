@@ -10,8 +10,9 @@ answers to its four questions).
 1. A rider opens the setup's section 2 "Mode", ticks "W/kg" and "Heart rate" in the frame "What the Nearby table
    shows", leaves "Power" and "Time gap" ticked, and rides: the table has four columns in the figures' order, the units
    in a header row, numbers in the cells.
-2. Where the table is narrow -- a tablet held upright, a narrow window -- the same rider sees the first three of the
-   four ticked, in the figures' order; a phone shows no table, as before (the maintainer, 2026-12-23).
+2. Where the table is narrow -- a window 760 px wide or less, a desktop under 1280 px -- the same rider sees the first
+   three of the four ticked, in the figures' order (a tablet held upright, 768 px and more, shows all four); a phone
+   shows no table, as before (the maintainer, 2026-12-23).
 3. A rider who never chose sees the table as before: the power now and the time gap.
 4. Riders of one event's ride or race see one another's heart rate when they ticked it; a free rider beside them, or
    anyone riding without an event, sees a dash in its place.
