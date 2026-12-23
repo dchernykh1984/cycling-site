@@ -1322,14 +1322,16 @@ class VirtualRideRepeatTests(RepeatTestCase):
 
     @cached_property
     def _start(self):
-        """One start for every ride of a test: a start counts to the minute (``repeat.same_day``), and where the minute
-        turned between two rides, the second copy was another event, not the one refused (CI, 2026-12-23)."""
+        """The minute every ride of a test starts in: a start counts to the minute (``repeat.same_day``), and where the
+        minute turned between two rides, the second copy was another event, not the one refused (CI, 2026-12-23)."""
         return timezone.now() + datetime.timedelta(days=2)
 
     def _ride(self, host, kind="race"):
         from trainer.models import GroupRide
 
-        return GroupRide.objects.create(route="oldtown", host=host, kind=kind, start_at=self._start)
+        # each at a second of its own, as real rides are: two starts in one minute are one
+        start_at = self._start.replace(second=GroupRide.objects.count())
+        return GroupRide.objects.create(route="oldtown", host=host, kind=kind, start_at=start_at)
 
     def _ride_event(self, author=None, **fields):
         author = author or self.organizer
