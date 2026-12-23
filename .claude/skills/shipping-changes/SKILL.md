@@ -194,6 +194,11 @@ unreachable from now on leaves the rows that reached it before on production: th
 rows show build the state directly, saying so, rather than through the flow that no longer leads
 there.
 
+A browser test never aims the mouse while the page scrolls: every skin scrolls smoothly to an anchor
+(`scroll-behavior: smooth` in Bootswatch's Lux), and a click sent meanwhile lands beside its mark, most
+often in WebKit on a busy runner. After a link or a redirect to `#anchor` it presses by the keyboard,
+`press("Enter")` -- the race was fixed one test at a time in #461, #464, #664 and #740.
+
 ## Specifications stay current
 
 A change that alters behaviour described in `specs/site/` updates that file in the same pull request;
