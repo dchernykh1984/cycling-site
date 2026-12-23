@@ -139,7 +139,7 @@ def test_a_segment_on_a_road_ridden_both_ways_is_raced_only_the_way_it_runs(page
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_live_segments_box_opens_its_fields_keeps_them_and_asks_for_strava_s_permission(page: Page, live_server):
+def test_the_live_segments_box_asks_for_strava_s_permission_and_its_window_s_fields_are_kept(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#segHint")).to_have_text(page.evaluate("t('seg.hint')"))
     expect(page.locator("#segOpts")).to_be_hidden()
@@ -162,10 +162,31 @@ def test_the_live_segments_box_opens_its_fields_keeps_them_and_asks_for_strava_s
     page.locator('#segFields input[data-seg="profile"]').uncheck()
     kept = json.loads(page.evaluate("localStorage.getItem('virtual-ride:settings')"))["segments"]
     assert kept["on"] and kept["fields"]["power"] and not kept["fields"]["profile"], kept
-    # off again, its fields fold away and stay as chosen
+    # off again, what Strava needs goes with it; the fields stay where they are, as chosen
     page.locator("#segOn").uncheck()
     expect(page.locator("#segOpts")).to_be_hidden()
+    expect(page.locator("#segWindow")).to_be_visible()
     assert page.evaluate("settings.segments.fields.power === true && settings.segments.on === false")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_the_window_shows_is_chosen_whether_or_not_the_mode_s_boxes_are_ticked(page: Page, live_server):
+    """(the maintainer, 2026-12-23) what the segment window shows is a setting of Appearance like any other there; the
+    mode's two boxes say only whether a window shows. The fields came and went with those boxes."""
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#segOn")).not_to_be_checked()
+    expect(page.locator("#segLaps")).not_to_be_checked()
+    expect(page.locator("#segWindow")).to_be_visible()
+    page.locator('#segFields input[data-seg="power"]').check()
+    page.locator('#segFields input[data-seg="profile"]').uncheck()
+    kept = json.loads(page.evaluate("localStorage.getItem('virtual-ride:settings')"))["segments"]
+    assert not kept["on"] and not kept["laps"] and kept["fields"]["power"] and not kept["fields"]["profile"], kept
+    for box in ("#segOn", "#segLaps"):  # ticked and unticked, neither the plate nor what was chosen on it changes
+        page.locator(box).check()
+        expect(page.locator("#segWindow")).to_be_visible()
+        page.locator(box).uncheck()
+        expect(page.locator("#segWindow")).to_be_visible()
+    assert page.evaluate("[segField('power'), segField('profile')]") == [True, False]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -756,13 +777,10 @@ def test_a_ride_begun_mid_lap_counts_down_to_the_line_with_the_record_and_its_la
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_lap_box_alone_opens_the_fields_and_asks_nothing_of_strava(page: Page, live_server):
+def test_the_lap_box_alone_asks_nothing_of_strava(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate("pickRoute('center')")
-    # the windows' fields in Appearance since the maintainer moved them there (2026-12-23)
-    expect(page.locator("#segWindow")).to_be_hidden()
     page.locator("#segLaps").check()
-    expect(page.locator("#segWindow")).to_be_visible()
     expect(page.locator("#segState")).to_have_text("")  # no sign-in nor Strava's permission asked for a lap
     assert page.evaluate("settings.segments.laps") is True and page.evaluate("settings.segments.on") is False
     expect(page.locator("#segLapsHint")).to_have_text(page.evaluate("t('seg.lapsHint')"))

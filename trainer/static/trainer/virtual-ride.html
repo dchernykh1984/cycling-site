@@ -239,8 +239,9 @@
     <fieldset class="sub board-fields"><legend data-t="board.fields"></legend>
       <p class="hint" id="boardHint" data-t="board.hint"></p><p class="hint hidden" id="boardBehind" data-t="board.siteBehind"></p>
       <div id="boardFields"></div></fieldset>
-    <!-- the figures a Strava segment's window and a lap's show, while either is on in the mode's section (js/segments.js) -->
-    <fieldset class="sub seg-fields hidden" id="segWindow"><legend data-t="seg.fields"></legend><div id="segFields"></div></fieldset>
+    <!-- the figures a Strava segment's window and a lap's show, chosen here whether or not either is on in the mode's
+         section (js/segments.js; the maintainer, 2026-12-23) -->
+    <fieldset class="sub seg-fields" id="segWindow"><legend data-t="seg.fields"></legend><div id="segFields"></div></fieldset>
     <!-- where each reading comes from: in order or their average (settings.sources), of every device the member keeps,
          connected or away, by the readings each has given (settings.gives; the maintainer, 2026-12-23) -->
     <div class="sub srcbox hidden" id="srcBox">
