@@ -682,6 +682,8 @@ def test_a_rider_s_figures_as_the_site_answers_them_reach_the_table(page: Page, 
         )
         assert sent.status_code == 200, sent.content
     riders = sent.json()["riders"]
+    # the four figures side by side, as on a computer: a phone's narrow table shows the first three (FR-714-003)
+    page.set_viewport_size({"width": 1280, "height": 800})
     _trainer_in_its_menu(page, live_server)
     page.evaluate("pickRoute('center')")
     page.evaluate(
