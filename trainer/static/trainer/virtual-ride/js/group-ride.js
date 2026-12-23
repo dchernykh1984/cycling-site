@@ -283,7 +283,7 @@ function mpInit() {
   // side has to be updated
   const behind = protocolBehind(Records.me && Records.me.protocol);
   if (behind) { MP.status = behind; renderMP(); return; }
-  MP.status = 'on'; mpPoll();
+  MP.status = 'on'; MP.since = MP.since || Date.now(); mpPoll();
 }
 // which side is behind when the page's protocol (js/protocol.js) and its site's do not overlap: 'updateApp',
 // 'siteBehind', or null -- never on the web, whose page and site are one deploy
@@ -340,6 +340,10 @@ const MP_PATIENCE_MS = 3000, MP_PATIENCE_MAX_MS = 12000;
 MP.patience = MP_PATIENCE_MS;
 // how long a page refused (401, 403) waits before it asks again: a member signed in again, a check passed
 const MP_REFUSED_AGAIN_MS = 30000;
+// The site not answering this long -- the internet gone, the site deployed -- the ride screen says so, the ride going on
+// (issue #730): its first answer takes the line away and carries where the rider got to. A page that talks to it only.
+const MP_NO_SITE_MS = 10000;
+const mpNoSite = () => MP.status === 'on' && Date.now() - (MP.recv || MP.since || Date.now()) > MP_NO_SITE_MS;
 function mpAgain() { if (MP.status === 'guest' && Records.synced) mpInit(); }
 async function mpPoll() {
   if (MP.status !== 'on') return;

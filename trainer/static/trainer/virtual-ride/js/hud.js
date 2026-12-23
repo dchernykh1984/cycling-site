@@ -132,6 +132,7 @@ function updateHUD(inp, grade) {
   // ...reminded to, once the race's finish and its result have been said (finishRace)
   if (me.cooling && world.coolSayAt && clockT >= world.coolSayAt) { world.coolSayAt = 0; toast(t('race.coolDown'), COOL_SAID_S); }
   $('#ghostBanner').classList.toggle('hidden', me.cooling || !mpGhosts()); // a time trial's ghosts give no wake
+  $('#noSiteBanner').classList.toggle('hidden', !(typeof mpNoSite === 'function' && mpNoSite())); // the site away a while
   // the ride in one row: speed, distance, climbing, time; the bar under it is the route (or the plan) done
   $('#vSpeed').textContent = Math.round(Shown.of('speed', 'speed', spd)); // as the member chose to see the speed (Readings)
   $('#uSpeed').textContent = inp.direct ? t('u.kmh') + ', ' + gearLabel(gearF, gearR) : t('u.kmh');
