@@ -165,8 +165,11 @@ a control, and the site says `watchable: false` of everyone.
 - **FR-004**: On the page, a watchable rider's row of the table is a button, marked by an eye in a column of its own,
   the eye said in words over the table ("watch their ride") while one shows in its rows; pressing it
   watches the rider the press began on, let go anywhere over the table, however the rows move meanwhile; let go off
-  the table, or a touch the browser takes for a pan, it watches nobody and leaves no row in focus. While watching, the watcher's own row is a
-  button back. Pressed by the keyboard, the focus goes on to "Back to me", and back to the rider's row.
+  the table, or a touch the browser takes for a pan, it watches nobody and leaves no row in focus. A press asks the site
+  at once for the rider's HUD, naming them watched (FR-012), and the camera and the HUD go over to them together once
+  its answer comes -- at once with no site to ask, and after 3 s without an answer --, so the HUD is theirs whole from
+  its first frame. While watching, the watcher's own row is a button back. Pressed by the keyboard, the focus goes on
+  to "Back to me", and back to the rider's row.
 - **FR-005**: Watching, the camera follows the watched rider in the view chosen, the four views and V going round them;
   the HUD is theirs: their speed, power and cadence; their distance -- from the start of the watcher's ride or race for
   one of its riders, else from their own start as their page counts it --; their ride's time and metres climbed; their
