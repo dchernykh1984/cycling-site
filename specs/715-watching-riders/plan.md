@@ -46,11 +46,15 @@ Playwright (`tests/e2e/`). One migration: `LiveRider.watch`, a JSON field (0048)
 
 ### Page
 
-- `js/watch.js` (new, loaded after `group-ride.js`): `Watch` -- `who` (the bot watched, or null), `start(b)`,
-  `stop(said)`, `check()` (the rider's state older than `WATCH_LOST_S`, grey or gone; the ride over) -- and
-  `inView()`, the rider the camera and the counting follow. It toggles `#hud.watching` and fills `#watchBar`.
-- `js/group-ride.js` `mpSyncRemotes`: keeps `watchable`, `group_id` and the HUD (`b.hud`) on each remote rider;
-  `mpPoll` sends `watch: hudSent()` (`js/watch.js`: the time, climbing, pulse's zone, gear, lock, average and
+- `js/watch.js` (new, loaded after `group-ride.js`): `Watch` -- `who` (the bot watched, or null), `ask(b, keyed)`
+  (a press: with a site, `asked` and the next call at once -- `mpSchedule(0)`, or `MP.askAgain` while one is out --,
+  its row pressed meanwhile; without one, `start` at once), `answered(named)` (after each answer: the rider asked for
+  watched once a call named them), `start(b)`, `stop(said)`, `check()` (the rider's state older than `WATCH_LOST_S`,
+  grey or gone; the ride over; an asked rider gone, or `WATCH_WAIT_MS` without an answer) -- and `inView()`, the
+  rider the camera and the counting follow. It toggles `#hud.watching` and fills `#watchBar`.
+- `js/group-ride.js` `mpSyncRemotes(named)`: keeps `watchable`, `group_id` and the HUD (`b.hud`) on each remote rider,
+  a rider the call did not name keeping theirs; `mpPoll` names `watching` (the rider asked for, else the one watched)
+  and sends `watch: hudSent()` (`js/watch.js`: the time, climbing, pulse's zone, gear, lock, average and
   `planSent()`, a workout's dozen steps around the one ridden), each figure clamped to the site's bounds.
 - `js/workout.js`: `drawPlan(v, ...)` draws a workout's plate and list from a view of it -- `ownPlan()` for one's own,
   `watchedPlan()` (`js/watch.js`) for the rider watched, whose words' room grows in `Watch.room`; `ownPlanShown()`
