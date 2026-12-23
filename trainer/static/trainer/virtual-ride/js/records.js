@@ -181,7 +181,8 @@ const Records = {
       return Site.answer(answer);
     });
     sent
-      .then(res => { this.shown(res, ride, peaks); return this.pull(); })
+      // the ride taken, the records failing after it -- deployed a moment later -- are no failure of the ride's (review)
+      .then(res => { this.shown(res, ride, peaks); return this.pull().catch(() => {}); })
       .then(() => { if (phase === 'menu') renderMenu(); })
       .catch(e => this.notSaved(e));
   },
