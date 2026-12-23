@@ -556,7 +556,8 @@ const Sensors = {
     await this.pick(sought.length && names.length === sought.length ? { filters: names.map(name => ({ name })), optionalServices: SERVICES } : ANY_SENSOR);
     this.devs.forEach(d => { if (d.status !== 'online') d.wakeUp(); });
   },
-  remove(d) { if (Calib.d === d) Calib.close(); d.disconnect(); this.left.add(d.dev.id); if (d.dev.name) this.left.add(nameKey(d.dev.name)); this.devs = this.devs.filter(x => x !== d); Shown.forget(devKey(d)); this.changed(); },
+  // what it gave noted before it goes: it stays in Readings, a remembered device (review)
+  remove(d) { if (Calib.d === d) Calib.close(); d.disconnect(); this.left.add(d.dev.id); if (d.dev.name) this.left.add(nameKey(d.dev.name)); this.noteGives(); this.devs = this.devs.filter(x => x !== d); Shown.forget(devKey(d)); this.changed(); },
   tick(now) { this.devs.forEach(d => d.tick(now)); },
   // устройство, которое переподключается, остаётся источником данных (с нулями), чтобы заезд не переключался в демо-режим
   live(role) { return this.devs.filter(d => d.roles.has(role)); },
