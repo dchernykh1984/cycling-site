@@ -579,7 +579,8 @@ const Sensors = {
   source(metric) {
     const s = (settings.sources || {})[metric];
     if (!s) return { mode: 'order', order: [], set: false };
-    return { mode: s.mode === 'mean' ? 'mean' : 'order', order: Array.isArray(s.order) ? s.order : [], set: true };
+    // its names alone: a copy written through the API may hold anything, and a number in it broke every reading (review)
+    return { mode: s.mode === 'mean' ? 'mean' : 'order', order: Array.isArray(s.order) ? s.order.filter(k => typeof k === 'string' && k) : [], set: true };
   },
   setSource(metric, change) {
     const { mode, order } = this.source(metric);
