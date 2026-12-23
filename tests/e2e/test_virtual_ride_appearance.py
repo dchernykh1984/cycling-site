@@ -300,3 +300,16 @@ def test_devices_here_are_kept_in_mind_when_another_copy_of_the_settings_takes_i
     page.evaluate("replaceSettings({}, {})")  # a copy that knows nothing of the strap
     page.evaluate("Sensors.remove(fake['HRM-Pro'])")
     assert [(r["reading"], r["devs"]) for r in page.evaluate(_ROWS)] == [("src-hr", ["Bluetooth: HRM-Pro"])]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_choice_of_what_a_reading_shows_keeps_the_block_through_the_next_device_event(page: Page, live_server):
+    """(review) the choice of "Shown" was saved without the block's own note of what it says: the next device event drew
+    the block again, its dropdowns new, an open one shut and the keyboard's focus dropped to the page."""
+    _trainer_in_its_menu(page, live_server, "en")
+    _with(page, TRAINER_AND_METER)
+    page.locator("#src-power-shown").select_option("10")
+    page.locator("#src-power-shown").focus()
+    page.evaluate("document.querySelectorAll('#srcList select').forEach(s => { s.marked = true; }); Sensors.changed()")
+    assert all(r["same"] for r in page.evaluate(_ROWS))
+    assert page.evaluate("document.activeElement.id") == "src-power-shown"

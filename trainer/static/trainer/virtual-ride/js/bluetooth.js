@@ -769,11 +769,13 @@ function showReadings() {
 // 2026-12-08), every remembered device counted as connected, by the readings it has given (2026-12-23) --: taken in
 // order or as their average, in order which device leads, and what its figures show. Drawn again only when what it
 // says changes: a device coming or going changes its figures alone, and a dropdown open in it stays open
+// what the block says, which it is drawn again for
+const sourcesSaid = () => JSON.stringify(Object.keys(METRICS).filter(m => Sensors.listed(m).length)
+  .map(m => [m, Sensors.source(m), Shown.chosen(m), Sensors.listed(m)]));
 function renderSources() {
   const box = $('#srcBox'), list = $('#srcList');
   if (!box || !list) return;
-  const shown = Object.keys(METRICS).filter(m => Sensors.listed(m).length);
-  const said = JSON.stringify(shown.map(m => [m, Sensors.source(m), Shown.chosen(m), Sensors.listed(m)]));
+  const shown = Object.keys(METRICS).filter(m => Sensors.listed(m).length), said = sourcesSaid();
   if (said === renderSources.said) { showReadings(); return; }
   renderSources.said = said;
   box.classList.toggle('hidden', !shown.length); list.innerHTML = '';
@@ -797,7 +799,8 @@ function renderSources() {
       const o = document.createElement('option'); o.value = sec; o.textContent = sec ? t('src.avg', { s: sec }) : t('src.now'); shownSel.appendChild(o);
     });
     shownSel.value = Shown.chosen(metric);
-    shownSel.onchange = () => { settings.avg = { ...(settings.avg || {}), [metric]: +shownSel.value }; saveSettings(); showReadings(); };
+    // the block as it is, the choice in it: noted as what it says, the next device event does not draw it again (review)
+    shownSel.onchange = () => { settings.avg = { ...(settings.avg || {}), [metric]: +shownSel.value }; saveSettings(); renderSources.said = sourcesSaid(); showReadings(); };
     devs.forEach(({ key, label: name }, i) => {
       const li = document.createElement('li');
       li.innerHTML = '<span class="src-name"></span><span class="src-val"></span>';
