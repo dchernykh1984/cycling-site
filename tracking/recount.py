@@ -38,6 +38,8 @@ from .pieces import positions
 
 logger = logging.getLogger(__name__)
 
+# the alarm's kind, this thread's own: a kind has one letter an hour (trainer.alarms), "round" is the rides' sending's
+ALARM = "tracks-round"
 # the rounds' lock in Postgres, one number the site uses for nothing else
 _LOCK = 0x54524B53  # "TRKS"
 #: How long a round's recounts may go on before the next round's streams.
@@ -86,7 +88,7 @@ def _rounds() -> None:
                 finally:
                     _let_go()
         except Exception:
-            alarms.report(logger, "round", "a round of timing by tracks failed")
+            alarms.report(logger, ALARM, "a round of timing by tracks failed")
         finally:
             close_old_connections()
         _wake.wait(settings.TRACKING_ROUND_EVERY_S)
@@ -101,7 +103,7 @@ def _within(deadline: float, items, work, failure: str) -> bool:
         try:
             work(item)
         except Exception:
-            alarms.report(logger, "round", failure)
+            alarms.report(logger, ALARM, failure)
     return True
 
 

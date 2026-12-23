@@ -2,9 +2,12 @@
 where a gate, a rider's category or the event's bibs changed, and what an entry deleted leaves out."""
 
 import datetime
+import logging
 import uuid
 from unittest import mock
 
+from django.core.cache import cache
+from django.test import override_settings
 from django.utils import timezone
 
 from api.tests import ApiTestMixin
@@ -15,6 +18,7 @@ from registrations.models import RegistrationCategory
 from tests.test_tracking_crossings import LINE_LAT, LON, NORTH, SOUTH, TrackedRiderCase, _piece
 from tracking import recount
 from tracking.models import Crossing, EventTracking, StreamChange, Track
+from trainer import alarms
 
 
 class RecountTest(TrackedRiderCase, ApiTestMixin):
@@ -33,6 +37,28 @@ class RecountTest(TrackedRiderCase, ApiTestMixin):
         self._send(_piece(1, SOUTH + NORTH))
         recount.run_once()
         self.assertEqual([line.split("#")[0] for line in self._lines()], ["7"])
+
+    @override_settings(
+        CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "tracks-alarm"}}
+    )
+    def test_a_failing_round_is_told_once_an_hour_beside_the_rides_sending_s_own_alarm(self):
+        # one letter an hour for both: a failed round of timing by tracks took the rides' sending's too (audit,
+        # 2026-12-24)
+        cache.clear()
+        try:
+            raise OSError("the disk is gone")
+        except OSError:
+            with self.assertLogs("trainer.sending", "WARNING") as rides:
+                alarms.report(logging.getLogger("trainer.sending"), "round", "a round of sending rides failed")
+        with (
+            mock.patch("tracking.recount.shown.events_to_build", return_value=[self.tracking]),
+            mock.patch("tracking.recount.shown.build", side_effect=OSError("the disk is gone")),
+            self.assertLogs("tracking.recount", "WARNING") as tracks,
+        ):
+            recount.run_once()
+            recount.run_once()
+        self.assertEqual([record.levelname for record in rides.records], ["ERROR"])
+        self.assertEqual([record.levelname for record in tracks.records], ["ERROR", "WARNING"])
 
     def test_a_recount_racing_a_phone_that_keeps_sending_is_left_asked_for_the_next_round(self):
         self._send(_piece(1, SOUTH + NORTH))

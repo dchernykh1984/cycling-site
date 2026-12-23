@@ -48,7 +48,9 @@ restored, locally or onto production.
      a track the database alone still holds stops it, nothing dropped.
    - The site's one gunicorn worker starts a background thread (`gunicorn.conf.py`, `trainer/sending.py`) that
      sends the rides waiting for Strava and intervals.icu; a restart, the nightly deploy's too, loses nothing. A
-     round runs under a Postgres advisory lock, and one that fails mails the admins (`cycling_site/logconfig.py`).
+     round runs under a Postgres advisory lock, and one that fails mails the admins (`cycling_site/logconfig.py`), at
+     most once an hour (`trainer/alarms.py`). The background rounds of timing by tracks (`tracking/recount.py`) tell
+     them the same way, each of the two with its own letter an hour.
    - The virtual rides' track files are not held to the media disk's reserve: no ride is refused for the
      reserve's sake. One whose track file cannot be written -- the disk full or gone -- is not saved, the admins
      told (`trainer/tracks.py`).

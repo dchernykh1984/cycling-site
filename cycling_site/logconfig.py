@@ -85,11 +85,12 @@ def build_logging_config(log_dir: Path) -> dict:
             },
             # Once a process: where sign-in limits read a visitor's address from (accounts.adapters)
             "accounts.adapters": {"handlers": ["console", "file"], "level": "INFO", "propagate": False},
-            # The rides' background sending and their track files (trainer.sending, trainer.tracks): a round that
-            # fails, a track that cannot be written or read happen where no request shows them, so they mail too
+            # The rides' background sending and their track files (trainer.sending, trainer.tracks) and the background
+            # rounds of timing by tracks (tracking.recount): a round that fails, a track that cannot be written or
+            # read happen where no request shows them, so they mail too
             **{
                 name: {"handlers": ["console", "file", "mail_admins"], "level": "WARNING", "propagate": False}
-                for name in ("trainer.sending", "trainer.tracks")
+                for name in ("trainer.sending", "trainer.tracks", "tracking.recount")
             },
             # A killed or timed-out worker never reaches Django's request error handler.
             # With --preload this configuration also reaches Gunicorn's master process.
