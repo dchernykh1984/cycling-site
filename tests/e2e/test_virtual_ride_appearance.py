@@ -44,8 +44,8 @@ def test_appearance_holds_what_the_ride_s_screen_shows_each_part_on_a_plate_unde
 def test_the_readings_a_device_gives_are_kept_in_the_order_the_devices_first_gave_them(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, "en")
     _with(page, TRAINER_AND_METER)
-    gives = page.evaluate("settings.gives")
-    assert list(gives) == ["KICKR CORE", "Stages L"], gives
+    gives = dict(page.evaluate("settings.gives"))
+    assert [key for key, _ in page.evaluate("settings.gives")] == ["KICKR CORE", "Stages L"], gives
     assert set(gives["KICKR CORE"]) == {"trainer", "power", "cadence"} and set(gives["Stages L"]) == {
         "power",
         "cadence",
@@ -65,7 +65,7 @@ def test_readings_list_every_kept_device_by_what_it_gave_connected_or_away(page:
     # two remembered devices, away, and what each gave when it was here -- the meter seen first, the trainer after it
     page.evaluate(
         """() => { Sensors.saved = [{ id: 'bt-kickr', name: 'KICKR CORE' }, { id: 'bt-stages', name: 'Stages L' }];
-          settings.gives = { 'Stages L': ['power', 'cadence'], 'KICKR CORE': ['trainer', 'power', 'cadence'] };
+          settings.gives = [['Stages L', ['power', 'cadence']], ['KICKR CORE', ['trainer', 'power', 'cadence']]];
           Sensors.changed(); }"""
     )
     away = page.evaluate(_ROWS)
@@ -94,7 +94,7 @@ def test_readings_list_every_kept_device_by_what_it_gave_connected_or_away(page:
         ("src-power", ["Bluetooth: KICKR CORE"]),
         ("src-cadence", ["Bluetooth: KICKR CORE"]),
     ], left
-    assert "Stages L" not in page.evaluate("settings.gives")
+    assert "Stages L" not in [key for key, _ in page.evaluate("settings.gives")]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -103,3 +103,23 @@ def test_an_ant_sensor_kept_is_listed_by_its_kind_s_readings_while_it_is_away(pa
     page.evaluate("Ant.saved = [{ id: 'ant:11:12345', type: 11, number: 12345 }]; Sensors.changed()")
     rows = page.evaluate(_ROWS)
     assert [(r["reading"], r["devs"]) for r in rows] == [("src-power", ["ANT+: 12345"])], rows
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_devices_gave_keeps_its_order_and_a_copy_of_any_shape_is_borne(page: Page, live_server):
+    """(review) the account keeps the settings as jsonb, which sorts an object's keys by their length: kept as an
+    object, the order the devices first gave anything came back shortest name first. A list keeps it; and a copy of
+    another shape -- an older page's, one written through the API -- counts as none, Forget still forgetting."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate(
+        """() => { Sensors.saved = [{ id: 'bt-h10', name: 'Polar H10 long name' }, { id: 'bt-hrm', name: 'HRM' }];
+          settings.gives = JSON.parse(JSON.stringify([['Polar H10 long name', ['hr']], ['HRM', ['hr']]]));
+          Sensors.changed(); }"""
+    )
+    rows = page.evaluate(_ROWS)
+    devs = ["Bluetooth: Polar H10 long name", "Bluetooth: HRM"]  # the first to give, first: not the shorter name
+    assert [(r["reading"], r["devs"]) for r in rows] == [("src-hr", devs)], rows
+    page.evaluate("settings.gives = { HRM: ['hr'] }; renderSources()")  # not a list: none kept
+    expect(page.locator("#srcBox")).to_be_hidden()
+    page.evaluate("Sensors.forget(Sensors.saved.find(s => s.name === 'HRM'))")  # throws nothing, forgets all the same
+    assert page.evaluate("Sensors.saved.map(s => s.name)") == ["Polar H10 long name"]
