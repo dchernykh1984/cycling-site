@@ -471,3 +471,22 @@ def test_a_late_answer_for_a_ride_before_writes_nothing_into_the_next_one_s_resu
     page.wait_for_timeout(500)
     expect(page.locator("#btnSendAgain")).to_have_count(0)
     expect(page.locator("#resRec")).not_to_contain_text(page.evaluate("t('rec.notOnSite')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_guest_the_site_names_only_on_asking_again_lets_the_last_member_s_records_go(page: Page, live_server):
+    # the site not answering as the page opened, then naming a guest: the last member's records and settings stayed,
+    # against the rule a page opening as a guest keeps (review, cycle 3)
+    page.add_init_script(
+        "(() => { const wait = window.setTimeout;"
+        " window.setTimeout = (f, ms, ...rest) => wait(f, ms === 30000 ? 300 : ms, ...rest);"
+        " localStorage.setItem('virtual-ride:settings', JSON.stringify({ owner: 7, mode: 'free' }));"
+        " localStorage.setItem('virtual-ride:records', JSON.stringify({ v: 1, owner: 7, routes: {}, peaks: {},"
+        " totals: { rides: 1, dist: 10, gain: 0, time: 600 },"
+        " history: [{ date: 1, route: 'center', time: 600 }] })); })()"
+    )
+    page.route("**/api/v1/virtual-ride/me", lambda route: route.fulfill(status=502, body="Bad Gateway"))
+    _trainer_in_its_menu(page, live_server)
+    page.unroute("**/api/v1/virtual-ride/me")  # the site back: a guest
+    page.wait_for_function("Records.me !== null", polling=100, timeout=10000)
+    assert page.evaluate("[Records.data.history.length, settings.owner ?? null]") == [0, None]
