@@ -40,9 +40,14 @@ const RIDE_SEND_MS = 120000, UNSENT_AGAIN_MS = 60000;
 // how long the site is waited for to say whom it takes the page's calls for (Records.stillMe)
 const STILL_ME_MS = 10000;
 // a ride this browser could not keep, not sent yet: closing the page asks first (issue #730)
-addEventListener('beforeunload', e => { if (Records.unkept) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', e => { if (Records.unkept.length) { e.preventDefault(); e.returnValue = ''; } });
 const Records = {
   data: null, synced: false, me: null, loginUrl: '', accountUrl: '',
+  // the rides this browser could not keep, not sent yet: in the page alone, each (review, cycle 1: one slot lost the
+  // first to a second)
+  unkept: [],
+  isUnkept(id) { return this.unkept.some(b => b.client_id === id); },
+  letGo(id) { this.unkept = this.unkept.filter(b => b.client_id !== id); },
   empty() { return { v: 1, routes: {}, peaks: {}, maxSpeed: null, totals: { rides: 0, dist: 0, gain: 0, time: 0 }, history: [] }; },
   load() {
     const d = store.get('records', null); this.data = d ? Object.assign(this.empty(), d) : this.empty();
@@ -160,7 +165,7 @@ const Records = {
     catch (e) {
       if (refusedForGood(e)) { Unsent.drop(uid, body.client_id); throw e; }
       ride.waiting = true; this.save(); // the history says so
-      if (!kept) this.unkept = body; // its only copy, in the page: closing it asks first
+      if (!kept) this.unkept.push(body); // its only copy, in the page: closing it asks first
       throw Object.assign(new Error(whyUnsent(e)), { unsent: true, kept });
     } finally { this.inFlight = null; }
   },
@@ -181,7 +186,7 @@ const Records = {
   },
   async sendWaiting(now = false) {
     if (window.desktop || !this.synced || !this.me || this.sending || (!now && Date.now() - (this.triedAt || 0) < UNSENT_AGAIN_MS)) return;
-    const uid = this.me.user_id, kept = Unsent.all(uid), unkept = this.unkept && !kept.some(b => b.client_id === this.unkept.client_id) ? [this.unkept] : [];
+    const uid = this.me.user_id, kept = Unsent.all(uid), unkept = this.unkept.filter(b => !kept.some(k => k.client_id === b.client_id));
     const waiting = [...kept, ...unkept].filter(b => b.client_id !== this.inFlight), shown = this.onScreen;
     if (!waiting.length) return;
     this.sending = true; this.triedAt = Date.now();
@@ -191,7 +196,7 @@ const Records = {
       if (same !== true) { // another member, or none, or the site away: kept for this one
         if (shown && waiting.some(b => b.client_id === shown.id) && (phase === 'done' || (me && me.cooling))) {
           const e = same === false ? { status: 401 } : { name: 'AbortError' };
-          this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !(this.unkept && this.unkept.client_id === shown.id) }));
+          this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !this.isUnkept(shown.id) }));
         }
         return;
       }
@@ -199,17 +204,15 @@ const Records = {
         const mine = shown && shown.id === body.client_id && (phase === 'done' || (me && me.cooling));
         try {
           const res = await Site.post('/rides', body, RIDE_SEND_MS);
-          Unsent.drop(uid, body.client_id); sent++;
-          if (this.unkept && this.unkept.client_id === body.client_id) this.unkept = null;
+          Unsent.drop(uid, body.client_id); sent++; this.letGo(body.client_id);
           if (mine) { this.shown(res, shown.ride, shown.peaks); const box = $('#resRec'); box.insertAdjacentHTML('afterbegin', '<p><b>' + t('rec.sentNow') + '</b></p>'); box.classList.remove('hidden'); }
         } catch (e) {
           if (refusedForGood(e)) {
-            Unsent.drop(uid, body.client_id);
-            if (this.unkept && this.unkept.client_id === body.client_id) this.unkept = null;
+            Unsent.drop(uid, body.client_id); this.letGo(body.client_id);
             if (mine) this.notSaved(e);
             continue;
           }
-          if (mine) this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !(this.unkept && this.unkept.client_id === body.client_id) }));
+          if (mine) this.notSaved(Object.assign(new Error(whyUnsent(e)), { unsent: true, kept: !this.isUnkept(body.client_id) }));
           break;
         }
       }
