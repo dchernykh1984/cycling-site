@@ -153,7 +153,12 @@ const Records = {
       box.innerHTML = '<b>' + t('rec.notOnSite') + '</b><p>' + escapeHTML(e.message) + ' ' + (e.kept ? t('rec.keptHere') : t('rec.notKept')) + '</p>'
         + '<p><button class="btn" type="button" id="btnSendAgain">' + t('rec.sendAgain') + '</button></p>';
       const again = $('#btnSendAgain');
-      again.onclick = () => { again.disabled = true; again.textContent = t('rec.sending'); this.sendWaiting(true); };
+      again.onclick = async () => {
+        again.disabled = true; again.textContent = t('rec.sending');
+        await this.sendWaiting(true);
+        // nothing came of it for this ride, the results not drawn again: pressable again (review, cycle 1)
+        if (again.isConnected) { again.disabled = false; again.textContent = t('rec.sendAgain'); }
+      };
     } else box.innerHTML = e.kept ? '<b>' + escapeHTML(e.message) + '</b>' : '<b>' + t('rec.notSaved') + '</b><ul><li>' + escapeHTML(e.message) + '</li></ul>';
     box.classList.remove('hidden');
   },
@@ -185,11 +190,20 @@ const Records = {
       return who === undefined ? null : !!(who && who.authenticated && this.me && who.user_id === this.me.user_id);
     } catch (e) { return null; }
   },
+  // the results' ride reached the site from another page of this browser: said so, its button gone
+  saySent() { const box = $('#resRec'); box.innerHTML = '<p><b>' + t('rec.sentNow') + '</b></p>'; box.classList.remove('hidden'); },
   async sendWaiting(now = false) {
-    if (window.desktop || !this.synced || !this.me || this.sending || (!now && Date.now() - (this.triedAt || 0) < UNSENT_AGAIN_MS)) return;
+    if (window.desktop || !this.synced || !this.me) return;
+    // "Send again" while a round is out: a round of its own after it -- the one out may not hold this ride, its first
+    // try out as the round began (review, cycle 1)
+    if (this.sending) { if (now) { await this.roundDone; return this.sendWaiting(true); } return; }
+    if (!now && Date.now() - (this.triedAt || 0) < UNSENT_AGAIN_MS) return;
     const uid = this.me.user_id, kept = Unsent.all(uid), unkept = this.unkept.filter(b => !kept.some(k => k.client_id === b.client_id));
     const waiting = [...kept, ...unkept].filter(b => b.client_id !== this.inFlight), shown = this.onScreen;
+    // the results' ride no longer waiting nor on its first try: it went from another page of this browser
+    if (now && shown && shown.id !== this.inFlight && (phase === 'done' || (me && me.cooling)) && !waiting.some(b => b.client_id === shown.id)) this.saySent();
     if (!waiting.length) return;
+    let roundOver; this.roundDone = new Promise(done => { roundOver = done; });
     this.sending = true; this.triedAt = Date.now();
     let sent = 0;
     try {
@@ -219,7 +233,7 @@ const Records = {
           if (!e.status || e.status === 401) break;
         }
       }
-    } finally { this.sending = false; }
+    } finally { this.sending = false; roundOver(); }
     if (sent) { try { await this.pull(); } catch (e) { return; } if (phase === 'menu') renderMenu(); }
   },
   save() { store.set('records', this.data); return Promise.resolve(); },

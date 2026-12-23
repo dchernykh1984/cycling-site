@@ -12,10 +12,11 @@ from tests.e2e.test_virtual_ride_hidden import _riding
 # as an empty lobby; the rides it was sent, by their client ids, in `rides`
 _SITE = """() => {
     Records.synced = true; Records.me = Object.assign({}, Records.me, { user_id: 5, authenticated: true });
-    window.rides = []; window.answer = 502;
+    window.rides = []; window.answer = 502; window.hold = false; window.held = [];
     Site.post = async (url, body) => {
         if (url === '/rides') {
             window.rides.push(body.client_id);
+            if (window.hold) await new Promise(go => window.held.push(go)); // answered once the test lets it go
             const status = (window.answerFor || {})[body.client_id] || window.answer;
             if (status !== 'ok') throw Object.assign(new Error('HTTP ' + status), { status });
             return { ride: { id: 9, client_id: body.client_id }, records: [] };
@@ -209,3 +210,39 @@ def test_a_ride_the_site_cannot_take_now_keeps_no_other_back(page: Page, live_se
     )
     page.wait_for_function("window.rides.length === 4", polling=100)
     assert page.evaluate(_KEPT, 5) == [first]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_send_again_says_a_ride_sent_from_another_page_is_on_the_site(page: Page, live_server):
+    # gone from the browser's kept rides -- another page of it sent the ride -- "Send again" stood at "Sending..."
+    # (review, cycle 1)
+    sent = _ride_ended_unsent(page, live_server)
+    page.evaluate("() => localStorage.removeItem('virtual-ride:unsent:5')")
+    page.click("#btnSendAgain")
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.sentNow')"))
+    expect(page.locator("#btnSendAgain")).to_have_count(0)
+    assert page.evaluate("window.rides") == [sent]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_send_again_pressed_while_a_round_without_its_ride_is_out_sends_it_after(page: Page, live_server):
+    # a round begun while the ride's first try was out holds another ride alone: "Send again" pressed then did nothing
+    # and stood at "Sending..." (review, cycle 1)
+    first = _ride_ended_unsent(page, live_server)
+    page.evaluate("() => startMenu()")
+    page.evaluate("() => { window.hold = true; }")
+    _riding(page)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    page.wait_for_function("window.held.length === 1", polling=100)  # the second ride's first try, out
+    page.evaluate("() => { Records.sendWaiting(true); }")  # a round, the first ride alone in it
+    page.wait_for_function("window.held.length === 2", polling=100)
+    page.evaluate("() => window.held.shift()()")  # the first try answered 502
+    expect(page.locator("#btnSendAgain")).to_be_visible()
+    page.click("#btnSendAgain")
+    page.evaluate(
+        "() => { window.answer = 'ok'; window.hold = false; window.held.shift()(); }"
+    )  # the round's ride sent
+    expect(page.locator("#resRec")).to_contain_text(page.evaluate("t('rec.sentNow')"))
+    second = page.evaluate("window.rides[1]")
+    assert page.evaluate(_KEPT, 5) == [] and page.evaluate("window.rides").count(second) == 2 and first != second
