@@ -370,6 +370,7 @@ def test_the_page_sends_its_w_per_kg_and_never_the_weight(page: Page, live_serve
     )
     assert sent["w_per_kg"] == 2.6, sent
     assert not [k for k in sent if "mass" in k or "weight" in k], sent
+    assert sent["cda"] == round(sent["cda"], 2), sent  # to a thousandth, beside the height, it told the weight (review)
     own = page.evaluate(
         """() => { updateHUD(Object.assign(readInput(), { P: 200 }), 0);
             return [...document.querySelectorAll('#boardList li.me .c')].map(e => e.textContent); }"""

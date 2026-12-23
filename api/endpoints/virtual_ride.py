@@ -2089,6 +2089,9 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
     """Called by the trainer page about once a second while riding, every few seconds while setting up."""
     now = timezone.now()
     data = payload.dict()
+    # the drag area kept to a hundredth: to a thousandth, beside the height, it told the rider's weight to under a
+    # kilogram (review of #714; the maintainer, 2026-12-23) -- an older page or app still sends it finer
+    data["cda"] = round(data["cda"], 2)
     group_id = data.pop("group_id")
     crossings = data.pop("crossings")
     sampled_at = live.sample_time(data.pop("at_ms"), now)

@@ -7,6 +7,7 @@ from django.utils import timezone
 from accounts.models import ManagedMember
 from calendar_app.models import Competition, CompetitionInvite
 from tests.test_closed_virtual_rides import API, ClosedRideTestCase, _member
+from trainer.models import LiveRider
 
 
 class FiguresTests(ClosedRideTestCase):
@@ -65,6 +66,13 @@ class FiguresTests(ClosedRideTestCase):
         # (review) another rider's start is not the reader's: what they rode comes from their own page
         self.ride_with(self.invited, None, ridden_m=5321.4)
         self.assertEqual(self.ride_with(self.stranger, None)[self.invited.pk]["ridden_m"], 5321.4)
+
+    def test_a_drag_area_is_kept_and_given_to_a_hundredth(self):
+        # (review) to a thousandth, beside the exact height, it told the rider's weight to under a kilogram; an older
+        # page or app still sends it so
+        self.ride_with(self.invited, None, cda=0.3237, height_cm=181)
+        self.assertEqual(self.ride_with(self.stranger, None)[self.invited.pk]["cda"], 0.32)
+        self.assertEqual(LiveRider.objects.get(user=self.invited).cda, 0.32)
 
     def test_figures_out_of_range_are_refused_and_none_is_none(self):
         state = {"status": "ride", "route": "granfondo", "mode": "free", "distance_m": 10, "heart_rate_bpm": 300}
