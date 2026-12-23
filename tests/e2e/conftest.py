@@ -218,8 +218,9 @@ def _trainer_only_keeps_to_its_page(page, live_server, request):
     """A virtual ride test the skin jobs leave out keeps to the trainer's own page: one that opens a page the site
     draws is marked ``@pytest.mark.site_pages``, or no skin's job would ever see that page in its skin.
 
-    It sees the pages of the test's own browser context: a page fetched another way -- a second context, Django's
-    test client, ``page.request`` -- is beyond it, and a test doing so is marked by hand."""
+    It sees the pages of the test's own browser context: a test that looks at a page fetched another way -- a
+    second context, Django's test client, ``page.request`` -- is marked by hand; a fetch for a cookie alone, as
+    ``_member_on_the_trainer``'s, shows no page and needs no mark."""
     if not _trainer_only(request.node):
         yield
         return
