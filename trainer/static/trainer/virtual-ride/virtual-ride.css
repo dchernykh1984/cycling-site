@@ -104,6 +104,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .src-val{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .src-move{min-width:44px;padding:0 8px;margin:0}
+/* on a phone a device's name takes a line of its own over its figure and buttons: on Appearance's plate the row left
+   it a few letters, two devices alike "Bluetoot..." (review) */
+@media (max-width:420px){ .src-devs li{flex-wrap:wrap} .src-name{flex-basis:100%} .src-val{margin-left:auto} }
 .dev .tags{display:flex;gap:6px;margin-top:4px}
 /* a power meter's card: its last calibration under its tags, the box that offers one as it connects across the card */
 .dev .zero-said{display:block;margin-top:4px}.dev .zero-said.warn{color:var(--warn-ink)}.dev .zero-ask{grid-column:1/-1}

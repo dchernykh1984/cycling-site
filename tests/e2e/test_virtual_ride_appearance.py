@@ -176,3 +176,18 @@ def test_untouched_a_ride_takes_a_reading_in_readings_order_not_by_who_came_in_f
     assert page.evaluate(_ROWS)[0]["devs"] == ["Bluetooth: Polar H10", "Bluetooth: HRM-Pro"]
     assert page.evaluate("Sensors.ranked('hr').map(d => d.name)") == ["Polar H10", "HRM-Pro"]
     assert page.evaluate("Sensors.hr()") == 150  # the H10's, first in the list
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [320, 360])
+def test_on_a_phone_each_device_in_readings_keeps_its_whole_name(page: Page, live_server, width: int):
+    """(review) on its plate a phone left Readings' names 74 px in Kazakh at 360, 34 at 320: two devices both read
+    "Bluetoot...". There a name takes a line of its own over its figure and buttons."""
+    page.set_viewport_size({"width": width, "height": 800})
+    _trainer_in_its_menu(page, live_server, "kk")
+    _with(page, TRAINER_AND_METER)
+    cut = page.evaluate(
+        """() => [...document.querySelectorAll('#srcList .src-name')]
+          .filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.textContent)"""
+    )
+    assert cut == [], cut
