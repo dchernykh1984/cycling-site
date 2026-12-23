@@ -725,7 +725,8 @@ def test_a_long_bib_is_shortened_and_leaves_the_names_their_room(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("mode", ["race", "free"])
+# a ride together runs as a race with no winner (rideTogether): the one case of a 'race' that takes the nearer way
+@pytest.mark.parametrize("mode", ["race", "free", "together"])
 def test_a_rider_laps_ahead_and_just_ahead_on_the_road_is_just_ahead_outside_a_race(page: Page, live_server, mode):
     """(the maintainer, 2026-12-23) in a ride of one's own a rider 100 m ahead read +1692 s, the laps between counted.
     A race counts them -- who leads by a lap leads --; any other ride gives the nearer way round the loop, in the table
@@ -733,10 +734,11 @@ def test_a_rider_laps_ahead_and_just_ahead_on_the_road_is_just_ahead_outside_a_r
     _race_with_bots(page, live_server, board={"fields": {"gapT": True, "gapM": True}})
     seen = page.evaluate(
         """mode => {
-            rideMode = mode; const L = world.T.L; me.v = 10;
+            if (mode === 'together') { groupRide = { kind: 'ride' }; rideMode = 'race'; } else rideMode = mode;
+            const L = world.T.L; me.v = 10;
             // a lap and 100 m ahead, 30 m behind, two laps less 60 m ahead
             [L + 100, -30, 2 * L - 60].forEach((d, i) => { bots[i].s = me.s + d; bots[i].v = 10; });
-            updateHUD(readInput(), 0); updateTagText();
+            try { updateHUD(readInput(), 0); updateTagText(); } finally { groupRide = null; }
             const rows = [...document.querySelectorAll('#boardList li:not(.units)')].map(li => ({
               who: li.classList.contains('me') ? 'me'
                 : bots.findIndex(b => b.name === li.querySelector('.nm').textContent),
