@@ -42,7 +42,8 @@ export function startPost(sky) {
     sun.shadow.autoUpdate = !light || light.sun > 0;
     // the shadows' square ahead of the rider the way the camera looks, the sun's light going from the sky's last setting
     // to its newest a little a frame, one step behind it (shadows.js between): set in steps, the shadows jumped at each
-    const at = playerAvatar.g.position, sky1 = sky.sunDirection().toArray(), now = performance.now();
+    // round the rider in view: the one watched, else one's own (js/watch.js)
+    const at = figureInView().g.position, sky1 = sky.sunDirection().toArray(), now = performance.now();
     const drawn = cur ? between(prev, cur, (now - setAt) / span) : null;
     if (!cur || jumped(cur, sky1)) { prev = cur = sky1; setAt = now; span = 1; }
     else if (sky1.some((v, k) => v !== cur[k])) { prev = drawn; cur = sky1; span = Math.max(250, now - setAt); setAt = now; }

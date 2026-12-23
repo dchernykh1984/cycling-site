@@ -46,6 +46,9 @@ const Watch = {
 };
 // the rider the camera rides with and the HUD shows: the one watched, else the page's own
 const inView = () => Watch.who || me;
+// their figure: what the desktop app lays round the rider -- the sun's shadows, the far ridges' shade -- is laid round
+// it (desktop/page/post.js, farsun.js); round one's own, the scene round the rider watched had no shadows (review)
+const figureInView = () => (Watch.who && riderModels.get(Watch.who)) || playerAvatar;
 // A row of the table pressed (js/hud.js drawBoard): a rider the member may watch, or their own row while watching. A
 // press by the pointer watches the rider it began on: the rows are sorted anew ten times a second, and the row let go of
 // may hold another rider by then (review). It leaves no focus on the row: Space pauses the ride (js/events.js), and on a
