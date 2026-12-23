@@ -270,6 +270,10 @@ class LiveRider(models.Model):
     heart_rate_bpm = models.PositiveSmallIntegerField(null=True, blank=True)
     # the metres ridden from the rider's own start: another rider's start is not the reader's (review)
     ridden_m = models.FloatField(null=True, blank=True)
+    # what the rider's HUD shows beyond those figures -- the time, the climbing, the pulse's zone, the gear, the lock,
+    # the average, a workout's step -- for a member who may watch them alone (specs/715-watching-riders;
+    # live.figures_for)
+    watch = models.JSONField(null=True, blank=True)
     lane_m = models.FloatField(default=2)
     finished_s = models.FloatField(null=True, blank=True)
     # the rider's drag area, m2, as their page reckons it: the wake they leave others depends on it

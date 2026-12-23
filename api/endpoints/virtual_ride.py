@@ -23,7 +23,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from ninja import Field, Path, Query, Router, Schema, Status
 from ninja.errors import HttpError
-from pydantic import SecretStr, field_validator
+from pydantic import SecretStr, ValidationError, field_validator
 
 from accounts import roles
 from accounts.access import needs_email_confirmation
@@ -644,6 +644,72 @@ class GroupResultsOut(Schema):
     finished: list[GroupResultOut]
 
 
+_WATTS = Annotated[int, Field(ge=0, le=3000)]
+
+
+class WatchedStep(Schema):
+    """A workout's step as the rider's page holds it (js/ride.js Work.steps): its length -- minutes, metres, or open --,
+    its power, a ramp's end or a range, its gear with the teeth of the rider's own bike, the cadence and the pulse it
+    asks, its own name and its part."""
+
+    min: float | None = Field(None, ge=0, le=24 * 60)
+    dist_m: float | None = Field(None, ge=0, le=1_000_000)
+    w: _WATTS | None = None
+    w2: _WATTS | None = None
+    w_lo: _WATTS | None = None
+    w_hi: _WATTS | None = None
+    f: int | None = Field(None, ge=1, le=9)
+    r: int | None = Field(None, ge=1, le=20)
+    teeth: list[Annotated[int, Field(ge=1, le=99)]] | None = Field(None, min_length=2, max_length=2)
+    cad: int | None = Field(None, ge=0, le=250)
+    cad_hi: int | None = Field(None, ge=0, le=250)
+    hr: int | None = Field(None, ge=20, le=250)
+    hr_hi: int | None = Field(None, ge=20, le=250)
+    name: str = Field("", max_length=80)
+    role: str = Field("", pattern=r"^(|warmup|interval|rest|cooldown)$", max_length=10)
+
+
+class WatchedPlan(Schema):
+    """Where a rider is in their workout (js/workout.js drawPlan): the dozen steps its list shows -- from three before
+    the one ridden on -- and how far into the step and the workout they are."""
+
+    named: bool = False  # a workout of its own name, not one built on the page: its list's foot says so
+    i: int = Field(0, ge=0, le=10_000)  # the step ridden, from 0
+    n: int = Field(1, ge=1, le=10_000)  # the workout's steps
+    base: int = Field(0, ge=0, le=10_000)  # the place in the workout of the first of the steps sent
+    steps: list[WatchedStep] = Field(default_factory=list, max_length=12)
+    target_w: _WATTS | None = None  # the power the step asks for this second, a ramp's as it climbs
+    left_s: float | None = Field(None, ge=0, le=24 * 3600)  # what is left of a step of minutes
+    sd: float = Field(0, ge=0, le=1_000_000)  # the metres ridden of the step
+    st: float = Field(0, ge=0, le=24 * 3600)  # its seconds
+    started: bool = False  # under way, not the countdown's first step
+    erg: bool = False  # a trainer holds the step's power
+    remaining_s: float = Field(0, ge=0, le=7 * 24 * 3600)  # the timed steps' time ahead
+    more: bool = False  # a step of metres or an open one still to come
+    progress: float = Field(0, ge=0, le=1)
+    zone_pct: int = Field(0, ge=0, le=100)  # the time on target, of the time with one
+    aims: bool = False  # some step sets a target
+    asks: bool = False  # some step asks for a cadence or a pulse beside its power
+    avg_cad: int | None = Field(None, ge=0, le=250)  # the step's average cadence
+
+
+class Watched(Schema):
+    """What a rider's HUD shows beyond the riders table's figures (specs/715-watching-riders), as their page sends it
+    and as a member who may watch them alone gets it back (trainer.live.figures_for): the ride's time and climbing, the
+    pulse's zone -- where the pulse goes --, the gear ridden, the power a trainer holds, the ride's average power and
+    a workout's step."""
+
+    ride_s: float = Field(0, ge=0, le=7 * 24 * 3600)
+    gain_m: float = Field(0, ge=0, le=100_000)
+    hr_zone: int | None = Field(None, ge=1, le=5)
+    # [front, its teeth, rear, its teeth], from 1, 0 where unknown: a shifter's, or the page's own where the trainer
+    # rides by its gears
+    gear: list[Annotated[int, Field(ge=0, le=99)]] | None = Field(None, min_length=4, max_length=4)
+    lock_w: _WATTS | None = None  # the lock shut: the power the trainer holds
+    avg_w: _WATTS | None = None  # the ride's average power, from its tenth second
+    plan: WatchedPlan | None = None
+
+
 class PresenceIn(Schema):
     status: LiveRider.Status = LiveRider.Status.LOBBY
     route: str = Field("", pattern=r"^$|" + _ROUTE, max_length=40)
@@ -675,6 +741,17 @@ class PresenceIn(Schema):
     # when the page read the state it sends, Unix milliseconds by the site's clock as the page reckons it from the
     # answers' server_now: the others' pages carry the rider on from it (trainer.live.sample_time); none, as it came
     at_ms: int | None = Field(None, ge=0)
+    # what the rider's HUD shows beyond the figures above, for a member who may watch them (specs/715-watching-riders):
+    # dropped, not refused, where the page sends what the site cannot take -- the rest of the presence still counts
+    watch: Watched | None = None
+
+    @field_validator("watch", mode="wrap")
+    @classmethod
+    def _watch_or_none(cls, value, handler):
+        try:
+            return handler(value)
+        except ValidationError:
+            return None
 
 
 class OnlineOut(Schema):
@@ -698,6 +775,8 @@ class RiderOut(OnlineOut):
     w_per_kg: float | None = None
     heart_rate_bpm: int | None = None
     ridden_m: float | None = None
+    # the rider's HUD, to a member who may watch them alone (live.figures_for, specs/715-watching-riders)
+    watch: Watched | None = None
     lane_m: float
     finished_s: float | None
     # how long before the answer's server_now the rider's page read this state: their way to the site counted when
@@ -2162,7 +2241,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
             speed_ms=row.speed_ms,
             cadence_rpm=row.cadence_rpm,
             power_w=row.power_w,
-            **live.figures_for(me_row, row, events),
+            **live.figures_for(me_row, row, events, row.user_id in watchable),
             lane_m=row.lane_m,
             finished_s=row.finished_s,
             age_s=max(0.0, (now - (row.sampled_at or row.updated_at)).total_seconds()),
