@@ -22,7 +22,8 @@ const Watch = {
   // HUD stood as an older page's for a second or two, and moved as their own came (review). With no site to ask --
   // the page riding alone, its riders the tests' -- at once; one whose answer does not come, after WATCH_WAIT_MS
   ask(b, keyed) {
-    if (!b || !b.remote || !b.watchable || b === this.who) return;
+    // the rider asked for pressed again waits no longer: the time it waits at most runs from the first press (review)
+    if (!b || !b.remote || !b.watchable || b === this.who || b === this.asked) return;
     this.keyed = !!keyed;
     if (MP.status !== 'on') { this.start(b); return; }
     // a HUD kept of them from an earlier watching is old: theirs comes with the answer, or none after WATCH_WAIT_MS

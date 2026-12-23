@@ -174,6 +174,9 @@ function boardRows(all, shown, own, eye, pressed) {
     boardText(kids[1], r.name);
     vals.forEach((v, j) => boardText(kids[2 + j], v));
     row.dataset.uid = mine ? 'me' : String(r.uid);
+    // a press taken, its rider asked for of the site (js/watch.js Watch.ask): the row stays pressed till it answers
+    const asked = press && Watch.asked === r;
+    if (row.classList.contains('asked') !== asked) { row.classList.toggle('asked', asked); row.setAttribute('aria-busy', String(asked)); }
     const eyed = press && !mine ? 'eye' : '';
     if (act.dataset.kind !== eyed) { act.dataset.kind = eyed; act.innerHTML = eyed ? BOARD_EYE : ''; }
     // a screen reader hears the figures with their units, as the cells said them before the head row took the units
