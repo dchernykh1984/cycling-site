@@ -329,3 +329,15 @@ def test_the_no_site_banner_looks_as_the_ride_screen_s_other_banners(page: Page,
             const c = getComputedStyle(e); return [c.padding, c.fontWeight, c.textAlign, c.borderRadius]; })"""
     )
     assert looks[0] == looks[1], looks
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_no_site_banner_coming_and_going_moves_no_button(page: Page, live_server):
+    # above the search for devices, a flaky network's line moved it, a button, each time it came (review, cycle 3)
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    tops = page.evaluate(
+        """() => { $('#hudFind').classList.remove('hidden'); const at = () => $('#hudFind').getBoundingClientRect().top;
+            const before = at(); $('#noSiteBanner').classList.remove('hidden'); return [before, at()]; }"""
+    )
+    assert tops[0] == tops[1], tops
