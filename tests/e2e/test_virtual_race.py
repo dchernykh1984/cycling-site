@@ -1412,3 +1412,24 @@ def test_the_host_is_told_when_the_route_changed_since_the_race_was_gathered(pag
     expect(card).to_contain_text(said)
     page.evaluate("() => { Object.assign(MP.groups[0], { route_changed: false }); renderMP(); }")
     expect(card).not_to_contain_text(said)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_page_refused_by_the_site_asks_again_in_a_while(page: Page, live_server):
+    # refused once (401, 403: signed out on another page, a check of the site's network), the page never asked again
+    # until reloaded (issue #730)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            window.calls = 0; const wait = window.setTimeout;
+            window.setTimeout = (f, ms, ...rest) => wait(f, ms === 30000 ? 50 : ms, ...rest); // half a minute, at once
+            Records.synced = true; Records.me = Object.assign({}, Records.me, { user_id: 5, authenticated: true });
+            Site.post = async () => {
+                window.calls += 1;
+                if (window.calls === 1) throw Object.assign(new Error('Forbidden'), { status: 403 });
+                return { server_now: new Date().toISOString(), online: [], riders: [], groups: [] };
+            };
+            MP.status = 'on'; mpPoll();
+        }"""
+    )
+    page.wait_for_function("window.calls >= 2 && MP.status === 'on'", polling=100, timeout=10000)

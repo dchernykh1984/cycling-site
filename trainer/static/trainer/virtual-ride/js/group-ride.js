@@ -338,6 +338,9 @@ const mpAskEvery = () => (phase === 'menu' ? 3000 : 1000);
 // would be found again that much later.
 const MP_PATIENCE_MS = 3000, MP_PATIENCE_MAX_MS = 12000;
 MP.patience = MP_PATIENCE_MS;
+// how long a page refused (401, 403) waits before it asks again: a member signed in again, a check passed
+const MP_REFUSED_AGAIN_MS = 30000;
+function mpAgain() { if (MP.status === 'guest' && Records.synced) mpInit(); }
 async function mpPoll() {
   if (MP.status !== 'on') return;
   if (MP.busy) { mpSchedule(300); return; }
@@ -383,7 +386,11 @@ async function mpPoll() {
     }
     if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); mpRepeatRide(); mpGatherFill(); } else mpSyncRemotes();
   } catch (e) {
-    if (e.status === 401 || e.status === 403) { MP.status = 'guest'; renderMP(); MP.busy = false; return; }
+    // refused -- signed out on another page, a check of the site's network -- the lobby says so, and the page asks
+    // again in a while: refused once, it never asked again until reloaded (issue #730)
+    if (e.status === 401 || e.status === 403) {
+      MP.status = 'guest'; renderMP(); MP.busy = false; clearTimeout(MP.again); MP.again = setTimeout(mpAgain, MP_REFUSED_AGAIN_MS); return;
+    }
     late = e.name === 'AbortError'; if (late) MP.patience = Math.min(MP.patience * 2, MP_PATIENCE_MAX_MS);
   }
   MP.busy = false;
