@@ -53,6 +53,17 @@ class FormFieldsDrawnOnceTests(_EventFormPages):
                 self.assertEqual(html.count('name="invite_only"'), 1)
 
 
+class LanguageTabsTests(_EventFormPages):
+    def test_the_kazakh_tab_is_named_for_the_language_as_everywhere_else(self):
+        """KK, the language, as the buttons in the header say it -- not KZ, the country."""
+        User.objects.filter(pk=self.organizer.pk).update(role=User.Role.ADMIN)
+        pages = {**dict(self._pages()), "news": self.client.get(reverse("news_article_create")).content.decode()}
+        for name, html in pages.items():
+            with self.subTest(page=name):
+                self.assertRegex(html, r'data-bs-target="#(tab|pane)-kk"[^>]*>\s*KK\s*</button>')
+                self.assertNotRegex(html, r">\s*KZ\s*<")
+
+
 class RouteHintTests(_EventFormPages):
     """Under the route's link the form asks for its file as well, not instead (maintainer, 2026-11-01)."""
 
