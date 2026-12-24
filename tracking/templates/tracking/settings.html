@@ -16,7 +16,7 @@
     </ol>
   </nav>
   <h1 class="h3 mb-2">{% trans "Timing by tracks" %}</h1>
-  <p class="mb-4">{% trans "Riders record their ride with the tracker app on their phones. The site keeps their tracks and writes where they cross the event's gates into the timing streams, as one more device the protocol generator reads." %}</p>
+  <p class="mb-4">{% trans "Riders record their ride with the tracker app on their phones. The site keeps their tracks and writes where they cross the event's gates into the timing streams, as one more device the protocol generator reads." %}{% if guide %} <a href="{{ guide }}">{% trans "How to referee a race by tracks, step by step" %}</a>{% endif %}</p>
 
   <form method="post" class="mb-4" id="tracking-settings-form" data-editors-only="{{ editors_only }}">
     {% csrf_token %}
@@ -166,19 +166,24 @@
          data-done-way="{% trans 'Its place is set: it is passed the way the arrow points. Tap the map to set it again.' %}"></p>
       <div class="row g-2">
         <div class="col-6 mb-3"><label class="form-label" for="gate-point">{% trans "Timing point" %}</label>
-          <input class="form-control" id="gate-point" name="point" type="number" min="0" inputmode="numeric"></div>
+          <input class="form-control" id="gate-point" aria-describedby="gate-point-hint" name="point" type="number" min="0" inputmode="numeric">
+          <div class="small" id="gate-point-hint">{% trans "0 is the finish line, 1, 2 and on the control points. Empty: the gate only starts its groups." %}</div></div>
         <div class="col-6 mb-3 gate-for-line-either"><label class="form-label" for="gate-point-back">{% trans "Point of the way back" %}</label>
-          <input class="form-control" id="gate-point-back" name="point_back" type="number" min="0" inputmode="numeric"></div>
+          <input class="form-control" id="gate-point-back" aria-describedby="gate-point-back-hint" name="point_back" type="number" min="0" inputmode="numeric">
+          <div class="small" id="gate-point-back-hint">{% trans "For those who pass the line the other way. Empty: they are timed at the same point." %}</div></div>
         <div class="col-6 mb-3 gate-for-circle"><label class="form-label" for="gate-radius">{% trans "Radius, metres" %}</label>
-          <input class="form-control" id="gate-radius" name="radius_m" type="number" min="5" max="5000" inputmode="numeric"></div>
+          <input class="form-control" id="gate-radius" aria-describedby="gate-radius-hint" name="radius_m" type="number" min="5" max="5000" inputmode="numeric">
+          <div class="small" id="gate-radius-hint">{% trans "How near the centre a rider is passing the gate, 5 to 5000." %}</div></div>
         <div class="col-6 mb-3"><label class="form-label" for="gate-pause">{% trans "Least pause, seconds" %}</label>
-          <input class="form-control" id="gate-pause" name="pause_s" type="number" min="10" max="3600" value="60" inputmode="numeric"></div>
+          <input class="form-control" id="gate-pause" aria-describedby="gate-pause-hint" name="pause_s" type="number" min="10" max="3600" value="60" inputmode="numeric">
+          <div class="small" id="gate-pause-hint">{% trans "One rider's passings closer together than this count as one." %}</div></div>
       </div>
       <fieldset class="mb-3">
         <legend class="form-label fs-6 mb-1">{% trans "Name" context "a gate" %}</legend>
-        <input class="form-control mb-2" name="name_ru" aria-label="{% trans 'Name' context 'a gate' %} (ru)" placeholder="ru" maxlength="100">
-        <input class="form-control mb-2" name="name_kk" aria-label="{% trans 'Name' context 'a gate' %} (kk)" placeholder="kk" maxlength="100">
-        <input class="form-control" name="name_en" aria-label="{% trans 'Name' context 'a gate' %} (en)" placeholder="en" maxlength="100">
+        <input class="form-control mb-2" name="name_ru" aria-label="{% trans 'Name' context 'a gate' %} (ru)" placeholder="ru" aria-describedby="gate-name-hint" maxlength="100">
+        <input class="form-control mb-2" name="name_kk" aria-label="{% trans 'Name' context 'a gate' %} (kk)" placeholder="kk" aria-describedby="gate-name-hint" maxlength="100">
+        <input class="form-control" name="name_en" aria-label="{% trans 'Name' context 'a gate' %} (en)" placeholder="en" aria-describedby="gate-name-hint" maxlength="100">
+        <div class="small" id="gate-name-hint">{% trans "Shown on the event's map." %}</div>
       </fieldset>
       {% if categories %}
       <fieldset class="mb-3">
@@ -188,13 +193,17 @@
         {% endfor %}
       </fieldset>
       {% endif %}
-      <label class="tracking-check" for="gate-is-start"><input class="form-check-input" type="checkbox" name="is_start" id="gate-is-start"><span>{% trans "Its groups start here" %}</span></label>
-      <label class="tracking-check mb-3" for="gate-starts-groups"><input class="form-check-input" type="checkbox" name="starts_groups" id="gate-starts-groups"><span>{% trans "It gives its groups their starts" %}</span></label>
+      <label class="tracking-check" for="gate-is-start"><input class="form-check-input" type="checkbox" name="is_start" id="gate-is-start" aria-describedby="gate-is-start-hint"><span>{% trans "Its groups start here" %}</span></label>
+      <div class="small tracking-check-hint mb-2" id="gate-is-start-hint">{% trans "The riders set off from this gate: readers see them from here on." %}</div>
+      <label class="tracking-check" for="gate-starts-groups"><input class="form-check-input" type="checkbox" name="starts_groups" id="gate-starts-groups" aria-describedby="gate-starts-groups-hint"><span>{% trans "It gives its groups their starts" %}</span></label>
+      <div class="small tracking-check-hint mb-3" id="gate-starts-groups-hint">{% trans "The site finds each group's start here by itself and gives it to the protocol generator." %}</div>
       <div class="row g-2">
         <div class="col-6 mb-3"><label class="form-label" for="gate-burst-s">{% trans "Burst, seconds" %}</label>
-          <input class="form-control" id="gate-burst-s" name="burst_s" type="number" min="1" max="3600" value="60" inputmode="numeric"></div>
+          <input class="form-control" id="gate-burst-s" aria-describedby="gate-burst-s-hint" name="burst_s" type="number" min="1" max="3600" value="60" inputmode="numeric">
+          <div class="small" id="gate-burst-s-hint">{% trans "The group has started once enough of it passes the gate within this time." %}</div></div>
         <div class="col-6 mb-3"><label class="form-label" for="gate-burst-percent">{% trans "Of the group, per cent" %}</label>
-          <input class="form-control" id="gate-burst-percent" name="burst_percent" type="number" min="1" max="100" value="50" inputmode="numeric"></div>
+          <input class="form-control" id="gate-burst-percent" aria-describedby="gate-burst-percent-hint" name="burst_percent" type="number" min="1" max="100" value="50" inputmode="numeric">
+          <div class="small" id="gate-burst-percent-hint">{% trans "How much of the group must pass within that time." %}</div></div>
       </div>
       <div class="text-danger small mb-2" id="gate-error" role="alert"
            data-numbers="{% trans "Whole numbers only in the gate's fields." %}" data-failed="{% trans 'The gate was not saved.' %}"></div>

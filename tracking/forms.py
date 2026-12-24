@@ -190,7 +190,10 @@ class GateForm(forms.ModelForm):
         if data.get("starts_groups") and not data.get("is_start"):
             self.add_error("starts_groups", _("Only a start gate gives its groups their starts."))
         if data.get("point") is None and not data.get("starts_groups"):
-            self.add_error("point", _("A gate without a timing point only gives its groups their starts."))
+            self.add_error(
+                "point",
+                _("Type 0 for the finish line, 1, 2 and on for control points: only a gate giving starts has none."),
+            )
         self._against_other_gates(data)
         return data
 

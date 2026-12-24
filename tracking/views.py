@@ -13,7 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.safestring import mark_safe
-from django.utils.translation import gettext
+from django.utils.translation import get_language, gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
@@ -21,8 +21,10 @@ from accounts.access import needs_email_confirmation, redirect_to_profile_for_em
 from accounts.cabinet import Section
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own, refusal
+from cycling_site.articles import public
 from cycling_site.setup_hints import sign_in_url
 from cycling_site.storage import NO_ROOM, has_room
+from knowledge.models import KnowledgeArticle
 from locations.maps import point_links, start_point
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from trainer.app_tokens import CHALLENGE
@@ -71,6 +73,7 @@ def settings_page(request, pk: int):
             "form": form,
             "editors_only": Audience.EDITORS,
             "meta_title": gettext("Timing by tracks"),
+            "guide": _guide(),
             "gates_data": {
                 "api": f"/api/v1/competitions/{competition.pk}/tracking/gates",
                 "centre": _centre(competition),
@@ -87,6 +90,13 @@ def settings_page(request, pk: int):
             ).order_by("last_name", "first_name"),
         },
     )
+
+
+def _guide() -> str:
+    """The site's own article on timing by tracks in the page's language, where it is published."""
+    slug = settings.TRACKING_GUIDES.get(get_language(), "")
+    article = public(KnowledgeArticle.objects.filter(slug=slug)).first()
+    return article.get_absolute_url() if article is not None else ""
 
 
 def _centre(competition) -> list[float] | None:

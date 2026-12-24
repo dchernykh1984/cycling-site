@@ -154,8 +154,10 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    them their starts with the burst's seconds and share; `GET`/`POST`/`PATCH`/`DELETE
    /api/v1/competitions/{id}/tracking/gates` do the same. Refused with the reason: a line without both ends, a circle
    without a radius of 5-5000 m, a place off the earth, a way back's point but on a line passed either way, a gate without a point that gives
-   no starts, a point two gates time for one group, a group given starts by two gates. A W and P of the burst unset
-   are 60 s and 50 per cent.
+   no starts -- told what to type: 0 for the finish, 1 and on for control points --, a point two gates time for one
+   group, a group given starts by two gates. A W and P of the burst unset are 60 s and 50 per cent. Every field of
+   the gate says under it what it is for, and the page's first lines link the site's own article on refereeing by
+   tracks in the reader's language (`TRACKING_GUIDES`, by its slug), where it is published (the maintainer, 2026-12-24).
 2. **Given** a piece held, **Then** in its own transaction the crossings of the gates serving the rider are found
    between positions that follow each other in one phone -- inside the piece and across its seams with that phone's
    held pieces of the numbers before and after, never across a break or a hole --, at moments inside the event's days
