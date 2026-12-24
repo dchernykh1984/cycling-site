@@ -175,12 +175,14 @@ test('each figure\'s fist closed where the app\'s rule holds its bar: a rule cha
   }
 });
 
+// a model as the app loads it. The app's addons import three.js from where app:// serves it; under node, from the
+// vendored copy these tests use
+const three = new URL('../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js', import.meta.url).href;
+registerHooks({ resolve: (specifier, context, next) => next(specifier.endsWith('/vendor/three/0.187.0/three.module.min.js') ? three : specifier, context) });
+const { GLTFLoader } = await import('../page/vendor/three-addons/0.187.0/loaders/GLTFLoader.js');
+const load = file => new Promise((done, fail) => { const b = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)); new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', done, fail); });
+
 test('either glove of every figure closes round its own bike\'s bar as the app loads them: the bar runs through the fist (the maintainer, 2026-12-15)', async () => {
-  // the app's addons import three.js from where app:// serves it; under node, from the vendored copy these tests use
-  const three = new URL('../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js', import.meta.url).href;
-  registerHooks({ resolve: (specifier, context, next) => next(specifier.endsWith('/vendor/three/0.187.0/three.module.min.js') ? three : specifier, context) });
-  const { GLTFLoader } = await import('../page/vendor/three-addons/0.187.0/loaders/GLTFLoader.js');
-  const load = file => new Promise((done, fail) => { const b = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)); new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', done, fail); });
   const mean = list => list.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(list.length);
   let seed = 618;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
@@ -335,4 +337,19 @@ test('on a time trial bike the forearms lie on its pads, not under them (the mai
   // the elbow on the pad's back, the arm bent only past it: bent on the pad, the arms looked broken (the maintainer)
   const back = Math.max(...points.filter(p => Math.sign(p[0]) === Math.sign(tip[0]) && Math.abs(p[0]) > Math.abs(tip[0]) + 0.015 && p[1] > top - 0.03).map(p => beforeEyes(p, clamp)[2]));
   assert.ok(b[2] > back - 0.01, `the elbow at ${b[2].toFixed(3)}, the pad's back at ${back.toFixed(3)}`);
+});
+
+test('a bike\'s wheels go round in the bike\'s own plane, their tyres on its middle: laid over by its frame\'s lean, they ran as buckled ones (the maintainer, 2026-12-24)', async () => {
+  for (const file of new Set(Object.values(BIKES).map(([bike]) => bike))) {
+    const { scene } = await load(file);
+    scene.updateMatrixWorld(true);
+    for (const name of BIKE_PARTS.wheels) {
+      const wheel = scene.getObjectByName(name), axle = wheel.getWorldPosition(new THREE.Vector3()), tyre = [];
+      wheel.traverse(o => { if (o.isMesh && o.material.name === 'tyre') for (let i = 0; i < o.geometry.attributes.position.count; i++) tyre.push(new THREE.Vector3().fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld).sub(axle)); });
+      const mean = pick => tyre.reduce((sum, p) => sum + pick(p), 0) / tyre.length, x = mean(p => p.x);
+      // how the tyre's points go across as they go up and along: the lean of its plane
+      const leans = ['y', 'z'].map(k => mean(p => (p.x - x) * p[k]) / mean(p => p[k] * p[k])), lean = THREE.MathUtils.radToDeg(Math.hypot(...leans));
+      assert.ok(lean < 0.15 && Math.abs(axle.x + x) < 0.001, `${file}: ${name} leans ${lean.toFixed(2)} degrees, its tyre ${(1000 * (axle.x + x)).toFixed(1)} mm off the middle`);
+    }
+  }
 });
