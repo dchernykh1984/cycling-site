@@ -63,3 +63,11 @@ class SmallThingsTests(TestCase):
             [page.select_one(f"#{name}").get("autocomplete") for name in ("first_name", "last_name")],
             ["given-name", "family-name"],
         )
+
+    def test_the_event_form_calls_its_dates_as_its_errors_do(self):
+        """The English form said "Date start" over a field its refusal calls "Start date"."""
+        self.client.force_login(self.organizer)
+        with translation.override("en"):
+            page = BeautifulSoup(self.client.get(reverse("calendar_submit"), {"new": 1}).content, "html.parser")
+        for field, words in (("date_start", "Start date"), ("date_end", "End date")):
+            self.assertIn(words, page.select_one(f'label[for="id_{field}"]').get_text())
