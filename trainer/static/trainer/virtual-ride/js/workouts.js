@@ -143,13 +143,14 @@ function chosenPlan() {
   if (!p || p.src === 'icu') return null;
   const w = ((p.src === 'site' ? Train.list : Train.ready) || []).find(x => x.id === p.id); // none yet before the lists come
   if (!w || w.needs_ftp) return null;
-  return { name: typeof w.name === 'string' ? w.name : (w.name[lang] || w.name.en), steps: w.steps, ftp: w.ftp_w, from: p.src === 'site' ? { workout_id: w.id } : { ready_id: w.id } };
+  return { name: typeof w.name === 'string' ? w.name : (w.name[lang] || w.name.en), steps: w.steps, ftp: w.ftp_w, from: p.src === 'site' ? { workout_id: w.id } : { ready_id: w.id },
+    src: w.source === 'intervals' ? 'icu' : p.src }; // the site's own, brought there from intervals.icu, is from there
 }
 const planSeconds = steps => steps.reduce((a, s) => a + (s.min != null ? s.min * 60 : 0), 0);
 // what a plan ride rides: the picked workout once there, with which it is for the ride's save; null while none is
 function planToRide() {
   const p = picked();
-  if (p && p.src === 'icu') return Icu.plan ? { steps: Icu.plan.steps, name: Icu.plan.name, from: {} } : null;
+  if (p && p.src === 'icu') return Icu.plan ? { steps: Icu.plan.steps, name: Icu.plan.name, from: {}, src: 'icu' } : null;
   return chosenPlan();
 }
 // The plan to ride under the plan screen, a bar a step: as long as the step and as high as its target -- the power

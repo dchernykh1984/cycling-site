@@ -186,6 +186,8 @@ function planOverShown() {
   document.querySelectorAll('#plItems li.cur').forEach(li => li.classList.replace('cur', 'done'));
   $('#plLeft').textContent = t('plan.overLeft'); $('#plProg').style.width = '100%';
 }
+// where a workout is from, said with its name in its results (the maintainer, 2026-12-24)
+const WORK_FROM = { icu: () => t('res.fromIcu'), site: () => t('res.fromSite'), ready: () => t('res.fromReady'), group: () => t('res.fromGroup') };
 function finishWorkout() {
   phase = 'done'; rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
   const st = me.stats, t = raceT, km = st.dist / 1000, zone = zonePct(Work.ss);
@@ -194,7 +196,7 @@ function finishWorkout() {
   const ride = { id: Date.now().toString(36), date: Date.now(), kind: 'plan', group: !!groupRide, held: groupRide ? 'plan' : undefined, route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(km * 100) / 100, avgSpeed: Math.round(km / Math.max(t / 3600, 1e-6) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: 1, of: 1, char: settings.char, wind: rideWind, startM: world.S0 - world.S00, steps: Work.steps.length, zone, routeTime: routeTimeOf(t), routeLaps: routeLapsOf() };
   const rec = Records.addWorkout(ride, me.powerLog || []);
   $('#resTitle').textContent = tr('res.workoutDone');
-  const said = { name: Work.name, n: Work.steps.length, t: fmtTime(t), route: world.route.name, z: zone };
+  const said = { name: Work.name, from: Work.src ? WORK_FROM[Work.src]() : '', n: Work.steps.length, t: fmtTime(t), route: world.route.name, z: zone };
   $('#resSub').textContent = Work.name == null ? tr('res.planSub', said) : aimsAt(Work.steps) ? tr('res.icuSub', said) : tr('res.icuSubFree', said);
   $('#resRec').innerHTML = rec.news.length ? '<b>' + tr('res.newRecords') + '</b><ul>' + rec.news.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '';
   $('#resRec').classList.toggle('hidden', !rec.news.length);

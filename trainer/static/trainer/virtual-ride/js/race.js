@@ -201,9 +201,10 @@ function startRace() {
     spawnBots(planMode || freeMode || groupRide ? 0 : +settings.bots, settings.level, world.S0);
     Work.active = false;
     // a workout together's one workout for all, in the rider's own watts (its window asked an FTP for it), else theirs
-    const forAll = groupRide && groupRide.workout, plan = planMode ? (forAll ? (forAll.needs_ftp ? null : { steps: forAll.steps, name: forAll.name, from: {} }) : planToRide()) : null, first = plan && plan.steps[0];
+    const forAll = groupRide && groupRide.workout, plan = planMode ? (forAll ? (forAll.needs_ftp ? null : { steps: forAll.steps, name: forAll.name, from: {}, src: 'group' }) : planToRide()) : null, first = plan && plan.steps[0];
     if (plan) Work.start(plan.steps, plan.name);
     Work.from = plan ? plan.from : {}; // the workout ridden, for the ride's save (Training, FR-712-032)
+    Work.src = plan ? plan.src : null; // and where it is from, for its results
     if (plan && world.workBack) { Work.resume(world.workBack); world.workBack = null; } // back in a workout together (mpResume)
     // the own plan starts on its first step's gear; any other ride, a workout by power too, on a middle one
     if (first && first.f != null) { gearF = clamp(first.f, 1, bikeF().length); gearR = clamp(first.r, 1, bikeR().length); } else { gearF = bikeF().length; gearR = Math.ceil(bikeR().length / 2); }
