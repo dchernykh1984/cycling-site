@@ -969,7 +969,7 @@ timing as a point after the route's turns. A ride or race together finishes ever
 race times them at its host's checkpoints, the route block listing them, and no other, while it is linked. The list
 changes its length over the blocks under it: a mode's button, the start's time or the calendar's box pressed there keeps
 its place on the screen, and so does what a reader past the route block has in view as a race is gathered or linked, in
-Safari before 27 too, which holds no scroll by itself. A ride to a finish of its own
+Safari before 27 too, which holds no scroll by itself; a race's link opens on its card. A ride to a finish of its own
 sets no time on its
 route, and an event's words name the host's finish and checkpoints in each language.
 A route may come back onto road it rode -- out to a turn and back along one road, round a loop of a turn: that
