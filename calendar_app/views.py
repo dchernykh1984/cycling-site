@@ -1317,7 +1317,7 @@ def _save_categories(comp, reg_form, is_organizer_plus):
                     cat.is_deleted = True
                     cat.save(update_fields=["is_deleted"])
                     continue
-                cat.name = cat_data.get("name", cat.name)
+                cat.name = cat_data.get("name", cat.name).strip()
                 cat.male = cat_data.get("male", True)
                 cat.female = cat_data.get("female", True)
                 cat.birth_from = birth_from
