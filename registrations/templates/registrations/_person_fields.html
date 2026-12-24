@@ -80,6 +80,8 @@ without categories (``has_categories``) takes every entry: its menu is there for
     {% endfor %}
   </select>
   {% for e in form.category.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+  {# why the menu is empty, said by _person_script.html as the gender and the birth are typed in #}
+  {% if is_free and not relay_enabled %}<p class="small text-warning-emphasis mb-0 js-no-category" role="status" data-words="{% trans 'No open category of this event takes this gender and year of birth.' %}"></p>{% endif %}
 </div>
 
 {% if not relay_enabled %}

@@ -24,7 +24,7 @@ an event that lets anyone be registered, and the city and the team are suggested
     if (!relayEnabled) {
       const birthYearInput = card.querySelector('.js-birth-year');
       const birthDateInput = card.querySelector('.js-birth-date');
-      if (birthYearInput && birthYearInput.value) {
+      if (birthYearInput && birthYearInput.value.length === 4) {  // none until the year is whole
         birthDate = new Date(parseInt(birthYearInput.value), 0, 1);
       } else if (birthDateInput && birthDateInput.value) {
         // typed as day, month and year: the site's script reads it (js/cycling_site.js), none until it is whole
@@ -54,6 +54,8 @@ an event that lets anyone be registered, and the city and the team are suggested
       if (String(c.id) === String(current)) opt.selected = true;
       select.appendChild(opt);
     });
+    const none = card.querySelector('.js-no-category');
+    if (none) none.textContent = allCategories.length && gender && birthDate && select.options.length < 2 ? none.dataset.words : '';
   }
 
   // once the page is whole: the site's script, which reads a typed date, comes after this one
