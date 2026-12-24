@@ -72,6 +72,7 @@
           {{ upload.photos }}
         </label>
         {% if upload.photos.errors %}<div class="text-danger small mt-2">{{ upload.photos.errors }}</div>{% endif %}
+        {% if upload.files %}<div class="text-danger small mt-2">{% trans "Choose the photos again: a page that comes back does not keep them." %}</div>{% endif %}
       </div>
     </div>
 
@@ -84,13 +85,13 @@
           {% for photo in photos %}
           <div class="gallery-pick">
             <input class="gallery-pick-radio" type="radio" name="cover" value="{{ photo.pk }}" id="cover-{{ photo.pk }}"
-                   {% if cover and photo.pk == cover.pk %}checked{% endif %}>
+                   {% if photo.pk == cover_id %}checked{% endif %}>
             <label class="gallery-pick-photo" for="cover-{{ photo.pk }}">
               <img src="{{ photo.thumbnail.url }}" alt="" loading="lazy">
               <span class="gallery-pick-badge">{% include "gallery/_icons.html" with name="star" %} {% trans "Cover" %}</span>
             </label>
             <div class="form-check gallery-pick-delete">
-              <input class="form-check-input" type="checkbox" name="delete" value="{{ photo.pk }}" id="delete-{{ photo.pk }}">
+              <input class="form-check-input" type="checkbox" name="delete" value="{{ photo.pk }}" id="delete-{{ photo.pk }}"{% if photo.pk in delete_ids %} checked{% endif %}>
               <label class="form-check-label small" for="delete-{{ photo.pk }}">{% trans "Delete" %}</label>
             </div>
           </div>
