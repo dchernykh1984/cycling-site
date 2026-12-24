@@ -8857,3 +8857,23 @@ msgstr "Орны белгіленді: сызықтан көрсеткі бағ�
 #: tracking/files.py
 msgid "none of its points falls on the event's days"
 msgstr "бірде-бір нүктесі іс-шара күндеріне келмейді"
+
+#: registrations/templates/registrations/_entry_terms.html
+msgid "Timed by your phone's track: you need an Android phone with the tracker app."
+msgstr "Уақыт телефон трегі бойынша белгіленеді: трекер қосымшасы бар Android телефоны керек."
+
+#: registrations/views.py
+msgid "Your time is taken by your phone's track: put the tracker app on an Android phone and sign in to it once, this event appears there by itself."
+msgstr "Уақытыңыз телефон трегі бойынша белгіленеді: Android телефонына трекер қосымшасын орнатып, оған бір рет кіріңіз, бұл іс-шара онда өзі пайда болады."
+
+#: registrations/views.py
+msgid "About the tracker app"
+msgstr "Трекер қосымшасы туралы"
+
+#: tracking/templates/tracking/_ride_button.html
+msgid "Sign in to the app once, and this event appears there by itself."
+msgstr "Қосымшаға бір рет кіріңіз, сонда бұл іс-шара онда өзі пайда болады."
+
+#: tracking/templates/tracking/_ride_button.html
+msgid "No Android phone? Borrow one: the button below gives a code for it. Or give the organizers the track file of a watch or a bike computer after the race."
+msgstr "Android телефоныңыз жоқ па? Досыңыздан сұраңыз: төмендегі түйме оған арналған кодты көрсетеді. Немесе жарыстан кейін ұйымдастырушыларға сағаттың не велокомпьютердің трек файлын беріңіз."
