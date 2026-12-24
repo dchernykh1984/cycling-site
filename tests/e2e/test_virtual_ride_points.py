@@ -744,11 +744,11 @@ def test_a_race_gathered_or_cancelled_moves_nothing_the_reader_has_in_view(page:
             document.querySelector('#mpCreate').scrollIntoView({ block: 'end' });
             return [[Object.assign(race, { is_member: true, is_host: true })], []].map(groups => {
                 const was = top(); MP.groups = groups; renderMP();
-                return [rows(), Math.round(top() - was)];
+                return [rows(), Math.abs(top() - was) <= 1];  // a page scrolls by whole pixels, rows end anywhere
             }).concat([listed]);
         }"""
     )
-    assert seen[2] > 12 and seen[:2] == [[1, 0], [seen[2], 0]]
+    assert seen[2] > 12 and seen[:2] == [[1, True], [seen[2], True]]
 
 
 @pytest.mark.django_db(transaction=True)
