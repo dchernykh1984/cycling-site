@@ -941,6 +941,16 @@ class PageAndApiTests(EventPhotosTestCase):
         public = self.client.get(f"/api/v1/event-photos/competitions/{self.race.pk}/albums").json()
         self.assertEqual({a["last_error"] for a in public}, {None})
 
+    def test_an_album_never_read_is_no_album_to_a_reader(self):
+        never_read = ExternalAlbum.objects.create(competition=self.race, folder_url=FOLDER + "2", title="Folder B")
+        self.assertNotContains(self.client.get(self._url("event")), "Folder B")
+        self.assertEqual(self.client.get(self._url("album", never_read.pk)).status_code, 404)
+        self.assertFalse(actions.registration_summary(self.reg)["indexing"])  # the good album's card
+        self.album.delete()
+        self.assertNotContains(self.client.get(self.race.get_absolute_url()), self._url("event"))
+        self.client.force_login(self.organizer)
+        self.assertContains(self.client.get(self._url("event")), "Folder B")
+
     def test_profile_cards_follow_event_visibility_and_tell_registrations_apart(self):
         from django.urls import reverse
         from django.utils import translation

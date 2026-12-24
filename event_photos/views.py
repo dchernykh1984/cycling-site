@@ -60,8 +60,12 @@ def _event(request, pk) -> Competition:
 
 
 def visible_albums(user, competition):
+    """The event's albums ``user`` may open: its managers all of them, a reader neither a hidden one nor one whose
+    index was never read, which has nothing in it."""
     albums = ExternalAlbum.objects.filter(competition=competition)
-    return albums if can_manage_albums(user, competition) else albums.filter(is_hidden=False)
+    if can_manage_albums(user, competition):
+        return albums
+    return albums.filter(is_hidden=False, imported_at__isnull=False)
 
 
 def my_registrations(user, competition):
