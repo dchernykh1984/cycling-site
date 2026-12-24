@@ -8619,3 +8619,13 @@ msgstr "Мақалалар"
 #: cycling_site/templates/_moderation_banner.html
 msgid "Registrations"
 msgstr "Тіркелулер"
+
+#, python-format
+#: registrations/templates/registrations/_refused_entry.html
+msgid "Your entry for %(event)s was refused."
+msgstr "«%(event)s» іс-шарасына өтініміңіз қабылданбады."
+
+#, python-format
+#: registrations/templates/registrations/_refused_entry.html
+msgid "The entry of %(name)s for %(event)s was refused."
+msgstr "«%(event)s» іс-шарасына өтінім қабылданбады: %(name)s."

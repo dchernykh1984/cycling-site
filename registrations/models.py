@@ -152,6 +152,8 @@ class CompetitionRegistration(models.Model):
     is_paid = models.BooleanField(default=False)
     is_rejected = models.BooleanField(default=False)
     rejection_note = models.CharField(max_length=500, blank=True)
+    # A line over the pages tells its rider of the refusal until they read it
+    rejection_unread = models.BooleanField(default=False, db_default=False)
     registered_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

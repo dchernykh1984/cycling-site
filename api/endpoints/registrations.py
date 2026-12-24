@@ -89,6 +89,7 @@ class EntryOut(Schema):
     is_approved: bool
     is_paid: bool
     is_rejected: bool
+    rejection_note: str  # why, in the organizer's words; empty unless refused
     registered_at: datetime.datetime
     can_change: bool  # whether a PATCH is taken from the caller; an event's manager may cancel it all the same
 
@@ -127,6 +128,7 @@ def _entry_out(user, entry, member_ids, added_ids) -> EntryOut:
         is_approved=entry.is_approved,
         is_paid=entry.is_paid,
         is_rejected=entry.is_rejected,
+        rejection_note=entry.rejection_note if entry.is_rejected else "",
         registered_at=entry.registered_at,
         can_change=can_self_edit(user, competition, entry, member_ids, added_ids),
     )

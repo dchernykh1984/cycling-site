@@ -8639,3 +8639,13 @@ msgstr "Статьи"
 #: cycling_site/templates/_moderation_banner.html
 msgid "Registrations"
 msgstr "Регистрации"
+
+#, python-format
+#: registrations/templates/registrations/_refused_entry.html
+msgid "Your entry for %(event)s was refused."
+msgstr "Ваша заявка на «%(event)s» отклонена."
+
+#, python-format
+#: registrations/templates/registrations/_refused_entry.html
+msgid "The entry of %(name)s for %(event)s was refused."
+msgstr "Заявка на «%(event)s» отклонена: %(name)s."

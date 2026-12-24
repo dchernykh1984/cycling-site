@@ -13,6 +13,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import escape
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext
 from django.views import View
 from django.views.generic import TemplateView
@@ -439,8 +440,22 @@ class RejectRegistrationView(LoginRequiredMixin, View):
         reg.is_rejected = True
         reg.is_approved = False
         reg.rejection_note = form.cleaned_data["rejection_note"]
-        reg.save(update_fields=["is_rejected", "is_approved", "rejection_note"])
+        reg.rejection_unread = True
+        reg.save(update_fields=["is_rejected", "is_approved", "rejection_note", "rejection_unread"])
         return redirect("registrations:participant_list", pk=pk)
+
+
+class RejectionReadView(LoginRequiredMixin, View):
+    """ "Got it" on the line that tells of a refused entry: it is not shown again."""
+
+    def post(self, request, pk, reg_pk):
+        registering.unread_rejections(request.user).filter(competition_id=pk, pk=reg_pk).update(rejection_unread=False)
+        page = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(
+            page, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+        ):
+            page = "/"
+        return redirect(page)
 
 
 class MarkPaidView(LoginRequiredMixin, View):

@@ -11,7 +11,7 @@
 `tests/e2e/test_participant_list.py`, `test_relay_registration.py`, `test_profile_registrations.py`,
 `test_registration_category_filter.py`, `tests/test_managing_registrations.py`,
 `tests/test_managing_register_many.py`, `tests/e2e/test_managing.py`, `tests/test_virtual_members.py`,
-`tests/test_registrations_api.py`, `tests/e2e/test_virtual_members.py`
+`tests/test_registrations_api.py`, `tests/e2e/test_virtual_members.py`, `tests/test_refused_entry.py`
 **Related**: [events](events.md), [accounts](accounts.md), [API](api.md) (participants for the
 timing apps)
 
@@ -90,7 +90,7 @@ list groups riders by category with start numbers; the timing apps fetch the sam
    does: `POST` enters a list of people (`me`, `member:<id>`, `virtual:<id>`, or `other` where anyone
    may be entered) one after another, each with its own answer, filling in what an entry leaves out
    from the person, the first category they fit included; `GET` lists the member's entries and those
-   of the people they enter; `PATCH` changes an entry's own data as the participant's form does, and
+   of the people they enter, a rejected one with the organizer's reason; `PATCH` changes an entry's own data as the participant's form does, and
    `DELETE` cancels it, while registration is open. 404 for an event the member cannot see, 409 while
    registration is closed or for a relay.
 
@@ -109,7 +109,8 @@ list groups riders by category with start numbers; the timing apps fetch the sam
 1. **Given** a manager of the event, **Then** they may approve, reject (with a note), mark paid,
    delete, add entries by hand (free mode only), edit any entry, and export a CSV, where an entry
    starting with =, +, - or @ is kept as text (a leading apostrophe), not run as a formula, and the
-   registration times are at the event's place, as its other times.
+   registration times are at the event's place, as its other times. Rejecting tells the rider, or who added a person
+   without an account, by a line over the site's pages until they press "Got it" ([site-shell](site-shell.md), Story 3).
 2. **Given** the participant list, **Then** riders are grouped by category, each group numbered from
    its category's bib range (from 1 by default); uncategorised riders come last; the total and the
    limit stand by the title; a manager gets approve/reject and paid columns only when the event
@@ -193,7 +194,7 @@ list groups riders by category with start numbers; the timing apps fetch the sam
   is for (issue #438; empty once that person is deleted), registered-by (who submitted it:
   the participant, their manager, or an organizer adding it by hand), names or relay
   member names/years/cities, birth date, gender, category, team, city, additional info, approved /
-  paid / rejected flags and rejection note, registration time.
+  paid / rejected flags, rejection note and whether its rider has yet to read of the rejection, registration time.
 - **RegistrationCategory**: event, name, genders, birth-date range, laps, bib range, limit, order,
   soft delete.
 - **Team**: shared names, restored rather than duplicated (case-insensitive).

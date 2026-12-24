@@ -1,0 +1,14 @@
+{% load i18n %}
+{% comment %}An organizer refused `entry`: its rider, or who added them, is told on the next page they open, until "Got it" (the
+maintainer, 2026-12-24). Whose and when is decided in cycling_site/setup_hints.py; `event` is the event's name, a link where its page opens.{% endcomment %}
+<div class="alert alert-warning border shadow-sm py-2 d-flex flex-wrap align-items-center gap-2" id="refused-entry" role="status">
+    <span class="flex-grow-1 text-break">
+        {% if entry.virtual_member_id %}{% blocktrans with name=entry.display_name %}The entry of {{ name }} for {{ event }} was refused.{% endblocktrans %}{% else %}{% blocktrans %}Your entry for {{ event }} was refused.{% endblocktrans %}{% endif %}
+        {% if entry.rejection_note %}{% trans "Reason" %}: {{ entry.rejection_note }}{% endif %}
+    </span>
+    <form method="post" action="{% url 'registrations:rejection_read' entry.competition_id entry.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-sm btn-primary">{% trans "Got it" %}</button>
+    </form>
+</div>

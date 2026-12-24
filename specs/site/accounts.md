@@ -610,8 +610,8 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
   signing in, confirming the address, changing it, connecting sign-in providers,
   connecting Strava for uploads (a browser round trip through Strava) and generating the API token. They establish who an API caller is, so they come before the API
   rather than through it.
-- **Exception**: the skin, saved calendar filters and dismissed setup hints. They only change how
-  the site's own pages look and open, so a program has nothing to do with them.
+- **Exception**: the skin, saved calendar filters and dismissed setup hints, "Got it" under a refused entry included.
+  They only change how the site's own pages look and open, so a program has nothing to do with them.
 
 ## Open Questions
 

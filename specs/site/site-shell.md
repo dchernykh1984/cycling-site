@@ -1132,13 +1132,17 @@ level under the water before and its 40 m cells cut the shore into squares (the 
    the "continue with a service" steps), the pages that hand over to an app (2) and a missing page asks them to
    sign in and brings them back afterwards; it cannot be closed and is not quoted by search engines.
 2. **Given** a member, **Then** one hint at a time names the next thing to set up, in this order: an
-   unconfirmed e-mail first (cannot be closed), then calendar preferences (only on the calendar,
+   unconfirmed e-mail first (cannot be closed), then an entry an organizer refused (no setup but news, 4;
+   [registrations](registrations.md)), then calendar preferences (only on the calendar,
    list and map), then the data a race entry needs, then a second way to sign in, then Strava;
    nothing once everything is set; members get none on the account pages (profile, sign-in methods
    and the like), on the race entry form, which says itself what is missing, or on a page that hands
    them over to an app of the site (the tracker's sign-in and its link's page, the desktop app's "Allow").
 3. **Given** a member turns a hint off (after confirming), **Then** the next one appears; an unknown
    hint is not stored and a foreign return address is not followed.
+4. **Given** a refused entry of theirs or of a person without an account they added, **Then** the line names the event,
+   a link where its page opens to them, and the organizer's reason, and stands on every page with hints until its
+   "Got it"; the newest refusal first (the maintainer, 2026-12-24; `tests/test_refused_entry.py`).
 
 ### Story 4 -- Share a page (P3, issues #327, #613)
 
