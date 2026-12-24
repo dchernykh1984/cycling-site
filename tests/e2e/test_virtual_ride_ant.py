@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_sources import _BROKEN
 
 # A stick as WebUSB hands one to a page. What the page writes is in `fakeStick.sent`, [id, ...bytes] a message, each
 # command answered as a stick answers it; `hear` passes a sensor's broadcast on as the stick's scan does, the device it
@@ -463,6 +464,16 @@ def test_the_chooser_fits_a_narrow_phone_and_nothing_in_it_moves_as_sensors_come
             .filter(([, h]) => h < 44)"""
     )
     assert small == [], small
+    # every kind's name whole beside its button or over it: a power meter's lost a letter to the next line (review)
+    _hear(page, 122, 779, _turns(11, 1792, 102, 2048))
+    _hear(page, 123, 778, _turns(11, 1792, 102, 2048))
+    expect(page.locator("#antList li")).to_have_count(9)
+    page.evaluate("() => { document.body.offsetHeight; return document.fonts.ready.then(() => true); }")
+    broken = {}
+    for width in (_PHONE_FRAME["width"], 320, 336, 366, 412):
+        page.set_viewport_size({"width": width, "height": 700})
+        broken[width] = page.evaluate(_BROKEN)
+    assert not any(broken.values()), broken
 
 
 @pytest.mark.django_db(transaction=True)

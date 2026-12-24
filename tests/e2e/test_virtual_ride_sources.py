@@ -1173,9 +1173,9 @@ def test_the_calibration_window_fits_a_narrow_phone_in_every_language(page: Page
 
 
 # each word of the devices' cards that breaks inside -- after a hyphen it may --, and each card wider than its room
-_BROKEN = """() => { const at = document.createRange(), cut = [];
-  fresh(); showReadings();
-  for (const e of document.querySelectorAll('#devList :is(b, small, .dev-vals, .tag, .btn)')) {
+_BROKEN = """() => { const at = document.createRange(), cut = [], lists = ':is(#devList, #antList)';
+  if (globalThis.fresh) { fresh(); showReadings(); }
+  for (const e of document.querySelectorAll(lists + ' :is(b, small, .dev-vals, .tag, .btn)')) {
     const texts = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     while (texts.nextNode()) for (const word of texts.currentNode.data.matchAll(/[^\\s-]+/g)) {
       at.setStart(texts.currentNode, word.index); at.setEnd(texts.currentNode, word.index + word[0].length);
@@ -1183,7 +1183,7 @@ _BROKEN = """() => { const at = document.createRange(), cut = [];
     }
   }
   const wide = c => c.scrollWidth > c.clientWidth + 1;
-  cut.push(...[...document.querySelectorAll('#devList .dev')].filter(wide).map(c => c.textContent));
+  cut.push(...[...document.querySelectorAll(lists + ' .dev')].filter(wide).map(c => c.textContent));
   return cut; }"""
 
 
