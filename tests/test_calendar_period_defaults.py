@@ -30,6 +30,35 @@ class ExplicitMonthTests(TestCase):
         self.assertEqual(response.context["date_to"], datetime.date(2027, 12, 31))
 
 
+class LastDayBeforeTheFirstTests(TestCase):
+    """The first day moved past the last one the page had filled in left a period of no days, "10 January - 31 December"
+    (audit, 2026-12-24): it runs to the end of the first day's month."""
+
+    def test_the_list_and_the_map_run_to_the_end_of_that_month(self):
+        first = end_of_month(timezone.localdate()) + datetime.timedelta(days=10)
+        event = Competition.objects.create(
+            title_ru="Race next month", date_start=end_of_month(first), status=Competition.Status.APPROVED
+        )
+        for page in ("list", "map"):
+            for query in (
+                {"date_from": first.isoformat()},
+                {"date_from": first.isoformat(), "date_to": timezone.localdate().isoformat()},
+            ):
+                with self.subTest(page=page, query=query):
+                    response = self.client.get(f"/en/calendar/{page}/", query)
+                    self.assertEqual(response.context["date_from"], first)
+                    self.assertEqual(response.context["date_to"], end_of_month(first))
+                    if page == "list":
+                        self.assertContains(response, event.title_ru)
+
+    def test_a_last_day_after_the_first_stays(self):
+        first = timezone.localdate() + datetime.timedelta(days=40)
+        last = first + datetime.timedelta(days=100)
+        for page in ("list", "map"):
+            response = self.client.get(f"/en/calendar/{page}/", {"date_from": str(first), "date_to": str(last)})
+            self.assertEqual(response.context["date_to"], last)
+
+
 class AllUpcomingTests(TestCase):
     """``?period=upcoming``: every day from today on, with no last one, filtered or not."""
 

@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // All upcoming: from the day it is opened on, unless the link names a later first day; a last day
   // the link names still wins, as it does on the list and the map.
   if (incoming.get('period') === 'upcoming') selectedFrom = selectedFrom || window.periodNav.today();
-  if (selectedTo && selectedFrom && selectedTo < selectedFrom) selectedTo = selectedFrom;
+  if (selectedTo && selectedFrom && selectedTo < selectedFrom) selectedTo = window.periodNav.endOfMonth(selectedFrom);
   function appendPeriod(params) {
     if (selectedFrom) window.periodNav.appendTo(params, selectedFrom, selectedTo || '');
     else params.set('period', 'month');

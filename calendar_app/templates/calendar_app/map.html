@@ -219,7 +219,16 @@ document.addEventListener('DOMContentLoaded', function () {
   // Filter changes update markers in place without moving the map (fitView=false); only the
   // initial load picks the view.
   window.onCalendarFilterChange = function () { refresh(false); };
-  [dfEl, dtEl].forEach(function (el) { el.addEventListener('change', function () { refresh(false); }); });
+  [dfEl, dtEl].forEach(function (el) {
+    el.addEventListener('change', function () {
+      if (dtEl.value && dtEl.value < dfEl.value) {
+        // announced as another change, which draws the map
+        window.setDateFields(dfEl, dtEl, {from: dfEl.value, to: window.periodNav.endOfMonth(dfEl.value)});
+      } else {
+        refresh(false);
+      }
+    });
+  });
   // A period from the row above fills the two date fields, which redraw the map themselves.
   window.onPeriodChange = function (period) { window.setDateFields(dfEl, dtEl, period); };
   if (favEl) favEl.addEventListener('change', function () { refresh(false); });
