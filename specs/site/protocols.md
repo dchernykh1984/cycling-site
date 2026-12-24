@@ -37,7 +37,8 @@ their heats (issue #454).
    the absolute or the group protocol (with an optional stage label and a live flag), **Then** the
    protocol is created or replaced and the call returns its id and the file's hash.
 2. **Given** a second upload of the same type, **Then** the protocol is updated and the previous file
-   kept as a version; the ten most recent versions are kept.
+   kept as a version; the ten most recent versions are kept. The same results sent again, as a generator does all
+   through a live race, add none: the last version's time is moved on to theirs (the maintainer, 2026-12-24).
 3. **Given** a delete call for a type, **Then** that protocol and its versions are removed and its
    link leaves the event page.
 4. **Given** an upload with a structured document (`document`, JSON, schema 1), with or without the

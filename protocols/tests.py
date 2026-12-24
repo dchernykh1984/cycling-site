@@ -145,15 +145,23 @@ class UploadProtocolTest(TestCase):
         protocol = Protocol.objects.get()
         self.assertEqual(protocol.file_hash, hashlib.sha256(second).hexdigest())
 
-    def test_second_upload_adds_version(self):
+    def test_a_second_upload_adds_a_version_and_the_same_one_sent_again_only_its_time(self):
         self._post()
+        first = ProtocolVersion.objects.get()
         self._post()
+        again = ProtocolVersion.objects.get()
+        self.assertEqual((again.pk, again.html_file.name), (first.pk, first.html_file.name))
+        self.assertGreater(again.saved_at, first.saved_at)
+        self.assertTrue(again.html_file.storage.exists(again.html_file.name))
+        self._post(html_file=_html_file(b"<html><body>Updated</body></html>"))
         self.assertEqual(ProtocolVersion.objects.count(), 2)
+        self._post()  # back to what the first was, after another: one more
+        self.assertEqual(ProtocolVersion.objects.count(), 3)
 
     def test_purge_keeps_max_10_versions(self):
-        for _ in range(12):
-            self._post()
-        self.assertLessEqual(ProtocolVersion.objects.count(), 10)
+        for run in range(12):
+            self._post(html_file=_html_file(b"<html><body>%d</body></html>" % run))
+        self.assertEqual(ProtocolVersion.objects.count(), 10)
 
     def test_is_live_false(self):
         self._post(is_live="false")

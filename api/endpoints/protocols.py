@@ -8,6 +8,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import HttpResponse
+from django.utils import timezone
 from django.utils.text import get_valid_filename
 from django.utils.translation import override
 from ninja import File, Form, Router, Schema, Status
@@ -167,12 +168,19 @@ def _replace_protocol(
             for field, value in fields.items():
                 setattr(protocol, field, value)
             protocol.save()
-            ProtocolVersion.objects.create(
-                protocol=protocol,
-                file_hash=protocol.file_hash,
-                html_file=version_name,
-                document=protocol.document,
-            )
+            last = protocol.versions.order_by("-saved_at", "-pk").first()
+            if last is not None and last.file_hash == protocol.file_hash:
+                # The same results sent again, as a live race's generator does all day: the last version is as late as
+                # this, and the ones before it are not pushed out by copies.
+                ProtocolVersion.objects.filter(pk=last.pk).update(saved_at=timezone.now())
+                displaced += [version_name] if version_name else []
+            else:
+                ProtocolVersion.objects.create(
+                    protocol=protocol,
+                    file_hash=protocol.file_hash,
+                    html_file=version_name,
+                    document=protocol.document,
+                )
             old = list(ProtocolVersion.objects.filter(protocol=protocol).order_by("-saved_at", "-pk")[VERSIONS_KEPT:])
             displaced += [v.html_file.name for v in old if v.html_file]
             ProtocolVersion.objects.filter(pk__in=[v.pk for v in old]).delete()
