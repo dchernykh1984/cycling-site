@@ -625,6 +625,15 @@ def test_a_race_is_gathered_with_ten_checkpoints_at_most_however_many_ticks_are_
 
 # the ride's page on a phone, in the site's frame, and on a computer whose screen shows the list's end with block 3
 _SCREENS = [(369, 499), (1240, 1300)]
+# a race in the lobby at one checkpoint of Medeu's, the site not asked
+_RACE = """
+    MP.status = 'on'; MP.offset = 0; mpSchedule = () => {};
+    const race = { id: 9, route: 'medeu', route_name: 'Medeu', host: { user_id: 2, name: 'Anna' }, kind: 'race',
+        members: [], is_member: false, mode: 'group', start_m: 0, finish_m: null, wind_ms: 0, wind_from_deg: 0,
+        controls: [routePoints(ROUTES.find(r => r.id === 'medeu'))[1].m],
+        start_at: new Date(Date.now() + 1800e3).toISOString() };
+    const rows = () => document.querySelectorAll('#routeControlList input').length;
+"""
 
 
 @pytest.mark.django_db(transaction=True)
@@ -661,31 +670,28 @@ def test_what_is_pressed_under_the_checkpoints_stays_in_its_place_as_their_list_
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_linked_race_s_checkpoints_move_nothing_the_reader_has_in_view(page: Page, live_server):
-    """(review) The lobby puts a linked race's checkpoints in the list by itself, and the member's own back after it:
-    Safari before 27 holds no scroll as what stands over it changes, and what the reader was at went off the screen."""
-    page.set_viewport_size({"width": 369, "height": 499})
+@pytest.mark.parametrize("size", _SCREENS, ids=["phone", "computer"])
+def test_a_race_gathered_or_cancelled_moves_nothing_the_reader_has_in_view(page: Page, live_server, size):
+    """(review) A race gathered puts its own checkpoints in the list, and cancelled the member's back: with Medeu's
+    list over it the race's card went off the screen as it was gathered."""
+    page.set_viewport_size({"width": size[0], "height": size[1]})
     _trainer_in_its_menu(page, live_server, lang="ru")
-    page.add_style_tag(content="* { overflow-anchor: none !important; }")
+    page.add_style_tag(content="* { overflow-anchor: none !important; }")  # Safari before 27 holds no scroll by itself
     page.click("#modeSeg [data-mode='race']")
     _choose(page, "medeu")
     seen = page.evaluate(
-        """() => {
-            const point = routePoints(ROUTES.find(r => r.id === 'medeu'))[1].m;
-            const start_at = new Date(Date.now() + 1800e3).toISOString();
-            const race = { id: 9, kind: 'race', route: 'medeu', start_m: 0, controls: [point], start_at };
-            const rows = () => document.querySelectorAll('#routeControlList input').length;
-            return ['#mpCreate', '#height'].map(sel => {
-                const el = document.querySelector(sel), top = () => el.getBoundingClientRect().top;
-                el.scrollIntoView({ block: 'center' });
-                return [sel].concat([race, null].map(linked => {
-                    const was = top(); mpStartTarget = () => linked; renderStartSum();
-                    return [rows() === 1, Math.round(top() - was)];
-                }));
-            });
+        "() => {"
+        + _RACE
+        + """
+            const top = () => document.querySelector('#hMp').getBoundingClientRect().top, listed = rows();
+            document.querySelector('#mpCreate').scrollIntoView({ block: 'end' });
+            return [[Object.assign(race, { is_member: true, is_host: true })], []].map(groups => {
+                const was = top(); MP.groups = groups; renderMP();
+                return [rows(), Math.round(top() - was)];
+            }).concat([listed]);
         }"""
     )
-    assert seen == [[at, [True, 0], [False, 0]] for at in ("#mpCreate", "#height")]
+    assert seen[2] > 12 and seen[:2] == [[1, 0], [seen[2], 0]]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -699,16 +705,12 @@ def test_a_race_s_link_opens_on_its_card_whatever_the_list_over_it(page: Page, l
     page.click("#modeSeg [data-mode='race']")
     _choose(page, "medeu")
     rows, card, view = page.evaluate(
-        """() => {
-            MP.status = 'on'; MP.offset = 0; mpSchedule = () => {}; // the site is not asked: this is the race
-            MP.groups = [{ id: 9, route: 'medeu', route_name: 'Medeu', host: { user_id: 2, name: 'Anna' }, kind: 'race',
-                members: [], is_member: false, mode: 'group', start_m: 0, finish_m: null, wind_ms: 0, wind_from_deg: 0,
-                controls: [routePoints(ROUTES.find(r => r.id === 'medeu'))[1].m],
-                start_at: new Date(Date.now() + 1800e3).toISOString() }];
-            renderMP();
+        "() => {"
+        + _RACE
+        + """
+            MP.groups = [race]; renderMP();
             const box = el => (r => [Math.round(r.top), Math.round(r.bottom)])(el.getBoundingClientRect());
-            return [document.querySelectorAll('#routeControlList input').length,
-                    box(document.querySelector('#mpGroups .linked')), box(document.querySelector('.setup'))];
+            return [rows(), box(document.querySelector('#mpGroups .linked')), box(document.querySelector('.setup'))];
         }"""
     )
     assert rows == 1

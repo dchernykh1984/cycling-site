@@ -102,13 +102,13 @@ function fillPoints(sel, pts, key) {
   const chosen = pts.find(p => p.key === key) || pts[0];
   if (chosen) sel.value = chosen.key;
 }
-// `draw` changes what stands over `el`, which keeps its place on the screen: with the checkpoints' list over it, a mode's
-// button or the calendar's box went off it as it was pressed (review)
-function inPlace(el, draw) {
-  const top = () => el.getBoundingClientRect().top, was = top();
+// `draw` may change the checkpoints' list, over block 2: who has that block on the screen, or is past it, keeps their
+// place -- a mode's button went off the screen as it was pressed, a race's card as it was gathered (review)
+function inPlace(draw) {
+  const next = $('#hMode'), top = () => next.getBoundingClientRect().top, was = top();
   draw();
   const moved = top() - was;
-  if (moved) $('.setup').scrollTop += moved;
+  if (moved && was < $('.setup').getBoundingClientRect().bottom) $('.setup').scrollTop += moved;
 }
 function renderStartAt() {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], c = startChoice(r), room = typeof MP !== 'undefined' && mpStartTarget();
