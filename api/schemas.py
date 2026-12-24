@@ -14,7 +14,9 @@ for, so widening a column cannot leave the API refusing what the database would 
 from typing import Annotated, Any
 
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.utils import translation
 from ninja import Schema
 from pydantic import AfterValidator, Field
 
@@ -103,3 +105,10 @@ def localize_field(obj: Any, field: str) -> LocalizedStr:
         kk=getattr(obj, f"{field}_kk", None) or fallback,
         en=getattr(obj, f"{field}_en", None) or fallback,
     )
+
+
+def asked_language(request) -> str:
+    """The language the asking page speaks, by its first Accept-Language, else the member's own: a refusal shown on
+    a page -- a gate's on the settings page, a workout's on Training -- is told in that page's words."""
+    asked = request.headers.get("Accept-Language", "").split(",")[0].split("-")[0].strip().lower()
+    return asked if asked in dict(settings.LANGUAGES) else translation.get_language()

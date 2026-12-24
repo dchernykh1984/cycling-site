@@ -9,6 +9,7 @@ import copy
 import datetime
 
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from trainer.models import VirtualRide
 
@@ -33,7 +34,7 @@ def _checked(steps) -> list:
 
 def _room(owner) -> None:
     if Workout.objects.filter(owner=owner).count() >= LIMIT:
-        raise WorkoutError(f"A member keeps at most {LIMIT} workouts: delete some first")
+        raise WorkoutError(_("A member keeps at most %(most)s workouts: delete some first") % {"most": LIMIT})
 
 
 def _name(name: str) -> str:

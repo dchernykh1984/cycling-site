@@ -8398,3 +8398,40 @@ msgstr "Жүктелді: %(name)s, %(size)s КБ"
 #: calendar_app/forms.py
 msgid "Check the year: from 1900 to five years from today."
 msgstr "Жылды тексеріңіз: 1900 жылдан бастап, бүгіннен бес жылдан әрі емес."
+
+#: training/steps.py
+msgid "at least one step is needed"
+msgstr "кемінде бір қадам керек"
+
+#, python-format
+#: training/steps.py
+msgid "at most %(most)s steps after the repeats, not %(given)s"
+msgstr "барлық қайталаумен бірге көп дегенде %(most)s қадам, %(given)s емес"
+
+#, python-format
+#: training/steps.py
+msgid "at most %(hours)s hours after the repeats"
+msgstr "барлық қайталаумен бірге көп дегенде %(hours)s сағат"
+
+#, python-format
+#: training/steps.py
+msgid "at most %(most)s cues after the repeats"
+msgstr "барлық қайталаумен бірге көп дегенде %(most)s нұсқау"
+
+#, python-format
+#: training/steps.py
+msgid "from %(low)s to %(high)s"
+msgstr "%(low)s бастап %(high)s дейін"
+
+#, python-format
+#: training/workouts.py
+msgid "A member keeps at most %(most)s workouts: delete some first"
+msgstr "Көп дегенде %(most)s жаттығу сақталады: алдымен артығын жойыңыз"
+
+#: training/zwo_out.py
+msgid "Steps in watts and in shares of FTP, and no FTP to turn the shares into watts"
+msgstr "Қадамдардың бірі ватпен, бірі FTP үлесімен, ал үлесті ватқа айналдыратын FTP әлі жоқ"
+
+#: training/fit_out.py
+msgid "A ramp from watts to a share of FTP, and no FTP to turn the share into watts"
+msgstr "«Біртіндеп» қадамының бір шеті ватпен, екіншісі FTP үлесімен, ал үлесті ватқа айналдыратын FTP әлі жоқ"

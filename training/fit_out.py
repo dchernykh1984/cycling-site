@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from django.utils.translation import gettext as _
+
 from trainer.fit import ENUM, FILE_ID, UINT16, UINT32, UINT32Z, _stamp, _Writer
 
 from . import steps as workout_steps
@@ -56,7 +58,7 @@ def _ramp_ends(step: dict, ftp: int | None) -> tuple[str, float, float]:
         if key in start and key in end:
             return key, start[key], end[key]
     if ftp is None:
-        raise FitRefusedError("A ramp from watts to a share of FTP, and no FTP to turn the share into watts")
+        raise FitRefusedError(_("A ramp from watts to a share of FTP, and no FTP to turn the share into watts"))
     watts = [t["w"] if "w" in t else t["pct"] * ftp / 100 for t in (start, end)]
     return "w", watts[0], watts[1]
 

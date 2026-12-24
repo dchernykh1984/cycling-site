@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from xml.etree import ElementTree
 
+from django.utils.translation import gettext as _
+
 from . import steps as workout_steps
 
 #: The FTP a workout all in watts is written against when the member has none: any number makes the shares exact
@@ -64,7 +66,7 @@ def zwo(name: str, steps: list, ftp: int | None, language: str = "en", descripti
     """The workout as ZWO bytes; raises ZwoRefusedError for steps in watts and in shares with no FTP."""
     watts, shares = _has_watts(steps), workout_steps.needs_ftp(steps)
     if watts and shares and ftp is None:
-        raise ZwoRefusedError("Steps in watts and in shares of FTP, and no FTP to turn the shares into watts")
+        raise ZwoRefusedError(_("Steps in watts and in shares of FTP, and no FTP to turn the shares into watts"))
     override = (ftp or WATTS_ONLY_FTP) if watts else None
     root = ElementTree.Element("workout_file")
     ElementTree.SubElement(root, "name").text = name

@@ -7,6 +7,7 @@ see answers 404. The site owner edits the ready workouts (``accounts.roles.EDIT_
 from __future__ import annotations
 
 import datetime
+import functools
 from http import HTTPStatus
 from typing import Any
 
@@ -20,7 +21,7 @@ from ninja.errors import HttpError
 from accounts.models import ManagedMember
 from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from api.auth import member_auth
-from api.schemas import LocalizedStr, localize_field
+from api.schemas import LocalizedStr, asked_language, localize_field
 from trainer import intervals
 from training import access, ftp, own_plan, plan_file, progress, sync, weight, workouts
 from training import steps as workout_steps
@@ -39,6 +40,20 @@ from training.models import (
 from training.zwo_out import ZwoRefusedError, zwo
 
 router = Router(tags=["training"])
+
+
+def _in_the_page_s_words(operation):
+    """Every answer in the language of the page that asks: its refusals are shown there (FR-712-095)."""
+
+    @functools.wraps(operation)
+    def answer(request, *args, **kwargs):
+        with translation.override(asked_language(request)):
+            return operation(request, *args, **kwargs)
+
+    return answer
+
+
+router.add_decorator(_in_the_page_s_words)
 
 LANGUAGES = tuple(code for code, _ in settings.LANGUAGES)
 

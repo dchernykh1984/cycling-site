@@ -17,6 +17,8 @@ import copy
 import math
 from typing import Any
 
+from django.utils.translation import gettext as _
+
 #: The ride keeps six hours of track, and its engine 500 steps (trainer/zwo.py): a workout longer is refused
 MAX_SECONDS = 6 * 3600
 MAX_STEPS = 500
@@ -63,7 +65,7 @@ def _number(step: dict, key: str, where: str, low: float, high: float, whole: bo
     ):
         raise StepsError(f"{where}.{key}: a number from {low} to {high} is needed")
     if not low <= value <= high:
-        raise StepsError(f"{where}.{key}: from {low} to {high}")
+        raise StepsError(f"{where}.{key}: " + _("from %(low)s to %(high)s") % {"low": f"{low:g}", "high": f"{high:g}"})
     return value
 
 
@@ -157,25 +159,28 @@ def flatten(steps: Any) -> list[dict]:
 def check(steps: Any) -> None:
     """A workout's steps as they are saved, checked whole (FR-712-012): raises StepsError naming the field and limit."""
     if not isinstance(steps, list) or not steps:
-        raise StepsError("steps: at least one step is needed")
+        raise StepsError("steps: " + _("at least one step is needed"))
     for i, step in enumerate(steps):
         where = f"steps[{i}]"
         if isinstance(step, dict) and step.get("kind") == "repeat":
             _number(step, "times", where, *REPEATS, whole=True)
             inner = step.get("steps")
             if not isinstance(inner, list) or not inner:
-                raise StepsError(f"{where}.steps: at least one step is needed")
+                raise StepsError(f"{where}.steps: " + _("at least one step is needed"))
             for j, sub in enumerate(inner):
                 check_step(sub, f"{where}.steps[{j}]")  # a block holds no block: repeat is not among its kinds
         else:
             check_step(step, where)
     laid = flatten(steps)
     if len(laid) > MAX_STEPS:
-        raise StepsError(f"steps: at most {MAX_STEPS} after the repeats, not {len(laid)}")
+        raise StepsError(
+            "steps: "
+            + _("at most %(most)s steps after the repeats, not %(given)s") % {"most": MAX_STEPS, "given": len(laid)}
+        )
     if total_seconds(steps) > MAX_SECONDS + 1e-6:
-        raise StepsError(f"steps: at most {MAX_SECONDS // 3600} hours after the repeats")
+        raise StepsError("steps: " + _("at most %(hours)s hours after the repeats") % {"hours": MAX_SECONDS // 3600})
     if sum(len(step.get("cues", [])) for step in laid) > MAX_CUES:
-        raise StepsError(f"steps.cues: at most {MAX_CUES} after the repeats")
+        raise StepsError("steps.cues: " + _("at most %(most)s cues after the repeats") % {"most": MAX_CUES})
 
 
 def needs_ftp(steps: list) -> bool:
