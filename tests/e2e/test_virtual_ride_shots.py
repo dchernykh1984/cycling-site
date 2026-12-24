@@ -75,6 +75,17 @@ def test_a_snapshot_is_the_screen_as_it_is_taken_at_once_as_the_ride_goes_on(pag
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("width", "height"), [(390, 844), (844, 390), (820, 1180)])
+def test_a_snapshot_is_taken_on_a_phone_and_a_tablet_too(page: Page, live_server, width, height):
+    """(review, 2026-12-24) Their volume is in the menu, which the picture leaves out: looked for, it broke each one."""
+    page.set_viewport_size({"width": width, "height": height})
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    _snap(page)
+    expect(page.locator("#shotsN")).to_have_text("1")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_snapshot_shows_the_ride_s_sliders_and_keeps_the_figures_off_their_words(page: Page, live_server):
     """The page draws itself into the picture: a slider came out a white box, and "0:06" ran into the word after it
     (audit, 2026-12-24)."""
