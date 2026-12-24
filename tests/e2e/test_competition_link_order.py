@@ -29,6 +29,7 @@ def test_event_links_follow_the_start_point_before_the_announcement(
     for locale in ("ru", "kk", "en"):
         setattr(comp, f"description_{locale}", "<p>Announcement body</p>" * 100)
     comp.save()
+    comp.registration_categories.create(name="All")
     protocol = Protocol.objects.create(competition=comp, protocol_type="absolute", is_live=True)
     CompetitionMaterial.objects.create(competition=comp, title="Photos", url="https://example.com/photos", order=0)
     CompetitionMaterial.objects.create(competition=comp, title="Video", url="https://example.com/video", order=1)
