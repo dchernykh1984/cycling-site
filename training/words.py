@@ -28,6 +28,7 @@ def words() -> dict[str, str]:
         "dated": _("By day"),
         "undated": _("Without a day"),
         "no_workouts": _("No workouts yet: make one, or take a ready one."),
+        "ride_them": _("Workouts for today and without a day wait for you on the virtual ride's plan screen"),
         "planned": pgettext("a workout's status", "planned"),
         "done": pgettext("a workout's status", "done"),
         "done_early": pgettext("a workout's status", "done early"),

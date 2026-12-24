@@ -8591,3 +8591,7 @@ msgstr "<strong>На виртуальной дороге.</strong> Рядом с
 #: calendar_app/templates/calendar_app/detail.html
 msgid "Timing by tracks is on: put your race's own \"Minimal lap time\" into the generator, a little less than the fastest lap. With the config's %(seconds)s s a rider who crosses the start line later than that after the start gets a lap for it."
 msgstr "Хронометраж по трекам включён: поставьте в генераторе своё «Minimal lap time», чуть меньше самого быстрого круга. С %(seconds)s с из конфига гонщик, который пересечёт линию старта позже этого времени после старта, получит за это круг."
+
+#: training/words.py
+msgid "Workouts for today and without a day wait for you on the virtual ride's plan screen"
+msgstr "Тренировки на сегодня и без даты ждут вас на экране плана виртуального заезда"

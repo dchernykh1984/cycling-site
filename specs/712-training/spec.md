@@ -250,7 +250,9 @@ gone from the ride; the bike's gears stay in its settings.
   intervals.icu workouts as now -- except those that are a site workout sent there or brought from there (the event's
   id is the workout's `intervals_event_id`), which show once, as the site's --, and "Ready workouts", which opens the
   ready workouts in their three groups. A guest sees "Ready workouts" alone. Every workout listed rides with one FTP,
-  the one FR-712-034 names: intervals.icu's own workouts too, once the site has an accepted FTP.
+  the one FR-712-034 names: intervals.icu's own workouts too, once the site has an accepted FTP. Training's Plan says
+  under its lists that they wait there, the line a link to the ride (the maintainer, 2026-12-24); not to a mentor
+  reading a member's.
 - **FR-712-031**: A ride of an FTP test with measured power makes the site propose an FTP by the test's rule: the ramp
   test 75% of its best minute, the 20-minute test 95% of its 20 minutes, 2 x 8 minutes 90% of the better 8 minutes --
   a virtual ride saved with the test, or a ride intervals.icu paired with a test workout sent there (its
