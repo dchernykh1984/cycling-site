@@ -8565,3 +8565,7 @@ msgstr "Для всех"
 #: tracking/access.py
 msgid "The organizer may change this."
 msgstr "Организатор может это изменить."
+
+#: registrations/templates/registrations/_person_fields.html
+msgid "Everyone will see this in the participant list."
+msgstr "Это увидят все в списке участников."
