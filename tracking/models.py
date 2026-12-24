@@ -416,7 +416,7 @@ class Crossing(models.Model):
     track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="crossings")
     source = models.ForeignKey(TrackSource, on_delete=models.CASCADE, related_name="crossings")
     gate = models.ForeignKey(Gate, on_delete=models.CASCADE, related_name="crossings")
-    # a line's from the left of a->b to its right; a circle's always
+    # a line's from the left of a->b to its right; a circle's way in (its way out is kept of a start gate alone)
     forward = models.BooleanField(default=True)
     at = models.DateTimeField()
     counted = models.BooleanField(default=False)

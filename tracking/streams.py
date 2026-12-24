@@ -16,7 +16,17 @@ from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, GroupTimesU
 from protocols.streams import clock, group_name, replace, stream, writes
 
 from . import analysis, crossings, starts
-from .models import FINISH_POINT, GROUP_STARTS_POINT, Crossing, EventTracking, Gate, GroupStart, StreamChange, Track
+from .models import (
+    FINISH_POINT,
+    GROUP_STARTS_POINT,
+    Crossing,
+    EventTracking,
+    Gate,
+    GateKind,
+    GroupStart,
+    StreamChange,
+    Track,
+)
 
 
 def _model(point: int):
@@ -37,9 +47,8 @@ def lines(tracking: EventTracking, point: int) -> list[str]:
     its way back as this point -- of entries not rejected: riders are the entries not rejected (R9). Of stages, a
     group's days before its latest start's are left out: the generator told each rider's crossings of the stages past
     as an error (the maintainer, 2026-12-24)."""
-    timing = Q(gate__point=point) & (Q(forward=True) | Q(gate__point_back__isnull=True)) | Q(
-        gate__point_back=point, forward=False
-    )
+    way_back = Q(gate__point_back__isnull=True) & ~Q(gate__kind=GateKind.CIRCLE)  # a circle left is a start
+    timing = Q(gate__point=point) & (Q(forward=True) | way_back) | Q(gate__point_back=point, forward=False)
     rows = list(
         Crossing.objects.filter(
             timing,

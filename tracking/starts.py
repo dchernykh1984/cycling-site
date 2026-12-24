@@ -14,6 +14,7 @@ from collections import Counter
 
 from registrations.models import RegistrationCategory
 
+from . import crossings
 from .models import Crossing, EventTracking, Gate, GroupStart, Track
 
 
@@ -94,11 +95,8 @@ def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.d
             riders = tracks.count()
             if not riders:
                 continue
-            passes = list(
-                Crossing.objects.filter(gate=gate, counted=True, track__in=tracks)
-                .order_by("at", "pk")
-                .values_list("at", "track_id")
-            )
+            passed = crossings.starting(Crossing.objects.filter(gate=gate, counted=True, track__in=tracks))
+            passes = list(passed.order_by("at", "pk").values_list("at", "track_id"))
             # a race of days starts its groups every morning; one race, once
             at = (
                 latest_start(passes, riders, gate.burst_s, gate.burst_percent, zone, days)

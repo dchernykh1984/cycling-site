@@ -68,18 +68,22 @@ def _moment(ms: float) -> datetime.datetime:
     return datetime.datetime.fromtimestamp(round(ms) / 1000, tz=datetime.UTC)
 
 
-def found(gate: Gate, first: Point, second: Point) -> geometry.Crossed | None:
+def found(gate: Gate, first: Point, second: Point) -> list[geometry.Crossed]:
+    """A line passed; a circle entered, and where its groups start left too: the riders wait for the start inside it
+    (the maintainer, 2026-12-24)."""
     if gate.kind == GateKind.CIRCLE:
         if gate.lat is None or gate.lon is None or not gate.radius_m:
-            return None
-        return geometry.circle((gate.lat, gate.lon), gate.radius_m, first.place, second.place)
+            return []
+        step = (gate.lat, gate.lon), gate.radius_m, first.place, second.place
+        ways = [geometry.circle(*step), geometry.circle_left(*step) if gate.is_start else None]
+        return [crossed for crossed in ways if crossed is not None]
     a_lat, a_lon, b_lat, b_lon = gate.a_lat, gate.a_lon, gate.b_lat, gate.b_lon
     if a_lat is None or a_lon is None or b_lat is None or b_lon is None:
-        return None
+        return []
     crossed = geometry.line((a_lat, a_lon), (b_lat, b_lon), first.place, second.place)
     if crossed is None or (gate.kind == GateKind.LINE_ONE_WAY and not crossed.forward):
-        return None
-    return crossed
+        return []
+    return [crossed]
 
 
 def crossings_of(
@@ -89,10 +93,7 @@ def crossings_of(
     start, end = window
     out = []
     for first, second in pairs:
-        for gate in gates:
-            crossed = found(gate, first, second)
-            if crossed is None:
-                continue
+        for gate, crossed in ((g, c) for g in gates for c in found(g, first, second)):
             at = _moment(first.t + crossed.fraction * (second.t - first.t))
             if start <= at <= end:
                 out.append(
@@ -110,24 +111,37 @@ def crossings_of(
 
 def point_of(gate: Gate, forward: bool) -> int | None:
     """The timing point a crossing of the gate in that direction times: a line passed either way as two points times
-    its way back as the second."""
+    its way back as the second; a circle left is a start and times none."""
+    if not forward and gate.kind == GateKind.CIRCLE:
+        return None
     if not forward and gate.point_back is not None:
         return gate.point_back
     return gate.point
 
 
+def starting(rows):
+    """Of crossings of start gates, those that start: a line's passings, a circle's ways out."""
+    return rows.exclude(gate__kind=GateKind.CIRCLE, forward=True)
+
+
+def _way(gate: Gate, forward: bool) -> tuple[int | None, bool]:
+    """What makes crossings one passing: their timing point, and of a circle the way -- in or out."""
+    return point_of(gate, forward), gate.kind == GateKind.CIRCLE and forward
+
+
 def count_passings(track: Track, gate: Gate) -> set[int]:
     """Which of the track's crossings of the gate count -- of each passing, crossings within the least pause of its
     first, the best phone's; each timing point's passings apart, so a line passed either way as two points loses no
-    way back made within the pause --; returns the timing points whose counted crossings changed."""
+    way back made within the pause, and a circle's ways in and out --; returns the timing points whose counted
+    crossings changed."""
     rows = list(
         Crossing.objects.filter(track=track, gate=gate).select_related("source").order_by("at", "source__rank", "pk")
     )
     pause = datetime.timedelta(seconds=gate.pause_s)
     counts: set[int] = set()
-    for point in {point_of(gate, row.forward) for row in rows}:
+    for way in {_way(gate, row.forward) for row in rows}:
         passing: list[Crossing] = []
-        for row in [*(r for r in rows if point_of(gate, r.forward) == point), None]:
+        for row in [*(r for r in rows if _way(gate, r.forward) == way), None]:
             if row is not None and passing and row.at - passing[0].at <= pause:
                 passing.append(row)
                 continue

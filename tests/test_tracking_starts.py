@@ -77,6 +77,7 @@ class GroupStartsTest(TestCase, ApiTestMixin):
                 track=track,
                 source=source,
                 gate=gate or self.gate,
+                forward=False,  # out of the start's circle
                 at=self.noon + datetime.timedelta(seconds=seconds),
                 counted=True,
             )

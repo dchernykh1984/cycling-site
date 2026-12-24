@@ -166,7 +166,8 @@ def start_of(track: Track, day: datetime.date | None = None) -> datetime.datetim
     if start is not None:
         found = _start_list_line(track)
         return start + datetime.timedelta(seconds=found.shift_s if found is not None else 0)
-    rows = Crossing.objects.filter(track=track, counted=True, gate__in=[g for g in _gates_of(track) if g.is_start])
+    gates = [g for g in _gates_of(track) if g.is_start]
+    rows = crossings.starting(Crossing.objects.filter(track=track, counted=True, gate__in=gates))
     if day is not None:
         zone = track.tracking.competition.timezone
         begins = datetime.datetime.combine(day, datetime.time(), tzinfo=zone).astimezone(datetime.UTC)

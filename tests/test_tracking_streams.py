@@ -51,7 +51,12 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
     def _crossed(self, rider, gate, seconds):
         track, source = rider
         Crossing.objects.create(
-            track=track, source=source, gate=gate, at=self.noon + datetime.timedelta(seconds=seconds), counted=True
+            track=track,
+            source=source,
+            gate=gate,
+            forward=not gate.is_start,  # a start's circle is left, any other entered
+            at=self.noon + datetime.timedelta(seconds=seconds),
+            counted=True,
         )
         crossings.mark_changed(self.tracking, gate.points())
 
@@ -90,6 +95,7 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         for (track, _source), category in zip(riders, (long, short), strict=True):
             type(track.registration).objects.filter(pk=track.registration_id).update(category=category)
         Gate.objects.filter(pk=self.cp.pk).update(is_start=True, starts_groups=True, burst_s=60, burst_percent=100)
+        self.cp.refresh_from_db()
         noon = datetime.datetime.combine(self.comp.date_start, datetime.time(12), tzinfo=self.comp.timezone)
         first, second = ((at - self.noon).total_seconds() for at in (noon, noon + day))
         for rider in riders:

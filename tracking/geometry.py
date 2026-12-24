@@ -1,4 +1,4 @@
-"""Where a step of a track crosses a gate (issue #447, FR-017): a line, with its direction, or a circle entered.
+"""Where a step of a track crosses a gate (issue #447, FR-017): a line, with its direction, or a circle entered or left.
 
 A step is two positions that follow each other in one source; the crossing's moment is between theirs, in
 proportion to the way. Distances are worked out on a plane laid at the gate -- a gate is metres to a few hundred
@@ -16,7 +16,7 @@ Place = tuple[float, float]  # latitude, longitude in degrees
 @dataclass(frozen=True)
 class Crossed:
     fraction: float  # of the step's way, 0 at its first position
-    forward: bool  # a line's from the left of a->b to its right; always true for a circle
+    forward: bool  # a line's from the left of a->b to its right; a circle's way in
 
 
 def east_of(lon: float, lon0: float) -> float:
@@ -89,3 +89,9 @@ def circle(centre: Place, radius_m: float, first: Place, second: Place) -> Cross
     if not 0 <= fraction <= 1:
         return None
     return Crossed(fraction, forward=True)
+
+
+def circle_left(centre: Place, radius_m: float, first: Place, second: Place) -> Crossed | None:
+    """The step's way out of the circle, from inside or its edge: where the same step ridden back would come in."""
+    back = circle(centre, radius_m, second, first)
+    return None if back is None else Crossed(1.0 - back.fraction, forward=False)
