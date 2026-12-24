@@ -76,6 +76,25 @@ def test_the_nearby_table_s_dropdowns_show_their_longest_choice_whole(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_rivals_level_the_cadence_s_speed_and_the_app_s_graphics_read_whole(page: Page, live_server, lang):
+    # (audit, 2026-12-24) the level the page opens on was cut -- "Medium, 2.5-3.2 W..." -- as were both others' words
+    _trainer_in_its_menu(page, live_server, lang)
+    cut = page.evaluate(
+        """() => ['level', 'cadSpeed', 'quality'].filter(id => {
+          const s = document.getElementById(id);
+          for (let e = s; e; e = e.parentElement) e.classList.remove('hidden');
+          const free = s.cloneNode(true); // as wide as its longest choice asks
+          free.style.cssText = 'position:absolute;width:auto;max-width:none'; s.after(free);
+          const cut = !s.offsetWidth || free.offsetWidth > s.offsetWidth;
+          free.remove();
+          return cut;
+        })"""
+    )
+    assert not cut, cut
+
+
+@pytest.mark.django_db(transaction=True)
 def test_where_the_page_draws_a_dropdown_s_arrow_its_words_stop_short_of_it(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER)
