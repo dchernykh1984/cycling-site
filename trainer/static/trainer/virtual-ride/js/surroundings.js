@@ -33,18 +33,25 @@ function meshOf(G, P, I, mat, name) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
   const m = new THREE.Mesh(g, mat); m.name = name; G.add(m); return m;
 }
-// a wall standing on a line of { x, z, y0, y1 } points, thick metres through: two faces and its top
+// a wall standing on a line of { x, z, y0, y1 } points, thick metres through: its two faces, its top and its two ends,
+// each turned out -- the app's shadows are set off along a face, and one turned in shaded itself in stripes; open at its
+// ends, a parapet was hollow to a rider coming up to it (audit, 2026-12-24)
 function wallOf(P, I, pts, thick) {
   for (let i = 0; i + 1 < pts.length; i++) {
     const a = pts[i], b = pts[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / L * thick / 2, nz = (b.x - a.x) / L * thick / 2;
     for (const k of [-1, 1]) {
       const v = P.length / 3;
       P.push(a.x + nx * k, a.y0, a.z + nz * k, b.x + nx * k, b.y0, b.z + nz * k, b.x + nx * k, b.y1, b.z + nz * k, a.x + nx * k, a.y1, a.z + nz * k);
-      I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+      I.push(...(k > 0 ? [v, v + 1, v + 2, v, v + 2, v + 3] : [v, v + 2, v + 1, v, v + 3, v + 2]));
     }
     const v = P.length / 3;
     P.push(a.x - nx, a.y1, a.z - nz, b.x - nx, b.y1, b.z - nz, b.x + nx, b.y1, b.z + nz, a.x + nx, a.y1, a.z + nz);
-    I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    I.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    for (const [p, k] of [[i === 0 && a, -1], [i + 2 === pts.length && b, 1]]) if (p) {
+      const e = P.length / 3;
+      P.push(p.x + nx * k, p.y0, p.z + nz * k, p.x - nx * k, p.y0, p.z - nz * k, p.x - nx * k, p.y1, p.z - nz * k, p.x + nx * k, p.y1, p.z + nz * k);
+      I.push(e, e + 1, e + 2, e, e + 2, e + 3);
+    }
   }
 }
 
