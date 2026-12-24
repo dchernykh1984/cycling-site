@@ -1,10 +1,11 @@
 {% load i18n %}
-{% comment %}Approve or reject a waiting change of the event ``event_id``, from its page or the queue; ``next`` is where
-to go back to.{% endcomment %}
+{% comment %}Approve or reject ``change``, a waiting one of the event ``event_id``, from its page or the queue; ``next`` is
+where to go back to, ``read`` which of the author's changes the moderator has read.{% endcomment %}
 <div class="event-manage d-flex flex-wrap gap-2 mt-2">
   <form method="post" action="{% url 'competition_change_approve' event_id %}">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
+    <input type="hidden" name="read" value="{{ change.submitted_at.isoformat }}">
     <button type="submit" class="btn btn-success btn-sm">{% trans "Approve" %}</button>
   </form>
   <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="collapse"
@@ -14,6 +15,7 @@ to go back to.{% endcomment %}
   <form method="post" action="{% url 'competition_change_reject' event_id %}">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
+    <input type="hidden" name="read" value="{{ change.submitted_at.isoformat }}">
     <div class="mb-2">
       <label class="form-label small w-100 mb-0"><span class="d-block mb-2">{% trans "Rejection reason" %} *</span>
         {{ reject_form.rejection_reason }}</label>

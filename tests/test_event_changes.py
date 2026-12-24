@@ -8,8 +8,6 @@ from http import HTTPStatus
 import pytest
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import gettext
-from django.utils.translation import override as translation_override
 
 from accounts.models import User
 from calendar_app import changes
@@ -71,6 +69,16 @@ def _edit(client, user, event, **changed):
     event.refresh_from_db()
 
 
+def _review(client, user, event, how="approve", read=None, **fields):
+    """The moderator's press on the page as it stands, or on one whose change was ``read`` before."""
+    client.force_login(user)
+    if read is None:
+        change = changes.waiting().filter(competition=event).first()
+        read = change.submitted_at.isoformat() if change else ""
+    address = in_language(reverse(f"competition_change_{how}", args=[event.pk]), "en")
+    return client.post(address, {"read": read, **fields}, follow=True).content.decode()
+
+
 def _page(client, event, user=None):
     client.logout()
     if user is not None:
@@ -112,7 +120,7 @@ def test_the_queue_and_the_banner_count_it_and_its_approval_makes_the_event_so(c
     queue = client.get(reverse("calendar_moderate"))
     assert [change.competition for change in queue.context["changes"]] == [event]
     assert queue.context["moderation_tasks"][0]["count"] == queue.context["waiting"] == 1
-    client.post(reverse("competition_change_approve", args=[event.pk]))
+    _review(client, moderator, event)
     event.refresh_from_db()
     assert (event.title_ru, event.date_start, event.date_end) == (
         "New race",
@@ -125,10 +133,9 @@ def test_the_queue_and_the_banner_count_it_and_its_approval_makes_the_event_so(c
 
 def test_a_rejected_change_leaves_the_event_and_tells_its_author_why(client, author, moderator, event):
     _edit(client, author, event, title_ru="New race")
-    client.force_login(moderator)
-    client.post(reverse("competition_change_reject", args=[event.pk]))  # a reason is asked for
+    _review(client, moderator, event, "reject")  # a reason is asked for
     assert changes.waiting().exists()
-    client.post(reverse("competition_change_reject", args=[event.pk]), {"rejection_reason": "Not this race"})
+    _review(client, moderator, event, "reject", rejection_reason="Not this race")
     assert not changes.waiting().exists()
     event.refresh_from_db()
     assert event.title_ru == "Old race"
@@ -179,9 +186,8 @@ def test_an_admin_s_edit_leaves_the_waiting_change_unless_it_makes_the_event_so(
 
 def test_only_a_moderator_reviews_it(client, author, event):
     _edit(client, author, event, title_ru="New race")
-    client.post(reverse("competition_change_approve", args=[event.pk]))
-    client.force_login(_user("other", User.Role.PARTICIPANT))
-    client.post(reverse("competition_change_approve", args=[event.pk]))
+    _review(client, author, event)
+    _review(client, _user("other", User.Role.PARTICIPANT), event)
     event.refresh_from_db()
     assert event.title_ru == "Old race" and changes.waiting().exists()
 
@@ -193,14 +199,10 @@ def test_a_place_proposed_with_the_change_is_approved_with_it_and_one_gone_meanw
     _edit(client, author, event, location=venue.pk)
     assert event.status == Competition.Status.APPROVED and event.location.name_ru == "Old venue"
     Location.objects.filter(pk=venue.pk).update(is_deleted=True)
-    client.force_login(moderator)
-    with translation_override("en"):
-        refused = gettext("This location is not available.")
-    approve = in_language(reverse("competition_change_approve", args=[event.pk]), "en")
-    assert refused in client.post(approve, follow=True).content.decode()
+    assert "This location is not available." in _review(client, moderator, event)
     assert changes.waiting().exists()
     Location.objects.filter(pk=venue.pk).update(is_deleted=False)
-    client.post(approve)
+    _review(client, moderator, event)
     event.refresh_from_db()
     assert event.location == venue
     assert LocationProposal.objects.get(location=venue).status == LocationProposal.Status.APPROVED
@@ -214,21 +216,25 @@ def test_a_change_that_would_make_an_event_gone_by_one_ahead_is_an_administrator
     event.save()
     _edit(client, author, event, date_start=(today + datetime.timedelta(days=30)).isoformat())
     Competition.objects.filter(pk=event.pk).update(date_start=today - datetime.timedelta(days=9))
-    client.force_login(moderator)
-    client.post(reverse("competition_change_approve", args=[event.pk]))
+    _review(client, moderator, event)
     event.refresh_from_db()
     assert event.date_start == today - datetime.timedelta(days=9)
-    client.force_login(_user("admin", User.Role.ADMIN))
-    client.post(reverse("competition_change_approve", args=[event.pk]))
+    _review(client, _user("admin", User.Role.ADMIN), event)
     event.refresh_from_db()
     assert event.date_start == today + datetime.timedelta(days=30)
 
 
-def test_a_change_sent_anew_while_a_moderator_read_the_last_is_not_approved_unread(author, moderator, event):
+def test_a_change_sent_anew_while_a_moderator_read_the_last_is_not_reviewed_unread(client, author, moderator, event):
     changes.keep(event, author, {"title_ru": "Read"})
     read = changes.waiting().get()
+    # the page the moderator has open names the change it shows
+    for page in (_page(client, event, moderator), client.get(reverse("calendar_moderate")).content.decode()):
+        assert page.count(f'name="read" value="{read.submitted_at.isoformat()}"') == 2  # to approve and to reject
     changes.keep(event, author, {"title_ru": "Unread"})
-    changes.approve(read, moderator)
+    for how in ("approve", "reject"):
+        told = _review(client, moderator, event, how, read=read.submitted_at.isoformat(), rejection_reason="No")
+        assert "The author has changed it again" in told
+    changes.approve(read, moderator)  # sent anew in the very moment of the press
     event.refresh_from_db()
     assert event.title_ru == "Old race"
     assert changes.waiting().get().values == {"title_ru": "Unread"}

@@ -9036,3 +9036,11 @@ msgstr "Чтобы не потерять введённое, сначала ве
 #: cycling_site/templates/403_csrf.html
 msgid "Refresh the page"
 msgstr "Обновить страницу"
+
+#: calendar_app/views.py
+msgid "The author has changed it again while the page was open: read it anew before you decide."
+msgstr "Автор изменил правку, пока страница была открыта: прочитайте её заново, прежде чем решать."
+
+#: calendar_app/views.py
+msgid "The event's dates have been changed since, and this change does not fit them any more. Reject it: the author will make it anew."
+msgstr "Даты мероприятия с тех пор изменили, и эта правка с ними больше не сходится. Отклоните её: автор внесёт её заново."
