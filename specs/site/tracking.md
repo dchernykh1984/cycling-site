@@ -63,8 +63,9 @@ rider's track file.
    line says where its gates and who sees the riders are set: on an edited event, a link to its settings page, also
    linked at the bottom of the event's page, under "Timing system token"; on a new one, that place once it is saved.
 4. **Given** the event assistant, **Then** it reads and sets the box (`timing_by_tracks`, true or false and nothing
-   else) and, for an event of several days or of a discipline an administrator marked "offers timing by tracks"
-   (`Discipline.suggests_tracking`, in Wagtail's disciplines), asks once whether it is wanted unless it is ticked.
+   else) and, for an event of several days or of a discipline the owner marked "offers timing by tracks"
+   (`Discipline.suggests_tracking`, in Wagtail's disciplines, the owner's alone), asks once whether it is wanted
+   unless it is ticked.
 
 ### Story 2 -- A rider ties their phone to their entry (P1)
 

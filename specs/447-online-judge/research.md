@@ -431,7 +431,7 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   assistant asks about it and ticks the box, as it fills any other field, and says where the settings will be:
   on the event's page, once the event is saved (US8).
 - **When it asks**: for an event whose last day is after its first, and for one of a discipline marked
-  `suggests_tracking` -- a new box on `Discipline`, set by the administrators in the site's data (the
+  `suggests_tracking` -- a new box on `Discipline`, set by the owner in the site's data (the
   maintainer names adventure races); no sport is written into code (constitution VI).
 - **Files**: the event skills of the assistant (`assistant/skills/event/`), `specs/site/assistant.md`.
 
