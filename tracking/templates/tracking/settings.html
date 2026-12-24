@@ -92,12 +92,13 @@
   {% if watch %}
   <section class="mb-4" id="tracking-watch" aria-labelledby="tracking-watch-title">
     <h2 class="h5" id="tracking-watch-title">{% trans "Riders" %} <span class="badge bg-secondary">{{ watch|length }}</span></h2>
+    {% if without_bib %}<p class="small mb-2" id="tracking-no-bib">{% blocktrans count n=without_bib %}{{ n }} rider without a bib: their passings wait until a bib is given.{% plural %}{{ n }} riders without a bib: their passings wait until bibs are given.{% endblocktrans %}</p>{% endif %}
     <ul class="list-unstyled small mb-0">
       {% for rider in watch %}
       <li class="border-top py-2 tracking-watch-rider">
         <div><strong>{{ rider.name }}</strong>{% if rider.bib %} &middot; {{ rider.bib }}{% endif %}{% if rider.group %} &middot; {{ rider.group }}{% endif %}</div>
         <div>
-          {% if rider.registration is None %}{% trans "entry deleted" %} &middot; {% endif %}
+          {% if rider.registration is None %}{% trans "entry deleted" %} &middot; {% elif not rider.bib %}<strong>{% trans "no bib: the passings wait until a bib is given" %}</strong> &middot; {% endif %}
           {% if rider.silent %}<strong>! {% trans "silent, minutes" %} {{ rider.silent_min }}</strong>{% elif rider.silent_min is not None %}{% blocktrans with minutes=rider.silent_min %}last heard {{ minutes }} min ago{% endblocktrans %}{% else %}{% trans "nothing heard yet" %}{% endif %}
           {% if rider.battery is not None %} &middot; {% blocktrans with battery=rider.battery %}battery {{ battery }}%{% endblocktrans %}{% endif %}
           {% if rider.missing %} &middot; {% blocktrans count holes=rider.missing|length %}{{ holes }} hole{% plural %}{{ holes }} holes{% endblocktrans %}{% endif %}

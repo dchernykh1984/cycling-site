@@ -8898,3 +8898,15 @@ msgstr "Войдите в приложении один раз, и это мер
 #: tracking/templates/tracking/_ride_button.html
 msgid "No Android phone? Borrow one: the button below gives a code for it. Or give the organizers the track file of a watch or a bike computer after the race."
 msgstr "Нет телефона на Android? Возьмите у друга: кнопка ниже покажет код для него. Или после гонки отдайте организаторам файл трека с часов или велокомпьютера."
+
+#, python-format
+#: tracking/templates/tracking/settings.html
+msgid "%(n)s rider without a bib: their passings wait until a bib is given."
+msgid_plural "%(n)s riders without a bib: their passings wait until bibs are given."
+msgstr[0] "%(n)s участник без номера: его отсечки ждут, пока номер не выдан."
+msgstr[1] "%(n)s участника без номера: их отсечки ждут, пока номера не выданы."
+msgstr[2] "%(n)s участников без номера: их отсечки ждут, пока номера не выданы."
+
+#: tracking/templates/tracking/settings.html
+msgid "no bib: the passings wait until a bib is given"
+msgstr "без номера: отсечки ждут, пока номер не выдан"
