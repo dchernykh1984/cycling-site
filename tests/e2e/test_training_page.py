@@ -370,6 +370,18 @@ def test_training_that_did_not_load_says_why_and_loads_no_longer(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_plan_says_where_its_workouts_are_ridden(page: Page, live_server, member):
+    """(audit, 2026-12-24) Nothing on Training told that a workout is ridden in the virtual ride."""
+    way = page.locator("#training-main a.training-ride")
+    _open(page, live_server, member)
+    expect(way).to_have_count(0)  # no workout, nothing waits
+    Workout.objects.create(owner=member, name="Tempo", steps=[{"kind": "power", "min": 30, "w": 150}])
+    _open(page, live_server, member)
+    way.click()
+    expect(page).to_have_url(f"{live_server.url}/en/virtual-ride/")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     """(audit, 2026-12-24) Progress and Records drew an empty frame over a table's head with no rows."""
     empty = page.locator("#training-main table:not(:has(tbody tr)), #training-main canvas")

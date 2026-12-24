@@ -159,6 +159,8 @@
         main.appendChild(el('h2', { class: 'h5 mt-3', text: group[0] }));
         main.appendChild(el('ul', { class: 'list-group' }, group[1].map(workoutRow)));
       });
+      // where they are ridden is said nowhere else on the page (the maintainer, 2026-12-24); a mentor rides their own
+      if (C.mine && workouts.length) main.appendChild(el('a', { class: 'training-ride d-inline-block py-2 mt-2', href: C.ride, text: say('ride_them') }));
     });
   }
   function takeFile(input) {

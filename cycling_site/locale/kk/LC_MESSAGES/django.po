@@ -8571,3 +8571,7 @@ msgstr "<strong>Виртуалды жолда.</strong> Маршрутыңызд
 #: calendar_app/templates/calendar_app/detail.html
 msgid "Timing by tracks is on: put your race's own \"Minimal lap time\" into the generator, a little less than the fastest lap. With the config's %(seconds)s s a rider who crosses the start line later than that after the start gets a lap for it."
 msgstr "Трек бойынша хронометраж қосулы: генераторда «Minimal lap time» өрісіне өз мәніңізді қойыңыз, ол ең жылдам айналымнан сәл аз болсын. Конфигтегі %(seconds)s с өзгертілмесе, старттан кейін старт сызығын одан кеш кесіп өткен жарысшыға бұл айналым болып есептеледі."
+
+#: training/words.py
+msgid "Workouts for today and without a day wait for you on the virtual ride's plan screen"
+msgstr "Бүгінгі және күнсіз жаттығулар сізді виртуалды заездтің жоспар экранында күтіп тұр"

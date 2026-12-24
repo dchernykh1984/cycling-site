@@ -60,6 +60,7 @@ def training(request, part: str = "plan"):
             "me": request.user.pk,
             "edits_ready": at_least(request.user, EDIT_READY_WORKOUTS),
             "intervals": IntervalsConnection.objects.filter(user=member).exists(),
+            "ride": reverse("virtual_ride"),
             "mentees": [{"id": m.pk, "name": m.public_display_name} for m in access.mentees(request.user)],
             "groups": [[value, str(label)] for value, label in ReadyWorkout.Group.choices],
             "test_rules": [[value, str(label)] for value, label in FtpTestRule.choices if value],
