@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from accounts import roles
 from accounts.models import User
@@ -58,6 +59,11 @@ class AllowPageTests(TestCase):
         page = self.client.get(self.url, _asked(self.challenge))
         self.assertContains(page, self.member.public_display_name)
         self.assertContains(page, "intervals.icu")
+        # the token reads the member's workouts and FTP and sets the account's language (FR-DSK-010)
+        training = gettext(
+            "read your workouts and your FTP in Training, keep an FTP you type, and set your account's language;"
+        )
+        self.assertContains(page, training)
         self.assertContains(page, 'name="allow"')
 
     def test_only_the_app_s_own_loopback_address_and_an_s256_challenge_are_taken(self):

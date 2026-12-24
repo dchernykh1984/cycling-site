@@ -8458,3 +8458,7 @@ msgstr "В шаге «Плавно» один конец в ваттах, дру
 #: training/words.py
 msgid "Changed: %(name)s, %(day)s"
 msgstr "Изменено: %(name)s, %(day)s"
+
+#: trainer/templates/trainer/app_allow.html
+msgid "read your workouts and your FTP in Training, keep an FTP you type, and set your account's language;"
+msgstr "читать ваши тренировки и FTP из раздела «Тренировки», сохранять введённый вами FTP и менять язык вашего аккаунта;"

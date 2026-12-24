@@ -288,6 +288,7 @@ opens on a list of the three and Guest, and each picks their own.
     - records and settings;
     - group rides and races;
     - reading starred Strava segments and efforts, and intervals.icu's planned workouts;
+    - reading the workouts and the FTP of Training, keeping an FTP typed in the app, and the account's language;
     - disconnecting Strava; connecting and disconnecting intervals.icu.
     Through an app token, `/app/tokens` lists and revokes only that token itself (signing out); the member manages
     the others in the cabinet.
