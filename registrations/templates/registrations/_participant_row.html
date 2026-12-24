@@ -1,5 +1,5 @@
 {% load i18n %}
-<tr {% if is_manager and reg.is_rejected %}class="table-danger"{% endif %}>
+<tr id="entry-{{ reg.pk }}"{% if is_manager and reg.is_rejected %} class="table-danger"{% endif %}>
   {% comment %}A number is never split: the other cells wrap anywhere to keep the table inside its box, and
   in a crowded table the number's column was squeezed to one digit.{% endcomment %}
   <td class="text-nowrap" data-label="#">{{ number|default_if_none:"" }}</td>

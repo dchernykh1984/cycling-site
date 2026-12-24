@@ -438,6 +438,12 @@ class ParticipantListView(TemplateView):
         return qs.select_related("category", "team")
 
 
+def _to_entry(competition, reg):
+    """The participant list at the entry just answered: opened at its top, it left the organizer looking for the place
+    again after every one."""
+    return redirect(f"{reverse('registrations:participant_list', args=[competition.pk])}#entry-{reg.pk}")
+
+
 class ApproveRegistrationView(LoginRequiredMixin, View):
     def post(self, request, pk, reg_pk):
         competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
@@ -447,7 +453,7 @@ class ApproveRegistrationView(LoginRequiredMixin, View):
         reg.is_approved = True
         reg.is_rejected = False
         reg.save(update_fields=["is_approved", "is_rejected"])
-        return redirect("registrations:participant_list", pk=pk)
+        return _to_entry(competition, reg)
 
 
 class RejectRegistrationView(LoginRequiredMixin, View):
@@ -465,7 +471,7 @@ class RejectRegistrationView(LoginRequiredMixin, View):
         reg.rejection_note = form.cleaned_data["rejection_note"]
         reg.rejection_unread = True
         reg.save(update_fields=["is_rejected", "is_approved", "rejection_note", "rejection_unread"])
-        return redirect("registrations:participant_list", pk=pk)
+        return _to_entry(competition, reg)
 
 
 class RejectionReadView(LoginRequiredMixin, View):
@@ -489,7 +495,7 @@ class MarkPaidView(LoginRequiredMixin, View):
         reg = get_object_or_404(CompetitionRegistration, pk=reg_pk, competition=competition)
         reg.is_paid = True
         reg.save(update_fields=["is_paid"])
-        return redirect("registrations:participant_list", pk=pk)
+        return _to_entry(competition, reg)
 
 
 class EditRegistrationView(LoginRequiredMixin, View):
