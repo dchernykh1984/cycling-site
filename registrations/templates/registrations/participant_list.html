@@ -56,6 +56,9 @@
   {% if group.category %}{{ group.category.name }}{% else %}{% trans "No category" %}{% endif %}
   <span class="badge bg-secondary">{{ group.count }}{% if group.category.max_participants %}/{{ group.category.max_participants }}{% endif %}</span>
 </h2>
+{% if is_manager and group.past_range %}
+<p class="small mb-2"><span class="badge text-bg-warning text-wrap text-start">{% blocktrans with first=group.first_bib last=group.category.bib_to past=group.past_range %}The bibs {{ first }}–{{ last }} have run out; numbers past them: {{ past }}{% endblocktrans %}</span></p>
+{% endif %}
 {# position-relative keeps the visually hidden "Actions" heading inside the box when a long heading the organizer chose widens the table #}
 <div class="table-responsive position-relative">
 <table class="table table-sm table-hover participant-list-table">

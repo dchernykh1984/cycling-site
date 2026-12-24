@@ -8691,3 +8691,8 @@ msgstr "Бұрын"
 #: calendar_app/templates/calendar_app/_change_rows.html
 msgid "Becomes"
 msgstr "Енді"
+
+#, python-format
+#: registrations/templates/registrations/participant_list.html
+msgid "The bibs %(first)s–%(last)s have run out; numbers past them: %(past)s"
+msgstr "%(first)s–%(last)s аралығы толды, одан кейінгі нөмірлер: %(past)s"

@@ -177,7 +177,8 @@ list groups riders by category with start numbers; the timing apps fetch the sam
   the export header stays English).
 - **FR-REG-004**: Start numbers are unique across the whole event: categories sharing a range take
   numbers in order, a lower range after a higher one keeps its own, a rider who does not count
-  consumes no number, an empty category reserves none.
+  consumes no number, an empty category reserves none. A range that has run out is numbered on past its end, and its
+  manager reads under the category's name that it has and how many numbers stand past it (the maintainer, 2026-12-24).
 - **FR-REG-005**: An entry counts when it is not rejected, and approved and paid where the event
   requires it; counting entries fill the limits and get start numbers. The event's page tells a member
   "You are registered" only of an entry that counts; of any other it says what the cabinet does: rejected, with

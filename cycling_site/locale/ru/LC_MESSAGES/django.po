@@ -8711,3 +8711,8 @@ msgstr "Было"
 #: calendar_app/templates/calendar_app/_change_rows.html
 msgid "Becomes"
 msgstr "Станет"
+
+#, python-format
+#: registrations/templates/registrations/participant_list.html
+msgid "The bibs %(first)s–%(last)s have run out; numbers past them: %(past)s"
+msgstr "Диапазон %(first)s–%(last)s полон, номеров после него: %(past)s"
