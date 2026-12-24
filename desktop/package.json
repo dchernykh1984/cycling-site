@@ -36,7 +36,6 @@
       "text.js",
       "lib/**",
       "page/**",
-      "fonts/**",
       "icons/icon.png",
       "package.json"
     ],

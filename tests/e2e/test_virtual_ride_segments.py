@@ -1106,6 +1106,8 @@ def test_on_a_low_screen_a_line_said_keeps_its_room_clear_of_the_table_a_window_
     )
     expect(page.locator("#toast.show")).to_be_visible()
     expect(page.locator("#board")).to_be_visible() if mode == "race" else expect(page.locator("#board")).to_be_hidden()
+    if seg:
+        page.wait_for_function(_ROW_SIZED, polling=50)
     where = page.evaluate(
         """() => { const r = s => { const e = $(s).getBoundingClientRect(); return [e.x, e.y, e.right, e.bottom]; };
             return { toast: r('#toast'), board: r('#board'), top: r('#hudTop'), seg: r('#segBox') }; }"""

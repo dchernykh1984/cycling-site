@@ -19,7 +19,7 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 | Its sounds: a zone's night, each thing's sound where it stands, the trees' rustle (the page plays the zones by day) | `desktop/page/sounds.js`, the sounds pack; the `virtual-ride-sounds` skill |
 | Models and pictures the app carries, and how each is made | `desktop/page/models/` (the riders' bike and figures: `scripts/virtual_ride/build_bike.py`, `build_rider.py`), `desktop/page/textures/trees/` (`scripts/virtual_ride/bake_trees.py`) -- Blender run without its window, `blender -b -P <script> -- ...` (`build_rider.py` with node on the PATH: its hands are `hands.js`'s); the shoulders' pictures by `scripts/virtual_ride/shoulder_details.py`, plain Python; every maker in `desktop/CREDITS.txt` |
 | Vendored libraries, each with its README and licence | `desktop/page/vendor/`, `trainer/static/trainer/vendor/` |
-| Fonts the app carries | `desktop/fonts/` |
+| Fonts, the site's page's and the app's alike | `trainer/static/trainer/virtual-ride/fonts/` |
 | Asset packs: sources with licences and pinned SHA-256, the builder | `desktop/packs/sources.json`, `desktop/packs/build.mjs` |
 | The Linux launcher and its words | `desktop/linux/` |
 | Release builds and the release workflow | `desktop/package.json` (`build`), `.github/workflows/desktop-release.yml` |
@@ -31,7 +31,7 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 - The bridge takes only `/api/v1/virtual-ride/` paths, with no dot segment in any encoding, and follows no redirect.
 - The window loads the app's own page alone; other links open in the system browser, and only the site's and a short
   allow-list (`lib/rules.js`). No new windows, no webviews; permissions limited to the trainer's devices and a few more.
-- `app://` serves only the bundle, the app's fonts, page scripts and packs, every path checked to stay inside them.
+- `app://` serves only the bundle, the app's page scripts and packs, every path checked to stay inside them.
 - Through an app token a member has a participant's powers only (`accounts.roles.member_powers`).
 
 ## Shared code
