@@ -20,7 +20,7 @@ from api.auth import OptionalApiTokenAuth, member_auth
 from api.schemas import LocalizedStr, localize_field
 from assistant import llm
 from calendar_app.models import Competition
-from calendar_app.visibility import can_manage_or_own, listed_for
+from calendar_app.visibility import can_manage_or_own, can_open, listed_for
 from locations.models import deepest_chosen
 from ratings import digest, form, participants, rules, scores
 from ratings.config import ConfigRefusedError, replace_config
@@ -141,7 +141,9 @@ class SummaryOut(Schema):
 
 
 def _edited(request, competition_id: int):
-    competition = get_object_or_404(Competition, pk=competition_id)
+    competition = get_object_or_404(Competition, pk=competition_id, is_deleted=False)
+    if not can_open(request.auth, competition):
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not Found")
     if not can_manage_or_own(request.auth, competition):
         raise HttpError(HTTPStatus.FORBIDDEN, "Only the people who edit the event see what its participants think")
     return competition

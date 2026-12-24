@@ -17,8 +17,8 @@ def can_see_event(user, competition: Competition) -> bool:
 
 
 def can_manage_albums(user, competition: Competition) -> bool:
-    """The event's creator, whatever their role, or an admin adds and refreshes its albums."""
-    return can_manage_or_own(user, competition)
+    """The event's creator, whatever their role, or an admin adds and refreshes its albums; a deleted event's nobody."""
+    return not competition.is_deleted and can_manage_or_own(user, competition)
 
 
 def can_represent(user, registration) -> bool:

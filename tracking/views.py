@@ -7,7 +7,6 @@ import segno
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -21,7 +20,7 @@ from django.views.decorators.http import require_POST
 from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
 from accounts.cabinet import Section
 from calendar_app.models import Competition
-from calendar_app.visibility import can_manage_or_own
+from calendar_app.visibility import can_manage_or_own, refusal
 from cycling_site.storage import NO_ROOM, has_room
 from locations.maps import point_links, start_point
 from registrations.models import CompetitionRegistration, RegistrationCategory
@@ -49,7 +48,7 @@ from .models import (
 def settings_page(request, pk: int):
     competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
     if not can_manage_or_own(request.user, competition):
-        raise PermissionDenied
+        raise refusal(request.user, competition)
     tracking = EventTracking.objects.filter(competition=competition).first() or EventTracking(competition=competition)
     if request.method == "POST":
         form = TrackingSettingsForm(request.POST, instance=tracking)
@@ -157,7 +156,7 @@ def ride(request, pk: int):
     competition = get_object_or_404(Competition, pk=pk)
     entry = _entry(request, keys.sending_entries(request.user, competition))
     if entry is None:
-        raise PermissionDenied
+        raise refusal(request.user, competition)
     code = keys.issue_code(request.user, entry)
     links = _links(request, code)
     context = {"entry": entry, "another_phone": True, "meta_title": gettext("Record with the tracker")}
@@ -260,7 +259,7 @@ def new_link(request, pk: int):
     """A new secret link: the old one opens nothing, and those who came by it see the riders no more."""
     competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
     if not can_manage_or_own(request.user, competition):
-        raise PermissionDenied
+        raise refusal(request.user, competition)
     tracking, _ = EventTracking.objects.get_or_create(competition=competition)
     tracking.replace_key()
     return redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-link")
@@ -293,7 +292,7 @@ def riders_map(request, competition) -> dict | None:
 def _edited(request, pk: int) -> Competition:
     competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
     if not can_manage_or_own(request.user, competition):
-        raise PermissionDenied
+        raise refusal(request.user, competition)
     return competition
 
 

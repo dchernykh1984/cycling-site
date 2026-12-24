@@ -20,7 +20,7 @@ from django.views.generic import TemplateView
 from accounts import managing, virtual_members
 from accounts.access import ParticipantRequiredMixin
 from calendar_app.models import Competition
-from calendar_app.visibility import can_see, manages, public_events_q
+from calendar_app.visibility import can_see, manages, public_events_q, refusal
 from cycling_site import jsonld
 
 from . import registering
@@ -400,7 +400,7 @@ class ApproveRegistrationView(LoginRequiredMixin, View):
     def post(self, request, pk, reg_pk):
         competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
         if not manages(request.user, competition):
-            raise PermissionDenied
+            raise refusal(request.user, competition)
         reg = get_object_or_404(CompetitionRegistration, pk=reg_pk, competition=competition)
         reg.is_approved = True
         reg.is_rejected = False
@@ -412,7 +412,7 @@ class RejectRegistrationView(LoginRequiredMixin, View):
     def post(self, request, pk, reg_pk):
         competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
         if not manages(request.user, competition):
-            raise PermissionDenied
+            raise refusal(request.user, competition)
         reg = get_object_or_404(CompetitionRegistration, pk=reg_pk, competition=competition)
         form = RejectRegistrationForm(request.POST)
         if not form.is_valid():  # a note longer than the column holds
@@ -429,7 +429,7 @@ class MarkPaidView(LoginRequiredMixin, View):
     def post(self, request, pk, reg_pk):
         competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
         if not manages(request.user, competition):
-            raise PermissionDenied
+            raise refusal(request.user, competition)
         reg = get_object_or_404(CompetitionRegistration, pk=reg_pk, competition=competition)
         reg.is_paid = True
         reg.save(update_fields=["is_paid"])
@@ -449,7 +449,7 @@ class EditRegistrationView(LoginRequiredMixin, View):
         elif can_self_edit(user, competition, reg):
             as_participant = True
         else:
-            raise PermissionDenied
+            raise refusal(user, competition)
         return competition, reg, as_participant
 
     def _build_form(self, competition, reg, as_participant, data=None):
@@ -489,7 +489,7 @@ class DeleteRegistrationView(LoginRequiredMixin, View):
         # Managers may delete any entry; a participant may cancel only their own, and only
         # while registration is still open (:func:`can_self_edit`).
         if not (manages(request.user, competition) or can_self_edit(request.user, competition, reg)):
-            raise PermissionDenied
+            raise refusal(request.user, competition)
         reg.delete()
         return redirect("registrations:participant_list", pk=pk)
 
@@ -500,7 +500,7 @@ class ManualAddRegistrationView(LoginRequiredMixin, View):
     def _get_competition(self, pk, user):
         competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
         if not manages(user, competition):
-            raise PermissionDenied
+            raise refusal(user, competition)
         if competition.registration_mode != competition.RegistrationMode.FREE:
             raise PermissionDenied
         return competition
@@ -632,7 +632,7 @@ class ExportParticipantsCSVView(LoginRequiredMixin, View):
     def get(self, request, pk):
         competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
         if not manages(request.user, competition):
-            raise PermissionDenied
+            raise refusal(request.user, competition)
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = f'attachment; filename="participants_{pk}.csv"'
         writer = csv.writer(response)
