@@ -12,10 +12,12 @@ from http import HTTPStatus
 
 from django.core.exceptions import ValidationError
 from django.db.models import Field
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from ninja import File, Router, Schema, Status
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
+from pydantic import AwareDatetime
 
 from accounts import roles
 from api.auth import ApiTokenAuth, OptionalApiTokenAuth
@@ -72,6 +74,8 @@ class NewsArticleIn(Schema):
     intro: LocalizedStr = LocalizedStr()
     body: LocalizedStr = LocalizedStr()
     is_hidden: bool = False
+    # with its offset; now, if left out. One ahead keeps the article to its author and the admins until then
+    published_at: AwareDatetime | None = None
 
 
 class NewsArticlePatchIn(Schema):
@@ -79,6 +83,7 @@ class NewsArticlePatchIn(Schema):
     intro: LocalizedStr | None = None
     body: LocalizedStr | None = None
     is_hidden: bool | None = None
+    published_at: AwareDatetime | None = None
 
 
 class KnowledgeArticleOut(Schema):
@@ -359,14 +364,15 @@ def _apply_news_localized(article: NewsArticle, field: str, value: LocalizedStr)
 @news_router.get("/", response=list[NewsArticleOut], auth=optional_auth, summary="List news articles")
 def list_news(request):
     user = request.auth
-    return list(visible(NewsArticle.objects, can_manage=roles.at_least(user, roles.MANAGE_NEWS)))
+    return list(visible(NewsArticle.objects, can_manage=roles.at_least(user, roles.MANAGE_NEWS), reader=user))
 
 
 @news_router.get("/{pk}", response=NewsArticleOut, auth=optional_auth, summary="Get news article")
 def get_news(request, pk: int):
     user = request.auth
-    article = _get_news_article_or_404(pk)
-    if article.is_hidden and not roles.at_least(user, roles.MANAGE_NEWS):
+    shown = visible(NewsArticle.objects, can_manage=roles.at_least(user, roles.MANAGE_NEWS), reader=user)
+    article = shown.filter(pk=pk).first()
+    if article is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
     return article
 
@@ -387,7 +393,9 @@ def create_news_article(request, payload: NewsArticleIn):
     for raw in (payload.body.ru, payload.body.kk, payload.body.en):
         _validate_body_length(raw)
 
-    article = NewsArticle(published_by=user, is_hidden=payload.is_hidden)
+    article = NewsArticle(
+        published_by=user, is_hidden=payload.is_hidden, published_at=payload.published_at or timezone.now()
+    )
     for field, value in (("title", payload.title), ("intro", payload.intro), ("body", payload.body)):
         _apply_news_localized(article, field, value)
     article.save()
@@ -413,9 +421,10 @@ def update_news_article(request, pk: int, payload: NewsArticlePatchIn):
         if field in data and getattr(payload, field) is not None:
             _apply_news_localized(article, field, getattr(payload, field))
             written += [field, *(f"{field}_{lang}" for lang in _LOCALE_VALUES)]
-    if payload.is_hidden is not None:
-        article.is_hidden = payload.is_hidden
-        written.append("is_hidden")
+    for field in ("is_hidden", "published_at"):
+        if getattr(payload, field) is not None:
+            setattr(article, field, getattr(payload, field))
+            written.append(field)
     # Only what was sent: a whole row saved would write back the cover it loaded over one sent meanwhile, and the
     # file of that one would go (FR-ART-004).
     article.save(update_fields=written)
