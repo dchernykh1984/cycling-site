@@ -2983,8 +2983,8 @@ def test_an_organizer_s_race_becomes_an_event_with_its_registration_track_start_
     expect(picture).to_be_visible()
     assert picture.evaluate("img => [img.complete, img.naturalWidth, img.naturalHeight]") == [True, 1200, 630]
     # saved: the event holds the race, and the route's track draws its map
-    # pressed from the keyboard: a tap on an iPhone that lands while the page still scrolls is lost, and the
-    # form never goes (seen on CI)
+    # pressed from the keyboard: a tap on an iPhone that landed while the page still scrolled was lost, and the
+    # form never went (seen on CI), until pages jumped
     page.get_by_role("button", name="Save", exact=True).press("Enter")
     try:
         page.wait_for_url(lambda url: "/calendar/submit/" not in url, timeout=30_000)
