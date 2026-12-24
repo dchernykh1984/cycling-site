@@ -8476,3 +8476,7 @@ msgstr "Название"
 #: knowledge/models.py
 msgid "Already reviewed: %(status)s."
 msgstr "Уже рассмотрено: %(status)s."
+
+#: calendar_app/forms.py calendar_app/templates/calendar_app/repeat.html
+msgid "Start time"
+msgstr "Время старта"
