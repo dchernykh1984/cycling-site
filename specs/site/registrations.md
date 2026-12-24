@@ -190,7 +190,8 @@ list groups riders by category with start numbers; the timing apps fetch the sam
   folded on the page for several, the API -- and says when no open category takes the person's
   gender and birth (issue #439). An event without categories takes no entries, on the page and by the API,
   and says so (the maintainer, 2026-12-24); registration switched on in the event's form begins with a category that
-  takes anybody, "Everyone" in the page's language, its cross beside it.
+  takes anybody, "Everyone" in the page's language, its cross beside it. Only the organizer's manual add may leave an
+  entry without a category: it stands under "No category" until the organizer gives it one (the maintainer, 2026-12-24).
 
 ## Key Entities
 
