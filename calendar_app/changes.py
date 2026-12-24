@@ -155,7 +155,9 @@ def waiting():
 def awaiting_review(user) -> list:
     """The waiting changes ``user`` can act on, by the rules of ``visibility.awaiting_review`` for new events."""
     changes = [
-        change for change in waiting().select_related("competition__location") if moderates(user, change.competition)
+        change
+        for change in waiting().select_related("submitted_by", "competition__location")
+        if moderates(user, change.competition)
     ]
     if not changes or roles.at_least(user, roles.APPROVE_PLACES):
         return changes

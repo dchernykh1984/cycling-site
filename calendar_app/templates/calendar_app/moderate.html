@@ -172,7 +172,7 @@ admin edits, deletes, comments, or dismisses the report. Only admins+ get this s
           {% comment %}Depth and the chain above it: "Almaty" is a very different decision as a region
           than as a venue, and the reject below does something different for each.{% endcomment %}
           <span class="badge text-bg-light">{{ loc.get_level_label }}</span>
-          {% if loc.ancestor_label %}<div class="small text-muted">{{ loc.ancestor_label }}</div>{% endif %}
+          {% if loc.above %}<div class="small text-muted">{{ loc.above }}</div>{% endif %}
         </td>
         <td class="small text-muted">{{ loc.proposal.submitted_by.email|default:"—" }}</td>
         <td class="text-end">

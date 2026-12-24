@@ -1,4 +1,5 @@
 import threading
+from collections.abc import Iterable
 from enum import IntEnum
 from typing import ClassVar
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -402,11 +403,6 @@ class Location(MP_Node, index.Indexed):
         """The node's level as a word, for a moderator deciding what a proposal actually is."""
         return gettext(self._LEVEL_LABELS.get(self.depth, gettext_noop("Location")))
 
-    @property
-    def ancestor_label(self) -> str:
-        """The chain above this node, so a proposed "Almaty" can be told apart from another one."""
-        return ", ".join(node.name for node in self.get_ancestors())
-
     def _approve_system_fallback(self) -> None:
         """Approve the city's catch-all venue alongside the city itself.
 
@@ -645,6 +641,15 @@ def nearest_visible_ancestor_with_coords(loc, by_path):
             return anc
         path = path[:-step]
     return None
+
+
+def places_above(places: Iterable[Location]) -> dict[str, list[Location]]:
+    """The places above each of ``places``, by its path, from the country down; all read in one query."""
+    step = Location.steplen
+    paths = {place.path for place in places}
+    parts = {path: [path[:end] for end in range(step, len(path), step)] for path in paths}
+    above = {node.path: node for node in Location.objects.filter(path__in={part for p in paths for part in parts[p]})}
+    return {path: [above[part] for part in parts[path] if part in above] for path in paths}
 
 
 def timezone_of(loc) -> ZoneInfo:
