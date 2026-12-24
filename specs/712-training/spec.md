@@ -344,6 +344,7 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-051**: Training draws the weight log as a chart, from the release on; nothing older is invented. A member
   with no entry is asked to confirm their weight -- one press logs the ride's kept value; with no kept value (the ride
   never saved one, so only its default would show) the member types it -- and W/kg starts from the first entry.
+  Their mentor types and deletes entries there too (the maintainer, 2026-12-24); the press to confirm is the member's.
 
 ### Rides from services
 
