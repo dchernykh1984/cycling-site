@@ -108,6 +108,24 @@ def test_failed_reload_keeps_the_shown_results_and_tries_again(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_results_taken_back_are_said_to_be_gone_until_they_come_again(page: Page, live_server, approved_competition):
+    protocol = _live_protocol(approved_competition)
+    frame = _open(page, live_server, protocol)
+    expect(frame.get_by_text("Version A")).to_be_visible()
+    number = protocol.pk
+    protocol.delete()
+    with override("ru"):
+        gone = gettext("These results are no longer on the site.")
+    expect(page.get_by_role("alert").filter(visible=True)).to_have_text(gone)
+    expect(page.locator("#live-banner")).to_be_hidden()
+
+    _publish(Protocol(pk=number, competition=approved_competition, protocol_type="absolute"), "Version B", is_live=True)
+    expect(frame.get_by_text("Version B")).to_be_visible(timeout=10_000)
+    expect(page.get_by_text(gone)).to_be_hidden()
+    expect(page.locator("#live-banner")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_live_ends_on_the_content_received_not_on_the_hint(page: Page, live_server, approved_competition):
     protocol = _live_protocol(approved_competition)
     frame = _open(page, live_server, protocol)

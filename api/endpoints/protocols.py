@@ -23,7 +23,15 @@ from protocols import access, sections
 from protocols.document import DocumentError
 from protocols.document import parse as parse_document
 from protocols.forms import SectionNamesForm
-from protocols.models import PROTOCOL_DIR, VERSION_DIR, VERSIONS_KEPT, Protocol, ProtocolSection, ProtocolVersion
+from protocols.models import (
+    PROTOCOL_DIR,
+    VERSION_DIR,
+    VERSIONS_KEPT,
+    Protocol,
+    ProtocolAddress,
+    ProtocolSection,
+    ProtocolVersion,
+)
 from protocols.views import content_security_policy, protocol_state
 
 router = Router(tags=["protocols"])
@@ -158,11 +166,12 @@ def _replace_protocol(
             Competition.objects.select_for_update().get(pk=competition.pk)
             # Checked under the event's lock, which deleting a section takes too.
             _check_section_exists(competition, section)
-            protocol = (
-                Protocol.objects.select_for_update()
-                .filter(competition=competition, section=section, protocol_type=protocol_type)
-                .first()
-            ) or Protocol(competition=competition, section=section, protocol_type=protocol_type)
+            place = {"competition": competition, "section": section, "protocol_type": protocol_type}
+            protocol = Protocol.objects.select_for_update().filter(**place).first()
+            if protocol is None:  # one taken back before comes to the address it had
+                protocol = Protocol(
+                    pk=ProtocolAddress.objects.filter(**place).values_list("number", flat=True).first(), **place
+                )
             displaced = [protocol.html_file.name] if protocol.html_file else []
             protocol.html_file = main_name
             for field, value in fields.items():
@@ -321,13 +330,11 @@ def delete_protocol(
     with transaction.atomic():
         Competition.objects.select_for_update().get(pk=competition.pk)
         _check_section_exists(competition, section)
-        protocol = (
-            Protocol.objects.select_for_update()
-            .filter(competition=competition, section=section, protocol_type=protocol_type)
-            .first()
-        )
+        place = {"competition": competition, "section": section, "protocol_type": protocol_type}
+        protocol = Protocol.objects.select_for_update().filter(**place).first()
         if protocol is None:
             return {"deleted": False}
+        ProtocolAddress.objects.update_or_create(**place, defaults={"number": protocol.pk})
         # Remove the stored files (rows cascade) once the rows are gone, so nothing is orphaned on disk.
         files = [v.html_file.name for v in protocol.versions.all() if v.html_file]
         if protocol.html_file:

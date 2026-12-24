@@ -57,6 +57,24 @@ class Protocol(models.Model):
         return f"{self.competition} - {self.section} - {self.protocol_type}"
 
 
+class ProtocolAddress(models.Model):
+    """The number a protocol had when the timing software took it back: sent again, it has the same address, so
+    the links already shared and the pages still open come back to life (the maintainer, 2026-12-24)."""
+
+    objects: ClassVar[models.Manager[ProtocolAddress]]
+
+    competition = models.ForeignKey(Competition, on_delete=models.CASCADE, related_name="+")
+    section = models.PositiveIntegerField()
+    protocol_type = models.CharField(max_length=20, choices=Protocol.ProtocolType.choices)
+    number = models.BigIntegerField()
+
+    class Meta:
+        unique_together: ClassVar[list] = [("competition", "section", "protocol_type")]
+
+    def __str__(self) -> str:
+        return f"{self.competition} - {self.section} - {self.protocol_type}: {self.number}"
+
+
 class ProtocolSection(models.Model):
     """A section of an event's protocols with a name of its own, in every language (issue #452).
 

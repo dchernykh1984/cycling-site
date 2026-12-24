@@ -8866,3 +8866,7 @@ msgstr[2] "Отвязать этот альбом? Его фото пропад�
 #: event_photos/templates/event_photos/manage.html
 msgid "Disconnect this album? Its photos leave the site."
 msgstr "Отвязать этот альбом? Его фото пропадут с сайта."
+
+#: protocols/templates/protocols/detail.html
+msgid "These results are no longer on the site."
+msgstr "Этих результатов на сайте больше нет."

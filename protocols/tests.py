@@ -247,6 +247,18 @@ class DeleteProtocolTest(TestCase):
         self.assertEqual(Protocol.objects.count(), 0)
         self.assertEqual(ProtocolVersion.objects.count(), 0)
 
+    def test_a_protocol_sent_again_has_the_address_it_had(self):
+        for kind in ("absolute", "group"):
+            self._upload(kind)
+        before = dict(Protocol.objects.values_list("protocol_type", "pk"))
+        for _ in range(2):  # taken back twice in a race day
+            self._delete(protocol_type="absolute")
+            self.assertEqual(self.client.get(f"/ru/protocols/{before['absolute']}/").status_code, 404)
+            self._upload("absolute")
+            self.assertEqual(dict(Protocol.objects.values_list("protocol_type", "pk")), before)
+            self.assertEqual(self.client.get(f"/ru/protocols/{before['absolute']}/").status_code, 200)
+        self.assertEqual(Protocol.objects.get(pk=before["absolute"]).versions.count(), 1)
+
     def test_delete_missing_protocol_returns_false(self):
         resp = self._delete(protocol_type="group")
         self.assertEqual(resp.status_code, 200)
