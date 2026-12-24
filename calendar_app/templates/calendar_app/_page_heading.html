@@ -7,7 +7,9 @@ text of the h1.{% endcomment %}
   /* The share button at the right end of the heading's row: it stands in one place on every tab,
      whatever the heading's length ("Calendar", "Events", a city's list). */
   .calendar-heading { flex: 1 1 auto; min-width: 0; }
-  .calendar-heading .share-btn { margin-left: auto; }
+  /* In a phone's own large letters one word may be wider than the row: it breaks, the buttons stay. */
+  .calendar-heading h1 { min-width: 0; overflow-wrap: break-word; }
+  .calendar-heading .share-btn { flex-shrink: 0; margin-left: auto; }
   /* Every header button answers a tap across 44px (2.75rem) in each direction, centred on it,
      whatever its drawn size; the rows sit far enough apart that two zones never overlap. */
   .calendar-header .btn { position: relative; }
@@ -81,7 +83,9 @@ text of the h1.{% endcomment %}
   function size() {
     var tabs = document.querySelector('.calendar-header .view-switcher');
     if (tabs && tabs.offsetHeight) {
-      row.closest('.calendar-header').style.setProperty('--calendar-icon-size', tabs.offsetHeight + 'px');
+      // One row of them: a phone's own large letters may have sent the last one on to a second.
+      var rows = tabs.lastElementChild.offsetTop - tabs.firstElementChild.offsetTop;
+      row.closest('.calendar-header').style.setProperty('--calendar-icon-size', tabs.offsetHeight - rows + 'px');
     }
     centre();
   }

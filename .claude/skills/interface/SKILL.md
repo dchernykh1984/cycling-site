@@ -122,6 +122,9 @@ One page for every device, no separate version for phones or tablets.
       type scales. The floor is for type made smaller to fit, not for labels a skin sets small on
       purpose.
     - At 320px a label only must not be cut off or spill over its frame.
+    - A phone set to large letters makes a page's letters up to twice as large in a chat's built-in
+      browser (Android's web view; Chrome leaves them alone): a row then wraps and a long word breaks,
+      nothing stands past the screen (`test_large_letters_push_nothing_past_the_screen`).
     - Why: a word cut off shows only in the language nobody checked; a row folded in two reads as
       a grid.
     - Example: "Today tomorrow" in two lines inside its button, in all three languages.

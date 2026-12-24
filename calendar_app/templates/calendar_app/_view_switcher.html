@@ -18,7 +18,7 @@ open the calendar's own list of days, under the List tab. A link without it open
     color: var(--bs-body-bg) !important;
   }
 </style>
-<div class="btn-group btn-group-sm view-switcher" role="group" aria-label="{% trans 'View' %}">
+<div class="btn-group btn-group-sm flex-wrap view-switcher" role="group" aria-label="{% trans 'View' %}">
   <a href="{% url 'calendar' %}{% if active_view != 'calendar' %}#grid{% endif %}" id="view-link-calendar"
      class="btn btn-outline-secondary{% if active_view == 'calendar' %} active{% endif %}"
      {% if active_view == 'calendar' %}aria-current="page"{% endif %}>{% trans "Calendar" %}</a>

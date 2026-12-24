@@ -201,7 +201,7 @@
     {# One menu however many services the deployment offers (#335). #}
     {% if map_links %}
     <div class="dropdown map-links mb-4" id="map-links">
-      <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="map-links-toggle"
+      <button class="btn btn-outline-secondary btn-sm dropdown-toggle text-wrap" type="button" id="map-links-toggle"
               data-bs-toggle="dropdown" aria-expanded="false">{% trans "Link to the start point" %}</button>
       <ul class="dropdown-menu" aria-labelledby="map-links-toggle">
         {% for link in map_links %}<li><a class="dropdown-item" href="{{ link.url }}" target="_blank"
