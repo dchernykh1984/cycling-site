@@ -13,10 +13,21 @@ from event_photos.models import IssuedBib
 from protocols.models import GroupTimesUpload, StartListUpload
 from registrations.models import RegistrationCategory
 from tests.test_tracking_crossings import LINE_LAT, LON, OTHER_PHONE, PHONE, TrackedRiderCase, _piece
-from tracking import analysis, recount, signals
+from tracking import analysis, recount, signals, streams
 from tracking.analysis import _line_moment, stays_step
 from tracking.crossings import Point
-from tracking.models import EventTracking, Gate, GateKind, Piece, PieceState, SourceKind, Track, TrackSource
+from tracking.models import (
+    Crossing,
+    EventTracking,
+    Gate,
+    GateKind,
+    GroupStart,
+    Piece,
+    PieceState,
+    SourceKind,
+    Track,
+    TrackSource,
+)
 from tracking.pieces import FLAG_AFTER_BREAK
 
 
@@ -95,6 +106,24 @@ class AnalysisTest(TrackedRiderCase):
         self.assertIsNotNone(track.finished_at)  # one lap: the first crossing after the start
         self.assertEqual(track.shown_to, track.finished_at)
         self.assertIsNotNone(track.analysed_to)
+
+    def test_riders_waiting_inside_a_start_circle_start_as_they_leave_it(self):
+        # the app switched on at the start, inside the circle that is the finish as well: read as ways in alone, the
+        # group's start was the return after the first lap (the maintainer, 2026-12-24)
+        Gate.objects.exclude(pk=self.start.pk).delete()
+        Gate.objects.filter(pk=self.start.pk).update(point=0, starts_groups=True)
+        inside, away = LINE_LAT - 2000, LINE_LAT + 3000
+        rows = [(-600, inside, 0), (-500, inside, 0), (-490, away, 0), (-200, away, 0), (-190, inside, 0)]
+        self._send(_piece(1, rows))
+        for _ in range(3):  # the starts written, then the rider's finish by them
+            recount.run_once()
+        left, entered = Crossing.objects.order_by("at")
+        self.assertEqual((left.forward, entered.forward), (False, True))
+        self.assertTrue(left.counted and entered.counted)
+        self.assertEqual(GroupStart.objects.get().at, left.at)
+        self.assertEqual(Track.objects.get().finished_at, entered.at)  # one lap, there and back
+        IssuedBib.objects.create(competition=self.comp, registration=Track.objects.get().registration, bib="7")
+        self.assertEqual(len(streams.lines(self.tracking, 0)), 1)  # the lap alone: a way out times no point
 
     def _stages(self):
         EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=True)

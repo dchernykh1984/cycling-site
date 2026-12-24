@@ -296,9 +296,8 @@ def _finish_ahead(track: Track, gates: list[Gate], newest: Newest) -> datetime.d
     chain += sorted((crossings.Point.brief(p) for p in track.ahead), key=lambda p: p.t)
     opened = _ms(track.shown_from) if track.shown_from is not None else None
     for first, second in itertools.pairwise(chain):
-        for gate in finishes:
-            crossed = crossings.found(gate, first, second)
-            if crossed is None or crossings.point_of(gate, crossed.forward) != FINISH_POINT:
+        for gate, crossed in ((g, c) for g in finishes for c in crossings.found(g, first, second)):
+            if crossings.point_of(gate, crossed.forward) != FINISH_POINT:
                 continue
             at = int(first.t + crossed.fraction * (second.t - first.t))
             if gate.is_start and opened is not None and at - opened <= gate.pause_s * 1000:

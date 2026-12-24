@@ -381,7 +381,8 @@ does not.
 **Crossings**
 
 - **FR-023**: The site MUST find each crossing's moment between the two positions either side of a line, and
-  for a circle at the first position within it; two positions with a break between them make no crossing.
+  for a circle where it is entered -- a circle its groups start at, where it is left, for their start (the
+  maintainer, 2026-12-24) --; two positions with a break between them make no crossing.
 - **FR-024**: Crossings MUST be written into the event's timing streams as a timing device of their own, in the
   timing programs' format -- the finish gate as the finish line, the others as control points, a start gate's
   group starts as group starts -- only while the event has its upload token, which never leaves the site.

@@ -154,7 +154,9 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
 2. **Given** a piece held, **Then** in its own transaction the crossings of the gates serving the rider are found
    between positions that follow each other in one phone -- inside the piece and across its seams with that phone's
    held pieces of the numbers before and after, never across a break or a hole --, at moments inside the event's days
-   and margin, whatever order the pieces came in. A rider's crossings of one gate's timing point within its pause are
+   and margin, whatever order the pieces came in. A circle is passed as it is entered; where its groups start, the
+   start is the way out of it -- the riders wait for it inside -- and the way in its timing point, a finish or a
+   control point (the maintainer, 2026-12-24). A rider's crossings of one gate's timing point within its pause are
    one passing, of which the first phone's earliest counts -- a line passed either way as two points has each point's
    passings apart --; the timing points whose counted crossings changed are marked.
 3. **Given** a marked point, **Then** a background thread (`tracking.recount`, every `TRACKING_ROUND_EVERY_S`) writes

@@ -50,6 +50,20 @@ def test_a_circle_is_crossed_where_the_step_enters_it():
     assert geometry.circle(centre, 50, (42.999, 76.001), (43.001, 76.001)) is None  # passing beside it
 
 
+def test_a_circle_is_left_where_the_step_comes_out_of_it():
+    centre = (43.0, 76.0)
+    left = geometry.circle_left(centre, 50, (43.0, 76.0), (43.001, 76.0))
+    assert left is not None and not left.forward
+    assert left.fraction == pytest.approx(0.45, abs=0.01)  # 111 m north of the centre, the edge 50 m out
+    assert geometry.circle_left(centre, 50, (42.999, 76.0), centre) is None  # coming in
+    assert geometry.circle_left(centre, 50, (42.999, 76.001), (43.001, 76.001)) is None  # passing beside it
+    # through it in one step: in, then out
+    through = (43.001, 76.0), (42.999, 76.0)
+    entered, left = geometry.circle(centre, 50, *through), geometry.circle_left(centre, 50, *through)
+    assert entered is not None and left is not None
+    assert entered.fraction < 0.5 < left.fraction
+
+
 def test_a_gate_across_the_antimeridian_is_metres_wide_not_the_whole_earth():
     """A finish line from 179.999 E to 179.999 W: a step across it crosses it once, and one beside it does not."""
     a, b = (65.0, 179.999), (65.0, -179.999)
