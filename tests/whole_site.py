@@ -19,7 +19,7 @@ from assistant.models import Conversation
 from calendar_app.models import Competition, CompetitionChange, Discipline, DisciplineCategory, EventType
 from event_photos.models import BibObservation, DeclaredBib, ExternalAlbum, IndexedPhoto, IssuedBib
 from gallery.models import Album, Photo
-from home.models import HomeCard, Partner
+from home.models import HomeCard, HomePage, Partner
 from knowledge.models import DraftSubmission, KnowledgeArticle
 from locations.models import Location
 from news.models import NewsArticle
@@ -44,8 +44,10 @@ class World:
     """An owner, who sees every page, and a rider; one event with all an event can have; ``grow`` adds rows to every
     list of the site."""
 
-    def __init__(self) -> None:
+    def __init__(self, language: str = "ru") -> None:
+        self.language = language  # of what belongs to one language, an article
         self._number = itertools.count(1)
+        HomePage.objects.update(title="Zq home", draft_title="Zq home")
         self.owner = self.person(User.Role.OWNER)
         self.rider = self.person(User.Role.PARTICIPANT)
         self.region = Location.add_root(**in_languages("name", "Zq land")).add_child(**in_languages("name", "Zq side"))
@@ -58,7 +60,7 @@ class World:
             competition=self.event, folder_url="https://www.dropbox.com/scl/fo/a/b?rlkey=c", imported_at=timezone.now()
         )
         self.news = self._news()
-        self.article = KnowledgeArticle.objects.create(**self._article(), locale="ru")
+        self.article = KnowledgeArticle.objects.create(**self._article(), locale=language)
         self.mine = make_registration(self.event, user=self.rider, category=self.group, last_name="Zq", first_name="Me")
         self.bib = DeclaredBib.objects.create(competition=self.event, bib="9001", user=self.rider)
         self.closed = self.make_event(invite_only=True)
@@ -168,7 +170,7 @@ class World:
         for kind in ("knowledge_article", "news"):
             for by in (author, self.rider):
                 DraftSubmission.objects.create(
-                    author=by, submission_type=kind, locale="ru", title=self.word(), body=f"<p>{word}</p>"
+                    author=by, submission_type=kind, locale=self.language, title=self.word(), body=f"<p>{word}</p>"
                 )
         self._news()
         for locale in ("ru", "kk", "en"):
