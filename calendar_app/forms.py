@@ -224,12 +224,12 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
         widget=forms.NumberInput(attrs={"class": "form-control form-control-sm", "step": "any", "id": "new-venue-lng"}),
     )
     date_start = forms.DateField(
-        label=_("Date start"),
+        label=_("Start date"),
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}, format="%Y-%m-%d"),
     )
     date_end = forms.DateField(
         required=False,
-        label=_("Date end"),
+        label=_("End date"),
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}, format="%Y-%m-%d"),
     )
     url_announcement = _url_field()
@@ -856,7 +856,7 @@ class RepeatDayForm(forms.Form):
     (#614), both filled in -- the time left empty, the original's start stays."""
 
     date_start = forms.DateField(
-        label=_("Date start"),
+        label=_("Start date"),
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}, format="%Y-%m-%d"),
     )
     start_time = forms.TimeField(

@@ -718,11 +718,11 @@ msgid "Disciplines"
 msgstr "Дисциплины"
 
 #: calendar_app/forms.py:113
-msgid "Date start"
+msgid "Start date"
 msgstr "Дата начала"
 
 #: calendar_app/forms.py:118
-msgid "Date end"
+msgid "End date"
 msgstr "Дата окончания"
 
 #: calendar_app/forms.py:147

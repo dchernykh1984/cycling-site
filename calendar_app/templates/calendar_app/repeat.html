@@ -30,7 +30,7 @@ script; the full form, filled in as the card would publish it, is a link away fo
             {% if place %}<div class="small text-muted">{{ place }}</div>{% endif %}
           </div>
         </div>
-        <label class="form-label fw-semibold" for="{{ form.date_start.id_for_label }}">{% trans "Date start" %}</label>
+        <label class="form-label fw-semibold" for="{{ form.date_start.id_for_label }}">{% trans "Start date" %}</label>
         {{ form.date_start }}
         {% if form.date_start.errors %}<div class="text-danger small mt-1">{% for e in form.date_start.errors %}{{ e }}{% endfor %}</div>{% endif %}
         {% if end %}<div class="form-text">{% blocktrans with day=end|date:"j E" %}Until {{ day }}: the event keeps its length.{% endblocktrans %}</div>{% endif %}

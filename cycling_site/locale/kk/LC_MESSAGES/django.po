@@ -721,11 +721,11 @@ msgid "Disciplines"
 msgstr "Пәндер"
 
 #: calendar_app/forms.py:113
-msgid "Date start"
+msgid "Start date"
 msgstr "Басталу күні"
 
 #: calendar_app/forms.py:118
-msgid "Date end"
+msgid "End date"
 msgstr "Аяқталу күні"
 
 #: calendar_app/forms.py:147
