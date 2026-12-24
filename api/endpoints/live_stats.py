@@ -76,6 +76,17 @@ def _validate_stats(request, stats: dict[str, dict[str, str]]) -> None:
                 raise HttpError(HTTPStatus.BAD_REQUEST, f"A value is too long (max {_MAX_VALUE_LEN} characters)")
 
 
+def _bib_of(bib: str, stats: dict) -> str | None:
+    """The competitor ``bib`` names: the very bib first, else the one the same but for spaces and leading zeros -- a
+    phone's keyboard adds a space after the number typed into the watch field's settings, which then showed "--"."""
+
+    def bare(text: str) -> str:
+        text = text.strip()
+        return text.lstrip("0") or text[-1:]  # a bib of zeros alone is a zero, not a blank
+
+    return bib if bib in stats else next((held for held in stats if bare(held) == bare(bib)), None)
+
+
 # -- Endpoints -------------------------------------------------------------
 
 
@@ -103,7 +114,7 @@ def get_live_stats(request, competition_id: int, bib: str):
         live = competition.live_stats
     except CompetitionLiveStats.DoesNotExist:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found") from None
-    bib_stats = live.data.get(bib)
-    if bib_stats is None:
+    found = _bib_of(bib, live.data)
+    if found is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
-    return {"competition_id": competition.pk, "bib": bib, "stats": bib_stats, "updated_at": live.updated_at}
+    return {"competition_id": competition.pk, "bib": found, "stats": live.data[found], "updated_at": live.updated_at}
