@@ -82,7 +82,9 @@ class WhatAnEntryWaitsForTests(TestCase):
 
 
 class ProfileAskedForTests(TestCase):
-    """A profile without a gender and a birth is asked for only where the entry needs them, with a comma between."""
+    """What a profile without a gender and a birth lacks is named with a comma between: needed where the event takes
+    the member alone, only asked for in one open to anyone -- filled in, it fills in the next entry (the maintainer,
+    2026-12-24)."""
 
     def _page(self, **event):
         category = event.pop("category", False)
@@ -96,8 +98,10 @@ class ProfileAskedForTests(TestCase):
     def setUp(self):
         self.rider = make_user("profile_rider", first_name="Pavel", last_name="Orlov")
 
-    def test_an_event_open_to_anyone_does_not_ask_for_it(self):
-        self.assertNotContains(self._page(), "Please complete your profile to register:")
+    def test_an_event_open_to_anyone_asks_for_it_and_takes_the_entry_without(self):
+        page = self._page()
+        self.assertContains(page, "Please complete your profile to register: gender, date of birth.")
+        self.assertNotContains(page, "disabled>")
 
     def test_one_that_takes_the_member_alone_names_what_is_missing(self):
         page = self._page(registration_mode="self_only")

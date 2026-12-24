@@ -161,8 +161,9 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
             {
                 "competition": competition,
                 "form": form,
-                # what the profile must hold before an event that takes one's own data alone can be entered
-                "profile_incomplete": ", ".join(lacking),
+                # what the profile lacks: an event that takes one's own data alone is not entered without it, one open
+                # to anyone only asks for it -- the next entry is then filled in from the profile
+                "profile_incomplete": ", ".join(lacking or details),
                 # the category's own words where it alone is waited for; without a name the line above names everything
                 "missing": ", ".join(details) if by_profile and has_categories and lacking == details else "",
                 "has_categories": has_categories,
