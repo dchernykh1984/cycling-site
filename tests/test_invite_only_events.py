@@ -179,6 +179,23 @@ class RegisteredRidersTests(_Cast):
         self.as_(self.invitee)
         self.assertNotIn("Public race", self.client.get(reverse("calendar_list")).content.decode())
 
+    def test_the_mentor_of_an_entered_member_opens_the_event_and_what_hangs_off_it(self):
+        # their cabinet listed the member's entry, and its link was a "not found" (the maintainer, 2026-12-24)
+        from accounts.models import ManagedMember
+
+        self._register(self.stranger)
+        self._go_private()
+        coach, asked = _user("coach", User.Role.PARTICIPANT), _user("asked", User.Role.PARTICIPANT)
+        ManagedMember.objects.create(manager=coach, member=self.stranger, accepted_at=timezone.now())
+        ManagedMember.objects.create(manager=asked, member=self.stranger)  # not accepted yet
+        for mentor, opens in ((coach, 200), (asked, 404)):
+            self.as_(mentor)
+            for page in ("competition_detail", "registrations:participant_list", "event_photos:event"):
+                with self.subTest(mentor=mentor.username, page=page):
+                    self.assertEqual(self.client.get(reverse(page, args=[self.public.pk])).status_code, opens)
+            listed = self.client.get(reverse("calendar_list")).content.decode()
+            self.assertEqual("Public race" in listed, opens == 200)
+
     def test_a_rejected_registration_lets_nobody_in(self):
         self._register(self.stranger, is_rejected=True)
         self._go_private()

@@ -476,10 +476,11 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   before sending, counted as the server counts them (`calendar_app/_files_room.html`, `_files_together.html`;
   the maintainer, 2026-12-02). An organizer's and above have neither cap
   (`roles.EVENT_FILES_UNCAPPED`, the maintainer, 2026-12-02).
-- **FR-EVT-004**: Who sees a published event: everybody, unless it is hidden (managers on its page,
-  admins in listings) or invite-only (managers, invitees, registered riders whose entry is not
-  rejected, and the member whose person without an account has such an entry -- who may have taken the
-  person over from the one who entered them).
+- **FR-EVT-004**: Who sees a published event: everybody, unless it is hidden (managers and its author,
+  told that an administrator hid it, on its page, admins in listings) or invite-only (managers, invitees,
+  registered riders whose entry is not rejected, and the mentor of a person with such an entry: the
+  member who added them without an account -- who may have taken the person over from the one who
+  entered them --, or the one who manages their account; the maintainer, 2026-12-24).
 - **FR-EVT-005**: Rich descriptions are sanitised on save and in the admin; translations do not leak
   across locales on save.
 - **FR-EVT-006**: Redirects after moderation follow only a safe `next`, never downgrading https.
