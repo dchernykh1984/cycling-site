@@ -348,7 +348,7 @@
       <div class="collapse mt-2" id="report-box">
         <form method="post" action="{% url 'competition_report' competition.pk %}" style="max-width: 32rem;">
           {% csrf_token %}
-          <label class="form-label small">{% trans "Tell the moderators what looks wrong (optional)" %}</label>
+          <label class="form-label small" for="{{ report_form.reason.id_for_label }}">{% trans "Tell the moderators what looks wrong (optional)" %}</label>
           {{ report_form.reason }}
           <button type="submit" class="btn btn-danger btn-sm mt-2">{% trans "Send report" %}</button>
         </form>
@@ -476,7 +476,7 @@
       <form method="post" action="{% url 'competition_reject' competition.pk %}" style="max-width: 32rem;">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <label class="form-label small">{% trans "Rejection reason" %}{% if reject_form.rejection_reason.field.required %} *{% endif %}</label>
+        <label class="form-label small" for="{{ reject_form.rejection_reason.id_for_label }}">{% trans "Rejection reason" %}{% if reject_form.rejection_reason.field.required %} *{% endif %}</label>
         {{ reject_form.rejection_reason }}
         <button type="submit" class="btn btn-danger btn-sm mt-2">{% trans "Confirm rejection" %}</button>
       </form>

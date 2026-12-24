@@ -62,8 +62,9 @@
       <form method="post" action="{% url 'competition_reject' comp.pk %}">
         {% csrf_token %}
         <div class="mb-2">
-          <label class="form-label small">{% trans "Rejection reason" %}{% if reject_form.rejection_reason.field.required %} *{% endif %}</label>
-          {{ reject_form.rejection_reason }}
+          {# the field inside its label: every event of the page has this form, and an id would name the first one's #}
+          <label class="form-label small w-100 mb-0"><span class="d-block mb-2">{% trans "Rejection reason" %}{% if reject_form.rejection_reason.field.required %} *{% endif %}</span>
+            {{ reject_form.rejection_reason }}</label>
         </div>
         <button type="submit" class="btn btn-danger btn-sm">{% trans "Confirm rejection" %}</button>
       </form>

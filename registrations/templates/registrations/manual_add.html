@@ -9,6 +9,7 @@
 
 <nav aria-label="breadcrumb" class="mb-3">
   <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'competition_detail' competition.pk %}">{{ competition.title }}</a></li>
     <li class="breadcrumb-item"><a href="{% url 'registrations:participant_list' competition.pk %}">{% trans "Participants" %}</a></li>
     <li class="breadcrumb-item active">{% trans "Manual add" %}</li>
   </ol>
@@ -23,7 +24,7 @@
 
 {% for field in form %}
 <div class="mb-3{% if relay_enabled and field.name in 'first_name,last_name,birth_year,birth_date,city' %} d-none{% endif %}">
-  <label class="form-label">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+  <label class="form-label"{% if field.id_for_label %} for="{{ field.id_for_label }}"{% endif %}>{{ field.label }}{% if field.field.required %} *{% endif %}</label>
   {{ field }}
   {% for e in field.errors %}<div class="text-danger small" data-error-for="{{ field.html_name }}">{{ e }}</div>{% endfor %}
 </div>
