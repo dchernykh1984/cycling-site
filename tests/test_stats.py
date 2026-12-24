@@ -162,6 +162,10 @@ class PageCountingTests(TestCase):
         self.assertEqual(_tallies(Tally.Dimension.VIEWS), {Tally.Audience.BOTS: 1})
         self.assertEqual(_tallies(Tally.Dimension.BOT), {"search:Googlebot": 1})
 
+    def test_the_hostings_check_that_the_site_answers_is_counted_nowhere(self):
+        self.assertEqual(self.client.get("/ru/calendar/", HTTP_USER_AGENT="Render/1.0").status_code, 200)
+        self.assertFalse(Tally.objects.exists())
+
     def test_a_browser_is_left_to_count_itself(self):
         self.client.get("/ru/calendar/", HTTP_USER_AGENT=BROWSER)
         self.client.get("/ru/calendar/")

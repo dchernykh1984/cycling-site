@@ -84,7 +84,8 @@ with no third party, and keeps only daily sums.
 ### Edge Cases
 
 - What counts as a page: an HTML answer 200 to a GET, outside the language-free prefixes (the API,
-  the admins, media). A request with no User-Agent is not counted at all.
+  the admins, media). A request with no User-Agent is not counted at all, nor is the hosting's own
+  check that the site answers (`stats.robots.UNCOUNTED`).
 - The ping is dropped, still answering 204, when it does not come from a page of the site
   (`Sec-Fetch-Site` other than same-origin, or an `Origin` of another host), when its sender is a
   robot or a member of the team, and when its path has no language prefix. The page sends none after

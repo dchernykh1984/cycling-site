@@ -78,6 +78,10 @@ KINDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
 )
 
+#: The hosting asking every few seconds whether the site answers ("Render/1.0"): counted nowhere, it came for no
+#: page, and it was nine robots' views of ten (the maintainer, 2026-12-24).
+UNCOUNTED = ("Render/",)
+
 #: The kind of a robot found by none of the names above.
 OTHER = "other"
 
