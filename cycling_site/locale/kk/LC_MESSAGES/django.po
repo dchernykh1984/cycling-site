@@ -8712,3 +8712,15 @@ msgstr "Әкімші бұл іс-шараны жасырды."
 #: cycling_site/templates/base.html
 msgid "Create account"
 msgstr "Тіркелгі жасау"
+
+#: calendar_app/templates/calendar_app/_registration_fields.html
+msgid "It cannot be changed after saving."
+msgstr "Сақтағаннан кейін өзгертуге болмайды."
+
+#: registrations/templates/registrations/_entry_terms.html
+msgid "Approval required"
+msgstr "Растау қажет"
+
+#: registrations/templates/registrations/_entry_terms.html
+msgid "Payment required"
+msgstr "Төлем қажет"

@@ -8732,3 +8732,15 @@ msgstr "Администратор скрыл это мероприятие."
 #: cycling_site/templates/base.html
 msgid "Create account"
 msgstr "Создать аккаунт"
+
+#: calendar_app/templates/calendar_app/_registration_fields.html
+msgid "It cannot be changed after saving."
+msgstr "После сохранения изменить нельзя."
+
+#: registrations/templates/registrations/_entry_terms.html
+msgid "Approval required"
+msgstr "Требуется подтверждение"
+
+#: registrations/templates/registrations/_entry_terms.html
+msgid "Payment required"
+msgstr "Требуется оплата"

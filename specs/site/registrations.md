@@ -160,7 +160,7 @@ list groups riders by category with start numbers; the timing apps fetch the sam
 
 - **FR-REG-001**: Registration modes: self only (linked to the account) and free (any person); the
   mode locks once registration is first enabled, and at the first entry, a manager's manual one
-  included.
+  included; the event's form says so under the choice while it is open (the maintainer, 2026-12-24).
 - **FR-REG-002**: Birth is asked as a year or a full date, as the organizer chooses; categories
   match by gender and an inclusive birth-date range (an open bound matches everything). The event's form refuses, by
   its name, a category that takes nobody: neither gender ticked, or a range of years, dates or bibs the wrong way
