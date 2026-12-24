@@ -8471,3 +8471,8 @@ msgstr "Заявка отменена."
 msgctxt "a race category"
 msgid "Name"
 msgstr "Название"
+
+#, python-format
+#: knowledge/models.py
+msgid "Already reviewed: %(status)s."
+msgstr "Уже рассмотрено: %(status)s."

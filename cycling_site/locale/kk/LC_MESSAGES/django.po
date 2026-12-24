@@ -8453,3 +8453,8 @@ msgstr "Тіркелуден бас тартылды."
 msgctxt "a race category"
 msgid "Name"
 msgstr "Атауы"
+
+#, python-format
+#: knowledge/models.py
+msgid "Already reviewed: %(status)s."
+msgstr "Қаралып қойған: %(status)s."
