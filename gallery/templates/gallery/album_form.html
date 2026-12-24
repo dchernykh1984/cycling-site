@@ -24,7 +24,8 @@
           <div class="col-12" id="gallery-event-picker" data-url="{% url 'gallery_event_choices' %}"
                data-loading="{% trans 'Searching events...' %}" data-empty="{% trans 'No events found.' %}"
                data-more="{% trans 'More matches. Refine the search.' %}"
-               data-error="{% trans 'Could not load events. Try again.' %}" data-none="{% trans 'No linked event' %}">
+               data-error="{% trans 'Could not load events. Try again.' %}" data-none="{% trans 'No linked event' %}"
+               data-gone="{% trans 'The event is no longer public: remove it or pick another one.' %}">
             <label class="form-label" for="gallery-event-query">{{ form.competition.label }}</label>
             {{ form.competition }}
             <input type="search" id="gallery-event-query" class="form-control" role="combobox"
@@ -38,7 +39,8 @@
             <div id="gallery-event-options" class="list-group gallery-event-options mt-2" role="listbox" hidden></div>
             <div class="border rounded p-3 mt-2" id="gallery-selected-event"></div>
             <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="gallery-clear-event" hidden>{% trans "Remove event" %}</button>
-            {% if form.competition.errors %}<div class="text-danger small mt-1">{{ form.competition.errors }}</div>{% endif %}
+            {# its one refusal, an event public no longer, is said over the button by the page's script #}
+            {% if form.competition.errors %}<noscript><div class="text-danger small mt-1">{{ form.competition.errors }}</div></noscript>{% endif %}
           </div>
           {% for field in form.title_fields %}
           <div class="col-md-4">

@@ -8854,3 +8854,7 @@ msgstr "Картинка"
 msgctxt "text editor"
 msgid "Clear formatting"
 msgstr "Очистить оформление"
+
+#: gallery/forms.py
+msgid "The event is no longer public: remove it or pick another one."
+msgstr "Мероприятие больше не публично: уберите его или выберите другое."

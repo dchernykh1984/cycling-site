@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils.translation import gettext
 
 from api.endpoints.gallery import MAX_CAPTION_LENGTH
 from api.tests import ApiTestMixin
@@ -171,6 +172,13 @@ class GalleryWriteApiTests(ApiTestMixin, GalleryTestCase):
         refused = self.post("/api/v1/gallery/albums/", {"competition_id": event.pk}, user=self.admin)
         self.assertEqual(refused.status_code, 422)
         self.assertIn("competition_id", refused.json()["detail"])
+        # nor does the album made while it was public change until the link is decided
+        address = f"/api/v1/gallery/albums/{body['id']}"
+        said = gettext("The event is no longer public: remove it or pick another one.")
+        waits = self.patch(address, {"title": {"ru": "Autumn"}}, user=self.admin)
+        self.assertEqual((waits.status_code, waits.json()["detail"]), (422, f"competition_id: {said}"))
+        done = self.patch(address, {"title": {"ru": "Autumn"}, "competition_id": None}, user=self.admin)
+        self.assertEqual((done.status_code, done.json()["competition_id"]), (200, None), done.content)
 
     def test_an_album_without_a_title_or_a_date_is_refused_naming_the_field(self):
         response = self.post("/api/v1/gallery/albums/", {"date": "2026-10-01"}, user=self.admin)

@@ -13,6 +13,10 @@ from gallery.models import Album
 
 
 class CompetitionChoiceField(forms.ModelChoiceField):
+    default_error_messages: ClassVar[dict] = {
+        "invalid_choice": _("The event is no longer public: remove it or pick another one.")
+    }
+
     def label_from_instance(self, obj):
         return f"{obj.date_start:%d.%m.%Y} - {obj.title}"
 

@@ -105,6 +105,26 @@ def test_the_event_can_be_picked_with_the_keyboard(page: Page, live_server, admi
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_album_whose_event_was_hidden_keeps_its_link_until_somebody_decides(
+    page: Page, live_server, admin_user, gallery_event
+):
+    album = Album.objects.create(title_ru="My album", date=DAY, competition=gallery_event)
+    Competition.objects.filter(pk=gallery_event.pk).update(is_hidden=True)
+    _open(page, live_server, admin_user, f"/en/gallery/albums/{album.pk}/edit/")
+    said = "The event is no longer public: remove it or pick another one."
+    expect(page.locator("#gallery-selected-event")).to_have_text(said)
+    expect(page.locator("#id_competition")).to_have_value(str(gallery_event.pk))
+    page.locator("#id_title_en").fill("Renamed")
+    page.locator('#album-form button[type="submit"]').press("Enter")
+    assert page.locator("#gallery-event-query").evaluate("el => el.validationMessage") == said  # the browser says it
+    stored = Album.objects.values_list("title_en", "competition_id")
+    assert stored.get() == (None, gallery_event.pk)
+    page.locator("#gallery-clear-event").click()
+    _save(page)
+    assert stored.get() == ("Renamed", None)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_removing_an_event_keeps_the_album_and_its_titles(page: Page, live_server, admin_user, gallery_event):
     album = Album.objects.create(title_ru="My album", date=DAY, competition=gallery_event)
     _open(page, live_server, admin_user, f"/ru/gallery/albums/{album.pk}/edit/")
