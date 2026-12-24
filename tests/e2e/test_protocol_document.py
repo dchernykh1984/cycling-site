@@ -349,6 +349,29 @@ def test_live_update_keeps_the_readers_place(page: Page, live_server, approved_c
 
 
 @pytest.mark.django_db(transaction=True)
+def test_live_update_opens_only_the_row_that_was_open_and_leaves_it_hidden_by_the_search(
+    page: Page, live_server, approved_competition
+):
+    # the lap times of a rider the search hides stood under another's row, and a rider of two tables was opened in both
+    def stages(result: str) -> dict:
+        document = _document(sections=[dict(_raw()["sections"][0], title=title) for title in ("Stage 1", "Stage 2")])
+        document["sections"][0]["rows"][0]["cells"]["result"] = result
+        return document
+
+    protocol = _protocol(approved_competition, stages("1:00:01"))
+    _open(page, live_server, protocol)
+    page.locator(".protocol-row", has_text="Boris").first.locator(".protocol-row-expand").click()
+    page.get_by_role("searchbox").fill("anna")
+    _republish(protocol, stages("1:01:01"), file_hash="h2")
+    expect(_cell(page, "Anna", "result").first).to_contain_text("1:01:01", timeout=10_000)
+    details = page.locator(".protocol-details")
+    expect(details).to_have_count(1)
+    expect(details).to_be_hidden()
+    page.get_by_role("searchbox").fill("")
+    expect(details).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_live_registries_change_and_the_choice_follows_the_id(page: Page, live_server, approved_competition):
     protocol = _protocol(approved_competition)
     _open(page, live_server, protocol, 1280)

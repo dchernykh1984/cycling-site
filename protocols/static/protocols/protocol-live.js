@@ -154,16 +154,19 @@
     };
     var field = old.querySelector(".protocol-search");
     var caret = field && document.activeElement === field ? [field.selectionStart, field.selectionEnd] : null;
-    var opened = all(old, '.protocol-row-expand[aria-expanded="true"]').map(function (button) {
-      return button.getAttribute("aria-label");
-    });
+    // a rider stands in several tables, a sprint's heats: a row is known by its table and its rider
+    var rowKey = function (button) {
+      var section = button.closest(".protocol-section");
+      return (section ? section.id : "") + " " + button.getAttribute("aria-label");
+    };
+    var opened = all(old, '.protocol-row-expand[aria-expanded="true"]').map(rowKey);
     var scrolled = all(old, ".protocol-table-wrap").map(function (box) {
       return box.scrollLeft;
     });
     old.replaceWith(loaded.root);
     if (window.ProtocolDocument) window.ProtocolDocument.mount(loaded.root);
     all(loaded.root, ".protocol-row-expand").forEach(function (button) {
-      if (opened.indexOf(button.getAttribute("aria-label")) !== -1) button.click();
+      if (opened.indexOf(rowKey(button)) !== -1) button.click();
     });
     all(loaded.root, ".protocol-table-wrap").forEach(function (box, i) {
       box.scrollLeft = scrolled[i] || 0;
