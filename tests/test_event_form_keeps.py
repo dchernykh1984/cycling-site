@@ -3,6 +3,7 @@ refused save gives back what was entered, and a place named on the form is never
 
 import datetime
 import json
+import uuid
 from typing import ClassVar
 
 from django.test import TestCase
@@ -134,6 +135,31 @@ class CorrectedSubmissionTests(EventFormTestCase):
             offered = {row["pk"] for row in answer.context["locations_data"]}
             self.assertLessEqual({country.pk, region.pk, city.pk, venue.pk}, offered)
             self.assertNotIn(elsewhere.pk, offered)
+
+    def test_an_organizers_event_keeps_its_place_another_member_proposed_and_no_other_such_place_is_taken(self):
+        # put there by an admin, it could not be saved again, and the page did not say why
+        country = Location.add_root(name_ru="Country")
+        city = add_location_child(add_location_child(country, name_ru="Region"), name_ru="City")
+        venue, elsewhere = (Location.propose_venue(city, name, submitted_by=self.rider) for name in ("Park", "Lake"))
+        event = self.event(self.organizer, location=venue)
+        self.client.force_login(self.organizer)
+        address = reverse("competition_edit", args=[event.pk])
+        self.assertEqual(self.send(address, title_ru="Better", location=venue.pk).status_code, 302)
+        refused = self.send(address, location=elsewhere.pk)
+        self.assertContains(refused, gettext("This location is not available."))
+        event.refresh_from_db()
+        self.assertEqual((event.title_ru, event.location), ("Better", venue))
+
+        self.organizer.api_token = uuid.uuid4()
+        self.organizer.save(update_fields=["api_token"])
+        for place, answer in ((venue, 200), (elsewhere, 403)):
+            patched = self.client.patch(
+                f"/api/v1/competitions/{event.pk}",
+                {"location_id": place.pk},
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.organizer.api_token}",
+            )
+            self.assertEqual(patched.status_code, answer)
 
 
 class CategoryRowsTests(EventFormTestCase):

@@ -56,6 +56,7 @@ field, so the script waits for the page to load.
     </div>
   </div>
   {{ form.location }}{% comment %}renders as <input type="hidden" name="location" id="id_location">{% endcomment %}
+  {% for e in form.location.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
 
   <!-- Always-visible map of existing venues (issue #118): users see what already exists
        and can click a marker to pick it instead of creating a duplicate. -->

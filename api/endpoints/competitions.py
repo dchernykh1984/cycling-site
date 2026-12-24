@@ -896,6 +896,17 @@ def _keep_over_event_over(user, was_over: bool, competition: Competition) -> Non
         raise HttpError(HTTPStatus.FORBIDDEN, "An event that is over is moved ahead only by an administrator")
 
 
+def _check_new_place(competition: Competition, data: dict, user) -> None:
+    """A patch's place, if it names one: the event's own again, whoever proposed it, is no change and leaves the patch;
+    another is one this caller may choose."""
+    if "location_id" not in data:
+        return
+    if data["location_id"] == competition.location_id:
+        del data["location_id"]
+    else:
+        _validate_location_id(data["location_id"], user)
+
+
 @router.patch("/{competition_id}", response=CompetitionDetailOut, auth=auth, summary="Update competition")
 def update_competition(request, competition_id: int, payload: CompetitionPatchIn):
     user = request.auth
@@ -910,8 +921,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         raise HttpError(HTTPStatus.FORBIDDEN, "Only admins can change visibility")
     if "is_top" in data and not roles.at_least(user, roles.MARK_TOP_EVENTS):
         raise HttpError(HTTPStatus.FORBIDDEN, "Only admins can mark a top event")
-    if "location_id" in data:
-        _validate_location_id(data["location_id"], user)
+    _check_new_place(competition, data, user)
     _refuse_nulls(data)
     _refuse_changes_to_rides_words(competition, data)
     # the schedule's rows as sent, not the dicts the payload's dump made of them

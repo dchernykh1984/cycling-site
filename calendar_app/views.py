@@ -2414,6 +2414,7 @@ class EditCompetitionView(LoginRequiredMixin, View):
             request.POST,
             request.FILES,
             user=request.user,
+            place=placed,
             fixed=_fixed_fields(comp),
             repeat_box=_repeat_box(request.user, event=comp),
         )
@@ -2469,9 +2470,8 @@ class EditCompetitionView(LoginRequiredMixin, View):
                 # removed node or a non-venue (review: competition-update vs delete).
                 with transaction.atomic():
                     location = _resolve_competition_location(cd, request.user, approved=is_org)
-                    comp.location = lock_competition_location(
-                        location, request.user, is_admin=roles.at_least(request.user, roles.APPROVE_PLACES)
-                    )
+                    may_stand_there = roles.at_least(request.user, roles.APPROVE_PLACES) or location == placed
+                    comp.location = lock_competition_location(location, request.user, is_admin=may_stand_there)
                     # its days and place moved by the form decide most refusals before a file is written
                     _keep_unheld_event_over(request.user, was_over, comp)
                     # After the location: the deadline is read in the zone of the event's place.

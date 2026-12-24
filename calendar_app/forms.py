@@ -119,9 +119,10 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
     #: how large the event's files may be, each and one save's together: for the page's hints and its check
     max_file_mb = property(lambda self: event_file_max_mb())
 
-    def __init__(self, *args, user=None, fixed=None, repeat_box: bool = True, **kwargs):
+    def __init__(self, *args, user=None, place=None, fixed=None, repeat_box: bool = True, **kwargs):
         # The submitting user is needed to validate location ownership (issue #111).
         self.user = user
+        self.place = place  # where the event being edited stands: kept, it is chosen by nobody
         super().__init__(*args, **kwargs)
         # what an event held in virtual rides takes from them (issue #614) -- its days, the line under its link, the
         # picture the site drew for it --: shown here, never changed. Written into a copy of what the form was filled
@@ -359,8 +360,8 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
             return
         location = cleaned_data.get("location")
         user = self.user
-        is_admin = roles.at_least(user, roles.APPROVE_PLACES)
-        if competition_location_block_reason(location, user, is_admin=is_admin):
+        may_stand_there = roles.at_least(user, roles.APPROVE_PLACES) or location == self.place
+        if competition_location_block_reason(location, user, is_admin=may_stand_there):
             self.add_error("location", _("This location is not available."))
 
 
