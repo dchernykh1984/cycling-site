@@ -1661,6 +1661,29 @@ def test_the_faces_of_a_wall_and_of_a_bank_are_turned_out_and_a_wall_is_closed_a
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ramp_begins_at_its_bridge_s_corners_clear_of_the_route_s_road(page: Page, live_server):
+    # laid square to its own road, which leaves the bridge at an angle, a ramp at Sokol stood with its wall a metre
+    # inside the track's edge, a black gap between it and the bridge on its other side (audit, 2026-12-24)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!(r.over || []).some(b => !b.foot)) return;
+        const pos = kids.find(m => m.name === 'ramps').geometry.attributes.position;
+        out.push('seen:' + r.id);
+        let near = Infinity, at = 0;
+        for (let i = 0; i < pos.count; i++) {
+          const n = routeNearest(T, pos.getX(i), pos.getZ(i));
+          if (n.d < near) { near = n.d; at = n.s; }
+        }
+        const inside = W / 2 - near;
+        if (inside > 0) out.push(r.id + ': ' + inside.toFixed(2) + ' m inside the edge at ' + Math.round(at) + ' m');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_server):
     # taken down 4.5 m under the bridge as a city's river is, a gorge's ran under the land kept for the road beside it:
     # the Cosmostation's and the Medeu road's bridges stood with their parapets in a meadow (audit, 2026-12-24). From
