@@ -1346,6 +1346,43 @@ def test_a_road_going_on_past_a_turn_has_no_gap_between_its_edge_and_its_bank(pa
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_road_going_on_past_a_turn_has_no_hole_at_the_mouth_of_a_road_meeting_it(page: Page, live_server):
+    # its shoulder ended square a point before the mouth, a slab in the air over the hole between it and the bank
+    # running in to the asphalt (Medeu, Kyrbaltabay), and where it began past a mouth its bank stood open to the rider
+    # coming up to it (Granfondo; audit, 2026-12-24). Every metre of it and the four before it, past either edge
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.onwardLines || !T.onwardLines.length) return;
+        out.push('seen:' + r.id);
+        const names = ['onward shoulders', 'shoulders', 'fills', 'roads', 'road', 'onward'];
+        const land = kids.find(m => m.name === 'land'), g = land.geometry; g.computeBoundingBox();
+        const { min, max } = g.boundingBox, p = g.parameters;
+        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
+        const tops = kids.filter(m => names.includes(m.name))
+          .map(m => surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array));
+        for (const l of T.onwardLines) {
+          const holes = new Set();
+          for (let s = -4, i = 0; s < Math.min(400, l.cum[l.cum.length - 1]); s++) {
+            while (i + 2 < l.q.length && l.cum[i + 1] <= s) i++;
+            if (l.cut[i] || l.cut[i + 1]) continue;
+            const a = l.q[i], b = l.q[i + 1], L = l.cum[i + 1] - l.cum[i], f = (s - l.cum[i]) / L;
+            const y = l.ys[i] + (l.ys[i + 1] - l.ys[i]) * f, dx = (b.x - a.x) / L, dz = (b.z - a.z) / L;
+            for (const side of [-1, 1]) for (const past of [.25, .75, 1.5]) {
+              const off = side * (l.r.w / 2 + past), x = a.x + dx * L * f - dz * off, z = a.z + dz * L * f + dx * off;
+              const low = ground(x, z);  // the land bare, well under the road: no bank, shoulder or road over it there
+              if (low < y - .6 && !tops.some(top => top(x, z) > low)) holes.add(s);
+            }
+          }
+          if (holes.size) out.push(r.id + ': a hole beside a road going on, at ' + [...holes].join() + ' m of it');
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_road_runs_along_a_road_going_on_past_a_turn_beside_its_edge(page: Page, live_server):
     # the road going on past Kyrbaltabay's start, straightened under its turn, left its street's own OpenStreetMap piece
     # beside it for 50 m, 1-2.3 m out and 10 cm lower, its shoulder dropped for it (review, 2026-12-04). Over its first

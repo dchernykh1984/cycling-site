@@ -561,6 +561,16 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
           const u = P.length / 3;
           P.push(...end(h + d.c.from), ...end(h + d.c.to));
           if (skip) join(prev.v, u); else join(u, v);
+        } else if (prev ? prev.skip !== skip && !l.cut[i] && !l.cut[i - 1] : !skip) {
+          // at another road's mouth, and where the road going on begins past one, it narrows to the asphalt's edge, along
+          // its bank's top there (addFills): ended square, it stood as a slab in the air over the hole between (audit, 2026-12-24)
+          const g = skip ? p : prev || { x: p.x - (b.x - a.x) / L * 4, z: p.z - (b.z - a.z) / L * 4 }, d = skip || !prev ? { rx, rz } : prev;
+          const x = g.x + d.rx * h, z = g.z + d.rz * h;
+          if (!overRoute(x, z)) {
+            const u = P.length / 3, w = skip ? prev.v : v;
+            P.push(x, l.ys[skip || !prev ? i : i - 1] + .05, z);
+            I.push(...((side > 0) === skip ? [w, w + 1, u] : [w + 1, w, u]));
+          }
         }
         if (prev && !skip && !prev.skip) join(prev.v, v);
         l.sides[k][i] = skip ? 0 : c.to;
