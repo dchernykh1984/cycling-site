@@ -292,6 +292,16 @@ class ImportTests(EventPhotosTestCase):
         self._publish(raw)
         self.assertFalse(self._publish(raw))
 
+    def test_a_good_read_forgets_the_failure_before_it_even_with_nothing_new(self):
+        raw = _index([_photo(1)])
+        self._publish(raw)
+        FakeAdapter.files = {}
+        with self.assertRaises(actions.ImportFailedError):
+            actions.import_album(self.album, None)
+        self.assertFalse(self._publish(raw))
+        self.album.refresh_from_db()
+        self.assertEqual(self.album.last_error, "")
+
     def test_an_incomplete_index_never_takes_photos_away(self):
         self._publish(_index([_photo(n) for n in range(100)]))
         with self.assertRaises(actions.ImportFailedError):

@@ -90,6 +90,7 @@ def _publish(album_pk: int, parsed: index_module.Index, user) -> bool:
         existing = {p.photo_uuid: p for p in album.photos.all()}
         live = {u for u, p in existing.items() if p.in_index}
         if not index_module.check_successor(parsed, revision=album.revision, sha256=album.index_sha256, live=live):
+            ExternalAlbum.objects.filter(pk=album.pk).update(last_error="")  # read well: a failure before is over
             return False
         to_create: list[IndexedPhoto] = []
         to_update: list[IndexedPhoto] = []
