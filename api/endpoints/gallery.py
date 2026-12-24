@@ -41,7 +41,7 @@ Caption = Annotated[str, Field(max_length=MAX_CAPTION_LENGTH)]
 router = Router(tags=["gallery"])
 
 
-class PhotoOut(Schema):
+class GalleryPhotoOut(Schema):
     id: int
     album_id: int
     caption: LocalizedStr
@@ -64,7 +64,7 @@ class PhotoOut(Schema):
         return context["request"].build_absolute_uri(obj.thumbnail.url)
 
 
-class AlbumOut(Schema):
+class GalleryAlbumOut(Schema):
     id: int
     title: LocalizedStr
     date: datetime.date
@@ -92,8 +92,8 @@ class AlbumOut(Schema):
         return count if count is not None else obj.photos.count()
 
 
-class AlbumDetailOut(AlbumOut):
-    photos: list[PhotoOut]
+class GalleryAlbumDetailOut(GalleryAlbumOut):
+    photos: list[GalleryPhotoOut]
 
     @staticmethod
     def resolve_photos(obj: Album) -> list[Photo]:
@@ -106,14 +106,14 @@ class LocalizedCaption(LocalizedStr):
     en: Caption = ""
 
 
-class AlbumIn(Schema):
+class GalleryAlbumIn(Schema):
     title: LocalizedStr = LocalizedStr()
     date: datetime.date | None = None
     competition_id: int | None = None
     is_hidden: bool = False
 
 
-class AlbumPatchIn(Schema):
+class GalleryAlbumPatchIn(Schema):
     title: LocalizedStr | None = None
     date: datetime.date | None = None
     competition_id: int | None = None
@@ -125,8 +125,8 @@ class PhotoPatchIn(Schema):
     caption: LocalizedCaption
 
 
-class UploadOut(Schema):
-    photos: list[PhotoOut]
+class GalleryUploadOut(Schema):
+    photos: list[GalleryPhotoOut]
     failed: list[str]
 
 
@@ -148,18 +148,20 @@ def _visible_album(user, album_id: int) -> Album:
     return album
 
 
-@router.get("/albums/", response=list[AlbumOut], auth=optional_auth, summary="List albums, newest first")
+@router.get("/albums/", response=list[GalleryAlbumOut], auth=optional_auth, summary="List albums, newest first")
 def list_albums(request):
     albums = list(Album.objects.visible_to(request.auth).select_related("cover").annotate(photo_count=Count("photos")))
     return _name_events(albums, request.auth)
 
 
-@router.get("/albums/{album_id}", response=AlbumDetailOut, auth=optional_auth, summary="Get an album with its photos")
+@router.get(
+    "/albums/{album_id}", response=GalleryAlbumDetailOut, auth=optional_auth, summary="Get an album with its photos"
+)
 def get_album(request, album_id: int):
     return _name_events([_visible_album(request.auth, album_id)], request.auth)[0]
 
 
-@router.get("/photos/{photo_id}", response=PhotoOut, auth=optional_auth, summary="Get a photo")
+@router.get("/photos/{photo_id}", response=GalleryPhotoOut, auth=optional_auth, summary="Get a photo")
 def get_photo(request, photo_id: int):
     photo = Photo.objects.filter(pk=photo_id).first()
     if photo is None:
@@ -229,8 +231,10 @@ def _album_form(title: LocalizedStr, date, competition_id, is_hidden: bool, albu
     return AlbumForm(data, instance=album)
 
 
-@router.post("/albums/", response={HTTPStatus.CREATED: AlbumDetailOut}, auth=auth, summary="Create an album (admin)")
-def create_album(request, payload: AlbumIn):
+@router.post(
+    "/albums/", response={HTTPStatus.CREATED: GalleryAlbumDetailOut}, auth=auth, summary="Create an album (admin)"
+)
+def create_album(request, payload: GalleryAlbumIn):
     """An empty title or date is taken from the linked event, as on the page; only public events may be linked."""
     _require_editor(request.auth)
     form = _album_form(payload.title, payload.date, payload.competition_id, payload.is_hidden)
@@ -241,8 +245,8 @@ def create_album(request, payload: AlbumIn):
     return Status(HTTPStatus.CREATED, _name_events([album], request.auth)[0])
 
 
-@router.patch("/albums/{album_id}", response=AlbumDetailOut, auth=auth, summary="Change an album (admin)")
-def update_album(request, album_id: int, payload: AlbumPatchIn):
+@router.patch("/albums/{album_id}", response=GalleryAlbumDetailOut, auth=auth, summary="Change an album (admin)")
+def update_album(request, album_id: int, payload: GalleryAlbumPatchIn):
     """Send only what changes. `title` replaces all three languages; `competition_id: null` unlinks the
     event; `cover_photo_id` picks one of the album's photos, `null` lets the first photo stand in."""
     album = _album_to_change(request.auth, album_id)
@@ -281,7 +285,7 @@ def delete_album(request, album_id: int):
 
 @router.post(
     "/albums/{album_id}/photos/",
-    response={HTTPStatus.CREATED: UploadOut},
+    response={HTTPStatus.CREATED: GalleryUploadOut},
     auth=auth,
     summary="Upload photos into an album (admin)",
 )
@@ -301,7 +305,7 @@ def upload_photos(request, album_id: int, photos: list[UploadedFile] = File(...)
     return Status(HTTPStatus.CREATED, {"photos": saved, "failed": failed})
 
 
-@router.patch("/photos/{photo_id}", response=PhotoOut, auth=auth, summary="Change a photo's caption (admin)")
+@router.patch("/photos/{photo_id}", response=GalleryPhotoOut, auth=auth, summary="Change a photo's caption (admin)")
 def update_photo(request, photo_id: int, payload: PhotoPatchIn):
     photo = _photo_to_change(request.auth, photo_id)
     caption = payload.caption

@@ -99,8 +99,8 @@ SCHEMA_TARGETS = {
     "api.endpoints.competitions.CompetitionPatchIn": Competition,
     "api.endpoints.competitions.RepeatIn": Competition,  # a repeat's days (issue #613)
     "api.endpoints.content.DraftIn": DraftSubmission,
-    "api.endpoints.gallery.AlbumIn": Album,
-    "api.endpoints.gallery.AlbumPatchIn": Album,
+    "api.endpoints.gallery.GalleryAlbumIn": Album,
+    "api.endpoints.gallery.GalleryAlbumPatchIn": Album,
     "api.endpoints.gallery.PhotoPatchIn": Photo,
     "api.endpoints.home.HomeCardIn": HomeCard,
     "api.endpoints.home.HomeCardPatchIn": HomeCard,
@@ -177,8 +177,11 @@ SCHEMA_TARGETS = {
 
 # A bounded column whose input is measured somewhere this test cannot see, with what does it.
 CHECKED_ELSEWHERE = {
-    ("api.endpoints.gallery.AlbumIn", "title"): "the page's AlbumForm (max_length 200), 422 naming title.<lang>",
-    ("api.endpoints.gallery.AlbumPatchIn", "title"): "the page's AlbumForm (max_length 200), 422 naming title.<lang>",
+    ("api.endpoints.gallery.GalleryAlbumIn", "title"): "the page's AlbumForm (max_length 200), 422 naming title.<lang>",
+    (
+        "api.endpoints.gallery.GalleryAlbumPatchIn",
+        "title",
+    ): "the page's AlbumForm (max_length 200), 422 naming title.<lang>",
     (
         "api.endpoints.protocols.SectionIn",
         "name",

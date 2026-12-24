@@ -33,17 +33,17 @@ SCHEMAS = (
     "CrossingIn",
     "EnterIn",
     "GroupIn",
+    "GroupMemberOut",
     "GroupOut",
     "GroupResultOut",
     "GroupResultsOut",
     "GroupWindIn",
-    "MemberOut",
     "OnlineOut",
     "PresenceIn",
     "PresenceOut",
     "RiderOut",
 )
-PINNED_SCHEMAS = "ed173e691776644154c40173bd378fee1feb976a455add4be33f076c8a0bc109"
+PINNED_SCHEMAS = "8ee72c272a80408e215d24005adbeea09cd4a898fe1c3ca14018533206f7fddc"
 
 # a gather form the app hands over to the site's page, filled there as typed (trainer/views.py, js/group-ride.js)
 GATHER = "gather"

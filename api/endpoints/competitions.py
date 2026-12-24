@@ -719,15 +719,17 @@ def list_competitions(
     return _with_schedules(_annotate_city_ids(list(qs.select_related("location").prefetch_related("schedule"))))
 
 
-class OrganizerOut(Schema):
+class CalendarOrganizerOut(Schema):
     user_id: int
     name: str  # last name first, as the calendar's filter names them
 
 
-@router.get("/organizers", response=list[OrganizerOut], auth=None, summary="The organizers the calendar filters by")
+@router.get(
+    "/organizers", response=list[CalendarOrganizerOut], auth=None, summary="The organizers the calendar filters by"
+)
 def list_organizers(request):
     """Whoever posted a public event, but the site's agents (issue #336); their ids go to ``organizer_ids``."""
-    return [OrganizerOut(user_id=row["pk"], name=row["name"]) for row in organizers.choices()]
+    return [CalendarOrganizerOut(user_id=row["pk"], name=row["name"]) for row in organizers.choices()]
 
 
 @router.get("/{competition_id}", response=CompetitionDetailOut, auth=optional_auth, summary="Get competition detail")

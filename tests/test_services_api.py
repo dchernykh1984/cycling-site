@@ -8,11 +8,15 @@ from bs4 import BeautifulSoup
 from django.test import Client, TestCase, override_settings
 
 from accounts.models import User
+from api.endpoints.content import DraftStatus
+from api.endpoints.virtual_ride import LiveStatus
+from api.router import api
+from knowledge.models import DraftSubmission
 from tests.test_virtual_ride_api import MemberClientMixin, _user
 from tests.test_virtual_ride_intervals import _connected
 from tests.test_virtual_ride_strava import ATHLETE, STRAVA_ON, _connect, _linked
 from trainer import strava
-from trainer.models import StravaConnection
+from trainer.models import LiveRider, StravaConnection
 
 SERVICES = "/api/v1/services/"
 
@@ -109,26 +113,23 @@ class ServicesCardApiTests(MemberClientMixin, TestCase):
         self.assertEqual(unconfirmed.get(SERVICES).status_code, 401)
 
 
-def test_no_new_schema_of_the_api_shares_a_name_with_another():
+def test_no_two_schemas_of_the_api_share_a_name():
     # ninja merges schemas of one name in the published contract, so one stands for the other there (review, #712:
-    # Training's workouts and records once stood for the virtual ride's); those already alike before are listed, and
-    # the list only shrinks
-    import importlib
-    import inspect
-    import pkgutil
-
-    from ninja import Schema
-
-    import api.endpoints
-
-    known = {"AlbumIn", "AlbumOut", "AlbumPatchIn", "MemberOut", "OrganizerOut", "PhotoOut", "UploadOut"}
-    seen: dict[str, str] = {}
+    # Training's workouts and records once stood for the virtual ride's, an event's photo album for the gallery's)
+    told: dict[str, dict] = {}
     alike = set()
-    for found in pkgutil.iter_modules(api.endpoints.__path__):
-        module = importlib.import_module(f"api.endpoints.{found.name}")
-        for name, value in vars(module).items():
-            if inspect.isclass(value) and issubclass(value, Schema) and value.__module__ == module.__name__:
-                if name in seen:
-                    alike.add(name)
-                seen[name] = module.__name__
-    assert alike <= known, f"schemas of one name: {sorted(alike - known)}"
+    for _prefix, router in api._routers:
+        for view in router.path_operations.values():
+            for operation in view.operations:
+                for model in (*operation.models, *operation.response_models.values()):
+                    if not hasattr(model, "model_json_schema"):
+                        continue
+                    for name, schema in model.model_json_schema().get("$defs", {}).items():
+                        if told.setdefault(name, schema) != schema:
+                            alike.add(name)
+    assert not alike, f"schemas of one name: {sorted(alike)}"
+
+
+def test_an_enum_the_api_names_apart_keeps_its_model_s_values():
+    assert {status.value for status in LiveStatus} == set(LiveRider.Status.values)
+    assert {status.value for status in DraftStatus} == set(DraftSubmission.Status.values)
