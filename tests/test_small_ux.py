@@ -2,6 +2,8 @@
 
 import datetime
 
+from allauth.account.forms import default_token_generator
+from allauth.account.utils import user_pk_to_url_str
 from bs4 import BeautifulSoup
 from django.test import TestCase
 from django.urls import reverse
@@ -71,3 +73,10 @@ class SmallThingsTests(TestCase):
             page = BeautifulSoup(self.client.get(reverse("calendar_submit"), {"new": 1}).content, "html.parser")
         for field, words in (("date_start", "Start date"), ("date_end", "End date")):
             self.assertIn(words, page.select_one(f'label[for="id_{field}"]').get_text())
+
+    def test_a_new_password_has_one_main_button(self):
+        """Cancel was filled as the button that saves the password beside it."""
+        key = f"{user_pk_to_url_str(self.rider)}-{default_token_generator.make_token(self.rider)}"
+        page = self._page("account_reset_password_from_key", *key.split("-", 1))
+        self.assertEqual(len(page.select("main .btn-primary")), 1)
+        self.assertEqual(len(page.select("main .btn-outline-secondary")), 1)
