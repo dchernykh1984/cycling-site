@@ -9,6 +9,7 @@ never a rider whose entry is deleted or whom an editor hid.
 """
 
 import datetime
+import functools
 import itertools
 
 from django.db.models import OuterRef, Q, Subquery
@@ -40,9 +41,13 @@ def _moment(ms: int) -> datetime.datetime:
     return datetime.datetime.fromtimestamp(ms / 1000, tz=datetime.UTC)
 
 
-def _movement(track: Track, since: datetime.datetime, until: datetime.datetime) -> list[tuple[int, int]]:
+@functools.lru_cache(maxsize=1024)
+def _movement(
+    track: Track, analysis_version: int, since: datetime.datetime, until: datetime.datetime
+) -> list[tuple[int, int]]:
     """The stretches of movement between two moments: covered by held positions and outside the stays; unknown time
-    is not movement."""
+    is not movement. Kept while the track's analysis stands: a round every five seconds read every piece of a race of
+    several days again."""
     covered: list[list[int]] = []
     for first, last in (
         Piece.objects.filter(track=track, state=PieceState.HELD, t_last__gte=since, t_first__lte=until)
@@ -79,7 +84,7 @@ def shown_moment(track: Track, tracking: EventTracking, now: datetime.datetime) 
         moment = now - datetime.timedelta(seconds=tracking.delay_s)
     else:
         end = track.analysed_to or track.shown_from
-        moving = _movement(track, track.shown_from, end)
+        moving = _movement(track, track.analysis_version, track.shown_from, end)
         target = sum(b - a for a, b in moving) - tracking.delay_s * 1000
         if target < 0:
             return None
@@ -193,9 +198,11 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
     built = ShownMarks.objects.filter(tracking=tracking, level=ShownLevel.READER).first()
     last = {str(r["registration"]): r for r in built.riders} if built is not None else {}
     editors, readers, shown_at, opened_at = [], [], {}, {}
-    newest_of = _newest_of(tracks, timezone.now() + pieces.CLOCK_LEAD)
+    newest_of = behind_of = _newest_of(tracks, timezone.now() + pieces.CLOCK_LEAD)
+    if tracking.delay_s and not tracking.delay_moving_only:
+        behind_of = _newest_of(tracks, now - datetime.timedelta(seconds=tracking.delay_s))
     for track in tracks:
-        newest = newest_of.get(track.pk, (None, None))
+        newest, behind = newest_of.get(track.pk, (None, None)), behind_of.get(track.pk, (None, None))
         fields = _fields(track, tracking, bibs)
         here = _where(track, None, ahead_too=True, newest=newest)
         if here is not None:
@@ -213,9 +220,9 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
                 }
             )
         key = str(track.registration_id)
-        rider = _for_reader(track, tracking, now, fields, crossings.serving(track, gates), newest)
+        rider = _for_reader(track, tracking, now, fields, crossings.serving(track, gates), newest, behind)
         if rider is None and built is not None and _set_back(track) and key in last and key in built.opened_at:
-            rider = _kept(track, tracking, now, fields, last[key], built.shown_at[key], built.opened_at[key], newest)
+            rider = _kept(track, tracking, now, fields, last[key], built.shown_at[key], built.opened_at[key], behind)
         if rider is not None:
             rider["help"] = track.pk in calling  # to everyone who sees the rider (FR-042)
             readers.append(rider)
@@ -301,8 +308,15 @@ def _finish_ahead(track: Track, gates: list[Gate], newest: Newest) -> datetime.d
 
 
 def _for_reader(
-    track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict, gates: list[Gate], newest: Newest
+    track: Track,
+    tracking: EventTracking,
+    now: datetime.datetime,
+    fields: dict,
+    gates: list[Gate],
+    newest: Newest,
+    behind: Newest,
 ) -> dict | None:
+    """``newest``: the track's by now; ``behind``: by the readers' moment, where the event's delay names one."""
     if track.hidden_at is not None or _rejected(track):
         return None
     moment = shown_moment(track, tracking, now)
@@ -319,7 +333,7 @@ def _for_reader(
         ahead = _finish_ahead(track, gates, newest)
         if ahead is not None:
             until = min(until, ahead)
-    here = _where(track, until, ahead_too=not tracking.delay_moving_only, since=track.shown_from, newest=newest)
+    here = _where(track, until, ahead_too=not tracking.delay_moving_only, since=track.shown_from, newest=behind)
     if here is None:
         return None
     rider = {
