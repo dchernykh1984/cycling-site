@@ -10,6 +10,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from bs4 import BeautifulSoup
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -285,6 +286,16 @@ class CoverTests(GalleryTestCase):
         self._edit(cover=self.second.pk)
         self.album.refresh_from_db()
         self.assertEqual(self.album.cover, self.second)
+
+    def test_a_refused_save_comes_back_with_what_was_ticked(self):
+        answer = self._edit(date="", delete=[self.first.pk], cover=self.second.pk, photos=[_jpeg()])
+        page = BeautifulSoup(answer.content, "html.parser")
+        self.assertEqual([box["value"] for box in page.select("input[name=delete][checked]")], [str(self.first.pk)])
+        self.assertEqual([box["value"] for box in page.select("input[name=cover][checked]")], [str(self.second.pk)])
+        with translation_override("ru"):
+            again = gettext("Choose the photos again: a page that comes back does not keep them.")
+        self.assertIn(again, page.text)
+        self.assertNotIn(again, self.client.get(reverse("gallery_album_edit", args=[self.album.pk])).content.decode())
 
     def test_the_cover_is_picked_from_the_photo_page(self):
         self.client.post(reverse("gallery_photo_cover", args=[self.second.pk]))
