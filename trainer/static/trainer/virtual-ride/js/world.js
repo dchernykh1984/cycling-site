@@ -617,7 +617,13 @@ function buildWorld(route, seed) {
   // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03)
   trees.forEach(t => { const y = bankTop(t.x, t.z); if (y != null && y - ROOT_M > t.y) t.y = y - ROOT_M; });
   addTrees(grp, trees);
-  if (route.barriers) addBarriers(grp, T, W, route.barriers.gap, ground, (x, z) => !!osmB && osmB.near(x, z, 2));
+  if (route.barriers) {
+    // open where a road comes out onto the track, as a mountain road's rails are: one with an end inside the barrier
+    // runs through it, one that only runs along it does not (Sokol's service road)
+    const inside = p => { const q = xzOf(T, p); return routeGap(T, q.x, q.z) < W / 2 + route.barriers.gap; };
+    const through = roadsNear(T, drawn.filter(r => inside(r.pts[0]) || inside(r.pts[r.pts.length - 1])));
+    addBarriers(grp, T, W, route.barriers.gap, ground, (x, z) => (!!osmB && osmB.near(x, z, 2)) || through(x, z, 0));
+  }
   if (route.signals) addSignals(grp, T, W, route.signals, ground);
   if (route.rails) addRails(grp, T, W, route.rails, ground, (x, z) => onRoad(x, z, 0));
 
@@ -1022,16 +1028,16 @@ function addSignals(grp, T, W, list, ground) {
   });
 }
 // A racetrack's guardrail along both edges, gap metres beyond the road, and its catch fence of mesh on posts a metre
-// behind it: broken where a building stands, and where the line would come nearer another stretch of the track than
-// its own -- inside a hairpin tighter than the gap
-function addBarriers(grp, T, W, gap, ground, building) {
+// behind it: broken where a building stands or a road comes out onto the track (broken), and where the line would come
+// nearer another stretch of the track than its own -- inside a hairpin tighter than the gap
+function addBarriers(grp, T, W, gap, ground, broken) {
   const STEP = 2, o = {}, rail = [], mesh = [], posts = [];
   const line = (off, side, out, postEvery) => {
     let prev = null;
     for (let s = 0, i = 0; s <= T.L; s += STEP, i++) {
       sampleAt(T, s, o);
       const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side;
-      if (building(x, z) || routeGap(T, x, z) < off - 1) { prev = null; continue; }
+      if (broken(x, z) || routeGap(T, x, z) < off - 1) { prev = null; continue; }
       const p = { x, z, y: ground(x, z) };
       if (prev) out.push(prev, p);
       if (postEvery && i % postEvery === 0) posts.push(p);
