@@ -268,7 +268,7 @@ const TEXT_KK = {
     "u.min": "мин",
     "u.h": "сағ",
     "hud.grade": "еңіс",
-    "hud.onTrainer": "велотренажерде {p}",
+    "hud.onTrainer": "тренажерде {p}",
     "hud.trainerIdle": "велотренажер басқарылмайды",
     "hud.gain": "м көтерілім",
     "hud.time": "уақыт",
