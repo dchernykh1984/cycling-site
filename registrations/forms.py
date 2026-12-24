@@ -1,5 +1,7 @@
 import datetime
+import html
 import re
+from itertools import zip_longest
 from typing import ClassVar
 
 from django import forms
@@ -122,6 +124,37 @@ class RejectRegistrationForm(forms.Form):
     )
 
 
+#: a relay team's own fields, each its members' values in one order
+RELAY_FIELDS = ("participant_names", "participant_birth_years", "participant_cities")
+
+
+class BirthYearField(TypedDateField):
+    """The birth date of an event that asks the year alone: shown and typed as a year, kept as its first day, as the
+    registration page keeps it. A date, as the API sends one, is taken as it is; the year of the date the entry
+    already holds leaves that date alone."""
+
+    default_error_messages: ClassVar[dict] = {"invalid": _("Enter a year of birth between 1900 and this year.")}
+
+    def __init__(self, *, held: datetime.date | None, **kwargs):
+        super().__init__(widget=forms.NumberInput, **kwargs)
+        self.held = held
+
+    def prepare_value(self, value):
+        return value.year if isinstance(value, datetime.date) else value
+
+    def to_python(self, value):
+        text = str(value or "").strip()
+        if not (len(text) == 4 and text.isdecimal()):
+            return super().to_python(value)
+        year = int(text)
+        if self.held and self.held.year == year:
+            return self.held
+        if year < FIRST_BIRTH_YEAR:
+            raise forms.ValidationError(self.error_messages["invalid"], code="birth_year")
+        validate_birth_year(year)
+        return datetime.date(year, 1, 1)
+
+
 class EditRegistrationForm(forms.ModelForm):
     team_name = forms.CharField(max_length=100, required=False, label=_("Team"))
     # Declared rather than taken from the model, whose choices are untranslated and add a blank radio.
@@ -164,26 +197,33 @@ class EditRegistrationForm(forms.ModelForm):
             "is_paid": _("Paid"),
         }
 
-    def _sanitize_relay_field(self, field_name):
-        value = self.cleaned_data.get(field_name, "") or ""
-        parts = re.split(re.escape(RELAY_SEPARATOR), value, flags=re.IGNORECASE)
-        return RELAY_SEPARATOR.join(escape(p.strip()) for p in parts if p.strip())
-
-    def clean_participant_names(self):
-        return self._sanitize_relay_field("participant_names")
-
     def clean_additional_info(self):
         return _birth_date_info(self)
 
-    def clean_participant_birth_years(self):
-        return self._sanitize_relay_field("participant_birth_years")
-
-    def clean_participant_cities(self):
-        return self._sanitize_relay_field("participant_cities")
+    def clean(self):
+        """A relay team's members as they are stored: escaped, a member without a name dropped with their year and city,
+        the others' left where they stand, empty ones too."""
+        cleaned = super().clean()
+        if "participant_names" in self.fields:
+            separator = re.compile(re.escape(RELAY_SEPARATOR), re.IGNORECASE)
+            names, years, cities = (
+                [escape(part.strip()) for part in separator.split(cleaned.get(field) or "")] for field in RELAY_FIELDS
+            )
+            size = len(names)
+            members = [row for row in zip_longest(names, years[:size], cities[:size], fillvalue="") if row[0]]
+            for index, field in enumerate(RELAY_FIELDS):
+                cleaned[field] = RELAY_SEPARATOR.join(row[index] for row in members)
+            if names != [""] and not members:  # separators alone: a team with nobody in it
+                self.add_error("participant_names", self.fields["participant_names"].error_messages["required"])
+        return cleaned
 
     def __init__(self, *args, competition=None, service_fields_only=False, participant_fields_only=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.competition = competition
+        if self.instance.is_relay:
+            self._ask_the_team()
+        else:
+            self._ask_the_rider(competition)
         # A registration owner editing their own entry may touch only their participant data --
         # never the moderation flags (is_approved / is_paid), the organiser-controlled category,
         # or relay composition. Dropping those fields here means a crafted POST cannot set them.
@@ -203,6 +243,26 @@ class EditRegistrationForm(forms.ModelForm):
                 self.fields["additional_info"].label = competition.additional_info_field_label
             if participant_fields_only:
                 self._restrict_participant_fields(competition)
+
+    def _ask_the_team(self):
+        """A relay team: no name, birth date or city of its own; its members' are stored escaped for the page."""
+        for name in ("first_name", "last_name", "birth_date", "city"):
+            del self.fields[name]
+        for name in RELAY_FIELDS:
+            self.initial[name] = html.unescape(self.initial.get(name) or "")
+        self.fields["participant_names"].required = True
+
+    def _ask_the_rider(self, competition):
+        """One rider: named, their birth asked as the event asks it, no team members where it takes no relays."""
+        for name in ("first_name", "last_name"):
+            self.fields[name].required = True
+        if competition and competition.birth_date_mode == competition.BirthDateMode.YEAR:
+            self.fields["birth_date"] = BirthYearField(
+                held=self.instance.birth_date, label=_("Year of birth"), validators=[validate_birth_date]
+            )
+        if not (competition and competition.relay_enabled):
+            for name in RELAY_FIELDS:
+                del self.fields[name]
 
     def _keep_only(self, keep):
         for name in list(self.fields.keys()):
