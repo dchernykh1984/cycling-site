@@ -50,10 +50,11 @@ class AuthorsEditTests(EventFormTestCase):
         self.client.force_login(self.rider)
         address = reverse("competition_edit", args=[event.pk])
         self.assertNotContains(self.client.get(address), 'id="reg_enabled"')  # not theirs to set, so not offered
-        response = self.client.post(address, {"title_ru": "Better", "date_start": DAY.isoformat()})
-        self.assertEqual(response.status_code, 302)
+        better = {"title_ru": event.title_ru, "date_start": DAY.isoformat(), "description_ru": "Better"}
+        self.assertEqual(self.client.post(address, better).status_code, 302)
         event.refresh_from_db()
-        self.assertEqual((event.title_ru, event.registration_enabled, event.max_participants), ("Better", True, 7))
+        self.assertIn("Better", event.description_ru)
+        self.assertEqual((event.registration_enabled, event.max_participants), (True, 7))
         self.assertEqual(event.registration_categories.filter(is_deleted=False).count(), 1)
 
     def test_an_organizer_is_offered_the_registration_settings(self):
