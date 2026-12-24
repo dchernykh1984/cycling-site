@@ -898,6 +898,7 @@ function addUnderpasses(G, T, cuts, ground) {
 
 // --- a river's channel down to under the route's bridge: its walls from under its water to over its land, the land
 // inside left out (holesOf), its water down it (addWater); a bridge's deck over it (addRouteStructures)
+const CHANNEL_STEP_M = 6; // between a channel's points
 function addChannels(G, T, ground) {
   const P = [], I = [];
   (T.channels || []).forEach(c => {
@@ -905,7 +906,9 @@ function addChannels(G, T, ground) {
       const pts = c.pts.map((p, i) => {
         const a = c.pts[Math.max(0, i - 1)], b = c.pts[Math.min(c.pts.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         const x = p.x - (b.z - a.z) / L * (c.half + .3) * k, z = p.z + (b.x - a.x) / L * (c.half + .3) * k;
-        return { x, z, y0: p.y - .5, y1: ground(x, z) + .6 };
+        // under the route's road its top stays below the asphalt: on a climb the land kept for it lies half a metre down
+        const g = ground(x, z), n = routeNearest(T, x, z), under = n.d < T.route.width / 2 + CHANNEL_STEP_M;
+        return { x, z, y0: p.y - .5, y1: under ? clamp(n.y - .4, g + .05, g + .6) : g + .6 };
       });
       wallOf(P, I, pts, .35);
     }
@@ -1023,7 +1026,7 @@ function addWater(G, T, water, ground) {
           return y;
         };
         band(P, I, run, w.w / 2, profile ? (e, i) => Math.min(run[i].y, under(e, i)) + .04 : e => ground(e.x, e.z) + .04);
-        streams.push({ pts: run.map(q => ({ x: q.x, z: q.z })), half: w.w / 2, index: [from, I.length] });
+        streams.push({ pts: run.map(q => ({ x: q.x, z: q.z, bed: profile && overHole(T, q.x, q.z, false) ? q.y : null })), half: w.w / 2, index: [from, I.length] }); // bed: the water's height in a channel of its own (T.channels), for the app's river
       }
       run = [];
     };

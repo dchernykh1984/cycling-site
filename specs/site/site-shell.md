@@ -1039,9 +1039,11 @@ street's parapet, the land at the ground line up to the walls and
 none inside them; power lines on towers or poles, their wires sagging high over the road, and railways and rivers,
 as far as a rider sees them -- in a gorge a river runs down its bed, never rising, the land cut under it but not
 under the road, its edges never over the land beside it, a point every 2 m (no underside of its water to be seen:
-`test_no_river_s_edge_hangs_over_its_land`), and a river's water that falls down a slope is drawn by its line, not as
-a flat sheet --; canals and
-ponds; trees in rows, woods, parks and alone. Every route carries them, the
+`test_no_river_s_edge_hangs_over_its_land`), and by the route's bridge, where the land kept for the road would hide
+it, in a channel between walls as a city's (`test_a_river_under_the_route_s_bridge_is_seen_beside_it`); and a river's
+water that falls down a slope is drawn by its line, not as a flat sheet --; canals and ponds; trees in rows, woods,
+parks and alone.
+Every route carries them, the
 ones made before the tools too (`scripts/virtual_ride/`, the `virtual-ride-routes` skill). Between a dual
 carriageway's two halves lies their median, measured from each half's own edges -- a pavement each way where it is
 wide, a concrete barrier down one under 4 m -- and one road ridden twice has one height, the barometer's lag up and down a slope evened out. Where

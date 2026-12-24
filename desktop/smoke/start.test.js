@@ -586,6 +586,26 @@ describe('a ride with the headlight', () => {
     assert.equal(inRide, before); // none in the ride
     assert.ok(seen.shown > 0 && seen.drawn === seen.shown, JSON.stringify(seen)); // all at the menu's first frames
   });
+
+  test('a river under the route\'s bridge runs down in its channel, not at its brim', async () => {
+    // (audit, 2026-12-24) laid on the land, which is left out over a channel, Granfondo's rivers stood level with Al-Farabi
+    await page.evaluate(() => { if (phase !== 'menu') startMenu(); pickRoute('granfondo'); startRace(); });
+    await page.waitForFunction(() => phase === 'countdown' && !!world && world.route.id === 'granfondo' && !!scenery.getObjectByName('riverFlow'), null, { timeout: 240000 });
+    const seen = await page.evaluate(() => {
+      const T = world.T, over = [];
+      scenery.traverse(o => {
+        if (o.name !== 'riverFlow') return;
+        const p = o.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const n = routeNearest(T, p.getX(i), p.getZ(i));
+          if (n.d < T.route.width / 2 && onBridge(T, n.s)) over.push(p.getY(i) - n.y);
+        }
+      });
+      startMenu();
+      return { points: over.length, highest: Math.max(...over) };
+    });
+    assert.ok(seen.points > 20 && seen.highest < -4, JSON.stringify(seen)); // js/world.js RIVER_UNDER_M, 4.5 m
+  });
 });
 
 describe('the app with members kept on this computer', () => {
