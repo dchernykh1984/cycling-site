@@ -601,5 +601,8 @@ def test_a_linked_ride_lists_its_host_s_checkpoints_and_no_other(page: Page, liv
             [m, True, True] for m in controls
         ]
         expect(page.locator("#startSum")).to_contain_text(page.evaluate(f"t('sum.controls', {{ n: {len(controls)} }})"))
+    # the last one's sight is named as its own route knows it: on the route chosen here it is a bare kilometre
+    named = page.evaluate("pointWords(routePoints(ROUTES.find(r => r.id === 'medeu'))[1])")
+    expect(page.locator("#routeControlList")).to_have_text(named)
     page.evaluate(linked, ["ride", None, "center", None, [5000]])
     expect(page.locator("#routeControlList")).to_have_text(page.evaluate("kmWords(5000) + ' ' + t('u.km')"))
