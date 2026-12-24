@@ -827,7 +827,7 @@ function renderMP() {
     create.disabled = true; box.innerHTML = '';
     if (MP.status === 'guest') { st.innerHTML = escapeHTML(LINKED ? t('mp.guestLinked') : t('mp.guest')) + ' <a href="' + escapeHTML(Site.loginHref()) + '" target="_top">' + escapeHTML(t('signIn')) + '</a>'; }
     else st.textContent = MP.status === 'connecting' ? t('mp.connecting') : MP.status === 'updateApp' ? t('mp.updateApp') : MP.status === 'siteBehind' ? t('mp.siteBehind') : t('mp.offSite');
-    renderStartSum(); return;
+    inPlace(renderStartSum); return;
   }
   st.textContent = MP.failed && Date.now() < MP.failed.until ? MP.failed.msg : MP.online.length ? t('mp.others', { n: MP.online.length }) : t('mp.alone');
   MP.online.forEach(p => {
@@ -922,7 +922,7 @@ function renderMP() {
   // one race to wait for at a time; one at a date and time keeps an hour from the others, as the site checks
   // a workout for all with none to set -- none picked, or intervals.icu's -- gathers nothing till one is picked
   create.disabled = !mpKind() || !!MP.eventBusy || (!!mine && $('#mpDelay').value !== 'at') || (mpPlanForOn() && !!mpPlanForAll().why);
-  renderStartSum();
+  inPlace(renderStartSum);
   // what the link named, once: after the line above, whose checkpoints' list over the card is then the ride's (review)
   const linked = box.querySelector('.linked');
   if (linked && !MP.linkShown) { MP.linkShown = true; linked.scrollIntoView({ block: 'center' }); }

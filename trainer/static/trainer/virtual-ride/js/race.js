@@ -114,10 +114,7 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   playMusic();
 }
 function renderStartSum() {
-  // the route block's start, which a linked ride's start may take over: a reader past that block keeps in view what they
-  // had -- Safari before 27 holds no scroll by itself as what stands over it changes (review)
-  const next = $('#hMode'), past = next.getBoundingClientRect().top < $('.setup').getBoundingClientRect().top;
-  if (past) inPlace(next, renderStartAt); else renderStartAt();
+  renderStartAt(); // the route block's start, which a linked ride's start may take over
   const el = $('#startSum'); if (!el) return;
   const mine = typeof MP !== 'undefined' && mpStartTarget(); // what Start rides: a linked ride, the member's own
   const r = ROUTES.find(x => x.id === (mine ? mine.route : routeSel)) || ROUTES[0]; // on its route, in its wind
