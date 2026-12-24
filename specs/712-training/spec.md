@@ -335,8 +335,9 @@ gone from the ride; the bike's gears stay in its settings.
   log's -- while the same one gives way to a newer one typed on Training since, which the page, its weight unchanged,
   also takes the next time it reads the account (review). Only an accepted push logs a weight: a refused one's mass is not
   kept. One entry a day: a later change that day replaces it. The member deletes a mistaken entry (on Training and by
-  the API); deleting the latest one writes the ride's copy -- where one is kept, as for any change -- from the latest one left, with a newer `saved_at`, and with
-  none left the ride's value stays as it is.
+  the API); their mentor logs and deletes one of theirs by the API, with the member's id (the maintainer, 2026-12-24).
+  Deleting the latest one writes the ride's copy -- where one is kept, as for any change -- from the latest one left,
+  with a newer `saved_at`, and with none left the ride's value stays as it is.
 - **FR-712-051**: Training draws the weight log as a chart, from the release on; nothing older is invented. A member
   with no entry is asked to confirm their weight -- one press logs the ride's kept value; with no kept value (the ride
   never saved one, so only its default would show) the member types it -- and W/kg starts from the first entry.

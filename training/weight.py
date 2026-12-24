@@ -71,7 +71,8 @@ def kept_on_ride(user) -> float | None:
 
 
 def set_on_training(user, kg, day: datetime.date, where: str = WeightEntry.Where.TRAINING) -> WeightEntry:
-    """A weight the member typed on Training (or sent through the API): logged, and the ride's kept copy written."""
+    """A weight the member typed on Training, or one sent through the API, by them or their mentor: logged, and the
+    ride's kept copy written."""
     entry = log(user, kg, day, where)
     if entry == latest(user):
         _write_ride_copy(user, entry.kg)
