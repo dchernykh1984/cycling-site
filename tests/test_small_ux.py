@@ -7,6 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import translation
 
+from accounts.access import EMAIL_CONFIRMATION_REQUIRED_MESSAGE
 from accounts.models import User, VirtualMember
 from calendar_app.models import Competition
 from registrations.tests import make_open_competition, make_user
@@ -42,3 +43,10 @@ class SmallThingsTests(TestCase):
                 [label.get_text(strip=True) for label in page.select(labels)][:5],
                 ["Last name *", "First name *", "Gender *", "Date of birth *", "Team"],
             )
+
+    def test_a_guest_sent_to_the_profile_reads_why_once(self):
+        """The page's own box says it: the message over it said the same words again."""
+        guest = make_user("small_guest", role=User.Role.GUEST)
+        page = self._page("registrations:register", self.event.pk, by=guest)
+        with translation.override("en"):
+            self.assertEqual(page.get_text().count(str(EMAIL_CONFIRMATION_REQUIRED_MESSAGE)), 1)
