@@ -1170,3 +1170,42 @@ def test_the_calibration_window_fits_a_narrow_phone_in_every_language(page: Page
         box = page.locator(sel).bounding_box()
         assert box is not None and box["height"] >= 44 and box["x"] >= 0 and box["x"] + box["width"] <= 320, (sel, box)
     assert page.evaluate("document.documentElement.scrollWidth") <= 320
+
+
+# each word of the devices' cards that breaks inside -- after a hyphen it may --, and each card wider than its room
+_BROKEN = """() => { const at = document.createRange(), cut = [];
+  for (const e of document.querySelectorAll('#devList b, #devList small, #devList .tag, #devList .btn')) {
+    for (const word of e.textContent.matchAll(/[^\\s-]+/g)) {
+      at.setStart(e.firstChild, word.index); at.setEnd(e.firstChild, word.index + word[0].length);
+      if (new Set([...at.getClientRects()].map(b => Math.round(b.top))).size > 1) cut.push(word[0]);
+    }
+  }
+  const wide = c => c.scrollWidth > c.clientWidth + 1;
+  cut.push(...[...document.querySelectorAll('#devList .dev')].filter(wide).map(c => c.textContent));
+  return cut; }"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_device_s_card_breaks_no_word_at_any_width(page: Page, live_server, lang):
+    """(the maintainer, 2026-12-24) A connected trainer's readings stood in one row: on a phone each broke into letters
+    beside Disconnect, and one without control on a computer too; at 320 px a remembered device's name stood a letter
+    a line beside its two buttons."""
+    _trainer_in_its_menu(page, live_server, lang)
+    page.evaluate("Sensors.saved = [{ id: 'away', name: 'Tacx Neo 2T 1234' }]")
+    roles = ["trainer", "power", "cadence", "speed"]
+    _with(
+        page,
+        [
+            ["KICKR CORE 5D9A", roles, {"ctrl": True, "ergRange": [0, 2000]}],
+            ["Elite Suito 1234", roles, {}],  # gave no control: a tag of its own says so
+            ["Assioma Duo 2345", ["power", "cadence"], {"zero": {}, "zeroable": True}],
+            ["HRM-Pro Plus", ["hr"], {}],
+        ],
+    )
+    expect(page.locator("#devList .dev")).to_have_count(5)
+    broken = {}
+    for width in [320, 340, 360, 375, 390, 412, 430, 480, 520, 521, 600, 700, 768, 992, 1024, 1100, 1280]:
+        page.set_viewport_size({"width": width, "height": 900})
+        broken[width] = page.evaluate(_BROKEN)
+    assert not any(broken.values()), broken

@@ -1111,7 +1111,7 @@ function renderDevs() {
   const saved = (name, connect, forget, roles = []) => {
     const li = document.createElement('li'); li.className = 'dev saved';
     const tags = ROLE_NAMES.filter(r => roles.includes(r[0])).map(r => '<span class="tag">' + r[1] + '</span>').join('');
-    li.innerHTML = '<div><b></b><br><small></small>' + (tags && '<div class="tags">' + tags + '</div>') + '</div><div class="devBtns"></div>';
+    li.innerHTML = '<div><b></b><br><small></small>' + (tags && '<div class="tags">' + tags + '</div>') + '</div><div class="devBtns stack"></div>';
     li.querySelector('b').textContent = name; li.querySelector('small').textContent = t('dev.notConnected');
     [[t('dev.connectSaved'), connect], [t('dev.forget'), forget]].forEach(([label, act]) => {
       const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = label; btn.onclick = act;

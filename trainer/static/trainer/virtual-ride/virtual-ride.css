@@ -109,13 +109,14 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* a device's name takes a line of its own over its figure and buttons where its row would cut it -- measured, js
    fitSources: on Appearance's plate a phone's row left it a few letters, two devices alike "Bluetoot..." (review) */
 .src-wrap .src-devs li{flex-wrap:wrap} .src-wrap .src-name{flex-basis:100%} .src-wrap .src-val{margin-left:auto}
-.dev .tags{display:flex;gap:6px;margin-top:4px}
+.dev .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px} /* whole, onto another line: in one row a trainer's five broke into letters (the maintainer, 2026-12-24) */
 /* a power meter's card: its last calibration under its tags, the box that offers one as it connects across the card */
 .dev .zero-said{display:block;margin-top:4px}.dev .zero-said.warn{color:var(--warn-ink)}.dev .zero-ask{grid-column:1/-1}
 .zerobox{display:grid;gap:8px;margin-top:12px} /* the pause's offer of a meter's calibration */
 #zeroM{z-index:31} /* a meter's calibration over whichever window is open: the pause, a ride's results, the records */
 .devBtns{display:flex;gap:6px;align-items:center}
-/* a connected meter's Calibrate and Disconnect: one over the other on a phone, where side by side they left its name a column a few letters wide */
+/* a card's two buttons -- a meter's Calibrate and Disconnect, a remembered device's Connect and Forget: one over the
+   other on a phone, where side by side they left its name a column a few letters wide */
 @media (max-width:520px){.devBtns.stack{flex-direction:column;align-items:stretch}}
 .connect{display:flex;gap:8px}.connect .btn{flex:0 1 auto;min-width:0} /* Bluetooth's alone as wide as its words */
 .connect.two .btn{flex:1 1 0} /* with ANT+'s, one row shared evenly: the longer name squeezed the other into three lines */
