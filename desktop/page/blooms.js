@@ -1,5 +1,6 @@
 // Flowers made in the app, where no model fits (issue #618; the maintainer, 2026-12-13: the figures of a few balls and
-// cones made anew): a tulip's cup of petals, a meadow flower's ray of them, lavender's spikes, a dandelion's clock.
+// cones made anew): a tulip's cup of petals, a meadow flower's ray of them, lavender's spikes, a dandelion's clock,
+// a bamboo's jointed stalks.
 // A kids' map grows thousands of them near the rider, each its own colour: a model of a thousand triangles, or one
 // with a picture, cannot be either. Each maker gives the pieces of one flower, its foot at 0, the colour of each --
 // null for the piece the web paints each flower's own -- as desktop/page/props.js sets a model's parts.
@@ -13,6 +14,12 @@ function petal(THREE, long, wide, deep) {
 function blade(THREE, long, wide, lean) {
   const g = new THREE.PlaneGeometry(wide, long, 1, 4).translate(0, long / 2, 0), at = g.attributes.position;
   for (let i = 0; i < at.count; i++) { const f = at.getY(i) / long; at.setXYZ(i, at.getX(i) * (1 - f * f * 0.85), at.getY(i) * Math.cos(lean * f), Math.sin(lean * f) * at.getY(i)); }
+  return g;
+}
+// a narrow leaf of two triangles, widest at a third of its length
+function leaf(THREE, long, wide) {
+  const g = new THREE.PlaneGeometry(1, 1);
+  g.attributes.position.copyArray([-wide / 2, long * 0.35, 0, 0, long, 0, 0, 0, 0, wide / 2, long * 0.35, 0]);
   return g;
 }
 const turned = (g, about, tilt = 0) => g.rotateX(tilt).rotateY(about);
@@ -44,6 +51,28 @@ export const BLOOMS = {
       out.push([piece(new THREE.CylinderGeometry(0.006, 0.008, tall, 4).translate(0, tall / 2, 0)), 0x6f8f4a]);
       for (let k = 0; k < 5; k++) out.push([piece(new THREE.OctahedronGeometry(0.03 - k * 0.003).scale(1, 1.5, 1).translate(0, tall + k * 0.05, 0)), null]);
     }
+    return out;
+  },
+  // a clump of bamboo (the maintainer, 2026-12-24: the pack's model was square posts without a leaf): five jointed
+  // stalks thinning to tips that bend over, tufts of narrow leaves hanging from their upper joints
+  bamboo(THREE) {
+    const out = [];
+    [[0, 0, 8.2, 0.3], [0.5, 0.25, 7.1, 1.5], [-0.42, 0.36, 6.6, 2.8], [0.14, -0.5, 7.6, 4.2], [-0.5, -0.3, 5.7, 5.4]].forEach(([x, z, tall, way], stalk) => {
+      const thick = y => 0.085 - 0.055 * y / tall, over = y => 1.1 * (y / tall) ** 3; // how far the stalk leans at a height
+      const at = y => [x + Math.sin(way) * over(y), y, z + Math.cos(way) * over(y)];
+      const culm = new THREE.CylinderGeometry(thick(tall), thick(0), tall, 5, 5, true).translate(0, tall / 2, 0), p = culm.attributes.position;
+      for (let i = 0; i < p.count; i++) { const [dx, y, dz] = at(p.getY(i)); p.setXYZ(i, p.getX(i) + dx, y, p.getZ(i) + dz); }
+      out.push([culm, 0x93bf45]);
+      for (let joint = 0; joint < 8; joint++) {
+        const y = tall * (0.06 + joint * 0.125), r = thick(y) * 1.3;
+        out.push([new THREE.CylinderGeometry(r, r, 0.07, 5, 1, true).translate(...at(y)), 0x56772c]);
+        if (joint < 2) continue;
+        for (let k = 0; k < 7; k++) {
+          const a = joint * 2.4 + stalk + (k % 2) * Math.PI + (k - 3) * 0.32, tilt = 1.25 + (k % 3) * 0.35, far = 0.12 + (k % 4) * 0.13, foot = at(y);
+          out.push([turned(leaf(THREE, 0.62 + (k % 3) * 0.14, 0.13), a, tilt).translate(foot[0] + Math.sin(a) * far, foot[1] + 0.1 - far * 0.3, foot[2] + Math.cos(a) * far), 0x8cc84b]);
+        }
+      }
+    });
     return out;
   },
   // a dandelion gone to seed, as tall as Thumbelina sees it: a hollow stem and a ball of seeds, each a spoke with a
