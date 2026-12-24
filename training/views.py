@@ -57,6 +57,7 @@ def training(request, part: str = "plan"):
             "api": "/api/v1/training",
             "member": None if mine else member.pk,
             "mine": mine,
+            "me": request.user.pk,
             "edits_ready": at_least(request.user, EDIT_READY_WORKOUTS),
             "intervals": IntervalsConnection.objects.filter(user=member).exists(),
             "mentees": [{"id": m.pk, "name": m.public_display_name} for m in access.mentees(request.user)],

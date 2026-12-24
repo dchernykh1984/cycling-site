@@ -8453,3 +8453,8 @@ msgstr "Часть шагов в ваттах, часть в долях FTP, а 
 #: training/fit_out.py
 msgid "A ramp from watts to a share of FTP, and no FTP to turn the share into watts"
 msgstr "В шаге «Плавно» один конец в ваттах, другой в доле FTP, а FTP ещё нет, чтобы перевести долю в ватты"
+
+#, python-format
+#: training/words.py
+msgid "Changed: %(name)s, %(day)s"
+msgstr "Изменено: %(name)s, %(day)s"

@@ -8435,3 +8435,8 @@ msgstr "Қадамдардың бірі ватпен, бірі FTP үлесім�
 #: training/fit_out.py
 msgid "A ramp from watts to a share of FTP, and no FTP to turn the share into watts"
 msgstr "«Біртіндеп» қадамының бір шеті ватпен, екіншісі FTP үлесімен, ал үлесті ватқа айналдыратын FTP әлі жоқ"
+
+#, python-format
+#: training/words.py
+msgid "Changed: %(name)s, %(day)s"
+msgstr "Өзгерткен: %(name)s, %(day)s"

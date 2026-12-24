@@ -12,9 +12,10 @@ from django.utils import timezone, translation
 from django.utils.translation import gettext
 from playwright.sync_api import Page, expect
 
-from accounts.models import User
+from accounts.models import ManagedMember, User
 from tests.e2e.conftest import inject_session
 from trainer.models import VirtualRide
+from training import workouts
 from training.models import FtpValue, ReadyWorkout, Workout
 
 
@@ -335,3 +336,26 @@ def test_a_chart_s_words_are_in_the_skin_s_own_colour(page: Page, live_server, m
         "() => [Chart.defaults.color, getComputedStyle(document.body).getPropertyValue('--bs-body-color').trim()]"
     )
     assert drawn == skin
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_says_who_changed_it_last_to_the_one_who_did_not(page: Page, live_server, member):
+    coach = User.objects.create_user(
+        username="coach", email="coach@example.com", password="pw", api_token=uuid.uuid4(), first_name="Coach",
+        last_name="Test", role=User.Role.PARTICIPANT,
+    )  # fmt: skip
+    EmailAddress.objects.create(user=coach, email=coach.email, verified=True, primary=True)
+    ManagedMember.objects.create(manager=coach, member=member, accepted_at=timezone.now())
+    steps = [{"kind": "power", "min": 5, "w": 150}]
+    made = workouts.create(member, member, name="Steady", steps=steps)
+    row = page.locator(".list-group-item")
+    _open(page, live_server, member)
+    expect(row).not_to_contain_text("Changed:")  # the reader's own change says nothing
+    workouts.change(made, coach, name="Steadier")
+    _open(page, live_server, member)
+    expect(row).to_contain_text("Changed: Coach Test, ")
+    page.context.clear_cookies()
+    inject_session(page, live_server, coach)
+    page.goto(f"{live_server.url}/en/training/?member={member.pk}")
+    expect(row).to_contain_text("Steadier")
+    expect(row).not_to_contain_text("Changed:")
