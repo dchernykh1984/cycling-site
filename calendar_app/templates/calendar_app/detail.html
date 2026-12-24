@@ -60,6 +60,9 @@
       <span><strong>{% trans "Disciplines" %}:</strong> {{ competition.disciplines_label }}</span>
       {% endif %}
     </div>
+    {% if competition.invite_only %}
+    <div class="alert alert-info py-2" id="by-invitation">{% trans "This event is by invitation: only the people its organizer invited can see it." %}</div>
+    {% endif %}
     {% if editors_see_no_start %}
     {% comment %}An event without a start, to whoever may edit it until it is over (issue #614, FR-019): the page the
     form opens when saved, so its organizer sees it at once.{% endcomment %}
@@ -421,10 +424,6 @@
 
     {% if competition.is_hidden %}
     <div class="alert alert-warning py-2 mt-3">{% if is_manager %}{% trans "This event is hidden from public view." %}{% else %}{% trans "An administrator has hidden this event." %}{% endif %}</div>
-    {% endif %}
-
-    {% if competition.invite_only %}
-    <div class="alert alert-info py-2 mt-3">{% trans "This event is by invitation: only the people its organizer invited can see it." %}</div>
     {% endif %}
 
     {% if invite_url %}
