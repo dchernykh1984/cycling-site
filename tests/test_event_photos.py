@@ -910,6 +910,17 @@ class PageAndApiTests(EventPhotosTestCase):
         photo1.refresh_from_db()
         self.assertFalse(photo1.is_hidden)
 
+    def test_the_list_counts_the_photos_the_album_shows(self):
+        IndexedPhoto.objects.filter(pk=self.photo.pk).update(is_hidden=True)
+        for user, shown in ((self.athlete, 1), (self.organizer, 2)):  # the organizer's album shows a hidden one too
+            self.client.force_login(user)
+            page = self.client.get(self._url("event"))
+            self.assertEqual([a.shown_count for a in page.context["albums"]], [shown])
+            self.assertEqual(
+                self.client.get(self._url("album", self.album.pk)).context["photos"].paginator.count, shown
+            )
+            self.assertContains(page, f": {shown}</li>")
+
     def test_a_failed_import_says_what_happened_and_what_to_do_in_the_pages_language(self):
         from django.utils.translation import override
 

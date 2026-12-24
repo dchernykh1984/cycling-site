@@ -79,7 +79,7 @@
   {% if albums %}
   <ul class="list-unstyled">
     {% for album in albums %}
-    <li class="mb-1"><a href="{% url 'event_photos:album' competition.pk album.pk %}">{{ album.title }}</a>{% if album.credit %} &middot; {{ album.credit }}{% endif %} &middot; {% blocktrans with counter=album.photo_count %}Photos: {{ counter }}{% endblocktrans %}{% if album.is_hidden %} <span class="badge bg-warning text-dark">{% trans "Hidden" %}</span>{% endif %}</li>
+    <li class="mb-1"><a href="{% url 'event_photos:album' competition.pk album.pk %}">{{ album.title }}</a>{% if album.credit %} &middot; {{ album.credit }}{% endif %} &middot; {% blocktrans with counter=album.shown_count %}Photos: {{ counter }}{% endblocktrans %}{% if album.is_hidden %} <span class="badge bg-warning text-dark">{% trans "Hidden" %}</span>{% endif %}</li>
     {% endfor %}
   </ul>
   {% elif not gallery_albums %}
