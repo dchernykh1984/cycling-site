@@ -766,11 +766,11 @@ class Competition(index.Indexed, models.Model):
 
     @property
     def location_full_label(self) -> str:
-        """Returns full country-region-city-venue path, comma-separated."""
+        """Returns full country-region-city-venue path, comma-separated, a city named as its region once."""
         loc = self.location
         if not loc:
             return ""
-        return ", ".join(n.name for n in [*loc.get_ancestors(), loc])
+        return ", ".join(dict.fromkeys(n.name for n in [*loc.get_ancestors(), loc]))
 
     @property
     def event_type_label(self) -> str:

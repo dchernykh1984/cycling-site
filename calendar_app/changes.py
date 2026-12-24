@@ -123,7 +123,8 @@ def _place(change) -> Location | None:
 
 
 def _place_words(place) -> str:
-    return ", ".join(node.name for node in [place, *reversed(place.get_ancestors())]) if place is not None else ""
+    names = [node.name for node in [place, *reversed(place.get_ancestors())]] if place is not None else []
+    return ", ".join(dict.fromkeys(names))  # a city named as its region once, as on the event's page
 
 
 def differences(change) -> list[dict]:
