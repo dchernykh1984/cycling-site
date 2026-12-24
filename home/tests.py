@@ -328,7 +328,7 @@ class HomeEditViewTests(TestCase):
                 "page_title_en": "",
             },
         )
-        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("wagtail_serve", args=[""]), fetch_redirect_response=False)
 
     def test_post_renders_kk_and_en_title_errors(self):
         # navbar/page title errors in KK/EN tabs must be rendered too (max_length 100/200).
