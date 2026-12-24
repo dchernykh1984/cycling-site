@@ -101,14 +101,18 @@ def get_participants(request, competition_token: str, include_unpaid: bool = Fal
         Q(is_deleted=False) | Q(pk__in=referenced_category_ids)
     ).order_by("bib_from", "name", "id")
 
+    def _joined(stored: str) -> str:
+        # a relay's members are stored escaped: the "#" of an apostrophe's "&#x27;" parted a start list's line in two
+        return stored.replace("&#x27;", "'")
+
     def _participant(r) -> dict[str, Any]:
         return {
             "id": r.pk,
             "first_name": r.first_name,
             "last_name": r.last_name,
-            "participant_names": r.participant_names or f"{r.last_name} {r.first_name}".strip(),
-            "participant_birth_years": r.participant_birth_years or str(r.birth_date.year),
-            "participant_cities": r.participant_cities or r.city,
+            "participant_names": _joined(r.participant_names) or f"{r.last_name} {r.first_name}".strip(),
+            "participant_birth_years": _joined(r.participant_birth_years) or str(r.birth_date.year),
+            "participant_cities": _joined(r.participant_cities) or r.city,
             "birth_date": r.birth_date,
             "birth_year": r.birth_date.year,
             "gender": r.gender,
