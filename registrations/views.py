@@ -26,7 +26,7 @@ from calendar_app.models import Competition
 from calendar_app.visibility import can_see, manages, public_events_q, refusal
 from cycling_site import jsonld
 from cycling_site.sanitize import without_control_characters
-from tracking.models import EventTracking
+from tracking import keys as tracker_keys
 
 from . import registering
 from .forms import EditRegistrationForm, RegistrationForm, RejectRegistrationForm, refuse_long
@@ -71,9 +71,10 @@ def can_self_edit(user, competition, reg, member_ids=None, added_ids=None) -> bo
 
 
 def _say_entered(request, competition) -> None:
-    """The entry is sent, and of an event timed by tracks what its riders do next."""
+    """The entry is sent; and what a rider timed by their phone's track does next -- one whose own entry the app will
+    show: not whoever entered a person without an account or another rider alone."""
     said = gettext("Registration submitted")
-    if EventTracking.objects.filter(competition=competition, enabled=True).exists():
+    if tracker_keys.sending_entries(request.user, competition):
         said = format_html(
             '{}. {} <a href="{}#tracker" class="alert-link">{}</a>',
             said,
