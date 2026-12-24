@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from allauth.account.adapter import get_adapter
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.views import redirect_to_login
 from django.http import Http404
 from django.middleware.locale import LocaleMiddleware
@@ -197,6 +198,31 @@ class SignInReturnMiddleware:
         return to.path == resolve_url(settings.LOGIN_URL) and parse_qs(to.query).get("next") == [
             request.get_full_path()
         ]
+
+
+class KeptSignInMiddleware:
+    """A sign-in lives SESSION_COOKIE_AGE from the member's last day here, not from the day they signed in: whoever came
+    daily was signed out every fortnight all the same, and lost what they had typed (audit, 2026-12-24).
+
+    Written once a day and by pages alone: a request of a page's script writes nothing, so two at once cannot undo each
+    other's changes to the session.
+    """
+
+    KEY = "last_here"
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        today = timezone.now().date().isoformat()
+        if (
+            response.get("Content-Type", "").startswith("text/html")
+            and SESSION_KEY in request.session
+            and request.session.get(self.KEY) != today
+        ):
+            request.session[self.KEY] = today  # a session changed is saved, and its cookie sent, for its whole age anew
+        return response
 
 
 class NoindexAccountPagesMiddleware:
