@@ -26,78 +26,7 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
       {% csrf_token %}
       {% if repeat_source %}<input type="hidden" name="repeat" value="{{ repeat_source.pk }}">{% elif repeat_gone %}<input type="hidden" name="repeat" value="{{ repeat_gone }}">{% endif %}
 
-      <div class="mb-4">
-        <ul class="nav nav-tabs" role="tablist">
-          <li class="nav-item" role="presentation">
-            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-ru" type="button" role="tab">RU</button>
-          </li>
-          <li class="nav-item" role="presentation">
-            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-kk" type="button" role="tab">KK</button>
-          </li>
-          <li class="nav-item" role="presentation">
-            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-en" type="button" role="tab">EN</button>
-          </li>
-        </ul>
-        <div class="tab-content border border-top-0 rounded-bottom p-3">
-          <div class="tab-pane fade show active" id="tab-ru" role="tabpanel">
-            <div class="mb-3">
-              <label class="form-label fw-semibold" for="{{ form.title_ru.id_for_label }}">{% trans "Title" %} *</label>
-              {{ form.title_ru }}
-              {% if form.title_ru.errors %}<div class="text-danger small mt-1">{% for e in form.title_ru.errors %}{{ e }}{% endfor %}</div>{% endif %}
-            </div>
-            <div class="mb-0">
-              <label class="form-label fw-semibold">{% trans "Description" %}</label>
-              <div id="quill-desc-ru" class="quill-editor" data-target="id_description_ru" data-init="init-desc-ru"></div>
-              {{ form.description_ru }}
-              {% if form.description_ru.errors %}<div class="text-danger small mt-1">{% for e in form.description_ru.errors %}{{ e }}{% endfor %}</div>{% endif %}
-            </div>
-            <div class="mt-3">
-              <label class="form-label fw-semibold" for="{{ form.preview_text_ru.id_for_label }}">{% trans "Link preview text" %}</label>
-              {{ form.preview_text_ru }}
-              {% if form.preview_text_ru.errors %}<div class="text-danger small mt-1">{% for e in form.preview_text_ru.errors %}{{ e }}{% endfor %}</div>{% endif %}
-              <div class="form-text">{% trans "The line a chat shows under the title when somebody pastes a link to this event; only about the first 80 characters show, and the chat cuts off the rest. For example: meet at 6:15, start at 6:30, by the main entrance. Leave it empty to show the date and the place. Write it before the link goes round: messengers remember the text they first saw for a long time." %}</div>
-            </div>
-          </div>
-          <div class="tab-pane fade" id="tab-kk" role="tabpanel">
-            <div class="mb-3">
-              <label class="form-label fw-semibold" for="{{ form.title_kk.id_for_label }}">{% trans "Title" %}</label>
-              {{ form.title_kk }}
-              {% if form.title_kk.errors %}<div class="text-danger small mt-1">{% for e in form.title_kk.errors %}{{ e }}{% endfor %}</div>{% endif %}
-            </div>
-            <div class="mb-0">
-              <label class="form-label fw-semibold">{% trans "Description" %}</label>
-              <div id="quill-desc-kk" class="quill-editor" data-target="id_description_kk" data-init="init-desc-kk"></div>
-              {{ form.description_kk }}
-              {% if form.description_kk.errors %}<div class="text-danger small mt-1">{% for e in form.description_kk.errors %}{{ e }}{% endfor %}</div>{% endif %}
-            </div>
-            <div class="mt-3">
-              <label class="form-label fw-semibold" for="{{ form.preview_text_kk.id_for_label }}">{% trans "Link preview text" %}</label>
-              {{ form.preview_text_kk }}
-              {% if form.preview_text_kk.errors %}<div class="text-danger small mt-1">{% for e in form.preview_text_kk.errors %}{{ e }}{% endfor %}</div>{% endif %}
-              <div class="form-text">{% trans "The line a chat shows under the title when somebody pastes a link to this event; only about the first 80 characters show, and the chat cuts off the rest. For example: meet at 6:15, start at 6:30, by the main entrance. Leave it empty to show the date and the place. Write it before the link goes round: messengers remember the text they first saw for a long time." %}</div>
-            </div>
-          </div>
-          <div class="tab-pane fade" id="tab-en" role="tabpanel">
-            <div class="mb-3">
-              <label class="form-label fw-semibold" for="{{ form.title_en.id_for_label }}">{% trans "Title" %}</label>
-              {{ form.title_en }}
-              {% if form.title_en.errors %}<div class="text-danger small mt-1">{% for e in form.title_en.errors %}{{ e }}{% endfor %}</div>{% endif %}
-            </div>
-            <div class="mb-0">
-              <label class="form-label fw-semibold">{% trans "Description" %}</label>
-              <div id="quill-desc-en" class="quill-editor" data-target="id_description_en" data-init="init-desc-en"></div>
-              {{ form.description_en }}
-              {% if form.description_en.errors %}<div class="text-danger small mt-1">{% for e in form.description_en.errors %}{{ e }}{% endfor %}</div>{% endif %}
-            </div>
-            <div class="mt-3">
-              <label class="form-label fw-semibold" for="{{ form.preview_text_en.id_for_label }}">{% trans "Link preview text" %}</label>
-              {{ form.preview_text_en }}
-              {% if form.preview_text_en.errors %}<div class="text-danger small mt-1">{% for e in form.preview_text_en.errors %}{{ e }}{% endfor %}</div>{% endif %}
-              <div class="form-text">{% trans "The line a chat shows under the title when somebody pastes a link to this event; only about the first 80 characters show, and the chat cuts off the rest. For example: meet at 6:15, start at 6:30, by the main entrance. Leave it empty to show the date and the place. Write it before the link goes round: messengers remember the text they first saw for a long time." %}</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      {% include "calendar_app/_texts.html" %}
 
       {# Right after the descriptions and their preview lines, not below the documents (issue #611). #}
       <div class="mb-3">
@@ -248,13 +177,4 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
 {% include "includes/rich_text_editor.html" %}
 {% include "calendar_app/_editable_rows_js.html" %}
 {% include "calendar_app/_schedule_js.html" %}
-<script>
-['tab-ru','tab-kk','tab-en'].some(function(id) {
-  var pane = document.getElementById(id);
-  if (pane && pane.querySelector('.text-danger')) {
-    new bootstrap.Tab(document.querySelector('[data-bs-target="#' + id + '"]')).show();
-    return true;
-  }
-});
-</script>
 {% endblock %}
