@@ -8834,3 +8834,7 @@ msgstr "Сурет"
 msgctxt "text editor"
 msgid "Clear formatting"
 msgstr "Безендіруді тазалау"
+
+#: gallery/forms.py
+msgid "The event is no longer public: remove it or pick another one."
+msgstr "Іс-шара енді көпшілікке ашық емес: оны алып тастаңыз немесе басқасын таңдаңыз."

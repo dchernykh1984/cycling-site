@@ -29,7 +29,9 @@ photos are kept exactly as they were taken, and only admins and the owner put th
    event's start date. Picking an event fills the three title fields and the date in the form
    straight away, and they stay editable; a field already changed by hand keeps its text. "No
    linked event" is an explicit choice, and an existing link can be removed without deleting the
-   album or changing its titles.
+   album or changing its titles. An album whose event is public no longer says so on its form -- "The event is no
+   longer public: remove it or pick another one." -- and is saved once one or the other is done, by the API too
+   (422): its link never goes without a word.
 2. **Given** an organizer, a participant or a guest, **Then** they only look: the album form and
    every change answer 403 (or the sign-in page for a guest).
 3. **Given** an uploaded photo, **Then** it is kept byte for byte -- every pixel and its metadata --

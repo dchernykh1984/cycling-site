@@ -49,6 +49,8 @@
     summary.replaceChildren();
     if (event) facts(summary, event);
     else summary.textContent = picker.dataset.none;
+    summary.classList.remove('text-danger');
+    input.setCustomValidity('');
     clear.hidden = !event;
     ['ru', 'kk', 'en'].forEach(function (language) {
       var title = document.getElementById('id_title_' + language);
@@ -135,5 +137,12 @@
   document.addEventListener('click', function (event) {
     if (!picker.contains(event.target)) close();
   });
-  select(JSON.parse(document.getElementById('gallery-selected-event-data').textContent));
+  var linked = JSON.parse(document.getElementById('gallery-selected-event-data').textContent);
+  if (linked || !value.value) select(linked);
+  else {  // its event is public no longer: the album is saved once somebody decides, the link never drops by itself
+    summary.textContent = picker.dataset.gone;
+    summary.classList.add('text-danger');
+    input.setCustomValidity(picker.dataset.gone);
+    clear.hidden = false;
+  }
 }());
