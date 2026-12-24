@@ -1204,3 +1204,33 @@ msgstr "Мән %(limit_value)s мәнінен кіші немесе оған т�
 #, python-format
 msgid "Ensure this value is greater than or equal to %(limit_value)s."
 msgstr "Мән %(limit_value)s мәнінен үлкен немесе оған тең болуы керек."
+
+# The short weekdays, which Django does ship in Kazakh, its own way: its Tuesday is "Сб", Saturday's everywhere
+# else, and its Saturday "Сн". These are Unicode's (CLDR), as the virtual ride writes them too.
+#: django/utils/dates.py
+msgid "Mon"
+msgstr "Дс"
+
+#: django/utils/dates.py
+msgid "Tue"
+msgstr "Сс"
+
+#: django/utils/dates.py
+msgid "Wed"
+msgstr "Ср"
+
+#: django/utils/dates.py
+msgid "Thu"
+msgstr "Бс"
+
+#: django/utils/dates.py
+msgid "Fri"
+msgstr "Жм"
+
+#: django/utils/dates.py
+msgid "Sat"
+msgstr "Сб"
+
+#: django/utils/dates.py
+msgid "Sun"
+msgstr "Жс"

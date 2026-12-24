@@ -36,6 +36,14 @@ class CalendarDateWordsTests(SimpleTestCase):
         self.assertNotEqual(words["weekdays"], english["weekdays"])
         self.assertNotEqual(words["weekday_short"], english["weekday_short"])
 
+    def test_kazakh_calls_each_day_by_its_own_short_name(self):
+        """Django's own catalogue heads Tuesday's column with Saturday's (the review of pull request 743)."""
+        with translation_override("kk"):
+            short = calendar_date_words()["weekday_short"]
+        self.assertEqual(
+            short, "\u0414\u0441 \u0421\u0441 \u0421\u0440 \u0411\u0441 \u0416\u043c \u0421\u0431 \u0416\u0441".split()
+        )
+
     def test_inside_a_date_russian_and_kazakh_write_lower_case(self):
         for language in ("ru", "kk"):
             with translation_override(language):
