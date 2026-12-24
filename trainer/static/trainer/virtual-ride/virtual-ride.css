@@ -2,7 +2,8 @@
   --bg:#E9EDF1; --panel:#FBFCFD; --ink:#15202B; --muted:#56657A; --line:#D3DAE2; --soft:#EEF2F6;
   --apple:#C3323B; --apple-ink:#FFFFFF; --warn-ink:var(--apple); --amber:#E5A23A; --amber-ink:#1B1406; --poplar:#4C7C55; --glacier:#3D7BB6;
   --hud:rgba(11,17,24,.58); --hud-ink:#F3F6F9; --hud-dim:#A9B6C4;
-  --display:'Unbounded','Golos Text',system-ui,sans-serif;
+  --figures:'Unbounded','Golos Text',system-ui,sans-serif; /* what holds nothing but figures */
+  --display:var(--figures);
   --body:'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   color-scheme:light;
   box-sizing:border-box;
@@ -12,6 +13,9 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){ --bg:#0E151D; --panel:#141E29; --ink:#E7ECF1; --muted:#93A2B3; --line:#263646; --soft:#1B2734; --warn-ink:#FF9A90; color-scheme:dark; }
 }
+/* Unbounded has none of the letters only Kazakh has: the browser drew them in Golos Text, thinner and narrower than the
+   rest of their word. Kazakh headings stand in Golos Text whole */
+:root:lang(kk){--display:var(--body)}
 :root[data-theme="dark"]{ --bg:#0E151D; --panel:#141E29; --ink:#E7ECF1; --muted:#93A2B3; --line:#263646; --soft:#1B2734; --warn-ink:#FF9A90; color-scheme:dark; }
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
 html,body{margin:0;height:100%;overflow:hidden;background:#0B1118}
@@ -313,7 +317,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .ib.light{position:relative}
 .ib.light[data-mode="on"]{background:#C98A12;color:#fff}
 .ib.light[data-mode="off"] svg{opacity:.4}
-.ib.light .light-auto{display:none;position:absolute;right:6px;bottom:4px;font:700 11px/1 var(--display)}
+.ib.light .light-auto{display:none;position:absolute;right:6px;bottom:4px;font:700 11px/1 var(--figures)}
 .ib.light[data-mode="auto"] .light-auto{display:block}
 /* the search for the remembered devices not connected, under the ride's figures: a pill as wide as its words, darker
    than the HUD's panels -- its words read 4.3:1 over the lightest sky (review, 2026-12-04) */
@@ -324,7 +328,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #demo .row{display:flex;justify-content:space-between;align-items:baseline}
 #gear{right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 88px);padding:8px;pointer-events:auto;display:flex;align-items:center;gap:8px;font-size:13px}
 #gear button{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px}
-#gear .v{font-family:var(--display);font-size:16px;min-width:64px;text-align:center}
+#gear .v{font-family:var(--figures);font-size:16px;min-width:64px;text-align:center}
 /* in the column under the ride's figures (#hudTop): they and the search follow one another, none over another */
 /* their words take two lines rather than be cut: the column is narrower than the screen, and a Kazakh cool-down's were
    cut on a phone held sideways (review, 2026-12-04) */
@@ -346,11 +350,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .tag3d{position:absolute;left:0;top:0;transform-origin:0 0;color:#F3F6F9;background:rgba(11,17,24,.66);border-left:3px solid #fff;border-radius:9px;padding:4px 8px 5px;font-size:12px;line-height:1.3;white-space:nowrap;will-change:transform}
 .tag3d .nm{font-weight:600;font-size:11.5px;color:#C9D3DD;margin-bottom:1px}
 .tag3d .r{display:flex;align-items:baseline;gap:4px}
-.tag3d b{font-family:var(--display);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+.tag3d b{font-family:var(--figures);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
 .tag3d span{color:#A9B6C4;font-size:11px}
 .tag3d .ahead{color:#F2B25C}
 .tag3d .behind{color:#8FD19E}
-#count{inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:min(30vw,220px);text-shadow:0 6px 40px rgba(0,0,0,.5)}
+#count{inset:0;display:grid;place-items:center;font-family:var(--figures);font-weight:700;font-size:min(30vw,220px);text-shadow:0 6px 40px rgba(0,0,0,.5)}
 #count.long{font-size:min(6vw,44px);padding:0 16px;text-align:center}
 
 /* ---------- overlays ---------- */
@@ -390,7 +394,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 @media (max-width:560px){ .stats.four{grid-template-columns:repeat(2,minmax(0,1fr))} .stats.five,.stats.peaks{grid-template-columns:repeat(3,minmax(0,1fr))} }
 .rrow{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .rrow small,.hist small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.rrow .rv{text-align:right;font-family:var(--display);font-size:16px;font-variant-numeric:tabular-nums}
+.rrow .rv{text-align:right;font-family:var(--figures);font-size:16px;font-variant-numeric:tabular-nums}
 .rrow .rv small{font-family:var(--body)}
 .hist{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:13.5px}
 .hist li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -419,7 +423,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* snapshots (js/shots.js; the maintainer, 2026-12-16): the camera button counts them, a flash says one was taken, the
    results show them with their saving */
 .ib.cam{position:relative}
-.ib.cam .shots-n{position:absolute;right:5px;bottom:4px;font:700 11px/1 var(--display)}
+.ib.cam .shots-n{position:absolute;right:5px;bottom:4px;font:700 11px/1 var(--figures)}
 #flash{position:fixed;inset:0;z-index:45;background:#fff;opacity:0;pointer-events:none}
 #flash.on{animation:shot-flash .35s ease-out}
 @keyframes shot-flash{from{opacity:.55}to{opacity:0}}
@@ -442,7 +446,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* each cell as wide as its longest figure and words want: four alike cut "1512 m climbed" beside room to spare (audit, 2026-12-24) */
 .tbar{position:relative;display:grid;grid-template-columns:minmax(0,116fr) minmax(0,139fr) minmax(0,163fr) minmax(0,130fr);width:100%;padding:9px 12px 13px;overflow:hidden;border-radius:14px}
 .tbar .m{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:0;white-space:nowrap}
-.tbar b{font-family:var(--display);font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.tbar b{font-family:var(--figures);font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
 .tbar span{font-size:11.5px;color:var(--hud-dim);overflow:hidden;text-overflow:ellipsis}
 .rprog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
 .rprog i{display:block;height:100%;width:0;background:var(--amber);transition:width .4s}
@@ -454,7 +458,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .target .t3{font-variant-numeric:tabular-nums}
 #tTitle::after,#tCad::after,#tSub::after{content:attr(data-room);display:block;height:0;overflow:hidden;visibility:hidden;white-space:pre}
 .target .t2{display:flex;align-items:baseline;gap:5px;margin:2px 0}
-.target .t2 b{font-family:var(--display);font-weight:700;font-size:36px;line-height:1;color:#F2C14E;font-variant-numeric:tabular-nums}
+.target .t2 b{font-family:var(--figures);font-weight:700;font-size:36px;line-height:1;color:#F2C14E;font-variant-numeric:tabular-nums}
 .target .t2 span{font-size:12px;color:var(--hud-dim)}
 .target .tb{height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:6px;overflow:hidden}
 .target .tb i{display:block;height:100%;width:0;background:#F2C14E}
@@ -509,11 +513,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    pressed for one (review, 2026-12-16, 2026-12-17) */
 .reads .lockrow{flex:1 0 100%;display:flex;align-items:center;justify-content:flex-start;gap:4px;margin-top:6px;pointer-events:auto}
 .lockrow .lk{min-width:44px;height:44px;border:0;border-radius:12px;background:var(--hud);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--hud-ink);display:inline-flex;align-items:center;justify-content:center;padding:0 8px;font:700 16px/1 var(--display);white-space:nowrap}
-.lockrow #lockW{padding:0 8px;color:var(--hud-ink);font:700 19px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.lockrow #lockW{padding:0 8px;color:var(--hud-ink);font:700 19px/1 var(--figures);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.7)}
 .pbox{flex:1.35 1 0} .rbox{flex:1 1 0}
 /* on the plates alone: the records' best times are .rv too, their average under them (review, 2026-12-05) */
 .reads .rv{display:flex;flex-direction:column;align-items:center;gap:1px}
-.reads .rv b{font-family:var(--display);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .3s}
+.reads .rv b{font-family:var(--figures);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .3s}
 .pbox .rv b{font-weight:700;font-size:66px;letter-spacing:-.02em}
 .rbox .rv b{font-weight:600;font-size:34px}
 .reads .rv span{font-size:11.5px;line-height:1.15;color:var(--hud-dim);text-align:center}
@@ -533,7 +537,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .srcs{list-style:none;margin:5px 0 0;padding:4px 0 0;border-top:1px solid rgba(243,246,249,.18);display:grid;gap:2px;font-size:14px;line-height:1.2;min-width:0}
 .srcs li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0}
 .srcs span{color:rgba(243,246,249,.86);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:10em}
-.srcs b{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.srcs b{font-family:var(--figures);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 /* a device's value keeps the room of its widest -- an invisible line of noughts, as tall as nothing, in its own font and
    figures: three, the power's devices four -- so that a name cut short stays as it is cut as the value changes */
 .srcs b::after{content:'000';display:block;width:max-content;height:0;overflow:hidden;visibility:hidden}
@@ -543,7 +547,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* the map and the grade are one card: a coloured grade strip over the map */
 .mapcard{width:150px;border-radius:14px;overflow:hidden}
 #grade{position:static;display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:6px;min-width:0;padding:7px 10px 6px;border-radius:0;transition:background .4s}
-#grade b{font-family:var(--display);font-weight:700;font-size:22px;line-height:1}
+#grade b{font-family:var(--figures);font-weight:700;font-size:22px;line-height:1}
 #grade span{font-size:11px;opacity:.9;white-space:nowrap;margin:0;overflow:hidden;text-overflow:ellipsis}
 /* what the trainer is set to, under the grade: beside it the card has no room for its words and its per cent */
 #grade.two{flex-wrap:wrap;gap:0 6px} #grade.two span{flex:1 0 100%}
@@ -697,7 +701,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #segBox dl{margin:0;display:grid;gap:2px}
 #segBox dl div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;min-width:0}
 #segBox dt{font-size:11.5px;line-height:1.2;color:var(--hud-dim);min-width:0} /* a long label wraps rather than loses its end */
-#segBox dd{margin:0;font-family:var(--display);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#segBox dd{margin:0;font-family:var(--figures);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #segBox .big dd{font-size:24px}
 #segBox .ahead dd{color:#8FD19E}
 #segBox .behind dd{color:#FF9A90}

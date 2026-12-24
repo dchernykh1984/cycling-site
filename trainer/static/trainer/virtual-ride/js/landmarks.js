@@ -97,6 +97,10 @@ function archAt(T, s) {
 }
 // an arch's posts and its banner over a road w wide, its words their own shape: the banner's canvas as long for its
 // height as the banner (below), the type smaller where they would not fit between the posts
+// An arch's words stand in the page's heading face (--display: Kazakh has its own). They are drawn once, and a canvas
+// waits for no font: theirs is asked for as the page opens
+const archFont = px => '700 ' + px + 'px ' + getComputedStyle(document.documentElement).getPropertyValue('--display');
+if (document.fonts) document.fonts.load(archFont(76), t('arch.both') + t('arch.control')).catch(() => {});
 function archParts(g, w) {
   const { text, size } = g.userData;
   g.children.slice().forEach(c => { g.remove(c); c.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); }); });
@@ -108,10 +112,10 @@ function archParts(g, w) {
   const aspect = (w + 3) / size.band, high = Math.round(Math.min(128, 2048 / aspect)), px = 76 * high / 128;
   const tex = canvasTex(Math.round(high * aspect), high, (c, cw, ch) => {
     c.fillStyle = '#C3323B'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#fff';
-    c.font = '700 ' + px + 'px Unbounded, sans-serif';
+    c.font = archFont(px);
     // within the posts' inner faces, w + 1.2 m of the banner's w + 3: on a lane's arch its words ran on behind them
     const fit = Math.min(1, cw * (w + 1.2) / (w + 3) / c.measureText(text).width);
-    c.font = '700 ' + Math.floor(px * fit) + 'px Unbounded, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 4 * high / 128);
+    c.font = archFont(Math.floor(px * fit)); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 4 * high / 128);
   });
   const ban = new THREE.Mesh(new THREE.BoxGeometry(w + 3, size.band, .5), [red, red, red, red, printed(new THREE.MeshBasicMaterial({ map: tex })), printed(new THREE.MeshBasicMaterial({ map: tex }))]);
   ban.position.y = size.h - .3; g.add(ban);

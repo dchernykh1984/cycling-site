@@ -2073,6 +2073,41 @@ def _trainer_in_its_menu(page: Page, live_server, lang: str = "en", query: str =
         pass
 
 
+# the letters only Kazakh has (U+0492, 049A, 04A2, 04AE, 04B0, 04BA, 04D8, 04E8 and their lower case)
+KAZAKH_LETTERS = "[\\u0492\\u0493\\u049a\\u049b\\u04a2\\u04a3\\u04ae-\\u04b1\\u04ba\\u04bb\\u04d8\\u04d9\\u04e8\\u04e9]"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kazakh_word_stands_in_one_face_whole(page: Page, live_server):
+    """The headings' face has none of the letters only Kazakh has: the browser drew them in another, thinner and
+    narrower than the rest of their word. Kazakh words stand in the text's face, the arches' over the road too; the
+    figures keep the face they have in the other languages."""
+    page.add_init_script(
+        """window.painted = []; const fill = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (text, ...at) {
+            painted.push([String(text), this.font]); return fill.call(this, text, ...at); };"""
+    )
+    _trainer_in_its_menu(page, live_server, lang="kk")
+    seen = page.evaluate(
+        """letters => {
+            const only = new RegExp(letters);
+            const face = e => getComputedStyle(e).fontFamily.split(',')[0].replace(/["']/g, '');
+            const said = [...document.querySelectorAll('body *')].filter(e => !['SCRIPT', 'STYLE'].includes(e.tagName)
+                && [...e.childNodes].some(n => n.nodeType === 3 && only.test(n.data)));
+            buildWorld(ROUTES[0]);
+            const arches = painted.filter(([text]) => only.test(text));
+            const mixed = said.filter(e => face(e) === 'Unbounded').map(e => e.textContent.trim());
+            return { words: said.length, mixed, arches: arches.length,
+                     mixedArches: arches.filter(([, font]) => font.includes('Unbounded')),
+                     figures: ['#vSpeed', '#vPower', '#vGrade', '#count'].map(s => face($(s))) };
+        }""",
+        KAZAKH_LETTERS,
+    )
+    assert seen["words"] > 50 and seen["mixed"] == [], seen
+    assert seen["arches"] > 0 and seen["mixedArches"] == [], seen
+    assert seen["figures"] == ["Unbounded"] * 4, seen
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(
     ("stored", "chosen"),
