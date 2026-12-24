@@ -5,6 +5,7 @@ from django.conf import settings
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
+from calendar_app import repeat
 from calendar_app.models import Competition
 from cycling_site.storage import has_room
 from gallery.events import public_events
@@ -76,6 +77,12 @@ class AlbumForm(forms.ModelForm):
         except forms.ValidationError:
             return None
 
+    def clean_date(self):
+        day = self.cleaned_data["date"]
+        if repeat.mistyped(day):
+            raise forms.ValidationError(_("Check the year: from 1900 to five years from today."))
+        return day
+
     def clean(self):
         data = super().clean()
         competition = data.get("competition")
@@ -88,7 +95,7 @@ class AlbumForm(forms.ModelForm):
                 data["date"] = competition.date_start
         if not any(data.get(f"title_{language}") for language in ("ru", "kk", "en")):
             self.add_error("title_ru", _("Give the album a title, or pick the event it belongs to."))
-        if not data.get("date"):
+        if not data.get("date") and "date" not in self.errors:
             self.add_error("date", _("Give the album a date, or pick the event it belongs to."))
         return data
 
