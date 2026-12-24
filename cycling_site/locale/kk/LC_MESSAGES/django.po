@@ -2207,8 +2207,8 @@ msgid "Close"
 msgstr "Жабу"
 
 #: cycling_site/templates/base.html:195 skins/orange/templates/base.html:208
-msgid "Cycling events"
-msgstr "Велоспорт іс-шаралары"
+msgid "Sport events"
+msgstr "Спорттық іс-шаралар"
 
 #: cycling_site/templates/base.html:198 skins/orange/templates/base.html:222
 #, python-format
