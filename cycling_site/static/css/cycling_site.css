@@ -203,8 +203,10 @@ html {
     /* a finger's 44 px, as the cabinet's (.cabinet-table .btn) */
     .participant-list-table .reg-actions .btn {
         min-height: 2.75rem;
+        min-width: 2.75rem;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
     }
     /* The category heading used to be the only element here without a border, so in a column of
        bordered cards it read as less important than the rows it introduces. Inverted into a solid

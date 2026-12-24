@@ -329,3 +329,16 @@ def test_an_entry_s_buttons_answer_a_tap_and_a_refusal_s_reason_is_seen_as_it_is
     for button in buttons:
         button.scroll_into_view_if_needed()
         assert button.evaluate(_REACH)[1] >= least, button.inner_text()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_entry_s_button_takes_a_finger_however_short_its_word(
+    page: Page, live_server, organizer, competition_with_approval, registration
+):
+    """The English "Edit" was 42 px wide of a finger's 44 (audit, 2026-12-24)."""
+    page.set_viewport_size({"width": 360, "height": 900})
+    _goto_participants(page, live_server, organizer, competition_with_approval)
+    button = page.locator(".reg-actions a.btn")
+    button.evaluate("b => { b.textContent = 'i'; }")
+    button.scroll_into_view_if_needed()
+    assert min(button.evaluate(_REACH)) >= 44
