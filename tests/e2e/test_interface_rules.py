@@ -125,6 +125,44 @@ def test_no_tab_scrolls_sideways(page: Page, live_server, viewport, lang, tab):
     assert not _breaks(found), f"the page is {wide}px wide in a {screen}px screen"
 
 
+# Every letter larger, as a phone's own letter size makes them in a chat's built-in browser (Android's web
+# view; Chrome itself leaves a page's sizes alone), then what stands past the screen's right edge.
+_LARGE_LETTERS = """
+(scale) => {
+  const all = [...document.querySelectorAll('body, body *')];
+  const sizes = all.map(e => parseFloat(getComputedStyle(e).fontSize));
+  all.forEach((e, i) => e.style.setProperty('font-size', sizes[i] * scale + 'px', 'important'));
+  dispatchEvent(new Event('resize'));
+  const past = e => e.getBoundingClientRect().right > innerWidth + 1;
+  return [...document.querySelectorAll('body *')].filter(e => e.checkVisibility({visibilityProperty: true})
+    && e.getBoundingClientRect().width && past(e) && ![...e.children].some(past)
+    && !e.closest('.leaflet-container, .visually-hidden, .table-responsive')
+  ).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' ' + e.textContent.trim().slice(0, 20));
+}
+"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("scale", [1.3, 2])
+@pytest.mark.parametrize("lang", LANGUAGES)
+@pytest.mark.parametrize("name", [*TABS, "home", "event"])
+def test_large_letters_push_nothing_past_the_screen(page: Page, live_server, kz_competition, scale, lang, name):
+    """A phone set to large letters: the row of periods stood past the screen from 130 per cent, and in the UBT
+    skins the home page's heading was cut off."""
+    venue = kz_competition.location.get_siblings().get(is_hidden=False)
+    type(venue).objects.filter(pk=venue.pk).update(lat="43.238949", lng="76.889709")
+    Competition.objects.filter(pk=kz_competition.pk).update(location=venue)
+    page.set_viewport_size(VIEWPORTS["phone"])
+    if name in TABS:
+        _open(page, live_server, "phone", lang, name)
+    else:
+        page.goto(f"{live_server.url}/{lang}/" + (f"calendar/{kz_competition.pk}/" if name == "event" else ""))
+        page.evaluate("() => document.fonts.ready")
+    if name == "event":
+        expect(page.locator("#map-links-toggle")).to_be_visible()
+    assert page.evaluate(_LARGE_LETTERS, scale) == []
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 @pytest.mark.parametrize("lang", LANGUAGES)
