@@ -134,7 +134,7 @@ def test_on_a_phone_a_list_opens_under_its_button(page: Page, live_server, membe
     on_page = "e => e.getBoundingClientRect().top + scrollY"
     for pressed, opened in (("Ready workouts", "Ready 0"), ("Copy to a member", "Copy to a member: Mine")):
         button = page.get_by_role("button", name=pressed).last
-        button.scroll_into_view_if_needed()
+        button.evaluate("e => e.scrollIntoView({block: 'end'})")  # at the window's very edge: the box opens under it
         before = button.evaluate(on_page)
         button.click()
         box = page.locator(".card", has_text=opened)
@@ -142,6 +142,7 @@ def test_on_a_phone_a_list_opens_under_its_button(page: Page, live_server, membe
         top, now = box.evaluate(on_page), button.evaluate(on_page)
         if width < 992:
             assert now == pytest.approx(before, abs=1) and now < top < now + 150
+            expect(box.locator("h2").first).to_be_in_viewport()  # else the press seems to do nothing (review)
         else:
             assert top < now
         box.get_by_role("button", name=re.compile("Close|Cancel")).click()

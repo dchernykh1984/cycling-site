@@ -69,8 +69,10 @@
   // what a button opens: over the page on a computer; on a phone under the button's own row, or it leaves the
   // button three screens below (the maintainer, 2026-12-24)
   function openBox(box, under) {
-    if (under.isConnected && window.matchMedia('(max-width: 991.98px)').matches) under.after(box);
-    else main.insertBefore(box, main.firstChild);
+    if (under.isConnected && window.matchMedia('(max-width: 991.98px)').matches) {
+      under.after(box);
+      box.firstElementChild.scrollIntoView({ block: 'nearest' });  // under the window's edge the press seemed to do nothing
+    } else main.insertBefore(box, main.firstChild);
   }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
   function button(text, onClick, look) {
