@@ -179,7 +179,11 @@ class RelayEntryTests(EntryPageTests):
     def test_its_birth_date_goes_with_its_first_member_s_year(self):
         # (review) the page does not ask it: a year put right left the old date in the export and the timing tools' feed
         names = {"participant_names": "Dana<BR>Ruth"}
-        for years, born in (("1980<BR>1991", datetime.date(1980, 1, 1)), ("<BR>1991", UNKNOWN_BIRTH_DATE)):
+        for years, born in (
+            ("1980<BR>1991", datetime.date(1980, 1, 1)),
+            ("<BR>1991", UNKNOWN_BIRTH_DATE),
+            ("198019911992", UNKNOWN_BIRTH_DATE),  # typed without what parts them: past any date's numbers
+        ):
             shown = self._as_shown(self._page(self.entry, self.organizer))
             self._save(self.entry, self.organizer, **shown | names | {"participant_birth_years": years})
             self.assertEqual(self.entry.birth_date, born)

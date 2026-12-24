@@ -23,7 +23,7 @@ def team_birth_date(years: list[str]) -> datetime.date:
     """The birth date a relay team's entry is stored with: its first member's year."""
     try:
         return datetime.date(int(years[0]), 1, 1)
-    except ValueError:
+    except (ValueError, OverflowError):  # no number, or years run together: more than a date's year holds
         return UNKNOWN_BIRTH_DATE
 
 
