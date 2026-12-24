@@ -1022,6 +1022,8 @@ function addLines(G, T, lines, ground) {
 const RIVER_AREA_FALL_M = 3, WATER_STEP_M = 2;
 function addWater(G, T, water, ground) {
   const P = [], I = [], mat = new THREE.MeshLambertMaterial({ color: 0x5d7c8c, side: THREE.DoubleSide }), streams = [];
+  // lit from above whichever side is seen: a steep fold of a river's band, seen from a road below it, was black (review)
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);'); };
   water.forEach(w => {
     if (w.area) {
       const ring = w.area.map(p => xzOf(T, p));
