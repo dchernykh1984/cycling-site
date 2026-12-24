@@ -810,8 +810,8 @@ class WagtailModerationTextTests(TestCase):
         with mock.patch("knowledge.wagtail_hooks.get_object_or_404", return_value=opened):
             resp = self.client.post(url, {"reviewer_note": "late"})
         self.assertEqual(resp.status_code, 302)
-        self.assertTrue(any("already" in str(m) for m in get_messages(resp.wsgi_request)))
         self.submission.refresh_from_db()
+        self.assertIn(self.submission.already_reviewed(), [str(m) for m in get_messages(resp.wsgi_request)])
         self.assertEqual(self.submission.status, DraftSubmission.Status.APPROVED)
 
 

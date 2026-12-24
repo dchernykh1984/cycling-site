@@ -42,7 +42,7 @@ class DraftSubmissionViewSet(SnippetViewSet):
             raise PermissionDenied
         sub = get_object_or_404(DraftSubmission, pk=pk)
         if sub.status != DraftSubmission.Status.PENDING:
-            messages.error(request, f"Cannot approve: submission is already '{sub.get_status_display()}'.")
+            messages.error(request, sub.already_reviewed())
             return redirect(reverse(self.get_url_name("list")))
         if request.method == "POST":
             try:
@@ -62,7 +62,7 @@ class DraftSubmissionViewSet(SnippetViewSet):
             raise PermissionDenied
         sub = get_object_or_404(DraftSubmission, pk=pk)
         if sub.status != DraftSubmission.Status.PENDING:
-            messages.error(request, f"Cannot reject: submission is already '{sub.get_status_display()}'.")
+            messages.error(request, sub.already_reviewed())
             return redirect(reverse(self.get_url_name("list")))
         if request.method == "POST":
             note = request.POST.get("reviewer_note", "")

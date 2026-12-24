@@ -6,6 +6,7 @@ from django.db import models, transaction
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.translation import gettext, pgettext_lazy
 from django.utils.translation import gettext_lazy as _
 from taggit.managers import TaggableManager
 from wagtail.admin.panels import FieldPanel
@@ -233,13 +234,13 @@ class KnowledgeIndexPage(RoutablePageMixin, OwnLanguageUrlMixin, AsciiSlugMixin,
 
 class DraftSubmission(models.Model):
     class SubmissionType(models.TextChoices):
-        NEWS = "news", "News"
-        KNOWLEDGE_ARTICLE = "knowledge_article", "Knowledge article"
+        NEWS = "news", _("News")
+        KNOWLEDGE_ARTICLE = "knowledge_article", pgettext_lazy("a submission's type", "Knowledge article")
 
     class Status(models.TextChoices):
-        PENDING = "pending", "Pending"
-        APPROVED = "approved", "Approved"
-        REJECTED = "rejected", "Rejected"
+        PENDING = "pending", _("Pending")
+        APPROVED = "approved", _("Approved")
+        REJECTED = "rejected", _("Rejected")
 
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -276,11 +277,15 @@ class DraftSubmission(models.Model):
         """The submissions of ``submission_type`` waiting for a reviewer."""
         return cls.objects.filter(status=cls.Status.PENDING, submission_type=submission_type)
 
+    def already_reviewed(self) -> str:
+        """What a reviewer reads when another was faster: the pages show it as it is, in their language."""
+        return gettext("Already reviewed: %(status)s.") % {"status": self.get_status_display()}
+
     def approve(self, reviewer) -> None:
         with transaction.atomic():
             locked = DraftSubmission.objects.select_for_update().get(pk=self.pk)
             if locked.status != DraftSubmission.Status.PENDING:
-                raise ValueError(f"Cannot approve: submission is already '{locked.get_status_display()}'.")
+                raise ValueError(locked.already_reviewed())
 
             if self.submission_type == DraftSubmission.SubmissionType.KNOWLEDGE_ARTICLE:
                 self._create_knowledge_article()
@@ -322,7 +327,7 @@ class DraftSubmission(models.Model):
         with transaction.atomic():
             locked = DraftSubmission.objects.select_for_update().get(pk=self.pk)
             if locked.status != DraftSubmission.Status.PENDING:
-                raise ValueError(f"Cannot reject: submission is already '{locked.get_status_display()}'.")
+                raise ValueError(locked.already_reviewed())
             self.status = DraftSubmission.Status.REJECTED
             self.reviewed_by = reviewer
             self.reviewer_note = note
