@@ -2552,6 +2552,7 @@ class EditCompetitionView(LoginRequiredMixin, View):
                 "categories_json": categories,
                 "mode_locked": comp.registration_mode_locked,
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
+                "changes_reviewed": reviewed is not None,
                 **disc_ctx,
             },
         )
