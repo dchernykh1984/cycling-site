@@ -155,7 +155,11 @@ def differences(change) -> list[dict]:
         )
     if "location_id" in new:
         rows.append(
-            {"label": _("Location"), "was": _place_words(event.location), "becomes": _place_words(_place(change))}
+            {
+                "label": _("Where it takes place"),
+                "was": _place_words(event.location),
+                "becomes": _place_words(_place(change)),
+            }
         )
     rows += [
         {"label": labels[name], "was": getattr(event, name), "becomes": new[name], "link": True}

@@ -8966,3 +8966,7 @@ msgstr "Орындар"
 #: accounts/templates/account/email_confirm.html
 msgid "Confirm the address %(email)s"
 msgstr "%(email)s мекенжайын растаңыз"
+
+#: calendar_app/templates/calendar_app/_location_cascade.html
+msgid "Where it takes place"
+msgstr "Өткізілетін орны"
