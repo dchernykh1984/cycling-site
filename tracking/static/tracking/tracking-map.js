@@ -11,7 +11,10 @@
   var button = document.getElementById('tracking-full-screen');
   var frame = document.getElementById('competition-map-frame');
   var colour = getComputedStyle(document.body).getPropertyValue('--bs-primary').trim() || undefined;
-  var gates = L.layerGroup().addTo(map);  // under the riders: a tap on a rider is never a gate's
+  // one over another, whichever is drawn first: the gates -- a tap on a rider is never a gate's --, every rider's
+  // reach, every mark -- a tap on a rider's own mark is that rider's, whoever is near --, the track opened
+  ['reach', 'mark', 'track'].forEach(function (name, i) { map.createPane('riders-' + name).style.zIndex = 401 + i; });
+  var gates = L.layerGroup().addTo(map);
   var marks = L.layerGroup().addTo(map);
   var trackLayer = L.layerGroup().addTo(map);
   var opened = null;
@@ -20,7 +23,7 @@
   // half a finger's 44 px: a rider's mark is drawn smaller, and opens their track across the whole of it
   var REACH_PX = 22;
   // a track drawn takes no tap: the marks under it are still the riders'
-  var LINE = { color: colour, interactive: false };
+  var LINE = { color: colour, interactive: false, pane: 'riders-track' };
 
   // what the organizer chose a mark to say: bib, name, team
   function fieldWords(rider) {
@@ -60,7 +63,7 @@
       run.push([p[0], p[1]]);
     });
     if (run.length) { L.polyline(run, LINE).addTo(trackLayer); }
-    answer.points.forEach(function (p) { L.circleMarker([p[0], p[1]], { radius: 3, color: colour, interactive: false }).addTo(trackLayer); });
+    answer.points.forEach(function (p) { L.circleMarker([p[0], p[1]], Object.assign({ radius: 3 }, LINE)).addTo(trackLayer); });
   }
 
   // the event's gates, as those who see the riders see them (FR-033): each named on a tap, as on the settings page
@@ -94,21 +97,38 @@
       });
   }
 
+  // the marks on the map, by rider: each is kept and moved, one made only for a rider come -- made anew at every poll
+  // and every step of the slider, three hundred held a phone still for two thirds of a second
+  var drawn = {};
+
+  function newMark(m) {
+    var reach = L.circleMarker(m.at, { radius: REACH_PX, stroke: false, fillOpacity: 0, pane: 'riders-reach' });
+    var mark = L.circleMarker(m.at, { color: colour, fillOpacity: 0.6, pane: 'riders-mark' });
+    mark.bindTooltip(asText(m.words), { permanent: true, direction: 'right' });
+    [reach, mark].forEach(function (layer) {
+      layer.on('click', function () { open(m.registration); });
+      layer.addTo(marks);
+    });
+    return { reach: reach, mark: mark, words: m.words };
+  }
+
   // each { registration, at: [lat, lon], words, help }
   function drawMarks(list) {
-    marks.clearLayers();
-    // every reach first, every mark over them: a tap on a rider's own mark is that rider's, whoever is near
+    var kept = {};
     list.forEach(function (m) {
-      var reach = L.circleMarker(m.at, { radius: REACH_PX, stroke: false, fillOpacity: 0 });
-      reach.on('click', function () { open(m.registration); });
-      reach.addTo(marks);
+      var one = kept[m.registration] = drawn[m.registration] || newMark(m);
+      one.reach.setLatLng(m.at);
+      one.mark.setLatLng(m.at);
+      if (one.words !== m.words) { one.words = m.words; one.mark.setTooltipContent(asText(m.words)); }
+      if (one.help !== !!m.help) {
+        one.help = !!m.help;
+        one.mark.setStyle({ radius: m.help ? 14 : 9, weight: m.help ? 5 : 3 });
+      }
     });
-    list.forEach(function (m) {
-      var mark = L.circleMarker(m.at, { radius: m.help ? 14 : 9, color: colour, weight: m.help ? 5 : 3, fillOpacity: 0.6 });
-      mark.bindTooltip(asText(m.words), { permanent: true, direction: 'right' });
-      mark.on('click', function () { open(m.registration); });
-      mark.addTo(marks);
+    Object.keys(drawn).forEach(function (id) {
+      if (!kept[id]) { marks.removeLayer(drawn[id].reach); marks.removeLayer(drawn[id].mark); }
     });
+    drawn = kept;
   }
 
   function draw(answer) {
@@ -368,7 +388,7 @@
         else if (answer === false) {  // no longer to be seen: nothing left as live, nor as it was
           if (past) { forget(); }
           latest = null;
-          marks.clearLayers();
+          drawMarks([]);
           close();
         }
       });

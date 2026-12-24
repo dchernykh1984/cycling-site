@@ -233,7 +233,8 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
 4. **Given** the event's page, **Then** its map shows the riders the asker may see -- the words the organizer chose by
    each mark as text, and how many minutes ago its place was where the moment is given (FR-035), polled every 15 s
    while the page is seen, a rider's track on a tap across a finger's 44 px, a rider's own mark taking the tap over a
-   neighbour's reach, no line across a break, a worse phone's positions only where no better phone has any -- says how
+   neighbour's reach, each kept and moved while its rider is given, never drawn anew (the maintainer, 2026-12-24), no
+   line across a break, a worse phone's positions only where no better phone has any -- says how
    late it is (by movement: counting only the time they move), and goes full screen with its way back on the screen.
    A change of who sees the riders, how late or what their marks say builds the marks again, after the days too, as
    does what the thread lands for a track then -- a line, a recount, a file, a finish -- and a call answered or called
