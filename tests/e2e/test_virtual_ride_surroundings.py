@@ -1622,6 +1622,45 @@ def test_no_river_s_edge_hangs_over_its_land(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_faces_of_a_wall_and_of_a_bank_are_turned_out_and_a_wall_is_closed_at_its_ends(page: Page, live_server):
+    # the app sets a shadow off along a face: a face turned in shaded itself, and stripes ran over every parapet and
+    # cutting on high; and a parapet open at its end showed the inside of its far side to a rider coming up to it
+    # (audit, 2026-12-24)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const P = [], I = [], at = (Q, k) => new THREE.Vector3(Q[3 * k], Q[3 * k + 1], Q[3 * k + 2]);
+        const normal = (Q, J, t) => {
+          const [a, b, c] = [0, 1, 2].map(k => at(Q, J[t + k]));
+          return { n: b.clone().sub(a).cross(c.clone().sub(a)), mid: a.add(b).add(c).multiplyScalar(1 / 3) };
+        };
+        wallOf(P, I, [{ x: 1, z: 2, y0: 10, y1: 11 }, { x: 7, z: 5, y0: 10, y1: 11 }], .3);
+        const middle = new THREE.Vector3(4, 10.5, 3.5), edges = new Map();
+        for (let t = 0; t < I.length; t += 3) {
+          const { n, mid } = normal(P, I, t), key = k => at(P, I[t + k]).toArray().map(v => v.toFixed(4)).join();
+          if (n.dot(mid.sub(middle)) <= 0) out.push('a wall face turned in: ' + t / 3);
+          for (let e = 0; e < 3; e++) {
+            const pair = [key(e), key((e + 1) % 3)].sort().join('|');
+            edges.set(pair, (edges.get(pair) || 0) + 1);
+          }
+        }
+        const open = [...edges].filter(([, n]) => n !== 2).map(([pair]) => pair);
+        const grounded = pair => pair.split('|').every(q => q.split(',')[1] === '10.0000');
+        if (!open.every(grounded)) out.push('a wall open at its end');
+        const fills = kids.find(m => m.name === 'fills');
+        if (!fills) return;
+        out.push('seen:' + r.id);
+        const Q = fills.geometry.attributes.position.array, J = fills.geometry.index.array;
+        let down = 0;
+        for (let t = 0; t < J.length; t += 3) if (normal(Q, J, t).n.y < -1e-3) down++;
+        if (down) out.push(r.id + ': ' + down + ' triangles of its banks face down');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_woods_by_the_road_take_their_trees_first(page: Page, live_server):
     # thinned evenly with woods kilometres off, the Cosmostation's woods kept 3223 of their 23250 trees within 150 m of
     # its road: a forest beside it stood in scattered trees (the maintainer, 2026-12-02). Those by the road come first

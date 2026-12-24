@@ -91,7 +91,7 @@ export function startSideRoads() {
     roads.material.dispose(); roads.material = asphalt;
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-    shape.setIndex(I); shape.computeVertexNormals();
+    faceUp(P, I); shape.setIndex(I); shape.computeVertexNormals(); // js/world.js
     banks = new THREE.Mesh(shape, earth); banks.name = 'roadBanks'; banks.receiveShadow = true;
     roads.parent.add(banks);
     drawn = roads.userData.strips.length;

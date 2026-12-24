@@ -88,6 +88,14 @@ function groundOf(pos, x0, z0, x1, z1, nx, nz) {
     return u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v);
   };
 }
+// A ground's triangles (positions P, indexes I) all turned face up, whichever side of its road they were laid on: the
+// app's shadows are set off along a face, and one turned down shaded itself in stripes (audit, 2026-12-24)
+function faceUp(P, I) {
+  for (let t = 0; t < I.length; t += 3) {
+    const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2];
+    if ((P[b + 2] - P[a + 2]) * (P[c] - P[a]) < (P[b] - P[a]) * (P[c + 2] - P[a + 2])) [I[t + 1], I[t + 2]] = [I[t + 2], I[t + 1]];
+  }
+}
 // The top of a mesh's triangles (positions P, indexes I) over a point: (x, z) => the highest of them there, or null. Each
 // triangle is filed under the SURFACE_CELL_M cells its box covers, so a point looks at a few of them.
 const SURFACE_CELL_M = 8;
@@ -871,6 +879,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     }
     runs(ring);
   }
+  faceUp(P, I);
   const m = meshOf(grp, P, I, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fills');
   if (m) m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   return m ? surfaceOf(P, I) : () => null; // the banks' top, for what stands on them
