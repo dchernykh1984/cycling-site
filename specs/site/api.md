@@ -453,6 +453,9 @@ and protocols with the event's upload token. The API has no language prefix.
   left v1 with its four endpoints and three fields; the live site had never switched it on. **Exception**
   (maintainer, 2026-12-24): `GET /api/v1/knowledge/` and `GET /api/v1/news/` answer without `body` -- the first carried
   the whole knowledge base, 15 MB --; an item's text is read, and changed, by its own address.
+- **FR-API-006**: Who may use each operation is written down for every one of them in `tests/test_api_who.py`; the
+  test refuses an operation that is not (the maintainer, 2026-12-24), and one that answers a caller without a sign-in
+  though it is not meant for anyone.
 
 ## Key Entities
 
