@@ -9014,3 +9014,11 @@ msgstr "Жазғаныңызды жоғалтпау үшін алдымен ар
 #: cycling_site/templates/403_csrf.html
 msgid "Refresh the page"
 msgstr "Бетті жаңарту"
+
+#: calendar_app/views.py
+msgid "The author has changed it again while the page was open: read it anew before you decide."
+msgstr "Бет ашық тұрғанда автор өзгерісін жаңартты: шешім қабылдамас бұрын оны қайта оқыңыз."
+
+#: calendar_app/views.py
+msgid "The event's dates have been changed since, and this change does not fit them any more. Reject it: the author will make it anew."
+msgstr "Іс-шараның күндері содан бері өзгерді, бұл өзгеріс оларға енді сәйкес келмейді. Оны қабылдамаңыз: автор оны қайта енгізеді."

@@ -2859,17 +2859,23 @@ class DeleteCompetitionCommentView(LoginRequiredMixin, View):
 class ReviewChangeView(ModeratorRequiredMixin, View):
     """Approve or reject what a participant changed in their published event (calendar_app.changes)."""
 
-    def _change(self, request, pk):
+    def post(self, request, pk):
         change = get_object_or_404(changes.waiting().select_related("competition"), competition=pk)
         if not moderates(request.user, change.competition):
             raise Http404
-        return change
+        if request.POST.get("read") == change.submitted_at.isoformat():
+            self.review(request, change)
+        else:
+            messages.warning(
+                request, _("The author has changed it again while the page was open: read it anew before you decide.")
+            )
+        return redirect(_safe_next(request, "calendar_moderate"))
 
 
 class ApproveChangeView(ReviewChangeView):
-    def post(self, request, pk):
+    def review(self, request, change):
         try:
-            changes.approve(self._change(request, pk), request.user)
+            changes.approve(change, request.user)
         except LocationPendingError:
             messages.error(
                 request,
@@ -2877,17 +2883,15 @@ class ApproveChangeView(ReviewChangeView):
             )
         except (LocationConflictError, OverEventMovedAheadError) as refused:
             messages.error(request, _edit_refusal(refused)[1])
-        return redirect(_safe_next(request, "calendar_moderate"))
 
 
 class RejectChangeView(ReviewChangeView):
-    def post(self, request, pk):
-        change, form = self._change(request, pk), RejectCompetitionForm(request.POST)
+    def review(self, request, change):
+        form = RejectCompetitionForm(request.POST)
         if form.is_valid():
             changes.reject(change, form.cleaned_data["rejection_reason"])
         else:
             messages.error(request, _("Please provide a reason for rejection."))
-        return redirect(_safe_next(request, "calendar_moderate"))
 
 
 class CompetitionDeleteView(LoginRequiredMixin, View):
