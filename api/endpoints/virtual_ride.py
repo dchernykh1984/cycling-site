@@ -130,6 +130,14 @@ class GroupKind(StrEnum):
     PLAN = GroupRide.Kind.PLAN.value
 
 
+# LiveRider.Status likewise: an event's and a draft's were told as a rider's. tests/test_services_api.py holds it alike.
+class LiveStatus(StrEnum):
+    """Setting up a ride, or riding."""
+
+    LOBBY = LiveRider.Status.LOBBY.value
+    RIDE = LiveRider.Status.RIDE.value
+
+
 class MeOut(Schema):
     authenticated: bool
     user_id: int | None = None
@@ -488,7 +496,7 @@ class RecordsOut(Schema):
     routes: list[RouteBestOut]
 
 
-class MemberOut(Schema):
+class GroupMemberOut(Schema):
     user_id: int
     name: str
     # in a race with protocols: the bib the rider rides with and their group (category)
@@ -537,8 +545,8 @@ class GroupOut(Schema):
     route: str
     route_name: str
     start_at: datetime
-    host: MemberOut
-    members: list[MemberOut]
+    host: GroupMemberOut
+    members: list[GroupMemberOut]
     is_member: bool
     is_host: bool
     cancelled: bool = False
@@ -718,7 +726,7 @@ class Watched(Schema):
 
 
 class PresenceIn(Schema):
-    status: LiveRider.Status = LiveRider.Status.LOBBY
+    status: LiveStatus = LiveStatus.LOBBY
     route: str = Field("", pattern=r"^$|" + _ROUTE, max_length=40)
     # the desktop app's headlight, lit or not (issue #618); a web page says nothing
     headlight: str = Field("", pattern=r"^(|on|off)$", max_length=3)
@@ -817,10 +825,10 @@ class PresenceOut(Schema):
 # -- Helpers ---------------------------------------------------------------
 
 
-def _member(user, membership: GroupRideMember | None = None) -> MemberOut:
+def _member(user, membership: GroupRideMember | None = None) -> GroupMemberOut:
     if membership is None or not membership.bib:
-        return MemberOut(user_id=user.pk, name=user.public_display_name)
-    return MemberOut(
+        return GroupMemberOut(user_id=user.pk, name=user.public_display_name)
+    return GroupMemberOut(
         user_id=user.pk, name=user.public_display_name, bib=membership.bib, group=race.group_of(membership)
     )
 
@@ -932,7 +940,7 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None, langu
         start_at=group.start_at,
         # none when its host's account was deleted and no event's author took it on (trainer/pairs.py): the page
         # names it so itself
-        host=_member(group.host) if group.host is not None else MemberOut(user_id=0, name=""),
+        host=_member(group.host) if group.host is not None else GroupMemberOut(user_id=0, name=""),
         members=[_member(m.user, m) for m in memberships],
         is_member=mine is not None,
         is_host=group.host_id == user.pk,

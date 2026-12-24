@@ -7,6 +7,7 @@ admin authors auto-approved) -- article editing/hiding still happens through the
 """
 
 from datetime import datetime
+from enum import StrEnum
 from http import HTTPStatus
 
 from django.core.exceptions import ValidationError
@@ -106,6 +107,16 @@ class KnowledgeArticlePatchIn(Schema):
     body: str | None = None
     category: str | None = None
     is_hidden: bool | None = None
+
+
+# DraftSubmission.Status under a name of its own in the API's description, which keeps one schema of a name: an
+# event's Competition.Status is "Status" there. The values: tests/test_services_api.py holds them alike.
+class DraftStatus(StrEnum):
+    """Waiting for review, published, or turned down."""
+
+    PENDING = DraftSubmission.Status.PENDING.value
+    APPROVED = DraftSubmission.Status.APPROVED.value
+    REJECTED = DraftSubmission.Status.REJECTED.value
 
 
 class DraftIn(Schema):
@@ -468,7 +479,7 @@ def list_knowledge_articles(request):
 
 
 @knowledge_router.get("/drafts/", response=list[DraftOut], auth=auth, summary="List own knowledge article drafts")
-def list_knowledge_drafts(request, status: DraftSubmission.Status | None = None):
+def list_knowledge_drafts(request, status: DraftStatus | None = None):
     # Drafts are moderation data, never public: require auth and show a non-admin only their own
     # submissions. Published content is read via the public KnowledgeArticle endpoints.
     user = request.auth
