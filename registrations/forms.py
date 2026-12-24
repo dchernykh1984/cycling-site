@@ -12,7 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from accounts.models import FIRST_BIRTH_YEAR, User, validate_birth_date, validate_birth_year
 from cycling_site.typed_date import FORMAT_ERROR, TypedDateField, TypedDateInput
 
-from .models import LONGEST_FIELD, RELAY_SEPARATOR, CompetitionRegistration, RegistrationCategory
+from .models import LONGEST_FIELD, RELAY_SEPARATOR, CompetitionRegistration, RegistrationCategory, team_birth_date
 
 # The organizer's add and edit pages print the fields' labels and choices as they are, so each is
 # translated here; the gender choices are the member's own.
@@ -234,6 +234,9 @@ class EditRegistrationForm(forms.ModelForm):
             members = [row for row in zip_longest(names, years[:size], cities[:size], fillvalue="") if row[0]]
             for index, field in enumerate(RELAY_FIELDS):
                 cleaned[field] = RELAY_SEPARATOR.join(escape(row[index]) for row in members)
+            years = cleaned["participant_birth_years"]
+            if self.instance.is_relay and years != self.instance.participant_birth_years:  # not asked by the page
+                self.instance.birth_date = team_birth_date(years.split(RELAY_SEPARATOR))
             refuse_long(self, "participant_names", names)
             refuse_long(self, "participant_cities", cities)
             if names != [""] and not members:  # separators alone: a team with nobody in it
