@@ -337,6 +337,7 @@ def declare(request, pk):
         messages.error(request, " ".join(form.errors["bib"]))
     else:
         actions.declare_bib(person, competition, form.cleaned_data["bib"])
+        messages.success(request, _("Saved."))
     return redirect("event_photos:event", competition.pk)
 
 
