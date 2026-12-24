@@ -133,7 +133,10 @@ for o in parts.values():
 # Upright: the source's bike leans 0.84 degrees to its left -- its frame's middle across rises with its height, 1.5 cm
 # at the saddle -- and the riders, built upright on the middle, sat to the right of their saddle's middle (the
 # maintainer, 2026-12-19). The frame's middle across, slice by slice up its height, gives the lean; the bike is turned
-# upright about its length at the ground, its middle put on the page's.
+# upright about its length at the ground, its middle put on the page's. What goes round only goes along: the source's
+# wheels and cranks stood upright beside its leaning frame, and turned with it they ran as buckled ones do -- the tyre
+# 9 mm from side to side, a mountain bike's wide one 19, the chainring 3 (the maintainer, 2026-12-24)
+ROUND = ("Back Wheel", "Front Wheel", "Pedal system")
 frame_pts = world_points(parts["Frame"])
 mids = []
 for h in np.arange(frame_pts[:, 2].min() + 0.02, frame_pts[:, 2].max() - 0.02, 0.04):
@@ -142,14 +145,21 @@ for h in np.arange(frame_pts[:, 2].min() + 0.02, frame_pts[:, 2].max() - 0.02, 0
         mids.append((h, (band[:, 0].min() + band[:, 0].max()) / 2))
 lean, across = np.polyfit([m[0] for m in mids], [m[1] for m in mids], 1)
 upright = Matrix.Translation((-across, 0, 0)) @ Matrix.Rotation(-math.atan(lean), 4, "Y")
-for o in parts.values():
-    o.data.transform(upright)
+for name, o in parts.items():
+    pts = world_points(o)
+    mid = Vector((pts.min(axis=0) + pts.max(axis=0)) / 2)
+    o.data.transform(Matrix.Translation(upright @ mid - mid) if name in ROUND else upright)
 # and its saddle's top on the middle, the post with it: the source's saddle sits 3 mm off its own post, and the
 # rider's seat is on the middle
 seat_pts = world_points(parts["Seat"])
 seat_top = seat_pts[seat_pts[:, 2] > seat_pts[:, 2].max() - 0.04]
 seat_off = (seat_top[:, 0].min() + seat_top[:, 0].max()) / 2
 parts["Seat"].data.transform(Matrix.Translation((-seat_off, 0, 0)))
+# and its tyres, 3 mm off it in the source -- 7 once a mountain bike's are drawn as wide as they are
+for name in ("Back Wheel", "Front Wheel"):
+    pts = world_points(parts[name])
+    tread = pts[pts[:, 2] > pts[:, 2].max() - 0.02]
+    parts[name].data.transform(Matrix.Translation((-(tread[:, 0].min() + tread[:, 0].max()) / 2, 0, 0)))
 print(f"upright: it leaned {math.degrees(math.atan(lean)):.2f} degrees, {across * 100:+.2f} cm across at the ground;")
 print(f"  its saddle then {seat_off * 100:+.2f} cm off the middle, put on it")
 radius = (rear[:, 2].max() - ground) * k / 2
