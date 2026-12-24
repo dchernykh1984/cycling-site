@@ -260,8 +260,6 @@
         <div class="form-text">{% trans "Only the people who may edit it, and everyone who opens its invitation link while signed in, will see it. The link appears on the event page once it is saved." %}</div>
       </div>
 
-      {% endif %}
-
       <div class="card mb-4">
         <div class="card-header d-flex align-items-center gap-2">
           <div class="form-check mb-0">
@@ -275,7 +273,8 @@
         </div>
       </div>
 
-      {% if is_organizer_plus %}{% include "tracking/_form_box.html" with reg_form=reg_form settings_of=competition %}{% endif %}
+      {% include "tracking/_form_box.html" with reg_form=reg_form settings_of=competition %}
+      {% endif %}
 
       {% include "calendar_app/_upload_on_pick.html" %}
       {% include "calendar_app/_files_together.html" %}

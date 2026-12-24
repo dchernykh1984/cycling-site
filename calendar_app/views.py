@@ -1225,8 +1225,7 @@ def _validate_deadline(reg_form, date_start, date_end):
 
 
 def _apply_registration_settings(comp, reg_form, is_organizer_plus):
-    if not is_organizer_plus:
-        comp.registration_enabled = False
+    if not is_organizer_plus:  # not theirs to set: an edit leaves what an organizer set as it is
         return
     cd = reg_form.cleaned_data
     reg_enabled = cd.get("registration_enabled", False)
