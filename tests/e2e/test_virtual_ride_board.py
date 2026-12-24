@@ -481,6 +481,27 @@ def test_at_1200_by_720_the_table_with_its_units_keeps_clear_of_the_panels(page:
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [1200, 1280])
+def test_on_a_low_desktop_a_kids_route_s_table_keeps_clear_of_the_demo_s_panel(page: Page, live_server, width):
+    # (audit, 2026-12-24) its card is two lines taller, the stars' and the wind's: seven riders ran 38 px under it
+    page.set_viewport_size({"width": width, "height": 720})
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    page.evaluate("() => { pickRoute('candy-kingdom'); settings.wind = { on: true, from: 90, ms: 5 }; renderWind(); }")
+    page.click("#modeSeg [data-mode='race']")
+    page.select_option("#bots", "10")
+    page.evaluate("startRace()")
+    page.wait_for_function("phase === 'countdown' && bots.length === 10", polling=100)
+    page.evaluate(
+        """() => { phase = 'race'; cdT = -1; bots.forEach((b, i) => { b.s = me.s + (i - 5) * 20; b.v = 10; });
+                   drawFrame(100); updateHUD(readInput(), 0); }"""
+    )
+    board, demo = page.locator("#board").bounding_box(), page.locator("#demo").bounding_box()
+    assert board and demo and page.locator("#hudWind").is_visible()
+    assert page.locator("#boardList li:not(.units)").count() == 7
+    assert not _intersect(board, demo), (board, demo)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_another_member_s_ridden_is_theirs_from_their_own_start(page: Page, live_server):
     # (review) a member who started elsewhere was shown the distance from this rider's start
     _race_with_bots(page, live_server, board={"fields": {"power": True, "ridden": True}})
