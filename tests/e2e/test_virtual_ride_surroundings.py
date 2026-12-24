@@ -1640,11 +1640,11 @@ def test_no_river_s_edge_hangs_over_its_land(page: Page, live_server):
         const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
         const pos = water.geometry.attributes.position, a = new THREE.Vector3(), b = new THREE.Vector3();
         let worst = 0, at = null;
-        // a river's band runs left, right, left, right: each point of an edge, and half way to the next on that edge
+        // a river's band runs left, middle, right, left: each point of an edge, and half way to the next on that edge
         for (let i = 0; i < pos.count; i++) {
           a.fromBufferAttribute(pos, i);
           const pts = [a.clone()];
-          if (i + 2 < pos.count && a.distanceTo(b.fromBufferAttribute(pos, i + 2)) < 2.5)
+          if (i + 3 < pos.count && a.distanceTo(b.fromBufferAttribute(pos, i + 3)) < 2.5)
             pts.push(a.clone().add(b).multiplyScalar(.5));
           for (const q of pts) {
             const gap = q.y - ground(q.x, q.z);
@@ -1726,8 +1726,7 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
     # the Cosmostation's and the Medeu road's bridges stood with their parapets in a meadow (audit, 2026-12-24). Of the
     # 45 m of the river on either side of a bridge, out to 40 m from the road, its water shows but for a step at its
     # channel's ends. Asked of the bridge's own points: of a road ridden there and back the nearest pass may be the way
-    # back's, on no bridge by the map, and two stood in their meadow still (review). (The Cosmostation's at 19437 m is
-    # another matter: a stream down a slope of 1 in 3, its water drawn as low as the lowest land by its edges.)
+    # back's, on no bridge by the map, and two stood in their meadow still (review)
     faults = _faults(
         page,
         live_server,
@@ -1751,10 +1750,80 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
               const d = routeGap(T, q.x, q.z), top = wet(q.x, q.z);
               return d > W / 2 + 2 && d < 40 && (top == null || !overHole(T, q.x, q.z) && ground(q.x, q.z) - top > .02);
             }).length;
-            if (hid > 30 && !(r.id === 'kosmostantsiya' && at === 19437))
-              out.push(r.id + ': ' + hid + ' m of the river under the land, bridge at ' + at + ' m');
+            if (hid > 30) out.push(r.id + ': ' + hid + ' m of the river under the land, bridge at ' + at + ' m');
           }
         }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_gorge_s_river_beside_the_road_is_seen_over_its_land(page: Page, live_server):
+    # the land's cells are 40 m across: each cut to the lowest of the river in it, the river followed the cut land down
+    # and lay under the next cell's grass, and the road's own cells were not cut at all -- of 8 km of rivers within 60 m
+    # of the Cosmostation's road four fifths were not to be seen, of Medeu's two thirds (the maintainer's word on the
+    # stream at 19.4 km, 2026-12-24). Of what lies off the road, a quarter at most
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (r.scenery !== 'gorge') return;
+        out.push('seen:' + r.id);
+        const water = kids.find(m => m.name === 'water'), g = kids.find(m => m.name === 'land').geometry;
+        g.computeBoundingBox();
+        const { min, max } = g.boundingBox, p = g.parameters;
+        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
+        const wet = surfaceOf(water.geometry.attributes.position.array, water.geometry.index.array);
+        let all = 0, hid = 0;
+        r.water.filter(w => w.pts).forEach(w => along(w.pts.map(q => xzOf(T, q)), 2).forEach(q => {
+          const d = routeGap(T, q.x, q.z);
+          if (d < W / 2 + 2 || d > 60) return;
+          const top = wet(q.x, q.z);
+          all++;
+          if (top == null || !overHole(T, q.x, q.z) && ground(q.x, q.z) - top > .02) hid++;
+        }));
+        if (hid > all / 4) out.push(r.id + ': ' + 2 * hid + ' of ' + 2 * all + ' m by the road under the land');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_river_in_pieces_on_the_map_runs_as_one(page: Page, live_server):
+    # the map cuts Granfondo's Big Almatinka in two at Al-Farabi's bridge, and draws its bed as an outline a kilometre
+    # long: the piece under the bridge ran 3 m under the road, the one before it and the flat sheet of the outline level
+    # with the bank, a step in the water; the walls of one arm stood across the other's mouth (audit, 2026-12-24)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (r.scenery === 'gorge' || !(T.channels || []).length) return;
+        out.push('seen:' + r.id);
+        const water = kids.find(m => m.name === 'water');
+        const wet = surfaceOf(water.geometry.attributes.position.array, water.geometry.index.array);
+        const ways = r.water.filter(w => w.pts);
+        const first = w => w.pts[0].join(), last = w => w.pts[w.pts.length - 1].join();
+        const near = (w, back) => along((back ? [...w.pts].reverse() : w.pts).map(q => xzOf(T, q)), 1)[4];
+        ways.forEach(a => ways.forEach(b => {
+          if (a === b || a.w !== b.w || last(a) !== first(b)) return;
+          const p = near(a, true), q = near(b, false), at = routeNearest(T, p.x, p.z);
+          if (at.d > 200 || routeGap(T, q.x, q.z) < W / 2 + 1) return;
+          const step = Math.abs(wet(p.x, p.z) - wet(q.x, q.z));
+          if (!(step < .5)) out.push(r.id + ': a step of ' + step.toFixed(1) + ' m by ' + Math.round(at.s) + ' m');
+        }));
+        const wall = kids.find(m => m.name === 'channels').geometry.attributes.position;
+        T.channels.forEach(c => {
+          // the arms of a fork meet within a metre of each other
+          const near = q => routeGap(T, q.x, q.z) > W / 2 + 2 && routeGap(T, q.x, q.z) < 100;
+          const over = c.pts.filter(q => near(q) && wet(q.x, q.z) > q.y + 1).length;
+          const at = Math.round(routeNearest(T, c.pts[0].x, c.pts[0].z).s);
+          if (over) out.push(r.id + ': water over the channel by ' + at + ' m, at ' + over + ' of its points');
+          let across = 0;
+          for (let i = 0; i < wall.count; i++) if (c.pts.some((q, k) => k && segDist(
+            wall.getX(i), wall.getZ(i), c.pts[k - 1].x, c.pts[k - 1].z, q.x, q.z) < c.half - .5)) across++;
+          if (across) out.push(r.id + ': a wall in the water of the channel by ' + at + ' m');
+        });
         """,
     )
     assert not faults, faults

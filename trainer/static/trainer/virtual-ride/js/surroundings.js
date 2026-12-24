@@ -19,13 +19,13 @@ function along(q, step) {
 }
 // a band of half-width h -- a number, or one per point from h(point) -- along points, each of its edges' points at the
 // height y gives that point (and its index), its geometry's positions and indexes added to P and I
-function band(P, I, pts, h, y) {
-  const base = P.length / 3;
+function band(P, I, pts, h, y, mid) { // mid: the height of its middle, a point more across it
+  const base = P.length / 3, n = mid ? 3 : 2;
   pts.forEach((p, i) => {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, w = typeof h === 'function' ? h(p) : h;
     const rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L, l = { x: p.x - rx * w, z: p.z - rz * w }, r = { x: p.x + rx * w, z: p.z + rz * w };
-    P.push(l.x, y(l, i), l.z, r.x, y(r, i), r.z);
-    if (i) { const v = base + i * 2; I.push(v - 2, v - 1, v, v - 1, v + 1, v); }
+    P.push(l.x, y(l, i), l.z, ...(mid ? [p.x, mid(p, i), p.z] : []), r.x, y(r, i), r.z);
+    if (i) for (let v = base + i * n; v < base + (i + 1) * n - 1; v++) I.push(v - n, v - n + 1, v, v - n + 1, v + 1, v);
   });
 }
 function meshOf(G, P, I, mat, name) {
@@ -928,17 +928,21 @@ function addUnderpasses(G, T, cuts, ground) {
 // inside left out (holesOf), its water down it (addWater); a bridge's deck over it (addRouteStructures)
 const CHANNEL_STEP_M = 6; // between a channel's points
 function addChannels(G, T, ground) {
-  const P = [], I = [];
-  (T.channels || []).forEach(c => {
+  const P = [], I = [], channels = T.channels || [];
+  // where another river's channel runs into it its wall is open: it stood across the water of Granfondo's fork
+  const inAnother = (c, p) => channels.some(o => o !== c && o.pts.some((q, i) => i && segDist(p.x, p.z, o.pts[i - 1].x, o.pts[i - 1].z, q.x, q.z) < o.half));
+  channels.forEach(c => {
+    const line = along(c.pts, WATER_STEP_M);
     for (const k of [-1, 1]) {
-      const pts = c.pts.map((p, i) => {
-        const a = c.pts[Math.max(0, i - 1)], b = c.pts[Math.min(c.pts.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const pts = line.map((p, i) => {
+        const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         const x = p.x - (b.z - a.z) / L * (c.half + .3) * k, z = p.z + (b.x - a.x) / L * (c.half + .3) * k;
         // under the route's road its top stays below the asphalt: on a climb the land kept for it lies half a metre down
         const g = ground(x, z), n = routeNearest(T, x, z), under = n.d < T.route.width / 2 + CHANNEL_STEP_M;
         return { x, z, y0: p.y - .5, y1: under ? clamp(n.y - .4, g + .05, g + .6) : g + .6 };
       });
-      wallOf(P, I, pts, .35);
+      let run = [];
+      for (const p of [...pts, null]) if (p && !inAnother(c, p)) run.push(p); else { if (run.length > 1) wallOf(P, I, run, .35); run = []; }
     }
   });
   meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0xc2beb4, side: THREE.DoubleSide }), 'channels');
@@ -1022,13 +1026,16 @@ function addLines(G, T, lines, ground) {
 const RIVER_AREA_FALL_M = 3, WATER_STEP_M = 2;
 function addWater(G, T, water, ground) {
   const P = [], I = [], mat = litFromAbove(new THREE.MeshLambertMaterial({ color: 0x5d7c8c, side: THREE.DoubleSide })), streams = [];
+  const lines = water.filter(w => w.pts).flatMap(w => along(w.pts.map(p => xzOf(T, p)), 6));
   water.forEach(w => {
     if (w.area) {
-      const ring = w.area.map(p => xzOf(T, p));
+      const ring = w.area.map(p => xzOf(T, p)), shore = ring.map(p => [p.x, p.z]);
       if (!ring.some(p => routeGap(T, p.x, p.z) < LINE_REACH) || ring.length < 3) return;
       const hs = ring.map(p => ground(p.x, p.z)), y = Math.min(...hs) + .05;
-      // in a gorge, water whose shore falls RIVER_AREA_FALL_M is a river's bed down a slope, not a lake: its line runs there
-      if (T.route.scenery === 'gorge' && Math.max(...hs) - y > RIVER_AREA_FALL_M) return;
+      // water whose shore falls RIVER_AREA_FALL_M is a river's bed down a slope, not a lake, in a gorge or where the
+      // map's river runs through it: its line runs there. Flat, Granfondo's Big Almatinka lay as a sheet a kilometre long
+      // over its own channel, up to a step of 3 m at Al-Farabi's bridge (audit, 2026-12-24)
+      if (Math.max(...hs) - y > RIVER_AREA_FALL_M && (T.route.scenery === 'gorge' || lines.some(p => insideRing(shore, p.x, p.z)))) return;
       let tris = []; try { tris = THREE.ShapeUtils.triangulateShape(ring.map(p => new THREE.Vector2(p.x, p.z)), []); } catch (e) { return; }
       const base = P.length / 3; ring.forEach(p => P.push(p.x, y, p.z)); tris.forEach(t => I.push(base + t[0], base + t[1], base + t[2]));
       return;
@@ -1046,14 +1053,16 @@ function addWater(G, T, water, ground) {
       if (run.length > 1) {
         const from = I.length;
         // the edge under the land at it and half way to its neighbours: under the route's bridge the land carved for
-        // the river dips between two points of it (the Cosmostation's at 19437 m by 1 m)
+        // the river dips between two points of it (the Cosmostation's at 19437 m by 1 m). By the dip alone, not down to
+        // the land there: down a slope of 1 in 3 the whole river lay under its land (audit, 2026-12-24)
         const under = (e, i) => {
-          const dx = e.x - run[i].x, dz = e.z - run[i].z;
-          let y = ground(e.x, e.z);
-          for (const j of [i - 1, i + 1]) if (run[j]) y = Math.min(y, ground((run[i].x + run[j].x) / 2 + dx, (run[i].z + run[j].z) / 2 + dz));
-          return y;
+          const dx = e.x - run[i].x, dz = e.z - run[i].z, y = ground(e.x, e.z);
+          let dip = 0;
+          for (const j of [i - 1, i + 1]) if (run[j]) dip = Math.max(dip, (y + ground(run[j].x + dx, run[j].z + dz)) / 2 - ground((run[i].x + run[j].x) / 2 + dx, (run[i].z + run[j].z) / 2 + dz));
+          return y - dip;
         };
-        band(P, I, run, w.w / 2, profile ? (e, i) => Math.min(run[i].y, under(e, i)) + .04 : e => ground(e.x, e.z) + .04);
+        const up = profile ? (e, i) => Math.min(run[i].y, under(e, i) + RIVER_BED_M) + .04 : e => ground(e.x, e.z) + .04;
+        band(P, I, run, w.w / 2, up, up); // its middle too: across a slope it lay under the land, drawn straight from edge to edge
         streams.push({ pts: run.map(q => ({ x: q.x, z: q.z, bed: profile && overHole(T, q.x, q.z, false) ? q.y : null })), half: w.w / 2, index: [from, I.length] }); // bed: the water's height in a channel of its own (T.channels), for the app's river
       }
       run = [];
