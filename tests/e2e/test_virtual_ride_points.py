@@ -477,3 +477,63 @@ def test_sights_told_together_are_said_one_after_another(page: Page, live_server
             return said; }"""
     )
     assert late == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_offers_every_checkpoint_it_passes_and_none_past_its_finish(page: Page, live_server):
+    """(the maintainer, 2026-12-24) A race with a finish of its own offered the points past it too, where nobody is
+    timed -- half of what the climb to Medeu offers. Every route here, from its line and each of its points, to its line
+    and each of them: offered is what the ride passes between its start and its finish, but under their arches."""
+    _trainer_in_its_menu(page, live_server, lang="en")
+    wrong = page.evaluate(
+        """() => { const was = world, wrong = [];
+          for (const r of ROUTES) {
+            const { L } = startSpan(r), T = startTracks.get(r.id), points = routePoints(r);
+            const marks = points.map(p => p.m);
+            const near = (a, b) => b != null && Math.min(((a - b) % L + L) % L, ((b - a) % L + L) % L) < SAME_PLACE_M;
+            for (const startM of [0, ...marks]) for (const finishM of [null, ...marks]) {
+              const S0 = COURSE_S0 + startM;
+              const FIN = S0 + (finishM == null ? L - lineBack(T, S0) : rideLength(r, startM, finishM));
+              world = { T, S0, FIN, endless: false };
+              const passed = p => passesBetween([COURSE_S0 + p.m], S0, FIN).length > 0;
+              const due = points.filter(p => !near(p.m, startM) && !near(p.m, finishM) && passed(p))
+                .map(p => p.key).join();
+              const offered = controlChoices(r, startM, finishM).map(p => p.key).join();
+              if (offered !== due) wrong.push([r.id, startM, finishM, offered, due]);
+            }
+          }
+          world = was; return wrong.slice(0, 5); }"""
+    )
+    assert wrong == [], wrong
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_point_past_the_finish_is_an_event_s_race_s_alone_which_passes_it_on_the_laps_before(page: Page, live_server):
+    """(the maintainer, 2026-12-24) A race with a finish of its own offers no point past it -- a tick there kept for
+    another finish --; one gathered for the calendar, its event's categories riding several laps, offers and sends
+    it."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    page.click("#modeSeg [data-mode='race']")
+    _choose(page, "center")
+    keys = ("hotel-kazakhstan", "palace-of-the-republic", "almaty-museum-of-arts")
+    hotel, palace, museum = (_point(page, "center", key) for key in keys)
+    tick = page.locator(f"#routeControlList input[value='{museum}']")
+    tick.check()
+    page.select_option("#finishAt", "point")
+    page.select_option("#finishPoint", "kok-tobe-cable-car")
+    offered = "[...document.querySelectorAll('#routeControlList input')].map(b => +b.value)"
+    assert page.evaluate(offered) == [hotel, palace]  # the museum lies past the cable car, the race's finish
+    expect(page.locator("#startSum")).not_to_contain_text(page.evaluate("t('sum.controls', { n: 1 })"))
+    assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == []
+    # an organizer's race at a date and time, for the calendar: its event's categories ride several laps
+    page.evaluate("Records.me = Object.assign({}, Records.me, { organizes: true })")
+    page.select_option("#mpDelay", "at")
+    page.check("#mpEvent")
+    assert page.evaluate(offered) == [hotel, palace, museum]
+    expect(tick).to_be_checked()
+    assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == [museum]
+    page.uncheck("#mpEvent")
+    assert page.evaluate(offered) == [hotel, palace]
+    # the member's own race is one lap, whatever is being gathered
+    page.check("#mpEvent")
+    assert _ride(page, "race")["controls"] == []

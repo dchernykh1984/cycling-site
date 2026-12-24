@@ -77,6 +77,11 @@ function rideLength(r, startM, m) {
   const L = startSpan(r).L, d = ((m - startM) % L + L) % L;
   return d < SAME_PLACE_M ? d + L : d;
 }
+// a race's last lap from startM on route r, metres: to its own finish, else to its line -- on a loop turned back at its
+// start, where its way back passes that line (lineBack)
+function raceLap(r, startM, finishM) {
+  return finishM != null ? rideLength(r, startM, finishM) : startSpan(r).L - lineBack(startTracks.get(r.id), COURSE_S0 + startM);
+}
 // The ride over, on its way back to the menu: where it ended, for "where I finished last time". A ride left on its
 // start line rode nothing: the last one ridden stays where it ended.
 function rememberEnd() {
@@ -161,14 +166,16 @@ function readStartAt() {
 }
 // The checkpoints a ride is timed at (the maintainer, 2026-11-30): the route's points it rides through, each route's
 // ticked kept with the settings -- a ride or race together's its host's: all but at its start's and its finish's
-// places, under their arches.
-function controlChoices(r, startM, finishM) {
-  const L = startSpan(r).L, apart = (a, b) => Math.min(((a - b) % L + L) % L, ((b - a) % L + L) % L);
-  return routePoints(r).filter(p => apart(p.m, startM) >= SAME_PLACE_M && (finishM == null || apart(p.m, finishM) >= SAME_PLACE_M));
+// places, under their arches, and, ridden in one lap, those past its finish, where nobody is timed (the maintainer,
+// 2026-12-24). A race of several laps passes these on the laps before its last.
+function controlChoices(r, startM, finishM, laps = 1) {
+  const L = startSpan(r).L, on = (a, b) => ((b - a) % L + L) % L, apart = (a, b) => Math.min(on(a, b), on(b, a));
+  const lap = laps > 1 ? L : raceLap(r, startM, finishM);
+  return routePoints(r).filter(p => apart(p.m, startM) >= SAME_PLACE_M && (finishM == null || apart(p.m, finishM) >= SAME_PLACE_M) && on(startM, p.m) < lap);
 }
 // the ticked ones a ride of the member's own on route r is timed at, in their order along the route, ten at most
-function ownControls(r, startM, finishM) {
-  const offered = new Set(controlChoices(r, startM, finishM).map(p => p.m));
+function ownControls(r, startM, finishM, laps) {
+  const offered = new Set(controlChoices(r, startM, finishM, laps).map(p => p.m));
   const mine = (settings.controls || {})[r.id], kept = (Array.isArray(mine) ? mine : []).map(m => (pointNear(r, m) || {}).m).filter(m => offered.has(m));
   return [...new Set(kept)].sort((a, b) => a - b).slice(0, MAX_CONTROLS);
 }
@@ -187,7 +194,8 @@ const racesControls = () => settings.mode === 'race';
 function renderControls(r, room) {
   const box = $('#routeControls'), list = $('#routeControlList'), noRace = !room && !racesControls();
   const start = room ? room.start_m || 0 : resolveStart(r).m, finish = room ? room.finish_m ?? null : resolveFinish(r).m;
-  const offered = controlChoices(r, start, finish), ticked = new Set(room ? room.controls || [] : ownControls(r, start, finish));
+  const laps = room ? (room.event ? RACE_LAPS : 1) : mpLaps(); // an event's race rides several, its categories' own
+  const offered = controlChoices(r, start, finish, laps), ticked = new Set(room ? room.controls || [] : ownControls(r, start, finish, laps));
   box.classList.toggle('hidden', !offered.length || noRace);
   // built again only for other points: a box just ticked keeps the keyboard's focus
   const key = r.id + ':' + offered.map(p => p.m).join(',');
