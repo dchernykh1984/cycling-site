@@ -153,6 +153,18 @@ class ICSFeedTests(TestCase):
         bishkek = next(e for e in events if "Bishkek" in _field(e, "SUMMARY"))
         self.assertIsNone(_field(bishkek, "GEO"))
 
+    def test_an_event_still_on_stays_however_long_ago_it_began(self):
+        for title, ends in (("Winter challenge", 30), ("Autumn challenge", -31)):
+            Competition.objects.create(
+                title_ru=title,
+                date_start=TODAY - datetime.timedelta(days=60),
+                date_end=TODAY + datetime.timedelta(days=ends),
+                status=Competition.Status.APPROVED,
+            )
+        body = self._body()
+        self.assertIn("Winter challenge", body)
+        self.assertNotIn("Autumn challenge", body)
+
     def test_nothing_hidden_or_long_finished_is_published(self):
         body = self._body()
         self.assertNotIn("Hidden race", body)

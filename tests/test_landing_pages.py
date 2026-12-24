@@ -74,5 +74,15 @@ class LandingFilterTests(TestCase):
         self.assertIn(f"?location={self.city.pk}&amp;discipline_category={self.direction.pk}<", body)
         self.assertNotIn(f"discipline_category={self.idle.pk}", body)
 
+    def test_an_event_that_began_and_is_still_on_counts(self):
+        """The list behind the link shows it, so its city and its sport are pages too."""
+        days = datetime.timedelta(days=3)
+        Competition.objects.update(date_start=datetime.date.today() - days, date_end=datetime.date.today() + days)
+        regions, places, kinds = landing_filters()
+        self.assertEqual((len(regions), places, kinds), (1, [self.city], [self.discipline]))
+        self.assertEqual(direction_pages(), ([self.direction], [(self.city, self.direction)]))
+        Competition.objects.update(date_end=datetime.date.today() - datetime.timedelta(days=1))
+        self.assertEqual((landing_filters(), direction_pages()), (([], [], []), ([], [])))
+
     def test_the_index_names_the_section(self):
         self.assertIn("sitemap-calendar-filters.xml", self.client.get("/sitemap.xml").content.decode())
