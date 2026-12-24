@@ -67,6 +67,14 @@ jobs:
         run: |
           uv export --locked --no-hashes --no-annotate --only-group agents --no-emit-project -o agents-audit.txt
           uvx pip-audit -r agents-audit.txt
+      # What the desktop app brings to its members' computers: its own packages, and Electron, which npm counts among
+      # the tools. The other tools (electron-builder's) only build it, on the runner.
+      - name: Run npm audit on what the desktop app ships
+        working-directory: desktop
+        run: |
+          npm audit --omit=dev
+          npm audit --json > audit.json || true
+          jq -e '.vulnerabilities and (.vulnerabilities.electron | not)' audit.json || { jq . audit.json; exit 1; }
 
   # The agents call their model by name every night, and a provider retiring the name fails them
   # all. Its list of models is free to read, so the pipeline checks the name in agent/config.py

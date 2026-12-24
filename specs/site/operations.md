@@ -22,7 +22,8 @@ restored, locally or onto production.
 ### Story 1 -- Ship a change (P1)
 
 1. **Given** a pull request, **Then** CI runs pre-commit (ruff, mypy, ASCII, requirements export),
-   commitizen, the unit tests with coverage of 90% or more, the dependency audit, and the browser
+   commitizen, the unit tests with coverage of 90% or more, the dependency audit -- the site's packages, the
+   agents', and what the desktop app ships, Electron included --, and the browser
    suite on five browser/device combinations, and once per skin without the virtual ride's own
    tests (`skins.md`).
 2. **Given** a merge to `main`, **Then** it reaches the site at night. The web service's auto-deploy is

@@ -142,7 +142,8 @@ Medium: wrong behaviour a person meets. Low: rough edges, wording, speed.
 ## The pipeline
 
 `ci.yml` runs pre-commit (ruff, mypy, ASCII check, requirements export), commitizen, the unit tests
-with coverage (the gate is 90%), and a dependency audit. `e2e.yml` runs Playwright on five
+with coverage (the gate is 90%), and a dependency audit (the site's packages, the agents', and what the
+desktop app ships). `e2e.yml` runs Playwright on five
 browser/device combinations, and once more in desktop Chromium for every skin under `skins/` but
 light (`E2E_SKIN`) -- there without the virtual ride's own tests, whose trainer, a static page, no
 skin reaches (one that opens a page the site draws as well, the one around the trainer included, is
