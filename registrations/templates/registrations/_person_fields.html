@@ -9,7 +9,7 @@ without categories (``has_categories``) takes every entry: its menu is there for
 <div class="mb-3">
   <label class="form-label" for="{{ p }}last_name">{% trans "Last name" %} *</label>
   {% if "last_name" in form.fields %}
-    <input type="text" name="{{ form.last_name.html_name }}" id="{{ p }}last_name" value="{{ form.last_name.value|default:'' }}"
+    <input type="text" name="{{ form.last_name.html_name }}" id="{{ p }}last_name" value="{{ form.last_name.value|default:'' }}"{% if not p %} autocomplete="family-name"{% endif %}
            class="form-control{% if form.last_name.errors %} is-invalid{% endif %}"
            {% if "last_name" in form.fields and form.fields.last_name.widget.attrs.readonly %}readonly{% endif %}{% if required %} required{% endif %}>
     {% for e in form.last_name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
@@ -19,7 +19,7 @@ without categories (``has_categories``) takes every entry: its menu is there for
 <div class="mb-3">
   <label class="form-label" for="{{ p }}first_name">{% trans "First name" %} *</label>
   {% if "first_name" in form.fields %}
-    <input type="text" name="{{ form.first_name.html_name }}" id="{{ p }}first_name" value="{{ form.first_name.value|default:'' }}"
+    <input type="text" name="{{ form.first_name.html_name }}" id="{{ p }}first_name" value="{{ form.first_name.value|default:'' }}"{% if not p %} autocomplete="given-name"{% endif %}
            class="form-control{% if form.first_name.errors %} is-invalid{% endif %}"
            {% if form.fields.first_name.widget.attrs.readonly %}readonly{% endif %}{% if required %} required{% endif %}>
     {% for e in form.first_name.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}

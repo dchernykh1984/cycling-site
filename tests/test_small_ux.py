@@ -50,3 +50,16 @@ class SmallThingsTests(TestCase):
         page = self._page("registrations:register", self.event.pk, by=guest)
         with translation.override("en"):
             self.assertEqual(page.get_text().count(str(EMAIL_CONFIRMATION_REQUIRED_MESSAGE)), 1)
+
+    def test_a_browser_may_fill_in_the_members_own_names(self):
+        """Of several people's fields none: the browser would offer the reader's own name for each."""
+        page = self._page("account_profile_edit", by=self.rider)
+        self.assertEqual(
+            [page.select_one(f"#id_{name}").get("autocomplete") for name in ("first_name", "last_name", "city")],
+            ["given-name", "family-name", "address-level2"],
+        )
+        page = self._page("registrations:register", self.event.pk, by=self.rider)
+        self.assertEqual(
+            [page.select_one(f"#{name}").get("autocomplete") for name in ("first_name", "last_name")],
+            ["given-name", "family-name"],
+        )
