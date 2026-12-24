@@ -491,6 +491,14 @@ class RefusedEntryPageTests(TestCase):
         self.user = make_user("refused", gender="M", birth_date=datetime.date(1990, 1, 1))
         self.client.force_login(self.user)
 
+    def test_the_last_place_taken_while_the_form_was_open_is_said_in_words(self):
+        comp = make_open_competition(max_participants=1)
+        make_registration(comp)
+        data = {"first_name": "Denis", "last_name": "Test", "gender": "M", "birth_year": 1990}
+        response = self.client.post(reverse("registrations:register", args=[comp.pk]), data)
+        expected = translation.gettext("Registration is closed: all places are taken (%(n)s).") % {"n": 1}
+        self.assertContains(response, expected, status_code=403)
+
     def test_a_refused_entry_keeps_the_category_filter(self):
         comp = make_open_competition()
         cat = make_category(comp, name="Masters")

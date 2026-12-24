@@ -84,3 +84,31 @@ def test_the_list_keeps_its_first_line_in_the_pages_language(page: Page, live_se
     page.locator('input[name="birth_year"]').fill("2021")
     expect(_category_option(page)).to_have_count(1)
     expect(page.locator("#category-select option").first).to_contain_text("select")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("mode", Competition.RegistrationMode.values)
+def test_an_event_without_categories_takes_an_entry_from_its_page(page: Page, live_server, organizer, mode):
+    # its menu stood empty and required: "Register" did nothing but "Please select an item in the list" (audit)
+    event = Competition.objects.create(
+        title_ru="No categories",
+        date_start=datetime.date(2030, 9, 1),
+        status=Competition.Status.APPROVED,
+        registration_enabled=True,
+        registration_mode=mode,
+        birth_date_mode=Competition.BirthDateMode.YEAR,
+    )
+    organizer.first_name, organizer.last_name = "Rider", "Tester"
+    organizer.gender, organizer.birth_date = "F", datetime.date(1990, 5, 1)
+    organizer.save()
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/ru/competitions/{event.pk}/register/")
+    expect(page.locator("#category-select")).to_be_hidden()
+    if mode == Competition.RegistrationMode.FREE:
+        page.fill("#last_name", "Tester")
+        page.fill("#first_name", "Child")
+        page.check("#gender_f")
+        page.fill("#birth_year", "2015")
+    page.locator("#registration-form button[type='submit']").click()
+    page.wait_for_url(lambda url: "/register/" not in url)
+    assert event.registrations.count() == 1
