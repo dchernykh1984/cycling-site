@@ -431,6 +431,7 @@ def test_all_upcoming_on_the_list_has_no_last_day_and_its_arrows_step_nowhere(pa
     expect(page.get_by_role("link", name="Next season")).to_have_count(0)
     _kind(page, "open")
     page.wait_for_url(re.compile(r"period=upcoming"))
+    assert "date_" not in page.url  # opens from the day it is opened on, as the shared link does
     expect(page.get_by_role("link", name="Next season").first).to_be_visible()
     expect(_label(page)).to_have_text(re.compile(rf"^from {today.day} \w+ {today.year}$"))
     expect(page.locator('[data-period-kind="open"]')).to_have_attribute("aria-pressed", "true")
@@ -499,7 +500,7 @@ def test_the_calendar_tab_of_the_list_opens_the_grid(page: Page, live_server, ki
     page.locator("#view-link-list").click()
     page.wait_for_url(re.compile(r"/en/calendar/list/"))
     _kind(page, kind)
-    page.wait_for_url(re.compile(r"date_from="))
+    page.wait_for_url(re.compile(r"date_from=|period=upcoming"))
     page.locator("#view-link-calendar").click()
     page.wait_for_url(re.compile(r"/en/calendar/(\?|$)"))
     expect(page.locator(".fc-daygrid")).to_be_visible()
