@@ -606,3 +606,18 @@ def test_a_linked_ride_lists_its_host_s_checkpoints_and_no_other(page: Page, liv
     expect(page.locator("#routeControlList")).to_have_text(named)
     page.evaluate(linked, ["ride", None, "center", None, [5000]])
     expect(page.locator("#routeControlList")).to_have_text(page.evaluate("kmWords(5000) + ' ' + t('u.km')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_is_gathered_with_ten_checkpoints_at_most_however_many_ticks_are_kept(page: Page, live_server):
+    """(review) The ticks of a finish not chosen now are kept beside those offered, so a route's may come to more than
+    the ten a race together has: the site refuses more, and the race was not gathered."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    page.click("#modeSeg [data-mode='race']")
+    _choose(page, "medeu")
+    points = page.evaluate("controlChoices(ROUTES.find(r => r.id === 'medeu'), 0, null).map(p => p.m)")
+    assert len(points) > 12
+    page.evaluate("kept => { settings.controls = { medeu: kept }; renderStartSum(); }", points[:12])
+    assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == points[:10]
+    ticked = "[...document.querySelectorAll('#routeControlList input:checked')].map(b => +b.value)"
+    assert page.evaluate(ticked) == points[:10]
