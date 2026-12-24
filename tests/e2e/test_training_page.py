@@ -288,6 +288,27 @@ def test_every_button_and_fold_on_progress_takes_a_finger_on_a_phone(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_mentor_types_their_member_s_weight_on_progress(page: Page, live_server, member):
+    from training.models import WeightEntry
+
+    mentor = User.objects.create_user(
+        username="mentor", email="mentor@example.com", password="pw", role=User.Role.PARTICIPANT
+    )
+    EmailAddress.objects.create(user=mentor, email=mentor.email, verified=True, primary=True)
+    ManagedMember.objects.create(manager=mentor, member=member, accepted_at=timezone.now())
+    _open(page, live_server, mentor, f"progress/?member={member.pk}")
+    page.get_by_label("Weight, kg").fill("68.5")
+    page.get_by_role("button", name="Add", exact=True).click()
+    page.get_by_text("Weight entries").click()
+    expect(page.get_by_role("row").filter(has_text="68.5")).to_be_visible()
+    assert [(e.user_id, float(e.kg)) for e in WeightEntry.objects.all()] == [(member.pk, 68.5)]
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_role("row").filter(has_text="68.5").get_by_role("button", name="Delete").click()
+    expect(page.get_by_text("Weight entries")).to_have_count(0)
+    assert not WeightEntry.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_mistaken_weight_entry_is_deleted_on_progress(page: Page, live_server, member):
     # FR-712-050 (review): the member deletes a mistaken entry on Training, not only through the API
     from training.models import WeightEntry

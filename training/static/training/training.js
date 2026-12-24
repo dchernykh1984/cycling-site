@@ -427,7 +427,7 @@
     var synced = C.intervals ? api('/sync/week', { method: 'POST' }).catch(function (error) { return error.status === 429 ? null : { failed: [error.message] }; }) : Promise.resolve(null);
     return synced.then(function (read) {
       // the member's own entries, each to delete when it was a mistake (FR-712-050, review)
-      return Promise.all([api('/progress'), api('/ftp'), api('/threshold-hr'), C.mine ? api('/weight', { own: true }) : []]).then(function (found) {
+      return Promise.all([api('/progress'), api('/ftp'), api('/threshold-hr'), api('/weight')]).then(function (found) {
         var p = found[0], ftp = found[1], hr = found[2], entries = found[3];
         clear(main);
         if (read && read.came) main.appendChild(el('div', { class: 'alert alert-success', role: 'status', text: say('week_read', { came: read.came }) }));
@@ -459,21 +459,19 @@
           main.appendChild(table([say('zones'), say('bpm')], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), z[0] === null ? '<' + z[1] : z[1] === null ? z[0] + '+' : z[0] + '\u2013' + (z[1] - 1)]; })));
           main.appendChild(chart(hr.map(function (v) { return [v.day, v.bpm]; }), [say('threshold')]));
         } else main.appendChild(nothing());
-        // weight: the member types it; their mentor reads it
+        // weight: the member types it, or their mentor
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('weight') }));
-        if (C.mine) {
-          // nothing logged yet: the ride's kept weight, for one press (FR-712-051); with none kept, the member types it
-          if (!p.weight.length && p.ride_kg !== null) main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-2' }, [
-            el('span', { text: say('weight_confirm', { kg: p.ride_kg }) }),
-            button(say('weight_yes'), function () { api('/weight', { method: 'POST', body: { kg: p.ride_kg, day: today() }, own: true }).then(progress).catch(failed); }, 'btn-primary')
-          ]));
-          var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true });
-          var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), max: today(), required: true });
-          main.appendChild(el('form', { class: 'd-flex gap-2 mb-2 align-items-end', on: { submit: function (event) {
-            event.preventDefault();
-            api('/weight', { method: 'POST', body: { kg: Number(kg.value), day: day.value }, own: true }).then(progress).catch(failed);
-          } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') })]));
-        }
+        // nothing logged yet: the ride's kept weight, for one press of the member's (FR-712-051); with none kept, typed
+        if (C.mine && !p.weight.length && p.ride_kg !== null) main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-2' }, [
+          el('span', { text: say('weight_confirm', { kg: p.ride_kg }) }),
+          button(say('weight_yes'), function () { api('/weight', { method: 'POST', body: { kg: p.ride_kg, day: today() } }).then(progress).catch(failed); }, 'btn-primary')
+        ]));
+        var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true });
+        var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), max: today(), required: true });
+        main.appendChild(el('form', { class: 'd-flex gap-2 mb-2 align-items-end', on: { submit: function (event) {
+          event.preventDefault();
+          api('/weight', { method: 'POST', body: { kg: Number(kg.value), day: day.value } }).then(progress).catch(failed);
+        } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') })]));
         main.appendChild(chart(p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')]));
         // a delete asks first, as a workout's does, and the list stays open for the next one (review)
         if (entries.length) main.appendChild(el('details', { class: 'mb-3', open: entriesOpen }, [el('summary', { text: say('weight_entries') }),
@@ -481,7 +479,7 @@
             return [inFigures(entry.day), String(entry.kg), button(say('delete'), function () {
               if (!window.confirm(say('confirm_delete_weight', { day: inFigures(entry.day) }))) return;
               entriesOpen = true;
-              api('/weight/' + entry.id, { method: 'DELETE', own: true }).then(progress).catch(failed);
+              api('/weight/' + entry.id, { method: 'DELETE' }).then(progress).catch(failed);
             }, 'btn-outline-danger')];
           }))]));
         entriesOpen = false;
