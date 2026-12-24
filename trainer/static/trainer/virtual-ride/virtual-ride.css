@@ -693,7 +693,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #segBox .big dd{font-size:18px} #segBox canvas{height:24px;margin-top:4px} }
 /* on a phone held upright the figures' column, the search in it, over a segment's window: it lay over the search */
 @media (max-width:640px) and (orientation:portrait){ #hud.seg-on #hudTop{z-index:11} #hud.seg-on #toast{z-index:12} }
-@media (max-width:640px) and (orientation:portrait){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 262px)} .seg-plate{width:180px;padding:6px 8px}
+@media (max-width:640px) and (orientation:portrait){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 93px + var(--card-h,169px))} .seg-plate{width:180px;padding:6px 8px}
   #segBox dt{font-size:11px} #segBox dd{font-size:14px} #segBox .big dd{font-size:20px} #segBox canvas{height:34px} }
 /* a line said while the segment's window is up -- its result above all -- stands clear of it: centred over the road
    right of the window, and on a phone held upright, whose window is half its width, above it (--seg-h, js/segments.js) */
@@ -707,7 +707,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   left:calc(50% + 96px + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2);
   max-width:calc(100% - 216px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))} }
 @media (max-width:640px) and (orientation:portrait){
-  #hud.seg-on #toast{left:50%;max-width:92%;bottom:calc(env(safe-area-inset-bottom,0px) + 274px + var(--seg-h,200px))}
+  #hud.seg-on #toast{left:50%;max-width:92%;bottom:calc(env(safe-area-inset-bottom,0px) + 105px + var(--card-h,169px) + var(--seg-h,200px))}
 }
 
 /* ---------- a phone held upright: one column on top, the map and the controls at the bottom ---------- */
