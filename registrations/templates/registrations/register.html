@@ -27,9 +27,7 @@
 </div>
 {% elif profile_incomplete %}
 <div class="alert alert-info">
-  {% trans "Please complete your profile to register:" %}
-  {% if not request.user.gender %}{% trans "gender" %}{% endif %}
-  {% if not request.user.birth_date %}{% trans "date of birth" %}{% endif %}.
+  {% trans "Please complete your profile to register:" %} {{ profile_incomplete }}.
   <a href="{% url 'account_profile_edit' %}" class="alert-link">{% trans "Edit profile" %}</a>
 </div>
 {% endif %}
@@ -49,7 +47,7 @@
 {% endif %}
 
 <button type="submit" class="btn btn-success"
-        {% if not is_free and profile_incomplete %}disabled{% endif %}>
+        {% if profile_incomplete %}disabled{% endif %}>
   {% trans "Register" %}
 </button>
 <a href="{% url 'competition_detail' competition.pk %}" class="btn btn-outline-secondary ms-2">{% trans "Cancel" %}</a>

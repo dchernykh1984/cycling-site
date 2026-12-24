@@ -8,7 +8,7 @@ from django.utils import translation
 
 from accounts.models import User, VirtualMember
 from registrations.models import CompetitionRegistration
-from registrations.tests import make_open_competition, make_registration, make_user
+from registrations.tests import make_category, make_open_competition, make_registration, make_user
 
 SENT, CHANGED, CANCELLED = "Registration submitted", "Saved.", "Registration cancelled."
 
@@ -79,3 +79,27 @@ class WhatAnEntryWaitsForTests(TestCase):
         for reader in (self.other, self.organizer):
             for word in ("Pending</span>", "Not paid</span>"):
                 self.assertNotContains(self._list(reader), word)
+
+
+class ProfileAskedForTests(TestCase):
+    """A profile without a gender and a birth is asked for only where the entry needs them, with a comma between."""
+
+    def _page(self, **event):
+        category = event.pop("category", False)
+        competition = make_open_competition(**event)
+        if category:
+            make_category(competition)
+        self.client.force_login(self.rider)
+        with translation.override("en"):
+            return self.client.get(reverse("registrations:register", args=[competition.pk]))
+
+    def setUp(self):
+        self.rider = make_user("profile_rider")
+
+    def test_an_event_open_to_anyone_does_not_ask_for_it(self):
+        self.assertNotContains(self._page(), "Please complete your profile to register:")
+
+    def test_one_that_takes_the_member_alone_names_what_is_missing(self):
+        page = self._page(registration_mode="self_only")
+        self.assertContains(page, "Please complete your profile to register: gender, date of birth.")
+        self.assertContains(page, "disabled>")
