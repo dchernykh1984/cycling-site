@@ -8716,3 +8716,11 @@ msgstr "Станет"
 #: registrations/templates/registrations/participant_list.html
 msgid "The bibs %(first)s–%(last)s have run out; numbers past them: %(past)s"
 msgstr "Диапазон %(first)s–%(last)s полон, номеров после него: %(past)s"
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "Delete this comment?"
+msgstr "Удалить этот комментарий?"
+
+#: calendar_app/views.py
+msgid "You already have an event on that day: {event}. Check it, and delete one if it is a double."
+msgstr "У вас уже есть мероприятие в этот день: {event}. Проверьте и удалите, если это дубль."

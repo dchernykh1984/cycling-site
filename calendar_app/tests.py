@@ -1999,6 +1999,8 @@ class CompetitionCommentTests(TestCase):
         comment = self._make_comment()
         delete_url = reverse("competition_delete_comment", args=[comment.pk])
         self.client.login(username=self.admin.email, password="password123")
+        page = self.client.get(reverse("competition_detail", args=[comment.competition_id]))
+        self.assertContains(page, f'action="{delete_url}" onsubmit="return confirm(')  # asked first
         self.client.post(delete_url)
         self.assertEqual(CompetitionComment.objects.count(), 0)
 
