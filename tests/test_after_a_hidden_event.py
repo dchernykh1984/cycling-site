@@ -87,3 +87,14 @@ class HiddenEventTests(TestCase):
                     page = self.client.get(self.cabinet).content.decode()
                     self.assertEqual(f'href="{self.page}"' in page, opens or not hidden)
                     self.assertNotIn(">Hidden<", page)
+
+    def test_an_entry_refused_by_an_invite_only_event_does_not_open_it(self):
+        self._event_is(invite_only=True)
+        self.client.force_login(self.rider)
+        for refused, invited, opens in ((False, False, True), (True, False, False), (True, True, True)):
+            with self.subTest(refused=refused, invited=invited):
+                CompetitionRegistration.objects.filter(pk=self.entry.pk).update(is_rejected=refused)
+                if invited:
+                    CompetitionInvite.objects.create(competition=self.event, user=self.rider)
+                self.assertEqual(self.client.get(self.page).status_code, 200 if opens else 404)
+                self.assertEqual(f'href="{self.page}"' in self.client.get(self.cabinet).content.decode(), opens)
