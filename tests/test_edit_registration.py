@@ -45,6 +45,36 @@ class EntryPageTests(TestCase):
         return {name: value for name, value in shown.items() if value not in (None, False)}
 
 
+class OneLookTests(EntryPageTests):
+    def test_the_rider_reads_which_category_the_entry_is_in(self):
+        event = self._event()
+        entry = make_registration(event, user=self.rider, category=make_category(event, name="Elite"))
+        self.assertContains(self._page(entry, self.rider), "Category: Elite")
+        self.assertNotContains(self._page(entry, self.organizer), "Category: Elite")  # a menu of theirs says it
+
+    def test_a_person_is_asked_in_one_order_wherever_they_are_typed(self):
+        # entering, changing the entry and the cabinet each had an order of its own (the maintainer, 2026-12-24)
+        event = self._event(additional_info_mode="free")
+        make_category(event)
+        entry = make_registration(event, user=self.rider)
+        with translation.override("en"):
+            register = reverse("registrations:register", args=[event.pk])
+            by_hand = reverse("registrations:manual_add", args=[event.pk])
+            profile = reverse("account_profile_edit")
+        self.client.force_login(self.organizer)
+        pages = {"by hand": self.client.get(by_hand), "changing": self._page(entry, self.rider)}
+        pages |= {"entering": self.client.get(register), "cabinet": self.client.get(profile)}
+        order = ["last_name", "first_name", "gender", "birth_", "city", "team", "additional_info"]
+        for name, page in pages.items():
+            with self.subTest(page=name):
+                html = page.content.decode()
+                asked = [html.find(f'name="{field}') for field in order]
+                self.assertEqual(asked[:-1], sorted(asked[:-1]))
+                self.assertNotIn(-1, asked[:-1])
+                if name != "cabinet":
+                    self.assertGreater(asked[-1], asked[-2])
+
+
 class RiderEntryTests(EntryPageTests):
     def test_neither_name_can_be_emptied(self):
         entry = make_registration(self._event(), user=self.rider)
