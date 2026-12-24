@@ -84,6 +84,20 @@ class RiderEntryTests(EntryPageTests):
         self._save(entry, self.rider, **RIDER, birth_date="04.03.1985")
         self.assertEqual(entry.birth_date, datetime.date(1985, 3, 4))
 
+    def test_a_hidden_event_s_entry_leads_nowhere_its_rider_may_not_go(self):
+        # (review) the event's name, "Participants" and "Cancel" each ended in "not found"
+        entry = make_registration(self._event(is_hidden=True), user=self.rider)
+        with translation.override("en"):
+            pages = ("competition_detail", "registrations:participant_list")
+            links = [reverse(page, args=[entry.competition_id]) for page in pages]
+        page = self._page(entry, self.rider)
+        self.assertContains(page, entry.competition.title)
+        for link in links:
+            self.assertNotContains(page, f'href="{link}"')
+        Competition.objects.filter(pk=entry.competition_id).update(is_hidden=False)
+        for link in links:
+            self.assertContains(self._page(entry, self.rider), f'href="{link}"')
+
     def test_team_members_are_asked_only_where_the_event_takes_relays(self):
         for relays in (False, True):
             with self.subTest(relays=relays):

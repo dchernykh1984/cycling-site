@@ -9,8 +9,12 @@
 
 <nav aria-label="breadcrumb" class="mb-3">
   <ol class="breadcrumb">
+    {% if list_opens %}
     <li class="breadcrumb-item"><a href="{% url 'competition_detail' competition.pk %}">{{ competition.title }}</a></li>
     <li class="breadcrumb-item"><a href="{% url 'registrations:participant_list' competition.pk %}">{% trans "Participants" %}</a></li>
+    {% else %}
+    <li class="breadcrumb-item">{{ competition.title }}</li>
+    {% endif %}
     <li class="breadcrumb-item active">{% trans "Edit registration" %}</li>
   </ol>
 </nav>
@@ -27,7 +31,7 @@
 </div>
 {% endfor %}
 <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
-<a href="{% url 'registrations:participant_list' competition.pk %}" class="btn btn-outline-secondary ms-2">{% trans "Cancel" %}</a>
+<a href="{% if list_opens %}{% url 'registrations:participant_list' competition.pk %}{% else %}{% url 'account_profile' %}{% endif %}" class="btn btn-outline-secondary ms-2">{% trans "Cancel" %}</a>
 </form>
 
 </div>
