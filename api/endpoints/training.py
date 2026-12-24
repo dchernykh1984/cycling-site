@@ -85,6 +85,7 @@ class TrainingWorkoutOut(Schema):
     intervals_event_id: int | None
     author_id: int | None
     changed_by_id: int | None
+    changed_by_name: str | None  # as the site shows a member's name; None once the account is gone
     changed_at: datetime.datetime
     needs_ftp: bool
     tss: int | None  # the plan's training stress with the owner's FTP (training.steps.tss)
@@ -160,6 +161,7 @@ def _workout_out(workout: Workout, status: dict, owner_ftp: int | None) -> Train
         source=workout.source, ready_id=workout.ready_id, test_rule=workout.test_rule,
         intervals_event_id=workout.intervals_event_id, author_id=workout.author_id,
         changed_by_id=workout.changed_by_id, changed_at=workout.changed_at,
+        changed_by_name=workout.changed_by.public_display_name if workout.changed_by else None,
         needs_ftp=workout_steps.needs_ftp(workout.steps), status=status["status"], rides=status["rides"],
     )  # fmt: skip
 
@@ -187,7 +189,7 @@ def _refused(exc: Exception) -> HttpError:
 def list_workouts(request, member: int | None = None, today: datetime.date | None = None):
     owner = access.member_for(request.auth, member)
     own_plan.convert(owner)  # the ride's own plan, the first time the member's Training is met (FR-712-033)
-    rows = list(Workout.objects.filter(owner=owner))
+    rows = list(Workout.objects.filter(owner=owner).select_related("changed_by"))
     found, owner_ftp = workouts.statuses(rows, _today(today)), ftp.reference(owner)
     return [_workout_out(w, found[w.pk], owner_ftp) for w in rows]
 

@@ -39,6 +39,7 @@ def words() -> dict[str, str]:
         "download": _("Download"),
         "send_intervals": _("Send to intervals.icu"),
         "sent_intervals": _("In intervals.icu"),
+        "changed_by": _("Changed: %(name)s, %(day)s"),
         "copy_to": _("Copy to a member"),
         "copy": _("Copy"),
         "confirm_delete": _("Delete the workout %(name)s?"),

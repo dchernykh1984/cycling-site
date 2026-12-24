@@ -29,8 +29,8 @@
     });
     return node;
   }
-  function today() {
-    var d = new Date();
+  function today() { return dayOf(new Date()); }
+  function dayOf(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function csrf() { return (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''; }
@@ -116,6 +116,9 @@
         el('strong', { text: workout.name }), workout.date ? el('span', { class: 'text-body-secondary', text: workout.date }) : null
       ]),
       el('div', { class: 'small text-body-secondary', text: statusLine(workout) }),
+      // two edit it, the member and their mentor: a last change not the reader's own says whose and when (decision 9)
+      workout.changed_by_name && workout.changed_by_id !== C.me ? el('div', { class: 'small text-body-secondary',
+        text: say('changed_by', { name: workout.changed_by_name, day: dayOf(new Date(workout.changed_at)) }) }) : null,
       workout.description ? el('div', { class: 'small mt-1 training-description', text: workout.description }) : null,
       actions
     ]);
