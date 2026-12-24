@@ -62,7 +62,8 @@ Django 6 + Wagtail, three locales (ru / kk / en), deployed on Render at universa
   End-to-end Playwright tests live in `tests/e2e/` and are excluded by default.
 - Lint and format: `ruff` via pre-commit; `mypy` runs there too.
 - Who may do what by role is `accounts/roles.py`; roles are compared nowhere else (a test refuses
-  it), and `tests/test_role_matrix.py` pins what each kind of visitor may do.
+  it), and `tests/test_role_matrix.py` pins what each kind of visitor may do. A new operation of the API is
+  written into `tests/test_api_who.py` with who may use it.
 - Every reader-facing URL carries a language prefix (`/ru/`, `/kk/`, `/en/`); machine-facing ones
   (`/api/v1/`, admin, media, sitemap, robots) do not.
 - A merged change goes live at night: a Render Cron Job (`render.yaml`) runs
