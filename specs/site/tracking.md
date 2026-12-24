@@ -305,8 +305,9 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
 - **TrackerAccount**: member, the token's hash, the phone's installation id (one a phone, whoever signed it in: a
   sign-in to another account replaces the earlier member's), when made, last used.
 - **Track**: event's tracking, entry (kept null when deleted), rider, the newest positions ahead of the pieces, the
-  newest moment, the file's size; one an entry. Its file and its uploaded files leave the disk with it -- the rider's
-  account deleted, or the event (FR-012).
+  newest moment, the file's size; one an entry. Its file and its uploaded files leave the disk with it: when the rider's
+  account is deleted (FR-012). The track is the rider's, so an event deleted on the site keeps its tracks (the
+  maintainer, 2026-12-24); an event's row removed for good in the admin takes them.
 - **TrackSource**: track, the phone's source (its installation id's first 12 digits), kind, its newest key, rank,
   how many pieces it said it has.
 - **Piece**: track, source, number, held / refused / waiting and why, where its record lies, its checksum and length
