@@ -178,6 +178,12 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         elif self.is_staff or self.is_superuser:
             if User.objects.filter(pk=self.pk, role=self.Role.OWNER).exists():
                 self.is_staff = self.is_superuser = False  # an owner no more: the marks go with the role
+        written = kwargs.get("update_fields")
+        if self.role == self.Role.GUEST and self.api_token and (written is None or "role" in written):
+            if User.objects.filter(pk=self.pk).exclude(role=self.Role.GUEST).exists():
+                self.api_token = None  # lowered to a guest: a guest makes no token, and the one they had goes
+                if written is not None:
+                    kwargs["update_fields"] = {*written, "api_token"}
         super().save(*args, **kwargs)
 
 

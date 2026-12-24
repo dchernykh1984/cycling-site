@@ -2,6 +2,7 @@ import datetime
 import html
 import os
 import re
+import uuid
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -1375,6 +1376,20 @@ class ApiTokenRegenerateViewTests(TestCase):
         self.assertRedirects(resp, reverse("account_profile"))
         guest.refresh_from_db()
         self.assertIsNone(guest.api_token)
+
+    def test_a_token_goes_with_the_role_of_whoever_is_lowered_to_a_guest(self):
+        for written in (None, ["role"]):
+            with self.subTest(update_fields=written):
+                member = make_user(username=f"lowered{written}", role=User.Role.ORGANIZER, api_token=uuid.uuid4())
+                stale = User.objects.get(pk=member.pk)
+                member.role = User.Role.PARTICIPANT
+                member.save(update_fields=written)
+                self.assertIsNotNone(User.objects.get(pk=member.pk).api_token)
+                member.role = stale.role = User.Role.GUEST
+                stale.save(update_fields=["last_login"])  # a sign-in writes no role: the token stays
+                self.assertIsNotNone(User.objects.get(pk=member.pk).api_token)
+                member.save(update_fields=written)
+                self.assertIsNone(User.objects.get(pk=member.pk).api_token)
 
     def test_participant_can_generate_token(self):
         participant = make_user(username="token_part", role=User.Role.PARTICIPANT)
