@@ -8462,3 +8462,11 @@ msgstr "Қаралып қойған: %(status)s."
 #: calendar_app/forms.py calendar_app/templates/calendar_app/repeat.html
 msgid "Start time"
 msgstr "Старт уақыты"
+
+#: cycling_site/templates/_map_layers.html
+msgid "Zoom in"
+msgstr "Жақындату"
+
+#: cycling_site/templates/_map_layers.html
+msgid "Zoom out"
+msgstr "Алыстату"

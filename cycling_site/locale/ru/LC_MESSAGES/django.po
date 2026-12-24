@@ -8480,3 +8480,11 @@ msgstr "Уже рассмотрено: %(status)s."
 #: calendar_app/forms.py calendar_app/templates/calendar_app/repeat.html
 msgid "Start time"
 msgstr "Время старта"
+
+#: cycling_site/templates/_map_layers.html
+msgid "Zoom in"
+msgstr "Приблизить"
+
+#: cycling_site/templates/_map_layers.html
+msgid "Zoom out"
+msgstr "Отдалить"

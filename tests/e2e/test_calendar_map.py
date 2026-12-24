@@ -9,6 +9,7 @@ import datetime
 import re
 
 import pytest
+from django.utils.translation import gettext, override
 from playwright.sync_api import Page, expect
 
 from calendar_app.models import Competition
@@ -97,6 +98,28 @@ def test_map_marker_popup_links_to_competition(page: Page, live_server, organize
     popup = page.locator(".leaflet-popup-content")
     expect(popup).to_contain_text("Mapped Race")
     expect(popup.locator("a")).to_have_attribute("target", "_blank")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk"])
+def test_a_map_s_controls_and_the_list_s_headings_speak_the_page_s_language(page: Page, live_server, organizer, lang):
+    """The libraries' own words -- "Zoom in", "Layers", "Close popup", "Time", "Event" -- were English to a screen
+    reader on every page (audit, 2026-12-24)."""
+    _mapped_competition(organizer)
+    with override(lang):
+        said = {w: gettext(w) for w in ("Zoom in", "Zoom out", "Map", "Satellite", "Close", "Time", "Event")}
+    page.goto(f"{live_server.url}/{lang}/calendar/map/?{AROUND_UPCOMING}")
+    for control in ("Zoom in", "Zoom out"):
+        expect(page.locator(".leaflet-control-zoom").get_by_role("button", name=said[control])).to_have_count(1)
+    layers = page.locator(".leaflet-control-layers-toggle")
+    expect(layers).to_have_attribute("title", f"{said['Map']} / {said['Satellite']}")
+    page.locator(".leaflet-marker-icon").press("Enter")
+    expect(page.locator(".leaflet-popup-close-button")).to_have_attribute("aria-label", said["Close"])
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto(f"{live_server.url}/{lang}/calendar/?view=list&{AROUND_UPCOMING}")
+    headings = page.locator("#calendar .fc-list-table th")
+    expect(headings.filter(has_text=said["Time"])).to_have_count(1)
+    expect(headings.filter(has_text=said["Event"])).to_have_count(1)
 
 
 @pytest.mark.django_db(transaction=True)

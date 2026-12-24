@@ -1,5 +1,8 @@
 {% load i18n %}
 <script>
+// Leaflet's own words are English in every language: the zoom's, a pin's, the layers' button's and a window's cross
+L.Control.Zoom.mergeOptions({ zoomInTitle: '{% trans "Zoom in" %}', zoomOutTitle: '{% trans "Zoom out" %}' });
+L.Marker.mergeOptions({ alt: '{% trans "Location" %}' });
 window._addMapLayers = function (map) {
   map.attributionControl.setPrefix(false);
   var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -19,8 +22,12 @@ window._addMapLayers = function (map) {
   });
   var hybrid = L.layerGroup([sat, lbls]);
   osm.addTo(map);
-  L.control.layers(
+  var layers = L.control.layers(
     { '{% trans "Map" %}': osm, '{% trans "Satellite" %}': hybrid }
   ).addTo(map);
+  layers.getContainer().querySelector('.leaflet-control-layers-toggle').title = '{% trans "Map" %} / {% trans "Satellite" %}';
+  map.on('popupopen', function (e) {
+    e.popup.getElement().querySelector('.leaflet-popup-close-button').setAttribute('aria-label', '{% trans "Close" %}');
+  });
 };
 </script>
