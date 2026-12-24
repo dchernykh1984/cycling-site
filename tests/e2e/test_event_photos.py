@@ -207,7 +207,7 @@ def test_disconnecting_an_album_asks_first_and_hiding_it_does_not(page: Page, li
         page.get_by_role("button", name="Hide").click()
     assert asked == []
     page.get_by_role("button", name="Disconnect").click()
-    assert len(asked) == 1 and "marks on them are deleted for good" in asked[0]
+    assert asked == ["Disconnect this album? Its photos leave the site."]  # nobody marked one of them
     page.wait_for_timeout(300)
     assert ExternalAlbum.objects.count() == 1
 
