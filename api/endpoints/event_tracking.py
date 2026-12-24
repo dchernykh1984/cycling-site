@@ -544,9 +544,20 @@ def _way(found: Track, held: list[line.Place], seen: View, marks: ShownMarks | N
 #: seconds, the same for every reader of one level -- the map puts the places polled since on their ends (the
 #: maintainer, 2026-12-24).
 WAYS_KEPT_S = 60.0
-#: By event and view: until when, whom they give with which words, and the answer itself.
-_ways_kept: dict[tuple[int, View], tuple[float, dict[int, dict], bytes]] = {}
+#: A rider heard of after longer than this has ridden a stretch the kept ways lack: the map asks for them again at
+#: once (tracking-map.js HOLE_MS), and only once.
+HOLE_MS = 360_000
+#: By event and view: until when, whom they give with which words and last moment, and the answer itself.
+_ways_kept: dict[tuple[int, View], tuple[float, dict[int, tuple[dict, int]], bytes]] = {}
 _making_ways = threading.Lock()
+
+
+def _ways_serve(kept: dict[int, tuple[dict, int]], given: dict[int, tuple[dict, int]]) -> bool:
+    """Whether the ways made for the riders ``kept`` serve those ``given``: no rider come, or given no more, or named
+    otherwise, or back after a break."""
+    return kept.keys() == given.keys() and all(
+        kept[rider][0] == words and at - kept[rider][1] <= HOLE_MS for rider, (words, at) in given.items()
+    )
 
 
 @router.get(
@@ -564,12 +575,11 @@ def history(request, competition_id: int, response: HttpResponse):
     if seen.moving_only and seen.level != Level.EDITOR:
         return {"moments": False, "riders": []}
     marks = _marks(competition, seen)
-    given = {rider["registration"]: rider["fields"] for rider in marks.riders} if marks else {}
+    given = {rider["registration"]: (rider["fields"], rider.get("at", 0)) for rider in marks.riders} if marks else {}
     with _making_ways:  # one ask makes them, those come meanwhile wait and take the same
         now = time.monotonic()
         kept = _ways_kept.get((competition.pk, seen))
-        # a rider come, or given no more, or named otherwise: made anew at once
-        if kept is None or kept[0] < now or kept[1] != given:
+        if kept is None or kept[0] < now or not _ways_serve(kept[1], given):
             for old in [key for key, (until, *_) in _ways_kept.items() if until < now]:
                 del _ways_kept[old]
             answer = json.dumps({"moments": True, "riders": _ways(competition, seen, marks)}).encode()
