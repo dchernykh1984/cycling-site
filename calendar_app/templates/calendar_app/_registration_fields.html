@@ -25,6 +25,7 @@ bounds: none of them sits in a field of its own that could carry the message.{% 
              {% if reg_form.registration_mode.value == "free" %}checked{% endif %}>
       <label class="form-check-label" for="mode_free">{% trans "Free (can register any person)" %}</label>
     </div>
+    <div class="form-text">{% trans "It cannot be changed after saving." %}</div>
   </div>
   {% endif %}
 </div>

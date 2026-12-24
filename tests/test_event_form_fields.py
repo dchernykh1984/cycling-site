@@ -73,6 +73,7 @@ class RegistrationModeTests(_EventFormPages):
             page = self.client.get(reverse("calendar_submit") + "?new=1")
         self.assertContains(page, "Self only (linked to user account)</label>")
         self.assertContains(page, "Free (can register any person)</label>")
+        self.assertContains(page, "It cannot be changed after saving.")  # nor was that said (2026-12-24)
 
 
 class RouteHintTests(_EventFormPages):
