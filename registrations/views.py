@@ -316,6 +316,20 @@ def build_participant_groups(registrations, categories, counts=None):
     return groups
 
 
+def _list_opens(user, competition) -> bool:
+    """Whether ``user`` may open the event's participant list."""
+    approved = competition.status == Competition.Status.APPROVED
+    return can_see(user, competition) and (approved or manages(user, competition))
+
+
+def _after_own_change(user, competition):
+    """Where a changed or cancelled entry leads: the participant list, or the cabinet for whoever may not open the list
+    any more -- the event was hidden, or is invite-only and the entry just cancelled was all that let them in."""
+    if _list_opens(user, competition):
+        return redirect("registrations:participant_list", pk=competition.pk)
+    return redirect("account_profile")
+
+
 class ParticipantListView(TemplateView):
     template_name = "registrations/participant_list.html"
 
@@ -325,9 +339,7 @@ class ParticipantListView(TemplateView):
         user = self.request.user
         is_manager = manages(user, competition)
 
-        if not can_see(user, competition):
-            raise Http404
-        if competition.status != Competition.Status.APPROVED and not is_manager:
+        if not _list_opens(user, competition):
             raise Http404
 
         # The reader's own entries, those of the members they manage (issue #315) and of the people
@@ -481,7 +493,7 @@ class EditRegistrationView(LoginRequiredMixin, View):
                 if obj.is_approved:  # as the list's own Approve does: approved is rejected no more
                     obj.is_rejected = False
                 obj.save()
-            return redirect("registrations:participant_list", pk=pk)
+            return _after_own_change(request.user, competition)
         return render(request, self.template_name, {"competition": competition, "registration": reg, "form": form})
 
 
@@ -494,7 +506,7 @@ class DeleteRegistrationView(LoginRequiredMixin, View):
         if not (manages(request.user, competition) or can_self_edit(request.user, competition, reg)):
             raise refusal(request.user, competition)
         reg.delete()
-        return redirect("registrations:participant_list", pk=pk)
+        return _after_own_change(request.user, competition)
 
 
 class ManualAddRegistrationView(LoginRequiredMixin, View):

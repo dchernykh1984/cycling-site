@@ -156,7 +156,7 @@
                         <div class="card h-100">
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                                    <a href="{% url 'competition_detail' reg.competition.pk %}" class="fw-semibold">{{ reg.competition.title }}</a>
+                                    {% if reg.opens %}<a href="{% url 'competition_detail' reg.competition.pk %}" class="fw-semibold">{{ reg.competition.title }}</a>{% else %}<span><span class="fw-semibold">{{ reg.competition.title }}</span>{% if reg.competition.is_hidden %} <span class="badge bg-warning text-dark">{% trans "Hidden" %}</span>{% endif %}</span>{% endif %}
                                     <span class="text-nowrap text-muted small">{{ reg.competition.date_start|date:"d.m.Y" }}</span>
                                 </div>
                                 {# Whose it is, on every card: one account may have entered several people. #}
@@ -220,7 +220,7 @@
                             {% for reg in registrations %}
                             <tr>
                                 <td>
-                                    <a href="{% url 'competition_detail' reg.competition.pk %}">{{ reg.competition.title }}</a>
+                                    {% if reg.opens %}<a href="{% url 'competition_detail' reg.competition.pk %}">{{ reg.competition.title }}</a>{% else %}{{ reg.competition.title }}{% if reg.competition.is_hidden %} <span class="badge bg-warning text-dark">{% trans "Hidden" %}</span>{% endif %}{% endif %}
                                     {% comment %}A clean entry says nothing extra -- the two columns are what keeps this
                                     table on a phone screen. Anything the reader would be surprised by (turned down, still
                                     waiting, not paid) still gets its word, and the category, the protocols and the start
@@ -523,7 +523,7 @@
                             {% for row in my_submissions %}
                             {% if row.event %}{% with comp=row.event %}
                             <tr>
-                                <td data-label="{% trans 'Title' %}"><a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a></td>
+                                <td data-label="{% trans 'Title' %}">{% if row.opens %}<a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a>{% else %}{{ comp.title }}{% endif %}</td>
                                 <td data-label="{% trans 'Type' %}">{{ row.type_label }}</td>
                                 <td class="text-nowrap" data-label="{% trans 'Date' %}">{{ row.date|date:"d.m.Y" }}</td>
                                 <td data-label="{% trans 'Status' %}"><div>
@@ -532,6 +532,8 @@
                                     {% if comp.rejection_reason %}
                                     <div class="text-muted small mt-1">{{ comp.rejection_reason }}</div>
                                     {% endif %}
+                                    {% elif not row.opens %}
+                                    <span class="badge bg-warning text-dark">{% trans "Hidden" %}</span>
                                     {% elif comp.status == comp.Status.APPROVED %}
                                     <span class="badge bg-success">{% trans "Approved" %}</span>
                                     {% else %}

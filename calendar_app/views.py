@@ -2505,7 +2505,8 @@ class EditCompetitionView(LoginRequiredMixin, View):
             except (LocationConflictError, OverEventMovedAheadError) as refused:
                 form.add_error(*_edit_refusal(refused))
             else:
-                return redirect("competition_detail", pk=comp.pk)
+                # an author who may not open their event's page -- one an admin hid -- goes to their list of events
+                return redirect(comp.get_absolute_url() if can_open(request.user, comp) else reverse("account_profile"))
         # The event's own in the shape the editor reads, for the birth date mode just submitted: a YEAR event's
         # bounds as raw dates fit no number field, and the next save would drop them.
         categories = _posted_categories(request, comp, reg_form["birth_date_mode"].value())
