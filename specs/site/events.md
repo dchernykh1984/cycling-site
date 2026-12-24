@@ -320,8 +320,7 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    held in a ride still to be ridden, past the day after its rides' last), the dates shortened past a
    row's day among them --, **Then** the form comes back with the error at the row and the rest kept;
    no row is dropped.
-3. **Given** an event with a schedule, **Then** its page shows it under the dates, on a phone's first
-   screen too, as one list: each row's time at the place -- each day named above its first row when
+3. **Given** an event with a schedule, **Then** its page shows it right under the dates, as one list: each row's time at the place -- each day named above its first row when
    the event lasts several days or its rows fall on several --, its words, and its place linked to the
    site's map
    ([locations](locations.md)); the start marked, or reading "Start" when it has no words of its own.
