@@ -192,13 +192,14 @@ def _form_data(competition, person, entry: EntryIn, typed: bool) -> dict:
 
 def _open_competition(user, competition_id) -> Competition:
     """The event, as the registration page lets the caller enter it: one they see, approved or theirs
-    to manage, with registration open and no relay team."""
+    to manage, with registration open and no relay team. With every category full it is open here still: each entry
+    then says which are (``registering.register_one``)."""
     competition = get_object_or_404(Competition, pk=competition_id, is_deleted=False)
     if not can_see(user, competition) or (
         competition.status != Competition.Status.APPROVED and not manages(user, competition)
     ):
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
-    if not competition.is_registration_open():
+    if not competition.is_registration_open(ignore_limit=True) or competition.is_limit_reached():
         raise HttpError(HTTPStatus.CONFLICT, "Registration is not open")
     if competition.relay_enabled:
         raise HttpError(HTTPStatus.CONFLICT, "A relay team is entered on the event's page")

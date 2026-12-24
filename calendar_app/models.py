@@ -658,7 +658,22 @@ class Competition(index.Indexed, models.Model):
         # at the event's place, not the reader's.
         elif self.is_over:
             return False
-        return ignore_limit or not self.is_limit_reached()
+        return ignore_limit or self.full_at() is None
+
+    def full_at(self) -> int | None:
+        """How many entries fill the event: its own limit, reached, or its categories' together, every one of them
+        full; None while it has a place."""
+        from registrations.models import counted
+
+        if self.is_limit_reached():
+            return self.max_participants
+        # read whole, so that a list of events can have them read once for all its rows
+        categories = [c for c in self.registration_categories.all() if not c.is_deleted]
+        limits = {c.pk: c.max_participants for c in categories if c.max_participants is not None}
+        if not limits or len(limits) < len(categories):
+            return None
+        taken = dict(counted(self).order_by().values_list("category").annotate(models.Count("pk")))
+        return sum(limits.values()) if all(taken.get(pk, 0) >= limit for pk, limit in limits.items()) else None
 
     def qualified_count(self, category=None) -> int:
         from registrations.models import counted

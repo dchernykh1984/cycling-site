@@ -202,9 +202,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
             raise Http404
         if competition.status != Competition.Status.APPROVED and not manages(request.user, competition):
             raise Http404
-        if (
-            not competition.is_registration_open()
-        ):  # its last place taken, or its deadline past, while the form was open
+        if not competition.is_registration_open():  # closed, or its last place taken, while the form was open
             return self._closed(request, competition, status=HTTPStatus.FORBIDDEN)
 
         user = request.user
