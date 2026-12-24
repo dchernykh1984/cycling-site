@@ -240,6 +240,19 @@ def test_a_change_sent_anew_while_a_moderator_read_the_last_is_not_reviewed_unre
     assert changes.waiting().get().values == {"title_ru": "Unread"}
 
 
+def test_a_change_of_a_hidden_event_is_for_administrators(client, author, moderator, event):
+    _edit(client, author, event, title_ru="New race")
+    Competition.objects.filter(pk=event.pk).update(is_hidden=True)
+    admin = _user("admin", User.Role.ADMIN)
+    assert (changes.awaiting_review(moderator), len(changes.awaiting_review(admin))) == ([], 1)
+    _review(client, moderator, event)
+    event.refresh_from_db()
+    assert event.title_ru == "Old race"
+    _review(client, admin, event)
+    event.refresh_from_db()
+    assert event.title_ru == "New race"
+
+
 def test_a_refused_save_still_says_that_a_moderator_checks_the_change(client, author, event):
     client.force_login(author)
     page = client.post(reverse("competition_edit", args=[event.pk]), _fields(event, date_end="2030-05-01"))

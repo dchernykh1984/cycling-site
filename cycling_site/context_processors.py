@@ -40,7 +40,7 @@ def moderation_tasks(request):
         # The few columns it asks are read, no more: a description can carry a megabyte of pictures. Whose a copy is,
         # and whether it is one, are asked too: nobody reviews their own copy of someone else's event (issue #613).
         pending = Competition.objects.filter(status=Competition.Status.PENDING_APPROVAL, is_deleted=False)
-        columns = ("invite_only", "location__path", "submitted_by", "repeated_from")
+        columns = ("invite_only", "is_hidden", "location__path", "submitted_by", "repeated_from")
         events = len(awaiting_review(user, pending.select_related("location").only(*columns)))
         events += len(changes.awaiting_review(user))  # what participants changed in their published ones
         if events:

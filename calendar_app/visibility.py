@@ -130,20 +130,21 @@ def own_copy(user, competition) -> bool:
 def moderates(user, competition) -> bool:
     """Whether ``user`` reviews this event as a moderator.
 
-    Any organizer moderates, but an invite-only event is for the people who may edit it -- so while
-    it waits, only admins and up review it. Nobody reviews their own copy of someone else's event.
+    Any organizer moderates, but an invite-only event is for the people who may edit it, and one an
+    admin hid for the admins and its author -- so what waits in it only admins and up review. Nobody
+    reviews their own copy of someone else's event.
     """
     if own_copy(user, competition):
         return False
-    if competition.invite_only:
+    if competition.invite_only or competition.is_hidden:
         return roles.at_least(user, roles.MANAGE_ALL_EVENTS)
     return roles.at_least(user, roles.MODERATE_EVENTS)
 
 
 def awaiting_review(user, events) -> list:
     """The events of ``events`` waiting for review that ``user`` can act on: the moderation queue and
-    the count above every page. An organizer meets neither an invite-only event, which an admin
-    reviews, nor one on geography still under review, which only someone who may approve that
+    the count above every page. An organizer meets neither an invite-only or a hidden event, which an
+    admin reviews, nor one on geography still under review, which only someone who may approve that
     geography can approve -- an organizer would only meet LocationPendingError. Nobody meets their own
     copy of someone else's event, which another moderator reviews."""
     from locations.models import geography_above_is_approved, pending_place_paths
@@ -151,11 +152,7 @@ def awaiting_review(user, events) -> list:
     if roles.at_least(user, roles.APPROVE_PLACES):
         return [comp for comp in events if not own_copy(user, comp)]
     pending = pending_place_paths()
-    return [
-        comp
-        for comp in events
-        if not comp.invite_only and not own_copy(user, comp) and geography_above_is_approved(comp.location, pending)
-    ]
+    return [comp for comp in events if moderates(user, comp) and geography_above_is_approved(comp.location, pending)]
 
 
 def can_review(user, competition) -> bool:
