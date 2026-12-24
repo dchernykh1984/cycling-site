@@ -421,7 +421,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   verified e-mail. No other role is granted automatically.
 - **FR-ACC-003**: Only organizer and above assign roles, and only up to their own rank; the
   participant role is assigned by hand only by admin and above; a superuser may assign any role.
-  A member manages only users of rank not above their own. Whoever is lowered to a guest loses their API token
+  A member manages only users of rank not above their own. The last owner who can sign in keeps the role until somebody
+  else has it: nobody on the site could give it back (the maintainer, 2026-12-24). Whoever is lowered to a guest loses their API token
   with the role (`User.save`): made again, it takes a participant. Django admin and the site's own list of members in
   Wagtail's admin enforce the same rules (no escalation to owner or superuser by an admin; no copy view); Wagtail's
   own Users section, which asks no role, is open to an owner alone.
