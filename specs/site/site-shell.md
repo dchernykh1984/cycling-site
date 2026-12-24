@@ -1179,6 +1179,7 @@ level under the water before and its 40 m cells cut the shore into squares (the 
    a bad or out-of-range page number does not fail. Every word of the query is to be there, found by
    its beginning -- one of fewer than three letters, or a number, whole -- and "e" also finds "yo", the
    letter people type without its dots (`cycling_site/search_backend.py`; maintainer, 2026-12-24).
+   Everything found opens: a place opens on the map, but one that awaits review and is not there yet.
 
 ### Edge Cases
 

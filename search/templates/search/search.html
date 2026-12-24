@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags calendar_tags %}
+{% load i18n wagtailcore_tags calendar_tags locations_tags %}
 
 {% block title %}{% trans "Search" %}{% endblock %}
 
@@ -62,11 +62,13 @@
         {% endif %}
 
         {% if location_results %}
+        {% get_locations_map_url as locations_map_url %}
         <h2 class="h5 mb-3">{% trans "Locations" %}</h2>
         <ul class="list-unstyled mb-4">
             {% for loc in location_results %}
             <li class="mb-3 pb-3 border-bottom">
-                <h3 class="h5">{{ loc.name }}</h3>
+                {# A place awaiting review is not on the map yet #}
+                <h3 class="h5">{% if locations_map_url and not loc.is_pending %}<a href="{{ locations_map_url }}?location={{ loc.pk }}">{{ loc.name }}</a>{% else %}{{ loc.name }}{% endif %}</h3>
             </li>
             {% endfor %}
         </ul>

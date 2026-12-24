@@ -3,12 +3,14 @@ import datetime
 from django.db import connection
 from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
+from wagtail.models import Site
 
 from accounts.models import User
 from calendar_app.models import Competition
 from cycling_site.search_backend import YE, spellings
 from knowledge.models import KnowledgeArticle
-from locations.models import Location, LocationProposal
+from locations.models import Location, LocationProposal, LocationsMapPage
+from locations.templatetags.locations_tags import get_locations_map_url
 from tests.language_urls import in_language
 
 
@@ -185,6 +187,20 @@ class PlacesInSearchTests(TestCase):
 
     def test_an_approved_place_is_found_by_anybody(self):
         self.assertTrue(self._found("Zzpublicvenue"))
+
+    def test_a_place_found_opens_on_the_map_unless_it_awaits_review(self):
+        """It was a bare name, where everything else found opens (audit, 2026-12-24)."""
+        home = Site.objects.get(is_default_site=True).root_page
+        home.add_child(instance=LocationsMapPage(title="Map", slug="map-in-search", locale=home.locale))
+        browser = Client()
+        browser.force_login(self.proposer)
+        venue, pending = Location.objects.get(name_en="Zzpublicvenue"), Location.objects.get(name_en="Zzpendingvenue")
+        page = browser.get("/ru/search/", {"query": "zzpublic"})
+        link = f'<a href="{get_locations_map_url()}?location={venue.pk}">Zzpublicvenue</a>'
+        self.assertContains(page, link, html=True)
+        page = browser.get("/ru/search/", {"query": "zzpending"})
+        self.assertContains(page, '<h3 class="h5">Zzpendingvenue</h3>', html=True)
+        self.assertNotContains(page, f"?location={pending.pk}")
 
     def test_finding_more_places_asks_the_database_no_more_often(self):
         city = Location.objects.get(name_en="Testville")
