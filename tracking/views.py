@@ -55,6 +55,7 @@ def settings_page(request, pk: int):
         if form.is_valid():
             with transaction.atomic():
                 form.save()
+            messages.success(request, gettext("Saved."))
             return redirect("tracking_settings", competition.pk)
     else:
         form = TrackingSettingsForm(instance=tracking)

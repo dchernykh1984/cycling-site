@@ -3,7 +3,7 @@ switches it on and saves, nothing scrolls sideways and the button takes a tap, t
 in every skin the page reads."""
 
 import pytest
-from django.utils.translation import override, pgettext
+from django.utils.translation import gettext, override, pgettext
 from playwright.sync_api import Page, expect
 
 from tests.e2e.conftest import inject_session
@@ -41,6 +41,9 @@ def test_on_a_phone_the_organizer_switches_timing_by_tracks_on(
     assert not small, small
     # Pressed from the keyboard: a click aimed while the page still scrolled landed wherever the scroll left it
     page.locator("#tracking-settings-form .btn").press("Enter")
+    with override(lang):
+        saved = gettext("Saved.")
+    expect(page.locator(".alert").filter(has_text=saved)).to_be_visible()  # the page opened at its top, no word (audit)
     expect(page.locator("#id_enabled")).to_be_checked()
     assert EventTracking.objects.get(competition=approved_competition).enabled
 
