@@ -119,6 +119,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
         if not request.POST.getlist("person"):
             return self._many(request, competition, rows, nobody=True)
         if registering.enter_rows(competition, rows, request.user, request.POST):
+            messages.success(request, gettext("Registration submitted"))
             return redirect("registrations:participant_list", pk=competition.pk)
         return self._many(request, competition, rows)
 
@@ -158,7 +159,10 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
             {
                 "competition": competition,
                 "form": form,
-                "profile_incomplete": not user.gender or not user.birth_date,
+                # what the profile must hold before an event that takes one's own data alone can be entered
+                "profile_incomplete": ""
+                if registering.is_free(competition)
+                else ", ".join(registering.missing_details(user)),
                 "missing": ", ".join(registering.missing_details(user)) if by_profile and has_categories else "",
                 "has_categories": has_categories,
                 "category_refusal": registering.category_refusal(competition, user) if by_profile else "",
@@ -250,6 +254,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
             and not form.errors
             and registering.register_one(competition, form, user, registered_by=user, relay=relay)
         ):
+            messages.success(request, gettext("Registration submitted"))
             return redirect("registrations:participant_list", pk=competition.pk)
         return self._page(request, competition, form, relay_members_post)
 
@@ -493,6 +498,7 @@ class EditRegistrationView(LoginRequiredMixin, View):
                 if obj.is_approved:  # as the list's own Approve does: approved is rejected no more
                     obj.is_rejected = False
                 obj.save()
+            messages.success(request, gettext("Saved."))
             return _after_own_change(request.user, competition)
         return render(request, self.template_name, {"competition": competition, "registration": reg, "form": form})
 
@@ -506,6 +512,7 @@ class DeleteRegistrationView(LoginRequiredMixin, View):
         if not (manages(request.user, competition) or can_self_edit(request.user, competition, reg)):
             raise refusal(request.user, competition)
         reg.delete()
+        messages.success(request, gettext("Registration cancelled."))
         return _after_own_change(request.user, competition)
 
 
@@ -632,6 +639,7 @@ class ManualAddRegistrationView(LoginRequiredMixin, View):
                     is_paid=not competition.require_payment,
                 )
                 registering.lock_registration_mode(competition)
+            messages.success(request, gettext("Registration submitted"))
             return redirect("registrations:participant_list", pk=pk)
 
         return render(request, self.template_name, ctx)

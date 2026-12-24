@@ -47,7 +47,8 @@ list groups riders by category with start numbers; the timing apps fetch the sam
    birth year) is entered twice, **Then** the second entry is refused, unless the event allows
    several registrations (free mode only).
 4. **Given** approval or payment is not required, **Then** a new entry is approved or paid at once;
-   otherwise it waits.
+   otherwise it waits, and says so to its rider in their own row of the participant list. An entry sent,
+   changed or cancelled is said on the page that opens after it.
 5. **Given** a relay event, **Then** the form takes member names (one to the event's maximum, rows
    added and removed in place) instead of first and last name, and skips the duplicate check.
 6. **Given** a member who manages other members' registrations ([accounts](accounts.md), issue

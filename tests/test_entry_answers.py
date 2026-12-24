@@ -1,0 +1,52 @@
+"""What was done to an entry is said on the page that opens after it, and what an entry waits for in its own row."""
+
+import datetime
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import translation
+
+from accounts.models import User, VirtualMember
+from registrations.models import CompetitionRegistration
+from registrations.tests import make_open_competition, make_user
+
+SENT, CHANGED, CANCELLED = "Registration submitted", "Saved.", "Registration cancelled."
+
+
+class EntryAnswerTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.organizer = make_user("answers_org", role=User.Role.ORGANIZER)
+        cls.rider = make_user("answers_rider", first_name="Anna", last_name="Li")
+        cls.event = make_open_competition(submitted_by=cls.organizer)
+        with translation.override("en"):
+            cls.list = reverse("registrations:participant_list", args=[cls.event.pk])
+            cls.form = reverse("registrations:register", args=[cls.event.pk])
+            cls.by_hand = reverse("registrations:manual_add", args=[cls.event.pk])
+
+    def _said(self, by, address, data=None):
+        self.client.force_login(by)
+        page = self.client.post(address, data or {}, follow=True)
+        self.assertRedirects(page, self.list)
+        return [str(message) for message in page.context["messages"]]
+
+    def test_an_entry_sent_changed_and_cancelled_is_said(self):
+        person = {"first_name": "Anna", "last_name": "Li", "gender": "F", "birth_year": 1990}
+        self.assertEqual(self._said(self.rider, self.form, person), [SENT])
+        entry = CompetitionRegistration.objects.get(competition=self.event)
+        form = self.client.get(f"{self.list}{entry.pk}/edit/").context["form"]
+        same = {name: form[name].value() or "" for name in form.fields}
+        self.assertEqual(self._said(self.rider, f"{self.list}{entry.pk}/edit/", same), [CHANGED])
+        self.assertEqual(self._said(self.rider, f"{self.list}{entry.pk}/delete/"), [CANCELLED])
+
+    def test_one_added_by_the_organizer_is_said(self):
+        person = {"first_name": "Ivan", "last_name": "Kim", "gender": "M", "birth_year": 1990}
+        self.assertEqual(self._said(self.organizer, self.by_hand, person), [SENT])
+
+    def test_several_entered_at_once_are_said(self):
+        kid = VirtualMember.objects.create(
+            owner=self.rider, first_name="Dana", last_name="Kim", gender="F", birth_date=datetime.date(2012, 3, 4)
+        )
+        person = {"first_name": "Dana", "last_name": "Kim", "gender": "F", "birth_year": 2012}
+        sent = {"person": [f"v{kid.pk}"]} | {f"pv{kid.pk}-{name}": value for name, value in person.items()}
+        self.assertEqual(self._said(self.rider, self.form, sent), [SENT])
