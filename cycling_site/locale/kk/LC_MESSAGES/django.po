@@ -8543,3 +8543,7 @@ msgstr "Санатсыз тіркелу мүмкін емес."
 msgctxt "a race category that takes anybody"
 msgid "Everyone"
 msgstr "Барлығына"
+
+#: tracking/access.py
+msgid "The organizer may change this."
+msgstr "Ұйымдастырушы мұны өзгерте алады."

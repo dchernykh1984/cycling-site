@@ -5,14 +5,15 @@ import gzip
 import json
 
 from django.test import TestCase
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from accounts.models import User
 from api.tests import ApiTestMixin, _competition, _registration, _user
 from calendar_app.models import Competition
 from event_photos.models import IssuedBib
 from tracking import keys
-from tracking.models import EventTracking, TrackerCode, TrackerKey
+from tracking.access import who_sees_words
+from tracking.models import Audience, EventTracking, TrackerCode, TrackerKey
 from trainer.app_tokens import s256
 
 PHONE = "0123456789abcdef0123456789abcdef"
@@ -54,6 +55,14 @@ class TrackerKeysApiTest(TestCase, ApiTestMixin):
         self.assertEqual((data["rider"]["name"], data["rider"]["entry"]), ("Petrov Ivan", self.entry.pk))
         key = TrackerKey.objects.get()
         self.assertNotEqual(key.digest, data["key"])  # only its hash is kept
+
+    def test_the_agreement_says_who_sees_the_rider_and_that_the_organizer_may_change_it(self):
+        # the phone agreed to "only the organizers", the map was opened to everyone, and nobody told the rider (audit)
+        with translation.override("en"):
+            for audience in Audience:
+                words = who_sees_words(audience)
+                self.assertRegex(words, r"will see where you ride\. The organizer may change this\.$")
+            self.assertTrue(words.startswith("Those the organizer gave the event's secret link"), words)
 
     def test_a_gzipped_request_gets_its_key_as_the_app_sends_every_body(self):
         code = self._code().json()["code"]

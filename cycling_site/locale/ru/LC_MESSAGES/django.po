@@ -8561,3 +8561,7 @@ msgstr "Без категорий зарегистрироваться нель�
 msgctxt "a race category that takes anybody"
 msgid "Everyone"
 msgstr "Для всех"
+
+#: tracking/access.py
+msgid "The organizer may change this."
+msgstr "Организатор может это изменить."
