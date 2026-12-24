@@ -18,6 +18,7 @@ from django.utils import timezone
 from accounts.models import User
 from calendar_app.models import Competition, CompetitionFavorite, CompetitionInvite
 from protocols.models import Protocol
+from tests.language_urls import in_language
 
 
 def _user(name, role):
@@ -73,6 +74,16 @@ class InviteKeyTests(_Cast):
 
 
 class WhoSeesTheEventTests(_Cast):
+    def test_its_page_says_it_is_by_invitation_under_its_dates(self):
+        """Read before the event is shared on, not at the page's foot under the invitation's link (218)."""
+        self.as_(self.author)
+        page = self.client.get(
+            in_language(reverse("competition_detail", args=[self.private.pk]), "en")
+        ).content.decode()
+        self.assertEqual(page.count('id="by-invitation"'), 1)
+        self.assertLess(page.index("Dates:"), page.index('id="by-invitation"'))
+        self.assertLess(page.index('id="by-invitation"'), page.index('id="event-manage"'))
+
     def _list(self):
         return self.client.get(reverse("calendar_list")).content.decode()
 
