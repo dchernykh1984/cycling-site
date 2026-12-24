@@ -942,6 +942,14 @@ def _keep_over_event_over(user, was_over: bool, competition: Competition) -> Non
         raise HttpError(HTTPStatus.FORBIDDEN, "An event that is over is moved ahead only by an administrator")
 
 
+def _put_back(user, was_over: bool, competition: Competition, reviewed: dict | None) -> dict | None:
+    """What of a patch waits for a review, taken out of the event (``changes.put_back``) -- a move ahead of an event
+    that is over refused first: kept for a review it would pass (one held in virtual rides has no days of its own)."""
+    if not competition.held_in_rides:
+        _keep_over_event_over(user, was_over, competition)
+    return changes.put_back(competition, reviewed)
+
+
 def _check_new_place(competition: Competition, data: dict, user) -> None:
     """A patch's place, if it names one: the event's own again, whoever proposed it, is no change and leaves the patch;
     another is one this caller may choose."""
@@ -992,7 +1000,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
             _validate_title(competition)
             dates_changed = "date_start" in data or "date_end" in data
             own_rows = _patched_rows(competition, payload, set_schedule, user, dates_changed)
-            asked = changes.put_back(competition, reviewed)
+            asked = _put_back(user, was_over, competition, reviewed)
             if update_fields or set_disciplines or set_event_types or own_rows is not None:
                 # The edit time moves with any change, the many-to-many ones too (#348).
                 competition.save(update_fields=[*update_fields, "updated_at"])
