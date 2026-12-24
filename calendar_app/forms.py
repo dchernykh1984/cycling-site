@@ -318,6 +318,9 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
             )
         if uploaded and not has_room(sum(uploaded)):
             raise forms.ValidationError(_(NO_ROOM))
+        for name in ("date_start", "date_end"):
+            if repeat.mistyped(cleaned_data.get(name)):
+                self.add_error(name, _("Check the year: from 1900 to five years from today."))
         date_start = cleaned_data.get("date_start")
         date_end = cleaned_data.get("date_end")
         if date_start and date_end and date_end < date_start:

@@ -8412,3 +8412,7 @@ msgstr "Редактор не умеет хранить таблицы и лин
 #: calendar_app/templatetags/calendar_tags.py
 msgid "Uploaded: %(name)s, %(size)s KB"
 msgstr "Загружено: %(name)s, %(size)s КБ"
+
+#: calendar_app/forms.py
+msgid "Check the year: from 1900 to five years from today."
+msgstr "Проверьте год: с 1900-го и не дальше чем на пять лет от сегодняшнего дня."

@@ -8394,3 +8394,7 @@ msgstr "Редактор кестелер мен сызықтарды сақта
 #: calendar_app/templatetags/calendar_tags.py
 msgid "Uploaded: %(name)s, %(size)s KB"
 msgstr "Жүктелді: %(name)s, %(size)s КБ"
+
+#: calendar_app/forms.py
+msgid "Check the year: from 1900 to five years from today."
+msgstr "Жылды тексеріңіз: 1900 жылдан бастап, бүгіннен бес жылдан әрі емес."
