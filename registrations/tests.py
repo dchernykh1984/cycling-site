@@ -1217,6 +1217,23 @@ class ExportCSVViewTests(TestCase):
         rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
         self.assertEqual(rows[1][rows[0].index("Registered at")], "2026-10-02 01:30")
 
+    def test_a_relays_names_and_towns_are_written_as_typed(self):
+        # they are kept escaped, and the file carried "O&#x27;Neill" (audit, 2026-12-24)
+        import csv
+        import io
+
+        make_registration(
+            self.comp,
+            participant_names="O&#x27;Neill Sam<BR>Kim &amp; Co",
+            participant_birth_years="1990<BR>1991",
+            participant_cities="=1+1<BR>Val d&#x27;Or",
+        )
+        self.client.force_login(self.organizer)
+        response = self.client.get(reverse("registrations:export_csv", args=[self.comp.pk]))
+        rows = list(csv.reader(io.StringIO(response.content.decode())))
+        row = next(r for r in rows if "O'Neill Sam; Kim & Co" in r)
+        self.assertIn("'=1+1; Val d'Or", row)  # a formula still stays text
+
     def test_an_entry_that_looks_like_a_formula_stays_text(self):
         import csv
         import io
