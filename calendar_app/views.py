@@ -1031,21 +1031,29 @@ class CompetitionDetailView(View):
         # tokens of other organizers' competitions.
         can_edit = can_manage_or_own(request.user, competition)
         no_start = competition.start_moment() is None  # its rows read once for both marks
-        already_registered = False
-        registers_others = False
+        own_entry, own_entry_counts, registers_others = None, False, False
         if request.user.is_authenticated:
-            from registrations.models import CompetitionRegistration
+            from registrations.models import counts
+            from registrations.registering import is_free
 
-            already_registered = CompetitionRegistration.objects.filter(
-                competition=competition, user=request.user
-            ).exists()
+            # Of several entries the best one speaks: one that counts, else one still waiting, else one turned down.
+            own_entry = max(
+                competition.registrations.filter(user=request.user),
+                key=lambda entry: (counts(entry, competition), not entry.is_rejected),
+                default=None,
+            )
+            own_entry_counts = own_entry is not None and counts(own_entry, competition)
             # Registered oneself, one may still register the members one manages (issue #315) and the
             # people without an account one added (issue #438), on the page for several, which a relay
-            # does not have.
+            # does not have; and anybody at all where the event takes anyone's data.
             registers_others = (
-                already_registered
+                own_entry is not None
                 and not competition.relay_enabled
-                and (bool(managing.member_ids(request.user)) or virtual_members.of(request.user).exists())
+                and (
+                    is_free(competition)
+                    or bool(managing.member_ids(request.user))
+                    or virtual_members.of(request.user).exists()
+                )
             )
 
         comments = competition.comments.select_related("author")
@@ -1101,7 +1109,8 @@ class CompetitionDetailView(View):
             # "Repeat" under the title, in place of Clone (issue #613): whoever may edit the event, and every member
             # on a public event others may repeat (calendar_app.repeat)
             "can_repeat": repeat.may_repeat(request.user, competition),
-            "already_registered": already_registered,
+            "own_entry": own_entry,
+            "own_entry_counts": own_entry_counts,
             "registers_others": registers_others,
             "site_base_url": request.build_absolute_uri("/").rstrip("/"),
             "comments": comments,

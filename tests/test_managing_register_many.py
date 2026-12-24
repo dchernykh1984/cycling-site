@@ -352,6 +352,39 @@ class EventPageTests(TestCase):
         self.assertContains(page, f'href="{self.register}"')
         self.assertContains(page, "Register others")
 
+    def test_an_entry_that_does_not_count_is_not_called_registered(self):
+        # turned down, or waiting to be approved or paid, it read "You are registered" in green (audit, 2026-12-24)
+        comp = make_open_competition(registration_mode="self_only", require_approval=True, require_payment=True)
+        entry = make_registration(comp, user=self.coach)
+        with translation.override("en"):
+            url = reverse("competition_detail", args=[comp.pk])
+        for state, said, unsaid in (
+            ({}, ["Pending", "Not paid"], ["You are registered", "Rejected"]),
+            ({"is_approved": True}, ["Not paid"], ["You are registered", "Pending"]),
+            ({"is_paid": True}, ["You are registered"], ["Not paid", "Pending"]),
+            ({"is_rejected": True, "rejection_note": "No licence"}, ["Rejected", "No licence"], ["You are registered"]),
+        ):
+            for field, value in state.items():
+                setattr(entry, field, value)
+            entry.save()
+            page = self.client.get(url)
+            for words in said:
+                self.assertContains(page, words)
+            for words in unsaid:
+                self.assertNotContains(page, words)
+        # of several entries the best one speaks
+        make_registration(comp, user=self.coach, is_approved=True, is_paid=True)
+        self.assertContains(self.client.get(url), "You are registered")
+
+    def test_where_anyone_may_be_entered_one_entry_does_not_take_the_button_away(self):
+        # a parent who had entered one child found no way to enter the next (audit, 2026-12-24)
+        comp = make_open_competition(registration_mode="free")
+        make_registration(comp, user=self.coach)
+        with translation.override("en"):
+            page = self.client.get(reverse("competition_detail", args=[comp.pk]))
+            self.assertContains(page, f'href="{reverse("registrations:register", args=[comp.pk])}"')
+        self.assertContains(page, "Register others")
+
     def test_a_relay_offers_no_page_for_several(self):
         _manage(self.coach, self.anna)
         relay = make_relay_competition()
