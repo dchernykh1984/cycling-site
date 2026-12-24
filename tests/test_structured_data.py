@@ -12,6 +12,7 @@ import re
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import override
 
 from calendar_app.models import Competition, Discipline, DisciplineCategory
 from locations.models import Location, add_location_child
@@ -278,6 +279,19 @@ class StandInPlaceTests(TestCase):
             },
         )
         self.assertNotIn("Other", comp.search_summary())
+
+    def test_its_days_are_named_as_its_page_names_them(self):
+        # a Kazakh page's sentence had the month as it stands alone, with a capital, and the year last (audit)
+        comp = _competition("Two days", location=self.city_catch_all)
+        comp.date_start, comp.date_end = datetime.date(2027, 9, 4), datetime.date(2027, 9, 5)
+        days = {
+            "kk": "2027 4\u20135 \u049b\u044b\u0440\u043a\u04af\u0439\u0435\u043a",
+            "ru": "4\u20135 \u0441\u0435\u043d\u0442\u044f\u0431\u0440\u044f 2027",
+            "en": "4\u20135 September 2027",
+        }
+        for language, words in days.items():
+            with self.subTest(language=language), override(language):
+                self.assertIn(f": {words}, ", comp.search_summary())
 
     def test_an_event_in_a_city_with_no_start_is_placed_in_the_city(self):
         comp = _competition("City ride", location=self.city_catch_all)
