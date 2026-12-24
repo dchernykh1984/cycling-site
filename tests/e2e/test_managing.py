@@ -70,7 +70,7 @@ def test_the_banner_leads_to_the_requests_and_goes_once_each_is_answered(page: P
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/calendar/")
     banner = page.get_by_role("region", name="Waiting for your answer")
-    expect(banner).to_contain_text("Requests to manage their registrations and photos: 1")
+    expect(banner).to_contain_text("Requests to manage their registrations, photos and training: 1")
     banner.get_by_role("link", name="Answer").click()
     expect(page).to_have_url(re.compile(r"/en/accounts/profile/#managing-waiting$"))
     expect(page.locator("#managing-waiting")).to_be_in_viewport()

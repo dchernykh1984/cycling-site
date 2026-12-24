@@ -115,12 +115,14 @@ class ManagingApiTests(ApiTestMixin, TestCase):
         self.assertEqual(own.status_code, 409)
         self.assertEqual(
             own.json()["detail"],
-            _said("This is your own link: send it to the people whose registrations and photos you will manage."),
+            _said(
+                "This is your own link: send it to the people whose registrations, photos and training you will manage."
+            ),
         )
         managing.accept(self.coach, self.anna.pk)
         self.assertEqual(
             self._join(self.anna, key).json()["detail"],
-            _said("%(name)s already manages your registrations and photos.", name="Ivan Petrov"),
+            _said("%(name)s already manages your registrations, photos and training.", name="Ivan Petrov"),
         )
         self.assertEqual(self._join(self.anna, uuid.uuid4()).status_code, 404)
 

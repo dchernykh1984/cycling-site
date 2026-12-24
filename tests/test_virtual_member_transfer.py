@@ -59,6 +59,13 @@ class HandOverTests(TestCase):
         self.client.force_login(self.coach)
         return self.client.post(_url("account_virtual_transfer_confirm", pk=self.kid.pk))
 
+    def test_the_box_that_keeps_the_manager_says_they_handle_the_training_too(self):
+        link = transfers.issue(self.kid)
+        self.client.force_login(self.rider)
+        page = self.client.get(_url("account_virtual_claim", key=link.key))
+        self.assertContains(page, "Let Anna Coach go on managing my registrations, photos and training")
+        self.assertContains(page, "Anna Coach will also plan your workouts")
+
     def test_every_field_and_every_link_of_a_person_is_handed_over_or_left_on_purpose(self):
         """A field or a table added to people without accounts later is not left behind unseen."""
         fields = {field.name for field in VirtualMember._meta.concrete_fields}
@@ -213,7 +220,7 @@ class HandOverTests(TestCase):
         with translation.override("en"):
             page = self.client.get(_url("account_profile"))
         self.assertContains(page, "Dana Kim asks to take Kim Dana into their account.")
-        self.assertContains(page, "They let you go on managing their registrations and photos.")
+        self.assertContains(page, "They let you go on managing their registrations, photos and training.")
         self.assertContains(page, 'aria-label="Confirm: Kim Dana"')
         self.assertContains(page, 'aria-label="Reject: Kim Dana"')
         self.assertNotContains(page, "Hand over to the owner: Kim Dana")
