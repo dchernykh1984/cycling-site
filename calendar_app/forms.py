@@ -53,6 +53,7 @@ _CATEGORY_NAME_MAX_LENGTH = _category_name_field.max_length if isinstance(_categ
 _URL_MAX_LENGTH = Competition._meta.get_field("url_route").max_length
 _TITLE_MAX_LENGTH = Competition._meta.get_field("title").max_length
 _PLACE_NAME_MAX_LENGTH = Location._meta.get_field("name").max_length
+_MAX_INTEGER = 2147483647  # the largest a PositiveIntegerField's column holds
 
 
 def _url_field() -> forms.URLField:
@@ -380,6 +381,34 @@ def birth_bound(value, by_date: bool, *, last: bool) -> datetime.date:
     return datetime.date(year, 12, 31) if last else datetime.date(year, 1, 1)
 
 
+#: a category's numbers, each a whole one from 1
+_CATEGORY_NUMBERS = {
+    "laps": _("Laps"),
+    "bib_from": _("Bib from"),
+    "bib_to": _("Bib to"),
+    "max_participants": _("Max participants"),
+}
+
+
+def _category_refusal(row: dict) -> str:
+    """Why a row of the category editor cannot be saved, "" when it can: no name, though it is a saved category or
+    something else of it is filled in -- a row added and left as it came is no category --, or a number its column does
+    not hold."""
+    name = row.get("name")
+    if not (isinstance(name, str) and name.strip()):
+        filled = name or row.get("id") or any(row.get(key) for key in ("birth_from", "birth_to", *_CATEGORY_NUMBERS))
+        return str(_("Give every category a name.")) if filled else ""
+    for key, label in _CATEGORY_NUMBERS.items():
+        value = row.get(key)
+        if value not in (None, "") and (type(value) is not int or not 1 <= value <= _MAX_INTEGER):
+            return _('Category "%(name)s": "%(field)s" is a whole number from 1 to %(limit_value)d.') % {
+                "name": name,
+                "field": label,
+                "limit_value": _MAX_INTEGER,
+            }
+    return ""
+
+
 class RegistrationSettingsForm(forms.Form):
     registration_enabled = forms.BooleanField(required=False)
     # timing by tracks (issue #447, R18): the same switch as the event's page has
@@ -404,7 +433,7 @@ class RegistrationSettingsForm(forms.Form):
         widget=forms.DateTimeInput(attrs={"type": "datetime-local", "class": "form-control"}, format="%Y-%m-%dT%H:%M"),
     )
     max_participants = forms.IntegerField(
-        required=False, min_value=1, widget=forms.NumberInput(attrs={"class": "form-control"})
+        required=False, min_value=1, max_value=_MAX_INTEGER, widget=forms.NumberInput(attrs={"class": "form-control"})
     )
     show_unapproved_in_list = forms.BooleanField(required=False)
     show_unpaid_in_list = forms.BooleanField(required=False)
@@ -426,6 +455,7 @@ class RegistrationSettingsForm(forms.Form):
     relay_max_members = forms.IntegerField(
         required=False,
         min_value=2,
+        max_value=_MAX_INTEGER,
         widget=forms.NumberInput(attrs={"class": "form-control", "style": "width:80px;"}),
     )
     categories_json = forms.CharField(required=False, widget=forms.HiddenInput)
@@ -460,8 +490,9 @@ class RegistrationSettingsForm(forms.Form):
         return raw
 
     def clean(self):
-        """Refuse a category's birth bound the event's birth mode cannot read, rather than saving the
-        category without it: a year typed and then the mode switched to dates is the usual way in."""
+        """Refuse a category without a name, one with a number its column does not hold, and a birth bound the event's
+        birth mode cannot read, rather than saving the category without it: a year typed and then the mode switched to
+        dates is the usual way in."""
         cleaned = super().clean()
         if "categories_json" not in cleaned:
             return cleaned
@@ -469,6 +500,10 @@ class RegistrationSettingsForm(forms.Form):
         for row in self.get_categories():
             if row.get("is_deleted"):  # going away: its bounds are not read
                 continue
+            refusal = _category_refusal(row)
+            if refusal:
+                self.add_error("categories_json", refusal)
+                return cleaned
             for key in ("birth_from", "birth_to"):
                 value = row.get(key)
                 if not value:

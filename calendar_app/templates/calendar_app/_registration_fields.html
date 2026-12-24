@@ -290,13 +290,13 @@ bounds: none of them sits in a field of its own that could carry the message.{% 
           <div class="col-auto"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeCategory(${idx})">×</button></div>
         </div>
         <div class="row g-2 align-items-center">
-          <div class="col-md-2"><input type="number" class="form-control form-control-sm" placeholder="{% trans 'Laps' %}"
+          <div class="col-md-2"><input type="number" min="1" class="form-control form-control-sm" placeholder="{% trans 'Laps' %}"
             value="${esc(cat.laps||'')}" onchange="updateCat(${idx},'laps',this.value?parseInt(this.value):null)"></div>
-          <div class="col-md-2"><input type="number" class="form-control form-control-sm" placeholder="{% trans 'Bib from' %}"
+          <div class="col-md-2"><input type="number" min="1" class="form-control form-control-sm" placeholder="{% trans 'Bib from' %}"
             value="${esc(cat.bib_from||'')}" onchange="updateCat(${idx},'bib_from',this.value?parseInt(this.value):null)"></div>
-          <div class="col-md-2"><input type="number" class="form-control form-control-sm" placeholder="{% trans 'Bib to' %}"
+          <div class="col-md-2"><input type="number" min="1" class="form-control form-control-sm" placeholder="{% trans 'Bib to' %}"
             value="${esc(cat.bib_to||'')}" onchange="updateCat(${idx},'bib_to',this.value?parseInt(this.value):null)"></div>
-          <div class="col-md-2"><input type="number" class="form-control form-control-sm" placeholder="{% trans 'Max participants' %}"
+          <div class="col-md-2"><input type="number" min="1" class="form-control form-control-sm" placeholder="{% trans 'Max participants' %}"
             value="${esc(cat.max_participants||'')}" onchange="updateCat(${idx},'max_participants',this.value?parseInt(this.value):null)"></div>
         </div>`;
       container.appendChild(row);
@@ -330,6 +330,15 @@ bounds: none of them sits in a field of its own that could carry the message.{% 
   birthDateModeInputs.forEach(function(el) {
     el.addEventListener('change', renderCategories);
   });
+
+  // With the switch off the box is folded and goes with the form all the same: an error in it, the browser's own
+  // included, opens it, or "Save" would do nothing and say nothing.
+  const box = container.closest('.collapse');
+  if (box) {
+    const unfold = function () { box.classList.add('show'); };
+    box.addEventListener('invalid', unfold, true);
+    if (box.querySelector('.alert-danger')) document.addEventListener('DOMContentLoaded', unfold);
+  }
 
   renderCategories();
 })();

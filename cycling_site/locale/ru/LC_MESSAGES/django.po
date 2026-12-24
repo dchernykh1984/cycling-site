@@ -8381,3 +8381,12 @@ msgstr "Такой тренировки нет"
 #: api/endpoints/virtual_ride_training.py
 msgid "An FTP is kept already: only a rider with none types one"
 msgstr "FTP уже есть: вводит его только участник, у которого его нет"
+
+#: calendar_app/forms.py
+msgid "Give every category a name."
+msgstr "У каждой категории должно быть название."
+
+#, python-format
+#: calendar_app/forms.py
+msgid "Category \"%(name)s\": \"%(field)s\" is a whole number from 1 to %(limit_value)d."
+msgstr "Категория «%(name)s»: «%(field)s» — целое число от 1 до %(limit_value)d."
