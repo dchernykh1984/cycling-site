@@ -74,6 +74,19 @@ class AdminUserFormTests(TestCase):
         self.client.force_login(second)
         self.assertEqual(self.client.get("/admin/").status_code, 302)
 
+    def test_the_last_owner_keeps_the_role_until_there_is_another(self):
+        """Nobody on the site could give it back. One switched off counts for nobody: they cannot sign in."""
+        away = self._person("away", User.Role.OWNER)
+        User.objects.filter(pk=away.pk).update(is_active=False)
+        page = self._edit(self.owner, self.owner, role=User.Role.ADMIN)
+        self.assertEqual(page.status_code, 200)
+        self.assertTrue(page.context["form"].errors["role"])
+        self.assertEqual(self._row(self.owner)[0], User.Role.OWNER)
+        self.assertEqual(self._edit(self.owner, self.owner, email="new@example.com").status_code, 302)
+        self._person("second", User.Role.OWNER)
+        self.assertEqual(self._edit(self.owner, self.owner, role=User.Role.ADMIN).status_code, 302)
+        self.assertEqual(self._row(self.owner)[0], User.Role.ADMIN)
+
     def test_a_superuser_whose_role_was_never_set_keeps_the_marks(self):
         root = User.objects.create_superuser("root", "root@example.com", "Pass123!")
         root.first_name = "Root"
