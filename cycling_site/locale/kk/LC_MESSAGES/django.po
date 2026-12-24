@@ -8654,3 +8654,12 @@ msgstr "Excel экспорты"
 #: calendar_app/templates/calendar_app/calendar.html
 msgid "Subscribe with the chosen filters (.ics)"
 msgstr "Таңдалған сүзгілермен жазылу (.ics)"
+
+#, python-format
+#: training/steps.py
+msgid "words of 1 to %(limit)s characters"
+msgstr "1-ден %(limit)s таңбаға дейінгі мәтін керек"
+
+#: training/ftp.py
+msgid "Only the waiting proposal can be accepted"
+msgstr "Жауап күтіп тұрған ұсынысты ғана қабылдауға болады: бетті жаңартыңыз"

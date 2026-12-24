@@ -86,18 +86,28 @@ class TrainingApiTests(ApiTestMixin, TestCase):
         assert Workout.objects.get(pk=made["id"]).steps == [{"kind": "power", "min": 5, "w": 200, "cad": 90}]
         assert self.get(f"{API}/workouts/{made['id']}/file.fit", user=self.member).status_code == 200
 
+    def _refused(self, path: str, body: dict, lang: str) -> str:
+        return self.client.post(
+            f"{API}{path}",
+            body,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.member.api_token}",
+            HTTP_ACCEPT_LANGUAGE=lang,
+        ).json()["detail"]
+
     def test_a_refusal_comes_in_the_asking_page_s_language_whatever_the_member_keeps(self):
         User.objects.filter(pk=self.member.pk).update(preferred_language="kk")
+        unnamed = [{"kind": "free", "min": 5, "name": "  "}]
+        gone = FtpValue.objects.create(user=self.member, day=timezone.localdate(), watts=250, kind=FtpValue.Kind.TEST)
         for lang in ("ru", "en"):
-            answer = self.client.post(
-                f"{API}/workouts",
-                {"name": "Empty", "steps": []},
-                content_type="application/json",
-                HTTP_AUTHORIZATION=f"Bearer {self.member.api_token}",
-                HTTP_ACCEPT_LANGUAGE=lang,
-            )
             with self.subTest(lang=lang), translation.override(lang):
-                assert answer.json()["detail"] == "steps: " + gettext("at least one step is needed")
+                empty = self._refused("/workouts", {"name": "Empty", "steps": []}, lang)
+                assert empty == "steps: " + gettext("at least one step is needed")
+                spaces = self._refused("/workouts", {"name": "Spaces", "steps": unnamed}, lang)
+                words = gettext("words of 1 to %(limit)s characters") % {"limit": 80}
+                assert spaces == "steps[0].name: " + words
+                accepted = self._refused(f"/ftp/{gone.pk}/accept", {}, lang)
+                assert accepted == gettext("Only the waiting proposal can be accepted")
 
     def test_a_workout_downloads_as_zwo_and_fit_and_a_zwo_without_an_ftp_for_its_mix_says_why(self):
         mixed = self._make(steps=[{"kind": "power", "min": 5, "w": 150}, {"kind": "power", "min": 3, "pct": 90}]).json()

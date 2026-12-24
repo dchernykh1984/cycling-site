@@ -8674,3 +8674,12 @@ msgstr "Экспорт в Excel"
 #: calendar_app/templates/calendar_app/calendar.html
 msgid "Subscribe with the chosen filters (.ics)"
 msgstr "Подписаться с выбранными фильтрами (.ics)"
+
+#, python-format
+#: training/steps.py
+msgid "words of 1 to %(limit)s characters"
+msgstr "нужен текст от 1 до %(limit)s знаков"
+
+#: training/ftp.py
+msgid "Only the waiting proposal can be accepted"
+msgstr "Принять можно только предложение, которое ещё ждёт ответа: обновите страницу"
