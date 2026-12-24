@@ -20,7 +20,7 @@ from django.utils import timezone
 from playwright.sync_api import Page, ViewportSize, expect
 
 from calendar_app.models import Competition
-from tests.e2e.conftest import AROUND_UPCOMING
+from tests.e2e.conftest import AROUND_UPCOMING, inject_session
 from tests.e2e.contrast import drawn, is_large, legibility, ratio
 
 TABS = {"calendar": "/calendar/", "list": "/calendar/list/", "map": "/calendar/map/"}
@@ -484,6 +484,28 @@ def test_every_border_can_be_seen(page: Page, live_server, viewport, tab):
             found.append(f"border/{skin}/{viewport}/{tab}/{key}")
             details.append(f"{key} ({what}): {value:.2f} < 3")
     assert not _breaks(found), f"in the {skin} skin: " + "; ".join(details)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("form", ["accounts/login", "calendar/submit"])
+def test_every_empty_field_of_a_form_can_be_seen(page: Page, live_server, organizer, form):
+    """An empty field and an unticked box are their outline alone, 3:1 in a designer's skin: the forms of
+    the sign-in pages, which wear no classes, and the site's own. Light and dark are kept as they are."""
+    skin = settings.DEFAULT_SKIN
+    if skin in ("light", "dark"):
+        pytest.skip("light and dark are kept as they are")
+    if form != "accounts/login":
+        inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/ru/{form}/")
+    fields = page.locator("main form :is(input:not(:checked, .btn-check), select, textarea):visible").all()
+    assert fields
+    faint = []
+    for field in fields:
+        frame = _frame(field)
+        value = ratio(frame, drawn(field, "fill-beneath")) if frame else 1.0
+        if value < 3:
+            faint.append(f"{field.evaluate(_DESCRIBE)['key']}: {value:.2f}")
+    assert not faint, f"in the {skin} skin: " + "; ".join(faint)
 
 
 # Marks one unselected neighbour of a selected control -- same parent, same tag -- to compare with.
