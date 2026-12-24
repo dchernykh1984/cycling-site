@@ -124,6 +124,53 @@ class CorrectedSubmissionTests(EventFormTestCase):
             self.assertNotIn(elsewhere.pk, offered)
 
 
+class CategoryRowsTests(EventFormTestCase):
+    BLANK: ClassVar[dict] = {
+        "name": "",
+        "male": True,
+        "female": True,
+        **dict.fromkeys(("birth_from", "birth_to", "laps", "bib_from", "bib_to", "max_participants")),
+    }
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.organizer)
+        self.address = reverse("calendar_submit")
+
+    def test_a_number_its_column_does_not_hold_is_refused_with_words(self):
+        for key in ("laps", "bib_from", "bib_to", "max_participants"):
+            for bad in (-5, 0, 2147483648, "abc", [1], True, 1.5):
+                with self.subTest(key=key, bad=bad):
+                    response = self.send(self.address, [{"name": "Men", key: bad}])
+                    self.assertEqual(response.status_code, 200)
+                    self.assertTrue(response.context["reg_form"].errors["categories_json"])
+                    self.assertEqual(json.loads(response.context["categories_json"]), [{"name": "Men", key: bad}])
+        for key in ("max_participants", "relay_max_members"):
+            response = self.send(self.address, [], **{key: "99999999999"})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(key, response.context["reg_form"].errors)
+        response = self.send(self.address, [{"name": "Men", "laps": 3, "bib_from": "", "bib_to": None}])
+        self.assertEqual(response.status_code, 302)
+
+    def test_a_category_without_a_name_is_refused_and_a_row_left_as_it_came_is_none(self):
+        for row in ({"name": "", "laps": 3}, {"name": "  "}, {"name": None, "birth_from": "1990"}, {"name": 7}):
+            with self.subTest(row=row):
+                response = self.send(self.address, [row])
+                self.assertContains(response, gettext("Give every category a name."))
+        self.assertFalse(Competition.objects.exists())
+        self.assertEqual(self.send(self.address, [self.BLANK]).status_code, 302)
+        self.assertFalse(RegistrationCategory.objects.exists())
+
+    def test_a_saved_category_keeps_its_name(self):
+        event = self.event(self.organizer)
+        category = RegistrationCategory.objects.create(competition=event, name="Men")
+        address = reverse("competition_edit", args=[event.pk])
+        self.assertEqual(self.send(address, [{**self.BLANK, "id": category.pk}]).status_code, 200)
+        self.assertEqual(self.send(address, [{**self.BLANK, "id": category.pk, "is_deleted": True}]).status_code, 302)
+        category.refresh_from_db()
+        self.assertEqual((category.name, category.is_deleted), ("Men", True))
+
+
 class CityWithoutCatchAllTests(EventFormTestCase):
     """A city added on the site has no catch-all venue until one is asked for: the page can name none, and an event put
     in that city was saved with no place at all."""
