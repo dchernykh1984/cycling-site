@@ -8,7 +8,7 @@
   <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
     <h1 class="mb-0">{% trans "Event moderation" %}</h1>
     <span class="badge bg-warning text-dark fs-6">
-      {{ competitions|length }} {% trans "pending" %}
+      {{ waiting }} {% trans "pending" %}
     </span>
   </div>
   {% comment %}On a computer the banner over every page says it.{% endcomment %}
@@ -74,7 +74,24 @@
   </div>
 </div>
 {% endfor %}
-{% else %}
+{% endif %}
+{% comment %}What participants changed in their published events (calendar_app.changes), after the new events.{% endcomment %}
+{% for change in changes %}
+<div class="card mb-3" id="change-{{ change.competition.pk }}">
+  <div class="card-body">
+    <h2 class="card-title h5 mb-1">
+      <a href="{% url 'competition_detail' change.competition.pk %}">{{ change.competition.title }}</a>
+    </h2>
+    <div class="text-muted small d-flex flex-wrap gap-2">
+      <span class="badge text-bg-info">{% trans "Change of a published event" %}</span>
+      <span>{% trans "Submitted by" %}: {{ change.submitted_by.public_display_name|default:"—" }}</span>
+    </div>
+    {% include "calendar_app/_change_rows.html" %}
+    {% include "calendar_app/_change_review.html" with event_id=change.competition.pk next=request.get_full_path %}
+  </div>
+</div>
+{% endfor %}
+{% if not competitions and not changes %}
 <div class="alert alert-success">{% trans "No events pending approval." %}</div>
 {% endif %}
 

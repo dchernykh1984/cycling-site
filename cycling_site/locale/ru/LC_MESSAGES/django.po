@@ -8683,3 +8683,31 @@ msgstr "нужен текст от 1 до %(limit)s знаков"
 #: training/ftp.py
 msgid "Only the waiting proposal can be accepted"
 msgstr "Принять можно только предложение, которое ещё ждёт ответа: обновите страницу"
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "The change was rejected."
+msgstr "Изменение отклонено."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "A change awaits moderation."
+msgstr "Изменение ждёт модерации."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "Until it is approved, everyone sees the event as it was."
+msgstr "Пока его не одобрят, все видят мероприятие прежним."
+
+#: calendar_app/templates/calendar_app/moderate.html
+msgid "Change of a published event"
+msgstr "Изменение опубликованного мероприятия"
+
+#: calendar_app/templates/calendar_app/edit.html
+msgid "A moderator checks a change of the title, dates, place or links; until then everyone sees them as they were."
+msgstr "Изменения названия, дат, места и ссылок проверяет модератор; до одобрения все видят их прежними."
+
+#: calendar_app/templates/calendar_app/_change_rows.html
+msgid "Was"
+msgstr "Было"
+
+#: calendar_app/templates/calendar_app/_change_rows.html
+msgid "Becomes"
+msgstr "Станет"

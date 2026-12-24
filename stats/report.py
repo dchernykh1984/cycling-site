@@ -197,6 +197,7 @@ def _site(start, end) -> dict:
     """What the site's own tables say happened in the period: who joined, what was added and done -- and who rode
     the virtual ride the longest, their rides' time summed (seconds, the longest first) and how many they rode."""
     from accounts.models import User
+    from calendar_app.changes import waiting
     from calendar_app.models import Competition, CompetitionStatusChange
     from registrations.models import CompetitionRegistration
     from trainer import records
@@ -227,7 +228,8 @@ def _site(start, end) -> dict:
         .count(),
         "events_pending": Competition.objects.filter(
             status=Competition.Status.PENDING_APPROVAL, is_deleted=False
-        ).count(),
+        ).count()
+        + waiting().count(),
         "registrations": CompetitionRegistration.objects.filter(
             registered_at__gte=first, registered_at__lt=after
         ).count(),

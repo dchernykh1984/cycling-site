@@ -60,9 +60,9 @@ from registrations import registering
 from registrations.models import counts, taken_places
 from trainer import discord
 
+from . import changes, last_view, organizers, repeat, ride_picture, schedule
 from . import draft as drafts
 from . import files as event_files
-from . import last_view, organizers, repeat, ride_picture, schedule
 from . import uploads as picked_uploads
 from .forms import (
     AddCompetitionCommentForm,
@@ -1137,6 +1137,8 @@ class CompetitionDetailView(View):
             else None,
             # Approve/reject is offered only to moderators (organizer+) and only while pending.
             "can_moderate": can_moderate and competition.status == Competition.Status.PENDING_APPROVAL,
+            "change": changes.shown_to(request.user, competition),
+            "reviews_change": can_moderate,
             "reject_form": RejectCompetitionForm(),
             "can_report": can_report,
             "already_reported": already_reported,
@@ -2380,6 +2382,8 @@ class EditCompetitionView(LoginRequiredMixin, View):
 
     def get(self, request, pk):
         comp = _competition_or_403(request, pk)
+        reviewed = changes.reviewed(comp, request.user) is not None
+        changes.overlay(comp, request.user)
         # The top mark is the edition's, set by an admin: editing shows it, a repeat starts without it.
         form = SubmitCompetitionForm(
             initial={**_competition_initial(comp), "is_top": comp.is_top, "repeat_forbidden": comp.repeat_forbidden},
@@ -2406,12 +2410,14 @@ class EditCompetitionView(LoginRequiredMixin, View):
                 "categories_json": json.dumps(categories),
                 "mode_locked": comp.registration_mode_locked,
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
+                "changes_reviewed": reviewed,
                 **disc_ctx,
             },
         )
 
     def post(self, request, pk):
         comp = _competition_or_403(request, pk)
+        reviewed = changes.reviewed(comp, request.user)
         was_over = comp.is_over  # before the form's days and place (moves_over_event_ahead)
         placed = comp.location
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
@@ -2452,6 +2458,7 @@ class EditCompetitionView(LoginRequiredMixin, View):
                         "categories_json": categories,
                         "mode_locked": comp.registration_mode_locked,
                         "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
+                        "changes_reviewed": reviewed is not None,
                         **_discipline_picker_context(form),
                         "locations_data": _get_locations_data(request.user, placed),
                         "initial_location_id": form["location"].value() or "",
@@ -2481,8 +2488,10 @@ class EditCompetitionView(LoginRequiredMixin, View):
                     _keep_unheld_event_over(request.user, was_over, comp)
                     # After the location: the deadline is read in the zone of the event's place.
                     _apply_registration_settings(comp, reg_form, is_org)
+                    asked = changes.put_back(comp, reviewed)  # what waits for a moderator (calendar_app.changes)
                     comp.unpublish_if_geography_is_pending(request.user)
                     comp.save()
+                    changes.keep(comp, request.user, asked)
                     event_files.forget_on_commit(replaced)  # a file given up for another leaves the disk
                     event_files.record_uploads(request.user, request.FILES)  # for the participants' daily cap
                     picked_uploads.consume_on_commit(attached)
@@ -2556,6 +2565,8 @@ class ModerationView(ModeratorRequiredMixin, TemplateView):
         for comp in context["competitions"]:
             comp.no_start = comp.start_moment() is None
         context["reject_form"] = RejectCompetitionForm()
+        context["changes"] = changes.awaiting_review(self.request.user)
+        context["waiting"] = len(context["competitions"]) + len(context["changes"])
         if roles.at_least(self.request.user, roles.APPROVE_PLACES):
             context["pending_locations"] = (
                 Location.objects.filter(proposal__status=LocationProposal.Status.PENDING_APPROVAL, is_deleted=False)
@@ -2832,6 +2843,40 @@ class DeleteCompetitionCommentView(LoginRequiredMixin, View):
         competition_pk = comment.competition_id
         comment.delete()
         return redirect("competition_detail", pk=competition_pk)
+
+
+class ReviewChangeView(ModeratorRequiredMixin, View):
+    """Approve or reject what a participant changed in their published event (calendar_app.changes)."""
+
+    def _change(self, request, pk):
+        change = get_object_or_404(changes.waiting().select_related("competition"), competition=pk)
+        if not moderates(request.user, change.competition):
+            raise Http404
+        return change
+
+
+class ApproveChangeView(ReviewChangeView):
+    def post(self, request, pk):
+        try:
+            changes.approve(self._change(request, pk), request.user)
+        except LocationPendingError:
+            messages.error(
+                request,
+                _("This event's location is still awaiting review; an administrator must approve it first."),
+            )
+        except (LocationConflictError, OverEventMovedAheadError) as refused:
+            messages.error(request, _edit_refusal(refused)[1])
+        return redirect(_safe_next(request, "calendar_moderate"))
+
+
+class RejectChangeView(ReviewChangeView):
+    def post(self, request, pk):
+        change, form = self._change(request, pk), RejectCompetitionForm(request.POST)
+        if form.is_valid():
+            changes.reject(change, form.cleaned_data["rejection_reason"])
+        else:
+            messages.error(request, _("Please provide a reason for rejection."))
+        return redirect(_safe_next(request, "calendar_moderate"))
 
 
 class CompetitionDeleteView(LoginRequiredMixin, View):

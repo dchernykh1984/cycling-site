@@ -29,8 +29,8 @@ from api.schemas import (
     localize_field,
     refuse_nulls,
 )
+from calendar_app import changes, organizers, repeat
 from calendar_app import files as event_files
-from calendar_app import organizers, repeat
 from calendar_app import schedule as schedules
 from calendar_app.feeds import build_calendar, calendar_response, site_base_url
 from calendar_app.models import Competition, CompetitionScheduleItem, Discipline, EventType
@@ -301,6 +301,26 @@ class StatusChangeOut(Schema):
     reason: str
 
 
+class ChangeOut(Schema):
+    """What a participant changed in the title, days, place or links of their published event, kept until a moderator
+    approves it (calendar_app.changes): only the fields it changes, by the names and in the shapes a patch takes them. A
+    rejected one says when and why; the next patch takes its place."""
+
+    title: LocalizedStr | None = None
+    date_start: date | None = None
+    date_end: date | None = None
+    location_id: int | None = None
+    url_announcement: str | None = None
+    url_registration: str | None = None
+    url_route: str | None = None
+    url_regulations: str | None = None
+    url_results: str | None = None
+    fields: list[str]
+    submitted_at: datetime
+    rejected_at: datetime | None = None
+    rejection_reason: str = ""
+
+
 class CompetitionDetailOut(CompetitionOut):
     competition_token: str | None = None
     # Who approved the event and when, and its whole way through review -- admins only, as on the
@@ -313,6 +333,12 @@ class CompetitionDetailOut(CompetitionOut):
     favorites_count: int | None = None
     # the invitation to the Discord voice room of the event's virtual race, as its page offers it; else empty
     discord_room_url: str = ""
+    # what its participant author changed and no moderator has approved yet -- for whoever may edit or review it
+    change: ChangeOut | None = None
+
+    @staticmethod
+    def resolve_change(obj: Competition) -> dict | None:
+        return getattr(obj, "_api_change", None)
 
     @staticmethod
     def resolve_discord_room_url(obj: Competition) -> str:
@@ -626,12 +652,32 @@ def _apply_patch_fields(competition: Competition, data: dict, user) -> list[str]
     return update_fields
 
 
+def _change_out(competition: Competition, user) -> dict | None:
+    change = changes.shown_to(user, competition)
+    if change is None:
+        return None
+    asked = dict(change.values)
+    titles = {name: asked.pop(name) for name in changes.TITLES if name in asked}
+    if titles:
+        # a patch carries all three languages: those the change leaves as the event has them
+        whole = {name[-2:]: titles.get(name, getattr(competition, name)) or "" for name in changes.TITLES}
+        asked["title"] = LocalizedStr(**whole)
+    return {
+        **asked,
+        "fields": sorted(asked),
+        "submitted_at": change.submitted_at,
+        "rejected_at": change.rejected_at,
+        "rejection_reason": change.rejection_reason,
+    }
+
+
 def _to_detail(competition: Competition, user=None) -> Competition:
     """Attach competition_token to obj for serialization (avoids extra dict merging)."""
     can_see = user is not None and can_manage_or_own(user, competition)
     # upload_token is nullable (a manager can delete it); don't serialize a null as "None".
     competition._api_token = str(competition.upload_token) if can_see and competition.upload_token else None
     competition._approval_visible = user is not None and roles.at_least(user, roles.MANAGE_ALL_EVENTS)
+    competition._api_change = _change_out(competition, user) if user is not None else None
     # A visitor comes as AnonymousUser, not None.
     competition._favorites_count = (
         competition.favorited_by.count()
@@ -915,6 +961,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
     _require_owner_or_admin(user, competition)
 
     data = payload.dict(exclude_unset=True)
+    reviewed = changes.reviewed(competition, user)  # what a moderator checks first (calendar_app.changes)
     was_over = competition.is_over  # before the patch's days and place (moves_over_event_ahead)
 
     if "is_hidden" in data and not roles.at_least(user, roles.Role.ADMIN):
@@ -937,15 +984,19 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         # Lock + re-validate a changed location and save in one transaction so a concurrent
         # delete/level-change can't bind the competition to a removed or non-venue node.
         with transaction.atomic():
+            if reviewed is not None:
+                changes.overlay(competition, user)  # a patch goes on from the change that waits
             update_fields = _apply_patch_fields(competition, data, user)
             _validate_years(competition.date_start, competition.date_end)
             _validate_dates(competition.date_start, competition.date_end)
             _validate_title(competition)
             dates_changed = "date_start" in data or "date_end" in data
             own_rows = _patched_rows(competition, payload, set_schedule, user, dates_changed)
+            asked = changes.put_back(competition, reviewed)
             if update_fields or set_disciplines or set_event_types or own_rows is not None:
                 # The edit time moves with any change, the many-to-many ones too (#348).
                 competition.save(update_fields=[*update_fields, "updated_at"])
+            changes.keep(competition, user, asked)
             if set_disciplines:
                 _set_disciplines(competition, discipline_ids)
             if set_event_types:

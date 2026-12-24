@@ -120,6 +120,21 @@
       {% endif %}
     </div>
     {% endif %}
+    {% if change %}
+    {% comment %}What a participant changed in their published event (calendar_app.changes): everyone else reads the
+    event as it was until a moderator approves it.{% endcomment %}
+    <div class="alert {% if change.rejected_at %}alert-danger{% else %}alert-warning{% endif %} py-2 mb-4" id="event-change">
+      {% if change.rejected_at %}
+      <strong>{% trans "The change was rejected." %}</strong>
+      <div class="mt-1">{% trans "Reason" %}: {{ change.rejection_reason }}</div>
+      {% else %}
+      <strong>{% trans "A change awaits moderation." %}</strong>
+      {% trans "Until it is approved, everyone sees the event as it was." %}
+      {% endif %}
+      {% include "calendar_app/_change_rows.html" %}
+      {% if reviews_change and not change.rejected_at %}{% include "calendar_app/_change_review.html" with event_id=competition.pk next=request.get_full_path %}{% endif %}
+    </div>
+    {% endif %}
     {% if can_edit or can_repeat %}
     {% comment %}Under the title and the event's state -- what its author reads first once it is saved -- on a phone's
     first screen, not below the description and the discussion: the two usual steps of whoever may edit the event,

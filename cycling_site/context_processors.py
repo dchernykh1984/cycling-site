@@ -27,6 +27,7 @@ def moderation_tasks(request):
         return {}
 
     from accounts import roles
+    from calendar_app import changes
     from calendar_app.models import Competition
     from calendar_app.visibility import awaiting_review
 
@@ -41,6 +42,7 @@ def moderation_tasks(request):
         pending = Competition.objects.filter(status=Competition.Status.PENDING_APPROVAL, is_deleted=False)
         columns = ("invite_only", "location__path", "submitted_by", "repeated_from")
         events = len(awaiting_review(user, pending.select_related("location").only(*columns)))
+        events += len(changes.awaiting_review(user))  # what participants changed in their published ones
         if events:
             tasks.append({"kind": "events", "count": events, "url": reverse("calendar_moderate")})
 

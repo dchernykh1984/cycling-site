@@ -37,7 +37,11 @@ and protocols with the event's upload token. The API has no language prefix.
 2. **Given** an organizer creates an event through the API, **Then** it waits for review; an admin's
    is created approved -- unless its geography is still pending. The event's author or an admin may
    update it, resubmit it after rejection and soft-delete it (its files leave the disk at once, as on the
-   site: [events](events.md) FR-EVT-003); only an admin may hide or unhide it,
+   site: [events](events.md) FR-EVT-003); a participant author's patch of the title, days, place or links of a
+   published event waits for a moderator as on the site (FR-EVT-002c): the event is answered as it stays, and `change`
+   -- in the event's detail, for whoever may edit or review it, null for everyone else -- holds what waits: the names
+   in `fields`, their values as a patch takes them, when it was sent, and a rejection's time and reason; the next
+   patch goes on from it. Only an admin may hide or unhide it,
    or mark it a top event (`is_top`, read by everybody; a 403 for anybody else);
    descriptions are sanitised and size-limited. An event's link preview text is read and written
    per language like its title (up to 200 characters each; a PATCH carrying one language clears

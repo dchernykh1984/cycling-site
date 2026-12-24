@@ -1,0 +1,10 @@
+{% load i18n %}
+{% comment %}What a waiting change of a published event changes, a row for each thing (calendar_app.changes.differences):
+its editors and moderators read it on the event's page, a moderator in the queue.{% endcomment %}
+<dl class="small mb-0 mt-2 event-change-rows">
+  {% for row in change.rows %}
+  <dt>{{ row.label }}</dt>
+  <dd class="mb-1"><span class="visually-hidden">{% trans "Was" %}: </span><s class="text-break">{{ row.was|default:"—" }}</s>
+    <span aria-hidden="true">&rarr;</span> <span class="visually-hidden">{% trans "Becomes" %}: </span>{% if row.link and row.becomes %}<a class="text-break" href="{{ row.becomes }}" target="_blank" rel="noopener nofollow">{{ row.becomes }}</a>{% else %}<span class="text-break">{{ row.becomes|default:"—" }}</span>{% endif %}</dd>
+  {% endfor %}
+</dl>
