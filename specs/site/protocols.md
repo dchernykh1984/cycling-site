@@ -191,7 +191,8 @@ their heats (issue #454).
 - **FR-PRO-005**: The live page trusts only the state read with the content it applies: the framed
   file carries the hash, the live flag and the form of the row it was read from, so an upload that
   lands between the check and the load can neither be shown under another upload's flag nor end
-  live early. Content in another form than the page reloads the page.
+  live early. Content in another form than the page, or of another stage than the one the page names,
+  reloads the page.
 - **FR-PRO-006**: The protocol page's link preview title is "<event> -- <kind of protocol>", with the
   section's name between them when the organizer named the section; the trail above the results
   names it too and links to its block on the event's page.

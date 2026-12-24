@@ -48,6 +48,7 @@
          data-format="document"
          data-hash="{{ state.hash }}"
          data-live="{{ state.is_live|yesno:'true,false' }}"
+         data-stage-label="{{ protocol.stage_label }}"
          data-interval="{{ poll_interval_ms }}"
          data-load-timeout="{{ load_timeout_ms }}"
          data-text-final="{% trans 'Final results' %}">
@@ -67,6 +68,7 @@
          data-format="html"
          data-hash="{{ state.hash }}"
          data-live="{{ state.is_live|yesno:'true,false' }}"
+         data-stage-label="{{ protocol.stage_label }}"
          data-interval="{{ poll_interval_ms }}"
          data-load-timeout="{{ load_timeout_ms }}"
          data-text-final="{% trans 'Final results' %}">

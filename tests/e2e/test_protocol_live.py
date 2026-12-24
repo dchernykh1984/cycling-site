@@ -120,7 +120,7 @@ def test_live_ends_on_the_content_received_not_on_the_hint(page: Page, live_serv
         lambda route: route.fulfill(
             status=200,
             content_type="application/json",
-            body=json.dumps({"last_updated": "", "file_hash": "older-final", "is_live": False, "shown": "html"}),
+            body=json.dumps({"file_hash": "older-final", "is_live": False, "shown": "html", "stage_label": ""}),
         ),
     )
     _publish(protocol, "Version B", is_live=True)
@@ -148,6 +148,25 @@ def test_content_in_another_form_reloads_the_page_instead_of_swapping(page: Page
     _publish(protocol, "Version B", is_live=False)
 
     page.wait_for_function("() => window.__beforeReload === undefined", timeout=10_000)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_page_open_over_a_stage_draws_the_next_one_under_its_own_name(page: Page, live_server, approved_competition):
+    """(audit, 2026-12-24) The next stage comes to the same address: a page open since the last one drew its riders
+    under the last one's name."""
+    protocol = _live_protocol(approved_competition)
+    protocol.stage_label = "Stage 1\r\nthe prologue"  # a line break is read back as "\n": no reload for that
+    protocol.save()
+    _open(page, live_server, protocol)
+    page.evaluate("window.__beforeReload = true")
+    for _ in range(3):  # the third is asked once the second's answer was read
+        page.wait_for_event("response", lambda r: r.url.endswith("/last_updated/"))
+    assert page.evaluate("window.__beforeReload")
+    protocol.stage_label = "Stage 2"
+    _publish(protocol, "Version B", is_live=True)
+    page.wait_for_function("() => window.__beforeReload === undefined", timeout=10_000)
+    expect(page.locator("main")).to_contain_text("Stage 2")
+    expect(page.frame_locator("#protocol-frame").get_by_text("Version B")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)

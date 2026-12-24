@@ -160,6 +160,7 @@ def protocol_last_updated(request, pk):
             "file_hash": protocol.file_hash,
             "is_live": protocol.is_live,
             "shown": protocol_state(protocol)["shown"],
+            "stage_label": protocol.stage_label,
         }
     )
 
