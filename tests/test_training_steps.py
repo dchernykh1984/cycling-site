@@ -47,7 +47,7 @@ def test_a_workout_of_a_ramp_five_blocks_and_a_free_cool_down_is_kept():
         ([{"kind": "free", "min": 1, "cues": [{"at_s": 61, "text": "late"}]}], "steps[0].cues[0].at_s"),
         ([{"kind": "free", "min": 1, "cues": [{"at_s": 1, "text": "x" * 201}]}], "steps[0].cues[0].text"),
         ([{"kind": "repeat", "times": 100, "steps": [OFF] * 6}], "steps: at most 500"),
-        ([{"kind": "free", "min": 361}], "steps[0].min"),
+        ([{"kind": "free", "min": 361}], "steps[0].min: from 1 second to 360 minutes"),
         ([{"kind": "repeat", "times": 61, "steps": [{"kind": "free", "min": 6}]}], "6 hours"),
         ([{"kind": "power", "min": 3, "w": 200, "w_hi": 190}], "steps[0].w_hi"),
         ([{"kind": "power", "min": 3, "w": 200, "pct_hi": 90}], "steps[0].pct_hi"),
