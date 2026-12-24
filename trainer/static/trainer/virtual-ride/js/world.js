@@ -191,6 +191,9 @@ function bridgeSpans(T) {
   return T.bridgeSpans;
 }
 const onBridge = (T, s) => bridgeSpans(T).some(([a, b]) => s >= a && s <= b);
+// whether the road over (x, z) is one of the route's bridges, by the bridge's own points: of a road ridden there and
+// back the nearest pass may be the way back's, and the map marks a bridge on the way out alone
+const underBridge = (T, x, z) => bridgeSpans(T).some(([a, b]) => T.D.some((s, i) => s >= a && s <= b && Math.hypot(T.X[i] - x, T.Z[i] - z) < T.route.width / 2 + 2));
 // A river's line with its stream and its profile, never rising, and down under the route's bridges: null where it
 // runs not near the route
 function riverProfile(T, w, drawn) {
@@ -203,7 +206,7 @@ function riverProfile(T, w, drawn) {
   const under = [];
   pts.forEach((p, i) => {
     const n = routeNearest(T, p.x, p.z);
-    if (n.d < T.route.width / 2 + 2 && onBridge(T, n.s)) under.push({ at: cum[i], dip: Math.max(0, drawn(p.x, p.z) - (n.y - RIVER_UNDER_M)) });
+    if (n.d < T.route.width / 2 + 2 && underBridge(T, p.x, p.z)) under.push({ at: cum[i], dip: Math.max(0, drawn(p.x, p.z) - (n.y - RIVER_UNDER_M)) });
   });
   // how far under its land the river runs: as deep under the bridge as its road asks, less by the grade away from it --
   // from its land, not a line from the road: a stream coming down faster than the grade sank under its land the
