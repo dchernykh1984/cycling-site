@@ -474,7 +474,7 @@ const TEXT_EN = {
     "res.again": "Again",
     "res.menu": "To the menu",
     "res.file": "Save to a file",
-    "route.meta": "{d} km, {g} m of climbing",
+    "route.meta": "{d}\u00a0km, {g}\u00a0m of climbing",
     "route.record": "record {t}",
     "route.sights": " On the way: {list}.",
     "shots.take": "Take a snapshot",

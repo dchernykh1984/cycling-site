@@ -474,7 +474,7 @@ const TEXT_KK = {
     "res.again": "Тағы бір рет",
     "res.menu": "Мәзірге",
     "res.file": "Файлға сақтау",
-    "route.meta": "{d} км, биіктік {g} м",
+    "route.meta": "{d}\u00a0км, биіктік {g}\u00a0м",
     "route.record": "рекорд {t}",
     "route.sights": " Жолда: {list}.",
     "shots.take": "Сурет түсіру",

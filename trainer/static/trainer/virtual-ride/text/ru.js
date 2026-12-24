@@ -474,7 +474,7 @@ const TEXT_RU = {
     "res.again": "Ещё раз",
     "res.menu": "В меню",
     "res.file": "Сохранить в файл",
-    "route.meta": "{d} км, набор {g} м",
+    "route.meta": "{d}\u00a0км, набор {g}\u00a0м",
     "route.record": "рекорд {t}",
     "route.sights": " По пути: {list}.",
     "shots.take": "Сделать снимок",
