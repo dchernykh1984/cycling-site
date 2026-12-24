@@ -56,6 +56,12 @@ def ridden(approved_competition):
     return approved_competition
 
 
+def _whole_map(page: Page) -> None:
+    # the map brought whole into view before a mark's place is read: a press gives the map the focus, and WebKit brings
+    # what is focused into view at once -- the mark gone from under the pointer before the button is up (CI, 2026-12-24)
+    page.locator("#competition-map").scroll_into_view_if_needed()
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 def test_on_a_phone_a_reader_sees_the_riders_opens_a_track_and_goes_full_screen(page: Page, live_server, ridden, lang):
@@ -68,6 +74,7 @@ def test_on_a_phone_a_reader_sees_the_riders_opens_a_track_and_goes_full_screen(
     drawn = page.locator("#competition-map path:not(.leaflet-interactive)")  # a track takes no tap
     lines_before = drawn.count()
     # a finger's tap beside the small mark, inside its 44 px, opens the track
+    _whole_map(page)
     boxes = [box for box in (p.bounding_box() for p in paths.all()) if box]
     mark = min(boxes, key=lambda box: box["width"])
     page.mouse.click(mark["x"] + mark["width"] / 2, mark["y"] + mark["height"] / 2 + 17)
@@ -592,6 +599,7 @@ def test_a_tap_on_a_riders_own_mark_opens_their_track_whoever_rides_beside_them(
     expect(page.locator(".leaflet-tooltip", has_text="78")).to_be_visible()
     shown = page.locator("#competition-map path.leaflet-interactive[stroke-width='3']")
     expect(shown).to_have_count(2)
+    _whole_map(page)
     a, b = (m.bounding_box() for m in shown.all())
     assert a and b
     ax, ay, bx, by = (
@@ -628,6 +636,7 @@ def test_riders_no_longer_to_be_seen_leave_the_map(page: Page, live_server, ridd
     never leaving them as if live."""
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
+    _whole_map(page)
     marks = page.locator("#competition-map path.leaflet-interactive:not(.tracking-gate-shape)")
     boxes = [box for box in (m.bounding_box() for m in marks.all()) if box]
     box = min(boxes, key=lambda b: b["width"])
@@ -646,6 +655,7 @@ def test_a_passing_refusal_keeps_the_riders_and_the_open_track(page: Page, live_
     """A limit or a fault on one poll is no word that the reader may see the riders no more: what is drawn stays."""
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
+    _whole_map(page)
     marks = page.locator("#competition-map path.leaflet-interactive:not(.tracking-gate-shape)")
     boxes = [box for box in (m.bounding_box() for m in marks.all()) if box]
     box = min(boxes, key=lambda b: b["width"])
