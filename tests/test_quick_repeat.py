@@ -1609,10 +1609,10 @@ class TermsAndPrivacyTests(TestCase):
     """The terms of use and the privacy policy say that other members may repeat a public event (FR-022)."""
 
     def test_each_page_says_it_and_its_date_changed(self):
-        # the privacy policy's date moved on with the assistant's documents, which changed it since (main, 2026-12-10)
+        # the privacy policy's date moved on with what changed it since: last, what Training reads (2026-12-24)
         for name, words, day in (
             ("terms_of_use", "other members may repeat a public event you published", "2026-12-08"),
-            ("privacy_policy", "Repeats of your events.", "2026-12-10"),
+            ("privacy_policy", "Repeats of your events.", "2026-12-24"),
         ):
             with self.subTest(page=name):
                 page = self.client.get(in_language(reverse(name), "en"))
