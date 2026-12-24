@@ -5,12 +5,20 @@ import uuid
 
 import pytest
 from django.test import TestCase
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from accounts.models import ManagedMember, User
 from api.tests import ApiTestMixin
 from training import plan_file
 from training.models import Workout
+
+
+@pytest.fixture(autouse=True)
+def _in_english():
+    """The refusals come in the reader's language: read here in the source's."""
+    with translation.override("en"):
+        yield
+
 
 API = "/api/v1/training/workouts/import"
 # training_plan_generator's own example (examples/cycling_intervals.json)

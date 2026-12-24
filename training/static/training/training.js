@@ -39,7 +39,7 @@
     options = options || {};
     var url = C.api + path;
     if (C.member && !options.own) url += (url.indexOf('?') < 0 ? '?' : '&') + 'member=' + C.member;
-    var init = { method: options.method || 'GET', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() } };
+    var init = { method: options.method || 'GET', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Accept-Language': document.documentElement.lang } };
     if (options.body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(options.body); }
     return fetch(url, init).then(function (response) {
       if (response.status === 204) return null;
@@ -240,11 +240,20 @@
       return el('option', { value: option[0], selected: String(holder[key] === undefined ? '' : holder[key]) === option[0], text: option[1] });
     }));
   }
+  // a range's top is no lower than its bottom and never without it: the browser says so at the field, as it says a limit
+  function above(low, top) {
+    var needed = low.required;
+    function follow() { top.min = low.value || low.getAttribute('data-min'); low.required = needed || top.value !== ''; }
+    low.setAttribute('data-min', low.min);
+    low.addEventListener('input', follow);
+    top.addEventListener('input', follow);
+    follow();
+    return top;
+  }
   function range(holder, key, label, attrs) {
-    return el('div', { class: 'training-row' }, [
-      field(label, input(holder, key, Object.assign({ type: 'number' }, attrs))),
-      field(say('up_to'), input(holder, key + '_hi', Object.assign({ type: 'number' }, attrs)))
-    ]);
+    var low = input(holder, key, Object.assign({ type: 'number' }, attrs));
+    var top = input(holder, key + '_hi', Object.assign({ type: 'number' }, attrs, { required: false }));
+    return el('div', { class: 'training-row' }, [field(label, low), field(say('up_to'), above(low, top))]);
   }
   function words(holder, key, label, languages) {
     if (!languages) return field(label, input(holder, key, { maxlength: key === 'text' ? 200 : 80 }));
@@ -258,7 +267,7 @@
       if (event.target.value === 'open') step.open = true; else step[event.target.value] = event.target.value === 'min' ? 5 : 1000;
       redraw();
     } } }, kinds.map(function (k) { return el('option', { value: k[0], selected: k[0] === how, text: k[1] }); }));
-    return el('div', { class: 'training-row' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, { type: 'number', min: how === 'min' ? 0.02 : 10, step: how === 'min' ? 'any' : 1 }))]);
+    return el('div', { class: 'training-row' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, how === 'min' ? { type: 'number', min: 0.02, max: 360, step: 'any', required: true } : { type: 'number', min: 10, max: 200000, required: true }))]);
   }
   function target(holder, redraw, ranged) {
     var unit = 'pct' in holder ? 'pct' : 'w';
@@ -270,9 +279,10 @@
     } } }, [['w', say('watts')], ['pct', say('pct')]].map(function (k) { return el('option', { value: k[0], selected: k[0] === unit, text: k[1] }); }));
     var label = unit === 'w' ? say('watts') : say('pct');
     // a share of FTP may be a fraction (a plan file's, a .zwo's): no step of its own; watts are whole
-    var grid = { type: 'number', step: unit === 'pct' ? 'any' : 1 };
-    return el('div', { class: 'training-row' }, [field(say('unit'), chooser), field(label, input(holder, unit, grid)),
-      ranged ? field(say('up_to'), input(holder, unit + '_hi', grid)) : null]);
+    var grid = { type: 'number', min: 1, max: unit === 'pct' ? 300 : 3000, step: unit === 'pct' ? 'any' : 1 };
+    var low = input(holder, unit, Object.assign({ required: true }, grid));
+    return el('div', { class: 'training-row' }, [field(say('unit'), chooser), field(label, low),
+      ranged ? field(say('up_to'), above(low, input(holder, unit + '_hi', grid))) : null]);
   }
   function stepCard(steps, index, redraw, languages, inBlock) {
     var step = steps[index];
@@ -289,7 +299,7 @@
         button(say('down'), function () { if (index + 1 < steps.length) { steps.splice(index + 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
         button(say('remove'), function () { steps.splice(index, 1); redraw(); }, 'btn-outline-danger')])];
     if (step.kind === 'repeat') {
-      body.push(field(say('times'), input(step, 'times', { type: 'number', min: 2, max: 100 })));
+      body.push(field(say('times'), input(step, 'times', { type: 'number', min: 2, max: 100, required: true })));
       var inner = el('div', { class: 'ms-3' });
       (function drawInner() {
         clear(inner);
@@ -301,8 +311,8 @@
       body.push(lengthOf(step, redraw));
       if (step.kind === 'power') body.push(target(step, redraw, true));
       if (step.kind === 'ramp') { body.push(el('div', {}, [say('from'), target(step.from, redraw, false)])); body.push(el('div', {}, [say('to'), target(step.to, redraw, false)])); }
-      if (step.kind === 'gear') body.push(el('div', { class: 'training-row' }, [field(say('chainring'), input(step, 'f', { type: 'number', min: 1, max: 3 })), field(say('sprocket'), input(step, 'r', { type: 'number', min: 1, max: 15 }))]));
-      body.push(range(step, 'cad', say('cadence'), { min: 20, max: 200 }));
+      if (step.kind === 'gear') body.push(el('div', { class: 'training-row' }, [field(say('chainring'), input(step, 'f', { type: 'number', min: 1, max: 3, required: true })), field(say('sprocket'), input(step, 'r', { type: 'number', min: 1, max: 15, required: true }))]));
+      body.push(range(step, 'cad', say('cadence'), { min: 20, max: 200, required: step.kind === 'gear' }));
       body.push(range(step, 'hr', say('heart_rate'), { min: 20, max: 250 }));
       body.push(field(say('part'), select(step, 'role', [['', say('part_none')]].concat(PARTS.map(function (p) { return [p, say(p)]; })))));
       body.push(words(step, 'name', say('step_name'), languages));
@@ -312,7 +322,7 @@
         clear(cues);
         cues.appendChild(el('div', { class: 'small fw-semibold', text: say('cues') }));
         step.cues.forEach(function (cue, k) {
-          cues.appendChild(el('div', { class: 'training-row' }, [field(say('second'), input(cue, 'at_s', { type: 'number', min: 0, step: 'any' })), words(cue, 'text', say('words'), languages),
+          cues.appendChild(el('div', { class: 'training-row' }, [field(say('second'), input(cue, 'at_s', { type: 'number', min: 0, step: 'any', required: true })), words(cue, 'text', say('words'), languages),
             button(say('remove'), function () { step.cues.splice(k, 1); drawCues(); }, 'btn-outline-danger')]));
         });
         cues.appendChild(button(say('add_cue'), function () { step.cues.push({ at_s: 0 }); drawCues(); }));
@@ -353,7 +363,7 @@
       el('div', {}, LANGUAGES.map(function (lang) { return field(say('name') + ' (' + lang + ')', input(draft.name, lang, { maxlength: 120, required: true })); })),
       el('div', {}, LANGUAGES.map(function (lang) { return field(say('description') + ' (' + lang + ')', el('textarea', { class: 'form-control form-control-sm', rows: 2, on: { input: function (e) { draft.description[lang] = e.target.value; } } }, draft.description[lang] || '')); }))
     ] : [
-      field(say('name'), input(draft, 'name', { maxlength: 120, required: true })),
+      field(say('name'), input(draft, 'name', { maxlength: 120, required: true, pattern: '.*\\S.*' })),
       field(say('date'), input(draft, 'date', { type: 'date' })),
       field(say('description'), el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: 5000, on: { input: function (e) { draft.description = e.target.value; } } }, draft.description || ''))
     ];
@@ -435,7 +445,7 @@
             button(say('weight_yes'), function () { api('/weight', { method: 'POST', body: { kg: p.ride_kg, day: today() }, own: true }).then(progress).catch(failed); }, 'btn-primary')
           ]));
           var kg = el('input', { type: 'number', step: '0.1', min: 10, max: 160, inputmode: 'decimal', class: 'form-control form-control-sm', required: true });
-          var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), required: true });
+          var day = el('input', { type: 'date', class: 'form-control form-control-sm', value: today(), max: today(), required: true });
           main.appendChild(el('form', { class: 'd-flex gap-2 mb-2 align-items-end', on: { submit: function (event) {
             event.preventDefault();
             api('/weight', { method: 'POST', body: { kg: Number(kg.value), day: day.value }, own: true }).then(progress).catch(failed);

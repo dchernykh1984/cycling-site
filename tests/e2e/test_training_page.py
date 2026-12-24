@@ -8,7 +8,8 @@ import uuid
 
 import pytest
 from allauth.account.models import EmailAddress
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
@@ -53,6 +54,33 @@ def test_a_member_makes_a_workout_in_the_editor_and_deletes_it(page: Page, live_
     page.once("dialog", lambda dialog: dialog.accept())
     page.locator(".list-group-item").get_by_role("button", name="Delete").click()
     expect(page.locator(".list-group-item")).to_have_count(0)
+    assert not Workout.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_editor_stops_a_wrong_number_at_its_field_and_says_the_rest_in_the_page_s_words(
+    page: Page, live_server, member
+):
+    _open(page, live_server, member)
+    page.goto(f"{live_server.url}/ru/training/")
+    page.locator("#training-main .btn-primary").first.click()
+    editor = page.locator(".training-editor")
+    numbers, save = editor.locator("fieldset input[type=number]"), editor.locator("button[type=submit]")
+    minutes, watts, top = numbers.nth(0), numbers.nth(1), numbers.nth(2)
+    editor.locator("input").first.fill("Tempo")
+
+    def refused(field) -> bool:
+        save.click()
+        return field.evaluate("e => !e.checkValidity() && document.activeElement === e")
+
+    for field, wrong, right in ((watts, "5000", "150"), (watts, "", "150"), (minutes, "400", "5"), (top, "100", "")):
+        field.fill(wrong)
+        assert refused(field), wrong
+        field.fill(right)
+    editor.locator("fieldset .btn-outline-danger").first.click()
+    save.click()
+    with translation.override("ru"):
+        expect(page.get_by_role("alert")).to_contain_text(gettext("at least one step is needed"))
     assert not Workout.objects.exists()
 
 

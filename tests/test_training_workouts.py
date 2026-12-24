@@ -3,12 +3,20 @@
 import datetime
 
 import pytest
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from accounts.models import User
 from trainer.models import VirtualRide
 from training import workouts
 from training.models import FtpTestRule, ReadyWorkout, ServiceRide, Workout
+
+
+@pytest.fixture(autouse=True)
+def _in_english():
+    """The refusals come in the reader's language: read here in the source's."""
+    with translation.override("en"):
+        yield
+
 
 DAY = datetime.date(2026, 12, 22)
 STEADY = [{"kind": "power", "min": 30, "pct": 70}]

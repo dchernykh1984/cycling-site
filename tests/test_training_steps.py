@@ -1,8 +1,17 @@
 """A workout's steps (FR-712-011, FR-712-012): checked whole on save, expanded into the ride's steps and cues."""
 
 import pytest
+from django.utils import translation
 
 from training import steps as workout_steps
+
+
+@pytest.fixture(autouse=True)
+def _in_english():
+    """The refusals come in the reader's language: read here in the source's."""
+    with translation.override("en"):
+        yield
+
 
 WARM = {"kind": "ramp", "min": 10, "from": {"w": 120}, "to": {"pct": 75}}
 ON = {
