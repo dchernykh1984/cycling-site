@@ -14,7 +14,7 @@ const localDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(
 // a planned day (YYYY-MM-DD) in the words of the page: the weekday, the day and the month
 function fmtDay(iso) {
   const [y, m, d] = String(iso).split('-').map(Number);
-  return y && m && d ? new Date(y, m - 1, d).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  return y && m && d ? dateWords(new Date(y, m - 1, d), { weekday: 'short', day: 'numeric', month: 'short' }) : '';
 }
 const signedIn = () => !!(Records.me && Records.me.authenticated);
 function icuOn() { const who = Records.me; return !!(who && who.authenticated && who.intervals_connected); }

@@ -15,7 +15,16 @@ const L = o => o[LANG] || o.ru; // a name in the route catalogue: { ru, kk, en }
 // { ru, kk, en } in the page's, the one the ride started in
 const written = v => (v == null ? '' : typeof v === 'string' ? v : L(v));
 const lc = s => LANG === 'en' ? s : s.toLowerCase(); // a type name inside a sentence
-const numF = (v, d) => v.toFixed(d).replace('.', LANG === 'en' ? '.' : ',');
+const numF = (v, d, lang = LANG) => v.toFixed(d).replace('.', lang === 'en' ? '.' : ',');
+// a day in words, by the options of toLocaleString. Chrome names Kazakh among its languages but carries no Kazakh dates
+// ("M12 24, Thu 07:00"): the page writes them itself as Safari does, the year first, the month always short
+const KK_MONTHS = ['қаң.', 'ақп.', 'нау.', 'сәу.', 'мам.', 'мау.', 'шіл.', 'там.', 'қыр.', 'қаз.', 'қар.', 'жел.'], KK_DAYS = ['жс', 'дс', 'сс', 'ср', 'бс', 'жм', 'сб'];
+function dateWords(d, o) {
+  if (LANG !== 'kk') return d.toLocaleString(LOCALE, o);
+  const z = v => String(v).padStart(2, '0');
+  if (o.month === '2-digit') return [z(d.getDate()), z(d.getMonth() + 1), z(d.getFullYear() % 100)].join('.');
+  return (o.year ? d.getFullYear() + ' ж. ' : '') + d.getDate() + ' ' + KK_MONTHS[d.getMonth()] + (o.weekday ? ', ' + KK_DAYS[d.getDay()] : '') + (o.hour ? ', ' + z(d.getHours()) + ':' + z(d.getMinutes()) : '');
+}
 const durLabel = sec => sec < 60 ? sec + ' ' + t('u.s') : sec < 3600 ? sec / 60 + ' ' + t('u.min') : sec / 3600 + ' ' + t('u.h');
 document.documentElement.lang = LANG; document.title = t('title');
 document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });

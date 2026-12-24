@@ -289,7 +289,7 @@ function segRows(p) {
     // the best's day in figures, short enough for a phone's window; read at noon on the reader's clock, a date alone read
     // at midnight UTC being the day before west of it
     const day = m.d.best ? m.d.best.date : m.seg.pr_date;
-    add('bestDate', best && day ? new Date(day + 'T12:00:00').toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: '2-digit' }) : null);
+    add('bestDate', best && day ? dateWords(new Date(day + 'T12:00:00'), { day: '2-digit', month: '2-digit', year: '2-digit' }) : null);
     add('efforts', m.seg.effort_count || (efforts && efforts.length) || null);
     return rows;
   }

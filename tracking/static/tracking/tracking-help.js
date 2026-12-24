@@ -12,9 +12,13 @@
   // a call's moment on the 24-hour clock, with its day when it is not today's: an open call stays a week
   function when(ms) {
     var moment = new Date(ms);
-    var options = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
-    if (moment.toDateString() !== new Date().toDateString()) { options.day = 'numeric'; options.month = 'long'; }
-    return moment.toLocaleString(locale, options);
+    var options = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, day = '';
+    if (moment.toDateString() !== new Date().toDateString()) {
+      if (locale === 'kk') {  // Chrome has no Kazakh dates ("M12 24"): 24.12, as the riders' map writes a day
+        day = ('0' + moment.getDate()).slice(-2) + '.' + ('0' + (moment.getMonth() + 1)).slice(-2) + ' ';
+      } else { options.day = 'numeric'; options.month = 'long'; }
+    }
+    return day + moment.toLocaleString(locale, options);
   }
 
   function show(calls) {

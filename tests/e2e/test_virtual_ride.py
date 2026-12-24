@@ -4667,3 +4667,26 @@ def test_a_route_s_card_and_its_profile_keep_inside_on_a_narrow_phone(page: Page
       return out;
     }""")
     assert not too_wide, too_wide
+
+
+@pytest.mark.django_db(transaction=True)
+def test_kazakh_days_are_written_in_kazakh_whatever_the_browser_knows(page: Page, live_server):
+    """(audit, 2026-12-24) Chrome has no Kazakh dates: a ride's card said "M12 24, Thu 07:00", the history "2026 M12
+    24" and an event's distance "4.4"."""
+    _trainer_in_its_menu(page, live_server, "kk")
+    day, planned, wait, card = page.evaluate(
+        """() => { const at = new Date(2026, 11, 24, 7, 5).getTime(), far = Date.now() + 40 * 864e5;
+            MP.offset = 0; MP.status = 'on'; mpSchedule = () => {};
+            Records.me = Object.assign({}, Records.me || {}, { authenticated: true, user_id: 1 });
+            MP.groups = [{ id: 7, route: 'center', route_name: 'Center', host: { user_id: 2, name: 'Dana' },
+                is_host: false, is_member: false, members: [], cancelled: false, kind: 'ride', wind_ms: 0,
+                wind_from_deg: 0, start_at: new Date(far).toISOString(), loop: true, controls: [] }];
+            renderMP();
+            return [fmtDate(at), fmtDay('2026-12-24'), clockOf(new Date(far).toISOString()),
+                    $('[data-gid="7"]').textContent]; }"""
+    )
+    assert day.startswith("2026") and day.endswith("."), day  # the year first, the month's short name
+    for words in (day, planned, wait):
+        assert not re.search(r"[A-Za-z]", words), words
+    assert not re.search(r"M\d\d", card), card
+    assert page.evaluate("[numF(4.4, 1, 'kk'), numF(4.4, 1, 'en')]") == ["4,4", "4.4"]

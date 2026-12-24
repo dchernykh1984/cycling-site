@@ -648,9 +648,9 @@ const RACE_LAPS = 3, FIRST_BIRTH_YEAR = 1900, RACE_BIBS = { women: [1, 99], men:
 // at the event's place: the event's schedule gives them, with the link to the ride, and builds the line under the
 // event's link and the day and time on its picture from them (calendar_app.schedule, issue #614)
 function eventWords(lang, r, g) {
-  const loc = LOCALES[lang], T = buildTrack(r);
+  const T = buildTrack(r);
   const v = {
-    km: (T.L / 1000).toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    km: numF(T.L / 1000, 1, lang),
     climb: String(Math.round(T.gain)),
     wind: g.wind_ms > 0 ? t('mp.wind', { ms: Math.round(g.wind_ms), from: windFrom(g.wind_from_deg, lang) }, lang) : '',
     join: t((g.kind || 'race') === 'race' ? 'mp.toStart' : 'mp.join', null, lang), // a race's registered riders come to its line
@@ -658,7 +658,7 @@ function eventWords(lang, r, g) {
   };
   v.way = fillIn(r.event.way[lang], v); v.finish = r.event.finish[lang];
   // a finish of the host's own, at a sight or a kilometre, and the checkpoints: named in the event's language
-  const km = m => (m / 1000).toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const km = m => numF(m / 1000, 1, lang);
   const sight = m => { const p = pointNear(r, m); return p && p.names ? p.names[lang] || p.name : null; };
   if (g.finish_m != null) v.finish = sight(g.finish_m) ? t('ev.finishAt', { place: sight(g.finish_m), km: km(g.finish_m) }, lang) : t('ev.finishKm', { km: km(g.finish_m) }, lang);
   if ((g.controls || []).length) v.finish += t('ev.controls', { list: g.controls.map(m => sight(m) || km(m)).join(', ') }, lang);
@@ -841,7 +841,7 @@ function renderMP() {
   MP.groups.forEach(g => {
     const left = Math.max(0, Math.ceil((mpStartLocal(g) - Date.now()) / 1000)), far = left * 1000 >= MP_HOUR;
     const own = Math.max(0, Math.ceil((mpStartOf(g) - Date.now()) / 1000)); // a time trial's rider's own start
-    const when = far ? new Date(mpStartLocal(g)).toLocaleString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '';
+    const when = far ? dateWords(new Date(mpStartLocal(g)), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '';
     let card = box.querySelector('[data-gid="' + g.id + '"]');
     if (!card) {
       card = document.createElement('div'); card.dataset.gid = g.id;

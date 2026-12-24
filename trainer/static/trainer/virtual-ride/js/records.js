@@ -8,7 +8,7 @@ const PEAKS = [5, 10, 30, 60, 120, 180, 240, 300, 480, 600, 900, 1200, 1800, 360
 const peakField = sec => 'peak_' + (sec < 60 ? sec + 's' : sec / 60 + 'm') + '_w';
 // the strongest wind a ride's time on its route counts in, m/s: the site's own limit (trainer/records.py), where why
 const ROUTE_TIME_WIND_MS = 10;
-const fmtDate = d => d ? new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const fmtDate = d => d ? dateWords(new Date(d), { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 // A ride the web page sends, kept in this browser under its member until the site takes it (issue #730): the internet
 // gone, the site deployed, the member signed out meanwhile -- it goes by itself, with the site's answers to the page
 // (js/group-ride.js mpPoll), as the page opens, or by the results' "Send again"; never twice, by its client id. A ride
