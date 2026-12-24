@@ -361,6 +361,8 @@ def test_every_width_shows_each_device_s_whole_name_and_a_device_going_moves_no_
             ["HRM-Pro Plus", ["hr"], {"hrV": 140}],
         ],
     )
+    # the fonts in first: WebKit's load does not wait for them, and one come late turns a line between the two sweeps
+    page.evaluate("() => { document.body.offsetHeight; return document.fonts.ready.then(() => true); }")
     here = {width: _fit_at(page, width) for width in _WIDTHS}
     cut = {width: seen["cut"] for width, seen in here.items() if seen["cut"]}
     assert cut == {}, cut
