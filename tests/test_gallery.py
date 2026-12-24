@@ -179,6 +179,14 @@ class CreateAlbumTests(GalleryTestCase):
         self.assertNotIn(private, offered)
         self.assertNotIn(hidden, offered)
 
+    def test_a_year_that_can_only_be_a_slip_is_refused(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse("gallery_album_create"), {"title_ru": "Autumn", "date": "0026-10-23"})
+        with translation_override("ru"):
+            slip = gettext("Check the year: from 1900 to five years from today.")
+        self.assertEqual(response.context["form"].errors["date"], [slip])
+        self.assertFalse(Album.objects.exists())
+
     def test_a_typed_title_wins_over_the_event(self):
         race = Competition.objects.create(
             title_ru="Giro", date_start=datetime.date(2026, 8, 2), status=Competition.Status.APPROVED
