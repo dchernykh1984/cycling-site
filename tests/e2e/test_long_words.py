@@ -15,18 +15,21 @@ WORD = "Zz" * 30
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("width", [320, 360])
 def test_a_long_word_of_an_event_s_name_pushes_no_page_sideways(page: Page, live_server, organizer, admin_user, width):
+    # the reader's own, with an entry waiting for them: the banner over every page names it too
     race = Competition.objects.create(
         title_ru=WORD,
         date_start=UPCOMING,
-        submitted_by=organizer,
+        submitted_by=admin_user,
         status=Competition.Status.APPROVED,
         registration_enabled=True,
+        require_approval=True,
     )
     Competition.objects.create(
         title_ru=WORD + "b", date_start=UPCOMING, submitted_by=organizer, status=Competition.Status.PENDING_APPROVAL
     )
     CompetitionRegistration.objects.create(
         competition=race,
+        category=race.registration_categories.create(name=WORD),
         user=admin_user,
         first_name="A",
         last_name="B",
