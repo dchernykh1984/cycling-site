@@ -43,3 +43,12 @@ class PlaceColumnTests(TestCase):
         catch_all = Location.get_or_create_other_location(self.city)
         Competition.objects.create(title_ru="Somewhere", date_start=DAY, status="approved", location=catch_all)
         self.assertEqual(_places(self._list().content.decode()), [("Almaty, Almaty region, Kazakhstan", "Almaty")])
+
+    def test_a_city_named_as_its_region_stands_once_on_the_event_s_page_too(self):
+        region = add_location_child(self.city.get_ancestors()[0], name="Astana", name_ru="Astana")
+        city = add_location_child(region, name="Astana", name_ru="Astana")
+        venue = add_location_child(city, name="Expo", name_ru="Expo")
+        event = Competition.objects.create(title_ru="At Expo", date_start=DAY, status="approved", location=venue)
+        self.assertEqual(_places(self._list().content.decode()), [("Expo, Astana, Kazakhstan", "Expo")])
+        page = self.client.get(reverse("competition_detail", args=[event.pk]))
+        self.assertContains(page, "</strong> Kazakhstan, Astana, Expo\n")

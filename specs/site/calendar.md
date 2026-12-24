@@ -200,7 +200,7 @@ saved, opens its own page instead ([events](events.md), issue #611).
   the year before the month or days. The list's table, the map's popups and the event's own page
   name an event's days in the same words ("24-25 October 2026", the month in its Russian case, an en dash between), never
   as 24.10.2026 (#388); the event's own page adds the weekdays of its first and last days ("24-25 October 2026,
-  Saturday - Sunday"). Shared period controls offer days, weekend, week, month, all upcoming
+  Saturday - Sunday"). Both name a place's levels once each: a city named as its region stands once. Shared period controls offer days, weekend, week, month, all upcoming
   and a year picker, step by the selected kind and return keyboard focus when a picker closes.
 - **FR-CAL-007**: Phone List rows show city and sport, and preserve the remaining FR-CAL-004
   facts and Info link in expandable row details. Desktop retains the table.
