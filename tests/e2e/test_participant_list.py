@@ -1,10 +1,12 @@
 """E2E tests for participant list button visibility and approve/reject workflow."""
 
 import pytest
+from django.utils.translation import gettext, override
 from playwright.sync_api import Page, expect
 
 from calendar_app.models import Competition
 from tests.e2e.conftest import UPCOMING, inject_session
+from tests.e2e.test_interface_rules import _REACH
 
 
 def _goto_participants(page, live_server, user, competition):
@@ -303,3 +305,27 @@ def test_a_number_stays_on_one_line_however_crowded_the_table(page: Page, live_s
     page.goto(f"{live_server.url}/ru/competitions/{comp.pk}/participants/")
     expect(page.locator(".participant-list-table")).to_be_visible()
     assert page.evaluate(_NUMBERS_ON_TWO_LINES) == []
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width, least", [(360, 44), (1280, 24)])
+def test_an_entry_s_buttons_answer_a_tap_and_a_refusal_s_reason_is_seen_as_it_is_typed(
+    page: Page, live_server, organizer, competition_with_approval, registration, width, least
+):
+    """A row's buttons answered across 22-26 px, and on a computer the reason was typed into a box 34 px wide, with no
+    room for a letter (audit, 2026-12-24)."""
+    page.set_viewport_size({"width": width, "height": 900})
+    _goto_participants(page, live_server, organizer, competition_with_approval)
+    page.locator("button[data-bs-target*='reject']").click()
+    with override("ru"):
+        reason = page.get_by_label(gettext("Reason (optional)"))
+    expect(reason).to_be_visible()
+    box = reason.bounding_box()
+    assert box and box["width"] >= 180, box
+    assert box["x"] + box["width"] <= width, box
+    expect(page.locator(".reg-actions .collapsing")).to_have_count(0)
+    buttons = page.locator(".reg-actions .btn").all()
+    assert len(buttons) >= 5
+    for button in buttons:
+        button.scroll_into_view_if_needed()
+        assert button.evaluate(_REACH)[1] >= least, button.inner_text()
