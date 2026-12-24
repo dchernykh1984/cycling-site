@@ -17,6 +17,7 @@ from django.utils import timezone, translation
 
 from accounts.models import User
 from calendar_app.models import Competition
+from calendar_app.views import date_range_words
 from locations.models import Location
 from registrations.models import CompetitionRegistration
 
@@ -184,7 +185,7 @@ class ActiveRegistrationsSectionTests(TestCase):
     def test_the_card_carries_the_date_of_the_race(self):
         comp = self._race(20)
         self._entry(comp)
-        self.assertContains(self._profile(), comp.date_start.strftime("%d.%m.%Y"))
+        self.assertContains(self._profile(), date_range_words(comp.date_start))
 
     def test_each_card_names_whose_entry_it_is(self):
         """Two children entered by one parent were two equal cards, each asking to cancel "your" registration
@@ -283,8 +284,8 @@ class ProfileRegistrationTableTests(TestCase):
         comp = self._race(_event_today() - datetime.timedelta(days=400))
         reg = self._entry(comp)
         _response, table = self._table()
-        self.assertIn(comp.date_start.strftime("%d.%m.%Y"), table)
-        self.assertNotIn(reg.registered_at.strftime("%d.%m.%Y"), table)
+        self.assertIn(date_range_words(comp.date_start), table)
+        self.assertNotIn(date_range_words(reg.registered_at), table)
 
     def test_the_most_recent_race_comes_first(self):
         old = self._entry(self._race(_event_today() - datetime.timedelta(days=800)))

@@ -5,9 +5,11 @@ import datetime
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
+from django.utils import translation
 
 from accounts.models import User
 from calendar_app.models import Competition, Discipline, DisciplineCategory, EventType
+from calendar_app.views import date_range_words
 from gallery.models import Album, Photo
 from locations.models import add_location_child
 
@@ -241,13 +243,14 @@ class GalleryEventDetailsTests(TestCase):
                 self.assertEqual(len(choice["details"]), 5)
                 self.assertIn(f"City {language.upper()}", str(choice["details"]))
 
-    def test_the_event_s_dates_read_day_first_in_every_language(self):
-        first, last = f"{DAY:%d.%m.%Y}", f"{DAY + datetime.timedelta(days=2):%d.%m.%Y}"
+    def test_the_event_s_dates_are_in_words_in_every_language(self):
         self.client.force_login(self.admin)
         for language in ("ru", "kk", "en"):
             with self.subTest(language=language):
                 choice = self.client.get(f"/{language}/gallery/events/", {"q": "Event"}).json()["results"][0]
-                self.assertEqual(choice["details"][0]["value"], f"{first} - {last}")
+                with translation.override(language):
+                    days = date_range_words(DAY, DAY + datetime.timedelta(days=2))
+                self.assertEqual(choice["details"][0]["value"], days)
 
     def test_metadata_disappears_when_the_event_stops_being_public(self):
         self.event.is_hidden = True

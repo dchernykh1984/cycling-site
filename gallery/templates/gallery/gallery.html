@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n calendar_tags %}
 
 {% block title %}{{ meta_title }}{% endblock %}
 
@@ -39,7 +39,7 @@
   {% if album %}
   <div class="gallery-album-meta">
     <h2 class="gallery-album-title">{{ album.title }}</h2>
-    <span>{{ album.date|date:"d.m.Y" }}</span>
+    <span>{{ album.date|date_range_words }}</span>
     <span>{% blocktrans with counter=photos.paginator.count %}Photos: {{ counter }}{% endblocktrans %}</span>
   </div>
   {% if linked_event %}
@@ -65,7 +65,7 @@
            width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" decoding="async">
       <span class="gallery-card-caption">
         <span class="gallery-card-title">{% if photo.caption %}{{ photo.caption }}{% else %}{{ album.title }}{% endif %}</span>
-        <span class="gallery-card-date">{{ album.date|date:"d.m.Y" }}</span>
+        <span class="gallery-card-date">{{ album.date|date_range_words }}</span>
       </span>
       <span class="gallery-card-arrow">{% include "gallery/_icons.html" with name="arrow-circle" %}</span>
       {% if can_manage and photo.pk == album.cover_photo.pk %}<span class="gallery-card-cover badge">{% trans "Cover" %}</span>{% endif %}

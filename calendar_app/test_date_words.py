@@ -1,8 +1,10 @@
 """An event's days in words, as the period line names them (#388, the interface skill's rule 12)."""
 
 import datetime
+import re
 
-from django.test import TestCase
+from django.conf import settings
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import translation
 
@@ -44,6 +46,15 @@ class DateRangeWordsTests(TestCase):
         self.assertEqual(
             _words("kk", D(2026, 12, 30), D(2027, 1, 2)), f"2026 30 {DECEMBER_KK} {DASH} 2027 2 {JANUARY_KK}"
         )
+
+
+class EveryPageTests(SimpleTestCase):
+    def test_no_page_writes_an_event_s_day_in_figures(self):
+        """A day of an event is in words wherever it stands, a time stamp in figures (the maintainer, 2026-12-24)."""
+        pages = [page for page in settings.BASE_DIR.glob("**/templates/**/*.html") if ".venv" not in page.parts]
+        self.assertGreater(len(pages), 100)
+        in_figures = re.compile(r"(?:date_start|date_end|last_day|album\.date|item\.date|meta\.day)\|date:.d\.m")
+        self.assertEqual([page.name for page in pages if in_figures.search(page.read_text(encoding="utf-8"))], [])
 
 
 class EventDaysInWordsOnThePageTests(TestCase):

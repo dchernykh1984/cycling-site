@@ -33,6 +33,12 @@
   function dayOf(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
+  // the plan's days in the site's words (calendar_app.views.date_range_words), what was measured in figures
+  function inWords(day) {
+    var parts = day.split('-'), text = Number(parts[2]) + ' ' + C.date_words.months[parts[1] - 1];
+    return C.date_words.year_first ? parts[0] + ' ' + text : text + ' ' + parts[0];
+  }
+  function inFigures(day) { return day.split('-').reverse().join('.'); }
   function csrf() { return (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''; }
   // a call of /api/v1/training/, as the member a coach reads for; an answer that is not ok throws its detail
   function api(path, options) {
@@ -115,12 +121,12 @@
     ]);
     return el('li', { class: 'list-group-item' }, [
       el('div', { class: 'd-flex justify-content-between gap-2' }, [
-        el('strong', { text: workout.name }), workout.date ? el('span', { class: 'text-body-secondary', text: workout.date }) : null
+        el('strong', { text: workout.name }), workout.date ? el('span', { class: 'text-body-secondary', text: inWords(workout.date) }) : null
       ]),
       el('div', { class: 'small text-body-secondary', text: statusLine(workout) }),
       // two edit it, the member and their mentor: a last change not the reader's own says whose and when (decision 9)
       workout.changed_by_name && workout.changed_by_id !== C.me ? el('div', { class: 'small text-body-secondary',
-        text: say('changed_by', { name: workout.changed_by_name, day: dayOf(new Date(workout.changed_at)) }) }) : null,
+        text: say('changed_by', { name: workout.changed_by_name, day: inFigures(dayOf(new Date(workout.changed_at))) }) }) : null,
       workout.description ? el('div', { class: 'small mt-1 training-description', text: workout.description }) : null,
       actions
     ]);
@@ -183,7 +189,7 @@
       if (!planned.length) box.appendChild(el('p', { class: 'text-body-secondary mb-0', text: say('none_yet') }));
       planned.forEach(function (row) {
         box.appendChild(el('div', { class: 'd-flex justify-content-between align-items-center gap-2 py-1' }, [
-          el('span', { text: row.date + ' ' + row.name }),
+          el('span', { text: inWords(row.date) + ' ' + row.name }),
           row.workout_id ? el('span', { class: 'small text-body-secondary', text: say('already_here') })
             : button(say('bring'), function () { api('/intervals/fetch/' + row.id, { method: 'POST' }).then(plan).catch(failed); })
         ]));
@@ -394,6 +400,7 @@
     // a chart and the same numbers as a table beside it (FR-712-072), as the owner's dashboard draws them; with no
     // number at all -- watts per kilogram without a weight --, words, not an empty frame over a head without rows
     if (!points.some(function (p) { return p.slice(1).some(function (v) { return v !== null && v !== undefined; }); })) return nothing();
+    points = points.map(function (p) { return [inFigures(p[0])].concat(p.slice(1)); });
     var holder = el('div', {});
     if (points.length > 1 && window.Chart) {
       var canvas = el('canvas', { role: 'img', 'aria-label': names.join(', ') });
@@ -424,7 +431,7 @@
         main.appendChild(el('h2', { class: 'h5', text: say('ftp') }));
         main.appendChild(el('p', { text: ftp.reference ? say('ftp_now', { w: ftp.reference }) : say('no_ftp') }));
         if (ftp.waiting) main.appendChild(el('div', { class: 'd-flex gap-2 align-items-center mb-2' }, [
-          el('span', { text: say('waiting', { w: ftp.waiting.watts }) + ' (' + say('kind_' + ftp.waiting.kind) + ', ' + ftp.waiting.day + ')' }),
+          el('span', { text: say('waiting', { w: ftp.waiting.watts }) + ' (' + say('kind_' + ftp.waiting.kind) + ', ' + inFigures(ftp.waiting.day) + ')' }),
           button(say('accept'), function () { api('/ftp/' + ftp.waiting.id + '/accept', { method: 'POST' }).then(progress).catch(failed); }, 'btn-primary')
         ]));
         var estimates = p.ftp.filter(function (v) { return v.kind === 'estimate'; });
@@ -441,7 +448,7 @@
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('threshold') }));
         if (hr.length) {
           var last = hr[hr.length - 1];
-          main.appendChild(el('p', { text: last.bpm + ' ' + say('bpm') + ' (' + last.day + ')' }));
+          main.appendChild(el('p', { text: last.bpm + ' ' + say('bpm') + ' (' + inFigures(last.day) + ')' }));
           // a zone runs from its start to below the next one's: no beat in two zones (review)
           main.appendChild(table([say('zones'), say('bpm')], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), z[0] === null ? '<' + z[1] : z[1] === null ? z[0] + '+' : z[0] + '\u2013' + (z[1] - 1)]; })));
           main.appendChild(chart(hr.map(function (v) { return [v.day, v.bpm]; }), [say('threshold')]));
@@ -465,8 +472,8 @@
         // a delete asks first, as a workout's does, and the list stays open for the next one (review)
         if (entries.length) main.appendChild(el('details', { class: 'mb-3', open: entriesOpen }, [el('summary', { text: say('weight_entries') }),
           table([say('day'), say('weight') + ', ' + say('kg'), ''], entries.slice().sort(function (a, b) { return a.day < b.day ? 1 : -1; }).map(function (entry) {
-            return [entry.day, String(entry.kg), button(say('delete'), function () {
-              if (!window.confirm(say('confirm_delete_weight', { day: entry.day }))) return;
+            return [inFigures(entry.day), String(entry.kg), button(say('delete'), function () {
+              if (!window.confirm(say('confirm_delete_weight', { day: inFigures(entry.day) }))) return;
               entriesOpen = true;
               api('/weight/' + entry.id, { method: 'DELETE', own: true }).then(progress).catch(failed);
             }, 'btn-outline-danger')];
@@ -477,7 +484,7 @@
         // hours alone on the chart: kilometres on the same axis flattened them; every sum is in the table
         main.appendChild(chart(p.weeks.map(function (w) { return [w.week, w.hours]; }), [say('hours')]));
         if (p.weeks.length) main.appendChild(table([say('week'), say('rides'), say('hours'), say('km'), say('climb'), say('kcal')], p.weeks.slice().reverse().map(function (w) {
-          return [w.week, String(w.rides), String(w.hours), String(w.km), String(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
+          return [inFigures(w.week), String(w.rides), String(w.hours), String(w.km), String(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
         })));
         if (C.intervals) main.appendChild(historyButton());
       });

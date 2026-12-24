@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n calendar_tags %}
 {% comment %}The Ratings tab (issue #436): the organizers the participants of their events rated, the best
 first, each with the number of scores behind the average. One a row on every width: a phone reads it as a
 list.{% endcomment %}
@@ -37,7 +37,7 @@ list.{% endcomment %}
     <div class="list-group">
       {% for row in own_digests %}
       <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-start flex-wrap gap-2" href="{% url 'ratings:summary' row.competition.pk %}">
-        <span><span class="fw-semibold">{{ row.competition.title }}</span> <span class="small text-nowrap">{{ row.competition.last_day|date:"d.m.Y" }}</span></span>
+        <span><span class="fw-semibold">{{ row.competition.title }}</span> <span class="small text-nowrap">{{ row.competition.last_day|date_range_words }}</span></span>
         <span class="small">{% blocktrans with count=row.reviews %}Reviews: {{ count }}{% endblocktrans %}{% if row.written is None %}, {% trans "No digest yet" %}{% elif row.written < row.reviews %}, {% trans "New reviews since the digest" %}{% endif %}</span>
       </a>
       {% endfor %}

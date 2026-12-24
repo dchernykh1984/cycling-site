@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n calendar_tags %}
 
 {% block title %}{% trans "Moderation" %}{% endblock %}
 
@@ -25,7 +25,7 @@
           <a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a>
         </h2>
         <div class="text-muted small d-flex flex-wrap gap-2">
-          <span>{{ comp.date_start|date:"d.m.Y" }}{% if comp.date_end and comp.date_end != comp.date_start %} — {{ comp.date_end|date:"d.m.Y" }}{% endif %}</span>
+          <span>{{ comp.date_start|date_range_words:comp.date_end }}</span>
           {% if comp.event_type_label %}<span>{{ comp.event_type_label }}</span>{% endif %}
           {% if comp.disciplines_label %}<span>{{ comp.disciplines_label }}</span>{% endif %}
           {% if comp.location %}<span>{{ comp.location.name }}</span>{% endif %}
@@ -114,7 +114,7 @@ admin edits, deletes, comments, or dismisses the report. Only admins+ get this s
           <a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a>
         </h3>
         <div class="text-muted small d-flex flex-wrap gap-2">
-          <span>{{ comp.date_start|date:"d.m.Y" }}{% if comp.date_end and comp.date_end != comp.date_start %} — {{ comp.date_end|date:"d.m.Y" }}{% endif %}</span>
+          <span>{{ comp.date_start|date_range_words:comp.date_end }}</span>
           {% if comp.event_type_label %}<span>{{ comp.event_type_label }}</span>{% endif %}
           {% if comp.location %}<span>{{ comp.location.name }}</span>{% endif %}
         </div>

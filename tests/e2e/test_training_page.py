@@ -13,6 +13,7 @@ from django.utils.translation import gettext
 from playwright.sync_api import Page, expect
 
 from accounts.models import ManagedMember, User
+from calendar_app.views import date_range_words
 from tests.e2e.conftest import inject_session
 from trainer.models import VirtualRide
 from training import workouts
@@ -276,7 +277,7 @@ def test_a_mistaken_weight_entry_is_deleted_on_progress(page: Page, live_server,
 
     page.once("dialog", not_after_all)
     mistaken.get_by_role("button", name="Delete").click()  # asked first, as a workout's delete is (review)
-    assert asked == [f"Delete the weight entry of {today + datetime.timedelta(days=1)}?"], asked
+    assert asked == [f"Delete the weight entry of {today + datetime.timedelta(days=1):%d.%m.%Y}?"], asked
     assert WeightEntry.objects.filter(user=member).count() == 2  # not that one after all
     page.once("dialog", lambda dialog: dialog.accept())
     mistaken.get_by_role("button", name="Delete").click()
@@ -284,6 +285,25 @@ def test_a_mistaken_weight_entry_is_deleted_on_progress(page: Page, live_server,
     expect(page.get_by_role("row").filter(has_text="68.5").first).to_be_visible()  # the list still open
     assert [float(e.kg) for e in WeightEntry.objects.filter(user=member)] == [68.5]
     _nothing_off_the_edge(page)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("language", ["ru", "kk", "en"])
+def test_a_day_of_the_plan_is_in_words_and_a_measured_one_in_figures(page: Page, live_server, member, language: str):
+    from training.models import WeightEntry
+
+    day = datetime.date(2030, 12, 5)
+    power = [{"kind": "power", "min": 30, "w": 150}]
+    Workout.objects.create(owner=member, author=member, name="Spin", date=day, steps=power)
+    weighed = timezone.localdate() - datetime.timedelta(days=9)
+    WeightEntry.objects.create(user=member, day=weighed, kg=70)
+    _open(page, live_server, member)
+    page.goto(f"{live_server.url}/{language}/training/")
+    with translation.override(language):
+        expect(page.locator(".list-group-item")).to_contain_text(date_range_words(day))
+    page.goto(f"{live_server.url}/{language}/training/progress/")
+    expect(page.locator("#training-main")).to_contain_text(f"{weighed:%d.%m.%Y}")
+    expect(page.locator("#training-main")).not_to_contain_text(weighed.isoformat())
 
 
 @pytest.mark.django_db(transaction=True)
