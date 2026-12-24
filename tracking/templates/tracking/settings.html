@@ -182,7 +182,7 @@
       <fieldset class="mb-3">
         <legend class="form-label fs-6 mb-1">{% trans "Groups it serves (none: every group)" %}</legend>
         {% for category in categories %}
-        <label class="tracking-check" for="gate-category-{{ category.pk }}"><input class="form-check-input" type="checkbox" name="categories" value="{{ category.pk }}" id="gate-category-{{ category.pk }}"><span>{{ category.name }}</span></label>
+        <label class="tracking-check" for="gate-category-{{ category.pk }}"><input class="form-check-input" type="checkbox" name="categories" value="{{ category.pk }}" id="gate-category-{{ category.pk }}"><span class="min-w-0">{{ category.name }}</span></label>
         {% endfor %}
       </fieldset>
       {% endif %}
