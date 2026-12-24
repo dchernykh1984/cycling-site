@@ -1723,10 +1723,11 @@ def test_a_ramp_begins_at_its_bridge_s_corners_clear_of_the_route_s_road(page: P
 @pytest.mark.django_db(transaction=True)
 def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_server):
     # taken down 4.5 m under the bridge as a city's river is, a gorge's ran under the land kept for the road beside it:
-    # the Cosmostation's and the Medeu road's bridges stood with their parapets in a meadow (audit, 2026-12-24). From
-    # the road's edge to 40 m out no land lies over the water, but where it is left out and for a step at a channel's
-    # end. (The Cosmostation's at 19437 m is another matter: a stream down a slope of 1 in 3, its water drawn as low as
-    # the lowest land by its edges.)
+    # the Cosmostation's and the Medeu road's bridges stood with their parapets in a meadow (audit, 2026-12-24). Of the
+    # 45 m of the river on either side of a bridge, out to 40 m from the road, its water shows but for a step at its
+    # channel's ends. Asked of the bridge's own points: of a road ridden there and back the nearest pass may be the way
+    # back's, on no bridge by the map, and two stood in their meadow still (review). (The Cosmostation's at 19437 m is
+    # another matter: a stream down a slope of 1 in 3, its water drawn as low as the lowest land by its edges.)
     faults = _faults(
         page,
         live_server,
@@ -1736,22 +1737,24 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
         const g = land.geometry; g.computeBoundingBox();
         const { min, max } = g.boundingBox, p = g.parameters;
         const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
-        const wet = surfaceOf(water.geometry.attributes.position.array, water.geometry.index.array), hid = new Map();
-        for (const { pts } of water.userData.streams) {
-          const near = pts.map(q => routeNearest(T, q.x, q.z));
-          const spans = bridgeSpans(T).filter(([a, b]) => near.some(n => n.d < W / 2 + 2 && n.s >= a && n.s <= b));
-          if (spans.length) out.push('seen:' + r.id);
-          pts.forEach((q, i) => {
-            const n = near[i], span = spans.find(([a, b]) => n.s > a - 40 && n.s < b + 40);
-            if (!span || n.d < W / 2 + 2 || n.d > 40 || overHole(T, q.x, q.z)) return;
-            const over = ground(q.x, q.z) - wet(q.x, q.z), at = Math.round((span[0] + span[1]) / 2);
-            if (over > .5) hid.set(at, [...(hid.get(at) || []), over]);
-          });
+        const wet = surfaceOf(water.geometry.attributes.position.array, water.geometry.index.array);
+        const rivers = r.water.filter(w => w.pts).map(w => along(w.pts.map(q => xzOf(T, q)), 1));
+        for (const [a, b] of bridgeSpans(T)) {
+          const at = Math.round((a + b) / 2), deck = [];
+          for (let s = a; s <= b; s += 1) deck.push(sampleAt(T, s, {}));
+          for (const river of rivers) {
+            const gap = q => Math.min(...deck.map(o => Math.hypot(o.x - q.x, o.z - q.z)));
+            const mid = river.findIndex(q => Math.hypot(q.x - deck[0].x, q.z - deck[0].z) < 200 && gap(q) < 1);
+            if (mid < 0) continue;
+            out.push('seen:' + r.id);
+            const hid = river.slice(Math.max(0, mid - 45), mid + 46).filter(q => {
+              const d = routeGap(T, q.x, q.z), top = wet(q.x, q.z);
+              return d > W / 2 + 2 && d < 40 && (top == null || !overHole(T, q.x, q.z) && ground(q.x, q.z) - top > .02);
+            }).length;
+            if (hid > 30 && !(r.id === 'kosmostantsiya' && at === 19437))
+              out.push(r.id + ': ' + hid + ' m of the river under the land, bridge at ' + at + ' m');
+          }
         }
-        hid.forEach((over, at) => {
-          if (over.length > 2 && !(r.id === 'kosmostantsiya' && at === 19437))
-            out.push(r.id + ': ' + Math.max(...over).toFixed(1) + ' m of land over the river, bridge at ' + at + ' m');
-        });
         """,
     )
     assert not faults, faults
