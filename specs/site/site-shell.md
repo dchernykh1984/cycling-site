@@ -196,8 +196,10 @@ stick sends it the request of the Bicycle Power profile while it listens on, aga
 it and after 10 s without an answer, 30 s in all. A meter silent while it measures is not taken for a lost one; the
 stick pulled out or the meter disconnected ends the wait; a stick that would not send the request is said apart from a
 meter that did not answer, in the stick's own code -- the stick sends it as the meter next speaks, so of one that says
-nothing meanwhile the stick is not blamed. Seen with a stick made up for the tests alone: no real meter has
-answered it yet (`tests/e2e/test_virtual_ride_ant.py`).
+nothing meanwhile the stick is not blamed. A calibration asked of the meter elsewhere -- by a bike computer, by its own
+pedals -- is on its card as well, with its number and time: a meter tells every display near how it went, over and over
+for some seconds, and those are one calibration (the maintainer, 2026-12-24). Seen with a stick made up for the tests
+alone: no real meter has answered it yet (`tests/e2e/test_virtual_ride_ant.py`).
 
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, listened to, nothing
 sent to them but a power meter's calibration; a smart trainer is driven over Bluetooth alone -- come through a USB ANT+

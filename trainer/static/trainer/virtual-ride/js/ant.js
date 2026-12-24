@@ -19,6 +19,8 @@ const ANT_COUNT_SPAN = 65536; // where an ANT+ sensor's 16-bit counts of turns s
 // two answers. ANT_ZERO_AGAIN_MS: how long a meter that heard the request may say nothing before it is asked again, and
 // how long the stick may wait for the meter to speak, to send it the request
 const ANT_ZERO_PAGE = 0x01, ANT_ZERO_ASK = 0xAA, ANT_ZERO_DONE = 0xAC, ANT_ZERO_FAILED = 0xAF, ANT_ZERO_AGAIN_MS = 10000;
+// how the zero went: the offset the meter found, a signed 16-bit value; a 0 names none, as over Bluetooth
+const antZero = b => b[1] === ANT_ZERO_DONE ? { offset: (antWord(b, 6) << 16 >> 16) || null } : { why: 'failed' };
 // The stick's message to one sensor, the sensor's id in it, on channel 1: in the scan channel 0 only listens. How it
 // went comes as the channel's event, not as an answer to the command: heard by the sensor, or not
 const ANT_TELL = 0x5E, ANT_TELL_CHANNEL = 1, ANT_EVENT = 1, ANT_HEARD = 5, ANT_UNHEARD = 6;
@@ -130,10 +132,19 @@ class AntDev extends BLEDev {
   // the standard power-only page (0x10), which every power meter sends: the power, and the cadence where it counts one
   // (0xFF where it does not); its calibration page, how a zero asked for went; its other pages carry torque
   powerFrom(b, now) {
-    if (b[0] === ANT_ZERO_PAGE && this.zeroSaid && (b[1] === ANT_ZERO_DONE || b[1] === ANT_ZERO_FAILED)) this.zeroSaid(b);
+    if (b[0] === ANT_ZERO_PAGE && (b[1] === ANT_ZERO_DONE || b[1] === ANT_ZERO_FAILED)) this.zeroHeard(b, now);
     if (b[0] !== 0x10) return;
     this.powerV = antWord(b, 6); this.at.p = now;
     if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = b[3]; this.at.c = now; }
+  }
+  // The meter's word of a zero: the one asked for here, or one asked of it by a bike computer or by its own pedals, which
+  // every display near hears -- on the meter's card too (the maintainer, 2026-12-24). A meter says it over and over for
+  // some seconds, few of them heard: the same word within ANT_ZERO_AGAIN_MS of the last is that one still
+  zeroHeard(b, now) {
+    const word = b[1] + ':' + antWord(b, 6), again = this.zeroWord && this.zeroWord.word === word && now - this.zeroWord.at < ANT_ZERO_AGAIN_MS;
+    this.zeroWord = { word, at: now };
+    if (this.zeroEnds) this.zeroSaid(b);
+    else if (!again && Sensors.devs.includes(this)) Calib.keep(this, antZero(b));
   }
   // A shifter's page 1, as the maintainer's ER9 sends it (captured 2026-12-11) and the ANT+ Shifting profile gives it to
   // Garmin's Connect IQ: byte 3 the gear it is in -- the front's index in its top three bits (7 unknown), the rear's in
@@ -174,8 +185,7 @@ class AntDev extends BLEDev {
     }
     clearTimeout(timer); this.zeroEnds = null;
     if (!said) return said === null ? { why: 'gone' } : refused ? { why: 'refused', msg: errWords(refused) } : { why: 'silent' };
-    // the offset it found, a signed 16-bit value; a 0 names none, as over Bluetooth
-    return said[1] === ANT_ZERO_DONE ? { offset: (antWord(said, 6) << 16 >> 16) || null } : { why: 'failed' };
+    return antZero(said);
   }
   // disconnected by the member: the stick let go once nothing needs it, after the list has let the sensor go
   disconnect() { this.manual = true; if (this.zeroEnds) this.zeroEnds(); queueMicrotask(() => Ant.release()); }
