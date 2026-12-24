@@ -120,6 +120,10 @@ function placeHUD(R, grade, tail) {
   if (hs.textContent !== named) hs.textContent = named;
   hs.classList.toggle('hidden', !named);
 }
+// the ride's time, its word left out from the first hour on: "1:00:00" says it itself, and the two did not fit their
+// cell in any language -- "t..." stood after the figure (audit, 2026-12-24)
+const HOUR_S = 3600;
+function timeSaid(s) { const b = $('#vTime'); b.textContent = s != null ? fmtTime(s) : '—'; b.nextElementSibling.hidden = s >= HOUR_S; }
 // The HUD of the rider watched (js/watch.js; specs/715-watching-riders), as their own HUD shows it as far as the site
 // sends it: their speed, power, cadence and place on the road, and to a member who may watch them their HUD's own --
 // its time and climbing, the pulse and its zone where the pulse goes (live.figures_for), the gear ridden, the lock, the
@@ -135,7 +139,7 @@ function watchedHUD(inp) {
   $('#vDist').textContent = fmt1((shared && once ? Math.min(from, span) : from) / 1000);
   $('#uDist').textContent = !shared ? t('u.km') : once ? t('hud.ofKm', { total: fmt1(span / 1000) }) : t('hud.lapKm', { lap: Math.floor(from / span) + 1 });
   $('#vGain').textContent = h.gain_m != null ? Math.round(h.gain_m) : '—';
-  $('#vTime').textContent = h.ride_s != null ? fmtTime(h.ride_s) : '—';
+  timeSaid(h.ride_s);
   const going = !!h.plan && !h.plan.over; // a workout under way: its share ridden, its step's figures
   const prog = going ? h.plan.progress : shared ? (once ? from / span : (from % span) / span) : lapAt / T.L;
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
@@ -244,7 +248,7 @@ function updateHUD(inp, grade) {
   if (once) { $('#vDist').textContent = fmt1(done / 1000); $('#uDist').textContent = t('hud.ofKm', { total: fmt1(span / 1000) }); }
   else { $('#vDist').textContent = fmt1(st.dist / 1000); $('#uDist').textContent = t('hud.lapKm', { lap: me.lap + 1 }); }
   $('#vGain').textContent = Math.round(st.gain || 0);
-  $('#vTime').textContent = fmtTime(raceT);
+  timeSaid(raceT);
   const prog = rideMode === 'plan' && Work.active ? Work.progress() : once ? done / span : (st.dist % span) / span;
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
   // each reading on a plate of its own: the power large, the cadence and the heart rate beside it -- now, or their mean

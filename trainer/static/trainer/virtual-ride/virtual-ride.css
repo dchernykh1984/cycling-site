@@ -434,7 +434,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* ---------- HUD: the ride in one row on top, a big power figure, the step target, the plan on the left ---------- */
 /* centred between the plan's list on the left (12 + 236 px) and the map card on the right, with room on both sides */
 #hudTop{top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(580px,calc(100% - 520px));min-width:300px}
-.tbar{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;padding:9px 12px 13px;overflow:hidden;border-radius:14px}
+/* each cell as wide as its longest figure and words want: four alike cut "1512 m climbed" beside room to spare (audit, 2026-12-24) */
+.tbar{position:relative;display:grid;grid-template-columns:minmax(0,116fr) minmax(0,139fr) minmax(0,163fr) minmax(0,130fr);width:100%;padding:9px 12px 13px;overflow:hidden;border-radius:14px}
 .tbar .m{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:0;white-space:nowrap}
 .tbar b{font-family:var(--display);font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
 .tbar span{font-size:11.5px;color:var(--hud-dim);overflow:hidden;text-overflow:ellipsis}
@@ -621,8 +622,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* hints read as a coach's line: large, centred, over the road */
 #toast{white-space:pre-line;overflow-wrap:anywhere;left:50%;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);max-width:min(760px,82%);width:max-content;padding:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
   font-family:var(--display);font-weight:700;font-size:clamp(17px,2.3vw,28px);line-height:1.25;text-align:center;text-wrap:balance;text-shadow:0 2px 6px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.55);opacity:0;transition:opacity .35s}
-@media (max-width:1100px){ #planList{width:200px} #hudTop{width:min(580px,calc(100% - 448px))} } /* the list is 200 px from here down */
-@media (max-width:1024px) and (min-width:641px) and (orientation:portrait){ .tbar .m{flex-direction:column;align-items:center;gap:2px} .tbar span{max-width:100%} }
+@media (max-width:1100px){ #planList{width:200px} #hudTop{width:min(580px,calc(100% - 448px))} .tbar b{font-size:24px} } /* the list is 200 px from here down */
+@media (max-width:1024px) and (min-width:641px) and (orientation:portrait){ .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} .tbar .m{flex-direction:column;align-items:center;gap:2px} .tbar span{max-width:100%} }
 /* a tablet's column, narrower: the plates' and their rows' smaller sizes -- a name and its value 5 px apart: Linux draws
    "HRM-Pro" wider than a Mac does, and at 820 px it was cut (CI) */
 @media (max-width:1199px){
@@ -633,6 +634,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .tbar b{font-size:20px} .pbox .rv b{font-size:50px} .rbox .rv b{font-size:28px} .target .t2 b{font-size:28px}
   #planList{width:200px}
 }
+/* a small phone on its side: a word under its figure, as held upright -- beside it "of 32.3 km" was cut (audit, 2026-12-24) */
+@media (max-height:520px) and (max-width:800px){ .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} .tbar .m{flex-direction:column;align-items:center;gap:0} .tbar span{max-width:100%} }
 @media (max-height:520px){
   #hudTop{gap:5px;top:calc(env(safe-area-inset-top,0px) + 6px)}
   .tbar{padding:5px 10px 9px} .tbar b{font-size:17px} .tbar span{font-size:10px}
@@ -717,7 +720,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* ---------- a phone held upright: one column on top, the map and the controls at the bottom ---------- */
 @media (max-width:640px) and (orientation:portrait){
   #hudTop{top:calc(env(safe-area-inset-top,0px) + 8px);width:calc(100% - 16px);min-width:0;gap:6px}
-  .tbar{padding:7px 4px 11px}
+  .tbar{padding:7px 4px 11px;grid-template-columns:repeat(4,minmax(0,1fr))}
   .tbar .m{flex-direction:column;align-items:center;gap:2px}
   .tbar b{font-size:19px}
   .tbar span{font-size:10px;max-width:100%}
