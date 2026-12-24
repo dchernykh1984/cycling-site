@@ -21,5 +21,11 @@ def public(articles):
     return visible(articles, can_manage=False)
 
 
+def for_a_list(articles):
+    """``articles`` without their texts, which a list has no use for: with the pictures written into them, the
+    knowledge base's alone are some 12 MB (the maintainer, 2026-12-24)."""
+    return articles.defer("body")
+
+
 def is_public(article) -> bool:
     return not article.is_hidden and not article.is_deleted and article.published_at <= timezone.now()

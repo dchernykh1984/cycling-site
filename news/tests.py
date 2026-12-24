@@ -360,8 +360,8 @@ class SubmitNewsViewTests(TestCase):
 
         api = self.client.get("/api/v1/news/")
         self.assertEqual(api.status_code, 200)
-        self.assertIn("Community Story", [a["title"]["ru"] for a in api.json()])
-        self.assertTrue(any("Reader-submitted" in a["body"]["ru"] for a in api.json()))
+        [listed] = [a for a in api.json() if a["title"]["ru"] == "Community Story"]
+        self.assertIn("Reader-submitted", self.client.get(f"/api/v1/news/{listed['id']}").json()["body"]["ru"])
 
     def test_approval_fills_the_submitted_locale_columns(self):
         # Approval must populate the submission's own locale columns (not just RU) on the article.

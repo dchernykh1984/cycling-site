@@ -22,7 +22,7 @@ from pydantic import AwareDatetime
 from accounts import roles
 from api.auth import ApiTokenAuth, OptionalApiTokenAuth
 from api.schemas import LocalizedStr, localize_field, refuse_nulls
-from cycling_site.articles import visible
+from cycling_site.articles import for_a_list, visible
 from cycling_site.richtext import MAX_RICH_TEXT_LENGTH
 from cycling_site.storage import NO_ROOM, has_room
 from knowledge.models import DraftSubmission, KnowledgeArticle
@@ -41,11 +41,12 @@ _LOCALE_VALUES = ("ru", "kk", "en")
 # -- Schemas ------------------------------------------------------------------
 
 
-class NewsArticleOut(Schema):
+class NewsListOut(Schema):
+    """A news item in the list: its text is read by its own address."""
+
     id: int
     title: LocalizedStr
     intro: LocalizedStr
-    body: LocalizedStr
     slug: str
     published_at: datetime
     is_hidden: bool
@@ -63,6 +64,10 @@ class NewsArticleOut(Schema):
     @staticmethod
     def resolve_intro(obj: NewsArticle) -> LocalizedStr:
         return localize_field(obj, "intro")
+
+
+class NewsArticleOut(NewsListOut):
+    body: LocalizedStr
 
     @staticmethod
     def resolve_body(obj: NewsArticle) -> LocalizedStr:
@@ -86,16 +91,21 @@ class NewsArticlePatchIn(Schema):
     published_at: AwareDatetime | None = None
 
 
-class KnowledgeArticleOut(Schema):
+class KnowledgeListOut(Schema):
+    """An article in the list: its text is read by its own address."""
+
     id: int
     title: str
     slug: str
     locale: str
     category: str
-    body: str  # already-sanitized HTML
     published_at: datetime
     is_hidden: bool
     published_by_id: int | None
+
+
+class KnowledgeArticleOut(KnowledgeListOut):
+    body: str  # already-sanitized HTML
 
 
 class KnowledgeArticleIn(Schema):
@@ -361,10 +371,12 @@ def _apply_news_localized(article: NewsArticle, field: str, value: LocalizedStr)
 # -- News endpoints -----------------------------------------------------------
 
 
-@news_router.get("/", response=list[NewsArticleOut], auth=optional_auth, summary="List news articles")
+@news_router.get("/", response=list[NewsListOut], auth=optional_auth, summary="List news articles, without their texts")
 def list_news(request):
+    """The text of one is read by `GET /news/{pk}`."""
     user = request.auth
-    return list(visible(NewsArticle.objects, can_manage=roles.at_least(user, roles.MANAGE_NEWS), reader=user))
+    articles = visible(NewsArticle.objects, can_manage=roles.at_least(user, roles.MANAGE_NEWS), reader=user)
+    return list(for_a_list(articles))
 
 
 @news_router.get("/{pk}", response=NewsArticleOut, auth=optional_auth, summary="Get news article")
@@ -478,10 +490,14 @@ def delete_news_hero_image(request, pk: int):
 # -- Knowledge: public read serves the published KnowledgeArticle -------------
 
 
-@knowledge_router.get("/", response=list[KnowledgeArticleOut], auth=optional_auth, summary="List knowledge articles")
+@knowledge_router.get(
+    "/", response=list[KnowledgeListOut], auth=optional_auth, summary="List knowledge articles, without their texts"
+)
 def list_knowledge_articles(request):
+    """The text of one is read by `GET /knowledge/{article_id}`."""
     user = request.auth
-    return list(visible(KnowledgeArticle.objects, can_manage=roles.at_least(user, roles.MANAGE_KNOWLEDGE)))
+    articles = visible(KnowledgeArticle.objects, can_manage=roles.at_least(user, roles.MANAGE_KNOWLEDGE))
+    return list(for_a_list(articles))
 
 
 # Draft submissions: authoring for participants/organizers. Registered before the
