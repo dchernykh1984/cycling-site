@@ -64,6 +64,7 @@ def settings_page(request, pk: int):
         form = TrackingSettingsForm(instance=tracking)
     gates = Gate.objects.filter(tracking__competition=competition).prefetch_related("categories")
     riders = _watch_rows(tracking)
+    entered, no_phone = watch.without_phone(tracking) if tracking.pk and tracking.enabled else (0, [])
     categories = RegistrationCategory.objects.filter(competition=competition).order_by("pk")
     return render(
         request,
@@ -83,6 +84,9 @@ def settings_page(request, pk: int):
             "gate_kinds": GateKind.choices,
             "link": link_of(request, tracking) if tracking.pk else "",
             "watch": riders,
+            "entered": entered,
+            "with_phone": entered - len(no_phone),
+            "no_phone": no_phone,
             "without_bib": sum(rider["registration"] is not None and not rider["bib"] for rider in riders),
             "calls": _calls_with_links(tracking),
             "entries": CompetitionRegistration.objects.filter(

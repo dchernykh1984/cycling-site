@@ -8940,3 +8940,16 @@ msgstr "Мәре үшін 0, бақылау пункттері үшін 1, 2 ж�
 #: tracking/templates/tracking/settings.html
 msgid "Revoke phone %(phone)s of %(name)s? It sends nothing more until it is linked again."
 msgstr "%(phone)s телефонын (%(name)s) қайтарып аласыз ба? Ол қайта байланыстырылғанша ештеңе жібермейді."
+
+#: tracking/templates/tracking/settings.html
+msgid "Riders' phones"
+msgstr "Қатысушылардың телефондары"
+
+#, python-format
+#: tracking/templates/tracking/settings.html
+msgid "With a phone: %(with_phone)s of %(entered)s entries"
+msgstr "Телефонмен: %(entered)s өтінімнің %(with_phone)s-і"
+
+#: tracking/templates/tracking/settings.html
+msgid "Without a phone"
+msgstr "Телефонсыз"

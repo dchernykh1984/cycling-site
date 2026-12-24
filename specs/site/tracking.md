@@ -266,7 +266,9 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    2026-12-24);
    a rider is hidden from readers and shown again (`POST`/`DELETE .../tracking/tracks/{registration}/hide`) and a
    rider's phone key taken back (`DELETE .../tracking/keys/{key}`), the page asking first with the phone's letters
-   and the rider's name (the maintainer, 2026-12-24): the letters are those the cabinet and the app show.
+   and the rider's name (the maintainer, 2026-12-24): the letters are those the cabinet and the app show. The page
+   says how many of the event's entries have a phone -- linked now, or that has sent -- and names the rest (the same day); through the API they are the participants
+   `GET .../tracking/riders` gives no phone for.
 
 ### Story 6 -- A rider calls for help (P2)
 
