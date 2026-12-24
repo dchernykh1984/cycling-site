@@ -1785,6 +1785,52 @@ def test_a_channel_s_wall_stays_under_the_route_s_road(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_bridge_s_sides_stand_once_and_the_land_is_left_out_no_further_than_by_its_channel(page: Page, live_server):
+    # the channels under the bridges drew the sides of seven once more on the way back, some centimetres higher, a dark
+    # line along their top, and at a channel's bends the land was left out up to 3.3 m past its wall (audit, 2026-12-24)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const lines = (T.channels || []).map(c => [c.pts, c.half]);
+        (T.underCuts || []).forEach(c => lines.push([c.deep, c.u.w / 2]));
+        if (!lines.length) return;
+        out.push('seen:' + r.id);
+        // the tops of the sides: a flat quad 35 cm wide, as wallOf lays it
+        const g = kids.find(m => m.name === 'structures').geometry, p = g.attributes.position, I = g.index.array;
+        const tops = [];
+        const at = i => new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i));
+        for (let t = 0; t < I.length; t += 3) {
+          const v = I[t];
+          if (I[t + 1] !== v + 2 || I[t + 2] !== v + 1 || Math.abs(at(v).distanceTo(at(v + 3)) - .35) > .01) continue;
+          const a = at(v).lerp(at(v + 3), .5), b = at(v + 1).lerp(at(v + 2), .5);
+          tops.push({ a, b, m: a.clone().lerp(b, .5) });
+        }
+        const twice = new Set();
+        for (const { m } of tops) for (const { a, b, m: n } of tops) {
+          const dy = Math.abs(m.y - n.y);
+          if (dy < .01 || m.distanceTo(n) > 3 || segDist(m.x, m.z, a.x, a.z, b.x, b.z) > .15) continue;
+          twice.add(Math.round(routeNearest(T, m.x, m.z).s));
+        }
+        if (twice.size) out.push(r.id + ': sides twice at ' + [...twice].slice(0, 5).join(', ') + ' m');
+        const past = (x, z) => Math.min(...lines.map(([q, half]) => {
+          let d = 1e9;
+          for (let i = 0; i + 1 < q.length; i++) d = Math.min(d, segDist(x, z, q[i].x, q[i].z, q[i + 1].x, q[i + 1].z));
+          return d - half;
+        }));
+        let far = 0;
+        holesOf(T, W).filter(b => b[2] === 'channel' || b[2] === 'under').forEach(([a, b]) => {
+          for (let u = -b.x; u <= b.x; u += .5) for (let q = -b.y; q <= b.y; q += .5) {
+            far = Math.max(far, past(a.x + a.z * u - a.w * q, a.y + a.w * u + a.z * q));
+          }
+        });
+        if (far > 2.5) out.push(r.id + ': the land left out ' + far.toFixed(1) + ' m past a wall');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_woods_by_the_road_take_their_trees_first(page: Page, live_server):
     # thinned evenly with woods kilometres off, the Cosmostation's woods kept 3223 of their 23250 trees within 150 m of
     # its road: a forest beside it stood in scattered trees (the maintainer, 2026-12-02). Those by the road come first
