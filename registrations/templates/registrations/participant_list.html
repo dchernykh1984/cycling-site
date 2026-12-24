@@ -39,7 +39,7 @@
 <div class="row mb-3 g-2">
   {% for stat in category_stats %}
   <div class="col-auto">
-    <a href="#cat-{{ stat.category.pk }}" class="badge text-decoration-none {% if stat.limit_reached %}bg-danger{% else %}bg-light text-dark border{% endif %}">
+    <a{% if stat.listed %} href="#cat-{{ stat.category.pk }}"{% endif %} class="badge text-decoration-none {% if stat.limit_reached %}bg-danger{% else %}bg-light text-dark border{% endif %}">
       {{ stat.category.name }}: {{ stat.count }}{% if stat.category.max_participants %}/{{ stat.category.max_participants }}{% endif %}
     </a>
   </div>

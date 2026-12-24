@@ -8,7 +8,7 @@ from django.utils import translation
 
 from accounts.models import User
 from calendar_app.models import Competition
-from registrations.tests import make_open_competition, make_registration, make_user
+from registrations.tests import make_category, make_open_competition, make_registration, make_user
 
 BORN = datetime.date(1990, 1, 1)
 RIDER = {"first_name": "Ann", "last_name": "Bell", "gender": "M"}
@@ -145,3 +145,14 @@ class RelayEntryTests(EntryPageTests):
             self.assertFalse(one_rider & set(self._page(self.entry, by).context["form"].fields))
         self.assertEqual(self._save(self.entry, self.rider, gender="F", team_name="Tulpar").status_code, 302)
         self.assertEqual((self.entry.gender, self._stored()), ("F", self.STORED))
+
+
+class CategoryBadgeTests(EntryPageTests):
+    def test_the_badge_of_a_category_with_nobody_in_it_leads_nowhere(self):
+        event = self._event()
+        taken, empty = make_category(event, "Taken"), make_category(event, "Empty")
+        make_registration(event, category=taken)
+        self.client.force_login(self.organizer)
+        page = self.client.get(reverse("registrations:participant_list", args=[event.pk]))
+        self.assertContains(page, f'href="#cat-{taken.pk}"')
+        self.assertNotContains(page, f'href="#cat-{empty.pk}"')
