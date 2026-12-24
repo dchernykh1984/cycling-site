@@ -4,6 +4,7 @@ review keeps -- nothing of its author -- and that rating or refusing is the one 
 import datetime
 from http import HTTPStatus
 
+from django.contrib.messages import get_messages
 from django.core.cache import cache
 from django.db import connection
 from django.test import TestCase, override_settings
@@ -218,7 +219,19 @@ class ReviewTests(TestCase):
         self.assertEqual(rules.reviewable(self.rider), [])
         self.client.post(_url("ratings:review", pk=self.event.pk), {"overall": "5"})
         self.assertFalse(Review.objects.exists())
-        self.assertEqual(self.client.get(_url("ratings:review", pk=self.event.pk)).status_code, HTTPStatus.NOT_FOUND)
+
+    def test_a_page_opened_again_after_the_answer_says_so_on_the_event_s_page(self):
+        """By Back, or in a tab kept open: a bare 404 read as a broken site (218)."""
+        page = _url("ratings:review", pk=self.event.pk)
+        self.client.force_login(self.organizer)
+        self.assertEqual(self.client.get(page).status_code, HTTPStatus.NOT_FOUND)
+        self.client.force_login(self.rider)
+        self.client.post(page, {"overall": "4"})
+        for again in (self.client.get(page), self.client.post(page, {"overall": "9"})):
+            self.assertRedirects(again, self.event.get_absolute_url(), fetch_redirect_response=False)
+            told = [str(message) for message in get_messages(again.wsgi_request)]
+            self.assertEqual(told[-1], "You have already answered: an event is rated once.")
+        self.assertEqual(Review.objects.get().answers, {"overall": 4})
 
     def test_the_score_is_required_from_one_to_five_and_the_comment_may_be_left_out(self):
         self.client.force_login(self.rider)

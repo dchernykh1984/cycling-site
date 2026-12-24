@@ -22,7 +22,7 @@ from calendar_app.views import _user_filter_default_params
 from calendar_app.visibility import can_manage_or_own, listed_for
 from locations.models import deepest_chosen
 from ratings import digest, form, participants, rules, scores
-from ratings.models import AgeGroup
+from ratings.models import AgeGroup, ReviewMark
 
 
 def _back(request, competition) -> str:
@@ -36,9 +36,16 @@ def _back(request, competition) -> str:
 
 class ReviewView(LoginRequiredMixin, View):
     """A participant's review of an event they took part in, or their refusal to give one: either is
-    the answer, once. A member who may not review it, or answered already, finds no page."""
+    the answer, once. One who answered already is told so on the event's page; a member who may not review it
+    finds no page."""
 
     template_name = "ratings/review.html"
+
+    def _no_page(self, request, competition):
+        if not ReviewMark.objects.filter(user=request.user, competition=competition).exists():
+            raise Http404
+        messages.info(request, gettext("You have already answered: an event is rated once."))
+        return redirect(_back(request, competition))
 
     def _page(self, request, competition, raw=None, errors=None):
         raw = raw or {}
@@ -64,7 +71,7 @@ class ReviewView(LoginRequiredMixin, View):
     def get(self, request, pk):
         competition = get_object_or_404(Competition, pk=pk)
         if not rules.reviewable(request.user, competition):
-            raise Http404
+            return self._no_page(request, competition)
         return self._page(request, competition)
 
     def post(self, request, pk):
@@ -77,7 +84,7 @@ class ReviewView(LoginRequiredMixin, View):
         answers, errors = form.clean(request.POST)
         if errors:
             if not rules.reviewable(request.user, competition):
-                raise Http404
+                return self._no_page(request, competition)
             return self._page(request, competition, request.POST, errors)
         if rules.answer(request.user, competition, answers):
             messages.success(request, gettext("Thank you! Nobody will know the review is yours."))
