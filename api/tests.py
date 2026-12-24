@@ -2696,6 +2696,12 @@ class ParticipantsAPITest(TestCase, ApiTestMixin):
         CompetitionRegistration.objects.filter(pk=entry.pk).update(participant_names=f"{'A' * 3100}<BR>Kim #2")
         row = self.get(address).json()["participants"][0]
         self.assertEqual(row["participant_names"], f"{'A' * 100}<BR>Kim 2")
+        # counted as typed, not as stored: a hundred letters are whole, a longer name ends with a whole letter
+        CompetitionRegistration.objects.filter(pk=entry.pk).update(
+            participant_names=f"{'A' * 98}&amp;B<BR>{'A' * 99}&amp;B"
+        )
+        row = self.get(address).json()["participants"][0]
+        self.assertEqual(row["participant_names"], f"{'A' * 98}&amp;B<BR>{'A' * 99}&amp;")
 
     def test_invalid_token_returns_401(self):
         resp = self.get("/api/v1/participants/?competition_token=not-a-valid-uuid")
