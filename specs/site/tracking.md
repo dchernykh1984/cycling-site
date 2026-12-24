@@ -93,7 +93,7 @@ rider's track file.
 4. **Given** a key, **Then** it works until a week after its event's last day and margin, worked out from the
    event's dates each time it is used, so a postponed event keeps its keys; until its member takes it back -- from the
    phone (`DELETE /api/v1/tracker/keys/current`), the cabinet's "Tracker phones" or `DELETE
-   /api/v1/tracking/keys/{id}` --; or until its entry is deleted. The cabinet and `GET /api/v1/tracking/keys` list
+   /api/v1/tracking/keys/{id}` --; until the member resets a forgotten password; or until its entry is deleted. The cabinet and `GET /api/v1/tracking/keys` list
    only the keys that still send, each phone by the first letters of its id.
 5. **Given** the site's settings `TRACKER_APP_PACKAGE` and `TRACKER_APP_CERT_SHA256`, **Then**
    `/.well-known/assetlinks.json` names the app, so the tracker's links open it; without them it is 404.

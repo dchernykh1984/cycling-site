@@ -9008,3 +9008,7 @@ msgstr "Что не так: чей результат и каким он дол�
 #: calendar_app/templates/calendar_app/_report.html
 msgid "Send to the moderators"
 msgstr "Отправить модераторам"
+
+#: accounts/signals.py
+msgid "The desktop app, the tracker phones and the API token were disconnected with the old password: connect again those you use."
+msgstr "Вместе со старым паролем отключены приложение для компьютера, телефоны с трекером и токен API: подключите заново то, чем пользуетесь."

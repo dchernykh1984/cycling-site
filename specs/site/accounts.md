@@ -147,7 +147,10 @@ once; confirming the address unlocks everything that writes.
    again confirms nothing; an address another account has confirmed is never taken over, and a guest
    who confirms the new one becomes a participant.
 7. **Given** a member asks for a password reset, **Then** the link mailed to them works for an hour, and the page
-   that says the password is changed has a button to log in (the maintainer, 2026-12-24).
+   that says the password is changed has a button to log in (the maintainer, 2026-12-24). The reset ends what was
+   connected before it, as it ends the browsers' sessions: the API token, the desktop app on every computer, the
+   tracker's phones; the page says so to a member who had any. A phone signed in again gets its key for an entry
+   again, unless it had been taken back by hand. A password changed by a member who knows it leaves them.
    **Given** a password is changed, set or reset, or an address changed or removed, **Then** the member
    is told by mail -- of an address change, at the old address -- with the visitor's address, browser and
    time. A service connected or disconnected is not mailed: the member did it on their own profile (the

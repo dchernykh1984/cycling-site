@@ -178,6 +178,15 @@ def revoke(key: TrackerKey) -> None:
     TrackerKey.objects.filter(pk=key.pk, revoked_at__isnull=True).update(revoked_at=timezone.now())
 
 
+def forget(user) -> bool:
+    """Every phone of the member's let go at once, its keys, its sign-in and the codes on their way; whether there was
+    any. A key taken back by hand keeps its mark: the account gives that phone no new one by itself."""
+    TrackerCode.objects.filter(user=user).delete()
+    phones, _each = TrackerAccount.objects.filter(user=user).delete()
+    keys, _each = TrackerKey.objects.filter(user=user, revoked_at__isnull=True).delete()
+    return bool(phones or keys)
+
+
 # -- The app signed in to the account (the maintainer, 2026-12-20) ----------------------------------------------------
 
 
