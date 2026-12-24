@@ -206,6 +206,32 @@ def test_a_gate_without_a_timing_point_is_named_with_no_dash_after_it(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_arrow_shows_which_way_a_one_way_line_is_passed(page: Page, live_server, organizer, approved_competition):
+    """(audit, 2026-12-24) Laid the wrong way round, a line counted nobody, and only the race showed it."""
+    tracking = EventTracking.objects.create(competition=approved_competition, enabled=True)
+    place = {"tracking": tracking, "a_lat": 43.2, "a_lon": 76.90, "b_lat": 43.2, "b_lon": 76.91}
+    Gate.objects.create(kind=GateKind.LINE_ONE_WAY, point=0, **place)
+    Gate.objects.create(kind=GateKind.LINE_EITHER, point=1, **place)
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
+    arrows = page.locator("#gates-map .gate-way svg")
+    turned = "a => Math.round(new DOMMatrix(getComputedStyle(a).transform).b * 100) / 100"  # the sine: 1 is down
+    expect(arrows).to_have_count(1)  # the line passed either way has none
+    assert arrows.first.evaluate(turned) == 1  # laid from the west to the east, it is passed to the south
+    page.locator("#gate-kind").select_option("line_one_way")
+    the_map = page.locator("#gates-map")
+    the_map.scroll_into_view_if_needed()
+    box = the_map.bounding_box()
+    assert box
+    for x in (box["width"] * 3 / 4, box["width"] / 4):  # from the right to the left: passed upwards
+        page.mouse.click(box["x"] + x, box["y"] + box["height"] * 3 / 4)
+    expect(arrows).to_have_count(2)
+    assert arrows.last.evaluate(turned) == pytest.approx(-1, abs=0.01)
+    done = page.locator("#gate-pick-hint").get_attribute("data-done-way") or ""
+    expect(page.locator("#gate-pick-hint")).to_have_text(done)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_gates_name_on_the_map_is_shown_as_text(page: Page, live_server, organizer, approved_competition):
     """A name an editor typed is text on the gate's map, never markup run in another editor's page."""
     name = '<img src=x onerror="window.__xss=1">'

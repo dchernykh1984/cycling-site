@@ -143,7 +143,8 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
 ### Story 4 -- The site turns tracks into the marks a protocol is made from (P1)
 
 1. **Given** the event's editor, **Then** the settings page's map shows the event's gates and sets one by taps -- a
-   line's two ends, passed from its left to its right, or a circle's centre and radius -- with its timing point (0 the
+   line's two ends, passed from its left to its right -- an arrow across a line passed one way shows it, as it is laid
+   and once it is saved (the maintainer, 2026-12-24) --, or a circle's centre and radius -- with its timing point (0 the
    finish line, n a control point), a line passed either way's point of its way back, its names in three languages,
    the groups it serves (none: every group), its least pause, whether its groups start there and whether it gives
    them their starts with the burst's seconds and share; `GET`/`POST`/`PATCH`/`DELETE

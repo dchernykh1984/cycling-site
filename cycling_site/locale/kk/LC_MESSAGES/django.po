@@ -8849,3 +8849,7 @@ msgstr "Бұл альбомды ажырату керек пе? Оның фот�
 #: protocols/templates/protocols/detail.html
 msgid "These results are no longer on the site."
 msgstr "Бұл нәтижелер сайтта енді жоқ."
+
+#: tracking/templates/tracking/settings.html
+msgid "Its place is set: it is passed the way the arrow points. Tap the map to set it again."
+msgstr "Орны белгіленді: сызықтан көрсеткі бағытымен өтеді. Қайта белгілеу үшін картаны түртіңіз."
