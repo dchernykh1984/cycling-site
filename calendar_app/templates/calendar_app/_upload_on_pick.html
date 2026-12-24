@@ -19,9 +19,10 @@ before. Included inside the form, before _files_together.html, whose checks it r
     return text;
   }
   // in the page's language's own figures: "0,2" in Russian and Kazakh
-  function mb(bytes) {
-    return (bytes / MB).toLocaleString(cfg.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  function figure(amount) {
+    return amount.toLocaleString(cfg.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   }
+  function mb(bytes) { return figure(bytes / MB); }
   // the upload's number, sent with the save in place of the file
   function holder(input) {
     var name = input.name + '__upload', found = form.querySelector('input[type="hidden"][name="' + name + '"]');
@@ -74,10 +75,11 @@ before. Included inside the form, before _files_together.html, whose checks it r
   }
   function uploaded(input, id, name, size) {
     var hidden = holder(input), row = line(input), remove = document.createElement('button');
+    var small = size > 0 && size < MB / 10;  // as calendar_tags.kept_file says it
     hidden.value = id; hidden.dataset.size = size; hidden.dataset.name = name; input.value = '';
     kept(input, false);
     row.classList.remove('text-danger');
-    row.textContent = fill(words.uploaded, { name: name, size: mb(size) }) + ' ';
+    row.textContent = fill(small ? words.uploaded_kb : words.uploaded, { name: name, size: small ? figure(size / 1024) : mb(size) }) + ' ';
     remove.type = 'button'; remove.className = 'btn btn-link btn-sm p-0'; remove.textContent = words.remove;
     remove.addEventListener('click', function () { forget(input); row.textContent = ''; kept(input, true); });
     row.appendChild(remove);

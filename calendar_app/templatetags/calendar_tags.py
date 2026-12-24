@@ -222,6 +222,7 @@ def picked_uploads(context):
             "uploading": _("Uploading: %(name)s"),
             "progress": _("Uploading: %(name)s, %(done)s of %(total)s MB"),
             "uploaded": _("Uploaded: %(name)s, %(size)s MB"),
+            "uploaded_kb": _("Uploaded: %(name)s, %(size)s KB"),
             "remove": _("Remove"),
             "failed": _("The file did not upload. Pick it again."),
             "waiting": _("Wait until the files finish uploading, then save."),
@@ -232,14 +233,17 @@ def picked_uploads(context):
 @register.simple_tag
 def kept_file(field, file) -> dict:
     """A file the event keeps from before, said under its field as a file uploaded on the page is (_kept_file.html):
-    its name linked to it and its size in MB; with the name of what a save sends to take it away, and whether a
-    save sent back with a mistake had it taken away already."""
+    its name linked to it and its size, a ``small`` one's in KB, else in MB; with the name of what a save sends to take
+    it away, and whether a save sent back with a mistake had it taken away already."""
     name = file.name.rsplit("/", 1)[-1]
+    size = files.size(file.name)
+    small = 0 < size < files.MB / 10
     clear = field.field.widget.clear_checkbox_name(field.html_name)
     return {
         "name": name,
         "link": format_html('<a href="{}" target="_blank" rel="noopener">{}</a>', file.url, name),
-        "size": files.size(file.name) / files.MB,
+        "small": small,
+        "size": size / (1024 if small else files.MB),
         "clear": clear,
         "cleared": bool(field.form.is_bound and field.form.data.get(clear)),
     }

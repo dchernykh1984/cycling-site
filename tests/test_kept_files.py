@@ -25,6 +25,17 @@ class KeptEventFileTests(EventFilesTestCase):
         self.assertNotContains(page, gettext("Current file"))
         self.assertEqual(page.content.decode().count(f'name="{CLEAR}"'), 1)  # Django's own box is not drawn
 
+    def test_a_small_file_is_not_said_to_be_zero(self):
+        # "0.0 MB" is what a file lost from the disk would read (audit, 2026-12-24)
+        self.comp.file_regulations.save("small.pdf", ContentFile(b"%PDF-1.4 " + b"0" * 11_262))
+        file = self.comp.file_regulations
+        name = Path(file.name).name
+        said = gettext("Uploaded: %(name)s, %(size)s KB") % {
+            "name": f'<a href="{file.url}" target="_blank" rel="noopener">{name}</a>',
+            "size": "11,0",
+        }
+        self.assertContains(self.client.get(reverse("competition_edit", args=[self.comp.pk])), said)
+
     def test_a_kept_file_removed_leaves_the_event_and_the_disk(self):
         old = Path(self.comp.file_announcement.path)
         self._edit(**{CLEAR: "on"})
