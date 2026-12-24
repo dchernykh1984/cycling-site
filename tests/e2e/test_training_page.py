@@ -359,3 +359,23 @@ def test_a_workout_says_who_changed_it_last_to_the_one_who_did_not(page: Page, l
     page.goto(f"{live_server.url}/en/training/?member={member.pk}")
     expect(row).to_contain_text("Steadier")
     expect(row).not_to_contain_text("Changed:")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
+    """(audit, 2026-12-24) Progress and Records drew an empty frame over a table's head with no rows."""
+    empty = page.locator("#training-main table:not(:has(tbody tr)), #training-main canvas")
+    said = page.get_by_text("Nothing here yet.")
+    _open(page, live_server, member, "progress/")
+    expect(said).to_have_count(4)  # watts per kilogram, threshold, weight, volume; the FTP has words of its own
+    expect(empty).to_have_count(0)
+    for ago in (9, 2):  # an FTP and no weight: watts per kilogram have nothing to draw still
+        FtpValue.objects.create(
+            user=member, day=timezone.localdate() - datetime.timedelta(days=ago), watts=250, kind="estimate"
+        )
+    _open(page, live_server, member, "progress/")
+    expect(said).to_have_count(4)
+    expect(empty).to_have_count(1)  # the FTP's own chart
+    _open(page, live_server, member, "records/")
+    expect(said).to_have_count(3)
+    expect(empty).to_have_count(0)
