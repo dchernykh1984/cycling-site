@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "The form was not sent" %}{% endblock %}
+
+{% comment %}A refusal is no place to ask the reader to set anything up.{% endcomment %}
+{% block setup_hint %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-8 col-lg-6 text-center">
+        <h1 class="display-1 fw-bold text-muted">403</h1>
+        <h2 class="mb-3">{% trans "The form was not sent" %}</h2>
+        <p class="text-muted">{% if no_cookies %}{% trans "Your browser keeps no cookies of this site, and no form goes without them. Allow them, or open the site in another browser, and send the form again." %}{% else %}{% trans "Most likely you have signed in again since this page was opened. Refresh it and send the form again." %}{% endif %}</p>
+        <p class="text-muted mb-4">{% trans "To keep what you typed, go back and copy it first." %}</p>
+        {% if page %}<a href="{{ page }}" class="btn btn-primary">{% trans "Refresh the page" %}</a>
+        {% else %}<a href="{% url 'wagtail_serve' '' %}" class="btn btn-primary">{% trans "Go to home page" %}</a>{% endif %}
+    </div>
+</div>
+{% endblock %}
