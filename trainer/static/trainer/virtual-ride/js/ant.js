@@ -10,6 +10,9 @@ const ANT_ANSWER_MS = 1000; // how long the stick may take to answer a command
 // a sensor not heard this long is out of reach: asleep, off the chest, the stick pulled out
 const ANT_SILENT_MS = 5000;
 const ANT_LONGEST = 40; // bytes in the longest message a stick sends: a longer length is no message's
+// Reads kept waiting on the stick, each answered with one message. With one alone a ride drawn slowly took one message a
+// frame, 15 a second where its sensors sent 32: they queued, and a shift showed seconds late (the maintainer, 2026-12-24)
+const ANT_READS = 16;
 const ANT_REMEMBERED = 8; // sensors remembered for a rider, as their Bluetooth devices are
 const ANT_COUNT_SPAN = 65536; // where an ANT+ sensor's 16-bit counts of turns start again
 // a 16-bit value of a sensor's page, low byte first
@@ -247,7 +250,8 @@ const Ant = {
     await dev.claimInterface(0);
     const eps = dev.configuration.interfaces[0].alternate.endpoints;
     this.epIn = eps.find(e => e.direction === 'in').endpointNumber; this.epOut = eps.find(e => e.direction === 'out').endpointNumber;
-    this.usb = dev; this.buf = new Uint8Array(0); this.read(dev);
+    this.usb = dev; this.buf = new Uint8Array(0);
+    for (let i = 0; i < ANT_READS; i++) this.read(dev); // answered in the order they were asked, as USB does
     await this.command(0x4A, [0x00], 0x6F).catch(() => {}); // a reset, answered by its start-up message; some never answer
     await this.command(0x46, [0x00, ...ANT_NETWORK_KEY]);
     await this.command(0x42, [0x00, 0x00, 0x00]); // channel 0, receiving, on network 0

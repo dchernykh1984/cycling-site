@@ -211,7 +211,9 @@ readings once it is heard, its place in a reading's order by its kind and number
 strap's RR intervals for "Write HRV" from its beats' times: page 4's previous beat, else the beat just before, a beat
 the stick missed leaving none --, remembered with the rider's devices, and with "Connect automatically" on listened for
 as the page starts, or as a stick is plugged in afterwards, through a stick the browser already lets the site open. One
-not heard for 5 s is reconnecting until it is heard again, its last counts let go. A stick pulled out says so, and its
+not heard for 5 s is reconnecting until it is heard again, its last counts let go. A ride drawn slowly reads its sensors
+no later: the page keeps sixteen reads waiting on the stick, each answered with a message, where one alone took a message
+a frame and a shift showed seconds late (the maintainer, 2026-12-24). A stick pulled out says so, and its
 sensors come back as it is plugged in again; a stick that will not open says so with the browser's words under the
 devices, and a stick pulled out while the chooser is open, in it; the stick is let go once no sensor and no chooser
 needs it (`tests/e2e/test_virtual_ride_ant.py`).

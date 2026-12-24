@@ -6,7 +6,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
-from tests.e2e.test_virtual_ride_ant import _POLL, _STICK, _hear, _listening
+from tests.e2e.test_virtual_ride_ant import _POLL, _STICK, _beat, _hear, _listening
 from tests.e2e.test_virtual_ride_cooldown import _CATCH_SAVE, _riding
 
 # the maintainer's LTWOO ER9 as their stick heard it (2026-12-11)
@@ -68,6 +68,26 @@ def test_a_connected_shifter_s_gear_is_ridden_and_said_in_the_devices(page: Page
     # the small ring: the front's own index
     _hear(page, 34, ER9, _gear(0, 3, count=2))
     page.wait_for_function("gearF === 1 && gearR === 4", polling=_POLL)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_shift_is_ridden_within_a_few_frames_of_a_ride_drawn_slowly_however_many_sensors_talk(
+    page: Page, live_server
+):
+    """(the maintainer, 2026-12-24: "the gear comes into the app very late") One read at a time took one message a
+    frame: 15 a second where eight sensors send 32, and a shift waited seconds behind the others."""
+    _connected_shifter(page, live_server, _gear(1, 3))
+    page.wait_for_function("gearR === 4", polling=_POLL)
+    page.evaluate("fakeStick.slow = true")
+    for beat in range(4):  # a second of eight straps around
+        for strap in range(8):
+            _hear(page, 120, 100 + strap, _beat(beat, 1024 * beat, 0, 62))
+    _hear(page, 34, ER9, _gear(1, 6, count=1))
+    # four frames of a ride, a moment for the stick after each
+    page.evaluate("""async () => {
+        for (let i = 0; i < 4; i++) { fakeStick.moment(); await new Promise(done => setTimeout(done, 0)); }
+    }""")
+    assert page.evaluate("[gearR, Ant.heard.size]") == [7, 9]
 
 
 @pytest.mark.django_db(transaction=True)
