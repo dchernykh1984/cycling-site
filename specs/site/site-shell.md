@@ -959,11 +959,12 @@ points as checkpoints -- a free ride, a ride together and a workout time nobody 
 2026-11-30) --, kept for each route: those the ride
 passes alone -- none at the start's or the finish's place, and none past its finish, where nobody is timed (the
 maintainer, 2026-12-24) -- offered again as either changes; a race gathered for the calendar offers those past its
-finish too, its event's categories passing them on every lap but their last. A small arch stands over each, "CHECKPOINT", where the rider is
-told their time from their start -- in a race started together, a race with bots too, their place there, one more than
-the riders already past it -- and in an event's race the crossing goes to its timing as a point after the route's
-turns. A ride or race together finishes every rider at its host's finish and a race times them at its host's checkpoints, the
-route block listing them, and no other, while it is linked. A ride to a finish of its own sets no time on its
+finish too: its event starts with categories of three laps, which pass them on every lap but their last -- one of a
+single lap, as a repeated event may bring or the organizer may set, never passes them. A small arch stands over each,
+"CHECKPOINT", where the rider is told their time from their start -- in a race started together, a race with bots
+too, their place there, one more than the riders already past it -- and in an event's race the crossing goes to its
+timing as a point after the route's turns. A ride or race together finishes every rider at its host's finish and a
+race times them at its host's checkpoints, the route block listing them, and no other, while it is linked. A ride to a finish of its own sets no time on its
 route, and an event's words name the host's finish and checkpoints in each language.
 A route may come back onto road it rode -- out to a turn and back along one road, round a loop of a turn: that
 road is drawn once, each way in its own lane, and a route that ends where it starts finishes on its start's line,
