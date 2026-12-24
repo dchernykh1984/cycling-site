@@ -68,6 +68,13 @@ def test_submit_editor_renders_with_snow_theme(page: Page, live_server, organize
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_screen_reader_is_told_what_the_editor_takes(page: Page, live_server, organizer):
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/submit/")
+    expect(page.get_by_role("textbox", name="Description")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_submit_editor_is_typeable_and_fills_hidden_field(page: Page, live_server, organizer):
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/ru/calendar/submit/")

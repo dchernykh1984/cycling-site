@@ -90,14 +90,14 @@ bounds: none of them sits in a field of its own that could carry the message.{% 
 
 <div class="row g-2 mb-3">
   <div class="col-md-4">
-    <label class="form-label">{% trans "Registration deadline" %}</label>
-    <input type="datetime-local" name="registration_deadline" class="form-control"
+    <label class="form-label" for="registration_deadline">{% trans "Registration deadline" %}</label>
+    <input type="datetime-local" name="registration_deadline" id="registration_deadline" class="form-control"
            value="{{ reg_form.registration_deadline.value|date:'Y-m-d\TH:i'|default:reg_form.registration_deadline.value|default:'' }}">
     <div class="form-text">{% trans "Local time at the event's place." %}</div>
   </div>
   <div class="col-md-4">
-    <label class="form-label">{% trans "Total participant limit" %}</label>
-    <input type="number" name="max_participants" class="form-control" min="1"
+    <label class="form-label" for="max_participants">{% trans "Total participant limit" %}</label>
+    <input type="number" name="max_participants" id="max_participants" class="form-control" min="1"
            value="{{ reg_form.max_participants.value|default:'' }}">
   </div>
 </div>
@@ -145,8 +145,8 @@ bounds: none of them sits in a field of its own that could carry the message.{% 
     </div>
     <div id="relay_max_wrap" style="display:none;">
       <div class="d-flex align-items-center gap-2">
-        <label class="form-label mb-0 small">{% trans "Max members per team" %}</label>
-        <input type="number" name="relay_max_members" class="form-control form-control-sm"
+        <label class="form-label mb-0 small" for="relay_max_members">{% trans "Max members per team" %}</label>
+        <input type="number" name="relay_max_members" id="relay_max_members" class="form-control form-control-sm"
                min="2" style="width:80px;"
                value="{{ reg_form.relay_max_members.value|default:10 }}">
       </div>
@@ -272,8 +272,9 @@ bounds: none of them sits in a field of its own that could carry the message.{% 
       const row = document.createElement('div');
       row.className = 'card mb-2 p-2';
       row.innerHTML = `
-        <div class="row g-2 align-items-center mb-1">
-          <div class="col-md-4"><input type="text" class="form-control form-control-sm" placeholder="{% trans 'Name' %}"
+        <div class="row g-2 align-items-end mb-1">
+          <div class="col-md-4"><label class="form-label small mb-1" for="cat-${idx}-name">{% translate "Name" context "a race category" %}</label>
+            <input type="text" class="form-control form-control-sm" id="cat-${idx}-name"
             value="${esc(cat.name||'')}" onchange="updateCat(${idx},'name',this.value)"></div>
           <div class="col-auto"><div class="form-check form-check-inline mb-0">
             <input class="form-check-input" type="checkbox" id="cat-${idx}-male" ${cat.male!==false?'checked':''} onchange="updateCat(${idx},'male',this.checked)">
@@ -281,22 +282,26 @@ bounds: none of them sits in a field of its own that could carry the message.{% 
             <div class="form-check form-check-inline mb-0">
             <input class="form-check-input" type="checkbox" id="cat-${idx}-female" ${cat.female!==false?'checked':''} onchange="updateCat(${idx},'female',this.checked)">
             <label class="form-check-label small" for="cat-${idx}-female">{% translate "F" context "a category's gender box: women, as one letter" %}<span class="visually-hidden"> {% trans "Female" %}</span></label></div></div>
-          <div class="col-md-2"><input type="${mode==='year'?'number':'date'}" class="form-control form-control-sm"
-            placeholder="${mode==='year'?'{% trans "From year" %}':'{% trans "From date" %}'}"
+          <div class="col-md-2"><label class="form-label small mb-1" for="cat-${idx}-birth_from">${mode==='year'?'{% trans "From year" %}':'{% trans "From date" %}'}</label>
+            <input type="${mode==='year'?'number':'date'}" class="form-control form-control-sm" id="cat-${idx}-birth_from"
             value="${esc(cat.birth_from||'')}" onchange="updateCat(${idx},'birth_from',this.value)"></div>
-          <div class="col-md-2"><input type="${mode==='year'?'number':'date'}" class="form-control form-control-sm"
-            placeholder="${mode==='year'?'{% trans "To year" %}':'{% trans "To date" %}'}"
+          <div class="col-md-2"><label class="form-label small mb-1" for="cat-${idx}-birth_to">${mode==='year'?'{% trans "To year" %}':'{% trans "To date" %}'}</label>
+            <input type="${mode==='year'?'number':'date'}" class="form-control form-control-sm" id="cat-${idx}-birth_to"
             value="${esc(cat.birth_to||'')}" onchange="updateCat(${idx},'birth_to',this.value)"></div>
-          <div class="col-auto"><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeCategory(${idx})">×</button></div>
+          <div class="col-auto"><button type="button" class="btn btn-sm btn-outline-danger" title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}" onclick="removeCategory(${idx})">×</button></div>
         </div>
-        <div class="row g-2 align-items-center">
-          <div class="col-md-2"><input type="number" min="1" class="form-control form-control-sm" placeholder="{% trans 'Laps' %}"
+        <div class="row g-2 align-items-end">
+          <div class="col-md-2"><label class="form-label small mb-1" for="cat-${idx}-laps">{% trans 'Laps' %}</label>
+            <input type="number" min="1" class="form-control form-control-sm" id="cat-${idx}-laps"
             value="${esc(cat.laps||'')}" onchange="updateCat(${idx},'laps',this.value?parseInt(this.value):null)"></div>
-          <div class="col-md-2"><input type="number" min="1" class="form-control form-control-sm" placeholder="{% trans 'Bib from' %}"
+          <div class="col-md-2"><label class="form-label small mb-1" for="cat-${idx}-bib_from">{% trans 'Bib from' %}</label>
+            <input type="number" min="1" class="form-control form-control-sm" id="cat-${idx}-bib_from"
             value="${esc(cat.bib_from||'')}" onchange="updateCat(${idx},'bib_from',this.value?parseInt(this.value):null)"></div>
-          <div class="col-md-2"><input type="number" min="1" class="form-control form-control-sm" placeholder="{% trans 'Bib to' %}"
+          <div class="col-md-2"><label class="form-label small mb-1" for="cat-${idx}-bib_to">{% trans 'Bib to' %}</label>
+            <input type="number" min="1" class="form-control form-control-sm" id="cat-${idx}-bib_to"
             value="${esc(cat.bib_to||'')}" onchange="updateCat(${idx},'bib_to',this.value?parseInt(this.value):null)"></div>
-          <div class="col-md-2"><input type="number" min="1" class="form-control form-control-sm" placeholder="{% trans 'Max participants' %}"
+          <div class="col-md-2"><label class="form-label small mb-1" for="cat-${idx}-max_participants">{% trans 'Max participants' %}</label>
+            <input type="number" min="1" class="form-control form-control-sm" id="cat-${idx}-max_participants"
             value="${esc(cat.max_participants||'')}" onchange="updateCat(${idx},'max_participants',this.value?parseInt(this.value):null)"></div>
         </div>`;
       container.appendChild(row);

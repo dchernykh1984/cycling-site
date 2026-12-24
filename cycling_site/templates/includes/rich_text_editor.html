@@ -112,6 +112,11 @@ html[lang="kk"] .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="4"]::b
     var modules = { toolbar: TOOLBAR };
     if (hasBlotFormatter) modules.blotFormatter = {};
     var quill = new Quill(box, { theme: 'snow', modules: modules });
+    // No <label> can be tied to a box that is not a field: the words over it name it.
+    var label = box.parentElement.querySelector('.form-label');
+    quill.root.setAttribute('role', 'textbox');
+    quill.root.setAttribute('aria-multiline', 'true');
+    if (label) quill.root.setAttribute('aria-label', label.textContent.trim());
     // The hidden field first: after Back, Safari puts back into it what was being written, and it is what is sent.
     var html = (hidden && hidden.value) || (initEl ? JSON.parse(initEl.textContent) : '');
     if (html) quill.clipboard.dangerouslyPasteHTML(html);
