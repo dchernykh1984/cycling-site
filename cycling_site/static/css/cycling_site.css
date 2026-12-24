@@ -1079,7 +1079,7 @@ main .article-body h3 {
 .review-requests .btn, .service-account-missing .btn,
 .rating-review .btn, .rating-summary .btn, .service-accounts .btn, .protocol-sections .btn,
 .tracking-settings .btn, .ride-with-tracker .btn, .tracker-hand-over .btn, .tracker-open .btn,
-.tracker-sign-in .btn, .tracker-phone .btn, .tracking-help-banner .btn, .moderation-waiting .btn {
+.tracker-sign-in .btn, .tracker-phone .btn, .tracking-help-banner .btn, .moderation-waiting .btn, #refused-entry .btn {
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
