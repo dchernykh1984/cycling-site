@@ -338,6 +338,47 @@ def test_while_the_assistant_writes_neither_a_message_nor_a_file_can_be_sent(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_what_is_typed_while_the_assistant_writes_stays_for_the_next_message(
+    page: Page, live_server, admin_user, chat_on, monkeypatch
+):
+    def slow(messages):
+        time.sleep(1.5)
+        return {"reply": "When is it?", "set": {}}
+
+    monkeypatch.setattr("assistant.llm.complete", slow)
+    inject_session(page, live_server, admin_user)
+    page.goto(f"{live_server.url}/en/calendar/submit/")
+    page.click("#assistant-toggle")
+    page.fill("#assistant-text", "A ride")
+    page.click("#assistant-send")
+    expect(page.locator("#assistant-send")).to_be_disabled()
+    page.fill("#assistant-text", "On Saturday at nine")
+    expect(page.locator("#assistant-log")).to_contain_text("When is it?")
+    expect(page.locator("#assistant-send")).to_be_enabled()
+    expect(page.locator("#assistant-text")).to_have_value("On Saturday at nine")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_file_whose_turn_failed_goes_with_the_message_sent_again(
+    page: Page, live_server, admin_user, chat_on, monkeypatch, tmp_path
+):
+    track = tmp_path / "ride.gpx"
+    track.write_text(GPX)
+    asked = _model(monkeypatch, llm.UnavailableError(llm.UnavailableError.BUSY), {"reply": "Got the track.", "set": {}})
+    inject_session(page, live_server, admin_user)
+    page.goto(f"{live_server.url}/en/calendar/submit/")
+    page.click("#assistant-toggle")
+    page.set_input_files("#assistant-file", str(track))
+    log = page.locator("#assistant-log")
+    expect(log.locator(".assistant-error")).to_contain_text("The model did not answer.")
+    expect(page.locator("#assistant-text")).to_have_value("Attached to the form as the route: ride.gpx")
+    page.click("#assistant-send")
+    expect(log).to_contain_text("Got the track.")
+    expect(page.locator("#assistant-text")).to_have_value("")
+    assert "The track starts at 43.250000, 76.950000." in str(asked[-1])
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_refused_form_comes_back_with_its_conversation(page: Page, live_server, admin_user, chat_on, monkeypatch):
     _model(monkeypatch, {"reply": "Which day is it?", "set": {"title": {"ru": "Kofe", "kk": "Kofe", "en": "Coffee"}}})
     inject_session(page, live_server, admin_user)
