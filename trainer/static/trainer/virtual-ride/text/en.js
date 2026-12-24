@@ -464,7 +464,7 @@ const TEXT_EN = {
     "res.hr": "heart rate: average / max",
     "res.dist": "distance",
     "res.freeSub": "{route}, laps: {n}. The ride is saved to your history.",
-    "res.workoutDone": "Workout done",
+    "res.workoutDone": "Workout finished",
     "res.planSub": "Cadence plan, steps: {n}, {t} on “{route}”. In the cadence zone (±5 rpm) {z}% of the time.",
     "res.stepRow": "{g}, target {c} rpm, {t}",
     "res.icuSub": "“{name}” ({from}), steps: {n}, {t} on “{route}”. On target (power within 5%, at least 5 W, or cadence within 5 rpm) {z}% of the time.",
