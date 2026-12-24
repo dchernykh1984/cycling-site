@@ -104,6 +104,12 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
     menu[d] = config.levels[i].menu;
     btn[d] = config.levels[i].btn;
     selected[d] = new Set();
+    // The words over a menu ask, its button answers ("All", "3 selected"): a screen reader hears both.
+    for (var box = btn[d].parentElement, asked = null; box && !asked; box = box.parentElement) asked = box.querySelector(':scope > .form-label');
+    if (asked) {
+      asked.id = asked.id || btn[d].id + '-label';
+      btn[d].setAttribute('aria-labelledby', asked.id + ' ' + btn[d].id);
+    }
     if (config.searchable) {
       // Bootstrap fires dropdown events on the toggle; focus the search box when the menu opens.
       (function (toggle, menuEl) {

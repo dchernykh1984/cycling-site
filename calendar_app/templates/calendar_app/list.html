@@ -63,13 +63,13 @@
   <div class="card-body">
     <form method="get" id="filter-form" class="row g-2 align-items-end">
       <div class="col-sm-6 col-md-3">
-        <label class="form-label form-label-sm mb-1">{% trans "Date from" %}</label>
-        <input type="date" name="date_from" value="{{ date_from|date:'Y-m-d' }}"
+        <label class="form-label form-label-sm mb-1" for="filter-date-from">{% trans "Date from" %}</label>
+        <input type="date" name="date_from" id="filter-date-from" value="{{ date_from|date:'Y-m-d' }}"
                class="form-control form-control-sm js-date-filter">
       </div>
       <div class="col-sm-6 col-md-3">
-        <label class="form-label form-label-sm mb-1">{% trans "Date to" %}</label>
-        <input type="date" name="date_to" value="{{ date_to|date:'Y-m-d' }}"
+        <label class="form-label form-label-sm mb-1" for="filter-date-to">{% trans "Date to" %}</label>
+        <input type="date" name="date_to" id="filter-date-to" value="{{ date_to|date:'Y-m-d' }}"
                class="form-control form-control-sm js-date-filter">
         {# All upcoming: no last day, filtered or not; sent only while it is chosen. #}
         <input type="hidden" name="period" id="filter-period" value="upcoming"{% if not upcoming %} disabled{% endif %}>
