@@ -146,10 +146,33 @@
     });
   }
 
+  // The reader's place outlives the swap: what they are typing, the rows they opened, how far a table is scrolled.
   function swapDocument(loaded) {
     var old = document.getElementById("protocol-doc");
+    var all = function (root, selector) {
+      return Array.prototype.slice.call(root.querySelectorAll(selector));
+    };
+    var field = old.querySelector(".protocol-search");
+    var caret = field && document.activeElement === field ? [field.selectionStart, field.selectionEnd] : null;
+    var opened = all(old, '.protocol-row-expand[aria-expanded="true"]').map(function (button) {
+      return button.getAttribute("aria-label");
+    });
+    var scrolled = all(old, ".protocol-table-wrap").map(function (box) {
+      return box.scrollLeft;
+    });
     old.replaceWith(loaded.root);
     if (window.ProtocolDocument) window.ProtocolDocument.mount(loaded.root);
+    all(loaded.root, ".protocol-row-expand").forEach(function (button) {
+      if (opened.indexOf(button.getAttribute("aria-label")) !== -1) button.click();
+    });
+    all(loaded.root, ".protocol-table-wrap").forEach(function (box, i) {
+      box.scrollLeft = scrolled[i] || 0;
+    });
+    field = loaded.root.querySelector(".protocol-search");
+    if (caret && field) {
+      field.focus({ preventScroll: true });
+      field.setSelectionRange(caret[0], caret[1]);
+    }
   }
 
   function swapIn(loaded) {
@@ -162,9 +185,9 @@
     next.removeAttribute("aria-hidden");
     next.id = "protocol-frame";
     frame = next;
-    old.remove();
     currentSize = loaded.size || currentSize;
     applySize(frame, currentSize);
+    old.remove(); // once the new one is as wide: the box keeps how far it is scrolled
   }
 
   function finish() {

@@ -318,6 +318,37 @@ def test_live_update_swaps_the_rows_and_keeps_the_readers_choices(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_live_update_keeps_the_readers_place(page: Page, live_server, approved_competition):
+    # an update a minute closed the row being read, scrolled a wide table back and cut the name being typed (audit,
+    # 2026-12-24)
+    protocol = _protocol(approved_competition)
+    _open(page, live_server, protocol)
+
+    def update(result: str, file_hash: str) -> None:
+        updated = _document()
+        updated["sections"][0]["rows"][1]["cells"]["result"] = result
+        _republish(protocol, updated, file_hash=file_hash)
+        expect(_cell(page, "Boris", "result")).to_contain_text(result, timeout=10_000)
+
+    page.locator(".protocol-row", has_text="Boris").locator(".protocol-row-expand").click()
+    details = page.locator(".protocol-details")
+    expect(details).to_contain_text("0:13:02")
+    search = page.get_by_role("searchbox")
+    search.press_sequentially("bo")
+    update("1:01:01", "h2")
+    page.keyboard.type("ris")
+    expect(search).to_have_value("boris")
+    expect(details).to_contain_text("0:13:02")
+
+    search.fill("")
+    page.locator(".protocol-mode").click()
+    table = page.locator(".protocol-table-wrap")
+    assert table.evaluate("box => { box.scrollLeft = 120; return box.scrollLeft; }") == 120
+    update("1:02:02", "h3")
+    assert table.evaluate("box => box.scrollLeft") == 120
+
+
+@pytest.mark.django_db(transaction=True)
 def test_live_registries_change_and_the_choice_follows_the_id(page: Page, live_server, approved_competition):
     protocol = _protocol(approved_competition)
     _open(page, live_server, protocol, 1280)

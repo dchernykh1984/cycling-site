@@ -66,6 +66,20 @@ def test_new_version_published_as_final_is_shown_before_the_final_banner(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_new_version_leaves_a_wide_protocol_scrolled_as_it_was(page: Page, live_server, approved_competition):
+    page.set_viewport_size({"width": 390, "height": 800})
+    wide = '<span style="display: inline-block; width: 1200px">Version {}</span>'
+    protocol = _live_protocol(approved_competition, wide.format("A"))
+    frame = _open(page, live_server, protocol)
+    wrap = page.locator("#protocol-wrap")
+    page.wait_for_function("document.getElementById('protocol-wrap').scrollWidth >= 1200")
+    wrap.evaluate("box => { box.scrollLeft = 300; }")
+    _publish(protocol, wide.format("B"), is_live=True)
+    expect(frame.get_by_text("Version B")).to_be_visible(timeout=10_000)
+    assert wrap.evaluate("box => box.scrollLeft") == 300
+
+
+@pytest.mark.django_db(transaction=True)
 def test_failed_reload_keeps_the_shown_results_and_tries_again(page: Page, live_server, approved_competition):
     protocol = _live_protocol(approved_competition)
     frame = _open(page, live_server, protocol)
