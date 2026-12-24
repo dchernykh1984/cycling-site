@@ -124,7 +124,8 @@ start list's bib: marks still do.
   is the latest and within `PHOTO_DECISION_UNDO_SECONDS`, and the page offers it only then. Repeating
   "Not me" is idempotent on the page and API, even after the photo leaves the personal grid; it
   preserves the original undo window and never exposes hidden photos.
-- **FR-EVP-007**: The organizer page shows participants' marks per album and per bib method.
+- **FR-EVP-007**: The organizer page shows participants' marks per album and per bib method. The question before
+  an album is disconnected names how many of them are deleted with it (the maintainer, 2026-12-24).
 - **FR-EVP-008**: Every page operation has an `/api/v1/event-photos/` counterpart with the same rules.
 - **FR-EVP-009**: Photo pages have a breadcrumb from Events to the actual event, its photo
   overview, then the current source album, participant name or searched bib. The event title
