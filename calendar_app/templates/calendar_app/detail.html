@@ -538,7 +538,7 @@
               <small class="text-muted ms-2">{{ comment.created_at|date:"d.m.Y H:i" }}</small>
             </div>
             {% if user_can_delete_comment %}
-            <form method="post" action="{% url 'competition_delete_comment' comment.pk %}">
+            <form method="post" action="{% url 'competition_delete_comment' comment.pk %}" onsubmit="return confirm('{% filter escapejs %}{% trans "Delete this comment?" %}{% endfilter %}')">
               {% csrf_token %}
               <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Delete" %}</button>
             </form>

@@ -437,6 +437,11 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   for an event without one) is refused; the
   member's row is locked first, so two taps make one copy. The form shows a line in place of the box on a copy
   of someone else's event and while the author's profile forbids repeats, and a save leaves the box as it was.
+- **FR-EVT-002d**: An event saved by its form on a day its author has another event starting on says so on its page,
+  the newest of them linked, with the advice to check it and to delete one if it is a double -- "Back" and "Save"
+  again made a second (the maintainer, 2026-12-24); nothing is refused, and an event made from a virtual ride, which
+  has one at most, says nothing. Deleting a comment asks first, on an event, an
+  article and a news item alike.
 - **FR-EVT-003**: Deleting is soft (`is_deleted`); a deleted event is seen by nobody. Its files leave the media
   disk at once -- documents, route, poster, materials, protocols and their versions, save one another event still
   names (FR-EVT-003b) -- and the row keeps no name of them: the row stays as the import agents' key, the files

@@ -76,7 +76,7 @@
                             {% endif %}
                         </div>
                         {% if user_can_delete_comment %}
-                        <form method="post" action="{% url 'news_delete_comment' comment.pk %}">
+                        <form method="post" action="{% url 'news_delete_comment' comment.pk %}" onsubmit="return confirm('{% filter escapejs %}{% trans "Delete this comment?" %}{% endfilter %}')">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-sm btn-outline-danger">
                                 {% trans "Delete" %}

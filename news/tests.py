@@ -661,7 +661,10 @@ class NewsArticleCommentTests(TestCase):
     def test_admin_can_delete_comment(self):
         comment = self._make_comment()
         self.client.force_login(self.admin)
-        self.client.post(reverse("news_article_delete_comment", args=[comment.pk]))
+        delete = reverse("news_article_delete_comment", args=[comment.pk])
+        page = self.client.get(reverse("news_article_detail", args=[self.article.pk]))
+        self.assertContains(page, f'action="{delete}" onsubmit="return confirm(')  # asked first
+        self.client.post(delete)
         self.assertEqual(NewsArticleComment.objects.count(), 0)
 
     def test_non_manager_cannot_delete_comment(self):
