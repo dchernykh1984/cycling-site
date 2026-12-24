@@ -31,7 +31,7 @@
     <div class="text-muted small mb-4 d-flex gap-3 flex-wrap">
       <span>{{ article.published_at|date:"d.m.Y" }}</span>
       {% if article.published_by %}
-      <span>{{ article.published_by.get_full_name|default:article.published_by.email }}</span>
+      <span>{{ article.published_by.public_display_name }}</span>
       {% endif %}
     </div>
 

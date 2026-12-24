@@ -65,7 +65,8 @@ class NewsArticleDetailView(View):
                     url=request.build_absolute_uri(article.get_absolute_url()),
                     description=description,
                     published=article.published_at,
-                    author=str(article.published_by) if article.published_by else "",
+                    # none for an author without a name: a label, or the login, is nobody's name to a search engine
+                    author=article.published_by.get_full_name() if article.published_by else "",
                 ),
             },
         )

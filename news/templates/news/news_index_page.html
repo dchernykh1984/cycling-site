@@ -33,7 +33,7 @@
             <div class="card-footer text-muted small d-flex justify-content-between">
                 <span>{{ item.published_at|date:"d.m.Y" }}</span>
                 {% if item.published_by %}
-                <span>{{ item.published_by.get_full_name|default:item.published_by.email }}</span>
+                <span>{{ item.published_by.public_display_name }}</span>
                 {% endif %}
             </div>
         </div>

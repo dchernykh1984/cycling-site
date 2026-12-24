@@ -205,7 +205,8 @@ class KnowledgeIndexPage(RoutablePageMixin, OwnLanguageUrlMixin, AsciiSlugMixin,
                 description=description,
                 published=article.published_at,
                 modified=article.updated_at,
-                author=str(article.published_by) if article.published_by else "",
+                # none for an author without a name: a label, or the login, is nobody's name to a search engine
+                author=article.published_by.get_full_name() if article.published_by else "",
                 language=article.locale,
             ),
             # Written in one language, shown under every prefix: the other two are copies of it, so
