@@ -222,12 +222,16 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    (`protocols/fpg.py`, its key=value format; the maintainer, 2026-12-03). It carries only what is plain: the event's
    name in the page's language, its day and place (a virtual race's route); the site's address and the token, the
    groups' and overall protocols published here live (HTML and data, the page's language); the options every race
-   takes -- DNF, DNS and DSQ counted and printed, no minimal lap time, no time limit, the protocol refreshed every
-   30 seconds, the laps' difference not checked; and the Race Info and Columns tabs' words in the page's language,
+   takes -- DNF, DNS and DSQ counted and printed, a minimal lap time of 3 seconds, no time limit, the protocol
+   refreshed every 30 seconds, the laps' difference not checked; and the Race Info and Columns tabs' words in the page's language,
    the additional info column named as the registration form names it. The race type, the files and which columns
    show are left to the referee: a key the file leaves out keeps what the program has on screen. The data files
    are read from the referee's own disk; a virtual race's start list, starts, finishes and control points from the
    site with the token. The column headers and the laps' check need the latest FinishProtocolGenerator.
+   The 3 seconds (the maintainer, 2026-12-24) make one crossing of two marks, a chronometer's and a track's, and are
+   shorter than any lap; where timing by tracks is on, a line under the button reminds the referee to put the race's
+   own value into the generator, a little less than the fastest lap: with 3 seconds a rider rolling over the start line
+   later than that after the start would get a lap for it.
 4. **Given** someone who may edit or moderate an event, **Then** its page shows how a link to it
    looks in a chat: the title and the preview text in the page's language, or the date and the
    place when that language has none (issue #318) -- for an event held in virtual rides, the line its

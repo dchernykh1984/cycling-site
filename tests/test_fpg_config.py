@@ -17,6 +17,7 @@ from accounts.models import User
 from calendar_app.models import Competition
 from locations.models import add_location_child
 from protocols import fpg
+from tracking.models import EventTracking
 from trainer.models import GroupRide
 
 TOKEN = uuid.UUID("12345678-1234-5678-1234-567812345678")
@@ -104,7 +105,7 @@ class ConfigTextTests(FpgConfigTestCase):
     def test_its_options_count_and_print_every_dnf_dns_and_dsq_and_refresh_every_30_seconds(self):
         fields = _fields(fpg.config(self.event, "https://example.com", "en"))
         options = {
-            "MinimalTimeForLap": "0",
+            "MinimalTimeForLap": "3",
             "TimeLimit": "0",
             "PrintDNF": "1",
             "PrintDNS": "1",
@@ -205,6 +206,15 @@ class RegistrationEventTests(TestCase):
         self.assertNotContains(page, gettext(VIRTUAL_HINT))
         answer = self.client.get(reverse("competition_fpg_config", args=[self.event.pk]))
         self.assertIn("StartListSource=Use local data", answer.content.decode())
+
+    def test_timed_by_tracks_its_owner_is_reminded_to_set_the_race_s_own_minimal_lap(self):
+        self.client.force_login(self.owner)
+        url = reverse("competition_detail", args=[self.event.pk])
+        self.assertNotContains(self.client.get(url), 'id="fpg-minimal-lap"')
+        EventTracking.objects.create(competition=self.event, enabled=True)
+        reminder = self.client.get(url).content.decode().partition('id="fpg-minimal-lap">')[2].partition("</div>")[0]
+        self.assertIn("Minimal lap time", reminder)
+        self.assertIn(f" {fpg.MINIMAL_LAP_S} ", reminder)
 
     def test_an_event_without_registration_here_offers_none(self):
         Competition.objects.filter(pk=self.event.pk).update(registration_enabled=False)
