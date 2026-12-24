@@ -4671,6 +4671,29 @@ def test_a_route_s_card_and_its_profile_keep_inside_on_a_narrow_phone(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", [(390, 844), (1280, 720)], ids=["phone", "desktop"])
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_grade_a_trainer_is_given_is_read_whole_beside_the_road_s(page: Page, live_server, lang: str, size):
+    """(audit, 2026-12-24) Of "trainer 4.3%" the card showed "trainer ..." or nothing: the per cent was cut off."""
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _trainer_in_its_menu(page, live_server, lang)
+    page.evaluate(
+        """() => { const trainer = new BLEDev({ name: 'trainer' });
+            trainer.status = 'online'; trainer.cpt = {}; trainer.ctrl = true;
+            trainer.roles.add('trainer'); trainer.roles.add('power');
+            Sensors.devs.push(trainer); settings.mode = 'race'; $('#bots').value = '0'; startRace(); }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    for sent in (4.3, -12.5):
+        page.evaluate("sent => { Trainer.sent = sent; updateHUD(readInput(), 2 * sent / 100); }", sent)
+        words, room, need = page.evaluate(
+            "() => { const el = $('#uGrade'); return [el.textContent, el.clientWidth, el.scrollWidth]; }"
+        )
+        assert words == page.evaluate("sent => t('hud.onTrainer', { p: fmtPct(sent) })", sent)
+        assert need <= room, (words, need, room)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_kazakh_days_are_written_in_kazakh_whatever_the_browser_knows(page: Page, live_server):
     """(audit, 2026-12-24) Chrome has no Kazakh dates: a ride's card said "M12 24, Thu 07:00", the history "2026 M12
     24" and an event's distance "4.4"."""

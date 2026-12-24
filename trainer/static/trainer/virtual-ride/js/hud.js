@@ -171,7 +171,7 @@ function watchedHUD(inp) {
   if (!plan || plan.over) { $('#vCad').className = ''; $('#vPower').className = ''; $('#vHR').className = ''; }
   const o = sampleAt(T, b.s, {});
   placeHUD(b, gradeAt(T, b.s), tailwind(rideWind, o.tx, o.tz));
-  $('#uGrade').textContent = t('hud.grade');
+  $('#uGrade').textContent = t('hud.grade'); $('#grade').classList.remove('two');
   // the member's segment windows put away (#hud.watching): the lines said keep no room beside them (review); a workout's
   // list is the watched rider's, its room kept while it shows; segHUD and updateHUD give the member's own back
   $('#hud').classList.remove('seg-on', 'seg-many'); $('#hud').classList.toggle('plan-on', !!plan);
@@ -275,7 +275,7 @@ function updateHUD(inp, grade) {
     if ($('#uGear').textContent !== teeth) $('#uGear').textContent = teeth;
   }
   placeHUD(me, grade, me.tail || 0);
-  const tg = Trainer.info(); $('#uGrade').textContent = tg != null ? t('hud.onTrainer', { p: fmtPct(tg) }) : t('hud.grade');
+  const tg = Trainer.info(); $('#grade').classList.toggle('two', tg != null); $('#uGrade').textContent = tg != null ? t('hud.onTrainer', { p: fmtPct(tg) }) : t('hud.grade');
   // a trainer that does not ride the route -- another app or computer has it, or it refuses the grade -- says so in
   // words, and once a ride out loud why (not again each time a refusal comes and goes), when no other message is on
   // screen to cover it: the small "gradient" alone left a rider pedalling a resistance that was not the route's
