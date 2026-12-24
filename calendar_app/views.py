@@ -1107,6 +1107,7 @@ class CompetitionDetailView(View):
             "fpg_config": (fpg_config := fpg.may_download(request.user, competition) and fpg.offered(competition)),
             # a virtual race's config reads its data from the site, another event's from the referee's disk
             "fpg_reads_site": fpg_config and fpg.races(competition).exists(),
+            "fpg_minimal_lap": fpg.MINIMAL_LAP_S,
             "is_manager": is_manager,
             # The author (any role) may edit/delete/resubmit their own submission (#200); Hide and
             # the upload token stay manager-only via is_manager.

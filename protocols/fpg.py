@@ -5,8 +5,8 @@ The race-info file FinishProtocolGeneratorPython loads ("Load Race Info from fil
 
 - Race Info: the event's name, day and place, and the protocol's words in the page's language (the API's `lang`);
 - HTTP: the site's address and the event's token, the protocols published here as the race goes;
-- Options as the maintainer set them for every race: DNF, DNS and DSQ counted and printed, no minimal lap time and no
-  time limit, the protocol refreshed every 30 seconds, the laps' difference not checked;
+- Options as the maintainer set them for every race: DNF, DNS and DSQ counted and printed, a minimal time for lap of
+  3 seconds (2026-12-24) and no time limit, the protocol refreshed every 30 seconds, the laps' difference not checked;
 - Columns: their headers in the same language.
 
 What it leaves out -- the race type and the modes, the files, which columns show -- keeps what FinishProtocolGenerator
@@ -35,6 +35,9 @@ MASS_START = "Mass/Splitted"
 HTML_AND_DATA = "HTML + Data"
 FILE_NAME = "fpg_info.txt"
 REFRESH_S = 30
+#: two marks of a rider nearer than this, in seconds, are one crossing: longer than a chronometer and a track differ by,
+#: shorter than any lap (the maintainer, 2026-12-24)
+MINIMAL_LAP_S = 3
 SOURCES = ("StartListSource", "GroupTimesSource", "FinishTimesSource", "RemotePointsSource")
 
 
@@ -111,7 +114,7 @@ def config(competition: Competition, site_url: str, language: str) -> str:
         ("RaceDate", competition.date_start.strftime("%d.%m.%Y")),
         ("RacePlace", place),
         *words,
-        ("MinimalTimeForLap", 0),
+        ("MinimalTimeForLap", MINIMAL_LAP_S),
         ("TimeLimit", 0),
         ("PrintDNF", 1),
         ("PrintDNS", 1),
