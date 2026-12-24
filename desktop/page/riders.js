@@ -328,8 +328,9 @@ export function startRiders() {
   };
   if (typeof pageRemove === 'function') window.removeRiderModel = function (b) {
     const R = riderModels.get(b);
+    // the app's own model out of the figure first: the page gives back the figure's shapes, and the model's are every rider's
+    if (R && R.real) { R.real.g.removeFromParent(); free(R.real); }
     pageRemove.call(this, b);
-    if (R && R.real) free(R.real);
   };
   // the menu's turning figure changes with the kit chosen: the last one's model goes with it
   const pagePreview = window.setPreview;

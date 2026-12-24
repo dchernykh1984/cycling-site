@@ -346,5 +346,14 @@ function setBib(model, bib) {
   plate.lookAt(plate.position.clone().add(out)); plate.name = 'bib';
   model.g.add(plate); model.bibPlate = plate;
 }
-// a ghost's materials are its own (group-ride.js: ghostModel), freed with it; the others' are shared
-function removeRiderModel(b) { const m = riderModels.get(b); if (m) { scene.remove(m.g); riderModels.delete(b); if (b.ghost) m.g.traverse(o => { if (o.isMesh) o.material.dispose(); }); } }
+// What a rider's model took of the graphics card is given back when the rider goes: its shapes, its colours and its kit's
+// pictures are made for it alone (makeRider, a ghost's: group-ride.js ghostModel) -- every race's bots stayed there for
+// good. The grey of one whose page went off is every such rider's, kept (group-ride.js awayModel)
+function freeRiderModel(m) {
+  m.g.traverse(o => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    [].concat(o.userData.own || o.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); });
+  });
+}
+function removeRiderModel(b) { const m = riderModels.get(b); if (m) { scene.remove(m.g); riderModels.delete(b); freeRiderModel(m); } }
