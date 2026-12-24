@@ -48,7 +48,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    disciplines (both optional; a direction chosen with no discipline under it is saved as its own "Other (...)"; the
    types include events with no ride or race in them -- "Lecture /
    Seminar", where someone tells, and "Workshop", where someone shows, `calendar_app` 0043), a location from the tree or a new venue
-   proposed in a city (see [locations](locations.md)), a registration link, links and files for
+   proposed in a city (see [locations](locations.md)), how riders sign up -- a link to another site or, right
+   under it, the box of the site's own registration, which hides the link and keeps it --, links and files for
    announcement, regulations, route and results (files: PDF, Office documents, GPX, KML, ZIP or
    images, up to `EVENT_FILE_MAX_MB` (100) each; the route takes KMZ, TCX, FIT and GeoJSON too -- on a
    computer a file may be dragged onto its field's block as well as picked). A file goes the moment it is

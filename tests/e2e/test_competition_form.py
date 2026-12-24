@@ -59,9 +59,28 @@ def test_url_registration_hidden_when_registration_enabled(page: Page, live_serv
 @pytest.mark.django_db(transaction=True)
 def test_url_registration_reappears_when_registration_disabled(page: Page, live_server, organizer):
     _goto_submit(page, live_server, organizer)
+    page.locator("#id_url_registration").fill("https://example.com/signup")
     page.locator("#reg_enabled").check()
     page.locator("#reg_enabled").uncheck()
     expect(page.locator("#id_url_registration")).to_be_visible()
+    expect(page.locator("#id_url_registration")).to_have_value("https://example.com/signup")  # it was wiped
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_link_stands_right_over_the_box_and_one_mistyped_under_it_comes_back_into_sight(
+    page: Page, live_server, organizer
+):
+    _goto_submit(page, live_server, organizer)
+    order = "() => !!document.querySelector('#registration-link + .card #reg_enabled')"
+    assert page.evaluate(order), "the link and the box do not stand together"
+    page.locator("#id_title_ru").fill("Race")
+    page.locator("#id_date_start").fill("2030-05-04")
+    page.locator("#id_url_registration").fill("not a link")
+    page.locator("#reg_enabled").check()
+    save = page.locator("#reg-collapse").locator("xpath=ancestor::form").locator("button[type=submit]")
+    save.click()  # the browser would refuse a field nobody sees, and say nothing
+    expect(page.locator("#registration-link .text-danger")).to_be_visible()
+    expect(page.locator("#id_url_registration")).to_have_value("not a link")
 
 
 # ---------------------------------------------------------------------------

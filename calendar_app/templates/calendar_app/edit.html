@@ -188,12 +188,6 @@
         {% if form.file_results.errors %}<div class="text-danger small mt-1">{% for e in form.file_results.errors %}{{ e }}{% endfor %}</div>{% endif %}
       </div>
 
-      <div class="mb-3">
-        <label class="form-label fw-semibold" for="{{ form.url_registration.id_for_label }}">{% trans "External registration link" %}</label>
-        {{ form.url_registration }}
-        {% if form.url_registration.errors %}<div class="text-danger small mt-1">{% for e in form.url_registration.errors %}{{ e }}{% endfor %}</div>{% endif %}
-      </div>
-
       <hr class="my-4">
       <h2 class="mb-1 h5">{% trans "Additional materials" %}</h2>
       <p class="form-text mt-0 mb-3">{% blocktrans with size=form.max_file_mb %}A name and a link or a file up to {{ size }} MB.{% endblocktrans %}</p>
@@ -263,21 +257,10 @@
         <div class="form-text">{% trans "Only the people who may edit it, and everyone who opens its invitation link while signed in, will see it. The link appears on the event page once it is saved." %}</div>
       </div>
 
-      <div class="card mb-4">
-        <div class="card-header d-flex align-items-center gap-2">
-          <div class="form-check mb-0">
-            <input class="form-check-input" type="checkbox" name="registration_enabled" id="reg_enabled"
-                   {% if reg_form.registration_enabled.value %}checked{% endif %}>
-            <label class="form-check-label fw-semibold" for="reg_enabled">{% trans "Set up registration on our site" %}</label>
-          </div>
-        </div>
-        <div class="card-body collapse" id="reg-collapse">
-          {% include "calendar_app/_registration_fields.html" with reg_form=reg_form mode_locked=mode_locked categories_json=categories_json %}
-        </div>
-      </div>
-
-      {% include "tracking/_form_box.html" with reg_form=reg_form settings_of=competition %}
       {% endif %}
+
+      {% include "calendar_app/_registration.html" %}
+      {% if is_organizer_plus %}{% include "tracking/_form_box.html" with reg_form=reg_form settings_of=competition %}{% endif %}
 
       {% include "calendar_app/_upload_on_pick.html" %}
       {% include "calendar_app/_files_together.html" %}
@@ -316,21 +299,6 @@ document.querySelectorAll('#materials-container input[type="file"]').forEach(fun
     return true;
   }
 });
-const regEnabled = document.getElementById('reg_enabled');
-const regCollapse = document.getElementById('reg-collapse');
-const urlRegField = document.getElementById('id_url_registration');
-const urlRegWrap = urlRegField ? urlRegField.closest('.mb-3') : null;
-if (regEnabled && regCollapse) {
-  function updateCollapse() {
-    regCollapse.classList.toggle('show', regEnabled.checked);
-    if (urlRegWrap) {
-      urlRegWrap.style.display = regEnabled.checked ? 'none' : '';
-      if (regEnabled.checked) urlRegField.value = '';
-    }
-  }
-  regEnabled.addEventListener('change', updateCollapse);
-  updateCollapse();
-}
 window.editableRows({
   container: 'materials-container', template: 'material-empty-form', add: 'add-material-btn',
   total: 'id_{{ material_formset.prefix }}-TOTAL_FORMS', row: '.material-row', remove: '.clear-material-btn',

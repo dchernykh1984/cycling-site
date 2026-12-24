@@ -185,7 +185,9 @@ saved, opens its own page instead ([events](events.md), issue #611).
 - **FR-CAL-004**: The list shows each event's title, dates, types, directions, disciplines, its
   place -- venue, city, region and country in one column, so that on a desktop no heading or date
   breaks mid-word (issue #383) -- and links; it links the registration form on the site while it is
-  open and not full, before any external registration link; a full or closed form is not linked.
+  open and not full; an external registration link only where the site takes no entries, so that a
+  full or closed form is not linked and nothing is in its place -- one button at most, on the event's page
+  and in its structured data as well (the maintainer, 2026-12-24).
 - **FR-CAL-005**: Feeds and subscriptions never carry hidden, unapproved or invite-only events. An
   event's own file is not a feed: it answers the people its page answers (`visibility.can_open`).
 - **FR-CAL-006**: Calendar labels, including grid weekdays, come from the translated catalogues; Kazakh period labels put

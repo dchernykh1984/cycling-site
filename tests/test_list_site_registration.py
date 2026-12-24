@@ -62,6 +62,30 @@ class ListSiteRegistrationTests(TestCase):
         self.assertContains(response, f'href="{_register_url(comp)}"')
         self.assertNotContains(response, "https://example.com/signup")
 
+    def test_the_event_s_page_and_the_list_offer_one_button_ours_wherever_it_is_on(self):
+        # a link beside the site's own registration, or once it had closed, was a second way in (2026-12-24)
+        elsewhere = "https://example.com/signup"
+        yesterday = timezone.now() - datetime.timedelta(days=1)
+        for ours, closed, link, offered in (
+            (True, False, True, "ours"),
+            (True, True, True, None),
+            (False, False, True, elsewhere),
+            (False, False, False, None),
+        ):
+            with self.subTest(ours=ours, closed=closed, link=link):
+                comp = _event(
+                    "One button",
+                    registration_enabled=ours,
+                    registration_deadline=yesterday if closed else None,
+                    url_registration=elsewhere if link else "",
+                )
+                comp.registration_categories.create(name="Everyone")
+                for address in (LIST_URL, comp.get_absolute_url()):
+                    page = self.client.get(address)
+                    self.assertEqual(f'href="{_register_url(comp)}"' in page.content.decode(), offered == "ours")
+                    self.assertEqual(f'href="{elsewhere}"' in page.content.decode(), offered == elsewhere)
+                comp.delete()
+
     def test_an_external_link_is_still_offered(self):
         _event("Elsewhere", url_registration="https://example.com/signup")
         self.assertContains(self.client.get(LIST_URL), 'href="https://example.com/signup"')

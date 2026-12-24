@@ -224,7 +224,8 @@
     </div>
     {% endif %}
 
-    {% if competition.url_registration %}
+    {# One button always: ours where the site takes the entries, else the link (the maintainer, 2026-12-24). #}
+    {% if competition.url_registration and not competition.registration_enabled %}
     <div class="mb-4">
       <a href="{{ competition.url_registration }}" target="_blank" rel="noopener"
          class="btn btn-primary">{% trans "Register" %}</a>

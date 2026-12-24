@@ -115,6 +115,7 @@ class SportsEventMarkupTests(TestCase):
             "Closed here",
             registration_enabled=True,
             registration_deadline=timezone.now() - datetime.timedelta(days=1),
+            url_registration="https://example.com/signup",  # its page offers no link either (2026-12-24)
         )
         self.assertNotIn("offers", _payload(self.client, comp))
 
