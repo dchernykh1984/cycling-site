@@ -57,7 +57,7 @@ from protocols import fpg
 from protocols import sections as protocol_sections
 from protocols.access import shows_protocols
 from registrations import registering
-from registrations.models import counts
+from registrations.models import counts, taken_places
 from trainer import discord
 
 from . import draft as drafts
@@ -827,9 +827,12 @@ class CompetitionListView(RemembersCalendarViewMixin, ListingIndexMixin, Default
         # instead of re-running the paginated query as an IN subquery.
         context["favorited_ids"] = _favorited_ids(self.request, list(page))
         # Registration run on this site has no URL field for the row to show, so the row asks the
-        # event. A row that takes no entries here answers without a query; with a participant limit,
-        # its own or one on its every category, the check counts registrations.
-        context["registration_open_ids"] = {comp.pk for comp in page if comp.is_registration_open()}
+        # event; the entries that fill a limit are counted once for them all.
+        taking = [comp for comp in page if comp.registration_enabled]
+        taken = taken_places(taking)
+        context["registration_open_ids"] = {
+            comp.pk for comp in taking if comp.is_registration_open(taken=taken[comp.pk])
+        }
         context["date_from"] = date_from
         context["date_to"] = date_to
         context["upcoming"] = upcoming

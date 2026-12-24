@@ -641,10 +641,10 @@ class Competition(index.Indexed, models.Model):
 
         return schedule.end_moment(self, zone)
 
-    def is_registration_open(self, ignore_limit: bool = False) -> bool:
+    def is_registration_open(self, ignore_limit: bool = False, taken: dict | None = None) -> bool:
         # ``ignore_limit`` lets callers ask only "is the window still open by deadline" -- e.g. a
         # registration owner editing an existing entry already holds a slot, so a full competition
-        # must not lock them out.
+        # must not lock them out. ``taken`` is full_at's.
         if not self.registration_enabled:
             return False
         if self.status != self.Status.APPROVED:
@@ -658,27 +658,31 @@ class Competition(index.Indexed, models.Model):
         # at the event's place, not the reader's.
         elif self.is_over:
             return False
-        return ignore_limit or (self.has_categories() and self.full_at() is None)
+        return ignore_limit or (self.has_categories() and self.full_at(taken) is None)
 
     def has_categories(self) -> bool:
         """Whether an entry has a category to go in: an event without one takes none (the maintainer, 2026-12-24)."""
         # read whole, as full_at reads them, so that a list of events can have them read once for all its rows
         return any(not c.is_deleted for c in self.registration_categories.all())
 
-    def full_at(self) -> int | None:
+    def full_at(self, taken: dict | None = None) -> int | None:
         """How many entries fill the event: its own limit, reached, or its categories' together, every one of them
-        full; None while it has a place."""
-        from registrations.models import counted
+        full; None while it has a place. ``taken`` is the event's of ``taken_places``, where a page has asked it
+        once for all its events."""
+        from registrations.models import taken_places
 
-        if self.is_limit_reached():
-            return self.max_participants
         # read whole, so that a list of events can have them read once for all its rows
         categories = [c for c in self.registration_categories.all() if not c.is_deleted]
         limits = {c.pk: c.max_participants for c in categories if c.max_participants is not None}
-        if not limits or len(limits) < len(categories):
+        every_one_limited = bool(limits) and len(limits) == len(categories)
+        if self.max_participants is None and not every_one_limited:
             return None
-        taken = dict(counted(self).order_by().values_list("category").annotate(models.Count("pk")))
-        return sum(limits.values()) if all(taken.get(pk, 0) >= limit for pk, limit in limits.items()) else None
+        if taken is None:
+            taken = taken_places([self])[self.pk]
+        if self.max_participants is not None and sum(taken.values()) >= self.max_participants:
+            return self.max_participants
+        full = every_one_limited and all(taken.get(pk, 0) >= limit for pk, limit in limits.items())
+        return sum(limits.values()) if full else None
 
     def qualified_count(self, category=None) -> int:
         from registrations.models import counted
