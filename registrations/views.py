@@ -154,6 +154,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
             competition.registration_mode == competition.RegistrationMode.SELF_ONLY and not competition.relay_enabled
         )
         has_categories = registering.has_categories(competition)
+        lacking, details = registering.lacking(competition, user), registering.missing_details(user)
         return render(
             request,
             self.template_name,
@@ -161,10 +162,9 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
                 "competition": competition,
                 "form": form,
                 # what the profile must hold before an event that takes one's own data alone can be entered
-                "profile_incomplete": ""
-                if registering.is_free(competition)
-                else ", ".join(registering.missing_details(user)),
-                "missing": ", ".join(registering.missing_details(user)) if by_profile and has_categories else "",
+                "profile_incomplete": ", ".join(lacking),
+                # the category's own words where it alone is waited for; without a name the line above names everything
+                "missing": ", ".join(details) if by_profile and has_categories and lacking == details else "",
                 "has_categories": has_categories,
                 "category_refusal": registering.category_refusal(competition, user) if by_profile else "",
                 "is_free": competition.registration_mode == competition.RegistrationMode.FREE,
@@ -215,7 +215,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
         rows = registering.rows_for(competition, user)
         if rows is not None:
             return self._post_many(request, competition, rows)
-        if not registering.is_free(competition) and registering.profile_incomplete(user):
+        if registering.cannot_fill(competition, user):
             raise PermissionDenied
 
         form = registering.bound_form(competition, user, request.POST)

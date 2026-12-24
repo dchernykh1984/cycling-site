@@ -30,8 +30,10 @@ list groups riders by category with start numbers; the timing apps fetch the sam
    the dots put in as the digits come, with the browser's calendar on a button beside it opening on the date
    typed (`cycling_site/typed_date.py`) -- on the registration page, the organizer's add and edit pages, and the
    additional field that collects it; the categories offered follow the date as it is typed.
-2. **Given** self-only mode, **Then** a rider registers only themselves, needs a gender and a birth
-   date in their profile, and their identity fields (names, birth, gender) are locked to the
+2. **Given** self-only mode, **Then** a rider registers only themselves, needs a first and a last name, a gender
+   and a birth date in their profile -- what is missing is named above the form, with a link to fill it in, the
+   button off till then, and an entry sent without it is refused (a relay asks no names: they are its members') --,
+   and their identity fields (names, birth, gender) are locked to the
    profile; **given** free mode, **Then** any person can
    be entered by name and birth year/date.
 2a. **Given** a person who cannot pick a category where their profile picks it -- an event that takes one's own
