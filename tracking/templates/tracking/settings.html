@@ -130,7 +130,9 @@
           </form>
           {% endfor %}
           {% for phone in rider.phones %}
-          <form method="post" action="{% url 'tracking_watch_revoke' competition.pk phone.key %}" class="m-0">
+          <form method="post" action="{% url 'tracking_watch_revoke' competition.pk phone.key %}" class="m-0"
+                data-confirm="{% blocktrans with phone=phone.source|slice:':4' name=rider.name %}Revoke phone {{ phone }} of {{ name }}? It sends nothing more until it is linked again.{% endblocktrans %}"
+                onsubmit="return confirm(this.dataset.confirm)">
             {% csrf_token %}
             <button type="submit" class="btn btn-sm btn-outline-primary">{% blocktrans with phone=phone.source|slice:":4" %}Revoke phone {{ phone }}{% endblocktrans %}</button>
           </form>

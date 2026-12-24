@@ -8935,3 +8935,8 @@ msgstr "Осы уақыт ішінде топтың қандай бөлігі ө
 #: tracking/forms.py
 msgid "Type 0 for the finish line, 1, 2 and on for control points: only a gate giving starts has none."
 msgstr "Мәре үшін 0, бақылау пункттері үшін 1, 2 және әрі қарай енгізіңіз. Нөмірсіз тек топтарға старт беретін қақпа болады."
+
+#, python-format
+#: tracking/templates/tracking/settings.html
+msgid "Revoke phone %(phone)s of %(name)s? It sends nothing more until it is linked again."
+msgstr "%(phone)s телефонын (%(name)s) қайтарып аласыз ба? Ол қайта байланыстырылғанша ештеңе жібермейді."

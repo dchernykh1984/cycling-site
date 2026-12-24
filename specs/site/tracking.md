@@ -265,7 +265,8 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    page says who has no bib, their passings waiting until one is given, and how many they are (the maintainer,
    2026-12-24);
    a rider is hidden from readers and shown again (`POST`/`DELETE .../tracking/tracks/{registration}/hide`) and a
-   rider's phone key taken back (`DELETE .../tracking/keys/{key}`).
+   rider's phone key taken back (`DELETE .../tracking/keys/{key}`), the page asking first with the phone's letters
+   and the rider's name (the maintainer, 2026-12-24): the letters are those the cabinet and the app show.
 
 ### Story 6 -- A rider calls for help (P2)
 

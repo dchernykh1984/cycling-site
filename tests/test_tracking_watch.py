@@ -131,6 +131,16 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
         key.refresh_from_db()
         self.assertIsNotNone(key.revoked_at)
 
+    def test_a_phone_is_taken_back_only_after_a_question_that_names_it_and_its_rider(self):
+        """(audit, 2026-12-24) One tap in a list of riders cut a phone off in the middle of a race."""
+        with override("en"):
+            page = reverse("tracking_settings", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        asked = (
+            f'data-confirm="Revoke phone {PHONE[:4]} of Petrov Ivan? It sends nothing more until it is linked again."'
+        )
+        self.assertContains(self.client.get(page), asked)
+
     def test_a_rider_without_a_bib_is_called_so_and_counted(self):
         """(audit, 2026-12-24) Their passings wait for a bib, and nothing said why none came."""
         with override("en"):
