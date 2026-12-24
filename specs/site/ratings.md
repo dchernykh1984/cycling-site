@@ -101,7 +101,8 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    its first name, in one Latin spelling, shares no beginning of three letters with either of the account's names
    (or the account has no name and its entries name two people), or its sex, or its year of birth more than a year
    apart, is not the account's -- a child entered under a parent's account; such an entry is a person of its own
-   (`u<id>-<digest>`), which the admins see on its card. A row nobody can be named by -- no such bib, the account or the person deleted -- holds its place in the
+   (`u<id>-<digest>`): its address carries the number of the account that entered it, which the card and the API
+   name to the admins alone (the maintainer, 2026-12-24). A row nobody can be named by -- no such bib, the account or the person deleted -- holds its place in the
    field and gets no rating; a DNF, a DNS or a DSQ counts for nothing, and so does a virtual race's row whose
    rider saved their ride of it in demo mode, its power set by hand -- the others move up, their places too, as if
    it never raced; the race's membership keeps the mark, so a deleted ride changes nothing (the maintainer,
