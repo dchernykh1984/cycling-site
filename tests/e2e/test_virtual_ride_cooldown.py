@@ -283,3 +283,22 @@ def test_the_first_home_of_a_time_trial_has_not_won_while_the_others_ride(page: 
     # its others not shown, the page cannot know that none of them still rides
     page.evaluate("() => { groupRide.race.ghosts = false; drawResults(world.result.list); }")
     expect(page.locator("#resTitle")).to_have_text(finish)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_time_at_the_line_is_one_time_on_the_card_and_in_the_history(page: Page, live_server):
+    """(audit, 2026-12-24) Crossed at 56.96 s, the card said 0:56 and the history 0:57: one cut the seconds, the other
+    had rounded them to the tenth first."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { settings.mode = 'race'; $('#bots').value = '0'; pickRoute('center'); startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    at = page.evaluate(
+        "() => { phase = 'race'; cdT = -1; raceT = 56.91; me.v = 10; me.s = world.FIN - .01; "
+        "drawFrame(50); return raceT; }"
+    )
+    assert 56.95 <= at < 57, at
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resM")).to_be_visible()
+    kept = page.evaluate("fmtTime(Records.data.history[0].time)")
+    assert (page.locator("#resStats .v").first.text_content(), kept) == ("0:57", "0:57")
