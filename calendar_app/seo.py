@@ -10,6 +10,7 @@ from urllib.parse import urljoin
 
 from django.urls import reverse
 
+from calendar_app import schedule
 from cycling_site.jsonld import dumps
 from locations.maps import start_point
 from locations.models import Level
@@ -67,6 +68,16 @@ def sports_event(competition, base_url: str) -> str:
         if point is not None:
             place["geo"] = {"@type": "GeoCoordinates", "latitude": float(point[0]), "longitude": float(point[1])}
         data["location"] = place
+
+    # An event held in the virtual ride is ridden at home, wherever its route's start is drawn (the maintainer,
+    # 2026-12-24): online, at the ride its page opens, or on its own page once there is none to open.
+    if competition.virtual_ride:
+        ride = schedule.page_ride(competition)
+        data["eventAttendanceMode"] = "https://schema.org/OnlineEventAttendanceMode"
+        data["location"] = {
+            "@type": "VirtualLocation",
+            "url": f"{base_url}{reverse('virtual_ride')}?group={ride}" if ride else data["url"],
+        }
 
     # Registration run on this site has no URL field: the page that takes the entry is the offer.
     # Where the site takes the entries, open or closed, an external link is offered nowhere, as in the events list.
