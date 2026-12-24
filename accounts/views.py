@@ -349,7 +349,7 @@ def _my_submissions(user) -> list:
             settled=event.status == Competition.Status.APPROVED and not hasattr(event, "change"),
             # once it is over, only an admin deletes it (specs/716-invite-only-virtual-rides)
             deletable=can_delete(user, event),
-            opens=can_open(user, event),  # one an admin hid is off the site for its author too, unless an organizer
+            opens=can_open(user, event),  # an invite-only one is shut to its author once they are no organizer
         )
         for event in schedule.attached(
             Competition.objects.filter(submitted_by=user, is_deleted=False).select_related("change")

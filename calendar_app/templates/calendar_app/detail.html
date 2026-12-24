@@ -435,8 +435,8 @@
     </div>
     {% endif %}
 
-    {% if competition.is_hidden and is_manager %}
-    <div class="alert alert-warning py-2 mt-3">{% trans "This event is hidden from public view." %}</div>
+    {% if competition.is_hidden %}
+    <div class="alert alert-warning py-2 mt-3">{% if is_manager %}{% trans "This event is hidden from public view." %}{% else %}{% trans "An administrator has hidden this event." %}{% endif %}</div>
     {% endif %}
 
     {% if competition.invite_only %}

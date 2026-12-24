@@ -8704,3 +8704,7 @@ msgstr "Бұл пікірді жою керек пе?"
 #: calendar_app/views.py
 msgid "You already have an event on that day: {event}. Check it, and delete one if it is a double."
 msgstr "Сізде бұл күні іс-шара бар: {event}. Тексеріп, қайталанған болса, жойыңыз."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "An administrator has hidden this event."
+msgstr "Әкімші бұл іс-шараны жасырды."

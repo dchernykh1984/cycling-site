@@ -62,24 +62,40 @@ class HiddenEventTests(TestCase):
         self.entry.refresh_from_db()
         self.assertEqual(self.entry.team.name, "Tulpar")
 
-    def test_the_author_of_an_event_an_admin_hid_lands_in_the_cabinet(self):
-        for state, lands in (({}, self.page), ({"is_hidden": True}, self.cabinet)):
+    def test_the_author_of_an_event_an_admin_hid_opens_its_page_and_reads_who_hid_it(self):
+        # their cabinet led to a "not found", and the form that saved it too (the maintainer, 2026-12-24)
+        self._event_is(is_hidden=True)
+        said = "An administrator has hidden this event"
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(self.page), said)
+        self.assertContains(self.client.get(self.cabinet), f'href="{self.page}"')
+        self.client.force_login(self.admin)
+        self.assertNotContains(self.client.get(self.page), said)  # an admin reads that it is hidden, as before
+        self.client.force_login(self.rider)
+        self.assertEqual(self.client.get(self.page).status_code, 404)
+
+    def test_an_author_lands_on_the_page_of_their_event_or_in_the_cabinet_where_it_is_shut_to_them(self):
+        for state, lands in (({}, self.page), ({"is_hidden": True}, self.page), ({"invite_only": True}, self.cabinet)):
             with self.subTest(state=state):
                 self._event_is(**state)
                 self.client.force_login(self.author)
                 page = self.client.get(f"{self.page}edit/")
-                data = {"title_ru": f"Race {lands}", "date_start": self.event.date_start.isoformat()}
+                data = {
+                    "title_ru": self.event.title_ru,
+                    "date_start": self.event.date_start.isoformat(),
+                    "description_ru": f"Race {lands}",
+                }
                 for formset in ("material_formset", "schedule_formset"):
                     management = page.context[formset].management_form
                     data |= {management.add_prefix(name): value for name, value in management.initial.items()}
                 self.assertEqual(self._lands(self.author, f"{self.page}edit/", data), lands)
                 self.event.refresh_from_db()
-                self.assertEqual(self.event.title_ru, f"Race {lands}")
+                self.assertIn(f"Race {lands}", self.event.description_ru)
 
     def test_the_cabinet_links_an_event_only_where_it_opens(self):
-        # and does not say it is hidden (the maintainer, 2026-12-24): its page answers as one that never was
+        # and does not say it is hidden (the maintainer, 2026-12-24): to its riders its page is one that never was
         make_registration(self.event, user=self.admin, registered_by=self.admin)
-        for by, opens in ((self.author, False), (self.rider, False), (self.admin, True)):
+        for by, opens in ((self.author, True), (self.rider, False), (self.admin, True)):
             for hidden in (False, True):
                 with self.subTest(by=by.username, hidden=hidden):
                     self._event_is(is_hidden=hidden)
