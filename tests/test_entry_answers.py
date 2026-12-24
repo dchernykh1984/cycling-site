@@ -94,7 +94,7 @@ class ProfileAskedForTests(TestCase):
             return self.client.get(reverse("registrations:register", args=[competition.pk]))
 
     def setUp(self):
-        self.rider = make_user("profile_rider")
+        self.rider = make_user("profile_rider", first_name="Pavel", last_name="Orlov")
 
     def test_an_event_open_to_anyone_does_not_ask_for_it(self):
         self.assertNotContains(self._page(), "Please complete your profile to register:")
