@@ -48,7 +48,7 @@
   function label(gate) {
     var name = gate.name[document.documentElement.lang] || gate.name.ru || gate.name.en || gate.name.kk || '';
     var points = [gate.point, gate.point_back].filter(function (p) { return p !== null; }).join(' / ');
-    return (name ? name + ' — ' : '') + (points !== '' ? list.dataset.point + ' ' + points : '');
+    return [name, points !== '' ? list.dataset.point + ' ' + points : ''].filter(Boolean).join(' — ');
   }
 
   function drawGates() {
@@ -90,6 +90,7 @@
   function edit(gate) {
     editing = gate.id;
     title.textContent = title.dataset.change;
+    error.textContent = '';
     form.elements.kind.value = gate.kind;
     ['point', 'point_back', 'radius_m', 'pause_s', 'burst_s', 'burst_percent'].forEach(function (name) {
       form.elements[name].value = gate[name] === null ? '' : gate[name];
@@ -203,6 +204,7 @@
     editing = null;
     picks = [];
     title.textContent = title.dataset.new;
+    error.textContent = '';
     setTimeout(function () { drawPicks(); showFields(); });
   });
 
