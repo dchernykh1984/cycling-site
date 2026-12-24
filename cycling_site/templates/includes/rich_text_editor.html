@@ -10,7 +10,7 @@ and emit the initial HTML as a json_script (before this include), e.g.:
 
   {{ form.body_ru.value|default:""|json_script:"init-body-ru" }}
 
-On submit each editor's HTML is copied into its hidden field; the server sanitizes it. All
+On submit the HTML of each editor somebody changed is copied into its hidden field; the server sanitizes it. All
 editors are initialised on load (including those in hidden Bootstrap tab-panes) and get a focus
 call when their tab is shown so cursor positioning is correct. Quill is vendored locally (no
 CDN) so the editor works offline.
@@ -48,6 +48,8 @@ html[lang="kk"] .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="4"]::b
 </style>
 {% trans "The text is too large. Use fewer or smaller inline images." as quill_too_large_msg %}
 {{ quill_too_large_msg|json_script:"quill-too-large-msg" }}
+{% trans "The editor cannot keep this text's tables and lines: they will be gone from it. Save anyway?" as quill_loses_msg %}
+{{ quill_loses_msg|json_script:"quill-loses-msg" }}
 <script src="{% static 'calendar_app/vendor/quill/quill.min.js' %}"></script>
 <script src="{% static 'calendar_app/vendor/quill/blot-formatter.min.js' %}"></script>
 <script>
@@ -100,6 +102,7 @@ html[lang="kk"] .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="4"]::b
   var MAX = 1000000;
   var msgEl = document.getElementById('quill-too-large-msg');
   var TOO_LARGE = msgEl ? JSON.parse(msgEl.textContent) : 'The text is too large.';
+  var LOSES = JSON.parse(document.getElementById('quill-loses-msg').textContent);
 
   function initBox(box) {
     if (box.dataset.quillReady) return;
@@ -109,16 +112,23 @@ html[lang="kk"] .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="4"]::b
     var modules = { toolbar: TOOLBAR };
     if (hasBlotFormatter) modules.blotFormatter = {};
     var quill = new Quill(box, { theme: 'snow', modules: modules });
-    if (initEl) {
-      var html = JSON.parse(initEl.textContent);
-      if (html) quill.clipboard.dangerouslyPasteHTML(html);
-    }
+    // The hidden field first: after Back, Safari puts back into it what was being written, and it is what is sent.
+    var html = (hidden && hidden.value) || (initEl ? JSON.parse(initEl.textContent) : '');
+    if (html) quill.clipboard.dangerouslyPasteHTML(html);
+    // Quill holds no table and no line: a text nobody changed is sent as it came, not as the editor made it.
+    var loaded = quill.root.innerHTML;
+    var loses = /<(table|hr)\b/i.test(html || '');
     if (hidden && hidden.form) {
       hidden.form.addEventListener('submit', function (ev) {
         var content = quill.root.innerHTML;
+        if (content === loaded) return;
         if (content.length > MAX) {
           ev.preventDefault();
           window.alert(TOO_LARGE);
+          return;
+        }
+        if (loses && !window.confirm(LOSES)) {
+          ev.preventDefault();
           return;
         }
         hidden.value = content;
