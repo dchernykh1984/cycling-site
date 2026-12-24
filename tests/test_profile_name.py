@@ -54,9 +54,9 @@ SENT_THERE = [
     "gender, city and team, and the Strava link an event's form may ask for, but never your email address; they "
     "can register you for events, change and cancel your registrations, and see and mark your race photos. In "
     "Training they plan your workouts, bring them from your intervals.icu and read your rides there through your "
-    "connection, and see your weight, FTP, heart rate, progress and records. Either of you can end this in the "
-    "profile at any time: from then on that member sees nothing of yours and can do nothing for you, and the "
-    "registrations they made stay yours.",
+    "connection, see your weight, FTP, heart rate, progress and records, and may log your weight and delete its "
+    "entries. Either of you can end this in the profile at any time: from then on that member sees nothing of "
+    "yours and can do nothing for you, and the registrations they made stay yours.",
     "<strong>Virtual rides.</strong> When you are signed in, the rides you finish on the virtual ride page "
     "are saved to your profile: the route, time, distance, speed, power, cadence and heart rate -- with the "
     "intervals between its beats when you turn on Write HRV there --, and the track of your position along "
