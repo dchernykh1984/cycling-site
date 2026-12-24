@@ -59,6 +59,8 @@ button{cursor:pointer}
 .route b{overflow-wrap:anywhere}
 .field{display:grid;grid-template-columns:1fr minmax(0,170px);align-items:center;gap:10px;margin:10px 0;font-size:14px}
 .field label{color:var(--muted)}
+/* a place's name wants more than the 170 px: its list stands whole under its label */
+#startPointField,#finishPointField{grid-template-columns:1fr;gap:4px}
 /* One look for every field of the setup and its windows -- a dropdown, a number, a date or a time alike wherever it
    stands: the Nearby table's figures and a group ride's own fields had their own looks, the table's the browser's (the
    maintainer, 2026-12-23). 44 px tall where a finger taps, the interface's rule 9; 37 under a mouse, a dropdown's own
