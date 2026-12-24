@@ -126,7 +126,10 @@ html[lang="kk"] .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="4"]::b
     if (hidden && hidden.form) {
       hidden.form.addEventListener('submit', function (ev) {
         var content = quill.root.innerHTML;
-        if (content === loaded) return;
+        if (content === loaded) {
+          hidden.value = html; // what a stopped save put there, undone since, is not sent
+          return;
+        }
         if (content.length > MAX) {
           ev.preventDefault();
           window.alert(TOO_LARGE);
