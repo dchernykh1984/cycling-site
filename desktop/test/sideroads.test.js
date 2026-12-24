@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { BANK_MAX_M, BANK_MIN_M, BANK_SLOPE, BANK_UNDER_M, VERGE_M, bankOf } from '../page/sideroads.js';
+import { BANK_MAX_M, BANK_MIN_M, BANK_SLOPE, BANK_UNDER_M, VERGE_M, bankOf, endsOf } from '../page/sideroads.js';
 
 test('a road\'s edge over the land gets a bank down to it: further out the higher it stands, its foot under the land', () => {
   // level land at 100, the edge 3 m over it
@@ -25,4 +25,25 @@ test('across a slope the bank runs on until it meets the falling land, and no fu
   // an edge under the land (a road cut into it): the foot no higher than the verge
   const cut = bankOf({ x: 0, y: 99, z: 0 }, [1, 0], () => 100);
   assert.ok(cut.foot.y <= cut.verge.y);
+});
+
+test('a road stopping over the land is closed at its two ends, from edge to edge down to the feet of its banks, facing out', () => {
+  // a road along x, 6 m wide, 2 m over the land, its sections 5 m apart
+  const section = x => [-1, 1].flatMap(k => [[x, 10, 3 * k], [x, 9.96, 3.45 * k], [x, 9.96, 3.45 * k], [x, 7.75, 6.7 * k]]).flat();
+  const P = [0, 5, 10].flatMap(section), C = P.map((_, i) => i), own = P.length / 3, I = endsOf(P, C, 0, 16);
+  assert.equal(P.length, C.length);
+  const at = n => P.slice(3 * n, 3 * n + 3), area = { 0: 0, 10: 0 };
+  for (let t = 0; t < I.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => at(I[t + k]));
+    assert.ok(Math.min(I[t], I[t + 1], I[t + 2]) >= own, 'points of its own');
+    assert.ok(a[0] === b[0] && b[0] === c[0] && (a[0] === 0 || a[0] === 10), 'across the road at its end');
+    // twice the triangle's area along x: out of the road at either end
+    const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
+    assert.ok(a[0] === 0 ? nx < 0 : nx > 0, `turned out at ${a[0]}`);
+    area[a[0]] += Math.abs(nx) / 2;
+  }
+  // the whole end: the verge's strip under the road, the bank's trapeze under it
+  const whole = (6 + 6.9) / 2 * 0.04 + (6.9 + 13.4) / 2 * 2.21;
+  for (const end of [0, 10]) assert.ok(Math.abs(area[end] - whole) < 1e-9, `${area[end]} of ${whole} at ${end}`);
+  assert.deepEqual(C.slice(3 * own, 3 * own + 3), [0, 1, 2]); // in the colours of the points they stand at
 });
