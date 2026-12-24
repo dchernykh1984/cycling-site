@@ -1,4 +1,8 @@
 {% load i18n %}
+{% comment %}Issue #447: the calls-for-help banner of timing by tracks rides with this one -- every base template,
+the skins' too, includes it at the top of the page's main part --, first of all: a rider's call is read before any
+other box.{% endcomment %}
+{% if tracking_help_banner %}{% include "tracking/_help_banner.html" %}{% endif %}
 {% if moderation_tasks %}
 <div class="alert alert-warning border shadow-sm" role="region" aria-label="{% trans 'Items awaiting your moderation' %}">
     <div class="fw-semibold mb-2">{% trans "Awaiting your moderation" %}</div>
@@ -116,6 +120,3 @@ all their events, or to let others go on repeating them; either button ends it.{
     </div>
 </div>
 {% endif %}
-{% comment %}Issue #447: the calls-for-help banner of timing by tracks rides with this one -- every base template,
-the skins' too, includes it at the top of the page's main part.{% endcomment %}
-{% if tracking_help_banner %}{% include "tracking/_help_banner.html" %}{% endif %}

@@ -13,7 +13,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext, override
 
+from accounts.models import User
 from api.tests import _competition, _location, _user
+from calendar_app.models import Competition
 from locations.maps import point_links
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking import help as help_calls
@@ -179,6 +181,14 @@ class HelpForEditorsTest(_Calls, TrackedRiderCase):
         HelpCall.objects.update(answered_at=timezone.now())
         html = self.client.get(page).content.decode()
         self.assertIn('role="alert" hidden', html)
+
+    def test_a_call_stands_over_every_other_box_of_the_page(self):
+        admin = _user("banner-admin", role=User.Role.ADMIN)
+        _competition(location=self.comp.location, status=Competition.Status.PENDING_APPROVAL)
+        self.client.force_login(admin)
+        with override("en"):
+            html = self.client.get(reverse("calendar")).content.decode()
+        self.assertLess(html.index('id="tracking-help-banner"'), html.index("Awaiting your moderation"))
 
     def test_the_settings_page_shows_the_call_and_marks_it_answered(self):
         with override("en"):

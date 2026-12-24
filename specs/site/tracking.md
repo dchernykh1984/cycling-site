@@ -258,7 +258,7 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    review, past the key's allowance --, keeping the newest place its requests tell, by the place's own time (the
    request's position, else the newest the site holds); its rider may call it off; `GET /tracker/state` gives the phone's calls. A rejected entry is heard nothing of (403).
 2. **Given** one who may edit an event whose keys can still bring a call (until a week after its last day and
-   margin), **Then** every page carries a banner (`_moderation_banner.html`, so every skin) that asks `GET
+   margin), **Then** every page carries a banner (`_moderation_banner.html`, so every skin; over its other boxes) that asks `GET
    /api/v1/tracking/help/open` when it loads and every 30 seconds while it is seen, each open call opening its
    event's settings page, where the calls are listed open first with the place, its time, in the site's map services
    (`MAP_LINK_SERVICES`) and marked answered (`GET .../tracking/help`, `POST .../tracking/help/{call}/answer`).
