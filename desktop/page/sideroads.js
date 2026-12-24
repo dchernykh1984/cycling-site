@@ -71,7 +71,7 @@ export function startSideRoads() {
         '\tdiffuseColor.rgb *= 0.94 + 0.1 * (1.0 - smoothstep(0.0, 1.0, abs(vLane.x) / max(vLane.y * 0.5, 0.5)));',
       ].join('\n'));
   };
-  const earth = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const earth = litFromAbove(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); // js/world.js
   const GRAVEL = [0.56, 0.54, 0.49], EARTH = [0.36, 0.32, 0.25];
   const EARTHY = 0.5; // a bank's top is half bare earth, half the land's own colour, which its foot is
 
