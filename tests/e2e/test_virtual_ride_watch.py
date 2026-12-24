@@ -187,6 +187,25 @@ def test_a_watchable_row_and_the_way_back_are_big_enough_to_click(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_on_an_upright_tablet_the_line_of_whom_one_watches_lies_beside_the_table_not_under_it(page: Page, live_server):
+    # (audit, 2026-12-24) from 641 to 959 px the line ran under the table's corner; on a computer the table stays put
+    _riding_beside_them(page, live_server)
+    top = "document.querySelector('#board').getBoundingClientRect().top"
+    before = page.evaluate(top)
+    page.locator("#boardList button.row").click()
+    page.evaluate("drawFrame(100); drawFrame(100)")
+    page.wait_for_timeout(200)  # the page measures the line and the table as their sizes change
+    assert page.evaluate(top) == before
+    for width in (700, 768, 834):
+        page.set_viewport_size({"width": width, "height": 1024})
+        page.wait_for_timeout(200)
+        line, table = page.locator("#watchBar").bounding_box(), page.locator("#board").bounding_box()
+        assert line and table
+        apart = line["x"] + line["width"] <= table["x"] or line["y"] + line["height"] <= table["y"]
+        assert apart, f"{width}: {line} {table}"
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_table_keeps_its_eye_column_while_a_watchable_rider_rides_beyond_its_rows(page: Page, live_server):
     """Review of #715, cycle 1: the column came and went as a watchable rider rode in and out of the seven rows, the
     names narrowing under the eye."""
