@@ -938,9 +938,10 @@ function sameCategory() {
 }
 // a rider's time at the line, or the one they are heading for; a ride together has no line to head for (audit, 2026-12-24)
 const homeAt = b => b.finishT != null ? b.finishT : world.endless ? Infinity : raceT + (world.FIN - b.s) / Math.max(b.v, 2);
-// who is home by their times, then who still rides by the time they head for: only a time trial's may beat those home
+// by their times, home or headed for: from one start who is a second ahead is so before the site has said their time
+// (review); in a time trial who still rides may beat those home, and stands after them till then
 // -- the rider by the moment they crossed (at): their time, kept to the tenth, put them behind a bot they had beaten
-const byPlace = (a, b) => !!a.est - !!b.est || (a.at ?? a.t) - (b.at ?? b.t);
+const byPlace = (a, b) => (boardItt() ? !!a.est - !!b.est : 0) || (a.at ?? a.t) - (b.at ?? b.t);
 function raceList() {
   const same = sameCategory();
   const list = [{ name: t('you'), t: me.finishT, at: me.crossedT, me: true, color: hexs(ownColour()) }].concat(bots.filter(b => same(b.group)).map(b => ({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, human: !!b.remote, female: !!b.female })));
