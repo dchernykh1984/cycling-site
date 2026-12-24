@@ -590,14 +590,6 @@ msgid "Confirm Email Address"
 msgstr "Электрондық пошта мекенжайын растау"
 
 #: allauth/templates/account/email_confirm.html
-msgid ""
-"Please confirm that <a href=\"mailto:%(email)s\">%(email)s</a> is an email "
-"address for user %(user_display)s."
-msgstr ""
-"<a href=\"mailto:%(email)s\">%(email)s</a> мекенжайы %(user_display)s "
-"пайдаланушысына тиесілі екенін растаңыз."
-
-#: allauth/templates/account/email_confirm.html
 #: allauth/templates/account/messages/email_confirmation_failed.txt
 msgid ""
 "Unable to confirm %(email)s because it is already confirmed by a different "

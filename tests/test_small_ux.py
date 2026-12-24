@@ -3,6 +3,7 @@
 import datetime
 
 from allauth.account.forms import default_token_generator
+from allauth.account.models import EmailAddress, EmailConfirmationHMAC
 from allauth.account.utils import user_pk_to_url_str
 from bs4 import BeautifulSoup
 from django.test import TestCase
@@ -85,3 +86,9 @@ class SmallThingsTests(TestCase):
     def test_a_password_changed_leads_to_signing_in(self):
         page = self._page("account_reset_password_from_key_done")
         self.assertTrue(page.select_one("main .btn-primary")["href"].endswith("/en/accounts/login/"))
+
+    def test_an_address_to_confirm_is_named_once(self):
+        """It was asked for the user of the same address: "confirm that X is an email address for user X"."""
+        address = EmailAddress.objects.create(user=self.rider, email="to-confirm@example.com", primary=True)
+        page = self._page("account_confirm_email", EmailConfirmationHMAC(address).key)
+        self.assertEqual(page.select_one("main").get_text().count(address.email), 1)

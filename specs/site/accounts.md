@@ -62,7 +62,7 @@ once; confirming the address unlocks everything that writes.
    cannot hide it: a new address signs the visitor in at once, a taken one cannot. The maintainer
    kept it so on 2026-11-20: hiding it would add a step to every sign-up and still leave a check in
    two steps. Signing in and asking for a password reset answer a taken address and a free one alike.
-3. **Given** a guest confirms their address, **Then** they become a **participant**; a higher role
+3. **Given** a guest confirms their address -- on the mail's page, which names it once --, **Then** they become a **participant**; a higher role
    is never lowered by a confirmation.
 4. **Given** a provider returns a verified e-mail, **Then** the member becomes a participant at
    once; an unverified or missing e-mail leaves them a guest.

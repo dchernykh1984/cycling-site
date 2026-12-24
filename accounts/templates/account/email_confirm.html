@@ -1,0 +1,38 @@
+{% extends "account/base_entrance.html" %}
+{% comment %}allauth's own page, asking shortly: it named one address twice, as the address and as its user (the maintainer, 2026-12-24).{% endcomment %}
+{% load i18n %}
+{% load allauth %}
+{% block head_title %}
+    {% trans "Confirm Email Address" %}
+{% endblock head_title %}
+{% block content %}
+    {% element h1 %}
+        {% trans "Confirm Email Address" %}
+    {% endelement %}
+    {% if confirmation %}
+        {% if can_confirm %}
+            {% element p %}
+                {% blocktrans with email=confirmation.email_address.email %}Confirm the address {{ email }}{% endblocktrans %}
+            {% endelement %}
+            {% url 'account_confirm_email' confirmation.key as action_url %}
+            {% element form method="post" action=action_url %}
+                {% slot actions %}
+                    {% csrf_token %}
+                    {{ redirect_field }}
+                    {% element button type="submit" %}
+                        {% trans 'Confirm' %}
+                    {% endelement %}
+                {% endslot %}
+            {% endelement %}
+        {% else %}
+            {% element p %}
+                {% blocktrans %}Unable to confirm {{ email }} because it is already confirmed by a different account.{% endblocktrans %}
+            {% endelement %}
+        {% endif %}
+    {% else %}
+        {% url 'account_email' as email_url %}
+        {% element p %}
+            {% blocktrans %}This email confirmation link expired or is invalid. Please <a href="{{ email_url }}">issue a new email confirmation request</a>.{% endblocktrans %}
+        {% endelement %}
+    {% endif %}
+{% endblock content %}

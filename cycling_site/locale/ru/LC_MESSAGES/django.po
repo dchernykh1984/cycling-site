@@ -8983,3 +8983,8 @@ msgstr "Список мест не загрузился. Обновите стр
 #: cycling_site/templates/base.html
 msgid "Places"
 msgstr "Места"
+
+#, python-format
+#: accounts/templates/account/email_confirm.html
+msgid "Confirm the address %(email)s"
+msgstr "Подтвердите адрес %(email)s"

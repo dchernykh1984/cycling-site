@@ -8961,3 +8961,8 @@ msgstr "Орындар тізімі жүктелмеді. Бетті қайта 
 #: cycling_site/templates/base.html
 msgid "Places"
 msgstr "Орындар"
+
+#, python-format
+#: accounts/templates/account/email_confirm.html
+msgid "Confirm the address %(email)s"
+msgstr "%(email)s мекенжайын растаңыз"
