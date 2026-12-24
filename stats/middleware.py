@@ -15,7 +15,7 @@ from calendar_app import uploads
 from cycling_site.middleware import SiteLocaleMiddleware
 from stats import counting, disk
 from stats.models import Tally
-from stats.robots import robot
+from stats.robots import UNCOUNTED, robot
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ def _a_page(request, response) -> bool:
 def count_page(request) -> None:
     user_agent = request.headers.get("User-Agent", "")
     # A request that names nothing is nobody we can say anything about.
-    if not user_agent.strip():
+    if not user_agent.strip() or user_agent.startswith(UNCOUNTED):
         return
     if counting.is_team(request.user):
         counting.add((Tally.Dimension.VIEWS, Tally.Audience.TEAM), (Tally.Dimension.TEAM, str(request.user.pk)))
