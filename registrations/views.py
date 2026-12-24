@@ -481,7 +481,7 @@ class EditRegistrationView(LoginRequiredMixin, View):
         form = self._build_form(competition, reg, as_participant)
         if "team_name" in form.fields:
             form.initial["team_name"] = reg.team.name if reg.team else ""
-        return render(request, self.template_name, {"competition": competition, "registration": reg, "form": form})
+        return self._page(request, competition, reg, form)
 
     def post(self, request, pk, reg_pk):
         competition, reg, as_participant = self._get_objects(pk, reg_pk, request.user)
@@ -500,7 +500,11 @@ class EditRegistrationView(LoginRequiredMixin, View):
                 obj.save()
             messages.success(request, gettext("Saved."))
             return _after_own_change(request.user, competition)
-        return render(request, self.template_name, {"competition": competition, "registration": reg, "form": form})
+        return self._page(request, competition, reg, form)
+
+    def _page(self, request, competition, reg, form):
+        shown = {"competition": competition, "registration": reg, "form": form}
+        return render(request, self.template_name, shown | {"list_opens": _list_opens(request.user, competition)})
 
 
 class DeleteRegistrationView(LoginRequiredMixin, View):
