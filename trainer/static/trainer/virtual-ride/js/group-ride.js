@@ -923,9 +923,10 @@ function renderMP() {
   // a workout for all with none to set -- none picked, or intervals.icu's -- gathers nothing till one is picked
   create.disabled = !mpKind() || !!MP.eventBusy || (!!mine && $('#mpDelay').value !== 'at') || (mpPlanForOn() && !!mpPlanForAll().why);
   inPlace(renderStartSum);
-  // what the link named, once: after the line above, whose checkpoints' list over the card is then the ride's (review)
+  // what the link named, once: after the line above, whose checkpoints' list over the card is then the ride's; from its
+  // head where it is taller than the screen, as its host's is on a phone (review)
   const linked = box.querySelector('.linked');
-  if (linked && !MP.linkShown) { MP.linkShown = true; linked.scrollIntoView({ block: 'center' }); }
+  if (linked && !MP.linkShown) { MP.linkShown = true; linked.scrollIntoView({ block: linked.offsetHeight > $('.setup').clientHeight ? 'start' : 'center' }); }
 }
 // in a race with protocols the rider's own category: its riders ride its laps, the others are not in the same race
 function sameCategory() {
