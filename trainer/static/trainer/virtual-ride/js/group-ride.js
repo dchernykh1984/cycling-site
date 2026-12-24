@@ -815,9 +815,11 @@ async function mpPollResults(gid, until) {
     if (!done.has(myId) && me.finishT != null) list.push({ name: t('you'), t: me.finishT, me: true, color: hexs(ownColour()) });
     const riding = bots.filter(b => b.remote && !done.has(b.uid) && same(b.group));
     riding.forEach(b => list.push({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, human: true, female: !!b.female }));
-    list.sort(byPlace); world.result.list = list; drawResults(list);
+    list.sort(byPlace); world.result.list = list; world.result.told = true; drawResults(list);
     if (me.cooling && leadsSoFar(list)) sayLead();
-    if (riding.some(b => b.finishT == null)) setTimeout(() => mpPollResults(gid, until), 2000); else MP.resultsFor = null;
+    // a time trial that shows no others cannot see that all are home: asked about to the end
+    const more = boardItt() && !mpGhosts() || riding.some(b => b.finishT == null);
+    if (more) setTimeout(() => mpPollResults(gid, until), 2000); else MP.resultsFor = null;
   } catch (e) { setTimeout(() => mpPollResults(gid, until), 5000); }
 }
 function renderMP() {
