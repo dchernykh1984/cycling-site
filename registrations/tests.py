@@ -992,6 +992,14 @@ class ManagementActionTests(TestCase):
         self.reg.refresh_from_db()
         self.assertTrue(self.reg.is_paid)
 
+    def test_an_answer_leads_back_to_the_entry_in_the_list(self):
+        row = f"{reverse('registrations:participant_list', args=[self.comp.pk])}#entry-{self.reg.pk}"
+        for answer in ("approve", "mark_paid", "reject"):
+            with self.subTest(answer=answer):
+                response = self.client.post(reverse(f"registrations:{answer}", args=[self.comp.pk, self.reg.pk]))
+                self.assertEqual(response.url, row)
+        self.assertContains(self.client.get(row), f'id="entry-{self.reg.pk}"')
+
     def test_delete_removes_registration(self):
         url = reverse("registrations:delete_registration", args=[self.comp.pk, self.reg.pk])
         self.client.post(url)

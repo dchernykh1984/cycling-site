@@ -109,7 +109,8 @@ list groups riders by category with start numbers; the timing apps fetch the sam
 
 ### Story 3 -- Run the field (P1)
 
-1. **Given** a manager of the event, **Then** they may approve, reject (with a note), mark paid,
+1. **Given** a manager of the event, **Then** they may approve, reject (with a note), mark paid -- the list
+   opening again at the entry just answered (maintainer, 2026-12-24) --,
    delete, add entries by hand (free mode only), edit any entry, and export the list as a CSV, marked as UTF-8 for
    Excel on Windows, or as an Excel file (the maintainer, 2026-12-24), where an entry starting with =, +, - or @ is
    kept as text (in the CSV by a leading apostrophe), not run as a formula, and the registration times are at the

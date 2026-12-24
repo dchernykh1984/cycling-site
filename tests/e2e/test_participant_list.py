@@ -332,6 +332,28 @@ def test_an_entry_s_buttons_answer_a_tap_and_a_refusal_s_reason_is_seen_as_it_is
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_the_list_stays_at_the_entry_just_approved(
+    page: Page, live_server, organizer, competition_with_approval, registration, width
+):
+    """It opened at its top after every one, and its organizer looked for the place again (audit, 2026-12-24)."""
+    for number in range(30):
+        registration.pk = None
+        registration.first_name, registration.user = f"Rider {number}", None
+        registration.save()
+        if number == 20:
+            chosen = registration.pk
+    page.set_viewport_size({"width": width, "height": 800})
+    _goto_participants(page, live_server, organizer, competition_with_approval)
+    row = page.locator(f"#entry-{chosen}")
+    row.locator("form[action*='/approve/'] button").click()
+    expect(row.locator("form[action*='/approve/']")).to_have_count(0)
+    page.wait_for_function("() => scrollY > 0")
+    box = row.bounding_box()
+    assert box and 200 < box["y"] < 500, box
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_entry_s_button_takes_a_finger_however_short_its_word(
     page: Page, live_server, organizer, competition_with_approval, registration
 ):

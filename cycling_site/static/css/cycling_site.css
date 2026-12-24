@@ -138,6 +138,10 @@ html {
 .participant-list-table td {
     overflow-wrap: anywhere;
 }
+/* The list opens at the entry just approved or marked paid: in the middle of the screen, where the hand left it. */
+.participant-list-table tr {
+    scroll-margin-top: 25vh; /* and the sticky menu */
+}
 /* Keep action-button labels on one line, the buttons stacked in a column as wide as the widest
    of them: the room goes to the participants' data. */
 .participant-list-table .btn {
