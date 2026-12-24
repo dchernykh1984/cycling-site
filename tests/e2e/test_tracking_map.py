@@ -256,6 +256,57 @@ def test_the_slider_goes_on_with_the_live_places(page: Page, live_server, ridden
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_poll_moves_the_marks_it_has_and_makes_only_the_newcomers(page: Page, live_server, ridden):
+    """Three hundred marks made anew at every poll and step of the slider held a phone for two thirds of a second (the
+    maintainer, 2026-12-24): a rider's mark is one and the same while they are given, with their words and their call
+    as they are now -- and whoever comes later, the gates too, is drawn under the marks already there."""
+    a = CompetitionRegistration.objects.get(competition=ridden).pk
+    first = {"registration": a, "fields": {"bib": "77"}, "lat": 43.208, "lon": 76.9}
+    beside = {"registration": a + 1, "fields": {"bib": "88"}, "lat": 43.208, "lon": 76.9002}
+    gone = {"registration": a + 2, "fields": {"bib": "99"}, "lat": 43.207, "lon": 76.9}
+    riders = [first, gone]
+    page.route("**/tracking/positions", lambda route: route.fulfill(json={"riders": list(riders), "late_s": 0}))
+    page.route("**/tracking/history", lambda route: route.fulfill(json={"moments": False, "riders": []}))
+    gates = []
+    page.route(
+        "**/tracking/gates", lambda route: gates.append(route)
+    )  # the gates on their way till the riders are drawn
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    marks = page.locator("#competition-map path.leaflet-interactive[stroke-width]:not(.tracking-gate-shape)")
+    expect(marks).to_have_count(2)
+    page.evaluate("document.querySelectorAll('#competition-map path').forEach(p => { p.kept = p.getAttribute('d'); })")
+    gates[0].continue_()
+    expect(page.locator("#competition-map path.tracking-gate-shape")).to_have_count(1)
+    first |= {"lat": 43.2085, "help": True, "fields": {"bib": "77", "team": "Z"}}
+    riders[:] = [beside, first]
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the poll, at once
+    expect(page.locator(".leaflet-tooltip", has_text="88")).to_have_count(1)
+    expect(page.locator(".leaflet-tooltip", has_text="77 Z")).to_have_count(1)
+    expect(page.locator(".leaflet-tooltip")).to_have_count(2)
+    expect(marks).to_have_count(2)
+    kept = marks.evaluate_all(
+        "ps => ps.map(p => [p.getAttribute('stroke-width'), !!p.kept, p.kept !== p.getAttribute('d')])"
+    )
+    assert sorted(kept) == [["3", False, True], ["5", True, True]], kept
+    # the call answered: the mark small again, the same one
+    first["help"] = False
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator("#competition-map path.leaflet-interactive[stroke-width='3']")).to_have_count(2)
+    # over the finish line's own middle the tap is the rider's, not the gate's drawn after them
+    first |= {"lat": 43.204, "lon": 76.9}
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.evaluate("window.competitionMap.setView([43.204, 76.9], 15, { animate: false })")
+    _whole_map(page)
+    box = page.locator("#competition-map").bounding_box()
+    assert box
+    with page.expect_request(lambda request: "/tracking/tracks/" in request.url) as asked:
+        page.mouse.click(
+            box["x"] + box["width"] / 2 + 15, box["y"] + box["height"] / 2
+        )  # within the reach, off the mark
+    assert asked.value.url.endswith(f"/tracks/{a}"), asked.value.url
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_gap_the_polls_left_is_filled_from_the_site(page: Page, live_server, ridden):
     """A phone locked ten minutes: the next live place lies past a gap the polls left. The ways are asked again, and a
     moment inside the gap has the rider where the site's way had them -- not standing where they were before it."""
