@@ -8470,3 +8470,7 @@ msgstr "Жақындату"
 #: cycling_site/templates/_map_layers.html
 msgid "Zoom out"
 msgstr "Алыстату"
+
+#: assistant/templatetags/assistant.py
+msgid "Your sign-in on this page has ended. Copy your text, open the page again and send it from there."
+msgstr "Осы беттегі кіру аяқталды. Мәтінді көшіріп алыңыз, бетті қайта ашып, сол жерден жіберіңіз."

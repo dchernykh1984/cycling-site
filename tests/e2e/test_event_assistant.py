@@ -5,6 +5,8 @@ import re
 import time
 
 import pytest
+from django.utils import translation
+from django.utils.translation import gettext
 from playwright.sync_api import Page, expect
 
 from assistant import llm
@@ -376,6 +378,31 @@ def test_a_file_whose_turn_failed_goes_with_the_message_sent_again(
     expect(log).to_contain_text("Got the track.")
     expect(page.locator("#assistant-text")).to_have_value("")
     assert "The track starts at 43.250000, 76.950000." in str(asked[-1])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_without_a_network_or_a_sign_in_the_chat_says_so_in_the_page_s_words(
+    page: Page, live_server, admin_user, chat_on, monkeypatch
+):
+    _model(monkeypatch, {"reply": "When is it?", "set": {}})
+    inject_session(page, live_server, admin_user)
+    page.goto(f"{live_server.url}/ru/calendar/submit/")
+    page.click("#assistant-toggle")
+    page.fill("#assistant-text", "A ride")
+    said = page.locator("#assistant-log .assistant-error")
+    page.route("**/api/v1/assistant/**", lambda route: route.abort())
+    page.click("#assistant-send")
+    with translation.override("ru"):
+        expect(said).to_have_text([gettext("The message did not go through. Send it again.")])
+    page.unroute("**/api/v1/assistant/**")
+    page.context.clear_cookies(name="sessionid")
+    page.click("#assistant-send")
+    with translation.override("ru"):
+        ended = gettext(
+            "Your sign-in on this page has ended. Copy your text, open the page again and send it from there."
+        )
+    expect(said.last).to_have_text(ended)
+    expect(page.locator("#assistant-text")).to_have_value("A ride")
 
 
 @pytest.mark.django_db(transaction=True)

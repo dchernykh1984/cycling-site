@@ -8488,3 +8488,7 @@ msgstr "Приблизить"
 #: cycling_site/templates/_map_layers.html
 msgid "Zoom out"
 msgstr "Отдалить"
+
+#: assistant/templatetags/assistant.py
+msgid "Your sign-in on this page has ended. Copy your text, open the page again and send it from there."
+msgstr "Вход на этой странице завершён. Скопируйте текст, откройте страницу заново и отправьте его там."

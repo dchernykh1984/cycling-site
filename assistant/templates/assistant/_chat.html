@@ -108,7 +108,11 @@ inside a form is not HTML.
     var headers = { 'X-CSRFToken': csrf };
     if (isJson) headers['Content-Type'] = 'application/json';
     return fetch(url, { method: 'POST', credentials: 'same-origin', headers: headers, body: isJson ? JSON.stringify(body) : body })
+      // no connection: the browser's own error is a program's English
+      .catch(function () { throw new Error(words.failed); })
       .then(function (r) {
+        // signed out, or in again in another tab since the page was opened: the API's refusal is a program's too
+        if (r.status === 401 || r.status === 403) throw new Error(words.signedOut);
         return r.json().catch(function () { return {}; }).then(function (data) {
           if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : words.failed);
           return data;
