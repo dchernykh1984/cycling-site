@@ -63,6 +63,7 @@ class WhatAnEntryWaitsForTests(TestCase):
         cls.organizer = make_user("waits_org", role=User.Role.ORGANIZER)
         cls.rider, cls.other = make_user("waits_rider"), make_user("waits_other")
         cls.event = make_open_competition(submitted_by=cls.organizer, require_approval=True, require_payment=True)
+        make_category(cls.event)
         make_registration(cls.event, user=cls.rider, is_approved=False, is_paid=False)
         with translation.override("en"):
             cls.list = reverse("registrations:participant_list", args=[cls.event.pk])
@@ -77,6 +78,20 @@ class WhatAnEntryWaitsForTests(TestCase):
         CompetitionRegistration.objects.update(is_approved=True, is_paid=True)
         for word in ("Pending</span>", "Not paid</span>"):
             self.assertNotContains(self._list(self.rider), word)
+
+    def test_it_is_told_before_the_entry_is_made(self):
+        # nothing said so till the entry was sent (the maintainer, 2026-12-24)
+        asks = "Approval required", "Payment required"
+        with translation.override("en"):
+            pages = [reverse(page, args=[self.event.pk]) for page in ("competition_detail", "registrations:register")]
+        self.client.force_login(self.other)
+        for approval, payment in ((True, True), (True, False), (False, False)):
+            self.event.require_approval, self.event.require_payment = approval, payment
+            self.event.save()
+            for page in pages:
+                with self.subTest(page=page, approval=approval, payment=payment):
+                    html = self.client.get(page).content.decode()
+                    self.assertEqual([word in html for word in asks], [approval, payment])
 
     def test_nobody_else_reads_it(self):
         for reader in (self.other, self.organizer):

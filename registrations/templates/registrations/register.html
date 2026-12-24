@@ -46,6 +46,7 @@
 <div class="alert alert-danger">{{ form.non_field_errors }}</div>
 {% endif %}
 
+{% include "registrations/_entry_terms.html" %}
 <button type="submit" class="btn btn-success"
         {% if not is_free and profile_incomplete %}disabled{% endif %}>
   {% trans "Register" %}
