@@ -458,6 +458,38 @@ def test_a_workout_for_all_s_event_says_everyone_rides_its_one_workout(page: Pag
     assert said == [[True, True, True]] * 3, said
 
 
+# the short months and weekdays, from Monday, of Kazakh in Unicode's own data (CLDR), as Safari writes them
+_KK_MONTHS = (
+    "\u049b\u0430\u04a3. \u0430\u049b\u043f. \u043d\u0430\u0443. \u0441\u04d9\u0443. "
+    "\u043c\u0430\u043c. \u043c\u0430\u0443. \u0448\u0456\u043b. \u0442\u0430\u043c. "
+    "\u049b\u044b\u0440. \u049b\u0430\u0437. \u049b\u0430\u0440. \u0436\u0435\u043b."
+).split()
+_KK_DAYS = ("\u0434\u0441 \u0441\u0441 \u0441\u0440 \u0431\u0441 \u0436\u043c \u0441\u0431 \u0436\u0441").split()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_kazakh_dates_and_distances_read_as_safari_writes_them_in_every_browser(page: Page, live_server):
+    """(review) Each name in its place, a segment's best day too; an event's words carry a comma whatever the page's
+    own language."""
+    _trainer_in_its_menu(page, live_server, "kk")
+    months, days, best, words = page.evaluate(
+        """() => {
+            const on = (m, d, o) => dateWords(new Date(2026, m, d, 7, 5), o), r = ROUTES.find(x => x.id === 'center');
+            const g = { id: 3, kind: 'race', mode: 'group', route: 'center', wind_ms: 0, finish_m: 4400, controls: [] };
+            return [
+                [...Array(12).keys()].map(m => on(m, 24, { day: 'numeric', month: 'short', year: 'numeric' })),
+                [...Array(7).keys()].map(i => on(11, 21 + i, { weekday: 'short', day: 'numeric', month: 'short' })),
+                on(11, 4, { day: '2-digit', month: '2-digit', year: '2-digit' }),
+                ['kk', 'ru', 'en'].map(l => eventWords(l, r, g)).map(v => [v.km, v.finish]),
+            ]; }"""
+    )
+    assert months == [f"2026 \u0436. 24 {name}" for name in _KK_MONTHS]
+    assert days == [f"{21 + i} {_KK_MONTHS[11]}, {name}" for i, name in enumerate(_KK_DAYS)]  # 21 December, a Monday
+    assert best == "04.12.26"
+    for (km, finish), point in zip(words, (",", ",", "."), strict=True):
+        assert re.fullmatch(rf"\d+{re.escape(point)}\d", km) and f"4{point}4" in finish, (km, finish)
+
+
 # a workout of the member's own from Training, as the plan screen lists it (js/workouts.js Train.list)
 _OWN_WORKOUT = """watts => {
     Records.me = Object.assign({}, Records.me, { authenticated: true });
