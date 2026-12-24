@@ -993,7 +993,8 @@ under one arch for both (moved with the start, below); turned round on its road 
 curvature easing in and out, the road going on past each turn as OpenStreetMap has it and drawn as the route's
 own -- it is a loop ridden lap after lap, a race finishing on its way back past its line, before the turn at its
 start, as the setup page says under the finish -- "under the start's arch on the way back, before the turn there"; of
-several laps, that each takes both turns and the last ends so; begun further on, that it is a whole lap with both turns
+several laps, that each takes both turns and the last ends so; begun further on, that it is a whole lap with both turns,
+of several laps that the last one ends where the race started
 (the maintainer, 2026-12-24) -- (Kyrbaltabay-Tuganbay, and the climb to Medeu at its start since 2026-12-03, the maintainer's word: up and back
 as the Cosmostation; `scripts/virtual_ride/turn_on_road.py`, then `densify.py` for a route whose points lay hundreds of
 metres apart, its samples 4 m apart again). Where its road ends, it turns round a circle
