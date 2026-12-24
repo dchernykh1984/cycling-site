@@ -8,13 +8,13 @@
    zone's over SOUND_BLEND_M either side of where it begins, the one falling as the other rises, and its calls now and
    then, left or right. The desktop app adds its own (desktop/page/sounds.js): a zone's night beds by the sky's clock,
    and what each thing on the map says where it stands -- a river, a geyser, a dragon -- from its sounds pack.
-   Web Audio plays it on its own thread: a few beds and calls at a time, the nearest of the things. A browser lets a page
+   Web Audio plays it on its own thread: a few beds and calls at a time, the loudest of the things. A browser lets a page
    sound only once it is touched, so the page's sound is made on a touch with the volume above 0. */
 const SOUND_BLEND_M = 150; // a zone fades into the next over this either side of where it begins
 const SOUND_LOOP_S = 3; // a bed's round overlaps the next by this, the one fading out as the other fades in
 const SOUND_FIRST_S = .4; // a bed's first round fades in over this, whenever its file comes
 const SOUND_FADE_S = .8; // the world's sounds rise as a ride starts and fall as it ends
-const SOUND_LOOPS = 10; // things' own loops at a time, the nearest
+const SOUND_LOOPS = 10; // things' own loops at a time, the loudest where the camera is
 const SOUND_SHOTS = 10; // calls and one-off sounds at a time
 const SOUND_KEEP_S = 20; // a bed quiet this long is let go, and a sound not asked for in SOUND_DROP_S its buffer
 const SOUND_DROP_S = 90;
@@ -261,7 +261,7 @@ function soundCall(name, share) {
   });
 }
 
-// ---- things: the desktop app's, each where it stands, the nearest heard ----
+// ---- things: the desktop app's, each where it stands, the loudest there heard ----
 // A thing (Sound.sources): { at() -> { x, y, z } or null, range: metres it is heard within, ref: metres it is at its
 // gain within, gain, loop: a sound it makes all the while, calls: sounds it makes now and then, every: [s, s] between }
 const SOUND_AT = { x: 0, y: 0, z: 0 }, SOUND_DIR3 = new THREE.Vector3();
@@ -269,7 +269,7 @@ function soundPanner(p, ref) {
   const c = Sound.ctx, n = c.createPanner();
   // heard round the head, over it too: by left and right alone (equalpower) a dragon passing over was thrown from one
   // ear to the other at once (the maintainer, 2026-12-19)
-  n.panningModel = 'HRTF'; n.distanceModel = 'inverse'; n.refDistance = ref || 8; n.rolloffFactor = 1; n.maxDistance = 20000;
+  n.panningModel = 'HRTF'; n.distanceModel = 'exponential'; n.refDistance = ref || 8; n.rolloffFactor = SOUND_FALL; n.maxDistance = 20000;
   soundPlace(n, p);
   return n;
 }
@@ -285,15 +285,20 @@ function soundListen() {
 }
 // how loud at d metres of its range: whole within three quarters of it, none at its edge, so none comes in with a jump
 const soundEdge = (d, range) => Math.min(1, Math.max(0, (range - d) / (range * .25)));
+// How a thing grows louder as the rider comes nearer: 3.9 dB as its distance halves, down to its ref. The open air's own
+// 6 dB kept a river under the noise of the rider's own tyres till 20 m off, three seconds away: heard or not heard, not
+// growing (the maintainer, 2026-12-24); now it is heard from some 55 m
+const SOUND_FALL = .65;
+const soundFall = (d, ref) => Math.pow((ref || 8) / Math.max(d, ref || 8), SOUND_FALL);
 // quiet: a hidden page's, whose camera stands where it hid -- its things fade out rather than sound from there
 function soundThings(now, quiet) {
   const L = camera.position, near = [];
   if (!quiet) Sound.sources.forEach(s => {
     const p = s.at(SOUND_AT), d = p ? Math.hypot(p.x - L.x, p.y - L.y, p.z - L.z) : Infinity;
-    if (d < s.range) near.push({ d, s, p: { x: p.x, y: p.y, z: p.z } });
+    if (d < s.range) near.push({ d, s, p: { x: p.x, y: p.y, z: p.z }, loud: (s.gain ?? 1) * soundEdge(d, s.range) * soundFall(d, s.ref) });
     else s.next = null; // out of range: its next call counted anew as it comes back, not spent on its range's edge
   });
-  near.sort((a, b) => a.d - b.d);
+  near.sort((a, b) => b.loud - a.loud); // by nearness, a volcano's rumble went as ten pools of lava came near
   const kept = new Set();
   let loops = 0;
   near.forEach(({ d, s, p }) => {

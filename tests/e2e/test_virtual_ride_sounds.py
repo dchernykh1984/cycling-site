@@ -3,6 +3,9 @@ ride's sounds, no music in a ride; a kids' route heard in its biomes' zones, one
 from one into the other; a real route by its land, a town's sounds rising with its buildings; nothing made at all for a
 member who never raised the volume (audio/sound.js, audio/zones.js)."""
 
+import itertools
+import math
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -323,7 +326,7 @@ def test_a_bed_two_zones_share_is_as_loud_at_their_border_as_inside_either(page:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_ten_things_nearest_the_camera_sound_softer_toward_their_range_s_edge_and_none_past_it(
+def test_the_ten_things_loudest_at_the_camera_sound_softer_toward_their_range_s_edge_and_none_past_it(
     page: Page, live_server
 ):
     """A thing on the map sounds where it stands (audio/sound.js soundThings; the app's things, desktop/page/sounds.js):
@@ -343,12 +346,23 @@ def test_the_ten_things_nearest_the_camera_sound_softer_toward_their_range_s_edg
             Sound.sources = [250, 190, 110, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10].map(thing);
             drawFrame(16); drawFrame(16);
             const heard = [...Sound.voices.keys()].map(s => s.d).sort((a, b) => a - b);
+            // a volcano far off, louder there than what stands near: not dropped for it
+            Sound.sources.push({ ...thing(1400), range: 2600, ref: 300 });
+            drawFrame(16);
+            const volcano = [...Sound.voices].find(([s]) => s.d === 1400), panner = volcano && volcano[1].panner;
             Sound.sources = [];
-            return { heard, edge: soundEdge(190, 200), inside: soundEdge(100, 200), past: soundEdge(250, 200) };
+            return { heard, edge: soundEdge(190, 200), inside: soundEdge(100, 200), past: soundEdge(250, 200),
+                volcano: volcano && [panner.distanceModel, panner.refDistance, panner.rolloffFactor],
+                nearer: [96, 48, 24, 12, 6, 3].map(d => soundFall(d, 6)), fall: SOUND_FALL };
         }"""
     )
     assert heard["heard"] == [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], heard
     assert heard["inside"] == 1 and 0 < heard["edge"] < 0.25 and heard["past"] == 0, heard
+    # each the browser's own panner's, by the law the loudest are picked by: some 4 dB louder at each halving of the
+    # distance, not the open air's 6 -- a thing was heard beside the road alone (the maintainer, 2026-12-24)
+    assert heard["volcano"] == ["exponential", 300, pytest.approx(heard["fall"])], heard
+    steps = [20 * math.log10(b / a) for a, b in itertools.pairwise(heard["nearer"])]
+    assert all(3 < step < 5 for step in steps[:-1]) and steps[-1] == 0, heard
 
 
 @pytest.mark.django_db(transaction=True)

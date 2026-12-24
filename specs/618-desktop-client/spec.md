@@ -608,7 +608,9 @@ opens on a list of the three and Guest, and each picks their own.
   calls by the sky's clock -- the day's birds falling quiet and the night's crickets, frogs and owls coming in as the
   light goes, the dusk's glow counted as some day --; each thing that sounds in nature where it stands, placed round
   the head as the camera hears it (HRTF: a dragon passing over heard over the head, not thrown from ear to ear) and
-  quieter as it is further off, the nearest ten loops at a time -- a kids' map's animals by their kinds (a dragon's
+  growing louder all the while the rider comes nearer, never all at once beside it: 3.9 dB as its distance halves, a
+  river heard over the rider's own tyres from some 55 m (the maintainer, 2026-12-24), the ten loudest loops at a
+  time -- a kids' map's animals by their kinds (a dragon's
   wings as it flies, each downstroke loudest mid-way down the wings drawn -- started as much earlier as the sound's
   way out is late, a Bluetooth headset's --, its upstroke softer, its wings and roar heard from 300 m and whole within
   30 m, a larger dragon further and lower by its size -- the volcano's giants from the road --, the two loudest
