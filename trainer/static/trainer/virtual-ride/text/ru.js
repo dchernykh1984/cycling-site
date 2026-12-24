@@ -470,7 +470,7 @@ const TEXT_RU = {
     "res.icuSubFree": "«{name}» из intervals.icu, шагов: {n}, {t} на маршруте «{route}».",
     "res.human": "гонщик",
     "res.humanF": "гонщица",
-    "res.onTheWay": "в пути, ≈ ",
+    "res.onTheWay": "в пути",
     "res.again": "Ещё раз",
     "res.menu": "В меню",
     "res.file": "Сохранить в файл",

@@ -250,7 +250,9 @@ function finishRace() {
   coolDownOn();
   // a lap's or a segment's result said in this step -- a race begun at the line ends its last lap at its finish --
   // keeps its line, the race's words under it (review)
-  const over = t('race.over', { t: fmtTime(me.finishT), place: bots.length ? t('res.place', { p: place, n: list.length }) : '' });
+  // a time trial's place is known when the last is home: those who set off later may still be the faster
+  const settled = !boardItt() || !list.some(x => x.est);
+  const over = t('race.over', { t: fmtTime(me.finishT), place: bots.length && settled ? t('res.place', { p: place, n: list.length }) : '' });
   const el = $('#toast'), along = Segs.saidAt === raceT && el.classList.contains('show');
   toast(along ? el.textContent + '\n' + over : over, RACE_OVER_S);
   sightSaidTo = Math.max(sightSaidTo, clockT + RACE_OVER_S + COOL_SAID_S); // the sights wait for these two
@@ -295,23 +297,32 @@ function saveUnfinished() {
   $('#resList').innerHTML = '';
   $('#resM').classList.remove('hidden');
 }
+// The results' title, the rider's place and the list under them, all from one list each time it is drawn: the place taken
+// at the line told the first home of a time trial they had won, over a list that put them second (audit, 2026-12-24). A
+// ride together has no winner: its riders finish, with no place
+function drawResults(list) {
+  const place = list.findIndex(x => x.me) + 1, field = list.length > 1 && !rideTogether(), open = field && list.some(x => x.human && x.est), best = world.result.best;
+  // a time trial is won once the last is home: who still rides it is known only while its others are shown, as ghosts
+  const won = field && place === 1 && (!boardItt() || mpGhosts() && !open);
+  $('#resTitle').textContent = won ? (groupRide ? tr('res.winGroup') : tr('res.win')) : tr('res.finish');
+  $('#resSub').textContent = world.route.name + (field ? tr('res.place', { p: place, n: list.length }) : '') + (best ? tr('res.best', { t: fmtTime(best) }) : '.') + (open ? tr('res.pending') : '');
+  renderRaceList(list);
+}
 // The race's result kept -- in the member's records, on the site and, as the member chose, at Strava and intervals.icu,
 // with the track ridden till now, a cool-down's too -- and its results shown, at once or `wait` ms later
 function saveRace(wait = 0) {
   // its list as at its line -- the others may have saved and left since --, who is still on the way as now
-  const { ride, list, place, sx, logAtLine } = world.result, t = ride.time, humans = list.filter(x => x.human).length, field = list.length > 1;
+  const { ride, sx, logAtLine } = world.result, t = ride.time;
   me.cooling = false; phase = 'done'; world.coolSayAt = 0; $('#coolBanner').classList.add('hidden'); // saved from the pause too
   // its time on its route as it stands now: a lap of its cool-down counts as any lap ridden (the maintainer, 2026-12-14)
   ride.routeTime = routeTimeOf(t); ride.routeLaps = routeLapsOf();
   if ($('#toast').textContent === tr('race.coolDown')) { toastT = 0; $('#toast').classList.remove('show'); } // reminded of nothing now
   const rec = Records.add(ride, (me.powerLog || []).slice(0, logAtLine)), pb = rec.prev && rec.prev.time;
-  // a ride together has no winner: its riders finish, with no place
-  $('#resTitle').textContent = place === 1 && field && !rideTogether() ? (groupRide ? tr('res.winGroup') : tr('res.win')) : tr('res.finish');
-  $('#resSub').textContent = world.route.name + (field && !rideTogether() ? tr('res.place', { p: place, n: list.length }) : '') + (pb && t >= pb ? tr('res.best', { t: fmtTime(pb) }) : '.') + (humans && !rideTogether() && raceList().some(x => x.human && x.est) ? tr('res.pending') : '');
+  world.result.best = pb && t >= pb ? pb : null;
   $('#resRec').innerHTML = rec.news.length ? '<b>' + tr('res.newRecords') + '</b><ul>' + rec.news.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '';
   $('#resRec').classList.toggle('hidden', !rec.news.length);
   $('#resStats').innerHTML = sx.map(s => '<div class="stat"><div class="v">' + s[0] + '</div><div class="u">' + s[1] + '</div></div>').join('');
-  renderRaceList(raceList());
+  drawResults(groupRide ? world.result.list : raceList()); // a group's as last asked: the riders who saved and left are in it
   if (groupRide && !MP.resultsFor) mpPollResults(groupRide.gid, Date.now() + MP_RESULTS_MS); // with those who saved and left
   // a race its event holds: where its results and the rest of it are
   const ev = groupRide && groupRide.race && groupRide.race.event, evBox = $('#resEvent');
