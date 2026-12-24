@@ -365,6 +365,17 @@ def test_a_rider_gone_leaves_nothing_on_the_graphics_card(page: Page, live_serve
     )
     assert beside[0] > before[0] + 20 and beside[1] > before[1]
     assert after == before
+    # nor does a kit chosen: the rider's own figure, and the one turning in the menu, are made anew for it
+    kits = page.evaluate(
+        """() => {
+          const own = () => { drawFrame(16); return renderer.info.memory.geometries; };
+          const turning = () => { prev.r.render(prev.sc, prev.c); return prev.r.info.memory.geometries; };
+          return [[own, setPlayerChar], [turning, setPreview]].map(([held, choose]) => {
+            choose(settings.char); const one = held(); choose(settings.char); return [one, held()];
+          });
+        }"""
+    )
+    assert all(one > 20 and another == one for one, another in kits), kits
 
 
 @pytest.mark.django_db(transaction=True)
