@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection, connections, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from accounts.models import User
 from calendar_app.models import Competition, CompetitionFavorite, Discipline, DisciplineCategory, EventType
@@ -1216,6 +1217,14 @@ class NewsReadApiTest(TestCase, ApiTestMixin):
         self.assertEqual(data["body"]["kk"], "Body KK")
         self.assertEqual(data["body"]["en"], "Body EN")
 
+    def test_the_list_carries_no_texts_and_reads_none(self):
+        """The maintainer, 2026-12-24: a list, or one item -- never every text in one answer."""
+        _article(body_ru="Body RU")
+        with CaptureQueriesContext(connection) as asked:
+            [row] = self.get("/api/v1/news/").json()
+        self.assertNotIn("body", row)
+        self.assertEqual([query["sql"] for query in asked if "body" in query["sql"]], [])
+
     def test_article_locale_fields_in_list_response(self):
         _article(title_ru="RU Title", title_kk="KK Title", title_en="EN Title")
         resp = self.get("/api/v1/news/")
@@ -2360,6 +2369,15 @@ class KnowledgeArticlePublicApiTest(TestCase, ApiTestMixin):
         self.assertIn(self.visible.pk, ids)
         self.assertNotIn(self.hidden.pk, ids)
         self.assertNotIn(self.deleted.pk, ids)
+
+    def test_the_list_carries_no_texts_and_reads_none(self):
+        """The maintainer, 2026-12-24: the list answered with the whole knowledge base, 15 MB of it."""
+        with CaptureQueriesContext(connection) as asked:
+            [row] = self.get("/api/v1/knowledge/").json()
+        self.assertEqual(row["title"], "Visible KA")
+        self.assertNotIn("body", row)
+        self.assertEqual([query["sql"] for query in asked if "body" in query["sql"]], [])
+        self.assertEqual(self.get(f"/api/v1/knowledge/{row['id']}").json()["body"], "<p>ok</p>")
 
     def test_admin_sees_hidden_but_not_deleted(self):
         ids = [a["id"] for a in self.get("/api/v1/knowledge/", user=self.admin).json()]

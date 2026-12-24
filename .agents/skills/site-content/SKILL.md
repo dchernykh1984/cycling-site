@@ -23,6 +23,7 @@ Run that from the production shell (see `production-access`) so the token never 
 
 - `POST /api/v1/knowledge/` -- one article per locale, each with its own slug and URL.
 - `PATCH /api/v1/knowledge/{id}` -- partial update; send only what changes.
+- The lists, `GET /api/v1/knowledge/` and `GET /api/v1/news/`, carry no texts: read an item's `body` by its id.
 - `POST /api/v1/news/` and `/api/v1/competitions/` follow the same shape.
 - A news item's cover, the picture its card in the list and its page show: `POST /api/v1/news/{id}/hero-image`
   with the file as multipart `image` (the cover before it leaves the disk), `DELETE` there to remove it;
