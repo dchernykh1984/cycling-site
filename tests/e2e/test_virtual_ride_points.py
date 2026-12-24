@@ -482,22 +482,22 @@ def test_sights_told_together_are_said_one_after_another(page: Page, live_server
 @pytest.mark.django_db(transaction=True)
 def test_a_race_offers_every_checkpoint_it_passes_and_none_past_its_finish(page: Page, live_server):
     """(the maintainer, 2026-12-24) A race with a finish of its own offered the points past it too, where nobody is
-    timed -- half of what the climb to Medeu offers. Every route here, from its line and each of its points, to its line
-    and each of them: offered is what the ride passes between its start and its finish, but under their arches."""
+    timed -- half of what the climb to Medeu offers. Every route here, from its line, a few metres past it and each of
+    its points, to its line and each of them: offered is what the ride passes between its start's arch and its
+    finish's."""
     _trainer_in_its_menu(page, live_server, lang="en")
     wrong = page.evaluate(
         """() => { const was = world, wrong = [];
           for (const r of ROUTES) {
             const { L } = startSpan(r), T = startTracks.get(r.id), points = routePoints(r);
             const marks = points.map(p => p.m);
-            const near = (a, b) => b != null && Math.min(((a - b) % L + L) % L, ((b - a) % L + L) % L) < SAME_PLACE_M;
-            for (const startM of [0, ...marks]) for (const finishM of [null, ...marks]) {
+            const near = (a, b) => Math.min(((a - b) % L + L) % L, ((b - a) % L + L) % L) < SAME_PLACE_M;
+            for (const startM of [0, 40, ...marks]) for (const finishM of [null, ...marks]) {
               const S0 = COURSE_S0 + startM;
               const FIN = S0 + (finishM == null ? L - lineBack(T, S0) : rideLength(r, startM, finishM));
               world = { T, S0, FIN, endless: false };
-              const passed = p => passesBetween([COURSE_S0 + p.m], S0, FIN).length > 0;
-              const due = points.filter(p => !near(p.m, startM) && !near(p.m, finishM) && passed(p))
-                .map(p => p.key).join();
+              const passed = p => passesBetween([COURSE_S0 + p.m], S0, FIN - SAME_PLACE_M).length > 0;
+              const due = points.filter(p => !near(p.m, startM) && passed(p)).map(p => p.key).join();
               const offered = controlChoices(r, startM, finishM).map(p => p.key).join();
               if (offered !== due) wrong.push([r.id, startM, finishM, offered, due]);
             }
