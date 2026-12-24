@@ -19,13 +19,13 @@ import { siteCaller } from './lib/site.js';
 import { CSP, DEVICES, allowPermission, asMember, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { reconcile } from './lib/language.js';
 import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
-import { HOST, locate, typeOf, withOwnFonts } from './lib/serve.js';
+import { HOST, locate, typeOf } from './lib/serve.js';
 import { LANGUAGE_NAMES, TEXT } from './text.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The shared files: the site's trainer folder in a working tree, the release's own copy of it when packaged
 const BUNDLE = app.isPackaged ? path.join(process.resourcesPath, 'trainer') : path.resolve(here, '../trainer/static/trainer');
-const ROOTS = { bundle: BUNDLE, fonts: path.join(here, 'fonts'), page: path.join(here, 'page') };
+const ROOTS = { bundle: BUNDLE, page: path.join(here, 'page') };
 // The asset packs: those downloaded into user data, else -- in a working tree -- what packs/build.mjs built
 const downloadedPacks = () => path.join(app.getPath('userData'), 'packs');
 function packsRoot() {
@@ -78,7 +78,7 @@ async function serve(request) {
   const file = locate({ ...ROOTS, packs: packsRoot() }, request.url);
   if (!file) return new Response('Not found', { status: 404 });
   try {
-    const body = file.endsWith('.html') ? withOwnFonts(await readFile(file, 'utf8')) : await readFile(file);
+    const body = await readFile(file);
     return new Response(body, { headers: { 'Content-Type': typeOf(file), 'Content-Security-Policy': CSP } });
   } catch {
     return new Response('Not found', { status: 404 });

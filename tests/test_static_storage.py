@@ -50,7 +50,7 @@ class TrainerPageHashedLinksTests(SimpleTestCase):
             self.assertTrue(self.storage.exists("trainer/" + link), link)
 
     def test_addresses_with_a_scheme_stay_as_they_are(self):
-        self.assertIn('href="https://fonts.googleapis.com"', self.page)
+        self.assertIn('href="https://www.openstreetmap.org/copyright"', self.page)
 
     def test_a_skin_template_collected_beside_it_is_left_alone(self):
         self.assertEqual(self.storage.open("orange/templates/base.html").read().decode(), SKIN_TEMPLATE)

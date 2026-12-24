@@ -87,6 +87,10 @@ UBT Almaty's templates of its own.
   as floors.
 - **FR-SKN-004**: At most one skin is on offer at a time (`settings.SKIN_OFFER`; empty for none),
   asked once of readers in any other skin until they have been in it.
+- **FR-SKN-005**: The theme and every font of a page, the virtual ride's too, are the site's own files
+  (`cycling_site/static/vendor/bootswatch/`, `trainer/static/trainer/virtual-ride/fonts/`): a page waits for no
+  other host before it shows, and Google Fonts is asked for nothing (the maintainer, 2026-12-24;
+  `tests/test_theme_files.py`, `desktop/test/fonts.test.js`).
 
 ## Key Entities
 

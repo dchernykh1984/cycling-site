@@ -64,7 +64,7 @@ export function allowPermission(permission, origin) {
 }
 export const DEVICES = new Set(['hid', 'serial', 'usb', 'bluetooth']);
 
-// The app's pages run its own scripts alone, styles inline as the page sets them, its own fonts (lib/serve.js)
+// The app's pages run its own scripts alone, styles inline as the page sets them, the fonts beside the page
 export const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
   "font-src 'self'", "img-src 'self' data: blob:", "media-src 'self' blob:",
