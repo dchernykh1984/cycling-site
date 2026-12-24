@@ -185,8 +185,12 @@ class VirtualEventTests(TestCase):
         headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}", "content_type": "application/json"}
         self.assertEqual(self.client.patch(url, json.dumps({"title": {"ru": "Renamed"}}), **headers).status_code, 200)
         self.assertEqual(self._days(), (self._at(2).date(), None))
-        # moved, it takes its rides' days at its place
+        # its own place sent again moves it nowhere, as on the form
         self.assertEqual(self.client.patch(url, json.dumps({"location_id": self.venue.pk}), **headers).status_code, 200)
+        self.assertEqual(self._days(), (self._at(2).date(), None))
+        # moved, it takes its rides' days at its place
+        track = add_location_child(self.venue.get_parent(), name="Track", name_ru="Track", lat=43.23, lng=76.86)
+        self.assertEqual(self.client.patch(url, json.dumps({"location_id": track.pk}), **headers).status_code, 200)
         self.assertEqual(self._days(), (self._at(3).date(), None))
 
     def test_an_own_row_a_day_past_its_rides_is_taken_and_the_event_s_days_reach_it(self):
