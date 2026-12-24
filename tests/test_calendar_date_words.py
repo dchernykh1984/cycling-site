@@ -44,6 +44,11 @@ class CalendarDateWordsTests(SimpleTestCase):
             short, "\u0414\u0441 \u0421\u0441 \u0421\u0440 \u0411\u0441 \u0416\u043c \u0421\u0431 \u0416\u0441".split()
         )
 
+    def test_kazakh_spells_friday_with_its_own_letter(self):
+        """Django's own catalogue has a plain "u" there (the review of pull request 743)."""
+        with translation_override("kk"):
+            self.assertEqual(calendar_date_words()["weekdays"][4], "\u0436\u04b1\u043c\u0430")
+
     def test_inside_a_date_russian_and_kazakh_write_lower_case(self):
         for language in ("ru", "kk"):
             with translation_override(language):
