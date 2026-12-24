@@ -42,7 +42,8 @@ test('a flower made in the app stands on its foot, has a part the web paints its
     let triangles = 0;
     for (const [g] of pieces) { g.computeBoundingBox(); box.union(g.boundingBox); triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; }
     assert.ok(Math.abs(box.min.y) < 0.02 && box.max.y > 0.3, `${name}: from ${box.min.y} to ${box.max.y}`);
-    assert.ok(pieces.some(([, colour]) => colour === null) || name === 'puff', name); // a dandelion's clock is white whatever the web says
+    // a dandelion's clock is white and a bamboo green whatever the web says
+    assert.ok(pieces.some(([, colour]) => colour === null) || ['puff', 'bamboo'].includes(name), name);
     assert.ok(triangles <= 1200, `${name}: ${triangles} triangles`); // thousands of them stand near the rider
   }
 });

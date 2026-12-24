@@ -59,7 +59,6 @@ export const PROPS = {
   fern: [{ file: 'fern.glb' }],
   reed: [{ file: 'cattail.glb' }],
   wheat: [{ file: 'wheat.glb' }],
-  bamboo: [{ file: 'bamboo.glb' }],
   jungleleaf: [{ file: 'leaf-plant.glb' }],
   sunflower: [{ file: 'sunflower.glb' }],
   dandelion: [{ file: 'dandelion.glb' }],
@@ -70,6 +69,7 @@ export const PROPS = {
   flower: [{ made: 'flower' }],
   lavender: [{ made: 'lavender' }],
   puff: [{ made: 'puff' }],
+  bamboo: [{ made: 'bamboo' }],
   bigapple: [{ file: 'apple.glb' }],
 };
 // How a model is set in the place of the web's figure: as large as the figure's largest measure, its middle over the
