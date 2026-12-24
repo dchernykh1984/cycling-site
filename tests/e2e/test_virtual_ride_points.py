@@ -508,6 +508,24 @@ def test_a_race_offers_every_checkpoint_it_passes_and_none_past_its_finish(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_ridden_passes_what_its_page_offered_and_nothing_more(page: Page, live_server):
+    """(review) The ride's own finish, not one worked out here: from Flow Park the way to the Cosmostation and back is
+    over at the start's line, short of a whole lap and of the park on the way back."""
+    _trainer_in_its_menu(page, live_server, lang="en")
+    page.click("#modeSeg [data-mode='race']")
+    _choose(page, "kosmostantsiya")
+    page.select_option("#startFrom", "point")
+    page.select_option("#startPoint", "flow-park@there")
+    offered = page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)")
+    _ride(page, "race")
+    passed = page.evaluate(
+        """() => routePoints(world.route).filter(p => p.key !== 'flow-park@there'
+            && passesBetween([COURSE_S0 + p.m], world.S0, world.FIN).length > 0).map(p => p.m)"""
+    )
+    assert offered and offered == passed
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_point_past_the_finish_is_an_event_s_race_s_alone_which_passes_it_on_the_laps_before(page: Page, live_server):
     """(the maintainer, 2026-12-24) A race with a finish of its own offers no point past it -- a tick there kept for
     another finish --; one gathered for the calendar, its event's categories riding several laps, offers and sends
