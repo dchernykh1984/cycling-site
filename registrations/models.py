@@ -19,6 +19,14 @@ LONGEST_FIELD = 100
 UNKNOWN_BIRTH_DATE = datetime.date(FIRST_BIRTH_YEAR, 1, 1)
 
 
+def team_birth_date(years: list[str]) -> datetime.date:
+    """The birth date a relay team's entry is stored with: its first member's year."""
+    try:
+        return datetime.date(int(years[0]), 1, 1)
+    except ValueError:
+        return UNKNOWN_BIRTH_DATE
+
+
 class Team(models.Model):
     name = models.CharField(max_length=100)
     is_deleted = models.BooleanField(default=False, db_index=True)

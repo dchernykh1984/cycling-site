@@ -8,6 +8,7 @@ from django.utils import translation
 
 from accounts.models import User
 from calendar_app.models import Competition
+from registrations.models import UNKNOWN_BIRTH_DATE, CompetitionRegistration
 from registrations.tests import make_category, make_open_competition, make_registration, make_user
 
 BORN = datetime.date(1990, 1, 1)
@@ -128,6 +129,17 @@ class RelayEntryTests(EntryPageTests):
         self._save(self.entry, self.organizer, **shown | {"participant_names": "O'Neil & Co<BR><BR>Ruth"})
         self.assertEqual(self.entry.participant_names, "O&#x27;Neil &amp; Co<BR>Ruth")
         self.assertEqual((self.entry.participant_birth_years, self.entry.participant_cities), ("<BR>", "<BR>"))
+
+    def test_its_birth_date_goes_with_its_first_member_s_year(self):
+        # (review) the page does not ask it: a year put right left the old date in the export and the timing tools' feed
+        names = {"participant_names": "Dana<BR>Ruth"}
+        for years, born in (("1980<BR>1991", datetime.date(1980, 1, 1)), ("<BR>1991", UNKNOWN_BIRTH_DATE)):
+            shown = self._as_shown(self._page(self.entry, self.organizer))
+            self._save(self.entry, self.organizer, **shown | names | {"participant_birth_years": years})
+            self.assertEqual(self.entry.birth_date, born)
+        CompetitionRegistration.objects.update(birth_date=datetime.date(1991, 5, 4))
+        self._save(self.entry, self.organizer, **self._as_shown(self._page(self.entry, self.organizer)))
+        self.assertEqual(self.entry.birth_date, datetime.date(1991, 5, 4))  # nothing changed, nothing touched
 
     def test_a_members_name_or_city_too_long_for_a_single_person_is_refused(self):
         shown = self._as_shown(self._page(self.entry, self.organizer))

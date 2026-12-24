@@ -35,6 +35,7 @@ from .models import (
     check_duplicate,
     counted_q,
     counts,
+    team_birth_date,
 )
 
 
@@ -596,10 +597,7 @@ class ManualAddRegistrationView(LoginRequiredMixin, View):
             category = cleaned.get("category")
 
             if relay_enabled and relay_birth_years:
-                try:
-                    birth_date = datetime.date(int(relay_birth_years[0]), 1, 1)
-                except (ValueError, TypeError):
-                    birth_date = UNKNOWN_BIRTH_DATE
+                birth_date = team_birth_date(relay_birth_years)
             else:
                 birth_date = cleaned.get("birth_date") or (
                     datetime.date(cleaned["birth_year"], 1, 1) if cleaned.get("birth_year") else UNKNOWN_BIRTH_DATE

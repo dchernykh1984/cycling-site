@@ -26,6 +26,7 @@ from .models import (
     RegistrationCategory,
     Team,
     check_duplicate,
+    team_birth_date,
 )
 
 # Taken from the person's own profile, never from the form, unless the event lets anyone be entered
@@ -230,10 +231,7 @@ def register_one(competition, form, person, registered_by, relay=None) -> Compet
         last_name = "" if relay_enabled else cleaned["last_name"]
         gender = cleaned["gender"]
         if relay_enabled and birth_years:
-            try:
-                birth_date = datetime.date(int(birth_years[0]), 1, 1)
-            except (ValueError, TypeError):
-                birth_date = UNKNOWN_BIRTH_DATE
+            birth_date = team_birth_date(birth_years)
         else:
             birth_date = cleaned.get("birth_date") or (
                 datetime.date(cleaned["birth_year"], 1, 1) if cleaned.get("birth_year") else UNKNOWN_BIRTH_DATE
