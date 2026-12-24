@@ -39,11 +39,8 @@ function kitThumb(kit, female) {
   kitThumbs.set(key, url);
   return url;
 }
-// what a kit's picture drew, given back once drawn: its figure's shapes and pictures, made for it alone (the app's
-// model keeps its shapes, every rider's: desktop/page/riders.js)
-function dropKitRider(m) {
-  m.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
-}
+// what a kit's picture drew, given back once drawn (the app counts them: desktop/page/riders.js)
+function dropKitRider(m) { freeRiderModel(m); }
 // the kit worn, in words under the button, and the list when it is open
 function renderKits() {
   const mine = ownKit(), she = riderIsFemale(), figs = kitFigures(), box = $('#kitPick');

@@ -64,7 +64,7 @@ function spawnBots(n, levelKey, s0) {
 }
 function setPlayerChar(id) {
   settings.char = charById(id).id;
-  if (playerAvatar) scene.remove(playerAvatar.g);
+  if (playerAvatar) { scene.remove(playerAvatar.g); freeRiderModel(playerAvatar); }
   playerAvatar = makeRider(kitted(charById(settings.char))); playerAvatar.g.visible = false; scene.add(playerAvatar.g);
   if (me) me.color = ownColour();
 }
@@ -81,7 +81,7 @@ function initPreview() {
   } catch (e) { cv.classList.add('hidden'); }
 }
 function setPreview(id) {
-  if (!prev) return; if (prev.model) prev.sc.remove(prev.model.g);
+  if (!prev) return; if (prev.model) { prev.sc.remove(prev.model.g); freeRiderModel(prev.model); }
   prev.model = makeRider(kitted(charById(id))); prev.sc.add(prev.model.g);
 }
 function renderPreview(dt) {

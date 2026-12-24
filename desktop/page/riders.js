@@ -182,7 +182,7 @@ export function startRiders() {
   const THREE = window.THREE;
   if (quality() !== 'high' || typeof window.makeRider !== 'function') return { on: () => false };
   let ready = null, clone = null, fetched = null;
-  const asked = {}, models = {}, grips = {}, pageMake = window.makeRider, pagePose = window.poseRider, pageBib = window.setBib, pageRemove = window.removeRiderModel, pageChar = window.setPlayerChar, pageDrop = window.dropKitRider;
+  const asked = {}, models = {}, grips = {}, pageMake = window.makeRider, pagePose = window.poseRider, pageBib = window.setBib, pageFree = window.freeRiderModel, pageDrop = window.dropKitRider;
   let failed = false, pictures = 0, pictured = '', stale = false;
   // the page's own view of a kit's picture, kept: the app's comes nearer from it for the bike shown (framePictures)
   const pageView = typeof KIT_THUMB_VIEW !== 'undefined' ? { from: [...KIT_THUMB_VIEW.from], at: [...KIT_THUMB_VIEW.at] } : null;
@@ -306,7 +306,7 @@ export function startRiders() {
     if (!m.real) return; // a model that cannot be made: the page's figures, in the page's view
     poseRider(m, 0);
     const top = o => new THREE.Box3().setFromObject(o, true).max.y, near = top(m.real.g) / top(m.real.far);
-    m.real.g.removeFromParent(); free(m.real); pageDrop(m);
+    pageDrop(m);
     for (const end of ['from', 'at']) KIT_THUMB_VIEW[end] = pageView[end].map(v => v * near);
     pictured = look; kitThumbs.clear(); stale = true; drawPictures();
   };
@@ -323,28 +323,20 @@ export function startRiders() {
   // model's own pictures here, its shapes every rider's, kept -- given back, the turning figure and every next picture
   // loaded them anew
   if (typeof pageDrop === 'function') window.dropKitRider = function (m) {
-    if (m.real) { m.real.g.removeFromParent(); free(m.real); pictures++; }
+    if (m.real) pictures++;
     return pageDrop.call(this, m);
   };
-  if (typeof pageRemove === 'function') window.removeRiderModel = function (b) {
-    const R = riderModels.get(b);
-    // the app's own model out of the figure first: the page gives back the figure's shapes, and the model's are every rider's
-    if (R && R.real) { R.real.g.removeFromParent(); free(R.real); }
-    pageRemove.call(this, b);
+  // whichever figure the page gives back -- a rider's gone, a picture's, the menu's and the rider's own as a kit is chosen
+  // (js/riders.js) --, the app's own model comes out of it first: the page gives back the shapes, and the model's are
+  // every rider's
+  if (typeof pageFree === 'function') window.freeRiderModel = function (m) {
+    if (m.real) { m.real.g.removeFromParent(); free(m.real); }
+    return pageFree.call(this, m);
   };
-  // the menu's turning figure changes with the kit chosen: the last one's model goes with it
   const pagePreview = window.setPreview;
   if (typeof pagePreview === 'function') window.setPreview = function (id) {
-    const was = typeof prev !== 'undefined' && prev ? prev.model : null;
     const out = pagePreview.call(this, id);
-    if (was && was.real && was !== prev.model) free(was.real);
     framePictures(); // another bike chosen: the kits' pictures on it
-    return out;
-  };
-  if (typeof pageChar === 'function') window.setPlayerChar = function (id) {
-    const was = typeof playerAvatar !== 'undefined' ? playerAvatar : null;
-    const out = pageChar.call(this, id);
-    if (was && was.real && was !== playerAvatar) free(was.real);
     return out;
   };
   // whether the page has changed a rider's own figure's look -- a ghost's see-through, one away and grey: such a

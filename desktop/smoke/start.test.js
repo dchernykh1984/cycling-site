@@ -185,6 +185,7 @@ describe('the app with no site', () => {
       shapes.forEach(shape => shape.addEventListener('dispose', count));
       const drawn = appRiders.pictures();
       document.querySelector('#kitBtn').click(); // the list opened and its pictures drawn in one go
+      setPreview(settings.char); setPlayerChar(settings.char); // a kit chosen: the last figures given back
       shapes.forEach(shape => shape.removeEventListener('dispose', count));
       return { given, shapes: shapes.size, drawn: appRiders.pictures() - drawn, shown: document.querySelectorAll('#kitPick .kit img').length };
     });
