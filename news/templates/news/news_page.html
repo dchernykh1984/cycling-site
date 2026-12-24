@@ -31,7 +31,7 @@
         <div class="d-flex flex-wrap gap-2 mb-4 text-muted small">
             <span>{{ page.published_at|date:"d.m.Y" }}</span>
             {% if page.published_by %}
-            <span>{{ page.published_by.get_full_name|default:page.published_by.email }}</span>
+            <span>{{ page.published_by.public_display_name }}</span>
             {% endif %}
             {% if page.location %}
             <span>&#128205; {{ page.location.name }}</span>
@@ -69,7 +69,7 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div>
-                            <strong>{{ comment.author.get_full_name|default:comment.author.email }}</strong>
+                            <strong>{{ comment.author.public_display_name }}</strong>
                             <small class="text-muted ms-2">{{ comment.created_at|date:"d.m.Y H:i" }}</small>
                             {% if not comment.is_approved %}
                             <span class="badge bg-warning text-dark ms-1">{% trans "Pending" %}</span>

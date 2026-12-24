@@ -476,6 +476,15 @@ class NewsArticleSanitizeTests(TestCase):
             page = self.client.get(in_language(art.get_absolute_url(), language))
             self.assertContains(page, "<p>Written</p>")
 
+    def test_an_author_without_a_name_is_never_shown_by_their_address_or_login(self):
+        author = User.objects.create_user(username="hidden.login", email="hidden.address@example.com", password="x")
+        art = NewsArticle.objects.create(title_ru="By nobody", body_ru="<p>x</p>", published_by=author)
+        for address in (art.get_absolute_url(), reverse("news_index")):
+            page = self.client.get(in_language(address, "en")).content.decode()
+            self.assertNotIn("hidden.address", page)
+            self.assertNotIn("hidden.login", page)
+            self.assertIn("Participant", page)
+
     def test_save_keeps_inline_image(self):
         art = NewsArticle.objects.create(title_ru="Img", body_ru='<p><img src="https://x.com/i.png" alt="a"></p>')
         art.refresh_from_db()
