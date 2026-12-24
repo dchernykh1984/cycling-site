@@ -537,3 +537,22 @@ def test_a_point_past_the_finish_is_an_event_s_race_s_alone_which_passes_it_on_t
     # the member's own race is one lap, whatever is being gathered
     page.check("#mpEvent")
     assert _ride(page, "race")["controls"] == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_linked_ride_shows_its_host_s_checkpoints_a_race_s_alone(page: Page, live_server):
+    """(the maintainer, 2026-12-24) A ride or workout together times nobody, yet its page listed the route's points, all
+    shut; an event's race of several laps shows the host's past its finish too."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    lift, museum = (_point(page, "center", key) for key in ("kok-tobe-cable-car", "almaty-museum-of-arts"))
+    page.evaluate("pickRoute('center')")
+    linked = """([kind, event, finish, controls]) => { mpStartTarget = () => ({ id: 9, kind, event, route: 'center',
+        start_m: 0, finish_m: finish, controls, start_at: new Date().toISOString() }); renderStartSum(); }"""
+    for kind in ("ride", "plan"):
+        page.evaluate(linked, [kind, None, None, []])
+        expect(page.locator("#routeControls")).to_be_hidden()
+    page.evaluate(linked, ["race", {"id": 5}, lift, [museum]])
+    tick = page.locator(f"#routeControlList input[value='{museum}']")
+    expect(tick).to_be_visible()
+    expect(tick).to_be_checked()
+    expect(tick).to_be_disabled()

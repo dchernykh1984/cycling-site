@@ -192,7 +192,7 @@ function pointNear(r, m) {
 // its host's
 const racesControls = () => settings.mode === 'race';
 function renderControls(r, room) {
-  const box = $('#routeControls'), list = $('#routeControlList'), noRace = !room && !racesControls();
+  const box = $('#routeControls'), list = $('#routeControlList'), noRace = room ? (room.kind || 'race') !== 'race' : !racesControls();
   const start = room ? room.start_m || 0 : resolveStart(r).m, finish = room ? room.finish_m ?? null : resolveFinish(r).m;
   const laps = room ? (room.event ? RACE_LAPS : 1) : mpLaps(); // an event's race rides several, its categories' own
   const offered = controlChoices(r, start, finish, laps), ticked = new Set(room ? room.controls || [] : ownControls(r, start, finish, laps));
