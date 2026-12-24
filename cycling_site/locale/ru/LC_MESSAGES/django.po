@@ -8957,3 +8957,8 @@ msgstr "Какая доля группы должна пройти за это �
 #: tracking/forms.py
 msgid "Type 0 for the finish line, 1, 2 and on for control points: only a gate giving starts has none."
 msgstr "Для финиша введите 0, для контрольных пунктов — 1, 2 и дальше. Без номера бывают только ворота, которые дают группам старт."
+
+#, python-format
+#: tracking/templates/tracking/settings.html
+msgid "Revoke phone %(phone)s of %(name)s? It sends nothing more until it is linked again."
+msgstr "Отозвать телефон %(phone)s (%(name)s)? Он больше ничего не отправит, пока его не свяжут снова."
