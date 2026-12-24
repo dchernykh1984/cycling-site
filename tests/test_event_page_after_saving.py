@@ -38,6 +38,17 @@ class EventPageAfterSavingTests(TestCase):
         self.assertEqual(event.status, Competition.Status.APPROVED)
         self.assertRedirects(response, in_language(event.get_absolute_url(), "en"))
 
+    def test_a_second_event_of_theirs_that_day_is_named_with_a_word_on_a_double(self):
+        # "Back" and "Save" again made one more, and nothing said so (the maintainer, 2026-12-24)
+        said = "You already have an event on that day: "
+        self.assertNotContains(self.client.get(self._save(self.organizer)["Location"]), said)
+        first = Competition.objects.get()
+        page = self.client.get(self._save(self.organizer)["Location"])
+        self.assertContains(page, said)
+        self.assertContains(page, f'<a class="alert-link" href="{in_language(first.get_absolute_url(), "en")}">')
+        self._save(self.participant)  # another member's event of that day is no double of theirs
+        self.assertNotContains(self.client.get(self._save(self.participant)["Location"]), first.get_absolute_url())
+
     def test_a_participant_lands_on_their_event_waiting_for_review(self):
         response = self._save(self.participant)
         event = Competition.objects.get(title_ru="Saturday ride")
