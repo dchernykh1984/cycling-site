@@ -8595,3 +8595,11 @@ msgstr "Хронометраж по трекам включён: поставь�
 #: training/words.py
 msgid "Workouts for today and without a day wait for you on the virtual ride's plan screen"
 msgstr "Тренировки на сегодня и без даты ждут вас на экране плана виртуального заезда"
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "Articles"
+msgstr "Статьи"
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "Registrations"
+msgstr "Регистрации"

@@ -1,11 +1,18 @@
 """E2E: a moderator can open a pending competition's page and approve it there (issue #180)."""
 
 import pytest
+from django.utils.translation import gettext
+from django.utils.translation import override as translation_override
 from playwright.sync_api import Dialog, Page, expect
 
 from calendar_app.models import Competition
 from locations.models import Location, LocationProposal
 from tests.e2e.conftest import UPCOMING, inject_session
+
+ADVICE = (
+    "Approve an event when it is clear what the race is and where to go. Check the venue on the map and that the "
+    "dates, distances and links are real. An invented start point is worse than no event at all."
+)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -29,6 +36,36 @@ def test_moderator_approves_pending_from_detail_page(page: Page, live_server, su
 
     comp.refresh_from_db()
     assert comp.status == Competition.Status.APPROVED
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("language", ["ru", "kk", "en"])
+def test_on_a_phone_the_moderation_banner_is_a_row_and_its_advice_is_on_the_moderation_page(
+    page: Page, live_server, superuser, organizer, language
+):
+    Competition.objects.create(
+        title_ru="WaitsZ", date_start=UPCOMING, submitted_by=organizer, status=Competition.Status.PENDING_APPROVAL
+    )
+    inject_session(page, live_server, superuser)
+    with translation_override(language):
+        advice = page.get_by_text(gettext(ADVICE))
+        heading = page.get_by_text(gettext("Awaiting your moderation"), exact=True)
+    banner = page.locator(".moderation-waiting")
+
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto(f"{live_server.url}/{language}/calendar/")
+    expect(banner).to_be_visible()
+    expect(heading).to_be_hidden()
+    expect(advice).to_be_hidden()
+    box = banner.bounding_box()
+    assert box is not None and box["height"] <= 100, box  # it was 368 with the advice in it
+    page.goto(f"{live_server.url}/{language}/calendar/moderate/")
+    expect(advice.filter(visible=True)).to_have_count(1)
+
+    page.set_viewport_size({"width": 1280, "height": 800})  # a computer: as it was, and said once
+    expect(heading).to_be_visible()
+    expect(advice.filter(visible=True)).to_have_count(1)
+    expect(banner.filter(has=advice)).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)

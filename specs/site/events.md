@@ -180,7 +180,9 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    comments or registration.
 5. **Given** there is something to moderate, **Then** a banner under the menu tells each moderator
    how many items wait for them and where, counting only what they may act on: the events are the
-   ones their moderation queue lists.
+   ones their moderation queue lists. On a computer it is headed and carries the advice on what to
+   approve; on a phone it is a row for each thing that waits and nothing else, and the advice is on
+   the moderation page (the maintainer, 2026-12-24).
 6. **Given** an admin opens an event, **Then** the foot of its page lists its way through review,
    oldest first -- added, rejected with the reason, resubmitted, approved, returned for review --
    each with its time and who did it (#741). An old event lists what was recorded then: its
