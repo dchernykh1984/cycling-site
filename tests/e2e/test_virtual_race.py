@@ -468,9 +468,9 @@ _KK_DAYS = ("\u0434\u0441 \u0441\u0441 \u0441\u0440 \u0431\u0441 \u0436\u043c \u
 
 
 @pytest.mark.django_db(transaction=True)
-def test_kazakh_dates_and_distances_read_as_safari_writes_them_in_every_browser(page: Page, live_server):
-    """(review) Each name in its place, a segment's best day too; an event's words carry a comma whatever the page's
-    own language."""
+def test_kazakh_dates_and_distances_read_alike_in_every_browser(page: Page, live_server):
+    """(review) Each name in its place, the year bare as the site's calendar writes it, a segment's best day too; an
+    event's words carry a comma whatever the page's own language."""
     _trainer_in_its_menu(page, live_server, "kk")
     months, days, best, words = page.evaluate(
         """() => {
@@ -483,7 +483,7 @@ def test_kazakh_dates_and_distances_read_as_safari_writes_them_in_every_browser(
                 ['kk', 'ru', 'en'].map(l => eventWords(l, r, g)).map(v => [v.km, v.finish]),
             ]; }"""
     )
-    assert months == [f"2026 \u0436. 24 {name}" for name in _KK_MONTHS]
+    assert months == [f"2026 24 {name}" for name in _KK_MONTHS]
     assert days == [f"{21 + i} {_KK_MONTHS[11]}, {name}" for i, name in enumerate(_KK_DAYS)]  # 21 December, a Monday
     assert best == "04.12.26"
     for (km, finish), point in zip(words, (",", ",", "."), strict=True):
