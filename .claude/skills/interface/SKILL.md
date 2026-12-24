@@ -210,7 +210,7 @@ seen, and where it lives or will live here.
 | **Sport icon with its name** | A square icon from one icon set, always with the sport's name beside it or as its label. | Orgeo, Strava | #331 |
 | **Organiser** | "by ..." under the title, and a filter for one's own club. | Meetup, BikeReg, Strava | #336 |
 | **Status badge** | A small badge for what is time-limited or open: registration open, closing in N days. | Orgeo, Eventbrite | not planned yet |
-| **Time first for a ride** | The meeting time large, the pace or group as a badge. | Strava | the event's schedule (#614): on its page under the dates, the start marked, on a phone's first screen; no card shows a time, since no listing does yet |
+| **Time first for a ride** | The meeting time large, the pace or group as a badge. | Strava | the event's schedule (#614): on its page under the dates, the start marked; no card shows a time, since no listing does yet |
 | **Page action** | What acts on the whole page -- share it, subscribe to it -- sits at the right end of the heading's row, apart from the navigation, centred on the middle of the heading's capital letters. | Apple's and Google's design guides, Airbnb | `_page_heading.html` |
 | **Partners** | The partners' logos in one row of even height at the top of every footer, each on a light plate and opening its own site; no carousel, nothing that moves; nothing at all without partners. | Federations' and clubs' sites | `_partners.html` |
 | **Subscribe and add to calendar** | Subscription to the filtered calendar and "add to my calendar" near the top, not in the footer. | Orgeo | #333 |

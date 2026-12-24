@@ -14,7 +14,7 @@ phone's calendar gets lasts the whole day -- #398 recorded that as the maintaine
 under announcements in chats the question asked most is "what time?". The issue asks for an optional
 schedule: rows of a time and a short text; the first row labelled "Start" in advance, so that a ride
 needs only its time; a race's items added with a plus (05:00 the start at Halyk Arena, 09:00 the shop
-in Tuganbai, 12:00 the expected finish); the first row's time on the first screen of the event's page,
+in Tuganbai, 12:00 the expected finish); the first row's time on the event's page, right under its dates,
 in the ready text for a chat and in the phone's calendar, in the zone of the event's place (#344);
 whole days without a schedule; the agents filling it only with what their source says; in the API an
 optional field older programs do not notice (principle XI).
@@ -27,7 +27,7 @@ optional field older programs do not notice (principle XI).
   added with a plus. The first row comes ready as the start, so a ride gives one time, or none; a race
   adds rows.
 - **The row marked "Start" is the start**: the form's first row comes marked; that row's time and
-  text are what the event's page shows on its first screen and what the ready text for a chat (issue
+  text are what the event's page shows under its dates and what the ready text for a chat (issue
   #613) gives, while the phone's calendar entry begins at the earliest row. An event without a
   schedule stays whole days, as now.
 - **The events agents fill the schedule too**, with what their source says and nothing more
@@ -98,13 +98,14 @@ reading the description.
 **Why this priority**: "what time?" is the question asked most under announcements (issue #614).
 
 **Independent Test**: one event with a schedule of three rows and one without; the first page shows
-the schedule with its start on the first screen, on a phone as on a desktop; the second is as today.
+the schedule with its start under the dates, on a phone as on a desktop; the second is as today.
 
 **Acceptance Scenarios**:
 
 1. **Given** an event with a schedule, **When** a reader opens its page, **Then** the schedule stands
    right under the line of dates, its rows in order of day and time, each its time and its text, the
-   start's marked; its start row is on the page's first screen, a phone's as a desktop's.
+   start's marked. Whether the start is on a phone's first screen depends on what stands over it -- the line
+   that asks to sign in, the title's length, the chips -- and is not promised (the maintainer, 2026-12-24).
 2. **Given** the schedule, **Then** it says once that its times are the local time at the event's
    place, with that zone's UTC offset ("UTC+5").
 3. **Given** a reader whose browser has told the site its zone, **When** its offset differs from the
@@ -414,7 +415,7 @@ moderators' queue and each event's page as its organizer, a moderator and a read
   the earliest row, marked or not.
 - **FR-003**: Whoever may add or edit an event may set, change and remove its schedule, on the site and
   through the API, under the rules that hold for its dates.
-- **FR-004**: The event's page shows the schedule under its dates, the start row on the first screen,
+- **FR-004**: The event's page shows the schedule right under its dates, the start row marked,
   its times at the place with the zone's UTC offset said once, and the start also in the reader's
   zone when the offsets differ -- every row, for an event held in virtual rides (issue #344's rule for
   a time bound to an event).
