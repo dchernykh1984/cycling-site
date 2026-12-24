@@ -38,7 +38,9 @@ function loadPainter() {
 function forPainter(doc) {
   doc.head.insertAdjacentHTML('beforeend', '<style>*{font-variant-numeric:normal!important}</style>');
   ['demoP', 'musicVol'].forEach(id => {
-    const slider = doc.getElementById(id), at = slider.value / slider.max;
+    const slider = doc.getElementById(id);
+    if (!slider) return; // a phone's volume is in the menu, which is not drawn
+    const at = slider.value / slider.max;
     slider.insertAdjacentHTML('afterend', '<div style="position:relative;flex:1;height:' + slider.offsetHeight + 'px;margin:2px 0;background:linear-gradient(90deg,var(--apple) '
       + 100 * at + '%,#E3E7EC ' + 100 * at + '%) center/100% 6px no-repeat"><i style="position:absolute;top:calc(50% - 8px);left:calc((100% - 16px) * '
       + at + ');width:16px;height:16px;border-radius:50%;background:var(--apple)"></i></div>');
