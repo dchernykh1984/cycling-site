@@ -449,6 +449,7 @@ const TEXT_EN = {
     "res.finish": "Finish",
     "res.winGroup": "You won the race",
     "res.win": "You won",
+    "res.lead": "You are the current leader",
     "res.place": ", place {p} of {n}",
     "res.best": ". Your best: {t}.",
     "res.pending": " Places of those still riding are settled when they finish.",

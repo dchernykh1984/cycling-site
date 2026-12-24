@@ -249,9 +249,9 @@ def test_a_rider_still_on_the_road_heads_for_a_time_in_a_race_and_for_none_in_a_
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_first_home_of_a_time_trial_has_not_won_while_the_others_ride(page: Page, live_server):
+def test_the_best_home_of_a_time_trial_leads_so_far_and_wins_once_the_last_is_home(page: Page, live_server):
     """(audit, 2026-12-24) The riders of a time trial set off one by one: the first home was told they had won, with
-    the first place, over a list that put them second."""
+    the first place, over a list that put them second. They are told that they lead so far (the maintainer)."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "center", event=True)
     page.evaluate(
@@ -262,14 +262,23 @@ def test_the_first_home_of_a_time_trial_has_not_won_while_the_others_ride(page: 
             }; }"""
     )
     page.evaluate(_ANOTHER, [300, None])
-    first, second, won, finish = page.evaluate(
-        "[t('res.place', { p: 1, n: 2 }), t('res.place', { p: 2, n: 2 }), t('res.winGroup'), t('res.finish')]"
+    first, second, won, finish, lead = page.evaluate(
+        "[t('res.place', { p: 1, n: 2 }), t('res.place', { p: 2, n: 2 }), t('res.winGroup'), t('res.finish'), "
+        "t('res.lead')]"
     )
-    assert first not in page.evaluate(_OVER)[4]
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.group')"))  # the start's own word said first
+    over = page.evaluate(_OVER)[4]
+    assert first not in over, over
+    # in the words at the line too, once the site has told who is home
+    expect(page.locator("#toast")).to_have_text(f"{over}\n{lead}")
     page.click("#btnPause")
     page.click("#btnFinish")
     expect(page.locator("#resM")).to_be_visible()
-    expect(page.locator("#resTitle")).to_have_text(finish)
+    expect(page.locator("#resTitle")).to_have_text(lead)
+    expect(page.locator("#resSub")).not_to_contain_text(second)  # by a time only reckoned
+    rows = page.locator("#resList li")
+    assert rows.evaluate_all("rows => rows.map(li => li.children[0].textContent)") == ["1", ""]
+    expect(rows.last).to_contain_text("Organizer")
     # the other one home, ten seconds the faster of the two
     page.evaluate(
         "() => { window.home = [{ user_id: 2, name: 'Organizer', duration_s: 290, finished_at: '', group: '', "
@@ -282,7 +291,8 @@ def test_the_first_home_of_a_time_trial_has_not_won_while_the_others_ride(page: 
     expect(page.locator("#resTitle")).to_have_text(won)
     # its others not shown, the page cannot know that none of them still rides
     page.evaluate("() => { groupRide.race.ghosts = false; drawResults(world.result.list); }")
-    expect(page.locator("#resTitle")).to_have_text(finish)
+    expect(page.locator("#resTitle")).to_have_text(lead)
+    expect(page.locator("#resSub")).to_contain_text(first)
 
 
 @pytest.mark.django_db(transaction=True)
