@@ -522,6 +522,20 @@ class RefusedEntryPageTests(TestCase):
                 self.assertContains(self.client.get(register), expected)
                 self.assertContains(self.client.get(pages[0]), expected)  # and where a reader stands (review)
 
+    def test_a_closed_event_tells_its_rider_of_their_own_entry_still(self):
+        # (review) with its last place taken it said that alone, and nothing of the reader's own place
+        full = make_open_competition()
+        over = make_open_competition(registration_deadline=timezone.now() - datetime.timedelta(hours=1))
+        for comp, category in ((full, make_category(full, max_participants=1)), (over, make_category(over))):
+            url = reverse("competition_detail", args=[comp.pk])
+            entry = make_registration(comp, user=self.user, category=category)
+            page = self.client.get(url)
+            self.assertContains(page, translation.gettext("You are registered"))
+            self.assertContains(page, translation.gettext("Registration is closed.").removesuffix("."))
+            self.assertNotContains(page, reverse("registrations:register", args=[comp.pk]))
+            CompetitionRegistration.objects.filter(pk=entry.pk).update(is_rejected=True)
+            self.assertContains(self.client.get(url), translation.gettext("Rejected"))
+
     def test_the_page_of_an_event_without_categories_says_so(self):
         comp = make_open_competition()
         page = self.client.get(reverse("competition_detail", args=[comp.pk]))
