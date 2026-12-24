@@ -62,6 +62,35 @@ def test_news_edit_round_trips_body(page: Page, live_server, superuser):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_change_undone_after_a_stopped_save_is_not_saved(page: Page, live_server, superuser):
+    # the Kazakh text's table stopped the save; the Russian text, put back by hand, was saved as it had been changed
+    article = NewsArticle.objects.create(
+        title_ru="Two texts", body_ru="<p>First</p>", body_kk="<table><tbody><tr><td>Cell</td></tr></tbody></table>"
+    )
+    article.refresh_from_db()
+    before = (article.body_ru, article.body_kk)
+    page.on("dialog", lambda dialog: dialog.dismiss())
+    inject_session(page, live_server, superuser)
+    page.goto(f"{live_server.url}/ru/news/articles/{article.pk}/edit/")
+    expect(page.locator("#quill-ru .ql-editor")).to_contain_text("First")
+    expect(page.locator("#quill-kk .ql-editor")).to_have_count(1)
+    page.evaluate(
+        """() => {
+          const texts = ['ru', 'kk'].map(lang => document.querySelector(`#quill-${lang} .ql-editor`));
+          const were = texts.map(text => text.innerHTML);
+          const save = () => document.getElementById('id_title_ru').form.requestSubmit();
+          texts.forEach(text => { text.innerHTML += '<p>slip</p>'; });
+          save();
+          texts.forEach((text, i) => { text.innerHTML = were[i]; });
+          save();
+        }"""
+    )
+    page.wait_for_url(lambda url: "/edit/" not in url)
+    article.refresh_from_db()
+    assert (article.body_ru, article.body_kk) == before
+
+
+@pytest.mark.django_db(transaction=True)
 def test_server_error_opens_the_errored_locale_tab(page: Page, live_server, superuser):
     inject_session(page, live_server, superuser)
     page.goto(f"{live_server.url}/ru/news/articles/create/")
