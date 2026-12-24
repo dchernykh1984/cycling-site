@@ -597,6 +597,13 @@ def date_range_words(start, end=None) -> str:
     return with_year(f"{day(start)} \u2013 {day(end)}", start.year)
 
 
+def weekday_words(start, end=None) -> str:
+    """The weekdays an event's first and last days fall on: "Saturday", "Saturday - Sunday"."""
+    names = calendar_date_words()["weekdays"]
+    first = names[start.weekday()]
+    return f"{first} \u2013 {names[end.weekday()]}" if end and end > start else first
+
+
 def day_words(day) -> str:
     """A day of an event in the words of its dates, without the year: "13 December", as ``date_range_words`` says it."""
     return f"{day.day} {_months_in(get_language() or '')[day.month - 1]}"

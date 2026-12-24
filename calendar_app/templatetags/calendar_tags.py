@@ -177,6 +177,14 @@ def event_schedule(context, competition) -> dict | None:
 
 
 @register.filter
+def weekday_words(start, end=None):
+    """``{{ comp.date_start|weekday_words:comp.date_end }}``: the weekdays those days fall on."""
+    from calendar_app.views import weekday_words as words
+
+    return words(start, end)
+
+
+@register.filter
 def date_range_words(start, end=None):
     """``{{ comp.date_start|date_range_words:comp.date_end }}``: an event's days in words (rule 12)."""
     from calendar_app.views import date_range_words as words
