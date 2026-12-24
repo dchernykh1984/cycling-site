@@ -285,8 +285,9 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    `POST .../tracking/tracks/{registration}/file` take a GPX, TCX or FIT file or the tracker app's own, up to 50 MB,
    and answer `reading`; KML, KMZ and GeoJSON, which keep no times, and any other kind are refused at once, an entry
    without an account with 409, a full disk with 507.
-2. **Given** a file read by the thread, **Then** one with no positions or of another ride (the app's file of another
-   entry) is `refused` with its reason; one whose median distance from the track held, at the moments both cover, is
+2. **Given** a file read by the thread, **Then** one with no positions, of another ride (the app's file of another
+   entry) or of another day (no position in the event's days and margin; the maintainer, 2026-12-24) is `refused`
+   with its reason; one whose median distance from the track held, at the moments both cover, is
    200 m or less is `added`: it fills only the time no phone covers, ranked below every phone; one farther `differs`
    and waits.
 3. **Given** a file that differs, **Then** the editor's yes (`POST .../file/{file}/replace`) makes it rank above every

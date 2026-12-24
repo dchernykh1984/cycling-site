@@ -8874,3 +8874,7 @@ msgstr "Этих результатов на сайте больше нет."
 #: tracking/templates/tracking/settings.html
 msgid "Its place is set: it is passed the way the arrow points. Tap the map to set it again."
 msgstr "Место задано: линию проходят в сторону стрелки. Коснитесь карты, чтобы задать заново."
+
+#: tracking/files.py
+msgid "none of its points falls on the event's days"
+msgstr "ни одна точка не попадает в дни мероприятия"

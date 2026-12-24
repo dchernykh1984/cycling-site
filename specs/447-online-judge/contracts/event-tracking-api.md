@@ -73,7 +73,7 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
   with the reason, or `differs` with `overlap_s` and `median_m`. `POST /tracks/{registration}/file/{file}/replace`
   is the organizer's yes for one that differs (FR-016); `DELETE .../file/{file}` drops it. Formats: GPX, TCX,
   FIT, the app's own file; others are refused with the reason. An app's file whose header names another event or
-  entry is refused, `another_ride`.
+  entry is refused, `another_ride`; one with no position in the event's days and margin, `other_days`.
 - `DELETE /keys/{key}` -- take a phone's key back.
 - `POST /tracks/{registration}/hide`, `DELETE /tracks/{registration}/hide` -- take that rider out of what
   readers are given, mark and track alike, and put them back: for a rider who left the course and rides home
