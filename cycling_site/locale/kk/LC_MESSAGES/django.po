@@ -8472,8 +8472,8 @@ msgid "Zoom out"
 msgstr "Алыстату"
 
 #: assistant/templatetags/assistant.py
-msgid "Your sign-in on this page has ended. Copy your text, open the page again and send it from there."
-msgstr "Осы беттегі кіру аяқталды. Мәтінді көшіріп алыңыз, бетті қайта ашып, сол жерден жіберіңіз."
+msgid "You are signed out: sign in again in another tab, then send the message once more."
+msgstr "Сіз тіркелгіден шықтыңыз: басқа қойындыда қайта кіріп, хабарламаны тағы бір рет жіберіңіз."
 
 #: gallery/templates/gallery/album_form.html
 msgid "Choose the photos again: a page that comes back does not keep them."

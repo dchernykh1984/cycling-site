@@ -73,10 +73,17 @@ inside a form is not HTML.
   var titleInput = document.getElementById('id_title_ru');
   var eventForm = titleInput && titleInput.form;
   if (!eventForm) return;
-  var csrf = eventForm.querySelector('[name=csrfmiddlewaretoken]').value;
+  var token = eventForm.querySelector('[name=csrfmiddlewaretoken]');
   var conversationId = cfg.conversationId;
   var busy = false;
   var unsent = [];  // the files whose turn failed: they go with the next message
+  var put = '';  // and the line put back into the box for them
+
+  // asked for each message: signing in again in another tab makes a new one
+  function csrf() {
+    var now = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return now ? now[1] : token.value;
+  }
 
   // The conversation rides in the event's form, so saving the form links the two.
   var carried = document.createElement('input');
@@ -105,13 +112,13 @@ inside a form is not HTML.
   document.getElementById('assistant-hide').addEventListener('click', function () { show(false); });
 
   function request(url, body, isJson) {
-    var headers = { 'X-CSRFToken': csrf };
+    var headers = { 'X-CSRFToken': csrf() };
     if (isJson) headers['Content-Type'] = 'application/json';
     return fetch(url, { method: 'POST', credentials: 'same-origin', headers: headers, body: isJson ? JSON.stringify(body) : body })
       // no connection: the browser's own error is a program's English
       .catch(function () { throw new Error(words.failed); })
       .then(function (r) {
-        // signed out, or in again in another tab since the page was opened: the API's refusal is a program's too
+        // the API's own refusal is a program's too
         if (r.status === 401 || r.status === 403) throw new Error(words.signedOut);
         return r.json().catch(function () { return {}; }).then(function (data) {
           if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : words.failed);
@@ -230,6 +237,7 @@ inside a form is not HTML.
       say('assistant', data.reply);
       data.notes.forEach(function (note) { say('assistant', note, 'note'); });
       apply(data.fields);
+      token.value = csrf();  // the conversation is still this member's: their form is saved after a new sign-in too
       return true;
     }, function (error) {
       waiting.remove(); mine.remove();
@@ -245,9 +253,10 @@ inside a form is not HTML.
     e.preventDefault();
     var line = text.value.trim();
     if (!line || busy) return;
+    text.value = '';  // what is typed while the assistant writes is the next message
     turn(line, unsent).then(function (done) {
-      // what was typed while the assistant wrote is the next message
-      if (done) { unsent = []; if (text.value.trim() === line) text.value = ''; }
+      if (done) unsent = [];
+      else text.value = text.value.trim() ? line + '\n' + text.value : line;
       text.focus();
     });
   });
@@ -293,7 +302,8 @@ inside a form is not HTML.
     var files = unsent.filter(function (other) { return other.kind !== kind; }).concat(item);
     ready.then(function () { return turn(line, files); }).then(function (done) {
       unsent = done ? [] : files;
-      if (!done && !text.value.trim()) text.value = line;
+      if (done && text.value === put) text.value = '';
+      if (!done && !text.value.trim()) text.value = put = line;
     });
   }
 }());

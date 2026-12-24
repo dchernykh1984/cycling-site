@@ -8490,8 +8490,8 @@ msgid "Zoom out"
 msgstr "Отдалить"
 
 #: assistant/templatetags/assistant.py
-msgid "Your sign-in on this page has ended. Copy your text, open the page again and send it from there."
-msgstr "Вход на этой странице завершён. Скопируйте текст, откройте страницу заново и отправьте его там."
+msgid "You are signed out: sign in again in another tab, then send the message once more."
+msgstr "Вы вышли из аккаунта: войдите снова в другой вкладке и отправьте сообщение ещё раз."
 
 #: gallery/templates/gallery/album_form.html
 msgid "Choose the photos again: a page that comes back does not keep them."
