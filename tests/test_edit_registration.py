@@ -90,6 +90,17 @@ class RiderEntryTests(EntryPageTests):
                 asked = self._page(entry, self.organizer).context["form"].fields
                 self.assertEqual("participant_names" in asked, relays)
 
+    def test_an_entry_approved_here_is_rejected_no_more(self):
+        for mode in Competition.RegistrationMode.values:
+            with self.subTest(mode=mode):
+                event = self._event(registration_mode=mode, require_approval=True)
+                entry = make_registration(event, is_rejected=True, is_approved=False)
+                kept = {**RIDER, "birth_date": "1990"}
+                self._save(entry, self.organizer, **kept, is_paid="on")
+                self.assertEqual((entry.is_approved, entry.is_rejected), (False, True))
+                self._save(entry, self.organizer, **kept, is_approved="on")
+                self.assertEqual((entry.is_approved, entry.is_rejected), (True, False))
+
 
 class RelayEntryTests(EntryPageTests):
     STORED = (

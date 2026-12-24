@@ -477,6 +477,8 @@ class EditRegistrationView(LoginRequiredMixin, View):
                 if "team_name" in form.fields:
                     team_name = form.cleaned_data.get("team_name", "").strip()
                     obj.team = Team.get_or_restore(team_name) if team_name else None
+                if obj.is_approved:  # as the list's own Approve does: approved is rejected no more
+                    obj.is_rejected = False
                 obj.save()
             return redirect("registrations:participant_list", pk=pk)
         return render(request, self.template_name, {"competition": competition, "registration": reg, "form": form})
