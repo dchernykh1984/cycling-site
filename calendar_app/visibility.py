@@ -88,7 +88,7 @@ class OverEventMovedAheadError(Exception):
 
 def _let_in(user) -> Q:
     """Events this signed-in user was let into: by opening the link, or by being registered -- they, or
-    a person without an account they look after.
+    somebody they look after, without an account or with one (the maintainer, 2026-12-24).
 
     A registration counts because an event can turn invite-only after people signed up for it while
     it was public, and its own riders must not lose the page of the race they are entered in. Nor must
@@ -98,8 +98,9 @@ def _let_in(user) -> Q:
     from registrations.models import CompetitionRegistration
 
     invited = CompetitionInvite.objects.filter(user=user).values("competition_id")
+    managed = Q(user__managers__manager=user, user__managers__accepted_at__isnull=False)
     registered = CompetitionRegistration.objects.filter(
-        Q(user=user) | Q(virtual_member__owner=user), is_rejected=False
+        Q(user=user) | Q(virtual_member__owner=user) | managed, is_rejected=False
     ).values("competition_id")
     return Q(pk__in=invited) | Q(pk__in=registered)
 
