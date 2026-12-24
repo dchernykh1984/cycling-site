@@ -472,12 +472,12 @@ class FormTests(_Cast):
 
     def _edit(self, user, event, **extra):
         self.as_(user)
-        payload = {"title_ru": f"{event.title_ru} edited", "date_start": f"{event.date_start:%Y-%m-%d}"}
+        payload = {"title_ru": event.title_ru, "date_start": f"{event.date_start:%Y-%m-%d}", "description_ru": "Edited"}
         payload.update(extra)
         self.client.post(reverse("competition_edit", args=[event.pk]), payload)
         event.refresh_from_db()
         # The edit must have gone through, or the flag assertion below would pass for nothing.
-        self.assertTrue(event.title_ru.endswith(" edited"), "the edit was refused")
+        self.assertIn("Edited", event.description_ru, "the edit was refused")
         return event
 
     def test_an_organizer_can_open_an_event_up_again(self):
