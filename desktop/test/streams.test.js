@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LOOKS, SEA_FROM_M, eased, kidsLine, lookOf, resample, rounded } from '../page/streams.js';
+import { LOOKS, SEA_FROM_M, bedsOf, eased, kidsLine, lookOf, resample, rounded } from '../page/streams.js';
 
 test('a river\'s points stand every two metres along it, its ends kept', () => {
   const line = resample([[0, 0], [10, 0], [10, 7]], 2);
@@ -46,4 +46,11 @@ test('chocolate is known by its colour and runs slow and thick; a river as wide 
   assert.equal(lookOf(0x2fa8d8), 'stream');
   assert.ok(LOOKS.chocolate.speed < LOOKS.stream.speed / 2 && LOOKS.chocolate.grain < LOOKS.stream.grain);
   assert.ok(SEA_FROM_M > 14 && SEA_FROM_M < 70);
+});
+
+test("a stream on the road's bank goes on down it to its foot, then at its channel's height; one from under a bridge stays there", () => {
+  const at = (x, bed) => ({ x, z: 0, bed }), bank = x => (x < 14 ? -1 - x * 0.3 : null);
+  assert.deepEqual(bedsOf([at(0, null), at(6, -5.9), at(12, -5.9), at(18, -5.9)], [bank]), [null, null, null, -5.9]);
+  assert.deepEqual(bedsOf([at(0, -5.9), at(6, -5.9), at(12, -5.9)], [bank]), [-5.9, -5.9, -5.9]);
+  assert.deepEqual(bedsOf([at(20, null), at(26, -0.5)], [bank]), [null, -0.5], 'no bank over it: its channel, at sea level too');
 });
