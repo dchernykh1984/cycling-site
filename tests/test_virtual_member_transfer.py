@@ -65,6 +65,7 @@ class HandOverTests(TestCase):
         page = self.client.get(_url("account_virtual_claim", key=link.key))
         self.assertContains(page, "Let Anna Coach go on managing my registrations, photos and training")
         self.assertContains(page, "Anna Coach will also plan your workouts")
+        self.assertContains(page, "log your weight")  # (review) a mentor's right the page did not name
 
     def test_every_field_and_every_link_of_a_person_is_handed_over_or_left_on_purpose(self):
         """A field or a table added to people without accounts later is not left behind unseen."""

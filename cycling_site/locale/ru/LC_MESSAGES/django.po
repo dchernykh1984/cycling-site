@@ -7719,14 +7719,16 @@ msgstr "Кто может управлять моими заявками, фот
 #: training/templates/training/training.html:14
 msgid ""
 "Your mentor now handles your training too, besides your registrations and "
-"photos: they plan your workouts, bring them from your intervals.icu and read "
-"your rides there through your connection, and see your progress and records. "
-"If you do not want that, end the mentorship in your profile."
+"photos: they plan your workouts, bring them from your intervals.icu and "
+"read your rides there through your connection, log your weight, and see "
+"your progress and records. If you do not want that, end the mentorship in "
+"your profile."
 msgstr ""
 "Теперь ваш наставник ведёт не только ваши заявки и фото, но и тренировки: "
-"составляет вам тренировки, переносит их из вашего intervals.icu и читает там "
-"ваши заезды через ваше подключение, видит ваш прогресс и рекорды. Если вы "
-"этого не хотите, прекратите наставничество в личном кабинете."
+"составляет вам тренировки, переносит их из вашего intervals.icu и читает "
+"там ваши заезды через ваше подключение, записывает ваш вес, видит ваш "
+"прогресс и рекорды. Если вы этого не хотите, прекратите наставничество в "
+"личном кабинете."
 
 #: accounts/templates/accounts/_my_managers.html:15
 #: training/templates/training/training.html:15
@@ -7750,12 +7752,13 @@ msgstr ""
 #: accounts/templates/accounts/managing_join.html:16
 #, python-format
 msgid ""
-"%(name)s will also plan your workouts, bring them from your intervals.icu and"
-" read your rides there, and see your progress and records in Training."
+"%(name)s will also plan your workouts, bring them from your intervals.icu "
+"and read your rides there, log your weight, and see your progress and "
+"records in Training."
 msgstr ""
 "%(name)s также сможет составлять вам тренировки, переносить их из вашего "
-"intervals.icu и читать там ваши заезды, видеть ваш прогресс и рекорды в "
-"разделе «Тренировки»."
+"intervals.icu и читать там ваши заезды, записывать ваш вес, видеть ваш "
+"прогресс и рекорды в разделе «Тренировки»."
 
 #: accounts/templates/accounts/profile.html:302
 msgid "Records and progress in Training"
