@@ -16,6 +16,9 @@
     </nav>
 
     <h1 class="mb-4">{% trans "Edit event" %}</h1>
+    {% if changes_reviewed %}
+    <p class="text-muted" id="changes-reviewed">{% trans "A moderator checks a change of the title, dates, place or links; until then everyone sees them as they were." %}</p>
+    {% endif %}
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
 

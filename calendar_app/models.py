@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from typing import ClassVar
 
 from django.conf import settings
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models, transaction
 from django.db.models.signals import post_delete, pre_delete
 from django.dispatch import receiver
@@ -983,6 +984,31 @@ class CompetitionRejection(models.Model):
 
     def __str__(self) -> str:
         return f"Rejection of competition {self.competition_id} at {self.rejected_at:%Y-%m-%d}"
+
+
+class CompetitionChange(models.Model):
+    """What a participant changed in the title, days, place or links of their published event, kept beside it until a
+    moderator approves it (calendar_app.changes): ``values`` by the event's own columns, only those that change. A
+    rejected one stays, with its reason, for its author to read, until their next edit."""
+
+    objects: ClassVar[models.Manager["CompetitionChange"]]
+
+    competition = models.OneToOneField(Competition, on_delete=models.CASCADE, related_name="change")
+    values = models.JSONField(encoder=DjangoJSONEncoder)
+    submitted_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    submitted_at = models.DateTimeField(default=timezone.now)
+    rejected_at = models.DateTimeField(null=True)
+    rejection_reason = models.TextField(blank=True)
+
+    def __str__(self) -> str:
+        return f"Change of competition {self.competition_id}"
+
+    @property
+    def rows(self) -> list[dict]:
+        """The change in words, for the pages that show it."""
+        from calendar_app.changes import differences
+
+        return differences(self)
 
 
 class CompetitionStatusChange(models.Model):

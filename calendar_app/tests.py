@@ -4837,11 +4837,11 @@ class EditCompetitionMaterialsTests(TestCase):
         CompetitionMaterial.objects.create(competition=self.comp, title="Photos", url="https://photos.example/a")
         response = self.client.post(
             reverse("competition_edit", args=[self.comp.pk]),
-            {"title_ru": "Renamed race", "date_start": "2026-09-01"},
+            {"title_ru": "Editable race", "description_ru": "<p>New words</p>", "date_start": "2026-09-01"},
         )
         self.assertEqual(response.status_code, 302)
         self.comp.refresh_from_db()
-        self.assertEqual(self.comp.title_ru, "Renamed race")
+        self.assertEqual(self.comp.description_ru, "<p>New words</p>")
         self.assertEqual(self._materials(), [("Photos", "https://photos.example/a", 0)])
 
 

@@ -14,7 +14,7 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `tests/test_competition_link_order.py`, `tests/test_event_form_fields.py`,
 `tests/test_event_wording.py`, `tests/test_moderation_banner.py`, `tests/test_event_ics.py`,
 `tests/test_event_schedule.py`, `tests/test_event_schedule_api.py`, `tests/test_virtual_event.py`,
-`tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_event_files_cleanup.py`, `tests/test_upload_on_pick.py`, `tests/test_moderation_history.py`, `tests/test_concurrent_review.py`,
+`tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_event_files_cleanup.py`, `tests/test_upload_on_pick.py`, `tests/test_moderation_history.py`, `tests/test_event_changes.py`, `tests/test_concurrent_review.py`,
 `tests/test_event_page_after_saving.py`, `tests/test_share_text.py`,
 `calendar_app/test_tracks.py`, `tests/test_route_track_page.py`,
 `assistant/tests/test_chat.py`,
@@ -413,6 +413,18 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   (`roles.DELETE_PAST_EVENTS`); dismiss reports, mark a top event -- admins and up. Repeat an
   event -- whoever may edit it, and from participant up (`roles.REPEAT_EVENTS`) a public event others may
   repeat (FR-EVT-002b).
+- **FR-EVT-002c**: What a participant changes in the title, days, place or links of their published event waits for
+  a moderator (the maintainer, 2026-12-24: "until the approval the old version is shown, after it the new one";
+  `calendar_app/changes.py`, `CompetitionChange`). Until it is approved everyone reads the event as it was; the rest
+  of the same edit -- the descriptions, files, materials, schedule, kinds -- is seen at once, and so is every edit by
+  an organizer or above and of an event not published yet. The event's page tells its author and its moderators what
+  changes, "was" beside "becomes"; the moderation page has a card for it under the new events and the banner counts
+  it. Approving writes the change into the event by the rules of an event's approval (a place still under review above
+  its venue is an administrator's; a venue proposed with the change is approved with it) and of an edit (an event that
+  is over is made one ahead again by an administrator alone); a place gone meanwhile, or a change sent anew while the
+  moderator read the last, approves nothing. Rejecting asks for a reason, which the author reads on the event's page
+  and in their list; the event stays. An event has one change at most: the author's form and patches go on from the
+  one that waits, and an edit that asks for the event as it is takes it back.
 - **FR-EVT-002b**: Repeating (issue #613; the maintainer, 2026-12-07): `calendar_app/repeat.py` holds every rule,
   for the card, the full form, a virtual ride's draft and `POST /api/v1/competitions/{id}/repeat`. Others may
   repeat a public event unless its author ticked "Forbid others to repeat" on its form (`repeat_forbidden`, for
@@ -507,8 +519,8 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 
 ## API gaps
 
-- Approving and rejecting an event: organizers and up moderate on the site; the API only resubmits
-  a rejected one.
+- Approving and rejecting an event, or a change of a published one (FR-EVT-002c): organizers and up moderate on
+  the site; the API only resubmits a rejected event.
 - Registration on the site and invite-only events: enabling registration, its mode, options and
   categories; making an event invite-only and issuing a new invitation link.
 - Materials (named links or files), uploaded documents (announcement, regulations, route, results) and the

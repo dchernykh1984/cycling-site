@@ -534,6 +534,9 @@
                                     {% endif %}
                                     {% elif comp.status == comp.Status.APPROVED %}
                                     <span class="badge bg-success">{% trans "Approved" %}</span>
+                                    {% if comp.change %}
+                                    <div class="text-muted small mt-1">{% if comp.change.rejected_at %}{% trans "The change was rejected." %} {{ comp.change.rejection_reason }}{% else %}{% trans "A change awaits moderation." %}{% endif %}</div>
+                                    {% endif %}
                                     {% else %}
                                     <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
                                     {% endif %}

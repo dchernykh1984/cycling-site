@@ -8663,3 +8663,31 @@ msgstr "1-ден %(limit)s таңбаға дейінгі мәтін керек"
 #: training/ftp.py
 msgid "Only the waiting proposal can be accepted"
 msgstr "Жауап күтіп тұрған ұсынысты ғана қабылдауға болады: бетті жаңартыңыз"
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "The change was rejected."
+msgstr "Өзгеріс қабылданбады."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "A change awaits moderation."
+msgstr "Өзгеріс модерацияны күтуде."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "Until it is approved, everyone sees the event as it was."
+msgstr "Ол мақұлданғанша, іс-шара барлығына бұрынғы күйінде көрінеді."
+
+#: calendar_app/templates/calendar_app/moderate.html
+msgid "Change of a published event"
+msgstr "Жарияланған іс-шараның өзгерісі"
+
+#: calendar_app/templates/calendar_app/edit.html
+msgid "A moderator checks a change of the title, dates, place or links; until then everyone sees them as they were."
+msgstr "Атауының, күндерінің, орны мен сілтемелерінің өзгерісін модератор тексереді; мақұлданғанша олар барлығына бұрынғы күйінде көрінеді."
+
+#: calendar_app/templates/calendar_app/_change_rows.html
+msgid "Was"
+msgstr "Бұрын"
+
+#: calendar_app/templates/calendar_app/_change_rows.html
+msgid "Becomes"
+msgstr "Енді"
