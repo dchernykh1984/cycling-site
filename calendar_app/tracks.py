@@ -346,16 +346,23 @@ _READERS: dict[str, Callable[[bytes], list[Line]]] = {
 _ARCHIVE_ORDER = ("gpx", "kml", "tcx", "geojson", "fit")
 
 
-def read(data: bytes) -> dict | None:
-    """The file's lines as a GeoJSON MultiLineString, or None when it holds none to draw."""
-    if len(data) > MAX_BYTES:
-        return None
+def _lines(data: bytes) -> list[Line]:
+    """Every line the file holds, whole."""
     kind = _kind(data)
     try:
         lines = _zip(data) if kind == "zip" else _READERS[kind](data) if kind in _READERS else []
     except Exception:  # whatever breaks a reader, the page draws nothing and keeps its button
-        return None
-    lines = _thinned(lines[:_MAX_LINES])
+        return []
+    return lines[:_MAX_LINES]
+
+
+def holds_track(data: bytes) -> bool:
+    return bool(_lines(data))
+
+
+def read(data: bytes) -> dict | None:
+    """The file's lines as a GeoJSON MultiLineString, or None when it holds none to draw."""
+    lines = _thinned(_lines(data)) if len(data) <= MAX_BYTES else []
     if not lines:
         return None
     return {

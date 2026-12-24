@@ -73,8 +73,9 @@ before. Included inside the form, before _files_together.html, whose checks it r
     var row = line(input);
     input.value = ''; row.textContent = text; row.classList.add('text-danger');
   }
-  function uploaded(input, id, name, size) {
+  function uploaded(input, id, name, size, note) {
     var hidden = holder(input), row = line(input), remove = document.createElement('button');
+    var said = document.createElement('div');
     var small = size > 0 && size < MB / 10;  // as calendar_tags.kept_file says it
     hidden.value = id; hidden.dataset.size = size; hidden.dataset.name = name; input.value = '';
     kept(input, false);
@@ -83,6 +84,8 @@ before. Included inside the form, before _files_together.html, whose checks it r
     remove.type = 'button'; remove.className = 'btn btn-link btn-sm p-0'; remove.textContent = words.remove;
     remove.addEventListener('click', function () { forget(input); row.textContent = ''; kept(input, true); });
     row.appendChild(remove);
+    said.className = 'text-danger'; said.textContent = note;  // the file is taken all the same
+    if (note) row.appendChild(said);
   }
   function upload(input, file) {
     var row = line(input), bar = document.createElement('progress'), text = document.createElement('span');
@@ -107,7 +110,7 @@ before. Included inside the form, before _files_together.html, whose checks it r
       row.removeAttribute('aria-busy');
       try { answer = JSON.parse(request.responseText || '{}'); } catch (error) { answer = {}; }
       if (request.status === 201) {
-        uploaded(input, answer.id, answer.name, answer.size);
+        uploaded(input, answer.id, answer.name, answer.size, answer.note);
         if (form.uploadCounted) form.uploadCounted(answer.size);
         return;
       }
@@ -140,7 +143,7 @@ before. Included inside the form, before _files_together.html, whose checks it r
   });
   cfg.kept.forEach(function (upload) {
     var input = form.querySelector('input[type="file"][name="' + upload.field + '"]');
-    if (input) uploaded(input, upload.id, upload.name, upload.size);
+    if (input) uploaded(input, upload.id, upload.name, upload.size, upload.note);
   });
 })();
 </script>

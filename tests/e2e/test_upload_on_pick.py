@@ -180,3 +180,23 @@ def test_a_form_sent_back_with_a_mistake_keeps_the_upload(page: Page, live_serve
     page.wait_for_url(f"{live_server.url}/en/calendar/{event.pk}/")
     event.refresh_from_db()
     assert event.file_regulations.name.startswith("competitions/regulations/")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_track_s_file_with_no_track_in_it_is_taken_and_said_so_under_its_field(page: Page, live_server, event):
+    # a broken export: "Uploaded", and the event's map drew nothing, with no word to the organizer (audit, 2026-12-24)
+    said = "No track was found in this file: the map will draw none."
+    _open(page, live_server, event)
+    page.set_input_files("#id_file_route", {"name": "ride.gpx", "mimeType": "", "buffer": b"<gpx></gpx>"})
+    line = upload_line(page, "file_route")
+    expect(line).to_contain_text("Uploaded: ride.gpx")
+    expect(line).to_contain_text(said)
+    page.get_by_role("tab", name="RU", exact=True).click()
+    page.fill("#id_title_ru", "")
+    _save(page)
+    expect(page.locator("#id_title_ru")).to_have_value("")
+    expect(line).to_contain_text(said)  # the form sent back for its title
+    ride = b'<gpx><trk><trkseg><trkpt lat="43.1" lon="76.9"/><trkpt lat="43.2" lon="76.9"/></trkseg></trk></gpx>'
+    page.set_input_files("#id_file_route", {"name": "whole.gpx", "mimeType": "", "buffer": ride})
+    expect(line).to_contain_text("Uploaded: whole.gpx")
+    expect(line).not_to_contain_text("No track")

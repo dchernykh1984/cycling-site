@@ -17,6 +17,7 @@ from assistant.models import Conversation
 from assistant.prompt import LANGUAGES, URL_FIELDS
 from calendar_app import tracks
 from calendar_app.forms import DOCUMENT_EXTENSIONS, event_file_max_mb, too_large
+from calendar_app.uploads import NO_TRACK
 
 register = template.Library()
 
@@ -98,6 +99,7 @@ def assistant_chat(context, kind: str = Conversation.Kind.EVENT):
                 "signedOut": _("You are signed out: sign in again in another tab, then send the message once more."),
                 "attachedRoute": _("Attached to the form as the route: %(name)s"),
                 "attachedRegulations": _("Attached to the form as the regulations: %(name)s"),
+                "noTrack": _(NO_TRACK),
                 "tooLarge": too_large(),
                 "wait": _("Wait for the assistant's reply, then attach the file."),
                 "wrongFile": _("The event's form takes only these files: %(formats)s.")
@@ -107,6 +109,7 @@ def assistant_chat(context, kind: str = Conversation.Kind.EVENT):
             # none past the form's size
             "maxBytes": event_file_max_mb() * 1024 * 1024,
             "trackExtensions": sorted(tracks.EXTENSIONS),
+            "trackMaxBytes": tracks.MAX_BYTES,
             "documentExtensions": sorted(DOCUMENT_EXTENSIONS - tracks.EXTENSIONS),
         },
     }

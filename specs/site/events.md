@@ -303,7 +303,9 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    alone. Without a track the map opens on the start as before.
 2. **Given** a route link and a route file, **Then** the page offers both, each when it is there:
    "Link to the track" opens the link in a new tab, "Download the track" saves the file. A route
-   file that holds no track -- a PDF of the route, say -- keeps its "Route" button, which opens it.
+   file that holds no track -- a PDF of the route, say -- keeps its "Route" button, which opens it. One named as
+   a track that holds none, a broken export, is taken as well, and the form says under it the moment it is picked
+   that no track was found (`note` in the upload's answer; the maintainer, 2026-12-24).
    The form asks for the route's file under its link as well, not instead -- the file is what the
    map draws -- while the other documents keep "or upload file" (maintainer, 2026-11-01).
 3. **Given** a reader of the event, **Then** `GET /api/v1/competitions/{id}/track` gives the same

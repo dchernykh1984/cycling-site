@@ -27,6 +27,7 @@ class UploadOut(Schema):
     id: int
     name: str
     size: int
+    note: str  # what whoever picked it should know, though the file is taken: no track found in a track's file
 
 
 def _refusal(file) -> str | None:
@@ -50,8 +51,8 @@ def upload(
 ):
     """One file an event's form will name when it is saved (`<field>__upload`): any kind an event keeps, at most
     EVENT_FILE_MAX_MB. A participant's upload counts to their day at once. 422 with the reason when it cannot be
-    kept, 507 when the disk has no room; kept 24 hours unless a save takes it. The reasons come in ``language``,
-    the site's own by default."""
+    kept, 507 when the disk has no room; kept 24 hours unless a save takes it. The reasons, and the ``note`` on a file
+    taken all the same, come in ``language``, the site's own by default."""
     user, size = request.auth, file.size or 0
     with translation.override(language or settings.LANGUAGE_CODE):
         refusal = _refusal(file) or files.day_refusal(user, size)
@@ -63,7 +64,9 @@ def upload(
     kept = PendingUpload(user=user, name=(file.name or "file")[:255], size=size)
     kept.file.save(file.name or "file", file, save=True)
     files.record_uploads(user, size)
-    return Status(HTTPStatus.CREATED, kept)
+    with translation.override(language or settings.LANGUAGE_CODE):
+        note = uploads.note(kept)
+    return Status(HTTPStatus.CREATED, {"id": kept.pk, "name": kept.name, "size": kept.size, "note": note})
 
 
 @router.delete(
