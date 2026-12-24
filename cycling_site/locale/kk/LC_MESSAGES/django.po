@@ -8526,3 +8526,11 @@ msgstr "photo-index.v1.json сайт үшін тым үлкен."
 #: event_photos/templates/event_photos/manage.html
 msgid "Disconnect this album? Its photos leave the site, and the participants' marks on them are deleted for good."
 msgstr "Бұл альбомды ажырату керек пе? Оның фотолары сайттан кетеді, ал қатысушылардың олардағы белгілері біржола жойылады."
+
+#: registrations/registering.py
+msgid "last name"
+msgstr "тегі"
+
+#: registrations/registering.py
+msgid "first name"
+msgstr "аты"

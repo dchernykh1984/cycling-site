@@ -37,17 +37,19 @@ def is_free(competition) -> bool:
     return competition.registration_mode == competition.RegistrationMode.FREE
 
 
-def profile_incomplete(person) -> bool:
-    """Whether ``person``'s profile lacks what an event taking only one's own data needs."""
-    return not person.gender or not person.birth_date
+def lacking(competition, person) -> list[str]:
+    """What ``person``'s profile lacks to fill an event that takes only one's own data, in words: the names -- a
+    relay's are its members' --, the gender and the birth date come from it, and nobody else may type them."""
+    if is_free(competition):
+        return []
+    names = [(gettext("last name"), person.last_name), (gettext("first name"), person.first_name)]
+    missing_names = [] if competition.relay_enabled else [word for word, known in names if not known.strip()]
+    return missing_names + missing_details(person)
 
 
 def cannot_fill(competition, person) -> bool:
-    """Whether ``person``'s profile cannot fill an event that takes only one's own data: the form
-    takes the names, the gender and the birth date from it, and nobody else may type them."""
-    return not is_free(competition) and (
-        profile_incomplete(person) or not (person.first_name.strip() and person.last_name.strip())
-    )
+    """Whether ``person``'s profile cannot fill the event's form."""
+    return bool(lacking(competition, person))
 
 
 def missing_details(person) -> list[str]:

@@ -407,13 +407,30 @@ class WhyNoCategoryTests(TestCase):
 
     def test_a_profile_without_a_gender_or_a_date_of_birth_is_asked_for_them_in_the_profile(self):
         make_category(self.comp, "Open")
-        page = self.page(make_user("pavel", gender="M"))
+        page = self.page(make_user("pavel", first_name="Pavel", last_name="Orlov", gender="M"))
         self.assertContains(page, 'id="register-missing"')
         self.assertContains(page, "Missing: date of birth.")
         with translation.override("en"):
             self.assertContains(page, reverse("account_profile_edit"))
         # an event without categories asks only what it takes for its own sake
         self.assertNotContains(self.page(make_user("nobody"), make_open_competition()), 'id="register-missing"')
+
+    def test_a_profile_without_a_name_is_asked_for_it_with_the_rest_and_not_entered(self):
+        # (audit, 2026-12-24) a newcomer was told of the gender and the date of birth alone, filled them in, and met
+        # "This field is required" under the two names: empty, and locked to the profile
+        make_category(self.comp, "Open")
+        said = "Please complete your profile to register: last name, first name"
+        self.assertContains(self.page(make_user("nobody")), f"{said}, gender, date of birth.")
+        newcomer = make_user("newcomer", gender="M", birth_date=datetime.date(1990, 1, 1))
+        for comp in (self.comp, make_open_competition(registration_mode="self_only")):
+            self.assertContains(self.page(newcomer, comp), f"{said}.")
+            typed = {"first_name": "Ivan", "last_name": "Petrov", "gender": "M", "birth_year": "1990"}
+            answer = self.client.post(reverse("registrations:register", args=[comp.pk]), typed)
+            self.assertEqual(answer.status_code, 403)
+            self.assertFalse(CompetitionRegistration.objects.filter(competition=comp).exists())
+        # a relay's names are its members'
+        relay = make_open_competition(registration_mode="self_only", relay_enabled=True)
+        self.assertNotContains(self.page(newcomer, relay), "Please complete your profile")
 
     def test_no_category_for_their_gender_or_age_and_full_ones_are_said_in_words(self):
         make_category(self.comp, "Women", male=False)
