@@ -251,6 +251,9 @@ class GalleryEventDetailsTests(TestCase):
                 with translation.override(language):
                     days = date_range_words(DAY, DAY + datetime.timedelta(days=2))
                 self.assertEqual(choice["details"][0]["value"], days)
+                with translation.override(language):
+                    day = date_range_words(DAY)
+                self.assertContains(self.client.get(f"/{language}/gallery/albums/{self.album.pk}/"), f", {day}.")
 
     def test_metadata_disappears_when_the_event_stops_being_public(self):
         self.event.is_hidden = True

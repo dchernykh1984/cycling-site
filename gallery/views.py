@@ -13,6 +13,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from calendar_app.views import date_range_words
 from gallery.actions import delete_album, keep_a_cover, save_uploads
 from gallery.events import RESULT_LIMIT, describe_events, matching_ids, public_events
 from gallery.forms import AlbumForm, PhotoUploadForm, max_batch_mb, max_file_mb, max_files
@@ -96,7 +97,7 @@ def _album_page(request, album):
         "linked_event": _linked_event(album),
         "meta_title": f"{_('Gallery')}: {album.title}" if album else _("Gallery"),
         "meta_description": (
-            _("Photos from %(title)s, %(date)s.") % {"title": album.title, "date": f"{album.date:%d.%m.%Y}"}
+            _("Photos from %(title)s, %(date)s.") % {"title": album.title, "date": date_range_words(album.date)}
             if album
             else _("Photos from our races, rides and training camps.")
         ),
