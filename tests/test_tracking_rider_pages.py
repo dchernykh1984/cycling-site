@@ -83,6 +83,19 @@ class RiderPagesTest(TestCase):
         for address in (event, form):
             self.assertNotContains(self.client.get(address), needed)
 
+    def test_whoever_enters_others_alone_is_told_nothing_of_the_app(self):
+        """(review) It shows a member their own entries: the event never came up there for the organizer or a parent."""
+        Competition.objects.filter(pk=self.comp.pk).update(registration_enabled=True, registration_mode="free")
+        category = self.comp.registration_categories.create(name="Open", male=True, female=True)
+        self.client.force_login(self.comp.submitted_by)
+        page = self.client.post(
+            in_language(reverse("registrations:manual_add", args=[self.comp.pk]), "en"),
+            {"first_name": "Ann", "last_name": "Lee", "birth_year": 1990, "gender": "F", "category": category.pk},
+            follow=True,
+        )
+        self.assertContains(page, "Registration submitted")
+        self.assertNotContains(page, "put the tracker app")
+
     def test_nobody_else_sees_the_button(self):
         self.client.force_login(_user("reader"))
         self.assertNotContains(self.client.get(self.detail), self.ride)
