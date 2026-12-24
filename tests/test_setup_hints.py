@@ -165,6 +165,29 @@ class RaceEntryFormTests(TestCase):
         self.assertNotContains(response, 'id="setup-hint"')
 
 
+class AppPagesTests(TestCase):
+    def test_not_where_the_site_hands_the_reader_over_to_its_app(self):
+        # (audit, 2026-12-24) the hint's button stood over "Allow", the page's own, and led away from the app's sign-in
+        self.client.force_login(_member())
+        app = {"installation": "0" * 32, "state": "s" * 32}
+        tracker = {"account": "1", "challenge": "c" * 43} | app
+        desktop = {
+            "redirect_uri": "http://127.0.0.1:50000/callback",
+            "code_challenge": "c" * 43,
+            "code_challenge_method": "S256",
+            "name": "Mac",
+        } | app
+        for page, query in (
+            ("tracker_sign_in", tracker),
+            ("tracker_open", {"code": "x" * 43}),
+            ("virtual_ride_app_allow", desktop),
+        ):
+            with self.subTest(page):
+                response = self.client.get(reverse(page), query)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotContains(response, 'id="setup-hint"')
+
+
 class DismissTests(TestCase):
     def setUp(self):
         self.user = _complete(_member(), preferences=False, data=False)

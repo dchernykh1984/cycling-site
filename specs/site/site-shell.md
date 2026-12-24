@@ -1119,13 +1119,14 @@ level under the water before and its 40 m cells cut the shore into squares (the 
 ### Story 3 -- Setup hints (P2, issue #319)
 
 1. **Given** a signed-out reader, **Then** every page except the account pages (sign-in, sign-up,
-   the "continue with a service" steps) and a missing page asks them to sign in and brings them back
-   afterwards; it cannot be closed and is not quoted by search engines.
+   the "continue with a service" steps), the pages that hand over to an app (2) and a missing page asks them to
+   sign in and brings them back afterwards; it cannot be closed and is not quoted by search engines.
 2. **Given** a member, **Then** one hint at a time names the next thing to set up, in this order: an
    unconfirmed e-mail first (cannot be closed), then calendar preferences (only on the calendar,
    list and map), then the data a race entry needs, then a second way to sign in, then Strava;
    nothing once everything is set; members get none on the account pages (profile, sign-in methods
-   and the like) or on the race entry form, which says itself what is missing.
+   and the like), on the race entry form, which says itself what is missing, or on a page that hands
+   them over to an app of the site (the tracker's sign-in and its link's page, the desktop app's "Allow").
 3. **Given** a member turns a hint off (after confirming), **Then** the next one appears; an unknown
    hint is not stored and a foreign return address is not followed.
 

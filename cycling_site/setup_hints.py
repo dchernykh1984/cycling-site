@@ -39,6 +39,8 @@ DISMISSIBLE = (PREFERENCES, REGISTRATION_DATA, SIGNIN_METHODS, STRAVA)
 
 # Where calendar preferences change what is shown.
 _CALENDAR_PAGES = {"calendar", "calendar_list", "calendar_map"}
+# Where the site hands the reader over to one of its apps.
+_APP_PAGES = {"tracking_ride", "tracker_sign_in", "tracker_open", "virtual_ride_app_allow", "virtual_ride_app_open"}
 
 
 def _url_name(request) -> str:
@@ -71,10 +73,14 @@ def _quiet_here(request) -> bool:
 
     The account pages: the hint would ask to sign in someone who is signing in, or point at the page
     it is on. The race entry form: it already names what the profile is missing, right above its
-    button.
+    button. The way into an app: one step, "Allow" or "Open the app", and the hint's button led away from it.
     """
     match = getattr(request, "resolver_match", None)
-    return on_account_page(request) or getattr(match, "view_name", "") == "registrations:register"
+    return (
+        on_account_page(request)
+        or getattr(match, "view_name", "") == "registrations:register"
+        or _url_name(request) in _APP_PAGES
+    )
 
 
 def _has_preferences(user) -> bool:
