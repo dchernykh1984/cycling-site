@@ -77,6 +77,7 @@ class HiddenEventTests(TestCase):
                 self.assertEqual(self.event.title_ru, f"Race {lands}")
 
     def test_the_cabinet_links_an_event_only_where_it_opens(self):
+        # and does not say it is hidden (the maintainer, 2026-12-24): its page answers as one that never was
         make_registration(self.event, user=self.admin, registered_by=self.admin)
         for by, opens in ((self.author, False), (self.rider, False), (self.admin, True)):
             for hidden in (False, True):
@@ -85,4 +86,4 @@ class HiddenEventTests(TestCase):
                     self.client.force_login(by)
                     page = self.client.get(self.cabinet).content.decode()
                     self.assertEqual(f'href="{self.page}"' in page, opens or not hidden)
-                    self.assertEqual(">Hidden<" in page, hidden and not opens)
+                    self.assertNotIn(">Hidden<", page)
