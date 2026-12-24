@@ -4468,7 +4468,6 @@ msgstr "Имя1<BR>Имя2<BR>Имя3"
 msgid "City1<BR>City2<BR>City3"
 msgstr "Город1<BR>Город2<BR>Город3"
 
-
 #: calendar_app/templates/calendar_app/detail.html
 msgid "Moderation history"
 msgstr "История модерации"
@@ -4728,7 +4727,6 @@ msgstr "Какие роботы"
 #: stats/templates/stats/dashboard.html
 msgid "Robot"
 msgstr "Робот"
-
 
 #: stats/templates/stats/dashboard.html
 msgid "The team"
@@ -5075,7 +5073,6 @@ msgstr "Ж"
 msgid "Wait for the assistant's reply, then attach the file."
 msgstr "Дождитесь ответа ассистента, затем приложите файл."
 
-
 #: accounts/templates/accounts/_virtual_members.html
 #, python-format
 msgid "%(name)s asks to take %(person)s into their account."
@@ -5094,7 +5091,6 @@ msgstr "Передать данные человека %(person)s в аккау�
 #, python-format
 msgid "Send this link to the owner of the account the data of %(person)s moves to: they open it signed in, and then you confirm it here. %(person)s then leaves your list, with their registrations and named bibs."
 msgstr "Отправьте эту ссылку владельцу аккаунта, куда переходят данные человека %(person)s: он откроет её, войдя на сайт, а потом вы подтвердите перенос здесь. После этого %(person)s пропадёт из вашего списка вместе с заявками и названными номерами."
-
 
 #: accounts/templates/accounts/virtual_member_claim.html
 msgid "Taking over a person's data"
@@ -5401,7 +5397,6 @@ msgstr[2] "%(counter)s протоколов"
 #: protocols/templates/protocols/sections.html
 msgid "To delete the section, delete its protocols in the protocol generator first."
 msgstr "Чтобы удалить секцию, сначала удалите её протоколы в программе генерации протоколов."
-
 
 #: protocols/templates/protocols/sections.html
 msgid "New section"
@@ -8749,3 +8744,113 @@ msgstr "Требуется оплата"
 #: news/templates/news/_ahead.html
 msgid "Will be published: %(when)s"
 msgstr "Будет опубликована: %(when)s"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Bold"
+msgstr "Полужирный"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Italic"
+msgstr "Курсив"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Underline"
+msgstr "Подчёркнутый"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Strikethrough"
+msgstr "Зачёркнутый"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Text color"
+msgstr "Цвет текста"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Background color"
+msgstr "Цвет фона"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Subscript"
+msgstr "Нижний индекс"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Superscript"
+msgstr "Верхний индекс"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Numbered list"
+msgstr "Нумерованный список"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Bulleted list"
+msgstr "Маркированный список"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Decrease indent"
+msgstr "Уменьшить отступ"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Increase indent"
+msgstr "Увеличить отступ"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Alignment"
+msgstr "Выравнивание"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Align left"
+msgstr "По левому краю"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Center"
+msgstr "По центру"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Align right"
+msgstr "По правому краю"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Justify"
+msgstr "По ширине"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Quote"
+msgstr "Цитата"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Code block"
+msgstr "Блок кода"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Link"
+msgstr "Ссылка"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Image"
+msgstr "Картинка"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Clear formatting"
+msgstr "Очистить оформление"

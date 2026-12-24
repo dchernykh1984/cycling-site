@@ -67,6 +67,32 @@ html[lang="kk"] .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="4"]::b
     ['clean']
   ];
 
+  // Quill draws its toolbar as bare icons: these name them, under the pointer and to a screen reader.
+  var NAMES = {
+    'button.ql-bold': '{% filter escapejs %}{% trans "Bold" context "text editor" %}{% endfilter %}',
+    'button.ql-italic': '{% filter escapejs %}{% trans "Italic" context "text editor" %}{% endfilter %}',
+    'button.ql-underline': '{% filter escapejs %}{% trans "Underline" context "text editor" %}{% endfilter %}',
+    'button.ql-strike': '{% filter escapejs %}{% trans "Strikethrough" context "text editor" %}{% endfilter %}',
+    '.ql-color .ql-picker-label': '{% filter escapejs %}{% trans "Text color" context "text editor" %}{% endfilter %}',
+    '.ql-background .ql-picker-label': '{% filter escapejs %}{% trans "Background color" context "text editor" %}{% endfilter %}',
+    'button.ql-script[value="sub"]': '{% filter escapejs %}{% trans "Subscript" context "text editor" %}{% endfilter %}',
+    'button.ql-script[value="super"]': '{% filter escapejs %}{% trans "Superscript" context "text editor" %}{% endfilter %}',
+    'button.ql-list[value="ordered"]': '{% filter escapejs %}{% trans "Numbered list" context "text editor" %}{% endfilter %}',
+    'button.ql-list[value="bullet"]': '{% filter escapejs %}{% trans "Bulleted list" context "text editor" %}{% endfilter %}',
+    'button.ql-indent[value="-1"]': '{% filter escapejs %}{% trans "Decrease indent" context "text editor" %}{% endfilter %}',
+    'button.ql-indent[value="+1"]': '{% filter escapejs %}{% trans "Increase indent" context "text editor" %}{% endfilter %}',
+    '.ql-align .ql-picker-label': '{% filter escapejs %}{% trans "Alignment" context "text editor" %}{% endfilter %}',
+    '.ql-align .ql-picker-item:not([data-value])': '{% filter escapejs %}{% trans "Align left" context "text editor" %}{% endfilter %}',
+    '.ql-align .ql-picker-item[data-value="center"]': '{% filter escapejs %}{% trans "Center" context "text editor" %}{% endfilter %}',
+    '.ql-align .ql-picker-item[data-value="right"]': '{% filter escapejs %}{% trans "Align right" context "text editor" %}{% endfilter %}',
+    '.ql-align .ql-picker-item[data-value="justify"]': '{% filter escapejs %}{% trans "Justify" context "text editor" %}{% endfilter %}',
+    'button.ql-blockquote': '{% filter escapejs %}{% trans "Quote" context "text editor" %}{% endfilter %}',
+    'button.ql-code-block': '{% filter escapejs %}{% trans "Code block" context "text editor" %}{% endfilter %}',
+    'button.ql-link': '{% filter escapejs %}{% trans "Link" context "text editor" %}{% endfilter %}',
+    'button.ql-image': '{% filter escapejs %}{% trans "Image" context "text editor" %}{% endfilter %}',
+    'button.ql-clean': '{% filter escapejs %}{% trans "Clear formatting" context "text editor" %}{% endfilter %}',
+  };
+
   // Persist the geometry the image tool writes. Quill's default image blot keeps only
   // alt/width/height, so re-opening an edited article would drop the inline float/margin and
   // the data-align marker; widen the blot's attribute list so they round-trip through Quill.
@@ -112,6 +138,12 @@ html[lang="kk"] .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="4"]::b
     var modules = { toolbar: TOOLBAR };
     if (hasBlotFormatter) modules.blotFormatter = {};
     var quill = new Quill(box, { theme: 'snow', modules: modules });
+    Object.keys(NAMES).forEach(function (selector) {
+      quill.getModule('toolbar').container.querySelectorAll(selector).forEach(function (control) {
+        control.title = NAMES[selector];
+        control.setAttribute('aria-label', NAMES[selector]);
+      });
+    });
     // No <label> can be tied to a box that is not a field: the words over it name it.
     var label = box.parentElement.querySelector('.form-label');
     quill.root.setAttribute('role', 'textbox');
