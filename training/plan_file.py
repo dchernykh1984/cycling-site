@@ -103,7 +103,7 @@ def _targets(step: dict, targets: Any, where: str) -> None:
     keys = {"power": "w", "heart_rate": "hr", "cadence": "cad"}
     for k, target in enumerate(targets):
         kind = target.get("type") if isinstance(target, dict) else None
-        if kind not in keys:
+        if not isinstance(kind, str) or kind not in keys:
             raise PlanFileError(f"{where}.targets[{k}].type: one of power, heart_rate, cadence")
         _target(step, keys[kind], target, f"{where}.targets[{k}]")
 
