@@ -21,6 +21,7 @@ from accounts.access import needs_email_confirmation, redirect_to_profile_for_em
 from accounts.cabinet import Section
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own, refusal
+from cycling_site.setup_hints import sign_in_url
 from cycling_site.storage import NO_ROOM, has_room
 from locations.maps import point_links, start_point
 from registrations.models import CompetitionRegistration, RegistrationCategory
@@ -200,7 +201,9 @@ def _account_sign_in(request, challenge: str, state: str):
         code = keys.issue_account_code(request.user, challenge)
         context = {"entry": None, "another_phone": False, "meta_title": title}
         return _private(render(request, "tracking/hand_over.html", context | _links(request, code, state)))
-    return _private(render(request, "tracking/sign_in_account.html", {"meta_title": title}))
+    # "Not you?" signs out, then asks the other member to sign in and brings them back to this very request
+    context = {"meta_title": title, "switch_url": sign_in_url(request)}
+    return _private(render(request, "tracking/sign_in_account.html", context))
 
 
 @never_cache

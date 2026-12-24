@@ -95,7 +95,8 @@ rider's track file.
 6. **Given** the app's sign-in to the account (the maintainer, 2026-12-20) --
    `/<lang>/tracker/sign-in/?account=1&challenge=<S256>&installation=<id>&state=<word>` --, **Then** the member,
    whatever entries they have or none, is told what the app will do and gives it its code by "Allow" alone (none for
-   opening the page; a member whose address is not confirmed is sent to confirm it first, and no token works for one), handed back as the entry's code is, with the app's `state`. `POST /api/v1/tracker/accounts`
+   opening the page; a member whose address is not confirmed is sent to confirm it first, and no token works for one), handed back as the entry's code is, with the app's `state`; "Not you?" there signs
+   out, asks another member to sign in and brings them back to the same request. `POST /api/v1/tracker/accounts`
    gives, once and with the verifier, the account's token -- one a phone, a new sign-in replacing it; only its hash
    kept -- and the member's name. A sign-in without `account=1`, an older app's, still lists the entries to choose.
 7. **Given** the account's token, **Then** `GET /api/v1/tracker/entries` lists the member's own entries that may

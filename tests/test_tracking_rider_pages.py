@@ -5,6 +5,7 @@ import datetime
 import html
 import json
 import re
+from urllib.parse import unquote
 
 import segno
 from django.test import TestCase, override_settings
@@ -169,6 +170,20 @@ class RiderPagesTest(TestCase):
         self.assertEqual((made.user, made.registration, made.challenge), (nobody, None, s256(VERIFIER)))
         body = {"code": code, "installation": PHONE, "verifier": VERIFIER}
         self.assertEqual(self.client.post("/api/v1/tracker/accounts", body, "application/json").status_code, 200)
+
+    def test_another_member_signs_in_and_comes_back_to_the_apps_request(self):
+        """(audit, 2026-12-24) "Not you?" signed out and ended on the home page: the app's request was lost."""
+        query = f"?account=1&challenge={s256(VERIFIER)}&installation={PHONE}&state={STATE}"
+        self.client.force_login(_user("nobody"))
+        with override("en"):
+            page, login = self.client.get(self.sign_in + query).content.decode(), reverse("account_login")
+        link = html.unescape(re.search(r'href="([^"]*)">Not you\?', page).group(1))
+        sign_out, _, after = link.partition("?next=")
+        signed_out = self.client.post(sign_out, {"next": unquote(after)})
+        self.assertEqual(signed_out["Location"].partition("?")[0], login)
+        other = _user("other")
+        back = self.client.post(signed_out["Location"], {"login": other.email, "password": "Pass1234!"})
+        self.assertRedirects(back, self.sign_in + query, fetch_redirect_response=False)
 
     def test_the_account_sign_in_sends_a_member_whose_address_is_unconfirmed_to_confirm_it(self):
         """As the desktop app's sign-in does: no consent page, no code, till the address is confirmed (review)."""
