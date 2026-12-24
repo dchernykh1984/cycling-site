@@ -658,6 +658,8 @@ main .event-photo-preview img { object-fit: contain; }
    box the width its words ask; an item of a row -- a step of the path -- and a table's cell -- the calendar's list on a
    phone -- take a word's width for their least, so "anywhere" there. */
 main { overflow-wrap: break-word; }
+/* A menu of choices is as wide as its longest one: a category's long name pushed the entry's forms sideways (review). */
+main form select { max-width: 100%; }
 .breadcrumb-item, main .min-w-0, .fc-list-event-title { min-width: 0; overflow-wrap: anywhere; }
 /* A scrolling table holds what it hides from the eye too: a "visually-hidden" word is out of the flow, and in the last
    column it pushed the page itself sideways (the moderation page). */
@@ -984,6 +986,11 @@ form p:has(> #id_privacy) > .helptext {
 .register-filters .form-select,
 .register-filters .dropdown-item {
     min-height: 2.75rem;
+}
+/* A long category breaks inside the menu, which is the button's width: on a phone it ran past the screen (review). */
+.register-filters .dropdown-item {
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 /* The categories chosen name themselves on the menu's button: one line, cut short with an ellipsis
    rather than a second line spilling past the button's frame. */

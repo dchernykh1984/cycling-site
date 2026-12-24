@@ -27,7 +27,7 @@ def test_a_long_word_of_an_event_s_name_pushes_no_page_sideways(page: Page, live
     Competition.objects.create(
         title_ru=WORD + "b", date_start=UPCOMING, submitted_by=organizer, status=Competition.Status.PENDING_APPROVAL
     )
-    CompetitionRegistration.objects.create(
+    entry = CompetitionRegistration.objects.create(
         competition=race,
         category=race.registration_categories.create(name=WORD),
         user=admin_user,
@@ -40,6 +40,15 @@ def test_a_long_word_of_an_event_s_name_pushes_no_page_sideways(page: Page, live
         title_ru=WORD + "c", date_start=UPCOMING, submitted_by=organizer, status=Competition.Status.APPROVED
     )
     CompetitionReport.objects.create(competition=reported, reported_by=organizer, reason=WORD)
+    by_hand = Competition.objects.create(
+        title_ru="R",
+        date_start=UPCOMING,
+        submitted_by=admin_user,
+        status=Competition.Status.APPROVED,
+        registration_enabled=True,
+        registration_mode=Competition.RegistrationMode.FREE,
+    )
+    by_hand.registration_categories.create(name=WORD)
     inject_session(page, live_server, admin_user)
     page.set_viewport_size({"width": width, "height": 740})
     wide = {}
@@ -58,6 +67,8 @@ def test_a_long_word_of_an_event_s_name_pushes_no_page_sideways(page: Page, live
             reverse("calendar_moderate"),
             reverse("account_profile"),
             *(reverse(name, args=[race.pk]) for name in event),
+            reverse("registrations:edit_registration", args=[race.pk, entry.pk]),
+            reverse("registrations:manual_add", args=[by_hand.pk]),
         ]
     for path in paths:
         answer = page.goto(f"{live_server.url}{path}")
