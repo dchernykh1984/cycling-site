@@ -76,6 +76,7 @@ inside a form is not HTML.
   var csrf = eventForm.querySelector('[name=csrfmiddlewaretoken]').value;
   var conversationId = cfg.conversationId;
   var busy = false;
+  var unsent = [];  // the files whose turn failed: they go with the next message
 
   // The conversation rides in the event's form, so saving the form links the two.
   var carried = document.createElement('input');
@@ -240,7 +241,11 @@ inside a form is not HTML.
     e.preventDefault();
     var line = text.value.trim();
     if (!line || busy) return;
-    turn(line, []).then(function (done) { if (done) text.value = ''; text.focus(); });
+    turn(line, unsent).then(function (done) {
+      // what was typed while the assistant wrote is the next message
+      if (done) { unsent = []; if (text.value.trim() === line) text.value = ''; }
+      text.focus();
+    });
   });
   text.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); chat.requestSubmit(); }
@@ -280,7 +285,12 @@ inside a form is not HTML.
       ready = request(cfg.trackStart, data, false).then(function (p) { item.start = [p.lat, p.lng]; }, function () {});
     }
     var line = (kind === 'route' ? words.attachedRoute : words.attachedRegulations).replace('%(name)s', file.name);
-    ready.then(function () { turn(line, [item]); });
+    // the form holds one file of a kind
+    var files = unsent.filter(function (other) { return other.kind !== kind; }).concat(item);
+    ready.then(function () { return turn(line, files); }).then(function (done) {
+      unsent = done ? [] : files;
+      if (!done && !text.value.trim()) text.value = line;
+    });
   }
 }());
 </script>
