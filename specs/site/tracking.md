@@ -255,8 +255,8 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    reach the start one by one --, no sooner than a minute after an ask answered with nothing or refused: each rider
    `positions` gives the asker, with their way as
    `GET .../tracking/tracks/{registration}` cuts it and ending where their mark stands, at once, the answer made once
-   a minute for every reader of one level and at once when a rider is hidden or named otherwise (the maintainer,
-   2026-12-24) -- and the live
+   a minute for every reader of one level and at once when a rider is hidden, named otherwise or back after such a
+   gap (the maintainer, 2026-12-24) -- and the live
    places come since; a map late by movement alone has no moments to give, so no slider (`moments` false, no
    riders). It stands at the riders' last moment -- its minutes counted back from it -- and goes on with them while
    it is there; looking back, the moment picked stays, the range standing still. The moment is in the 24-hour clock

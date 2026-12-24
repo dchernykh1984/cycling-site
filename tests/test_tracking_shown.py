@@ -305,6 +305,19 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         event_tracking._kept.clear()
         self.assertEqual(self._history().json()["riders"], [])
 
+    def test_a_rider_back_after_a_break_changes_the_ways_at_once(self):
+        # the map asks for the ways again as it sees the break, once: given those kept from before, it had the rider
+        # stand through the whole stretch ridden without a network (review)
+        self._build()
+        first = self._history().content
+        marks = ShownMarks.objects.get(tracking=self.tracking, level=ShownLevel.READER)
+        seen = marks.riders[0]["at"]
+        for later, kept in ((event_tracking.HOLE_MS, True), (event_tracking.HOLE_MS + 1, False)):
+            marks.riders[0]["at"] = seen + later
+            marks.save(update_fields=["riders"])
+            event_tracking._kept.clear()
+            self.assertEqual(self._history().content == first, kept, later)
+
     def test_the_slider_way_ends_where_the_riders_mark_stands(self):
         # the mark may be a held piece's own last place, which the thinned line need not keep: the way ended up to
         # 250 m behind it, and opening the slider moved the rider back (review)
