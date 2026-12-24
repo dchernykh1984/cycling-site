@@ -64,6 +64,12 @@ class AlbumOut(Schema):
     last_error: str | None = None
 
     @staticmethod
+    def resolve_photo_count(obj, context) -> int:
+        """The photos the album shows its reader, as the event's page counts them."""
+        managing = can_manage_albums(context["request"].auth, obj.competition)
+        return actions.album_photos(obj, include_hidden=managing).count()
+
+    @staticmethod
     def resolve_import_state(obj, context) -> str | None:
         if not can_manage_albums(context["request"].auth, obj.competition):
             return None

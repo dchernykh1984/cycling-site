@@ -934,6 +934,13 @@ class PageAndApiTests(EventPhotosTestCase):
                 self.client.get(self._url("album", self.album.pk)).context["photos"].paginator.count, shown
             )
             self.assertContains(page, f": {shown}</li>")
+            user.api_token = uuid.uuid4()
+            user.save(update_fields=["api_token"])
+            answer = self.client.get(
+                f"/api/v1/event-photos/competitions/{self.race.pk}/albums",
+                HTTP_AUTHORIZATION=f"Bearer {user.api_token}",
+            )
+            self.assertEqual([album["photo_count"] for album in answer.json()], [shown])
 
     def test_a_failed_import_says_what_happened_and_what_to_do_in_the_pages_language(self):
         from django.utils.translation import override
