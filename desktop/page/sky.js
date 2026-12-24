@@ -113,7 +113,7 @@ export function startSky(clock = { now: () => new Date() }) {
   const THREE = window.THREE;
   // the web's sky and light, the day's palette
   const day = { top: sky.material.uniforms.top.value.clone(), hor: sky.material.uniforms.hor.value.clone(), bot: sky.material.uniforms.bot.value.clone(),
-    fog: scene.fog.color.clone(), sun: sun.color.clone(), sunI: sun.intensity, hemiI: hemi.intensity };
+    fog: scene.fog.color.clone(), sun: sun.color.clone(), sunI: sun.intensity, up: sun.position.y / sun.position.length(), hemiI: hemi.intensity };
   const pal = Object.fromEntries(Object.entries(PALETTES).map(([k, p]) => [k, { top: new THREE.Color(p.top), hor: new THREE.Color(p.hor), bot: new THREE.Color(p.bot) }]));
   const trueSun = new THREE.Vector3(), moonDir = new THREE.Vector3();
   const moonLight = new THREE.DirectionalLight(MOON_LIGHT, 0); scene.add(moonLight);
@@ -165,7 +165,9 @@ export function startSky(clock = { now: () => new Date() }) {
     if (u.glow) u.glow.value = light.glow;
     scene.fog.color.copy(hor).lerp(day.fog, light.day);
     // the lights: the sun from where it is, warmer low; the sky's; the moon's
-    sun.position.copy(trueSun); sun.intensity = day.sunI * light.sun; sun.color.copy(day.sun).lerp(c.set(SUN_LOW), light.warm);
+    // a kids' map's ground never lit more than by the web's sun, some 36 degrees up: from about 40 its pinks, creams and
+    // sands burnt to one white, their grain with them (audit, 2026-12-24)
+    sun.position.copy(trueSun); sun.intensity = day.sunI * light.sun * (world && world.fair ? Math.min(1, day.up / Math.max(s.y, .01)) : 1); sun.color.copy(day.sun).lerp(c.set(SUN_LOW), light.warm);
     hemi.intensity = day.hemiI * light.hemi;
     moonLight.position.copy(moonDir); moonLight.intensity = day.sunI * light.moon;
     moon.material.uniforms.show.value = seen.moon.alt > -2 ? 1 - light.day * 0.85 : 0;
