@@ -193,6 +193,16 @@ def too_far(day: datetime.date | None) -> bool:
     return not today - REACH <= day <= today + REACH
 
 
+#: The earliest day an event may be on. The calendar, the list and the map offer every year from the first event's on.
+EARLIEST = datetime.date(1900, 1, 1)
+
+
+def mistyped(day: datetime.date | None) -> bool:
+    """Whether ``day`` can only be a slip for an event's: 2026 typed as "26" is the year 0026. An event may be long past
+    -- old results are published too --, and as far ahead as a repeat goes (``REACH``)."""
+    return day is not None and not EARLIEST <= day <= timezone.localdate() + REACH
+
+
 def too_far_text() -> str:
     return _("A repeat goes at most five years from today: choose another day.")
 

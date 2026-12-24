@@ -2912,6 +2912,21 @@ class SubmitCompetitionScenariosTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(Competition.objects.filter(title_ru="V12").exists())
 
+    def test_a_day_whose_year_can_only_be_a_slip_is_refused_under_its_field(self):
+        """ "10 01 26" typed into the browser's date field is the year 0026: published, it stretched the year picker of
+        the calendar to two thousand years; a day of the year 9999 broke the subscription."""
+        self.client.force_login(self.organizer)
+        ahead = timezone.localdate() + datetime.timedelta(days=4 * 366)
+        for field in ("date_start", "date_end"):
+            for slip in ("0026-01-10", "1899-12-31", "2206-05-01", "9999-12-31"):
+                with self.subTest(field=field, slip=slip):
+                    days = {"date_start": "0026-01-01" if slip < "1900" else str(ahead), field: slip}
+                    resp = self.client.post(self.url, self._payload(title_ru="Slip", **days))
+                    self.assertIn(field, resp.context["form"].errors)
+        self.assertFalse(Competition.objects.filter(title_ru="Slip").exists())
+        for day in ("2000-06-18", str(ahead)):  # old results are published too
+            self.assertEqual(self.client.post(self.url, self._payload(title_ru=day, date_start=day)).status_code, 302)
+
     def test_new_venue_without_city_is_ignored_not_500(self):
         # A venue name with no city is silently ignored (no venue created), but must not 500.
         self.client.force_login(self.organizer)

@@ -43,7 +43,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    participant, "Save" to an organizer (`tests/test_event_form_fields.py`).
 2. **Given** the form, **Then** it takes a title (required in Russian, optional in Kazakh and
    English), a rich-text description (sanitised, size-limited, edited with a bundled Quill editor),
-   a start date and an optional end date (not before the start), several event types and several
+   a start date and an optional end date (not before the start), each from 1900 to five years from today -- a year
+   typed in two digits is no year of an event --, several event types and several
    disciplines (both optional; a direction chosen with no discipline under it is saved as its own "Other (...)"; the
    types include events with no ride or race in them -- "Lecture /
    Seminar", where someone tells, and "Workshop", where someone shows, `calendar_app` 0043), a location from the tree or a new venue

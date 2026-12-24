@@ -441,6 +441,13 @@ def _validate_dates(date_start, date_end) -> None:
         raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, "date_end cannot be before date_start")
 
 
+def _validate_years(date_start, date_end) -> None:
+    """A day whose year can only be a slip, refused as the site's form refuses it."""
+    for name, day in (("date_start", date_start), ("date_end", date_end)):
+        if repeat.mistyped(day):
+            raise _unprocessable(f"{name} must lie from 1900 to five years from today")
+
+
 def _unprocessable(message: str) -> HttpError:
     return HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, message)
 
@@ -804,6 +811,7 @@ def create_competition(request, payload: CompetitionIn):
     if payload.is_top and not roles.at_least(user, roles.MARK_TOP_EVENTS):
         raise HttpError(HTTPStatus.FORBIDDEN, "Only admins can mark a top event")
     _validate_location_id(payload.location_id, user)
+    _validate_years(payload.date_start, payload.date_end)
     _validate_dates(payload.date_start, payload.date_end)
     own_rows = _own_schedule(payload.schedule, _days_between(payload.date_start, payload.date_end), user, held=False)
     # An admin's event is published at once; anybody else's waits for review, as api.md says.
@@ -916,6 +924,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         # delete/level-change can't bind the competition to a removed or non-venue node.
         with transaction.atomic():
             update_fields = _apply_patch_fields(competition, data, user)
+            _validate_years(competition.date_start, competition.date_end)
             _validate_dates(competition.date_start, competition.date_end)
             _validate_title(competition)
             dates_changed = "date_start" in data or "date_end" in data

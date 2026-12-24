@@ -615,6 +615,17 @@ class CompetitionCreateTest(TestCase, ApiTestMixin):
         )
         self.assertEqual(resp.status_code, 201)
 
+    def test_a_day_whose_year_can_only_be_a_slip_is_refused(self):
+        """A year typed in two digits, or an extra digit: the form refuses it too."""
+        for day in ("0026-01-10", "2206-05-01", "9999-12-31"):
+            with self.subTest(day=day):
+                resp = self.post("/api/v1/competitions/", self._payload(date_start=day), user=self.admin)
+                self.assertEqual(resp.status_code, 422)
+                self.assertIn("date_start", resp.json()["detail"])
+        self.assertFalse(Competition.objects.filter(title_ru="Race RU").exists())
+        resp = self.post("/api/v1/competitions/", self._payload(date_start="2000-06-18"), user=self.admin)
+        self.assertEqual(resp.status_code, 201)
+
     def test_a_link_must_be_a_web_address(self):
         # Each link lands in an href on the event's and the moderation page.
         for field in ("url_route", "url_announcement", "url_registration", "url_regulations", "url_results"):
