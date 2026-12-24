@@ -47,7 +47,7 @@
 {% endif %}
 
 <button type="submit" class="btn btn-success"
-        {% if profile_incomplete %}disabled{% endif %}>
+        {% if not is_free and profile_incomplete %}disabled{% endif %}>
   {% trans "Register" %}
 </button>
 <a href="{% url 'competition_detail' competition.pk %}" class="btn btn-outline-secondary ms-2">{% trans "Cancel" %}</a>

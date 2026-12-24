@@ -35,7 +35,9 @@ list groups riders by category with start numbers; the timing apps fetch the sam
    button off till then, and an entry sent without it is refused (a relay asks no names: they are its members') --,
    and their identity fields (names, birth, gender) are locked to the
    profile; **given** free mode, **Then** any person can
-   be entered by name and birth year/date.
+   be entered by name and birth year/date, and a rider whose profile lacks a gender or a birth date is asked above
+   the form to fill it in, the entry going through without it (the maintainer, 2026-12-24: the next entry is then
+   filled in from the profile).
 2a. **Given** a person who cannot pick a category where their profile picks it -- an event that takes one's own
     data, not a relay (a relay's category is its team's; an event open to anyone takes the person as the form gives
     them, and says under the menu when no category takes the gender and the birth typed) --, **Then** the page
