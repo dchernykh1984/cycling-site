@@ -563,11 +563,9 @@ def _copy_categories(source, comp) -> None:
 def _copy_rows(source, comp, start: datetime.time | None) -> None:
     """The original's own schedule rows on its copy, on the same days of the event, the start at ``start`` when given
     (``with_start``): a weekly ride keeps its meeting time and its start (FR-005; the review, 2026-12-10)."""
-    from .models import CompetitionScheduleItem
+    from .schedule import write_rows
 
-    CompetitionScheduleItem.objects.bulk_create(
-        CompetitionScheduleItem(competition=comp, **row) for row in with_start(own_rows(source), start)
-    )
+    write_rows(comp, with_start(own_rows(source), start))
 
 
 def _minute(start: datetime.time | None) -> datetime.time | None:
