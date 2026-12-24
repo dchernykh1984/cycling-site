@@ -652,10 +652,10 @@ class ProfileRegistrationListTests(TestCase):
         self.client.force_login(self.user)
         return self.client.get(in_language(self.url, language))
 
-    def test_no_approval_required_shows_approved_badge(self):
+    def test_an_event_that_asks_for_no_approval_shows_no_badge_of_one(self):
         comp = self._make_comp(require_approval=False)
         self._make_reg(comp, is_approved=True)
-        self.assertContains(self._response(), "bg-success")
+        self.assertNotContains(self._response(), "bg-success")
         self.assertNotContains(self._response(), "bg-warning")
 
     def test_approval_required_pending_shows_pending_badge(self):

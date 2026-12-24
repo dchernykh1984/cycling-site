@@ -163,10 +163,10 @@
                                 <div class="small">{% if reg.is_relay %}{{ reg.participant_names|safe }}{% else %}{{ reg.last_name }} {{ reg.first_name }}{% endif %}</div>
                                 {% if reg.category %}<div class="text-muted small">{{ reg.category.name }}</div>{% endif %}
                                 <div class="mt-2">
-                                    {% if reg.is_approved %}
-                                    <span class="badge bg-success">{% trans "Approved" %}</span>
-                                    {% else %}
+                                    {% if not reg.is_approved %}
                                     <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
+                                    {% elif reg.competition.require_approval %}
+                                    <span class="badge bg-success">{% trans "Approved" %}</span>
                                     {% endif %}
                                     {% if reg.competition.require_payment %}
                                     {% if reg.is_paid %}
