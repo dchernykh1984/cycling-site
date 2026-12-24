@@ -82,6 +82,16 @@ function rideLength(r, startM, m) {
 function raceLap(r, startM, finishM) {
   return finishM != null ? rideLength(r, startM, finishM) : startSpan(r).L - lineBack(startTracks.get(r.id), COURSE_S0 + startM);
 }
+// Where a race to its line ends on a road ridden there and back, which its line alone does not say (the maintainer,
+// 2026-12-24): under the start's arch on the way back, before the turn there -- or, begun further on, a whole lap on,
+// both turns ridden; nothing on a loop ridden round
+function turnWords(r, startM, laps) {
+  startSpan(r); // its track built
+  const T = startTracks.get(r.id), ride = kmWords(raceLap(r, startM, null));
+  if (!lineBack(T, COURSE_S0)) return '';
+  if (!lineBack(T, COURSE_S0 + startM)) return t('finish.bothTurns', { ride });
+  return laps > 1 ? t('finish.backLaps') : t('finish.back', { ride });
+}
 // The ride over, on its way back to the menu: where it ended, for "where I finished last time". A ride left on its
 // start line rode nothing: the last one ridden stays where it ended.
 function rememberEnd() {
@@ -152,13 +162,18 @@ function renderFinishAt(r, room) {
   fillPoints($('#finishPoint'), offered, c.point);
   $('#finishAt').disabled = $('#finishKm').disabled = $('#finishPoint').disabled = !!room;
   const hint = $('#finishHint'), span = startSpan(r);
-  if (room) { hint.textContent = room.finish_m == null ? t('finish.roomEnd') : t('finish.room', { km: kmWords(room.finish_m) }); return; }
+  if (room) {
+    const on = ROUTES.find(x => x.id === room.route) || r, mine = room.race && room.race.me;
+    const turns = room.kind === 'race' ? turnWords(on, room.start_m || 0, mine ? mine.laps : 1) : '';
+    hint.textContent = room.finish_m == null ? (t('finish.roomEnd') + ' ' + turns).trim() : t('finish.room', { km: kmWords(room.finish_m) });
+    return;
+  }
   if (plan) { hint.textContent = t('finish.plan'); return; }
   const start = resolveStart(r).m, f = resolveFinish(r), len = kmWords(span.L);
   // a free ride's finish of its own is an arch it rides on past
   const free = settings.mode === 'free' ? ' ' + t('finish.free') : '';
   if (f.beyond) hint.textContent = t('finish.beyond', { len });
-  else if (f.m == null) hint.textContent = t('finish.line');
+  else if (f.m == null) hint.textContent = (settings.mode === 'race' && turnWords(r, start, mpLaps())) || t('finish.line');
   else if (f.point) hint.textContent = t('finish.atPoint', { place: pointWords(f.point), ride: kmWords(rideLength(r, start, f.m)) }) + free;
   else hint.textContent = t('finish.at', { km: kmWords(f.m), ride: kmWords(rideLength(r, start, f.m)) }) + free;
 }
