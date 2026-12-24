@@ -18,7 +18,7 @@ which a crawler sees on every page, out of search results.{% endcomment %}
     </span>
     {% if setup_hint.key == "sign_in" %}
     <a href="{{ setup_hint.login_url }}" class="btn btn-sm btn-primary">{% trans "Log in" %}</a>
-    <a href="{{ setup_hint.signup_url }}" class="btn btn-sm btn-outline-primary">{% trans "Register" %}</a>
+    <a href="{{ setup_hint.signup_url }}" class="btn btn-sm btn-outline-primary">{% trans "Create account" %}</a>
     {% else %}
     <a href="{{ setup_hint.url }}" class="btn btn-sm btn-primary">
         {% if setup_hint.key == "confirm_email" %}{% trans "Confirm" %}{% elif setup_hint.key == "preferences" %}{% trans "Choose" %}{% elif setup_hint.key == "registration_data" %}{% trans "Fill in" %}{% else %}{% trans "Add" %}{% endif %}

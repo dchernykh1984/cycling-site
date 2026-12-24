@@ -8728,3 +8728,7 @@ msgstr "У вас уже есть мероприятие в этот день: {
 #: calendar_app/templates/calendar_app/detail.html
 msgid "An administrator has hidden this event."
 msgstr "Администратор скрыл это мероприятие."
+
+#: cycling_site/templates/base.html
+msgid "Create account"
+msgstr "Создать аккаунт"
