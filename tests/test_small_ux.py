@@ -44,7 +44,7 @@ class SmallThingsTests(TestCase):
         ):
             self.assertEqual(
                 [label.get_text(strip=True) for label in page.select(labels)][:5],
-                ["Last name *", "First name *", "Gender *", "Date of birth *", "Team"],
+                ["Last name *", "First name *", "Gender *", "Date of birth *", "City"],
             )
 
     def test_a_guest_sent_to_the_profile_reads_why_once(self):
