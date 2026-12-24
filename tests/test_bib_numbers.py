@@ -8,10 +8,13 @@ riders carried a number somebody else also carried.
 import datetime
 
 from django.test import TestCase
+from django.urls import reverse
 
+from accounts.models import User
 from calendar_app.models import Competition
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from registrations.views import build_participant_groups
+from tests.language_urls import in_language
 
 TODAY = datetime.date.today()
 
@@ -83,6 +86,22 @@ class BibNumberTests(TestCase):
         second = self._category("Second", 2, bib_from=3)
         riders = [self._rider(first) for _ in range(4)] + [self._rider(second) for _ in range(2)]
         self.assertEqual(self._numbers(riders, [first, second]), [[1, 2, 3, 4], [5, 6]])
+
+    def test_a_range_that_has_run_out_is_numbered_on_and_its_organizer_told(self):
+        organizer = User.objects.create_user("org", "org@test.local", "password123", role=User.Role.ORGANIZER)
+        self.competition.submitted_by = organizer
+        self.competition.save()
+        full = self._category("Men", 1, bib_from=81, bib_to=87)
+        next_block = self._category("Women", 2, bib_from=88, bib_to=99)
+        riders = [self._rider(full) for _ in range(8)] + [self._rider(next_block)]
+        self.assertEqual(self._numbers(riders, [full, next_block]), [[*range(81, 89)], [89]])
+        page = in_language(reverse("registrations:participant_list", args=[self.competition.pk]), "en")
+        words = "The bibs 81\u201387 have run out; numbers past them: 1"
+        self.assertNotContains(self.client.get(page), words)
+        self.client.force_login(organizer)
+        self.assertContains(self.client.get(page), words, count=1)
+        riders[0].delete()  # the last bib of the range is the last rider's: nothing to tell
+        self.assertNotContains(self.client.get(page), "have run out")
 
     def test_every_number_in_the_event_is_unique(self):
         categories = [self._category(f"C{i}", i, bib_from=61) for i in range(1, 5)]

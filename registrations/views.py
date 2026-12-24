@@ -308,8 +308,11 @@ def build_participant_groups(registrations, categories, counts=None):
 
     def _section(category, rows, start):
         numbered = _number_rows(rows, start, counts, taken)
-        shown = sum(1 for number, _ in numbered if number is not None)
-        return {"category": category, "count": shown, "rows": numbered}
+        given = [number for number, _ in numbered if number is not None]
+        last = category.bib_to if category is not None else None
+        # a full range is numbered on past its end, and its organizer told (the maintainer, 2026-12-24)
+        past = sum(number > last for number in given) if last is not None else 0
+        return {"category": category, "count": len(given), "rows": numbered, "first_bib": start, "past_range": past}
 
     groups = []
     for category in categories:
