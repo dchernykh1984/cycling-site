@@ -12,7 +12,7 @@ from django.views.generic import CreateView, View
 from accounts import roles
 from accounts.access import ParticipantRequiredMixin
 from assistant.conversations import link as link_conversation
-from cycling_site.articles import visible
+from cycling_site.articles import for_a_list, visible
 from cycling_site.forms import save_comment
 from cycling_site.summaries import article_markup, summarize
 from knowledge.models import ARTICLES_PER_PAGE, DraftSubmission
@@ -24,7 +24,7 @@ class NewsListView(View):
     def get(self, request):
         can_manage = roles.at_least(request.user, roles.MANAGE_NEWS)
         qs = visible(NewsArticle.objects, can_manage=can_manage, reader=request.user)
-        paginator = Paginator(qs, ARTICLES_PER_PAGE)
+        paginator = Paginator(for_a_list(qs), ARTICLES_PER_PAGE)
         news_items = paginator.get_page(request.GET.get("page", 1))
 
         context = {"news_items": news_items, "can_add": can_manage}
