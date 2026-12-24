@@ -2,16 +2,18 @@
 publishing into one by its number, and the organizer adding, renaming and deleting them on the site and
 through the API."""
 
+import datetime
 import json
 from http import HTTPStatus
 
 from django.db import connection
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext, override
 
 from accounts.models import User
-from calendar_app.models import Discipline, DisciplineCategory
+from calendar_app.models import Competition, CompetitionScheduleItem, Discipline, DisciplineCategory
 from protocols import sections
 from protocols.models import Protocol, ProtocolSection
 from registrations.tests import make_competition, make_user
@@ -151,6 +153,25 @@ class EventPageTest(_Event, TestCase):
                 self.assertLess(first, page.index(FINALS[language]))
                 self.assertNotIn(f'id="protocol-section-{empty}"', page)
                 self.assertIn(f'id="protocol-section-{finals}"', page)
+
+    def test_the_results_come_first_once_the_event_is_over(self):
+        """Before the start its page is read for the start, after the finish for the results (218)."""
+        self._upload()
+        self.competition.url_results = "https://example.com/results"
+        self.competition.save(update_fields=["url_results"])
+        CompetitionScheduleItem.objects.create(competition=self.competition, time=datetime.time(9, 0), is_start=True)
+        today = timezone.localdate()
+        for days, order in ((7, ["schedule", "results", "protocols"]), (-7, ["results", "protocols", "schedule"])):
+            with self.subTest(days=days):
+                Competition.objects.update(date_start=today + datetime.timedelta(days=days), date_end=None)
+                page = self.client.get(f"/en/calendar/{self.competition.pk}/").content.decode()
+                marks = {
+                    "schedule": 'id="event-schedule"',
+                    "results": "https://example.com/results",
+                    "protocols": 'id="protocol-section-1"',
+                }
+                self.assertEqual([page.count(mark) for mark in marks.values()], [1, 1, 1])
+                self.assertEqual(sorted(marks, key=lambda name: page.index(marks[name])), order)
 
     def test_a_hidden_events_page_links_none_of_its_protocols(self):
         # Its managers still open the page, but its protocols are nobody's: every link would be a 404.
