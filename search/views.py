@@ -27,7 +27,9 @@ def search(request):
             comp
             for comp in backend.search(
                 search_query,
-                Competition.objects.filter(status=Competition.Status.APPROVED, is_deleted=False, is_hidden=False),
+                Competition.objects.filter(
+                    status=Competition.Status.APPROVED, is_deleted=False, is_hidden=False
+                ).select_related("location"),
             )
             # Filtered after the search rather than in it: the search backend accepts only plain
             # field filters, and the invite check is a join. There are few such events to drop.

@@ -6,6 +6,7 @@ from django.test.utils import CaptureQueriesContext
 
 from accounts.models import User
 from calendar_app.models import Competition
+from cycling_site.search_backend import YE, spellings
 from knowledge.models import KnowledgeArticle
 from locations.models import Location, LocationProposal
 from tests.language_urls import in_language
@@ -110,6 +111,46 @@ class IndexedTextTests(TestCase):
             title_ru="News", body_ru=f"<p>Odin</p>{_PICTURE}", body_kk="<p>Bir</p>", body_en="<p>One</p>"
         )
         self.assertEqual(item.search_body(), "Odin Bir One")
+
+
+class WordsInSearchTests(TestCase):
+    """By whole words alone "novogod" found no new year's race, nor did "elochnyi" the "Yolochnyi" one: people type "e"
+    without its dots (audit, 2026-12-24)."""
+
+    def _found(self, title: str, query: str) -> bool:
+        event = Competition.objects.create(
+            title_ru=title, date_start=datetime.date(2030, 5, 30), status=Competition.Status.APPROVED
+        )
+        found = self.client.get("/ru/search/", {"query": query}).context["competition_results"]
+        event.delete()
+        return event.title_ru in [other.title_ru for other in found]
+
+    def test_a_word_is_found_by_its_beginning_and_a_short_one_or_a_number_whole(self):
+        title = "Zznovogodnii zabeg 1000 zm"
+        for query, expected in (
+            ("zznovogod", True),
+            ("ZZNOVOGOD zab", True),  # every word of the query, each by its beginning
+            ("zznovogod velo", False),
+            ("godnii", False),
+            ("zz", False),
+            ("zm", True),
+            ("100", False),
+            ("1000", True),
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(self._found(title, query), expected)
+
+    def test_the_letter_e_finds_yo_and_yo_finds_e(self):
+        yolochnyi, elochnyi = "\u0401\u043b\u043e\u0447\u043d\u044b\u0439", "\u0435\u043b\u043e\u0447\u043d\u044b\u0439"
+        self.assertTrue(self._found(f"{yolochnyi} zabeg", elochnyi))
+        self.assertTrue(self._found(f"{yolochnyi} zabeg", elochnyi[:5].upper()))
+        self.assertTrue(self._found(f"{elochnyi} zabeg", yolochnyi))
+        self.assertTrue(self._found(f"{yolochnyi} zabeg", yolochnyi))
+
+    def test_a_word_no_language_has_is_not_spelt_every_way(self):
+        # two hundred letters in a row kept the database busy for half a minute
+        self.assertEqual(len(spellings(YE * 30)), 31)
+        self.assertEqual(len(spellings(YE * 200)), 1)
 
 
 class PlacesInSearchTests(TestCase):
