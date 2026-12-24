@@ -20,6 +20,7 @@ from locations.models import (
     locations_filter_data,
     lock_competition_location,
     move_location,
+    places_above,
     soft_delete_location,
     sort_locations_for_filter,
 )
@@ -1317,8 +1318,9 @@ class LocationLevelLabelTests(TestCase):
         with translation.override("en"):
             labels = [node.get_level_label() for node in (country, region, city, venue)]
         self.assertEqual(labels, ["Country", "Region", "City", "Venue"])
-        self.assertEqual(country.ancestor_label, "")
-        self.assertEqual(venue.ancestor_label, "KZ, Region, City")
+        with self.assertNumQueries(1):
+            above = places_above([country, venue])
+        self.assertEqual(above, {country.path: [], venue.path: [country, region, city]})
 
     def test_level_label_is_translated(self):
         from django.utils import translation

@@ -53,6 +53,7 @@ from locations.models import (
     lock_competition_location,
     map_display_node,
     own_places,
+    places_above,
     public_places_version,
 )
 from protocols import fpg
@@ -95,6 +96,7 @@ from .models import (
     Discipline,
     DisciplineCategory,
     EventType,
+    attach_places,
 )
 from .place_filter import place_filter, too_many_saved_text
 from .seo import sports_event
@@ -404,7 +406,7 @@ def upcoming_competitions(user, limit: int = 20) -> list[Competition]:
     on a slow connection something to read before the grid appears.
     """
     today = timezone.localdate()
-    return list(
+    events = list(
         # Hidden stays out for everybody, admins too: these rows carry no "hidden" badge, and they
         # are what a crawler reads. Invite-only rows are the reader's own business.
         listed_events(user)
@@ -415,6 +417,8 @@ def upcoming_competitions(user, limit: int = 20) -> list[Competition]:
         .select_related("location")
         .order_by(*LISTING_ORDER)[:limit]
     )
+    attach_places(events)
+    return events
 
 
 #: The month names the picker offers. They are the same twelve strings the grid's own title is
@@ -834,6 +838,7 @@ class CompetitionListView(RemembersCalendarViewMixin, ListingIndexMixin, Default
         qs = overlapping(qs, date_from, date_to).order_by(*LISTING_ORDER)
         paginator = Paginator(qs, LIST_PAGE_SIZE)
         page = paginator.get_page(self.request.GET.get("page", 1))
+        attach_places(page)
         context["competitions"] = page
         context["top_count"] = sum(1 for comp in page if comp.is_top)
         # The same rows by day, for a phone: a table of ten columns does not read on one.
@@ -2249,6 +2254,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             if not request.GET.get("draft") and not request.GET.get("new"):
                 # the member's regular events first, each repeated in two taps; "New event" opens the empty form
                 rows = repeat.choices(request.user)
+                attach_places(rows)
                 if rows:
                     return render(request, "calendar_app/add.html", {"rows": [_repeat_row(row) for row in rows]})
             # a draft another page handed over (SubmitDraftView), when the address asks for it; one of a virtual ride
@@ -2608,16 +2614,20 @@ class ModerationView(ModeratorRequiredMixin, TemplateView):
         # which of them gives no start: the queue marks it "No start time" (issue #614, FR-019)
         schedule.attach_rides(context["competitions"])
         for comp in context["competitions"]:
-            comp.no_start = comp.start_moment() is None
+            comp.no_start = comp.start_moment(datetime.UTC) is None  # whether there is one is the same in any zone
         context["reject_form"] = RejectCompetitionForm()
         context["changes"] = changes.awaiting_review(self.request.user)
         context["waiting"] = len(context["competitions"]) + len(context["changes"])
         if roles.at_least(self.request.user, roles.APPROVE_PLACES):
-            context["pending_locations"] = (
+            pending = list(
                 Location.objects.filter(proposal__status=LocationProposal.Status.PENDING_APPROVAL, is_deleted=False)
                 .select_related("proposal__submitted_by")
                 .order_by("path")
             )
+            above = places_above(pending)
+            for place in pending:  # a proposed "Almaty" is told apart from another one by the places it is in
+                place.above = ", ".join(node.name for node in above[place.path])
+            context["pending_locations"] = pending
             # Reported events (issue #233): already-public events a user flagged. They have no
             # "approve" step -- an admin edits, deletes, comments, or dismisses the report. Only
             # admins+ handle these, mirroring the proposed-locations queue above.
@@ -2626,7 +2636,7 @@ class ModerationView(ModeratorRequiredMixin, TemplateView):
                     status=Competition.Status.APPROVED, is_deleted=False, reports__resolved=False
                 )
                 .distinct()
-                .select_related("location", "repeated_from__submitted_by")
+                .select_related("location", "submitted_by", "repeated_from__submitted_by")
                 .prefetch_related("event_types")
                 .prefetch_related(
                     "disciplines__category",

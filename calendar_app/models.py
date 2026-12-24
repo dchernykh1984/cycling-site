@@ -14,7 +14,7 @@ from django.utils.functional import cached_property
 from wagtail.search import index
 
 from cycling_site.sanitize import sanitize_rich_text_columns
-from locations.models import Level, Location, geography_above_is_approved
+from locations.models import Level, geography_above_is_approved, places_above
 
 # Rich-text description fields sanitized on every write whatever the entry point (organizer
 # form, API, Django admin, Wagtail snippet). Includes the canonical ``description``: the API
@@ -833,14 +833,10 @@ class Competition(index.Indexed, models.Model):
 def attach_places(competitions: Iterable[Competition]) -> None:
     """Read the places above every one of ``competitions``' own in one query and keep each one's chain on it: asked
     for one by one, a listing cost a query an event."""
-    step = Location.steplen
-    placed = [(c, c.location, c.location.path) for c in competitions if c.location]
-    paths = {path[:end] for _c, _place, path in placed for end in range(step, len(path), step)}
-    above = {node.path: node for node in Location.objects.filter(path__in=paths)}
-    for competition, place, path in placed:
-        chain = [above.get(path[:end]) for end in range(step, len(path), step)]
-        nodes = [node for node in [*chain, place] if node is not None]
-        competition.__dict__["_location_nodes_by_depth"] = {node.depth: node for node in nodes}
+    placed = [(c, c.location) for c in competitions if c.location]
+    above = places_above(place for _c, place in placed)
+    for competition, place in placed:
+        competition.__dict__["_location_nodes_by_depth"] = {node.depth: node for node in [*above[place.path], place]}
 
 
 class CompetitionMaterial(models.Model):
