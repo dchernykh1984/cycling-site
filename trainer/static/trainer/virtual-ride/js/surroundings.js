@@ -131,7 +131,8 @@ function holesOf(T, W) {
     // on past its ends: into the next box by the cutting's half, the outer side of a bend between them left out too;
     // at the cutting's own ends by as much as a wall stands off the box's line, its first stretch slanting to it
     const slant = (i, j) => { const dx = q[j].x - q[i].x, dz = q[j].z - q[i].z; return Math.abs(dx * uz - dz * ux) / (Math.hypot(dx, dz) || 1); };
-    const e0 = .5 + half * (k > 0 ? 1 : slant(k, k + 1)), e1 = .5 + half * (i1 < q.length - 1 ? 1 : slant(i1 - 1, i1)), mid = (e1 - e0) / 2;
+    const turn = (i, j) => { const dx = q[j].x - q[i].x, dz = q[j].z - q[i].z; return Math.abs(dx * uz - dz * ux) / ((Math.hypot(dx, dz) || 1) + Math.abs(dx * ux + dz * uz)); };
+    const e0 = .5 + half * (k > 0 ? turn(k - 1, k) : slant(k, k + 1)), e1 = .5 + half * (i1 < q.length - 1 ? turn(i1, i1 + 1) : slant(i1 - 1, i1)), mid = (e1 - e0) / 2;
     out.push([new THREE.Vector4((p0.x + p1.x) / 2 + ux * mid, (p0.z + p1.z) / 2 + uz * mid, ux, uz), new THREE.Vector4(L / 2 + (e0 + e1) / 2, half + bend, h0, h1), kind]);
   };
   (T.underCuts || []).forEach(c => { for (let k = 0; k + 1 < c.deep.length; k += 40) cutBox(c.deep, c.land, k, Math.min(c.deep.length - 1, k + 40), c.u.w / 2 + .35, 'under'); });
@@ -794,7 +795,11 @@ function addRouteStructures(G, T, W, ground) {
     band(P, I, deck, W / 2 + .3, (e, i) => deck[i].y - .6);
   });
   // over a road going on down its cutting: a bridge's sides and deck, by its own edges (a narrower stretch's)
-  overCuts(T).forEach(([s0, s1]) => {
+  // -- none on the way back over a bridge of the route's own, whose sides stand from the way out: drawn twice some
+  // centimetres apart, they showed a dark line along their top
+  const stand = bridgeSides(T).flatMap(([a, b]) => steps(a, b).map(s => { sampleAt(T, s, o); return { s, x: o.x, z: o.z }; }));
+  const again = s => { sampleAt(T, s, o); return stand.some(p => Math.abs(p.s - s) > 50 && Math.hypot(p.x - o.x, p.z - o.z) < 2); };
+  overCuts(T).filter(([s0, s1]) => !again((s0 + s1) / 2)).forEach(([s0, s1]) => {
     for (const k of [0, 1]) {
       const pts = [];
       for (const s of steps(s0, s1)) { sampleAt(T, s, o); const off = (k ? 1 : -1) * (edgeOn(T, k, sampleOf(T, s)) + .3); pts.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: o.y - .6, y1: o.y + 1.05 }); }
