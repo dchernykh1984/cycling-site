@@ -22,6 +22,7 @@ from accounts.access import ParticipantRequiredMixin
 from calendar_app.models import Competition
 from calendar_app.visibility import can_see, manages, public_events_q, refusal
 from cycling_site import jsonld
+from cycling_site.sanitize import without_control_characters
 
 from . import registering
 from .forms import EditRegistrationForm, RegistrationForm, RejectRegistrationForm, refuse_long
@@ -720,7 +721,7 @@ class ExportParticipantsCSVView(LoginRequiredMixin, View):
 
 class TeamAutocompleteView(View):
     def get(self, request):
-        q = request.GET.get("q", "").strip()
+        q = without_control_characters(request.GET.get("q", "")).strip()
         qs = Team.objects.filter(is_deleted=False)
         if q:
             qs = qs.filter(name__icontains=q)
@@ -730,7 +731,7 @@ class TeamAutocompleteView(View):
 
 class CityAutocompleteView(View):
     def get(self, request):
-        q = request.GET.get("q", "").strip()
+        q = without_control_characters(request.GET.get("q", "")).strip()
         qs = (
             CompetitionRegistration.objects.filter(public_events_q("competition__"), counted_q())
             .exclude(city="")

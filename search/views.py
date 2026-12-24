@@ -8,6 +8,7 @@ from wagtail.search.backends import get_search_backend
 from calendar_app.models import Competition
 from calendar_app.visibility import can_see
 from cycling_site.articles import public
+from cycling_site.sanitize import without_control_characters
 from knowledge.models import KnowledgeArticle
 from locations.models import Location, location_visible_to
 from news.models import NewsArticle
@@ -16,7 +17,7 @@ RESULTS_PER_PAGE = 10
 
 
 def search(request):
-    search_query = request.GET.get("query", None)
+    search_query = without_control_characters(request.GET.get("query", ""))
     page = request.GET.get("page", 1)
 
     if search_query:

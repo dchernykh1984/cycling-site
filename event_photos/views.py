@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 
 from accounts import virtual_members
 from calendar_app.models import Competition
+from cycling_site.sanitize import without_control_characters
 from event_photos import actions
 from event_photos.archive import Archive, ArchiveBusyError, ArchiveTooBigError
 from event_photos.dropbox import DropboxError
@@ -146,7 +147,7 @@ def bib_archive_name(competition, bib: str) -> str:
 
 
 def _bib_query(request) -> str:
-    return request.GET.get("bib", "").strip()[:BIB_MAX_LENGTH]
+    return without_control_characters(request.GET.get("bib", "")).strip()[:BIB_MAX_LENGTH]
 
 
 def event_photos(request, pk):
