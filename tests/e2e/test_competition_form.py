@@ -164,9 +164,35 @@ def test_category_row_has_two_lines(page: Page, live_server, organizer):
     page.locator("#add-category-btn").click()
     # First row contains name input
     first_row = page.locator("#categories-container .card").first
-    expect(first_row.locator(".row").first.locator("input[placeholder]").first).to_be_visible()
+    expect(first_row.locator(".row").first.locator("input[type=text]").first).to_be_visible()
     # Second row contains Laps input
-    expect(first_row.locator(".row").nth(1).locator("input[placeholder]").first).to_be_visible()
+    expect(first_row.locator(".row").nth(1).locator("input[type=number]").first).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_every_field_of_the_documents_and_the_registration_has_a_name(page: Page, live_server, organizer, lang):
+    """A caption over the box, which a screen reader says too: a placeholder goes as the box is filled, and a file's
+    button said nothing of which document it takes."""
+    words = re.compile(r"[^\s\u00d7]")  # more than the "x" of a button
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/{lang}/calendar/submit/")
+    for document in ("announcement", "route", "regulations", "results"):
+        link, file = page.locator(f"[name=url_{document}]"), page.locator(f"[name=file_{document}]")
+        named = page.locator(f"label[for={link.get_attribute('id')}]").inner_text()
+        expect(link).to_have_accessible_name(named)
+        expect(file).to_have_accessible_name(re.compile(f"^{re.escape(named)} .+"))
+    page.locator("#reg_enabled").check()
+    page.locator("[name=relay_enabled]").check()
+    for setting in ("registration_deadline", "max_participants", "relay_max_members"):
+        expect(page.locator(f"[name={setting}]")).to_have_accessible_name(words)
+    page.locator("#add-category-btn").click()
+    for birth in ("bdm_year", "bdm_date"):
+        page.locator(f"#{birth}").check()
+        fields = page.locator("#categories-container").locator("input, button")
+        assert fields.count() == 10  # the name, men, women, two bounds, the "x", laps, two bibs, the limit
+        for k in range(fields.count()):
+            expect(fields.nth(k)).to_have_accessible_name(words)
 
 
 @pytest.mark.django_db(transaction=True)

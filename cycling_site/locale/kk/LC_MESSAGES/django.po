@@ -8448,3 +8448,8 @@ msgstr "«Жаттығулар» бөліміндегі жаттығуларың
 #: registrations/views.py
 msgid "Registration cancelled."
 msgstr "Тіркелуден бас тартылды."
+
+#: calendar_app/templates/calendar_app/_registration_fields.html
+msgctxt "a race category"
+msgid "Name"
+msgstr "Атауы"
