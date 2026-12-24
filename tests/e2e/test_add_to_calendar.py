@@ -5,13 +5,14 @@ calendar file, which the reader's calendar offers to add.
 """
 
 import datetime
+import re
 
 import pytest
 from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 from playwright.sync_api import Page, expect
 
-from calendar_app.models import Competition, CompetitionScheduleItem
+from calendar_app.models import Competition, CompetitionScheduleItem, EventType
 from tests.e2e.conftest import UPCOMING, inject_session
 from tests.e2e.test_interface_rules import _REACH
 from tests.e2e.test_skin_contrast import NO_FADES, _in_state
@@ -118,3 +119,29 @@ def test_a_long_word_in_the_title_never_pushes_a_phone_s_page_sideways(page: Pag
         assert page.evaluate("document.documentElement.scrollWidth") <= 360, title
         box = page.locator(".calendar-btn").bounding_box()
         assert box is not None and box["x"] + box["width"] <= 360, (title, box)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_calendar_filtered_can_be_subscribed_to_beside_all_of_it(page: Page, live_server, kz_competition):
+    """(audit, 2026-12-24) Fifty events on the screen, and the one link subscribed to all hundred and seventy."""
+    kind = EventType.objects.create(name_ru="Camp", name_en="Camp", name_kk="Camp")
+    camp = Competition.objects.create(
+        title_ru="Spring camp",
+        date_start=UPCOMING,
+        status=Competition.Status.APPROVED,
+    )
+    camp.event_types.add(kind)
+    page.goto(f"{live_server.url}/en/calendar/")
+    everything = page.get_by_role("link", name="Subscribe to all events (.ics)")
+    filtered = page.get_by_role("link", name="Subscribe with the chosen filters (.ics)")
+    expect(everything).to_be_visible()
+    expect(filtered).to_be_hidden()
+    page.goto(f"{live_server.url}/en/calendar/?event_type={kind.pk}&date_from=2026-01-01&date_to=2026-01-31")
+    expect(filtered).to_have_attribute("href", re.compile(rf"/en/calendar/calendar\.ics\?event_type={kind.pk}$"))
+    for link, race_too in ((everything, True), (filtered, False)):
+        feed = page.request.get(live_server.url + (link.get_attribute("href") or "")).text()
+        assert ("Spring camp" in feed, kz_competition.title_ru in feed) == (True, race_too)
+    page.locator("#et-menu-1 .mf-all").evaluate(
+        "box => { box.checked = false; box.dispatchEvent(new Event('change', {bubbles: true})); }"
+    )
+    expect(filtered).to_be_hidden()

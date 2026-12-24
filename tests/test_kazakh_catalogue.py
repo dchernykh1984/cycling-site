@@ -32,7 +32,7 @@ PINNED = {
     "API docs (Swagger)": (UU,),
     "Log out": (GH,),
     "Calendar": (UE, KZ_I),
-    "Subscribe in your calendar (.ics)": (OE, UE, KZ_I, NG),
+    "Subscribe to all events (.ics)": (Q, KZ_I, GH),
     "Register": (KZ_I,),
     "Satellite": (KZ_I,),
     "Search...": (KZ_I,),

@@ -84,8 +84,10 @@
   </ul>
   <a href="{% url 'calendar_list' %}">{% trans "All events as a list" %}</a>
   <span class="text-muted mx-2">|</span>
-  <a href="{% url 'calendar_ics' %}">{% trans "Subscribe in your calendar (.ics)" %}</a>
+  <a href="{% url 'calendar_ics' %}">{% trans "Subscribe to all events (.ics)" %}</a>
   <span class="text-muted mx-2">|</span>
+  <span id="ics-filtered" hidden><a href="{% url 'calendar_ics' %}">{% trans "Subscribe with the chosen filters (.ics)" %}</a>
+  <span class="text-muted mx-2">|</span></span>
   <a href="{% url 'calendar_rss' %}">{% trans "New events (RSS)" %}</a>
 </section>
 {% endif %}
@@ -201,6 +203,20 @@ document.addEventListener('DOMContentLoaded', function () {
       var a = document.getElementById(id);
       if (a) a.href = a.pathname + (qs ? '?' + qs : '');
     });
+    updateSubscription();
+  }
+
+  // The second subscription is the calendar as it is filtered now, its days left out: it goes on for good. Nor "only
+  // favorites": a calendar app reads the address without being signed in. With no filter it would be the first again.
+  function updateSubscription() {
+    var line = document.getElementById('ics-filtered');
+    if (!line) return;
+    var params = new URLSearchParams();
+    appendFilterParams(params, 'discipline_category');
+    params.delete('favorite');
+    var qs = params.toString(), link = line.querySelector('a');
+    line.hidden = !qs;
+    link.href = link.pathname + (qs ? '?' + qs : '');
   }
 
   // The location tree is fetched, so the cascade answers for itself only once it arrives.
