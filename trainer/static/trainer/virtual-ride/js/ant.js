@@ -1,5 +1,5 @@
 'use strict';
-/* ---------------- ANT+ sensors through a USB stick (WebUSB): heart rate, power, speed, cadence and gears, read only ---------------- */
+/* ---------------- ANT+ sensors through a USB stick (WebUSB): heart rate, power, speed, cadence and gears, listened to; a power meter asked for its zero ---------------- */
 // The sticks Garmin's Dynastream makes, USB2 and USB-m, and the clones that call themselves theirs -- the maintainer's
 // Magene stick does (2026-12-05). The oldest stick, a serial chip inside, is no device a page may open.
 const ANT_STICKS = [{ vendorId: 0x0fcf, productId: 0x1008 }, { vendorId: 0x0fcf, productId: 0x1009 }];
@@ -15,6 +15,12 @@ const ANT_LONGEST = 40; // bytes in the longest message a stick sends: a longer 
 const ANT_READS = 16;
 const ANT_REMEMBERED = 8; // sensors remembered for a rider, as their Bluetooth devices are
 const ANT_COUNT_SPAN = 65536; // where an ANT+ sensor's 16-bit counts of turns start again
+// A power meter's zero over ANT+ (the Bicycle Power profile, rev. 5.1, 14): its calibration page, the request, and the
+// two answers. ANT_ZERO_AGAIN_MS: how long a meter that heard the request may say nothing before it is asked again
+const ANT_ZERO_PAGE = 0x01, ANT_ZERO_ASK = 0xAA, ANT_ZERO_DONE = 0xAC, ANT_ZERO_FAILED = 0xAF, ANT_ZERO_AGAIN_MS = 10000;
+// The stick's message to one sensor, the sensor's id in it, on channel 1: in the scan channel 0 only listens. How it
+// went comes as the channel's event, not as an answer to the command: heard by the sensor, or not
+const ANT_TELL = 0x5E, ANT_TELL_CHANNEL = 1, ANT_EVENT = 1, ANT_HEARD = 5, ANT_UNHEARD = 6;
 // a 16-bit value of a sensor's page, low byte first
 const antWord = (b, i) => b[i] | b[i + 1] << 8;
 // The makers of sensors by the id their pages carry (the FIT SDK's manufacturer ids): a sensor is named by its maker
@@ -28,11 +34,11 @@ const antMakerOnPage2 = b => (b[0] & 0x7F) === 2 ? b[1] : null;
 const antMakerOnPage80 = b => b[0] === 0x50 ? antWord(b, 4) : null;
 // The kinds of sensor the page reads, by their ANT+ device type: the word for one, the readings it gives once heard (a
 // power meter's cadence once it sends one), the lines of readings its row in the chooser keeps -- a meter's cadence a
-// dash until it comes, the row never growing a line (review, 2026-12-05) --, how a sensor of it reads its bytes, and
-// where it says its maker (none on the combined sensor's page)
+// dash until it comes, the row never growing a line (review, 2026-12-05) --, how a sensor of it reads its bytes,
+// where it says its maker (none on the combined sensor's page), and whether it sets its zero when asked
 const ANT_KINDS = {
   120: { word: () => t('ant.kindHR'), roles: ['hr'], shows: ['hr'], read: (d, b, now) => d.beatFrom(b, now), maker: antMakerOnPage2 },
-  11: { word: () => t('ant.kindPower'), roles: ['power'], shows: ['power', 'cadence'], read: (d, b, now) => d.powerFrom(b, now), maker: antMakerOnPage80 },
+  11: { word: () => t('ant.kindPower'), roles: ['power'], shows: ['power', 'cadence'], read: (d, b, now) => d.powerFrom(b, now), maker: antMakerOnPage80, zeroes: true },
   // the combined sensor's page has no page number: the crank's time and count, then the wheel's
   121: {
     word: () => t('ant.kindSC'), roles: ['speed', 'cadence'], shows: ['speed', 'cadence'], maker: () => null,
@@ -80,6 +86,12 @@ class AntDev extends BLEDev {
     this.type = type; this.number = number; this.maker = maker; this.name = antName(number, maker);
   }
   label() { return this.name; } // its protocol in its name already
+  // a power meter sets its zero when asked (setZero), as a Bluetooth one with a control point does, while it is heard
+  get zeroable() { return !!ANT_KINDS[this.type].zeroes; }
+  get zero() { return this.zeroable && this.status === 'online' && !!Ant.usb; }
+  // Heard and in the devices' list for the first time since the member or the page connected it, not as it wakes: a
+  // meter ticked so is offered its calibration (BLEDev.connect)
+  linked() { if (this.status === 'online' && !this.linkedOnce) { this.linkedOnce = true; Calib.linked(this); } }
   // its eight bytes, heard now
   hear(b, now) {
     this.heardAt = now;
@@ -90,7 +102,7 @@ class AntDev extends BLEDev {
       const back = this.status === 'reconnecting'; this.status = 'online'; this.offSince = null;
       if (Sensors.devs.includes(this)) {
         if (back) { btSay(t('dev.back', { name: this.name })); if (phase === 'race') soundEvent('back'); } // heard too (audio/sound.js)
-        Sensors.changed();
+        Sensors.changed(); this.linked();
       }
     }
     ANT_KINDS[this.type].read(this, b, now);
@@ -115,8 +127,9 @@ class AntDev extends BLEDev {
     this.beat = { count, time };
   }
   // the standard power-only page (0x10), which every power meter sends: the power, and the cadence where it counts one
-  // (0xFF where it does not); its other pages carry torque or calibration
+  // (0xFF where it does not); its calibration page, how a zero asked for went; its other pages carry torque
   powerFrom(b, now) {
+    if (b[0] === ANT_ZERO_PAGE && this.zeroSaid && (b[1] === ANT_ZERO_DONE || b[1] === ANT_ZERO_FAILED)) this.zeroSaid(b);
     if (b[0] !== 0x10) return;
     this.powerV = antWord(b, 6); this.at.p = now;
     if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = b[3]; this.at.c = now; }
@@ -143,8 +156,27 @@ class AntDev extends BLEDev {
     this.status = 'reconnecting'; this.offSince = now; this.pw = this.pc = this.beat = null;
     if (Sensors.devs.includes(this)) { if (phase === 'race') { toast(t('dev.lost', { name: this.name }), 3.5); soundEvent('lost'); } Sensors.changed(); }
   }
+  // The meter's zero set, with BLEDev.setZero's answers. The request is sent again each second until the meter has heard
+  // it, and after ANT_ZERO_AGAIN_MS without an answer: the profile asks a display for that, and a meter to take the
+  // same request twice. A stick that would not send it is a refusal, in its words, not a silent meter
+  async setZero(wait = ZERO_WAIT_MS) {
+    // the meter's page, null as its link goes, false once the wait is over
+    const answer = new Promise(resolve => { this.zeroSaid = resolve; }), timer = setTimeout(() => this.zeroSaid(false), wait);
+    this.zeroEnds = () => this.zeroSaid(null);
+    let said, reached = false, refused = null;
+    while (said === undefined) {
+      let heard = false;
+      try { heard = await Ant.tell(this, [ANT_ZERO_PAGE, ANT_ZERO_ASK, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]); refused = null; } catch (e) { if (!reached) refused = e; }
+      reached = reached || heard;
+      said = await Promise.race([answer, new Promise(resolve => { setTimeout(resolve, heard ? ANT_ZERO_AGAIN_MS : ANT_ANSWER_MS); })]);
+    }
+    clearTimeout(timer); this.zeroEnds = null;
+    if (!said) return said === null ? { why: 'gone' } : refused ? { why: 'refused', msg: errWords(refused) } : { why: 'silent' };
+    // the offset it found, a signed 16-bit value; a 0 names none, as over Bluetooth
+    return said[1] === ANT_ZERO_DONE ? { offset: (antWord(said, 6) << 16 >> 16) || null } : { why: 'failed' };
+  }
   // disconnected by the member: the stick let go once nothing needs it, after the list has let the sensor go
-  disconnect() { this.manual = true; queueMicrotask(() => Ant.release()); }
+  disconnect() { this.manual = true; if (this.zeroEnds) this.zeroEnds(); queueMicrotask(() => Ant.release()); }
   wakeUp() {}
   // no link to lose and connect again, as the page coming back looks for on every device: a sensor gone quiet is hushed
   onDisc() {}
@@ -198,18 +230,23 @@ const Ant = {
     if (s) { s.maker = d.maker; if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved); Sensors.toAccount(); }
     if (Sensors.devs.includes(d)) Sensors.changed();
   },
+  // a sensor put in the devices, by the member or the page: what its last connection there left is let go
+  join(d) {
+    d.manual = false; d.rrQ = []; d.applied = null; d.linkedOnce = d.zeroAsked = d.zeroAsk = d.zeroShown = false;
+    Sensors.devs.push(d); Sensors.left.delete(d.dev.id);
+  },
   // a sensor the member chose in the chooser: in the devices, remembered
   connect(d) {
-    d.manual = false; d.rrQ = []; d.applied = null; Sensors.devs.push(d); Sensors.left.delete(d.dev.id);
+    this.join(d);
     const s = { id: d.dev.id, type: d.type, number: d.number }; if (d.maker) s.maker = d.maker;
-    this.keep(s); Sensors.changed(); d.tellGear();
+    this.keep(s); Sensors.changed(); d.tellGear(); d.linked();
   },
   // a remembered sensor, in the devices: connecting until the stick hears it
   want(s) {
     if (Sensors.devs.some(d => d.dev.id === s.id)) return;
     // the one heard already, else a new one: in the chooser once it is heard, as every sensor is (review, 2026-12-05)
     const d = this.heard.get(s.id) || new AntDev(s.type, s.number, s.maker);
-    d.manual = false; d.rrQ = []; d.applied = null; Sensors.devs.push(d); Sensors.left.delete(s.id); Sensors.changed(); d.tellGear();
+    this.join(d); Sensors.changed(); d.tellGear(); d.linked();
   },
   // a remembered sensor's Connect, in the devices' list
   async reopen(s) { if (await this.open(true)) this.want(s); },
@@ -266,11 +303,14 @@ const Ant = {
   command(id, bytes, answer = 0x40) {
     return new Promise((resolve, reject) => {
       const wait = { id, answer }, timer = setTimeout(() => wait.done(new Error('the ANT+ stick did not answer 0x' + id.toString(16))), ANT_ANSWER_MS);
-      wait.done = err => { clearTimeout(timer); this.waits = this.waits.filter(w => w !== wait); if (err) reject(err); else resolve(); };
+      wait.done = (err, how) => { clearTimeout(timer); this.waits = this.waits.filter(w => w !== wait); if (err) reject(err); else resolve(how); };
       this.waits.push(wait);
       this.usb.transferOut(this.epOut, antMessage(id, bytes)).catch(e => wait.done(e));
     });
   },
+  // Eight bytes sent to one sensor, acknowledged, the stick listening on: true once the sensor has heard them, false when
+  // it has not. The stick sends them as the sensor next speaks
+  tell(d, bytes) { return this.command(ANT_TELL, [ANT_TELL_CHANNEL, ...d.channelId, ...bytes]); },
   async read(dev) {
     while (this.usb === dev) {
       let r;
@@ -285,6 +325,7 @@ const Ant = {
   },
   onMessage(id, p) {
     if (id === 0x4E || id === 0x4F) { this.onData(p); return; } // a broadcast, or one sent acknowledged
+    if (id === 0x40 && p[1] === ANT_EVENT && (p[2] === ANT_HEARD || p[2] === ANT_UNHEARD)) this.waits.filter(w => w.id === ANT_TELL).forEach(w => w.done(null, p[2] === ANT_HEARD));
     this.waits.filter(w => w.answer === id && (id !== 0x40 || p[1] === w.id))
       .forEach(w => w.done(id === 0x40 && p[2] !== 0 ? new Error('the ANT+ stick answered 0x' + w.id.toString(16) + ' with 0x' + p[2].toString(16)) : null));
   },
@@ -298,18 +339,21 @@ const Ant = {
     // the sensor heard before, one of the ride's waiting to be heard (want), or a new one
     const d = this.heard.get(id) || Sensors.devs.find(x => x instanceof AntDev && x.dev.id === id) || new AntDev(type, number);
     if (!this.heard.has(id)) this.heard.set(id, d);
+    d.channelId = p.slice(10, 14); // as the stick is to send to it (tell)
     d.hear(p.slice(1, 9), performance.now());
   },
   // each second: a sensor silent ANT_SILENT_MS is out of reach -- a shifter asleep only once the stick is gone, its
-  // silence between shifts being its way (2026-12-11: the ER9 slept 30 s); the chooser's readings
+  // silence between shifts being its way (2026-12-11: the ER9 slept 30 s), a meter setting its zero only once that is
+  // over, for it may send nothing meanwhile; the chooser's readings
   check(now) {
-    this.heard.forEach(d => { if (d.status === 'online' && !(ANT_KINDS[d.type].quiet && this.usb) && now - d.heardAt > ANT_SILENT_MS) d.hush(now); });
+    this.heard.forEach(d => { if (d.status === 'online' && !d.zeroing && !(ANT_KINDS[d.type].quiet && this.usb) && now - d.heardAt > ANT_SILENT_MS) d.hush(now); });
     if (!$('#antM').classList.contains('hidden')) renderAnt();
   },
   // the stick pulled out, or taken from the page: its sensors fall silent, and come back as it is plugged in again
   lost(e) {
     console.warn('[trainer] the ANT+ stick went: ' + errWords(e));
     this.usb = null; this.waits.forEach(w => w.done(e)); this.note = t('ant.stickGone');
+    this.heard.forEach(d => { if (d.zeroEnds) d.zeroEnds(); });
     if (Sensors.devs.some(d => d instanceof AntDev)) btSay(this.note, true);
     if (!$('#antM').classList.contains('hidden')) renderAnt(); // said in the chooser too, which covers the menu's words
   },

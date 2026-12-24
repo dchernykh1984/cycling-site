@@ -1,6 +1,7 @@
 """ANT+ sensors through a USB stick on the virtual ride (the maintainer, 2026-12-05): heart rate straps, power meters,
-speed and cadence sensors, read only. The stick listens to every sensor near; the page's own chooser lists them for the
-member to connect theirs, as Bluetooth's chooser does, and a sensor with Bluetooth too is in both."""
+speed and cadence sensors. The stick listens to every sensor near; the page's own chooser lists them for the member to
+connect theirs, as Bluetooth's chooser does, and a sensor with Bluetooth too is in both. Nothing is sent to a sensor but
+a power meter's calibration (the maintainer, 2026-12-24)."""
 
 import json
 
@@ -8,20 +9,23 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its_menu
-from tests.e2e.test_virtual_ride_sources import _BROKEN
+from tests.e2e.test_virtual_ride_sources import _BROKEN, _card_line, _said
 
 # A stick as WebUSB hands one to a page. What the page writes is in `fakeStick.sent`, [id, ...bytes] a message, each
 # command answered as a stick answers it; `hear` passes a sensor's broadcast on as the stick's scan does, the device it
 # came from after it; `unplug` and `plug` as a hand does them -- the browser lists no stick while it is out --;
 # `refuse`, an error claiming the stick throws; `device`, the stick itself. `slow`, what it hears is handed over only at
-# a `moment`, a message to each read waiting then, as a page busy drawing takes it: one moment a frame.
+# a `moment`, a message to each read waiting then, as a page busy drawing takes it: one moment a frame. `tells`, how
+# each message to a sensor (0x5E) goes, the last for all after it: [1, 5] the sensor heard it, [1, 6] it did not,
+# [0x5E, code] the stick refuses to send it, null nothing said.
 _STICK = """(() => {
   const HEARD_BYTES = 18; // a sensor's broadcast with the device it came from
   const message = (id, bytes) => {
     const m = [0xA4, bytes.length, id, ...bytes]; return [...m, m.reduce((x, b) => x ^ b, 0)];
   };
   const stick = globalThis.fakeStick = {
-    sent: [], inbox: [], readers: [], granted: false, plugged: true, asked: 0, refuse: null, on: {}, slow: false
+    sent: [], inbox: [], readers: [], granted: false, plugged: true, asked: 0, refuse: null, on: {}, slow: false,
+    tells: [[1, 5]]
   };
   const give = (reader, bytes) => reader.resolve({ status: 'ok', data: new DataView(new Uint8Array(bytes).buffer) });
   stick.flush = () => {
@@ -48,7 +52,14 @@ _STICK = """(() => {
     async clearHalt() {},
     async transferOut(endpoint, data) {
       const b = [...data]; stick.sent.push([b[2], ...b.slice(3, -1)]);
-      setTimeout(() => (b[2] === 0x4A ? stick.put(0x6F, [0x20]) : stick.put(0x40, [0, b[2], 0])), 0);
+      setTimeout(() => {
+        if (b[2] === 0x4A) stick.put(0x6F, [0x20]);
+        else if (b[2] !== 0x5E) stick.put(0x40, [0, b[2], 0]);
+        else {
+          const how = stick.tells.length > 1 ? stick.tells.shift() : stick.tells[0];
+          if (how) stick.put(0x40, [1, ...how]);
+        }
+      }, 0);
       return { status: 'ok', bytesWritten: b.length };
     },
     transferIn() {
@@ -761,3 +772,175 @@ def test_connect_automatically_ticked_before_the_site_says_who_rides_is_judged_o
     _opened(page)
     expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.connecting')"))
     expect(page.locator("#btHint")).not_to_have_text(page.evaluate("t('bt.autoBlocked')"))
+
+
+# a power meter, and what the page sends to calibrate it: an acknowledged message (0x5E) on channel 1 -- channel 0 only
+# listens in the scan --, the meter's id as the stick heard it, the calibration page's request
+METER = 12345
+_METER_NAME = f"ANT+: {METER}"
+_ZERO_ASKED = [0x5E, 1, 0x39, 0x30, 11, 1, 0x01, 0xAA, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]
+
+
+def _zero_answer(how: int, number: int) -> list[int]:
+    """A meter's answer to a calibration: 0xAC done, 0xAF failed; the offset it found, or an error's number."""
+    return [0x01, how, 0xFF, 0xFF, 0xFF, 0xFF, number & 255, (number >> 8) & 255]
+
+
+def _asked(page: Page) -> list[list[int]]:
+    return page.evaluate("fakeStick.sent.filter(m => m[0] === 0x5E)")
+
+
+def _with_a_meter(page: Page, live_server) -> None:
+    """The trainer in its menu, a power meter heard over ANT+ connected."""
+    page.add_init_script(_STICK)
+    _trainer_in_its_menu(page, live_server)
+    page.wait_for_function("Sensors.known", polling=_POLL)
+    _listening(page)
+    _hear(page, 11, METER, _power(180, 85))
+    page.locator("#antList li button").click()
+    page.click("#btnAntClose")
+
+
+# the wait before a meter that heard the request is asked again, cut short
+_ASKED_AGAIN_SOON = """() => { const real = setTimeout;
+  window.setTimeout = (f, ms) => real(f, ms === ANT_ZERO_AGAIN_MS ? 100 : ms); }"""
+
+
+def _calibrate(page: Page) -> None:
+    page.locator("#devList").get_by_role("button", name=_said(page, "dev.zero")).click()
+    page.locator("#btnZeroGo").click()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_power_meter_heard_over_ant_plus_is_calibrated_and_names_its_offset(page: Page, live_server):
+    """(the maintainer, 2026-12-24) Calibrate on its card, in the window a Bluetooth meter's opens: the request goes to
+    that meter, the stick listening on, and the meter's own number comes back. A strap has no such button."""
+    _with_a_meter(page, live_server)
+    page.click("#btnAnt")
+    _hear(page, 120, STRAP, _beat(1, 1024, 0, 62))
+    page.locator(f"#antList li[data-id='ant:120:{STRAP}'] button").click()
+    page.click("#btnAntClose")
+    expect(page.locator("#devList li")).to_have_count(2)
+    expect(page.locator("#devList .zero-ask")).to_have_count(1)
+    page.locator("#devList").get_by_role("button", name=_said(page, "dev.zero")).click()
+    expect(page.locator("#zeroTitle")).to_have_text(_said(page, "zero.title", name=_METER_NAME))
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.ready"))
+    assert _asked(page) == []  # nothing asked of the meter until Start
+    page.locator("#btnZeroGo").click()
+    page.wait_for_function("fakeStick.sent.some(m => m[0] === 0x5E)", polling=_POLL)
+    # silent while it measures, longer than a sensor out of reach is: not taken for a lost one, the calibration going on
+    page.evaluate("takeTime(6000), Ant.check(performance.now())")
+    meter = page.locator("#devList li", has_text=_METER_NAME)
+    expect(meter.locator("small").first).to_have_text(_said(page, "dev.online"))
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doing", name=_METER_NAME))
+    _hear(page, 11, METER, _zero_answer(0xAC, 914))
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_METER_NAME, v=914))
+    expect(meter.locator(".zero-said")).to_have_text(_card_line(page, "zero.cardDoneAt", v=914))
+    assert _asked(page) == [_ZERO_ASKED]
+    page.evaluate("takeTime(6000), Ant.check(performance.now())")  # and once it is over, silence is silence again
+    expect(meter.locator("small").first).to_have_text(_said(page, "dev.reconnecting"))
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("how", "number", "words", "values"),
+    [
+        (0xAF, 7, "zero.failed", {}),
+        (0xAC, 0, "zero.done", {}),  # a 0 names no offset (the maintainer, 2026-12-16)
+        (0xAC, -12, "zero.doneAt", {"v": -12}),
+    ],
+)
+def test_how_an_ant_plus_meter_s_calibration_went_is_said(page: Page, live_server, how, number, words, values):
+    _with_a_meter(page, live_server)
+    _hear(page, 11, METER, _zero_answer(0xAC, 500))  # an answer to another display's request: nobody here waits for it
+    _calibrate(page)
+    _hear(page, 11, METER, _power(0, 0))  # its power goes on until its answer
+    _hear(page, 11, METER, _zero_answer(how, number))
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, words, name=_METER_NAME, **values))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_calibration_s_request_is_sent_again_until_the_meter_hears_and_answers_it(page: Page, live_server):
+    """The ANT+ profile's own rule: a request that did not get through is sent again, and so is one the meter heard and
+    left unanswered."""
+    _with_a_meter(page, live_server)
+    page.evaluate("fakeStick.tells = [[1, 6], [1, 5]]")
+    _calibrate(page)
+    page.wait_for_function("fakeStick.sent.filter(m => m[0] === 0x5E).length === 2", polling=_POLL)
+    _hear(page, 11, METER, _zero_answer(0xAC, 914))
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_METER_NAME, v=914))
+    # heard at once and not answered
+    page.evaluate(_ASKED_AGAIN_SOON)
+    page.locator("#btnZeroGo").click()
+    page.wait_for_function("fakeStick.sent.filter(m => m[0] === 0x5E).length >= 4", polling=_POLL)
+    _hear(page, 11, METER, _zero_answer(0xAC, 915))
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_METER_NAME, v=915))
+    assert all(asked == _ZERO_ASKED for asked in _asked(page))
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("tells", "got"),
+    [
+        ([[1, 5]], {"why": "silent"}),
+        ([[1, 6]], {"why": "silent"}),
+        ([[1, 5], None], {"why": "silent"}),  # the meter heard it once: what the stick says after is no refusal
+        ([[0x5E, 0x28]], {"why": "refused", "msg": "the ANT+ stick answered 0x5e with 0x28"}),
+        ([None], {"why": "refused", "msg": "the ANT+ stick did not answer 0x5e"}),
+    ],
+)
+def test_a_meter_that_does_not_answer_is_told_from_a_stick_that_does_not_send(page: Page, live_server, tells, got):
+    _with_a_meter(page, live_server)
+    page.evaluate(_ASKED_AGAIN_SOON)
+    page.evaluate(f"fakeStick.tells = {json.dumps(tells)}")
+    assert page.evaluate("Sensors.devs[0].setZero(400)") == got
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_calibration_ends_as_the_stick_is_pulled_out_or_the_meter_disconnected(page: Page, live_server):
+    _with_a_meter(page, live_server)
+    _calibrate(page)
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doing", name=_METER_NAME))
+    page.evaluate("fakeStick.unplug()")
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.gone", name=_METER_NAME))
+    expect(page.locator("#btnZeroGo")).to_be_disabled()
+    page.locator("#btnZeroClose").click()
+    page.evaluate("fakeStick.plug()")
+    page.wait_for_function("!!Ant.usb && !Ant.opening", polling=_POLL)
+    _hear(page, 11, METER, _power(180, 85))
+    page.evaluate("void Sensors.devs[0].setZero().then(got => { window.zeroGot = got; })")
+    page.evaluate("Sensors.remove(Sensors.devs[0])")
+    page.wait_for_function("window.zeroGot && zeroGot.why === 'gone'", polling=_POLL)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_ant_plus_meter_ticked_so_offers_its_calibration_as_it_connects_but_not_as_it_wakes(page: Page, live_server):
+    """The box on its card, kept with the settings by the meter's number, the same in every browser: Connect in the
+    chooser opens the window by itself, and a remembered meter's does once the stick hears it."""
+    _with_a_meter(page, live_server)
+    page.locator("#devList").get_by_role("checkbox", name=_said(page, "zero.ask")).check()
+    assert page.evaluate("settings.zeroOnConnect") == [f"ant:11:{METER}"]
+    window = page.locator("#zeroM")
+    expect(window).to_be_hidden()
+    # asleep, and awake again
+    page.evaluate("takeTime(6000), Ant.check(performance.now())")
+    _hear(page, 11, METER, _power(180, 85))
+    expect(page.locator("#devList li small").first).to_have_text(_said(page, "dev.online"))
+    expect(window).to_be_hidden()
+    # disconnected, and connected again in the chooser, the stick having heard it all along
+    page.click("#btnAnt")
+    row = page.locator("#antList li button")
+    row.click()
+    row.click()
+    expect(window).to_be_visible()
+    page.locator("#btnZeroClose").click()
+    page.click("#btnAntClose")
+    # disconnected, the stick let go, and connected as a remembered one: once it is heard
+    page.evaluate("Sensors.remove(Sensors.devs[0])")
+    page.wait_for_function("!Ant.usb && !fakeStick.device.opened", polling=_POLL)
+    page.locator("#devList li").get_by_role("button", name=_said(page, "dev.connectSaved")).click()
+    expect(page.locator("#devList li small").first).to_have_text(_said(page, "dev.connecting"))
+    expect(window).to_be_hidden()
+    _hear(page, 11, METER, _power(180, 85))
+    expect(window).to_be_visible()
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.ready"))
