@@ -855,7 +855,6 @@ function renderMP() {
       box.appendChild(card);
     }
     card.className = 'mp-group' + (g.is_member ? ' on' : '') + (g.id === LINKED ? ' linked' : '');
-    if (g.id === LINKED && !MP.linkShown) { MP.linkShown = true; card.scrollIntoView({ block: 'center' }); } // what the link named
     const ride = (g.kind || 'race') === 'ride', plan = g.kind === 'plan', name = g.host.name;
     // a host whose account was deleted, none taking it on, is no one's (user 0): the card says so
     const who = g.is_host ? (ride ? t('mp.yoursRide') : plan ? t('mp.yoursPlan') : t('mp.yours'))
@@ -924,6 +923,9 @@ function renderMP() {
   // a workout for all with none to set -- none picked, or intervals.icu's -- gathers nothing till one is picked
   create.disabled = !mpKind() || !!MP.eventBusy || (!!mine && $('#mpDelay').value !== 'at') || (mpPlanForOn() && !!mpPlanForAll().why);
   renderStartSum();
+  // what the link named, once: after the line above, whose checkpoints' list over the card is then the ride's (review)
+  const linked = box.querySelector('.linked');
+  if (linked && !MP.linkShown) { MP.linkShown = true; linked.scrollIntoView({ block: 'center' }); }
 }
 // in a race with protocols the rider's own category: its riders ride its laps, the others are not in the same race
 function sameCategory() {

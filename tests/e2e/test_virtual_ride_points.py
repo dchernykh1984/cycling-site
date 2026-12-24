@@ -686,3 +686,30 @@ def test_a_linked_race_s_checkpoints_move_nothing_the_reader_has_in_view(page: P
         }"""
     )
     assert seen == [[at, [True, 0], [False, 0]] for at in ("#mpCreate", "#height")]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", _SCREENS, ids=["phone", "computer"])
+def test_a_race_s_link_opens_on_its_card_whatever_the_list_over_it(page: Page, live_server, size):
+    """(review) The page went to the race its link names, then put that race's one checkpoint in place of Medeu's points
+    over it: the card was gone from the screen."""
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _trainer_in_its_menu(page, live_server, lang="ru", query="&group=9")
+    page.add_style_tag(content="* { overflow-anchor: none !important; }")
+    page.click("#modeSeg [data-mode='race']")
+    _choose(page, "medeu")
+    rows, card, view = page.evaluate(
+        """() => {
+            MP.status = 'on'; MP.offset = 0; mpSchedule = () => {}; // the site is not asked: this is the race
+            MP.groups = [{ id: 9, route: 'medeu', route_name: 'Medeu', host: { user_id: 2, name: 'Anna' }, kind: 'race',
+                members: [], is_member: false, mode: 'group', start_m: 0, finish_m: null, wind_ms: 0, wind_from_deg: 0,
+                controls: [routePoints(ROUTES.find(r => r.id === 'medeu'))[1].m],
+                start_at: new Date(Date.now() + 1800e3).toISOString() }];
+            renderMP();
+            const box = el => (r => [Math.round(r.top), Math.round(r.bottom)])(el.getBoundingClientRect());
+            return [document.querySelectorAll('#routeControlList input').length,
+                    box(document.querySelector('#mpGroups .linked')), box(document.querySelector('.setup'))];
+        }"""
+    )
+    assert rows == 1
+    assert view[0] <= card[0] and card[1] <= view[1], (card, view)
