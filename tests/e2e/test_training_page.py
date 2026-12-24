@@ -101,6 +101,7 @@ def test_a_cue_left_empty_is_dropped_when_the_workout_is_saved(page: Page, live_
 
 @pytest.mark.django_db(transaction=True)
 def test_a_ready_workout_is_taken_and_a_plan_file_taken_in(page: Page, live_server, member, tmp_path):
+    ReadyWorkout.objects.all().delete()  # a new database still holds the site's own
     ReadyWorkout.objects.create(
         group="base", name="Ru", name_ru="Ru", name_kk="Kk", name_en="Recovery",
         steps=[{"kind": "power", "min": 45, "pct": 50}],
