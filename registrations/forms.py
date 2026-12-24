@@ -57,6 +57,13 @@ def _birth_date_info(form) -> str:
     return born.isoformat()
 
 
+class CategoryChoiceField(forms.ModelChoiceField):
+    """An event's categories by their names alone: with the event's in front, a phone's menu showed nothing else."""
+
+    def label_from_instance(self, obj) -> str:
+        return obj.name
+
+
 class RegistrationForm(forms.Form):
     first_name = forms.CharField(max_length=100, label=_("First name"))
     last_name = forms.CharField(max_length=100, label=_("Last name"))
@@ -66,7 +73,7 @@ class RegistrationForm(forms.Form):
     birth_year = forms.IntegerField(
         min_value=FIRST_BIRTH_YEAR, required=False, label=_("Year of birth"), validators=[validate_birth_year]
     )
-    category = forms.ModelChoiceField(queryset=RegistrationCategory.objects.none(), required=False, label=_("Category"))
+    category = CategoryChoiceField(queryset=RegistrationCategory.objects.none(), required=False, label=_("Category"))
     city = forms.CharField(max_length=100, required=False, label=_("City"))
     team_name = forms.CharField(max_length=100, required=False, label=_("Team"))
     additional_info = forms.CharField(
@@ -190,7 +197,7 @@ class EditRegistrationForm(forms.ModelForm):
             "is_approved",
             "is_paid",
         ]
-        field_classes: ClassVar[dict] = {"birth_date": TypedDateField}
+        field_classes: ClassVar[dict] = {"birth_date": TypedDateField, "category": CategoryChoiceField}
         widgets: ClassVar[dict] = {
             "birth_date": TypedDateInput(),
             "participant_names": forms.Textarea(attrs={"rows": 4, "placeholder": _("Name1<BR>Name2<BR>Name3")}),
