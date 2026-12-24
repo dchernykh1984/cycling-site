@@ -185,6 +185,13 @@
           form.submit();
         });
       });
+      // All upcoming goes by its name, with no dates but a first day of the reader's own. On "formdata": form.submit()
+      // fires no "submit".
+      form.addEventListener('formdata', function (event) {
+        if (upcoming.disabled) return;
+        event.formData.delete('date_to');
+        if (dateFrom.value === window.periodNav.today()) event.formData.delete('date_from');
+      });
       window.onPeriodChange = function (period) {
         setUpcoming(!period.to);
         window.setDateFields(dateFrom, dateTo, period);
