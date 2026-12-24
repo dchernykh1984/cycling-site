@@ -63,7 +63,9 @@ once; confirming the address unlocks everything that writes.
    kept it so on 2026-11-20: hiding it would add a step to every sign-up and still leave a check in
    two steps. Signing in and asking for a password reset answer a taken address and a free one alike.
 3. **Given** a guest confirms their address -- on the mail's page, which names it once --, **Then** they become a **participant**; a higher role
-   is never lowered by a confirmation.
+   is never lowered by a confirmation. The mail's link leads on to the page the sign-up was begun from -- a race's entry, the
+   app waiting to be allowed --, on whatever device it is opened and in a mail asked for again too (maintainer, 2026-12-24);
+   with no such page, home.
 4. **Given** a provider returns a verified e-mail, **Then** the member becomes a participant at
    once; an unverified or missing e-mail leaves them a guest.
 5. **Given** a guest asks for the confirmation again, **Then** one mail goes out at most once a
