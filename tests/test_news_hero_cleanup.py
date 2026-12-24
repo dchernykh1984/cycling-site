@@ -62,6 +62,14 @@ class GivenUpTests(NewsHeroTestCase):
         self.assertFalse(self.article.hero_image)
         self.assertFalse(self.old.exists())
 
+    def test_a_camera_s_jpeg_with_its_preview_after_the_picture_is_a_cover_too(self):
+        """Pillow names it MPO; browsers draw it as any JPEG (audit, 2026-12-24)."""
+        shot, preview, file = Image.new("RGB", (40, 30)), Image.new("RGB", (8, 6)), io.BytesIO()
+        shot.save(file, "MPO", save_all=True, append_images=[preview])
+        self._edit({"hero_image": SimpleUploadedFile("DSC0001.JPG", file.getvalue(), content_type="image/jpeg")})
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.hero_image.read(), file.getvalue())
+
     def test_a_hero_replaced_anywhere_else_leaves_it_too(self):
         # Django's admin, a shell: the model lets it go, not the site's form
         with self.captureOnCommitCallbacks(execute=True):

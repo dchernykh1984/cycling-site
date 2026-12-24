@@ -8498,8 +8498,8 @@ msgid "Choose the photos again: a page that comes back does not keep them."
 msgstr "Выберите фотографии заново: вернувшаяся страница их не сохраняет."
 
 #: news/forms.py
-msgid "Choose a JPG, PNG, WebP or GIF picture: browsers draw no others."
-msgstr "Выберите картинку JPG, PNG, WebP или GIF: другие браузеры не показывают."
+msgid "Choose a JPG, PNG, WebP or GIF picture."
+msgstr "Выберите картинку JPG, PNG, WebP или GIF."
 
 #: event_photos/actions.py
 msgid "a photo marked \"not me\" cannot be changed"

@@ -15,7 +15,7 @@ site
 ## Overview
 
 Two libraries of rich-text articles: news, each item carrying its title, intro and body in Russian,
-Kazakh and English, with an optional cover image; and knowledge-base articles, each written in one
+Kazakh and English, with an optional cover image (JPEG, PNG, WebP or GIF); and knowledge-base articles, each written in one
 language (its locale) with a category and tags. Admins write and manage them directly; any confirmed
 member may submit a draft for review; members comment.
 
