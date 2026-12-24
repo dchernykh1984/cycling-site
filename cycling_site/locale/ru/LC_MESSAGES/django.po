@@ -7202,8 +7202,10 @@ msgstr "Где вы едете, увидят участники мероприя
 msgid "Those the organizer gave the event's secret link will see where you ride."
 msgstr "Где вы едете, увидят те, кому организатор дал секретную ссылку мероприятия."
 
-msgid "Record with the tracker"
-msgstr "Начать запись с трекером"
+msgid ""
+"Link the phone to the entry"
+msgstr ""
+"Связать телефон с заявкой"
 
 msgid "The tracker app"
 msgstr "Приложение-трекер"
@@ -7248,8 +7250,12 @@ msgstr "Тот же адрес в виде QR-кода"
 msgid "This link is for the tracker app on an Android phone. If you see this page, the phone did not hand the link to the app, or the app is not installed on it."
 msgstr "Эта ссылка — для приложения-трекера на телефоне с Android. Если вы видите эту страницу, телефон не передал ссылку приложению или приложение на нём не установлено."
 
-msgid "If nothing opens, install the tracker app on this phone and tap \"Record with the tracker\" on the event page again."
-msgstr "Если ничего не открылось, установите на этот телефон приложение-трекер и снова нажмите «Начать запись с трекером» на странице мероприятия."
+msgid ""
+"If nothing opens, install the tracker app on this phone and tap \"Link the "
+"phone to the entry\" on the event page again."
+msgstr ""
+"Если ничего не открылось, установите на этот телефон приложение-трекер и "
+"снова нажмите «Связать телефон с заявкой» на странице мероприятия."
 
 msgid "Which entry will the app send for?"
 msgstr "Для какой заявки приложение будет отправлять трек?"

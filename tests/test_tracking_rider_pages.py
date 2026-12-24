@@ -250,8 +250,8 @@ class RiderPagesTest(TestCase):
             from_app = self.client.get(self.landing + f"?code=abc&state={STATE}").content.decode()
             from_button = self.client.get(self.landing + "?code=abc").content.decode()
         self.assertIn("sign in from the app again", from_app)
-        self.assertNotIn("Record with the tracker", from_app)
-        self.assertIn("Record with the tracker", from_button)
+        self.assertNotIn("Link the phone to the entry", from_app)
+        self.assertIn("Link the phone to the entry", from_button)
 
     def test_the_links_landing_says_what_to_do_and_keeps_the_code_private(self):
         resp = self.client.get(self.landing + "?code=abc")

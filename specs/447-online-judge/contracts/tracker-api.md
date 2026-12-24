@@ -31,7 +31,7 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
   so a phone tells two entries of one member apart. A code is good once, for five
   minutes. No authorization header.
 - The code reaches the phone in a link, `https://<site>/<lang>/tracker/open/?code=...`, which the app opens:
-  from the button "Record with the tracker" on the event's page (the rider's own phone), from the code that page
+  from the button "Link the phone to the entry" on the event's page (the rider's own phone), from the code that page
   shows to scan (another phone), or as the return of the app's own sign-in, which begins at
   `https://<site>/<lang>/tracker/sign-in/?challenge=<S256>&installation=<id>&state=<word>` and, once the member is
   signed in and has chosen among their events with timing by tracks on, comes back by the same link with the

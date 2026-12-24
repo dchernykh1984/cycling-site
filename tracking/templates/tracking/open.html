@@ -11,8 +11,8 @@
   <a class="btn btn-primary mb-3" href="{{ app_link }}">{% trans "Open the tracker app" %}</a>
   {% endif %}
   {% comment %}A return of the app's own sign-in carries its state: the app signs in again, there may be no entry to
-  tap "Record with the tracker" by (review).{% endcomment %}
-  <p class="small">{% if from_app %}{% trans "If nothing opens, install the tracker app on this phone and sign in from the app again." %}{% else %}{% trans 'If nothing opens, install the tracker app on this phone and tap "Record with the tracker" on the event page again.' %}{% endif %}</p>
+  tap "Link the phone to the entry" by (review).{% endcomment %}
+  <p class="small">{% if from_app %}{% trans "If nothing opens, install the tracker app on this phone and sign in from the app again." %}{% else %}{% trans 'If nothing opens, install the tracker app on this phone and tap "Link the phone to the entry" on the event page again.' %}{% endif %}</p>
   {% if download %}<a class="btn btn-outline-primary mb-3" href="{{ download }}">{% trans "Download the tracker app" %}</a>{% endif %}
 </section>
 {% endblock %}
