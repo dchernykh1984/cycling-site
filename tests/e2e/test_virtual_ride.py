@@ -4420,8 +4420,11 @@ def test_a_change_not_sent_yet_goes_to_the_account_as_the_page_closes(page: Page
     page.wait_for_function("Records.synced", polling=100)
     page.fill("#mass", "64")
     page.dispatch_event("#mass", "change")
+    # the tests' own answers (conftest's routes) hold every request for a moment, and one held as its page goes is lost
+    # with it on a busy computer (CI, 2026-12-24): a reader's browser holds none
+    page.unroute_all()
     page.goto("about:blank")  # going elsewhere, or signing out, before the pause is over
-    for _ in range(25):
+    for _ in range(100):
         kept = _kept(member)
         if kept:
             break
