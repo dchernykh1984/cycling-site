@@ -76,6 +76,16 @@ class SmallThingsTests(TestCase):
         for field, words in (("date_start", "Start date"), ("date_end", "End date")):
             self.assertIn(words, page.select_one(f'label[for="id_{field}"]').get_text())
 
+    def test_the_event_forms_place_and_its_last_menu_have_names_of_their_own(self):
+        """The whole section and its fourth menu were both called one word in Russian and in Kazakh."""
+        for lang in ("ru", "kk", "en"):
+            self.client.force_login(self.organizer)
+            with translation.override(lang):
+                answer = self.client.get(reverse("calendar_submit"), {"new": 1})
+            venue = BeautifulSoup(answer.content, "html.parser").select_one("#loc-venue-label")
+            section = venue.find_parent(class_="row").find_previous_sibling("label")
+            self.assertNotEqual(section.get_text(strip=True), venue.get_text(strip=True), lang)
+
     def test_a_new_password_has_one_main_button(self):
         """Cancel was filled as the button that saves the password beside it."""
         key = f"{user_pk_to_url_str(self.rider)}-{default_token_generator.make_token(self.rider)}"
