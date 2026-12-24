@@ -6,7 +6,7 @@ import pytest
 from django.conf import settings
 from django.utils.formats import date_format
 from django.utils.translation import override as translation_override
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 
 @pytest.mark.django_db(transaction=True)
@@ -125,3 +125,29 @@ def test_the_calendar_asks_for_no_missing_file_and_has_its_reader_s_language(pag
     assert missing == [], missing
     # FullCalendar's own words (popover and link hints for a screen reader) come from its locales
     assert page.evaluate("FullCalendar.globalLocales.some(locale => locale.code === 'kk')")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_events_on_their_way_or_not_come_are_not_called_none_found(page: Page, live_server, width: int):
+    """(audit, 2026-12-24) The calendar said "no events found" before the answer had come, and when none came."""
+    page.set_viewport_size({"width": width, "height": 800})
+    held: list[Route] = []
+    page.route("**/calendar/events/?**", lambda route: held.append(route))
+    page.goto(f"{live_server.url}/en/calendar/")
+    calendar, failed = page.locator("#calendar"), page.get_by_text("Could not load events. Try again.")
+    none_found = "No events found for the selected period."
+    expect(calendar.locator(".fc-view")).to_be_visible()
+    if width == 360:  # days in a list; a month's grid is drawn without its events
+        expect(calendar).to_contain_text("Loading...")
+    expect(calendar).not_to_contain_text(none_found)
+    expect(failed).to_be_hidden()
+    held.pop().abort()
+    expect(failed).to_be_visible()
+    expect(calendar).not_to_contain_text(none_found)
+    # the next period loads: the words go
+    page.unroute("**/calendar/events/?**")
+    page.locator('[data-period-step="1"]').click()
+    expect(failed).to_be_hidden()
+    if width == 360:
+        expect(calendar).to_contain_text(none_found)

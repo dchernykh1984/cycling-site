@@ -271,3 +271,15 @@ def test_a_guest_with_no_place_gets_every_marker(page: Page, live_server, organi
     page.wait_for_function(
         f"() => [{list(ASTANA)}, {list(ALMATY)}].every(p => window.calendarMap.getBounds().contains(p))"
     )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_map_says_that_its_events_did_not_come(page: Page, live_server):
+    """(audit, 2026-12-24) An empty map without a word: the reader took it for no events."""
+    page.route("**/calendar/map/events/?**", lambda route: route.abort())
+    page.goto(f"{live_server.url}/en/calendar/map/")
+    failed = page.get_by_text("Could not load events. Try again.")
+    expect(failed).to_be_visible()
+    page.unroute("**/calendar/map/events/?**")
+    page.locator('[data-period-step="1"]').click()
+    expect(failed).to_be_hidden()

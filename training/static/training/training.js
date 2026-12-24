@@ -55,6 +55,8 @@
   }
   function failed(error) {
     var box = el('div', { class: 'alert alert-danger', role: 'alert', text: say('failed', { why: error.message }) });
+    var waiting = main.querySelector('.training-loading');
+    if (waiting) waiting.remove();
     main.insertBefore(box, main.firstChild);
     box.scrollIntoView({ block: 'nearest' });
   }

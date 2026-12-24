@@ -43,7 +43,7 @@ training/training.js from /api/v1/training/; the words it shows come translated 
   <div class="alert alert-warning" role="status">{% trans "The plan kept in the virtual ride's settings could not be read: no workout was made from it." %}</div>
   {% endif %}
 
-  <div id="training-main" aria-live="polite"><p class="text-body-secondary">{% trans "Loading..." %}</p></div>
+  <div id="training-main" aria-live="polite"><p class="text-body-secondary training-loading">{% trans "Loading..." %}</p></div>
   <noscript><p>{% trans "Training needs JavaScript in your browser." %}</p></noscript>
 </div>
 {{ words|json_script:"training-words" }}

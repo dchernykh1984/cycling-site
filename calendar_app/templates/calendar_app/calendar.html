@@ -67,7 +67,8 @@
 </div>
 
 
-<div id="calendar"></div>
+<div id="events-failed" class="alert alert-danger" role="alert" hidden>{% trans "Could not load events. Try again." %}</div>
+<div id="calendar"><p class="text-body-secondary">{% trans "Loading..." %}</p></div>
 
 {% if upcoming %}
 <section class="mt-4">
@@ -288,7 +289,16 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function tidyListSoon() { window.setTimeout(tidyList, 0); }
 
+  // An empty list says why: the events are on their way, there are none, or they did not come (said above it).
+  var NONE_FOUND = '{% trans "No events found for the selected period." %}', LOADING = '{% trans "Loading..." %}';
+  var failedBox = document.getElementById('events-failed');
+  function saysOfEmpty(words, failed) {
+    if (calendar) calendar.setOption('noEventsContent', words);
+    failedBox.hidden = !failed;
+  }
+
   // --- FullCalendar ---
+  document.getElementById('calendar').textContent = '';  // "Loading...", while this script was on its way
   var calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
     initialView: initialList ? 'listRange' : 'dayGridMonth',
     initialDate: selectedFrom || undefined,
@@ -307,7 +317,7 @@ document.addEventListener('DOMContentLoaded', function () {
     listDayFormat: function (arg) { return dayLabel(arg.date.year, arg.date.month, arg.date.day); },
     listDaySideFormat: false,
     allDayText: '',
-    noEventsContent: '{% trans "No events found for the selected period." %}',
+    noEventsContent: LOADING,
     height: 'auto',
     // A busy Saturday holds twenty events; a cell that grows to fit them all stretches the month
     // over several screens on a phone. Three, then "+17" -- a number with no word, since the
@@ -320,10 +330,11 @@ document.addEventListener('DOMContentLoaded', function () {
     events: function (fetchInfo, successCallback, failureCallback) {
       var params = new URLSearchParams({start: fetchInfo.startStr, end: fetchInfo.endStr});
       appendFilterParams(params, 'direction');
+      saysOfEmpty(LOADING, false);
       fetch(eventsUrl + '?' + params.toString())
         .then(function (r) { return r.json(); })
-        .then(successCallback)
-        .catch(failureCallback);
+        .then(function (events) { saysOfEmpty(NONE_FOUND, false); successCallback(events); })
+        .catch(function (error) { saysOfEmpty('', true); failureCallback(error); });
     },
     datesSet: function (info) {
       try { sessionStorage.setItem('cal_layout', info.view.type === 'dayGridMonth' ? 'grid' : 'list'); } catch (e) { /* storage blocked */ }
