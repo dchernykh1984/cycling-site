@@ -332,7 +332,7 @@ def _my_submissions(user) -> list:
     the day it was sent, as each list had it."""
     from calendar_app import schedule
     from calendar_app.models import Competition
-    from calendar_app.visibility import can_delete
+    from calendar_app.visibility import can_delete, can_open
     from knowledge.models import DraftSubmission
 
     # the type in the reader's language: the model names its choices in English words, untranslated (review, 2026-12-06)
@@ -349,6 +349,7 @@ def _my_submissions(user) -> list:
             settled=event.status == Competition.Status.APPROVED,
             # once it is over, only an admin deletes it (specs/716-invite-only-virtual-rides)
             deletable=can_delete(user, event),
+            opens=can_open(user, event),  # one an admin hid is off the site for its author too, unless an organizer
         )
         for event in schedule.attached(Competition.objects.filter(submitted_by=user, is_deleted=False))
     ]
@@ -510,9 +511,11 @@ class ProfileView(TemplateView):
             .order_by("-competition__date_start", "-registered_at")
         )
         for reg in rows:
-            reg.can_edit = manages(user, reg.competition) or can_self_edit(
-                user, reg.competition, reg, member_ids, added_ids
-            )
+            event = reg.competition
+            manager = manages(user, event)
+            reg.can_edit = manager or can_self_edit(user, event, reg, member_ids, added_ids)
+            # an invite-only event opens to whoever is entered in it (visibility.is_invited)
+            reg.opens = manager or (event.status == event.Status.APPROVED and not event.is_hidden)
         return rows
 
 
