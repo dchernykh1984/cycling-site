@@ -645,6 +645,8 @@ def test_what_is_pressed_under_the_checkpoints_stays_in_its_place_as_their_list_
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "medeu", at="km", km="5")
     page.evaluate("Records.me = Object.assign({}, Records.me, { organizes: true })")
+    # the page's fonts in first: one come late moved what was pressed (review)
+    page.evaluate("() => { document.body.offsetHeight; return document.fonts.ready.then(() => true); }")
     some, every = page.evaluate(
         "(r => [1, RACE_LAPS].map(laps => controlChoices(r, 0, 5000, laps).length))(ROUTES.find(r => r.id === 'medeu'))"
     )
