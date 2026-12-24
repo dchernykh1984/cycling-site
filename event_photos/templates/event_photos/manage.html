@@ -31,8 +31,10 @@
         <button name="action" value="refresh" class="btn btn-sm btn-primary">{% trans "Refresh participants' tagging" %}</button>
         {% if album.is_hidden %}<button name="action" value="show" class="btn btn-sm btn-outline-secondary">{% trans "Show" %}</button>
         {% else %}<button name="action" value="hide" class="btn btn-sm btn-outline-secondary">{% trans "Hide" %}</button>{% endif %}
+        {% with marks=album.stats.totals.confirmed|add:album.stats.totals.rejected %}
         <button name="action" value="delete" class="btn btn-sm btn-outline-danger"
-                onclick="return confirm('{% filter escapejs %}{% trans "Disconnect this album? Its photos leave the site, and the participants' marks on them are deleted for good." %}{% endfilter %}')">{% trans "Disconnect" %}</button>
+                onclick="return confirm('{% filter escapejs %}{% if marks %}{% blocktrans count marks=marks %}Disconnect this album? Its photos leave the site, and {{ marks }} participant's mark on them ("This is me" or "Not me") is deleted for good.{% plural %}Disconnect this album? Its photos leave the site, and {{ marks }} participants' marks on them ("This is me" or "Not me") are deleted for good.{% endblocktrans %}{% else %}{% trans "Disconnect this album? Its photos leave the site." %}{% endif %}{% endfilter %}')">{% trans "Disconnect" %}</button>
+        {% endwith %}
       </form>
     </div>
   </div>

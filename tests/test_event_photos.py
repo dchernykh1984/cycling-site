@@ -4,6 +4,7 @@ start list assigns, and the participants' own marks. No test reaches Dropbox: Fa
 import datetime
 import hashlib
 import json
+import re
 import tempfile
 import uuid
 from datetime import timedelta
@@ -977,6 +978,23 @@ class PageAndApiTests(EventPhotosTestCase):
                 self.assertContains(page, words, count=2)  # the message, and the album's own box
                 self.assertNotContains(page, f"{kind}: x")
         self.assertEqual(actions.import_error_words("photos[3].id: not a UUID"), "photos[3].id: not a UUID")
+
+    def test_disconnecting_an_album_names_how_many_marks_go_with_it(self):
+        self.client.force_login(self.organizer)
+        manage = in_language(self._url("manage"), "en")
+
+        def asked():
+            question = re.search(r"confirm\('(Disconnect.*?)'\)\">", self.client.get(manage).content.decode())[1]
+            return question.encode().decode("unicode_escape")
+
+        PhotoDecision.objects.all().delete()
+        self.assertEqual(asked(), "Disconnect this album? Its photos leave the site.")
+        one, other = self.album.photos.all()[:2]
+        PhotoDecision.objects.create(registration=self.reg, photo=one, state="me")
+        taken_back = PhotoDecision.objects.create(registration=self.reg, photo=other, state="")
+        self.assertIn('and 1 participant\'s mark on them ("This is me" or "Not me") is deleted for good', asked())
+        PhotoDecision.objects.filter(pk=taken_back.pk).update(state="not_me")
+        self.assertIn('and 2 participants\' marks on them ("This is me" or "Not me") are deleted for good', asked())
 
     def test_a_failed_first_import_is_reported_to_the_manager_only(self):
         self.organizer.api_token = uuid.uuid4()

@@ -8555,10 +8555,6 @@ msgstr "Dropbox жауап бермеді: бірнеше минуттан ке�
 msgid "photo-index.v1.json is too big for the site."
 msgstr "photo-index.v1.json сайт үшін тым үлкен."
 
-#: event_photos/templates/event_photos/manage.html
-msgid "Disconnect this album? Its photos leave the site, and the participants' marks on them are deleted for good."
-msgstr "Бұл альбомды ажырату керек пе? Оның фотолары сайттан кетеді, ал қатысушылардың олардағы белгілері біржола жойылады."
-
 #: registrations/registering.py
 msgid "last name"
 msgstr "тегі"
@@ -8838,3 +8834,14 @@ msgstr "Безендіруді тазалау"
 #: gallery/forms.py
 msgid "The event is no longer public: remove it or pick another one."
 msgstr "Іс-шара енді көпшілікке ашық емес: оны алып тастаңыз немесе басқасын таңдаңыз."
+
+#, python-format
+#: event_photos/templates/event_photos/manage.html
+msgid "Disconnect this album? Its photos leave the site, and %(marks)s participant's mark on them (\"This is me\" or \"Not me\") is deleted for good."
+msgid_plural "Disconnect this album? Its photos leave the site, and %(marks)s participants' marks on them (\"This is me\" or \"Not me\") are deleted for good."
+msgstr[0] "Бұл альбомды ажырату керек пе? Оның фотолары сайттан кетеді, ал қатысушылардың олардағы %(marks)s белгісі («Бұл мен» немесе «Мен емес») біржола жойылады."
+msgstr[1] "Бұл альбомды ажырату керек пе? Оның фотолары сайттан кетеді, ал қатысушылардың олардағы %(marks)s белгісі («Бұл мен» немесе «Мен емес») біржола жойылады."
+
+#: event_photos/templates/event_photos/manage.html
+msgid "Disconnect this album? Its photos leave the site."
+msgstr "Бұл альбомды ажырату керек пе? Оның фотолары сайттан кетеді."

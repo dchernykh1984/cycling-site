@@ -8575,10 +8575,6 @@ msgstr "Dropbox не ответил: попробуйте через неско�
 msgid "photo-index.v1.json is too big for the site."
 msgstr "photo-index.v1.json слишком большой для сайта."
 
-#: event_photos/templates/event_photos/manage.html
-msgid "Disconnect this album? Its photos leave the site, and the participants' marks on them are deleted for good."
-msgstr "Отвязать этот альбом? Его фото пропадут с сайта, а отметки участников на них удалятся навсегда."
-
 #: registrations/registering.py
 msgid "last name"
 msgstr "фамилия"
@@ -8858,3 +8854,15 @@ msgstr "Очистить оформление"
 #: gallery/forms.py
 msgid "The event is no longer public: remove it or pick another one."
 msgstr "Мероприятие больше не публично: уберите его или выберите другое."
+
+#, python-format
+#: event_photos/templates/event_photos/manage.html
+msgid "Disconnect this album? Its photos leave the site, and %(marks)s participant's mark on them (\"This is me\" or \"Not me\") is deleted for good."
+msgid_plural "Disconnect this album? Its photos leave the site, and %(marks)s participants' marks on them (\"This is me\" or \"Not me\") are deleted for good."
+msgstr[0] "Отвязать этот альбом? Его фото пропадут с сайта, а %(marks)s отметка участников на них («Это я» или «Не я») удалится навсегда."
+msgstr[1] "Отвязать этот альбом? Его фото пропадут с сайта, а %(marks)s отметки участников на них («Это я» или «Не я») удалятся навсегда."
+msgstr[2] "Отвязать этот альбом? Его фото пропадут с сайта, а %(marks)s отметок участников на них («Это я» или «Не я») удалятся навсегда."
+
+#: event_photos/templates/event_photos/manage.html
+msgid "Disconnect this album? Its photos leave the site."
+msgstr "Отвязать этот альбом? Его фото пропадут с сайта."
