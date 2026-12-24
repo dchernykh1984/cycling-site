@@ -25,6 +25,7 @@ from event_photos.models import IssuedBib
 from locations.models import timezone_of
 from ratings import form
 from ratings.models import Review, ReviewMark
+from ratings.results import CUP_GENERATOR
 from registrations.models import CompetitionRegistration
 
 #: A protocol row's mark for a rider who did not start
@@ -54,7 +55,9 @@ def started_bibs(competition) -> set[str]:
         return kept
     bibs: set[str] = set()
     for document in documents.values_list("document", flat=True):
-        _collect(document, bibs)
+        # a cup's standings list everybody of its stages, whoever missed them all too, and mark nobody
+        if (document.get("generator") or {}).get("name") != CUP_GENERATOR:
+            _collect(document, bibs)
     cache.set(key, bibs, STARTED_KEPT_SECONDS)
     return bibs
 

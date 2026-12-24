@@ -130,6 +130,20 @@ class ReviewTests(TestCase):
         _protocol(disputed, [_row("6")])
         self.assertEqual(rules.reviewable(self.rider), [self.event])
 
+    def test_a_cups_standings_do_not_tell_who_started(self):
+        """They list everybody of the stages without a mark, a rider who missed them all too."""
+        absent = make_user("absent")
+        self._enter(self.event, absent, "8")  # dns in the race itself
+        cup = _protocol(make_competition(title="x"), [_row("7"), _row("8")]).document
+        Protocol.objects.create(
+            competition=self.event,
+            section=2,
+            protocol_type="absolute",
+            document=cup | {"generator": {"name": "CupProtocolGenerator"}},
+        )
+        self.assertEqual(rules.reviewable(absent), [])
+        self.assertEqual(rules.reviewable(self.rider), [self.event])
+
     def test_the_member_who_entered_people_without_an_account_is_asked_once_however_many(self):
         """Such a person has no account to answer with: a child, or one who never signed up. The member who
         added and entered them answers instead, and weighs as one participant whatever their number."""
