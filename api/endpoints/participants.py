@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from http import HTTPStatus
 from typing import Any
@@ -15,6 +16,9 @@ router = Router(tags=["participants"])
 
 # The bib numbers a category without a range of its own covers in the timing tools.
 _ALL_BIBS = (1, 20000)
+
+# A letter as it was typed: a relay's members are stored escaped.
+_LETTER = re.compile(r"&(?:amp|lt|gt|quot);|.")
 
 
 # -- Schemas ---------------------------------------------------------------
@@ -106,7 +110,7 @@ def get_participants(request, competition_token: str, include_unpaid: bool = Fal
         # the site takes today (the maintainer, 2026-12-24). A relay's members, each his own part, are stored escaped,
         # an apostrophe as "&#x27;".
         parts = stored.replace("&#x27;", "'").split(RELAY_SEPARATOR)
-        return RELAY_SEPARATOR.join(one_line(part)[:LONGEST_FIELD] for part in parts)
+        return RELAY_SEPARATOR.join("".join(_LETTER.findall(one_line(part))[:LONGEST_FIELD]) for part in parts)
 
     def _participant(r) -> dict[str, Any]:
         return {
