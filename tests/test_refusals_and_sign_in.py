@@ -106,6 +106,18 @@ class ClosedEventTests(TestCase):
         self.assertNotEqual(self.client.delete(f"/api/v1/event-photos/albums/{album.pk}", **token).status_code, 204)
         self.assertTrue(ExternalAlbum.objects.filter(pk=album.pk).exists())
 
+    def test_an_author_reads_what_participants_think_of_their_event_though_it_is_closed_to_them(self):
+        # a participant's own event, hidden by an admin: the page let them in, the API said there was none (review)
+        for person in (self.author, self.stranger):
+            person.role, person.api_token = User.Role.PARTICIPANT, uuid.uuid4()
+            person.save(update_fields=["role", "api_token"])
+        for kind in ({"is_hidden": True}, {"invite_only": True}):
+            address = f"/api/v1/ratings/events/{self._event(**kind).pk}/summary"
+            for person, answer in ((self.author, 200), (self.stranger, 404)):
+                with self.subTest(kind=kind, person=person.username):
+                    token = {"HTTP_AUTHORIZATION": f"Bearer {person.api_token}"}
+                    self.assertEqual(self.client.get(address, **token).status_code, answer)
+
 
 class SignInLinksTests(TestCase):
     def test_signing_in_to_comment_brings_the_reader_back(self):
