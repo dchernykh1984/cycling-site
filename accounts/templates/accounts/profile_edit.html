@@ -12,13 +12,13 @@
             <div class="mb-3">
                 <label class="form-label" for="id_first_name">{% trans "First name" %}</label>
                 {{ form.first_name.errors }}
-                <input type="text" name="first_name" id="id_first_name" value="{{ form.first_name.value|default:'' }}"
+                <input type="text" name="first_name" id="id_first_name" autocomplete="given-name" value="{{ form.first_name.value|default:'' }}"
                        class="form-control{% if form.first_name.errors %} is-invalid{% endif %}">
             </div>
             <div class="mb-3">
                 <label class="form-label" for="id_last_name">{% trans "Last name" %}</label>
                 {{ form.last_name.errors }}
-                <input type="text" name="last_name" id="id_last_name" value="{{ form.last_name.value|default:'' }}"
+                <input type="text" name="last_name" id="id_last_name" autocomplete="family-name" value="{{ form.last_name.value|default:'' }}"
                        class="form-control{% if form.last_name.errors %} is-invalid{% endif %}">
             </div>
             <div class="mb-3">
@@ -52,7 +52,7 @@
             <div class="mb-3">
                 <label class="form-label" for="id_city">{% trans "City" %}</label>
                 {{ form.city.errors }}
-                <input type="text" name="city" id="id_city" value="{{ form.city.value|default:'' }}"
+                <input type="text" name="city" id="id_city" autocomplete="address-level2" value="{{ form.city.value|default:'' }}"
                        class="form-control{% if form.city.errors %} is-invalid{% endif %}">
                 <div class="form-text">{% trans "Prefilled when you register for an event." %}</div>
             </div>
