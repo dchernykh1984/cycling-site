@@ -8540,3 +8540,7 @@ msgstr "Dropbox не ответил: попробуйте через неско�
 #: event_photos/actions.py
 msgid "photo-index.v1.json is too big for the site."
 msgstr "photo-index.v1.json слишком большой для сайта."
+
+#: event_photos/templates/event_photos/manage.html
+msgid "Disconnect this album? Its photos leave the site, and the participants' marks on them are deleted for good."
+msgstr "Отвязать этот альбом? Его фото пропадут с сайта, а отметки участников на них удалятся навсегда."
