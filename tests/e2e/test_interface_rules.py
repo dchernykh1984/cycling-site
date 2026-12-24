@@ -360,6 +360,20 @@ def test_every_control_says_what_it_does(page: Page, live_server, viewport, tab)
     assert not _breaks(found), found
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", LANGUAGES)
+@pytest.mark.parametrize("tab", TABS)
+def test_every_filter_is_named_by_the_words_over_it(page: Page, live_server, lang, tab):
+    """(audit, 2026-12-24) To a screen reader the filters were eight menus called "All" and two dates with no name."""
+    _open(page, live_server, "desktop", lang, tab)
+    asked = page.locator("#filter-panel .form-label:visible")
+    assert asked.count() >= 5, asked.count()
+    for label in asked.all():
+        words = " ".join(label.inner_text().split())
+        box = label.locator("xpath=..").locator("button, input:not([type=hidden])").first
+        expect(box).to_have_accessible_name(re.compile("^" + re.escape(words), re.IGNORECASE))
+
+
 # The words a control shows, without what it hides from a screen reader (the digits of an icon), and
 # the name it gives a screen reader in their place.
 _SHOWN_AND_SAID = """
