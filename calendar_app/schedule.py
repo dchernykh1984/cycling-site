@@ -324,6 +324,26 @@ def _own_items(event: Competition) -> list:
     return list(CompetitionScheduleItem.objects.filter(competition=event).only("day"))
 
 
+def write_rows(event: Competition, rows: list[dict]) -> None:
+    """Make ``rows``, in the shape of ``repeat.own_rows``, the event's own ones, inside the caller's transaction. A
+    venue a row may no longer name is left out, the row kept."""
+    from calendar_app.forms import _row_venues
+    from calendar_app.models import CompetitionScheduleItem
+
+    named = {row["location"] for row in rows if row["location"]}
+    venues = set(_row_venues().filter(pk__in=named).values_list("pk", flat=True)) if named else set()
+    columns = ("day", "time", "text_ru", "text_kk", "text_en", "is_start", "lat", "lng")
+    event.schedule.all().delete()
+    CompetitionScheduleItem.objects.bulk_create(
+        CompetitionScheduleItem(
+            competition=event,
+            location_id=row["location"] if row["location"] in venues else None,
+            **{name: row[name] for name in columns},
+        )
+        for row in rows
+    )
+
+
 def follow_rides(event: Competition) -> bool:
     """The one writer of the days of an event held in virtual rides (issue #614): from the day of its rides' earliest
     start to the day of their latest, at its place, read afresh from the rides -- and as far as its own rows, which

@@ -351,6 +351,16 @@ class ScheduleTests(RepeatTestCase):
         self.assertEqual(self._rows(copy), self._rows(event))
         self.assertEqual(repeat.start_clock(copy), datetime.time(8, 0))
 
+    def test_a_row_keeps_its_place_on_the_copy(self):
+        """A row naming a venue failed the whole repeat, on the card and through the API (audit, 2026-12-25)."""
+        event = self._timed()
+        event.schedule.filter(text_ru="Meet").update(location=self.venue)
+        event.schedule.filter(text_ru="Start").update(lat="43.250000", lng="76.950000")
+        copy = repeat.copy(event, self.organizer)
+        places = [list(one.schedule.values_list("location", "lat", "lng")) for one in (event, copy)]
+        self.assertEqual(places[0], places[1])
+        self.assertEqual(places[1][0][0], self.venue.pk)
+
     def test_a_start_time_asked_for_moves_the_start_alone_and_gives_one_to_an_event_without(self):
         event = self._timed()
         copy = repeat.copy(event, self.organizer, start=datetime.time(9, 15))
