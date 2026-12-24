@@ -36,3 +36,14 @@ def test_the_arrows_stay_under_the_finger_when_a_period_takes_two_lines(page: Pa
         expect(label).not_to_have_text(said)
     assert len(heights) > 1, "no label of these weeks takes two lines any more"
     assert len(tops) == 1, tops
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_menu_marks_the_calendar_whichever_tab_was_open_last(page: Page, live_server, open_event):
+    """Its link leads to the list or the map once one was open, and no section was marked then."""
+    marked = page.locator(".navbar-nav .nav-link[aria-current='page']")
+    for tab in ("", "list/", "map/"):
+        page.goto(f"{live_server.url}/en/calendar/{tab}")
+        page.goto(f"{live_server.url}/en/calendar/{open_event.pk}/")
+        expect(marked).to_have_count(1)
+        expect(marked).to_have_text("Calendar")

@@ -78,7 +78,8 @@
     document.addEventListener('DOMContentLoaded', function () {
         var currentPath = window.location.pathname;
         document.querySelectorAll('.navbar-nav .nav-link').forEach(function (link) {
-            var href = link.getAttribute('href');
+            // The calendar's link leads to the tab last open, its filters with it: the section is the calendar whole.
+            var href = (link.getAttribute('href') || '').split('?')[0].replace(/(\/calendar\/)(list|map)\/$/, '$1');
             if (href && href !== '/' && href !== '#' && currentPath.startsWith(href)) {
                 link.classList.add('active');
                 link.setAttribute('aria-current', 'page');
