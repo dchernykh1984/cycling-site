@@ -81,3 +81,7 @@ class SmallThingsTests(TestCase):
         page = self._page("account_reset_password_from_key", *key.split("-", 1))
         self.assertEqual(len(page.select("main .btn-primary")), 1)
         self.assertEqual(len(page.select("main .btn-outline-secondary")), 1)
+
+    def test_a_password_changed_leads_to_signing_in(self):
+        page = self._page("account_reset_password_from_key_done")
+        self.assertTrue(page.select_one("main .btn-primary")["href"].endswith("/en/accounts/login/"))
