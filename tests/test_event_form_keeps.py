@@ -105,6 +105,25 @@ class RefusedEditTests(EventFormTestCase):
         self.assertEqual(response.context["initial_location_id"], self.here.pk)
 
 
+class CorrectedSubmissionTests(EventFormTestCase):
+    """An admin corrects a submission before approving the place proposed with it."""
+
+    def test_the_form_knows_the_events_own_place_and_what_it_stands_in(self):
+        country = Location.add_root(name_ru="Country")
+        region = country.add_child(name_ru="Region")
+        city = Location.objects.get(pk=region.add_child(name_ru="New city").pk)
+        LocationProposal.objects.create(location=city, submitted_by=self.rider)
+        venue = Location.propose_venue(city, "New park", submitted_by=self.rider)
+        elsewhere = Location.propose_venue(city, "Not theirs", submitted_by=self.rider)
+        event = self.event(self.rider, location=venue)
+        self.client.force_login(make_user("form_admin", User.Role.ADMIN))
+        address = reverse("competition_edit", args=[event.pk])
+        for answer in (self.client.get(address), self.client.post(address, {"title_ru": ""})):
+            offered = {row["pk"] for row in answer.context["locations_data"]}
+            self.assertLessEqual({country.pk, region.pk, city.pk, venue.pk}, offered)
+            self.assertNotIn(elsewhere.pk, offered)
+
+
 class CityWithoutCatchAllTests(EventFormTestCase):
     """A city added on the site has no catch-all venue until one is asked for: the page can name none, and an event put
     in that city was saved with no place at all."""
@@ -125,7 +144,7 @@ class CityWithoutCatchAllTests(EventFormTestCase):
     def test_the_catch_all_of_a_city_in_review_waits_with_it(self):
         LocationProposal.objects.create(location=self.city, submitted_by=self.organizer)
         self.send(reverse("calendar_submit"), new_venue_city=self.city.pk)
-        place = Location.objects.get(depth=4)
+        place = Competition.objects.get().location
         self.assertTrue(place.is_pending)
         self.assertEqual(place.proposal.submitted_by, self.organizer)
 

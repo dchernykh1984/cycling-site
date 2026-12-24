@@ -153,3 +153,19 @@ def test_a_wrong_point_of_a_proposal_set_aside_does_not_stop_the_save(page: Page
     _save(page)
     page.wait_for_url(re.compile(r"/ru/calendar/\d+/$"))
     assert Competition.objects.get(location__name="Velodrome")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_admins_correction_keeps_the_place_still_waiting_for_review(page: Page, live_server, organizer, admin_user):
+    # the form did not know the place of another's proposal, so a word put right in the title wiped it (audit)
+    _country, _region, city = _tree()
+    venue = Location.propose_venue(city, "New park", submitted_by=organizer)
+    event = Competition.objects.create(title_ru="Ride", date_start=UPCOMING, submitted_by=organizer, location=venue)
+    inject_session(page, live_server, admin_user)
+    page.goto(f"{live_server.url}/ru/calendar/{event.pk}/edit/")
+    expect(page.locator("#loc-venue .loc-pick-text")).to_have_text("New park")
+    page.fill("#id_title_ru", "Ride to the park")
+    _save(page)
+    page.wait_for_url(re.compile(rf"/ru/calendar/{event.pk}/$"))
+    event.refresh_from_db()
+    assert (event.title_ru, event.location) == ("Ride to the park", venue)
