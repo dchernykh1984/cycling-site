@@ -216,10 +216,10 @@ with them -- from Claude Code or Codex -- is in [`specs/README.md`](specs/README
 ## REST API
 
 The site exposes a REST API at `/api/v1/`. It supports admin CRUD for
-competitions and news articles, read-only knowledge articles, CRUD for locations,
+competitions, news articles and knowledge articles, CRUD for locations,
 plus endpoints for participant list retrieval and protocol file uploads used by
-the offline referee tools. Community submission of news/knowledge happens through
-the on-site web forms, not the API.
+the offline referee tools. Members submit news and knowledge articles for
+moderation through the on-site web forms or the API's drafts.
 
 All write operations require a Bearer token: `Authorization: Bearer <token>`.
 Participants and higher can generate their personal API token on the profile page.
@@ -272,7 +272,7 @@ Notes:
 - Register for approved competitions, including entering a team in the entry.
 - Comment on competitions and news.
 - Submit news and knowledge-base articles for moderation through the on-site web
-  forms (the draft submission/edit API has been removed).
+  forms or the API's drafts.
 - See their registrations and submissions in their profile, and manage their own
   submitted competitions via the API (without changing `is_hidden`).
 
@@ -318,9 +318,8 @@ Notes:
   location nodes.
 - Create, edit, hide and soft-delete news articles, and delete comments on news.
 - Add knowledge-base articles directly, approve/reject submissions, hide/delete
-  articles. Via the API: full CRUD for news articles; knowledge articles are
-  read-only (authored and moderated on-site).
-- In Wagtail/Django admin: manage users up to the `admin` role (cannot assign or
+  articles. Via the API: full CRUD for news and knowledge articles.
+- In Wagtail admin: manage users up to the `admin` role (cannot assign or
   demote `owner`) in the site's own list, Snippets > Users -- Wagtail's own Users
   section is the owner's -- and manage the Teams snippet.
 
@@ -336,7 +335,7 @@ Notes:
 
 ### Manually confirming a user's email
 
-If the confirmation email was not received, an admin can manually mark the
+If the confirmation email was not received, an owner can manually mark the
 address as verified in two steps:
 
 1. **Django admin** - `/django-admin/account/emailaddress/` - find the record

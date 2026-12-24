@@ -330,7 +330,7 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
    the button or through the API, is never taken back, and brings the member back to the form, open.
    A role that may add nobody (a guest) cannot give it. The link and the list need no word.
 3. **Given** the word, **Then** the card counts the people added -- against the limit, where the role
-   has one: an admin or an owner adds any number, an organizer 1000, a participant 10
+   has one: an admin or an owner adds any number, an organizer 1000, a participant 100
    (`roles.virtual_members_limit`) -- lists them with "Edit" and "Delete", and has a form to add one
    more, folded under its button "Add a person" and open again when sent back with a mistake: last
    name, first name, gender, date of birth, team, city, Strava link, sports achievements; a person

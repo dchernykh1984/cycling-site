@@ -89,7 +89,8 @@ and protocols with the event's upload token. The API has no language prefix.
 3. **Given** locations, **Then** the tree can be read; an organizer may get or create a city's
    catch-all venue, and a region's -- the one of its hidden catch-all city, a 404 where the region
    has none; a venue is created approved by an organizer and proposed by a participant;
-   regions and cities are always proposed (organizer and up), countries created by admins only;
+   regions and cities are proposed by an organizer and approved at once from an admin, countries
+   created by admins only;
    updating and deleting is admin and up.
 4. **Given** news, **Then** admins create, update and soft-delete articles, and set or remove an article's
    cover (`POST` and `DELETE /news/{id}/hero-image`, the picture as multipart `image`, with the site form's
