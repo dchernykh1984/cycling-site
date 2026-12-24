@@ -108,6 +108,7 @@ in -- left out where a person's set may sit hidden and unticked, which would sto
   <label class="form-label" for="{{ p }}additional_info">{{ form.additional_info.label }}{% if form.additional_info.field.required %} *{% endif %}</label>
   {% if competition.additional_info_is_birth_date %}
   {% if required and form.additional_info.field.required %}{% typed_date form.additional_info p|add:"additional_info" required=True %}{% else %}{% typed_date form.additional_info p|add:"additional_info" %}{% endif %}
+  {% if competition.additional_info_visible_publicly %}<div class="form-text">{% trans "Everyone will see this in the participant list." %}</div>{% endif %}
   {% else %}
   <input type="{% if competition.additional_info_is_strava %}url{% else %}text{% endif %}" name="{{ form.additional_info.html_name }}" id="{{ p }}additional_info"
          value="{{ form.additional_info.value|default:'' }}" class="form-control" maxlength="100"

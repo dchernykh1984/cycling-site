@@ -121,7 +121,8 @@ list groups riders by category with start numbers; the timing apps fetch the sam
 1. **Given** anyone (a visitor included), **Then** the public list leaves out rejected entries, and
    -- where the event requires approval or payment -- unapproved or unpaid ones unless the organizer
    chose to show them; approval and payment status columns, and the additional-info column, appear
-   to the public only when the organizer turned them on.
+   to the public only when the organizer turned them on. Where that column collects the date of birth, the entry
+   form says under the field that everyone will see it in the list.
 2. **Given** a screen narrower than 1200px, **Then** the list stacks into cards with a sticky
    category band under the navbar; from 1200px it is a table whose headings are never split inside
    a word, at 12px, the free-text column headed "Info" unless the organizer named the field.

@@ -8547,3 +8547,7 @@ msgstr "Барлығына"
 #: tracking/access.py
 msgid "The organizer may change this."
 msgstr "Ұйымдастырушы мұны өзгерте алады."
+
+#: registrations/templates/registrations/_person_fields.html
+msgid "Everyone will see this in the participant list."
+msgstr "Мұны қатысушылар тізімінде барлығы көреді."

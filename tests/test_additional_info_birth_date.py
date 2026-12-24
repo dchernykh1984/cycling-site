@@ -10,6 +10,7 @@ from django.utils import translation
 
 from accounts import virtual_members
 from accounts.models import User, VirtualMember
+from calendar_app.models import Competition
 from cycling_site.typed_date import FORMAT_ERROR
 from registrations.forms import EditRegistrationForm, RegistrationForm
 from registrations.models import CompetitionRegistration
@@ -57,6 +58,14 @@ class BirthDateModeTests(TestCase):
         self.assertIn(f'value="{BORN:%d.%m.%Y}"', field)
         self.assertIn("readonly", field)
         self.assertNotIn("typed-date-pick", page)
+
+    def test_the_form_says_that_everyone_will_see_the_date_where_the_list_shows_it(self):
+        # the "Birth" column gives everyone the year alone, this one the whole date, a child's too (audit, 2026-12-24)
+        comp = self._event()
+        words = "Everyone will see this in the participant list."
+        self.assertContains(self.client.get(self._url(comp)), words)
+        Competition.objects.filter(pk=comp.pk).update(show_additional_info_in_list=False)
+        self.assertNotContains(self.client.get(self._url(comp)), words)
 
     def test_the_participant_list_heads_its_column_with_the_date_of_birth_and_shows_it_as_dates_are(self):
         comp = self._event()
