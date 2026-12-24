@@ -83,12 +83,12 @@ def my_declared_bibs(user, competition):
     return actions.declared_in_force(named.select_related("user", "virtual_member"))
 
 
-def _declare_form(user, competition, declared_cards) -> DeclaredBibForm | None:
-    """The member's own bib, filled in: offered while they may name one, and while one they named is shown."""
-    own = next((card["declared"] for card in declared_cards if card["declared"].user_id == user.pk), None)
+def _declare_form(user, competition, own) -> DeclaredBibForm | None:
+    """The member's own bib, filled in from its card: offered while they may name one, and while one they named is
+    shown."""
     if own is None and (not user.is_authenticated or declared_bib_refusal(user, competition)):
         return None
-    return DeclaredBibForm(initial={"bib": own.bib} if own else None)
+    return DeclaredBibForm(initial={"bib": own["declared"].bib} if own else None)
 
 
 def _added_people(user, competition) -> list:
@@ -170,6 +170,7 @@ def event_photos(request, pk):
             found, reverse("event_photos:bib_archive", args=[competition.pk]) + "?" + urlencode({"bib": bib})
         )
     declared_cards = [actions.declared_summary(d) for d in my_declared_bibs(request.user, competition)]
+    own = next((card for card in declared_cards if card["declared"].user_id == request.user.pk), None)
     managing = can_manage_albums(request.user, competition)
     return render(
         request,
@@ -186,7 +187,8 @@ def event_photos(request, pk):
             ),
             "declared_cards": actions.with_photos(declared_cards),
             # all of them: the field keeps the member's bib, and "Remove", while no photo carries it yet
-            "declare_form": _declare_form(request.user, competition, declared_cards),
+            "declare_form": _declare_form(request.user, competition, own),
+            "own_bib_without_photos": own["declared"].bib if own and not own["count"] else "",
             "added_people": _added_people(request.user, competition),
             # the same field as the member's own bib's, under ids of its own beside it
             "added_bib_form": DeclaredBibForm(auto_id="added-%s"),

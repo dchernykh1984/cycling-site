@@ -1546,6 +1546,13 @@ class DeclaredBibTests(EventPhotosTestCase):
         self.client.post(self._url("declare"), {"action": "remove"})
         self.assertFalse(DeclaredBib.objects.exists())
 
+    def test_a_named_bib_in_no_photo_is_said_to_have_none_yet(self):
+        said = "No photos with bib %s yet."
+        self._declare("404")  # it has no card (Story 3.8), and nothing said that it was kept
+        self.assertContains(self.client.get(in_language(self._url("event"), "en")), said % "404")
+        self._declare("7")
+        self.assertNotContains(self.client.get(in_language(self._url("event"), "en")), said % "7")
+
     def test_a_named_bib_is_read_as_an_index_reads_a_bib(self):
         for bib in ("7\x07", "x" * 33, "   "):
             with self.subTest(bib=bib):

@@ -91,7 +91,7 @@ start list's bib: marks still do.
    start lists bound to the member's own registration there -- whether they have no registration or one
    still without a bib -- **Then** the event's photo overview offers "My bib at this event": one bib per
    member and event, which they change or take back whenever they like. Only the member names it, not
-   their manager.
+   their manager. A bib no photo carries yet has no card (3.8); a line under the field says so.
 2. **Then** its card is in "Photos with me" and in the profile's "My race photos", for the member and
    whoever manages their photos, as a registration holding that bib would have it: the bib's accepted
    matches (confirmed) and candidates (to check), the counts, a cover and "Download all".
