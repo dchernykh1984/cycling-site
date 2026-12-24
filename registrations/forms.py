@@ -72,8 +72,8 @@ class CategoryChoiceField(forms.ModelChoiceField):
 
 
 class RegistrationForm(forms.Form):
-    first_name = forms.CharField(max_length=LONGEST_FIELD, label=_("First name"))
     last_name = forms.CharField(max_length=LONGEST_FIELD, label=_("Last name"))
+    first_name = forms.CharField(max_length=LONGEST_FIELD, label=_("First name"))
     gender = forms.ChoiceField(choices=GENDER_CHOICES, widget=forms.RadioSelect, label=_("Gender"))
     # typed as DD.MM.YYYY, the calendar on a button beside it (cycling_site/typed_date.py)
     birth_date = TypedDateField(label=_("Date of birth"), validators=[validate_birth_date])
@@ -191,15 +191,14 @@ class EditRegistrationForm(forms.ModelForm):
     class Meta:
         model = CompetitionRegistration
         fields: ClassVar[list[str]] = [
-            "first_name",
+            *RELAY_FIELDS,
             "last_name",
-            "participant_names",
-            "participant_birth_years",
-            "participant_cities",
-            "birth_date",
+            "first_name",
             "gender",
+            "birth_date",
             "category",
             "city",
+            "team_name",
             "additional_info",
             "is_approved",
             "is_paid",

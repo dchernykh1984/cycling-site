@@ -149,12 +149,12 @@ class ProfileEditForm(forms.ModelForm):
         model = User
         field_classes: ClassVar[dict] = {"birth_date": TypedDateField}
         fields: ClassVar[list[str]] = [
-            "first_name",
             "last_name",
+            "first_name",
             "gender",
             "birth_date",
-            "team",
             "city",
+            "team",
             "strava_link",
             "sports_achievements",
             # Saved calendar-filter preferences (issue #229). The cascade pickers in the template
@@ -244,8 +244,8 @@ class VirtualMemberForm(forms.ModelForm):
             "first_name",
             "gender",
             "birth_date",
-            "team",
             "city",
+            "team",
             "strava_link",
             "sports_achievements",
         )
