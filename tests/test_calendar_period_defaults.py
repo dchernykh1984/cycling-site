@@ -1,16 +1,42 @@
 """A floating month link remains a month after switching to the filtered list."""
 
 import datetime
+from unittest import mock
 
 from django.test import TestCase
 from django.utils import timezone
 
 from calendar_app.models import Competition, EventType
-from calendar_app.views import end_of_month
+from calendar_app.views import end_of_month, opening_last_day
+
+
+class OpeningDaysTests(TestCase):
+    """With less than a week of the month left a listing opens on the next month too: on 31 December it held three
+    events, with seventeen ahead in January (audit, 2026-12-24)."""
+
+    def _last_day(self, page, day, **query):
+        noon = timezone.make_aware(datetime.datetime.fromisoformat(f"{day}T12:00"))
+        with mock.patch("django.utils.timezone.now", return_value=noon):
+            context = self.client.get(f"/en/calendar/{page}/", query).context
+        self.assertEqual(context["date_from"].isoformat(), day)
+        return context["date_to"].isoformat()
+
+    def test_the_list_and_the_map_run_on_through_the_next_month_near_the_end_of_one(self):
+        event_type = EventType.objects.create(name_ru="Race")
+        for page in ("list", "map"):
+            for query in ({}, {"period": "month", "event_type": event_type.pk}):
+                with self.subTest(page=page, query=query):
+                    self.assertEqual(self._last_day(page, "2026-12-24", **query), "2026-12-31")
+                    self.assertEqual(self._last_day(page, "2026-12-25", **query), "2027-01-31")
+                    self.assertEqual(self._last_day(page, "2027-01-31", **query), "2027-02-28")
+
+    def test_days_the_reader_asks_for_stay(self):
+        for page in ("list", "map"):
+            self.assertEqual(self._last_day(page, "2026-12-30", date_to="2026-12-31"), "2026-12-31")
 
 
 class ExplicitMonthTests(TestCase):
-    def test_explicit_month_keeps_the_filtered_list_inside_this_month(self):
+    def test_explicit_month_keeps_the_filtered_list_inside_the_opening_days(self):
         event_type = EventType.objects.create(name_ru="Race")
         event = Competition.objects.create(
             title_ru="Later race",
@@ -19,7 +45,7 @@ class ExplicitMonthTests(TestCase):
         )
         event.event_types.add(event_type)
         response = self.client.get("/en/calendar/list/", {"event_type": event_type.pk, "period": "month"})
-        self.assertEqual(response.context["date_to"], end_of_month(timezone.localdate()))
+        self.assertEqual(response.context["date_to"], opening_last_day(timezone.localdate()))
         self.assertNotContains(response, "Later race")
         # A plain faceted landing page still keeps its documented open future window.
         response = self.client.get("/en/calendar/list/", {"event_type": event_type.pk})
@@ -91,4 +117,5 @@ class AllUpcomingTests(TestCase):
         response = self.client.get("/en/calendar/map/", {"period": "upcoming"})
         self.assertEqual(response.context["date_from"], timezone.localdate())
         self.assertIsNone(response.context["date_to"])
-        self.assertEqual(self.client.get("/en/calendar/map/").context["date_to"], end_of_month(timezone.localdate()))
+        plain = self.client.get("/en/calendar/map/").context["date_to"]
+        self.assertEqual(plain, opening_last_day(timezone.localdate()))

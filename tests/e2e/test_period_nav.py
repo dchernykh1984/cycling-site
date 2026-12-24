@@ -13,15 +13,17 @@ from django.utils import timezone
 from playwright.sync_api import Page, ViewportSize, expect
 
 from calendar_app.models import Competition
+from calendar_app.views import opening_last_day
 
 WEDNESDAY = datetime.datetime(2026, 10, 21, 12, 0)
 SUNDAY = datetime.datetime(2026, 10, 25, 12, 0)
 WIDE: ViewportSize = {"width": 1280, "height": 900}
+PHONE: ViewportSize = {"width": 390, "height": 844}
 
 
-def _calendar(page: Page, live_server, clock=WEDNESDAY, query=""):
+def _calendar(page: Page, live_server, clock=WEDNESDAY, query="", size=WIDE):
     page.clock.set_fixed_time(clock)
-    page.set_viewport_size(WIDE)
+    page.set_viewport_size(size)
     page.goto(f"{live_server.url}/en/calendar/{query}")
     expect(page.locator(".fc")).to_be_visible()
 
@@ -215,10 +217,47 @@ def test_month_from_another_period_opens_the_grid(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_the_list_opens_on_the_rest_of_this_month(page: Page, live_server):
     today = timezone.localdate()
+    last = opening_last_day(today)  # the next month's, with less than a week of this one left
     page.goto(f"{live_server.url}/en/calendar/list/?reset=1")
     expect(page.locator('#filter-form input[name="date_from"]')).to_have_value(f"{today:%Y-%m-%d}")
-    expect(page.locator('#filter-form input[name="date_to"]')).to_have_value(f"{_end_of_month(today):%Y-%m-%d}")
-    expect(page.locator('[data-period-kind="month"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator('#filter-form input[name="date_to"]')).to_have_value(f"{last:%Y-%m-%d}")
+    pressed = "true" if last.month == today.month else "false"
+    expect(page.locator('[data-period-kind="month"]')).to_have_attribute("aria-pressed", pressed)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_near_a_month_s_end_a_phone_s_calendar_opens_on_the_next_one_too(page: Page, live_server):
+    """On 31 December it held three events, with seventeen ahead in January (audit, 2026-12-24)."""
+    _calendar(page, live_server, clock=datetime.datetime(2026, 10, 24, 12, 0), size=PHONE)
+    expect(_label(page)).to_have_text("October 2026")
+    page.evaluate("sessionStorage.clear()")
+    _calendar(page, live_server, clock=SUNDAY, size=PHONE)
+    expect(_label(page)).to_have_text("25 October \u2013 30 November 2026")
+    # As no dates at all: the list and the map open on these days themselves, and Share pins none of them.
+    expect(page.locator("#view-link-list")).to_have_attribute("href", re.compile(r"\?period=month$"))
+    assert page.evaluate("[sessionStorage.getItem('cal_date_from'), window.shareUrl().split('?')[1]]") == [
+        None,
+        "period=month",
+    ]
+    # The month itself is still there to step to, and stays.
+    _step(page, 1)
+    expect(_label(page)).to_have_text("November 2026")
+    _step(page, -1)
+    expect(_label(page)).to_have_text("October 2026")
+    page.reload()
+    expect(_label(page)).to_have_text("October 2026")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_near_a_month_s_end_a_wide_screen_still_opens_the_grid(page: Page, live_server):
+    """The list and the map keep the days they opened on: they are nobody's choice, and the grid stays."""
+    _calendar(page, live_server, clock=SUNDAY)
+    page.evaluate(
+        "sessionStorage.setItem('cal_date_from', '2026-10-25'); sessionStorage.setItem('cal_date_to', '2026-11-30')"
+    )
+    _calendar(page, live_server, clock=SUNDAY)
+    expect(page.locator(".fc-dayGridMonth-view")).to_be_visible()
+    expect(_label(page)).to_have_text("October 2026")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -431,7 +470,7 @@ def test_list_filters_work_when_storage_is_blocked(page: Page, live_server, race
 def test_a_filtered_month_keeps_its_period_on_the_list(page: Page, live_server, organizer, race_event_type):
     today = timezone.localdate()
     near = _race(organizer, "This month only", today)
-    later = _race(organizer, "Another month", _end_of_month(today) + datetime.timedelta(days=1))
+    later = _race(organizer, "Another month", opening_last_day(today) + datetime.timedelta(days=1))
     near.event_types.add(race_event_type)
     later.event_types.add(race_event_type)
     _calendar(

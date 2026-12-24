@@ -169,11 +169,12 @@ def test_large_letters_push_nothing_past_the_screen(page: Page, live_server, kz_
 def test_switching_tabs_moves_none_of_the_controls(page: Page, live_server, viewport, lang):
     """Each control of the header is drawn by one partial in the same place on all three tabs.
 
-    A page's own controls in the period row's slot (#period-extra) are its own by design.
+    A page's own controls in the period row's slot (#period-extra) are its own by design. The tabs show one month:
+    in a month's last week the list opens on the next one too, the wide screen's grid does not, and their words differ.
     """
     boxes = {}
     for tab in TABS:
-        _open(page, live_server, viewport, lang, tab)
+        _open(page, live_server, viewport, lang, tab, "?date_from=2030-05-01&date_to=2030-05-31")
         boxes[tab] = {control["key"]: control["box"] for control in _controls(page) if not control["own_slot"]}
     found, details = [], []
     for key in sorted(set().union(*boxes.values())):

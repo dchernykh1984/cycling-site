@@ -163,6 +163,9 @@ document.addEventListener('DOMContentLoaded', function () {
   var explicitPeriod = incoming.has('date_from') || incoming.has('date_to') || incoming.has('period');
   var selectedFrom = validDay(explicitPeriod ? incoming.get('date_from') : stored('cal_date_from'));
   var selectedTo = validDay(explicitPeriod ? incoming.get('date_to') : stored('cal_date_to'));
+  // The days the list and the map open on by themselves, kept there as dates, are nobody's choice.
+  var opening = window.periodNav.opening();
+  if (!explicitPeriod && selectedFrom === opening[0] && selectedTo === opening[1]) selectedFrom = selectedTo = null;
   // All upcoming: from the day it is opened on, unless the link names a later first day; a last day
   // the link names still wins, as it does on the list and the map.
   if (incoming.get('period') === 'upcoming') selectedFrom = selectedFrom || window.periodNav.today();
@@ -245,9 +248,8 @@ document.addEventListener('DOMContentLoaded', function () {
   var gridAsked = window.location.hash === '#grid';
   if (gridAsked) history.replaceState(null, '', window.location.pathname + window.location.search);
   var initialList = !gridAsked && ((selectedFrom && selectedTo && initialKind !== 'month') || (initialKind === 'month' && phoneList) || openList);
-  var initialRange = window.periodNav.rangeOf('month', new Date());
   var listRange = initialList ? {
-    start: selectedFrom || initialRange[0], end: dayAfter(openList ? lastDay : selectedTo || initialRange[1]),
+    start: selectedFrom || opening[0], end: dayAfter(openList ? lastDay : selectedTo || opening[1]),
   } : null;
   function showRange(from, to) {
     openList = !to;
@@ -259,9 +261,10 @@ document.addEventListener('DOMContentLoaded', function () {
     else showRange(period.from, period.to);
   };
   // The period on screen travels to Share and to the List and Map links, so the other tabs open
-  // on the same days. The current month travels as no dates at all: it is every page's default,
-  // and written out it would pin today -- a link shared on the 20th still opening on the 20th days
-  // later, as a range rather than the month.
+  // on the same days. What the page opens on by itself -- the grid on this month, the list on the
+  // opening days -- travels as no dates at all: it is every page's default, and written out it
+  // would pin today -- a link shared on the 20th still opening on the 20th days later, as a range
+  // rather than the month.
   function storeDates(from, to) {
     selectedFrom = from || null;
     selectedTo = to || null;
@@ -371,9 +374,11 @@ document.addEventListener('DOMContentLoaded', function () {
         to = '';
       }
       window.periodNav.show(from, to);
-      var current = window.periodNav.rangeOf('month', new Date());
-      if (from === current[0] && to === current[1]) storeDates(null);
+      var own = info.view.type === 'dayGridMonth' ? window.periodNav.rangeOf('month', new Date()) : window.periodNav.opening();
+      if (from === own[0] && to === own[1]) storeDates(null);
       else storeDates(from, to);
+      // Days inside those that did not come are not asked for anew by themselves
+      if (!failedBox.hidden) calendar.refetchEvents();
       tidyListSoon();
     },
     eventsSet: tidyListSoon,
