@@ -170,6 +170,9 @@ def event_photos(request, pk):
             found, reverse("event_photos:bib_archive", args=[competition.pk]) + "?" + urlencode({"bib": bib})
         )
     declared_cards = [actions.declared_summary(d) for d in my_declared_bibs(request.user, competition)]
+    managing = can_manage_albums(request.user, competition)
+    for album_obj in albums:
+        album_obj.shown_count = actions.album_photos(album_obj, include_hidden=managing).count()
     return render(
         request,
         "event_photos/event_photos.html",
