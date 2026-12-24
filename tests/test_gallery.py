@@ -69,6 +69,16 @@ class GalleryTestCase(TestCase):
 
 
 class ImageProcessingTests(GalleryTestCase):
+    def test_a_camera_s_jpeg_with_its_preview_after_the_picture_is_taken(self):
+        """(audit, 2026-12-24) Pillow names it MPO, and it was "not an image we can read"."""
+        shot, preview = Image.new("RGB", (1600, 1067), "orange"), Image.new("RGB", (160, 106), "orange")
+        file = io.BytesIO()
+        shot.save(file, "MPO", save_all=True, append_images=[preview])
+        self.assertEqual(Image.open(file).format, "MPO")
+        original, _thumb, size = process(SimpleUploadedFile("DSC0001.JPG", file.getvalue()))
+        self.assertTrue(original.name.endswith(".jpg"))
+        self.assertEqual((original.read(), size), (file.getvalue(), (1600, 1067)))
+
     def test_the_photo_is_kept_byte_for_byte_and_gets_a_thumbnail(self):
         upload = _jpeg(size=(5000, 3000), exif=True)
         original, thumb, _size = process(upload)

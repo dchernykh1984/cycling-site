@@ -24,8 +24,9 @@ THUMB_SIDE = 1000
 MIN_SIDE = 300
 #: Decompression-bomb guard: a small file that unpacks into an enormous canvas.
 MAX_PIXELS = 120_000_000
-#: What a browser shows as it is, and the extension the stored original keeps.
-FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
+#: What a browser shows as it is, and the extension the stored original keeps. MPO: a camera's JPEG with a second
+#: picture, its preview, after the first.
+FORMATS = {"JPEG": "jpg", "MPO": "jpg", "PNG": "png", "WEBP": "webp"}
 
 
 class PhotoError(ValueError):
