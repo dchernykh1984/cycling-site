@@ -3052,6 +3052,20 @@ class CompetitionRichDescriptionTests(TestCase):
         self.assertEqual(resp.status_code, 200)  # re-rendered with errors, not redirected
         self.assertFalse(Competition.objects.filter(title_ru="Too Big").exists())
 
+    def test_a_language_left_empty_in_the_editor_falls_back_to_the_one_written(self):
+        comp = Competition.objects.create(
+            title_ru="Rus",
+            date_start=datetime.date.today() + datetime.timedelta(days=5),
+            status=Competition.Status.APPROVED,
+            description_ru="<p>Written</p>",
+            description_kk="<p><br></p>",
+            description_en="<p><br/></p>",
+        )
+        comp.refresh_from_db()
+        self.assertEqual((comp.description_kk, comp.description_en), ("", ""))
+        for language in ("kk", "en"):
+            self.assertContains(self.client.get(in_language(comp.get_absolute_url(), language)), "<p>Written</p>")
+
     def test_model_save_sanitizes_description(self):
         # Sanitization is centralized in Competition.save(), so every write path -- including
         # Django admin and the Wagtail snippet, which both persist via the model -- is covered.

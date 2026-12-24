@@ -12,9 +12,9 @@ from ninja.files import UploadedFile
 from accounts import roles
 from api.auth import ApiTokenAuth
 from api.schemas import LocalizedStr, LocalizedTitle, localize_field
-from cycling_site.richtext import MAX_RICH_TEXT_LENGTH
+from cycling_site.richtext import MAX_RICH_TEXT_LENGTH, blank_rich_text
 from home.forms import logo_from
-from home.models import HomeCard, Ordered, Partner, blank_rich_text
+from home.models import HomeCard, Ordered, Partner
 
 auth = ApiTokenAuth()
 router = Router(tags=["home"])

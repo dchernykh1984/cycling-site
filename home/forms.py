@@ -5,8 +5,8 @@ from django.utils.translation import gettext as _now
 from django.utils.translation import gettext_lazy as _
 
 from cycling_site.forms import LocalizedMaxLengthMixin
-from cycling_site.richtext import validate_rich_text_length
-from home.models import LANGUAGES, HomeCard, Partner, SiteContent, blank_rich_text
+from cycling_site.richtext import blank_rich_text, validate_rich_text_length
+from home.models import LANGUAGES, HomeCard, Partner, SiteContent
 
 
 class SiteContentForm(LocalizedMaxLengthMixin, forms.ModelForm):

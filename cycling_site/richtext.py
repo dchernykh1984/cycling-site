@@ -6,12 +6,23 @@ would bloat the DB rows, API payloads and requests; without one shared limit the
 is accepted on one path and rejected on another, and the cap can be bypassed via a laxer one.
 """
 
+from html import unescape
+
 from django import forms
+from django.utils.html import strip_tags
 from django.utils.translation import gettext_lazy as _
 
 # Max characters for a single rich-text value (~1 MB; allows formatted text + a couple of
 # modest inline images).
 MAX_RICH_TEXT_LENGTH = 1_000_000
+
+
+def blank_rich_text(html: str) -> bool:
+    """True for rich text with nothing to read or see in it, such as an editor left empty.
+
+    Entities are read first: a "&nbsp;" is as empty as the space it stands for.
+    """
+    return not unescape(strip_tags(html)).strip() and "<img" not in html
 
 
 def is_too_large(value: str | None) -> bool:
