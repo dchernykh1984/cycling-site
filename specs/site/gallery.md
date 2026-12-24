@@ -33,7 +33,8 @@ photos are kept exactly as they were taken, and only admins and the owner put th
 2. **Given** an organizer, a participant or a guest, **Then** they only look: the album form and
    every change answer 403 (or the sign-in page for a guest).
 3. **Given** an uploaded photo, **Then** it is kept byte for byte -- every pixel and its metadata --
-   once it has proved to be a JPEG, PNG or WebP a browser can show; only a 1000px thumbnail, upright
+   once it has proved to be a JPEG (a camera's with its preview inside too), PNG or WebP a browser can show;
+   only a 1000px thumbnail, upright
    and without metadata, is made for the cards.
 
 ### Story 2 -- A reader looks at the photos (P1)
