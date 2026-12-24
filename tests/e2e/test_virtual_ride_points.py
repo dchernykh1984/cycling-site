@@ -698,22 +698,26 @@ def test_a_race_gathered_or_cancelled_moves_nothing_the_reader_has_in_view(page:
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("size", _SCREENS, ids=["phone", "computer"])
-def test_a_race_s_link_opens_on_its_card_whatever_the_list_over_it(page: Page, live_server, size):
+@pytest.mark.parametrize("mine", [False, True], ids=["other", "own"])
+def test_a_race_s_link_opens_on_its_card_whatever_the_list_over_it(page: Page, live_server, size, mine):
     """(review) The page went to the race its link names, then put that race's one checkpoint in place of Medeu's points
-    over it: the card was gone from the screen."""
+    over it: the card was gone from the screen. A host's own, taller than a phone's screen, shows its head."""
     page.set_viewport_size({"width": size[0], "height": size[1]})
     _trainer_in_its_menu(page, live_server, lang="ru", query="&group=9")
     page.add_style_tag(content="* { overflow-anchor: none !important; }")
     page.click("#modeSeg [data-mode='race']")
     _choose(page, "medeu")
     rows, card, view = page.evaluate(
-        "() => {"
+        "mine => {"
         + _RACE
         + """
-            MP.groups = [race]; renderMP();
+            MP.groups = [Object.assign(race, { is_member: mine, is_host: mine })]; renderMP();
             const box = el => (r => [Math.round(r.top), Math.round(r.bottom)])(el.getBoundingClientRect());
             return [rows(), box(document.querySelector('#mpGroups .linked')), box(document.querySelector('.setup'))];
-        }"""
+        }""",
+        mine,
     )
     assert rows == 1
-    assert view[0] <= card[0] and card[1] <= view[1], (card, view)
+    tall = card[1] - card[0] > view[1] - view[0]
+    assert tall == (mine and size == _SCREENS[0])
+    assert abs(card[0] - view[0]) <= 1 if tall else view[0] <= card[0] and card[1] <= view[1], (card, view)
