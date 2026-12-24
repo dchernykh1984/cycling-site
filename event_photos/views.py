@@ -171,14 +171,12 @@ def event_photos(request, pk):
         )
     declared_cards = [actions.declared_summary(d) for d in my_declared_bibs(request.user, competition)]
     managing = can_manage_albums(request.user, competition)
-    for album_obj in albums:
-        album_obj.shown_count = actions.album_photos(album_obj, include_hidden=managing).count()
     return render(
         request,
         "event_photos/event_photos.html",
         {
             "competition": competition,
-            "albums": albums,
+            "albums": actions.with_shown_counts(albums, include_hidden=managing),
             "bib": bib,
             "archive": archive,
             "photo_page_title": (_("Photos with bib %(bib)s") % {"bib": bib}) if bib else "",

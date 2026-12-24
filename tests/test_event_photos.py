@@ -12,7 +12,9 @@ from typing import ClassVar
 from unittest import mock
 
 from django.conf import settings
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from calendar_app.models import Competition
@@ -941,6 +943,24 @@ class PageAndApiTests(EventPhotosTestCase):
                 HTTP_AUTHORIZATION=f"Bearer {user.api_token}",
             )
             self.assertEqual([album["photo_count"] for album in answer.json()], [shown])
+
+    def test_the_photos_of_every_album_are_counted_in_one_query(self):
+        self.client.force_login(self.athlete)
+        self.athlete.api_token = uuid.uuid4()
+        self.athlete.save(update_fields=["api_token"])
+        listed = f"/api/v1/event-photos/competitions/{self.race.pk}/albums"
+        self.client.get(self._url("event"))  # warm the per-process caches
+        asked = []
+        for _more in range(2):
+            counts = []
+            for url, signed in ((self._url("event"), {}), (listed, self.athlete.api_token)):
+                with CaptureQueriesContext(connection) as queries:
+                    self.client.get(url, **({"HTTP_AUTHORIZATION": f"Bearer {signed}"} if signed else {}))
+                counts.append(len(queries))
+            asked.append(counts)
+            for n in range(4):
+                ExternalAlbum.objects.create(competition=self.race, title=f"Album {n}", imported_at=timezone.now())
+        self.assertEqual(asked[0], asked[1])
 
     def test_a_failed_import_says_what_happened_and_what_to_do_in_the_pages_language(self):
         from django.utils.translation import override

@@ -249,6 +249,12 @@ def album_photos(album, *, include_hidden: bool = False) -> QuerySet:
     return visible_photos(ExternalAlbum.objects.filter(pk=album.pk))
 
 
+def with_shown_counts(albums, *, include_hidden: bool = False) -> QuerySet:
+    """The albums with ``shown_count``, how many photos ``album_photos`` gives of each, asked in their one query."""
+    shown = Q(photos__in_index=True) if include_hidden else Q(photos__in_index=True, photos__is_hidden=False)
+    return albums.annotate(shown_count=Count("photos", filter=shown))
+
+
 def registration_bibs(registration) -> list[str]:
     """The bibs a registration holds; none while they are in conflict."""
     return list(

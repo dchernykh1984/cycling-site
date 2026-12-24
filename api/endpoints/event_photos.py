@@ -64,10 +64,8 @@ class AlbumOut(Schema):
     last_error: str | None = None
 
     @staticmethod
-    def resolve_photo_count(obj, context) -> int:
-        """The photos the album shows its reader, as the event's page counts them."""
-        managing = can_manage_albums(context["request"].auth, obj.competition)
-        return actions.album_photos(obj, include_hidden=managing).count()
+    def resolve_photo_count(obj) -> int:
+        return obj.shown_count  # those the album shows its reader, as on the event's page (actions.with_shown_counts)
 
     @staticmethod
     def resolve_import_state(obj, context) -> str | None:
@@ -250,7 +248,9 @@ def photo_open(request, photo_id: int):
 
 @router.get("/competitions/{competition_id}/albums", response=list[AlbumOut], auth=optional_auth)
 def list_albums(request, competition_id: int):
-    return list(visible_albums(request.auth, _competition(request.auth, competition_id)).select_related("competition"))
+    competition = _competition(request.auth, competition_id)
+    albums = visible_albums(request.auth, competition).select_related("competition")
+    return list(actions.with_shown_counts(albums, include_hidden=can_manage_albums(request.auth, competition)))
 
 
 @router.get("/competitions/{competition_id}/photos", response=PhotoPageOut, auth=optional_auth)
@@ -459,6 +459,12 @@ def _managed_album(user, album_id) -> ExternalAlbum:
     return album
 
 
+def _as_kept(album) -> ExternalAlbum:
+    """The album as it stands after a change, for its manager's answer."""
+    kept = ExternalAlbum.objects.filter(pk=album.pk).select_related("competition")
+    return actions.with_shown_counts(kept, include_hidden=True).get()
+
+
 @router.post("/competitions/{competition_id}/albums", response={HTTPStatus.CREATED: AlbumOut}, auth=auth)
 def add_album(request, competition_id: int, payload: AlbumIn):
     competition = get_object_or_404(Competition, pk=competition_id, is_deleted=False)
@@ -482,8 +488,7 @@ def add_album(request, competition_id: int, payload: AlbumIn):
         actions.import_album(album, request.auth)
     except actions.ImportFailedError:
         pass  # the album is kept with last_error, as on the page; refresh once the index is there
-    album.refresh_from_db()
-    return Status(HTTPStatus.CREATED, album)
+    return Status(HTTPStatus.CREATED, _as_kept(album))
 
 
 @router.post("/albums/{album_id}/refresh", response=AlbumOut, auth=auth)
@@ -493,8 +498,7 @@ def refresh(request, album_id: int):
         actions.import_album(album, request.auth)
     except actions.ImportFailedError as exc:
         raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, str(exc)) from None
-    album.refresh_from_db()
-    return album
+    return _as_kept(album)
 
 
 @router.patch("/albums/{album_id}", response=AlbumOut, auth=auth)
@@ -502,7 +506,7 @@ def change_album(request, album_id: int, payload: AlbumPatchIn):
     album = _managed_album(request.auth, album_id)
     album.is_hidden = payload.is_hidden
     album.save(update_fields=["is_hidden"])
-    return album
+    return _as_kept(album)
 
 
 @router.delete("/albums/{album_id}", response={HTTPStatus.NO_CONTENT: None}, auth=auth)
