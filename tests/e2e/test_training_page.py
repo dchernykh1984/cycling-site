@@ -298,3 +298,12 @@ def test_with_nothing_logged_the_ride_s_kept_weight_is_logged_with_one_press(pag
     page.get_by_role("button", name="Yes, log it").click()
     expect(page.get_by_role("button", name="Yes, log it")).to_have_count(0)  # drawn again, logged
     assert float(WeightEntry.objects.get(user=member).kg) == 68.5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_chart_s_words_are_in_the_skin_s_own_colour(page: Page, live_server, member):
+    _open(page, live_server, member, "progress/")  # Chart.js's own grey is 3 to 1 on a dark skin (audit, 2026-12-24)
+    drawn, skin = page.evaluate(
+        "() => [Chart.defaults.color, getComputedStyle(document.body).getPropertyValue('--bs-body-color').trim()]"
+    )
+    assert drawn == skin
