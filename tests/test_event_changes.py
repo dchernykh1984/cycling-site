@@ -240,6 +240,13 @@ def test_a_change_sent_anew_while_a_moderator_read_the_last_is_not_reviewed_unre
     assert changes.waiting().get().values == {"title_ru": "Unread"}
 
 
+def test_a_refused_save_still_says_that_a_moderator_checks_the_change(client, author, event):
+    client.force_login(author)
+    page = client.post(reverse("competition_edit", args=[event.pk]), _fields(event, date_end="2030-05-01"))
+    assert page.status_code == HTTPStatus.OK
+    assert 'id="changes-reviewed"' in page.content.decode()
+
+
 def test_a_patch_waits_as_the_form_s_edit_does_and_goes_on_from_the_change_that_waits(client, author, moderator, event):
     def patch(user, body):
         return client.patch(
