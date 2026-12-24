@@ -25,6 +25,9 @@
       <button type="submit" name="action" value="remove" formnovalidate class="btn btn-outline-primary">{% trans "Remove" %}</button>
       {% endif %}
     </div>
+    {% if own_bib_without_photos %}
+    <p class="form-text mb-0">{% blocktrans with bib=own_bib_without_photos %}No photos with bib {{ bib }} yet.{% endblocktrans %}</p>
+    {% endif %}
   </form>
   {% endif %}
   {% endif %}
