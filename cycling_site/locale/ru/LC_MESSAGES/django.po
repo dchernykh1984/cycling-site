@@ -8878,3 +8878,23 @@ msgstr "Место задано: линию проходят в сторону �
 #: tracking/files.py
 msgid "none of its points falls on the event's days"
 msgstr "ни одна точка не попадает в дни мероприятия"
+
+#: registrations/templates/registrations/_entry_terms.html
+msgid "Timed by your phone's track: you need an Android phone with the tracker app."
+msgstr "Время засекают по треку телефона: нужен телефон на Android с приложением-трекером."
+
+#: registrations/views.py
+msgid "Your time is taken by your phone's track: put the tracker app on an Android phone and sign in to it once, this event appears there by itself."
+msgstr "Время засекут по треку телефона: поставьте приложение-трекер на телефон с Android и войдите в нём один раз, это мероприятие появится там само."
+
+#: registrations/views.py
+msgid "About the tracker app"
+msgstr "О приложении-трекере"
+
+#: tracking/templates/tracking/_ride_button.html
+msgid "Sign in to the app once, and this event appears there by itself."
+msgstr "Войдите в приложении один раз, и это мероприятие появится там само."
+
+#: tracking/templates/tracking/_ride_button.html
+msgid "No Android phone? Borrow one: the button below gives a code for it. Or give the organizers the track file of a watch or a bike computer after the race."
+msgstr "Нет телефона на Android? Возьмите у друга: кнопка ниже покажет код для него. Или после гонки отдайте организаторам файл трека с часов или велокомпьютера."

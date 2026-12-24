@@ -12,8 +12,9 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import escape
+from django.utils.html import escape, format_html
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext
 from django.views import View
@@ -25,6 +26,7 @@ from calendar_app.models import Competition
 from calendar_app.visibility import can_see, manages, public_events_q, refusal
 from cycling_site import jsonld
 from cycling_site.sanitize import without_control_characters
+from tracking.models import EventTracking
 
 from . import registering
 from .forms import EditRegistrationForm, RegistrationForm, RejectRegistrationForm, refuse_long
@@ -66,6 +68,23 @@ def can_self_edit(user, competition, reg, member_ids=None, added_ids=None) -> bo
     if reg.user_id == user.id:
         return True
     return reg.user_id in member_ids if member_ids is not None else managing.acts_for(user, reg.user_id)
+
+
+def _say_entered(request, competition) -> None:
+    """The entry is sent, and of an event timed by tracks what its riders do next."""
+    said = gettext("Registration submitted")
+    if EventTracking.objects.filter(competition=competition, enabled=True).exists():
+        said = format_html(
+            '{}. {} <a href="{}#tracker" class="alert-link">{}</a>',
+            said,
+            gettext(
+                "Your time is taken by your phone's track: put the tracker app on an Android phone and sign in to it "
+                "once, this event appears there by itself."
+            ),
+            reverse("competition_detail", args=[competition.pk]),
+            gettext("About the tracker app"),
+        )
+    messages.success(request, said)
 
 
 class RegisterForCompetitionView(ParticipantRequiredMixin, View):
@@ -121,7 +140,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
         if not request.POST.getlist("person"):
             return self._many(request, competition, rows, nobody=True)
         if registering.enter_rows(competition, rows, request.user, request.POST):
-            messages.success(request, gettext("Registration submitted"))
+            _say_entered(request, competition)
             return redirect("registrations:participant_list", pk=competition.pk)
         return self._many(request, competition, rows)
 
@@ -256,7 +275,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
             and not form.errors
             and registering.register_one(competition, form, user, registered_by=user, relay=relay)
         ):
-            messages.success(request, gettext("Registration submitted"))
+            _say_entered(request, competition)
             return redirect("registrations:participant_list", pk=competition.pk)
         return self._page(request, competition, form, relay_members_post)
 
@@ -660,7 +679,7 @@ class ManualAddRegistrationView(LoginRequiredMixin, View):
                     is_paid=not competition.require_payment,
                 )
                 registering.lock_registration_mode(competition)
-            messages.success(request, gettext("Registration submitted"))
+            _say_entered(request, competition)
             return redirect("registrations:participant_list", pk=pk)
 
         return render(request, self.template_name, ctx)

@@ -15,7 +15,9 @@ from django.utils.translation import override
 
 from accounts.models import User
 from api.tests import _competition, _registration, _user
+from calendar_app.models import Competition
 from registrations.models import RegistrationCategory
+from tests.language_urls import in_language
 from tracking.models import EventTracking, TrackerAccount, TrackerCode, TrackerKey
 from trainer.app_tokens import s256
 
@@ -54,6 +56,32 @@ class RiderPagesTest(TestCase):
         page = self.client.get(self.detail).content.decode()
         self.assertIn("&middot; Long</option>", page)
         self.assertIn("&middot; Short</option>", page)
+
+    def test_a_rider_is_told_of_the_app_before_the_entry_after_it_and_by_the_button(self):
+        """(audit, 2026-12-24) A rider learned that the race needs an Android phone only after entering it."""
+        self.comp.registration_enabled = True
+        self.comp.registration_mode = Competition.RegistrationMode.FREE
+        self.comp.save(update_fields=["registration_enabled", "registration_mode"])
+        category = self.comp.registration_categories.create(name="Open", male=True, female=True)
+        event = in_language(reverse("competition_detail", args=[self.comp.pk]), "en")
+        form = in_language(reverse("registrations:register", args=[self.comp.pk]), "en")
+        needed = "you need an Android phone with the tracker app"
+        self.assertContains(self.client.get(event), needed)  # a visitor, by the button
+        newcomer = _user("newcomer", role=User.Role.PARTICIPANT)
+        self.client.force_login(newcomer)
+        self.assertContains(self.client.get(form), needed)
+        given = {"first_name": "Ann", "last_name": "Lee", "birth_year": 1990, "gender": "F"}
+        page = self.client.post(form, given | {"category": category.pk}, follow=True)
+        told = "put the tracker app on an Android phone and sign in to it once"
+        self.assertContains(page, told)
+        self.assertContains(page, f'<a href="{event}#tracker" class="alert-link">')
+        page = self.client.get(event)
+        self.assertContains(page, 'id="tracker"')
+        self.assertContains(page, "No Android phone? Borrow one")
+        self.tracking.enabled = False  # an event timed otherwise says nothing of it
+        self.tracking.save(update_fields=["enabled"])
+        for address in (event, form):
+            self.assertNotContains(self.client.get(address), needed)
 
     def test_nobody_else_sees_the_button(self):
         self.client.force_login(_user("reader"))

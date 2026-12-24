@@ -1,9 +1,10 @@
 {% load i18n %}
 {% if entries %}
-<div class="mt-4 pt-3 mb-4 border-top ride-with-tracker">
+<div class="mt-4 pt-3 mb-4 border-top ride-with-tracker" id="tracker">
   <h2 class="h5">{% trans "Timing by tracks" %}</h2>
-  <p class="small mb-2">{% trans "Record your race with the tracker app: the organizers time it by your track." %}</p>
+  <p class="small mb-2">{% trans "Record your race with the tracker app: the organizers time it by your track." %} {% trans "Sign in to the app once, and this event appears there by itself." %}</p>
   {% if download %}<p class="small mb-2">{% trans "The app is for Android phones for now." %} <a href="{{ download }}">{% trans "Download the tracker app" %}</a></p>{% endif %}
+  <p class="small mb-2">{% trans "No Android phone? Borrow one: the button below gives a code for it. Or give the organizers the track file of a watch or a bike computer after the race." %}</p>
   <form method="post" action="{% url 'tracking_ride' competition.pk %}">
     {% csrf_token %}
     {% if entries|length == 1 %}

@@ -77,7 +77,11 @@ rider's track file.
    text and as a QR code (an inline SVG, black on white in every skin) that phone's camera opens. The event page's
    block says the app is for Android phones for now and links where it is downloaded (`TRACKER_APP_DOWNLOAD_URL`, its
    releases); the hand-over page for another phone and the tracker's link landing in a browser, where the app is not
-   installed, link there too; empty, no link is given.
+   installed, link there too; empty, no link is given. Riders are told of the app in three places (the maintainer,
+   2026-12-24): by the button that enters the race and in the entry's form -- timed by the phone's track, an Android
+   phone with the app is needed --; in the answer to an entry sent, with a link to the block; and in the block, which
+   says that one sign-in in the app brings the event there by itself, and what is left without an Android phone: a
+   borrowed one, or a watch's or a bike computer's track file given to the organizers after the race.
 2. **Given** the app's own "Sign in", **Then** `/<lang>/tracker/sign-in/?challenge=<S256>&installation=<id>&state=<word>`,
    once the member is signed in, lists their entries that may send and hands the chosen one's code back the same way
    with the app's `state` in the link, the code then needing the app's PKCE verifier; a sign-in without a `state` is
