@@ -7,19 +7,12 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 from wagtail.admin.forms import WagtailAdminModelForm
 from wagtail.admin.panels import FieldPanel, ObjectList
-from wagtail.permission_policies import ModelPermissionPolicy
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet
 
 from accounts import roles
+from accounts.admin_policy import RolePolicy
 from ratings.models import AgeGroup, RatingGroup
-
-
-class _KeptByTheAdmins(ModelPermissionPolicy):
-    """The admins keep the rating's data here, as they replace it through the API."""
-
-    def user_has_permission(self, user, action):
-        return roles.at_least(user, roles.MANAGE_RATINGS)
 
 
 class RatingGroupForm(WagtailAdminModelForm):
@@ -50,7 +43,7 @@ class AgeGroupForm(WagtailAdminModelForm):
 
 class RatingGroupViewSet(SnippetViewSet):
     model = RatingGroup
-    permission_policy = _KeptByTheAdmins(RatingGroup)
+    permission_policy = RolePolicy(RatingGroup, roles.MANAGE_RATINGS)
     icon = "list-ol"
     menu_label = "Rating groups"
     menu_order = 330
@@ -70,7 +63,7 @@ class RatingGroupViewSet(SnippetViewSet):
 
 class AgeGroupViewSet(SnippetViewSet):
     model = AgeGroup
-    permission_policy = _KeptByTheAdmins(AgeGroup)
+    permission_policy = RolePolicy(AgeGroup, roles.MANAGE_RATINGS)
     icon = "group"
     menu_label = "Rating age groups"
     menu_order = 335

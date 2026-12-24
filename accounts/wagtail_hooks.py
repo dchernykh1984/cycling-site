@@ -9,6 +9,7 @@ from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import CreateView, EditView, SnippetViewSet
 
 from accounts import roles
+from accounts.admin_policy import RolePolicy
 from accounts.models import User
 
 
@@ -29,10 +30,14 @@ class _RoleEnforcedMixin:
 
     def form_valid(self, form):
         editor = self.request.user
+        target = getattr(self, "object", None)
+        if target is not None and target.pk:
+            target = User.objects.get(pk=target.pk)  # the form has written the role it asks for into self.object by now
         new_role = form.cleaned_data.get("role")
-        refusal = roles.role_change_refusal(editor, getattr(self, "object", None), new_role) if new_role else ""
+        refusal = roles.role_change_refusal(editor, target, new_role) if new_role else ""
         if refusal:
             form.add_error("role", refusal)
+            self.produced_error_message = refusal  # form_invalid reads it, and only a form failed by itself sets it
             return self.form_invalid(form)
         return super().form_valid(form)
 
@@ -47,6 +52,7 @@ class UserEditView(_RoleEnforcedMixin, EditView):
 
 class UserViewSet(SnippetViewSet):
     model = User
+    permission_policy = RolePolicy(User, roles.Role.ADMIN, delete=roles.Role.OWNER)
     menu_label = "Users"
     icon = "user"
     menu_order = 300

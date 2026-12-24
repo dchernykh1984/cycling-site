@@ -5,6 +5,7 @@ from wagtail.snippets.views.snippets import DeleteView as SnippetDeleteView
 from wagtail.snippets.views.snippets import SnippetViewSet
 
 from accounts import roles
+from accounts.admin_policy import RolePolicy
 
 from .models import Team
 
@@ -17,6 +18,7 @@ class TeamSoftDeleteView(SnippetDeleteView):
 
 class TeamViewSet(SnippetViewSet):
     model = Team
+    permission_policy = RolePolicy(Team, roles.Role.ADMIN)
     menu_label = "Teams"
     icon = "group"
     menu_order = 400
@@ -24,12 +26,6 @@ class TeamViewSet(SnippetViewSet):
     list_display: ClassVar[list[str]] = ["name", "is_deleted", "created_at"]
     list_filter: ClassVar[list[str]] = ["is_deleted"]
     search_fields: ClassVar[list[str]] = ["name"]
-
-    def user_has_any_permission(self, user, actions):
-        return roles.at_least(user, roles.Role.ADMIN)
-
-    def user_has_permission(self, user, action):
-        return self.user_has_any_permission(user, [action])
 
 
 register_snippet(TeamViewSet)
