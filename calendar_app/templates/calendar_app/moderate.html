@@ -11,6 +11,8 @@
       {{ competitions|length }} {% trans "pending" %}
     </span>
   </div>
+  {% comment %}On a computer the banner over every page says it.{% endcomment %}
+  <p class="col-12 small text-muted mt-2 mb-0 d-lg-none">{% include "calendar_app/_approval_advice.html" %}</p>
 </div>
 
 {% if competitions %}

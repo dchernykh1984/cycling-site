@@ -8575,3 +8575,11 @@ msgstr "Трек бойынша хронометраж қосулы: генер�
 #: training/words.py
 msgid "Workouts for today and without a day wait for you on the virtual ride's plan screen"
 msgstr "Бүгінгі және күнсіз жаттығулар сізді виртуалды заездтің жоспар экранында күтіп тұр"
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "Articles"
+msgstr "Мақалалар"
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "Registrations"
+msgstr "Тіркелулер"
