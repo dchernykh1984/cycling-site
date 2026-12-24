@@ -1,6 +1,7 @@
 import csv
 import datetime
 from collections import defaultdict
+from http import HTTPStatus
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -72,6 +73,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
         """The page for several (issue #315): the reader and the members they manage, ticked."""
         # the people with a box to tick: neither "another person" nor one without a form or entered
         tickable = [row for row in rows if row.profile is not None and row.form is not None and not row.entered]
+        has_categories = registering.has_categories(competition)
         return render(
             request,
             "registrations/register_many.html",
@@ -86,8 +88,9 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
                     for row in rows
                     if row.profile is not None and registering.missing_details(row.profile)
                 ]
-                if registering.has_categories(competition) and not registering.is_free(competition)
+                if has_categories and not registering.is_free(competition)
                 else [],
+                "has_categories": has_categories,
                 "is_free": registering.is_free(competition),
                 "relay_enabled": False,
                 "all_categories_json": self._categories_json(competition),
@@ -147,6 +150,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
         by_profile = (
             competition.registration_mode == competition.RegistrationMode.SELF_ONLY and not competition.relay_enabled
         )
+        has_categories = registering.has_categories(competition)
         return render(
             request,
             self.template_name,
@@ -154,9 +158,8 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
                 "competition": competition,
                 "form": form,
                 "profile_incomplete": not user.gender or not user.birth_date,
-                "missing": ", ".join(registering.missing_details(user))
-                if by_profile and registering.has_categories(competition)
-                else "",
+                "missing": ", ".join(registering.missing_details(user)) if by_profile and has_categories else "",
+                "has_categories": has_categories,
                 "category_refusal": registering.category_refusal(competition, user) if by_profile else "",
                 "is_free": competition.registration_mode == competition.RegistrationMode.FREE,
                 "relay_enabled": competition.relay_enabled,
@@ -166,6 +169,19 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
             },
         )
 
+    def _closed(self, request, competition, status=HTTPStatus.OK):
+        """The page without its form, saying why the event takes no entries."""
+        return render(
+            request,
+            self.template_name,
+            {
+                "competition": competition,
+                "registration_closed": True,
+                "closed_reason": registering.closed_reason(competition),
+            },
+            status=status,
+        )
+
     def get(self, request, pk):
         competition = self._get_competition(pk)
         if not can_see(request.user, competition):
@@ -173,15 +189,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
         if competition.status != Competition.Status.APPROVED and not manages(request.user, competition):
             raise Http404
         if not competition.is_registration_open():
-            return render(
-                request,
-                self.template_name,
-                {
-                    "competition": competition,
-                    "registration_closed": True,
-                    "closed_reason": registering.closed_reason(competition),
-                },
-            )
+            return self._closed(request, competition)
 
         rows = registering.rows_for(competition, request.user)
         if rows is not None:
@@ -194,8 +202,10 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
             raise Http404
         if competition.status != Competition.Status.APPROVED and not manages(request.user, competition):
             raise Http404
-        if not competition.is_registration_open():
-            raise PermissionDenied
+        if (
+            not competition.is_registration_open()
+        ):  # its last place taken, or its deadline past, while the form was open
+            return self._closed(request, competition, status=HTTPStatus.FORBIDDEN)
 
         user = request.user
         rows = registering.rows_for(competition, user)

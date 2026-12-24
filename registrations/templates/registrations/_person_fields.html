@@ -3,7 +3,8 @@
 page for several (issue #315) once a person, each set under its form's prefix. ``p`` starts each id
 ("" when alone, so the page for one keeps its ids); ``required`` asks the browser to see the fields filled
 in -- left out where a person's set may sit hidden and unticked, which would stop the others being sent;
-``person`` is whose profile fills them in, and only the reader is told what their own profile lacks.{% endcomment %}
+``person`` is whose profile fills them in, and only the reader is told what their own profile lacks. An event
+without categories (``has_categories``) takes every entry: its menu is there for the script alone.{% endcomment %}
 {% if not relay_enabled %}
 <div class="mb-3">
   <label class="form-label" for="{{ p }}last_name">{% trans "Last name" %} *</label>
@@ -67,10 +68,10 @@ in -- left out where a person's set may sit hidden and unticked, which would sto
 </div>
 {% endif %}
 
-<div class="mb-3">
+<div class="mb-3"{% if not has_categories %} hidden{% endif %}>
   <label class="form-label" for="{{ p }}category-select">{% trans "Category" %} *</label>
   <select name="{{ form.category.html_name }}" id="{{ p }}category-select"
-          class="form-select js-category{% if form.category.errors %} is-invalid{% endif %}"{% if required %} required{% endif %}>
+          class="form-select js-category{% if form.category.errors %} is-invalid{% endif %}"{% if required and has_categories %} required{% endif %}>
     <option value="">— {% trans "select" %} —</option>
     {% for c in form.category.field.queryset %}
     <option value="{{ c.pk }}" {% if form.category.value|stringformat:"s" == c.pk|stringformat:"s" %}selected{% endif %}>
