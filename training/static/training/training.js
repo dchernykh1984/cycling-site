@@ -371,6 +371,7 @@
 
   // ------------------------------------------------------------- Progress
   function skin(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+  if (window.Chart) Chart.defaults.color = skin('--bs-body-color'); // its own grey is lost on a dark skin
   function chart(points, names, options) {
     // a chart and the same numbers as a table beside it (FR-712-072), as the owner's dashboard draws them
     var holder = el('div', {});
