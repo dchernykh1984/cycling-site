@@ -1281,7 +1281,7 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
   stores only the route key and name the page sends.
 - The fallback page description names countries and sports ("cycling, running, cross-country skiing
   -- in Kazakhstan, Kyrgyzstan, Russia and beyond", `base.html`), and the navbar falls back to
-  "Cycling" and the footer to "Cycling events" when the site content has no title.
+  "Cycling" when the site content has no title.
 
 ## API gaps
 

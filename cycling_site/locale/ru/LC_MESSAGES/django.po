@@ -2213,8 +2213,8 @@ msgid "Close"
 msgstr "Закрыть"
 
 #: cycling_site/templates/base.html:195 skins/orange/templates/base.html:208
-msgid "Cycling events"
-msgstr "Мероприятия по велоспорту"
+msgid "Sport events"
+msgstr "Спортивные мероприятия"
 
 #: cycling_site/templates/base.html:198 skins/orange/templates/base.html:222
 #, python-format
