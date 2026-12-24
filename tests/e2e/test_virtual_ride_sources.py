@@ -1220,6 +1220,7 @@ def test_a_device_s_card_breaks_no_word_at_any_width(page: Page, live_server, la
     page.evaluate("() => { document.body.offsetHeight; return document.fonts.ready.then(() => true); }")
     broken: dict[object, list[str]] = {}
     for width in [
+        296,  # a phone of 320 px: the site's page keeps the ride's in a frame 24 px narrower (review)
         320,
         340,
         360,
