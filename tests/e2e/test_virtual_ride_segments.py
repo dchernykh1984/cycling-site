@@ -306,13 +306,13 @@ def test_a_ride_left_before_the_missing_permission_is_said_says_nothing_in_the_m
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("subscriber", [True, False])
+@pytest.mark.parametrize(("lang", "subscriber"), [("ru", True), ("ru", False), ("kk", True)])
 def test_a_segment_coming_up_says_all_strava_gives_of_it_with_or_without_a_subscription(
-    page: Page, live_server, subscriber
+    page: Page, live_server, lang, subscriber
 ):
     # (the maintainer, 2026-11-30) what Strava gives is shown: without its subscription the starred list's best, its
-    # day and the times ridden; with it the efforts' own
-    _trainer_in_its_menu(page, live_server)
+    # day and the times ridden; with it the efforts' own -- the day in figures in Kazakh too, where Chrome has no dates
+    _trainer_in_its_menu(page, live_server, lang)
     page.evaluate(_STUB, {"route": "center", "a": 800, "b": 1800})
     page.evaluate(
         """subscriber => {
@@ -333,11 +333,10 @@ def test_a_segment_coming_up_says_all_strava_gives_of_it_with_or_without_a_subsc
             "d.querySelector('dd').textContent])"
         )
     )
-    best, day = ("2:00", "2026-06-01") if subscriber else ("2:05", "2026-05-05")
+    best, day = ("2:00", "01.06.26") if subscriber else ("2:05", "05.05.26")
     expected = page.evaluate(
         """([day]) => ({ [t('seg.f.maxGrade')]: fmtPct(8.5), [t('seg.f.category')]: 'HC',
-            [t('seg.f.bestDate')]: new Date(day + 'T12:00:00').toLocaleDateString(LOCALE,
-                { day: '2-digit', month: '2-digit', year: '2-digit' }), [t('seg.f.efforts')]: '7' })""",
+            [t('seg.f.bestDate')]: day, [t('seg.f.efforts')]: '7' })""",
         [day],
     )
     assert shown[page.evaluate("t('seg.f.best')")] == best, shown
