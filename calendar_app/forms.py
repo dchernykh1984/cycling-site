@@ -396,8 +396,8 @@ _CATEGORY_NUMBERS = {
 
 def _category_refusal(row: dict) -> str:
     """Why a row of the category editor cannot be saved, "" when it can: no name, though it is a saved category or
-    something else of it is filled in -- a row added and left as it came is no category --, or a number its column does
-    not hold."""
+    something else of it is filled in -- a row added and left as it came is no category --, a number its column does
+    not hold, or nobody it would take."""
     name = row.get("name")
     if not (isinstance(name, str) and name.strip()):
         filled = name or row.get("id") or any(row.get(key) for key in ("birth_from", "birth_to", *_CATEGORY_NUMBERS))
@@ -410,7 +410,16 @@ def _category_refusal(row: dict) -> str:
                 "field": label,
                 "limit_value": _MAX_INTEGER,
             }
+    if not (row.get("male", True) or row.get("female", True)):
+        return _('Category "%(name)s" takes neither men nor women: tick at least one.') % {"name": name}
+    if row.get("bib_from") and row.get("bib_to") and row["bib_from"] > row["bib_to"]:
+        return _backwards(name, _("Bib from"), _("Bib to"))
     return ""
+
+
+def _backwards(name: str, first, last) -> str:
+    """A category's bounds the wrong way round took nobody, and its riders met an empty menu (audit, 2026-12-24)."""
+    return _('Category "%(name)s": "%(first)s" is past "%(last)s".') % {"name": name, "first": first, "last": last}
 
 
 class RegistrationSettingsForm(forms.Form):
@@ -496,7 +505,7 @@ class RegistrationSettingsForm(forms.Form):
     def clean(self):
         """Refuse a category without a name, one with a number its column does not hold, and a birth bound the event's
         birth mode cannot read, rather than saving the category without it: a year typed and then the mode switched to
-        dates is the usual way in."""
+        dates is the usual way in. One that takes nobody is refused too, named."""
         cleaned = super().clean()
         if "categories_json" not in cleaned:
             return cleaned
@@ -508,12 +517,13 @@ class RegistrationSettingsForm(forms.Form):
             if refusal:
                 self.add_error("categories_json", refusal)
                 return cleaned
+            bounds = {}
             for key in ("birth_from", "birth_to"):
                 value = row.get(key)
                 if not value:
                     continue
                 try:
-                    birth_bound(value, by_date, last=key == "birth_to")
+                    bounds[key] = birth_bound(value, by_date, last=key == "birth_to")
                 except (ValueError, TypeError):
                     message = (
                         _('Category "%(name)s": "%(value)s" is not a date.')
@@ -522,6 +532,10 @@ class RegistrationSettingsForm(forms.Form):
                     )
                     self.add_error("categories_json", message % {"name": row.get("name", ""), "value": value})
                     return cleaned
+            if len(bounds) == 2 and bounds["birth_from"] > bounds["birth_to"]:
+                first, last = (_("From date"), _("To date")) if by_date else (_("From year"), _("To year"))
+                self.add_error("categories_json", _backwards(row.get("name", ""), first, last))
+                return cleaned
         return cleaned
 
     def get_categories(self) -> list[dict]:

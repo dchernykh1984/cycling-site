@@ -159,7 +159,9 @@ list groups riders by category with start numbers; the timing apps fetch the sam
   mode locks once registration is first enabled, and at the first entry, a manager's manual one
   included.
 - **FR-REG-002**: Birth is asked as a year or a full date, as the organizer chooses; categories
-  match by gender and an inclusive birth-date range (an open bound matches everything). A date of
+  match by gender and an inclusive birth-date range (an open bound matches everything). The event's form refuses, by
+  its name, a category that takes nobody: neither gender ticked, or a range of years, dates or bibs the wrong way
+  round (the maintainer, 2026-12-24). A date of
   birth lies from 1900 to today and a year from 1900 to this year, counted when the form is sent;
   the member's profile holds its date to the same bounds.
 - **FR-REG-003**: Additional info: off, free text, a Strava link (prefilled from the profile,

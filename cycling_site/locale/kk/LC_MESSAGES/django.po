@@ -8629,3 +8629,13 @@ msgstr "«%(event)s» іс-шарасына өтініміңіз қабылда�
 #: registrations/templates/registrations/_refused_entry.html
 msgid "The entry of %(name)s for %(event)s was refused."
 msgstr "«%(event)s» іс-шарасына өтінім қабылданбады: %(name)s."
+
+#, python-format
+#: calendar_app/forms.py
+msgid "Category \"%(name)s\" takes neither men nor women: tick at least one."
+msgstr "«%(name)s» санаты ерлерді де, әйелдерді де қабылдамайды: кемінде біреуін белгілеңіз."
+
+#, python-format
+#: calendar_app/forms.py
+msgid "Category \"%(name)s\": \"%(first)s\" is past \"%(last)s\"."
+msgstr "«%(name)s» санаты: «%(first)s» мәні «%(last)s» мәнінен үлкен."

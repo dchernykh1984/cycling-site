@@ -8649,3 +8649,13 @@ msgstr "Ваша заявка на «%(event)s» отклонена."
 #: registrations/templates/registrations/_refused_entry.html
 msgid "The entry of %(name)s for %(event)s was refused."
 msgstr "Заявка на «%(event)s» отклонена: %(name)s."
+
+#, python-format
+#: calendar_app/forms.py
+msgid "Category \"%(name)s\" takes neither men nor women: tick at least one."
+msgstr "Категория «%(name)s» не принимает ни мужчин, ни женщин: отметьте хотя бы одних."
+
+#, python-format
+#: calendar_app/forms.py
+msgid "Category \"%(name)s\": \"%(first)s\" is past \"%(last)s\"."
+msgstr "Категория «%(name)s»: «%(first)s» больше, чем «%(last)s»."
