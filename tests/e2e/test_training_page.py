@@ -4,6 +4,7 @@ the FTP proposed accepted, the curves in 3D -- on a phone, its fields and button
 import datetime
 import itertools
 import json
+import re
 import uuid
 
 import pytest
@@ -116,6 +117,34 @@ def test_a_ready_workout_is_taken_and_a_plan_file_taken_in(page: Page, live_serv
     expect(page.get_by_role("status")).to_contain_text("1")
     expect(page.locator(".list-group-item")).to_contain_text(["Easy spin"])
     assert Workout.objects.get(owner=member, name="Easy spin").steps[0]["w_hi"] == 135
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_on_a_phone_a_list_opens_under_its_button(page: Page, live_server, member, width):
+    # over the page the ready workouts threw their button three screens down (the maintainer, 2026-12-24)
+    kid = User.objects.create_user(username="kid", email="kid@example.com", password="pw", first_name="Kid")
+    ManagedMember.objects.create(manager=member, member=kid, accepted_at=timezone.now())
+    steps = [{"kind": "power", "min": 30, "w": 150}]
+    for number in range(9):
+        ReadyWorkout.objects.create(group="base", name=f"R{number}", name_en=f"Ready {number}", steps=steps)
+        Workout.objects.create(owner=member, author=member, name=f"Mine {number}", steps=steps)
+    _open(page, live_server, member)
+    page.set_viewport_size({"width": width, "height": 780})
+    on_page = "e => e.getBoundingClientRect().top + scrollY"
+    for pressed, opened in (("Ready workouts", "Ready 0"), ("Copy to a member", "Copy to a member: Mine")):
+        button = page.get_by_role("button", name=pressed).last
+        button.scroll_into_view_if_needed()
+        before = button.evaluate(on_page)
+        button.click()
+        box = page.locator(".card", has_text=opened)
+        expect(box).to_be_visible()
+        top, now = box.evaluate(on_page), button.evaluate(on_page)
+        if width < 992:
+            assert now == pytest.approx(before, abs=1) and now < top < now + 150
+        else:
+            assert top < now
+        box.get_by_role("button", name=re.compile("Close|Cancel")).click()
 
 
 @pytest.mark.django_db(transaction=True)

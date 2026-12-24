@@ -66,6 +66,12 @@
     main.insertBefore(box, main.firstChild);
     box.scrollIntoView({ block: 'nearest' });
   }
+  // what a button opens: over the page on a computer; on a phone under the button's own row, or it leaves the
+  // button three screens below (the maintainer, 2026-12-24)
+  function openBox(box, under) {
+    if (under.isConnected && window.matchMedia('(max-width: 991.98px)').matches) under.after(box);
+    else main.insertBefore(box, main.firstChild);
+  }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
   function button(text, onClick, look) {
     return el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: onClick }, text: text });
@@ -113,7 +119,7 @@
         date = date.trim();
         api('/workouts/' + workout.id + '/intervals?date=' + encodeURIComponent(date), { method: 'POST' }).then(plan).catch(failed);
       }) : null,
-      C.mine && C.mentees.length ? button(say('copy_to'), function () { copyTo(workout); }) : null,
+      C.mine && C.mentees.length ? button(say('copy_to'), function () { copyTo(workout, actions); }) : null,
       button(say('delete'), function () {
         if (!window.confirm(say('confirm_delete', { name: workout.name }))) return;
         api('/workouts/' + workout.id, { method: 'DELETE' }).then(plan).catch(failed);
@@ -131,7 +137,7 @@
       actions
     ]);
   }
-  function copyTo(workout) {
+  function copyTo(workout, under) {
     var select = el('select', { class: 'form-select form-select-sm' }, C.mentees.map(function (m) { return el('option', { value: m.id, text: m.name }); }));
     var date = el('input', { type: 'date', class: 'form-control form-control-sm', value: today() });
     var box = el('div', { class: 'card card-body mb-3' }, [
@@ -144,17 +150,17 @@
         button(say('cancel'), function () { box.remove(); })
       ])
     ]);
-    main.insertBefore(box, main.firstChild);
+    openBox(box, under);
   }
   function plan() {
     return api('/workouts?today=' + today()).then(function (workouts) {
       clear(main);
       var file = el('input', { type: 'file', accept: '.json,application/json', class: 'd-none', on: { change: function () { takeFile(file); } } });
-      main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 mb-3' }, [
+      var buttons = main.appendChild(el('div', { class: 'd-flex flex-wrap gap-2 mb-3' }, [
         button(say('new_workout'), function () { editor(null); }, 'btn-primary'),
-        button(say('ready'), readyList),
+        button(say('ready'), function () { readyList(buttons); }),
         button(say('plan_file'), function () { file.click(); }),
-        C.intervals ? button(say('from_intervals'), fromIntervals) : null,
+        C.intervals ? button(say('from_intervals'), function () { fromIntervals(buttons); }) : null,
         file
       ]));
       var dated = workouts.filter(function (w) { return w.date; });
@@ -183,7 +189,7 @@
     }).catch(failed);
     input.value = '';
   }
-  function fromIntervals() {
+  function fromIntervals(under) {
     api('/intervals/workouts').then(function (planned) {
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h6', text: say('planned_intervals') })]);
       if (!planned.length) box.appendChild(el('p', { class: 'text-body-secondary mb-0', text: say('none_yet') }));
@@ -195,12 +201,12 @@
         ]));
       });
       box.appendChild(button(say('close'), function () { box.remove(); }));
-      main.insertBefore(box, main.firstChild);
+      openBox(box, under);
     }).catch(failed);
   }
 
   // ready workouts: grouped, taken into the list; the owner adds, changes, hides and shows them again (T031b)
-  function readyList() {
+  function readyList(under) {
     api('/ready' + (C.edits_ready ? '?hidden=true' : ''), { own: true }).then(function (rows) {
       var lang = document.documentElement.lang.slice(0, 2);
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h5', text: say('ready') })]);
@@ -221,10 +227,10 @@
               }, 'btn-primary') : null,
               C.edits_ready ? button(say('edit'), function () { editor(ready, true); }) : null,
               C.edits_ready && ready.active ? button(say('hide'), function () {
-                api('/ready/' + ready.id, { method: 'DELETE', own: true }).then(function () { box.remove(); readyList(); }).catch(failed);
+                api('/ready/' + ready.id, { method: 'DELETE', own: true }).then(function () { box.remove(); readyList(under); }).catch(failed);
               }) : null,
               C.edits_ready && !ready.active ? button(say('show'), function () {
-                api('/ready/' + ready.id + '/show', { method: 'POST', own: true }).then(function () { box.remove(); readyList(); }).catch(failed);
+                api('/ready/' + ready.id + '/show', { method: 'POST', own: true }).then(function () { box.remove(); readyList(under); }).catch(failed);
               }) : null
             ])
           ]));
@@ -234,7 +240,7 @@
         C.edits_ready ? button(say('add_ready'), function () { editor(null, true); }) : null,
         button(say('close'), function () { box.remove(); })
       ]));
-      main.insertBefore(box, main.firstChild);
+      openBox(box, under);
     }).catch(failed);
   }
 

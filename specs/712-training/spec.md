@@ -174,7 +174,8 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-003**: The site owner adds, edits and removes ready workouts on Training itself -- the workout editor with
   the group, the test rule and the name, the description and every cue's text in ru, kk and en -- and through the API;
   nobody else changes them. A removed one is hidden, not erased (constitution IX), and the owner, who still sees it
-  greyed in the list, shows it again (review).
+  greyed in the list, shows it again (review). On a phone the list opens right under the buttons, as the workouts of
+  intervals.icu and "Copy to a member" do; on a computer over the page (the maintainer, 2026-12-24).
 - **FR-712-004**: Every member with a mentor is told, on Training and beside the mentor in the profile, that the
   mentor now handles their training too -- composes their workouts, brings them from the member's connected
   intervals.icu, logs their weight, reads their progress, records and rides -- and that ending the mentorship ends it
