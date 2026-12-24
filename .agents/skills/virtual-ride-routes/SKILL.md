@@ -326,7 +326,10 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     it; it comes up to the ground line over the ramp (`tunnelCover`).
   - *A river level with the road.* The Big Almatinka and the Esentai ran flat across Al-Farabi's bridges: a river
     under a route's bridge runs down to 4.5 m under the road in a channel of its own between walls, never rising, the
-    land over it left out (`riverProfile`, `channelRivers`, `addChannels`; rivers cannot flow up).
+    land over it left out (`riverProfile`, `channelRivers`, `addChannels`; rivers cannot flow up). A gorge's river too,
+    beside the bridge (`channelsOf`): taken down there it went under the land kept for the road, and the Cosmostation's
+    and the Medeu road's bridges crossed a meadow (audit, 2026-12-24). The app's river lies at the channel's height,
+    not on the land left out over it (`desktop/page/streams.js`, a point's `bed`).
   - *Under the shoulder at a U-turn.* Where the route crosses over a road going on down its cutting, OSM marks no
     bridge: it is drawn as one, its sides and deck, its pavement ending 6 m short of the cutting's wall, the wall a
     parapet (`overCuts`, `cutBeside`).

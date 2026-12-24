@@ -184,6 +184,7 @@ const RIVER_BED_M = .3, RIVER_BANK_M = 1;
 // m under the road, a city's river ran level with the road it passes under (the maintainer, 2026-12-21: Granfondo's
 // Big Almatinka "on one level with Al-Farabi"); every real route's rivers are carved now, not a gorge's alone
 const RIVER_UNDER_M = 4.5, RIVER_UNDER_GRADE = .03; // in its channel: at 8 % it ran down a ramp to the bridge
+const GORGE_UNDER_GRADE = .1, RIVER_SEEN_M = 25; // a mountain stream falls so by itself, its channel a third as long; seen that far from its bridge
 // the route's own bridges as stretches of it, [from, to] metres
 function bridgeSpans(T) {
   if (!T.bridgeSpans) T.bridgeSpans = (T.route.bridges || []).map(([i0, i1]) => [T.ptS[i0] - 2, T.ptS[i1] + 2]);
@@ -207,9 +208,10 @@ function riverProfile(T, w, drawn) {
   // how far under its land the river runs: as deep under the bridge as its road asks, less by the grade away from it --
   // from its land, not a line from the road: a stream coming down faster than the grade sank under its land the
   // further from the bridge, 405 m on the Cosmostation, the land carved down after it (review, 2026-12-21)
-  const dip = i => Math.max(0, ...under.map(u => u.dip - Math.abs(cum[i] - u.at) * RIVER_UNDER_GRADE));
+  const grade = T.route.scenery === 'gorge' ? GORGE_UNDER_GRADE : RIVER_UNDER_GRADE;
+  const dip = i => Math.max(0, ...under.map(u => u.dip - Math.abs(cum[i] - u.at) * grade));
   let y = Infinity;
-  const profile = pts.map((p, i) => { y = Math.min(y, drawn(p.x, p.z) - dip(i)); return { x: p.x, z: p.z, y }; });
+  const profile = pts.map((p, i) => { y = Math.min(y, drawn(p.x, p.z) - dip(i)); return { x: p.x, z: p.z, y, byBridge: under.some(u => Math.abs(cum[i] - u.at) < RIVER_SEEN_M) }; });
   profile.under = under.length > 0;
   return profile;
 }
@@ -224,19 +226,22 @@ function channelRivers(T, water, drawn) {
     if (w.area || !w.pts) return;
     const profile = riverProfile(T, w, drawn);
     if (!profile || !profile.under) return;
-    T.rivers.set(w, profile);
-    // its stretches under its land: a channel of its own where it runs RIVER_CHANNEL_M or more under the land anywhere
-    // along it, out to where it is on the land again -- its ends hid under the land for 12 to 40 m --, else on its land
-    // as before: a fold of the land over a river that never rises hid it for 85 m (review, 2026-12-21)
-    let run = [];
-    const flush = () => {
-      if (run.length > 1 && run.some(p => p.y < drawn(p.x, p.z) - RIVER_CHANNEL_M)) T.channels.push({ pts: run, half: w.w / 2, land: run.map(p => drawn(p.x, p.z)) });
-      else run.forEach(p => { p.y = drawn(p.x, p.z); });
-      run = [];
-    };
-    profile.forEach(p => { if (p.y < drawn(p.x, p.z) - RIVER_SHOWN_M) run.push(p); else flush(); });
-    flush();
+    T.rivers.set(w, profile); channelsOf(T, w, profile, drawn);
   });
+}
+// its stretches under its land: a channel of its own where it runs RIVER_CHANNEL_M or more under the land anywhere
+// along it, out to where it is on the land again -- its ends hid under the land for 12 to 40 m --, else on its land
+// as before: a fold of the land over a river that never rises hid it for 85 m (review, 2026-12-21)
+function channelsOf(T, w, profile, drawn, gorge = false) {
+  let run = [];
+  const flush = () => {
+    if (gorge && !run.some(p => p.byBridge)) { run = []; return; } // away from its bridges a gorge's river lies as carved
+    if (run.length > 1 && run.some(p => p.y < drawn(p.x, p.z) - RIVER_CHANNEL_M)) T.channels.push({ pts: run, half: w.w / 2, land: run.map(p => drawn(p.x, p.z)) });
+    else run.forEach(p => { p.y = drawn(p.x, p.z); });
+    run = [];
+  };
+  profile.forEach(p => { if (p.y < drawn(p.x, p.z) - RIVER_SHOWN_M) run.push(p); else flush(); });
+  flush();
 }
 function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
   const w1 = nx + 1, drawn = groundOf(pos, x0, z0, x1, z1, nx, nz), o = {}, keep = new Set();
@@ -265,6 +270,10 @@ function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
   });
   // a vertex cut for a stretch further down lies lower than this one's bed: the river follows the cut land down
   T.rivers.forEach(profile => { let y = Infinity; profile.forEach(p => { y = Math.min(y, p.y, drawn(p.x, p.z) + RIVER_BED_M); p.y = y; }); });
+  // the land kept for the road beside its bridge stands over it still: a channel of its own there, as a city's -- the
+  // Cosmostation's and the Medeu road's rivers went under a meadow at their bridges (audit, 2026-12-24)
+  T.channels = [];
+  T.rivers.forEach((profile, w) => { if (profile.under) channelsOf(T, w, profile, drawn, true); });
 }
 // how deep a trunk goes into the ground: a slope under it leaves no gap at its foot
 const ROOT_M = .3, LAND_POINTS = 200000;

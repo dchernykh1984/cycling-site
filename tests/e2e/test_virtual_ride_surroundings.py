@@ -1661,6 +1661,70 @@ def test_the_faces_of_a_wall_and_of_a_bank_are_turned_out_and_a_wall_is_closed_a
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_server):
+    # taken down 4.5 m under the bridge as a city's river is, a gorge's ran under the land kept for the road beside it:
+    # the Cosmostation's and the Medeu road's bridges stood with their parapets in a meadow (audit, 2026-12-24). From
+    # the road's edge to 40 m out no land lies over the water, but where it is left out and for a step at a channel's
+    # end. (The Cosmostation's at 19437 m is another matter: a stream down a slope of 1 in 3, its water drawn as low as
+    # the lowest land by its edges.)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const water = kids.find(m => m.name === 'water'), land = kids.find(m => m.name === 'land');
+        if (!water || !water.userData.streams) return;
+        const g = land.geometry; g.computeBoundingBox();
+        const { min, max } = g.boundingBox, p = g.parameters;
+        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
+        const wet = surfaceOf(water.geometry.attributes.position.array, water.geometry.index.array), hid = new Map();
+        for (const { pts } of water.userData.streams) {
+          const near = pts.map(q => routeNearest(T, q.x, q.z));
+          const spans = bridgeSpans(T).filter(([a, b]) => near.some(n => n.d < W / 2 + 2 && n.s >= a && n.s <= b));
+          if (spans.length) out.push('seen:' + r.id);
+          pts.forEach((q, i) => {
+            const n = near[i], span = spans.find(([a, b]) => n.s > a - 40 && n.s < b + 40);
+            if (!span || n.d < W / 2 + 2 || n.d > 40 || overHole(T, q.x, q.z)) return;
+            const over = ground(q.x, q.z) - wet(q.x, q.z), at = Math.round((span[0] + span[1]) / 2);
+            if (over > .5) hid.set(at, [...(hid.get(at) || []), over]);
+          });
+        }
+        hid.forEach((over, at) => {
+          if (over.length > 2 && !(r.id === 'kosmostantsiya' && at === 19437))
+            out.push(r.id + ': ' + Math.max(...over).toFixed(1) + ' m of land over the river, bridge at ' + at + ' m');
+        });
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_channel_s_wall_stays_under_the_route_s_road(page: Page, live_server):
+    # a wall's top stands over the land beside it, and on a climb the land kept for the road lies half a metre under it:
+    # the wall came up through the asphalt of the Medeu road's slanting bridge, a pale bar to its middle (audit,
+    # 2026-12-24).
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const walls = kids.find(m => m.name === 'channels'), over = new Set();
+        if (!walls) return;
+        out.push('seen:' + r.id);
+        const p = walls.geometry.attributes.position, I = walls.geometry.index.array;
+        for (let t = 0; t < I.length; t += 3) {
+          const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map(i => [p.getX(i), p.getY(i), p.getZ(i)]);
+          for (let u = 0; u <= 20; u++) for (let v = 0; v <= 20 - u; v++) {
+            const [x, y, z] = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * u / 20 + (c[k] - a[k]) * v / 20);
+            const n = routeNearest(T, x, z);
+            if (n.d < W / 2 && y > n.y) over.add(Math.round(n.s));
+          }
+        }
+        if (over.size) out.push(r.id + ': a wall over the road at ' + [...over].slice(0, 5).join(', ') + ' m');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_woods_by_the_road_take_their_trees_first(page: Page, live_server):
     # thinned evenly with woods kilometres off, the Cosmostation's woods kept 3223 of their 23250 trees within 150 m of
     # its road: a forest beside it stood in scattered trees (the maintainer, 2026-12-02). Those by the road come first

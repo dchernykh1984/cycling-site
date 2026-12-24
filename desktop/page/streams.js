@@ -162,12 +162,15 @@ export function startStreams(appSky) {
   const start = performance.now(), M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler(), tint = new THREE.Color();
 
   // One river along its middle's points [[x, z], ...], `half` metres to each side: its bank, its water and its lumps
-  function lay(line, half, name, ground) {
+  function lay(line, half, name, land, beds = []) {
     const look = LOOKS[name], n = line.length;
     if (n < 2) return;
     const wet = { at: [], across: [], along: [], fall: [], wide: [], index: [] }, dry = { at: [], uv: [], tone: [], index: [] }, stones = [];
     let run = 0, before = null;
     for (let i = 0; i < n; i++) {
+      // in a channel of its own (js/world.js channelsOf) at its height there: laid on the land, which is left out over the
+      // channel, it filled Granfondo's to the brim, level with Al-Farabi (audit, 2026-12-24)
+      const ground = beds[i] != null ? () => beds[i] : land;
       const [x, z] = line[i], a = line[Math.max(0, i - 1)], b = line[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const rx = -(b[1] - a[1]) / l, rz = (b[0] - a[0]) / l, y0 = ground(x, z);
       if (i) run += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
@@ -195,11 +198,11 @@ export function startStreams(appSky) {
       const cx = Math.round(x), cz = Math.round(z);
       if (cellRandom(cx, cz, 31) < 0.3) {
         const side = cellRandom(cx, cz, 32) < 0.5 ? -1 : 1, k = side * half * (0.82 + 0.5 * cellRandom(cx, cz, 33)), size = 0.14 + 0.5 * cellRandom(cx, cz, 34) ** 2;
-        stones.push({ x: x + rx * k, z: z + rz * k, size, turn: cellRandom(cx, cz, 35) * 6.283, tint: look.lumps[Math.floor(cellRandom(cx, cz, 36) * look.lumps.length)] });
+        stones.push({ x: x + rx * k, y: ground(x + rx * k, z + rz * k), z: z + rz * k, size, turn: cellRandom(cx, cz, 35) * 6.283, tint: look.lumps[Math.floor(cellRandom(cx, cz, 36) * look.lumps.length)] });
       }
       if (half >= 2.5 && cellRandom(cx, cz, 37) < 0.07) {
         const k = half * (cellRandom(cx, cz, 38) - 0.5) * 1.2, size = 0.35 + 0.5 * cellRandom(cx, cz, 39);
-        stones.push({ x: x + rx * k, z: z + rz * k, size, turn: cellRandom(cx, cz, 40) * 6.283, tint: look.lumps[Math.floor(cellRandom(cx, cz, 41) * look.lumps.length)] });
+        stones.push({ x: x + rx * k, y: ground(x + rx * k, z + rz * k), z: z + rz * k, size, turn: cellRandom(cx, cz, 40) * 6.283, tint: look.lumps[Math.floor(cellRandom(cx, cz, 41) * look.lumps.length)] });
       }
     }
     const shape = (at, index) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(index); return g; };
@@ -214,7 +217,7 @@ export function startStreams(appSky) {
     const rocks = new THREE.InstancedMesh(lump, lumps, stones.length);
     rocks.name = 'riverStones'; rocks.castShadow = true; rocks.receiveShadow = true;
     stones.forEach((s, i) => {
-      rocks.setMatrixAt(i, M.compose(P.set(s.x, ground(s.x, s.z) + s.size * 0.18, s.z), Q.setFromEuler(E.set(0, s.turn, 0)), S.set(s.size, s.size * 0.8, s.size)));
+      rocks.setMatrixAt(i, M.compose(P.set(s.x, s.y + s.size * 0.18, s.z), Q.setFromEuler(E.set(0, s.turn, 0)), S.set(s.size, s.size * 0.8, s.size)));
       rocks.setColorAt(i, tint.set(s.tint));
     });
     scenery.add(rocks); made.push(rocks);
@@ -254,7 +257,7 @@ export function startStreams(appSky) {
     if (!drawn || !page || !page.userData.streams.length) return;
     // the land as it is drawn, banks and cuttings over it
     const ground = (x, z) => { let y = drawn(x, z); for (const top of over) { const v = top(x, z); if (v != null && v > y) y = v; } return y; };
-    for (const stream of page.userData.streams) lay(eased(stream.pts.map(p => [p.x, p.z])), stream.half, 'stream', ground);
+    for (const stream of page.userData.streams) lay(eased(stream.pts.map(p => [p.x, p.z])), stream.half, 'stream', ground, stream.pts.map(p => p.bed));
     // the web's bands leave its mesh: its lakes and ponds stay
     const index = page.geometry.index.array, gone = page.userData.streams.map(s => s.index).sort((a, b) => a[0] - b[0]), kept = [];
     let from = 0;
