@@ -3,12 +3,14 @@ refused save gives back what was entered, and a place named on the form is never
 
 import datetime
 import json
+from typing import ClassVar
 
 from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import User
 from calendar_app.models import Competition
+from locations.models import LocationProposal, add_location_child
 from registrations.models import RegistrationCategory
 from registrations.tests import make_user
 
@@ -56,3 +58,47 @@ class AuthorsEditTests(EventFormTestCase):
         event = self.event(self.organizer)
         self.client.force_login(self.organizer)
         self.assertContains(self.client.get(reverse("competition_edit", args=[event.pk])), 'id="reg_enabled"')
+
+
+class RefusedEditTests(EventFormTestCase):
+    def setUp(self):
+        super().setUp()
+        country = add_location_child(None, name="Country")
+        self.city = add_location_child(add_location_child(country, name="Region"), name="City")
+        self.here = add_location_child(self.city, name="Here")
+        self.there = add_location_child(self.city, name="There")
+        self.comp = self.event(self.organizer, location=self.here)
+        self.address = reverse("competition_edit", args=[self.comp.pk])
+        self.client.force_login(self.organizer)
+
+    #: an end before the start; a registration deadline past the event
+    REFUSALS: ClassVar[tuple] = (
+        {"date_end": (DAY - datetime.timedelta(days=3)).isoformat()},
+        {"registration_deadline": (DAY + datetime.timedelta(days=9)).isoformat() + "T10:00"},
+    )
+
+    def test_a_refused_edit_gives_its_categories_back_as_they_were_changed(self):
+        men = RegistrationCategory.objects.create(competition=self.comp, name="Men")
+        women = RegistrationCategory.objects.create(competition=self.comp, name="Women")
+        rows = [
+            {"id": men.pk, "name": "Men renamed"},
+            {"id": women.pk, "name": "Women", "is_deleted": True},
+            {"name": "New one"},
+        ]
+        for refusal in self.REFUSALS:
+            with self.subTest(refusal=refusal):
+                response = self.send(self.address, rows, **refusal)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(json.loads(response.context["categories_json"]), rows)
+
+    def test_a_refused_edit_keeps_the_place_picked_on_it(self):
+        for refusal in self.REFUSALS:
+            with self.subTest(refusal=refusal):
+                response = self.send(self.address, location=self.there.pk, **refusal)
+                self.assertEqual(str(response.context["initial_location_id"]), str(self.there.pk))
+
+    def test_a_place_that_is_itself_refused_leaves_the_events_own_on_the_form(self):
+        LocationProposal.objects.create(location=self.there, submitted_by=self.rider)  # somebody else's, in review
+        response = self.send(self.address, location=self.there.pk)
+        self.assertIn("location", response.context["form"].errors)
+        self.assertEqual(response.context["initial_location_id"], self.here.pk)
