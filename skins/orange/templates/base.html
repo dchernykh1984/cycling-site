@@ -74,7 +74,7 @@
     {{ skin_modes|json_script:"skin-modes" }}
     <script>(function(){var t=localStorage.getItem('theme'),modes=JSON.parse(document.getElementById('skin-modes').textContent),root=document.documentElement,drawn=root.getAttribute('data-skin');if(modes[t]!==t)return;document.cookie='skin='+t+';path=/;max-age=31536000;samesite=lax';if(modes[drawn]!==drawn){if(/(^|;\s*)skin=/.test(document.cookie))location.reload();return;}root.setAttribute('data-skin',t);root.setAttribute('data-bs-theme',modes[t]);}());</script>
     {% endif %}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/lux/bootstrap.min.css">
+    <link rel="stylesheet" href="{% static 'vendor/bootswatch/5.3.3/lux.min.css' %}">
     <link rel="stylesheet" type="text/css" href="{% static 'css/cycling_site.css' %}">
     {% for stylesheet in skin_stylesheets %}<link rel="stylesheet" href="{% static stylesheet %}">{% endfor %}
     <link rel="icon" href="{% static 'favicon.ico' %}" sizes="any">
