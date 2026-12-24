@@ -61,7 +61,9 @@ and an IndexNow notice whenever something is published.
    (registration here wins); markup in a title cannot break out of the block. A hidden stand-in --
    the catch-all "other location", "other city", "other region" -- names no place there nor in the
    meta description: the place is called after the deepest level left, and only a venue's own point
-   is sent as coordinates (`Competition.place_name`; maintainer, 2026-11-01).
+   is sent as coordinates (`Competition.place_name`; maintainer, 2026-11-01). An event held in the virtual ride is
+   online there, at the address of the ride its page opens, not at the place its route is drawn from (the
+   maintainer, 2026-12-24).
 3. **Given** a knowledge or news article, **Then** it carries `Article` / `NewsArticle` data with its
    language or date.
 4. **Given** the home page, **Then** it carries a `SportsOrganization` and a `WebSite` with a search

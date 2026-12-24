@@ -14,8 +14,10 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
 
+from accounts.models import User
 from calendar_app.models import Competition, Discipline, DisciplineCategory
 from locations.models import Location, add_location_child
+from trainer.models import GroupRide
 
 
 def _competition(title="Race", **kwargs):
@@ -46,6 +48,19 @@ class SportsEventMarkupTests(TestCase):
         data = _payload(self.client, comp)
         self.assertEqual(data["@type"], "SportsEvent")
         self.assertEqual(data["name"], "Marked up race")
+
+    def test_an_event_in_the_virtual_ride_is_online_at_its_ride(self):
+        host = User.objects.create_user(username="host", email="host@example.com", password="pw")
+        start = timezone.now() + datetime.timedelta(days=10)
+        ride = GroupRide.objects.create(route="medeu", host=host, start_at=start)
+        country = Location.add_root(name="Kazakhstan")
+        comp = _competition("Ridden at home", location=country, virtual_ride=ride.pk)
+        online = "https://schema.org/OnlineEventAttendanceMode"
+        for cancelled, at in ((False, f"{reverse('virtual_ride')}?group={ride.pk}"), (True, comp.get_absolute_url())):
+            GroupRide.objects.update(cancelled=cancelled)
+            data = _payload(self.client, Competition.objects.get())
+            self.assertEqual(data["eventAttendanceMode"], online)
+            self.assertEqual(data["location"], {"@type": "VirtualLocation", "url": f"http://testserver{at}"})
 
     def test_the_dates_are_machine_readable(self):
         comp = _competition("Two day race", date_start=datetime.date(2026, 5, 1), date_end=datetime.date(2026, 5, 3))
