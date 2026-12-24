@@ -53,7 +53,7 @@ class HomeEditView(OwnerRequiredMixin, View):
         form = SiteContentForm(request.POST, instance=content)
         if form.is_valid():
             form.save()
-            return redirect("/")
+            return redirect("wagtail_serve", "")  # the home page in the language of this one
         return self._render(request, form, content)
 
     @staticmethod
