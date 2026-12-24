@@ -1,5 +1,6 @@
 import csv
 import datetime
+import html
 from collections import defaultdict
 from http import HTTPStatus
 
@@ -665,7 +666,8 @@ class ExportParticipantsCSVView(LoginRequiredMixin, View):
                 _csv_row(
                     [
                         i,
-                        reg.participant_names.replace(RELAY_SEPARATOR, "; ")
+                        # a relay's names and towns are kept escaped, for the participant list's |safe
+                        html.unescape(reg.participant_names.replace(RELAY_SEPARATOR, "; "))
                         if reg.participant_names
                         else f"{reg.last_name} {reg.first_name}".strip(),
                         reg.last_name,
@@ -675,7 +677,9 @@ class ExportParticipantsCSVView(LoginRequiredMixin, View):
                         reg.participant_birth_years.replace(RELAY_SEPARATOR, "; ")
                         if reg.participant_birth_years
                         else str(reg.birth_date.year),
-                        reg.participant_cities.replace(RELAY_SEPARATOR, "; ") if reg.participant_cities else reg.city,
+                        html.unescape(reg.participant_cities.replace(RELAY_SEPARATOR, "; "))
+                        if reg.participant_cities
+                        else reg.city,
                         reg.category.name if reg.category else "",
                         reg.team.name if reg.team else "",
                         reg.additional_info,
