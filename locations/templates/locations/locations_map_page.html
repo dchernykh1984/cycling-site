@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n wagtailcore_tags %}
 
-{% block title %}{% trans "Map" %}{% endblock %}
+{% block title %}{% trans "Places" %}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
@@ -23,7 +23,7 @@
     <div class="col-12 d-flex justify-content-between align-items-start flex-wrap gap-2">
         <div>
             <div class="d-flex align-items-center gap-2 mb-0">
-              <h1 class="mb-0">{% trans "Map" %}</h1>
+              <h1 class="mb-0">{% trans "Places" %}</h1>
               {% include "_share_button.html" %}
             </div>
             {% if page.intro %}

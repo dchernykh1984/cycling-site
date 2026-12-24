@@ -62,7 +62,8 @@ places, and lets managers maintain the tree.
    and soft-delete it -- refused while active descendants or events depend on it, an event's schedule row
    naming it among them (issue #614); the catch-all can be
    neither moved, unhidden nor deleted.
-3. **Given** the map page, **Then** a visitor sees markers for places with points -- gathered into
+3. **Given** the page of places, "Places" in the menu -- the calendar's own "Map" is of events (the
+   maintainer, 2026-12-24) --, **Then** a visitor sees markers for places with points -- gathered into
    numbered clusters where they crowd, as on the calendar's map ([calendar](calendar.md)); a participant
    and up also gets an "add a location" button; an admin also sees a paginated, filterable hierarchy
    table with edit/hide/delete actions that keep the filter -- on a phone its names break and its

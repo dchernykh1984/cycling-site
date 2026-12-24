@@ -120,7 +120,7 @@
                     {% get_locations_map_url as locations_map_url %}
                     {% if locations_map_url %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ locations_map_url }}">{% include "_ubt_icon.html" with name="map" %}<span>{% trans "Map" %}</span></a>
+                        <a class="nav-link" href="{{ locations_map_url }}">{% include "_ubt_icon.html" with name="map" %}<span>{% trans "Places" %}</span></a>
                     </li>
                     {% endif %}
                     {% get_knowledge_index_url as knowledge_url %}
@@ -239,7 +239,7 @@
                     <li><a href="{% url 'news_index' %}">{% trans "News" %}</a></li>
                     <li><a href="{{ last_calendar_url }}">{% trans "Calendar" %}</a></li>
                     <li><a href="{% url 'ratings:index' %}">{% trans "Ratings" %}</a></li>
-                    {% if locations_map_url %}<li><a href="{{ locations_map_url }}">{% trans "Map" %}</a></li>{% endif %}
+                    {% if locations_map_url %}<li><a href="{{ locations_map_url }}">{% trans "Places" %}</a></li>{% endif %}
                     {% if knowledge_url %}<li><a href="{{ knowledge_url }}">{% trans "Knowledge Base" %}</a></li>{% endif %}
                     <li><a href="{% url 'gallery_index' %}">{% trans "Gallery" %}</a></li>
                     <li><a href="{% url 'virtual_ride' %}">{% trans "Virtual ride" %}</a></li>

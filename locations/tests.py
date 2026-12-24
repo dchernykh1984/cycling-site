@@ -1008,7 +1008,9 @@ class LocationsMapLocaleTests(TestCase):
             self.assertEqual(response.status_code, 200, f"map page should be 200 for locale {lang}")
             self.assertContains(response, "locations-map")  # the map page itself rendered, not a 404
             with translation.override(lang):
-                self.assertContains(response, _("Map"))  # heading localized to the active locale
+                # apart from the calendar's own "Map", of events (the maintainer, 2026-12-24)
+                self.assertContains(response, f'<h1 class="mb-0">{_("Places")}</h1>', html=True)
+                self.assertRegex(response.content.decode(), rf'(?s)href="/{lang}/map/">(?:(?!</a>).)*{_("Places")}')
 
     def test_new_location_conflict_messages_are_translated(self):
         from django.utils import translation

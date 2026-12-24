@@ -8979,3 +8979,7 @@ msgstr "Без телефона"
 #: locations/templates/locations/_form_places.html
 msgid "The list of places did not load. Reload the page."
 msgstr "Список мест не загрузился. Обновите страницу."
+
+#: cycling_site/templates/base.html
+msgid "Places"
+msgstr "Места"

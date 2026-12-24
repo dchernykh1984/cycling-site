@@ -36,7 +36,7 @@ account page, and signing out stays on the page -- or, where a guest may not ope
 home page in its language), a banner of moderation tasks for moderators, one of requests waiting for a member's answer, one of the events they took part in to rate and, for the owners while none is marked, one asking to mark the agents' account ([ratings](ratings.md))
 ([accounts](accounts.md)), one setup hint, the page, and a footer with the legal pages and a link to
 report a bug. The menu's and the footer's links stay in the page's language: a Wagtail page (the
-home page, Map, Knowledge Base) is addressed under its own language's prefix
+home page, Places, Knowledge Base) is addressed under its own language's prefix
 (`cycling_site/page_mixins.OwnLanguageUrlMixin`), not under the default language's.
 
 **Virtual ride** (`trainer/`, `/<lang>/virtual-ride/`) frames an indoor-trainer page,
