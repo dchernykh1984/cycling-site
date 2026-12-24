@@ -484,17 +484,17 @@ class FacetOrderTests(TestCase):
 
 
 class PlainListSpanTests(TestCase):
-    """The plain list and the map open on the rest of this month, the period the calendar opens on."""
+    """The plain list and the map open on the rest of this month -- and the next one near its end -- as the calendar."""
 
-    def test_the_list_and_the_map_default_to_the_end_of_this_month(self):
-        from calendar_app.views import end_of_month
+    def test_the_list_and_the_map_open_on_the_same_days(self):
+        from calendar_app.views import opening_last_day
 
         today = timezone.localdate()
         for name in ("calendar_list", "calendar_map"):
             with self.subTest(page=name):
                 context = self.client.get(reverse(name)).context
                 self.assertEqual(context["date_from"], today)
-                self.assertEqual(context["date_to"], end_of_month(today))
+                self.assertEqual(context["date_to"], opening_last_day(today))
 
     def test_the_end_of_the_month_is_its_last_day(self):
         from calendar_app.views import end_of_month

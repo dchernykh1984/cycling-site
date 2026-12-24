@@ -476,6 +476,14 @@ def end_of_month(day: datetime.date) -> datetime.date:
     return day.replace(day=monthrange(day.year, day.month)[1])
 
 
+def opening_last_day(today: datetime.date) -> datetime.date:
+    """The last day a listing opens on: this month's, or the next month's once less than a week of this one is left --
+    on 31 December it held three events, with seventeen ahead in January. The calendar says the same in its script
+    (periodNav.opening)."""
+    last = end_of_month(today)
+    return last if today + datetime.timedelta(days=7) <= last else end_of_month(last + datetime.timedelta(days=1))
+
+
 def last_day(date_from: datetime.date, date_to: datetime.date | None) -> datetime.date | None:
     """The last day a listing shows: one before the first day -- the page's own, once the reader moved the first past
     it -- gives way to the end of the first day's month. The calendar and the map say the same in their scripts."""
@@ -485,7 +493,7 @@ def last_day(date_from: datetime.date, date_to: datetime.date | None) -> datetim
 class Period(StrEnum):
     """What ``?period=`` names in place of dates (calendar_app/_period_nav.html)."""
 
-    MONTH = "month"  # the current month, every page's default, asked for on purpose
+    MONTH = "month"  # the days every page opens on (opening_last_day), asked for on purpose
     UPCOMING = "upcoming"  # every day from today on, with no last one
 
 
@@ -772,15 +780,15 @@ class CompetitionListView(RemembersCalendarViewMixin, ListingIndexMixin, Default
             name: _parse_int_ids(self.request.GET.getlist(name))
             for name in ("location", "discipline", "discipline_category", "event_type", "organizer")
         }
-        # The unfiltered list is a "what is on soon" page: the rest of this month, the period the
-        # calendar and the map open on too (issue #330). A list filtered down to one city or one
+        # The unfiltered list is a "what is on soon" page: the rest of this month -- and the next near its end -- the
+        # period the calendar and the map open on too (issue #330). A list filtered down to one city or one
         # discipline is a page about that city -- and two rows of it is not a page about anything,
         # so the whole season ahead stands. An explicit date_to from the reader still wins over both.
         faceted = any(chosen.values())
         period = self.request.GET.get("period")
         # "All upcoming" has no last day, filtered or not.
         upcoming = period == Period.UPCOMING
-        date_to = None if upcoming or (faceted and period != Period.MONTH) else end_of_month(today)
+        date_to = None if upcoming or (faceted and period != Period.MONTH) else opening_last_day(today)
         # A list about organizers is all their events, past and to come (issue #336), unless a period is asked.
         span = None if period else _organizers_days(self.request.user, chosen["organizer"])
         if span:
@@ -868,7 +876,7 @@ class CalendarMapView(RemembersCalendarViewMixin, ListingIndexMixin, DefaultFilt
         today = timezone.localdate()
         context["date_from"] = _parse_date(self.request.GET.get("date_from"), today)
         upcoming = self.request.GET.get("period") == Period.UPCOMING
-        context["date_to"] = _parse_date(self.request.GET.get("date_to"), None if upcoming else end_of_month(today))
+        context["date_to"] = _parse_date(self.request.GET.get("date_to"), None if upcoming else opening_last_day(today))
         # As on the list: the chosen organizers' events, every one of them, unless days are asked for.
         asked = any(self.request.GET.get(key) for key in ("period", "date_from", "date_to"))
         span = None if asked else _organizers_days(self.request.user, self.request.GET.getlist("organizer"))

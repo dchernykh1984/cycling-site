@@ -12,6 +12,7 @@ around today. Tapping the month opens the twelve months with their own year
 arrows: paging the years there changes nothing until a month is picked, so a reader looking for
 next March does not drag the calendar through every month on the way. The current month starts
 at today, as the calendar's own list does: the days already gone are not what anybody opens it for.
+With less than a week of it left the pages open on the next month's days as well (periodNav.opening).
 
 Each page answers a change through window.onPeriodChange({kind, from, to}) -- the list and the map
 fill their date fields (from_selector, to_selector) and reload or redraw, the calendar changes its
@@ -282,6 +283,11 @@ from the browser's, as FullCalendar itself does.{% endcomment %}
   window.periodNav = {
     rangeOf: function (kind, day) { return rangeOf(kind, day).map(function (d) { return d ? iso(d) : ''; }); },
     today: function () { return iso(today()); },
+    // The days a page opens on by itself (calendar_app.views.opening_last_day)
+    opening: function () {
+      var last = lastOfMonth(today());
+      return [iso(today()), iso(add(today(), 7) <= last ? last : lastOfMonth(add(last, 1)))];
+    },
     // Where a last day before the first gives way to (calendar_app.views.last_day)
     endOfMonth: function (day) { return iso(lastOfMonth(parse(day))); },
     // The days a link carries for a period the page shows: every day from today on as "upcoming",

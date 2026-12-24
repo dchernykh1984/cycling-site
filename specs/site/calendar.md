@@ -33,17 +33,21 @@ saved, opens its own page instead ([events](events.md), issue #611).
 ### Story 1 -- Browse what is coming (P1)
 
 1. **Given** a fresh visitor opens the calendar, **Then** a phone lists the remaining days of the
-   month and a wide screen opens the month grid; Month explicitly opens the grid. The tabs name
+   month and a wide screen opens the month grid; Month explicitly opens the grid. With less than a
+   week of the month left the phone's list, the list view and the map open on the next month's days
+   as well, under "25 December 2026 - 31 January 2027" (maintainer, 2026-12-24): on 31 December they
+   held three events, with seventeen ahead in January. The tabs name
    what is on screen: days as a list light up "List", the grid "Calendar", and "Calendar" over a
    list turns it into the grid in place. "Calendar" on the list or the map page opens the grid too,
    at the month its period begins in, whatever the period -- a week or all upcoming included. A
    chosen layout survives the visit without switching on resize. A multi-day event appears once in a list and
    on every day in the grid; three events and +N keep a busy grid day compact.
-2. **Given** the list view, **Then** it shows upcoming events (not past ones) until the current month's end,
-   a page at a time with numbered pages, a jump-to-page field, and filters kept across pages;
+2. **Given** the list view, **Then** it shows upcoming events (not past ones) until the current month's end
+   (the next month's near it, scenario 1), a page at a time with numbered pages, a jump-to-page field,
+   and filters kept across pages;
    with a location, direction, discipline or event type chosen, the whole season ahead is shown
    instead; an explicit date range or floating-month marker wins over both.
-3. **Given** the map view, **Then** events until the current month's end (or the chosen range) are pinned:
+3. **Given** the map view, **Then** events until the same day (or the chosen range) are pinned:
    each location with coordinates gets a marker listing its events with links; several events at
    one place share one marker. Markers that crowd gather into a numbered cluster, which opens into
    them with a tap; a marker and a cluster each answer a tap across 44 px (#387).
