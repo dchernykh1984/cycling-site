@@ -227,8 +227,15 @@ const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST
 function addRoads(G, T, W, roads, ground, decks = []) {
   const P = [], I = [], WP = [], WI = [], ramps = rampsOf(T, roads, decks, ground), strips = [];
   // a deck's end, where a road onto a bridge begins: not a place where the road runs into the route's own
-  const deckEnds = decks.filter(d => !d.b.foot).flatMap(d => [d.q[0], d.q[d.q.length - 1]]);
-  const atDeck = p => deckEnds.some(e => Math.hypot(e.x - p.x, e.z - p.z) < TOUCH_M);
+  // -- each with the way across it, to where its parapets end
+  const deckEnds = decks.filter(d => !d.b.foot).flatMap(d => [[d.q[0], d.q[1]], [d.q[d.q.length - 1], d.q[d.q.length - 2]]].map(([p, n]) => {
+    const L = Math.hypot(n.x - p.x, n.z - p.z) || 1;
+    return { x: p.x, z: p.z, nx: -(n.z - p.z) / L * d.b.w / 2, nz: (n.x - p.x) / L * d.b.w / 2 };
+  }));
+  const atDeck = p => deckEnds.find(e => Math.hypot(e.x - p.x, e.z - p.z) < TOUCH_M);
+  // a ramp begins at its deck's own corners, not square to itself: off at an angle, Sokol's wall stood a metre inside the
+  // track's edge and left a black gap to the deck on its other side (audit, 2026-12-24)
+  const corner = (d, x, z) => { const k = (x - d.x) * d.nx + (z - d.z) * d.nz < 0 ? -1 : 1; return { x: d.x + d.nx * k, z: d.z + d.nz * k }; };
   roads.forEach((r, k) => {
     const lift = .02 + (k % 5) * .015, q = along(r.pts.map(p => xzOf(T, p)), 5), up = ramps[k]; // two roads that meet never flicker
     // a slip road that runs into the route's own road comes down to it over its last 30 m, from a ramp too; a ramp
@@ -285,6 +292,10 @@ function addRoads(G, T, W, roads, ground, decks = []) {
     const byRoute = i => [i - 1, i, i + 1].some(j => onRoute[j]);
     strips.push({ at: P.length / 3, n: q.length, w: r.w, ramp: !!up }); // where its band's points are, kept for the app (desktop/page/sideroads.js)
     band(P, I, q, half, height);
+    for (const i of [0, q.length - 1]) {
+      const deck = up && atDeck(q[i]), v = 3 * (strips[strips.length - 1].at + 2 * i);
+      if (deck) for (const j of [v, v + 3]) { const c = corner(deck, P[j], P[j + 2]); P[j] = c.x; P[j + 2] = c.z; }
+    }
     // over land left out but a tunnel's -- an underpass's cutting, its shallow end too, a road's going on down its own --
     // a deck under it and a parapet each side, from a point before to one past: opened, the Old Town's and Granfondo's
     // streets crossed them as ribbons (review, 2026-12-21)
@@ -309,6 +320,8 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       q.forEach((p, i) => {
         const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         const e = { x: p.x - (b.z - a.z) / L * (r.w / 2 + .15) * side, z: p.z + (b.x - a.x) / L * (r.w / 2 + .15) * side };
+        const deck = (i === 0 || i === q.length - 1) && atDeck(p);
+        if (deck) Object.assign(e, corner(deck, e.x, e.z));
         const y = height(e, i), g = ground(e.x, e.z);
         if (y > g + .3) run.push({ x: e.x, z: e.z, y0: g - ROOT_M, y1: y + .9 });
         else { if (run.length > 1) wallOf(WP, WI, run, .3); run = []; }
