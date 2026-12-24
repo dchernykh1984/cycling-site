@@ -1189,8 +1189,10 @@ msgid "All events as a list"
 msgstr "Барлық іс-шаралар тізімі"
 
 #: calendar_app/templates/calendar_app/calendar.html:101
-msgid "Subscribe in your calendar (.ics)"
-msgstr "Өз күнтізбеңізге жазылу (.ics)"
+msgid ""
+"Subscribe to all events (.ics)"
+msgstr ""
+"Барлық іс-шараларға жазылу (.ics)"
 
 #: calendar_app/templates/calendar_app/calendar.html:103
 msgid "New events (RSS)"
@@ -8648,3 +8650,7 @@ msgstr "«%(name)s» санаты осы жыныс пен туған жылды
 #: registrations/templates/registrations/participant_list.html
 msgid "Export to Excel"
 msgstr "Excel экспорты"
+
+#: calendar_app/templates/calendar_app/calendar.html
+msgid "Subscribe with the chosen filters (.ics)"
+msgstr "Таңдалған сүзгілермен жазылу (.ics)"

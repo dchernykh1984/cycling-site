@@ -1190,8 +1190,10 @@ msgid "All events as a list"
 msgstr "Все мероприятия списком"
 
 #: calendar_app/templates/calendar_app/calendar.html:101
-msgid "Subscribe in your calendar (.ics)"
-msgstr "Подписаться в своем календаре (.ics)"
+msgid ""
+"Subscribe to all events (.ics)"
+msgstr ""
+"Подписаться на все мероприятия (.ics)"
 
 #: calendar_app/templates/calendar_app/calendar.html:103
 msgid "New events (RSS)"
@@ -8668,3 +8670,7 @@ msgstr "Категория «%(name)s» не принимает этот пол 
 #: registrations/templates/registrations/participant_list.html
 msgid "Export to Excel"
 msgstr "Экспорт в Excel"
+
+#: calendar_app/templates/calendar_app/calendar.html
+msgid "Subscribe with the chosen filters (.ics)"
+msgstr "Подписаться с выбранными фильтрами (.ics)"

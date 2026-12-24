@@ -140,7 +140,9 @@ saved, opens its own page instead ([events](events.md), issue #611).
    moment and a multi-day event's runs to the midnight after its last day at its place -- and any
    other, one whose every virtual ride is cancelled among them, its whole days, ending a multi-day
    one the day after its last day ([events](events.md), Story 10; issue #614), gives a venue's own
-   point (never its city's), and leaves out hidden and long-finished events.
+   point (never its city's), and leaves out hidden and long-finished events. Under the calendar's nearest events one
+   link subscribes to all events, and once a filter is chosen a second one to the events it leaves, whatever the period
+   on screen; "only favorites" is not among them, a calendar app reading as nobody signed in (the maintainer, 2026-12-24).
 2. **Given** one event's file, `/<lang>/calendar/<id>/event.ics` (issue #398), **Then** it is that
    event's entry from the same builder, in the address's language, for whoever may open the
    event's page and a 404 for everyone else; search engines are told not to index it.
