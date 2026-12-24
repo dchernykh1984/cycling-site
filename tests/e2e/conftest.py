@@ -133,6 +133,22 @@ def page(_finish_live_requests, page):
     return page
 
 
+# every page's own style, before any of the site's
+_JUMPS = """(() => { const jumps = new CSSStyleSheet(); jumps.replaceSync(':root { scroll-behavior: auto !important }');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, jumps]; })()"""
+
+
+@pytest.fixture(autouse=True)
+def _pages_jump_where_they_scroll(page):
+    """A page goes at once where it scrolls to, in every test.
+
+    Every skin scrolls smoothly (Bootswatch's Lux), and a click aimed while the page still moved landed beside its
+    mark, most often in WebKit on a busy runner: "Save" pressed, nothing sent (iPhone 15, CI, 2026-12-23). It had been
+    got round one test at a time, with the keyboard. A context a test opens itself scrolls smoothly still.
+    """
+    page.context.add_init_script(_JUMPS)
+
+
 @pytest.fixture(scope="session")
 def browser_context_args(browser_context_args):
     """Every page in the site's zone as a fixed offset, its offset of today (Etc/GMT-5 for Almaty).
