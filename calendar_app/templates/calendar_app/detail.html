@@ -68,6 +68,8 @@
       <a class="no-start-link" href="{% url 'competition_edit' competition.pk %}#schedule">{% trans "Add it to the schedule" %}</a>
     </p>
     {% endif %}
+    {# Once the event is over its results come first, above its schedule (the maintainer, 2026-12-24). #}
+    {% if competition.is_over %}{% include "calendar_app/_results.html" %}{% endif %}
     {% event_schedule competition as schedule %}
     {% if schedule %}
     {% comment %}The schedule (issue #614), right under the dates so that its start is on the first screen: each row its
@@ -265,7 +267,7 @@
 
     {% ride_with_tracker competition %}
 
-    {% if competition.url_announcement or competition.file_announcement or competition.url_route or competition.file_route or competition.url_regulations or competition.file_regulations or competition.url_results or competition.file_results %}
+    {% if competition.url_announcement or competition.file_announcement or competition.url_route or competition.file_route or competition.url_regulations or competition.file_regulations %}
     <div class="d-flex flex-wrap gap-2 mb-4">
       {# A route's link and file are both offered: the link opens where it was planned, the file goes to a device. #}
       {% if competition.url_route %}
@@ -295,30 +297,10 @@
       <a href="{{ competition.file_regulations.url }}" target="_blank" rel="noopener"
          class="btn btn-outline-secondary">{% trans "Regulations" %}</a>
       {% endif %}
-      {% if competition.url_results %}
-      <a href="{{ competition.url_results }}" target="_blank" rel="noopener"
-         class="btn btn-primary competition-result-link">{% trans "Results" %}</a>
-      {% elif competition.file_results %}
-      <a href="{{ competition.file_results.url }}" target="_blank" rel="noopener"
-         class="btn btn-primary competition-result-link">{% trans "Results" %}</a>
-      {% endif %}
     </div>
     {% endif %}
 
-    {% for section in protocol_sections %}
-    <div class="mt-4 pt-3 mb-4 border-top" id="protocol-section-{{ section.number }}">
-      <h2 class="mb-3 h4 competition-protocol-heading">{{ section.name }}</h2>
-      <div class="d-flex flex-wrap gap-2">
-        {% for protocol in section.protocols %}
-        <a href="{% url 'protocol_detail' protocol.pk %}" class="btn btn-primary competition-result-link">
-          {% if protocol.protocol_type == protocol.ProtocolType.ABSOLUTE %}{% trans "Absolute results" %}{% else %}{% trans "Group results" %}{% endif %}
-          {% if protocol.stage_label %}&mdash; {{ protocol.stage_label }}{% endif %}
-          {% if protocol.is_live %}<span class="badge bg-danger ms-1">{% trans "Live" %}</span>{% endif %}
-        </a>
-        {% endfor %}
-      </div>
-    </div>
-    {% endfor %}
+    {% if not competition.is_over %}{% include "calendar_app/_results.html" %}{% endif %}
 
     {% event_photo_section competition as photo_section %}
     {% if photo_section.has_any_photos or photo_section.can_manage %}
