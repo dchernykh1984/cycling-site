@@ -1,6 +1,7 @@
 """Event actions belong before the announcement text, in every locale."""
 
 import datetime
+from itertools import product
 
 from django.test import TestCase
 from django.urls import reverse
@@ -40,11 +41,12 @@ class CompetitionLinkOrderTests(TestCase):
         self.assertEqual(positions, sorted(positions))
 
     def test_registration_documents_protocols_and_materials_precede_description_in_every_locale(self):
-        for language in ("ru", "kk", "en"):
-            with self.subTest(language=language):
+        for language, ours in product(("ru", "kk", "en"), (True, False)):
+            with self.subTest(language=language, ours=ours):
+                Competition.objects.filter(pk=self.competition.pk).update(registration_enabled=ours)
+                here = in_language(reverse("registrations:register", args=[self.competition.pk]), language)
                 markers = [
-                    f'href="{self.competition.url_registration}"',
-                    f'href="{in_language(reverse("registrations:register", args=[self.competition.pk]), language)}"',
+                    f'href="{here if ours else self.competition.url_registration}"',
                     *[f'href="{getattr(self.competition, f"url_{name}")}"' for name in DOCUMENTS],
                     f'href="{in_language(reverse("protocol_detail", args=[self.protocol.pk]), language)}"',
                     f'href="{self.material.url}"',

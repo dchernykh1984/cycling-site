@@ -1,0 +1,37 @@
+{% load i18n %}
+{% comment %}How riders sign up, one choice in one place (the maintainer, 2026-12-24): a link to another site or, ticked,
+the site's own registration, which hides the link and is what the event's page then offers. The link is kept, so taking
+the tick off brings it back.{% endcomment %}
+<div class="mb-3" id="registration-link">
+  <label class="form-label fw-semibold" for="{{ form.url_registration.id_for_label }}">{% trans "External registration link" %}</label>
+  {{ form.url_registration }}
+  {% if form.url_registration.errors %}<div class="text-danger small mt-1">{% for e in form.url_registration.errors %}{{ e }}{% endfor %}</div>{% endif %}
+</div>
+{% if is_organizer_plus %}
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center gap-2">
+    <div class="form-check mb-0">
+      <input class="form-check-input" type="checkbox" name="registration_enabled" id="reg_enabled"
+             {% if reg_form.registration_enabled.value %}checked{% endif %}>
+      <label class="form-check-label fw-semibold" for="reg_enabled">{% trans "Set up registration on our site" %}</label>
+    </div>
+  </div>
+  <div class="card-body collapse" id="reg-collapse">
+    {% include "calendar_app/_registration_fields.html" %}
+  </div>
+</div>
+<script>
+(function () {
+  const ours = document.getElementById('reg_enabled');
+  const link = document.getElementById('registration-link'), field = document.getElementById('id_url_registration');
+  function show() {
+    document.getElementById('reg-collapse').classList.toggle('show', ours.checked);
+    const hide = ours.checked && !link.querySelector('.text-danger');
+    link.style.display = hide ? 'none' : '';
+    field.readOnly = hide;  // sent as it is, and never a reason for the browser to refuse the form from out of sight
+  }
+  ours.addEventListener('change', show);
+  show();
+})();
+</script>
+{% endif %}

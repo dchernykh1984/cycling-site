@@ -242,11 +242,11 @@ breakpoint where the filters fold away too.{% endcomment %}
           {% endif %}
         </details>
       </div>
-      {% comment %}Signing up from the list, as the table's links cell offers it: entries taken here
-      win over an external link.{% endcomment %}
+      {% comment %}Signing up from the list, as the table's links cell offers it: where the site takes the
+      entries, open or closed, never an external link.{% endcomment %}
       {% if row.comp.pk in registration_open_ids %}
       <a href="{% url 'registrations:register' row.comp.pk %}" class="btn btn-sm btn-primary">{% trans "Register" %}</a>
-      {% elif row.comp.url_registration %}
+      {% elif row.comp.url_registration and not row.comp.registration_enabled %}
       <a href="{{ row.comp.url_registration }}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">{% trans "Register" %}</a>
       {% endif %}
     </li>
@@ -305,10 +305,10 @@ breakpoint where the filters fold away too.{% endcomment %}
                class="btn btn-sm btn-outline-secondary">{% trans "Info" %}</a>
             {% endif %}
             {% if comp.pk in registration_open_ids %}
-            {# Entries taken here win over an external link: the organizer switched them on. #}
+            {# Where the site takes the entries, open or closed, never an external link. #}
             <a href="{% url 'registrations:register' comp.pk %}"
                class="btn btn-sm btn-primary">{% trans "Register" %}</a>
-            {% elif comp.url_registration %}
+            {% elif comp.url_registration and not comp.registration_enabled %}
             <a href="{{ comp.url_registration }}" target="_blank" rel="noopener"
                class="btn btn-sm btn-primary">{% trans "Register" %}</a>
             {% endif %}

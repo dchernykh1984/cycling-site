@@ -38,7 +38,6 @@ def test_event_links_follow_the_start_point_before_the_announcement(
     selectors = [
         "#competition-map",
         "#map-links",
-        f"a[href='{comp.url_registration}']",
         f"a[href='{in_language(reverse('registrations:register', args=[comp.pk]), language)}']",
         *[f"a[href='{getattr(comp, f'url_{name}')}']" for name in document_names],
         f"a[href='{in_language(reverse('protocol_detail', args=[protocol.pk]), language)}']",
@@ -46,6 +45,7 @@ def test_event_links_follow_the_start_point_before_the_announcement(
         "a[href='https://example.com/video']",
         ".competition-description",
     ]
+    expect(page.locator(f"a[href='{comp.url_registration}']")).to_have_count(0)  # one button: the site's own is on
     for selector in selectors:
         expect(page.locator(selector)).to_have_count(1)
         expect(page.locator(selector)).to_be_visible()

@@ -69,11 +69,11 @@ def sports_event(competition, base_url: str) -> str:
         data["location"] = place
 
     # Registration run on this site has no URL field: the page that takes the entry is the offer.
-    # It wins over an external link the same way it does in the events list.
+    # Where the site takes the entries, open or closed, an external link is offered nowhere, as in the events list.
     if competition.is_registration_open():
         offer_url = f"{base_url}{reverse('registrations:register', args=[competition.pk])}"
     else:
-        offer_url = competition.url_registration
+        offer_url = "" if competition.registration_enabled else competition.url_registration
     if offer_url:
         data["offers"] = {
             "@type": "Offer",
