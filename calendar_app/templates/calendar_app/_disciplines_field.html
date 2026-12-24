@@ -35,7 +35,8 @@ selected_disciplines (list of chosen discipline ids).
       </div>
     </div>
   </div>
-  <div id="disciplines-hidden"></div>
+  {# drawn here too: a form saved before the script below has run keeps them #}
+  <div id="disciplines-hidden">{% for id in selected_disciplines %}<input type="hidden" name="disciplines" value="{{ id }}">{% endfor %}</div>
   {% if form.disciplines.errors %}<div class="text-danger small mt-1">{% for e in form.disciplines.errors %}{{ e }}{% endfor %}</div>{% endif %}
 </div>
 {{ discipline_categories_json|json_script:"disc-categories-data" }}
