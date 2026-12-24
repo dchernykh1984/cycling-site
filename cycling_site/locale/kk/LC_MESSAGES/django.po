@@ -8498,3 +8498,27 @@ msgstr "содан бері жаңа белгі қойылды"
 #: event_photos/actions.py
 msgid "too late to undo"
 msgstr "енді болдырмауға болмайды: уақыты өтті"
+
+#: event_photos/actions.py
+msgid "Dropbox finds no folder at this link, or no index in it yet: check the link and run the indexer."
+msgstr "Dropbox бұл сілтемеден қалтаны таппады немесе онда әлі индекс жоқ: сілтемені тексеріп, индекстеушіні іске қосыңыз."
+
+#: event_photos/actions.py
+msgid "Dropbox does not let the site in: share the folder with anyone who has the link."
+msgstr "Dropbox сайтты қалтаға кіргізбейді: оны сілтемесі бар адамның бәріне ашыңыз."
+
+#: event_photos/actions.py
+msgid "Dropbox does not take this link: copy the folder's shared link again."
+msgstr "Dropbox бұл сілтемені қабылдамайды: қалтаның сілтемесін қайта көшіріңіз."
+
+#: event_photos/actions.py
+msgid "Dropbox asks to wait: try again in a few minutes."
+msgstr "Dropbox күте тұруды сұрайды: бірнеше минуттан кейін қайталап көріңіз."
+
+#: event_photos/actions.py
+msgid "Dropbox did not answer: try again in a few minutes."
+msgstr "Dropbox жауап бермеді: бірнеше минуттан кейін қайталап көріңіз."
+
+#: event_photos/actions.py
+msgid "photo-index.v1.json is too big for the site."
+msgstr "photo-index.v1.json сайт үшін тым үлкен."

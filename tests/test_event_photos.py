@@ -18,6 +18,7 @@ from django.utils import timezone
 from calendar_app.models import Competition
 from event_photos import actions, bindings
 from event_photos import index as index_module
+from event_photos.dropbox import DropboxError
 from event_photos.models import (
     BibObservation,
     DeclaredBib,
@@ -898,6 +899,22 @@ class PageAndApiTests(EventPhotosTestCase):
         self.assertEqual(shown.status_code, 204)
         photo1.refresh_from_db()
         self.assertFalse(photo1.is_hidden)
+
+    def test_a_failed_import_says_what_happened_and_what_to_do_in_the_pages_language(self):
+        from django.utils.translation import override
+
+        self.client.force_login(self.organizer)
+        refresh, manage = (in_language(self._url(*to), "kk") for to in (("album_action", self.album.pk), ("manage",)))
+        for kind in ("not-found", "forbidden", "invalid-link", "throttled", "unavailable", "too-large"):
+            with self.subTest(kind), mock.patch.object(FakeAdapter, "read_file", side_effect=DropboxError(kind, "x")):
+                page = self.client.post(refresh, {"action": "refresh"}, follow=True)
+                self.assertRedirects(page, manage)
+                with override("kk"):
+                    words = actions.import_error_words(kind)
+                self.assertFalse(words.isascii())  # Kazakh, not the English of the code
+                self.assertContains(page, words, count=2)  # the message, and the album's own box
+                self.assertNotContains(page, f"{kind}: x")
+        self.assertEqual(actions.import_error_words("photos[3].id: not a UUID"), "photos[3].id: not a UUID")
 
     def test_a_failed_first_import_is_reported_to_the_manager_only(self):
         self.organizer.api_token = uuid.uuid4()

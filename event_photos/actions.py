@@ -11,7 +11,7 @@ from django.db import transaction
 from django.db.models import Count, Exists, IntegerField, OuterRef, Q, QuerySet, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
-from django.utils.translation import gettext_noop
+from django.utils.translation import gettext_lazy, gettext_noop
 
 from accounts import virtual_members
 from cycling_site.storage import has_room
@@ -38,6 +38,24 @@ _STORAGE_SLOTS = BoundedSemaphore(2)
 
 class ImportFailedError(Exception):
     pass
+
+
+#: What a Dropbox refusal's first word in ``last_error`` -- the API's -- says to a person, and what to do.
+_IMPORT_ERROR_WORDS = {
+    "not-found": gettext_lazy(
+        "Dropbox finds no folder at this link, or no index in it yet: check the link and run the indexer."
+    ),
+    "forbidden": gettext_lazy("Dropbox does not let the site in: share the folder with anyone who has the link."),
+    "invalid-link": gettext_lazy("Dropbox does not take this link: copy the folder's shared link again."),
+    "throttled": gettext_lazy("Dropbox asks to wait: try again in a few minutes."),
+    "unavailable": gettext_lazy("Dropbox did not answer: try again in a few minutes."),
+    "too-large": gettext_lazy("photo-index.v1.json is too big for the site."),
+}
+
+
+def import_error_words(last_error: str) -> str:
+    """``last_error`` for a page; an index's own mistake stays as it is, its field named as the guide names it."""
+    return str(_IMPORT_ERROR_WORDS.get(last_error.partition(":")[0], last_error))
 
 
 # -- import ----------------------------------------------------------------------------------------

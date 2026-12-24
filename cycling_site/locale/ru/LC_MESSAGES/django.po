@@ -8516,3 +8516,27 @@ msgstr "с тех пор поставлена более новая отметк
 #: event_photos/actions.py
 msgid "too late to undo"
 msgstr "отменить уже нельзя: время вышло"
+
+#: event_photos/actions.py
+msgid "Dropbox finds no folder at this link, or no index in it yet: check the link and run the indexer."
+msgstr "Dropbox не находит папку по этой ссылке или в ней ещё нет индекса: проверьте ссылку и запустите индексатор."
+
+#: event_photos/actions.py
+msgid "Dropbox does not let the site in: share the folder with anyone who has the link."
+msgstr "Dropbox не пускает сайт в папку: откройте её всем, у кого есть ссылка."
+
+#: event_photos/actions.py
+msgid "Dropbox does not take this link: copy the folder's shared link again."
+msgstr "Dropbox не принимает эту ссылку: скопируйте ссылку на папку ещё раз."
+
+#: event_photos/actions.py
+msgid "Dropbox asks to wait: try again in a few minutes."
+msgstr "Dropbox просит подождать: попробуйте через несколько минут."
+
+#: event_photos/actions.py
+msgid "Dropbox did not answer: try again in a few minutes."
+msgstr "Dropbox не ответил: попробуйте через несколько минут."
+
+#: event_photos/actions.py
+msgid "photo-index.v1.json is too big for the site."
+msgstr "photo-index.v1.json слишком большой для сайта."

@@ -1,13 +1,20 @@
 from django import template
 from django.urls import reverse
 
-from event_photos.actions import declared_in_force, declared_summary, registration_summary, with_photos
+from event_photos.actions import (
+    declared_in_force,
+    declared_summary,
+    import_error_words,
+    registration_summary,
+    with_photos,
+)
 from event_photos.models import DeclaredBib, ExternalAlbum
 from event_photos.permissions import can_manage_albums, can_see_event, looked_after
 from event_photos.views import visible_albums
 from registrations.models import CompetitionRegistration
 
 register = template.Library()
+register.filter("import_error", import_error_words)
 
 
 @register.simple_tag(takes_context=True)
