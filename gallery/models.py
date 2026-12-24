@@ -29,6 +29,12 @@ class AlbumManager(MultilingualManager["Album"]):
         return self.public()
 
 
+def with_covers(albums):
+    """``albums`` with what ``cover_photo`` reads, the picked cover and the first photo, asked once for them all."""
+    first = Photo.objects.order_by("album_id", *Photo._meta.ordering).distinct("album_id")
+    return albums.select_related("cover").prefetch_related(models.Prefetch("photos", queryset=first))
+
+
 class Album(models.Model):
     title = models.CharField(_("Title"), max_length=200)
     date = models.DateField(_("Date"))

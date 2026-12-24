@@ -59,6 +59,7 @@
 
   {% if photos %}
   <div class="gallery-grid">
+    {% with cover=album.cover_photo %}
     {% for photo in photos %}
     <a class="gallery-card" href="{{ photo.get_absolute_url }}">
       <img src="{{ photo.thumbnail.url }}" alt="{% if photo.caption %}{{ photo.caption }}{% else %}{{ album.title }}{% endif %}"
@@ -68,9 +69,10 @@
         <span class="gallery-card-date">{{ album.date|date_range_words }}</span>
       </span>
       <span class="gallery-card-arrow">{% include "gallery/_icons.html" with name="arrow-circle" %}</span>
-      {% if can_manage and photo.pk == album.cover_photo.pk %}<span class="gallery-card-cover badge">{% trans "Cover" %}</span>{% endif %}
+      {% if can_manage and photo.pk == cover.pk %}<span class="gallery-card-cover badge">{% trans "Cover" %}</span>{% endif %}
     </a>
     {% endfor %}
+    {% endwith %}
   </div>
   {% include "_pagination.html" with page_obj=photos %}
   {% else %}

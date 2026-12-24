@@ -18,7 +18,7 @@ from gallery.actions import delete_album, keep_a_cover, save_uploads
 from gallery.events import RESULT_LIMIT, describe_events, matching_ids, public_events
 from gallery.forms import AlbumForm, PhotoUploadForm, max_batch_mb, max_file_mb, max_files
 from gallery.images import THUMB_SIDE
-from gallery.models import Album, Photo
+from gallery.models import Album, Photo, with_covers
 from gallery.permissions import can_create_album, can_manage_album
 
 #: Albums named in the row of tabs above the photos; the rest are one click away under "View more".
@@ -108,7 +108,7 @@ def _album_page(request, album):
 
 def gallery_index(request):
     """Every album the reader may see, newest first, by its cover: the page "Gallery" opens."""
-    albums = Album.objects.visible_to(request.user).select_related("cover").annotate(photo_count=Count("photos"))
+    albums = with_covers(Album.objects.visible_to(request.user)).annotate(photo_count=Count("photos"))
     page = Paginator(albums, ALBUMS_PER_PAGE).get_page(request.GET.get("page"))
     newest = albums.first()
     return render(
