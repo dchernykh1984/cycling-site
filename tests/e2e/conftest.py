@@ -147,7 +147,8 @@ def _pages_jump_where_they_scroll(page):
     got round one test at a time, with the keyboard. A context a test opens itself scrolls smoothly still.
 
     What a press itself scrolls moves at once as well: WebKit brings a map that takes the focus whole into view, so a
-    test has it there before it reads the place of a mark to press (``_whole_map`` in test_tracking_map.py).
+    test has it there before it presses a mark on it, by the mouse or by the mark's own ``click()``
+    (``_whole_map`` in test_tracking_map.py).
     """
     page.context.add_init_script(_JUMPS)
 
