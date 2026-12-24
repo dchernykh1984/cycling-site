@@ -60,7 +60,7 @@ def test_an_organizer_fills_the_schedule_and_its_start_stands_on_the_event_s_fir
     # and on to the next field, as a person does: Safari's list of venues, left open, takes the next click itself
     meeting.get_by_label(_ru("Where"), exact=True).press("Tab")
     # the start a row of its own, the mark moved to it -- the button pressed from the keyboard: Safari on a phone still
-    # scrolls to the field the Tab went to, and a tap aimed meanwhile lands below the button (CI, 2026-12-10)
+    # scrolled to the field the Tab went to, and a tap landed below the button (CI, 2026-12-10), until pages jumped
     page.get_by_role("button", name=_ru("Add an item", "a schedule's row")).press("Enter")
     expect(rows).to_have_count(2)
     start = rows.nth(1)

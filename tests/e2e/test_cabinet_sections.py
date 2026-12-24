@@ -145,8 +145,8 @@ def test_a_link_to_the_section_the_address_already_names_opens_it_again(page: Pa
     choose = page.get_by_role("region", name="Service accounts").get_by_role("link", name="Choose")
     choose.click()
     expect(page.locator("#service-accounts")).to_have_attribute("open", "")
-    # by the keyboard, both: the page still scrolls smoothly to the anchor, and a click aimed meanwhile lands beside
-    # its mark (webkit, CI)
+    # by the keyboard, both: a click landed beside its mark while the page still scrolled to the anchor (webkit, CI),
+    # until the tests' pages jumped there (conftest.py)
     with page.expect_response(_kept):
         page.locator("#service-accounts > summary").press("Enter")
     expect(page.locator("#service-accounts")).not_to_have_attribute("open", "")
