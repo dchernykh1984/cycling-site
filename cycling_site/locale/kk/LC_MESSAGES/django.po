@@ -4172,8 +4172,8 @@ msgid_plural "rides"
 msgstr[0] "заезд"
 msgstr[1] "заезд"
 
-msgid "Registrations and photos"
-msgstr "Тіркелулер мен фотолар"
+msgid "Registrations, photos and training"
+msgstr "Тіркелулер, фотолар және жаттығулар"
 
 #, python-format
 msgid "%(name)s will be able to register you for events, change and cancel your registrations, and see your race photos and mark them \"This is me\" or \"Not me\"."
@@ -4337,8 +4337,8 @@ msgstr "%(name)s сіздің тіркелулеріңізді, фотолары
 msgid "Add your first and last name to your profile first: whoever opens your link must see who asks."
 msgstr "Алдымен профиліңізге атыңыз бен тегіңізді жазыңыз: сілтемеңізді ашқан адам кім сұрап тұрғанын көруі керек."
 
-msgid "Managing registrations and photos"
-msgstr "Тіркелулер мен фотоларды басқару"
+msgid "Managing registrations, photos and training"
+msgstr "Тіркелулерді, фотоларды және жаттығуларды басқару"
 
 msgid "Requests to manage their registrations, photos and training"
 msgstr "Тіркелулерін, фотоларын және жаттығуларын басқаруды сұрайтындар"

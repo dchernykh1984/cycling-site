@@ -3,7 +3,7 @@
 {% comment %}A member's link for the people they will manage (issue #315): who asks, what they may do
 and see, and one button. Opening it changes nothing; a link that cannot be used says why.{% endcomment %}
 
-{% block title %}{% trans "Registrations and photos" %}{% endblock %}
+{% block title %}{% trans "Registrations, photos and training" %}{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center managing-join">
@@ -22,7 +22,7 @@ and see, and one button. Opening it changes nothing; a link that cannot be used 
       <a href="{% url 'account_profile' %}" class="btn btn-link">{% trans "Not now" %}</a>
     </form>
     {% else %}
-    <h1 class="h3 mb-3">{% trans "Registrations and photos" %}</h1>
+    <h1 class="h3 mb-3">{% trans "Registrations, photos and training" %}</h1>
     <div class="alert alert-warning" role="alert">{{ refusal }}</div>
     <a href="{% url 'account_profile' %}" class="btn btn-link px-0">{% trans "To your profile" %}</a>
     {% endif %}

@@ -4175,8 +4175,8 @@ msgstr[0] "заезд"
 msgstr[1] "заезда"
 msgstr[2] "заездов"
 
-msgid "Registrations and photos"
-msgstr "Заявки и фото"
+msgid "Registrations, photos and training"
+msgstr "Заявки, фото и тренировки"
 
 #, python-format
 msgid "%(name)s will be able to register you for events, change and cancel your registrations, and see your race photos and mark them \"This is me\" or \"Not me\"."
@@ -4340,8 +4340,8 @@ msgstr "%(name)s просит разрешения управлять вашим
 msgid "Add your first and last name to your profile first: whoever opens your link must see who asks."
 msgstr "Сначала укажите в профиле имя и фамилию: тот, кто откроет вашу ссылку, должен видеть, кто просит."
 
-msgid "Managing registrations and photos"
-msgstr "Управление заявками и фото"
+msgid "Managing registrations, photos and training"
+msgstr "Управление заявками, фото и тренировками"
 
 msgid "Requests to manage their registrations, photos and training"
 msgstr "Просьбы управлять их заявками, фото и тренировками"

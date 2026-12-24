@@ -515,11 +515,11 @@ class ProfileSectionTests(TestCase):
             with self.subTest(lang), translation.override(lang):
                 page = self.client.get(f"/{lang}/accounts/profile/")
                 for text in (
-                    gettext("Managing registrations and photos"),
+                    gettext("Managing registrations, photos and training"),
                     gettext("Who may manage my registrations, photos and training"),
                     gettext("Add a person"),
                     translation.pgettext("a person from a list", "Remove"),
                 ):
                     self.assertContains(page, text)
-                for heading in ("Managing registrations and photos", "With an account", "Without an account"):
+                for heading in ("Managing registrations, photos and training", "With an account", "Without an account"):
                     self.assertNotEqual(gettext(heading), heading)

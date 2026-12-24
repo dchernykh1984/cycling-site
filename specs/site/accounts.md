@@ -270,14 +270,14 @@ once; confirming the address unlocks everything that writes.
    **Then** the reminders' banner says once that other members may repeat their public events, with "Forbid for
    all my events", which turns the setting on, and "Let them repeat"; either ends it (FR-ACC-021).
 
-### Story 7 -- Manage another member's registrations and photos (P2)
+### Story 7 -- Manage another member's registrations, photos and training (P2)
 
 A coach, a parent or a team captain looks after other members' registrations and race photos, with
 their consent. Not a role: a link between two accounts (issue #315; the decisions are in
 `specs/315-managing-registrations/spec.md`).
 
-1. **Given** a confirmed member, **Then** the profile shows one card, "Managing registrations and
-   photos", of the people whose registrations and photos the member handles -- members with an account
+1. **Given** a confirmed member, **Then** the profile shows one card, "Managing registrations,
+   photos and training", of the people whose registrations and photos the member handles -- members with an account
    and the people without one (story 8) in one list, each marked "With an account" or "Without an
    account" (the maintainer, 2026-12-06) -- and after it, only while anybody manages the member or asks
    to, a small card "Who may manage my registrations, photos and training" (Training, issue #712: a mentor plans the
