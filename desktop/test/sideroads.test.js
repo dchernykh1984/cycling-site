@@ -27,6 +27,13 @@ test('across a slope the bank runs on until it meets the falling land, and no fu
   assert.ok(cut.foot.y <= cut.verge.y);
 });
 
+test('no bank stands over a cutting: where its verge or its foot would, the road keeps its bare edge', () => {
+  const edge = { x: 0, y: 103, z: 0 }, flat = () => 100, free = bankOf(edge, [1, 0], flat, () => false);
+  assert.ok(free.foot.x > 4);
+  assert.deepEqual(bankOf(edge, [1, 0], flat, x => x > 4), { verge: edge, foot: edge }); // the foot alone over it
+  assert.deepEqual(bankOf(edge, [1, 0], flat, x => x > 0.2 && x < 1), { verge: edge, foot: edge }); // the verge
+});
+
 test('a road stopping over the land is closed at its two ends, from edge to edge down to the feet of its banks, facing out', () => {
   // a road along x, 6 m wide, 2 m over the land, its sections 5 m apart
   const section = x => [-1, 1].flatMap(k => [[x, 10, 3 * k], [x, 9.96, 3.45 * k], [x, 9.96, 3.45 * k], [x, 7.75, 6.7 * k]]).flat();

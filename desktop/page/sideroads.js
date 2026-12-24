@@ -15,8 +15,10 @@ export const EDGES_FROM_M = 5.5, CENTRE_FROM_M = 6.5;
 // A bank from a road's edge down to the land: the verge's outer point, level with the edge but for a hand's breadth,
 // then the bank's foot -- as far out as the verge stands over the land there times BANK_SLOPE, found in a few steps
 // since the land falls or rises on the way out -- a little under the land, so no line shows where they meet.
-// edge is { x, y, z }, out the unit way [x, z] from the road's middle, ground (x, z) => the land's height.
-export function bankOf(edge, out, ground) {
+// edge is { x, y, z }, out the unit way [x, z] from the road's middle, ground (x, z) => the land's height. No bank, both
+// at the edge itself, where it would lie over a cutting (hole (x, z) => whether the land is left out there): down
+// Central loop's tunnel ramps one stood out through the wall as a ledge (audit, 2026-12-24).
+export function bankOf(edge, out, ground, hole = () => false) {
   const verge = { x: edge.x + out[0] * VERGE_M, y: edge.y - VERGE_DROP_M, z: edge.z + out[1] * VERGE_M };
   let run = BANK_MIN_M;
   for (let step = 0; step < 4; step++) {
@@ -24,6 +26,7 @@ export function bankOf(edge, out, ground) {
     run = Math.min(BANK_MAX_M, Math.max(BANK_MIN_M, over * BANK_SLOPE));
   }
   const fx = verge.x + out[0] * run, fz = verge.z + out[1] * run;
+  if (hole(verge.x, verge.z) || hole(fx, fz)) return { verge: edge, foot: edge };
   return { verge, foot: { x: fx, y: Math.min(verge.y, ground(fx, fz) - BANK_UNDER_M), z: fz } };
 }
 
@@ -92,7 +95,7 @@ export function startSideRoads() {
         for (const [e, o] of [[l, r], [r, l]]) {
           const edge = { x: p.getX(e), y: p.getY(e), z: p.getZ(e) }, out = [(edge.x - p.getX(o)) / (wide || 1), (edge.z - p.getZ(o)) / (wide || 1)];
           const plain = (walled && strip.ramp) || routeNearest(world.T, edge.x, edge.z).d < W + 0.3;
-          const { verge, foot } = plain ? { verge: edge, foot: edge } : bankOf(edge, out, ground);
+          const { verge, foot } = plain ? { verge: edge, foot: edge } : bankOf(edge, out, ground, (x, z) => overHole(world.T, x, z));
           // the verge gravel; the bank earth under it, turning into the land's own colour by its foot
           const tone = toneAt(foot.x, foot.z) || EARTH, top = tone.map((v, k) => v * (1 - EARTHY) + EARTH[k] * EARTHY);
           const at = P.length / 3;
