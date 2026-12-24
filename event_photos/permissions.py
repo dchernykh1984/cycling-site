@@ -11,8 +11,12 @@ from event_photos import actions
 
 
 def can_see_event(user, competition: Competition) -> bool:
-    if competition.is_deleted or competition.status != Competition.Status.APPROVED:
+    """A published event's photos are for whoever sees it; one still under review shows them to its albums' managers,
+    who add them meanwhile."""
+    if competition.is_deleted:
         return False
+    if competition.status != Competition.Status.APPROVED:
+        return can_manage_albums(user, competition)
     return can_see(user, competition)
 
 

@@ -26,7 +26,7 @@ def event_photo_section(context, competition):
 
     curated = Album.objects.visible_to(user).filter(competition=competition).exists()
     return {
-        "has_any_photos": albums.exists() or curated,
+        "has_any_photos": can_see_event(user, competition) and (albums.exists() or curated),
         "can_manage": can_manage_albums(user, competition),
     }
 

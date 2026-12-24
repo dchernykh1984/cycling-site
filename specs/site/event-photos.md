@@ -39,8 +39,9 @@ Thumbnails come from Dropbox and are kept by the site; a click opens the photo i
    link to the indexing instructions (the Sport Photo Indexer program, or the skill in the Sport Photo
    Indexer project). Only Dropbox shared folder links are accepted.
 2. **When** they add it or press "Refresh participants' tagging", **Then** the index is read and
-   checked; on success the photo counts and revision show, otherwise the reason is shown and the last
-   published state stays.
+   checked; on success the photo counts and revision show, otherwise the reason is shown in words,
+   with what to do, and the last published state stays. An album whose index was never read is shown
+   to its managers alone, and so are the photos of an event still under review.
 3. An index that drops photos without listing them in `removed_photo_ids`, an older revision, or an
    album id already connected elsewhere is refused.
 
