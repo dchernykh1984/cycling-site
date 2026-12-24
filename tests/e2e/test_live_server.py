@@ -1,4 +1,4 @@
-"""The browser tests' own server between one test's page and the next."""
+"""The browser tests' own server between one test's page and the next, and their pages."""
 
 import pytest
 import requests
@@ -16,3 +16,9 @@ def test_a_request_that_comes_after_the_page_has_closed_is_turned_away_until_the
     assert requests.get(address, timeout=30).status_code == 500
     next(conftest._finish_live_requests.__wrapped__())
     assert requests.get(address, timeout=30).status_code == 200
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_page_goes_at_once_where_it_scrolls_to(page, live_server):
+    page.goto(f"{live_server.url}/en/")
+    assert page.evaluate("getComputedStyle(document.documentElement).scrollBehavior") == "auto"
