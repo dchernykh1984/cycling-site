@@ -40,8 +40,9 @@ class CoverField(forms.ImageField):
 
     def to_python(self, data):
         picture = super().to_python(data)
-        if picture is not None and picture.image.format not in ("JPEG", "PNG", "WEBP", "GIF"):
-            raise forms.ValidationError(_("Choose a JPG, PNG, WebP or GIF picture: browsers draw no others."))
+        # MPO: a camera's JPEG with a second picture, its preview, after the first
+        if picture is not None and picture.image.format not in ("JPEG", "MPO", "PNG", "WEBP", "GIF"):
+            raise forms.ValidationError(_("Choose a JPG, PNG, WebP or GIF picture."))
         return picture
 
 
