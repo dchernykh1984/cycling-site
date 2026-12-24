@@ -365,3 +365,23 @@ def test_a_rider_gone_leaves_nothing_on_the_graphics_card(page: Page, live_serve
     )
     assert beside[0] > before[0] + 20 and beside[1] > before[1]
     assert after == before
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk"])
+def test_the_setup_page_says_in_its_own_language_that_the_site_did_not_answer(page: Page, live_server, lang):
+    """A race gathered without a connection answered "Failed to fetch" on every page, and half a minute into it the
+    lobby still said "only you are on the page so far" (audit, 2026-12-24)."""
+    _trainer_in_its_menu(page, live_server, lang=lang)
+    status = page.locator("#mpStatus")
+    page.evaluate("() => { mpSchedule = () => {}; MP.status = 'on'; MP.recv = Date.now(); }")
+    page.context.set_offline(True)
+    page.evaluate("mpAction('/groups', {})")
+    page.wait_for_function("MP.failed", polling=50)
+    words = page.evaluate("t(navigator.onLine ? 'rec.whyUnreachable' : 'rec.whyOffline')")
+    expect(status).to_have_text(page.evaluate("why => t('mp.failed', { msg: why })", words))
+    # the refusal read, the site silent for longer than a slow answer takes
+    page.evaluate("() => { MP.failed = null; MP.recv = MP.since = Date.now() - 11000; renderMP(); }")
+    expect(status).to_have_text(page.evaluate("t('rec.whyUnreachable')"))
+    page.evaluate("() => { MP.recv = Date.now(); renderMP(); }")
+    expect(status).to_have_text(page.evaluate("t('mp.alone')"))

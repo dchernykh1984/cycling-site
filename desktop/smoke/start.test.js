@@ -51,7 +51,8 @@ describe('the app with no site', () => {
   });
 
   test('the page reaches the site through the app, and only its API', async () => {
-    assert.equal(await page.evaluate(() => Site.get('/me').then(() => 'answered', error => error.message)), 'network');
+    // nobody answers: said in the rider's own words
+    assert.ok(await page.evaluate(() => Site.get('/me').then(() => false, error => error.message === t('rec.whyUnreachable'))));
     const refused = await page.evaluate(() => window.desktop.site({ method: 'GET', path: '/api/v1/accounts/' }));
     assert.equal(refused.status, 400);
   });

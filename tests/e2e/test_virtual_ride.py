@@ -103,6 +103,7 @@ def test_a_group_race_card_keeps_its_button_while_the_lobby_ticks(page: Page):
             const fmtTime = String, routeName = String, routeTitle = g => g.route_name, hexs = String, mpColor = String;
             const groupWind = () => null; // a race in still air
             const mpKind = () => 'race', mpPlanForOn = () => false; // the page set to race, no workout for all
+            const mpNoSite = () => false; // the site answers
             const mpClash = () => false, MP_HOUR = 3600e3, LOCALE = 'en-GB'; // starting within the hour
             const mpRegistered = () => false; // no event holds these races
             const mpStartOf = g => mpStartLocal(g); // nobody's own start apart from the race's
@@ -161,6 +162,7 @@ def test_a_race_far_ahead_names_its_day_and_wind_and_one_too_near_a_member_s_own
             ]};
             const Records = {me: {user_id: 2}}, mpStartLocal = g => Date.parse(g.start_at), LINKED = null;
             const mpKind = () => 'race', mpPlanForOn = () => false; // the page set to race, no workout for all
+            const mpNoSite = () => false; // the site answers
             const fmtTime = String, routeName = String, routeTitle = g => g.route_name, hexs = String, mpColor = String;
             const mpMyGroup = () => null, renderStartSum = () => {}, inPlace = draw => draw(), mpAction = () => {};
             eval(words + code + ';window.fmtCountdown = fmtCountdown;'); // a const in eval stays in it
@@ -813,6 +815,7 @@ def test_a_linked_group_race_stands_out_and_its_link_can_be_copied(page: Page):
             const fmtTime = String, routeName = String, routeTitle = g => g.route_name, hexs = String, mpColor = String;
             const groupWind = () => null; // a race in still air
             const mpKind = () => 'race', mpPlanForOn = () => false; // the page set to race, no workout for all
+            const mpNoSite = () => false; // the site answers
             const mpClash = () => false, MP_HOUR = 3600e3, LOCALE = 'en-GB'; // starting within the hour
             const mpRegistered = () => false; // no event holds these races
             const mpStartOf = g => mpStartLocal(g); // nobody's own start apart from the race's
