@@ -15,7 +15,7 @@
       {% for entry in entries %}<option value="{{ entry.pk }}">{{ entry.display_name }}{% if entry.category %} &middot; {{ entry.category.name }}{% endif %}</option>{% endfor %}
     </select>
     {% endif %}
-    <button type="submit" class="btn btn-primary">{% trans "Record with the tracker" %}</button>
+    <button type="submit" class="btn btn-primary">{% trans "Link the phone to the entry" %}</button>
   </form>
 </div>
 {% endif %}

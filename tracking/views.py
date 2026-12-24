@@ -156,14 +156,14 @@ def _entry(request, entries: list[CompetitionRegistration]) -> CompetitionRegist
 @login_required
 @require_POST
 def ride(request, pk: int):
-    """The event page's "Record with the tracker": a code for the member's chosen entry, handed to the app."""
+    """The event page's "Link the phone to the entry": a code for the member's chosen entry, handed to the app."""
     competition = get_object_or_404(Competition, pk=pk)
     entry = _entry(request, keys.sending_entries(request.user, competition))
     if entry is None:
         raise refusal(request.user, competition)
     code = keys.issue_code(request.user, entry)
     links = _links(request, code)
-    context = {"entry": entry, "another_phone": True, "meta_title": gettext("Record with the tracker")}
+    context = {"entry": entry, "another_phone": True, "meta_title": gettext("Link the phone to the entry")}
     context |= links | {"qr": _qr(links["link"])}
     return _private(render(request, "tracking/hand_over.html", context))
 
@@ -182,7 +182,7 @@ def sign_in(request):
     if request.GET.get(keys.ACCOUNT_SIGN_IN) == "1":
         return _account_sign_in(request, challenge, state)
     entries = keys.sending_entries(request.user)
-    title = gettext("Record with the tracker")
+    title = gettext("Link the phone to the entry")
     if request.method == "POST":
         entry = _entry(request, entries)
         if entry is not None:

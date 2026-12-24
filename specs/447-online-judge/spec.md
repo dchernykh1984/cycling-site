@@ -339,7 +339,7 @@ does not.
   recording.
 - **FR-011**: A phone MUST be tied to its rider through the rider's account on the site, and hold only a key
   of its own that sends that rider's positions, tracks and calls and that the rider can take back on the site.
-  The ways in: a button on the event's page, "Record with the tracker" -- on the rider's own phone, signed in to
+  The ways in: a button on the event's page, "Link the phone to the entry" -- on the rider's own phone, signed in to
   the site, one tap opens the app tied to that event; for another phone the page shows a code the app scans;
   and in the app a "Sign in" that opens the site's sign-in, for a rider who starts from the app. Nothing is
   typed but the site's own sign-in.

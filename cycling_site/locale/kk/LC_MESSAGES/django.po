@@ -7182,8 +7182,10 @@ msgstr "Қай жерде келе жатқаныңызды іс-шара қат
 msgid "Those the organizer gave the event's secret link will see where you ride."
 msgstr "Қай жерде келе жатқаныңызды ұйымдастырушы іс-шараның құпия сілтемесін берген адамдар көреді."
 
-msgid "Record with the tracker"
-msgstr "Трекермен жазуды бастау"
+msgid ""
+"Link the phone to the entry"
+msgstr ""
+"Телефонды өтініммен байланыстыру"
 
 msgid "The tracker app"
 msgstr "Трекер қосымшасы"
@@ -7228,8 +7230,12 @@ msgstr "Сол мекенжай QR-код түрінде"
 msgid "This link is for the tracker app on an Android phone. If you see this page, the phone did not hand the link to the app, or the app is not installed on it."
 msgstr "Бұл сілтеме Android телефонындағы трекер қосымшасына арналған. Бұл бетті көріп тұрсаңыз, телефон сілтемені қосымшаға бермеді немесе қосымша онда орнатылмаған."
 
-msgid "If nothing opens, install the tracker app on this phone and tap \"Record with the tracker\" on the event page again."
-msgstr "Ештеңе ашылмаса, осы телефонға трекер қосымшасын орнатып, іс-шара бетінде «Трекермен жазуды бастау» түймесін қайта басыңыз."
+msgid ""
+"If nothing opens, install the tracker app on this phone and tap \"Link the "
+"phone to the entry\" on the event page again."
+msgstr ""
+"Ештеңе ашылмаса, осы телефонға трекер қосымшасын орнатып, іс-шара бетінде "
+"«Телефонды өтініммен байланыстыру» түймесін қайта басыңыз."
 
 msgid "Which entry will the app send for?"
 msgstr "Қосымша қай өтінім үшін трек жібереді?"
