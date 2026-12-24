@@ -224,6 +224,15 @@ def counted_q() -> Q:
     )
 
 
+def taken_places(competitions) -> dict[int, dict]:
+    """How many entries count in each category of each of these events, by their ids, in one query."""
+    taken: dict[int, dict] = {competition.pk: {} for competition in competitions}
+    entries = CompetitionRegistration.objects.filter(counted_q(), competition__in=list(taken)).order_by()
+    for event, category, count in entries.values_list("competition", "category").annotate(models.Count("pk")):
+        taken[event][category] = count
+    return taken
+
+
 def check_duplicate(competition, person, first_name: str, last_name: str, birth_date: datetime.date) -> bool:
     """Whether the event already holds an entry it would refuse a second of: where it takes only one's
     own data, the same person's -- an account's, or a person's without one (issue #438); else the same

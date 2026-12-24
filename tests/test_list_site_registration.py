@@ -82,3 +82,31 @@ class ListSiteRegistrationTests(TestCase):
         with CaptureQueriesContext(connection) as six:
             self.client.get(LIST_URL)
         self.assertEqual(len(six.captured_queries), len(one.captured_queries))
+
+    def test_the_entries_that_fill_a_limit_are_counted_once_for_the_page(self):
+        """(review) An event with a limit, its own or one on every category, asked for its count by itself."""
+
+        def limited(name, places):
+            by_itself = _event(f"{name}, its own", registration_enabled=True, max_participants=places)
+            by_category = _event(f"{name}, its category's", registration_enabled=True)
+            by_category.registration_categories.update(max_participants=places)
+            return by_itself, by_category
+
+        full = limited("Full", 1)
+        for comp in full:
+            comp.registrations.create(
+                category=comp.registration_categories.get(),
+                first_name="A",
+                last_name="B",
+                gender="M",
+                birth_date=datetime.date(1990, 1, 1),
+            )
+        self.client.get(LIST_URL)  # warm the per-process caches
+        with CaptureQueriesContext(connection) as two:
+            self.client.get(LIST_URL)
+        roomy = [comp for i in range(3) for comp in limited(f"With room {i}", 2)]
+        with CaptureQueriesContext(connection) as eight:
+            page = self.client.get(LIST_URL)
+        self.assertEqual(len(eight.captured_queries), len(two.captured_queries))
+        self.assertEqual(page.context["registration_open_ids"], {comp.pk for comp in roomy})
+        self.assertNotContains(page, _register_url(full[0]))
