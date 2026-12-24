@@ -32,15 +32,18 @@ function loadPainter() {
   }).catch(e => { painter = null; throw e; }); // a load that failed is tried again with the next snapshot
   return painter;
 }
-// The copy the painter draws from, put as it can draw it: it knows no slider -- the demo's power came out a white box --
+// The copy the painter draws from, put as it can draw it: it knows no slider -- the demo's power came out a white box,
+// the volume beside the ride's buttons would --
 // and sets each figure as wide as itself where the page has them all alike, "0:06" running into the word after it
 function forPainter(doc) {
   doc.head.insertAdjacentHTML('beforeend', '<style>*{font-variant-numeric:normal!important}</style>');
-  const slider = doc.getElementById('demoP'), at = slider.value / slider.max;
-  slider.insertAdjacentHTML('afterend', '<div style="position:relative;height:' + slider.offsetHeight + 'px;margin:2px 0;background:linear-gradient(90deg,var(--apple) '
-    + 100 * at + '%,#E3E7EC ' + 100 * at + '%) center/100% 6px no-repeat"><i style="position:absolute;top:calc(50% - 8px);left:calc((100% - 16px) * '
-    + at + ');width:16px;height:16px;border-radius:50%;background:var(--apple)"></i></div>');
-  slider.remove();
+  ['demoP', 'musicVol'].forEach(id => {
+    const slider = doc.getElementById(id), at = slider.value / slider.max;
+    slider.insertAdjacentHTML('afterend', '<div style="position:relative;flex:1;height:' + slider.offsetHeight + 'px;margin:2px 0;background:linear-gradient(90deg,var(--apple) '
+      + 100 * at + '%,#E3E7EC ' + 100 * at + '%) center/100% 6px no-repeat"><i style="position:absolute;top:calc(50% - 8px);left:calc((100% - 16px) * '
+      + at + ');width:16px;height:16px;border-radius:50%;background:var(--apple)"></i></div>');
+    slider.remove();
+  });
   void doc.body.offsetWidth; // laid out, the copy asks for its fonts; Safari drew it before they came, letters over letters
   return doc.fonts.ready;
 }

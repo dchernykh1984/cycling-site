@@ -410,16 +410,21 @@ function soundStopAll() {
   Sound.shots.forEach(shot => { try { shot.src.stop(); } catch (e) { /* ended */ } }); Sound.shots.clear();
   Sound.spots.clear();
 }
-// The one slider where the member is: in the pause while it is open, else in the menu's corner
+// The one slider where the member is: in the pause while it is open, else among a ride's controls where the screen has
+// room for it there -- a computer's (the maintainer, 2026-12-24: in a ride it was the pause's alone) --, else in the
+// menu's corner
 function soundSlider() {
-  const vol = $('#vol'), slot = $('#pauseM').classList.contains('hidden') ? $('#topVol') : $('#pauseVol');
-  if (vol && slot && vol.parentNode !== slot) slot.appendChild(vol);
+  const vol = $('#vol'), ride = $('#rideVol'), riding = !$('#hud').classList.contains('hidden') && getComputedStyle(ride).display !== 'none';
+  const slot = !$('#pauseM').classList.contains('hidden') ? $('#pauseVol') : riding ? ride : $('#topVol');
+  if (vol.parentNode !== slot) slot.appendChild(vol);
 }
 // the sounds' authors linked from the page's credits line on the web; the app names them in its own Credits (its
 // menu), the link leading nowhere there (review, 2026-12-19)
 if (window.desktop) $('#attrSounds').classList.add('hidden');
-// as the pause opens and shuts, whichever way: its button, Space, a ride's end
-new MutationObserver(soundSlider).observe($('#pauseM'), { attributes: true, attributeFilter: ['class'] });
+// as the pause and the ride's screen open and shut, whichever way: its button, Space, a ride's end -- and as the window
+// is made wider or narrower in a ride
+['#pauseM', '#hud'].forEach(id => new MutationObserver(soundSlider).observe($(id), { attributes: true, attributeFilter: ['class'] }));
+window.addEventListener('resize', soundSlider);
 function soundTick() {
   try { soundStep(); } catch (e) { if (!Sound.fault) { Sound.fault = true; console.warn('sound:', e); } } // the ride drawn on
 }

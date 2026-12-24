@@ -79,6 +79,8 @@ $('#demoP').addEventListener('input', e => setDemo(+e.target.value));
 $('#musicVol').value = settings.musicVol || 0;
 $('#musicVol').addEventListener('input', () => { settings.musicVol = +$('#musicVol').value || 0; soundStart(); playMusic(); });
 $('#musicVol').addEventListener('change', () => { settings.musicVol = +$('#musicVol').value || 0; saveSettings(); soundStart(); playMusic(); });
+// let go by the mouse in a ride, it leaves the arrows to the ride: the demo's power, a workout's steps
+$('#musicVol').addEventListener('pointerup', e => { if (phase !== 'menu') e.currentTarget.blur(); });
 ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { if (phase === 'menu') playMusic(); }, { once: true }));
 $('#gUp').onclick = () => { gearR = Math.min(bikeR().length, gearR + 1); updateModeUI(); };
 $('#gDown').onclick = () => { gearR = Math.max(1, gearR - 1); updateModeUI(); };
@@ -187,9 +189,10 @@ window.addEventListener('keydown', e => {
     return;
   }
   // a text field or a list keeps its keys; the demo's slider in hand keeps the ride's -- its W, S and the rest did
-  // nothing once the slider was dragged --, its arrows the ride's hundredth, not the slider's own thousandth (review)
-  const demoInHand = e.target.id === 'demoP';
-  if ((e.target.tagName === 'INPUT' && !demoInHand) || e.target.tagName === 'SELECT') return;
+  // nothing once the slider was dragged --, its arrows the ride's hundredth, not the slider's own thousandth (review);
+  // the volume's too, but its arrows
+  const demoInHand = e.target.id === 'demoP', volumeInHand = e.target.id === 'musicVol' && !e.key.startsWith('Arrow');
+  if ((e.target.tagName === 'INPUT' && !demoInHand && !volumeInHand) || e.target.tagName === 'SELECT') return;
   if (demoInHand && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) e.preventDefault();
   // a button of the pause window takes its Space as a button does: Space on Finish resumed the ride (review); so does a
   // row of the riders nearby, or "Back to me", reached by Tab (js/watch.js)
