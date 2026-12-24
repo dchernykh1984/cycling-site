@@ -371,6 +371,7 @@ class ParticipantListView(TemplateView):
                 "category": cat,
                 "count": competition.qualified_count(category=cat),
                 "limit_reached": competition.is_limit_reached(category=cat),
+                "listed": cat.pk in referenced_ids,  # a category with nobody in it has no heading to go to
             }
             for cat in cats
         ]
