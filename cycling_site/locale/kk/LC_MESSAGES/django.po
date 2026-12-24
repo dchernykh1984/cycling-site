@@ -8994,3 +8994,23 @@ msgstr "Ескі құпиясөзбен бірге компьютерге арн
 #: calendar_app/uploads.py
 msgid "No track was found in this file: the map will draw none."
 msgstr "Файлдан трек табылмады: ол картада сызылмайды."
+
+#: cycling_site/templates/403_csrf.html
+msgid "The form was not sent"
+msgstr "Форма жіберілмеді"
+
+#: cycling_site/templates/403_csrf.html
+msgid "Most likely you have signed in again since this page was opened. Refresh it and send the form again."
+msgstr "Бұл бет ашылғаннан кейін сіз сайтқа қайта кірген боларсыз. Бетті жаңартып, форманы қайта жіберіңіз."
+
+#: cycling_site/templates/403_csrf.html
+msgid "Your browser keeps no cookies of this site, and no form goes without them. Allow them, or open the site in another browser, and send the form again."
+msgstr "Браузер бұл сайттың cookie файлдарын сақтамайды, ал оларсыз форма жіберілмейді. Оларға рұқсат беріңіз немесе сайтты басқа браузерде ашып, форманы қайта жіберіңіз."
+
+#: cycling_site/templates/403_csrf.html
+msgid "To keep what you typed, go back and copy it first."
+msgstr "Жазғаныңызды жоғалтпау үшін алдымен артқа қайтып, оны көшіріп алыңыз."
+
+#: cycling_site/templates/403_csrf.html
+msgid "Refresh the page"
+msgstr "Бетті жаңарту"

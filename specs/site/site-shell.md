@@ -1211,7 +1211,7 @@ level under the water before and its 40 m cells cut the shore into squares (the 
   the tracker's pages write Kazakh days and figures themselves: Chrome has none ("M12 24, Thu"). The trainer's Kazakh
   headings stand in the text's face, whole, its arches' words too: the headings' own has none of the Kazakh letters.
   A string a package ships no Kazakh for -- django-allauth's pages and mails, Django's password
-  rules, form errors and CSRF refusal -- would fall back to Russian, the default language; its
+  rules and form errors -- would fall back to Russian, the default language; its
   Kazakh is kept in `cycling_site/locale_third_party/`, with the Russian of a Django string its own
   Russian lacks (`tests/test_kazakh_account_pages.py`,
   `registrations/tests.py::FormLabelsInThePageLanguageTests`).
@@ -1264,6 +1264,9 @@ level under the water before and its 40 m cells cut the shore into squares (the 
   kept re-encoded, without metadata, at 600 pixels at most, and leaves the disk with the partner or with the logo that
   replaces it. The link is http or https, and carries `rel="sponsored"`: search engines ask it of links placed under an
   agreement. Every page asks for the partners, so they are read once in `CACHE_SECONDS`; a change is seen at once.
+- **FR-SHL-008**: A form refused for its token -- opened before the reader signed in again in another tab, or sent by a
+  browser that keeps no cookies -- is answered with a page of the site that says which, and leads back to the page the
+  form stood on, opened anew (`cycling_site/csrf.py`; the maintainer, 2026-12-25; `tests/test_form_refused.py`).
 
 ## Key Entities
 

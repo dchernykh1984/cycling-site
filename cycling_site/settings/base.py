@@ -217,6 +217,8 @@ MIDDLEWARE = [
     "stats.middleware.CountingMiddleware",
 ]
 
+CSRF_FAILURE_VIEW = "cycling_site.csrf.refused"
+
 ROOT_URLCONF = "cycling_site.urls"
 
 TEMPLATES = [

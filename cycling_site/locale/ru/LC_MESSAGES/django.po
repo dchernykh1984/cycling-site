@@ -9016,3 +9016,23 @@ msgstr "Вместе со старым паролем отключены при�
 #: calendar_app/uploads.py
 msgid "No track was found in this file: the map will draw none."
 msgstr "Трек в файле не найден: на карте его не будет."
+
+#: cycling_site/templates/403_csrf.html
+msgid "The form was not sent"
+msgstr "Форма не отправлена"
+
+#: cycling_site/templates/403_csrf.html
+msgid "Most likely you have signed in again since this page was opened. Refresh it and send the form again."
+msgstr "Скорее всего, вы вошли на сайт заново после того, как открыли эту страницу. Обновите её и отправьте форму ещё раз."
+
+#: cycling_site/templates/403_csrf.html
+msgid "Your browser keeps no cookies of this site, and no form goes without them. Allow them, or open the site in another browser, and send the form again."
+msgstr "Браузер не хранит cookie этого сайта, а без них форму не отправить. Разрешите их или откройте сайт в другом браузере и отправьте форму ещё раз."
+
+#: cycling_site/templates/403_csrf.html
+msgid "To keep what you typed, go back and copy it first."
+msgstr "Чтобы не потерять введённое, сначала вернитесь назад и скопируйте его."
+
+#: cycling_site/templates/403_csrf.html
+msgid "Refresh the page"
+msgstr "Обновить страницу"

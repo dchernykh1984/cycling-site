@@ -29,8 +29,8 @@ area's specification. A new field's review checks display, editing, migration an
 
 ## Strings the site's packages bring
 
-django-allauth ships no Kazakh, and Django's own Kazakh lacks the password rules, most form errors
-and the page that refuses a form without its CSRF cookie. A string a package leaves untranslated
+django-allauth ships no Kazakh, and Django's own Kazakh lacks the password rules and most form
+errors. A string a package leaves untranslated
 falls back to Russian, the default language, not to English -- on a `/kk/` page it reads as plain
 Cyrillic and passes every other check. Their Kazakh lives in
 `cycling_site/locale_third_party/kk/LC_MESSAGES/django.po`, the second entry of `LOCALE_PATHS`.
@@ -42,7 +42,7 @@ of a select -- shows in English on both; its Russian sits beside it, in `locale_
   line breaks included -- then `compilemessages` and commit the `.po` and the `.mo`.
 - The site's own catalogue comes first and wins, so a string it already translates is left out.
 - `tests/test_kazakh_account_pages.py` holds the account pages, their errors, the confirmation mail
-  and the CSRF refusal against the packages' Russian: a release that brings a new string fails it,
+  and a refused form's page against the packages' Russian: a release that brings a new string fails it,
   and the string goes into this catalogue.
 - The account mails choose their own language (`accounts.adapters`, FR-ACC-018 in
   `specs/site/accounts.md`): one about the account the visitor is signed in as, or has just signed
