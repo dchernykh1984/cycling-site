@@ -170,6 +170,7 @@ def test_a_form_sent_back_with_a_mistake_keeps_the_upload(page: Page, live_serve
     _open(page, live_server, event)
     page.set_input_files("#id_file_regulations", _pdf())
     expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
+    page.get_by_role("tab", name="RU", exact=True).click()
     page.fill("#id_title_ru", "")
     _save(page)
     expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")  # shown again, not lost
