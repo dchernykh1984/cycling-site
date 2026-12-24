@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils.translation import gettext
 
 from accounts.models import User
-from calendar_app.models import Competition
+from calendar_app.models import Competition, Discipline, DisciplineCategory
 from locations.models import Location, LocationProposal, add_location_child
 from registrations.models import RegistrationCategory
 from registrations.tests import make_user
@@ -103,6 +103,18 @@ class RefusedEditTests(EventFormTestCase):
         response = self.send(self.address, location=self.there.pk)
         self.assertIn("location", response.context["form"].errors)
         self.assertEqual(response.context["initial_location_id"], self.here.pk)
+
+
+class DisciplinesWithoutTheScriptTests(EventFormTestCase):
+    def test_the_events_own_go_with_a_form_saved_before_its_script_has_run(self):
+        direction = DisciplineCategory.objects.create(name_ru="Road")
+        chosen = [Discipline.objects.create(name_ru=name, category=direction) for name in ("Race", "Time trial")]
+        event = self.event(self.organizer)
+        event.disciplines.set(chosen)
+        self.client.force_login(self.organizer)
+        page = self.client.get(reverse("competition_edit", args=[event.pk]))
+        for discipline in chosen:
+            self.assertContains(page, f'<input type="hidden" name="disciplines" value="{discipline.pk}">', html=True)
 
 
 class CorrectedSubmissionTests(EventFormTestCase):
