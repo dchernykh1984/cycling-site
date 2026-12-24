@@ -27,6 +27,20 @@ export function bankOf(edge, out, ground) {
   return { verge, foot: { x: fx, y: Math.min(verge.y, ground(fx, fz) - BANK_UNDER_M), z: fz } };
 }
 
+// A strip's two ends closed, from edge to edge down to the land: a road stopping over the land was a tube to look into,
+// black inside (audit, 2026-12-24). The strip's points P (their colours C) go by sections of eight -- the edge, the verge
+// twice, the foot, on one side and then on the other --, first and last the first points of its end sections. The ends
+// stand on points of their own, added to P and C: shared, they would be lit as the banks are. Gives their triangles.
+export function endsOf(P, C, first, last) {
+  const I = [];
+  for (const [a, turn] of [[first, false], [last, true]]) {
+    const b = P.length / 3, cap = [0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4].map(k => b + k);
+    for (const k of [0, 2, 3, 4, 6, 7]) for (const v of [P, C]) v.push(...v.slice(3 * (a + k), 3 * (a + k) + 3));
+    I.push(...(turn ? cap.reverse() : cap));
+  }
+  return I;
+}
+
 export function startSideRoads() {
   const THREE = window.THREE;
   if (quality() === 'low') return { count: () => 0 };
@@ -60,11 +74,12 @@ export function startSideRoads() {
 
   function dress(roads, ground, toneAt, walled) {
     const g = roads.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2), lane = new Float32Array(p.count * 3);
-    const P = [], C = [], I = [], W = (world.T.route.width || 8) / 2;
+    const P = [], C = [], I = [], ends = [], W = (world.T.route.width || 8) / 2;
     for (const strip of roads.userData.strips) {
       let along = 0;
       const total = (() => { let sum = 0; for (let i = 1; i < strip.n; i++) sum += mid(p, strip.at + 2 * i).distanceTo(mid(p, strip.at + 2 * i - 2)); return sum; })();
       let before = null;
+      const first = P.length / 3;
       for (let i = 0; i < strip.n; i++) {
         const l = strip.at + 2 * i, r = l + 1, m = mid(p, l);
         if (before) along += m.distanceTo(before);
@@ -86,12 +101,13 @@ export function startSideRoads() {
           if (i) { const was = at - 8; I.push(was, at, was + 1, at, at + 1, was + 1, was + 2, at + 2, was + 3, at + 2, at + 3, was + 3); }
         }
       }
+      ends.push(...endsOf(P, C, first, P.length / 3 - 8));
     }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('lane', new THREE.BufferAttribute(lane, 3));
     roads.material.dispose(); roads.material = asphalt;
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-    faceUp(P, I); shape.setIndex(I); shape.computeVertexNormals(); // js/world.js
+    faceUp(P, I); shape.setIndex([...I, ...ends]); shape.computeVertexNormals(); // js/world.js
     banks = new THREE.Mesh(shape, earth); banks.name = 'roadBanks'; banks.receiveShadow = true;
     roads.parent.add(banks);
     drawn = roads.userData.strips.length;
