@@ -90,7 +90,7 @@ class EntryOut(Schema):
     is_paid: bool
     is_rejected: bool
     registered_at: datetime.datetime
-    can_change: bool  # whether the caller may still change or cancel it
+    can_change: bool  # whether a PATCH is taken from the caller; an event's manager may cancel it all the same
 
 
 def _mine(user, member_ids, added_ids) -> Q:
@@ -128,7 +128,7 @@ def _entry_out(user, entry, member_ids, added_ids) -> EntryOut:
         is_paid=entry.is_paid,
         is_rejected=entry.is_rejected,
         registered_at=entry.registered_at,
-        can_change=manages(user, competition) or can_self_edit(user, competition, entry, member_ids, added_ids),
+        can_change=can_self_edit(user, competition, entry, member_ids, added_ids),
     )
 
 

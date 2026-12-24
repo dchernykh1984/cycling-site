@@ -181,6 +181,17 @@ class OwnEntriesTests(TestCase):
         self.assertEqual(self._patch(self.entry.pk, {"city": "X"}).status_code, 409)
         self.assertEqual(self.client.delete(self.url.format(self.entry.pk), **self.auth).status_code, 409)
 
+    def test_an_event_s_manager_is_told_an_entry_cannot_be_changed_once_it_is_closed(self):
+        self.coach.role = User.Role.ORGANIZER
+        self.coach.save(update_fields=["role"])
+        self.comp.submitted_by = self.coach
+        self.comp.registration_deadline = timezone.now() - datetime.timedelta(days=1)
+        self.comp.save(update_fields=["submitted_by", "registration_deadline"])
+        listed = self.client.get("/api/v1/registrations/", **self.auth).json()
+        self.assertEqual({entry["can_change"] for entry in listed}, {False})
+        self.assertEqual(self._patch(self.entry.pk, {"city": "X"}).status_code, 409)
+        self.assertEqual(self.client.delete(self.url.format(self.entry.pk), **self.auth).status_code, 204)
+
     def test_cancelling_an_entry_deletes_it(self):
         self.assertEqual(self.client.delete(self.url.format(self.entry.pk), **self.auth).status_code, 204)
         self.assertFalse(CompetitionRegistration.objects.filter(pk=self.entry.pk).exists())
