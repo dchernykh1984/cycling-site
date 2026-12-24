@@ -28,6 +28,7 @@ from protocols.models import (
     RemotePointUpload,
     StartListUpload,
 )
+from protocols.streams import group_name
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from tests.language_urls import in_language
 
@@ -2654,6 +2655,13 @@ class ParticipantsAPITest(TestCase, ApiTestMixin):
         data = resp.json()
         self.assertEqual(data["competition_id"], self.comp.pk)
         self.assertEqual(len(data["participants"]), 1)
+
+    def test_a_group_is_named_as_the_sites_own_streams_name_it(self):
+        category = RegistrationCategory.objects.create(competition=self.comp, name="Kids  #1 (to 12) ")
+        _registration(self.comp, category=category)
+        data = self.get(f"/api/v1/participants/?competition_token={self.comp.upload_token}").json()
+        self.assertEqual([group["name"] for group in data["categories"]], ["Kids 1 (to 12)"])
+        self.assertEqual(data["participants"][0]["category_name"], group_name(category))
 
     def test_invalid_token_returns_401(self):
         resp = self.get("/api/v1/participants/?competition_token=not-a-valid-uuid")

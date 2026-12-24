@@ -8,6 +8,7 @@ from ninja import Router, Schema
 from ninja.errors import HttpError
 
 from calendar_app.models import Competition
+from protocols.streams import group_name
 from registrations.models import counted
 
 router = Router(tags=["participants"])
@@ -112,7 +113,8 @@ def get_participants(request, competition_token: str, include_unpaid: bool = Fal
             "birth_year": r.birth_date.year,
             "gender": r.gender,
             "category_id": r.category_id,
-            "category_name": r.category.name if r.category else "",
+            # as the site's own streams spell it: a doubled space, one at the end or a "#" made one group two
+            "category_name": group_name(r.category) if r.category else "",
             "team": r.team.name if r.team else "",
             "city": r.city,
             "additional_info": r.additional_info,
@@ -130,7 +132,7 @@ def get_participants(request, competition_token: str, include_unpaid: bool = Fal
         "categories": [
             {
                 "id": c.pk,
-                "name": c.name,
+                "name": group_name(c),
                 "male": c.male,
                 "female": c.female,
                 "birth_from": c.birth_from,

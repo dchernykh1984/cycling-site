@@ -1564,6 +1564,21 @@ class SubmitCompetitionRegistrationTests(TestCase):
         category.refresh_from_db()
         self.assertTrue(category.is_deleted)
 
+    def test_an_edited_categorys_name_loses_its_ends_as_a_new_ones_does(self):
+        """ "Kids " and "Kids" were two groups to the timing programs."""
+        from registrations.models import RegistrationCategory
+
+        self.client.login(username="o_reg@example.com", password="password123")
+        self.client.post(self.url, {**self._reg_payload(), "categories_json": self._categories("Juniors ")})
+        category = RegistrationCategory.objects.get(name="Juniors")
+        rows = json.dumps([{"id": category.pk, "name": "Kids ", "male": True, "female": True}])
+        self.client.post(
+            reverse("competition_edit", args=[category.competition_id]),
+            {**self._reg_payload(), "categories_json": rows},
+        )
+        category.refresh_from_db()
+        self.assertEqual(category.name, "Kids")
+
     def test_readable_birth_bounds_are_kept(self):
         from registrations.models import RegistrationCategory
 
