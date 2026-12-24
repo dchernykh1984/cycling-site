@@ -118,7 +118,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .devBtns{display:flex;gap:6px;align-items:center}
 /* a card's two buttons -- a meter's Calibrate and Disconnect, a remembered device's Connect and Forget: one over the
    other on a card as narrow as a phone's, the setup's two columns' up to 1000 px too, where side by side they left its
-   name a column a few letters wide; on the narrowest phones a button's sides give their room to the words */
+   name a column a few letters wide -- by the window where the browser knows no containers (Chrome before 105); on the
+   narrowest phones a button's sides give their room to the words */
+@media (max-width:520px){.devBtns.stack{flex-direction:column;align-items:stretch}}
 @container (max-width:449px){.devBtns.stack{flex-direction:column;align-items:stretch}}
 @container (max-width:265px){.dev{column-gap:8px}.dev .btn{padding-inline:10px}}
 .connect{display:flex;gap:8px}.connect .btn{flex:0 1 auto;min-width:0} /* Bluetooth's alone as wide as its words */

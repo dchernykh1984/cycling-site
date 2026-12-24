@@ -1216,7 +1216,7 @@ def test_a_device_s_card_breaks_no_word_at_any_width(page: Page, live_server, la
         ],
     )
     expect(page.locator("#devList .dev")).to_have_count(6)
-    broken = {}
+    broken: dict[object, list[str]] = {}
     for width in [
         320,
         340,
@@ -1241,4 +1241,12 @@ def test_a_device_s_card_breaks_no_word_at_any_width(page: Page, live_server, la
     ]:
         page.set_viewport_size({"width": width, "height": 900})
         broken[width] = page.evaluate(_BROKEN)
+    # a browser that knows no containers, Chrome before 105: a phone's buttons stacked by its window (review)
+    page.evaluate(
+        """() => { const s = [...document.styleSheets].find(s => (s.href || '').includes('virtual-ride.css'));
+            for (let i = s.cssRules.length; i--;) if (s.cssRules[i] instanceof CSSContainerRule) s.deleteRule(i); }"""
+    )
+    for width in [360, 412, 520]:
+        page.set_viewport_size({"width": width, "height": 900})
+        broken[width, "no containers"] = page.evaluate(_BROKEN)
     assert not any(broken.values()), broken
