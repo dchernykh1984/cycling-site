@@ -182,6 +182,10 @@ def test_a_refused_gate_is_told_in_the_pages_words(page: Page, live_server, orga
     page.locator("#gate-form button[type='reset']").press("Enter")
     expect(error).to_have_text("")  # it was the cleared gate's (audit, 2026-12-24)
 
+    page.route("**/tracking/gates", lambda route: route.abort())  # no connection: the press said nothing at all
+    page.locator("#gate-form button[type='submit']").press("Enter")
+    expect(error).to_have_text("The gate was not saved.")
+
 
 @pytest.mark.django_db(transaction=True)
 def test_a_gate_without_a_timing_point_is_named_with_no_dash_after_it(
