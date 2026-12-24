@@ -8,6 +8,8 @@ right strings, so ``assertContains`` stayed green; only a browser reveals it.
 """
 
 import pytest
+from django.utils import translation
+from django.utils.translation import pgettext
 from playwright.sync_api import Page, expect
 
 from calendar_app.models import Competition
@@ -30,6 +32,11 @@ _SNOW_LOADED = """() => {
 
 
 _TOP = "el => el.getBoundingClientRect().top + scrollY"
+
+# Every icon of the toolbars: its words under the pointer and to a screen reader. The headings' list shows its own.
+_ICONS = """() => [...document.querySelectorAll('.ql-toolbar')].map(bar => [...bar.querySelectorAll(
+    'button, .ql-color .ql-picker-label, .ql-background .ql-picker-label, .ql-align .ql-picker-label, '
+    + '.ql-align .ql-picker-item')].map(el => [el.title, el.getAttribute('aria-label')]))"""
 
 
 def _assert_editor_healthy(page: Page) -> None:
@@ -162,6 +169,19 @@ def test_heading_picker_labels_are_localized(page: Page, live_server, organizer)
     assert "Normal" in en
     assert "Normal" not in ru and "Normal" not in kk
     assert ru != kk
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_icon_of_the_toolbar_says_what_it_does(page: Page, live_server, organizer):
+    inject_session(page, live_server, organizer)
+    for locale in ("ru", "kk", "en"):
+        page.goto(f"{live_server.url}/{locale}/calendar/submit/")
+        with translation.override(locale):
+            bold = pgettext("text editor", "Bold")
+        for icons in page.evaluate(_ICONS):
+            assert all(title and title == spoken for title, spoken in icons), icons
+            names = [title for title, _spoken in icons]
+            assert bold in names and len(set(names)) == len(names) == 22, names
 
 
 @pytest.mark.django_db(transaction=True)

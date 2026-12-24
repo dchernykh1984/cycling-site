@@ -4463,7 +4463,6 @@ msgstr "Аты-жөні1<BR>Аты-жөні2<BR>Аты-жөні3"
 msgid "City1<BR>City2<BR>City3"
 msgstr "Қала1<BR>Қала2<BR>Қала3"
 
-
 #: calendar_app/templates/calendar_app/detail.html
 msgid "Moderation history"
 msgstr "Модерация тарихы"
@@ -4723,7 +4722,6 @@ msgstr "Қандай роботтар"
 #: stats/templates/stats/dashboard.html
 msgid "Robot"
 msgstr "Робот"
-
 
 #: stats/templates/stats/dashboard.html
 msgid "The team"
@@ -5069,7 +5067,6 @@ msgstr "Ә"
 msgid "Wait for the assistant's reply, then attach the file."
 msgstr "Көмекшінің жауабын күтіңіз, содан кейін файлды тіркеңіз."
 
-
 #: accounts/templates/accounts/_virtual_members.html
 #, python-format
 msgid "%(name)s asks to take %(person)s into their account."
@@ -5088,7 +5085,6 @@ msgstr "%(person)s деректерін %(name)s тіркелгісіне тап
 #, python-format
 msgid "Send this link to the owner of the account the data of %(person)s moves to: they open it signed in, and then you confirm it here. %(person)s then leaves your list, with their registrations and named bibs."
 msgstr "Бұл сілтемені %(person)s деректері көшетін тіркелгінің иесіне жіберіңіз: ол сайтқа кіріп, сілтемені ашады, содан кейін сіз мұнда растайсыз. Осыдан кейін %(person)s тіркелулерімен және аталған нөмірлерімен бірге тізіміңізден шығады."
-
 
 #: accounts/templates/accounts/virtual_member_claim.html
 msgid "Taking over a person's data"
@@ -5390,7 +5386,6 @@ msgstr[1] "%(counter)s хаттама"
 #: protocols/templates/protocols/sections.html
 msgid "To delete the section, delete its protocols in the protocol generator first."
 msgstr "Бөлімді жою үшін алдымен оның хаттамаларын хаттама генераторында жойыңыз."
-
 
 #: protocols/templates/protocols/sections.html
 msgid "New section"
@@ -8729,3 +8724,113 @@ msgstr "Төлем қажет"
 #: news/templates/news/_ahead.html
 msgid "Will be published: %(when)s"
 msgstr "Жарияланады: %(when)s"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Bold"
+msgstr "Қалың"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Italic"
+msgstr "Көлбеу"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Underline"
+msgstr "Асты сызылған"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Strikethrough"
+msgstr "Үсті сызылған"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Text color"
+msgstr "Мәтін түсі"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Background color"
+msgstr "Фон түсі"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Subscript"
+msgstr "Төменгі индекс"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Superscript"
+msgstr "Жоғарғы индекс"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Numbered list"
+msgstr "Нөмірленген тізім"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Bulleted list"
+msgstr "Таңбаланған тізім"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Decrease indent"
+msgstr "Шегіністі азайту"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Increase indent"
+msgstr "Шегіністі арттыру"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Alignment"
+msgstr "Туралау"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Align left"
+msgstr "Сол жақ шетке"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Center"
+msgstr "Ортаға"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Align right"
+msgstr "Оң жақ шетке"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Justify"
+msgstr "Ені бойынша"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Quote"
+msgstr "Дәйексөз"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Code block"
+msgstr "Код блогы"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Link"
+msgstr "Сілтеме"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Image"
+msgstr "Сурет"
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgctxt "text editor"
+msgid "Clear formatting"
+msgstr "Безендіруді тазалау"

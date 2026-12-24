@@ -45,7 +45,8 @@ member may submit a draft for review; members comment.
 ### Story 2 -- Write and manage (P1)
 
 1. **Given** an admin, **Then** they create and edit articles on the site (not in the Wagtail admin)
-   with a bundled Quill editor -- formatting, text colour, alignment, images with size and float. A
+   with a bundled Quill editor -- formatting, text colour, alignment, images with size and float, every icon of its
+   toolbar named in the page's language, under the pointer and to a screen reader (the event's form has the same). A
    news item is edited in a tab per language, and a server-side error opens the tab of the language
    that failed; a knowledge article is written in the one language chosen for it. The editor holds no
    table and no line: a text nobody changed is saved as it was, and a changed one that had them asks
