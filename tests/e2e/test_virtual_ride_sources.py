@@ -1216,6 +1216,8 @@ def test_a_device_s_card_breaks_no_word_at_any_width(page: Page, live_server, la
         ],
     )
     expect(page.locator("#devList .dev")).to_have_count(6)
+    # the fonts in first: WebKit's load does not wait for them, and the first width was measured in a stand-in (review)
+    page.evaluate("() => { document.body.offsetHeight; return document.fonts.ready.then(() => true); }")
     broken: dict[object, list[str]] = {}
     for width in [
         320,
