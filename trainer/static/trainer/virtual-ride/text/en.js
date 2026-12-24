@@ -470,7 +470,7 @@ const TEXT_EN = {
     "res.icuSubFree": "“{name}” from intervals.icu, steps: {n}, {t} on “{route}”.",
     "res.human": "rider",
     "res.humanF": "rider",
-    "res.onTheWay": "riding, ≈ ",
+    "res.onTheWay": "riding",
     "res.again": "Again",
     "res.menu": "To the menu",
     "res.file": "Save to a file",

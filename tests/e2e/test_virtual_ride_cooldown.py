@@ -224,3 +224,62 @@ def test_a_group_race_lists_a_rider_cooling_down_at_their_time_at_the_line_and_t
     page.click("#btnFinish")
     expect(rows).to_have_count(3)
     expect(rows.filter(has_text="Vera")).to_contain_text(page.evaluate("fmtTime(290)"))
+
+
+# another member on the road of the group: [their metres, their time at the line]
+_ANOTHER = """([m, home]) => { MP.riders = [{ user_id: 2, name: 'Organizer', route: 'center', distance_m: m,
+        speed_ms: 5, cadence_rpm: 80, power_w: 100, lane_m: 2, finished_s: home, group_id: 9, age_s: 0 }];
+    mpSyncRemotes(); }"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("kind", ["ride", "race"])
+def test_a_rider_still_on_the_road_heads_for_a_time_in_a_race_and_for_none_in_a_ride_together(
+    page: Page, live_server, kind: str
+):
+    """(audit, 2026-12-24) A ride together has no finish, and its results still gave a rider on the road a time: an
+    hour and forty to a line that is not there."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, kind, "center")
+    page.evaluate(_ANOTHER, [300, None])
+    page.evaluate("() => { me.finishT = raceT; renderRaceList(raceList()); }")
+    said = page.locator("#resList li", has_text="Organizer").locator("> span").last.text_content() or ""
+    assert said.startswith(page.evaluate("t('res.onTheWay')")), said
+    assert bool(re.search(r"\d", said)) is (kind == "race"), said
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_first_home_of_a_time_trial_has_not_won_while_the_others_ride(page: Page, live_server):
+    """(audit, 2026-12-24) The riders of a time trial set off one by one: the first home was told they had won, with
+    the first place, over a list that put them second."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center", event=True)
+    page.evaluate(
+        """() => { Object.assign(groupRide.race, { mode: 'itt', ghosts: true }); window.home = [];
+            const get = Site.get;
+            Site.get = function (path) {
+                return path.endsWith('/results') ? Promise.resolve({ finished: window.home }) : get.call(this, path);
+            }; }"""
+    )
+    page.evaluate(_ANOTHER, [300, None])
+    first, second, won, finish = page.evaluate(
+        "[t('res.place', { p: 1, n: 2 }), t('res.place', { p: 2, n: 2 }), t('res.winGroup'), t('res.finish')]"
+    )
+    assert first not in page.evaluate(_OVER)[4]
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resM")).to_be_visible()
+    expect(page.locator("#resTitle")).to_have_text(finish)
+    # the other one home, ten seconds the faster of the two
+    page.evaluate(
+        "() => { window.home = [{ user_id: 2, name: 'Organizer', duration_s: 290, finished_at: '', group: '', "
+        "female: false }]; }"
+    )
+    expect(page.locator("#resSub")).to_contain_text(second, timeout=10000)
+    expect(page.locator("#resTitle")).to_have_text(finish)
+    # or slower: they have won now
+    page.evaluate("() => { window.home[0].duration_s = 400; mpPollResults(9, Date.now() + 5000); }")
+    expect(page.locator("#resTitle")).to_have_text(won)
+    # its others not shown, the page cannot know that none of them still rides
+    page.evaluate("() => { groupRide.race.ghosts = false; drawResults(world.result.list); }")
+    expect(page.locator("#resTitle")).to_have_text(finish)

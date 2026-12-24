@@ -470,7 +470,7 @@ const TEXT_KK = {
     "res.icuSubFree": "intervals.icu-дан «{name}», қадамдар: {n}, «{route}» маршрутында {t}.",
     "res.human": "шабандоз",
     "res.humanF": "шабандоз",
-    "res.onTheWay": "жолда, ≈ ",
+    "res.onTheWay": "жолда",
     "res.again": "Тағы бір рет",
     "res.menu": "Мәзірге",
     "res.file": "Файлға сақтау",
