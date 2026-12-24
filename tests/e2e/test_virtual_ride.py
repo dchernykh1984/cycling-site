@@ -4685,7 +4685,7 @@ def test_kazakh_days_are_written_in_kazakh_whatever_the_browser_knows(page: Page
             return [fmtDate(at), fmtDay('2026-12-24'), clockOf(new Date(far).toISOString()),
                     $('[data-gid="7"]').textContent]; }"""
     )
-    assert day.startswith("2026") and day.endswith("."), day  # the year first, the month's short name
+    assert re.fullmatch(r"2026 24 [^\W\d_]+\.", day), day  # the year first and bare, as the site's calendar writes it
     for words in (day, planned, wait):
         assert not re.search(r"[A-Za-z]", words), words
     assert not re.search(r"M\d\d", card), card

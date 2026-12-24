@@ -23,7 +23,7 @@ function dateWords(d, o) {
   if (LANG !== 'kk') return d.toLocaleString(LOCALE, o);
   const z = v => String(v).padStart(2, '0');
   if (o.month === '2-digit') return [z(d.getDate()), z(d.getMonth() + 1), z(d.getFullYear() % 100)].join('.');
-  return (o.year ? d.getFullYear() + ' ж. ' : '') + d.getDate() + ' ' + KK_MONTHS[d.getMonth()] + (o.weekday ? ', ' + KK_DAYS[d.getDay()] : '') + (o.hour ? ', ' + z(d.getHours()) + ':' + z(d.getMinutes()) : '');
+  return (o.year ? d.getFullYear() + ' ' : '') + d.getDate() + ' ' + KK_MONTHS[d.getMonth()] + (o.weekday ? ', ' + KK_DAYS[d.getDay()] : '') + (o.hour ? ', ' + z(d.getHours()) + ':' + z(d.getMinutes()) : '');
 }
 const durLabel = sec => sec < 60 ? sec + ' ' + t('u.s') : sec < 3600 ? sec / 60 + ' ' + t('u.min') : sec / 3600 + ' ' + t('u.h');
 document.documentElement.lang = LANG; document.title = t('title');
