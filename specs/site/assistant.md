@@ -88,7 +88,8 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
 
 1. **Given** a track attached in the chat -- whatever the route's field takes: GPX, KML, KMZ, TCX, FIT
    or GeoJSON --, **Then** it goes into the form's route file, and its first point becomes the point of
-   a new venue.
+   a new venue; a file with no track in it goes there too, and the line that says so to the person and the
+   assistant says that none was found (the maintainer, 2026-12-24).
 2. **Given** any other file the form's fields take (PDF, Office documents, ZIP, images), **Then** it
    goes into the regulations file, and the chat says it can fill the form in from it when asked; a file
    the form would refuse is refused in the chat, which names what it takes

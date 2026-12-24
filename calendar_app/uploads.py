@@ -17,13 +17,16 @@ from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 
+from calendar_app import tracks
 from calendar_app.models import PendingUpload
 
 #: How long an upload waits for its form to be saved.
 PENDING_HOURS = 24
 #: The suffix of the field a save names an upload in: ``<file field>__upload``.
 SUFFIX = "__upload"
+NO_TRACK = gettext_noop("No track was found in this file: the map will draw none.")
 
 
 def _fresh(user):
@@ -67,6 +70,18 @@ def attach(request) -> tuple[list[PendingUpload], str | None]:
     return attached, None
 
 
+def note(upload: PendingUpload) -> str:
+    """What whoever picked the file should know of it, though it is taken: one named as a track holds none, a planner's
+    or a device's broken export. A route's PDF is no track by design, and one past what the map reads is not read."""
+    if upload.name.rsplit(".", 1)[-1].lower() not in tracks.EXTENSIONS or upload.size > tracks.MAX_BYTES:
+        return ""
+    try:
+        with upload.file.open("rb") as file:
+            return "" if tracks.holds_track(file.read()) else _(NO_TRACK)
+    except OSError:  # gone from the disk: the save says so (attach)
+        return ""
+
+
 def is_pending(file) -> bool:
     return getattr(file, "pending", False)
 
@@ -99,7 +114,7 @@ def kept_for_page(request) -> list[dict]:
         for upload in _fresh(request.user).filter(pk__in=[k for k in wanted.values() if k.isdecimal()])
     }
     return [
-        {"field": field, "id": key, "name": found[key].name, "size": found[key].size}
+        {"field": field, "id": key, "name": found[key].name, "size": found[key].size, "note": note(found[key])}
         for field, key in wanted.items()
         if key in found and (field not in request.FILES or is_pending(request.FILES[field]))
     ]

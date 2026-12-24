@@ -67,6 +67,22 @@ class UploadApiTests(UploadTestCase):
         self.assertTrue(Path(kept.file.path).exists())
         self.assertEqual(self.client.get(f"/media/{kept.file.name}").status_code, 404)
 
+    def test_a_track_s_file_with_no_track_in_it_is_taken_and_said_so(self):
+        # a broken export: the form said "Uploaded" and the event's map drew nothing (audit, 2026-12-24)
+        said = "No track was found in this file: the map will draw none."
+        ride = b'<gpx><trk><trkseg><trkpt lat="43.1" lon="76.9"/><trkpt lat="43.2" lon="76.9"/></trkseg></trk></gpx>'
+        for name, data, note in (
+            ("ride.gpx", b"<gpx></gpx>", said),
+            ("RIDE.FIT", b"no track", said),
+            ("ride.gpx", ride, ""),
+            ("route.pdf", b"%PDF-1.4", ""),  # no track by design
+        ):
+            with self.subTest(name=name, note=note):
+                response = self._upload(SimpleUploadedFile(name, data))
+                self.assertEqual((response.status_code, response.json()["note"]), (201, note))
+        with mock.patch("calendar_app.tracks.MAX_BYTES", 5):  # too large for the map: not read, so nothing is said
+            self.assertEqual(self._upload(SimpleUploadedFile("ride.gpx", b"<gpx></gpx>")).json()["note"], "")
+
     def test_a_file_of_a_kind_an_event_keeps_not_is_refused_at_once(self):
         response = self._upload(SimpleUploadedFile("tool.exe", b"MZ"))
         self.assertEqual(response.status_code, 422)
@@ -207,7 +223,8 @@ class SaveTests(UploadTestCase):
         found = re.search(r'<script id="upload-config" type="application/json">(.*?)</script>', response.text, re.S)
         config = json.loads(found.group(1))
         self.assertEqual(
-            config["kept"], [{"field": "file_regulations", "id": str(kept.pk), "name": "rules.pdf", "size": PART}]
+            config["kept"],
+            [{"field": "file_regulations", "id": str(kept.pk), "name": "rules.pdf", "size": PART, "note": ""}],
         )
         self.assertTrue(Path(kept.file.path).exists())
 

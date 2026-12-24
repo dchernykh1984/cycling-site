@@ -229,6 +229,23 @@ def test_an_attached_track_goes_into_the_form_and_places_a_new_venue(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_attached_file_with_no_track_in_it_is_said_so_to_the_person_and_the_assistant(
+    page: Page, live_server, admin_user, chat_on, monkeypatch, tmp_path
+):
+    track = tmp_path / "broken.gpx"
+    track.write_text("<gpx></gpx>")
+    asked = _model(monkeypatch, {"reply": "Where do you start?", "set": {}})
+    inject_session(page, live_server, admin_user)
+    page.goto(f"{live_server.url}/en/calendar/submit/")
+    page.click("#assistant-toggle")
+    page.set_input_files("#assistant-file", str(track))
+    said = "Attached to the form as the route: broken.gpx\nNo track was found in this file: the map will draw none."
+    expect(page.locator("#assistant-log .assistant-from-user")).to_have_text(said)
+    expect(page.locator("#assistant-log")).to_contain_text("Where do you start?")
+    assert said in asked[0][-1]["content"]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_word_document_goes_into_the_form_as_the_regulations_as_the_form_itself_takes_it(
     page: Page, live_server, admin_user, chat_on, monkeypatch, tmp_path
 ):

@@ -121,7 +121,7 @@ inside a form is not HTML.
         // the API's own refusal is a program's too
         if (r.status === 401 || r.status === 403) throw new Error(words.signedOut);
         return r.json().catch(function () { return {}; }).then(function (data) {
-          if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : words.failed);
+          if (!r.ok) throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : words.failed), { status: r.status });
           return data;
         });
       });
@@ -289,15 +289,18 @@ inside a form is not HTML.
     // and goes at once, as one picked by the field's own button (calendar_app/_upload_on_pick.html)
     target.dispatchEvent(new Event('change', { bubbles: true }));
     var item = { kind: kind, name: file.name, start: null };
+    var line = (kind === 'route' ? words.attachedRoute : words.attachedRegulations).replace('%(name)s', file.name);
     var ready = Promise.resolve();
     if (kind === 'route') {
       // nothing else is taken while the track's start is read for the turn it goes with
       busy = true; send.disabled = true; attach.disabled = true;
       var data = new FormData();
       data.append('file', file);
-      ready = request(cfg.trackStart, data, false).then(function (p) { item.start = [p.lat, p.lng]; }, function () {});
+      ready = request(cfg.trackStart, data, false).then(function (p) { item.start = [p.lat, p.lng]; }, function (error) {
+        // a broken export: the person and the assistant read it in the same line; a larger file was not read at all
+        if (error.status === 422 && file.size <= cfg.trackMaxBytes) line += '\n' + words.noTrack;
+      });
     }
-    var line = (kind === 'route' ? words.attachedRoute : words.attachedRegulations).replace('%(name)s', file.name);
     // the form holds one file of a kind
     var files = unsent.filter(function (other) { return other.kind !== kind; }).concat(item);
     ready.then(function () { return turn(line, files); }).then(function (done) {
