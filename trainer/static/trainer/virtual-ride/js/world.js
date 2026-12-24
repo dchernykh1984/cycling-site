@@ -96,6 +96,12 @@ function faceUp(P, I) {
     if ((P[b + 2] - P[a + 2]) * (P[c] - P[a]) < (P[b] - P[a]) * (P[c + 2] - P[a + 2])) [I[t + 1], I[t + 2]] = [I[t + 2], I[t + 1]];
   }
 }
+// The material of such a ground, seen from both sides and lit from above on either: where a bank or a river's band
+// folds over itself inside a bend it stands steep, a road below it sees its other side, and that was black (review)
+function litFromAbove(mat) {
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);'); };
+  return mat;
+}
 // The top of a mesh's triangles (positions P, indexes I) over a point: (x, z) => the highest of them there, or null. Each
 // triangle is filed under the SURFACE_CELL_M cells its box covers, so a point looks at a few of them.
 const SURFACE_CELL_M = 8;
@@ -907,7 +913,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     runs(ring);
   }
   faceUp(P, I);
-  const m = meshOf(grp, P, I, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fills');
+  const m = meshOf(grp, P, I, litFromAbove(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), 'fills');
   if (m) m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   return m ? surfaceOf(P, I) : () => null; // the banks' top, for what stands on them
 }

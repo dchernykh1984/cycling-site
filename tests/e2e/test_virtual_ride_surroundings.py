@@ -1820,15 +1820,19 @@ def test_no_piece_of_the_water_is_turned_face_down(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_water_seen_from_under_is_lit_as_from_above(page: Page, live_server):
-    """(review) By the same bridge the fold stands steep: from the low road its other side is seen, and it was black."""
+@pytest.mark.parametrize("ground", ["water", "fills"])
+def test_water_and_a_bank_seen_from_under_are_lit_as_from_above(page: Page, live_server, ground: str):
+    """(review) A fold stands steep: from the road below its other side is seen, and it was black, by the same bridge
+    and on the banks inside the bends of the climb."""
     _trainer_in_its_menu(page, live_server)
     above, under = page.evaluate(
-        """() => {
+        """ground => {
             buildWorld(ROUTES.find(r => r.id === 'kosmostantsiya'));
-            const water = scenery.children.find(o => o.name === 'water').material;
+            const mat = scenery.children.find(o => o.name === ground).material;
             const alone = new THREE.Scene(), rt = new THREE.WebGLRenderTarget(32, 32), px = new Uint8Array(4);
-            alone.add(new THREE.Mesh(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), water));
+            const flat = new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2);
+            flat.setAttribute('color', new THREE.Float32BufferAttribute(new Array(12).fill(.5), 3));
+            alone.add(new THREE.Mesh(flat, mat));
             alone.add(new THREE.DirectionalLight(0xffffff, 3));  // from straight above
             return [5, -5].map(height => {
                 const cam = new THREE.PerspectiveCamera(30, 1, .1, 20);
@@ -1837,7 +1841,8 @@ def test_the_water_seen_from_under_is_lit_as_from_above(page: Page, live_server)
                 renderer.readRenderTargetPixels(rt, 16, 16, 1, 1, px); renderer.setRenderTarget(null);
                 return px[0] + px[1] + px[2];
             });
-        }"""
+        }""",
+        ground,
     )
     assert above > 150 and under == above, (above, under)
 
