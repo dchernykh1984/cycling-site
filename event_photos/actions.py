@@ -305,7 +305,9 @@ def _album_summary(photos, competition_id) -> dict:
     whether the event's albums are still being indexed."""
     mine = list(photos.select_related("album"))
     confirmed = [photo for photo in mine if photo.confirmed]
-    albums = ExternalAlbum.objects.filter(competition_id=competition_id, is_hidden=False)
+    albums = ExternalAlbum.objects.filter(
+        competition_id=competition_id, is_hidden=False, imported_at__isnull=False
+    )  # one never read has no photos to wait for
     return {
         "count": len(mine),
         "photo_ids": [photo.pk for photo in mine],
