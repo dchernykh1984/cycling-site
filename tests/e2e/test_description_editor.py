@@ -29,6 +29,9 @@ _SNOW_LOADED = """() => {
 }"""
 
 
+_TOP = "el => el.getBoundingClientRect().top + scrollY"
+
+
 def _assert_editor_healthy(page: Page) -> None:
     # Exactly three editors (ru/kk/en) -- a fourth means a phantom box leaked in.
     expect(page.locator(".ql-toolbar")).to_have_count(3)
@@ -181,3 +184,25 @@ def test_edit_editor_prefills_existing_description(page: Page, live_server, orga
     page.goto(f"{live_server.url}/ru/calendar/{comp.pk}/edit/")
     _assert_editor_healthy(page)
     expect(page.locator("#quill-desc-ru .ql-editor")).to_contain_text("Existing rich description")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_the_form_stays_where_it_is_as_the_editors_come(page: Page, live_server, organizer, width):
+    # the editor's script is a file of its own: until it came, its box was a line high, and the whole form under it went
+    # down 300 px as it opened (audit, 2026-12-24)
+    page.set_viewport_size({"width": width, "height": 800})
+    held = []
+    page.route("**/quill.min*.js", lambda route: held.append(route))
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/ru/calendar/submit/?new=1", wait_until="commit")
+    below = page.locator("#id_preview_text_ru")
+    below.wait_for(state="visible")
+    # the page drawn in its styles, its editor's script not come yet
+    page.wait_for_function("getComputedStyle(document.querySelector('form .nav-tabs')).display === 'flex'", polling=50)
+    expect(page.locator(".ql-editor")).to_have_count(0)
+    before = below.evaluate(_TOP)
+    assert held
+    held[0].continue_()
+    page.locator("#tab-ru .ql-editor").wait_for(state="visible")
+    assert abs(below.evaluate(_TOP) - before) <= 8
