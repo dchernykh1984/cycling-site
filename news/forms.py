@@ -35,6 +35,16 @@ _TITLE_MAX_LENGTH = NewsArticle._meta.get_field("title").max_length
 _INTRO_MAX_LENGTH = NewsArticle._meta.get_field("intro").max_length
 
 
+class CoverField(forms.ImageField):
+    """A picture every browser draws: Pillow opens more, and readers would see a TIFF's cover as a broken picture."""
+
+    def to_python(self, data):
+        picture = super().to_python(data)
+        if picture is not None and picture.image.format not in ("JPEG", "PNG", "WEBP", "GIF"):
+            raise forms.ValidationError(_("Choose a JPG, PNG, WebP or GIF picture: browsers draw no others."))
+        return picture
+
+
 class NewsArticleForm(LocalizedMaxLengthMixin, forms.ModelForm):
     title_ru = forms.CharField(
         max_length=_TITLE_MAX_LENGTH,
@@ -96,6 +106,7 @@ class NewsArticleForm(LocalizedMaxLengthMixin, forms.ModelForm):
             ),
             "hero_image": forms.ClearableFileInput(attrs={"class": "form-control", "accept": "image/*"}),
         }
+        field_classes: ClassVar[dict] = {"hero_image": CoverField}
 
     def clean_body_ru(self):
         return validate_rich_text_length(self.cleaned_data.get("body_ru") or "")

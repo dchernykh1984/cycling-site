@@ -22,9 +22,9 @@ from news.models import NewsArticle
 MEDIA = tempfile.mkdtemp()
 
 
-def _png(name: str = "hero.png", color: str = "orange") -> SimpleUploadedFile:
+def _png(name: str = "hero.png", color: str = "orange", kind: str = "PNG") -> SimpleUploadedFile:
     buffer = io.BytesIO()
-    Image.new("RGB", (40, 30), color).save(buffer, "PNG")
+    Image.new("RGB", (40, 30), color).save(buffer, kind)
     return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
 
 
@@ -193,6 +193,7 @@ class ThroughTheApiTests(NewsHeroTestCase):
             "removed by an organizer": (403, lambda: self._remove(organizer)),
             "not a picture": (422, lambda: self._send(not_a_picture, admin)),
             "a picture named as a page": (422, lambda: self._send(_png("new.html"), admin)),
+            "a picture no browser draws": (422, lambda: self._send(_png("new.tiff", kind="TIFF"), admin)),
             "a name over 100 characters": (422, lambda: self._send(_png("n" * 150 + ".png"), admin)),
         }
         for case, (status, request) in cases.items():

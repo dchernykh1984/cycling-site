@@ -8474,3 +8474,11 @@ msgstr "Алыстату"
 #: assistant/templatetags/assistant.py
 msgid "Your sign-in on this page has ended. Copy your text, open the page again and send it from there."
 msgstr "Осы беттегі кіру аяқталды. Мәтінді көшіріп алыңыз, бетті қайта ашып, сол жерден жіберіңіз."
+
+#: gallery/templates/gallery/album_form.html
+msgid "Choose the photos again: a page that comes back does not keep them."
+msgstr "Фотоларды қайта таңдаңыз: қайта ашылған бет оларды сақтамайды."
+
+#: news/forms.py
+msgid "Choose a JPG, PNG, WebP or GIF picture: browsers draw no others."
+msgstr "JPG, PNG, WebP немесе GIF суретін таңдаңыз: браузерлер басқасын көрсетпейді."
