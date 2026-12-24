@@ -396,6 +396,8 @@
     });
     var tr = document.createElement("tr");
     tr.className = "protocol-details";
+    // a row the search hides, opened again by a live update, hides what it opened too
+    tr.classList.toggle("is-filtered", row.classList.contains("is-filtered"));
     tr.id = id;
     tr.setAttribute("data-for", row.id);
     var td = document.createElement("td");
