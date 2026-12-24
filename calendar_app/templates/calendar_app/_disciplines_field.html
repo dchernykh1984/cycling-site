@@ -6,7 +6,7 @@ competition can belong to several disciplines/directions; the disciplines chosen
 discipline level are mirrored into hidden <input name="disciplines"> fields so the form
 submits them. Pre-selected disciplines (selected_disciplines) are restored by selecting
 each one's parent direction, then the discipline itself.
-Context: discipline_categories_json, disciplines_json (pk/name/category_id),
+Context: discipline_categories_json, disciplines_json (pk/name/category_id/catch_all),
 selected_disciplines (list of chosen discipline ids).
 {% endcomment %}
 {% include "calendar_app/_filter_multiselect_js.html" %}
@@ -83,12 +83,18 @@ document.addEventListener('DOMContentLoaded', function () {
     onChange: syncHidden
   });
 
-  // Mirror the chosen disciplines (the deepest selected level) into hidden form inputs.
+  // Mirror the chosen disciplines into hidden form inputs. A direction with none chosen under it stands for its own
+  // "Other (...)", as a city with no venue stands for its other place: sent as nothing, it was lost without a word.
   function syncHidden() {
     hidden.innerHTML = '';
-    var e = inst.effective();
-    if (e.depth !== 2) return;
-    e.pks.forEach(function (id) {
+    var ids = inst.levelPks(2);
+    var named = ids.map(function (id) { var d = discById(id); return d ? String(d.category_id) : ''; });
+    inst.levelPks(1).forEach(function (direction) {
+      if (named.indexOf(String(direction)) >= 0) return;
+      var other = disciplines.find(function (d) { return d.catch_all && String(d.category_id) === String(direction); });
+      if (other) ids.push(other.pk);
+    });
+    ids.forEach(function (id) {
       var inp = document.createElement('input');
       inp.type = 'hidden'; inp.name = 'disciplines'; inp.value = id;
       hidden.appendChild(inp);
