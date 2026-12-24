@@ -67,6 +67,11 @@ def _utc_offset(moment) -> str:
     return f"UTC{'+' if minutes > 0 else '-'}{hours}" + (f":{rest:02d}" if rest else "")
 
 
+def _moment_words(moment) -> str:
+    """5 January 2027, 19:00 (UTC+5): the day in an event's own words, the time after it as a chat's text has it."""
+    return f"{date_range_words(moment.date())}, {date_format(moment, 'H:i')} ({_utc_offset(moment)})"
+
+
 @register.simple_tag(takes_context=True)
 def event_time(context, moment, event_zone):
     """A moment bound to an event's place (issue #344): in the event's zone with its offset, and
@@ -74,7 +79,7 @@ def event_time(context, moment, event_zone):
     if moment is None:
         return ""
     there = timezone.localtime(moment, event_zone)
-    shown = f"{date_format(there, 'd.m.Y H:i')} ({_utc_offset(there)})"
+    shown = _moment_words(there)
     reader_zone = getattr(context.get("request"), "reader_timezone", None)
     if reader_zone is None:
         return shown
@@ -84,7 +89,7 @@ def event_time(context, moment, event_zone):
     return format_html(
         "{} &middot; {}",
         shown,
-        _("your time: %(time)s") % {"time": f"{date_format(here, 'd.m.Y H:i')} ({_utc_offset(here)})"},
+        _("your time: %(time)s") % {"time": _moment_words(here)},
     )
 
 
