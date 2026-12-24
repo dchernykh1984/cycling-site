@@ -2437,6 +2437,46 @@ def test_a_racetrack_s_barriers_break_at_its_buildings_and_its_trees_grow_where_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_racetrack_s_barriers_open_where_a_road_comes_out_onto_it(page: Page, live_server):
+    """No rail and no fence across a road that comes out onto the track, as on a mountain road; along a road that only
+    runs beside the track the fence stays whole. Sokol's posts stood in the middle of its own links' asphalt."""
+    _trainer_in_its_menu(page, live_server)
+    seen = page.evaluate(
+        """() => {
+            const named = { ru: 'n', kk: 'n', en: 'n' };
+            const m = 1 / (111320 * Math.cos(43.6 * Math.PI / 180)), n = 1 / 111195;
+            const at = (i, off) => { const a = i / 40 * 2 * Math.PI;
+                return [43.6 + (0.006 + off * n) * Math.sin(a), 76.5 + (0.008 + off * m) * Math.cos(a), 650]; };
+            const ring = Array.from({ length: 40 }, (_, i) => at(i, 0));
+            const link = { w: 10, pts: [at(0, 0), at(0, 200)] };                  // out of the ring's east point
+            const beside = { w: 4.5, pts: [at(4, 15), at(5, 15), at(6, 15)] };    // under the fence's line, along it
+            const route = { id: 'lap', name: named, desc: named, loop: true, width: 12, lanes: 1, scenery: 'racetrack',
+                            pts: ring, barriers: { gap: 6 }, roads: [link, beside] };
+            addMap({ id: 'circuit', name: named, origin: { lat: 43.6, lon: 76.5 }, routes: [route] });
+            const T = buildWorld(ROUTES.find(r => r.id === 'lap')).T;
+            const verts = name => {
+                const a = scenery.children.find(o => o.name === name).geometry.attributes.position, out = [];
+                for (let i = 0; i < a.count; i++) out.push([a.getX(i), a.getZ(i)]);
+                return out;
+            };
+            const on = (road, list) => {
+                const near = roadsNear(T, [road]);
+                return list.filter(([x, z]) => near(x, z, 0)).length;
+            };
+            const posts = scenery.children.find(o => o.name === 'posts'), feet = [];
+            const mx = new THREE.Matrix4(), p = new THREE.Vector3();
+            for (let i = 0; i < posts.count; i++) {
+                posts.getMatrixAt(i, mx); p.setFromMatrixPosition(mx); feet.push([p.x, p.z]);
+            }
+            return { rail: on(link, verts('rail')), fence: on(link, verts('fence')), posts: on(link, feet),
+                     beside: on(beside, verts('fence')), all: verts('rail').length };
+        }"""
+    )
+    assert (seen["rail"], seen["fence"], seen["posts"]) == (0, 0, 0), seen
+    assert seen["beside"] > 100 and seen["all"] > 10000, seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_city_s_button_lists_its_routes_and_picks_the_first_of_them(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(

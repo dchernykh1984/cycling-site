@@ -812,7 +812,8 @@ each a key, a name and a description, the points (latitude, longitude, height in
 is a loop, the road's width and lanes (one lane, a racetrack's, has no centre line), the scenery drawn along it
 (`city`, `gorge`, `steppe`, or `racetrack`: the steppe with no tree along its edges), its own buildings, barriers and
 trees when it has them (footprints with a height; a guardrail and a catch fence a gap beyond each edge, broken at the
-buildings; rows and woods instead of trees scattered at random -- in a gorge only when its woods carry their leaves,
+buildings and where a road comes out onto the track; rows and woods instead of trees scattered at random -- in a
+gorge only when its woods carry their leaves,
 spruces, broadleaved or mixed, the others spruces in the spruce belt -- all as OpenStreetMap maps them, none in a
 river or a lake, those within 150 m of the route planted first, up to 60 % of them; and the Cosmostation's spruce
 forest from where its steep climb begins past the small descent, 19.75 km on, up to the Alpen Rose, as the maintainer
