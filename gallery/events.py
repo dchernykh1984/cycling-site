@@ -1,9 +1,9 @@
 """The gallery's public event choices and the facts shown alongside a linked album."""
 
-from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 from calendar_app import visibility
+from calendar_app.views import date_range_words
 from cycling_site.text_search import search_words
 from locations.models import Location, LocationProposal
 
@@ -51,16 +51,13 @@ def describe_events(queryset):
     result = []
     for event in events:
         disciplines = list(event.disciplines.all())
-        dates = date_format(event.date_start, "d.m.Y")
-        if event.date_end and event.date_end != event.date_start:
-            dates += " - " + date_format(event.date_end, "d.m.Y")
         place = ", ".join(
             locations[path].name
             for path in sorted(locations)
             if event.location_id and event.location.path.startswith(path)
         )
         facts = (
-            (_("Dates"), dates),
+            (_("Dates"), date_range_words(event.date_start, event.date_end)),
             (_("Location"), place),
             (_("Event types"), ", ".join(kind.name for kind in event.event_types.all())),
             (_("Direction"), ", ".join(dict.fromkeys(discipline.category.name for discipline in disciplines))),

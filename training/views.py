@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
 from accounts.models import ManagedMember
 from accounts.roles import EDIT_READY_WORKOUTS, at_least
+from calendar_app.views import calendar_date_words
 from trainer.models import IntervalsConnection
 
 from . import access, ftp, own_plan
@@ -58,6 +59,7 @@ def training(request, part: str = "plan"):
             "member": None if mine else member.pk,
             "mine": mine,
             "me": request.user.pk,
+            "date_words": calendar_date_words(),
             "edits_ready": at_least(request.user, EDIT_READY_WORKOUTS),
             "intervals": IntervalsConnection.objects.filter(user=member).exists(),
             "ride": reverse("virtual_ride"),

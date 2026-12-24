@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n calendar_tags %}
 {% comment %}Issue #447: the calls-for-help banner of timing by tracks rides with this one -- every base template,
 the skins' too, includes it at the top of the page's main part --, first of all: a rider's call is read before any
 other box.{% endcomment %}
@@ -61,7 +61,7 @@ day until they rate it or refuse, in the banners' place and look. Refusing is fi
     <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
         {% for event in review_requests %}
         <li class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span class="min-w-0">{{ event.title }} <span class="small text-nowrap">{{ event.last_day|date:"d.m.Y" }}</span></span>
+            <span class="min-w-0">{{ event.title }} <span class="small text-nowrap">{{ event.last_day|date_range_words }}</span></span>
             <span class="d-flex flex-wrap gap-2">
                 <a href="{% url 'ratings:review' event.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-outline-primary" aria-label="{% trans 'Rate' %}: {{ event.title }}">{% trans "Rate" %}</a>
                 <form method="post" action="{% url 'ratings:review' event.pk %}">
@@ -85,7 +85,7 @@ answered -- "Forbid others to repeat" ticks the box on the reader's event, "Hide
         {% for copy in repeat_notices %}
         <li class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <span class="min-w-0">{% blocktrans with original=copy.repeated_from.title maker=copy.submitted_by.public_display_name|default:_("Participant") %}"{{ original }}", repeated by {{ maker }}:{% endblocktrans %}
-                <a href="{% url 'competition_detail' copy.pk %}">{{ copy.title }}</a> <span class="small text-nowrap">{{ copy.date_start|date:"d.m.Y" }}</span></span>
+                <a href="{% url 'competition_detail' copy.pk %}">{{ copy.title }}</a> <span class="small text-nowrap">{{ copy.date_start|date_range_words }}</span></span>
             <span class="d-flex flex-wrap gap-2">
                 <form method="post" action="{% url 'competition_repeat_notice' copy.pk %}">
                     {% csrf_token %}

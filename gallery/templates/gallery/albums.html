@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n calendar_tags %}
 
 {% block title %}{{ meta_title }}{% endblock %}
 
@@ -29,7 +29,7 @@
       {% endif %}
       <span class="gallery-card-caption">
         <span class="gallery-card-title">{{ item.title }}{% if item.is_hidden %} <span class="badge bg-warning text-dark">{% trans "Hidden" %}</span>{% endif %}</span>
-        <span class="gallery-card-date">{{ item.date|date:"d.m.Y" }} &middot; {% blocktrans with counter=item.photo_count %}Photos: {{ counter }}{% endblocktrans %}</span>
+        <span class="gallery-card-date">{{ item.date|date_range_words }} &middot; {% blocktrans with counter=item.photo_count %}Photos: {{ counter }}{% endblocktrans %}</span>
       </span>
       <span class="gallery-card-arrow">{% include "gallery/_icons.html" with name="arrow-circle" %}</span>
     </a>

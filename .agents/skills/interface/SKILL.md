@@ -147,11 +147,14 @@ One page for every device, no separate version for phones or tablets.
 12. **Few words, and the right ones.** A hint takes one line; a button says what happens; labels
     use the reader's words; two controls on one screen never share a name when they do different
     things; dates and times come in the reader's order and words -- the month in its Russian case,
-    the year first in Kazakh, the 24-hour clock, an en dash for a range.
+    the year first in Kazakh, the 24-hour clock, an en dash for a range; the day of an event or of
+    a plan always in words, "5 December 2026", a time stamp -- a comment's, a news item's, a
+    version's -- in figures, 05.12.2026 (the maintainer, 2026-12-24).
     - Why: a reader acts on the words, and one name for two actions leads to the wrong place.
     - Example: "Show 12 events", not "OK"; "Weekend", not the database's term; a view switch
       inside the calendar is not called "List" next to a "List" tab.
-    - Check: `test_a_hint_takes_one_line`; the rest in review.
+    - Check: `test_a_hint_takes_one_line`, `test_no_page_writes_an_event_s_day_in_figures`; the rest
+      in review.
 
 13. **The look belongs to the skin.** Colours, fonts and radii come from the skin's variables
     (`--bs-*`, `--skin-*`); the site's templates give structure and words. Light and dark are the

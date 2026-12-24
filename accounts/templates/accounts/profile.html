@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load cabinet i18n event_photos_tags roles socialaccount tracking_tags %}
+{% load cabinet i18n event_photos_tags roles socialaccount tracking_tags calendar_tags %}
 
 {% block title %}{% trans "Profile" context "a member's own page" %}{% endblock %}
 
@@ -157,7 +157,7 @@
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                     {% if reg.opens %}<a href="{% url 'competition_detail' reg.competition.pk %}" class="fw-semibold min-w-0">{{ reg.competition.title }}</a>{% else %}<span class="fw-semibold min-w-0">{{ reg.competition.title }}</span>{% endif %}
-                                    <span class="text-nowrap text-muted small">{{ reg.competition.date_start|date:"d.m.Y" }}</span>
+                                    <span class="text-nowrap text-muted small">{{ reg.competition.date_start|date_range_words }}</span>
                                 </div>
                                 {# Whose it is, on every card: one account may have entered several people. #}
                                 <div class="small">{% if reg.is_relay %}{{ reg.participant_names|safe }}{% else %}{{ reg.last_name }} {{ reg.first_name }}{% endif %}</div>
@@ -227,7 +227,7 @@
                                     list are all one click away on the event's own page.{% endcomment %}
                                     {% include "registrations/_entry_state.html" %}
                                 </td>
-                                <td class="text-nowrap">{{ reg.competition.date_start|date:"d.m.Y" }}</td>
+                                <td class="text-nowrap">{{ reg.competition.date_start|date_range_words }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -525,7 +525,7 @@
                             <tr>
                                 <td data-label="{% trans 'Title' %}">{% if row.opens %}<a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a>{% else %}{{ comp.title }}{% endif %}</td>
                                 <td data-label="{% trans 'Type' %}">{{ row.type_label }}</td>
-                                <td class="text-nowrap" data-label="{% trans 'Date' %}">{{ row.date|date:"d.m.Y" }}</td>
+                                <td class="text-nowrap" data-label="{% trans 'Date' %}">{{ row.date|date_range_words }}</td>
                                 <td data-label="{% trans 'Status' %}"><div>
                                     {% if comp.status == comp.Status.REJECTED %}
                                     <span class="badge bg-danger">{% trans "Rejected" %}</span>

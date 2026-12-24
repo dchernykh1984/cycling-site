@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n calendar_tags %}
 {% comment %}A person's card in the participants' rating (issue #436): each rating group they are in, their place in
 their sex's list overall and in their age group, and every race the rating was made of with the score it gave --
 so that the number explains itself.{% endcomment %}
@@ -28,7 +28,7 @@ so that the number explains itself.{% endcomment %}
       <ul class="list-group list-group-flush rating-races">
         {% for score, meta, competition in card.races %}
         <li class="list-group-item px-0 position-relative">
-          <div>{% if competition %}<a class="stretched-link" href="{{ competition.get_absolute_url }}">{{ competition.title }}</a>{% else %}{% trans "A closed event" %}{% endif %} <span class="small text-nowrap">{{ meta.day|date:"d.m.Y" }}</span></div>
+          <div>{% if competition %}<a class="stretched-link" href="{{ competition.get_absolute_url }}">{{ competition.title }}</a>{% else %}{% trans "A closed event" %}{% endif %} <span class="small text-nowrap">{{ meta.day|date_range_words }}</span></div>
           <div class="small text-muted">{% blocktrans with place=score.place total=score.field score=score.score|floatformat:0 %}Place {{ place }} of {{ total }}, race score {{ score }}{% endblocktrans %}</div>
         </li>
         {% endfor %}
