@@ -64,6 +64,17 @@ class LanguageTabsTests(_EventFormPages):
                 self.assertNotRegex(html, r">\s*KZ\s*<")
 
 
+class RegistrationModeTests(_EventFormPages):
+    """What a mode means is said while it can still be chosen: the first save locks it (FR-REG-001)."""
+
+    def test_both_modes_are_explained_before_the_choice(self):
+        self.client.force_login(self.organizer)
+        with translation.override("en"):
+            page = self.client.get(reverse("calendar_submit") + "?new=1")
+        self.assertContains(page, "Self only (linked to user account)</label>")
+        self.assertContains(page, "Free (can register any person)</label>")
+
+
 class RouteHintTests(_EventFormPages):
     """Under the route's link the form asks for its file as well, not instead (maintainer, 2026-11-01)."""
 
