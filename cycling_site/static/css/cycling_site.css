@@ -638,7 +638,15 @@ main .event-photo-preview img { object-fit: contain; }
 /* A heading beside its buttons -- an event's (share, add to calendar, favourite), a page's share button:
    a word wider than the room they leave on a phone breaks, rather than pushing the page sideways (the
    Russian privacy policy's "konfidentsialnosti" did). */
-.d-flex > h1 { min-width: 0; overflow-wrap: break-word; }
+.d-flex > h1 { min-width: 0; overflow-wrap: anywhere; }
+/* The same everywhere else on a page: an event's name in a heading, a list, the path above it. "break-word" leaves every
+   box the width its words ask; an item of a row -- a step of the path -- and a table's cell -- the calendar's list on a
+   phone -- take a word's width for their least, so "anywhere" there. */
+main { overflow-wrap: break-word; }
+.breadcrumb-item, main .min-w-0, .fc-list-event-title { min-width: 0; overflow-wrap: anywhere; }
+/* A scrolling table holds what it hides from the eye too: a "visually-hidden" word is out of the flow, and in the last
+   column it pushed the page itself sideways (the moderation page). */
+.table-responsive { position: relative; }
 /* "Add to calendar" beside an event's heading keeps the share button's size, and answers a tap across
    44 px around it, centred, without growing (issue #398). */
 .calendar-btn { position: relative; }

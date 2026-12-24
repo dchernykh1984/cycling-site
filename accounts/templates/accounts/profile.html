@@ -156,7 +156,7 @@
                         <div class="card h-100">
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                                    {% if reg.opens %}<a href="{% url 'competition_detail' reg.competition.pk %}" class="fw-semibold">{{ reg.competition.title }}</a>{% else %}<span><span class="fw-semibold">{{ reg.competition.title }}</span>{% if reg.competition.is_hidden %} <span class="badge bg-warning text-dark">{% trans "Hidden" %}</span>{% endif %}</span>{% endif %}
+                                    {% if reg.opens %}<a href="{% url 'competition_detail' reg.competition.pk %}" class="fw-semibold min-w-0">{{ reg.competition.title }}</a>{% else %}<span class="min-w-0"><span class="fw-semibold">{{ reg.competition.title }}</span>{% if reg.competition.is_hidden %} <span class="badge bg-warning text-dark">{% trans "Hidden" %}</span>{% endif %}</span>{% endif %}
                                     <span class="text-nowrap text-muted small">{{ reg.competition.date_start|date:"d.m.Y" }}</span>
                                 </div>
                                 {# Whose it is, on every card: one account may have entered several people. #}

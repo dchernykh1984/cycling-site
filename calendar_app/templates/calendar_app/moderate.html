@@ -18,7 +18,7 @@
 <div class="card mb-3">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-      <div>
+      <div class="min-w-0">
         <h2 class="card-title h5 mb-1">
           <a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a>
         </h2>
@@ -79,7 +79,7 @@
 admin edits, deletes, comments, or dismisses the report. Only admins+ get this section.{% endcomment %}
 {% if reported_competitions is not None %}
 <div class="row mt-5 mb-3">
-  <div class="col-12 d-flex justify-content-between align-items-center">
+  <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
     <h2 class="h4 mb-0">{% trans "Reported events" %}</h2>
     <span class="badge bg-warning text-dark fs-6">{{ reported_competitions|length }} {% trans "pending" %}</span>
   </div>
@@ -89,7 +89,7 @@ admin edits, deletes, comments, or dismisses the report. Only admins+ get this s
 <div class="card mb-3">
   <div class="card-body">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-      <div>
+      <div class="min-w-0">
         <h3 class="card-title h5 mb-1">
           <a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a>
         </h3>
@@ -128,7 +128,7 @@ admin edits, deletes, comments, or dismisses the report. Only admins+ get this s
 
 {% if pending_locations is not None %}
 <div class="row mt-5 mb-3">
-  <div class="col-12 d-flex justify-content-between align-items-center">
+  <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
     <h2 class="h4 mb-0">{% trans "Proposed locations" %}</h2>
     <span class="badge bg-warning text-dark fs-6">{{ pending_locations|length }} {% trans "pending" %}</span>
   </div>
