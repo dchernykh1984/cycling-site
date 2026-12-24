@@ -27,6 +27,7 @@ def test_a_suggested_team_name_is_shown_as_text(page: Page, live_server, organiz
         registration_mode=Competition.RegistrationMode.FREE,
         birth_date_mode=Competition.BirthDateMode.YEAR,
     )
+    comp.registration_categories.create(name="All")
     Team.objects.create(name=_TEAM)
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/en/competitions/{comp.pk}/register/")

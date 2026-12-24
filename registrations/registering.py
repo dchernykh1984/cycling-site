@@ -62,15 +62,11 @@ def missing_details(person) -> list[str]:
     ]
 
 
-def has_categories(competition) -> bool:
-    return RegistrationCategory.objects.filter(competition=competition, is_deleted=False).exists()
-
-
 def category_refusal(competition, person, offered=None, own=True) -> str:
     """Why a person whose gender and date of birth are known has no category of the event to enter, in words: none
-    of its categories takes them, or the ones that do are full. "" when one is open to them, when the event has no
-    categories, or when what they lack is their gender or date of birth (missing_details names it). ``own`` speaks
-    to the reader of their own entry, else of someone they enter."""
+    of its categories takes them, or the ones that do are full. "" when one is open to them, or when what they lack is
+    their gender or date of birth (missing_details names it). ``own`` speaks to the reader of their own entry, else of
+    someone they enter."""
     if not (person.gender and person.birth_date):
         return ""
     fitting = [
@@ -79,8 +75,6 @@ def category_refusal(competition, person, offered=None, own=True) -> str:
         if c.matches(person.gender, person.birth_date)
     ]
     if not fitting:
-        if not has_categories(competition):
-            return ""
         return (
             gettext("None of this event's categories takes your gender and year of birth.")
             if own
@@ -98,10 +92,13 @@ def category_refusal(competition, person, offered=None, own=True) -> str:
 
 
 def closed_reason(competition) -> str:
-    """Why the event takes no entries, in words: every place taken, or simply closed."""
-    places = competition.full_at() if competition.is_registration_open(ignore_limit=True) else None
-    if places is not None:
-        return gettext("Registration is closed: all places are taken (%(n)s).") % {"n": places}
+    """Why the event takes no entries, in words: no category to enter, every place taken, or simply closed."""
+    if competition.is_registration_open(ignore_limit=True):
+        if not competition.has_categories():
+            return gettext("Registration is closed: the event has no categories.")
+        places = competition.full_at()
+        if places is not None:
+            return gettext("Registration is closed: all places are taken (%(n)s).") % {"n": places}
     return gettext("Registration is closed.")
 
 
@@ -195,8 +192,8 @@ def _category_refusal(competition, form, category, gender, birth_date, relay_ena
     years span several age groups.
     """
     if category is None:
-        if not competition.registration_categories.filter(is_deleted=False).exists():
-            return ""
+        if not competition.has_categories():
+            return closed_reason(competition)
         if relay_enabled or available_categories(competition, gender, birth_date):
             return str(form.fields["category"].error_messages["required"])
         if not (gender and birth_date):

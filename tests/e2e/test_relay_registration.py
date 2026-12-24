@@ -256,6 +256,7 @@ def test_individual_competition_shows_first_last_name_inputs(page: Page, live_se
         birth_date_mode="year",
         relay_enabled=False,
     )
+    comp.registration_categories.create(name="All")
     inject_session(page, live_server, participant_user)
     page.goto(f"{live_server.url}/ru/competitions/{comp.pk}/register/")
 

@@ -106,6 +106,7 @@ class RegisterManyTests(TestCase):
         make_registration(self.comp, user=self.anna)
         self.assertNotIn(str(self.anna.pk), [key for key, _ in self._rows(self.client.get(self._url()))])
         several = make_open_competition(submitted_by=self.organizer, allow_multiple_registrations=True)
+        make_category(several)
         make_registration(
             several, user=self.anna, first_name="Anna", last_name="Ivanova", birth_date=self.anna.birth_date
         )
@@ -127,10 +128,12 @@ class RegisterManyTests(TestCase):
         response = self.client.get(self._url())
         self.assertNotContains(response, f'name="person" value="{self.boris.pk}"')
         free = make_open_competition(submitted_by=self.organizer)
+        make_category(free)
         self.assertContains(self.client.get(self._url(free)), f'name="person" value="{self.boris.pk}"')
 
     def test_an_event_that_lets_anyone_be_registered_offers_another_person_too(self):
         free = make_open_competition(submitted_by=self.organizer)
+        make_category(free)
         response = self.client.get(self._url(free))
         self.assertEqual(self._rows(response)[-1], ("other", "Another person"))
         self.assertContains(response, 'name="pother-first_name" id="pother-first_name" value=""')
@@ -187,7 +190,8 @@ class RegisterManyTests(TestCase):
 
     def test_an_event_with_categories_enters_nobody_without_one_and_says_when_none_takes_them(self):
         """Issue #439: details folded, nothing in the page stops a send with no category; the server
-        does, and the person comes back open with the reason. An event with no categories takes all."""
+        does, and the person comes back open with the reason. An event with no categories takes nobody (the maintainer,
+        2026-12-24), and says so."""
         response = self.client.post(self._url(), {"person": [str(self.anna.pk)], **_fields(self.anna, category="")})
         self.assertIn("category", response.context["rows"][1].form.errors)
         self.assertContains(response, f'id="p{self.anna.pk}-form">')
@@ -202,8 +206,10 @@ class RegisterManyTests(TestCase):
             )
         self.assertFalse(CompetitionRegistration.objects.exists())
         bare = make_open_competition(submitted_by=self.organizer, registration_mode="self_only")
-        self.client.post(self._url(bare), {"person": [str(self.anna.pk)], **_fields(self.anna, category="")})
-        self.assertEqual(CompetitionRegistration.objects.get().category, None)
+        sent = {"person": [str(self.anna.pk)], **_fields(self.anna, category="")}
+        for page, status in ((self.client.get(self._url(bare)), 200), (self.client.post(self._url(bare), sent), 403)):
+            self.assertContains(page, "Registration is closed: the event has no categories.", status_code=status)
+        self.assertFalse(CompetitionRegistration.objects.exists())
 
     def test_a_box_for_everyone_heads_the_page_while_two_people_or_more_may_be_ticked(self):
         page = self.client.get(self._url())
@@ -329,6 +335,7 @@ class EventPageTests(TestCase):
         self.coach = make_user("coach", gender="M", birth_date=datetime.date(1985, 5, 5))
         self.anna = make_user("anna", gender="F", birth_date=datetime.date(2009, 4, 17))
         self.comp = make_open_competition(registration_mode="self_only")
+        make_category(self.comp)
         make_registration(self.comp, user=self.coach)
         self.client.force_login(self.coach)
         with translation.override("en"):
@@ -355,6 +362,7 @@ class EventPageTests(TestCase):
     def test_an_entry_that_does_not_count_is_not_called_registered(self):
         # turned down, or waiting to be approved or paid, it read "You are registered" in green (audit, 2026-12-24)
         comp = make_open_competition(registration_mode="self_only", require_approval=True, require_payment=True)
+        make_category(comp)
         entry = make_registration(comp, user=self.coach)
         with translation.override("en"):
             url = reverse("competition_detail", args=[comp.pk])
@@ -379,6 +387,7 @@ class EventPageTests(TestCase):
     def test_where_anyone_may_be_entered_one_entry_does_not_take_the_button_away(self):
         # a parent who had entered one child found no way to enter the next (audit, 2026-12-24)
         comp = make_open_competition(registration_mode="free")
+        make_category(comp)
         make_registration(comp, user=self.coach)
         with translation.override("en"):
             page = self.client.get(reverse("competition_detail", args=[comp.pk]))
@@ -412,8 +421,10 @@ class WhyNoCategoryTests(TestCase):
         self.assertContains(page, "Missing: date of birth.")
         with translation.override("en"):
             self.assertContains(page, reverse("account_profile_edit"))
-        # an event without categories asks only what it takes for its own sake
-        self.assertNotContains(self.page(make_user("nobody"), make_open_competition()), 'id="register-missing"')
+        # an event open to anyone picks the category by what is typed
+        anyone = make_open_competition()
+        make_category(anyone)
+        self.assertNotContains(self.page(make_user("nobody"), anyone), 'id="register-missing"')
 
     def test_a_profile_without_a_name_is_asked_for_it_with_the_rest_and_not_entered(self):
         # (audit, 2026-12-24) a newcomer was told of the gender and the date of birth alone, filled them in, and met
@@ -422,12 +433,11 @@ class WhyNoCategoryTests(TestCase):
         said = "Please complete your profile to register: last name, first name"
         self.assertContains(self.page(make_user("nobody")), f"{said}, gender, date of birth.")
         newcomer = make_user("newcomer", gender="M", birth_date=datetime.date(1990, 1, 1))
-        for comp in (self.comp, make_open_competition(registration_mode="self_only")):
-            self.assertContains(self.page(newcomer, comp), f"{said}.")
-            typed = {"first_name": "Ivan", "last_name": "Petrov", "gender": "M", "birth_year": "1990"}
-            answer = self.client.post(reverse("registrations:register", args=[comp.pk]), typed)
-            self.assertEqual(answer.status_code, 403)
-            self.assertFalse(CompetitionRegistration.objects.filter(competition=comp).exists())
+        self.assertContains(self.page(newcomer), f"{said}.")
+        typed = {"first_name": "Ivan", "last_name": "Petrov", "gender": "M", "birth_year": "1990"}
+        answer = self.client.post(reverse("registrations:register", args=[self.comp.pk]), typed)
+        self.assertEqual(answer.status_code, 403)
+        self.assertFalse(CompetitionRegistration.objects.exists())
         # a relay's names are its members'
         relay = make_open_competition(registration_mode="self_only", relay_enabled=True)
         self.assertNotContains(self.page(newcomer, relay), "Please complete your profile")
@@ -454,7 +464,7 @@ class WhyNoCategoryTests(TestCase):
 
     def test_an_event_with_every_place_taken_says_so(self):
         full = make_open_competition(registration_mode="self_only", max_participants=1)
-        make_registration(full)
+        make_registration(full, category=make_category(full))
         page = self.page(make_user("late", gender="F", birth_date=datetime.date(1995, 3, 3)), full)
         self.assertContains(page, "Registration is closed: all places are taken (1).")
 

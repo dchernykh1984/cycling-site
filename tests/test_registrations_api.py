@@ -91,10 +91,12 @@ class EnteringTests(TestCase):
 
     def test_where_anyone_may_be_entered_another_person_is_typed_in_under_the_callers_account(self):
         free = make_open_competition(registration_mode="free")
-        answer = self._enter(
-            {"person": "other", "first_name": "Oleg", "last_name": "Kim", "gender": "M", "birth_year": 1995},
-            competition=free,
-        ).json()
+        oleg = {"person": "other", "first_name": "Oleg", "last_name": "Kim", "gender": "M", "birth_year": 1995}
+        # an event without categories takes nobody, and says so (the maintainer, 2026-12-24)
+        refused = self._enter(oleg, competition=free).json()
+        self.assertIn(gettext("Registration is closed: the event has no categories."), str(refused))
+        self.assertFalse(CompetitionRegistration.objects.exists())
+        answer = self._enter({**oleg, "category_id": make_category(free).pk}, competition=free).json()
         entry = CompetitionRegistration.objects.get(pk=answer[0]["registration_id"])
         self.assertEqual((entry.user, entry.first_name, entry.birth_date.year), (self.coach, "Oleg", 1995))
 

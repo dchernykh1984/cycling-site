@@ -8552,3 +8552,16 @@ msgstr "фамилия"
 #: registrations/registering.py
 msgid "first name"
 msgstr "имя"
+
+#: registrations/registering.py
+msgid "Registration is closed: the event has no categories."
+msgstr "Регистрация закрыта: у мероприятия нет ни одной категории."
+
+#: calendar_app/templates/calendar_app/_registration_fields.html
+msgid "Without a category nobody can register."
+msgstr "Без категорий зарегистрироваться нельзя."
+
+#: calendar_app/templates/calendar_app/_registration_fields.html
+msgctxt "a race category that takes anybody"
+msgid "Everyone"
+msgstr "Для всех"

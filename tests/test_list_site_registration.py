@@ -14,7 +14,6 @@ from django.urls import reverse
 from django.utils import timezone
 
 from calendar_app.models import Competition
-from registrations.models import RegistrationCategory
 from tests.language_urls import in_language
 
 LIST_URL = reverse("calendar_list")
@@ -28,7 +27,10 @@ def _event(title, **kwargs):
         "status": Competition.Status.APPROVED,
     }
     defaults.update(kwargs)
-    return Competition.objects.create(**defaults)
+    comp = Competition.objects.create(**defaults)
+    if comp.registration_enabled:
+        comp.registration_categories.create(name="All")
+    return comp
 
 
 def _register_url(comp):
@@ -71,13 +73,12 @@ class ListSiteRegistrationTests(TestCase):
 
     def test_rows_without_a_limit_cost_no_extra_queries(self):
         """Asking an event whether it is open must not become one query per row."""
-        first = _event("First", registration_enabled=True)
-        RegistrationCategory.objects.create(competition=first, name="All")
+        _event("First", registration_enabled=True)
         self.client.get(LIST_URL)  # warm the per-process caches
         with CaptureQueriesContext(connection) as one:
             self.client.get(LIST_URL)
         for i in range(5):
-            RegistrationCategory.objects.create(competition=_event(f"More {i}", registration_enabled=True), name="All")
+            _event(f"More {i}", registration_enabled=True)
         with CaptureQueriesContext(connection) as six:
             self.client.get(LIST_URL)
         self.assertEqual(len(six.captured_queries), len(one.captured_queries))

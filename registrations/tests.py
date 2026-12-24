@@ -281,6 +281,7 @@ class RegisterForCompetitionViewTests(TestCase):
         import re
 
         comp = make_open_competition(birth_date_mode="date")
+        make_category(comp)
         self.client.force_login(self.user)  # self.user.birth_date == 1990-01-01
         resp = self.client.get(
             in_language(reverse("registrations:register", args=[comp.pk]), "ru"), HTTP_ACCEPT_LANGUAGE="ru"
@@ -294,6 +295,7 @@ class RegisterForCompetitionViewTests(TestCase):
         self.user.team = "UBT"
         self.user.city = "Almaty"
         self.user.save()
+        make_category(self.comp)
         self.client.force_login(self.user)
         html = self.client.get(self.url).content.decode()
         city = re.search(r'name="city"[^>]*value="([^"]*)"', html)
@@ -363,6 +365,7 @@ class RegisterForCompetitionViewTests(TestCase):
         # A deadline later today (time not yet passed) keeps registration open.
         self.comp.registration_deadline = timezone.now() + datetime.timedelta(hours=1)
         self.comp.save()
+        make_category(self.comp)
         self.client.force_login(self.user)
         response = self.client.get(self.url)
         self.assertNotIn("registration_closed", response.context)
@@ -493,7 +496,7 @@ class RefusedEntryPageTests(TestCase):
 
     def test_the_last_place_taken_while_the_form_was_open_is_said_in_words(self):
         comp = make_open_competition(max_participants=1)
-        make_registration(comp)
+        make_registration(comp, category=make_category(comp))
         data = {"first_name": "Denis", "last_name": "Test", "gender": "M", "birth_year": 1990}
         response = self.client.post(reverse("registrations:register", args=[comp.pk]), data)
         expected = translation.gettext("Registration is closed: all places are taken (%(n)s).") % {"n": 1}
@@ -583,6 +586,7 @@ class BirthYearBoundTests(TestCase):
         user = make_user("bound", gender="M", birth_date=datetime.date(1990, 1, 1))
         self.client.force_login(user)
         comp = make_open_competition()
+        make_category(comp)
         html = self.client.get(reverse("registrations:register", args=[comp.pk])).content.decode()
         self.assertIn(f'min="1900" max="{datetime.date.today().year}"', html)
 
@@ -591,6 +595,7 @@ class RelayBirthYearBoundTests(TestCase):
     def test_a_relay_members_birth_year_goes_up_to_this_year(self):
         """As the single person's field does: a year written into the page would refuse later births."""
         comp = make_relay_competition()
+        make_category(comp)
         self.client.force_login(make_user("relay_bound", gender="M", birth_date=datetime.date(1990, 1, 1)))
         html = self.client.get(reverse("registrations:register", args=[comp.pk])).content.decode()
         bound = f'min="1900" max="{datetime.date.today().year}"'
@@ -655,6 +660,7 @@ class RegistrationStravaFieldTests(TestCase):
         self.user.strava_link = "https://www.strava.com/athletes/555"
         self.user.save()
         comp = make_open_competition(additional_info_mode="strava")
+        make_category(comp)
         self.client.force_login(self.user)
         html = self.client.get(self._register_url(comp)).content.decode()
         m = re.search(r'name="additional_info"[^>]*value="([^"]*)"', html)
@@ -662,6 +668,7 @@ class RegistrationStravaFieldTests(TestCase):
 
     def test_strava_mode_without_profile_link_shows_banner(self):
         comp = make_open_competition(additional_info_mode="strava")
+        make_category(comp)
         self.client.force_login(self.user)  # no strava_link on profile
         resp = self.client.get(in_language(self._register_url(comp), "en"), HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(resp, "Your profile has no Strava link")
@@ -676,6 +683,7 @@ class RegistrationStravaFieldTests(TestCase):
 
     def test_strava_mode_renders_strava_label(self):
         comp = make_open_competition(additional_info_mode="strava")
+        make_category(comp)
         self.client.force_login(self.user)
         resp = self.client.get(in_language(self._register_url(comp), "en"), HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(resp, "Strava link")
@@ -693,6 +701,7 @@ class RegistrationStravaFieldTests(TestCase):
 
     def test_failed_post_rerenders_strava_field_and_banner(self):
         comp = make_open_competition(additional_info_mode="strava")
+        make_category(comp)
         self.client.force_login(self.user)  # no strava_link on profile
         # Missing the required last_name makes the form invalid and re-renders the page.
         resp = self.client.post(
@@ -708,6 +717,7 @@ class RegistrationStravaFieldTests(TestCase):
         from django.utils.translation import gettext
 
         comp = make_open_competition(additional_info_mode="strava")
+        make_category(comp)
         self.client.force_login(self.user)
         resp = self.client.get(in_language(self._register_url(comp), "ru"), HTTP_ACCEPT_LANGUAGE="ru")
         with translation.override("ru"):
