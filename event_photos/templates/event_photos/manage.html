@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n event_photos_tags %}
 
 {% block title %}{{ meta_title }}{% endblock %}
 
@@ -25,7 +25,7 @@
         <div class="text-break">{{ album.needs_preview|slice:":20"|join:", " }}{% if album.needs_preview|length > 20 %} &hellip;{% endif %}</div>
       </div>
       {% endif %}
-      {% if album.last_error %}<div class="alert alert-danger py-2 mb-2">{{ album.last_error }}</div>{% endif %}
+      {% if album.last_error %}<div class="alert alert-danger py-2 mb-2">{{ album.last_error|import_error }}</div>{% endif %}
       <form method="post" action="{% url 'event_photos:album_action' competition.pk album.pk %}" class="d-flex flex-wrap gap-2">
         {% csrf_token %}
         <button name="action" value="refresh" class="btn btn-sm btn-primary">{% trans "Refresh participants' tagging" %}</button>

@@ -514,7 +514,9 @@ def _refresh(request, album_obj) -> None:
     try:
         changed = actions.import_album(album_obj, request.user)
     except actions.ImportFailedError as exc:
-        messages.error(request, _("The index was not imported: %(error)s") % {"error": exc})
+        messages.error(
+            request, _("The index was not imported: %(error)s") % {"error": actions.import_error_words(str(exc))}
+        )
         return
     if changed:
         messages.success(request, _("Participants' tagging is up to date."))
