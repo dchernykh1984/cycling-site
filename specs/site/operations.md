@@ -121,7 +121,10 @@ restored, locally or onto production.
 - **FR-OPS-003**: An upload opened at its `/media/` address cannot act as a page of the site
   (`cycling_site/urls.py`, `serve_media`): every file but a PDF carries `Content-Security-Policy:
   sandbox` (a browser's PDF viewer may refuse a sandboxed document), and HTML and XML are downloaded
-  rather than shown. The private prefix and the protocol folders are not served there at all.
+  rather than shown. The private prefix and the protocol folders are not served there at all. Any
+  other file opens for whoever has its address, one of a hidden, invite-only or unpublished event
+  too -- its page alone is shut (the maintainer, 2026-12-24) --; only a file still waiting for its
+  form has an address nobody can guess.
 
 ## Key Entities
 
