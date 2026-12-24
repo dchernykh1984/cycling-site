@@ -773,9 +773,9 @@ function showReadings() {
   const now = performance.now(), find = key => Sensors.devs.find(d => devKey(d) === key);
   document.querySelectorAll('#devList .dev-vals').forEach(el => {
     const d = find(el.dataset.key);
-    const said = d ? [...Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role)).map(m => [m, Sensors.own(m, d, now)]).filter(([, v]) => v != null).map(([m, v]) => readingText(m, v)),
-      ...(d.roles.has('gear') ? [gearText(d.gear)] : [])].join(' · ') : '';
-    if (el.textContent !== said) el.textContent = said;
+    const vals = d ? [...Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role)).map(m => [m, Sensors.own(m, d, now)]).filter(([, v]) => v != null).map(([m, v]) => readingText(m, v)),
+      ...(d.roles.has('gear') ? [gearText(d.gear)] : [])] : [];
+    if (el.textContent !== vals.join(' · ')) el.innerHTML = vals.map(v => '<span>' + escapeHTML(v) + '</span>').join(' · ');
   });
   document.querySelectorAll('#srcList .src-val').forEach(el => {
     const d = find(el.dataset.key), m = el.dataset.metric, v = Shown.of(m, m + '|' + el.dataset.key, d ? Sensors.own(m, d, now) : null, now);

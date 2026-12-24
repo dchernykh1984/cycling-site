@@ -1174,7 +1174,8 @@ def test_the_calibration_window_fits_a_narrow_phone_in_every_language(page: Page
 
 # each word of the devices' cards that breaks inside -- after a hyphen it may --, and each card wider than its room
 _BROKEN = """() => { const at = document.createRange(), cut = [];
-  for (const e of document.querySelectorAll('#devList b, #devList small, #devList .tag, #devList .btn')) {
+  fresh(); showReadings();
+  for (const e of document.querySelectorAll('#devList :is(b, small, .dev-vals span, .tag, .btn)')) {
     for (const word of e.textContent.matchAll(/[^\\s-]+/g)) {
       at.setStart(e.firstChild, word.index); at.setEnd(e.firstChild, word.index + word[0].length);
       if (new Set([...at.getClientRects()].map(b => Math.round(b.top))).size > 1) cut.push(word[0]);
@@ -1190,22 +1191,53 @@ _BROKEN = """() => { const at = document.createRange(), cut = [];
 def test_a_device_s_card_breaks_no_word_at_any_width(page: Page, live_server, lang):
     """(the maintainer, 2026-12-24) A connected trainer's readings stood in one row: on a phone each broke into letters
     beside Disconnect, and one without control on a computer too; at 320 px a remembered device's name stood a letter
-    a line beside its two buttons."""
+    a line beside its two buttons. A calibrated meter's words broke where the setup's two columns begin, its card as
+    narrow as a phone's there, and a reading after its unit's slash (review)."""
     _trainer_in_its_menu(page, live_server, lang)
     page.evaluate("Sensors.saved = [{ id: 'away', name: 'Tacx Neo 2T 1234' }]")
     roles = ["trainer", "power", "cadence", "speed"]
     _with(
         page,
         [
-            ["KICKR CORE 5D9A", roles, {"ctrl": True, "ergRange": [0, 2000]}],
+            [
+                "KICKR CORE 5D9A",
+                roles,
+                {"ctrl": True, "ergRange": [0, 2000], "powerV": 1234, "crankRpm": 101, "wheelRpm": 300},
+            ],
             ["Elite Suito 1234", roles, {}],  # gave no control: a tag of its own says so
-            ["Assioma Duo 2345", ["power", "cadence"], {"zero": {}, "zeroable": True}],
-            ["HRM-Pro Plus", ["hr"], {}],
+            ["Tacx Flux 2 1234", roles, {"status": "reconnecting"}],
+            [
+                "Assioma Duo 2345",
+                ["power", "cadence"],
+                {"zero": {}, "zeroable": True, "zeroed": {"at": 0, "offset": 867}},
+            ],
+            ["HRM-Pro Plus", ["hr"], {"hrV": 188}],
         ],
     )
-    expect(page.locator("#devList .dev")).to_have_count(5)
+    expect(page.locator("#devList .dev")).to_have_count(6)
     broken = {}
-    for width in [320, 340, 360, 375, 390, 412, 430, 480, 520, 521, 600, 700, 768, 992, 1024, 1100, 1280]:
+    for width in [
+        320,
+        340,
+        360,
+        375,
+        390,
+        412,
+        430,
+        480,
+        520,
+        521,
+        600,
+        700,
+        768,
+        820,
+        821,
+        900,
+        1000,
+        1001,
+        1100,
+        1280,
+    ]:
         page.set_viewport_size({"width": width, "height": 900})
         broken[width] = page.evaluate(_BROKEN)
     assert not any(broken.values()), broken
