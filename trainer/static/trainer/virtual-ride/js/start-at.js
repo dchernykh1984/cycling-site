@@ -192,23 +192,24 @@ function pointNear(r, m) {
   for (const p of routePoints(r)) if (Math.abs(p.m - m) <= CONTROL_NEAR_M && (!best || Math.abs(p.m - m) < Math.abs(best.m - m))) best = p;
   return best;
 }
-// A race's alone (the maintainer, 2026-11-30): a free ride and a workout time nobody, so offer none -- a linked ride's are
-// its host's
+// A race's alone (the maintainer, 2026-11-30): a free ride and a workout time nobody, so offer none. A linked ride's are
+// its host's: those the site keeps for it, no other, on its route and not the one chosen here -- as many as the line over
+// Start and its card count (review)
 const racesControls = () => settings.mode === 'race';
 function renderControls(r, room) {
-  const box = $('#routeControls'), list = $('#routeControlList'), noRace = room ? (room.kind || 'race') !== 'race' : !racesControls();
-  const start = room ? room.start_m || 0 : resolveStart(r).m, finish = room ? room.finish_m ?? null : resolveFinish(r).m;
-  const laps = room ? (room.event ? RACE_LAPS : 1) : mpLaps(); // an event's race rides several, its categories' own
-  const offered = controlChoices(r, start, finish, laps), ticked = new Set(room ? room.controls || [] : ownControls(r, start, finish, laps));
-  box.classList.toggle('hidden', !offered.length || noRace);
+  const box = $('#routeControls'), list = $('#routeControlList'), on = room ? ROUTES.find(x => x.id === room.route) || r : r;
+  const own = [r, resolveStart(r).m, resolveFinish(r).m, mpLaps()];
+  const offered = room ? (room.controls || []).map(m => pointNear(on, m) || { m }) : racesControls() ? controlChoices(...own) : [];
+  const ticked = new Set(room ? offered.map(p => p.m) : ownControls(...own));
+  box.classList.toggle('hidden', !offered.length);
   // built again only for other points: a box just ticked keeps the keyboard's focus
-  const key = r.id + ':' + offered.map(p => p.m).join(',');
+  const key = on.id + ':' + offered.map(p => p.m).join(',');
   if (list.dataset.key !== key) {
     list.dataset.key = key; list.innerHTML = '';
     offered.forEach(p => {
       const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
       // the setup's own box, as on every other plate (the maintainer, 2026-12-23: a group ride window's, 22 px, before)
-      l.className = 'chk'; i.type = 'checkbox'; i.value = String(p.m); s.textContent = pointWords(p); i.onchange = readControls;
+      l.className = 'chk'; i.type = 'checkbox'; i.value = String(p.m); s.textContent = p.name ? pointWords(p) : kmWords(p.m) + ' ' + t('u.km'); i.onchange = readControls;
       l.append(i, s); list.appendChild(l);
     });
   }

@@ -549,19 +549,33 @@ def test_a_point_past_the_finish_is_an_event_s_race_s_alone_which_passes_it_on_t
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_linked_ride_shows_its_host_s_checkpoints_a_race_s_alone(page: Page, live_server):
-    """(the maintainer, 2026-12-24) A ride or workout together times nobody, yet its page listed the route's points, all
-    shut; an event's race of several laps shows the host's past its finish too."""
+def test_a_linked_ride_lists_its_host_s_checkpoints_and_no_other(page: Page, live_server):
+    """(the maintainer, 2026-12-24) A ride or workout together, which times nobody, listed the route's points, all shut;
+    a race with a checkpoint past its finish and no event left it out, and one on another route than the one chosen here
+    listed this one's, the line over Start counting the host's (review)."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    lift, museum = (_point(page, "center", key) for key in ("kok-tobe-cable-car", "almaty-museum-of-arts"))
+    hotel, lift, museum = (
+        _point(page, "center", key) for key in ("hotel-kazakhstan", "kok-tobe-cable-car", "almaty-museum-of-arts")
+    )
+    medeu = page.evaluate("routePoints(ROUTES.find(r => r.id === 'medeu'))[1].m")
     page.evaluate("pickRoute('center')")
-    linked = """([kind, event, finish, controls]) => { mpStartTarget = () => ({ id: 9, kind, event, route: 'center',
+    linked = """([kind, event, route, finish, controls]) => { mpStartTarget = () => ({ id: 9, kind, event, route,
         start_m: 0, finish_m: finish, controls, start_at: new Date().toISOString() }); renderStartSum(); }"""
-    for kind in ("ride", "plan"):
-        page.evaluate(linked, [kind, None, None, []])
+    boxes = page.locator("#routeControlList input")
+    for kind in ("ride", "plan", "race"):
+        page.evaluate(linked, [kind, None, "center", None, []])
         expect(page.locator("#routeControls")).to_be_hidden()
-    page.evaluate(linked, ["race", {"id": 5}, lift, [museum]])
-    tick = page.locator(f"#routeControlList input[value='{museum}']")
-    expect(tick).to_be_visible()
-    expect(tick).to_be_checked()
-    expect(tick).to_be_disabled()
+    for kind, event, route, controls in (
+        ("race", {"id": 5}, "center", [museum]),  # past its finish: passed on the laps before the last
+        ("race", None, "center", [hotel, museum]),  # its event's form left unsent
+        ("ride", None, "center", [hotel, 5000]),  # by an API client: at no point of the route too
+        ("race", None, "medeu", [medeu]),
+    ):
+        page.evaluate(linked, [kind, event, route, lift, controls])
+        expect(page.locator("#routeControls")).to_be_visible()
+        assert boxes.evaluate_all("bs => bs.map(b => [+b.value, b.checked, b.disabled])") == [
+            [m, True, True] for m in controls
+        ]
+        expect(page.locator("#startSum")).to_contain_text(page.evaluate(f"t('sum.controls', {{ n: {len(controls)} }})"))
+    page.evaluate(linked, ["ride", None, "center", None, [5000]])
+    expect(page.locator("#routeControlList")).to_have_text(page.evaluate("kmWords(5000) + ' ' + t('u.km')"))
