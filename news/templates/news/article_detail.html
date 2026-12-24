@@ -105,7 +105,7 @@
       </div>
       {% elif not request.user.is_authenticated %}
       <p class="text-muted mt-3">
-        <a href="{% url 'account_login' %}">{% trans "Log in" %}</a> {% trans "to leave a comment." %}
+        <a href="{{ sign_in_url }}">{% trans "Log in" %}</a> {% trans "to leave a comment." %}
       </p>
       {% else %}
       <p class="text-muted mt-3">{% trans "Commenting is available to verified participants." %}</p>
