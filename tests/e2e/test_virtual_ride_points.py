@@ -484,7 +484,7 @@ def test_a_race_offers_every_checkpoint_it_passes_and_none_past_its_finish(page:
     """(the maintainer, 2026-12-24) A race with a finish of its own offered the points past it too, where nobody is
     timed -- half of what the climb to Medeu offers. Every route here, from its line, a few metres past it and each of
     its points, to its line and each of them: offered is what the ride passes between its start's arch and its
-    finish's."""
+    finish's -- in several laps, every point but those under the two."""
     _trainer_in_its_menu(page, live_server, lang="en")
     wrong = page.evaluate(
         """() => { const was = world, wrong = [];
@@ -496,10 +496,12 @@ def test_a_race_offers_every_checkpoint_it_passes_and_none_past_its_finish(page:
               const S0 = COURSE_S0 + startM;
               const FIN = S0 + (finishM == null ? L - lineBack(T, S0) : rideLength(r, startM, finishM));
               world = { T, S0, FIN, endless: false };
-              const passed = p => passesBetween([COURSE_S0 + p.m], S0, FIN - SAME_PLACE_M).length > 0;
-              const due = points.filter(p => !near(p.m, startM) && passed(p)).map(p => p.key).join();
-              const offered = controlChoices(r, startM, finishM).map(p => p.key).join();
-              if (offered !== due) wrong.push([r.id, startM, finishM, offered, due]);
+              const between = points.filter(p => !near(p.m, startM) && !near(p.m, FIN - COURSE_S0));
+              const once = between.filter(p => passesBetween([COURSE_S0 + p.m], S0, FIN).length > 0);
+              for (const [laps, due] of [[1, once], [RACE_LAPS, between]]) {
+                const offered = controlChoices(r, startM, finishM, laps).map(p => p.key).join();
+                if (offered !== due.map(p => p.key).join()) wrong.push([r.id, laps, startM, finishM, offered]);
+              }
             }
           }
           world = was; return wrong.slice(0, 5); }"""

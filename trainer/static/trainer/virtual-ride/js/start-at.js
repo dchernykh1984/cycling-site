@@ -170,8 +170,8 @@ function readStartAt() {
 // 2026-12-24). A race of several laps passes these on the laps before its last.
 function controlChoices(r, startM, finishM, laps = 1) {
   const L = startSpan(r).L, on = (a, b) => ((b - a) % L + L) % L, apart = (a, b) => Math.min(on(a, b), on(b, a));
-  const lap = laps > 1 ? L : raceLap(r, startM, finishM);
-  return routePoints(r).filter(p => apart(p.m, startM) >= SAME_PLACE_M && (finishM == null || apart(p.m, finishM) >= SAME_PLACE_M) && on(startM, p.m) <= lap - SAME_PLACE_M);
+  const lap = raceLap(r, startM, finishM), away = (p, m) => apart(p.m, m) >= SAME_PLACE_M;
+  return routePoints(r).filter(p => away(p, startM) && away(p, startM + lap) && (laps > 1 || on(startM, p.m) < lap));
 }
 // the metres of route r's points the member ticked, those not offered now with them
 function tickedControls(r) {
