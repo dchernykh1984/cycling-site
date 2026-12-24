@@ -52,6 +52,12 @@ member may submit a draft for review; members comment.
    before it is saved without them.
 2. **Given** an admin, **Then** they may hide an article (404 for others, visible to admins), unhide
    it, delete it (soft), and set tags and category (knowledge).
+2a. **Given** a news item whose publication time is ahead, set on its form or by `published_at` in the API, **Then**
+   until that moment it is the admins' and its author's alone, on the site and in the API, with the line "Will be
+   published: ..." on its page and its card and no share button; to everyone else it is not there -- not in the
+   list, the feeds, the sitemap or the search either (`cycling_site/articles.py`; the maintainer, 2026-12-24). The
+   time is on the clock of whoever types it, as the site shows every time. Nothing runs at that moment: the pages
+   show the item from then on, and IndexNow, told only when something is saved, is not told of it.
 3. **Given** an admin on a news item's add or edit page, **Then** the assistant's chat translates it,
    puts its formatting right and changes it as asked (see [event assistant](assistant.md)). A
    knowledge article is written by hand or through the API, and is not translated.
@@ -90,7 +96,7 @@ member may submit a draft for review; members comment.
   Submit drafts and comment: participant and up.
 - **FR-ART-002**: Rich text is sanitised (no scripts or dangerous attributes) and length-limited.
 - **FR-ART-003**: Hidden or deleted articles are 404 for everyone but admins (hidden) and never
-  syndicated or listed.
+  syndicated or listed; nor is one still to be published, which its author sees too.
 - **FR-ART-004**: A news article's cover image given up -- replaced by another or cleared -- leaves the disk once
   the save is committed (`news.NewsArticle.save`, whatever saves it: the site's form, Django's admin, the API's
   `POST` and `DELETE /api/v1/news/{id}/hero-image`). Deleting

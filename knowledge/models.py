@@ -75,6 +75,7 @@ class KnowledgeArticle(index.Indexed, models.Model):
         index.FilterField("locale"),
         index.FilterField("is_hidden"),
         index.FilterField("is_deleted"),
+        index.FilterField("published_at"),
     ]
 
     class Meta:

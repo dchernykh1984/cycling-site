@@ -196,6 +196,7 @@ class NewsArticle(index.Indexed, models.Model):  # type: ignore[django-manager-m
         index.SearchField("search_body"),
         index.FilterField("is_hidden"),
         index.FilterField("is_deleted"),
+        index.FilterField("published_at"),
     ]
 
     class Meta:
@@ -228,6 +229,11 @@ class NewsArticle(index.Indexed, models.Model):  # type: ignore[django-manager-m
 
     def get_absolute_url(self) -> str:
         return reverse("news_article_detail", kwargs={"pk": self.pk})
+
+    @property
+    def is_ahead(self) -> bool:
+        """Whether its publication time is still ahead: till then its author and the admins alone see it."""
+        return self.published_at > timezone.now()
 
     def search_body(self) -> str:
         """The body's words in its three languages for the search index, its markup and pictures left out."""

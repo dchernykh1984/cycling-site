@@ -3,7 +3,6 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -24,7 +23,7 @@ from news.models import Comment, NewsArticle, NewsArticleComment, NewsPage, News
 class NewsListView(View):
     def get(self, request):
         can_manage = roles.at_least(request.user, roles.MANAGE_NEWS)
-        qs = visible(NewsArticle.objects, can_manage=can_manage)
+        qs = visible(NewsArticle.objects, can_manage=can_manage, reader=request.user)
         paginator = Paginator(qs, ARTICLES_PER_PAGE)
         news_items = paginator.get_page(request.GET.get("page", 1))
 
@@ -41,9 +40,7 @@ class NewsListView(View):
 class NewsArticleDetailView(View):
     def get(self, request, pk):
         can_manage = roles.at_least(request.user, roles.MANAGE_NEWS)
-        article = get_object_or_404(NewsArticle, pk=pk, is_deleted=False)
-        if article.is_hidden and not can_manage:
-            raise Http404
+        article = get_object_or_404(visible(NewsArticle.objects, can_manage=can_manage, reader=request.user), pk=pk)
         can_comment = roles.at_least(request.user, roles.COMMENT)
         description = summarize(article.intro, article.body)
         return render(
@@ -224,9 +221,7 @@ class DeleteCommentView(LoginRequiredMixin, View):
 class AddNewsArticleCommentView(ParticipantRequiredMixin, View):
     def post(self, request, pk):
         can_manage = roles.at_least(request.user, roles.MANAGE_NEWS)
-        article = get_object_or_404(NewsArticle, pk=pk, is_deleted=False)
-        if article.is_hidden and not can_manage:
-            raise Http404
+        article = get_object_or_404(visible(NewsArticle.objects, can_manage=can_manage, reader=request.user), pk=pk)
         save_comment(request, AddNewsArticleCommentForm(request.POST), article=article)
         return redirect("news_article_detail", pk=pk)
 

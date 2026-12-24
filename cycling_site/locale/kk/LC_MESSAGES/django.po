@@ -8724,3 +8724,8 @@ msgstr "Растау қажет"
 #: registrations/templates/registrations/_entry_terms.html
 msgid "Payment required"
 msgstr "Төлем қажет"
+
+#, python-format
+#: news/templates/news/_ahead.html
+msgid "Will be published: %(when)s"
+msgstr "Жарияланады: %(when)s"
