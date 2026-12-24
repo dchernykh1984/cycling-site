@@ -53,7 +53,7 @@
       <form method="post" action="{% url 'registrations:reject' competition.pk reg.pk %}">
         {% csrf_token %}
         <label class="form-label small mb-1" for="reject-note-{{ reg.pk }}">{% trans "Reason (optional)" %}</label>
-        <input type="text" name="rejection_note" id="reject-note-{{ reg.pk }}" class="form-control form-control-sm mb-1">
+        <input type="text" name="rejection_note" id="reject-note-{{ reg.pk }}" maxlength="{{ reject_form.fields.rejection_note.max_length }}" class="form-control form-control-sm mb-1">
         <button type="submit" class="btn btn-danger btn-sm">{% trans "Confirm reject" %}</button>
       </form>
     </div>
