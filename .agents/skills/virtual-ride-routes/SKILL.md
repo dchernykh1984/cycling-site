@@ -220,9 +220,13 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   as none (`roomBeside`), no fill was built -- the same road ridden back is not a neighbour. A road a sight shapes
   the land under (the Ayusai dam's hairpins, `SHAPES`) gets no fill: the land is moved instead.
 - **Rivers that climb.** Drawn on the coarse land, the gorge's river climbed onto the road's shelf and down again: a
-  gorge's river runs down its bed now (`carveRivers`, never rising, the land cut under it but not the road's own
-  triangles -- cut, they left the road over a hollow and its fills filled it), and a river's water area whose shore
-  falls more than 3 m is drawn by its line, not as a flat sheet across the slope. A band's heights come by the point's
+  gorge's river runs down its bed now (`carveRivers`, never rising). Each corner of the land under it comes down to
+  the river's height where the river is nearest to that corner, and one of the road's own triangles no lower than the
+  road's bank goes (`FILL_SLOPE`). Cut to the lowest of the river in the cell, and the road's not at all, the land hid
+  four fifths of the rivers beside the Cosmostation's road and two thirds of Medeu's on the web (audit, 2026-12-24;
+  a test holds a quarter); cut again and again after the water, a slope of 1 in 3 turned into a canyon 38 m deep. A
+  river's water area whose shore falls more than 3 m is drawn by its line, not as a flat sheet across the slope, in a
+  gorge and wherever the map's river runs through it. A band's heights come by the point's
   index: its edge points carry no height, and one NaN culled all the water, lakes too.
 - **A pipe broken at the road.** The BAO pipe stopped at each side of the road: it runs on under a bridge (the
   road's edges over it, from below the tube to the parapets), down under the deck only within 4 m of the road: a
@@ -329,7 +333,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     land over it left out (`riverProfile`, `channelRivers`, `addChannels`; rivers cannot flow up). A gorge's river too,
     beside the bridge (`channelsOf`): taken down there it went under the land kept for the road, and the Cosmostation's
     and the Medeu road's bridges crossed a meadow (audit, 2026-12-24). The app's river lies at the channel's height,
-    not on the land left out over it (`desktop/page/streams.js`, a point's `bed`).
+    not on the land left out over it (`desktop/page/streams.js`, a point's `bed`). The map cuts a river in two at a
+    bridge: its pieces are one river (`wholeRivers`), or the one before the bridge stays level with the bank, a step
+    of 3 m in Granfondo's (audit, 2026-12-24); where a fork's arms meet, their walls open (`addChannels`).
   - *Under the shoulder at a U-turn.* Where the route crosses over a road going on down its cutting, OSM marks no
     bridge: it is drawn as one, its sides and deck, its pavement ending 6 m short of the cutting's wall, the wall a
     parapet (`overCuts`, `cutBeside`).
