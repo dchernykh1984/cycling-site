@@ -1761,6 +1761,42 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_land_hangs_inside_a_river_s_channel(page: Page, live_server):
+    # the land was left out up to its height over the river's middle: across a slope it stands higher by one wall, and
+    # 27 m2 of grass hung over the water at Medeu's bridge at 11 km (review).
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!(T.channels || []).length) return;
+        out.push('seen:' + r.id);
+        const g = kids.find(m => m.name === 'land').geometry; g.computeBoundingBox();
+        const { min, max } = g.boundingBox, p = g.parameters;
+        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
+        const holes = holesOf(T, W); // as landMaterial's shader has them
+        const leftOut = (x, z, y) => holes.some(([a, b]) => {
+          const dx = x - a.x, dz = z - a.y, u = dx * a.z + dz * a.w, v = dz * a.z - dx * a.w;
+          const top = b.z + (b.w - b.z) * clamp(u / (2 * b.x) + .5, 0, 1) + 1.5;
+          return Math.abs(u) < b.x && Math.abs(v) < b.y && y < top;
+        });
+        for (const { pts, half } of T.channels) {
+          let hung = 0;
+          pts.slice(1).forEach((q, i) => {
+            const o = pts[i], L = Math.hypot(q.x - o.x, q.z - o.z) || 1, ux = (q.x - o.x) / L, uz = (q.z - o.z) / L;
+            for (let u = .5; u < L; u++) for (let v = .5 - half; v < half; v++) {
+              const x = o.x + ux * u - uz * v, z = o.z + uz * u + ux * v, y = ground(x, z);
+              if (y > o.y + (q.y - o.y) * u / L + .1 && !leftOut(x, z, y)) hung++;
+            }
+          });
+          const at = Math.round(routeNearest(T, pts[0].x, pts[0].z).s);
+          if (hung) out.push(r.id + ': ' + hung + ' m2 of land inside the channel at ' + at + ' m');
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_channel_s_wall_stays_under_the_route_s_road(page: Page, live_server):
     # a wall's top stands over the land beside it, and on a climb the land kept for the road lies half a metre under it:
     # the wall came up through the asphalt of the Medeu road's slanting bridge, a pale bar to its middle (audit,
