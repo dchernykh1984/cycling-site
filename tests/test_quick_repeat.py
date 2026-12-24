@@ -374,6 +374,14 @@ class ScheduleTests(RepeatTestCase):
         )
         self.assertEqual(repeat.start_clock(self._copy_of(event, self.organizer)), datetime.time(10, 45))
 
+    def test_the_card_names_the_start_time_in_the_page_s_language(self):
+        event = self._event()
+        self.client.force_login(self.organizer)
+        for language in ("ru", "kk"):
+            card = self.client.get(in_language(reverse("competition_repeat", args=[event.pk]), language))
+            self.assertContains(card, 'name="start_time"')
+            self.assertNotContains(card, "Start time")
+
     def test_the_api_takes_the_start_time_and_by_default_the_original_s(self):
         event = self._timed()
         self.organizer.api_token = uuid.uuid4()

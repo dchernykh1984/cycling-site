@@ -8458,3 +8458,7 @@ msgstr "Атауы"
 #: knowledge/models.py
 msgid "Already reviewed: %(status)s."
 msgstr "Қаралып қойған: %(status)s."
+
+#: calendar_app/forms.py calendar_app/templates/calendar_app/repeat.html
+msgid "Start time"
+msgstr "Старт уақыты"
