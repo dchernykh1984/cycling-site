@@ -7,7 +7,7 @@ description: People without accounts a member adds to enter them for races and l
 
 A member -- a coach, a parent -- adds people who have no account on the site: the children of a
 section, a family. Such a person (`accounts.models.VirtualMember`) belongs to the member who added
-them and exists only in that member's profile -- the card "Managing registrations and photos", one list with the
+them and exists only in that member's profile -- the card "Managing registrations, photos and training", one list with the
 members they manage, marked "Without an account" -- and in the API below.
 The member enters them for races on the registration page, events that take only one's own data
 included, and looks after their race photos: the albums of their entries and a bib named for them.
@@ -109,7 +109,7 @@ member confirms, so never confirm a request for them because one arrived.
    there is none), as the card's "Cancel the link" does.
 2. The member sends it. The person opens it signed in and asks -- on the page, or
    `POST /api/v1/virtual-members/transfers/claim` with `{"key": ..., "keep_manager": false}` and their
-   own token. `keep_manager: true` lets the member go on managing their registrations and photos.
+   own token. `keep_manager: true` lets the member go on managing their registrations, photos and training.
 3. `GET /api/v1/virtual-members/` shows the request in the person's `transfer.claimed_by`; the member
    answers `POST .../{id}/transfer/confirm` or `.../reject`.
 
