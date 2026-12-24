@@ -791,11 +791,11 @@ def test_a_linked_group_race_stands_out_and_its_link_can_be_copied(page: Page):
             r"^async function mpShare\(g\) \{.*?^\}",
         )
     ]
-    page.set_content(
-        '<p id="mpStatus"></p><div id="mpOnline"></div><div id="mpGroups"></div>'
+    page.set_content(  # in the setup's scroller, as on the page: a linked card is shown in it
+        '<div class="setup"><p id="mpStatus"></p><div id="mpOnline"></div><div id="mpGroups"></div>'
         '<select id="mpDelay"><option value="60"></option></select><button id="mpCreate"></button>'
         '<button id="mpEvent"></button>'
-        '<p id="mpNote" class="hidden"></p>'
+        '<p id="mpNote" class="hidden"></p></div>'
     )
     page.evaluate(
         """({words, code}) => {
