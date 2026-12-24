@@ -89,7 +89,7 @@ function turnWords(r, startM, laps) {
   startSpan(r); // its track built
   const T = startTracks.get(r.id), ride = kmWords(raceLap(r, startM, null));
   if (!lineBack(T, COURSE_S0)) return '';
-  if (!lineBack(T, COURSE_S0 + startM)) return t('finish.bothTurns', { ride });
+  if (!lineBack(T, COURSE_S0 + startM)) return laps > 1 ? t('finish.bothTurnsLaps') : t('finish.bothTurns', { ride });
   return laps > 1 ? t('finish.backLaps') : t('finish.back', { ride });
 }
 // The ride over, on its way back to the menu: where it ended, for "where I finished last time". A ride left on its

@@ -584,11 +584,12 @@ def test_a_race_on_a_road_ridden_there_and_back_says_where_it_ends_and_ends_ther
     lap = page.evaluate(f"startSpan(ROUTES.find(r => r.id === '{route}')).L")
     _choose(page, route, start="km", start_km="3")
     expect(hint).to_have_text(page.evaluate(say, ["finish.bothTurns", lap]))
-    _choose(page, route)
     # an organizer's race for the calendar: its event's categories ride several laps
     page.evaluate("Records.me = Object.assign({}, Records.me, { organizes: true })")
     page.select_option("#mpDelay", "at")
     page.check("#mpEvent")
+    expect(hint).to_have_text(page.evaluate(say, ["finish.bothTurnsLaps", None]))
+    _choose(page, route)
     expect(hint).to_have_text(page.evaluate(say, ["finish.backLaps", None]))
     page.uncheck("#mpEvent")
     # a race its member is linked to says it too, after its host's finish; a ride together, which ends nowhere, does not

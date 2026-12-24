@@ -644,6 +644,7 @@ const TEXT_EN = {
     "finish.back": "Finish under the start's arch on the way back, before the turn there: a {ride} km ride.",
     "finish.backLaps": "A lap takes both turns; the last one ends under the start's arch on the way back, before the turn there.",
     "finish.bothTurns": "Finish where you start: a whole lap with both turns, {ride} km.",
+    "finish.bothTurnsLaps": "A lap takes both turns; the last one ends where you start.",
     "finish.beyond": "The route is {len} km: the finish is at its end.",
     "finish.free": "In a free ride the finish is an arch alone: the ride goes on past it.",
     "finish.plan": "A workout has no finish: it ends with its last step.",
