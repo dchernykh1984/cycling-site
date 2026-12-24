@@ -593,13 +593,18 @@ def test_a_race_on_a_road_ridden_there_and_back_says_where_it_ends_and_ends_ther
     expect(hint).to_have_text(page.evaluate(say, ["finish.backLaps", None]))
     page.uncheck("#mpEvent")
     # a race its member is linked to says it too, after its host's finish; a ride together, which ends nowhere, does not
-    linked = """([kind, laps]) => { window.own = window.own || mpStartTarget; mpStartTarget = () => ({ id: 9, kind,
-        route: routeSel, start_m: 0, finish_m: null, controls: [], race: laps ? { me: { laps } } : null,
+    linked = """([kind, event, laps]) => { window.own = window.own || mpStartTarget; mpStartTarget = () => ({ id: 9,
+        kind, event, route: routeSel, start_m: 0, finish_m: null, controls: [], me: laps ? { laps } : null,
         start_at: new Date().toISOString() }); renderStartSum(); }"""
     end = page.evaluate("t('finish.roomEnd')")
-    page.evaluate(linked, ["race", 2])
+    organized = {"id": 1, "title": "Race"}
+    page.evaluate(linked, ["race", organized, 3])
     expect(hint).to_have_text(end + " " + page.evaluate(say, ["finish.backLaps", None]))
-    page.evaluate(linked, ["ride", 0])
+    page.evaluate(linked, ["race", organized, None])  # no bib yet: how many laps is not known, and not guessed
+    expect(hint).to_have_text(end)
+    page.evaluate(linked, ["race", None, None])  # friends race one lap
+    expect(hint).to_have_text(end + " " + page.evaluate("turnWords(ROUTES.find(r => r.id === routeSel), 0, 1)"))
+    page.evaluate(linked, ["ride", None, None])
     expect(hint).to_have_text(end)
     page.evaluate("() => { mpStartTarget = own; renderStartSum(); }")
     words = hint.text_content()

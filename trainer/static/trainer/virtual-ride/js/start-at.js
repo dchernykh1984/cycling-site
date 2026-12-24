@@ -163,8 +163,9 @@ function renderFinishAt(r, room) {
   $('#finishAt').disabled = $('#finishKm').disabled = $('#finishPoint').disabled = !!room;
   const hint = $('#finishHint'), span = startSpan(r);
   if (room) {
-    const on = ROUTES.find(x => x.id === room.route) || r, mine = room.race && room.race.me;
-    const turns = room.kind === 'race' ? turnWords(on, room.start_m || 0, mine ? mine.laps : 1) : '';
+    // the laps of an event's race are the member's own; without a bib they are not known, and nothing is said of them
+    const on = ROUTES.find(x => x.id === room.route) || r, laps = room.me ? room.me.laps : room.event ? 0 : 1;
+    const turns = room.kind === 'race' && laps ? turnWords(on, room.start_m || 0, laps) : '';
     hint.textContent = room.finish_m == null ? (t('finish.roomEnd') + ' ' + turns).trim() : t('finish.room', { km: kmWords(room.finish_m) });
     return;
   }
