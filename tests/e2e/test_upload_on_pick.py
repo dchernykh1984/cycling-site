@@ -18,8 +18,8 @@ HELD = """input => input.files.length ? input.files[0].name
   : (document.querySelector(`input[name="${input.name}__upload"]`) || { dataset: {} }).dataset.name || ''"""
 
 
-def _pdf(name: str = "rules.pdf") -> FilePayload:
-    return {"name": name, "mimeType": "application/pdf", "buffer": b"%PDF-1.4 " + b"0" * 200_000}
+def _pdf(name: str = "rules.pdf", size: int = 200_000) -> FilePayload:
+    return {"name": name, "mimeType": "application/pdf", "buffer": b"%PDF-1.4 " + b"0" * size}
 
 
 @pytest.fixture
@@ -72,6 +72,9 @@ def test_the_size_of_an_upload_is_written_as_the_page_s_language_writes_it(page:
     page.goto(f"{live_server.url}/ru/calendar/{event.pk}/edit/")
     page.set_input_files("#id_file_regulations", _pdf())
     expect(upload_line(page, "file_regulations")).to_contain_text("rules.pdf, 0,2")
+    # a small one is not "0,0 MB" (audit, 2026-12-24); 11 271 bytes
+    page.set_input_files("#id_file_announcement", _pdf("small.pdf", 11_262))
+    expect(upload_line(page, "file_announcement")).to_contain_text("small.pdf, 11,0")
 
 
 @pytest.mark.django_db(transaction=True)

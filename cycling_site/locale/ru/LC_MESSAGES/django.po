@@ -8407,3 +8407,8 @@ msgstr "Для неё нужны другие права, или она прин
 #: cycling_site/templates/includes/rich_text_editor.html
 msgid "The editor cannot keep this text's tables and lines: they will be gone from it. Save anyway?"
 msgstr "Редактор не умеет хранить таблицы и линии: из этого текста они пропадут. Всё равно сохранить?"
+
+#, python-format
+#: calendar_app/templatetags/calendar_tags.py
+msgid "Uploaded: %(name)s, %(size)s KB"
+msgstr "Загружено: %(name)s, %(size)s КБ"

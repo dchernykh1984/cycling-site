@@ -8389,3 +8389,8 @@ msgstr "Оған басқа құқықтар қажет немесе ол бас
 #: cycling_site/templates/includes/rich_text_editor.html
 msgid "The editor cannot keep this text's tables and lines: they will be gone from it. Save anyway?"
 msgstr "Редактор кестелер мен сызықтарды сақтай алмайды: олар бұл мәтіннен жоғалады. Бәрібір сақтау керек пе?"
+
+#, python-format
+#: calendar_app/templatetags/calendar_tags.py
+msgid "Uploaded: %(name)s, %(size)s KB"
+msgstr "Жүктелді: %(name)s, %(size)s КБ"
