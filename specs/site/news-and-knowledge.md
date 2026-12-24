@@ -6,7 +6,7 @@
 **Tests**: `news/tests.py`, `tests/test_news_hero_cleanup.py`, `knowledge/tests.py`, `tests/test_article_meta.py`,
 `tests/test_slug_ascii.py`, `tests/e2e/test_news_editor.py`, `tests/e2e/test_knowledge_editor.py`,
 `tests/e2e/test_article_measure.py`, `tests/test_article_contents.py`, `tests/e2e/test_article_contents.py`,
-`tests/e2e/test_article_pictures.py`,
+`tests/e2e/test_article_pictures.py`, `tests/test_article_lists.py`,
 `tests/test_moderation_banner.py` (news submissions), `assistant/tests/test_chat.py` (the news chat)
 **Related**: [site shell](site-shell.md) (search), [search visibility](search-visibility.md) (feeds,
 sitemap), [API](api.md) (content endpoints); the `site-content` skill covers publishing on the live
@@ -103,6 +103,10 @@ member may submit a draft for review; members comment.
   `POST` and `DELETE /api/v1/news/{id}/hero-image`). Deleting
   a file cannot be undone, so it stays when the save does not go through or is rolled back, when another
   article still names it, and when a save writes only other columns (the maintainer, 2026-12-02).
+
+- **FR-ART-005**: A list -- the two index pages, the sitemap, the feeds, the API's lists -- reads no article's text
+  (`cycling_site.articles.for_a_list`), and the API's lists carry none: the text is one article's page's, and
+  `GET /api/v1/news/{id}`'s or `GET /api/v1/knowledge/{id}`'s (the maintainer, 2026-12-24).
 
 ## Key Entities
 
