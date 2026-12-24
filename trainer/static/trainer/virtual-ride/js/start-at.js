@@ -219,6 +219,8 @@ function renderControls(r, room) {
 function readControls() {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
   // a point not offered now -- past this finish, under its arch -- keeps its tick for a start and finish that offer it
+  // shortcut: of more than ten ticked over several finishes those past the tenth stand here unticked and go as a box is
+  // pressed; kept apart if a rider ever ticks so many
   const boxes = [...$('#routeControlList').querySelectorAll('input')], listed = new Set(boxes.map(i => +i.value));
   const ticked = boxes.filter(i => i.checked).map(i => +i.value).slice(0, MAX_CONTROLS);
   settings.controls = Object.assign({}, settings.controls, { [r.id]: tickedControls(r).filter(m => !listed.has(m)).concat(ticked).sort((a, b) => a - b) });
