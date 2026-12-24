@@ -2,6 +2,7 @@ from typing import ClassVar
 
 from django import forms
 from django.utils.translation import gettext_lazy as _
+from taggit.models import Tag
 
 from cycling_site.forms import LocalizedMaxLengthMixin, comment_widget
 from cycling_site.richtext import validate_rich_text_length as _validate_body_length
@@ -9,6 +10,7 @@ from knowledge.models import DraftSubmission, KnowledgeArticle, KnowledgeArticle
 
 _TITLE_ATTRS = {"class": "form-control"}
 _CATEGORY_ATTRS = {"class": "form-control"}
+_TAG_MAX_LENGTH = Tag._meta.get_field("name").max_length
 
 
 class DraftSubmissionForm(LocalizedMaxLengthMixin, forms.ModelForm):
@@ -64,6 +66,17 @@ class KnowledgeArticleForm(LocalizedMaxLengthMixin, forms.ModelForm):
         # taggit's TagField renders a plain text input; give it Bootstrap styling + a hint.
         self.fields["tags"].widget.attrs.update({"class": "form-control", "placeholder": _("comma,separated,tags")})
         self.fields["tags"].required = False
+
+    def clean_tags(self):
+        """Refuse a tag its column cannot hold: the article is saved, and public, before its tags are."""
+        tags = self.cleaned_data["tags"]
+        if any(len(tag) > _TAG_MAX_LENGTH for tag in tags):
+            raise forms.ValidationError(
+                _("A tag is too long: at most %(limit_value)d characters."),
+                params={"limit_value": _TAG_MAX_LENGTH},
+                code="max_length",
+            )
+        return tags
 
     def clean_body(self):
         return _validate_body_length(self.cleaned_data.get("body") or "")

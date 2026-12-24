@@ -570,6 +570,15 @@ class AddArticleViewTests(TestCase):
         self.assertContains(resp, form.errors["category"][0])
         self.assertFalse(KnowledgeArticle.objects.filter(title="CatErr").exists())
 
+    def test_a_tag_too_long_for_its_column_is_refused_with_words(self):
+        # a server error, with the article already saved and public (audit, 2026-12-24)
+        self.client.force_login(self.admin)
+        data = {"locale": "ru", "title": "TagErr", "body": "<p>x</p>", "category": "", "tags": f"alpha, {'t' * 101}"}
+        resp = self.client.post(reverse("knowledge_add"), data)
+        self.assertContains(resp, resp.context["form"].errors["tags"][0])
+        self.assertFalse(KnowledgeArticle.objects.filter(title="TagErr").exists())
+        self.assertEqual(self.client.post(reverse("knowledge_add"), {**data, "tags": "t" * 100}).status_code, 302)
+
 
 class EditArticleViewTests(TestCase):
     def setUp(self):

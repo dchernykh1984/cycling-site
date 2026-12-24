@@ -8372,3 +8372,8 @@ msgstr "Әр санаттың атауы болуы керек."
 #: calendar_app/forms.py
 msgid "Category \"%(name)s\": \"%(field)s\" is a whole number from 1 to %(limit_value)d."
 msgstr "«%(name)s» санаты: «%(field)s» — 1-ден %(limit_value)d-ге дейінгі бүтін сан."
+
+#, python-format
+#: knowledge/forms.py
+msgid "A tag is too long: at most %(limit_value)d characters."
+msgstr "Тег тым ұзын: ең көбі %(limit_value)d таңба."

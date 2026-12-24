@@ -8390,3 +8390,8 @@ msgstr "У каждой категории должно быть названи�
 #: calendar_app/forms.py
 msgid "Category \"%(name)s\": \"%(field)s\" is a whole number from 1 to %(limit_value)d."
 msgstr "Категория «%(name)s»: «%(field)s» — целое число от 1 до %(limit_value)d."
+
+#, python-format
+#: knowledge/forms.py
+msgid "A tag is too long: at most %(limit_value)d characters."
+msgstr "Тег слишком длинный: не больше %(limit_value)d символов."
