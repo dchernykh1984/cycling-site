@@ -26,12 +26,15 @@ import math
 import shutil
 import subprocess
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 FIGURES, BIKE, OUT = ARGS[0], ARGS[1], ARGS[2]
@@ -567,6 +570,111 @@ def seat_sway(scene, body, seat_pts):
     return float(away.max()), float(away.mean())
 
 
+# The shorts' seat between the legs. The figure stands with a gap between them, and sitting down opened it: over the
+# saddle one saw in between the buttocks, a black hole in white shorts (the maintainer, 2026-12-24); in the woman a fold
+# of the skin stood out of it, held by the pelvis alone. A strip of the shorts closes it, as their own seat does:
+# standing, from over the gap to where the saddle takes it in (GUSSET_M, down from the hip joints), GUSSET_HALF_M to
+# either side of the middle, stretched from buttock to buttock. It hangs on the bones its two edges' skin hangs on, and
+# so does the skin under it, that moves as one with it -- wholly along the strip, less and less over GUSSET_FADE_M past
+# its ends; it is lit as the skin at its edges is, so no seam shows. It lies GUSSET_PROUD_M over the skin, its edges
+# and its top as much under it, and the skin beneath is let in GUSSET_IN_M
+GUSSET_M, GUSSET_FADE_M, GUSSET_HALF_M, GUSSET_PROUD_M = (0.09, 0.175), (0.01, 0.075), 0.035, 0.002
+GUSSET_IN_M = 0.01
+GUSSET_ROWS, GUSSET_COLUMNS = 10, 7
+
+
+def mixed(holds):
+    """the bones' hold of a place between several, each given with its share: {bone's group: weight}"""
+    hold = {}
+    for one, share in holds:
+        for group, weight in one.items():
+            hold[group] = hold.get(group, 0) + share * weight
+    return hold
+
+
+def seat_from_behind(body, pts, hips, m):
+    """the shorts seen from straight behind at the strip's places, row by row: where the skin is, its bones' hold, its
+    normal and its place in the shorts' picture -- where it is alone, through the gap"""
+    mesh = body.data
+    mesh.calc_loop_triangles()
+    shorts = [t for t in mesh.loop_triangles if t.material_index == PARTS.index("thigh")]
+    skin, uvs = BVHTree.FromPolygons(pts, [tuple(t.vertices) for t in shorts]), mesh.uv_layers.active.data
+
+    def behind(x, down):
+        place = Vector((hips.x + x * m, hips.y + m, hips.z - down * m))
+        at, _, i, _ = skin.ray_cast(place, Vector((0, -1, 0)))
+        if at is None:
+            return (Vector((place.x, hips.y, place.z)),)
+        corners = [mesh.vertices[c] for c in shorts[i].vertices]
+        shares = poly_3d_calc([pts[c.index] for c in corners], at)
+        hold = mixed([({g.group: g.weight for g in c.groups}, share) for c, share in zip(corners, shares, strict=True)])
+        normal = sum((c.normal * share for c, share in zip(corners, shares, strict=True)), Vector())
+        spot = sum((uvs[k].uv * share for k, share in zip(shorts[i].loops, shares, strict=True)), Vector((0, 0)))
+        return at, hold, normal, spot
+
+    across = np.linspace(-GUSSET_HALF_M, GUSSET_HALF_M, GUSSET_COLUMNS)
+    return [[behind(x, down) for x in across] for down in np.linspace(*GUSSET_M, GUSSET_ROWS)]
+
+
+def hang_as_strip(body, pts, hips, m, edges):
+    """gives the skin under the strip the strip's own hold on the bones, and lets it in"""
+    over, under = GUSSET_M
+    inward = body.matrix_world.inverted()
+    for v, p in zip(body.data.vertices, pts, strict=True):
+        across, down = (p.x - hips.x) / m, (hips.z - p.z) / m
+        share = min(1, 1 - (over - down) / GUSSET_FADE_M[0], 1 - (down - under) / GUSSET_FADE_M[1])
+        if share <= 0 or abs(across) >= GUSSET_HALF_M:
+            continue
+        left, right = edges[min(GUSSET_ROWS - 1, max(0, round((down - over) / (under - over) * (GUSSET_ROWS - 1))))]
+        t = (across / GUSSET_HALF_M + 1) / 2
+        own = {g.group: g.weight for g in v.groups}
+        for group, weight in mixed([(left[1], share * (1 - t)), (right[1], share * t), (own, 1 - share)]).items():
+            body.vertex_groups[group].add([v.index], weight, "REPLACE")
+        if down > over and p.y > hips.y:
+            aside = min(1, 3 * (1 - abs(across) / GUSSET_HALF_M))
+            v.co = inward @ (p - Vector((0, GUSSET_IN_M * m * share * aside, 0)))
+
+
+def close_seat(body, rig, who):
+    """closes the shorts between the buttocks with a strip, the figure standing"""
+    mesh = body.data
+    pts = [Vector(p) for p in world_points(body)]
+    m = (max(p.z for p in pts) - min(p.z for p in pts)) / who["tall"]  # as in bridge_cleft
+    hips = (rig.head("thigh.L") + rig.head("thigh.R")) / 2
+    seen = seat_from_behind(body, pts, hips, m)
+    edges = [(line[0], line[-1]) for line in seen]
+    normals = [v.normal.copy() for v in mesh.vertices]
+    hang_as_strip(body, pts, hips, m, edges)
+    inward, bm = body.matrix_world.inverted(), bmesh.new()
+    bm.from_mesh(mesh)
+    deform, uv = bm.verts.layers.deform.verify(), bm.loops.layers.uv.active
+    shares, middle, grid = np.linspace(0, 1, GUSSET_COLUMNS), GUSSET_COLUMNS // 2, []
+    for (left, right), line in zip(edges, seen, strict=True):
+        places = [left[0].lerp(right[0], t) for t in shares]
+        for place, (skin, *_) in zip(places, line, strict=True):
+            place.y = max(place.y, skin.y)
+        # over the gap, whose own skin lies deep
+        places[middle].y = max(places[middle].y, (places[middle - 1].y + places[middle + 1].y) / 2)
+        row = []
+        for t, place in zip(shares, places, strict=True):
+            sunk = not grid or t in (0, 1)
+            row.append(bm.verts.new(inward @ (place + Vector((0, (-m if sunk else m) * GUSSET_PROUD_M, 0)))))
+            for group, weight in mixed([(left[1], 1 - t), (right[1], t)]).items():
+                row[-1][deform][group] = weight
+            normals.append(left[2].lerp(right[2], t).normalized())
+        grid.append(row)
+    for k, (above, below) in enumerate(pairwise(grid)):
+        for column in range(GUSSET_COLUMNS - 1):
+            face = bm.faces.new((above[column], above[column + 1], below[column + 1], below[column]))
+            face.smooth, face.material_index = True, PARTS.index("thigh")
+            side = 0 if column < middle else 1  # each half in its own leg's picture
+            for loop, line in zip(face.loops, (k, k, k + 1, k + 1), strict=True):
+                loop[uv].uv = edges[line][side][3]
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.normals_split_custom_set_from_vertices(normals)
+
+
 def saddle_lift(rig, who, bike):
     """how far up its tube the saddle goes for this figure's legs: at their furthest the ankle is STRETCH of the
     thigh and the shin away from the hip"""
@@ -932,6 +1040,7 @@ def build(key, who):
     print("CLEFT bridged", *bridge_cleft(body, rig, who), "(points, the most in metres)")
     dress(body, rig)
     seat_pts = steady_hips(body, rig)
+    close_seat(body, rig, who)
     seat(rig, who, bike)
     extras = helmet_for(rig, body, who["hair"])
     # the saddle's way up, for the app to move the bike's own seat by ("saddle"), and the post that much longer

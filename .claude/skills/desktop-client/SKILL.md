@@ -206,6 +206,12 @@ worked out anew every 40 m.
   shows a little, folded by the skin's blend as one leg rises and one falls. Tried and dropped: bridging it again seated
   and taking each point's way back through its bones (the waistband went jagged), the cleft given to the pelvis (the
   shorts tore at the side), both thighs' weights evened across it (no change).
+- Between the legs its shorts are closed by a strip (`close_seat`; the maintainer, 2026-12-24: "a black hole" there,
+  most of all in a white kit): the figure stands with a gap between its legs, and seated it opened over the saddle,
+  5-8 cm deep. The strip hangs on the bones its edges' skin hangs on, and the skin under it as the strip does: hung on
+  the skin's own bones it went under the skin as the legs moved, a stiff one held by the pelvis showed as a patch.
+  Look at a rebuilt figure from behind over the saddle, close, in the white kit, at four moments of the turn: a test
+  does, for every figure -- no place there deeper than 1 cm behind what stands to both sides of it.
 - A kit's picture in the setup page's list is the model on its bike, as the turning figure over the list (the
   maintainer, 2026-12-19: the pictures were the page's figures). The page draws it (`js/kits.js` `kitThumb`) and gives
   back what it drew through `dropKitRider`, which the app wraps to give back the model's own pictures alone: its

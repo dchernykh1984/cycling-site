@@ -353,3 +353,35 @@ test('a bike\'s wheels go round in the bike\'s own plane, their tyres on its mid
     }
   }
 });
+
+test('a rider\'s shorts are whole over the saddle, whatever the legs do: seen from behind, no slot between the buttocks and nothing seen through (the maintainer, 2026-12-24)', async () => {
+  const STEP = 0.004, ACROSS = 9, UP = 26; // a place every 4 mm, 3.6 cm to either side of the middle, 10 cm up
+  for (const [bikeFile, seat] of new Map(Object.values(BIKES).map(looks => [looks[1], looks])).values()) for (const female of [false, true]) {
+    const file = figureFile(female, seat), bike = await load(bikeFile), who = await load(file), mixer = new THREE.AnimationMixer(who.scene), clip = who.animations[0];
+    mixer.clipAction(clip).play();
+    bike.scene.updateMatrixWorld(true);
+    const saddle = new THREE.Box3().setFromObject(bike.scene.getObjectByName(BIKE_PARTS.seat)).max.y + who.scene.getObjectByName(SADDLE).position.y;
+    for (const share of [0, 0.25, 0.5, 0.75]) {
+      mixer.setTime(share * clip.duration);
+      who.scene.updateMatrixWorld(true);
+      const seen = Array.from({ length: UP + 1 }, () => new Array(2 * ACROSS + 1).fill(Infinity)); // how far back the skin is, there
+      who.scene.traverse(o => {
+        if (!o.isSkinnedMesh) return;
+        o.skeleton.update();
+        const { position: at } = o.geometry.attributes, { index } = o.geometry;
+        const p = Array.from({ length: at.count }, (_, i) => o.applyBoneTransform(i, new THREE.Vector3().fromBufferAttribute(at, i)).applyMatrix4(o.matrixWorld)).map(v => [v.x / STEP + ACROSS, (v.y - saddle) / STEP, v.z]);
+        for (let i = 0; i < index.count; i += 3) {
+          const [a, b, c] = [0, 1, 2].map(k => p[index.getX(i + k)]), area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+          if (!area) continue;
+          for (let row = Math.max(0, Math.ceil(Math.min(a[1], b[1], c[1]))); row <= Math.min(UP, Math.max(a[1], b[1], c[1])); row++) for (let col = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0]))); col <= Math.min(2 * ACROSS, Math.max(a[0], b[0], c[0])); col++) {
+            const u = ((b[0] - col) * (c[1] - row) - (c[0] - col) * (b[1] - row)) / area, v = ((c[0] - col) * (a[1] - row) - (a[0] - col) * (c[1] - row)) / area;
+            if (u >= 0 && v >= 0 && u + v <= 1) seen[row][col] = Math.min(seen[row][col], u * a[2] + v * b[2] + (1 - u - v) * c[2]);
+          }
+        }
+      });
+      // a place deeper than what stands to both sides of it lies in a slot
+      const deep = Math.max(...seen.map(row => Math.max(...row.map((z, k) => z - Math.max(Math.min(...row.slice(0, k + 1)), Math.min(...row.slice(k)))))));
+      assert.ok(deep < 0.01, `${file} at ${share} of a turn: a slot ${(100 * deep).toFixed(1)} cm deep over its saddle`);
+    }
+  }
+});
