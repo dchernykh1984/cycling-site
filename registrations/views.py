@@ -397,6 +397,7 @@ class ParticipantListView(TemplateView):
             registrations, section_categories, counts=lambda reg: counts(reg, competition)
         )
         context["is_manager"] = is_manager
+        context["reject_form"] = RejectRegistrationForm()
         # A signed-in participant (not a manager) gets Edit/Cancel controls on their own rows and on
         # those of the members they manage while registration is open. Compute once so the template
         # can add an actions column.
