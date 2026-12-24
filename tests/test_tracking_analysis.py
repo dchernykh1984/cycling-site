@@ -236,6 +236,8 @@ class AnalysisTest(TrackedRiderCase):
             t_last=timezone.now() + datetime.timedelta(days=365),
         )
         self.assertEqual(list(analysis.to_analyse()), [track])
+        # asked every round: never by joining every piece of every event (audit, 2026-12-24)
+        self.assertNotIn("GROUP BY", str(analysis.to_analyse().query))
         self.assertTrue(analysis.analyse(analysis.to_analyse().get()))
         self.assertEqual(list(analysis.to_analyse()), [])
 

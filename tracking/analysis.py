@@ -7,7 +7,7 @@ still the one it read -- a set-back meanwhile wins, and the track is worked agai
 import datetime
 import zoneinfo
 
-from django.db.models import F, Max, Q
+from django.db.models import F, Max, OuterRef, Subquery
 from django.utils import timezone
 
 from event_photos.bindings import parse_line
@@ -338,8 +338,12 @@ def set_back(tracks) -> int:
 def to_analyse(tracking_ids=None):
     """The tracks with something new: never analysed, or held positions past where the analysis was left -- a piece
     waiting outside the days is not held."""
-    held = Q(pieces__state=PieceState.HELD, pieces__t_last__lte=timezone.now() + pieces.CLOCK_LEAD)
-    tracks = Track.objects.annotate(newest=Max("pieces__t_last", filter=held)).filter(tracking__enabled=True)
+    held = Piece.objects.filter(
+        track=OuterRef("pk"), state=PieceState.HELD, t_last__lte=timezone.now() + pieces.CLOCK_LEAD
+    )
+    # by the pieces' index, a track at a time: the greatest of them all joined every piece of every event, every round
+    newest = Subquery(held.order_by("-t_last").values("t_last")[:1])
+    tracks = Track.objects.annotate(newest=newest).filter(tracking__enabled=True)
     if tracking_ids is not None:
         tracks = tracks.filter(tracking_id__in=tracking_ids)
     return (

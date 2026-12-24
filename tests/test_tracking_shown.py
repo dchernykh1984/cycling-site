@@ -98,21 +98,30 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
     def test_a_round_of_more_riders_asks_the_database_no_more_often(self):
         # every five seconds, whether anybody looks or not (audit, 2026-12-24)
         self._build()
-        with CaptureQueriesContext(connection) as one:
-            shown.build(self.tracking)
-        for n in range(3):
-            rider = _user(f"rider{n}")
-            track = Track.objects.create(
-                tracking=self.tracking,
-                user=rider,
-                registration=_registration(self.comp, user=rider),
-                newest_at=timezone.now(),
-            )
-            LinePoint.objects.create(track=track, moment=timezone.now(), lat=LINE_LAT / 1e6, lon=LON / 1e6)
-        with CaptureQueriesContext(connection) as four:
-            shown.build(self.tracking)
-        self.assertEqual(len(ShownMarks.objects.get(tracking=self.tracking, level=ShownLevel.EDITOR).riders), 4)
-        self.assertEqual(len(four), len(one))
+        now, asked = timezone.now(), {}
+        for riders in (1, 4):
+            for n in range(1, riders):
+                rider = _user(f"rider{n}")
+                track = Track.objects.create(
+                    tracking=self.tracking,
+                    user=rider,
+                    registration=_registration(self.comp, user=rider),
+                    newest_at=now,
+                    shown_from=now - datetime.timedelta(hours=2),
+                    analysed_to=now,
+                )
+                for ago in (0, DELAY_S + 60):
+                    moment = now - datetime.timedelta(seconds=ago)
+                    LinePoint.objects.create(track=track, moment=moment, lat=LINE_LAT / 1e6, lon=LON / 1e6)
+            for late in ((0, False), (DELAY_S, False), (DELAY_S, True)):
+                self._delay(*late)
+                shown.build(self.tracking)  # by movement, a track's pieces are read once an analysis
+                with CaptureQueriesContext(connection) as queries:
+                    shown.build(self.tracking)
+                asked.setdefault(late, []).append(len(queries))
+            self.assertEqual(len(ShownMarks.objects.get(level=ShownLevel.EDITOR).riders), riders)
+        for late, (one, four) in asked.items():
+            self.assertEqual(one, four, late)
 
     def test_a_delay_under_a_minute_is_told_as_a_minute_late_never_as_they_ride(self):
         self._delay(30)
