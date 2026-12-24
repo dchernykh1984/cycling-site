@@ -521,6 +521,7 @@ class LegalPagesTests(TestCase):
         # policy says what that member sees and may do, and names them among those data go to.
         body = self.client.get(in_language(reverse("privacy_policy"), "en")).content.decode()
         self.assertIn("People who manage your registrations, photos and training.", body)
+        self.assertIn("may log your weight and delete its entries", body)
         self.assertIn("but never your email address", body)
         self.assertIn("see your weight, FTP, heart rate, progress and records", body)  # Training's (FR-712-004)
         self.assertIn("the members you allowed to manage your registrations, photos and training", body)

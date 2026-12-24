@@ -144,7 +144,7 @@ squared (a range's middle; a straight ramp's mean square `(a^2 + ab + b^2) / 3`)
 | `POST /ready/{id}/take` (`?member=` and `?date=` for a coach; `?lang=` ru/kk/en the copy's words, else the reader's language) | a member, a mentor for them |
 | `GET /ftp`, `POST /ftp/{id}/accept` | member, mentor |
 | `GET /threshold-hr` | member, mentor |
-| `GET/POST /weight`, `DELETE /weight/{id}` | member (mentor reads) |
+| `GET/POST /weight`, `DELETE /weight/{id}` | member, mentor |
 | `POST /sync/week`, `POST /sync/year/{year}` (the whole history read a year a request, so no request runs long) | member, mentor for them |
 | `GET /progress`, `GET /records` | member, mentor |
 | `POST /notice/seen` | the member (closes the mentor notice, FR-712-004) |
