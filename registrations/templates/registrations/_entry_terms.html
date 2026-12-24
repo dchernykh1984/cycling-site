@@ -1,0 +1,4 @@
+{% load i18n %}
+{% comment %}What an entry waits for before it counts, said before it is made (the maintainer, 2026-12-24).{% endcomment %}
+{% if competition.require_approval %}<p class="text-muted small entry-terms">{% trans "Approval required" %}</p>{% endif %}
+{% if competition.require_payment %}<p class="text-muted small entry-terms">{% trans "Payment required" %}</p>{% endif %}

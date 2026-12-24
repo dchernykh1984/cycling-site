@@ -238,6 +238,7 @@
       {% if competition.registration_deadline %}
       <p class="text-muted small" id="registration-deadline">{% trans "Registration deadline" %}: {% event_time competition.registration_deadline competition.timezone %}</p>
       {% endif %}
+      {% include "registrations/_entry_terms.html" %}
       <div class="d-flex flex-wrap align-items-center gap-2">
       {% if own_entry and closed_reason or own_entry and not competition.allow_multiple_registrations %}
         {% if own_entry_counts %}<span class="badge bg-success">{% trans "You are registered" %}</span>

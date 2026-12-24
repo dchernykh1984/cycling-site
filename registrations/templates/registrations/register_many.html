@@ -130,6 +130,7 @@ the calendar's menu of boxes (calendar_app/_filter_multiselect_js.html).{% endco
 </section>
 {% endfor %}
 
+{% include "registrations/_entry_terms.html" %}
 <button type="submit" class="btn btn-success">{% trans "Register" %}</button>
 <a href="{% url 'competition_detail' competition.pk %}" class="btn btn-outline-secondary ms-2">{% trans "Cancel" %}</a>
 </form>
