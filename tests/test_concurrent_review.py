@@ -51,7 +51,7 @@ class ConcurrentReviewTests(TestCase):
             self._seen_earlier().reject(reviewer=self.admin, reason="A duplicate")
             return True
 
-        with mock.patch("calendar_app.views.can_review", side_effect=rejected_meanwhile):
+        with mock.patch("calendar_app.views.moderates", side_effect=rejected_meanwhile):
             answer = self.client.post(f"/en/calendar/{self.event.pk}/approve/")
         self.assertEqual(answer.status_code, 302)
         self.event.refresh_from_db()
