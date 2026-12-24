@@ -18,6 +18,7 @@
 
   var banner = document.getElementById("live-banner");
   var error = document.getElementById("live-error");
+  var gone = document.getElementById("live-gone");
   var data = wrap.dataset;
   var pageFormat = data.format;
   var interval = Number(data.interval) || 60000;
@@ -215,10 +216,15 @@
     clearTimeout(timer);
     fetchInTime(data.pollUrl)
       .then(function (r) {
+        // Taken back by the referee: said as it is, over what was shown. Sent again, it comes to this very address.
+        banner.hidden = r.status === 404;
+        gone.hidden = !banner.hidden;
+        if (banner.hidden) return null;
         if (!r.ok) throw new Error("status " + r.status);
         return r.json();
       })
       .then(function (meta) {
+        if (!meta) return;
         // The same address carries the event's next stage by now: the server draws its name. (An attribute's line break
         // reads "\n" whatever was sent: compared so, or the page would reload for ever.)
         if (meta.stage_label.replace(/\r\n?/g, "\n") !== data.stageLabel) {

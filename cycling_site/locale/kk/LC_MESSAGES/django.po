@@ -8845,3 +8845,7 @@ msgstr[1] "Бұл альбомды ажырату керек пе? Оның фо
 #: event_photos/templates/event_photos/manage.html
 msgid "Disconnect this album? Its photos leave the site."
 msgstr "Бұл альбомды ажырату керек пе? Оның фотолары сайттан кетеді."
+
+#: protocols/templates/protocols/detail.html
+msgid "These results are no longer on the site."
+msgstr "Бұл нәтижелер сайтта енді жоқ."

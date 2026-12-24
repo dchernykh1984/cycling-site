@@ -69,7 +69,10 @@ their heats (issue #454).
    history.
 3. **Given** a newer upload that fails to load (an error page, a broken connection, a request that
    never answers, no report within `PROTOCOL_LOAD_TIMEOUT_MS`), **Then** the results already on screen stay, the page says the
-   update failed, and the next round tries again -- final or not.
+   update failed, and the next round tries again -- final or not. A live protocol deleted while its page is
+   open: the page says these results are no longer on the site and asks on; the same protocol sent again -- the
+   event, the section and the type -- has the address it had, so the page and the links shared show it (the
+   maintainer, 2026-12-24).
 4. **Given** a hidden browser tab, **Then** it does not poll; on return it checks at once, and never
    runs two checks at the same time.
 5. **Given** the protocol page, **Then** the fullscreen button has an accessible name, and a link
@@ -238,6 +241,8 @@ their heats (issue #454).
 - **Protocol**: event, section number, type, HTML file and/or structured document, last updated, live
   flag, stage label, hash of the upload.
 - **ProtocolVersion**: an earlier upload of a protocol, its file and/or document (ten kept).
+- **ProtocolAddress**: event, section, type and the number of a protocol deleted by the timing software,
+  given to it again when it comes back.
 - **ProtocolSection**: event, number, name in every language, deleted flag, the discipline its results rate
   under (issue #436) and when it changed. Section 1 needs no row until it is named or given a discipline; a
   deleted section keeps its row so its number is never given again.
