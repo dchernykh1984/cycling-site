@@ -394,7 +394,8 @@ and protocols with the event's upload token. The API has no language prefix.
    set of named values), **Then** the site stores it as it is, without interpreting the keys, and
    anyone may read one bib's values for an approved event that is neither deleted nor hidden,
    invite-only ones included (maintainer, 2026-10-31) -- which is how a watch data field (Garmin
-   Connect IQ) shows a rider their place and gaps.
+   Connect IQ) shows a rider their place and gaps. A bib is found but for spaces round it and leading zeros, the
+   very bib first (the maintainer, 2026-12-24); the answer names the race's own.
 
 ### Story 3 -- The nightly deploy asks which commit runs (P2)
 

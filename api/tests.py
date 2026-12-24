@@ -3954,6 +3954,17 @@ class LiveStatsApiTest(TestCase, ApiTestMixin):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()["stats"]["place_abs"], "DSQ")
 
+    def test_a_bib_is_found_but_for_spaces_and_leading_zeros_the_very_one_first(self):
+        """A phone adds a space after the number typed into the watch field's settings, and the field showed "--"."""
+        self._upload(stats={"7": {"place": "1"}, "07": {"place": "2"}, "012": {"place": "3"}, "0": {"place": "4"}})
+        asked = {"7": "7", "07": "07", "007": "7", "7%20": "7", "%2012%20": "012", "12": "012", "00": "0"}
+        for bib, found in asked.items():
+            with self.subTest(bib=bib):
+                self.assertEqual(self.get(f"/api/v1/live-stats/{self.comp.pk}/{bib}").json()["bib"], found)
+        for missing in ("%20", "70", "1"):
+            with self.subTest(bib=missing):
+                self.assertEqual(self.get(f"/api/v1/live-stats/{self.comp.pk}/{missing}").status_code, 404)
+
     def test_participant_pack_fields_survive_upload_and_public_read(self):
         pack_stats = {
             "gap_prev_pack_abs": "+0:35.1",
