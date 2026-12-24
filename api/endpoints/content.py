@@ -18,7 +18,7 @@ from ninja.files import UploadedFile
 
 from accounts import roles
 from api.auth import ApiTokenAuth, OptionalApiTokenAuth
-from api.schemas import LocalizedStr, localize_field
+from api.schemas import LocalizedStr, localize_field, refuse_nulls
 from cycling_site.articles import visible
 from cycling_site.richtext import MAX_RICH_TEXT_LENGTH
 from cycling_site.storage import NO_ROOM, has_room
@@ -192,6 +192,7 @@ def _validate_knowledge_payload(payload: KnowledgeArticleIn) -> None:
 
 
 def _validate_knowledge_patch(data: dict) -> None:
+    refuse_nulls(data, "body", "category", "is_hidden")
     if "locale" in data and data["locale"] not in {code for code, _label in KnowledgeArticle.LOCALE_CHOICES}:
         raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, _("Unknown locale."))
     if "title" in data and not (data["title"] or "").strip():

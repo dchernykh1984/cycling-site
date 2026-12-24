@@ -11,6 +11,7 @@ OpenAPI and mypy can see them. ``api.tests`` asserts each one still matches the 
 for, so widening a column cannot leave the API refusing what the database would now accept.
 """
 
+from http import HTTPStatus
 from typing import Annotated, Any
 
 from django import forms
@@ -18,6 +19,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import translation
 from ninja import Schema
+from ninja.errors import HttpError
 from pydantic import AfterValidator, Field
 
 # calendar_app.Competition.url_route and its four siblings (Django's URLField default).
@@ -105,6 +107,13 @@ def localize_field(obj: Any, field: str) -> LocalizedStr:
         kk=getattr(obj, f"{field}_kk", None) or fallback,
         en=getattr(obj, f"{field}_en", None) or fallback,
     )
+
+
+def refuse_nulls(data: dict, *fields: str) -> None:
+    """A patch's null for a field that holds none is a 422: saved, it failed, or put another language's words there."""
+    nulls = [field for field in fields if field in data and data[field] is None]
+    if nulls:
+        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, f"{', '.join(nulls)} cannot be null")
 
 
 def asked_language(request) -> str:

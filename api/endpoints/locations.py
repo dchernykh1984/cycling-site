@@ -10,7 +10,7 @@ from pydantic import model_validator
 
 from accounts import roles
 from api.auth import ApiTokenAuth, OptionalApiTokenAuth
-from api.schemas import LocalizedStr, LocalizedTitle, localize_field
+from api.schemas import LocalizedStr, LocalizedTitle, localize_field, refuse_nulls
 from locations.models import (
     MAX_LATITUDE,
     MAX_LONGITUDE,
@@ -279,6 +279,7 @@ def update_location(request, location_id: int, payload: LocationPatchIn):
     location = _get_or_404(location_id)
 
     data = payload.dict(exclude_unset=True)
+    refuse_nulls(data, "name", "is_hidden")
     if location.is_system_fallback and data.get("is_hidden") is False:
         raise HttpError(HTTPStatus.CONFLICT, "System fallback locations must remain hidden")
     update_fields: list[str] = []
