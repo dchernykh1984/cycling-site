@@ -8482,3 +8482,19 @@ msgstr "Фотоларды қайта таңдаңыз: қайта ашылға�
 #: news/forms.py
 msgid "Choose a JPG, PNG, WebP or GIF picture: browsers draw no others."
 msgstr "JPG, PNG, WebP немесе GIF суретін таңдаңыз: браузерлер басқасын көрсетпейді."
+
+#: event_photos/actions.py
+msgid "a photo marked \"not me\" cannot be changed"
+msgstr "«Мен емес» деп белгіленген фотоны өзгертуге болмайды"
+
+#: event_photos/actions.py
+msgid "nothing to undo"
+msgstr "болдырмайтын ештеңе жоқ"
+
+#: event_photos/actions.py
+msgid "a newer mark was made since"
+msgstr "содан бері жаңа белгі қойылды"
+
+#: event_photos/actions.py
+msgid "too late to undo"
+msgstr "енді болдырмауға болмайды: уақыты өтті"

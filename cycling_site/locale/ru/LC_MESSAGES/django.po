@@ -8500,3 +8500,19 @@ msgstr "Выберите фотографии заново: вернувшаяс
 #: news/forms.py
 msgid "Choose a JPG, PNG, WebP or GIF picture: browsers draw no others."
 msgstr "Выберите картинку JPG, PNG, WebP или GIF: другие браузеры не показывают."
+
+#: event_photos/actions.py
+msgid "a photo marked \"not me\" cannot be changed"
+msgstr "фото с отметкой «не я» изменить нельзя"
+
+#: event_photos/actions.py
+msgid "nothing to undo"
+msgstr "отменять нечего"
+
+#: event_photos/actions.py
+msgid "a newer mark was made since"
+msgstr "с тех пор поставлена более новая отметка"
+
+#: event_photos/actions.py
+msgid "too late to undo"
+msgstr "отменить уже нельзя: время вышло"

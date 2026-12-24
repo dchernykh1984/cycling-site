@@ -30,6 +30,7 @@ from event_photos.models import (
 )
 from event_photos.templatetags.event_photos_tags import photos_in
 from registrations.models import CompetitionRegistration
+from tests.language_urls import in_language
 
 EXAMPLE = Path(settings.BASE_DIR) / "specs" / "349-external-photo-albums" / "examples" / "photo-index.v1.json"
 FOLDER = "https://www.dropbox.com/scl/fo/abc123/DEF456?rlkey=k&st=s"
@@ -657,6 +658,24 @@ class PageAndApiTests(EventPhotosTestCase):
         page = self.client.get(self._url("registration", self.reg.pk))
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, "&#10007;")
+
+    def test_undo_is_offered_while_it_works_and_refused_in_the_pages_language(self):
+        from django.utils.text import capfirst
+        from django.utils.translation import gettext, override
+
+        self.client.force_login(self.athlete)
+        undo = self._url("undo", self.reg.pk)
+        marked = self.client.post(self._url("decide", self.reg.pk, self.photo.pk), {"state": "not_me"})["Location"]
+        self.assertContains(self.client.get(marked), undo)
+        later = timezone.now() + timedelta(seconds=settings.PHOTO_DECISION_UNDO_SECONDS + 1)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            self.assertNotContains(self.client.get(marked), undo)  # the address kept, opened again
+            late = self.client.post(
+                in_language(undo, "kk"), {"event": PhotoDecisionEvent.objects.get().pk}, follow=True
+            )
+        with override("kk"):
+            self.assertContains(late, capfirst(gettext("too late to undo")))
+        self.assertNotContains(late, "oo late to undo")
 
     def test_retrying_not_me_keeps_one_mark_and_the_original_undo_window(self):
         self.client.force_login(self.athlete)
