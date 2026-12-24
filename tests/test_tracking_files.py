@@ -123,6 +123,12 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
         source = files.take(track, Watched("ride.gpx", _gpx(CROSSING)), "ride.gpx")
         self.assertEqual((seen, source.file_state), ([False], FileState.READING))
 
+    def test_a_file_of_another_day_is_refused(self):
+        """Last week's ride for today's race: added, it timed nothing and nobody was told (audit, 2026-12-24)."""
+        self._upload("ride.gpx", _gpx([(s - 7 * 24 * 3600, lat) for s, lat in CROSSING]))
+        self._rounds()
+        self.assertEqual((self._file().file_state, self._file().file_reason), (FileState.REFUSED, "other_days"))
+
     def test_the_apps_file_of_another_ride_is_refused(self):
         header = f"# ride-track v1 event={self.comp.pk + 1} entry={self.entry.pk}\n"
         data = header + "1797236400000#43238900#76945600#5#80#70#0#\n"

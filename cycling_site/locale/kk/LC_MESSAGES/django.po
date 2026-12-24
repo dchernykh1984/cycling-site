@@ -8853,3 +8853,7 @@ msgstr "Бұл нәтижелер сайтта енді жоқ."
 #: tracking/templates/tracking/settings.html
 msgid "Its place is set: it is passed the way the arrow points. Tap the map to set it again."
 msgstr "Орны белгіленді: сызықтан көрсеткі бағытымен өтеді. Қайта белгілеу үшін картаны түртіңіз."
+
+#: tracking/files.py
+msgid "none of its points falls on the event's days"
+msgstr "бірде-бір нүктесі іс-шара күндеріне келмейді"

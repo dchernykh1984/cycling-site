@@ -42,6 +42,7 @@ class Reason:
     FORMAT = "format"
     ANOTHER_RIDE = "another_ride"
     EMPTY = "empty"
+    OTHER_DAYS = "other_days"
 
 
 #: Why a file was refused, in the organizer's words (spec story 7.2): the page says it beside "refused".
@@ -50,6 +51,7 @@ REASON_WORDS = {
     Reason.FORMAT: gettext_lazy("it could not be read"),
     Reason.ANOTHER_RIDE: gettext_lazy("it is another rider's or another event's"),
     Reason.EMPTY: gettext_lazy("it holds no positions"),
+    Reason.OTHER_DAYS: gettext_lazy("none of its points falls on the event's days"),
 }
 
 
@@ -173,6 +175,10 @@ def read(source: TrackSource) -> None:
         # a route drawn with no moments -- a GPX or TCX of where to ride -- keeps no times; nothing at all, no positions
         untimed = source.file_kind != "app" and tracks.read(path_of(source).read_bytes()) is not None
         _refuse(source, Reason.NO_TIMES if untimed else Reason.EMPTY)
+        return
+    days_from, days_to = source.track.tracking.window()
+    if not any(days_from <= _moment(p.t) <= days_to for p in found):  # kept, it would time nothing and not say so
+        _refuse(source, Reason.OTHER_DAYS)
         return
     if source.replaces:  # the organizer said yes to a file that differed
         _add(source, found, replaces=True)
