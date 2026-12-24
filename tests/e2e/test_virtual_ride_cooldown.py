@@ -325,6 +325,29 @@ def test_the_lead_in_a_time_trial_that_shows_no_others_goes_to_who_comes_home_fa
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_won_by_a_wheel_is_won_in_the_results_too(page: Page, live_server):
+    """(review) The rider's time, kept to the tenth, rounded up past that of a bot a hand's breadth behind: first at the
+    line, second in the results. Tried at twenty moments of the race's clock."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'race'; settings.bots = 1; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    places = page.evaluate(
+        """() => { phase = 'race'; cdT = -1; const b = bots[0], places = [];
+            for (let k = 0; k < 20; k++) {
+                me.finishT = b.finishT = null; me.cooling = false; phase = 'race'; world.result = null;
+                raceT = 60 + .05 * k; me.v = b.v = 12; me.s = world.FIN - 1 - .06 * (k % 8); b.s = me.s - .1;
+                for (let n = 0; n < 40 && (me.finishT == null || b.finishT == null); n++) {
+                    const was = raceT; stepRide(.05, { P: 300, cad: 90, mode: 'demo' }, raceT);
+                    if (raceT === was) raceT += .05;
+                }
+                places.push([world.result.place, raceList().findIndex(x => x.me) + 1]);
+            }
+            return places; }"""
+    )
+    assert places == [[1, 1]] * 20, places
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_time_at_the_line_is_one_time_on_the_card_and_in_the_history(page: Page, live_server):
     """(audit, 2026-12-24) Crossed at 56.96 s, the card said 0:56 and the history 0:57: one cut the seconds, the other
     had rounded them to the tenth first."""
