@@ -100,7 +100,10 @@ def _duration(step: dict, where: str) -> None:
     if len(given) != 1:
         raise StepsError(f"{where}: one of min, dist_m and open is needed")
     if given[0] == "min":
-        _number(step, "min", where, 1 / 60, MAX_SECONDS / 60)
+        try:
+            _number(step, "min", where, 1 / 60, MAX_SECONDS / 60)
+        except StepsError:  # its own words would name a second as 0.016666666666666666 of a minute
+            raise StepsError(f"{where}.min: from 1 second to {MAX_SECONDS // 60} minutes") from None
     elif given[0] == "dist_m":
         _number(step, "dist_m", where, *DISTANCE_M, whole=True)
     elif step["open"] is not True:
