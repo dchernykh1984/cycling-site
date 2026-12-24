@@ -30,7 +30,8 @@ Every page shares one frame: a sticky navbar (site title, News, Calendar, Map an
 pages exist, Ratings ([ratings](ratings.md), right after Calendar), Knowledge Base, Gallery ([gallery](gallery.md)), Virtual ride, Statistics for the owners
 ([statistics](statistics.md)), a member's profile -- in the folded menu on a phone and in the row on a
 desktop -- Search last, the skin chooser, the three language buttons, sign-in or the member's
-menu (the profile too, the admin for staff, sign-out); sign-in brings the reader back to the page it was pressed on, filters and all, except from an
+menu (the profile too, the admin for staff, sign-out); sign-in brings the reader back to the page it was pressed on, filters and all -- a button pressed after the session
+ended, to the page the button stands on --, except from an
 account page, and signing out stays on the page -- or, where a guest may not open it, goes to the
 home page in its language), a banner of moderation tasks for moderators, one of requests waiting for a member's answer, one of the events they took part in to rate and, for the owners while none is marked, one asking to mark the agents' account ([ratings](ratings.md))
 ([accounts](accounts.md)), one setup hint, the page, and a footer with the legal pages and a link to

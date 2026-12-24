@@ -206,6 +206,7 @@ MIDDLEWARE = [
     "accounts.middleware.PrivacyConsentMiddleware",
     "cycling_site.skins.SkinMiddleware",
     "cycling_site.middleware.SignedOutMiddleware",
+    "cycling_site.middleware.SignInReturnMiddleware",
     "cycling_site.middleware.ReaderTimezoneMiddleware",
     "cycling_site.middleware.NoindexAccountPagesMiddleware",
     "cycling_site.middleware.LocaleFallbackMiddleware",

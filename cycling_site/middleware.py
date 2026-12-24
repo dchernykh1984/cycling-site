@@ -1,15 +1,17 @@
 from http import HTTPStatus
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from allauth.account.adapter import get_adapter
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
 from django.http import Http404
 from django.middleware.locale import LocaleMiddleware
 from django.shortcuts import redirect, render, resolve_url
 from django.utils import timezone, translation
 from django.utils.cache import add_never_cache_headers
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import check_for_language, get_language_from_path
 
 from cycling_site.storage import NoRoomOnDiskError
@@ -167,6 +169,34 @@ class SignedOutMiddleware:
         if response.status_code in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND):
             return True
         return urlsplit(response.get("Location", "")).path == resolve_url(settings.LOGIN_URL)
+
+
+class SignInReturnMiddleware:
+    """A button pressed after the session ended: sign in, then back to the page the button stood on.
+
+    The sign-in is told the address that asked for it. A button's own address opens nothing -- the reader
+    signed in and met an empty page (405) --, so a form sent names its page instead.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.method == "POST" and self._asks_to_sign_in_for(request, response):
+            page = request.headers.get("Referer", "")
+            if url_has_allowed_host_and_scheme(page, {request.get_host()}, require_https=request.is_secure()):
+                parts = urlsplit(page)
+                return redirect_to_login(f"{parts.path}?{parts.query}" if parts.query else parts.path)
+        return response
+
+    @staticmethod
+    def _asks_to_sign_in_for(request, response) -> bool:
+        """A sign-in this very address asked for: not, say, the one a confirmed e-mail leads to."""
+        to = urlsplit(response.get("Location", ""))
+        return to.path == resolve_url(settings.LOGIN_URL) and parse_qs(to.query).get("next") == [
+            request.get_full_path()
+        ]
 
 
 class NoindexAccountPagesMiddleware:
