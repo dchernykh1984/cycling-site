@@ -27,6 +27,7 @@ from api.schemas import (
     Point,
     Url,
     localize_field,
+    refuse_nulls,
 )
 from calendar_app import files as event_files
 from calendar_app import organizers, repeat
@@ -864,6 +865,9 @@ def create_competition(request, payload: CompetitionIn):
 
 # The fields a PATCH may send that the event's columns hold no null for.
 _NOT_NULL = (
+    "title",
+    "description",
+    "preview_text",
     "date_start",
     "url_route",
     "url_announcement",
@@ -878,11 +882,9 @@ _NOT_NULL = (
 
 def _refuse_nulls(data: dict) -> None:
     """A PATCH's null where none is taken, as a 422 rather than a failed save: the lists (``_refuse_null_lists``), and
-    the columns that hold no null -- the first day, a link ("" clears it), a mark, the box against repeats."""
+    the columns that hold no null -- a text, the first day, a link ("" clears it), a mark, the box against repeats."""
     _refuse_null_lists(data)
-    nulls = [field for field in _NOT_NULL if field in data and data[field] is None]
-    if nulls:
-        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, f"{', '.join(nulls)} cannot be null")
+    refuse_nulls(data, *_NOT_NULL)
 
 
 def _keep_over_event_over(user, was_over: bool, competition: Competition) -> None:
