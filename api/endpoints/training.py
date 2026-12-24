@@ -442,14 +442,11 @@ def get_weight(request, member: int | None = None):
     return [_weight_out(e) for e in WeightEntry.objects.filter(user=owner)]
 
 
-@router.post("/weight", response={HTTPStatus.CREATED: WeightOut}, auth=member_auth, summary="Log my weight")
+@router.post("/weight", response={HTTPStatus.CREATED: WeightOut}, auth=member_auth, summary="Log a member's weight")
 def add_weight(request, payload: WeightIn, member: int | None = None):
-    if access.member_for(request.auth, member) != request.auth:
-        raise HttpError(HTTPStatus.FORBIDDEN, "Only the member logs their weight")
+    owner = access.member_for(request.auth, member)
     try:
-        entry = weight.set_on_training(
-            request.auth, payload.kg, payload.day or timezone.localdate(), WeightEntry.Where.API
-        )
+        entry = weight.set_on_training(owner, payload.kg, payload.day or timezone.localdate(), WeightEntry.Where.API)
     except weight.WeightError as exc:
         raise _refused(exc) from None
     return Status(HTTPStatus.CREATED, _weight_out(entry))
@@ -458,8 +455,9 @@ def add_weight(request, payload: WeightIn, member: int | None = None):
 @router.delete(
     "/weight/{entry_id}", response={HTTPStatus.NO_CONTENT: None}, auth=member_auth, summary="Delete an entry"
 )
-def delete_weight(request, entry_id: int):
-    weight.delete(get_object_or_404(WeightEntry, pk=entry_id, user=request.auth))
+def delete_weight(request, entry_id: int, member: int | None = None):
+    owner = access.member_for(request.auth, member)
+    weight.delete(get_object_or_404(WeightEntry, pk=entry_id, user=owner))
     return Status(HTTPStatus.NO_CONTENT, None)
 
 

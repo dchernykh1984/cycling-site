@@ -348,7 +348,8 @@ and protocols with the event's upload token. The API has no language prefix.
    (`GET /training/intervals/workouts`, `POST /training/intervals/fetch/{event}`) -- sending one there,
    `POST /training/workouts/{id}/intervals`, is the member's alone, a mentor's 403 --, reads rides from there (`POST /training/sync/week`, `.../sync/year/{y}`:
    429 within their windows), takes a ready workout (`POST /training/ready/{id}/take`), reads and accepts the FTP
-   proposed (`/training/ftp`), reads the threshold heart rate, the weight log (the member writes it), progress and
+   proposed (`/training/ftp`), reads the threshold heart rate, reads and writes the weight log
+   (`/training/weight`: a mentor's weight for a member goes into the member's log), reads progress and
    records, and closes the mentor notice (`POST /training/notice/seen`); everybody signed in reads the ready workouts,
    which the owner adds, changes and hides (`/training/ready`). The virtual ride reads its lists and FTP under
    `/virtual-ride/training/` (the ready ones open to guests), and its ride save names the workout ridden.
