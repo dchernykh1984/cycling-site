@@ -53,7 +53,7 @@ EVENTS = {
     # comment, report, moderate, the reports, the moderation history
     "public event offers":          "nnnnn   nnnnn yynnn     yynnn     yynyy   yynyy   yynyy",
     "list: moderation link":        "n       n     n         y         y       y       y",
-    "edit another's event":         "403     403   403       403       200     200     200",
+    "edit another's event":         "302     403   403       403       200     200     200",
     "another's protocol sections":  "302     403   403       403       200     200     200",
     "edit own event: organizer's":  "-       n     n         y         y       y       y",
     # its FinishProtocolGenerator config, the token in it (protocols.fpg)
@@ -65,7 +65,7 @@ EVENTS = {
     "repeat another's event":       "302     302   200:n     200:n     200:y   200:y   200:y",
     # timing by tracks' settings page (issue #447): its event's editors -- its author whatever their role, or a manager
     "own event: tracking settings": "-       200   200       200       200     200     200",
-    "another's tracking settings":  "403     403   403       403       200     200     200",
+    "another's tracking settings":  "302     403   403       403       200     200     200",
     # once its last day is gone, its riders' protocols and photos stay: an admin's alone (specs/716)
     "delete own event that is over": "-      403   403       403       302     302     302",
 }
@@ -101,7 +101,7 @@ EVENTS_API = {
 NEWS_AND_KNOWLEDGE = {
     #                                visitor guest particip. organizer admin   owner   superuser
     "news list: add":               "n       n     n         n         y       y       y",
-    "news create page":             "403     403   403       403       200     200     200",
+    "news create page":             "302     403   403       403       200     200     200",
     "hidden news item":             "404     404   404       404       200     200     200",
     "news item: comment":           "n       n     y         y         y       y       y",
     # comment, delete comments

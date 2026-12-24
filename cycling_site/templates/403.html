@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "This page is not open to you" %}{% endblock %}
+
+{% comment %}A refusal is no place to ask the reader to set anything up.{% endcomment %}
+{% block setup_hint %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-8 col-lg-6 text-center">
+        <h1 class="display-1 fw-bold text-muted">403</h1>
+        <h2 class="mb-3">{% trans "This page is not open to you" %}</h2>
+        <p class="text-muted mb-4">{% trans "It takes other rights, or it belongs to someone else." %}</p>
+        <a href="{% url 'wagtail_serve' '' %}" class="btn btn-primary">{% trans "Go to home page" %}</a>
+    </div>
+</div>
+{% endblock %}

@@ -1156,7 +1156,8 @@ level under the water before and its 40 m cells cut the shore into squares (the 
   browser has reported one (the first page, a crawler, a feed reader), or when the cookie is not a
   zone, the site's `TIME_ZONE` setting is used (issue #344).
 - A missing page answers 404 with the site's template in every language, offering a link home that
-  names a language; an address without a language is sent to one first.
+  names a language; an address without a language is sent to one first. So does a page the reader may not
+  open, with 403; signed out, they are asked to sign in and brought back to it.
 - Django request errors and Gunicorn errors (including worker timeouts after application
   initialization, with `--preload` on the host) are mailed to the admins when not in debug.
   Warnings and expected HTTP 503 availability responses are logged without email; an actual

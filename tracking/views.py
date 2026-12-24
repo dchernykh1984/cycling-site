@@ -45,6 +45,7 @@ from .models import (
 )
 
 
+@login_required
 def settings_page(request, pk: int):
     competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
     if not can_manage_or_own(request.user, competition):

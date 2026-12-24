@@ -8377,3 +8377,11 @@ msgstr "«%(name)s» санаты: «%(field)s» — 1-ден %(limit_value)d-г
 #: knowledge/forms.py
 msgid "A tag is too long: at most %(limit_value)d characters."
 msgstr "Тег тым ұзын: ең көбі %(limit_value)d таңба."
+
+#: cycling_site/templates/403.html
+msgid "This page is not open to you"
+msgstr "Бұл бет сізге қолжетімді емес"
+
+#: cycling_site/templates/403.html
+msgid "It takes other rights, or it belongs to someone else."
+msgstr "Оған басқа құқықтар қажет немесе ол басқа адамға тиесілі."
