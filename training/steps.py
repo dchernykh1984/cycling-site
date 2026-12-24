@@ -92,7 +92,7 @@ def _words(holder: dict, key: str, where: str, limit: int, needed: bool) -> None
     """Words of one language (``key``) or of each (``key_ru``...), 1 to ``limit`` characters."""
     texts = [holder[k] for k in (key, *(f"{key}_{lang}" for lang in LANGUAGES)) if k in holder]
     if (needed and not texts) or not all(isinstance(t, str) and t.strip() and len(t) <= limit for t in texts):
-        raise StepsError(f"{where}.{key}: words of 1 to {limit} characters")
+        raise StepsError(f"{where}.{key}: " + _("words of 1 to %(limit)s characters") % {"limit": limit})
 
 
 def _duration(step: dict, where: str) -> None:

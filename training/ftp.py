@@ -9,6 +9,7 @@ import datetime
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from trainer.models import VirtualRide
 from trainer.records import PEAK_SECONDS, counted, peak_field
@@ -151,7 +152,7 @@ def test_ridden(user, ride: VirtualRide | ServiceRide, rule: str) -> FtpValue | 
 def accept(value: FtpValue, by) -> FtpValue:
     """The waiting proposal accepted by the member or their mentor: the FTP the ride uses from now on."""
     if not FtpValue.objects.filter(pk=value.pk, proposed=True).exists():  # as it is now, not as it was read
-        raise ValueError("Only the waiting proposal can be accepted")
+        raise ValueError(gettext("Only the waiting proposal can be accepted"))
     with transaction.atomic():
         FtpValue.objects.filter(user=value.user, proposed=True).update(proposed=False)
         return FtpValue.objects.create(
