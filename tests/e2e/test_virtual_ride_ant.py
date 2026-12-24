@@ -886,7 +886,6 @@ def test_a_calibration_s_request_is_sent_again_until_the_meter_hears_and_answers
         ([[1, 6]], {"why": "silent"}),
         ([[1, 5], None], {"why": "silent"}),  # the meter heard it once: what the stick says after is no refusal
         ([[0x5E, 0x28]], {"why": "refused", "msg": "the ANT+ stick answered 0x5e with 0x28"}),
-        ([None], {"why": "refused", "msg": "the ANT+ stick did not answer 0x5e"}),
     ],
 )
 def test_a_meter_that_does_not_answer_is_told_from_a_stick_that_does_not_send(page: Page, live_server, tells, got):
@@ -894,6 +893,24 @@ def test_a_meter_that_does_not_answer_is_told_from_a_stick_that_does_not_send(pa
     page.evaluate(_ASKED_AGAIN_SOON)
     page.evaluate(f"fakeStick.tells = {json.dumps(tells)}")
     assert page.evaluate("Sensors.devs[0].setZero(400)") == got
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_request_waits_for_the_meter_to_speak_and_a_quiet_meter_is_not_laid_on_the_stick(page: Page, live_server):
+    """(review, 2026-12-24) The stick sends the request as the meter next speaks, seconds on where few of its messages
+    are heard: after one second it was taken for lost and sent again, and the words blamed the stick."""
+    _with_a_meter(page, live_server)
+    page.evaluate("fakeStick.tells = [null]")
+    got = page.evaluate(
+        "() => { setTimeout(() => fakeStick.put(0x40, [1, 1, 5]), 1500); return Sensors.devs[0].setZero(3500); }"
+    )
+    assert (got, len(_asked(page))) == ({"why": "silent"}, 1)  # heard, and then not answered
+    page.evaluate(_ASKED_AGAIN_SOON)
+    page.evaluate("takeTime(1000)")  # not a word from it since
+    assert page.evaluate("Sensors.devs[0].setZero(400)") == {"why": "silent"}
+    _hear(page, 11, METER, _power(180, 85))
+    refused = {"why": "refused", "msg": "the ANT+ stick did not answer 0x5e"}
+    assert page.evaluate("Sensors.devs[0].setZero(400)") == refused  # it spoke, and the stick sent nothing
 
 
 @pytest.mark.django_db(transaction=True)

@@ -195,7 +195,8 @@ kept by the meter's kind and number, the same in every browser -- and card's lin
 stick sends it the request of the Bicycle Power profile while it listens on, again each second until the meter has heard
 it and after 10 s without an answer, 30 s in all. A meter silent while it measures is not taken for a lost one; the
 stick pulled out or the meter disconnected ends the wait; a stick that would not send the request is said apart from a
-meter that did not answer, in the stick's own code. Seen with a stick made up for the tests alone: no real meter has
+meter that did not answer, in the stick's own code -- the stick sends it as the meter next speaks, so of one that says
+nothing meanwhile the stick is not blamed. Seen with a stick made up for the tests alone: no real meter has
 answered it yet (`tests/e2e/test_virtual_ride_ant.py`).
 
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, listened to, nothing

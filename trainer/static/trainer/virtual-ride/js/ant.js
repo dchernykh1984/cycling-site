@@ -16,7 +16,8 @@ const ANT_READS = 16;
 const ANT_REMEMBERED = 8; // sensors remembered for a rider, as their Bluetooth devices are
 const ANT_COUNT_SPAN = 65536; // where an ANT+ sensor's 16-bit counts of turns start again
 // A power meter's zero over ANT+ (the Bicycle Power profile, rev. 5.1, 14): its calibration page, the request, and the
-// two answers. ANT_ZERO_AGAIN_MS: how long a meter that heard the request may say nothing before it is asked again
+// two answers. ANT_ZERO_AGAIN_MS: how long a meter that heard the request may say nothing before it is asked again, and
+// how long the stick may wait for the meter to speak, to send it the request
 const ANT_ZERO_PAGE = 0x01, ANT_ZERO_ASK = 0xAA, ANT_ZERO_DONE = 0xAC, ANT_ZERO_FAILED = 0xAF, ANT_ZERO_AGAIN_MS = 10000;
 // The stick's message to one sensor, the sensor's id in it, on channel 1: in the scan channel 0 only listens. How it
 // went comes as the channel's event, not as an answer to the command: heard by the sensor, or not
@@ -166,9 +167,10 @@ class AntDev extends BLEDev {
     let said, reached = false, refused = null;
     while (said === undefined) {
       let heard = false;
-      try { heard = await Ant.tell(this, [ANT_ZERO_PAGE, ANT_ZERO_ASK, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]); refused = null; } catch (e) { if (!reached) refused = e; }
-      reached = reached || heard;
-      said = await Promise.race([answer, new Promise(resolve => { setTimeout(resolve, heard ? ANT_ZERO_AGAIN_MS : ANT_ANSWER_MS); })]);
+      const sent = Ant.tell(this, [ANT_ZERO_PAGE, ANT_ZERO_ASK, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF])
+        .then(got => { heard = got; reached = reached || got; refused = null; }, e => { if (!reached) refused = e; });
+      said = await Promise.race([answer, sent]);
+      if (said === undefined) said = await Promise.race([answer, new Promise(resolve => { setTimeout(resolve, heard ? ANT_ZERO_AGAIN_MS : ANT_ANSWER_MS); })]);
     }
     clearTimeout(timer); this.zeroEnds = null;
     if (!said) return said === null ? { why: 'gone' } : refused ? { why: 'refused', msg: errWords(refused) } : { why: 'silent' };
@@ -300,17 +302,24 @@ const Ant = {
     if (!this.ticker) this.ticker = setInterval(() => this.check(performance.now()), 1000);
   },
   // A command, done once the stick answers it: its response (0x40) with code 0, or the message `answer`
-  command(id, bytes, answer = 0x40) {
+  command(id, bytes, answer = 0x40, ms = ANT_ANSWER_MS) {
     return new Promise((resolve, reject) => {
-      const wait = { id, answer }, timer = setTimeout(() => wait.done(new Error('the ANT+ stick did not answer 0x' + id.toString(16))), ANT_ANSWER_MS);
+      const late = Object.assign(new Error('the ANT+ stick did not answer 0x' + id.toString(16)), { late: true });
+      const wait = { id, answer }, timer = setTimeout(() => wait.done(late), ms);
       wait.done = (err, how) => { clearTimeout(timer); this.waits = this.waits.filter(w => w !== wait); if (err) reject(err); else resolve(how); };
       this.waits.push(wait);
       this.usb.transferOut(this.epOut, antMessage(id, bytes)).catch(e => wait.done(e));
     });
   },
   // Eight bytes sent to one sensor, acknowledged, the stick listening on: true once the sensor has heard them, false when
-  // it has not. The stick sends them as the sensor next speaks
-  tell(d, bytes) { return this.command(ANT_TELL, [ANT_TELL_CHANNEL, ...d.channelId, ...bytes]); },
+  // it has not. The stick sends them as the sensor next speaks, which may be seconds on: one that said nothing
+  // meanwhile has not heard them, no fault of the stick's
+  async tell(d, bytes) {
+    const from = performance.now();
+    try {
+      return await this.command(ANT_TELL, [ANT_TELL_CHANNEL, ...d.channelId, ...bytes], 0x40, ANT_ZERO_AGAIN_MS);
+    } catch (e) { if (e.late && d.heardAt < from) return false; throw e; }
+  },
   async read(dev) {
     while (this.usb === dev) {
       let r;
