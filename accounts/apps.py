@@ -42,10 +42,10 @@ def _setup_group_permissions(sender, **kwargs):
         user_perms = {p.codename: p for p in Permission.objects.filter(content_type=user_ct)}
 
         admins, _ = Group.objects.get_or_create(name=ROLE_GROUP_MAP[user_model.Role.ADMIN])
-        admins.permissions.add(
-            access_admin,
-            *[user_perms[c] for c in ("view_user", "change_user", "add_user") if c in user_perms],
-        )
+        admins.permissions.add(access_admin)
+        # Wagtail's own "Users" section asks these marks alone, never accounts.roles: with them an admin made anybody a
+        # superuser there. The admins keep the site's own list (accounts.wagtail_hooks), which asks the role.
+        admins.permissions.remove(*user_perms.values())
 
         owners, _ = Group.objects.get_or_create(name=ROLE_GROUP_MAP[user_model.Role.OWNER])
         owners.permissions.add(

@@ -32,7 +32,6 @@ from knowledge.models import DraftSubmission, KnowledgeArticle, KnowledgeIndexPa
 from locations.models import Location, LocationsMapPage
 from news.models import NewsArticle, NewsIndexPage, NewsPage
 from protocols.models import Protocol
-from registrations.wagtail_hooks import TeamViewSet
 from stats.counting import is_team
 from tracking.models import EventTracking
 from trainer.models import GroupRide, LiveRider
@@ -140,6 +139,9 @@ PLACES_HOME_ACCOUNTS = {
     "virtual rides page":           "302     302   200       200       200     200     200",
     "user admin: privileges":       "n       n     n         n         n       y       y",
     "teams in the admin":           "n       n     n         n         y       y       y",
+    # the site's own list of members holds the roles' rules; Wagtail's own Users section knows none of them
+    "admin: the site's members":    "302     302   302       302       200     200     200",
+    "admin: Wagtail's users":       "302     302   302       302       302     200     200",
     "API assistant on news":        "401     403   403       403       201     201     201",
     # keeping a fold of the cabinet, asked by token as every row here; a guest's session: test_cabinet_sections.py
     "API cabinet: fold a section":  "401     200   200       200       200     200     200",
@@ -609,7 +611,15 @@ def user_admin_privileges(site, v):
 
 
 def teams_in_the_admin(site, v):
-    return _yn(TeamViewSet.user_has_any_permission(None, v.user, ["view"]))
+    return _yn(v.browser.get("/admin/snippets/registrations/team/").status_code == 200)
+
+
+def admin_sites_members(site, v):
+    return str(v.browser.get(reverse("wagtailsnippets_accounts_user:list")).status_code)
+
+
+def admin_wagtails_users(site, v):
+    return str(v.browser.get(reverse("wagtailusers_users:index")).status_code)
 
 
 def api_assistant_on_news(site, v):
@@ -896,6 +906,8 @@ class RoleMatrixTests(TestCase):
                 "virtual rides page": virtual_rides_page,
                 "user admin: privileges": user_admin_privileges,
                 "teams in the admin": teams_in_the_admin,
+                "admin: the site's members": admin_sites_members,
+                "admin: Wagtail's users": admin_wagtails_users,
                 "API assistant on news": api_assistant_on_news,
                 "API cabinet: fold a section": api_fold_a_section,
             },

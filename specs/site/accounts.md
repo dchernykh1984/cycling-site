@@ -396,7 +396,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 ## Functional Requirements
 
 - **FR-ACC-001**: Roles, weakest first: guest, participant, organizer, admin, owner. A new account
-  is a guest. An owner is always staff and superuser. A role can do everything the roles below it
+  is a guest. An owner is always staff and superuser, and neither once given a lower role. A role can do everything
+  the roles below it
   can: a right is granted to a role and every role above it ("admin and above"), never to one role
   alone, so whatever admins see, owners see too.
   - Every role check asks `accounts/roles.py`: `at_least`, where a superuser holds every role, or
@@ -414,8 +415,9 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   verified e-mail. No other role is granted automatically.
 - **FR-ACC-003**: Only organizer and above assign roles, and only up to their own rank; the
   participant role is assigned by hand only by admin and above; a superuser may assign any role.
-  A member manages only users of rank not above their own. Django admin and the Wagtail user views
-  enforce the same rules (no escalation to owner or superuser by an admin; no copy view).
+  A member manages only users of rank not above their own. Django admin and the site's own list of members in
+  Wagtail's admin enforce the same rules (no escalation to owner or superuser by an admin; no copy view); Wagtail's
+  own Users section, which asks no role, is open to an owner alone.
 - **FR-ACC-004**: Role groups follow the role: participant and above have a managed group of that
   role, guests none; a role change swaps the group.
 - **FR-ACC-005**: Writes are open to participant and above (`ParticipantRequiredMixin`); a guest is

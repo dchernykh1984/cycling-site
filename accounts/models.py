@@ -175,6 +175,9 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         if self.role == self.Role.OWNER:
             self.is_staff = True
             self.is_superuser = True
+        elif self.is_staff or self.is_superuser:
+            if User.objects.filter(pk=self.pk, role=self.Role.OWNER).exists():
+                self.is_staff = self.is_superuser = False  # an owner no more: the marks go with the role
         super().save(*args, **kwargs)
 
 

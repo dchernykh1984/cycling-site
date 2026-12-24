@@ -239,7 +239,8 @@ Notes:
 - New users register as **Guest** and are promoted to **Participant**
   automatically once they confirm their email.
 - Saving a user with `role = owner` forces `is_staff = True` and
-  `is_superuser = True`. `is_superuser` bypasses most checks, but editing the
+  `is_superuser = True`; an owner saved with a lower role loses both.
+  `is_superuser` bypasses most checks, but editing the
   home page / `SiteContent` specifically requires `role = owner`.
 - Role-gated API actions use `Authorization: Bearer <api_token>`; regenerating a
   personal API token requires `participant+`.
@@ -320,7 +321,8 @@ Notes:
   articles. Via the API: full CRUD for news articles; knowledge articles are
   read-only (authored and moderated on-site).
 - In Wagtail/Django admin: manage users up to the `admin` role (cannot assign or
-  demote `owner`) and manage the Teams snippet.
+  demote `owner`) in the site's own list, Snippets > Users -- Wagtail's own Users
+  section is the owner's -- and manage the Teams snippet.
 
 ### Owner (`owner`)
 
