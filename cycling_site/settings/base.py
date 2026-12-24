@@ -611,8 +611,9 @@ ORGANIZATION_NAME = env("ORGANIZATION_NAME", default="")
 ORGANIZATION_SHORT_NAME = env("ORGANIZATION_SHORT_NAME", default="")
 # The riders' tracker app (issue #447, research R2): its Android package and the SHA-256 fingerprints of its signing
 # certificates, comma separated ("AB:CD:..."). /.well-known/assetlinks.json names them so the site's links to the
-# tracker open that app and no other; empty, the file is not served and the links open in the browser.
-TRACKER_APP_PACKAGE = env("TRACKER_APP_PACKAGE", default="")
+# tracker open that app and no other. The package is that of the releases below, and alone it makes the pages' button
+# open the app; without the fingerprints the file is not served, without the package the links open in the browser.
+TRACKER_APP_PACKAGE = env("TRACKER_APP_PACKAGE", default="com.dchernykh.racegpstracker")
 TRACKER_APP_CERT_SHA256 = env.list("TRACKER_APP_CERT_SHA256", default=[])
 # Where a rider downloads the tracker app: its releases. Empty, the site's pages give no download link.
 TRACKER_APP_DOWNLOAD_URL = env(
