@@ -130,7 +130,9 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
   venue. On an event held in virtual rides, its days and the line under its link are fixed: the
   answer leaves them, with a note.
 - **When the model fails** -- no money on the account, the key refused, no answer -- nothing is kept
-  and the chat says what to do. The user's text stays, to be sent again.
+  and the chat says what to do. The message sent goes back into the box, before what was typed since, to
+  be sent again, a file attached with it; so it does without a network or a sign-in. A sign-in in another
+  tab is enough: the chat goes on, and the form is saved after it.
 - **What is not theirs**: an organizer reaches the conversations they started and those of their own
   events. Another's conversation or event is a 404 in the API, and a refused form never brings back
   a conversation that is not theirs.

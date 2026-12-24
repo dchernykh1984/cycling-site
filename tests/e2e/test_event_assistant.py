@@ -354,7 +354,7 @@ def test_what_is_typed_while_the_assistant_writes_stays_for_the_next_message(
     page.fill("#assistant-text", "A ride")
     page.click("#assistant-send")
     expect(page.locator("#assistant-send")).to_be_disabled()
-    page.fill("#assistant-text", "On Saturday at nine")
+    page.locator("#assistant-text").press_sequentially("On Saturday at nine")  # the message sent has left the box
     expect(page.locator("#assistant-log")).to_contain_text("When is it?")
     expect(page.locator("#assistant-send")).to_be_enabled()
     expect(page.locator("#assistant-text")).to_have_value("On Saturday at nine")
@@ -366,7 +366,10 @@ def test_a_file_whose_turn_failed_goes_with_the_message_sent_again(
 ):
     track = tmp_path / "ride.gpx"
     track.write_text(GPX)
-    asked = _model(monkeypatch, llm.UnavailableError(llm.UnavailableError.BUSY), {"reply": "Got the track.", "set": {}})
+    busy = llm.UnavailableError(llm.UnavailableError.BUSY)
+    asked = _model(
+        monkeypatch, busy, {"reply": "Got the track.", "set": {}}, busy, {"reply": "Got it again.", "set": {}}
+    )
     inject_session(page, live_server, admin_user)
     page.goto(f"{live_server.url}/en/calendar/submit/")
     page.click("#assistant-toggle")
@@ -378,6 +381,12 @@ def test_a_file_whose_turn_failed_goes_with_the_message_sent_again(
     expect(log).to_contain_text("Got the track.")
     expect(page.locator("#assistant-text")).to_have_value("")
     assert "The track starts at 43.250000, 76.950000." in str(asked[-1])
+    # attached once more instead of sent again: the line put back for it does not stay behind
+    page.set_input_files("#assistant-file", str(track))
+    expect(log.locator(".assistant-error")).to_have_count(2)
+    page.set_input_files("#assistant-file", str(track))
+    expect(log).to_contain_text("Got it again.")
+    expect(page.locator("#assistant-text")).to_have_value("")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -398,11 +407,15 @@ def test_without_a_network_or_a_sign_in_the_chat_says_so_in_the_page_s_words(
     page.context.clear_cookies(name="sessionid")
     page.click("#assistant-send")
     with translation.override("ru"):
-        ended = gettext(
-            "Your sign-in on this page has ended. Copy your text, open the page again and send it from there."
-        )
-    expect(said.last).to_have_text(ended)
+        out = gettext("You are signed out: sign in again in another tab, then send the message once more.")
+    expect(said.last).to_have_text(out)
     expect(page.locator("#assistant-text")).to_have_value("A ride")
+    # signed in again in another tab, the message goes, and so does the form's own save
+    inject_session(page, live_server, admin_user)
+    page.context.add_cookies([{"name": "csrftoken", "value": "n" * 32, "url": live_server.url}])
+    page.click("#assistant-send")
+    expect(page.locator("#assistant-log")).to_contain_text("When is it?")
+    assert page.locator("#id_title_ru").evaluate("i => i.form.csrfmiddlewaretoken.value") == "n" * 32
 
 
 @pytest.mark.django_db(transaction=True)
