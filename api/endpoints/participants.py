@@ -8,8 +8,8 @@ from ninja import Router, Schema
 from ninja.errors import HttpError
 
 from calendar_app.models import Competition
-from protocols.streams import group_name
-from registrations.models import counted
+from protocols.streams import group_name, one_line
+from registrations.models import LONGEST_FIELD, RELAY_SEPARATOR, counted
 
 router = Router(tags=["participants"])
 
@@ -101,34 +101,37 @@ def get_participants(request, competition_token: str, include_unpaid: bool = Fal
         Q(is_deleted=False) | Q(pk__in=referenced_category_ids)
     ).order_by("bib_from", "name", "id")
 
-    def _joined(stored: str) -> str:
-        # a relay's members are stored escaped: the "#" of an apostrophe's "&#x27;" parted a start list's line in two
-        return stored.replace("&#x27;", "'")
+    def _field(stored: str) -> str:
+        # A start list's line is parted by "#" and has a longest length: no value brings a "#" of its own, nor more than
+        # the site takes today (the maintainer, 2026-12-24). A relay's members, each his own part, are stored escaped,
+        # an apostrophe as "&#x27;".
+        parts = stored.replace("&#x27;", "'").split(RELAY_SEPARATOR)
+        return RELAY_SEPARATOR.join(one_line(part)[:LONGEST_FIELD] for part in parts)
 
     def _participant(r) -> dict[str, Any]:
         return {
             "id": r.pk,
-            "first_name": r.first_name,
-            "last_name": r.last_name,
-            "participant_names": _joined(r.participant_names) or f"{r.last_name} {r.first_name}".strip(),
-            "participant_birth_years": _joined(r.participant_birth_years) or str(r.birth_date.year),
-            "participant_cities": _joined(r.participant_cities) or r.city,
+            "first_name": _field(r.first_name),
+            "last_name": _field(r.last_name),
+            "participant_names": _field(r.participant_names) or f"{_field(r.last_name)} {_field(r.first_name)}".strip(),
+            "participant_birth_years": _field(r.participant_birth_years) or str(r.birth_date.year),
+            "participant_cities": _field(r.participant_cities) or _field(r.city),
             "birth_date": r.birth_date,
             "birth_year": r.birth_date.year,
             "gender": r.gender,
             "category_id": r.category_id,
             # as the site's own streams spell it: a doubled space, one at the end or a "#" made one group two
             "category_name": group_name(r.category) if r.category else "",
-            "team": r.team.name if r.team else "",
-            "city": r.city,
-            "additional_info": r.additional_info,
+            "team": _field(r.team.name) if r.team else "",
+            "city": _field(r.city),
+            "additional_info": _field(r.additional_info),
             "is_approved": r.is_approved,
             "is_paid": r.is_paid,
         }
 
     return {
         "competition_id": competition.pk,
-        "competition_title": competition.title,
+        "competition_title": one_line(competition.title),
         "birth_date_mode": competition.birth_date_mode,
         "registration_mode": competition.registration_mode,
         "require_approval": competition.require_approval,
