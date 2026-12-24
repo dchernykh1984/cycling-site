@@ -95,6 +95,38 @@ def test_the_rivals_level_the_cadence_s_speed_and_the_app_s_graphics_read_whole(
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_route_s_card_and_a_section_s_name_keep_their_lines_together(page: Page, live_server, lang):
+    # (audit, 2026-12-24) beside a taller card three lines stood 100 px apart, a figure ended one line and its unit
+    # began the next, and a section's name of two lines was centred
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server, lang)
+    cards = page.evaluate(
+        """() => [...document.querySelectorAll('.route')].filter(r => r.offsetHeight).map(r => {
+          const words = c => { const all = document.createRange(); all.selectNodeContents(c);
+            return all.getBoundingClientRect(); };
+          const lines = [...r.children].map(words).filter(b => b.height);
+          lines.sort((a, b) => a.top - b.top);
+          let end = lines[0].bottom, apart = 0;
+          for (const b of lines) { apart = Math.max(apart, b.top - end); end = Math.max(end, b.bottom); }
+          return apart;
+        })"""
+    )
+    assert len(cards) > 2 and max(cards) <= 12, cards
+    figures = page.evaluate("t('route.meta', { d: '25,5', g: '737' })")
+    assert "25,5\u00a0" in figures and "737\u00a0" in figures, figures
+    page.set_viewport_size({"width": 360, "height": 800})
+    lefts = page.evaluate(
+        """() => [...document.querySelectorAll('.fold')].filter(f => f.offsetWidth).map(f => {
+          const words = document.createRange(); words.selectNodeContents(f.lastElementChild || f);
+          const at = [...words.getClientRects()].map(b => b.left);
+          return Math.max(...at) - Math.min(...at);
+        })"""
+    )
+    assert lefts and max(lefts) <= 1, lefts
+
+
+@pytest.mark.django_db(transaction=True)
 def test_where_the_page_draws_a_dropdown_s_arrow_its_words_stop_short_of_it(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER)
