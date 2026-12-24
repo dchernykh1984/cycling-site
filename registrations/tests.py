@@ -499,6 +499,25 @@ class RefusedEntryPageTests(TestCase):
         expected = translation.gettext("Registration is closed: all places are taken (%(n)s).") % {"n": 1}
         self.assertContains(response, expected, status_code=403)
 
+    def test_an_event_whose_every_category_is_full_is_closed(self):
+        # its form was offered still, with an empty category menu and not a word (audit, 2026-12-24)
+        for mode in Competition.RegistrationMode.values:
+            with self.subTest(mode=mode):
+                comp = make_open_competition(registration_mode=mode)
+                men, women = make_category(comp, max_participants=1), make_category(comp, "Women", max_participants=2)
+                register = reverse("registrations:register", args=[comp.pk])
+                day = f"date_from={comp.date_start}&date_to={comp.date_start}"
+                pages = (reverse("competition_detail", args=[comp.pk]), f"{reverse('calendar_list')}?{day}")
+                make_registration(comp, category=men)
+                make_registration(comp, category=women)
+                for page in pages:
+                    self.assertContains(self.client.get(page), register)
+                make_registration(comp, category=women, first_name="Second")
+                for page in pages:
+                    self.assertNotContains(self.client.get(page), register)
+                expected = translation.gettext("Registration is closed: all places are taken (%(n)s).") % {"n": 3}
+                self.assertContains(self.client.get(register), expected)
+
     def test_a_refused_entry_keeps_the_category_filter(self):
         comp = make_open_competition()
         cat = make_category(comp, name="Masters")

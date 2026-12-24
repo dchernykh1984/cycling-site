@@ -785,6 +785,7 @@ class CompetitionListView(RemembersCalendarViewMixin, ListingIndexMixin, Default
             .select_related("location")
             .prefetch_related("event_types")
             .prefetch_related("disciplines__category")
+            .prefetch_related("registration_categories")
         )
 
         if form.is_valid():
@@ -818,8 +819,8 @@ class CompetitionListView(RemembersCalendarViewMixin, ListingIndexMixin, Default
         # instead of re-running the paginated query as an IN subquery.
         context["favorited_ids"] = _favorited_ids(self.request, list(page))
         # Registration run on this site has no URL field for the row to show, so the row asks the
-        # event. A row that takes no entries here answers without a query; with a participant limit
-        # the check counts registrations.
+        # event. A row that takes no entries here answers without a query; with a participant limit,
+        # its own or one on its every category, the check counts registrations.
         context["registration_open_ids"] = {comp.pk for comp in page if comp.is_registration_open()}
         context["date_from"] = date_from
         context["date_to"] = date_to

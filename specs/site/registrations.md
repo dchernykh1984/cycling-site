@@ -126,8 +126,8 @@ list groups riders by category with start numbers; the timing apps fetch the sam
   soft-deleted.
 - Registration is open only for an approved event with registration enabled, before its deadline
   (date and time at the event's place), or without a deadline until the end of the event's last day
-  there, and below the overall and per-category limits; a full field still lets its riders edit
-  their entries.
+  there, and below the overall and per-category limits -- an event whose every category is full is full;
+  a full field still lets its riders edit their entries.
 - A manager keeps the entry buttons after the deadline.
 - The event page shows the deadline in the event's zone with its UTC offset, and again in the
   reader's zone when the two offsets differ at that moment (issue #344).

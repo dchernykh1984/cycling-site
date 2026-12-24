@@ -97,8 +97,9 @@ def category_refusal(competition, person, offered=None, own=True) -> str:
 
 def closed_reason(competition) -> str:
     """Why the event takes no entries, in words: every place taken, or simply closed."""
-    if competition.is_registration_open(ignore_limit=True) and competition.is_limit_reached():
-        return gettext("Registration is closed: all places are taken (%(n)s).") % {"n": competition.max_participants}
+    places = competition.full_at() if competition.is_registration_open(ignore_limit=True) else None
+    if places is not None:
+        return gettext("Registration is closed: all places are taken (%(n)s).") % {"n": places}
     return gettext("Registration is closed.")
 
 
