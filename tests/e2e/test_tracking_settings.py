@@ -179,6 +179,30 @@ def test_a_refused_gate_is_told_in_the_pages_words(page: Page, live_server, orga
     page.locator("#gate-form button[type='submit']").press("Enter")
     expect(error).to_have_text("Whole numbers only in the gate's fields.")
     assert not Gate.objects.exists()
+    page.locator("#gate-form button[type='reset']").press("Enter")
+    expect(error).to_have_text("")  # it was the cleared gate's (audit, 2026-12-24)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_gate_without_a_timing_point_is_named_with_no_dash_after_it(
+    page: Page, live_server, organizer, approved_competition
+):
+    """(audit, 2026-12-24) "Start --" and nothing after it; the refusal of one gate stood by another being changed."""
+    tracking = EventTracking.objects.create(competition=approved_competition, enabled=True)
+    for name, point in (("Start", None), ("", 3), ("Finish", 4)):
+        Gate.objects.create(
+            tracking=tracking, kind=GateKind.CIRCLE, lat=43.2, lon=76.9, radius_m=30, point=point, name_en=name
+        )
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
+    word = page.locator("#gates-list").get_attribute("data-point")
+    rows = page.locator("#gates-list .tracking-gate")
+    expect(rows.locator("span")).to_have_text(["Start", f"{word} 3", f"Finish \u2014 {word} 4"])
+    page.fill("#gate-pause", "60.5")
+    page.locator("#gate-form button[type='submit']").press("Enter")
+    expect(page.locator("#gate-error")).not_to_have_text("")
+    rows.first.locator("button").first.press("Enter")
+    expect(page.locator("#gate-error")).to_have_text("")
 
 
 @pytest.mark.django_db(transaction=True)
