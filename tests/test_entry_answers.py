@@ -8,7 +8,7 @@ from django.utils import translation
 
 from accounts.models import User, VirtualMember
 from registrations.models import CompetitionRegistration
-from registrations.tests import make_open_competition, make_user
+from registrations.tests import make_open_competition, make_registration, make_user
 
 SENT, CHANGED, CANCELLED = "Registration submitted", "Saved.", "Registration cancelled."
 
@@ -50,3 +50,32 @@ class EntryAnswerTests(TestCase):
         person = {"first_name": "Dana", "last_name": "Kim", "gender": "F", "birth_year": 2012}
         sent = {"person": [f"v{kid.pk}"]} | {f"pv{kid.pk}-{name}": value for name, value in person.items()}
         self.assertEqual(self._said(self.rider, self.form, sent), [SENT])
+
+
+class WhatAnEntryWaitsForTests(TestCase):
+    """The list an entry leads to shows no number for one that waits: its own row says why, to its rider alone."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.organizer = make_user("waits_org", role=User.Role.ORGANIZER)
+        cls.rider, cls.other = make_user("waits_rider"), make_user("waits_other")
+        cls.event = make_open_competition(submitted_by=cls.organizer, require_approval=True, require_payment=True)
+        make_registration(cls.event, user=cls.rider, is_approved=False, is_paid=False)
+        with translation.override("en"):
+            cls.list = reverse("registrations:participant_list", args=[cls.event.pk])
+
+    def _list(self, reader):
+        self.client.force_login(reader)
+        return self.client.get(self.list)
+
+    def test_its_own_row_says_what_an_entry_waits_for(self):
+        self.assertContains(self._list(self.rider), "Pending</span>")
+        self.assertContains(self._list(self.rider), "Not paid</span>")
+        CompetitionRegistration.objects.update(is_approved=True, is_paid=True)
+        for word in ("Pending</span>", "Not paid</span>"):
+            self.assertNotContains(self._list(self.rider), word)
+
+    def test_nobody_else_reads_it(self):
+        for reader in (self.other, self.organizer):
+            for word in ("Pending</span>", "Not paid</span>"):
+                self.assertNotContains(self._list(reader), word)
