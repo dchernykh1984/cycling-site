@@ -19,11 +19,12 @@ function toast(t, dur, keep) {
 // went (review, 2026-12-08). A street's name that may yet come under the map is counted in, two lines of it: one
 // coming lifted the card 13-27 px under the line. Read once a line, not every frame, and not while the card is hidden
 // (the menu's): it then read 0 px; again as the phone is turned, the card another
-function sayOverCard() {
-  const card = $('#hudTR'), st = $('#hudStreet'); if (!card.offsetHeight) return;
-  const cs = getComputedStyle(st), two = 2 * parseFloat(cs.lineHeight) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+function sayOverCard() { if ($('#hudTR').offsetHeight) $('#hud').style.setProperty('--tr-h', cardRoom() + 'px'); }
+// the map card's height, a street's name that may yet come under the map counted in
+function cardRoom() {
+  const st = $('#hudStreet'), cs = getComputedStyle(st), two = 2 * parseFloat(cs.lineHeight) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const named = world && world.T && world.T.streets && world.T.streets.length;
-  $('#hud').style.setProperty('--tr-h', card.offsetHeight + (named ? Math.max(0, two - st.offsetHeight) : 0) + 'px');
+  return $('#hudTR').offsetHeight + (named ? Math.max(0, two - st.offsetHeight) : 0);
 }
 addEventListener('resize', () => { if ($('#toast').classList.contains('show')) sayOverCard(); });
 // the countdown over the scene: the seconds left, then "go", gone GO_SHOWN_S after the start (js/ride.js)

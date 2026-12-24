@@ -1093,3 +1093,22 @@ def test_on_a_low_screen_a_line_said_keeps_its_room_clear_of_the_table_a_window_
     assert apart(where["board"]) and apart(where["top"]) and apart(where["seg"]), where
     assert 0 <= line[0] and line[2] <= size[0], where
     assert line[2] - line[0] >= wide, where  # room to be read: 0-96 px with the table, 278 px with none (review)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("route", ["center", "candy-kingdom"])
+def test_the_window_stands_over_the_map_card_whatever_the_card_shows(page: Page, live_server, route: str):
+    """(audit, 2026-12-24) On a phone held upright the lap's window lay over the map card's grade: it stood a fixed
+    height up, and a kids' route's stars and the wind made the card taller."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("route => { pickRoute(route); if (!$('#windOn').checked) $('#windOn').click(); }", route)
+    page.locator("#segLaps").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
+    page.evaluate("() => { phase = 'race'; me.v = 10; drawFrame(200); }")
+    expect(page.locator("#hudWind")).to_be_visible()
+    # the window's place follows the card's height a frame later (a ResizeObserver)
+    page.wait_for_function(
+        "() => $('#segBox').getBoundingClientRect().bottom <= $('#hudTR').getBoundingClientRect().top", timeout=5000
+    )

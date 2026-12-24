@@ -373,8 +373,8 @@ function segHUD() {
   // how tall they stand, kept as their size changes rather than read every frame: a line said meanwhile on a phone held
   // upright, or over a row of several, goes above them
   if (!segHUD.sized && window.ResizeObserver) {
-    segHUD.sized = new ResizeObserver(() => $('#hud').style.setProperty('--seg-h', box.offsetHeight + 'px'));
-    segHUD.sized.observe(box);
+    segHUD.sized = new ResizeObserver(() => { hud.style.setProperty('--seg-h', box.offsetHeight + 'px'); hud.style.setProperty('--card-h', cardRoom() + 'px'); });
+    segHUD.sized.observe(box); segHUD.sized.observe($('#hudTR'));
   }
 }
 
