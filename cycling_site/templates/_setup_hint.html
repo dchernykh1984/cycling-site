@@ -3,7 +3,8 @@
 No close cross: the sign-in and confirm-email hints cannot be closed at all, and turning a member's reminder off takes a
 link and a confirmation, so it is not swept away by reflex. data-nosnippet keeps the sign-in line,
 which a crawler sees on every page, out of search results.{% endcomment %}
-{% if setup_hint %}
+{% if setup_hint.key == "refused_entry" %}{% include "registrations/_refused_entry.html" with entry=setup_hint.entry event=setup_hint.event %}
+{% elif setup_hint %}
 <div class="alert alert-info border shadow-sm py-2 d-flex flex-wrap align-items-center gap-2" id="setup-hint" data-hint="{{ setup_hint.key }}"
      role="region" aria-label="{% trans 'Set the site up for yourself' %}"{% if setup_hint.key == "sign_in" %} data-nosnippet{% endif %}>
     <span class="flex-grow-1">

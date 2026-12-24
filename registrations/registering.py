@@ -12,6 +12,7 @@ from typing import cast
 
 from django import forms
 from django.db import transaction
+from django.db.models import Q
 from django.utils.translation import gettext
 
 from accounts import managing, virtual_members
@@ -101,6 +102,16 @@ def closed_reason(competition) -> str:
         if places is not None:
             return gettext("Registration is closed: all places are taken (%(n)s).") % {"n": places}
     return gettext("Registration is closed.")
+
+
+def unread_rejections(user):
+    """The refused entries of ``user``, and of the people without an account they added, they have not read of yet."""
+    return CompetitionRegistration.objects.filter(
+        Q(user=user) | Q(virtual_member__owner=user),
+        is_rejected=True,
+        rejection_unread=True,
+        competition__is_deleted=False,
+    )
 
 
 def open_categories(competition) -> list[RegistrationCategory]:

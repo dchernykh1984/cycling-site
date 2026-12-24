@@ -7,6 +7,7 @@ so, once, in a single line under the menu:
 * not signed in -- sign in, on every page, and it cannot be closed;
 * email not confirmed -- until it is, entering races, adding events and commenting are closed, so
   this one cannot be closed either;
+* an entry an organizer refused -- no reminder but news, told until "Got it" (the maintainer, 2026-12-24);
 * no calendar preferences -- only on the calendar, list and map, where they change what is shown;
 * no name, gender or date of birth -- what a race entry needs;
 * only one way to sign in -- losing it locks the member out;
@@ -27,9 +28,11 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.urls import reverse
+from django.utils.html import format_html
 
 from accounts.cabinet import Section
 
+REFUSED_ENTRY = "refused_entry"
 PREFERENCES = "preferences"
 REGISTRATION_DATA = "registration_data"
 SIGNIN_METHODS = "signin_methods"
@@ -102,6 +105,23 @@ def _has_a_second_way_in(user) -> bool:
     return signin_method_count(user) > 1
 
 
+def _refused_entry(user) -> dict | None:
+    from calendar_app.visibility import can_see
+    from registrations.registering import unread_rejections
+
+    entry = unread_rejections(user).select_related("competition").order_by("-pk").first()
+    if entry is None:
+        return None
+    event = entry.competition
+    # an event since hidden, or one by invitation that a refused entry no longer opens, is named without a link
+    if can_see(user, event):
+        page = reverse("competition_detail", args=[event.pk])
+        name = format_html('<a href="{}" class="alert-link">{}</a>', page, event.title)
+    else:
+        name = event.title
+    return {"key": REFUSED_ENTRY, "entry": entry, "event": name}
+
+
 def current_hint(request) -> dict | None:
     """The hint to show on this page, or None."""
     if _quiet_here(request):
@@ -118,6 +138,8 @@ def current_hint(request) -> dict | None:
 
     if needs_email_confirmation(user):
         return {"key": "confirm_email", "url": reverse("account_profile")}
+    if refused := _refused_entry(user):
+        return refused
     dismissed = set(user.dismissed_hints or [])
     checks = (
         (
