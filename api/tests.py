@@ -2037,6 +2037,12 @@ class StartListApiTest(TestCase, ApiTestMixin):
         upload = StartListUpload.objects.get(competition=self.comp, device_id="dev-a")
         self.assertEqual(upload.items, ["1#Ivanov##1#", "2#Petrov##1#"])
 
+    def test_a_line_too_long_is_named_by_its_number(self):
+        """The whole list is refused for it, so the organizer has to find it."""
+        resp = self._post(items=["1#Ivanov##1#", "2#" + "x" * 2000])
+        self.assertEqual((resp.status_code, StartListUpload.objects.count()), (400, 0))
+        self.assertIn("Item 2 is too long", resp.json()["detail"])
+
     def test_same_device_overwrites(self):
         self._post()
         self._post(items=["3#Sidorov##1#"])

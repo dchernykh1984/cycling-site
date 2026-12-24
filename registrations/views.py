@@ -24,7 +24,7 @@ from calendar_app.visibility import can_see, manages, public_events_q, refusal
 from cycling_site import jsonld
 
 from . import registering
-from .forms import EditRegistrationForm, RegistrationForm, RejectRegistrationForm
+from .forms import EditRegistrationForm, RegistrationForm, RejectRegistrationForm, refuse_long
 from .models import (
     RELAY_SEPARATOR,
     UNKNOWN_BIRTH_DATE,
@@ -243,6 +243,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
                 form.add_error(
                     None, gettext("Maximum %(count)s members allowed.") % {"count": competition.relay_max_members}
                 )
+            refuse_long(form, None, [*relay_names_raw, *relay_cities_raw])
 
         relay_members_post = [
             {"name": n, "birth_year": y, "city": c}
@@ -587,6 +588,7 @@ class ManualAddRegistrationView(LoginRequiredMixin, View):
                 form.add_error(
                     None, gettext("Maximum %(count)s members allowed.") % {"count": competition.relay_max_members}
                 )
+            refuse_long(form, None, [*relay_names_raw, *relay_cities_raw])
 
         if form.is_valid() and not form.errors:
             cleaned = form.cleaned_data

@@ -97,8 +97,9 @@ def upload_start_list(request, payload: StartListIn):
     items = payload.items or []
     if len(items) > _MAX_ITEMS:
         raise HttpError(HTTPStatus.BAD_REQUEST, f"Too many items (max {_MAX_ITEMS})")
-    if any(len(item) > _MAX_ITEM_LEN for item in items):
-        raise HttpError(HTTPStatus.BAD_REQUEST, f"An item is too long (max {_MAX_ITEM_LEN} characters)")
+    long = next((number for number, item in enumerate(items, 1) if len(item) > _MAX_ITEM_LEN), None)
+    if long is not None:
+        raise HttpError(HTTPStatus.BAD_REQUEST, f"Item {long} is too long (max {_MAX_ITEM_LEN} characters)")
 
     revision = payload.client_revision
     # Atomic compare-and-set: lock the device's row, then reject a stale (older) snapshot and a

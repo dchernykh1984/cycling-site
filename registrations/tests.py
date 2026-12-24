@@ -1360,6 +1360,24 @@ class RelayRegistrationViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(CompetitionRegistration.objects.filter(competition=self.comp).exists())
 
+    def test_a_members_name_or_city_as_long_as_no_single_persons_may_be_is_refused(self):
+        """One such line had the event's whole start list refused; what was typed stays in the form."""
+        organizer = make_user("relaylong", role=User.Role.ORGANIZER)
+        Competition.objects.filter(pk=self.comp.pk).update(submitted_by=organizer)
+        long, ways = (
+            "x" * 101,
+            ((self.user, self.url), (organizer, reverse("registrations:manual_add", args=[self.comp.pk]))),
+        )
+        for reader, url in ways:
+            for name, city in (("Solo Rider", long), (long, "Almaty")):
+                with self.subTest(url=url, name=name[:4]):
+                    self.client.force_login(reader)
+                    sent = {"participant_name": [name], "participant_birth_year": ["1990"], "participant_city": [city]}
+                    page = self.client.post(url, sent | {"gender": "M", "category": self.cat.pk})
+                    self.assertContains(page, f'value="{long}"')
+                    self.assertIn("100", str(page.context["form"].non_field_errors()))
+        self.assertFalse(CompetitionRegistration.objects.filter(competition=self.comp).exists())
+
     def test_post_single_relay_member_accepted(self):
         response = self.client.post(
             self.url,
