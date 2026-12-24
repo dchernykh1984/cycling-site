@@ -83,6 +83,8 @@
     {% endif %}
     <script src="{% static 'protocols/protocol-live.js' %}" defer></script>
 
+    <div class="mt-4">{% include "calendar_app/_report.html" %}</div>
+
     {% if versions %}
     <div class="mt-4">
       <h3 class="h6 text-muted">{% trans "Update history" %}</h3>

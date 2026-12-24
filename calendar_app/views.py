@@ -20,7 +20,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Max, Min, Prefetch, Q
 from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect, render, resolve_url
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.cache import patch_cache_control
@@ -33,7 +33,6 @@ from django.views.generic import TemplateView, View
 
 from accounts import managing, roles, virtual_members
 from accounts.access import ParticipantRequiredMixin
-from accounts.models import User
 from assistant.conversations import link as link_conversation
 from cycling_site.forms import flash_first_error, save_comment
 from cycling_site.sanitize import sanitize_rich_html
@@ -63,7 +62,7 @@ from registrations import registering
 from registrations.models import counts, taken_places
 from trainer import discord
 
-from . import changes, last_view, organizers, repeat, ride_picture, schedule
+from . import changes, last_view, organizers, repeat, reports, ride_picture, schedule
 from . import draft as drafts
 from . import files as event_files
 from . import uploads as picked_uploads
@@ -1083,16 +1082,7 @@ class CompetitionDetailView(View):
 
         comments = competition.comments.select_related("author")
         can_comment = roles.at_least(request.user, roles.COMMENT)
-        # Reporting (issue #233): a confirmed user can flag a public event as inaccurate. Only
-        # offered on approved, non-hidden events (the only ones the wider public can see).
         is_public = competition.is_public
-        can_report = is_public and roles.at_least(request.user, User.Role.PARTICIPANT)  # issue #233
-        already_reported = (
-            request.user.is_authenticated
-            and CompetitionReport.objects.filter(
-                competition=competition, reported_by=request.user, resolved=False
-            ).exists()
-        )
         # Only admins+ act on reports (dismiss / edit / delete); show them the open reports so they
         # know what was flagged. Organizers who merely own the event are not report moderators here.
         open_reports = (
@@ -1155,9 +1145,7 @@ class CompetitionDetailView(View):
             "change": changes.shown_to(request.user, competition),
             "reviews_change": can_moderate,
             "reject_form": RejectCompetitionForm(),
-            "can_report": can_report,
-            "already_reported": already_reported,
-            "report_form": ReportCompetitionForm() if can_report else None,
+            **reports.box(request.user, competition),
             "open_reports": open_reports,
             "can_dismiss_reports": bool(open_reports),
             "moderation_history": (
@@ -2619,8 +2607,8 @@ class ModerationView(ModeratorRequiredMixin, TemplateView):
         return context
 
 
-def _safe_next(request, default_view: str) -> str:
-    """Return the POSTed ``next`` URL when it is a safe same-host path, else the ``default_view``.
+def _safe_next(request, default: str) -> str:
+    """Return the POSTed ``next`` URL when it is a safe same-host path, else ``default``: a view's name or an address.
 
     Approve/reject can be triggered from the moderation queue or from a competition's own page, so
     each form posts where to return to; an unsafe/foreign ``next`` falls back to the default.
@@ -2630,7 +2618,7 @@ def _safe_next(request, default_view: str) -> str:
         nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
         return nxt
-    return reverse(default_view)
+    return resolve_url(default)
 
 
 class ApproveCompetitionView(ModeratorRequiredMixin, View):
@@ -2795,7 +2783,7 @@ class ReportCompetitionView(ParticipantRequiredMixin, View):
         form = ReportCompetitionForm(request.POST)
         if not form.is_valid():
             flash_first_error(request, form)
-            return redirect("competition_detail", pk=pk)
+            return redirect(_safe_next(request, competition.get_absolute_url()))
         already = CompetitionReport.objects.filter(
             competition=competition, reported_by=request.user, resolved=False
         ).exists()
@@ -2815,7 +2803,7 @@ class ReportCompetitionView(ParticipantRequiredMixin, View):
             messages.info(request, _("You have already reported this event; a moderator will review it."))
         else:
             messages.success(request, _("Thank you. Your report has been sent to the moderators."))
-        return redirect("competition_detail", pk=pk)
+        return redirect(_safe_next(request, competition.get_absolute_url()))
 
 
 class DismissReportsView(ModeratorRequiredMixin, View):

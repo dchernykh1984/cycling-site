@@ -13,7 +13,13 @@ from django.utils import timezone
 from django.utils.translation import gettext, override
 
 from accounts.models import User
-from calendar_app.models import Competition, CompetitionScheduleItem, Discipline, DisciplineCategory
+from calendar_app.models import (
+    Competition,
+    CompetitionReport,
+    CompetitionScheduleItem,
+    Discipline,
+    DisciplineCategory,
+)
 from protocols import sections
 from protocols.models import Protocol, ProtocolSection
 from registrations.tests import make_competition, make_user
@@ -195,6 +201,39 @@ class EventPageTest(_Event, TestCase):
         page = self.client.get(f"/en/protocols/{protocol.pk}/").content.decode()
         self.assertIn(f"#protocol-section-{number}", page)
         self.assertIn("Race \u2014 Finals \u2014 Absolute results", page)
+
+
+class MistakeInTheResultsTest(_Event, TestCase):
+    """A mistake is seen on the protocol's page, so it is told from there, not looked for on the event's (218)."""
+
+    def setUp(self):
+        super().setUp()
+        number = sections.add(self.competition, FINALS).number
+        self._upload(section=number, stage_label="Stage 2")
+        self.page = f"/en/protocols/{Protocol.objects.get().pk}/"
+
+    def test_a_member_tells_the_moderators_whose_result_is_wrong_and_comes_back(self):
+        rider = make_user("rider")
+        self.client.force_login(rider)
+        page = self.client.get(self.page)
+        self.assertContains(page, "Report a mistake")
+        about = "Absolute results \u2014 Finals \u2014 Stage 2: "
+        self.assertEqual(page.context["report_form"]["reason"].value(), about)
+        self.assertContains(page, f'<input type="hidden" name="next" value="{self.page}">', html=True)
+        sent = {"reason": f"{about}bib 7 finished second", "next": self.page}
+        told = self.client.post(reverse("competition_report", args=[self.competition.pk]), sent)
+        self.assertRedirects(told, self.page)
+        report = CompetitionReport.objects.get()
+        self.assertEqual((report.reported_by, report.competition), (rider, self.competition))
+        self.assertEqual(report.reason, f"{about}bib 7 finished second")
+        self.assertNotContains(self.client.get(self.page), "Report a mistake")
+        self.assertContains(self.client.get(self.page), "You have reported this event")
+
+    def test_a_visitor_and_an_event_by_invitation_offer_no_report(self):
+        self.assertNotContains(self.client.get(self.page), "Report a mistake")
+        Competition.objects.update(invite_only=True)
+        self.client.force_login(self.author)
+        self.assertNotContains(self.client.get(self.page), "Report a mistake")
 
 
 class SectionsPageTest(_Event, TestCase):

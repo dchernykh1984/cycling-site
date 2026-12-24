@@ -235,6 +235,9 @@ their heats (issue #454).
 - **FR-PRO-017**: An upload the media disk has no room for -- it keeps `MEDIA_DISK_RESERVE_MB` free, the HTML
   and its version both counted (operations.md) -- answers 507 with the reason, and the protocol keeps what it
   had: nothing of the upload is left on the disk.
+- **FR-PRO-018**: Under the results a confirmed member of the site tells the moderators of a mistake ("Report a
+  mistake"): the event's own report ([events](events.md), Story 4), opened on the protocol's kind, section and stage,
+  coming back to the protocol's page.
 
 ## Key Entities
 
