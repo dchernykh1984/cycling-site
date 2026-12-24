@@ -65,10 +65,15 @@ function readBoardFields() {
 // hidden: the line said over the road keeps clear of it by this (virtual-ride.css --board-room), whatever its columns,
 // words and layout make of its width (review, #714: six rules carrying copies of its width rule drifted from it)
 function boardRoom() {
-  const w = $('#board').getBoundingClientRect().width;
+  const b = $('#board'), w = b.getBoundingClientRect().width;
   $('#hud').style.setProperty('--board-room', w ? Math.ceil(w) + 24 + 'px' : '0px');
+  // on a tablet held upright the line "You are watching" reaches down past the table's top and under its corner: the
+  // table begins under it (audit, 2026-12-24)
+  b.style.marginTop = '';
+  const at = b.getBoundingClientRect(), line = $('#watchBar').getBoundingClientRect();
+  if (w && line.width && line.right > at.left && line.bottom + 8 > at.top) b.style.marginTop = Math.ceil(line.bottom + 8 - at.top) + 'px';
 }
-if (window.ResizeObserver) new ResizeObserver(boardRoom).observe($('#board'));
+if (window.ResizeObserver) { const seen = new ResizeObserver(boardRoom); ['#board', '#hudTop'].forEach(id => seen.observe($(id))); }
 
 // a rider's figures now: the rider's own from their devices, a member's as their page sent them, a bot's from its ride
 // (it has no cadence nor pulse); a finished rider rides no power. The rider's own W/kg is the one their page sends
