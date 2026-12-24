@@ -8403,3 +8403,7 @@ msgstr "Эта страница вам недоступна"
 #: cycling_site/templates/403.html
 msgid "It takes other rights, or it belongs to someone else."
 msgstr "Для неё нужны другие права, или она принадлежит другому человеку."
+
+#: cycling_site/templates/includes/rich_text_editor.html
+msgid "The editor cannot keep this text's tables and lines: they will be gone from it. Save anyway?"
+msgstr "Редактор не умеет хранить таблицы и линии: из этого текста они пропадут. Всё равно сохранить?"

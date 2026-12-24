@@ -17,6 +17,12 @@ _SNOW_LOADED = """() => {
 }"""
 
 
+_ADD_AND_SUBMIT = """() => {
+  document.querySelector('#quill-body .ql-editor').insertAdjacentHTML('beforeend', '<p>plus more</p>');
+  document.getElementById('id_title').form.requestSubmit();
+}"""
+
+
 @pytest.fixture
 def knowledge_index(db, wagtail_home_page):
     """A live ru KnowledgeIndexPage so a created article's URL resolves."""
@@ -110,12 +116,7 @@ def test_edit_prefills_and_updates(page: Page, live_server, superuser, knowledge
     # quill.root.innerHTML synchronously during requestSubmit(), before Quill's async
     # MutationObserver can revert a raw DOM edit it doesn't track (that revert, when submit was a
     # separate call, is what flaked on mobile webkit). Keyboard input is covered by the competition tests.
-    page.evaluate(
-        """() => {
-          document.querySelector('#quill-body .ql-editor').insertAdjacentHTML('beforeend', '<p>plus more</p>');
-          document.getElementById('id_title').form.requestSubmit();
-        }"""
-    )
+    page.evaluate(_ADD_AND_SUBMIT)
     # Wait for the post-save redirect (networkidle can settle before the POST round-trips on CI).
     page.wait_for_url(lambda url: "/edit/" not in url)
 
@@ -163,14 +164,59 @@ def test_image_size_and_float_survive_edit_round_trip(page: Page, live_server, s
     page.goto(f"{live_server.url}/ru/knowledge/articles/{art.pk}/edit/")
     _assert_editor_healthy(page)
     expect(page.locator("#quill-body .ql-editor img")).to_have_count(1)
-    # Re-submit unchanged; the sized/floated image must round-trip.
-    page.evaluate("() => document.getElementById('id_title').form.requestSubmit()")
+    # Re-submit with a word more -- an unchanged text is not sent; the sized/floated image must round-trip.
+    page.evaluate(_ADD_AND_SUBMIT)
     page.wait_for_url(lambda url: "/edit/" not in url)
 
     art.refresh_from_db()
     assert 'width="120"' in art.body
     assert "float: left" in art.body
     assert 'data-align="left"' in art.body
+
+
+@pytest.mark.django_db(transaction=True)
+def test_tables_and_lines_are_not_lost_without_a_word(page: Page, live_server, superuser, knowledge_index):
+    """The editor holds no table and no line: an article opened and saved lost them in silence (audit, 2026-12-24)."""
+    art = KnowledgeArticle.objects.create(
+        title="KB Table",
+        locale="ru",
+        body="<p>Before</p><table><tbody><tr><td>Cell</td></tr></tbody></table><hr><p>After</p>",
+    )
+    art.refresh_from_db()
+    body = art.body
+    assert "<table" in body and "<hr" in body
+    edit = f"{live_server.url}/ru/knowledge/articles/{art.pk}/edit/"
+    asked: list[str] = []
+    answers = [False, True]
+
+    def answer(dialog):
+        asked.append(dialog.message)
+        if answers.pop(0):
+            dialog.accept()
+        else:
+            dialog.dismiss()
+
+    page.on("dialog", answer)
+    inject_session(page, live_server, superuser)
+    page.goto(edit)
+    expect(page.locator("#quill-body .ql-editor")).to_contain_text("After")
+    page.evaluate("() => document.getElementById('id_title').form.requestSubmit()")
+    page.wait_for_url(lambda url: "/edit/" not in url)
+    art.refresh_from_db()
+    assert art.body == body, "saved unchanged"
+    assert not asked
+
+    page.goto(edit)
+    expect(page.locator("#quill-body .ql-editor")).to_contain_text("After")
+    page.evaluate(_ADD_AND_SUBMIT)
+    assert len(asked) == 1
+    art.refresh_from_db()
+    assert art.body == body, "the question answered no"
+
+    page.evaluate(_ADD_AND_SUBMIT)
+    page.wait_for_url(lambda url: "/edit/" not in url)
+    art.refresh_from_db()
+    assert "plus more" in art.body and "<table" not in art.body, "answered yes"
 
 
 @pytest.mark.django_db(transaction=True)

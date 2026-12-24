@@ -47,7 +47,9 @@ member may submit a draft for review; members comment.
 1. **Given** an admin, **Then** they create and edit articles on the site (not in the Wagtail admin)
    with a bundled Quill editor -- formatting, text colour, alignment, images with size and float. A
    news item is edited in a tab per language, and a server-side error opens the tab of the language
-   that failed; a knowledge article is written in the one language chosen for it.
+   that failed; a knowledge article is written in the one language chosen for it. The editor holds no
+   table and no line: a text nobody changed is saved as it was, and a changed one that had them asks
+   before it is saved without them.
 2. **Given** an admin, **Then** they may hide an article (404 for others, visible to admins), unhide
    it, delete it (soft), and set tags and category (knowledge).
 3. **Given** an admin on a news item's add or edit page, **Then** the assistant's chat translates it,
