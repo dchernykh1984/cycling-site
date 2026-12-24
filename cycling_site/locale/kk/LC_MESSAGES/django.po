@@ -8708,3 +8708,7 @@ msgstr "Сізде бұл күні іс-шара бар: {event}. Тексері
 #: calendar_app/templates/calendar_app/detail.html
 msgid "An administrator has hidden this event."
 msgstr "Әкімші бұл іс-шараны жасырды."
+
+#: cycling_site/templates/base.html
+msgid "Create account"
+msgstr "Тіркелгі жасау"
