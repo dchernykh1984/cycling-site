@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.translation import override
 
 from api.tests import ApiTestMixin, _registration, _user
+from event_photos.models import IssuedBib
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking import exchange, keys, watch
 from tracking.models import Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
@@ -129,6 +130,19 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
         self.client.post(revoke)
         key.refresh_from_db()
         self.assertIsNotNone(key.revoked_at)
+
+    def test_a_rider_without_a_bib_is_called_so_and_counted(self):
+        """(audit, 2026-12-24) Their passings wait for a bib, and nothing said why none came."""
+        with override("en"):
+            page = reverse("tracking_settings", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        unnumbered = self.client.get(page)
+        self.assertContains(unnumbered, "1 rider without a bib: their passings wait until a bib is given.")
+        self.assertContains(unnumbered, "no bib: the passings wait until a bib is given")
+        IssuedBib.objects.create(competition=self.comp, registration=self.entry, bib="7")
+        numbered = self.client.get(page)
+        self.assertNotContains(numbered, "without a bib")
+        self.assertNotContains(numbered, "no bib:")
 
     def test_each_rider_costs_the_watch_one_query_whatever_their_pieces(self):
         """An event of hundreds of riders is watched at a read of each rider's pieces, not seven reads each (speed)."""

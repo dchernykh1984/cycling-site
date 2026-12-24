@@ -259,7 +259,9 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    waits again --, and the slider and its day take a finger's 44 px.
 5. **Given** the event's editor, **Then** the settings page and `GET .../tracking/riders` watch every entry with a key
    or a track and every track whose entry is gone, the silent first -- one silent past the event's limit marked `!`
-   with how long, on the page, in `silent` and on the map --, with holes, battery, phones and mocked positions;
+   with how long, on the page, in `silent` and on the map --, with holes, battery, phones and mocked positions; the
+   page says who has no bib, their passings waiting until one is given, and how many they are (the maintainer,
+   2026-12-24);
    a rider is hidden from readers and shown again (`POST`/`DELETE .../tracking/tracks/{registration}/hide`) and a
    rider's phone key taken back (`DELETE .../tracking/keys/{key}`).
 
