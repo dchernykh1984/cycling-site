@@ -444,8 +444,6 @@ function renderWhen() {
   // hint saying so
   const may = at && (mpKind() === 'ride' || mpKind() === 'plan' || (mpKind() === 'race' && mpOrganizes())), offered = may && !siteBehind('gather');
   $('#mpWhen').classList.toggle('hidden', !at); $('#mpEventL').classList.toggle('hidden', !offered); $('#mpEventHint').classList.toggle('hidden', !may);
-  // the route block's checkpoints follow it: an event's race rides several laps
-  const laps = mpLaps(); if (laps !== renderWhen.laps) { renderWhen.laps = laps; renderStartSum(); }
   if (at && !$('#mpDate').value) { const d = new Date(Date.now() + 2 * MP_HOUR); $('#mpDate').value = day(d); $('#mpTime').value = pad(d.getHours()) + ':00'; }
   $('#mpDate').min = day(new Date()); $('#mpDate').max = day(new Date(Date.now() + 365 * 864e5));
 }

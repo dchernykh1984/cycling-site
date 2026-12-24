@@ -528,8 +528,12 @@ def test_a_point_past_the_finish_is_an_event_s_race_s_alone_which_passes_it_on_t
     # an organizer's race at a date and time, for the calendar: its event's categories ride several laps
     page.evaluate("Records.me = Object.assign({}, Records.me, { organizes: true })")
     page.select_option("#mpDelay", "at")
+    page.fill("#mpDate", "")
+    page.fill("#mpTime", "07:10")
     page.check("#mpEvent")
     assert page.evaluate(offered) == [hotel, palace, museum]
+    # the box leaves a date not typed yet, and its time, as they are: no day the page made up is gathered (review)
+    assert page.evaluate("[$('#mpDate').value, $('#mpTime').value, mpWhen()]") == ["", "07:10", None]
     expect(tick).to_be_checked()
     assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == [museum]
     page.uncheck("#mpEvent")
