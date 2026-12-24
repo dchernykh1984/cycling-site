@@ -237,9 +237,14 @@ function channelRivers(T, water, drawn) {
 // as before: a fold of the land over a river that never rises hid it for 85 m (review, 2026-12-21)
 function channelsOf(T, w, profile, drawn, gorge = false) {
   let run = [];
+  // the land left out over it: up to its highest across the channel, a slope's by one wall over the river's middle
+  const landOver = (p, i) => {
+    const a = run[i - 1] || p, b = run[i + 1] || p, L = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (a.z - b.z) / L * w.w / 2, dz = (b.x - a.x) / L * w.w / 2;
+    return Math.max(...[-1, 0, 1].map(k => drawn(p.x + dx * k, p.z + dz * k)));
+  };
   const flush = () => {
     if (gorge && !run.some(p => p.byBridge)) { run = []; return; } // away from its bridges a gorge's river lies as carved
-    if (run.length > 1 && run.some(p => p.y < drawn(p.x, p.z) - RIVER_CHANNEL_M)) T.channels.push({ pts: run, half: w.w / 2, land: run.map(p => drawn(p.x, p.z)) });
+    if (run.length > 1 && run.some(p => p.y < drawn(p.x, p.z) - RIVER_CHANNEL_M)) T.channels.push({ pts: run, half: w.w / 2, land: run.map(landOver) });
     else run.forEach(p => { p.y = drawn(p.x, p.z); });
     run = [];
   };
