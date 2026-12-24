@@ -309,6 +309,22 @@ def test_the_filters_and_the_form_show_their_choices_whole_in_the_longest_langua
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_long_category_breaks_inside_the_menu_of_categories(page: Page, live_server, organizer, coach):
+    # one of 42 letters ran past the menu's edge, and on a phone past the screen's (review)
+    _section(coach)
+    comp = _event(organizer)
+    comp.registration_categories.create(name="Zz" * 21, male=True, female=True)
+    _sign_in(page, live_server, coach)
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto(f"{live_server.url}/en/competitions/{comp.pk}/register/")
+    page.locator("#rf-categories").click()
+    menu = page.locator("#rf-categories-menu")
+    expect(menu.get_by_text("Zz" * 21)).to_be_visible()
+    assert menu.evaluate("el => el.scrollWidth <= el.clientWidth")
+    assert page.evaluate("document.documentElement.scrollWidth") <= 360
+
+
+@pytest.mark.django_db(transaction=True)
 def test_what_the_card_and_the_page_add_reads_in_this_skin(page: Page, live_server, organizer, coach):
     """Text at least 4.5:1 (3:1 large) in the skin the suite runs in, as test_skin_contrast asks of the
     shared pages; muted text keeps the allowance that file records for light."""
