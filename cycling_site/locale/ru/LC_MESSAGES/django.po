@@ -1363,10 +1363,6 @@ msgstr "Зарегистрировано"
 msgid "You are registered"
 msgstr "Вы зарегистрированы"
 
-#: calendar_app/templates/calendar_app/detail.html:158
-msgid "Registration closed"
-msgstr "Регистрация закрыта"
-
 #: calendar_app/templates/calendar_app/detail.html:161
 msgid "Participant list"
 msgstr "Список участников"
