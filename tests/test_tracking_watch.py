@@ -177,8 +177,8 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
         self.assertNotContains(numbered, "without a bib")
         self.assertNotContains(numbered, "no bib:")
 
-    def test_each_rider_costs_the_watch_one_query_whatever_their_pieces(self):
-        """An event of hundreds of riders is watched at a read of each rider's pieces, not seven reads each (speed)."""
+    def test_more_riders_cost_the_watch_no_more_queries(self):
+        """An event of hundreds of riders is watched at one read of all their pieces, not a read each (speed)."""
 
         def reads():
             with CaptureQueriesContext(connection) as seen:
@@ -192,4 +192,4 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
             source = TrackSource.objects.create(track=track, source=f"phone{n}")
             for seq in (1, 3):
                 Piece.objects.create(track=track, source=source, seq=seq, state=PieceState.HELD, mocked=1)
-        self.assertLessEqual(reads() - before, 5)
+        self.assertEqual(reads(), before)

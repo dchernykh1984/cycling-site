@@ -59,11 +59,10 @@ class _Read(NamedTuple):
 _PIECE = ("source_id", "seq", "state", "t_first", "t_last", "last", "received_at", "mocked")
 
 
-def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now, read: _Read) -> dict:
+def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now, read: _Read, rows: list[dict]) -> dict:
+    """One rider of the watch; ``rows`` are the track's pieces, each phone's in their order."""
     sources = read.sources.get(track.pk, []) if track is not None else []
     phones = [s for s in sources if s.kind == SourceKind.PHONE]
-    # the track's pieces read once, for all below: an event's riders cost a query each, not seven
-    rows = list(Piece.objects.filter(track=track).order_by("source_id", "seq").values(*_PIECE)) if track else []
     held = [r for r in rows if r["state"] == PieceState.HELD]
     keys = read.keys.get(entry.pk, []) if entry is not None else []
     newest = track.newest_at if track is not None else None
@@ -136,6 +135,16 @@ def riders(tracking: EventTracking) -> list[dict]:
     )
     shown = [e for e in entries if e.pk in tracks or e.pk in read.keys]
     bibs = line_bibs(registration__in=shown)
-    rows = [_row(tracking, tracks.get(e.pk), e, bibs, now, read) for e in shown]
-    rows += [_row(tracking, t, None, bibs, now, read) for t in held if t.registration_id is None]  # each, entry gone
+    # every rider's pieces in one read, one rider's in the memory at a time: hundreds of riders send many thousands
+    unread = {t.pk: t for t in held}
+    named: dict[int | None, CompetitionRegistration] = {e.pk: e for e in shown}
+    pieces = Piece.objects.filter(track__tracking=tracking).order_by("track_id", "source_id", "seq")
+    rows = []
+    for pk, own in itertools.groupby(pieces.values("track_id", *_PIECE).iterator(), key=lambda p: p["track_id"]):
+        track = unread.pop(pk, None)
+        if track is not None:  # one come since the tracks were read is the next look's
+            entry = named.pop(track.registration_id, None)
+            rows.append(_row(tracking, track, entry, bibs, now, read, list(own)))
+    rows += [_row(tracking, t, named.pop(t.registration_id, None), bibs, now, read, []) for t in unread.values()]
+    rows += [_row(tracking, None, e, bibs, now, read, []) for e in named.values()]
     return sorted(rows, key=lambda r: (-(r["silent_s"] if r["silent_s"] is not None else -1), r["name"]))
