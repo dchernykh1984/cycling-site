@@ -80,6 +80,9 @@ of a select -- shows in English on both; its Russian sits beside it, in `locale_
   "zheke kabinet" in Kazakh, as the menu names it, in every hint and button that sends a member there;
   what speaks of its data ("Edit profile") keeps "profil'". The catalogue checks guard all of them
   (`tests/test_profile_name.py` the page's name).
+- **Chrome has no Kazakh dates.** `toLocaleString('kk-KZ')` writes "M12 24, Thu" there, and a figure with
+  a point; Safari writes both right, so a look at one browser does not show it. A page writes them itself:
+  `dateWords` and `numF` in the trainer's `js/i18n.js`, `dayWords` in `tracking-map.js`.
 - **A package's string is ours to override, by accident too.** The site's catalogues come first in
   `LOCALE_PATHS`, so an entry with a package's msgid renames the package's string as well: translating
   the plain "Profile" as the member's cabinet renamed Wagtail's own "Profile" tab in its admin. A word

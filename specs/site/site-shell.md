@@ -1162,7 +1162,8 @@ level under the water before and its 40 m cells cut the shore into squares (the 
 
 ## Functional Requirements
 
-- **FR-SHL-001**: Three languages (ru default, kk, en); the language buttons read RU, KK, EN (#388).
+- **FR-SHL-001**: Three languages (ru default, kk, en); the language buttons read RU, KK, EN (#388). The trainer's and
+  the tracker's pages write Kazakh days and figures themselves: Chrome has none ("M12 24, Thu").
   A string a package ships no Kazakh for -- django-allauth's pages and mails, Django's password
   rules, form errors and CSRF refusal -- would fall back to Russian, the default language; its
   Kazakh is kept in `cycling_site/locale_third_party/`, with the Russian of a Django string its own

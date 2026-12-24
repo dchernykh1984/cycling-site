@@ -27,7 +27,7 @@ const STRAVA_CHECKS_S = [5, 15, 30];
 // another day's -- a day's limit ends at midnight UTC -- with its day (review, 2026-12-06)
 const clockOf = iso => {
   const at = new Date(iso), time = { hour: '2-digit', minute: '2-digit' };
-  return at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString(LOCALE, time) : at.toLocaleString(LOCALE, { day: 'numeric', month: 'long', ...time });
+  return at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString(LOCALE, time) : dateWords(at, { day: 'numeric', month: 'long', ...time });
 };
 function stravaShow(rideId, s, tries = 0) {
   if (tries === 0) stravaFor = rideId; else if (stravaFor !== rideId) return;
