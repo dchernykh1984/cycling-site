@@ -4198,12 +4198,12 @@ msgstr "Не сейчас"
 msgid "This link is not valid or has probably expired. Ask whoever sent it for a new one."
 msgstr "Ссылка недействительна или, вероятно, устарела. Попросите того, кто её прислал, прислать новую."
 
-msgid "This is your own link: send it to the people whose registrations and photos you will manage."
-msgstr "Это ваша собственная ссылка: отправьте её тем, чьими заявками и фото вы будете управлять."
+msgid "This is your own link: send it to the people whose registrations, photos and training you will manage."
+msgstr "Это ваша собственная ссылка: отправьте её тем, чьими заявками, фото и тренировками вы будете управлять."
 
 #, python-format
-msgid "%(name)s already manages your registrations and photos."
-msgstr "%(name)s уже управляет вашими заявками и фото."
+msgid "%(name)s already manages your registrations, photos and training."
+msgstr "%(name)s уже управляет вашими заявками, фото и тренировками."
 
 #, python-format
 msgid "Your request to %(name)s is already waiting to be accepted."
@@ -4226,8 +4226,8 @@ msgstr "Убрать"
 msgid "Withdraw"
 msgstr "Отозвать"
 
-msgid "Stop managing this person's registrations and photos?"
-msgstr "Перестать управлять заявками и фото этого человека?"
+msgid "Stop managing this person's registrations, photos and training?"
+msgstr "Перестать управлять заявками, фото и тренировками этого человека?"
 
 msgid "Nobody yet."
 msgstr "Пока никого."
@@ -4250,8 +4250,8 @@ msgstr "Отклонить все"
 msgid "Your link"
 msgstr "Ваша ссылка"
 
-msgid "Send it to the people whose registrations and photos you will manage: they open it signed in and allow it, and then you accept them here."
-msgstr "Отправьте её тем, чьими заявками и фото будете управлять: они откроют её, войдя на сайт, и разрешат, а вы примете их здесь."
+msgid "Send it to the people whose registrations, photos and training you will manage: they open it signed in and allow it, and then you accept them here."
+msgstr "Отправьте её тем, чьими заявками, фото и тренировками будете управлять: они откроют её, войдя на сайт, и разрешат, а вы примете их здесь."
 
 #, python-format
 msgid "Valid until %(date)s."
@@ -4334,8 +4334,8 @@ msgid "Register others"
 msgstr "Зарегистрировать других"
 
 #, python-format
-msgid "%(name)s asks to manage your registrations and photos. To answer, confirm your e-mail address first -- open the link in the mail we sent you -- and then open this link again."
-msgstr "%(name)s просит разрешения управлять вашими заявками и фото. Чтобы ответить, сначала подтвердите почту — откройте ссылку из нашего письма, — а потом снова откройте эту ссылку."
+msgid "%(name)s asks to manage your registrations, photos and training. To answer, confirm your e-mail address first -- open the link in the mail we sent you -- and then open this link again."
+msgstr "%(name)s просит разрешения управлять вашими заявками, фото и тренировками. Чтобы ответить, сначала подтвердите почту — откройте ссылку из нашего письма, — а потом снова откройте эту ссылку."
 
 msgid "Add your first and last name to your profile first: whoever opens your link must see who asks."
 msgstr "Сначала укажите в профиле имя и фамилию: тот, кто откроет вашу ссылку, должен видеть, кто просит."
@@ -4343,8 +4343,8 @@ msgstr "Сначала укажите в профиле имя и фамилию
 msgid "Managing registrations and photos"
 msgstr "Управление заявками и фото"
 
-msgid "Requests to manage their registrations and photos"
-msgstr "Просьбы управлять их заявками и фото"
+msgid "Requests to manage their registrations, photos and training"
+msgstr "Просьбы управлять их заявками, фото и тренировками"
 
 msgid "Answer"
 msgstr "Ответить"
@@ -5079,8 +5079,8 @@ msgid "%(name)s asks to take %(person)s into their account."
 msgstr "%(name)s просит перенести в свой аккаунт данные человека %(person)s."
 
 #: accounts/templates/accounts/_virtual_members.html
-msgid "They let you go on managing their registrations and photos."
-msgstr "И разрешает вам и дальше управлять своими заявками и фото."
+msgid "They let you go on managing their registrations, photos and training."
+msgstr "И разрешает вам и дальше управлять своими заявками, фото и тренировками."
 
 #: accounts/templates/accounts/_virtual_members.html
 #, python-format
@@ -5118,8 +5118,8 @@ msgstr "Ничего не перейдёт, пока %(name)s не подтве�
 
 #: accounts/templates/accounts/virtual_member_claim.html
 #, python-format
-msgid "Let %(name)s go on managing my registrations and photos"
-msgstr "Пусть %(name)s и дальше управляет моими заявками и фото"
+msgid "Let %(name)s go on managing my registrations, photos and training"
+msgstr "Пусть %(name)s и дальше управляет моими заявками, фото и тренировками"
 
 #: accounts/templates/accounts/virtual_member_claim.html
 msgid "Take over"

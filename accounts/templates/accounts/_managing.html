@@ -62,7 +62,7 @@ reasons and what was typed are inside.{% endcomment %}
 
         <div class="managing-link border-top pt-3 mt-3" id="managing-link">
             <h3 class="small fw-semibold">{% trans "Your link" %}</h3>
-            <p class="text-muted small mb-2">{% trans "Send it to the people whose registrations and photos you will manage: they open it signed in and allow it, and then you accept them here." %}</p>
+            <p class="text-muted small mb-2">{% trans "Send it to the people whose registrations, photos and training you will manage: they open it signed in and allow it, and then you accept them here." %}</p>
             {% if managing.invite_url %}
             <div class="d-flex align-items-center gap-2 mb-1">
                 <code class="user-select-all text-break">{{ managing.invite_url }}</code>
@@ -207,7 +207,7 @@ reasons and what was typed are inside.{% endcomment %}
                         {% if link.to_mentor %}
                         <p class="mb-2">{% blocktrans with name=link.claimed_by.public_display_name %}{{ name }} asks to become the mentor of {{ person }}.{% endblocktrans %}</p>
                         {% else %}
-                        <p class="mb-2">{% blocktrans with name=link.claimed_by.public_display_name %}{{ name }} asks to take {{ person }} into their account.{% endblocktrans %}{% if link.keep_manager %} {% trans "They let you go on managing their registrations and photos." %}{% endif %}</p>
+                        <p class="mb-2">{% blocktrans with name=link.claimed_by.public_display_name %}{{ name }} asks to take {{ person }} into their account.{% endblocktrans %}{% if link.keep_manager %} {% trans "They let you go on managing their registrations, photos and training." %}{% endif %}</p>
                         {% endif %}
                         <div class="d-flex flex-wrap gap-2">
                             <form method="post" action="{% url 'account_virtual_transfer_confirm' person.pk %}"
@@ -259,7 +259,7 @@ reasons and what was typed are inside.{% endcomment %}
                     {% else %}
                     <span class="d-flex flex-wrap gap-2">
                         <form method="post" action="{% url 'account_managing_drop' person.pk %}"
-                              onsubmit="return confirm('{% filter escapejs %}{% trans "Stop managing this person's registrations and photos?" %}{% endfilter %}')">
+                              onsubmit="return confirm('{% filter escapejs %}{% trans "Stop managing this person's registrations, photos and training?" %}{% endfilter %}')">
                             {% csrf_token %}
                             {% trans "Remove" context "a person from a list" as act %}
                             <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ act }}: {{ person.last_name }} {{ person.first_name }}">{{ act }}</button>

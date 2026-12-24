@@ -4195,12 +4195,12 @@ msgstr "Қазір емес"
 msgid "This link is not valid or has probably expired. Ask whoever sent it for a new one."
 msgstr "Сілтеме жарамсыз немесе мерзімі өтіп кеткен болуы мүмкін. Оны жіберген адамнан жаңасын сұраңыз."
 
-msgid "This is your own link: send it to the people whose registrations and photos you will manage."
-msgstr "Бұл сіздің өз сілтемеңіз: оны тіркелулері мен фотоларын басқаратын адамдарға жіберіңіз."
+msgid "This is your own link: send it to the people whose registrations, photos and training you will manage."
+msgstr "Бұл сіздің өз сілтемеңіз: оны тіркелулерін, фотоларын және жаттығуларын басқаратын адамдарға жіберіңіз."
 
 #, python-format
-msgid "%(name)s already manages your registrations and photos."
-msgstr "%(name)s сіздің тіркелулеріңіз бен фотоларыңызды басқарып отыр."
+msgid "%(name)s already manages your registrations, photos and training."
+msgstr "%(name)s сіздің тіркелулеріңізді, фотоларыңызды және жаттығуларыңызды басқарып отыр."
 
 #, python-format
 msgid "Your request to %(name)s is already waiting to be accepted."
@@ -4223,8 +4223,8 @@ msgstr "Алып тастау"
 msgid "Withdraw"
 msgstr "Қайтарып алу"
 
-msgid "Stop managing this person's registrations and photos?"
-msgstr "Бұл адамның тіркелулері мен фотоларын басқаруды тоқтатасыз ба?"
+msgid "Stop managing this person's registrations, photos and training?"
+msgstr "Бұл адамның тіркелулерін, фотоларын және жаттығуларын басқаруды тоқтатасыз ба?"
 
 msgid "Nobody yet."
 msgstr "Әзірге ешкім жоқ."
@@ -4247,8 +4247,8 @@ msgstr "Барлығын қабылдамау"
 msgid "Your link"
 msgstr "Сіздің сілтемеңіз"
 
-msgid "Send it to the people whose registrations and photos you will manage: they open it signed in and allow it, and then you accept them here."
-msgstr "Оны тіркелулері мен фотоларын басқаратын адамдарға жіберіңіз: олар сайтқа кіріп, оны ашып, рұқсат береді, ал сіз оларды осында қабылдайсыз."
+msgid "Send it to the people whose registrations, photos and training you will manage: they open it signed in and allow it, and then you accept them here."
+msgstr "Оны тіркелулерін, фотоларын және жаттығуларын басқаратын адамдарға жіберіңіз: олар сайтқа кіріп, оны ашып, рұқсат береді, ал сіз оларды осында қабылдайсыз."
 
 #, python-format
 msgid "Valid until %(date)s."
@@ -4331,8 +4331,8 @@ msgid "Register others"
 msgstr "Басқаларды тіркеу"
 
 #, python-format
-msgid "%(name)s asks to manage your registrations and photos. To answer, confirm your e-mail address first -- open the link in the mail we sent you -- and then open this link again."
-msgstr "%(name)s сіздің тіркелулеріңіз бен фотоларыңызды басқаруға рұқсат сұрайды. Жауап беру үшін алдымен поштаңызды растаңыз — біз жіберген хаттағы сілтемені ашыңыз, — содан кейін осы сілтемені қайта ашыңыз."
+msgid "%(name)s asks to manage your registrations, photos and training. To answer, confirm your e-mail address first -- open the link in the mail we sent you -- and then open this link again."
+msgstr "%(name)s сіздің тіркелулеріңізді, фотоларыңызды және жаттығуларыңызды басқаруға рұқсат сұрайды. Жауап беру үшін алдымен поштаңызды растаңыз — біз жіберген хаттағы сілтемені ашыңыз, — содан кейін осы сілтемені қайта ашыңыз."
 
 msgid "Add your first and last name to your profile first: whoever opens your link must see who asks."
 msgstr "Алдымен профиліңізге атыңыз бен тегіңізді жазыңыз: сілтемеңізді ашқан адам кім сұрап тұрғанын көруі керек."
@@ -4340,8 +4340,8 @@ msgstr "Алдымен профиліңізге атыңыз бен тегіңі
 msgid "Managing registrations and photos"
 msgstr "Тіркелулер мен фотоларды басқару"
 
-msgid "Requests to manage their registrations and photos"
-msgstr "Тіркелулері мен фотоларын басқаруды сұрайтындар"
+msgid "Requests to manage their registrations, photos and training"
+msgstr "Тіркелулерін, фотоларын және жаттығуларын басқаруды сұрайтындар"
 
 msgid "Answer"
 msgstr "Жауап беру"
@@ -5075,8 +5075,8 @@ msgid "%(name)s asks to take %(person)s into their account."
 msgstr "%(name)s %(person)s деректерін өз тіркелгісіне көшіруді сұрайды."
 
 #: accounts/templates/accounts/_virtual_members.html
-msgid "They let you go on managing their registrations and photos."
-msgstr "Әрі сізге өз тіркелулері мен фотоларын әрі қарай басқаруға рұқсат береді."
+msgid "They let you go on managing their registrations, photos and training."
+msgstr "Әрі сізге өз тіркелулерін, фотоларын және жаттығуларын әрі қарай басқаруға рұқсат береді."
 
 #: accounts/templates/accounts/_virtual_members.html
 #, python-format
@@ -5114,8 +5114,8 @@ msgstr "%(name)s бұл тіркелгі дәл сол адамдікі екен
 
 #: accounts/templates/accounts/virtual_member_claim.html
 #, python-format
-msgid "Let %(name)s go on managing my registrations and photos"
-msgstr "%(name)s тіркелулерім мен фотоларымды әрі қарай басқара берсін"
+msgid "Let %(name)s go on managing my registrations, photos and training"
+msgstr "%(name)s тіркелулерімді, фотоларымды және жаттығуларымды әрі қарай басқара берсін"
 
 #: accounts/templates/accounts/virtual_member_claim.html
 msgid "Take over"

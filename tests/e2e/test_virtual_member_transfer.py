@@ -56,7 +56,7 @@ def test_a_person_goes_from_the_managers_card_into_their_own_account(page: Page,
     _sign_in(page, live_server, dana)
     page.goto(link)
     expect(page.get_by_role("heading", level=1)).to_have_text("Take Kim Dana into your account?")
-    keep = page.get_by_label("Let Ivan Petrov go on managing my registrations and photos")
+    keep = page.get_by_label("Let Ivan Petrov go on managing my registrations, photos and training")
     expect(keep).not_to_be_checked()
     keep.check()
     page.get_by_role("button", name="Take over").click()

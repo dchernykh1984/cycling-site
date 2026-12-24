@@ -164,7 +164,7 @@ class JoinPageTests(TestCase):
     def test_an_account_not_confirmed_keeps_the_page_and_is_told_to_confirm_first(self):
         self.client.force_login(_user_with_role("guest", User.Role.GUEST))
         response = self.client.get(self.url)
-        self.assertContains(response, "Ivan Petrov asks to manage your registrations and photos.")
+        self.assertContains(response, "Ivan Petrov asks to manage your registrations, photos and training.")
         self.assertContains(response, "then open this link again")
         self.assertNotContains(response, 'class="btn btn-primary"')
         self.assertRedirects(self.client.post(self.url), "/en/accounts/profile/", fetch_redirect_response=False)
@@ -195,7 +195,7 @@ class JoinPageTests(TestCase):
         run_out = managing.issue_invite(expired).key
         ManagerInvite.objects.filter(manager=expired).update(created_at=timezone.now() - ManagerInvite.LIFETIME)
         invalid = "This link is not valid or has probably expired. Ask whoever sent it for a new one."
-        own = "This is your own link: send it to the people whose registrations and photos you will manage."
+        own = "This is your own link: send it to the people whose registrations, photos and training you will manage."
         cases = [
             ("a key never made", self.anna, uuid.uuid4(), 404, invalid),
             ("a key made new since", self.anna, stale_key, 404, invalid),
@@ -217,7 +217,7 @@ class JoinPageTests(TestCase):
         self.assertContains(self.client.get(self.url), "Your request to Ivan Petrov is already waiting to be accepted.")
         managing.accept(self.coach, self.anna.pk)
         response = self.client.post(self.url)
-        self.assertContains(response, "Ivan Petrov already manages your registrations and photos.")
+        self.assertContains(response, "Ivan Petrov already manages your registrations, photos and training.")
         self.assertEqual(ManagedMember.objects.count(), 1)
 
     def test_the_page_speaks_each_language(self):
@@ -233,7 +233,7 @@ class WaitingBannerTests(TestCase):
     """The banner of requests waiting for the reader's answer: on every page until each is answered."""
 
     page = "/en/calendar/"
-    line = "Requests to manage their registrations and photos"
+    line = "Requests to manage their registrations, photos and training"
 
     def setUp(self):
         self.coach = _user("coach")

@@ -87,16 +87,18 @@ def refusal(outcome: str, invite: ManagerInvite | None) -> str:
     if outcome == INVALID:
         return gettext("This link is not valid or has probably expired. Ask whoever sent it for a new one.")
     if outcome == OWN:
-        return gettext("This is your own link: send it to the people whose registrations and photos you will manage.")
+        return gettext(
+            "This is your own link: send it to the people whose registrations, photos and training you will manage."
+        )
     if outcome == MANAGED:
-        return gettext("%(name)s already manages your registrations and photos.") % name
+        return gettext("%(name)s already manages your registrations, photos and training.") % name
     if outcome == WAITING:
         return gettext("Your request to %(name)s is already waiting to be accepted.") % name
     if outcome == UNCONFIRMED:
         return (
             gettext(
-                "%(name)s asks to manage your registrations and photos. To answer, confirm your e-mail address"
-                " first -- open the link in the mail we sent you -- and then open this link again."
+                "%(name)s asks to manage your registrations, photos and training. To answer, confirm your e-mail"
+                " address first -- open the link in the mail we sent you -- and then open this link again."
             )
             % name
         )
