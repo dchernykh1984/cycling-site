@@ -101,13 +101,11 @@ from .visibility import (
     can_delete,
     can_manage_or_own,
     can_open,
-    can_review,
     can_see,
     listed_events,
     manages,
     moderates,
     moves_over_event_ahead,
-    own_copy,
     public_events,
     refusal,
 )
@@ -2598,8 +2596,8 @@ def _safe_next(request, default_view: str) -> str:
 class ApproveCompetitionView(ModeratorRequiredMixin, View):
     def post(self, request, pk):
         comp = get_object_or_404(Competition, pk=pk, status=Competition.Status.PENDING_APPROVAL, is_deleted=False)
-        if not can_review(request.user, comp) or own_copy(request.user, comp):
-            raise Http404  # another moderator reviews a copy of someone else's event, not its maker
+        if not moderates(request.user, comp):
+            raise Http404  # an invite-only event is an admin's to review; a copy of someone else's, not its maker's
         try:
             comp.approve(reviewer=request.user)
         except LocationPendingError:
@@ -2615,7 +2613,7 @@ class ApproveCompetitionView(ModeratorRequiredMixin, View):
 class RejectCompetitionView(ModeratorRequiredMixin, View):
     def post(self, request, pk):
         comp = get_object_or_404(Competition, pk=pk, status=Competition.Status.PENDING_APPROVAL, is_deleted=False)
-        if not can_review(request.user, comp) or own_copy(request.user, comp):
+        if not moderates(request.user, comp):
             raise Http404
         form = RejectCompetitionForm(request.POST)
         if not form.is_valid():

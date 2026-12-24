@@ -397,6 +397,15 @@ class ModerationTests(_Cast):
         self.waiting.refresh_from_db()
         self.assertEqual(self.waiting.status, Competition.Status.PENDING_APPROVAL)
 
+    def test_its_author_does_not_review_it_themselves(self):
+        # the page offers no buttons; their addresses took the author's word (audit, 2026-12-24)
+        self.as_(self.author)
+        for name in ("competition_approve", "competition_reject"):
+            answer = self.client.post(reverse(name, args=[self.waiting.pk]), {"rejection_reason": "x"})
+            self.assertEqual(answer.status_code, 404)
+        self.waiting.refresh_from_db()
+        self.assertEqual(self.waiting.status, Competition.Status.PENDING_APPROVAL)
+
     def test_the_task_counter_counts_what_the_moderator_may_act_on(self):
         from django.test import RequestFactory
 
