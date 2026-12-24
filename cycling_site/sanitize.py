@@ -13,6 +13,8 @@ from __future__ import annotations
 import html
 import re
 
+from .richtext import blank_rich_text
+
 # What XML 1.0 and iCalendar refuse in text: the C0 controls but tab, line feed and carriage return.
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
@@ -279,11 +281,14 @@ def sanitize_rich_text_columns(instance, fields, *, update_fields=None) -> None:
     modeltranslation's canonical descriptor is not tripped -- the canonical column and the
     per-locale ``*_ru/_kk/_en`` columns are all plain ``__dict__`` entries. A no-op when an
     ``update_fields`` save touches none of them; ``sanitize_rich_html`` is idempotent, so
-    re-saving an already-clean value is safe.
+    re-saving an already-clean value is safe. A language whose editor was left empty still comes as
+    ``<p><br></p>``, which would keep its readers from the language the site falls back to: stored as
+    nothing instead.
     """
     if update_fields is not None and not any(field in update_fields for field in fields):
         return
     for field in fields:
         value = instance.__dict__.get(field)
         if value:
-            instance.__dict__[field] = sanitize_rich_html(value, allow_img=True)
+            clean = sanitize_rich_html(value, allow_img=True)
+            instance.__dict__[field] = "" if blank_rich_text(clean) else clean

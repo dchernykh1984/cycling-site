@@ -1,10 +1,8 @@
-from html import unescape
 from typing import ClassVar
 
 from django.core.cache import cache
 from django.core.validators import URLValidator
 from django.db import models, transaction
-from django.utils.html import strip_tags
 from django.utils.translation import get_language
 from django.utils.translation import override as translation_override
 from wagtail.admin.panels import FieldPanel
@@ -49,14 +47,6 @@ class SiteContent(models.Model):  # type: ignore[django-manager-missing]
             obj, _ = cls.objects.get_or_create(pk=1)
             cache.set(_SITE_CONTENT_CACHE_KEY, obj, timeout=CACHE_SECONDS)
         return obj
-
-
-def blank_rich_text(html: str) -> bool:
-    """True for rich text with nothing to read or see in it, such as an editor left empty.
-
-    Entities are read first: a "&nbsp;" is as empty as the space it stands for.
-    """
-    return not unescape(strip_tags(html)).strip() and "<img" not in html
 
 
 class Ordered(models.Model):
@@ -114,19 +104,15 @@ class HomeCard(Ordered):  # type: ignore[django-manager-missing]
         return self.title or "Home card"
 
     def save(self, *args, **kwargs) -> None:
+        # Rendered with |safe on the home page, like the text it replaced: sanitized on every write, a
+        # language left empty stored as nothing.
+        sanitize_rich_text_columns(self, self._BODY_FIELDS, update_fields=kwargs.get("update_fields"))
         values = self.__dict__
-        for lang in LANGUAGES:
-            # An empty editor still sends "<p><br></p>", which would keep the reader from the
-            # language the site falls back to; stored as nothing instead.
-            if blank_rich_text(values.get(f"body_{lang}") or ""):
-                values[f"body_{lang}"] = ""
         # The plain column holds the first language written, whoever wrote the card, as the API's
         # writes keep it for news and events; the API's localized fields fall back to it.
         for field in ("title", "body"):
             written = [values.get(f"{field}_{lang}") for lang in LANGUAGES]
             values[field] = next((value for value in written if value), "")
-        # Rendered with |safe on the home page, like the text it replaced: sanitized on every write.
-        sanitize_rich_text_columns(self, self._BODY_FIELDS, update_fields=kwargs.get("update_fields"))
         super().save(*args, **kwargs)
 
 

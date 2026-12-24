@@ -464,6 +464,18 @@ class NewsArticleSanitizeTests(TestCase):
         self.assertNotIn("<script", art.body_ru)
         self.assertNotIn("javascript:", art.body_en)
 
+    def test_a_language_left_empty_in_the_editor_falls_back_to_the_one_written(self):
+        # an untouched editor sends an empty paragraph: Kazakh and English readers saw a heading over nothing (audit,
+        # 2026-12-24)
+        art = NewsArticle.objects.create(
+            title_ru="Rus", body_ru="<p>Written</p>", body_kk="<p><br></p>", body_en="<p>&nbsp;</p>"
+        )
+        art.refresh_from_db()
+        self.assertEqual((art.body_kk, art.body_en), ("", ""))
+        for language in ("ru", "kk", "en"):
+            page = self.client.get(in_language(art.get_absolute_url(), language))
+            self.assertContains(page, "<p>Written</p>")
+
     def test_save_keeps_inline_image(self):
         art = NewsArticle.objects.create(title_ru="Img", body_ru='<p><img src="https://x.com/i.png" alt="a"></p>')
         art.refresh_from_db()
