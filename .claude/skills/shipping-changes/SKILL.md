@@ -198,9 +198,10 @@ A browser test never aims the mouse while the page scrolls: every skin scrolls s
 (`scroll-behavior: smooth` in Bootswatch's Lux), and a click sent meanwhile lands beside its mark, most
 often in WebKit on a busy runner -- a race fixed one test at a time in #461, #464, #664 and #740. So
 `tests/e2e/conftest.py` makes the pages of every test jump instead. A context a test opens itself
-(`browser.new_context`) still scrolls smoothly: there it presses by the keyboard, `press("Enter")`. A press
-at a place of its own (`page.mouse.click`) on a map not whole on the screen misses in WebKit, which brings
-the map that takes the focus into view under the pointer: scroll the map there first, then read the place.
+(`browser.new_context`) still scrolls smoothly: there it presses by the keyboard, `press("Enter")`. A mark on
+a map not whole on the screen misses its press in WebKit, by `page.mouse.click` and by the mark's own
+`.click()` alike, which brings the mark into view and not its map: the map takes the focus, and WebKit scrolls
+it whole into view from under the pointer. Scroll the map there first, then press.
 
 ## Specifications stay current
 
