@@ -13,6 +13,7 @@ from django.http import FileResponse, Http404, HttpResponse, StreamingHttpRespon
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import content_disposition_header
+from django.utils.text import capfirst
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -270,7 +271,9 @@ def registration_album(request, pk, reg_pk):
             "confirmed_count": confirmed,
             "to_check_count": page.paginator.count - confirmed,
             "can_mark": can_mark(request.user, registration),
-            "undo_event": undo_event if undo_event.isdecimal() else "",
+            "undo_event": undo_event
+            if undo_event.isdecimal() and actions.may_undo(registration, int(undo_event))
+            else "",
             "undo_page": request.GET.get("page", page.number),
             "meta_title": f"{title} - {competition.title}",
         },
@@ -393,7 +396,7 @@ def decide(request, pk, reg_pk, photo_pk):
     try:
         event = actions.decide(registration, photo, state, request.user)
     except actions.DecisionRefusedError as exc:
-        messages.error(request, str(exc))
+        messages.error(request, capfirst(_(str(exc))))
         return redirect(_return_url(url, request.POST.get("page")))
     if state == PhotoDecision.State.NOT_ME:
         event = event or actions.recent_rejection(registration, photo)
@@ -411,7 +414,7 @@ def undo(request, pk, reg_pk):
     try:
         actions.undo(registration, int(request.POST.get("event", "0") or 0), request.user)
     except (actions.DecisionRefusedError, ValueError) as exc:
-        messages.error(request, str(exc))
+        messages.error(request, capfirst(_(str(exc))))
     return redirect(
         _return_url(
             reverse("event_photos:registration", args=[competition.pk, registration.pk]), request.POST.get("page")

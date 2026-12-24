@@ -11,6 +11,7 @@ from django.db import transaction
 from django.db.models import Count, Exists, IntegerField, OuterRef, Q, QuerySet, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from django.utils.translation import gettext_noop
 
 from accounts import virtual_members
 from cycling_site.storage import has_room
@@ -415,7 +416,7 @@ def declared_summary(declared) -> dict:
 
 
 class DecisionRefusedError(Exception):
-    pass
+    """Why a mark or an undo is refused: English for the API, a string of the catalogues for the page."""
 
 
 def decision_photo(registration, photo_pk: int, state: str) -> IndexedPhoto | None:
@@ -457,7 +458,7 @@ def decide(registration, photo: IndexedPhoto, state: str, actor) -> PhotoDecisio
         if decision.state == state:
             return None
         if decision.state == PhotoDecision.State.NOT_ME:
-            raise DecisionRefusedError('a photo marked "not me" cannot be changed')
+            raise DecisionRefusedError(gettext_noop('a photo marked "not me" cannot be changed'))
         event = PhotoDecisionEvent.objects.create(
             decision=decision, from_state=decision.state, to_state=state, actor=actor
         )
@@ -465,6 +466,16 @@ def decide(registration, photo: IndexedPhoto, state: str, actor) -> PhotoDecisio
         decision.version += 1
         decision.save(update_fields=["state", "version"])
         return event
+
+
+def may_undo(registration, event_id: int) -> bool:
+    """Whether the change can still be taken back: only then does the page offer it."""
+    return PhotoDecisionEvent.objects.filter(
+        pk=event_id,
+        decision__registration=registration,
+        undone_at=None,
+        at__gte=timezone.now() - timedelta(seconds=settings.PHOTO_DECISION_UNDO_SECONDS),
+    ).exists()
 
 
 def undo(registration, event_id: int, actor) -> None:
@@ -476,13 +487,13 @@ def undo(registration, event_id: int, actor) -> None:
             .first()
         )
         if event is None:
-            raise DecisionRefusedError("nothing to undo")
+            raise DecisionRefusedError(gettext_noop("nothing to undo"))
         decision = PhotoDecision.objects.select_for_update().get(pk=event.decision_id)
         latest = decision.events.filter(undone_at=None).order_by("-pk").first()
         if latest is None or latest.pk != event.pk:
-            raise DecisionRefusedError("a newer mark was made since")
+            raise DecisionRefusedError(gettext_noop("a newer mark was made since"))
         if timezone.now() - event.at > timedelta(seconds=settings.PHOTO_DECISION_UNDO_SECONDS):
-            raise DecisionRefusedError("too late to undo")
+            raise DecisionRefusedError(gettext_noop("too late to undo"))
         event.undone_at = timezone.now()
         event.save(update_fields=["undone_at"])
         decision.state = event.from_state
