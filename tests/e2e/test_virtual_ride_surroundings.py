@@ -1820,6 +1820,29 @@ def test_no_piece_of_the_water_is_turned_face_down(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_water_seen_from_under_is_lit_as_from_above(page: Page, live_server):
+    """(review) By the same bridge the fold stands steep: from the low road its other side is seen, and it was black."""
+    _trainer_in_its_menu(page, live_server)
+    above, under = page.evaluate(
+        """() => {
+            buildWorld(ROUTES.find(r => r.id === 'kosmostantsiya'));
+            const water = scenery.children.find(o => o.name === 'water').material;
+            const alone = new THREE.Scene(), rt = new THREE.WebGLRenderTarget(32, 32), px = new Uint8Array(4);
+            alone.add(new THREE.Mesh(new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2), water));
+            alone.add(new THREE.DirectionalLight(0xffffff, 3));  // from straight above
+            return [5, -5].map(height => {
+                const cam = new THREE.PerspectiveCamera(30, 1, .1, 20);
+                cam.position.set(0, height, .01); cam.lookAt(0, 0, 0);
+                renderer.setRenderTarget(rt); renderer.render(alone, cam);
+                renderer.readRenderTargetPixels(rt, 16, 16, 1, 1, px); renderer.setRenderTarget(null);
+                return px[0] + px[1] + px[2];
+            });
+        }"""
+    )
+    assert above > 150 and under == above, (above, under)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_channel_s_wall_stays_under_the_route_s_road(page: Page, live_server):
     # a wall's top stands over the land beside it, and on a climb the land kept for the road lies half a metre under it:
     # the wall came up through the asphalt of the Medeu road's slanting bridge, a pale bar to its middle (audit,
