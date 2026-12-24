@@ -269,12 +269,16 @@ describe('the app with no site', () => {
     assert.ok(near(seen[1], [255, 208, 160]) && near(seen[2], [128, 192, 255]), JSON.stringify(seen));
   });
 
-  test('the app draws on high unless the computer chose otherwise, and a choice is kept', async () => {
+  test('the app draws on high unless the computer chose otherwise, a choice is kept, and lamps are offered where they are drawn', async () => {
     assert.equal(await page.evaluate(() => quality()), 'high');
     assert.equal(await page.isVisible('#qualityField'), true);
-    await Promise.all([page.waitForEvent('load'), page.evaluate(() => window.desktop.setQuality('medium'))]);
-    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true);
-    assert.equal(await page.evaluate(() => [quality(), document.querySelector('#quality').value].join()), 'medium,medium');
+    for (const chosen of ['low', 'medium']) {
+      await Promise.all([page.waitForEvent('load'), page.evaluate(q => window.desktop.setQuality(q), chosen)]);
+      await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true);
+      assert.equal(await page.evaluate(() => [quality(), document.querySelector('#quality').value].join()), `${chosen},${chosen}`);
+      // no lamp stands along the route on low: nothing to switch there (audit, 2026-12-24)
+      assert.equal(await page.isVisible('#lampsField'), chosen !== 'low');
+    }
   });
 
   test('the app\'s sky follows the sun: the day the web\'s own light, the night darker, the moon in its phase', async () => {
