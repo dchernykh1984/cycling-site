@@ -240,6 +240,99 @@ def test_a_change_sent_anew_while_a_moderator_read_the_last_is_not_reviewed_unre
     assert changes.waiting().get().values == {"title_ru": "Unread"}
 
 
+def _rows(*rows):
+    """The schedule of an edit form drawn without rows of the event's own: each its day, its time and its words."""
+    sent = {"schedule-TOTAL_FORMS": len(rows), "schedule-INITIAL_FORMS": 0, "schedule-start": "schedule-0"}
+    for number, (day, time, words) in enumerate(rows):
+        sent |= {
+            f"schedule-{number}-{name}": value for name, value in (("day", day), ("time", time), ("text_ru", words))
+        }
+    return sent
+
+
+def _own_rows(event):
+    return [(row.day, f"{row.time:%H:%M}", row.text_ru, row.is_start) for row in event.schedule.order_by("day", "time")]
+
+
+OLD_ROWS = [(1, "10:00", "Numbers", False), (2, "09:00", "Start", True), (3, "18:00", "Finish", False)]
+
+
+@pytest.fixture
+def scheduled(event):
+    """An event of 5-7 May with a row on each of its days."""
+    Competition.objects.filter(pk=event.pk).update(date_end=DAY + datetime.timedelta(days=2))
+    for day, time, words, is_start in OLD_ROWS:
+        event.schedule.create(day=day, time=time, text_ru=words, is_start=is_start)
+    event.refresh_from_db()
+    return event
+
+
+@pytest.mark.parametrize("approved", [True, False])
+def test_a_schedule_edited_with_the_days_waits_with_them(client, author, moderator, scheduled, approved):
+    """(review) Its rows, their days counted from a first day nobody had approved, were shown a day early to all."""
+    moved = {"date_start": "2030-05-06", "date_end": "2030-05-07"}
+    _edit(client, author, scheduled, **moved, **_rows((1, "09:00", "Start"), (2, "18:00", "Finish")))
+    assert _own_rows(scheduled) == OLD_ROWS
+    page = _page(client, scheduled, moderator)
+    assert "5 May 10:00 Numbers; 6 May 09:00 Start; 7 May 18:00 Finish" in page
+    assert "6 May 09:00 Start; 7 May 18:00 Finish</span>" in page
+    # the author's next edit goes on from the rows that wait, and one that does not send them leaves them waiting
+    client.force_login(author)
+    form = client.get(reverse("competition_edit", args=[scheduled.pk])).context["schedule_formset"]
+    assert [(row.initial["day"], row.initial["text_ru"]) for row in form.forms] == [(1, "Start"), (2, "Finish")]
+    _edit(client, author, scheduled, **moved, title_ru="New race")
+    assert len(changes.waiting().get().values["schedule"]) == 2
+    _review(client, moderator, scheduled, "approve" if approved else "reject", rejection_reason="No")
+    new = [(1, "09:00", "Start", True), (2, "18:00", "Finish", False)]
+    assert _own_rows(scheduled) == (new if approved else OLD_ROWS)
+
+
+def test_a_longer_event_s_new_row_waits_and_nobody_else_s_edit_trips_over_it(client, author, moderator, event):
+    _edit(client, author, event, date_end="2030-05-06", **_rows((1, "09:00", "Start"), (2, "18:00", "Finish")))
+    assert _own_rows(event) == []
+    _edit(client, _user("admin", User.Role.ADMIN), event, description_ru="<p>Mended</p>", **_rows())
+    _review(client, moderator, event)
+    event.refresh_from_db()
+    assert event.date_end == datetime.date(2030, 5, 6)
+    assert [row[0] for row in _own_rows(event)] == [1, 2]
+
+
+def test_a_schedule_edited_while_the_days_stay_is_seen_at_once_and_so_it_is_once_they_are_taken_back(
+    client, author, scheduled
+):
+    rows = _rows((1, "11:00", "Later"))
+    _edit(client, author, scheduled, date_start="2030-05-06", date_end="2030-05-07", **rows)
+    assert _own_rows(scheduled) == OLD_ROWS
+    _edit(client, author, scheduled, date_end="2030-05-07", **rows)
+    assert _own_rows(scheduled) == [(1, "11:00", "Later", True)]
+    assert not CompetitionChange.objects.exists()
+
+
+@pytest.mark.parametrize("values", [{"date_end": "2030-05-06"}, {"date_start": "2030-05-07"}])
+def test_a_change_whose_days_no_longer_fit_the_event_s_is_not_approved(client, author, moderator, scheduled, values):
+    """(review) Approved, it gave an event that ended before it began."""
+    changes.keep(scheduled, author, values)
+    days = (
+        {"date_start": "2030-05-08", "date_end": "2030-05-09"} if "date_end" in values else {"date_end": "2030-05-06"}
+    )
+    Competition.objects.filter(pk=scheduled.pk).update(**days)
+    scheduled.schedule.filter(day__gt=1).delete()
+    assert "does not fit them any more" in _review(client, moderator, scheduled)
+    scheduled.refresh_from_db()
+    assert scheduled.date_end >= scheduled.date_start
+    assert changes.waiting().exists()
+
+
+def test_a_place_refused_meanwhile_leaves_the_author_s_form_at_the_event_s_own(client, author, city, event):
+    """(review) The form knew the refused place by no name, and any save of it asked for no place at all."""
+    venue = Location.propose_venue(city, "Proposed venue", submitted_by=author)
+    _edit(client, author, event, location=venue.pk, title_ru="New race")
+    venue.reject_and_reset_competitions()
+    client.force_login(author)
+    form = client.get(reverse("competition_edit", args=[event.pk])).context["form"]
+    assert (form.initial["location"], form.initial["title_ru"]) == (event.location_id, "New race")
+
+
 def test_a_change_of_a_hidden_event_is_for_administrators(client, author, moderator, event):
     _edit(client, author, event, title_ru="New race")
     Competition.objects.filter(pk=event.pk).update(is_hidden=True)
@@ -258,6 +351,68 @@ def test_a_refused_save_still_says_that_a_moderator_checks_the_change(client, au
     page = client.post(reverse("competition_edit", args=[event.pk]), _fields(event, date_end="2030-05-01"))
     assert page.status_code == HTTPStatus.OK
     assert 'id="changes-reviewed"' in page.content.decode()
+
+
+@pytest.fixture
+def patch(client, event):
+    def send(user, body):
+        if user.api_token is None:
+            user.api_token = uuid.uuid4()
+            user.save(update_fields=["api_token"])
+        answer = client.patch(
+            f"/api/v1/competitions/{event.pk}",
+            body,
+            content_type="application/json",
+            headers={"Authorization": f"Bearer {user.api_token}"},
+        )
+        assert answer.status_code == HTTPStatus.OK, answer.content
+        event.refresh_from_db()
+        return answer.json()
+
+    return send
+
+
+def test_a_patch_s_schedule_waits_with_its_days(patch, client, author, moderator, scheduled):
+    rows = [
+        {"day": 1, "time": "09:00", "text": {"ru": "Start"}, "start": True},
+        {"day": 2, "time": "18:00", "text": {"ru": "Finish"}, "point": {"lat": 43.25, "lng": 76.95}},
+    ]
+    body = patch(author, {"date_start": "2030-05-06", "schedule": rows})
+    assert [row["day"] for row in body["schedule"]] == [1, 2, 3] and _own_rows(scheduled) == OLD_ROWS
+    assert body["change"]["fields"] == ["date_start", "schedule"]
+    assert [(row["day"], row["time"], row["text"]["ru"], row["start"]) for row in body["change"]["schedule"]] == [
+        (1, "09:00", "Start", True),
+        (2, "18:00", "Finish", False),
+    ]
+    assert body["change"]["schedule"][1]["point"] == {"lat": 43.25, "lng": 76.95}
+    # sent back as they were read they are the same, and a patch of anything else leaves them waiting
+    patch(author, {"schedule": body["change"]["schedule"], "title": {"ru": "New race"}})
+    patch(author, {"url_results": "https://results.example/"})
+    assert changes.waiting().get().values["schedule"] == [
+        {**row, "lat": lat, "lng": lng}
+        for row, lat, lng in zip(
+            changes.waiting().get().values["schedule"], [None, "43.250000"], [None, "76.950000"], strict=True
+        )
+    ]
+    _review(client, moderator, scheduled)
+    assert _own_rows(scheduled) == [(1, "09:00", "Start", True), (2, "18:00", "Finish", False)]
+
+
+def test_a_patch_takes_back_the_place_its_change_asked_for(patch, author, city, event):
+    """(review) Naming the event's own place was taken for no change, and the other one went on waiting."""
+    venue = city.add_child(name_ru="New venue", name_en="New venue")
+    assert patch(author, {"location_id": venue.pk})["change"]["location_id"] == venue.pk
+    assert patch(author, {"location_id": event.location_id})["change"] is None
+
+
+def test_a_patch_that_names_a_place_in_a_city_under_review_leaves_the_event_published(patch, author, city, event):
+    """(review) The event went back to the queue at its old place, and its change stood in no queue."""
+    new_city = city.get_parent().add_child(name_ru="New city", name_en="New city")
+    LocationProposal.objects.create(location=new_city, submitted_by=author)
+    venue = Location.propose_venue(new_city, "Its venue", submitted_by=author)
+    patch(author, {"location_id": venue.pk})
+    assert event.status == Competition.Status.APPROVED
+    assert changes.waiting().get().values == {"location_id": venue.pk}
 
 
 def test_a_patch_waits_as_the_form_s_edit_does_and_goes_on_from_the_change_that_waits(client, author, moderator, event):

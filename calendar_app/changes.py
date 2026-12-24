@@ -2,16 +2,22 @@
 
 An event is approved for its title, days, place and links. Whoever may not publish events changes those through a
 review: until it everyone reads the event as it was. The rest of the edit -- the words, the files, the schedule -- is
-seen at once. An event has one such change at most, the last edit's."""
+seen at once; but a schedule edited while the days wait waits with them, its rows' days counted from the first one. An
+event has one such change at most, the last edit's."""
 
 import datetime
+import json
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import get_language, pgettext
 from django.utils.translation import gettext as _
 
 from accounts import roles
+from calendar_app import schedule
 from calendar_app.models import Competition, CompetitionChange
+from calendar_app.repeat import own_rows
 from calendar_app.visibility import OverEventMovedAheadError, can_manage_or_own, moderates, moves_over_event_ahead
 from locations.models import (
     Location,
@@ -25,6 +31,12 @@ TITLES = ("title_ru", "title_kk", "title_en")
 DAYS = ("date_start", "date_end")
 LINKS = ("url_announcement", "url_registration", "url_route", "url_regulations", "url_results")
 REVIEWED = (*TITLES, *DAYS, "location_id", *LINKS)
+#: Among a change's values, the event's own schedule rows that wait with its days, in the shape of ``repeat.own_rows``.
+SCHEDULE = "schedule"
+
+
+class DaysMovedMeanwhileError(Exception):
+    """The event's days were changed since the change was made, and the change's no longer go with them."""
 
 
 def _same(one, other) -> bool:
@@ -32,15 +44,27 @@ def _same(one, other) -> bool:
 
 
 def _read(change) -> dict:
-    """The change's values as the event holds them: a day is kept as its ISO words."""
+    """The change's values as the event holds them: a day is kept as its ISO words. Not its schedule rows."""
     return {
         name: datetime.date.fromisoformat(value) if name in DAYS and value else value
         for name, value in change.values.items()
+        if name != SCHEDULE
     }
+
+
+def _as_kept(rows: list[dict]) -> list[dict]:
+    """Schedule rows as a change keeps them, in the order of their time: what two lists of rows are compared by."""
+    return sorted(json.loads(DjangoJSONEncoder().encode(rows)), key=lambda row: (row["day"], row["time"]))
 
 
 def _of(event) -> CompetitionChange | None:
     return CompetitionChange.objects.filter(competition=event).first()
+
+
+def _own_waiting(event, user) -> CompetitionChange | None:
+    """The waiting change ``user``'s next edit goes on from: their own event's."""
+    change = _of(event) if user.pk == event.submitted_by_id else None
+    return change if change is not None and change.rejected_at is None else None
 
 
 def reviewed(event, user) -> dict | None:
@@ -52,13 +76,21 @@ def reviewed(event, user) -> dict | None:
 
 
 def overlay(event, user) -> None:
-    """``event`` in hand with its waiting change on it: what its author's next edit goes on from. Not to be saved."""
-    if user.pk != event.submitted_by_id:
+    """``event`` in hand with its waiting change on it: what its author's next edit goes on from. Not to be saved. A
+    place refused or deleted meanwhile is left out: the form knew it by no name and sent the event off with none."""
+    change = _own_waiting(event, user)
+    if change is None:
         return
-    change = _of(event)
-    if change is not None and change.rejected_at is None:
-        for name, value in _read(change).items():
+    for name, value in _read(change).items():
+        if name != "location_id" or not value or Location.objects.filter(pk=value, is_deleted=False).exists():
             setattr(event, name, value)
+
+
+def waiting_rows(event, user) -> list[dict] | None:
+    """The schedule rows of the waiting change, for the same edit; None when they do not wait."""
+    change = _own_waiting(event, user)
+    rows = change.values.get(SCHEDULE) if change is not None else None
+    return rows and [{**row, "time": datetime.time.fromisoformat(row["time"])} for row in rows]
 
 
 def put_back(event, before: dict | None) -> dict | None:
@@ -72,6 +104,18 @@ def put_back(event, before: dict | None) -> dict | None:
     for name in REVIEWED:
         setattr(event, name, before[name])
     return taken
+
+
+def hold_rows(event, taken: dict | None, rows: list[dict] | None, waited: list[dict] | None) -> bool:
+    """Whether the event's own schedule rows are not to be written but wait, put with ``taken``: they do while its days
+    do. ``rows`` are those the edit asks for, None when it asks for none -- those that ``waited`` then go on waiting."""
+    if not taken or not any(name in taken for name in DAYS):
+        return False
+    asked = waited if rows is None else rows
+    if asked is None or _as_kept(asked) == _as_kept(own_rows(event)):
+        return False
+    taken[SCHEDULE] = _as_kept(asked)
+    return True
 
 
 def keep(event, user, taken: dict | None) -> None:
@@ -91,8 +135,12 @@ def keep(event, user, taken: dict | None) -> None:
         )
         return
     change = _of(event)
-    if change is not None and (
-        taken is not None or all(_same(getattr(event, name), value) for name, value in _read(change).items())
+    if change is None:
+        return
+    rows = change.values.get(SCHEDULE)
+    if taken is not None or (
+        all(_same(getattr(event, name), value) for name, value in _read(change).items())
+        and (rows is None or rows == _as_kept(own_rows(event)))
     ):
         change.delete()
 
@@ -127,6 +175,18 @@ def _place_words(place) -> str:
     return ", ".join(dict.fromkeys(names))  # a city named as its region once, as on the event's page
 
 
+def _schedule_words(rows: list[dict], first: datetime.date) -> str:
+    from calendar_app.views import day_words  # the views import this module
+
+    text = f"text_{(get_language() or 'ru')[:2]}"
+    said = [
+        f"{day_words(first + datetime.timedelta(days=row['day'] - 1))} {row['time'][:5]} "
+        f"{row.get(text) or row['text_ru'] or ''}"
+        for row in _as_kept(rows)
+    ]
+    return "; ".join(map(str.strip, said))
+
+
 def differences(change) -> list[dict]:
     """The change in words, a row for each thing it changes: its ``label``, what it ``was`` and what it ``becomes``;
     ``link`` for an address, which a moderator opens."""
@@ -152,6 +212,14 @@ def differences(change) -> list[dict]:
                 "label": _("Dates"),
                 "was": date_range_words(event.date_start, event.date_end),
                 "becomes": date_range_words(*days),
+            }
+        )
+    if SCHEDULE in change.values:
+        rows.append(
+            {
+                "label": pgettext("an event's schedule", "Schedule"),
+                "was": _schedule_words(own_rows(event), event.date_start),
+                "becomes": _schedule_words(change.values[SCHEDULE], new.get("date_start", event.date_start)),
             }
         )
     if "location_id" in new:
@@ -182,9 +250,19 @@ def shown_to(user, event) -> CompetitionChange | None:
     return change if change is not None and (edits or change.rejected_at is None) else None
 
 
+def _refuse_days_that_do_not_fit(event, rows: list[dict] | None) -> None:
+    """The change's days on the event, whose others may have moved since: the last not before the first, and every row
+    of its schedule -- ``rows``, None for those it has -- on one of them."""
+    days = ((event.date_end or event.date_start) - event.date_start).days + 1
+    used = [row["day"] for row in (own_rows(event) if rows is None else rows)]
+    if max(used, default=1) > days or days < 1:
+        raise DaysMovedMeanwhileError
+
+
 def approve(change, reviewer) -> None:
     """Make the event what the change asks; one reviewed or sent anew meanwhile is left. Raises, as an event's approval
-    and an edit do, ``LocationPendingError``, ``LocationConflictError`` and ``OverEventMovedAheadError``."""
+    and an edit do, ``LocationPendingError``, ``LocationConflictError`` and ``OverEventMovedAheadError``, and
+    ``DaysMovedMeanwhileError``."""
     new, place = _read(change), None
     with transaction.atomic():
         if new.get("location_id"):  # the place before the event: the order every save of an event locks them in
@@ -201,7 +279,12 @@ def approve(change, reviewer) -> None:
             setattr(event, name, value)
         if moves_over_event_ahead(reviewer, was_over, event):
             raise OverEventMovedAheadError
+        rows = change.values.get(SCHEDULE)
+        if any(name in new for name in DAYS):
+            _refuse_days_that_do_not_fit(event, rows)
         event.save()
+        if rows is not None:
+            schedule.write_rows(event, rows)
         if "location_id" in new:
             event.follow_rides()  # moved, one held in virtual rides takes their days at its new place
         change.delete()
