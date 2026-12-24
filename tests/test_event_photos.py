@@ -910,6 +910,20 @@ class PageAndApiTests(EventPhotosTestCase):
         photo1.refresh_from_db()
         self.assertFalse(photo1.is_hidden)
 
+    def test_an_event_under_review_opens_its_photos_to_those_who_manage_them_and_links_nobody_else(self):
+        from accounts.models import User
+
+        self.race.status = Competition.Status.PENDING_APPROVAL
+        self.race.save(update_fields=["status"])
+        reviewer = User.objects.create_user(username="r@x.kz", email="r@x.kz", password="pw", role="organizer")
+        for user, opens in ((self.organizer, True), (reviewer, False)):
+            self.client.force_login(user)
+            event_page = self.client.get(self.race.get_absolute_url())
+            self.assertEqual(event_page.status_code, 200)
+            self.assertEqual(f'href="{self._url("event")}"' in event_page.content.decode(), opens)
+            self.assertEqual(self.client.get(self._url("event")).status_code, 200 if opens else 404)
+            self.assertEqual(self.client.get(self._url("album", self.album.pk)).status_code, 200 if opens else 404)
+
     def test_the_list_counts_the_photos_the_album_shows(self):
         IndexedPhoto.objects.filter(pk=self.photo.pk).update(is_hidden=True)
         for user, shown in ((self.athlete, 1), (self.organizer, 2)):  # the organizer's album shows a hidden one too
