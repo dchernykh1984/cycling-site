@@ -949,12 +949,12 @@ function pauseFind() {
 // A power meter's calibration from a window of its own (the maintainer, 2026-12-16: pressed, it said how it went in the
 // devices' hint, out of sight under the list, and nothing seemed to happen): what to do, Start, how it goes, how it
 // went -- the result kept on the meter's card too. The window opens from the card's Calibrate, and by itself for a meter
-// ticked so (settings.zeroOnConnect, its name, kept with the account) each time it connects: a connection the member
+// ticked so (settings.zeroOnConnect, its devKey, kept with the account) each time it connects: a connection the member
 // or the page made, not its waking from sleep -- a meter sleeps when its cranks stop. In a ride it does not open, the
 // rider pedalling and a zero set then wrong: said on the screen, it waits on the pause. A ride started with the window
 // open closes it; a calibration under way goes on, and how it went is said on the screen.
 const Calib = {
-  // last: each meter's last calibration on the visit, by its name -- connected anew, a meter is a new device, and its
+  // last: each meter's last calibration on the visit, by its devKey -- connected anew, a meter is a new device, and its
   // card lost the line (review, 2026-12-16)
   d: null, got: null, back: null, unsaid: [], sayT: 0, last: {},
   // the member in the menu or on a ride's results, the window free to open there by itself -- a meter that connected
@@ -978,10 +978,10 @@ const Calib = {
   // the names ticked, as a list of names whatever the account's copy holds: the settings come back as any JSON, and
   // anything else broke the devices' list (review, 2026-12-16)
   names() { return Array.isArray(settings.zeroOnConnect) ? settings.zeroOnConnect.filter(n => typeof n === 'string') : []; },
-  wanted(d) { return !!d.dev.name && this.names().some(n => sameName(n, d.dev.name)); },
+  wanted(d) { return this.names().some(n => sameName(n, devKey(d))); },
   want(d, on) {
-    const others = this.names().filter(n => !sameName(n, d.dev.name));
-    settings.zeroOnConnect = on ? [...others, d.dev.name] : others; saveSettings();
+    const others = this.names().filter(n => !sameName(n, devKey(d)));
+    settings.zeroOnConnect = on ? [...others, devKey(d)] : others; saveSettings();
     if (on) d.zeroAsked = true; // ticked by the member here: this connection is not offered as well
     else { d.zeroAsk = false; renderPauseZero(); } // unticked: offered no more, on the pause neither (review, 2026-12-16)
   },
@@ -1021,7 +1021,7 @@ const Calib = {
     d.zeroing = false; soundEvent(got.why ? 'zeroFailed' : 'zeroDone');
     if (got.why !== 'gone') {
       d.zeroed = { ...got, at: Date.now() }; if (!got.why) d.zeroAsk = false;
-      if (d.dev.name) this.last[nameKey(d.dev.name)] = d.zeroed;
+      this.last[nameKey(devKey(d))] = d.zeroed;
     }
     renderDevs(); renderPauseZero();
     if (this.d === d) {
@@ -1061,7 +1061,7 @@ const zeroWords = (d, got) => got.why === 'gone' ? [t('zero.gone', { name: d.nam
 const zeroAt = at => new Date(at).toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 function zeroCard(d) {
   if (d.zeroing) return [t('zero.cardDoing'), false];
-  const z = d.zeroed || (d.dev.name && Calib.last[nameKey(d.dev.name)]); if (!z) return null;
+  const z = d.zeroed || Calib.last[nameKey(devKey(d))]; if (!z) return null;
   if (z.why) return [t('zero.cardFailed', { time: zeroAt(z.at) }), true];
   return [z.offset == null ? t('zero.cardDone', { time: zeroAt(z.at) }) : t('zero.cardDoneAt', { time: zeroAt(z.at), v: z.offset }), false];
 }
@@ -1097,12 +1097,10 @@ function renderDevs() {
     if (d.zeroable) {
       const said = zeroCard(d);
       if (said) { const line = document.createElement('small'); line.className = 'zero-said' + (said[1] ? ' warn' : ''); line.textContent = said[0]; li.firstElementChild.appendChild(line); }
-      if (d.dev.name) {
-        const ask = document.createElement('label'), box = document.createElement('input'), words = document.createElement('span');
-        ask.className = 'chk zero-ask'; box.type = 'checkbox'; box.checked = Calib.wanted(d); box.onchange = () => Calib.want(d, box.checked);
-        box.setAttribute('aria-label', t('zero.ask') + ': ' + d.label()); words.textContent = t('zero.ask');
-        ask.append(box, words); li.appendChild(ask);
-      }
+      const ask = document.createElement('label'), box = document.createElement('input'), words = document.createElement('span');
+      ask.className = 'chk zero-ask'; box.type = 'checkbox'; box.checked = Calib.wanted(d); box.onchange = () => Calib.want(d, box.checked);
+      box.setAttribute('aria-label', t('zero.ask') + ': ' + d.label()); words.textContent = t('zero.ask');
+      ask.append(box, words); li.appendChild(ask);
     }
     ul.appendChild(li);
   });

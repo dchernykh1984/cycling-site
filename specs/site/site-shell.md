@@ -188,13 +188,21 @@ calibrated from the pause, whose card offers it until it is done; a ride being b
 starts with the window open closes it; a calibration under way goes on and how it went is said on the screen. Such news
 waits for the countdown's digits and is kept to be read whole, coming back after words that took its place. The window
 holds the focus, its words its description, and gives the focus back to the button that opened it, else to where it was,
-else to the pause's Resume. A smart trainer has no such window -- its spin-down is its maker's own procedure -- nor has
-a sensor heard over ANT+, which the page only listens to (`tests/e2e/test_virtual_ride_sources.py`).
+else to the pause's Resume. A smart trainer has no such window -- its spin-down is its maker's own procedure
+(`tests/e2e/test_virtual_ride_sources.py`).
+A power meter heard over ANT+ is calibrated the same way (the maintainer, 2026-12-24): the same button, window, box --
+kept by the meter's kind and number, the same in every browser -- and card's line, with the number it answers with. The
+stick sends it the request of the Bicycle Power profile while it listens on, again each second until the meter has heard
+it and after 10 s without an answer, 30 s in all. A meter silent while it measures is not taken for a lost one; the
+stick pulled out or the meter disconnected ends the wait; a stick that would not send the request is said apart from a
+meter that did not answer, in the stick's own code. Seen with a stick made up for the tests alone: no real meter has
+answered it yet (`tests/e2e/test_virtual_ride_ant.py`).
 
-ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, read only; a smart
-trainer is driven over Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that
-names itself as one, as the maintainer's Magene does) where the browser opens USB devices for sites (WebUSB: Chrome
-and Edge on a computer or Android) (the maintainer, 2026-12-05). Two ways, two buttons (the maintainer, 2026-12-06:
+ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, listened to, nothing
+sent to them but a power meter's calibration; a smart trainer is driven over Bluetooth alone -- come through a USB ANT+
+stick (Dynastream's USB2 or USB-m, or a clone that names itself as one, as the maintainer's Magene does) where the
+browser opens USB devices for sites (WebUSB: Chrome and Edge on a computer or Android) (the maintainer, 2026-12-05). Two
+ways, two buttons (the maintainer, 2026-12-06:
 a page cannot list the Bluetooth devices near, only the browser's chooser can): "Connect via Bluetooth" opens the
 browser's Bluetooth chooser,
 as "Connect a device" did before it was named for its way, and "Connect via ANT+" beside it, shown only there, opens the
