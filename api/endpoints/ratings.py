@@ -142,11 +142,11 @@ class SummaryOut(Schema):
 
 def _edited(request, competition_id: int):
     competition = get_object_or_404(Competition, pk=competition_id, is_deleted=False)
+    if can_manage_or_own(request.auth, competition):  # its author, even of one hidden from them
+        return competition
     if not can_open(request.auth, competition):
         raise HttpError(HTTPStatus.NOT_FOUND, "Not Found")
-    if not can_manage_or_own(request.auth, competition):
-        raise HttpError(HTTPStatus.FORBIDDEN, "Only the people who edit the event see what its participants think")
-    return competition
+    raise HttpError(HTTPStatus.FORBIDDEN, "Only the people who edit the event see what its participants think")
 
 
 def _summary_out(competition) -> SummaryOut:
