@@ -6,7 +6,7 @@
   <td data-label="{% trans 'Name' %}"><div>{% if reg.is_relay %}{{ reg.participant_names|safe }}{% else %}{{ reg.last_name }} {{ reg.first_name }}{% endif %}{% if not is_manager and reg.pk in own_entries %}
     {# why one's own row has no number yet #}
     <div>{% include "registrations/_entry_state.html" %}</div>{% endif %}</div></td>
-  {% if is_manager %}<td data-label="{% trans 'Gender' %}">{{ reg.gender }}</td>{% endif %}
+  {% if is_manager %}<td data-label="{% trans 'Gender' %}">{% if reg.gender == "M" %}{% trans "M" context "a category's gender box: men, as one letter" %}{% elif reg.gender == "F" %}{% trans "F" context "a category's gender box: women, as one letter" %}{% endif %}</td>{% endif %}
   <td data-label="{% trans 'Birth' %}">{% if reg.is_relay and reg.participant_birth_years %}{{ reg.participant_birth_years|safe }}{% elif is_manager and competition.birth_date_mode == competition.BirthDateMode.DATE %}<span class="text-nowrap">{{ reg.birth_date|date:"d.m.Y" }}</span>{% else %}{{ reg.birth_date|date:"Y" }}{% endif %}</td>
   <td data-label="{% trans 'Team' %}">{{ reg.team.name|default:"" }}</td>
   <td data-label="{% trans 'City' %}">{% if reg.is_relay and reg.participant_cities %}{{ reg.participant_cities|safe }}{% else %}{{ reg.city }}{% endif %}</td>
