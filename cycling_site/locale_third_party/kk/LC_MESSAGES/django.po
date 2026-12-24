@@ -1234,3 +1234,8 @@ msgstr "Сб"
 #: django/utils/dates.py
 msgid "Sun"
 msgstr "Жс"
+
+# Friday whole, Django's own spelt with a plain "у"
+#: django/utils/dates.py
+msgid "Friday"
+msgstr "Жұма"
