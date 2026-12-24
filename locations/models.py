@@ -332,6 +332,18 @@ class Location(MP_Node, index.Indexed):
         )
 
     @classmethod
+    def catch_all_of(cls, city) -> "Location":
+        """The city's catch-all venue, made if it has none -- waiting for review with a city that does: without a
+        proposal it would be public inside a city that is not. That is the events agents' normal path -- propose a
+        city, then ask for its catch-all --, and it rises with the city when the city is approved."""
+        venue = cls.get_or_create_other_location(city)
+        if city.is_pending and not venue.is_pending:
+            LocationProposal.objects.get_or_create(
+                location=venue, defaults={"submitted_by": city.proposal.submitted_by}
+            )
+        return venue
+
+    @classmethod
     def get_or_create_other_location(cls, city) -> "Location":
         """Return the city's unique system fallback venue, creating it under a city row lock."""
         with transaction.atomic():
