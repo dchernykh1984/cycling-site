@@ -25,6 +25,24 @@ _PIXEL = """async ([i, x, y]) => {
   return [...g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data].slice(0, 3);
 }"""
 
+# in the last snapshot, the clear columns between each figure of the ride's bar and the word after it, in screen pixels
+_GAPS = """async () => {
+  const b = await createImageBitmap(Shots.list[Shots.list.length - 1].blob), c = document.createElement('canvas');
+  c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0);
+  const k = b.width / innerWidth, box = e => { const r = document.createRange(); r.selectNodeContents(e);
+    return r.getBoundingClientRect(); };
+  return [...document.querySelectorAll('.tbar .m')].map(m => {
+    const fig = box(m.children[0]), word = box(m.children[1]);
+    let run = 0, widest = 0;
+    for (let x = Math.round((fig.right - 6) * k); x < (word.left + 10) * k; x++) {
+      const d = g.getImageData(x, Math.round(fig.top * k), 1, Math.round(fig.height * k)).data;
+      run = d.some((v, i) => i % 4 === 0 && v + d[i + 1] + d[i + 2] > 420) ? 0 : run + 1;
+      widest = Math.max(widest, run);
+    }
+    return widest / k;
+  });
+}"""
+
 
 def _snap(page: Page, press=None) -> None:
     taken = page.evaluate("Shots.list.length")
@@ -54,6 +72,25 @@ def test_a_snapshot_is_the_screen_as_it_is_taken_at_once_as_the_ride_goes_on(pag
         assert r > 200 and g < 70 and b > 200, (i, r, g, b)  # the HUD's mark, JPEG's rounding aside
     expect(page.locator("#shotsN")).to_have_text("2")
     assert page.evaluate("$('#btnPhoto').getAttribute('aria-label') === t('shots.taken', { n: 2 })")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_snapshot_shows_the_demo_s_slider_and_keeps_the_figures_off_their_words(page: Page, live_server):
+    """The page draws itself into the picture: the slider came out a white box, and "0:06" ran into the word after it
+    (audit, 2026-12-24)."""
+    page.set_viewport_size({"width": 1280, "height": 720})
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    page.evaluate("() => { setDemo(500); raceT = 600; updateHUD(readInput(), 0); }")
+    _snap(page)
+    slider = page.locator("#demoP").bounding_box()
+    assert slider
+    middle = slider["y"] + slider["height"] / 2
+    ridden, left = (page.evaluate(_PIXEL, [0, slider["x"] + slider["width"] * k, middle]) for k in (0.25, 0.75))
+    assert ridden[0] - ridden[1] > 60, ridden  # the slider's red, no more on its other side
+    assert left[0] - left[1] < 30 and left != [255, 255, 255], left
+    gaps = page.evaluate(_GAPS)
+    assert len(gaps) == 4 and min(gaps) >= 3, gaps  # 1-2 where they ran together
 
 
 @pytest.mark.django_db(transaction=True)

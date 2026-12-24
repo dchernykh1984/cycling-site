@@ -32,10 +32,22 @@ function loadPainter() {
   }).catch(e => { painter = null; throw e; }); // a load that failed is tried again with the next snapshot
   return painter;
 }
+// The copy the painter draws from, put as it can draw it: it knows no slider -- the demo's power came out a white box --
+// and sets each figure as wide as itself where the page has them all alike, "0:06" running into the word after it
+function forPainter(doc) {
+  doc.head.insertAdjacentHTML('beforeend', '<style>*{font-variant-numeric:normal!important}</style>');
+  const slider = doc.getElementById('demoP'), at = slider.value / slider.max;
+  slider.insertAdjacentHTML('afterend', '<div style="position:relative;height:' + slider.offsetHeight + 'px;margin:2px 0;background:linear-gradient(90deg,var(--apple) '
+    + 100 * at + '%,#E3E7EC ' + 100 * at + '%) center/100% 6px no-repeat"><i style="position:absolute;top:calc(50% - 8px);left:calc((100% - 16px) * '
+    + at + ');width:16px;height:16px;border-radius:50%;background:var(--apple)"></i></div>');
+  slider.remove();
+  void doc.body.offsetWidth; // laid out, the copy asks for its fonts; Safari drew it before they came, letters over letters
+  return doc.fonts.ready;
+}
 // the web page as it is, in one JPEG: the scene's canvas keeps its frame (preserveDrawingBuffer), the rest is drawn
 async function pagePicture() {
   const draw = await loadPainter();
-  const drawn = draw(document.body, { backgroundColor: '#0b1118', logging: false, useCORS: true, scale: Math.min(window.devicePixelRatio || 1, 2), ignoreElements: el => UNDRAWN.has(el.id) });
+  const drawn = draw(document.body, { backgroundColor: '#0b1118', logging: false, useCORS: true, scale: Math.min(window.devicePixelRatio || 1, 2), ignoreElements: el => UNDRAWN.has(el.id), onclone: forPainter });
   const canvas = await Promise.race([drawn, new Promise((_, fail) => setTimeout(() => fail(new Error('no picture in time')), PICTURE_MS))]);
   return new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.92));
 }
