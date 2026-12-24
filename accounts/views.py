@@ -492,7 +492,7 @@ class ProfileView(TemplateView):
         questions the edit and delete views ask before they act -- rather than a second rule that
         can drift away from them and offer a button the server then refuses.
         """
-        from calendar_app.visibility import manages
+        from calendar_app.visibility import listed_events, manages
         from registrations.models import CompetitionRegistration
         from registrations.views import can_self_edit
 
@@ -510,12 +510,14 @@ class ProfileView(TemplateView):
             # happened to fill the form in.
             .order_by("-competition__date_start", "-registered_at")
         )
+        opening = set(
+            listed_events(user).filter(pk__in={reg.competition_id for reg in rows}).values_list("pk", flat=True)
+        )
         for reg in rows:
             event = reg.competition
             manager = manages(user, event)
             reg.can_edit = manager or can_self_edit(user, event, reg, member_ids, added_ids)
-            # an invite-only event opens to whoever is entered in it (visibility.is_invited)
-            reg.opens = manager or (event.status == event.Status.APPROVED and not event.is_hidden)
+            reg.opens = manager or event.pk in opening
         return rows
 
 
