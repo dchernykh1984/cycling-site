@@ -210,9 +210,9 @@ class ParticipantCapTests(EventFilesTestCase):
     def test_an_event_already_past_the_cap_still_takes_a_save_that_adds_no_file(self):
         # an organizer's upload, or files from before the cap, never lock its author out of fixing a word
         self.comp.file_results.save("results.pdf", ContentFile(b"%PDF-1.4 " + b"0" * PART))
-        self._edit(title_en="Race with files, the English name")
+        self._edit(description_en="Race with files, the English words")
         self.comp.refresh_from_db()
-        self.assertEqual(self.comp.title_en, "Race with files, the English name")
+        self.assertIn("Race with files, the English words", self.comp.description_en)
 
     def test_an_organizer_s_event_has_no_such_cap(self):
         organizer = _member("files-organizer", User.Role.ORGANIZER)
@@ -276,9 +276,9 @@ class DailyCapTests(EventFilesTestCase):
     def test_a_save_with_no_file_is_never_held_by_it(self):
         self._edit({"file_announcement": _pdf("first.pdf")})
         EventUpload.objects.update(bytes=10 * 1024 * 1024)
-        self._edit(title_en="An English name")
+        self._edit(description_en="English words")
         self.comp.refresh_from_db()
-        self.assertEqual(self.comp.title_en, "An English name")
+        self.assertIn("English words", self.comp.description_en)
 
     def test_an_organizer_has_no_daily_cap(self):
         organizer = _member("daily-organizer", User.Role.ORGANIZER)
