@@ -1,11 +1,13 @@
 """The event's timing-by-tracks settings page (issue #447, FR-001, FR-002)."""
 
+from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
 from django.utils.translation import gettext, override
 
 from accounts.models import User
 from api.tests import _competition, _user
+from knowledge.models import KnowledgeArticle
 from tracking.models import EventTracking, Gate, GateKind
 
 
@@ -34,6 +36,23 @@ class TrackingSettingsPageTest(TestCase):
         self.assertContains(resp, 'id="tracking-gates-data"')
         self.assertContains(resp, f"/api/v1/competitions/{self.comp.pk}/tracking/gates")
         self.assertContains(resp, '"radius_m": 30')
+
+    def test_a_gates_fields_are_explained_and_the_sites_own_guide_linked(self):
+        """(audit, 2026-12-24) Nine fields in the program's own words, none explained, and the guide not named."""
+        self.client.force_login(self.author)
+        page = self.client.get(self.url).content.decode()
+        fields = ("point", "point-back", "radius", "pause", "is-start", "starts-groups", "burst-s", "burst-percent")
+        for field in fields:
+            self.assertRegex(page, rf'<input[^>]* id="gate-{field}" aria-describedby="gate-{field}-hint"')
+            self.assertRegex(page, rf'id="gate-{field}-hint">[^<]')
+        self.assertEqual(page.count('aria-describedby="gate-name-hint"'), 3)
+        self.assertNotIn("step by step", page)  # nothing published, nothing linked
+        guide = KnowledgeArticle.objects.create(
+            title="Timing by tracks", locale="en", slug=settings.TRACKING_GUIDES["en"], published_by=self.author
+        )
+        self.assertContains(
+            self.client.get(self.url), f'<a href="{guide.get_absolute_url()}">How to referee a race by tracks'
+        )
 
     def test_who_sees_the_riders_says_those_who_may_edit_see_them_always_with_no_delay(self):
         self.client.force_login(self.author)

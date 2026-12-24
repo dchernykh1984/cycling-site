@@ -7294,9 +7294,6 @@ msgstr "Кері бағытты тек екі жаққа өтетін сызық
 msgid "Only a start gate gives its groups their starts."
 msgstr "Топтарға старт уақытын тек старт қақпасы береді."
 
-msgid "A gate without a timing point only gives its groups their starts."
-msgstr "Хронометраж нүктесі жоқ қақпа топтарға тек старт уақытын береді."
-
 msgid "Another gate times this point for the same group."
 msgstr "Бұл нүктені сол топ үшін басқа қақпа белгілейді."
 
@@ -8894,3 +8891,47 @@ msgstr[1] "Нөмірсіз %(n)s қатысушы: олардың отсечк�
 #: tracking/templates/tracking/settings.html
 msgid "no bib: the passings wait until a bib is given"
 msgstr "нөмірсіз: отсечкалары нөмір берілгенше күтеді"
+
+#: tracking/templates/tracking/settings.html
+msgid "How to referee a race by tracks, step by step"
+msgstr "Жарысты трек бойынша қалай төрелеу керек, қадам-қадаммен"
+
+#: tracking/templates/tracking/settings.html
+msgid "0 is the finish line, 1, 2 and on the control points. Empty: the gate only starts its groups."
+msgstr "0 — мәре, 1, 2 және әрі қарай — бақылау пункттері. Бос болса: қақпа топтарға тек старт береді."
+
+#: tracking/templates/tracking/settings.html
+msgid "For those who pass the line the other way. Empty: they are timed at the same point."
+msgstr "Сызықтан кері бағытта өтетіндер үшін. Бос болса: олар сол нүктеде белгіленеді."
+
+#: tracking/templates/tracking/settings.html
+msgid "How near the centre a rider is passing the gate, 5 to 5000."
+msgstr "Орталыққа қандай қашықтықтан қатысушы қақпадан өткен саналады, 5–5000."
+
+#: tracking/templates/tracking/settings.html
+msgid "One rider's passings closer together than this count as one."
+msgstr "Бір қатысушының бұдан жиі өтулері біреу болып саналады."
+
+#: tracking/templates/tracking/settings.html
+msgid "Shown on the event's map."
+msgstr "Іс-шара картасында көрінеді."
+
+#: tracking/templates/tracking/settings.html
+msgid "The riders set off from this gate: readers see them from here on."
+msgstr "Қатысушылар осы қақпадан шығады: көрермендер оларды осы жерден бастап көреді."
+
+#: tracking/templates/tracking/settings.html
+msgid "The site finds each group's start here by itself and gives it to the protocol generator."
+msgstr "Сайт әр топтың стартын осы жерде өзі тауып, хаттама генераторына береді."
+
+#: tracking/templates/tracking/settings.html
+msgid "The group has started once enough of it passes the gate within this time."
+msgstr "Осы уақыт ішінде топтың қажетті бөлігі қақпадан өткенде топ стартқа шықты."
+
+#: tracking/templates/tracking/settings.html
+msgid "How much of the group must pass within that time."
+msgstr "Осы уақыт ішінде топтың қандай бөлігі өтуі керек."
+
+#: tracking/forms.py
+msgid "Type 0 for the finish line, 1, 2 and on for control points: only a gate giving starts has none."
+msgstr "Мәре үшін 0, бақылау пункттері үшін 1, 2 және әрі қарай енгізіңіз. Нөмірсіз тек топтарға старт беретін қақпа болады."

@@ -622,6 +622,15 @@ TRACKER_APP_CERT_SHA256 = env.list("TRACKER_APP_CERT_SHA256", default=[])
 TRACKER_APP_DOWNLOAD_URL = env(
     "TRACKER_APP_DOWNLOAD_URL", default="https://github.com/dchernykh1984/RaceGPSTracker/releases"
 )
+# The knowledge articles that teach timing by tracks, by language: the settings page links its reader's, once published.
+TRACKING_GUIDES = env.dict(
+    "TRACKING_GUIDES",
+    default={
+        "ru": "article-18",
+        "kk": "article-19",
+        "en": "timing-by-tracks-refereeing-a-multi-day-race-with-the-tracker-app",
+    },
+)
 ORGANIZATION_AREA = env("ORGANIZATION_AREA", default="")
 ORGANIZATION_SAME_AS = env.list("ORGANIZATION_SAME_AS", default=[])
 

@@ -7314,9 +7314,6 @@ msgstr "Обратное направление засекает только л
 msgid "Only a start gate gives its groups their starts."
 msgstr "Старты группам даёт только стартовые ворота."
 
-msgid "A gate without a timing point only gives its groups their starts."
-msgstr "Ворота без точки хронометража только дают старты группам."
-
 msgid "Another gate times this point for the same group."
 msgstr "Эту точку для той же группы уже засекают другие ворота."
 
@@ -8916,3 +8913,47 @@ msgstr[2] "%(n)s участников без номера: их отсечки �
 #: tracking/templates/tracking/settings.html
 msgid "no bib: the passings wait until a bib is given"
 msgstr "без номера: отсечки ждут, пока номер не выдан"
+
+#: tracking/templates/tracking/settings.html
+msgid "How to referee a race by tracks, step by step"
+msgstr "Как отсудить гонку по трекам, по шагам"
+
+#: tracking/templates/tracking/settings.html
+msgid "0 is the finish line, 1, 2 and on the control points. Empty: the gate only starts its groups."
+msgstr "0 — финиш, 1, 2 и дальше — контрольные пункты. Пусто: ворота только дают старт группам."
+
+#: tracking/templates/tracking/settings.html
+msgid "For those who pass the line the other way. Empty: they are timed at the same point."
+msgstr "Для тех, кто проходит линию в обратную сторону. Пусто: их засекает та же точка."
+
+#: tracking/templates/tracking/settings.html
+msgid "How near the centre a rider is passing the gate, 5 to 5000."
+msgstr "С какого расстояния до центра участник проходит ворота, от 5 до 5000."
+
+#: tracking/templates/tracking/settings.html
+msgid "One rider's passings closer together than this count as one."
+msgstr "Проходы одного участника чаще этого считаются одним."
+
+#: tracking/templates/tracking/settings.html
+msgid "Shown on the event's map."
+msgstr "Видно на карте мероприятия."
+
+#: tracking/templates/tracking/settings.html
+msgid "The riders set off from this gate: readers see them from here on."
+msgstr "Участники выезжают от этих ворот: зрители видят их отсюда."
+
+#: tracking/templates/tracking/settings.html
+msgid "The site finds each group's start here by itself and gives it to the protocol generator."
+msgstr "Сайт сам находит здесь старт каждой группы и передаёт его генератору протоколов."
+
+#: tracking/templates/tracking/settings.html
+msgid "The group has started once enough of it passes the gate within this time."
+msgstr "Группа стартовала, когда за это время ворота прошла нужная её доля."
+
+#: tracking/templates/tracking/settings.html
+msgid "How much of the group must pass within that time."
+msgstr "Какая доля группы должна пройти за это время."
+
+#: tracking/forms.py
+msgid "Type 0 for the finish line, 1, 2 and on for control points: only a gate giving starts has none."
+msgstr "Для финиша введите 0, для контрольных пунктов — 1, 2 и дальше. Без номера бывают только ворота, которые дают группам старт."
