@@ -78,6 +78,38 @@ class RiderEntryTests(EntryPageTests):
                 self.assertEqual(saved.status_code, 302)
                 self.assertEqual((entry.birth_date, entry.is_approved), (born, True))
 
+    def test_a_rider_s_change_their_category_does_not_take_is_refused(self):
+        # (audit, 2026-12-24) the category is the organizer's to change: the entry stayed in "Men 1980-2008" unseen
+        event = self._event()
+        men = make_category(
+            event, "Men", female=False, birth_from=datetime.date(1980, 1, 1), birth_to=datetime.date(2008, 12, 31)
+        )
+        entry = make_registration(event, user=self.rider, category=men, birth_date=BORN)
+        said = 'Category "Men" does not take this gender and year of birth. Ask the organizer.'
+        for change, field in (({"gender": "F"}, "gender"), ({"birth_date": "2015"}, "birth_date")):
+            with self.subTest(change=change):
+                response = self._save(entry, self.rider, **RIDER | {"birth_date": "1990"} | change)
+                self.assertEqual(response.context["form"].errors, {field: [said]})
+                self.assertEqual((entry.gender, entry.birth_date), ("M", BORN))
+        self.assertEqual(self._save(entry, self.rider, **RIDER, birth_date="1985").status_code, 302)
+        # the organizer gives the category itself, and an entry already in the wrong one still takes other changes
+        CompetitionRegistration.objects.filter(pk=entry.pk).update(gender="F")
+        kept = RIDER | {"gender": "F", "birth_date": "1985", "city": "Taraz"}
+        self.assertEqual(self._save(entry, self.rider, **kept).status_code, 302)
+        self.assertEqual(entry.city, "Taraz")
+        self.assertEqual(self._save(entry, self.organizer, **kept, category=men.pk).status_code, 302)
+
+    def test_a_rider_s_change_into_another_s_name_and_year_is_refused(self):
+        event = self._event()
+        make_registration(event, first_name="Ann", last_name="Bell", birth_date=BORN)
+        entry = make_registration(event, user=self.rider, first_name="Dana", last_name="Bell", birth_date=BORN)
+        response = self._save(entry, self.rider, **RIDER, birth_date="1990")
+        self.assertContains(response, "A participant with this name and birth year is already registered.")
+        self.assertEqual(entry.first_name, "Dana")
+        self.assertEqual(self._save(entry, self.rider, **RIDER, birth_date="1991").status_code, 302)
+        Competition.objects.filter(pk=event.pk).update(allow_multiple_registrations=True)
+        self.assertEqual(self._save(entry, self.rider, **RIDER, birth_date="1990").status_code, 302)
+
     def test_an_event_that_asks_the_date_shows_and_takes_a_date(self):
         entry = make_registration(self._event(birth_date_mode="date"), user=self.rider, birth_date=BORN)
         self.assertContains(self._page(entry, self.rider), "01.01.1990")

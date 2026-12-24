@@ -12,7 +12,14 @@ from django.utils.translation import gettext_lazy as _
 from accounts.models import FIRST_BIRTH_YEAR, User, validate_birth_date, validate_birth_year
 from cycling_site.typed_date import FORMAT_ERROR, TypedDateField, TypedDateInput
 
-from .models import LONGEST_FIELD, RELAY_SEPARATOR, CompetitionRegistration, RegistrationCategory, team_birth_date
+from .models import (
+    LONGEST_FIELD,
+    RELAY_SEPARATOR,
+    CompetitionRegistration,
+    RegistrationCategory,
+    check_duplicate,
+    team_birth_date,
+)
 
 # The organizer's add and edit pages print the fields' labels and choices as they are, so each is
 # translated here; the gender choices are the member's own.
@@ -241,11 +248,30 @@ class EditRegistrationForm(forms.ModelForm):
             refuse_long(self, "participant_cities", cities)
             if names != [""] and not members:  # separators alone: a team with nobody in it
                 self.add_error("participant_names", self.fields["participant_names"].error_messages["required"])
+        if self.by_participant:
+            self._refuse_what_does_not_fit(cleaned)
         return cleaned
+
+    def _refuse_what_does_not_fit(self, cleaned):
+        """A rider's change the event would not take as an entry: the category is not theirs to change, and they stayed
+        in one not for them, or became one person entered twice, unseen (the maintainer, 2026-12-24)."""
+        entry, changed = self.instance, set(self.changed_data)
+        gender, born = cleaned.get("gender") or entry.gender, cleaned.get("birth_date") or entry.birth_date
+        category = entry.category
+        if category and changed & {"gender", "birth_date"}:
+            right_gender = category.matches_gender(gender)
+            if not (right_gender if entry.is_relay else category.matches(gender, born)):
+                said = _('Category "%(name)s" does not take this gender and year of birth. Ask the organizer.')
+                self.add_error("birth_date" if right_gender else "gender", said % {"name": category.name})
+        if not self.errors and changed & {"first_name", "last_name", "birth_date"}:
+            names = cleaned["first_name"], cleaned["last_name"]
+            if check_duplicate(self.competition, None, *names, born, besides=entry.pk):
+                self.add_error(None, _("A participant with this name and birth year is already registered."))
 
     def __init__(self, *args, competition=None, service_fields_only=False, participant_fields_only=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.competition = competition
+        self.by_participant = participant_fields_only
         if self.instance.is_relay:
             self._ask_the_team()
         else:
