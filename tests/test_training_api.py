@@ -39,7 +39,7 @@ class TrainingApiTests(ApiTestMixin, TestCase):
         return self.post(f"{API}/workouts", body, user=user or self.member)
 
     def test_a_member_makes_reads_changes_and_deletes_a_workout(self):
-        made = self._make(description="Ride it easy at first", date="2026-12-24")
+        made = self._make(description="Ride it easy at first", date=timezone.localdate().isoformat())
         assert made.status_code == 201, made.content
         body = made.json()
         assert body["description"] == "Ride it easy at first" and body["status"] == "planned"
