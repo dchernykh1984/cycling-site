@@ -8639,3 +8639,8 @@ msgstr "«%(name)s» санаты ерлерді де, әйелдерді де �
 #: calendar_app/forms.py
 msgid "Category \"%(name)s\": \"%(first)s\" is past \"%(last)s\"."
 msgstr "«%(name)s» санаты: «%(first)s» мәні «%(last)s» мәнінен үлкен."
+
+#, python-format
+#: registrations/forms.py
+msgid "Category \"%(name)s\" does not take this gender and year of birth. Ask the organizer."
+msgstr "«%(name)s» санаты осы жыныс пен туған жылды қабылдамайды. Ұйымдастырушыдан сұраңыз."

@@ -8659,3 +8659,8 @@ msgstr "Категория «%(name)s» не принимает ни мужчи�
 #: calendar_app/forms.py
 msgid "Category \"%(name)s\": \"%(first)s\" is past \"%(last)s\"."
 msgstr "Категория «%(name)s»: «%(first)s» больше, чем «%(last)s»."
+
+#, python-format
+#: registrations/forms.py
+msgid "Category \"%(name)s\" does not take this gender and year of birth. Ask the organizer."
+msgstr "Категория «%(name)s» не принимает этот пол и год рождения. Спросите организатора."

@@ -98,7 +98,9 @@ list groups riders by category with start numbers; the timing apps fetch the sam
 
 1. **Given** the rider's own, not rejected entry, while registration is open by deadline, **Then**
    they may edit it (not its category or service flags; identity only in free mode) or cancel it;
-   editing an approved entry returns it to waiting for approval. Whoever manages the rider's
+   editing an approved entry returns it to waiting for approval. A change of the gender or the birth their category
+   does not take is refused, naming the category and the organizer to ask, and so is one into the name and birth year
+   of another entry where one person enters once (the maintainer, 2026-12-24). Whoever manages the rider's
    registrations does the same on the same terms; once that link ends, they no longer may.
 2. **Given** the profile, **Then** open entries get a card with edit and cancel buttons, nearest race
    first; ridden or closed ones leave the section but stay in the table, which shows the race date,

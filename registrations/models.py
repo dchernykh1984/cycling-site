@@ -243,19 +243,22 @@ def taken_places(competitions) -> dict[int, dict]:
     return taken
 
 
-def check_duplicate(competition, person, first_name: str, last_name: str, birth_date: datetime.date) -> bool:
+def check_duplicate(
+    competition, person, first_name: str, last_name: str, birth_date: datetime.date, besides: int = 0
+) -> bool:
     """Whether the event already holds an entry it would refuse a second of: where it takes only one's
     own data, the same person's -- an account's, or a person's without one (issue #438); else the same
-    names and year of birth, unless it takes several from one person."""
+    names and year of birth, unless it takes several from one person. ``besides``: the entry being changed."""
     if competition.registration_mode == competition.RegistrationMode.SELF_ONLY and person:
         from accounts.virtual_members import who
 
         return CompetitionRegistration.objects.filter(competition=competition, **who(person)).exists()
     if competition.allow_multiple_registrations:
         return False
-    return CompetitionRegistration.objects.filter(
+    same = CompetitionRegistration.objects.filter(
         competition=competition,
         last_name__iexact=last_name,
         first_name__iexact=first_name,
         birth_date__year=birth_date.year,
-    ).exists()
+    )
+    return same.exclude(pk=besides).exists()
