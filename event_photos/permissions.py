@@ -35,7 +35,7 @@ def can_represent(user, registration) -> bool:
 
 
 def looked_after(user) -> Q:
-    """The registrations -- and the named bibs -- whose albums are the member's to look after: their
+    """The registrations -- and the named bibs -- the member looks after, by their albums and on the map: their
     own, those of the members whose registrations and photos they manage, and those of the people
     without accounts they added."""
     return Q(user=user) | Q(user_id__in=managing.member_ids(user)) | Q(virtual_member__owner=user)
