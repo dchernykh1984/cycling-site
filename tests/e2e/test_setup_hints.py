@@ -1,9 +1,13 @@
 """The setup hint (issue #319), as a visitor and a member meet it."""
 
+import datetime
+
 import pytest
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
+from calendar_app.models import Competition
+from registrations.models import CompetitionRegistration
 from tests.e2e.conftest import inject_session
 
 
@@ -36,3 +40,34 @@ def test_a_member_turns_one_reminder_off_and_meets_the_next(page: Page, live_ser
     page.once("dialog", lambda dialog: dialog.accept())
     hint.locator("button[type=submit]").click()
     expect(page.locator("#setup-hint")).to_have_attribute("data-hint", "registration_data")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("skin", ["orange", "light"])
+def test_got_it_under_a_refused_entry_is_hit_by_a_finger(page: Page, live_server, skin):
+    """(review) 31 px high on a phone in the default skin, the line's only button."""
+    member = User.objects.create_user(
+        username="e2e_rider", email="e2e_rider@test.local", role=User.Role.PARTICIPANT, theme=skin
+    )
+    race = Competition.objects.create(
+        title_ru="RaceZ", date_start=datetime.date(2030, 5, 10), status=Competition.Status.APPROVED, submitted_by=member
+    )
+    entry = CompetitionRegistration.objects.create(
+        competition=race,
+        user=member,
+        first_name="Ann",
+        last_name="Lee",
+        birth_date=datetime.date(1990, 1, 1),
+        is_rejected=True,
+        rejection_unread=True,
+    )
+    inject_session(page, live_server, member)
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto(f"{live_server.url}/ru/news/")
+    button = page.locator("#refused-entry .btn")
+    box = button.bounding_box()
+    assert box is not None and box["height"] >= 43.5, box  # Firefox gives 43.99999 for its 44
+    button.click()
+    expect(page.locator("#refused-entry")).to_have_count(0)
+    entry.refresh_from_db()
+    assert not entry.rejection_unread
