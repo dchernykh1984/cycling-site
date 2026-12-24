@@ -438,3 +438,12 @@ def test_a_width_that_turns_the_names_lines_raises_no_resize_loop_error(page: Pa
     for width in [1280, 320, 1024, 360, 1280]:
         _fit_at(page, width)
     assert [m for m in page.evaluate("loops") if "ResizeObserver" in m] == []
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_hint_of_what_erg_holds_names_readings_and_the_section_it_is_in(page: Page, live_server, lang):
+    """(the maintainer, 2026-12-24) It sent the rider to a block "Readings" beside it, which stands in Appearance."""
+    _trainer_in_its_menu(page, live_server, lang)
+    hint = page.locator("#ergByHint").inner_text()
+    assert all(name in hint for name in page.evaluate("[t('src.title'), t('sec.graphics')]")), hint
