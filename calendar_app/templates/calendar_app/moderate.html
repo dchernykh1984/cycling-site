@@ -27,7 +27,7 @@
           {% if comp.event_type_label %}<span>{{ comp.event_type_label }}</span>{% endif %}
           {% if comp.disciplines_label %}<span>{{ comp.disciplines_label }}</span>{% endif %}
           {% if comp.location %}<span>{{ comp.location.name }}</span>{% endif %}
-          <span>{% trans "Submitted by" %}: {{ comp.submitted_by.email|default:"—" }}</span>
+          <span>{% trans "Submitted by" %}: {{ comp.submitted_by.public_display_name|default:"—" }}</span>
           {% if comp.no_start %}<span class="badge text-bg-warning">{% trans "No start time" %}</span>{% endif %}
         </div>
         {% include "calendar_app/_repeat_of.html" %}

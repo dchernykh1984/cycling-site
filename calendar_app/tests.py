@@ -841,6 +841,21 @@ class ModerationViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(self.comp, response.context["competitions"])
 
+    def test_who_sent_an_event_is_named_never_by_address(self):
+        # the page gave every organizer the address of whoever proposed an event (audit, 2026-12-24)
+        named = _make_user("named@example.com", User.Role.PARTICIPANT)
+        named.first_name, named.last_name = "Dana", "Sokolova"
+        named.save()
+        _make_competition("Of a named member", status=Competition.Status.PENDING_APPROVAL, submitted_by=named)
+        _make_competition(
+            "Of a nameless one", status=Competition.Status.PENDING_APPROVAL, submitted_by=self.participant
+        )
+        self.client.login(username="organizer@example.com", password="password123")
+        page = self.client.get(reverse("calendar_moderate"))
+        self.assertContains(page, "Dana Sokolova")
+        self.assertNotContains(page, named.email)
+        self.assertNotContains(page, self.participant.email)
+
     def test_event_on_pending_geography_hidden_from_organizer_shown_to_admin(self):
         from locations.models import Location, LocationProposal, add_location_child
 
@@ -3689,7 +3704,7 @@ class ResubmitCompetitionViewTests(TestCase):
     def test_stranger_cannot_resubmit(self):
         self.client.force_login(self.stranger)
         response = self.client.post(reverse("competition_resubmit", args=[self.comp.pk]))
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 404)
         self.comp.refresh_from_db()
         self.assertEqual(self.comp.status, Competition.Status.REJECTED)
 
