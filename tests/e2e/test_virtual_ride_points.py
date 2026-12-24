@@ -573,6 +573,55 @@ def test_a_point_past_the_finish_is_an_event_s_race_s_alone_which_passes_it_on_t
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("route", ["medeu", "kosmostantsiya", "kyrbaltabay-tuganbay"])
+def test_a_race_on_a_road_ridden_there_and_back_says_where_it_ends_and_ends_there(page: Page, live_server, route: str):
+    """(the maintainer, 2026-12-24) "The start and the finish under one arch: there, round, and back, no turn after": so
+    it was, and the page said "on the lap's line" alone. Begun further on, a race is a whole lap, both turns ridden."""
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='race']")
+    hint = page.locator("#finishHint")
+    say = "([key, m]) => t(key, m == null ? {} : { ride: kmWords(m) })"
+    lap = page.evaluate(f"startSpan(ROUTES.find(r => r.id === '{route}')).L")
+    _choose(page, route, start="km", start_km="3")
+    expect(hint).to_have_text(page.evaluate(say, ["finish.bothTurns", lap]))
+    _choose(page, route)
+    # an organizer's race for the calendar: its event's categories ride several laps
+    page.evaluate("Records.me = Object.assign({}, Records.me, { organizes: true })")
+    page.select_option("#mpDelay", "at")
+    page.check("#mpEvent")
+    expect(hint).to_have_text(page.evaluate(say, ["finish.backLaps", None]))
+    page.uncheck("#mpEvent")
+    # a race its member is linked to says it too, after its host's finish; a ride together, which ends nowhere, does not
+    linked = """([kind, laps]) => { window.own = window.own || mpStartTarget; mpStartTarget = () => ({ id: 9, kind,
+        route: routeSel, start_m: 0, finish_m: null, controls: [], race: laps ? { me: { laps } } : null,
+        start_at: new Date().toISOString() }); renderStartSum(); }"""
+    end = page.evaluate("t('finish.roomEnd')")
+    page.evaluate(linked, ["race", 2])
+    expect(hint).to_have_text(end + " " + page.evaluate(say, ["finish.backLaps", None]))
+    page.evaluate(linked, ["ride", 0])
+    expect(hint).to_have_text(end)
+    page.evaluate("() => { mpStartTarget = own; renderStartSum(); }")
+    words = hint.text_content()
+    _ride(page, "race")
+    ends = page.evaluate(
+        """() => { const a = sampleAt(world.T, world.S0, {}), b = sampleAt(world.T, world.FIN, {});
+            return [Math.hypot(a.x - b.x, a.z - b.z), a.tx * b.tx + a.tz * b.tz, world.FIN - world.S0]; }"""
+    )
+    assert ends[0] < 1 and ends[1] < -0.9 and lap - 100 < ends[2] < lap, ends  # under the start's arch, on the way back
+    assert words == page.evaluate(say, ["finish.back", ends[2]])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_round_a_loop_ends_on_its_line_and_a_free_ride_anywhere_says_no_more(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    line = page.evaluate("t('finish.line')")
+    for mode, route in (("race", "center"), ("race", "granfondo"), ("free", "kyrbaltabay-tuganbay")):
+        page.click(f"#modeSeg [data-mode='{mode}']")
+        _choose(page, route)
+        expect(page.locator("#finishHint")).to_have_text(line)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_linked_ride_lists_its_host_s_checkpoints_and_no_other(page: Page, live_server):
     """(the maintainer, 2026-12-24) A ride or workout together, which times nobody, listed the route's points, all shut;
     a race with a checkpoint past its finish and no event left it out, and one on another route than the one chosen here
