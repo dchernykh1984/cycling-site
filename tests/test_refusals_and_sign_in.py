@@ -54,6 +54,7 @@ class ClosedEventTests(TestCase):
         "protocol_sections",
         "registrations:manual_add",
         "registrations:export_csv",
+        "registrations:export_excel",
         "ratings:summary",
     )
     ACTIONS = (

@@ -1281,6 +1281,38 @@ class ExportCSVViewTests(TestCase):
         # Plain values and the other participant are left as they were.
         self.assertTrue(any(r[0] == "1" for r in rows[1:]))
 
+    def test_excel_on_windows_reads_the_letters_of_the_file(self):
+        # it takes a CSV without the mark for one in the computer's old alphabet (audit, 2026-12-24)
+        self.client.force_login(self.organizer)
+        content = self.client.get(reverse("registrations:export_csv", args=[self.comp.pk])).content
+        self.assertTrue(content.startswith("\ufeff#,Participant(s)".encode()))
+
+    def test_the_same_table_as_an_excel_file(self):
+        import csv
+        import io
+
+        from openpyxl import load_workbook
+
+        name = "\u0410\u0441\u0435\u043b\u044c"
+        odd = {"first_name": name, "last_name": "=1+1", "city": "-2+3", "additional_info": "a\x0bb"}
+        make_registration(self.comp, **odd, is_approved=True)
+        page = reverse("registrations:export_excel", args=[self.comp.pk])
+        self.client.force_login(make_user("xlsxother"))
+        self.assertEqual(self.client.get(page).status_code, 403)
+        self.client.force_login(self.organizer)
+        response = self.client.get(page)
+        self.assertIn(f"participants_{self.comp.pk}.xlsx", response["Content-Disposition"])
+        cells = list(load_workbook(io.BytesIO(response.content)).active.iter_rows())
+        rows = [[cell.value for cell in row] for row in cells]
+        listed = self.client.get(reverse("registrations:export_csv", args=[self.comp.pk])).content.decode("utf-8-sig")
+        header = next(csv.reader(io.StringIO(listed)))
+        self.assertEqual(rows[0], header)
+        self.assertEqual(len(rows), 3)
+        entry = dict(zip(header, next(row for row in cells if name in {cell.value for cell in row}), strict=True))
+        self.assertEqual((entry["Last name"].value, entry["Last name"].data_type), ("=1+1", "s"))  # typed, no formula
+        self.assertEqual((entry["City/Cities"].value, entry["Additional info"].value), ("-2+3", "ab"))
+        self.assertIs(entry["Approved"].value, True)
+
 
 # ---------------------------------------------------------------------------
 # Relay registration tests

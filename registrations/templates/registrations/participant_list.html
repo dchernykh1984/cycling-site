@@ -22,7 +22,7 @@
     {% if competition.is_public %}{% include "_share_button.html" %}{% endif %}
   </div>
   {% if is_manager %}
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
     {% if competition.registration_mode == competition.RegistrationMode.FREE %}
     <a href="{% url 'registrations:manual_add' competition.pk %}" class="btn btn-sm btn-outline-primary">
       + {% trans "Manual add" %}
@@ -30,6 +30,9 @@
     {% endif %}
     <a href="{% url 'registrations:export_csv' competition.pk %}" class="btn btn-sm btn-outline-secondary">
       {% trans "Export CSV" %}
+    </a>
+    <a href="{% url 'registrations:export_excel' competition.pk %}" class="btn btn-sm btn-outline-secondary">
+      {% trans "Export to Excel" %}
     </a>
   </div>
   {% endif %}

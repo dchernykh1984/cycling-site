@@ -1,3 +1,4 @@
+import codecs
 import csv
 import datetime
 import html
@@ -668,69 +669,89 @@ def _csv_row(row: list) -> list:
     return ["'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v for v in row]
 
 
+def _participant_rows(competition):
+    """The participants as a table, its headings first."""
+    yield [
+        "#",
+        "Participant(s)",
+        "Last name",
+        "First name",
+        "Gender",
+        "Birth date",
+        "Birth year(s)",
+        "City/Cities",
+        "Category",
+        "Team",
+        # The organizer's own wording when there is one, and the English default otherwise:
+        # every other header in this file is English, and a script that reads the export
+        # should not see the column rename itself with the exporter's interface language.
+        competition.additional_info_label.strip() or "Additional info",
+        "Approved",
+        "Paid",
+        "Rejected",
+        "Registered at",
+    ]
+    zone = competition.timezone  # the export's times, as the event's own times, at its place
+    for i, reg in enumerate(competition.registrations.select_related("category", "team"), start=1):
+        yield [
+            i,
+            # a relay's names and towns are kept escaped, for the participant list's |safe
+            html.unescape(reg.participant_names.replace(RELAY_SEPARATOR, "; "))
+            if reg.participant_names
+            else f"{reg.last_name} {reg.first_name}".strip(),
+            reg.last_name,
+            reg.first_name,
+            reg.gender,
+            reg.birth_date.isoformat(),
+            reg.participant_birth_years.replace(RELAY_SEPARATOR, "; ")
+            if reg.participant_birth_years
+            else str(reg.birth_date.year),
+            html.unescape(reg.participant_cities.replace(RELAY_SEPARATOR, "; "))
+            if reg.participant_cities
+            else reg.city,
+            reg.category.name if reg.category else "",
+            reg.team.name if reg.team else "",
+            reg.additional_info,
+            reg.is_approved,
+            reg.is_paid,
+            reg.is_rejected,
+            timezone.localtime(reg.registered_at, zone).strftime("%Y-%m-%d %H:%M"),
+        ]
+
+
 class ExportParticipantsCSVView(LoginRequiredMixin, View):
+    content_type, suffix = "text/csv", "csv"
+
     def get(self, request, pk):
         competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
         if not manages(request.user, competition):
             raise refusal(request.user, competition)
-        response = HttpResponse(content_type="text/csv")
-        response["Content-Disposition"] = f'attachment; filename="participants_{pk}.csv"'
-        writer = csv.writer(response)
-        writer.writerow(
-            _csv_row(
-                [
-                    "#",
-                    "Participant(s)",
-                    "Last name",
-                    "First name",
-                    "Gender",
-                    "Birth date",
-                    "Birth year(s)",
-                    "City/Cities",
-                    "Category",
-                    "Team",
-                    # The organizer's own wording when there is one, and the English default otherwise:
-                    # every other header in this file is English, and a script that reads the export
-                    # should not see the column rename itself with the exporter's interface language.
-                    competition.additional_info_label.strip() or "Additional info",
-                    "Approved",
-                    "Paid",
-                    "Rejected",
-                    "Registered at",
-                ]
-            )
-        )
-        zone = competition.timezone  # the export's times, as the event's own times, at its place
-        for i, reg in enumerate(competition.registrations.select_related("category", "team"), start=1):
-            writer.writerow(
-                _csv_row(
-                    [
-                        i,
-                        # a relay's names and towns are kept escaped, for the participant list's |safe
-                        html.unescape(reg.participant_names.replace(RELAY_SEPARATOR, "; "))
-                        if reg.participant_names
-                        else f"{reg.last_name} {reg.first_name}".strip(),
-                        reg.last_name,
-                        reg.first_name,
-                        reg.gender,
-                        reg.birth_date.isoformat(),
-                        reg.participant_birth_years.replace(RELAY_SEPARATOR, "; ")
-                        if reg.participant_birth_years
-                        else str(reg.birth_date.year),
-                        html.unescape(reg.participant_cities.replace(RELAY_SEPARATOR, "; "))
-                        if reg.participant_cities
-                        else reg.city,
-                        reg.category.name if reg.category else "",
-                        reg.team.name if reg.team else "",
-                        reg.additional_info,
-                        reg.is_approved,
-                        reg.is_paid,
-                        reg.is_rejected,
-                        timezone.localtime(reg.registered_at, zone).strftime("%Y-%m-%d %H:%M"),
-                    ]
-                )
-            )
+        response = HttpResponse(content_type=self.content_type)
+        response["Content-Disposition"] = f'attachment; filename="participants_{pk}.{self.suffix}"'
+        self.write(response, _participant_rows(competition))
         return response
+
+    def write(self, response, rows):
+        response.write(codecs.BOM_UTF8)  # without it Excel on Windows reads the letters as another alphabet's
+        csv.writer(response).writerows(_csv_row(row) for row in rows)
+
+
+class ExportParticipantsExcelView(ExportParticipantsCSVView):
+    content_type, suffix = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"
+
+    def write(self, response, rows):
+        from openpyxl import Workbook
+        from openpyxl.cell import WriteOnlyCell
+
+        book = Workbook(write_only=True)
+        sheet = book.create_sheet("Participants")
+        for row in rows:
+            cells = [WriteOnlyCell(sheet, without_control_characters(v) if isinstance(v, str) else v) for v in row]
+            for cell in cells:
+                if isinstance(cell.value, str):
+                    cell.data_type = "s"  # an entry that starts with "=" is what somebody typed, no formula
+            sheet.append(cells)
+        book.save(response)
 
 
 class TeamAutocompleteView(View):
