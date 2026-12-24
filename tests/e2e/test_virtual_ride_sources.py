@@ -1175,9 +1175,10 @@ def test_the_calibration_window_fits_a_narrow_phone_in_every_language(page: Page
 # each word of the devices' cards that breaks inside -- after a hyphen it may --, and each card wider than its room
 _BROKEN = """() => { const at = document.createRange(), cut = [];
   fresh(); showReadings();
-  for (const e of document.querySelectorAll('#devList :is(b, small, .dev-vals span, .tag, .btn)')) {
-    for (const word of e.textContent.matchAll(/[^\\s-]+/g)) {
-      at.setStart(e.firstChild, word.index); at.setEnd(e.firstChild, word.index + word[0].length);
+  for (const e of document.querySelectorAll('#devList :is(b, small, .dev-vals, .tag, .btn)')) {
+    const texts = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) for (const word of texts.currentNode.data.matchAll(/[^\\s-]+/g)) {
+      at.setStart(texts.currentNode, word.index); at.setEnd(texts.currentNode, word.index + word[0].length);
       if (new Set([...at.getClientRects()].map(b => Math.round(b.top))).size > 1) cut.push(word[0]);
     }
   }
