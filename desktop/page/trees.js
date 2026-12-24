@@ -130,12 +130,13 @@ export const KIDS = {
   oak: { of: 'IcosahedronGeometry', tall: 7.2, wide: 3.6, tint: [0.82, 1.22, 0.6] }, // greener: a kids' meadow is
   // the other trees of the kids' maps, each a few balls on a trunk on the web (the maintainer, 2026-12-13: real trees
   // on the real routes, sets of balls here): a birch and an apple tree light and green, an acacia low and yellowed, a
-  // jungle's tree tall and dark, a eucalyptus slender as a poplar is
+  // jungle's tree tall and dark, a eucalyptus as wide as the web's, its crown over bare stems (the maintainer,
+  // 2026-12-24: a poplar's narrow column, it looked like a cactus)
   birch: { of: 'IcosahedronGeometry', tall: 8.4, wide: 3.2, tint: [1, 1.28, 0.7] },
   apple: { of: 'IcosahedronGeometry', tall: 5.2, wide: 3.6, tint: [0.9, 1.2, 0.62] },
   acacia: { of: 'IcosahedronGeometry', tall: 5.6, wide: 5.2, tint: [1, 1.05, 0.5] },
   jungletree: { of: 'IcosahedronGeometry', tall: 12, wide: 5.4, tint: [0.6, 1, 0.55] },
-  eucalyptus: { of: 'SphereGeometry', tall: 9.4, wide: 2.4, tint: [0.84, 1, 0.86] },
+  eucalyptus: { of: 'IcosahedronGeometry', tall: 8.4, wide: 2.1, tint: [0.84, 1, 0.86] },
   // and the ones in blossom, whose leaves are no green at all: a cherry tree and a candy tree, each the web's own pink
   // (bloom: their leaves' green taken out, the tree's colour in its place)
   sakura: { of: 'IcosahedronGeometry', tall: 6.2, wide: 3.8, bloom: true, tint: [1, 0.72, 0.84] },
