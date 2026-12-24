@@ -164,7 +164,7 @@
     }).then(function (resp) {
       if (resp.ok) { return refresh(); }
       return resp.json().catch(function () { return null; }).then(function (answer) { error.textContent = refusal(answer); });
-    });
+    }, function () { error.textContent = refusal(null); });  // no answer at all: no connection
   }
 
   // the gates as the site now holds them, drawn again without leaving the page: what the organizer typed in the
