@@ -362,6 +362,14 @@ def test_a_workout_says_who_changed_it_last_to_the_one_who_did_not(page: Page, l
 
 
 @pytest.mark.django_db(transaction=True)
+def test_training_that_did_not_load_says_why_and_loads_no_longer(page: Page, live_server, member):
+    """(audit, 2026-12-24) "Loading..." stood under the words of failure for good."""
+    page.route("**/api/v1/training/**", lambda route: route.abort())
+    _open(page, live_server, member)  # "Loading" gone
+    expect(page.locator("#training-main").get_by_role("alert")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     """(audit, 2026-12-24) Progress and Records drew an empty frame over a table's head with no rows."""
     empty = page.locator("#training-main table:not(:has(tbody tr)), #training-main canvas")

@@ -64,6 +64,7 @@
   </div>
 </div>
 
+<div id="events-failed" class="alert alert-danger" role="alert" hidden>{% trans "Could not load events. Try again." %}</div>
 <div id="calendar-map"></div>
 {{ map_home_area|json_script:"map-home-area" }}
 {{ map_default_view|json_script:"map-default-view" }}
@@ -79,6 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var dfEl = document.getElementById('map-date-from');
   var dtEl = document.getElementById('map-date-to');
   var favEl = document.getElementById('map-favorite-filter');
+  var failedBox = document.getElementById('events-failed');
 
   var DEFAULT_VIEW = JSON.parse(document.getElementById('map-default-view').textContent);
   var DEFAULT_CENTER = DEFAULT_VIEW.center, DEFAULT_ZOOM = DEFAULT_VIEW.zoom;
@@ -162,6 +164,7 @@ document.addEventListener('DOMContentLoaded', function () {
     fetch(mapUrl + '?' + params.toString())
       .then(function (r) { return r.json(); })
       .then(function (locations) {
+        failedBox.hidden = true;
         markersLayer.clearLayers();
         var bounds = [];
         var pins = [];
@@ -193,7 +196,7 @@ document.addEventListener('DOMContentLoaded', function () {
           else map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
         }
       })
-      .catch(function () { /* leave the current view on a transient fetch error */ });
+      .catch(function () { failedBox.hidden = false; });  // the pins drawn before stay
     updateSwitcherLinks();
   }
 
