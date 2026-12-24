@@ -90,20 +90,20 @@
       </p>
       {% for e in form.parent.errors %}<div class="text-danger small mb-1">{{ e }}</div>{% endfor %}
       <div class="mb-2">
-        <label class="form-label form-label-sm mb-1">{% trans "Country" %}</label>
+        <label class="form-label form-label-sm mb-1" for="loc-country">{% trans "Country" %}</label>
         <select id="loc-country" class="form-select{% if form.parent.errors %} is-invalid{% endif %}"
                 {% if is_fallback %}disabled{% endif %}>
           <option value="">--</option>
         </select>
       </div>
       <div class="mb-2">
-        <label class="form-label form-label-sm mb-1">{% trans "Region" %}</label>
+        <label class="form-label form-label-sm mb-1" for="loc-region">{% trans "Region" %}</label>
         <select id="loc-region" class="form-select{% if form.parent.errors %} is-invalid{% endif %}" disabled>
           <option value="">--</option>
         </select>
       </div>
       <div class="mb-3">
-        <label class="form-label form-label-sm mb-1">{% trans "City" %}</label>
+        <label class="form-label form-label-sm mb-1" for="loc-city">{% trans "City" %}</label>
         <select id="loc-city" class="form-select{% if form.parent.errors %} is-invalid{% endif %}" disabled>
           <option value="">--</option>
         </select>
