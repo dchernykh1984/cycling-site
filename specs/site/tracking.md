@@ -83,7 +83,7 @@ rider's track file.
    refused.
 3. **Given** the app with a code, **Then** `POST /api/v1/tracker/keys` gives, once, a key that sends for that entry
    alone, with the event (its titles, days, when its tracks stop being taken, who will see the rider in words for the
-   agreement) and the rider (name, bib, entry); a newer key of the same phone and entry replaces the older. Only
+   agreement, which say too that the organizer may change it) and the rider (name, bib, entry); a newer key of the same phone and entry replaces the older. Only
    hashes of codes and keys are kept.
 4. **Given** a key, **Then** it works until a week after its event's last day and margin, worked out from the
    event's dates each time it is used, so a postponed event keeps its keys; until its member takes it back -- from the

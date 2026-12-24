@@ -74,10 +74,12 @@ def let_in(user, tracking: EventTracking) -> bool:
 
 
 def who_sees_words(audience: str) -> str:
-    """What the app's agreement says of who will see the rider (constitution XIV), in the active language."""
-    return {
+    """What the app's agreement says of who will see the rider (constitution XIV), in the active language -- and that
+    it may change: the organizer can open the map to more people after the phone agreed (audit, 2026-12-24)."""
+    seen = {
         Audience.EVERYONE: gettext("Everyone who opens the event's page will see where you ride."),
         Audience.EDITORS: gettext("Only the event's organizers will see where you ride."),
         Audience.RIDERS: gettext("The event's riders and their mentors will see where you ride."),
         Audience.LINK: gettext("Those the organizer gave the event's secret link will see where you ride."),
     }[Audience(audience)]
+    return f"{seen} {gettext('The organizer may change this.')}"
