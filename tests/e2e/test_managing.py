@@ -345,3 +345,26 @@ def test_answer_on_the_profile_itself_keeps_the_fold_the_member_chose(page: Page
     expect(page.locator("#managing")).to_have_attribute("open", "")
     page.goto(f"{live_server.url}/en/accounts/profile/")
     expect(page.locator("#managing")).not_to_have_attribute("open", "")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_mentor_s_registration_buttons_stand_apart_from_the_block_s_edge_on_a_phone(
+    page: Page, live_server, organizer, coach, anna, lang
+):
+    """Entered, with people to enter, the block holds three controls: its rows touched, the lower one 8 px off the
+    block's left edge (audit, 2026-12-24)."""
+    _manage(coach, anna)
+    event = _event(organizer)
+    CompetitionRegistration.objects.create(
+        competition=event, user=coach, first_name="Coach", last_name="One", birth_date=datetime.date(1980, 1, 1)
+    )
+    page.set_viewport_size({"width": 360, "height": 800})
+    _sign_in(page, live_server, coach)
+    page.goto(f"{live_server.url}/{lang}/calendar/{event.pk}/")
+    others = page.locator(f"main a.btn[href$='/competitions/{event.pk}/register/']")
+    riders = page.locator(f"main a.btn[href$='/competitions/{event.pk}/participants/']")
+    upper, lower = others.bounding_box(), riders.bounding_box()
+    edge = riders.evaluate("link => link.closest('.border-top').querySelector('h2').getBoundingClientRect().x")
+    assert upper and lower and lower["y"] - (upper["y"] + upper["height"]) >= 8, (upper, lower)
+    assert lower["x"] == edge, (lower, edge)
