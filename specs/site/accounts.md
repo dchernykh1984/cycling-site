@@ -456,7 +456,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   member signs in as, was dropped -- none on 2026-12-05.
 - **FR-ACC-008**: The profile lists what the member sent -- their events, articles and news in one table,
   those still to be seen to first (FR-ACC-019) -- and their registrations: open entries as cards with approval and payment badges as their
-  event requires -- with those of the members they manage, under the member's name -- and every own
+  event requires, each under its participant's name -- the member's own, whoever they entered, the members they
+  manage -- and every own
   entry in a table below that marks only the rejected, waiting and unpaid ones (see
   [registrations](registrations.md)); other registrations, those of deleted events, or not tied to a
   user are not shown.
