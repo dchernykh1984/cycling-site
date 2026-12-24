@@ -1204,7 +1204,11 @@ level under the water before and its 40 m cells cut the shore into squares (the 
 - **FR-SHL-002**: The privacy policy and the terms of use live at stable addresses, are public and
   translated, linked from every footer; the privacy policy states what Strava data is used, that a
   member's settings on the virtual ride page -- height, weight, maximum heart rate, bike -- are kept with
-  their profile, what Training reads from a connected intervals.icu and keeps of it, what a
+  their profile, what Training reads from a connected intervals.icu and keeps of it, what Training
+  itself keeps and who sees it, what the others on the virtual road see of a rider and that the ride's
+  host, its event's author and the admins may watch them untold (`specs/715-watching-riders`), that a
+  tracker's positions and calls are kept until the account goes and who may see them on the event's map
+  ([tracking](tracking.md)), that start lists give the year of birth, what a
   member allowed to manage one's registrations, photos and training sees and may do ([accounts](accounts.md)),
   how a guest's region is found from the network provider's location and that the location is not
   stored ([calendar](calendar.md)), how the site counts its own visits -- daily sums only, no cookie,
