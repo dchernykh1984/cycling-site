@@ -1,3 +1,4 @@
+from allauth.account.models import EmailAddress
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import redirect
@@ -17,7 +18,9 @@ def needs_email_confirmation(user) -> bool:
 
 
 def redirect_to_profile_for_email_confirmation(request):
-    messages.error(request, EMAIL_CONFIRMATION_REQUIRED_MESSAGE)
+    # while the address is unconfirmed the profile says the same itself: said twice it read as two demands
+    if EmailAddress.objects.filter(user=request.user, verified=True).exists():
+        messages.error(request, EMAIL_CONFIRMATION_REQUIRED_MESSAGE)
     return redirect("account_profile")
 
 
