@@ -24,6 +24,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.cache import patch_cache_control
 from django.utils.dates import MONTHS
+from django.utils.html import format_html
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
@@ -2140,6 +2141,14 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             messages.warning(request, not_held)
         if lost:
             messages.warning(request, _lost_files_text())
+        # "Back" and "Save" again made a second event, and nothing said so (the maintainer, 2026-12-24); a virtual ride
+        # has one event at most, so its own is no double
+        own = Competition.objects.filter(submitted_by=request.user, date_start=comp.date_start, is_deleted=False)
+        twin = own.exclude(pk=comp.pk).order_by("-pk").first()
+        if twin is not None and not comp.virtual_ride:
+            link = format_html('<a class="alert-link" href="{}">{}</a>', twin.get_absolute_url(), twin.title)
+            words = _("You already have an event on that day: {event}. Check it, and delete one if it is a double.")
+            messages.warning(request, format_html(words, event=link))
         return redirect("competition_detail", pk=comp.pk)
 
     def _ride_has_event(self, request, held, clash: IntegrityError | None = None):
