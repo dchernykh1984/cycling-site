@@ -1067,16 +1067,19 @@ main .article-body h3 {
 .review-requests .btn, .service-account-missing .btn,
 .rating-review .btn, .rating-summary .btn, .service-accounts .btn, .protocol-sections .btn,
 .tracking-settings .btn, .ride-with-tracker .btn, .tracker-hand-over .btn, .tracker-open .btn,
-.tracker-sign-in .btn, .tracker-phone .btn, .tracking-help-banner .btn {
+.tracker-sign-in .btn, .tracker-phone .btn, .tracking-help-banner .btn, .moderation-waiting .btn {
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
-/* The calls' banner's Answer in the dark skin: Bootstrap's dark outline drew near-black words on the
-   banner's dark red, 1.5:1; there it takes the banner's own words' colour, filled with it under the
-   pointer. The light skin keeps its look, and a designer's skin on the dark mode its own (review). */
-:root[data-skin="dark"] .tracking-help-banner .btn-outline-dark {
+/* The banners' one button in the dark skin -- the calls', the moderator's, the mentor's: Bootstrap's dark outline
+   drew near-black words on the banner's dark red or brown, 1.5:1 and less; there it takes the banner's own words'
+   colour, filled with it under the pointer. The light skin keeps its look, and a designer's skin on the dark mode
+   its own (review). */
+:root[data-skin="dark"] .tracking-help-banner .btn-outline-dark,
+:root[data-skin="dark"] .moderation-waiting .btn-outline-dark,
+:root[data-skin="dark"] .alert.managing .btn-outline-dark {
     --bs-btn-color: var(--bs-alert-color);
     --bs-btn-border-color: var(--bs-alert-color);
     --bs-btn-hover-color: var(--bs-alert-bg);

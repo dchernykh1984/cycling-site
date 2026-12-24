@@ -6,8 +6,10 @@ from django.utils.translation import override as translation_override
 from playwright.sync_api import Dialog, Page, expect
 
 from calendar_app.models import Competition
+from cycling_site.skins import registry
 from locations.models import Location, LocationProposal
 from tests.e2e.conftest import UPCOMING, inject_session
+from tests.e2e.contrast import legibility
 
 ADVICE = (
     "Approve an event when it is clear what the race is and where to go. Check the venue on the map and that the "
@@ -66,6 +68,26 @@ def test_on_a_phone_the_moderation_banner_is_a_row_and_its_advice_is_on_the_mode
     expect(heading).to_be_visible()
     expect(advice.filter(visible=True)).to_have_count(1)
     expect(banner.filter(has=advice)).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("skin", list(registry()))
+def test_the_banners_button_is_a_finger_high_and_can_be_read_in_every_skin(
+    page: Page, live_server, superuser, organizer, skin
+):
+    """(review) 33 px high in two skins, and near-black on dark brown, 1.3:1, in the dark one."""
+    superuser.theme = skin
+    superuser.save(update_fields=["theme"])
+    Competition.objects.create(
+        title_ru="WaitsZ", date_start=UPCOMING, submitted_by=organizer, status=Competition.Status.PENDING_APPROVAL
+    )
+    inject_session(page, live_server, superuser)
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto(f"{live_server.url}/en/calendar/")
+    button = page.locator(".moderation-waiting .btn").first
+    box = button.bounding_box()
+    assert box is not None and box["height"] >= 43.5, box  # Firefox gives 43.99999 for its 44
+    assert legibility(button) >= 4.5
 
 
 @pytest.mark.django_db(transaction=True)
