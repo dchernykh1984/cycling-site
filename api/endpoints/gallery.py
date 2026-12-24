@@ -28,7 +28,7 @@ from api.schemas import LocalizedStr, localize_field
 from gallery import actions
 from gallery.events import public_events
 from gallery.forms import AlbumForm, PhotoUploadForm
-from gallery.models import Album, Photo
+from gallery.models import Album, Photo, with_covers
 from gallery.permissions import can_create_album, can_manage_album
 
 auth = ApiTokenAuth()
@@ -150,7 +150,7 @@ def _visible_album(user, album_id: int) -> Album:
 
 @router.get("/albums/", response=list[GalleryAlbumOut], auth=optional_auth, summary="List albums, newest first")
 def list_albums(request):
-    albums = list(Album.objects.visible_to(request.auth).select_related("cover").annotate(photo_count=Count("photos")))
+    albums = list(with_covers(Album.objects.visible_to(request.auth)).annotate(photo_count=Count("photos")))
     return _name_events(albums, request.auth)
 
 
