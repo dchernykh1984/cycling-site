@@ -4,7 +4,7 @@
 {% block title %}{% trans "Edit event" %} — {{ competition.title }}{% endblock %}
 
 {% block content %}
-{{ locations_data|json_script:"locations-data" }}
+{% include "locations/_form_places.html" %}
 <div class="row justify-content-center">
   <div class="col-md-9 col-lg-8">
     <nav aria-label="breadcrumb" class="mb-3">

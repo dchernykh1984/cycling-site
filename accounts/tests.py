@@ -284,7 +284,7 @@ class ProfilePreferenceTests(TestCase):
         response = self.client.get(reverse("account_profile_edit"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "pref-categories-data")
-        self.assertContains(response, "pref-locations-data")
+        self.assertContains(response, reverse("calendar_places_script"))
 
     def test_post_saves_all_three_preference_sets(self):
         self.client.force_login(self.user)

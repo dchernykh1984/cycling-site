@@ -1,4 +1,5 @@
 import datetime
+import json
 import threading
 
 from django.db import connections, transaction
@@ -343,6 +344,12 @@ class LocationOrderingTests(TestCase):
         self.assertLess(position("ZZ-B"), position("ZZ-A"))
 
 
+def _public_tree(client) -> list:
+    """The places a form loads beside its page (``PlacesScriptView``)."""
+    script = client.get(reverse("calendar_places_script")).content.decode()
+    return json.loads(script.removeprefix("window.sitePlaces = ").removesuffix(";"))
+
+
 def _propose_place(parent, name, submitted_by):
     """A pending region/city (depth 2-3), the way the API creates one for the events agent."""
     from locations.models import LocationProposal, add_location_child
@@ -554,7 +561,7 @@ class LocationCreateViewTests(TestCase):
         pending_city = self.region.add_child(name="PendingCity", name_ru="PendingCity", name_en="PendingCity")
         LocationProposal.objects.create(location=pending_city, submitted_by=other)
         self.client.force_login(self.participant)
-        json_pks = {row["pk"] for row in self.client.get(self.url).context["all_locations_json"]}
+        json_pks = {row["pk"] for row in [*self.client.get(self.url).context["own_places"], *_public_tree(self.client)]}
         self.assertNotIn(pending_city.pk, json_pks)
         resp = self.client.post(
             self.url, {"name_ru": "Venue", "name_kk": "", "name_en": "", "parent": str(pending_city.pk)}
@@ -612,15 +619,17 @@ class LocationCreateViewTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("name_ru", resp.context["form"].errors)
 
-    def test_venues_json_lists_only_selectable_venues_with_coords(self):
-        # Issue #118: the form map shows existing selectable venues (depth-4, not hidden, with coords).
+    def test_the_form_draws_only_selectable_venues_with_coords(self):
+        # Issue #118: the form map shows existing selectable venues (depth-4, not hidden, with coords), which
+        # location_form.html picks out of the places it is given.
         self.city.add_child(name_ru="Stadium", name_en="Stadium", lat="43.200000", lng="76.900000")
         self.city.add_child(name_ru="NoCoords", name_en="NoCoords")  # no coords -> excluded
         self.city.add_child(name_ru="Hidden", name_en="Hidden", is_hidden=True, lat="43.3", lng="77.0")  # excluded
         pending = self.city.add_child(name_ru="Pending", name_en="Pending", lat="43.4", lng="77.1")
         LocationProposal.objects.create(location=pending, submitted_by=self.participant)  # unapproved -> excluded
         self.client.force_login(self.admin)
-        venues = self.client.get(self.url).context["venues_json"]
+        given = [*self.client.get(self.url).context["own_places"], *_public_tree(self.client)]
+        venues = [v for v in given if v["depth"] == 4 and not v["is_hidden"] and v["lat"] is not None]
         names = {v["name_ru"] for v in venues}
         self.assertEqual(names, {"Stadium"})
         stadium = next(v for v in venues if v["name_ru"] == "Stadium")

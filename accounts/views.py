@@ -569,7 +569,6 @@ class ProfileEditView(LoginRequiredMixin, View):
             _categories_for_locale,
             _disciplines_for_locale,
             _event_types_for_locale,
-            _get_locations_data,
         )
 
         def ids(field_name):
@@ -584,7 +583,6 @@ class ProfileEditView(LoginRequiredMixin, View):
         return {
             "categories_json": _categories_for_locale(),
             "disciplines_json": _disciplines_for_locale(),
-            "locations_data": _get_locations_data(),
             "pref_direction_ids": ids("preferred_directions"),
             "pref_discipline_ids": ids("preferred_disciplines"),
             "pref_location_ids": ids("preferred_locations"),

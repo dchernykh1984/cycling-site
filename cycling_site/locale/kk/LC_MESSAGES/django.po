@@ -8953,3 +8953,7 @@ msgstr "Телефонмен: %(entered)s өтінімнің %(with_phone)s-і"
 #: tracking/templates/tracking/settings.html
 msgid "Without a phone"
 msgstr "Телефонсыз"
+
+#: locations/templates/locations/_form_places.html
+msgid "The list of places did not load. Reload the page."
+msgstr "Орындар тізімі жүктелмеді. Бетті қайта жүктеңіз."

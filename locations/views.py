@@ -13,32 +13,7 @@ from django.views.generic import View
 
 from accounts import roles
 from accounts.access import ParticipantRequiredMixin
-
-
-def _get_all_locations_json(user=None) -> list:
-    """Depths 1-3 for the cascade widget on the location form: public nodes plus the user's own
-    pending proposals (a foreign pending node must not appear as a selectable parent)."""
-    from locations.models import selectable_parent_locations
-
-    return list(
-        selectable_parent_locations(user).values("pk", "depth", "path", "name_ru", "name_kk", "name_en", "is_hidden")
-    )
-
-
-def _get_venues_json() -> list:
-    """Selectable venues (depth-4, not hidden, with coordinates) shown as reference markers
-    on the location form map so users can see existing venues and avoid duplicates (#118)."""
-
-    from locations.models import Level, Location, public_places
-
-    rows = (
-        Location.objects.filter(
-            is_deleted=False, is_hidden=False, depth=Level.VENUE, lat__isnull=False, lng__isnull=False
-        )
-        .filter(public_places())
-        .values("pk", "name_ru", "name_kk", "name_en", "lat", "lng")
-    )
-    return [{**r, "lat": float(r["lat"]), "lng": float(r["lng"])} for r in rows]
+from locations.models import own_parents
 
 
 def _get_map_url() -> str:
@@ -117,8 +92,7 @@ class LocationCreateView(ParticipantRequiredMixin, View):
                 "is_edit": False,
                 "can_manage": roles.at_least(request.user, roles.APPROVE_PLACES),
                 "map_url": _get_map_url(),
-                "all_locations_json": _get_all_locations_json(request.user),
-                "venues_json": _get_venues_json(),
+                "own_places": own_parents(request.user),
             },
         )
 
@@ -184,8 +158,7 @@ class LocationCreateView(ParticipantRequiredMixin, View):
                 "is_edit": False,
                 "can_manage": may_approve,
                 "map_url": _get_map_url(),
-                "all_locations_json": _get_all_locations_json(request.user),
-                "venues_json": _get_venues_json(),
+                "own_places": own_parents(request.user),
             },
         )
 
@@ -265,8 +238,7 @@ class LocationEditView(LoginRequiredMixin, View):
                 "is_fallback": location.is_system_fallback,
                 "map_url": _get_map_url(),
                 "next_url": _safe_return_url(request, _get_map_url()),
-                "all_locations_json": _get_all_locations_json(request.user),
-                "venues_json": _get_venues_json(),
+                "own_places": own_parents(request.user),
             },
         )
 
@@ -327,7 +299,6 @@ class LocationEditView(LoginRequiredMixin, View):
                 "is_fallback": location.is_system_fallback,
                 "map_url": _get_map_url(),
                 "next_url": _safe_return_url(request, _get_map_url()),
-                "all_locations_json": _get_all_locations_json(request.user),
-                "venues_json": _get_venues_json(),
+                "own_places": own_parents(request.user),
             },
         )

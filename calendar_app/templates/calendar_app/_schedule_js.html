@@ -1,7 +1,7 @@
 {% comment %}The schedule's rows (_schedule_fields.html, issue #614): added, taken out and brought back as the materials
 are, and each row's day among the event's days -- its list follows the dates as they are typed, and is asked only of
 an event over several days. A row that names a day the dates no longer reach keeps it, for the save to say so. A row's
-venue is found by its name among the site's places the form already holds (locations-data), its id going with the
+venue is found by its name among the site's places the form already holds (formPlaces), its id going with the
 row; a point is typed or tapped on a map opened for that row. A row names a venue or a point, never both.{% endcomment %}
 <script>
 (function () {
@@ -38,8 +38,7 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
   fitAll();
 
   var lang = (document.documentElement.lang || 'ru').split('-')[0];
-  var data = document.getElementById('locations-data');
-  var places = data ? JSON.parse(data.textContent) : [];
+  var places = window.formPlaces;
   var byPath = {}, labelOf = {}, venueAt = {};
   places.forEach(function (l) { byPath[l.path] = l; });
   function nameOf(l) { return l['name_' + lang] || l.name_ru || ''; }

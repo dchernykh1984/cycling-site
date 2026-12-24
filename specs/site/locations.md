@@ -104,6 +104,12 @@ places, and lets managers maintain the tree.
 - **FR-LOC-006**: A point is on the globe -- latitude from -90 to 90, longitude from -180 to 180 --
   and has both numbers or neither, in the location form, a venue proposed with an event and the
   API (422).
+- **FR-LOC-007**: A form that chooses a place does not carry the tree in its page. It loads the public
+  tree as a script (`calendar/places.js`) whose address names the tree's version, so the browser keeps
+  it for a year and fetches it anew once any place changes; an address naming another version is
+  answered but not kept. The page itself carries only what the script may not hold: the member's own
+  places still under review and the place already chosen. When the script does not load, the form says
+  so instead of showing empty menus.
 
 ## Key Entities
 

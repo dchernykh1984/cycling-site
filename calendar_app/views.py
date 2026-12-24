@@ -10,6 +10,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import redirect_to_login
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -49,10 +50,11 @@ from locations.models import (
     geography_above_is_approved,
     listed_under_label,
     listed_under_order,
+    locations_filter_data,
     lock_competition_location,
     map_display_node,
-    places_seen_by,
-    sort_locations_for_filter,
+    own_places,
+    public_places_version,
 )
 from protocols import fpg
 from protocols import sections as protocol_sections
@@ -118,33 +120,14 @@ LISTING_ORDER = ("-is_top", "date_start", "pk")
 LIST_PAGE_SIZE = 20
 
 
-def _get_locations_data(user=None, own=None) -> list:
+def _get_locations_data(user=None) -> list:
     """Approved Location nodes (+ the given user's own pending proposals) in 3 languages.
-
-    ``own`` is the place of the event being edited: it and what it stands in are offered whoever proposed them, for a
-    form that did not know the place would send none and wipe it -- as an admin's correction of a submission did.
 
     Includes hidden depth-4 fallback venue nodes so that JS can use them for
     auto-assignment when no real venue is selected. Pending locations are visible
     only to the user who proposed them, so they can pick their own before approval.
     """
-    # Public = no proposal or an approved one; a pending proposal is visible only to its proposer.
-    visible = places_seen_by(user)
-    if own is not None:
-        visible |= Q(pk__in=[own.pk, *own.get_ancestors().values_list("pk", flat=True)])
-    rows = list(
-        Location.objects.filter(is_deleted=False)
-        .filter(visible)
-        .order_by("sort_order", "path")
-        .values("pk", "depth", "path", "name_ru", "name_kk", "name_en", "is_hidden", "lat", "lng")
-    )
-    # Coordinates let the form render existing venues as map markers (issue #118).
-    for row in rows:
-        row["lat"] = float(row["lat"]) if row["lat"] is not None else None
-        row["lng"] = float(row["lng"]) if row["lng"] is not None else None
-    # Hidden / coordinate-less nodes sink to the end of each cascade dropdown level: the
-    # filters build options by filtering this list in order (see sort_locations_for_filter).
-    return sort_locations_for_filter(rows)
+    return locations_filter_data(user)
 
 
 def _resolve_competition_location(cd, user, *, approved):
@@ -691,14 +674,30 @@ class LocationsDataView(View):
     CACHE_KEY = "calendar:locations-tree"
 
     def get(self, request):
-        from django.core.cache import cache
-
         payload = cache.get(self.CACHE_KEY)
         if payload is None:
             payload = json.dumps(_get_locations_data(), cls=DjangoJSONEncoder)
             cache.set(self.CACHE_KEY, payload, self.SERVER_CACHE_SECONDS)
         response = HttpResponse(payload, content_type="application/json")
         response["Cache-Control"] = f"public, max-age={self.MAX_AGE}"
+        return response
+
+
+class PlacesScriptView(View):
+    """The same tree as a script, for the forms that choose a place (``locations/_form_places.html``): loaded before
+    theirs, so nothing on the page waits for it. Its address names the tree (``public_places_version``), so a browser
+    keeps it until the tree changes, and a place added a moment ago is in the next form."""
+
+    def get(self, request):
+        version = public_places_version()
+        key = f"calendar:places-script:{version}"
+        payload = cache.get(key)
+        if payload is None:
+            payload = f"window.sitePlaces = {json.dumps(_get_locations_data(), cls=DjangoJSONEncoder)};"
+            cache.set(key, payload, LocationsDataView.SERVER_CACHE_SECONDS)
+        response = HttpResponse(payload, content_type="text/javascript")
+        asked = request.GET.get("v") == version  # another tree's address is never answered for good with this one
+        response["Cache-Control"] = "public, max-age=31536000, immutable" if asked else "no-cache"
         return response
 
 
@@ -2043,7 +2042,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
     def _discipline_context(self, user, form):
         return {
             **_discipline_picker_context(form),
-            "locations_data": _get_locations_data(user),
+            "own_places": own_places(user),
         }
 
     def _repeat_source(self, data, refused: bool = True):
@@ -2404,7 +2403,7 @@ class EditCompetitionView(LoginRequiredMixin, View):
         categories = _category_rows(comp)
         disc_ctx = {
             **_discipline_picker_context(form),
-            "locations_data": _get_locations_data(request.user, comp.location),
+            "own_places": own_places(request.user, comp.location),
             "initial_location_id": comp.location_id or "",
         }
         return render(
@@ -2469,7 +2468,7 @@ class EditCompetitionView(LoginRequiredMixin, View):
                         "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
                         "changes_reviewed": reviewed is not None,
                         **_discipline_picker_context(form),
-                        "locations_data": _get_locations_data(request.user, placed),
+                        "own_places": own_places(request.user, placed),
                         "initial_location_id": form["location"].value() or "",
                     },
                 )
@@ -2535,7 +2534,7 @@ class EditCompetitionView(LoginRequiredMixin, View):
         categories = _posted_categories(request, comp, reg_form["birth_date_mode"].value())
         disc_ctx = {
             **_discipline_picker_context(form),
-            "locations_data": _get_locations_data(request.user, placed),
+            "own_places": own_places(request.user, placed),
             "initial_location_id": _place_shown_again(form, comp),
         }
         return render(

@@ -133,7 +133,7 @@ class CorrectedSubmissionTests(EventFormTestCase):
         self.client.force_login(make_user("form_admin", User.Role.ADMIN))
         address = reverse("competition_edit", args=[event.pk])
         for answer in (self.client.get(address), self.client.post(address, {"title_ru": ""})):
-            offered = {row["pk"] for row in answer.context["locations_data"]}
+            offered = {row["pk"] for row in answer.context["own_places"]}
             self.assertLessEqual({country.pk, region.pk, city.pk, venue.pk}, offered)
             self.assertNotIn(elsewhere.pk, offered)
 

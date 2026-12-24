@@ -164,6 +164,20 @@ def places_seen_by(user) -> models.Q:
     return seen
 
 
+class _RowHash(models.Func):
+    template = "HASHTEXT(CAST(ROW(%(expressions)s) AS TEXT))"
+    output_field = models.IntegerField()
+
+
+def public_places_version() -> str:
+    """Changes with anything the public tree shows, whatever changed it: a form's copy of the tree stands under an
+    address that names it, so a browser keeps the copy and a place added a moment ago is offered all the same."""
+    row = _RowHash("pk", "path", "sort_order", "is_hidden", "lat", "lng", "name_ru", "name_kk", "name_en")
+    shown = Location.objects.filter(is_deleted=False).filter(public_places())
+    found = shown.aggregate(rows=models.Count("pk"), hashes=models.Sum(row))
+    return f"{found['rows']}.{found['hashes'] or 0}"
+
+
 def visible_places(queryset, user):
     """``queryset`` narrowed to what ``user`` may see: all of it for whoever approves places -- they
     reach the very nodes they review -- and ``places_seen_by`` for anybody else."""
@@ -946,8 +960,12 @@ def locations_filter_data(user=None, include_all=False) -> list:
     qs = Location.objects.filter(is_deleted=False)
     if not include_all:
         qs = qs.filter(places_seen_by(user))
+    return _place_rows(qs)
+
+
+def _place_rows(places) -> list:
     rows = list(
-        qs.order_by("sort_order", "path").values(
+        places.order_by("sort_order", "path").values(
             "pk", "depth", "path", "name_ru", "name_kk", "name_en", "is_hidden", "lat", "lng"
         )
     )
@@ -955,6 +973,22 @@ def locations_filter_data(user=None, include_all=False) -> list:
         row["lat"] = float(row["lat"]) if row["lat"] is not None else None
         row["lng"] = float(row["lng"]) if row["lng"] is not None else None
     return sort_locations_for_filter(rows)
+
+
+def own_places(user, place=None) -> list:
+    """What a form offers beside the public tree it loads (``locations/_form_places.html``): the member's own proposals
+    still awaiting review, and ``place`` -- the event's being edited -- with what it stands in, whoever proposed them
+    and whether the tree came or not: a form that did not know the place would send none and wipe it."""
+    offered = places_seen_by(user) & ~public_places()
+    if place is not None:
+        offered |= models.Q(pk__in=[place.pk, *place.get_ancestors().values_list("pk", flat=True)])
+    return _place_rows(Location.objects.filter(is_deleted=False).filter(offered))
+
+
+def own_parents(user) -> list:
+    """The parents the location form offers ``user`` beside the public tree: their own proposals, and whoever approves
+    places the ones they review."""
+    return _place_rows(selectable_parent_locations(user).exclude(public_places()))
 
 
 def deepest_chosen(ids) -> list["Location"]:

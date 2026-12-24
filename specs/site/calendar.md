@@ -166,7 +166,9 @@ saved, opens its own page instead ([events](events.md), issue #611).
 - On the map, a hidden venue is pinned at its city (or region when the city has no point);
   unresolvable or deleted locations are skipped.
 - The location tree the filters cascade over is loaded from its own cacheable endpoint, not
-  embedded in every calendar page.
+  embedded in every calendar page. The forms that choose a place -- an event's, the cabinet's
+  preferences, a proposed place -- load the same public tree as a script the browser keeps
+  (FR-LOC-007 in [locations](locations.md)).
 
 ## Functional Requirements
 
