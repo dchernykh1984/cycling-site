@@ -452,4 +452,6 @@ def test_the_hint_of_what_erg_holds_names_readings_and_the_section_it_is_in(page
     """(the maintainer, 2026-12-24) It sent the rider to a block "Readings" beside it, which stands in Appearance."""
     _trainer_in_its_menu(page, live_server, lang)
     hint = page.locator("#ergByHint").inner_text()
-    assert all(name in hint for name in page.evaluate("[t('src.title'), t('sec.graphics')]")), hint
+    # the section as the page heads it where the block stands: moved on, the hint would send the rider astray again
+    where = "$('#srcBox').closest('section').querySelector('h2 [data-t]').textContent"
+    assert all(name in hint for name in page.evaluate(f"[t('src.title'), {where}]")), hint
