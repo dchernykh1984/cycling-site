@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from event_photos.models import BIB_MAX_LENGTH, IssuedBib
 
@@ -209,24 +210,26 @@ def recompute(competition) -> list[str]:
         IssuedBib.objects.filter(
             pk__in=[row.pk for key, row in current.items() if key not in result.assignments]
         ).delete()
-        for (reg, bib), (state, device, revision) in result.assignments.items():
+        fresh: list[IssuedBib] = []
+        moved: dict[tuple[str, str, int], list[int]] = {}
+        for (reg, bib), issued in result.assignments.items():
+            state, device, revision = issued
             existing = current.get((reg, bib))
             if existing is None:
-                IssuedBib.objects.create(
-                    competition=competition,
-                    registration_id=reg,
-                    bib=bib,
-                    state=state,
-                    device_id=device,
-                    client_revision=revision,
+                fresh.append(
+                    IssuedBib(
+                        competition=competition,
+                        registration_id=reg,
+                        bib=bib,
+                        state=state,
+                        device_id=device,
+                        client_revision=revision,
+                    )
                 )
-            elif (existing.state, existing.device_id, existing.client_revision) == (state, device, revision):
-                continue
             else:
-                changed_state = existing.state != state
-                existing.state, existing.device_id, existing.client_revision = state, device, revision
-                existing.save(update_fields=["state", "device_id", "client_revision", "updated_at"])
-                if not changed_state:
+                if (existing.state, existing.device_id, existing.client_revision) != issued:
+                    moved.setdefault(issued, []).append(existing.pk)
+                if existing.state == state:
                     continue
             events.append(
                 IssuedBibEvent(
@@ -239,6 +242,12 @@ def recompute(competition) -> list[str]:
                     device_id=device,
                     client_revision=revision,
                 )
+            )
+        IssuedBib.objects.bulk_create(fresh)
+        # a list's revision is new at every send, so all its rows move: one write for them, not one a rider
+        for (state, device, revision), rows in moved.items():
+            IssuedBib.objects.filter(pk__in=rows).update(
+                state=state, device_id=device, client_revision=revision, updated_at=timezone.now()
             )
         IssuedBibEvent.objects.bulk_create(events)
         _keep_diagnostics(StartListDiagnostics, competition, result.warnings)

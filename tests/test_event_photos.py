@@ -501,6 +501,25 @@ class StartListUploadTests(EventPhotosTestCase):
         }
         return self.client.post("/api/v1/start-list/", body, content_type="application/json")
 
+    def test_a_send_asks_no_more_of_the_database_for_more_riders(self):
+        """A desk sends its whole list after every edit, and each rider's bib was written by a query of its own: some
+        1500 for a race of 1500 (the maintainer, 2026-12-24)."""
+        entries = [self._registration(f"Rider{n}") for n in range(12)]
+        lines = [f"{200 + n}#A#G#1#1#1#T#C##0#r{entry.pk}#" for n, entry in enumerate(entries)]
+        asked = []
+        # one rider; then one more beside them; then ten more beside two; then the same list again
+        for revision, sent in enumerate((lines[:1], lines[:2], lines, lines), 1):
+            with CaptureQueriesContext(connection) as queries:
+                self.assertEqual(self._upload(sent, revision).status_code, 200)
+            asked.append(len([query for query in queries if '"event_photos_' in query["sql"]]))
+        self.assertEqual(asked[2], asked[1])
+        self.assertLess(asked[3], asked[2])
+        self.assertEqual(
+            set(IssuedBib.objects.values_list("registration_id", "bib", "client_revision")),
+            {(entry.pk, str(200 + n), 4) for n, entry in enumerate(entries)},
+        )
+        self.assertEqual(IssuedBibEvent.objects.count(), 12)
+
     def test_too_many_assignments_keep_the_previous_ones(self):
         reg = self._registration()
         self._upload([f"120#A#G#1#1#1#T#C##0#r{reg.pk}#"], 1)
