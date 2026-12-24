@@ -520,14 +520,22 @@ class LegalPagesTests(TestCase):
         # Issue #315: a member may let another manage their registrations and race photos; the
         # policy says what that member sees and may do, and names them among those data go to.
         body = self.client.get(in_language(reverse("privacy_policy"), "en")).content.decode()
-        self.assertIn("People who manage your registrations and photos.", body)
+        self.assertIn("People who manage your registrations, photos and training.", body)
         self.assertIn("but never your email address", body)
-        self.assertIn("the members you allowed to manage your registrations and photos", body)
+        self.assertIn("see your weight, FTP, heart rate, progress and records", body)  # Training's (FR-712-004)
+        self.assertIn("the members you allowed to manage your registrations, photos and training", body)
         for lang in ("ru", "kk"):
             with self.subTest(lang):
                 page = self.client.get(in_language(reverse("privacy_policy"), lang))
-                self.assertNotContains(page, "People who manage your registrations and photos.")
+                self.assertNotContains(page, "People who manage your registrations")
                 self.assertNotContains(page, "the members you allowed to manage")
+
+    def test_privacy_page_says_what_is_read_from_intervals_icu(self):
+        # Training reads the member's rides there and keeps their sums (FR-712-060, FR-712-061): the page went on
+        # saying that no activity is read
+        body = self.client.get(in_language(reverse("privacy_policy"), "en")).content.decode()
+        self.assertNotIn("We do not read your intervals.icu activities", body)
+        self.assertIn("we read your cycling activities and keep their sums", body)
 
     def test_privacy_page_says_what_a_notice_of_a_change_carries(self):
         # A notice of a change to how a member signs in carries the visitor's address and browser, and
