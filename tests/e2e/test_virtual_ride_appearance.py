@@ -487,3 +487,25 @@ def test_the_ride_s_row_of_figures_reads_whole_past_an_hour_and_a_thousand_metre
             [ridden, climbed],
         )
     assert not any(cut.values()), cut
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ride_s_time_past_an_hour_stands_in_line_and_clear_of_the_climb(page: Page, live_server):
+    # (audit, 2026-12-24) where the row's words stand under their figures the time, its word gone, stood half a line
+    # lower than the rest, and on an upright tablet of 768 px it ran into the metres climbed
+    _trainer_in_its_menu(page, live_server, "ru")
+    _riding(page)
+    wrong = {}
+    for width, height in ((360, 640), (390, 844), (667, 375), (768, 1024), (820, 1180), (1280, 800)):
+        page.set_viewport_size({"width": width, "height": height})
+        tops, gap = page.evaluate(
+            """() => {
+              raceT = 4201; me.stats.gain = 1512; drawFrame(100); drawFrame(100);
+              const at = [...document.querySelectorAll('.tbar .m b')].filter(e => e.offsetWidth).map(e => {
+                const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+              return [at.map(r => Math.round(r.top)), Math.round(at[3].left - at[2].right)];
+            }"""
+        )
+        if len(set(tops)) > 1 or gap < 1:
+            wrong[f"{width}x{height}"] = (tops, gap)
+    assert not wrong, wrong
