@@ -410,7 +410,7 @@ def test_live_decides_on_the_fragment_not_on_the_hint(page: Page, live_server, a
         lambda route: route.fulfill(
             status=200,
             content_type="application/json",
-            body=json.dumps({"last_updated": "", "file_hash": "older-final", "is_live": False, "shown": "document"}),
+            body=json.dumps({"file_hash": "older-final", "is_live": False, "shown": "document", "stage_label": ""}),
         ),
     )
     updated = _document()
@@ -582,7 +582,7 @@ def test_html_page_moves_to_data_only_published_between_the_hint_and_the_load(
         lambda route: route.fulfill(
             status=200,
             content_type="application/json",
-            body=json.dumps({"last_updated": "", "file_hash": "h-html", "is_live": True, "shown": "html"}),
+            body=json.dumps({"file_hash": "h-html", "is_live": True, "shown": "html", "stage_label": ""}),
         ),
     )
     protocol.html_file = ""
@@ -623,7 +623,7 @@ def test_html_page_loads_html_when_the_hinted_document_is_gone_again(page: Page,
         lambda route: route.fulfill(
             status=200,
             content_type="application/json",
-            body=json.dumps({"last_updated": "", "file_hash": "h-doc", "is_live": True, "shown": "document"}),
+            body=json.dumps({"file_hash": "h-doc", "is_live": True, "shown": "document", "stage_label": ""}),
         ),
     )
     protocol.html_file.save("p2.html", ContentFile(b"<html><body><p>Plain HTML B</p></body></html>"), save=False)

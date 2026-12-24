@@ -216,6 +216,13 @@
         return r.json();
       })
       .then(function (meta) {
+        // The same address carries the event's next stage by now: the server draws its name. (An attribute's line break
+        // reads "\n" whatever was sent: compared so, or the page would reload for ever.)
+        if (meta.stage_label.replace(/\r\n?/g, "\n") !== data.stageLabel) {
+          stopped = true;
+          window.location.reload();
+          return;
+        }
         if (meta.file_hash === shown.hash && meta.is_live === shown.isLive && meta.shown === pageFormat) return;
         // The fragment answers for either form (its headers carry the row's state), so it is
         // asked whenever the page draws a document or the hint names one; a framed HTML page
