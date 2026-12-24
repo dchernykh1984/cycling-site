@@ -120,6 +120,7 @@ def test_phone_rows_keep_their_sport_place_and_information(page: Page, live_serv
     three_day_race.url_registration = "https://example.com/register"
     three_day_race.registration_enabled = True
     three_day_race.save()
+    three_day_race.registration_categories.create(name="All")
     three_day_race.disciplines.add(road_discipline)
     three_day_race.event_types.add(EventType.objects.create(name_en="Demo type", name_ru="Demo type"))
     page.set_viewport_size({"width": 390, "height": 844})
