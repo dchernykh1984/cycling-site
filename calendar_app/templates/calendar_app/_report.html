@@ -1,0 +1,23 @@
+{% load i18n %}
+{% comment %}Report control (issue #233): a confirmed user flags an inaccurate event with an optional note, and a
+mistake in its results on their own page (``mistake``), coming back there. Once reported, the button is replaced by a
+note until a moderator resolves it (calendar_app.reports).{% endcomment %}
+{% if can_report and not already_reported %}
+<div class="mb-4">
+  <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse"
+          data-bs-target="#report-box" aria-expanded="false">
+    {% if mistake %}{% trans "Report a mistake" %}{% else %}{% trans "Report a problem" %}{% endif %}
+  </button>
+  <div class="collapse mt-2" id="report-box">
+    <form method="post" action="{% url 'competition_report' competition.pk %}" style="max-width: 32rem;">
+      {% csrf_token %}
+      {% if mistake %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% endif %}
+      <label class="form-label small" for="{{ report_form.reason.id_for_label }}">{% if mistake %}{% trans "What is wrong: whose result, and what it should be" %}{% else %}{% trans "Tell the moderators what looks wrong (optional)" %}{% endif %}</label>
+      {{ report_form.reason }}
+      <button type="submit" class="btn btn-danger btn-sm mt-2">{% if mistake %}{% trans "Send to the moderators" %}{% else %}{% trans "Send report" %}{% endif %}</button>
+    </form>
+  </div>
+</div>
+{% elif already_reported %}
+<div class="mb-4 text-muted small">{% trans "You have reported this event; a moderator will review it." %}</div>
+{% endif %}

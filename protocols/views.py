@@ -13,6 +13,7 @@ from django.template.loader import render_to_string
 from django.utils.translation import gettext
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
+from calendar_app import reports
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own, refusal
 
@@ -215,6 +216,7 @@ def protocol_detail(request, pk):
     absolute = protocol.protocol_type == protocol.ProtocolType.ABSOLUTE
     kind = gettext("Absolute results") if absolute else gettext("Group results")
     section_name = sections.name_of(protocol)
+    named = " \u2014 ".join(filter(None, [section_name, protocol.stage_label]))
     state = protocol_state(protocol)
     doc = rendering.build(protocol.document, image_sources(request)) if state["shown"] == "document" else None
     return render(
@@ -226,6 +228,9 @@ def protocol_detail(request, pk):
             "state": state,
             "doc": doc,
             "section_name": section_name,
+            "competition": protocol.competition,
+            **reports.box(request.user, protocol.competition, " \u2014 ".join(filter(None, [kind, named])) + ": "),
+            "mistake": True,
             # Without it a link to the protocol pasted into a chat previews with an empty title.
             "meta_title": " \u2014 ".join(filter(None, [protocol.competition.title, section_name, kind])),
             "poll_interval_ms": settings.PROTOCOL_POLL_INTERVAL_MS,

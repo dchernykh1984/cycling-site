@@ -8996,3 +8996,15 @@ msgstr "Место проведения"
 #: ratings/views.py
 msgid "You have already answered: an event is rated once."
 msgstr "Вы уже ответили: мероприятие оценивают один раз."
+
+#: calendar_app/templates/calendar_app/_report.html
+msgid "Report a mistake"
+msgstr "Сообщить об ошибке"
+
+#: calendar_app/templates/calendar_app/_report.html
+msgid "What is wrong: whose result, and what it should be"
+msgstr "Что не так: чей результат и каким он должен быть"
+
+#: calendar_app/templates/calendar_app/_report.html
+msgid "Send to the moderators"
+msgstr "Отправить модераторам"

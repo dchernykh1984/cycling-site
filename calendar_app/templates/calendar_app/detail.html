@@ -337,26 +337,7 @@
     <div class="mb-4 competition-description">{{ competition.description|safe|localized_links }}</div>
     {% endif %}
 
-    {% comment %}Report control (issue #233): a confirmed user flags an inaccurate event with an
-    optional note. Once reported, the button is replaced by a note until a moderator resolves it.{% endcomment %}
-    {% if can_report and not already_reported %}
-    <div class="mb-4">
-      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse"
-              data-bs-target="#report-box" aria-expanded="false">
-        {% trans "Report a problem" %}
-      </button>
-      <div class="collapse mt-2" id="report-box">
-        <form method="post" action="{% url 'competition_report' competition.pk %}" style="max-width: 32rem;">
-          {% csrf_token %}
-          <label class="form-label small" for="{{ report_form.reason.id_for_label }}">{% trans "Tell the moderators what looks wrong (optional)" %}</label>
-          {{ report_form.reason }}
-          <button type="submit" class="btn btn-danger btn-sm mt-2">{% trans "Send report" %}</button>
-        </form>
-      </div>
-    </div>
-    {% elif already_reported %}
-    <div class="mb-4 text-muted small">{% trans "You have reported this event; a moderator will review it." %}</div>
-    {% endif %}
+    {% include "calendar_app/_report.html" %}
 
     {% if show_upload_token %}
     <div class="mt-4 pt-3 border-top">

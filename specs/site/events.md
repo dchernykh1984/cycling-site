@@ -246,7 +246,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
 ### Story 4 -- Report and discuss (P3)
 
 1. **Given** a participant reads a published event, **Then** they may comment (line breaks kept; no
-   author e-mail exposed) and report it as inaccurate (reason optional); a second open report by
+   author e-mail exposed) and report it as inaccurate (reason optional), from its page or, for a mistake in its
+   results, from its protocol's ([protocols](protocols.md), FR-PRO-018); a second open report by
    the same member is ignored, reporting again after a dismissal is allowed, and the event stays
    public; pending and hidden events cannot be reported.
 2. **Given** an admin, **Then** reported events appear once in the queue with their reports, and

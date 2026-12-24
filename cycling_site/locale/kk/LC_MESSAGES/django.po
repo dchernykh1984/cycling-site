@@ -8974,3 +8974,15 @@ msgstr "Өткізілетін орны"
 #: ratings/views.py
 msgid "You have already answered: an event is rated once."
 msgstr "Сіз жауап беріп қойдыңыз: іс-шара бір-ақ рет бағаланады."
+
+#: calendar_app/templates/calendar_app/_report.html
+msgid "Report a mistake"
+msgstr "Қате туралы хабарлау"
+
+#: calendar_app/templates/calendar_app/_report.html
+msgid "What is wrong: whose result, and what it should be"
+msgstr "Не дұрыс емес: кімнің нәтижесі және ол қандай болуы керек"
+
+#: calendar_app/templates/calendar_app/_report.html
+msgid "Send to the moderators"
+msgstr "Модераторларға жіберу"
