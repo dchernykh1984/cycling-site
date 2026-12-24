@@ -319,7 +319,7 @@ function stepRide(dt, inp, t, left = 0) {
         const lap = Math.floor(me.stats.dist / (world.FIN - world.S0));
         if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
         if (rideMode === 'plan' && Work.active && Work.update(dt, inp.cad, inp.mode, inp.P, !!inp.gear, me.s - s0)) rideEvent('planDone');
-      } else if (me.finishT == null && me.s >= world.FIN) { me.finishT = kept10(raceT); rideEvent('finish'); }
+      } else if (me.finishT == null && me.s >= world.FIN) { me.finishT = kept10(raceT); me.crossedT = raceT; rideEvent('finish'); }
       else if (me.finishT == null && world.FIN - world.S0 > T.L * 1.5) { // a race of several laps: each one said, at its line
         const lap = Math.floor((me.s - world.S0 + (world.finBack || 0)) / T.L);
         if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
