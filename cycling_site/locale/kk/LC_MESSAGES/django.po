@@ -1362,10 +1362,6 @@ msgstr "Тіркелді"
 msgid "You are registered"
 msgstr "Сіз тіркелдіңіз"
 
-#: calendar_app/templates/calendar_app/detail.html:158
-msgid "Registration closed"
-msgstr "Тіркелу жабық"
-
 #: calendar_app/templates/calendar_app/detail.html:161
 msgid "Participant list"
 msgstr "Қатысушылар тізімі"
