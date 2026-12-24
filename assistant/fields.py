@@ -19,7 +19,6 @@ from bs4 import BeautifulSoup
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
-from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 from assistant import images as pictures
@@ -417,8 +416,10 @@ def replaced(current: dict, form: dict, said: list[str]) -> str | None:
 
 def _day(value: str) -> str:
     """The form's day in the page's words; as it stands when the browser or a program wrote it some other way."""
+    from calendar_app.views import date_range_words  # the views link conversations: import late
+
     try:
-        return date_format(datetime.date.fromisoformat(value), "j E Y")
+        return date_range_words(datetime.date.fromisoformat(value))
     except ValueError:
         return value
 

@@ -441,14 +441,12 @@ class Competition(index.Indexed, models.Model):
         a feed of many events looks it up once), and a direction's catch-all discipline reads as
         its direction -- "Road Cycling", not "Other (Road Cycling)" (issue #334).
         """
-        from django.utils.formats import date_format
         from django.utils.translation import gettext as _
 
         from .listing_seo import CATCH_ALL_DISCIPLINE_PREFIX
+        from .views import date_range_words  # the views import the models: import late
 
-        when = date_format(self.date_start, "j E Y")
-        if self.date_end and self.date_end != self.date_start:
-            when = f"{when} - {date_format(self.date_end, 'j E Y')}"
+        when = date_range_words(self.date_start, self.date_end)
         where = ", ".join(part for part in (self.place_name(Level.CITY), self.place_name(Level.COUNTRY)) if part)
         usual = usual_type_id if usual_type_id is not None else usual_event_type_id()
         types = ", ".join(t.name for t in self.event_types.all() if t.pk != usual)
