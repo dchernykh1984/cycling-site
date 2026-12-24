@@ -7,6 +7,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_hidden import _riding
 from tests.e2e.test_virtual_ride_sources import TRAINER_AND_METER, _with
 
 # each plate: whether it is framed and shaded apart from its section, and whether its name stands inside its frame
@@ -457,3 +458,32 @@ def test_the_hint_of_what_erg_holds_names_readings_and_the_section_it_is_in(page
     # the section as the page heads it where the block stands: moved on, the hint would send the rider astray again
     where = "$('#srcBox').closest('section').querySelector('h2 [data-t]').textContent"
     assert all(name in hint for name in page.evaluate(f"[t('src.title'), {where}]")), hint
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_ride_s_row_of_figures_reads_whole_past_an_hour_and_a_thousand_metres(page: Page, live_server, lang):
+    # (audit, 2026-12-24) from 1:00:00 on the word for time was cut to a letter at every width, from 1000 m "m climbed"
+    # too, and on a small phone on its side "of 32.3 km" at any time
+    _trainer_in_its_menu(page, live_server, lang)
+    _riding(page)
+    cut = {}
+    for width, height in ((1280, 800), (1000, 700), (844, 390), (667, 375), (390, 844)):
+        page.set_viewport_size({"width": width, "height": height})
+        # a phone's row holds a ride under an hour and a thousand metres, no more
+        ridden, climbed = (4201, 1512) if width > 700 else (3599, 737)
+        cut[f"{width}x{height}"] = page.evaluate(
+            """([ridden, climbed]) => {
+              raceT = ridden; me.stats.gain = climbed; drawFrame(100); drawFrame(100);
+              $('#vDist').textContent = fmt1(25.5); $('#uDist').textContent = t('hud.ofKm', { total: fmt1(32.3) });
+              // figures and words side by side want five pixels more: Linux draws them wider than a Mac does (CI)
+              const beside = m => getComputedStyle(m).flexDirection === 'row';
+              const tight = m => { const r = document.createRange(); r.selectNodeContents(m);
+                return beside(m) && m.clientWidth - r.getBoundingClientRect().width < 5; };
+              const cut = e => e.scrollWidth > e.clientWidth + 1 || (e.matches('.m') && tight(e));
+              return [...document.querySelectorAll('.tbar .m, .tbar .m span')]
+                .filter(e => e.offsetWidth && cut(e)).map(e => e.textContent.trim());
+            }""",
+            [ridden, climbed],
+        )
+    assert not any(cut.values()), cut
