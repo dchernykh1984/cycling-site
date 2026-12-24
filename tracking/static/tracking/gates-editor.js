@@ -31,16 +31,33 @@
   function showFields() {
     form.querySelectorAll('.gate-for-circle').forEach(function (el) { el.hidden = kind() !== 'circle'; });
     form.querySelectorAll('.gate-for-line-either').forEach(function (el) { el.hidden = kind() !== 'line_either'; });
-    var text = picks.length >= needed() ? hint.dataset.done
+    var text = picks.length >= needed() ? (kind() === 'line_one_way' ? hint.dataset.doneWay : hint.dataset.done)
       : kind() === 'circle' ? hint.dataset.centre
       : picks.length === 0 ? hint.dataset.lineA : hint.dataset.lineB;
     hint.textContent = text;
+  }
+
+  // which way a one-way line is passed, across its middle: from the left of its first end to its second, to the right
+  function drawWay(ends, layer) {
+    var a = map.project(ends[0], 18), b = map.project(ends[1], 18);
+    var turn = Math.atan2(b.x - a.x, a.y - b.y) * 180 / Math.PI;  // none: to the right of the screen
+    L.marker(map.unproject(a.add(b).divideBy(2), 18), {
+      interactive: false,
+      keyboard: false,
+      icon: L.divIcon({
+        className: 'gate-way',
+        iconSize: [40, 40],
+        html: '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true" style="transform: rotate(' + turn + 'deg)">'
+          + '<path d="M4 16h18V7l15 13-15 13v-9H4z" fill="' + (colour || 'currentColor') + '" stroke="white" stroke-width="2"/></svg>',
+      }),
+    }).addTo(layer);
   }
 
   function drawPicks() {
     picked.clearLayers();
     picks.forEach(function (p) { L.circleMarker(p, { radius: 6, color: colour }).addTo(picked); });
     if (kind() !== 'circle' && picks.length === 2) { L.polyline(picks, { color: colour, dashArray: '6' }).addTo(picked); }
+    if (kind() === 'line_one_way' && picks.length === 2) { drawWay(picks, picked); }
     var radius = Number(form.elements.radius_m.value);
     if (kind() === 'circle' && picks.length === 1 && radius) { L.circle(picks[0], { radius: radius, color: colour }).addTo(picked); }
   }
@@ -69,6 +86,7 @@
       words.textContent = label(gate);
       // Leaflet sets a string as HTML: the gate's name is an editor's words, given as text
       shape.bindTooltip(words.cloneNode(true)).addTo(shapes);
+      if (gate.kind === 'line_one_way') { drawWay([gate.a, gate.b], shapes); }
       var row = document.createElement('li');
       row.className = 'd-flex flex-wrap align-items-center gap-2 mb-2 tracking-gate';
       row.appendChild(words);
