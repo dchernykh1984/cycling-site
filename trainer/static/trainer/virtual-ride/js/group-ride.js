@@ -433,6 +433,9 @@ function mpWhen() {
   const at = new Date($('#mpDate').value + 'T' + $('#mpTime').value), ahead = at - Date.now();
   return isNaN(at) || ahead < 60e3 || ahead > 365 * 864e5 ? null : { start_at: at.toISOString(), at };
 }
+// the ride or race gathered goes to the calendar with its event; a race there rides its event's laps
+const mpToCalendar = () => !$('#mpEventL').classList.contains('hidden') && $('#mpEvent').checked;
+const mpLaps = () => mpKind() === 'race' && mpToCalendar() ? RACE_LAPS : 1;
 // a date and time to start from: the next whole hour but one, today or tomorrow
 function renderWhen() {
   const at = $('#mpDelay').value === 'at', pad = n => String(n).padStart(2, '0'), day = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -441,6 +444,8 @@ function renderWhen() {
   // hint saying so
   const may = at && (mpKind() === 'ride' || mpKind() === 'plan' || (mpKind() === 'race' && mpOrganizes())), offered = may && !siteBehind('gather');
   $('#mpWhen').classList.toggle('hidden', !at); $('#mpEventL').classList.toggle('hidden', !offered); $('#mpEventHint').classList.toggle('hidden', !may);
+  // the route block's checkpoints follow it: an event's race rides several laps
+  const laps = mpLaps(); if (laps !== renderWhen.laps) { renderWhen.laps = laps; renderStartSum(); }
   if (at && !$('#mpDate').value) { const d = new Date(Date.now() + 2 * MP_HOUR); $('#mpDate').value = day(d); $('#mpTime').value = pad(d.getHours()) + ':00'; }
   $('#mpDate').min = day(new Date()); $('#mpDate').max = day(new Date(Date.now() + 365 * 864e5));
 }
@@ -582,7 +587,7 @@ function mpRace(when) {
   // everyone starts and finishes where the host chose to, and a race's riders are timed at the checkpoints they ticked
   // (start-at.js); a ride together times nobody, a workout together has no finish -- each rider's workout ends it
   const start = resolveStart(r).m, finish = resolveFinish(r).m;
-  return Object.assign({ route: r.id, route_name: r.name, kind, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null || kind === 'plan' ? null : Math.round(finish), controls: kind === 'race' ? ownControls(r, start, finish) : [], discord_room: mpDiscordAsked() }, race, forAll, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
+  return Object.assign({ route: r.id, route_name: r.name, kind, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null || kind === 'plan' ? null : Math.round(finish), controls: kind === 'race' ? ownControls(r, start, finish, mpLaps()) : [], discord_room: mpDiscordAsked() }, race, forAll, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
 }
 // A checkpoint passed (ride.js): its time since the rider's start, and in a race started together -- a race with bots
 // too -- their place there, one more than the riders already past it; a ride together, a free ride and a time trial,
@@ -610,7 +615,7 @@ function mpRoomNote(g) { if (g && g.discord_note) mpNote(t('mp.discordNote', { m
 function mpCreateGroup() {
   if (MP.status !== 'on' || !mpKind()) return;
   // at a date and time with "Add it to the calendar" ticked: the ride or race, and its event's form
-  if (!$('#mpEventL').classList.contains('hidden') && $('#mpEvent').checked) { mpAddEvent(); return; }
+  if (mpToCalendar()) { mpAddEvent(); return; }
   const when = mpWhen(); if (!when) { mpNote(t('mp.badTime')); return; }
   mpAction('/groups', mpRace(when));
 }

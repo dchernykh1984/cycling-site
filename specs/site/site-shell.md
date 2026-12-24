@@ -956,7 +956,9 @@ rides on past its finish's arch, which only its rider sees; a workout has none. 
 finish the route block of a race (the mode "Race", a race together hosted from it) ticks up to ten of the route's
 points as checkpoints -- a free ride, a ride together and a workout time nobody and offer none (the maintainer,
 2026-11-30) --, kept for each route: those the ride
-passes alone -- all but at the start's and the finish's places -- offered again as either changes. A small arch stands over each, "CHECKPOINT", where the rider is
+passes alone -- none at the start's or the finish's place, and none past its finish, where nobody is timed (the
+maintainer, 2026-12-24) -- offered again as either changes; a race gathered for the calendar offers those past its
+finish too, its event's categories passing them on every lap but their last. A small arch stands over each, "CHECKPOINT", where the rider is
 told their time from their start -- in a race started together, a race with bots too, their place there, one more than
 the riders already past it -- and in an event's race the crossing goes to its timing as a point after the route's
 turns. A ride or race together finishes every rider at its host's finish and a race times them at its host's checkpoints, the

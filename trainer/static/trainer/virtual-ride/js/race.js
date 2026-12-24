@@ -182,8 +182,7 @@ function startRace() {
     world.endless = !!(groupRide && (groupRide.kind === 'ride' || groupRide.kind === 'plan'));
     // a finish of its own ends a race there, at its laps' last pass of it; a free ride rides on past its arch
     world.ownFinish = world.finishM != null && rideMode === 'race' && !world.endless;
-    world.FIN = world.ownFinish ? world.S0 + rideLength(route, startM, world.finishM) + (laps - 1) * world.T.L
-      : world.S0 + laps * world.T.L - (rideMode === 'race' && !world.endless ? world.finBack : 0);
+    world.FIN = world.S0 + (laps - 1) * world.T.L + (rideMode === 'race' && !world.endless ? raceLap(route, startM, world.finishM) : world.T.L);
     // The route once, from its own start line to where a race on it finishes (onceLenM): a ride that covers it has a
     // time on its route, whatever it is -- a race, a free ride, a workout, a ride together (the maintainer,
     // 2026-12-13) --, and the best of its whole laps is that time (js/ride.js; the maintainer, 2026-12-14: three laps
