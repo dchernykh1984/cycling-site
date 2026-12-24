@@ -332,9 +332,15 @@ _FIT = """() => { const list = $('#srcList');
              .map(li => Math.round(li.getBoundingClientRect().height)) }; }"""
 
 
+# the block fitted at its new width by the page's own watcher of its size, a moment after that watcher is told: one
+# begun later is told later, and its timeout comes after the page's -- 120 ms were too few on a busy runner (iPhone 15)
+_FITTED = """() => new Promise(done => {
+  const told = new ResizeObserver(() => { told.disconnect(); setTimeout(done); }); told.observe($('#srcList')); })"""
+
+
 def _fit_at(page: Page, width: int) -> dict:
     page.set_viewport_size({"width": width, "height": 900})
-    page.wait_for_timeout(120)  # the browser's own layout at the width, and what is measured at it
+    page.evaluate(_FITTED)
     return page.evaluate(_FIT)
 
 
