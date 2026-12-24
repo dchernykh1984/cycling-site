@@ -3,6 +3,7 @@
 Every answer is ``Cache-Control: no-store``; times are milliseconds since 1970, UTC.
 """
 
+import datetime
 import json
 import zlib
 from http import HTTPStatus
@@ -38,6 +39,60 @@ class AccountIn(Schema):
     code: str = Field(max_length=128)
     installation: str = Field(max_length=32)
     verifier: str = Field(max_length=128)
+
+
+class TrackerTitleOut(Schema):
+    ru: str
+    kk: str
+    en: str
+
+
+class TrackerEventOut(Schema):
+    id: int
+    title: TrackerTitleOut
+    first_day: datetime.date
+    last_day: datetime.date
+    ends_at: int  # when the site takes no more of its tracks
+    audience: str
+    who_sees: str  # the same in words, in the asker's language
+
+
+class TrackerRiderOut(Schema):
+    name: str
+    bib: str
+    entry: int
+
+
+class TrackerEntryOut(Schema):
+    event: TrackerEventOut
+    rider: TrackerRiderOut
+    opens_at: int
+
+
+class TrackerEntriesOut(Schema):
+    entries: list[TrackerEntryOut]
+    pick: int | None  # the entry the app takes by itself
+
+
+class TrackerCallOut(Schema):
+    id: str  # as the phone named it
+    received: bool
+    called_off: bool
+    answered: bool
+
+
+class TrackerStateOut(Schema):
+    """The pieces' numbers are ranges: ``[[1, 7], [9, 12]]``."""
+
+    event: TrackerEventOut
+    held: list[list[int]]
+    refused: list[list[int]]
+    waiting: list[list[int]]
+    finished: bool
+    whole: bool
+    ends_at: int
+    server_time: int
+    help: list[TrackerCallOut]
 
 
 def _ms(moment) -> int:
@@ -108,7 +163,12 @@ def sign_out(request, response: HttpResponse):
     return HTTPStatus.NO_CONTENT, None
 
 
-@router.get("/entries", auth=TrackerAccountAuth(), summary="The member's entries the app may send for")
+@router.get(
+    "/entries",
+    response=TrackerEntriesOut,
+    auth=TrackerAccountAuth(),
+    summary="The member's entries the app may send for",
+)
 def entries(request, response: HttpResponse):
     """The member's own entries in events with timing by tracks whose window has not closed, the soonest first, and
     the one the app takes by itself: its event today, else one that ended yesterday while no later window has opened,
@@ -196,7 +256,12 @@ def exchange_(request, response: HttpResponse):
         return answer | exchange.holding(key, tracking)
 
 
-@router.get("/state", auth=TrackerKeyAuth(), summary="The event as it is now and what the site holds of the phone")
+@router.get(
+    "/state",
+    response=TrackerStateOut,
+    auth=TrackerKeyAuth(),
+    summary="The event as it is now and what the site holds of the phone",
+)
 def state(request, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     key = _sending_key(request)

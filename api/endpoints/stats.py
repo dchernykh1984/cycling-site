@@ -1,6 +1,7 @@
 """The site's own statistics over the API (issue #184): a person's browser saying it opened a page,
 and the owners reading what the statistics page shows, the server's resources included."""
 
+import datetime
 import logging
 from http import HTTPStatus
 from urllib.parse import urlsplit
@@ -24,6 +25,154 @@ class HitIn(Schema):
     # A tally keeps a key's first characters (stats.counting.add): a long address is cut, not refused.
     path: str = Field(max_length=2000)
     referrer: str = Field("", max_length=2000)
+
+
+class ChartPointOut(Schema):
+    """What a line does not count is left out."""
+
+    at: datetime.date | str  # its bucket's first day, or an hour of one day: "14:00"
+    views: int
+    visits: int = 0
+    actions: int = 0
+
+
+class NamedVisitsOut(Schema):
+    name: str
+    visits: int
+
+
+class NamedViewsOut(Schema):
+    name: str
+    views: int
+
+
+class PageViewsOut(Schema):
+    path: str
+    title: str  # of an event, an article or a news item; else empty
+    views: int
+
+
+class PeopleStatisticsOut(Schema):
+    views: int
+    visits: int
+    views_per_visit: float | None
+    series: list[ChartPointOut]
+    pages: list[PageViewsOut]
+    sources: list[NamedVisitsOut]
+    devices: list[NamedVisitsOut]
+    languages: list[NamedViewsOut]
+
+
+class RobotKindOut(Schema):
+    kind: str
+    views: int
+
+
+class RobotOut(RobotKindOut):
+    name: str
+
+
+class RobotStatisticsOut(Schema):
+    views: int
+    series: list[ChartPointOut]
+    kinds: list[RobotKindOut]
+    names: list[RobotOut]
+
+
+class TeamMemberOut(Schema):
+    name: str
+    views: int
+    actions: int
+
+
+class TeamStatisticsOut(Schema):
+    views: int
+    actions: int
+    series: list[ChartPointOut]
+    members: list[TeamMemberOut]
+
+
+class NewcomerOut(Schema):
+    name: str
+    joined: datetime.datetime
+
+
+class LongestRiderOut(Schema):
+    name: str
+    seconds: int
+    rides: int
+
+
+class SiteStatisticsOut(Schema):
+    members: int
+    new_members: int
+    signed_in: int
+    strava: int
+    new_strava: int
+    events_added: int
+    events_approved: int
+    events_pending: int
+    registrations: int
+    rides: int
+    newcomers: list[NewcomerOut]
+    riders: list[LongestRiderOut]
+
+
+class DiskSpaceOut(Schema):
+    total: int
+    used: int
+    free: int
+    percent: float | None
+
+
+class DatabaseSizeOut(Schema):
+    size: int | None
+
+
+class ServerShareOut(Schema):
+    """Bytes of memory, or processors."""
+
+    used: float | int | None
+    limit: float | int | None
+    percent: float | None
+
+
+class ServerOut(Schema):
+    disk: DiskSpaceOut
+    database: DatabaseSizeOut
+    memory: ServerShareOut
+    cpu: ServerShareOut
+
+
+class EventFilesOut(Schema):
+    id: int
+    title: str
+    deleted: bool
+    bytes: int
+
+
+class MemberFilesOut(Schema):
+    id: int
+    name: str
+    bytes: int
+
+
+class LargestFilesOut(Schema):
+    events: list[EventFilesOut]
+    people: list[MemberFilesOut]
+
+
+class StatisticsOut(Schema):
+    period: str
+    start: datetime.date
+    end: datetime.date
+    bucket: str  # what a chart's point stands for: "hour", "day", "week" or "month"
+    people: PeopleStatisticsOut
+    bots: RobotStatisticsOut
+    team: TeamStatisticsOut
+    site: SiteStatisticsOut
+    system: ServerOut
+    disk: LargestFilesOut
 
 
 def _from_our_page(request) -> bool:
@@ -53,7 +202,9 @@ def hit(request, payload: HitIn):
     return Status(HTTPStatus.NO_CONTENT, None)
 
 
-@router.get("/", auth=auth, summary="What the owners' statistics page shows")
+@router.get(
+    "/", response=StatisticsOut, exclude_unset=True, auth=auth, summary="What the owners' statistics page shows"
+)
 def statistics(request, period: str = report.DEFAULT_PERIOD):
     """The numbers of the statistics page for a period: today, week, month, quarter, ytd, year or all; and
     under ``system`` the server's disk, database, memory and processor as they are now, whatever the

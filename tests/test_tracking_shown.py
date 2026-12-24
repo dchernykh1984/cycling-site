@@ -239,6 +239,23 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         [whole] = self._history(self.author).json()["riders"]
         self.assertEqual({k: whole[k] for k in ("line", "points", "breaks")}, self.get(url, user=self.author).json())
 
+    def test_the_riders_are_given_as_the_api_describes_them(self):
+        # given as they were built, no answer read over against its description: here they are
+        for user in (None, self.author):
+            for delay in ((0, False), (DELAY_S, False), (DELAY_S, True)):
+                self._delay(*delay)
+                self._build()
+                track = f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}"
+                for described, answer in (
+                    (event_tracking.PositionsOut, self._positions(user)),
+                    (event_tracking.WayOut, self.get(track, user=user)),
+                    (event_tracking.HistoryOut, self._history(user)),
+                ):
+                    with self.subTest(described=described.__name__, reader=user is None, delay=delay):
+                        self.assertEqual(answer["Cache-Control"], "no-store")
+                        told = described.model_validate(answer.json()).model_dump(exclude_unset=True)
+                        self.assertEqual(told, answer.json())
+
     def test_the_sliders_ways_are_read_at_once_however_many_the_riders(self):
         # every opened event page asks for them (audit, 2026-12-24)
         self.enterContext(mock.patch.object(event_tracking, "WAYS_KEPT_S", -1.0))  # each ask makes them
