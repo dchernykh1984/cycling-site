@@ -62,7 +62,7 @@
     <div class="d-flex gap-1 flex-wrap">
       <a href="{% url 'registrations:edit_registration' competition.pk reg.pk %}" class="btn btn-xs btn-outline-secondary btn-sm py-0">{% trans "Edit" %}</a>
       <form method="post" action="{% url 'registrations:delete_registration' competition.pk reg.pk %}"
-            onsubmit="return confirm('{% if reg.user_id == request.user.id %}{% trans "Cancel your registration?" %}{% else %}{% trans "Cancel this registration?" %}{% endif %}')">
+            onsubmit="return confirm('{% if reg.user_id == request.user.id and reg.first_name == request.user.first_name and reg.last_name == request.user.last_name %}{% trans "Cancel your registration?" %}{% else %}{% trans "Cancel this registration?" %}{% endif %}')">
         {% csrf_token %}
         <button type="submit" class="btn btn-xs btn-outline-danger btn-sm py-0">{% trans "Cancel registration" %}</button>
       </form>

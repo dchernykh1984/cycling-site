@@ -157,12 +157,12 @@ class ActiveRegistrationsSectionTests(TestCase):
             **kwargs,
         )
 
-    def _entry(self, competition, user=None):
+    def _entry(self, competition, user=None, first_name="Denis", last_name="Test"):
         return CompetitionRegistration.objects.create(
             competition=competition,
             user=user or self.rider,
-            first_name="Denis",
-            last_name="Test",
+            first_name=first_name,
+            last_name=last_name,
             birth_date=datetime.date(1990, 1, 1),
             gender="M",
         )
@@ -185,6 +185,20 @@ class ActiveRegistrationsSectionTests(TestCase):
         comp = self._race(20)
         self._entry(comp)
         self.assertContains(self._profile(), comp.date_start.strftime("%d.%m.%Y"))
+
+    def test_each_card_names_whose_entry_it_is(self):
+        """Two children entered by one parent were two equal cards, each asking to cancel "your" registration
+        (audit, 2026-12-24)."""
+        comp = self._race(20)
+        rider = self.rider
+        self._entry(comp, first_name=rider.first_name, last_name=rider.last_name)
+        self._entry(comp, first_name="Dana", last_name="Sokolova")
+        with translation.override("ru"):
+            page = self._profile()
+            self.assertContains(page, '<div class="small">Sokolova Dana</div>', html=True)
+            self.assertContains(page, f'<div class="small">{rider.last_name} {rider.first_name}</div>', html=True)
+            for words in ("Cancel your registration?", "Cancel this registration?"):
+                self.assertContains(page, f"confirm('{translation.gettext(words)}')", count=1)
 
     def test_the_nearest_race_comes_first(self):
         far = self._entry(self._race(60))
