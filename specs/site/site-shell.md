@@ -130,8 +130,8 @@ another member (`tests/e2e/test_virtual_ride.py`). Every device once connected i
 the browser gives it for the site and its name, newest first, at most eight; one not connected now is listed with
 Connect and Forget. A device's card breaks no word at any width: its readings wrap under its name, and its two
 buttons stand one over the other where the card is as narrow as a phone's (the maintainer, 2026-12-24), and under its
-words, as a row's of the ANT+ chooser, on the narrowest, up to 359 px on the site's page. Connect opens it again without
-the chooser where the browser lists the site's devices (`navigator.bluetooth.getDevices`, in Chrome behind
+words on the narrowest, up to 359 px on the site's page, as the ANT+ chooser's do up to 345. Connect opens it again
+without the chooser where the browser lists the site's devices (`navigator.bluetooth.getDevices`, in Chrome behind
 `chrome://flags/#enable-web-bluetooth-new-permissions-backend`), and
 elsewhere opens the chooser with that device alone in it. With "Connect automatically" on, the page opens every
 remembered device it may as it starts and tries each until it wakes; where the browser does not allow it, the box says
