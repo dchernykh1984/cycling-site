@@ -109,6 +109,7 @@ from .visibility import (
     moves_over_event_ahead,
     own_copy,
     public_events,
+    refusal,
 )
 
 # Top events first, then by day; the pk keeps the order the same from one page to the next.
@@ -1231,7 +1232,7 @@ def _competition_or_403(request, pk, may=can_manage_or_own) -> Competition:
     """The event ``pk`` unless deleted, when ``may`` lets the requester act on it; a 404 or a 403 else."""
     competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
     if not may(request.user, competition):
-        raise PermissionDenied
+        raise refusal(request.user, competition)
     return competition
 
 
@@ -2823,7 +2824,7 @@ class DeleteCompetitionCommentView(LoginRequiredMixin, View):
     def post(self, request, pk):
         comment = get_object_or_404(CompetitionComment.objects.select_related("competition__submitted_by"), pk=pk)
         if not manages(request.user, comment.competition):
-            raise PermissionDenied
+            raise refusal(request.user, comment.competition)
         competition_pk = comment.competition_id
         comment.delete()
         return redirect("competition_detail", pk=competition_pk)
@@ -2877,6 +2878,8 @@ class AcceptInviteView(View):
         if competition.invite_only and competition.invite_key != key:
             # A stale or mistyped link says nothing about whether the event exists.
             raise Http404
+        if not competition.invite_only and not can_open(request.user, competition):
+            raise Http404
         if not request.user.is_authenticated:
             if not competition.invite_only:
                 return redirect("competition_detail", pk=pk)
@@ -2899,7 +2902,7 @@ class RegenerateInviteKeyView(LoginRequiredMixin, View):
     def post(self, request, pk):
         competition = get_object_or_404(Competition, pk=pk, is_deleted=False, invite_only=True)
         if not manages(request.user, competition):
-            raise PermissionDenied
+            raise refusal(request.user, competition)
         competition.regenerate_invite_key()
         messages.success(
             request, _("Invitation link replaced. The old link no longer works; people already invited keep access.")

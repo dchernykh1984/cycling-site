@@ -110,7 +110,7 @@ class SummaryView(LoginRequiredMixin, View):
     template_name = "ratings/summary.html"
 
     def _event(self, request, pk):
-        competition = get_object_or_404(Competition, pk=pk)
+        competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
         if not can_manage_or_own(request.user, competition):
             raise Http404
         return competition

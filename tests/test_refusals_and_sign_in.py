@@ -1,6 +1,7 @@
 """What a page that will not open says and where signing in leads (audit, 2026-12-24)."""
 
 import datetime
+import uuid
 
 from django.test import TestCase
 from django.urls import reverse
@@ -8,6 +9,7 @@ from django.utils.translation import gettext, override
 
 from accounts.models import User
 from calendar_app.models import Competition
+from event_photos.models import ExternalAlbum
 from knowledge.models import KnowledgeArticle
 from news.models import NewsArticle
 from registrations.tests import make_user
@@ -39,6 +41,70 @@ class RefusalTests(TestCase):
                     f"{reverse('account_login')}?next={address}",
                     fetch_redirect_response=False,
                 )
+
+
+class ClosedEventTests(TestCase):
+    """Under an event a member may neither open nor edit everything answers as under one that is not there: a refusal
+    would say that it exists (constitution, X)."""
+
+    PAGES = (
+        "competition_edit",
+        "competition_fpg_config",
+        "tracking_settings",
+        "protocol_sections",
+        "registrations:manual_add",
+        "registrations:export_csv",
+        "ratings:summary",
+    )
+    ACTIONS = (
+        "competition_delete",
+        "competition_resubmit",
+        "competition_regenerate_token",
+        "competition_delete_token",
+        "tracking_new_link",
+        "tracking_ride",
+    )
+
+    def setUp(self):
+        self.author = make_user("closed_author", User.Role.ORGANIZER)
+        self.stranger = make_user("closed_stranger")
+        self.client.force_login(self.stranger)
+
+    def _event(self, **fields):
+        event = {"title_ru": "Ride", "date_start": DAY, "status": Competition.Status.APPROVED} | fields
+        return Competition.objects.create(submitted_by=self.author, **event)
+
+    def _answers(self, pk):
+        pages = {name: self.client.get(reverse(name, args=[pk])).status_code for name in self.PAGES}
+        return pages | {name: self.client.post(reverse(name, args=[pk])).status_code for name in self.ACTIONS}
+
+    def test_it_answers_as_a_missing_one(self):
+        missing = self._answers(999_999)
+        self.assertEqual(set(missing.values()), {404})
+        for kind in ({"is_hidden": True}, {"invite_only": True}, {"status": Competition.Status.PENDING_APPROVAL}):
+            with self.subTest(kind=kind):
+                event = self._event(**kind)
+                self.assertEqual(self._answers(event.pk), missing)
+                self.assertTrue(Competition.objects.filter(pk=event.pk, is_deleted=False).exists())
+                link = reverse("competition_invite", args=[event.pk, uuid.uuid4()])
+                self.assertEqual(self.client.get(link).status_code, 404)
+
+    def test_an_open_one_still_refuses_what_is_not_theirs(self):
+        answers = self._answers(self._event().pk)
+        self.assertEqual(answers.pop("ratings:summary"), 404)
+        self.assertEqual(set(answers.values()), {403})
+
+    def test_a_deleted_one_is_seen_by_nobody_its_author_included(self):
+        gone = self._event(is_deleted=True, date_start=datetime.date.today() - datetime.timedelta(days=2))
+        album = ExternalAlbum.objects.create(competition=gone, folder_url="https://example.com/album", title="Album")
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(reverse("ratings:summary", args=[gone.pk])).status_code, 404)
+        token = {"HTTP_AUTHORIZATION": f"Bearer {self.author.api_token}"}
+        self.assertEqual(self.client.get(f"/api/v1/ratings/events/{gone.pk}/summary", **token).status_code, 404)
+        self.assertNotEqual(self.client.delete(f"/api/v1/event-photos/albums/{album.pk}", **token).status_code, 204)
+        self.assertTrue(ExternalAlbum.objects.filter(pk=album.pk).exists())
 
 
 class SignInLinksTests(TestCase):

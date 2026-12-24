@@ -13,7 +13,9 @@ pages, the gallery's choices -- never carry an invite-only event, whoever is ask
 ``public_events`` here, which leaves out all three.
 """
 
+from django.core.exceptions import PermissionDenied
 from django.db.models import Q, QuerySet
+from django.http import Http404
 
 from accounts import roles
 
@@ -175,6 +177,12 @@ def can_open(user, competition) -> bool:
     if competition.status != Competition.Status.APPROVED:
         return can_review(user, competition)
     return can_see(user, competition)
+
+
+def refusal(user, competition) -> Exception:
+    """What to raise where ``user`` may not do what they ask under this event: a 403, or -- an event they may neither
+    open nor edit -- the 404 a missing one gets, never saying that it exists (constitution X)."""
+    return PermissionDenied() if can_open(user, competition) or can_manage_or_own(user, competition) else Http404()
 
 
 def listed_events(user) -> QuerySet:

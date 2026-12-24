@@ -308,11 +308,11 @@ class InvitationLinkTests(_Cast):
         self.assertEqual(self.client.get(reverse("competition_detail", args=[self.private.pk])).status_code, 200)
 
     def test_only_its_managers_may_replace_the_link(self):
-        for user in (self.invitee, self.other_organizer):
+        for user, answer in ((self.invitee, 403), (self.other_organizer, 404)):
             with self.subTest(user=user.username):
                 self.as_(user)
                 response = self.client.post(reverse("competition_regenerate_invite", args=[self.private.pk]))
-                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.status_code, answer)
 
     def test_the_link_of_an_ordinary_event_just_opens_it(self):
         self.as_(self.stranger)

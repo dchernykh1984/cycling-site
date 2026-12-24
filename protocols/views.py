@@ -7,7 +7,6 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -15,7 +14,7 @@ from django.utils.translation import gettext
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from calendar_app.models import Competition
-from calendar_app.visibility import can_manage_or_own
+from calendar_app.visibility import can_manage_or_own, refusal
 
 from . import access, rendering, sections
 from .forms import SectionNamesForm
@@ -289,7 +288,7 @@ def protocol_sections(request, pk):
     """The organizer's page of an event's protocol sections: add, rename and delete them (issue #452)."""
     competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
     if not can_manage_or_own(request.user, competition):
-        raise PermissionDenied
+        raise refusal(request.user, competition)
     forms: dict = {}
     if request.method == "POST" and _change_section(request, competition, forms):
         return redirect("protocol_sections", competition.pk)
