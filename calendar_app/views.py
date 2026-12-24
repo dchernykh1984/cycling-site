@@ -116,8 +116,11 @@ LISTING_ORDER = ("-is_top", "date_start", "pk")
 LIST_PAGE_SIZE = 20
 
 
-def _get_locations_data(user=None) -> list:
+def _get_locations_data(user=None, own=None) -> list:
     """Approved Location nodes (+ the given user's own pending proposals) in 3 languages.
+
+    ``own`` is the place of the event being edited: it and what it stands in are offered whoever proposed them, for a
+    form that did not know the place would send none and wipe it -- as an admin's correction of a submission did.
 
     Includes hidden depth-4 fallback venue nodes so that JS can use them for
     auto-assignment when no real venue is selected. Pending locations are visible
@@ -125,6 +128,8 @@ def _get_locations_data(user=None) -> list:
     """
     # Public = no proposal or an approved one; a pending proposal is visible only to its proposer.
     visible = places_seen_by(user)
+    if own is not None:
+        visible |= Q(pk__in=[own.pk, *own.get_ancestors().values_list("pk", flat=True)])
     rows = list(
         Location.objects.filter(is_deleted=False)
         .filter(visible)
@@ -2362,7 +2367,7 @@ class EditCompetitionView(View):
         categories = _category_rows(comp)
         disc_ctx = {
             **_discipline_picker_context(form),
-            "locations_data": _get_locations_data(request.user),
+            "locations_data": _get_locations_data(request.user, comp.location),
             "initial_location_id": comp.location_id or "",
         }
         return render(
@@ -2384,6 +2389,7 @@ class EditCompetitionView(View):
     def post(self, request, pk):
         comp = _competition_or_403(request, pk)
         was_over = comp.is_over  # before the form's days and place (moves_over_event_ahead)
+        placed = comp.location
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
         form = SubmitCompetitionForm(
             request.POST,
@@ -2422,7 +2428,7 @@ class EditCompetitionView(View):
                         "mode_locked": comp.registration_mode_locked,
                         "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
                         **_discipline_picker_context(form),
-                        "locations_data": _get_locations_data(request.user),
+                        "locations_data": _get_locations_data(request.user, placed),
                         "initial_location_id": form["location"].value() or "",
                     },
                 )
@@ -2486,7 +2492,7 @@ class EditCompetitionView(View):
         categories = _posted_categories(request, comp, reg_form["birth_date_mode"].value())
         disc_ctx = {
             **_discipline_picker_context(form),
-            "locations_data": _get_locations_data(request.user),
+            "locations_data": _get_locations_data(request.user, placed),
             "initial_location_id": _place_shown_again(form, comp),
         }
         return render(
