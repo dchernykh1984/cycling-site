@@ -63,7 +63,8 @@ def test_its_editor_finds_the_call_at_the_top_of_a_page_and_opens_it(page: Page,
 @pytest.mark.parametrize("lang", ["kk", "en"])
 def test_the_banner_tells_an_older_calls_day_on_the_24_hour_clock(page: Page, live_server, organizer, called, lang):
     """In the page's language, whatever the browser's: a call two days old is not read as this morning's."""
-    HelpCall.objects.update(at=timezone.now() - datetime.timedelta(days=2))
+    at = timezone.now() - datetime.timedelta(days=2)
+    HelpCall.objects.update(at=at)
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/{lang}/calendar/")
     banner = page.locator("#tracking-help-banner")
@@ -75,7 +76,7 @@ def test_the_banner_tells_an_older_calls_day_on_the_24_hour_clock(page: Page, li
         "document.dispatchEvent(new Event('visibilitychange')); }"
     )
     page.wait_for_function("() => document.getElementById('tracking-help-banner').dataset.ids")
-    day = str((timezone.localtime() - datetime.timedelta(days=2)).day)
+    day = str(timezone.localtime(at).day)
     for text in (sent, banner.inner_text()):
         assert day in text.split(",")[-1] and "AM" not in text and "PM" not in text, text
         if lang == "kk":  # Chrome has no Kazakh dates and wrote "M12 24" (audit, 2026-12-24)
