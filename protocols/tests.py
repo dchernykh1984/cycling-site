@@ -5,7 +5,9 @@ import time
 
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils.translation import override
 
 from calendar_app.models import Competition
@@ -162,6 +164,16 @@ class UploadProtocolTest(TestCase):
         for run in range(12):
             self._post(html_file=_html_file(b"<html><body>%d</body></html>" % run))
         self.assertEqual(ProtocolVersion.objects.count(), 10)
+
+    def test_the_protocol_page_reads_only_the_moments_of_its_versions(self):
+        """Each version holds its whole protocol, and the page prints when it was saved (the maintainer, 2026-12-24)."""
+        self._post()
+        with CaptureQueriesContext(connection) as asked:
+            page = self.client.get(f"/ru/protocols/{Protocol.objects.get().pk}/")
+        self.assertEqual(page.status_code, 200)
+        [read] = [query["sql"] for query in asked if 'FROM "protocols_protocolversion"' in query["sql"]]
+        self.assertIn('"saved_at"', read)
+        self.assertNotIn('"document"', read)
 
     def test_is_live_false(self):
         self._post(is_live="false")

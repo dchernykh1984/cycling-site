@@ -211,7 +211,7 @@ def protocol_html(request, pk):
 
 def protocol_detail(request, pk):
     protocol = _published_protocol(request, pk)
-    versions = protocol.versions.all()[:VERSIONS_KEPT]
+    versions = protocol.versions.only("saved_at")[:VERSIONS_KEPT]  # each holds the whole protocol of its day
     absolute = protocol.protocol_type == protocol.ProtocolType.ABSOLUTE
     kind = gettext("Absolute results") if absolute else gettext("Group results")
     section_name = sections.name_of(protocol)
