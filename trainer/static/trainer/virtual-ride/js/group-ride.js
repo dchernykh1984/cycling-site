@@ -815,7 +815,8 @@ async function mpPollResults(gid, until) {
     if (!done.has(myId) && me.finishT != null) list.push({ name: t('you'), t: me.finishT, me: true, color: hexs(ownColour()) });
     const riding = bots.filter(b => b.remote && !done.has(b.uid) && same(b.group));
     riding.forEach(b => list.push({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, human: true, female: !!b.female }));
-    list.sort((a, b) => a.t - b.t); world.result.list = list; drawResults(list);
+    list.sort(byPlace); world.result.list = list; drawResults(list);
+    if (me.cooling && leadsSoFar(list)) sayLead();
     if (riding.some(b => b.finishT == null)) setTimeout(() => mpPollResults(gid, until), 2000); else MP.resultsFor = null;
   } catch (e) { setTimeout(() => mpPollResults(gid, until), 5000); }
 }
@@ -935,13 +936,15 @@ function sameCategory() {
 }
 // a rider's time at the line, or the one they are heading for; a ride together has no line to head for (audit, 2026-12-24)
 const homeAt = b => b.finishT != null ? b.finishT : world.endless ? Infinity : raceT + (world.FIN - b.s) / Math.max(b.v, 2);
+// who is home by their times, then who still rides by the time they head for: only a time trial's may beat those home
+const byPlace = (a, b) => !!a.est - !!b.est || a.t - b.t;
 function raceList() {
   const same = sameCategory();
   const list = [{ name: t('you'), t: me.finishT, me: true, color: hexs(ownColour()) }].concat(bots.filter(b => same(b.group)).map(b => ({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, human: !!b.remote, female: !!b.female })));
-  list.sort((a, b) => a.t - b.t); return list;
+  list.sort(byPlace); return list;
 }
 function renderRaceList(list) {
-  $('#resList').innerHTML = list.map((x, i) => '<li class="' + (x.me ? 'me' : '') + '"><span>' + (rideTogether() ? '' : i + 1) + '</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.color + ';margin-right:8px"></span>' + escapeHTML(x.name) + (x.human ? ' <small style="color:var(--muted)">' + (x.female ? t('res.humanF') : t('res.human')) + '</small>' : '') + '</span><span>' + (x.est && x.human ? t('res.onTheWay') : '') + (x.t === Infinity ? '' : (x.est ? (x.human ? ', ≈ ' : '≈ ') : '') + fmtTime(x.t)) + '</span></li>').join('');
+  $('#resList').innerHTML = list.map((x, i) => '<li class="' + (x.me ? 'me' : '') + '"><span>' + (rideTogether() || x.est && boardItt() ? '' : i + 1) + '</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.color + ';margin-right:8px"></span>' + escapeHTML(x.name) + (x.human ? ' <small style="color:var(--muted)">' + (x.female ? t('res.humanF') : t('res.human')) + '</small>' : '') + '</span><span>' + (x.est && x.human ? t('res.onTheWay') : '') + (x.t === Infinity ? '' : (x.est ? (x.human ? ', ≈ ' : '≈ ') : '') + fmtTime(x.t)) + '</span></li>').join('');
 }
 function escapeHTML(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 setInterval(() => { if (phase === 'menu' && MP.status === 'on') { mpMaybeStart(); renderMP(); } }, 1000);
