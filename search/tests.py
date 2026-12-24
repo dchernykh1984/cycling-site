@@ -1,8 +1,11 @@
+import datetime
+
 from django.db import connection
 from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
 
 from accounts.models import User
+from calendar_app.models import Competition
 from knowledge.models import KnowledgeArticle
 from locations.models import Location, LocationProposal
 from tests.language_urls import in_language
@@ -22,6 +25,20 @@ class SearchViewTests(TestCase):
 
     def test_search_with_out_of_range_page(self):
         self.assertEqual(self.client.get("/ru/search/", {"query": "Home", "page": 9999}).status_code, 200)
+
+    def test_an_event_s_days_are_in_words(self):
+        """As its page and the calendar name them (FR-CAL-006), never as 30.05.2030."""
+        from wagtail.search.backends import get_search_backend
+
+        event = Competition.objects.create(
+            title_ru="WordyRace",
+            date_start=datetime.date(2030, 5, 30),
+            date_end=datetime.date(2030, 6, 2),
+            status=Competition.Status.APPROVED,
+        )
+        get_search_backend().add(event)
+        page = self.client.get(in_language("/ru/search/", "en"), {"query": "WordyRace"})
+        self.assertContains(page, "30 May \N{EN DASH} 2 June 2030")
 
     def test_visible_article_found(self):
         from wagtail.search.backends import get_search_backend

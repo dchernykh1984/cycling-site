@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n wagtailcore_tags %}
+{% load i18n wagtailcore_tags calendar_tags %}
 
 {% block title %}{% trans "Search" %}{% endblock %}
 
@@ -28,8 +28,7 @@
                 <h3 class="h5"><a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a></h3>
                 {% if comp.date_start %}
                 <p class="text-muted mb-0 small">
-                    {{ comp.date_start|date:"d.m.Y" }}
-                    {% if comp.date_end %} &ndash; {{ comp.date_end|date:"d.m.Y" }}{% endif %}
+                    {{ comp.date_start|date_range_words:comp.date_end }}
                     {% if comp.location %} &middot; {{ comp.location.name }}{% endif %}
                 </p>
                 {% endif %}

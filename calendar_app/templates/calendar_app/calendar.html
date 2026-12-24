@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n roles static %}
+{% load i18n roles static calendar_tags %}
 
 {% block title %}{% trans "Competition calendar" %}{% endblock %}
 
@@ -75,7 +75,7 @@
   <ul class="list-unstyled mb-2">
     {% for comp in upcoming %}
     <li class="mb-1">
-      <span class="text-muted me-2">{{ comp.date_start|date:"d.m.Y" }}</span>
+      <span class="text-muted me-2">{{ comp.date_start|date_range_words:comp.date_end }}</span>
       <a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a>
       {% if comp.city_label %}<span class="text-muted">, {{ comp.city_label }}</span>{% endif %}
     </li>

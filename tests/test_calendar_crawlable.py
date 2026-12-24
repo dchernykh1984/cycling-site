@@ -9,8 +9,10 @@ import re
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import translation
 
 from calendar_app.models import Competition
+from calendar_app.views import date_range_words
 from locations.models import add_location_child
 
 
@@ -79,6 +81,10 @@ class CalendarGridLinksTests(TestCase):
             location=self.venue,
         )
         self.assertIn(reverse("competition_detail", args=[ongoing.pk]), self._links())
+        # with the day it ends, in the words the list and its page have (FR-CAL-006): its first day alone was past
+        with translation.override("en"):
+            page = self.client.get(reverse("calendar"))
+            self.assertContains(page, date_range_words(ongoing.date_start, ongoing.date_end))
 
     def test_a_finished_event_is_not_advertised_as_upcoming(self):
         self.assertNotIn(reverse("competition_detail", args=[self.past.pk]), self._links())
