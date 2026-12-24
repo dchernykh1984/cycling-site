@@ -15,7 +15,16 @@ from locations.models import Location
 from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, RemotePointUpload
 from protocols.streams import clock
 from tracking import crossings, streams
-from tracking.models import Crossing, EventTracking, Gate, GateKind, StreamChange, Track, TrackSource
+from tracking.models import (
+    GROUP_STARTS_POINT,
+    Crossing,
+    EventTracking,
+    Gate,
+    GateKind,
+    StreamChange,
+    Track,
+    TrackSource,
+)
 
 
 class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
@@ -71,6 +80,32 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         self._crossed(rider, self.finish, 10)
         streams.write_marked(self.tracking)
         self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["99"])
+
+    def test_a_new_stage_s_start_takes_the_days_before_it_out_of_the_group_s_marks(self):
+        day = datetime.timedelta(days=1)
+        self.comp.date_end = self.comp.date_start + day
+        self.comp.save(update_fields=["date_end"])
+        long, short = (self.comp.registration_categories.create(name=name) for name in ("Long", "Short"))
+        riders = self._rider("ann", "7"), self._rider("bob", "12")
+        for (track, _source), category in zip(riders, (long, short), strict=True):
+            type(track.registration).objects.filter(pk=track.registration_id).update(category=category)
+        Gate.objects.filter(pk=self.cp.pk).update(is_start=True, starts_groups=True, burst_s=60, burst_percent=100)
+        noon = datetime.datetime.combine(self.comp.date_start, datetime.time(12), tzinfo=self.comp.timezone)
+        first, second = ((at - self.noon).total_seconds() for at in (noon, noon + day))
+        for rider in riders:
+            self._crossed(rider, self.cp, first)
+            self._crossed(rider, self.finish, first + 3600)
+        self._crossed(riders[0], self.cp, second)  # the second morning: only the long race is off yet
+        self._crossed(riders[0], self.finish, second + 3600)
+        last = f"7#{clock(noon + day + datetime.timedelta(hours=1), self.comp.timezone)}#nextLap#"
+        for by_stages, expected in ((False, ["7", "12", "7"]), (True, ["12", "7"])):
+            EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=by_stages)
+            tracking = EventTracking.objects.get(pk=self.tracking.pk)
+            crossings.mark_changed(tracking, {GROUP_STARTS_POINT} if by_stages else streams.all_points(tracking))
+            while streams.write_marked(tracking):
+                pass
+            self.assertEqual([line.split("#")[0] for line in self._finish_items().items], expected)
+            self.assertEqual(self._finish_items().items[-1], last)
 
     def test_a_rider_without_a_bib_has_no_line_yet(self):
         self._crossed(self._rider("ann", ""), self.finish, 10)

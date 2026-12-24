@@ -178,7 +178,10 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    (one race's one start) is written by the thread, one `group#time#` line a group of the online judge's group-times
    stream (the protocol generator takes a group's first line and reads a group named twice as a slip),
    again when the gate's crossings, its burst, its categories or whether it gives starts change, it is removed, a
-   category is renamed, whether every day is a stage changes, or the event's days or place do.
+   category is renamed, whether every day is a stage changes, or the event's days or place do. With that start the
+   group's crossings of the days before it leave the timing points' streams: the generator, given them all, told each
+   rider's marks of the stages past as an error though its results were right (the maintainer, 2026-12-24). A stage's
+   protocol is made before the next one starts; where no gate gives starts, the streams hold every day's marks.
 
 ### Story 5 -- Where everyone rides, on the event's map (P2)
 

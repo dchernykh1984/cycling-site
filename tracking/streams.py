@@ -6,6 +6,8 @@ protocol generator counts the laps --, while the event has its upload token, is 
 by tracks on. A rider without a bib has no line yet; their crossings wait as rows.
 """
 
+import datetime
+
 from django.db import transaction
 from django.db.models import Q
 
@@ -13,17 +15,28 @@ from event_photos.bindings import line_bibs
 from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, GroupTimesUpload, RemotePointUpload
 from protocols.streams import clock, group_name, replace, stream, writes
 
-from . import analysis, starts
-from .models import FINISH_POINT, GROUP_STARTS_POINT, Crossing, EventTracking, Gate, StreamChange, Track
+from . import analysis, crossings, starts
+from .models import FINISH_POINT, GROUP_STARTS_POINT, Crossing, EventTracking, Gate, GroupStart, StreamChange, Track
 
 
 def _model(point: int):
     return (FinishTimesUpload, {}) if point == FINISH_POINT else (RemotePointUpload, {"point_number": point})
 
 
+def _stage_days(tracking: EventTracking) -> dict[int | None, datetime.date]:
+    """Where every day is a stage, the day each group races: its start's, the latest day's (starts.py)."""
+    if not tracking.stages_by_day:
+        return {}
+    zone = tracking.competition.timezone
+    kept = GroupStart.objects.filter(gate__tracking=tracking).values_list("category_id", "at")
+    return {category: at.astimezone(zone).date() for category, at in kept}
+
+
 def lines(tracking: EventTracking, point: int) -> list[str]:
     """The point's lines from its counted crossings: of the gates timing it, forward, or back where the gate times
-    its way back as this point -- of entries not rejected: riders are the entries not rejected (R9)."""
+    its way back as this point -- of entries not rejected: riders are the entries not rejected (R9). Of stages, a
+    group's days before its latest start's are left out: the generator told each rider's crossings of the stages past
+    as an error (the maintainer, 2026-12-24)."""
     timing = Q(gate__point=point) & (Q(forward=True) | Q(gate__point_back__isnull=True)) | Q(
         gate__point_back=point, forward=False
     )
@@ -36,11 +49,16 @@ def lines(tracking: EventTracking, point: int) -> list[str]:
             track__registration__is_rejected=False,
         )
         .order_by("at", "pk")
-        .values_list("track__registration_id", "at")
+        .values_list("track__registration_id", "track__registration__category_id", "at")
     )
-    bibs = line_bibs(registration_id__in={r for r, _at in rows})
+    bibs = line_bibs(registration_id__in={r for r, _category, _at in rows})
     zone = tracking.competition.timezone
-    return [f"{bibs[entry]}#{clock(at, zone)}#nextLap#" for entry, at in rows if entry in bibs]
+    days = _stage_days(tracking)
+    return [
+        f"{bibs[entry]}#{clock(at, zone)}#nextLap#"
+        for entry, category, at in rows
+        if entry in bibs and at.astimezone(zone).date() >= days.get(category, datetime.date.min)
+    ]
 
 
 def _online_judge(model, tracking: EventTracking, **key):
@@ -71,6 +89,8 @@ def write_starts(tracking: EventTracking) -> None:
         if row.items != before:
             # the riders' starts moved with their group's: their finishes and windows' ends are worked out again (R14)
             analysis.ask_finish(Track.objects.filter(tracking=tracking))
+            if tracking.stages_by_day:  # a stage begun: the marks of the one before leave the points (``lines``)
+                crossings.mark_changed(tracking, all_points(tracking) - {GROUP_STARTS_POINT})
 
 
 def write_marked(tracking: EventTracking) -> int:
