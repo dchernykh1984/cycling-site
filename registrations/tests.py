@@ -520,6 +520,12 @@ class RefusedEntryPageTests(TestCase):
                     self.assertNotContains(self.client.get(page), register)
                 expected = translation.gettext("Registration is closed: all places are taken (%(n)s).") % {"n": 3}
                 self.assertContains(self.client.get(register), expected)
+                self.assertContains(self.client.get(pages[0]), expected)  # and where a reader stands (review)
+
+    def test_the_page_of_an_event_without_categories_says_so(self):
+        comp = make_open_competition()
+        page = self.client.get(reverse("competition_detail", args=[comp.pk]))
+        self.assertContains(page, translation.gettext("Registration is closed: the event has no categories."))
 
     def test_a_refused_entry_keeps_the_category_filter(self):
         comp = make_open_competition()

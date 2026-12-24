@@ -56,6 +56,8 @@ from locations.models import (
 from protocols import fpg
 from protocols import sections as protocol_sections
 from protocols.access import shows_protocols
+from registrations import registering
+from registrations.models import counts
 from trainer import discord
 
 from . import draft as drafts
@@ -1039,10 +1041,8 @@ class CompetitionDetailView(View):
         can_edit = can_manage_or_own(request.user, competition)
         no_start = competition.start_moment() is None  # its rows read once for both marks
         own_entry, own_entry_counts, registers_others = None, False, False
+        closed_reason = "" if competition.is_registration_open() else registering.closed_reason(competition)
         if request.user.is_authenticated:
-            from registrations.models import counts
-            from registrations.registering import is_free
-
             # Of several entries the best one speaks: one that counts, else one still waiting, else one turned down.
             own_entry = max(
                 competition.registrations.filter(user=request.user),
@@ -1057,7 +1057,7 @@ class CompetitionDetailView(View):
                 own_entry is not None
                 and not competition.relay_enabled
                 and (
-                    is_free(competition)
+                    registering.is_free(competition)
                     or bool(managing.member_ids(request.user))
                     or virtual_members.of(request.user).exists()
                 )
@@ -1116,6 +1116,7 @@ class CompetitionDetailView(View):
             # "Repeat" under the title, in place of Clone (issue #613): whoever may edit the event, and every member
             # on a public event others may repeat (calendar_app.repeat)
             "can_repeat": repeat.may_repeat(request.user, competition),
+            "closed_reason": closed_reason,
             "own_entry": own_entry,
             "own_entry_counts": own_entry_counts,
             "registers_others": registers_others,
