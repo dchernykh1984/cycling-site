@@ -7319,8 +7319,8 @@ msgstr "Вид"
 msgid "Tap the map at the first end of the line."
 msgstr "Коснитесь карты в первом конце линии."
 
-msgid "Tap the map at the other end of the line: it is passed from its left to its right."
-msgstr "Коснитесь карты в другом конце линии: её проходят слева направо."
+msgid "Tap the map at the other end of the line: seen from the first end, it is passed from left to right."
+msgstr "Коснитесь карты в другом конце линии: если смотреть от первого конца, её проходят слева направо."
 
 msgid "Tap the map at the centre of the circle."
 msgstr "Коснитесь карты в центре круга."
