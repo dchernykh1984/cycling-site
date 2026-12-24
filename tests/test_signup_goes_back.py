@@ -3,7 +3,7 @@ is confirmed, and the letter's link opened the home page (audit, 2026-12-24)."""
 
 import re
 from datetime import timedelta
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from allauth.account.models import EmailAddress
 from django.core import mail
@@ -39,6 +39,16 @@ class SignUpGoesBackTests(TestCase):
         self.assertRedirects(phone.post(urlsplit(link).path, {"next": RACE}), RACE, fetch_redirect_response=False)
         user.refresh_from_db()
         self.assertEqual(user.role, User.Role.PARTICIPANT)
+
+    def test_every_button_that_creates_an_account_keeps_the_page(self):
+        """(review) The menu's and the hint's lost it: the letter led home after all."""
+        kept = in_language(f"{reverse('account_signup')}?{urlencode({'next': '/en/news/?page=1'})}", "en")
+        page = self.client.get("/en/news/?page=1").content.decode()
+        self.assertEqual(page.count(f'href="{kept}"'), 2)
+        # the sign-in page the race's "Register" opens: its menu's button leads on to the race
+        page = self.client.get(f"/en/accounts/login/?{urlencode({'next': RACE})}").content.decode()
+        ways = re.findall(r'href="(/en/accounts/signup/[^"]*)"', page)
+        self.assertEqual({parse_qs(urlsplit(way).query).get("next", [""])[0] for way in ways}, {RACE})
 
     def test_so_does_a_letter_asked_for_again(self):
         user = self._sign_up(next=RACE)
