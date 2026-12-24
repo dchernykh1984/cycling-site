@@ -177,18 +177,17 @@ def setup_hint(request):
 
 
 def sign_in_link(request):
-    """Where the header's "Log in" leads a visitor: back to the page it was pressed on, filters and all.
+    """Where the header's "Log in" and "Create account" lead a visitor: back to the page they were pressed on, filters
+    and all.
 
-    It led to the home page, so a reader who signed in to enter a race had to find the race again.
-    An account page sends no `next` -- after signing in from the sign-up page there is nothing to go
-    back to.
+    They led to the home page, so a reader who signed in to enter a race had to find the race again.
     """
-    from cycling_site.setup_hints import on_account_page, sign_in_url
+    from cycling_site.setup_hints import sign_in_url, sign_up_url
 
     user = getattr(request, "user", None)
     if user is None or user.is_authenticated:
         return {}
-    return {"sign_in_url": reverse("account_login") if on_account_page(request) else sign_in_url(request)}
+    return {"sign_in_url": sign_in_url(request), "sign_up_url": sign_up_url(request)}
 
 
 def skins(request):

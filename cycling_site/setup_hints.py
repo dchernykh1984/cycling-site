@@ -66,9 +66,19 @@ def on_account_page(request) -> bool:
     return route.startswith("accounts/")
 
 
+def _coming_back(request, name: str) -> str:
+    """The account page ``name``, sending the reader back to this page afterwards, filters and all; from an account
+    page, where that one was to send them -- mostly nowhere."""
+    page = request.GET.get("next", "") if on_account_page(request) else request.get_full_path()
+    return f"{reverse(name)}?{urlencode({'next': page})}" if page else reverse(name)
+
+
 def sign_in_url(request) -> str:
-    """The sign-in page, sending the reader back to this page afterwards, filters and all."""
-    return f"{reverse('account_login')}?{urlencode({'next': request.get_full_path()})}"
+    return _coming_back(request, "account_login")
+
+
+def sign_up_url(request) -> str:
+    return _coming_back(request, "account_signup")
 
 
 def _quiet_here(request) -> bool:
@@ -136,7 +146,7 @@ def current_hint(request) -> dict | None:
             "key": "sign_in",
             # Back to the page they were reading, filters and all.
             "login_url": sign_in_url(request),
-            "signup_url": reverse("account_signup"),
+            "signup_url": sign_up_url(request),
         }
     from accounts.access import needs_email_confirmation
 
