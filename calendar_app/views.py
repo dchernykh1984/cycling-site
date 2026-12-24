@@ -75,7 +75,7 @@ from .forms import (
     birth_bound,
 )
 from .guest_region import OFFERED_COOKIE, guest_region
-from .listing_seo import describe_filters, index_policy, landing_filters
+from .listing_seo import CATCH_ALL_DISCIPLINE_PREFIX, describe_filters, index_policy, landing_filters
 from .models import (
     REGISTRATION_SETTINGS,
     RELAY_MAX_MEMBERS_DEFAULT,
@@ -180,8 +180,10 @@ def _disciplines_for_locale() -> list:
     Uses the model's translated ``name`` (modeltranslation fallback ru->en->kk) rather than the raw
     ``name_<lang>`` column: an empty translation would otherwise yield blank picker options that
     collapse distinct disciplines into one checkbox via the cascade's name de-duplication.
+    ``catch_all``: whether it is its direction's "Other (...)", what the direction chosen alone stands for.
     """
-    return [{"pk": d.pk, "name": d.name, "category_id": d.category_id} for d in Discipline.objects.all()]
+    disciplines = Discipline.objects.annotate(catch_all=Q(name_en__startswith=CATCH_ALL_DISCIPLINE_PREFIX))
+    return [{"pk": d.pk, "name": d.name, "category_id": d.category_id, "catch_all": d.catch_all} for d in disciplines]
 
 
 def _selected_discipline_ids(form) -> list:

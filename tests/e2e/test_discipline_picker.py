@@ -80,6 +80,33 @@ def test_create_with_multiple_disciplines_across_directions(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_direction_chosen_alone_is_saved_as_its_other(
+    page: Page, live_server, organizer, road_category, road_discipline, mtb_category, mtb_discipline
+):
+    # chosen beside another direction's discipline, or by itself, it was dropped without a word
+    others = {
+        category.pk: Discipline.objects.create(name_ru=f"Other {category.pk}", name_en="Other (x)", category=category)
+        for category in (road_category, mtb_category)
+    }
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/ru/calendar/submit/")
+    page.fill("#id_title_ru", "Directions Race")
+    page.fill("#id_date_start", f"{UPCOMING:%Y-%m-%d}")
+    _pick_direction(page, mtb_category.pk)
+    hidden = page.locator("#disciplines-hidden input[name='disciplines']")
+    expect(hidden).to_have_count(1)
+    expect(hidden).to_have_value(str(others[mtb_category.pk].pk))
+    _pick_direction(page, road_category.pk)
+    _pick_discipline(page, road_discipline.pk)
+    expect(hidden).to_have_count(2)
+    page.evaluate("() => document.getElementById('id_title_ru').form.requestSubmit()")
+    page.wait_for_url(lambda url: "/ru/calendar/submit/" not in url)
+
+    saved = Competition.objects.get(title_ru="Directions Race").disciplines.values_list("pk", flat=True)
+    assert set(saved) == {road_discipline.pk, others[mtb_category.pk].pk}
+
+
+@pytest.mark.django_db(transaction=True)
 def test_edit_prefilled_then_add_another_discipline(
     page: Page, live_server, organizer, road_category, road_discipline, mtb_category, mtb_discipline
 ):
