@@ -76,6 +76,27 @@ def test_birth_year_boundaries_keep_category(page: Page, live_server, organizer,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_person_no_open_category_takes_is_told_so_under_the_menu(
+    page: Page, live_server, organizer, year_competition
+):
+    """The menu emptied itself without a word, a mistyped year's too."""
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/competitions/{year_competition.pk}/register/")
+    said = page.get_by_text("No open category of this event takes this gender and year of birth.")
+    birth_year = page.locator('input[name="birth_year"]')
+    page.check("#gender_f")
+    birth_year.fill("199")  # a year half typed says nothing yet
+    expect(_category_option(page)).to_have_count(1)
+    expect(said).to_have_count(0)
+    birth_year.fill("1990")
+    expect(_category_option(page)).to_have_count(0)
+    expect(said).to_be_visible()
+    birth_year.fill("2023")
+    expect(_category_option(page)).to_have_count(1)
+    expect(said).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_list_keeps_its_first_line_in_the_pages_language(page: Page, live_server, organizer, year_competition):
     """The filter rebuilds the list: its first line stays the page's own, not a Russian one on every page."""
     inject_session(page, live_server, organizer)
