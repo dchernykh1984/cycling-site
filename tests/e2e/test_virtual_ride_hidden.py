@@ -341,3 +341,27 @@ def test_the_no_site_banner_coming_and_going_moves_no_button(page: Page, live_se
             const before = at(); $('#noSiteBanner').classList.remove('hidden'); return [before, at()]; }"""
     )
     assert tops[0] == tops[1], tops
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_gone_leaves_nothing_on_the_graphics_card(page: Page, live_server):
+    # every bot of every race and every rider who rode beside and left stayed there for good: some 5 MB a race (audit,
+    # 2026-12-24)
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    before, beside, after = page.evaluate(
+        """() => {
+          const held = () => { drawFrame(16); const { geometries, textures } = renderer.info.memory;
+            return [geometries, textures]; };
+          held();
+          const before = held(), ch = charById('aybar');
+          const b = Object.assign(newRider('Bot', 0xff0000, 70, me.s + 4, 0), { ch, wkg: 2, seed: 1, rank: 1 });
+          addRiderModel(b, ch); bots.push(b);
+          riderModels.get(b).g.traverse(o => { o.frustumCulled = false; });
+          const beside = held();
+          bots.pop(); removeRiderModel(b);
+          return [before, beside, held()];
+        }"""
+    )
+    assert beside[0] > before[0] + 20 and beside[1] > before[1]
+    assert after == before
