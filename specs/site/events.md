@@ -528,6 +528,9 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 
 - Approving and rejecting an event, or a change of a published one (FR-EVT-002c): organizers and up moderate on
   the site; the API only resubmits a rejected event.
+- Proposing an event as a participant, which waits for review on the site: `POST /competitions/` takes an organizer
+  (403). Hiding and unhiding one's own as an organizer, a button of its page on the site: `is_hidden` is an admin's
+  in `PATCH /competitions/{id}` (403).
 - Registration on the site and invite-only events: enabling registration, its mode, options and
   categories; making an event invite-only and issuing a new invitation link.
 - Materials (named links or files), uploaded documents (announcement, regulations, route, results) and the
@@ -535,7 +538,8 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
   `PATCH /competitions/{id}` does not yet take an upload's id.
 - The upload token: the API shows it to the event's author and admins, but cannot regenerate or
   delete it.
-- Commenting on an event, reporting it as inaccurate, and accepting an invitation.
+- Commenting on an event, a manager's deleting a comment under it, reporting it as inaccurate, and accepting an
+  invitation.
 - **Exception**: repeating an event tied to a virtual ride or race (Story 1a, 6). The virtual ride page makes the new
   ride or race, its room, words and picture, which the site does not write a second time (the maintainer,
   2026-12-07); `POST /competitions/{id}/repeat` answers 409 with that page's address (`virtual_ride_url`).
