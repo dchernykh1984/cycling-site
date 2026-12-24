@@ -1063,6 +1063,7 @@ function addWater(G, T, water, ground) {
   });
   // the rivers' runs and where their triangles are in the mesh: the desktop app draws a river itself, in their place
   // (desktop/page/streams.js)
+  faceUp(P, I); // round a sharp bend a river's band folds over itself: the fold's underside was a black patch (review)
   const mesh = meshOf(G, P, I, mat, 'water'); if (mesh) mesh.userData.streams = streams;
 }
 

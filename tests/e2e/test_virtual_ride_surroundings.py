@@ -1797,6 +1797,29 @@ def test_no_land_hangs_inside_a_river_s_channel(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_piece_of_the_water_is_turned_face_down(page: Page, live_server):
+    # round a sharp bend a river's band folds over itself, and the fold's unlit underside was a black patch on the
+    # water by the Cosmostation's bridge at 22.6 km (review).
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const water = kids.find(m => m.name === 'water');
+        if (!water) return;
+        out.push('seen:' + r.id);
+        const p = water.geometry.attributes.position, I = water.geometry.index.array;
+        let down = 0;
+        for (let t = 0; t < I.length; t += 3) {
+          const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map(i => ({ x: p.getX(i), z: p.getZ(i) }));
+          if ((b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z) < -.02) down++;
+        }
+        if (down) out.push(r.id + ': ' + down + ' triangles of the water face down');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_channel_s_wall_stays_under_the_route_s_road(page: Page, live_server):
     # a wall's top stands over the land beside it, and on a climb the land kept for the road lies half a metre under it:
     # the wall came up through the asphalt of the Medeu road's slanting bridge, a pale bar to its middle (audit,
