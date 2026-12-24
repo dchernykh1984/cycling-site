@@ -84,6 +84,12 @@ def find(token: str) -> AppToken | None:
     return AppToken.objects.select_related("user").filter(token_hash=digest(token or "")).first()
 
 
+def forget(user) -> bool:
+    """The member's app signed out on every computer, the codes on their way with it; whether it was on any."""
+    AppCode.objects.filter(user=user).delete()
+    return bool(AppToken.objects.filter(user=user).delete()[0])
+
+
 def touch(found: AppToken) -> None:
     """Its last use, written at most every APP_TOKEN_USE_EVERY: a ride together reports every second."""
     now = timezone.now()

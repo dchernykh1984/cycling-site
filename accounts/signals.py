@@ -1,9 +1,11 @@
-from allauth.account.signals import email_confirmed
+from allauth.account.signals import email_confirmed, password_reset
 from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.models import Group
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
+from django.utils.translation import gettext
 
 from accounts.models import User
 
@@ -21,6 +23,27 @@ def assign_participant_on_email_confirmed(sender, request, email_address, **kwar
     if user.role == User.Role.GUEST:
         user.role = User.Role.PARTICIPANT
         user.save(update_fields=["role"])  # post_save triggers _sync_user_group
+
+
+@receiver(password_reset)
+def disconnect_everything(sender, request, user, **kwargs):
+    """A forgotten password reset by mail lets go whatever was let in before it, as it ends the browsers' sessions: it
+    may be reset because somebody else had it (the maintainer, 2026-12-24). A password changed by one who knows it
+    leaves them."""
+    from tracking import keys
+    from trainer import app_tokens
+
+    had_token = user.api_token is not None
+    user.api_token = None
+    user.save(update_fields=["api_token"])
+    if any([had_token, app_tokens.forget(user), keys.forget(user)]):  # a list: each of them runs
+        messages.warning(
+            request,
+            gettext(
+                "The desktop app, the tracker phones and the API token were disconnected with the old password: "
+                "connect again those you use."
+            ),
+        )
 
 
 @receiver(post_save, sender=User)

@@ -304,7 +304,8 @@ opens on a list of the three and Guest, and each picks their own.
     calendar", which in the app opens the site (FR-DSK-006). The allow page says these powers stay on the site.
 - **FR-DSK-011**: An app token MUST be usable only for `/api/v1/virtual-ride/` (`/me` included -- whose answer to a
   guest MUST carry the protocol versions too), MUST NOT expire, and
-  MUST be revocable by its member from the cabinet's virtual rides section and through the API.
+  MUST be revocable by its member from the cabinet's virtual rides section and through the API; a reset of a
+  forgotten password revokes all of them (the maintainer, 2026-12-24).
   - The site stores only a hash of it.
   - It works only for an active account with a confirmed e-mail.
   - Its "last used" time is written at most once every 15 minutes: a group ride sends presence every second.
