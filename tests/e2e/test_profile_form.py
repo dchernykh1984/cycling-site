@@ -29,7 +29,7 @@ def test_every_field_of_the_profile_form_is_named_by_its_label(page: Page, live_
         labels = {name: gettext(label) for name, label in FIELDS}
         gender = gettext("Gender")
     for name, label in labels.items():
-        expect(page.get_by_label(label, exact=True)).to_have_attribute("name", name)
+        expect(page.locator(f"[name={name}]").and_(page.get_by_label(label, exact=True))).to_have_count(1)
     expect(page.get_by_role("radiogroup", name=gender)).to_be_visible()
     page.locator("main form").get_by_text(labels["last_name"], exact=True).click()
     expect(page.locator("input[name=last_name]")).to_be_focused()

@@ -10,8 +10,10 @@ inputs keep the saved values if JavaScript is off; the JS replaces them on load/
 
 <div class="mb-4">
   <label class="form-label fw-semibold mb-1">{% trans "Preferred directions and disciplines" %}</label>
+  {# Each menu's own name for a screen reader, which the cascade takes from the nearest .form-label: they all say "All". #}
   <div class="row g-2">
     <div class="col-6">
+      <span class="form-label visually-hidden">{% trans "Direction" %}</span>
       <div class="dropdown">
         <button class="form-select form-select-sm text-start" type="button" id="pd-btn-1"
                 data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
@@ -21,6 +23,7 @@ inputs keep the saved values if JavaScript is off; the JS replaces them on load/
       </div>
     </div>
     <div class="col-6">
+      <span class="form-label visually-hidden">{% trans "Discipline" %}</span>
       <div class="dropdown">
         <button class="form-select form-select-sm text-start" type="button" id="pd-btn-2"
                 data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" disabled>
@@ -39,6 +42,7 @@ inputs keep the saved values if JavaScript is off; the JS replaces them on load/
   <div class="row g-2">
     {% for lvl in "1234" %}
     <div class="col-6">
+      <span class="form-label visually-hidden">{% if lvl == "1" %}{% trans "Country" %}{% elif lvl == "2" %}{% trans "Region" %}{% elif lvl == "3" %}{% trans "City" %}{% else %}{% trans "Location" %}{% endif %}</span>
       <div class="dropdown">
         <button class="form-select form-select-sm text-start" type="button" id="pl-btn-{{ lvl }}"
                 data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"{% if not forloop.first %} disabled{% endif %}>

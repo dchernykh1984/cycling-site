@@ -35,6 +35,17 @@ def test_event_types_are_picked_from_a_dropdown_like_the_rest(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_each_menu_is_named_by_its_level(page: Page, live_server, location_tree, road_category):
+    """All four menus of places said "Preferred locations, All" to a screen reader."""
+    inject_session(page, live_server, _member())
+    page.goto(f"{live_server.url}/en/accounts/profile/edit/")
+    levels = {"pd-btn": ["Direction", "Discipline"], "pl-btn": ["Country", "Region", "City", "Location"]}
+    for menu, names in levels.items():
+        for number, name in enumerate(names, start=1):
+            expect(page.locator(f"#{menu}-{number}")).to_have_accessible_name(f"{name} All")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_direction_is_saved_with_the_discipline_chosen_in_it(page: Page, live_server, road_category, road_discipline):
     """As the calendar's filter sends them: the ticked direction stays saved, and the discipline wins."""
     member = _member()
