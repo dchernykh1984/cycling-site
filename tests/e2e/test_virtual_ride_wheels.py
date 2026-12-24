@@ -120,6 +120,27 @@ def test_choosing_a_bike_type_leaves_the_wheel_and_the_bike_s_weight_as_they_wer
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_closed_menu_of_bikes_names_the_chosen_one_whole_and_the_open_one_tells_the_others_weight(
+    page: Page, live_server, lang
+):
+    """The menu has room for a name alone and cut its weight off; the chosen bike's own weight is the field under it."""
+    page.set_viewport_size({"width": 1100, "height": 800})
+    _trainer_in_its_menu(page, live_server, lang=lang)
+    for chosen in page.evaluate("Object.keys(BIKE_TYPES)"):
+        _choose(page, "#bikeType", chosen)
+        bikes = page.evaluate(
+            """() => { const sel = $('#bikeType'), c = getComputedStyle(sel);
+                const g = document.createElement('canvas').getContext('2d');
+                g.font = c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily;
+                return { room: sel.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight),
+                         named: g.measureText(sel.selectedOptions[0].text).width,
+                         bare: [...sel.options].filter(o => !/[0-9]/.test(o.text)).map(o => o.value) }; }"""
+        )
+        assert bikes["bare"] == [chosen] and bikes["named"] <= bikes["room"], bikes
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 @pytest.mark.parametrize("width", [_PHONE_FRAME["width"], 1100])
 def test_every_wheel_fits_its_menu_on_a_phone_and_a_desktop(page: Page, live_server, lang, width):
     """A select cuts the words it shows at its edge: each choice, measured in the select's own font, fits inside it."""

@@ -54,5 +54,5 @@ const BIKE_TYPES = {
   gravel: { name: L({ ru: "Гравийный", kk: "Гравел", en: "Gravel" }), kg: 9.8, crr: .0058, aero: 1.06, tire: .03 },
   hybrid: { name: L({ ru: "Гибрид / городской", kk: "Гибрид / қалалық", en: "Hybrid / city" }), kg: 13, crr: .0065, aero: 1.22, tire: .028 },
   mtb: { name: L({ ru: "Горный хардтейл", kk: "Тау хардтейлі", en: "Mountain hardtail" }), kg: 12.5, crr: .0085, aero: 1.18, tire: .042 },
-  fs: { name: L({ ru: "Горный двухподвес", kk: "Екі амортизаторлы тау велосипеді", en: "Full-suspension mountain" }), kg: 14.5, crr: .009, aero: 1.2, tire: .045 }
+  fs: { name: L({ ru: "Горный двухподвес", kk: "Екі амортизаторлы", en: "Full-suspension" }), kg: 14.5, crr: .009, aero: 1.2, tire: .045 }
 };
