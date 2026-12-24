@@ -55,8 +55,9 @@ def indexed_event(settings, monkeypatch):
 def _follow(page: Page, target) -> None:
     """Work what opens another page and wait until that page has loaded, its stylesheets too. WebKit
     lays a page out before they arrive, and on a slow runner the next check would read the old page.
-    By the keyboard, not a click: a mark sends the page back to its photo's anchor (#photo-<id>), where
-    WebKit scrolls smoothly after the load, and a click aimed meanwhile landed beside the next button."""
+    By the keyboard, not a click: a mark sends the page back to its photo's anchor (#photo-<id>), and a
+    click landed beside the next button while WebKit still scrolled there, until the tests' pages jumped
+    (conftest.py)."""
     with page.expect_navigation():
         target.press("Enter")
 

@@ -38,7 +38,7 @@ def test_on_a_phone_a_rider_opens_the_tracker_from_the_events_page(
     inject_session(page, live_server, rider)
     page.set_viewport_size({"width": 360, "height": 800})
     page.goto(f"{live_server.url}/{lang}/calendar/{approved_competition.pk}/")
-    # Pressed from the keyboard: a click aimed while the page still scrolls lands wherever the scroll left it
+    # Pressed from the keyboard: a click landed beside it while the page still scrolled, until they jumped (conftest.py)
     page.locator(".ride-with-tracker .btn").press("Enter")
     expect(page.locator(".tracker-hand-over .btn")).to_be_visible()
     page.wait_for_load_state("load")

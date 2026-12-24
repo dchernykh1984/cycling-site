@@ -161,8 +161,8 @@ def test_a_live_link_is_named_for_whom_it_is_and_one_button_takes_it_back(page: 
     # One state at a time: while the link is live, it alone is on offer, and the hand-over buttons wait
     expect(row.get_by_role("button", name="Hand over to a mentor: Kim Dana")).to_have_count(0)
     page.once("dialog", lambda dialog: dialog.accept())
-    # The page lands on the person's row by its anchor and scrolls there smoothly after it has loaded: a tap
-    # aimed meanwhile lands wherever the scroll left the button (webkit, CI). The keyboard has no place to miss.
+    # From the keyboard, with no place to miss: a tap landed beside the button while the page still scrolled to
+    # the person's anchor (webkit, CI), until the tests' pages jumped there (conftest.py).
     row.get_by_role("button", name="Cancel the link: Kim Dana").press("Enter")
     row = page.locator(f"#vm-{kid.pk}")
     expect(row.get_by_role("button", name="Hand over to a mentor: Kim Dana")).to_be_visible()

@@ -91,9 +91,9 @@ def test_the_card_takes_the_members_word_first_and_then_adds_a_person(page: Page
     expect(word).to_be_visible()
     word.click()
     card = page.locator("#managing")
-    # The page the word leads to scrolls itself to the form -- smoothly, after it has loaded -- and a tap aimed
-    # meanwhile lands wherever the scroll left the button (a slow phone, CI): the keys go from the keyboard instead,
-    # as for anybody who uses one, with no place on the screen to miss.
+    # From the keyboard, as for anybody who uses one, with no place on the screen to miss: a tap landed beside the
+    # button while the page the word leads to still scrolled to the form (a slow phone, CI), until the tests' pages
+    # jumped there (conftest.py).
     expect(card).to_contain_text("Added: 0 of 10")
     expect(card.locator("#id_last_name")).to_be_visible()
     card.locator("#id_last_name").fill("Sokolova")

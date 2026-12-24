@@ -34,8 +34,8 @@ def _open(page, live_server, admin_user, path="/ru/gallery/albums/new/"):
 
 
 def _save(page):
-    # Pressed from the keyboard: a tap aimed while the page still scrolls the button into view lands
-    # wherever the scroll left it, and nothing is sent (webkit, iPhone, CI). The keyboard has no place to miss.
+    # Pressed from the keyboard, with no place to miss: a tap landed beside the button while the page still scrolled
+    # it into view, and nothing was sent (webkit, iPhone, CI), until the tests' pages jumped (conftest.py).
     with page.expect_response(
         lambda response: response.request.method == "POST" and "/gallery/albums/" in response.url
     ):
