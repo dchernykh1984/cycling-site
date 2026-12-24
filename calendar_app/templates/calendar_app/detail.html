@@ -224,12 +224,13 @@
       <p class="text-muted small" id="registration-deadline">{% trans "Registration deadline" %}: {% event_time competition.registration_deadline competition.timezone %}</p>
       {% endif %}
       {% if competition.is_registration_open %}
-        {% if not already_registered or competition.allow_multiple_registrations %}
+        {% if not own_entry or competition.allow_multiple_registrations %}
         <a href="{% url 'registrations:register' competition.pk %}" class="btn btn-success btn-sm">
           {% trans "Register" %}
         </a>
         {% else %}
-        <span class="badge bg-success">{% trans "You are registered" %}</span>
+        {% if own_entry_counts %}<span class="badge bg-success">{% trans "You are registered" %}</span>
+        {% else %}{% include "registrations/_entry_state.html" with reg=own_entry %}{% endif %}
         {% if registers_others %}
         <a href="{% url 'registrations:register' competition.pk %}" class="btn btn-success btn-sm ms-2">
           {% trans "Register others" %}

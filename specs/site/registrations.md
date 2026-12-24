@@ -67,7 +67,7 @@ list groups riders by category with start numbers; the timing apps fetch the sam
    birth; the entry keeps the person (`virtual_member`) and, as who submitted it (`registered_by`),
    the member -- no account of its own -- and lets nobody into an invite-only event. Entered
    themselves, the member still finds "Register others" on the event page, as a manager of members
-   does.
+   does, and as anyone does where the event takes anybody's data.
 8. **Given** the page for several (issue #439), **Then** a tick only chooses a person: their details
    stay folded under a button of their own ("Show details", `aria-expanded`), and a person ticked and
    never opened is entered with their profile's data; the category they go into stands beside the
@@ -166,7 +166,9 @@ list groups riders by category with start numbers; the timing apps fetch the sam
   numbers in order, a lower range after a higher one keeps its own, a rider who does not count
   consumes no number, an empty category reserves none.
 - **FR-REG-005**: An entry counts when it is not rejected, and approved and paid where the event
-  requires it; counting entries fill the limits and get start numbers.
+  requires it; counting entries fill the limits and get start numbers. The event's page tells a member
+  "You are registered" only of an entry that counts; of any other it says what the cabinet does: rejected, with
+  the organizer's note, waiting, not paid.
 - **FR-REG-006**: Only participant and up register; guests are sent to confirm their address.
 - **FR-REG-007**: The organizer's manual add page and the edit page name every field and the
   gender choices in the page's language, as the registration page does
