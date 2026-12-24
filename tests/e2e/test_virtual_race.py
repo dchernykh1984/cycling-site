@@ -593,6 +593,10 @@ def test_a_workout_for_all_in_shares_asks_a_rider_without_ftp_for_theirs_and_the
         132,
         "Sweet spot",
     ]
+    # its results say whose it is (the maintainer, 2026-12-24)
+    page.evaluate("() => { phase = 'race'; cdT = -1; drawFrame(200); finishWorkout(); }")
+    expect(page.locator("#resSub")).to_contain_text("Sweet spot")
+    expect(page.locator("#resSub")).to_contain_text(page.evaluate("'(' + t('res.fromGroup') + ')'"))
 
 
 @pytest.mark.django_db(transaction=True)

@@ -257,7 +257,8 @@ gone from the ride; the bike's gears stay in its settings.
   `paired_event_id`; a head unit's ride of the .fit), read from that ride's peaks. A test ridden on estimated power or
   in demo mode proposes nothing, and its results say why.
 - **FR-712-032**: A ride saved with a workout -- the member's own, or a ready one -- keeps which; the workout's status
-  follows (FR-712-013).
+  follows (FR-712-013). Its results name the workout and say where it is from: intervals.icu -- one brought to the site
+  from there too --, the site's Training, the ready ones, or the group's one for all (the maintainer, 2026-12-24).
 - **FR-712-033**: The own plan's editor leaves the ride. A signed-in member's kept plan becomes their workout "My plan"
   the first time the site meets it -- the member's Training opened, by them or their coach, or the ride's list read --,
   unless it is the built-in example; once per member: the site remembers it did, so a "My plan" deleted later does not
