@@ -25,7 +25,13 @@ from locations.maps import start_point
 
 from . import schedule
 from .models import Competition, attach_places, usual_event_type_id
-from .views import _apply_id_filters, _apply_organizer_filter, _location_descendant_pks, _parse_int_ids
+from .views import (
+    _apply_id_filters,
+    _apply_organizer_filter,
+    _location_descendant_pks,
+    _parse_int_ids,
+    overlapping,
+)
 from .visibility import can_open, public_events
 
 #: How far back a subscription still shows events. A calendar that drops an event the morning
@@ -57,7 +63,7 @@ def filtered_competitions(request: HttpRequest) -> list[Competition]:
     if location_ids:
         qs = qs.filter(location_id__in=_location_descendant_pks(location_ids))
     qs = _apply_organizer_filter(qs, request.GET.getlist("organizer"))
-    qs = qs.filter(date_start__gte=timezone.localdate() - PAST_WINDOW)
+    qs = overlapping(qs, timezone.localdate() - PAST_WINDOW, None)
     return list(qs.order_by("date_start", "pk")[:MAX_EVENTS])
 
 

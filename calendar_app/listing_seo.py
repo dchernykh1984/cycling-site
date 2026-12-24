@@ -116,15 +116,15 @@ def landing_filters(limit_places=60, limit_kinds=40, limit_regions=30):
     from locations.models import Level, Location
 
     from .models import Discipline
-    from .visibility import public_events, public_events_q
+    from .views import overlapping
+    from .visibility import public_events
 
-    # Only what the page behind the link will actually show. The list starts at today, so a town
+    # Only what the page behind the link will actually show. The list shows what is on today or later, so a town
     # whose races are all in the past leads to an empty page -- and five of the six facets sampled
     # on production did exactly that, advertised in the sitemap and linked under the calendar.
     # One reading of the clock for the whole call: two would let a run that straddles midnight
     # count a race as ahead for the cities and behind for the disciplines.
-    today = timezone.localdate()
-    published = public_events().filter(date_start__gte=today)
+    published = overlapping(public_events(), timezone.localdate(), None)
     # A venue sits at depth 4; its city is the first three path steps and its region the first two.
     # Counting the paths here rather than asking the database per node keeps this to one query and
     # gives the ordering below something to sort on.
@@ -143,12 +143,7 @@ def landing_filters(limit_places=60, limit_kinds=40, limit_regions=30):
     )
     kinds = list(
         Discipline.objects.exclude(name_en__startswith=CATCH_ALL_DISCIPLINE_PREFIX)
-        .annotate(
-            events=Count(
-                "competitions",
-                filter=public_events_q("competitions__") & Q(competitions__date_start__gte=today),
-            )
-        )
+        .annotate(events=Count("competitions", filter=Q(competitions__in=published)))
         .filter(events__gt=0)
         .order_by("-events", "pk")[:limit_kinds]
     )
@@ -169,11 +164,12 @@ def direction_pages(limit_pairs=200):
     from locations.models import Level, Location
 
     from .models import DisciplineCategory
+    from .views import overlapping
     from .visibility import public_events
 
     rows = set(
-        public_events()
-        .filter(date_start__gte=timezone.localdate(), disciplines__isnull=False)
+        overlapping(public_events(), timezone.localdate(), None)
+        .filter(disciplines__isnull=False)
         .values_list("pk", "location__path", "disciplines__category_id")
     )
     city = Location.steplen * Level.CITY
