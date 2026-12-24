@@ -393,6 +393,7 @@ class ProfileViewTests(TestCase):
         """The maintainer, 2026-12-06: one table of what the member sent, with its type; an event's date is the day
         it takes place, an article's or a news item's the day it was sent, as each list had it."""
         from calendar_app.models import Competition
+        from calendar_app.views import date_range_words
         from knowledge.models import DraftSubmission
 
         event = Competition.objects.create(
@@ -423,7 +424,7 @@ class ProfileViewTests(TestCase):
         self.assertEqual([row.event or row.draft for row in response.context["my_submissions"]], [article, event, news])
         page = response.content.decode()
         self.assertEqual(page.count("my-submissions"), 1)
-        self.assertIn("02.07.2026", page)  # the event's own day
+        self.assertIn(date_range_words(event.date_start, None), page)  # the event's own day
         self.assertIn("01.05.2026", page)  # the day the news item was sent
         self.assertIn("Sent article", page)
 
