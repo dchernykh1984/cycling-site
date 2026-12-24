@@ -285,6 +285,21 @@ describe('the app with no site', () => {
     assert.deepEqual([night, sunDown, Math.round(dark * 100) / 100], [0, 0, 0.2]);
   });
 
+  test('a kids\' map is lit by a high sun no more than the web lights it, a real map as the sun stands', async () => {
+    // (audit, 2026-12-24) from some 40 degrees up the pinks, creams and sands of their ground burnt to one white
+    const seen = await page.evaluate(() => {
+      const was = world, now = appSky.clock.now, ground = () => { appSky.apply(); return sun.intensity * sun.position.y / sun.position.length(); };
+      appSky.clock.now = () => new Date('2026-07-15T07:00:00Z'); // about Almaty's noon
+      const web = .95 * LEGACY_LIGHT * new THREE.Vector3(-.55, .48, .38).normalize().y; // js/render.js
+      world = null; const real = ground() / web;
+      world = { fair: true, T: { origin: { lat: 43.24, lon: 76.95 } } }; const kids = ground() / web;
+      world = was; appSky.clock.now = now; appSky.apply();
+      return { real, kids };
+    });
+    assert.ok(seen.real > 1.4, JSON.stringify(seen));
+    assert.ok(Math.abs(seen.kids - 1) < 0.01, JSON.stringify(seen));
+  });
+
   test('the sky shows now, or a date and time in the route\'s own local time, kept with the settings', async () => {
     await page.waitForFunction(() => !document.querySelector('#skyField').classList.contains('hidden'));
     const zone = await page.evaluate(() => window.tzlookup(...Object.values((({ lat, lon }) => ({ lat, lon }))(world && world.T ? world.T.origin : (ROUTES.find(r => r.id === routeSel).origin || mapOf(ROUTES.find(r => r.id === routeSel)).origin)))));
