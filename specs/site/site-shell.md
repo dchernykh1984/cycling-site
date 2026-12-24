@@ -1176,7 +1176,9 @@ level under the water before and its 40 m cells cut the shore into squares (the 
 1. **Given** a query, **Then** it finds published pages in the reader's language, approved events,
    news, knowledge articles written in the reader's language, and locations; hidden and deleted ones
    are not found, nor a place awaiting review but by its proposer and its moderators (FR-LOC-003);
-   a bad or out-of-range page number does not fail.
+   a bad or out-of-range page number does not fail. Every word of the query is to be there, found by
+   its beginning -- one of fewer than three letters, or a number, whole -- and "e" also finds "yo", the
+   letter people type without its dots (`cycling_site/search_backend.py`; maintainer, 2026-12-24).
 
 ### Edge Cases
 

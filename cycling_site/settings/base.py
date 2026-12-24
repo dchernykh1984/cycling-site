@@ -480,7 +480,7 @@ LANGUAGE_COOKIE_SAMESITE = "Lax"
 # https://docs.wagtail.org/en/stable/topics/search/backends.html
 WAGTAILSEARCH_BACKENDS = {
     "default": {
-        "BACKEND": "wagtail.search.backends.database",
+        "BACKEND": "cycling_site.search_backend",
     }
 }
 
