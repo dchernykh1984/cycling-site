@@ -223,6 +223,7 @@
       {% if competition.registration_deadline %}
       <p class="text-muted small" id="registration-deadline">{% trans "Registration deadline" %}: {% event_time competition.registration_deadline competition.timezone %}</p>
       {% endif %}
+      <div class="d-flex flex-wrap align-items-center gap-2">
       {% if competition.is_registration_open %}
         {% if not own_entry or competition.allow_multiple_registrations %}
         <a href="{% url 'registrations:register' competition.pk %}" class="btn btn-success btn-sm">
@@ -230,9 +231,9 @@
         </a>
         {% else %}
         {% if own_entry_counts %}<span class="badge bg-success">{% trans "You are registered" %}</span>
-        {% else %}{% include "registrations/_entry_state.html" with reg=own_entry %}{% endif %}
+        {% else %}<div>{% include "registrations/_entry_state.html" with reg=own_entry %}</div>{% endif %}
         {% if registers_others %}
-        <a href="{% url 'registrations:register' competition.pk %}" class="btn btn-success btn-sm ms-2">
+        <a href="{% url 'registrations:register' competition.pk %}" class="btn btn-success btn-sm">
           {% trans "Register others" %}
         </a>
         {% endif %}
@@ -240,9 +241,10 @@
       {% else %}
       <span class="badge bg-secondary">{% trans "Registration closed" %}</span>
       {% endif %}
-      <a href="{% url 'registrations:participant_list' competition.pk %}" class="btn btn-outline-secondary btn-sm ms-2">
+      <a href="{% url 'registrations:participant_list' competition.pk %}" class="btn btn-outline-secondary btn-sm">
         {% trans "Participant list" %} →
       </a>
+      </div>
     </div>
     {% endif %}
 
