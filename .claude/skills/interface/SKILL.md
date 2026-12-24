@@ -142,7 +142,7 @@ One page for every device, no separate version for phones or tablets.
       yet. Both are AA (2.4.7 Focus Visible, 2.4.11 Focus Not Obscured), so until they are, the
       baseline in `reference.md` is AA less these two.
     - Check: `test_the_header_is_readable_in_this_skin`, `test_every_border_can_be_seen`,
-      `test_skin_contrast.py`.
+      `test_every_empty_field_of_a_form_can_be_seen`, `test_skin_contrast.py`.
 
 12. **Few words, and the right ones.** A hint takes one line; a button says what happens; labels
     use the reader's words; two controls on one screen never share a name when they do different
