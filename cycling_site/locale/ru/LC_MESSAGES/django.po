@@ -8395,3 +8395,11 @@ msgstr "Категория «%(name)s»: «%(field)s» — целое число
 #: knowledge/forms.py
 msgid "A tag is too long: at most %(limit_value)d characters."
 msgstr "Тег слишком длинный: не больше %(limit_value)d символов."
+
+#: cycling_site/templates/403.html
+msgid "This page is not open to you"
+msgstr "Эта страница вам недоступна"
+
+#: cycling_site/templates/403.html
+msgid "It takes other rights, or it belongs to someone else."
+msgstr "Для неё нужны другие права, или она принадлежит другому человеку."

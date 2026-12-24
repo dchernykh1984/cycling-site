@@ -94,6 +94,8 @@ class NewsArticleHideView(LoginRequiredMixin, View):
 
 class NewsArticleCreateView(LoginRequiredMixin, View):
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not roles.at_least(request.user, roles.MANAGE_NEWS):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
@@ -117,6 +119,8 @@ class NewsArticleCreateView(LoginRequiredMixin, View):
 
 class NewsArticleEditView(LoginRequiredMixin, View):
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         if not roles.at_least(request.user, roles.MANAGE_NEWS):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)

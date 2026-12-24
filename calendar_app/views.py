@@ -2353,7 +2353,7 @@ def _edit_refusal(refused: Exception) -> tuple[str, str]:
     return "location", _("This location is not available.")
 
 
-class EditCompetitionView(View):
+class EditCompetitionView(LoginRequiredMixin, View):
     template_name = "calendar_app/edit.html"
 
     def get(self, request, pk):
