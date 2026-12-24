@@ -125,7 +125,8 @@ phone is told so, and a route is lightened only without losing quality.
   laps; the results name each finisher's category. The protocols FinishProtocolGenerator makes stay the official
   ones. A time trial is won once its last rider is home: till then the best time of those home is told it is the
   current leader, at the line and in the results, and who still rides is listed under them without a place (the
-  maintainer, 2026-12-24).
+  maintainer, 2026-12-24) -- once the site has told who is home. One that shows no others on the road cannot see
+  that all are home: it asks for ten minutes, and the lead goes to who comes home faster.
 - **FR-008**: On a phone (a coarse pointer) the start's summary says a route with many buildings and streets (more
   than 800 together: Granfondo 2026, the Medeu climb and the centre's loop have 1000 to 1400, the others under
   700) may run slowly.

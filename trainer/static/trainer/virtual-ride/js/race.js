@@ -300,7 +300,8 @@ function saveUnfinished() {
 // sees that only while the others are shown, as ghosts. Till then the best time of those home leads so far (the
 // maintainer, 2026-12-24): said in the results' title and, once the site has told who is home, in the words at the line
 const placesKnown = list => !boardItt() || mpGhosts() && !list.some(x => x.human && x.est);
-const leadsSoFar = list => !placesKnown(list) && !!list[0].me; // who is home comes first (byPlace)
+// who is home comes first (byPlace), as the site has told of them
+const leadsSoFar = list => !!world.result.told && !placesKnown(list) && !!list[0].me;
 function sayLead() {
   const el = $('#toast');
   if (el.classList.contains('show') && el.textContent.endsWith(world.result.over)) el.textContent += '\n' + t('res.lead');

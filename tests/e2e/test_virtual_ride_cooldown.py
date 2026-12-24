@@ -296,6 +296,35 @@ def test_the_best_home_of_a_time_trial_leads_so_far_and_wins_once_the_last_is_ho
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_lead_in_a_time_trial_that_shows_no_others_goes_to_who_comes_home_faster(page: Page, live_server):
+    """(review, 2026-12-24) With nobody seen on the road the site was asked once: the lead stayed after a faster rider
+    had come home, and was told before the site had said who was there."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center", event=True)
+    page.evaluate(
+        """() => { Object.assign(groupRide.race, { mode: 'itt', ghosts: false }); window.home = null;
+            const get = Site.get;
+            Site.get = function (path) {
+                if (!path.endsWith('/results')) return get.call(this, path);
+                return window.home ? Promise.resolve({ finished: window.home }) : Promise.reject(new Error('no site'));
+            }; }"""
+    )
+    finish, lead = page.evaluate("[t('res.finish'), t('res.lead')]")
+    page.evaluate(_OVER)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resM")).to_be_visible()
+    expect(page.locator("#resTitle")).to_have_text(finish)
+    page.evaluate("() => { window.home = []; }")
+    expect(page.locator("#resTitle")).to_have_text(lead, timeout=15000)
+    page.evaluate(
+        "() => { window.home = [{ user_id: 2, name: 'Organizer', duration_s: 290, finished_at: '', group: '', "
+        "female: false }]; }"
+    )
+    expect(page.locator("#resTitle")).to_have_text(finish, timeout=15000)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_time_at_the_line_is_one_time_on_the_card_and_in_the_history(page: Page, live_server):
     """(audit, 2026-12-24) Crossed at 56.96 s, the card said 0:56 and the history 0:57: one cut the seconds, the other
     had rounded them to the tenth first."""
