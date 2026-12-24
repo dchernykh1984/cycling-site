@@ -75,20 +75,21 @@ def test_a_snapshot_is_the_screen_as_it_is_taken_at_once_as_the_ride_goes_on(pag
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_snapshot_shows_the_demo_s_slider_and_keeps_the_figures_off_their_words(page: Page, live_server):
-    """The page draws itself into the picture: the slider came out a white box, and "0:06" ran into the word after it
+def test_a_snapshot_shows_the_ride_s_sliders_and_keeps_the_figures_off_their_words(page: Page, live_server):
+    """The page draws itself into the picture: a slider came out a white box, and "0:06" ran into the word after it
     (audit, 2026-12-24)."""
     page.set_viewport_size({"width": 1280, "height": 720})
     _trainer_in_its_menu(page, live_server)
     _riding(page)
-    page.evaluate("() => { setDemo(500); raceT = 600; updateHUD(readInput(), 0); }")
+    page.evaluate("() => { setDemo(500); $('#musicVol').value = 50; raceT = 600; updateHUD(readInput(), 0); }")
     _snap(page)
-    slider = page.locator("#demoP").bounding_box()
-    assert slider
-    middle = slider["y"] + slider["height"] / 2
-    ridden, left = (page.evaluate(_PIXEL, [0, slider["x"] + slider["width"] * k, middle]) for k in (0.25, 0.75))
-    assert ridden[0] - ridden[1] > 60, ridden  # the slider's red, no more on its other side
-    assert left[0] - left[1] < 30 and left != [255, 255, 255], left
+    for name in ("#demoP", "#musicVol"):  # the demo's power, and the volume among the ride's controls
+        slider = page.locator(name).bounding_box()
+        assert slider
+        middle = slider["y"] + slider["height"] / 2
+        ridden, left = (page.evaluate(_PIXEL, [0, slider["x"] + slider["width"] * k, middle]) for k in (0.25, 0.75))
+        assert ridden[0] - ridden[1] > 60, (name, ridden)  # the slider's red, no more on its other side
+        assert left[0] - left[1] < 30 and left != [255, 255, 255], (name, left)
     gaps = page.evaluate(_GAPS)
     assert len(gaps) == 4 and min(gaps) >= 3, gaps  # 1-2 where they ran together
 

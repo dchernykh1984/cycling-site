@@ -20,7 +20,8 @@
     <div class="top-acts">
       <button class="btn" id="btnRecords" type="button" data-t="records.title"></button>
       <!-- the page's one volume in the corner (the maintainer, 2026-12-19): the menu's music here and the world's sounds
-           through a ride, no music then -- the same slider moved into the pause while it is open (audio/sound.js) -->
+           through a ride, no music then -- the same slider moved to the ride's own controls, and into the pause while it
+           is open (audio/sound.js) -->
       <span class="vol-slot" id="topVol"><label class="vol" id="vol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span data-t="sound.word"></span><input type="range" id="musicVol" min="0" max="100" step="5" value="0" data-t-label="sound.name"></label></span>
       <audio id="music" src="virtual-ride/data/menu-music.mp3" loop preload="none"></audio>
     </div>
@@ -362,6 +363,8 @@
   <div class="hud" id="hudB">
     <canvas id="profile" class="panel" data-t-label="a11y.profile"></canvas>
     <div class="ctrls">
+      <!-- the page's one volume in a ride, on a computer (the maintainer, 2026-12-24); a phone's row has no room for it -->
+      <div class="vol-slot" id="rideVol"></div>
       <button class="ib" id="btnView" type="button" data-t-label="view.toNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="2.6"/><path d="M6 20c.6-4.2 2.8-7 6-7s5.4 2.8 6 7"/><path d="M3 12l2.5-2.5M21 12l-2.5-2.5"/></svg></button>
       <button class="ib light hidden" id="btnLight" type="button" data-mode="auto" data-t-label="headlight.now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a6 6 0 0 0 0 12h1V6z"/><path d="M15.5 8.5l4-1.5M16 12h4.5M15.5 15.5l4 1.5"/></svg><span class="light-auto" aria-hidden="true">A</span></button>
       <button class="ib cam" id="btnPhoto" type="button" data-t-label="shots.take"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="shots-n" id="shotsN" aria-hidden="true"></span></button>

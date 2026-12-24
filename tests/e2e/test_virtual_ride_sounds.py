@@ -7,10 +7,12 @@ import itertools
 import math
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, ViewportSize, expect
 
 from tests.e2e.test_virtual_ride import _REACH, _in_a_ride_paused, _trainer_in_its_menu
 
+_COMPUTER: ViewportSize = {"width": 1280, "height": 720}
+_PHONE: ViewportSize = {"width": 390, "height": 844}
 # what a place on a route hears, [[zone, share], ...], by its zones' code alone
 _ZONES = """([id, places]) => {
     const route = ROUTES.find(r => r.id === id);
@@ -26,6 +28,7 @@ _ZONES = """([id, places]) => {
 def test_one_volume_sounds_the_menu_s_music_and_the_ride_s_world_its_slider_in_the_pause_too(page: Page, live_server):
     """The menu's slider is the page's one: in the pause the same slider, moved there, named in words; the ride plays
     no music; set in the pause, it is what the menu shows back in it."""
+    page.set_viewport_size(_COMPUTER)
     _trainer_in_its_menu(page, live_server)
     page.locator("#musicVol").press("ArrowRight")
     _in_a_ride_paused(page)
@@ -43,13 +46,72 @@ def test_one_volume_sounds_the_menu_s_music_and_the_ride_s_world_its_slider_in_t
     volume.press("ArrowRight")
     expect(volume).to_have_value("10")
     assert page.evaluate("settings.musicVol") == 10
-    page.click("#btnResume")  # shut by Resume: back in the menu's corner, as by any other way
-    expect(page.locator(".topbar #musicVol")).to_have_count(1)
+    page.click("#btnResume")  # shut by Resume: back among the ride's controls, as by any other way
+    expect(page.locator("#rideVol #musicVol")).to_have_count(1)
     page.click("#btnPause")
     page.click("#btnQuit")
     expect(page.locator("#menu")).to_be_visible()
     page.evaluate("drawFrame(16)")
     expect(page.locator(".topbar #musicVol")).to_have_value("10")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_computer_the_volume_stands_among_a_ride_s_controls_and_leaves_the_ride_its_keys(page: Page, live_server):
+    """(the maintainer, 2026-12-24) The volume was in the menu's corner and, in a ride, on its pause alone: one slider
+    now in both, at hand all through a ride."""
+    page.set_viewport_size(_COMPUTER)
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    volume = page.locator("#rideVol #musicVol")
+    expect(volume).to_be_visible()
+    profile = page.locator("#profile").bounding_box()
+    box = volume.bounding_box()
+    assert box
+    # dragged by the mouse: heard as set, and the ride's keys the ride's again -- the demo's power, the pause
+    page.mouse.move(box["x"] + 8, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, steps=4)
+    page.mouse.up()
+    assert page.evaluate("settings.musicVol") in range(40, 61)
+    set_to, power = page.evaluate("[settings.musicVol, demoP]")
+    page.keyboard.press("ArrowUp")
+    assert page.evaluate("[settings.musicVol, demoP > " + str(power) + "]") == [set_to, True]
+    # reached by the keyboard, its arrows are its own, and Space still pauses
+    volume.press("ArrowUp")
+    assert page.evaluate("settings.musicVol") == set_to + 5
+    page.keyboard.press("Space")
+    expect(page.locator("#pauseM #musicVol")).to_be_visible()
+    assert page.locator("#profile").bounding_box() == profile  # its room kept, the profile beside it as it was
+    page.keyboard.press("Space")
+    expect(volume).to_be_visible()
+    # a window made as narrow as a phone's row leaves it to the pause again
+    page.set_viewport_size(_PHONE)
+    expect(page.locator(".topbar #musicVol")).to_have_count(1)
+    expect(page.locator("#musicVol")).to_be_hidden()
+    page.click("#btnPause")
+    expect(page.locator("#pauseM #musicVol")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+@pytest.mark.parametrize("width", [901, 1199, 1280])
+def test_the_volume_among_a_ride_s_controls_fits_its_room_in_every_language(page: Page, live_server, lang, width):
+    page.set_viewport_size({"width": width, "height": 640})
+    _trainer_in_its_menu(page, live_server, lang)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    expect(page.locator("#rideVol #musicVol")).to_be_visible()
+    page.evaluate("document.fonts.ready.then(() => true)")
+    fits, slider, tops = page.evaluate(
+        """() => { const v = $('#rideVol'), row = [...$('.ctrls').children].filter(e => e.offsetWidth);
+            const whole = v.scrollWidth <= v.clientWidth && $('#vol').offsetWidth === v.clientWidth;
+            const tops = new Set(row.map(b => Math.round(b.getBoundingClientRect().top)));
+            return [whole, $('#musicVol').offsetWidth, [...tops]]; }"""
+    )
+    assert fits and slider >= 90 and len(tops) == 1, (fits, slider, tops)
 
 
 @pytest.mark.django_db(transaction=True)
