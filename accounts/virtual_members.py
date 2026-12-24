@@ -5,6 +5,7 @@ good, that they may handle these people's personal data; how many they may add i
 A person taken off the site keeps their past races in the results and is entered in none to come.
 """
 
+from django.conf import settings
 from django.db.models import Q
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
@@ -84,10 +85,11 @@ def races_to_come() -> Q:
     return Q(competition__date_start__gt=timezone.localdate())
 
 
+@receiver(pre_delete, sender=settings.AUTH_USER_MODEL)
 @receiver(pre_delete, sender=VirtualMember)
 def _withdraw_from_races_to_come(sender, instance, **kwargs):
-    """Taken off the site -- by their manager, or with the manager's account -- a person is entered in
-    no race to come; their past ones stay in the results, as anybody's whose account is gone."""
+    """Taken off the site -- by their manager, with the manager's account, or a member with their own (the
+    maintainer, 2026-12-24) -- a person is entered in no race to come; their past ones stay in the results."""
     from registrations.models import CompetitionRegistration
 
-    CompetitionRegistration.objects.filter(races_to_come(), virtual_member=instance).delete()
+    CompetitionRegistration.objects.filter(races_to_come(), **who(instance)).delete()

@@ -345,8 +345,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
    and changes or deletes one. The `virtual-members` skill tells an agent how to add a list.
 6. **Given** a person is deleted, **Then** their entries in races that have not started are cancelled
    and the others -- past races, a race run today, a stage race under way -- stay, with the names they
-   were made with; a member's account deleted takes the people
-   they added with it. Changing a person changes their entries from then on, never one made already.
+   were made with; a member's account deleted cancels their own entries by the same rule and takes
+   the people they added with it. Changing a person changes their entries from then on, never one made already.
 7. **Given** a person added, **Then** the member enters them for races ([registrations](registrations.md))
    and looks after their photos and names their bib ([event photos](event-photos.md)), as for a
    member they manage.

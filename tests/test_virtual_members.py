@@ -96,6 +96,15 @@ class TakingSomebodyOffTests(TestCase):
         self.assertFalse(VirtualMember.objects.exists())
         self.assertEqual(self._left(), {(self.past.pk, None), (self.under_way.pk, None), (self.today.pk, None)})
 
+    def test_a_deleted_account_is_entered_in_no_race_to_come_either(self):
+        # the start list went on showing the name and the year of birth of a member who had asked to be deleted
+        rider = make_user("rider")
+        CompetitionRegistration.objects.update(virtual_member=None, user=rider)
+        others = make_registration(self.to_come.competition, user=self.coach, registered_by=rider)
+        rider.delete()
+        kept = {self.past.pk, self.under_way.pk, self.today.pk, others.pk}
+        self.assertEqual({pk for pk, _ in self._left()}, kept)
+
 
 class EnteringTests(TestCase):
     def setUp(self):
