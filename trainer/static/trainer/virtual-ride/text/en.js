@@ -591,7 +591,7 @@ const TEXT_EN = {
     "erg.by": "Power for ERG",
     "erg.byTrainer": "trainer",
     "erg.byLead": "leading",
-    "erg.byHint": "Trainer: it holds the target by its own measure. Leading: the power chosen under “Readings” (pedals or a crank, say); the trainer is told the target corrected by how far it reads from the leading power, averaged over 10 s.",
+    "erg.byHint": "Trainer: it holds the target by its own measure. Leading: the power chosen under “Readings” in “Appearance” (pedals or a crank, say); the trainer is told the target corrected by how far it reads from the leading power, averaged over 10 s.",
     "wind.on": "Wind",
     "wind.from": "Blowing from",
     "wind.ms": "Wind speed, m/s",
