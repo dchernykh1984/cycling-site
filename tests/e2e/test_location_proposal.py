@@ -5,13 +5,15 @@ mini-map: clicking the map sets the coordinates. Picking an existing venue from 
 dropdown hides the box and restores the propose button.
 """
 
+import datetime
 import re
 
 import pytest
 from playwright.sync_api import Page, expect
 
+from calendar_app.models import Competition
 from locations.models import Location
-from tests.e2e.conftest import choose_place, inject_session
+from tests.e2e.conftest import UPCOMING, choose_place, inject_session
 
 
 def _tree():
@@ -82,3 +84,72 @@ def test_a_name_in_another_language_asks_for_the_russian_one_before_sending(page
     expect(russian).to_have_attribute("required", "")
     page.fill("#new-venue-name-en", "")
     expect(russian).not_to_have_attribute("required", "")
+
+
+def _save(page: Page) -> None:
+    page.locator("form[enctype='multipart/form-data'] button[type='submit']").last.click()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_proposed_venue_comes_back_with_a_refused_save_and_is_saved_with_the_next(page: Page, live_server, organizer):
+    # the menus and the proposal were empty after any error, and the next save published the event with no place (audit,
+    # 2026-12-24)
+    _tree()
+    inject_session(page, live_server, organizer)
+    _open_city(page, live_server)
+    page.fill("#id_title_ru", "Ride")
+    page.fill("#id_date_start", UPCOMING.isoformat())
+    page.fill("#id_date_end", (UPCOMING - datetime.timedelta(days=3)).isoformat())
+    page.click("#add-venue-btn")
+    page.fill("#new-venue-name", "New park")
+    page.fill("#new-venue-lat", "43.25")
+    page.fill("#new-venue-lng", "76.95")
+    _save(page)
+    expect(page.locator("#new-venue-box")).to_be_visible()
+    expect(page.locator("#loc-city .loc-pick-text")).to_have_text("Almaty")
+    expect(page.locator("#new-venue-name")).to_have_value("New park")
+    page.fill("#id_date_end", UPCOMING.isoformat())
+    _save(page)
+    page.wait_for_url(re.compile(r"/ru/calendar/\d+/$"))
+    assert Competition.objects.get(location__name_ru="New park", location__lat="43.25", location__lng="76.95")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_edit_keeps_the_venue_picked_through_a_refused_save(page: Page, live_server, organizer):
+    # the old place came back with the error and was saved with the next press: riders sent to the wrong start (audit)
+    _country, _region, city = _tree()
+    stadium = city.add_child(name="Stadium", name_ru="Stadium", name_kk="Stadium", name_en="Stadium")
+    event = Competition.objects.create(
+        title_ru="Ride",
+        date_start=UPCOMING,
+        status=Competition.Status.APPROVED,
+        submitted_by=organizer,
+        location=Location.objects.get(name="Velodrome"),
+    )
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/ru/calendar/{event.pk}/edit/")
+    choose_place(page, "venue", "Stadium")
+    page.fill("#id_date_end", (UPCOMING - datetime.timedelta(days=3)).isoformat())
+    _save(page)
+    expect(page.locator("#loc-venue .loc-pick-text")).to_have_text("Stadium")
+    page.fill("#id_date_end", "")
+    _save(page)
+    page.wait_for_url(re.compile(rf"/ru/calendar/{event.pk}/$"))
+    event.refresh_from_db()
+    assert event.location == stadium
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_wrong_point_of_a_proposal_set_aside_does_not_stop_the_save(page: Page, live_server, organizer):
+    # left in the folded box, it made "Save" do nothing: the browser had nowhere to show its message (audit)
+    _tree()
+    inject_session(page, live_server, organizer)
+    _open_city(page, live_server)
+    page.fill("#id_title_ru", "Ride")
+    page.fill("#id_date_start", UPCOMING.isoformat())
+    page.click("#add-venue-btn")
+    page.fill("#new-venue-lat", "143")
+    choose_place(page, "venue", "Velodrome")
+    _save(page)
+    page.wait_for_url(re.compile(r"/ru/calendar/\d+/$"))
+    assert Competition.objects.get(location__name="Velodrome")

@@ -202,15 +202,9 @@ def fallback_venue(request, location_id: int):
     if city is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "The region has no catch-all city")
     try:
-        venue = Location.get_or_create_other_location(city)
+        return Location.catch_all_of(city)
     except LocationConflictError as exc:
         raise HttpError(HTTPStatus.CONFLICT, str(exc)) from None
-    # The catch-all is created without a proposal, which would make it public inside a city that is
-    # not. That is the agent's normal path -- propose a city, then ask for its catch-all venue -- so
-    # the venue inherits the city's pending state and rises with it when the city is approved.
-    if city.is_pending and not venue.is_pending:
-        LocationProposal.objects.get_or_create(location=venue, defaults={"submitted_by": city.proposal.submitted_by})
-    return venue
 
 
 @router.post(

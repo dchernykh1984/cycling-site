@@ -7,10 +7,11 @@ from typing import ClassVar
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from accounts.models import User
 from calendar_app.models import Competition
-from locations.models import LocationProposal, add_location_child
+from locations.models import Location, LocationProposal, add_location_child
 from registrations.models import RegistrationCategory
 from registrations.tests import make_user
 
@@ -102,3 +103,36 @@ class RefusedEditTests(EventFormTestCase):
         response = self.send(self.address, location=self.there.pk)
         self.assertIn("location", response.context["form"].errors)
         self.assertEqual(response.context["initial_location_id"], self.here.pk)
+
+
+class CityWithoutCatchAllTests(EventFormTestCase):
+    """A city added on the site has no catch-all venue until one is asked for: the page can name none, and an event put
+    in that city was saved with no place at all."""
+
+    def setUp(self):
+        super().setUp()
+        region = add_location_child(add_location_child(None, name="Country"), name="Region")
+        self.city = add_location_child(region, name="City")
+        self.client.force_login(self.organizer)
+
+    def test_an_event_in_it_gets_its_catch_all(self):
+        response = self.send(reverse("calendar_submit"), new_venue_city=self.city.pk)
+        self.assertEqual(response.status_code, 302)
+        place = Competition.objects.get().location
+        self.assertTrue(place.is_hidden)
+        self.assertEqual(place.get_parent(), self.city)
+
+    def test_the_catch_all_of_a_city_in_review_waits_with_it(self):
+        LocationProposal.objects.create(location=self.city, submitted_by=self.organizer)
+        self.send(reverse("calendar_submit"), new_venue_city=self.city.pk)
+        place = Location.objects.get(depth=4)
+        self.assertTrue(place.is_pending)
+        self.assertEqual(place.proposal.submitted_by, self.organizer)
+
+    def test_a_point_without_a_name_is_refused_with_words(self):
+        response = self.send(
+            reverse("calendar_submit"), new_venue_city=self.city.pk, new_venue_lat="43.2", new_venue_lng="76.9"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, gettext("The new venue needs its name in Russian."))
+        self.assertFalse(Competition.objects.exists())

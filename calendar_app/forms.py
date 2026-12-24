@@ -331,8 +331,10 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
         city = cleaned_data.get("new_venue_city")
         new_name = (cleaned_data.get("new_venue_name") or "").strip()
         other_names = any((cleaned_data.get(f"new_venue_name_{lang}") or "").strip() for lang in ("kk", "en"))
-        if other_names and not new_name:
-            # Not on the field: the page comes back with the proposal folded away, and its box with it.
+        # a point without a name, no venue picked beside it, is a venue begun: the event went public with no place, and
+        # the point was dropped without a word
+        point = any(cleaned_data.get(f"new_venue_{part}") is not None for part in ("lat", "lng"))
+        if not new_name and (other_names or (point and cleaned_data.get("location") is None)):
             self.add_error(None, _("The new venue needs its name in Russian."))
         from locations.forms import BOTH_OR_NEITHER
         from locations.models import point_is_whole

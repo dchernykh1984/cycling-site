@@ -162,6 +162,10 @@ def _resolve_competition_location(cd, user, *, approved):
             # the competition and leave the branch holding approved work, which blocks its rejection.
             approved=approved and chain_is_approved(city),
         )
+    if cd.get("location") is None and city is not None:
+        # The city picked with no venue stands for its catch-all, which the page could not name: a city added on the
+        # site has none until it is asked for.
+        return Location.catch_all_of(city)
     return cd.get("location")
 
 

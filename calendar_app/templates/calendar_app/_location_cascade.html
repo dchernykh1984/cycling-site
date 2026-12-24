@@ -72,22 +72,27 @@ field, so the script waits for the page to load.
       <div class="col-sm-4">
         <label class="form-label form-label-sm mb-1" for="new-venue-name">{% trans "Name (RU)" %} *</label>
         {{ form.new_venue_name }}
+        {% for e in form.new_venue_name.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
       </div>
       <div class="col-sm-4">
         <label class="form-label form-label-sm mb-1" for="new-venue-name-kk">{% trans "Name (KK)" %}</label>
         {{ form.new_venue_name_kk }}
+        {% for e in form.new_venue_name_kk.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
       </div>
       <div class="col-sm-4">
         <label class="form-label form-label-sm mb-1" for="new-venue-name-en">{% trans "Name (EN)" %}</label>
         {{ form.new_venue_name_en }}
+        {% for e in form.new_venue_name_en.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
       </div>
       <div class="col-sm-6">
         <label class="form-label form-label-sm mb-1" for="new-venue-lat">{% trans "Latitude" %}</label>
         {{ form.new_venue_lat }}
+        {% for e in form.new_venue_lat.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
       </div>
       <div class="col-sm-6">
         <label class="form-label form-label-sm mb-1" for="new-venue-lng">{% trans "Longitude" %}</label>
         {{ form.new_venue_lng }}
+        {% for e in form.new_venue_lng.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
       </div>
     </div>
     <div class="form-text">{% trans "Click the map to set the venue point, or drag the marker." %}
@@ -126,15 +131,19 @@ document.addEventListener('DOMContentLoaded', function () {
   var nvNameInps = ['new-venue-name', 'new-venue-name-kk', 'new-venue-name-en']
     .map(function (id) { return document.getElementById(id); }).filter(Boolean);
   // A name in Kazakh or English asks for the Russian one, the site's default, before the page is
-  // sent: the server would refuse it, and the page comes back with the proposal folded away.
+  // sent: the server would refuse it.
   function requireRussianName() {
     if (nvNameInps.length !== 3) return;
     nvNameInps[0].required = !!(nvNameInps[1].value.trim() || nvNameInps[2].value.trim());
   }
   nvNameInps.forEach(function (inp) { inp.addEventListener('input', requireRussianName); });
-  function clearNewVenueNames() { nvNameInps.forEach(function (inp) { inp.value = ''; }); requireRussianName(); }
   var nvLatInp = document.getElementById('new-venue-lat');
   var nvLngInp = document.getElementById('new-venue-lng');
+  // Its point too: a wrong one left in the folded box would stop the form with its message shown nowhere.
+  function clearNewVenue() {
+    nvNameInps.concat([nvLatInp, nvLngInp]).forEach(function (inp) { if (inp) inp.value = ''; });
+    requireRussianName();
+  }
 
   var proposing = false;  // true while the user is placing a new venue point on the map
 
@@ -257,7 +266,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (depth === 4) {
       // Picking an existing venue cancels any proposal in progress.
       closeProposeBox();
-      clearNewVenueNames();
+      clearNewVenue();
     }
     catchAllVenue();
     update();
@@ -409,9 +418,16 @@ document.addEventListener('DOMContentLoaded', function () {
   // Build the map first so its markers are clickable even before any selection.
   initVenueMap();
 
-  // Pre-populate from initial value
+  // The place the form comes with; after a refused save, what was entered on it: the new venue being proposed, in its
+  // city -- before the first update(), which would let the proposal go --, else the venue or the city picked.
   var initId = '{{ initial_location_id|default:"" }}';
-  if (initId) selectExistingVenue(initId);
+  var sentCity = newVenueCity ? newVenueCity.value : '';
+  var proposed = [nvLatInp, nvLngInp].concat(nvNameInps).some(function (inp) { return inp && inp.value.trim(); });
+  if (sentCity && proposed && addVenueBtn) {
+    pick(3, Number(sentCity));
+    addVenueBtn.click();
+  } else if (initId) selectExistingVenue(initId);
+  else if (sentCity) pick(3, Number(sentCity));
   update();
 });
 </script>
