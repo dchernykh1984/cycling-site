@@ -336,7 +336,8 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
 
 ## API gaps
 
-- None for what is built: the settings, the member's code, keys and taking them back have their operations.
+- Opening an event's riders by their secret link: the settings, the member's code, keys and taking them back have
+  their operations.
 
 ## Open Questions
 
