@@ -8444,3 +8444,7 @@ msgstr "Өзгерткен: %(name)s, %(day)s"
 #: trainer/templates/trainer/app_allow.html
 msgid "read your workouts and your FTP in Training, keep an FTP you type, and set your account's language;"
 msgstr "«Жаттығулар» бөліміндегі жаттығуларыңыз бен FTP-ыңызды оқу, сіз енгізген FTP-ты сақтау және тіркелгіңіздің тілін өзгерту;"
+
+#: registrations/views.py
+msgid "Registration cancelled."
+msgstr "Тіркелуден бас тартылды."
