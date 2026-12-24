@@ -190,6 +190,9 @@ def event_photos(request, pk):
             "declare_form": _declare_form(request.user, competition, own),
             "own_bib_without_photos": own["declared"].bib if own and not own["count"] else "",
             "added_people": _added_people(request.user, competition),
+            "added_bibs_without_photos": [
+                card["declared"] for card in declared_cards if card["declared"].virtual_member_id and not card["count"]
+            ],
             # the same field as the member's own bib's, under ids of its own beside it
             "added_bib_form": DeclaredBibForm(auto_id="added-%s"),
             # The club's curated albums of this event are photo sources too, with their own rights.

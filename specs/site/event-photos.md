@@ -103,7 +103,7 @@ start list's bib: marks still do.
 5. **Given** a member who added people without accounts, **Then** the overview offers them a bib for
    each such person too, on the same terms -- its list holds only the people the start lists gave no
    bib at the event, and with nobody left the form is not drawn -- and its card says the member named
-   it; the API takes the person's id (`person`) on `PUT` and `DELETE .../my-bib`, and
+   it, while a bib no photo carries yet is said under the form with the person's name; the API takes the person's id (`person`) on `PUT` and `DELETE .../my-bib`, and
    `GET /me/declared-bibs` says whose each one is.
 
 ## Functional Requirements

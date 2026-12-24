@@ -1590,6 +1590,18 @@ class DeclaredBibTests(EventPhotosTestCase):
         self._declare("7")
         self.assertNotContains(self.client.get(in_language(self._url("event"), "en")), said % "7")
 
+    def test_a_bib_of_an_added_person_in_no_photo_is_said_to_have_none_yet(self):
+        from accounts.models import VirtualMember
+
+        child = VirtualMember.objects.create(
+            owner=self.member, last_name="Lee", first_name="Kid", gender="M", birth_date=datetime.date(2015, 1, 1)
+        )
+        self.client.force_login(self.member)
+        for bib, found in (("404", False), ("7", True)):
+            self.client.post(self._url("declare"), {"bib": bib, "person": child.pk, "action": "save"})
+            page = self.client.get(in_language(self._url("event"), "en"))
+            (self.assertNotContains if found else self.assertContains)(page, f"{child}: No photos with bib {bib} yet.")
+
     def test_a_named_bib_is_read_as_an_index_reads_a_bib(self):
         for bib in ("7\x07", "x" * 33, "   "):
             with self.subTest(bib=bib):
