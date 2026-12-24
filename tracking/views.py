@@ -87,7 +87,7 @@ def settings_page(request, pk: int):
             "entered": entered,
             "with_phone": entered - len(no_phone),
             "no_phone": no_phone,
-            "without_bib": sum(rider["registration"] is not None and not rider["bib"] for rider in riders),
+            "without_bib": sum(rider["waits_for_bib"] for rider in riders),
             "calls": _calls_with_links(tracking),
             "entries": CompetitionRegistration.objects.filter(
                 competition=competition, is_rejected=False, user__isnull=False

@@ -172,6 +172,10 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
         unnumbered = self.client.get(page)
         self.assertContains(unnumbered, "1 rider without a bib: their passings wait until a bib is given.")
         self.assertContains(unnumbered, "no bib: the passings wait until a bib is given")
+        type(self.entry).objects.filter(pk=self.entry.pk).update(is_rejected=True)  # no bib makes their passings count
+        self.assertNotContains(self.client.get(page), "no bib")
+        self.assertNotContains(self.client.get(page), "without a bib")
+        type(self.entry).objects.filter(pk=self.entry.pk).update(is_rejected=False)
         IssuedBib.objects.create(competition=self.comp, registration=self.entry, bib="7")
         numbered = self.client.get(page)
         self.assertNotContains(numbered, "without a bib")

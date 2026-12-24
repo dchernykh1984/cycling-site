@@ -71,6 +71,8 @@ def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now, r
         "track": track.pk if track is not None else None,
         "name": entry.display_name if entry is not None else (track.user.get_full_name() if track else ""),
         "bib": bibs.get(entry.pk, "") if entry is not None else "",
+        # a rejected entry's passings are written nowhere, with a bib or without
+        "waits_for_bib": entry is not None and not entry.is_rejected and not bibs.get(entry.pk),
         "group": entry.category.name if entry is not None and entry.category is not None else "",
         "last_piece_at": _ms(max((r["received_at"] for r in rows), default=None)),
         "newest_at": _ms(newest),
