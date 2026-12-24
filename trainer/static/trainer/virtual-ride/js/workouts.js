@@ -128,7 +128,7 @@ function renderIcu() {
   // a picked workout that rides by an FTP there is not -- picked for all in block 3 -- says so, alone it waits for one
   const chosen = chosenPlan(), pickedRow = p && p.src !== 'icu' ? ((p.src === 'site' ? Train.list : Train.ready) || []).find(x => x.id === p.id) : null;
   $('#plIcuHint').textContent = member ? t('plan.pick') : t('plan.pickGuest');
-  $('#plIcuInfo').textContent = !p ? '' : p.src === 'icu' ? (Icu.pickFailed ? t('icu.pickFailed', { name: icuName(p.id), msg: Icu.pickFailed }) : !Icu.plan ? t('icu.loadingOne', { name: icuName(p.id) })
+  $('#plIcuInfo').textContent = !p ? '' : p.src === 'icu' ? (Icu.pickFailed ? t('icu.pickFailed', { name: icuName(p.id), msg: inSentence(Icu.pickFailed) }) : !Icu.plan ? t('icu.loadingOne', { name: icuName(p.id) })
     : t('icu.picked', { name: Icu.plan.name, n: Icu.plan.steps.length, t: workoutLen(Icu.plan.steps) }) + (Icu.plan.ftp ? t('icu.ftp', { w: Icu.plan.ftp }) : ''))
     : chosen ? t('icu.picked', { name: chosen.name, n: chosen.steps.length, t: workoutLen(chosen.steps) }) + (chosen.ftp ? t('plan.ftpSite', { w: chosen.ftp }) : '')
     : pickedRow && pickedRow.needs_ftp ? t('plan.needsFtp') : '';
