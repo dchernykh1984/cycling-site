@@ -7,7 +7,7 @@ from django.utils import translation
 
 from accounts.models import User
 from calendar_app.models import Competition
-from knowledge.models import KnowledgeArticle
+from knowledge.models import DraftSubmission, KnowledgeArticle
 from locations.models import Location
 
 pytestmark = pytest.mark.django_db
@@ -63,3 +63,25 @@ def test_a_null_is_refused_and_every_language_keeps_its_own_words(client, kind, 
     )
     assert (answer.status_code, answer.json()["detail"]) == (422, f"{field} cannot be null")
     assert _row(made) == before
+
+
+@pytest.mark.parametrize("field", ["title", "body", "category"])
+def test_a_draft_s_null_is_refused_too(client, field):
+    author = User.objects.create_user(username="drafts", password="x", api_token=uuid.uuid4())
+    draft = DraftSubmission.objects.create(
+        author=author,
+        submission_type=DraftSubmission.SubmissionType.KNOWLEDGE_ARTICLE,
+        locale="ru",
+        title="T",
+        body="<p>B</p>",
+        category="C",
+    )
+    before = _row(draft)
+    answer = client.patch(
+        f"/api/v1/knowledge/drafts/{draft.pk}",
+        {field: None},
+        content_type="application/json",
+        headers={"Authorization": f"Bearer {author.api_token}"},
+    )
+    assert (answer.status_code, answer.json()["detail"]) == (422, f"{field} cannot be null")
+    assert _row(draft) == before

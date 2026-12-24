@@ -308,6 +308,7 @@ def _update_draft(request, pk: int, payload: DraftPatchIn, submission_type: str)
         raise HttpError(HTTPStatus.CONFLICT, "Only PENDING drafts can be edited")
 
     data = payload.dict(exclude_unset=True)
+    refuse_nulls(data, "title", "body", "category")
     if "locale" in data:
         _validate_locale(data["locale"])
     _validate_draft_lengths(data.get("title"), data.get("category"))
