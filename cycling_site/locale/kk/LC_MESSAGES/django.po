@@ -8957,3 +8957,7 @@ msgstr "Телефонсыз"
 #: locations/templates/locations/_form_places.html
 msgid "The list of places did not load. Reload the page."
 msgstr "Орындар тізімі жүктелмеді. Бетті қайта жүктеңіз."
+
+#: cycling_site/templates/base.html
+msgid "Places"
+msgstr "Орындар"
