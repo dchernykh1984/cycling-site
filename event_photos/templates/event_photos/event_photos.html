@@ -51,6 +51,9 @@
       <button type="submit" name="action" value="save" class="btn btn-outline-primary">{% trans "Save" %}</button>
       <button type="submit" name="action" value="remove" formnovalidate class="btn btn-outline-primary">{% trans "Remove" %}</button>
     </div>
+    {% for declared in added_bibs_without_photos %}
+    <p class="form-text mb-0">{{ declared.virtual_member }}: {% blocktrans with bib=declared.bib %}No photos with bib {{ bib }} yet.{% endblocktrans %}</p>
+    {% endfor %}
   </form>
   {% endif %}
 
