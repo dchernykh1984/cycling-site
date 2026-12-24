@@ -20,7 +20,7 @@ from api.tests import ApiTestMixin, _registration, _user
 from calendar_app.models import Competition
 from registrations.models import CompetitionRegistration, RegistrationCategory, Team
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
-from tracking import analysis, recount, shown
+from tracking import analysis, line, recount, shown
 from tracking import help as help_calls
 from tracking.models import (
     GROUP_STARTS_POINT,
@@ -64,6 +64,7 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         recount.run_once()
         recount.run_once()
         event_tracking._kept.clear()  # the process's copy of the marks, a few seconds old
+        event_tracking._ways_kept.clear()  # and of the ways, a minute old
 
     def _positions(self, user=None):
         resp = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions", user=user)
@@ -240,6 +241,7 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
 
     def test_the_sliders_ways_are_read_at_once_however_many_the_riders(self):
         # every opened event page asks for them (audit, 2026-12-24)
+        self.enterContext(mock.patch.object(event_tracking, "WAYS_KEPT_S", -1.0))  # each ask makes them
         self._build()
         address = f"/api/v1/competitions/{self.comp.pk}/tracking/history"
         self.get(address, user=self.author)
@@ -258,6 +260,34 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         self.assertEqual([len(rider["line"]) > 0 for rider in riders], [True] * 4)
         self.assertEqual(len(four), len(one))
 
+    def test_the_ways_are_made_once_a_minute_for_all_readers_of_one_level(self):
+        """With 300 riders they are 7 MB, made anew for each page opened (the maintainer, 2026-12-24)."""
+        self._delay(DELAY_S)
+        self._build()
+        first = self._history().content
+        with CaptureQueriesContext(connection) as asked:
+            self.assertEqual(self._history(_user("another")).content, first)
+        self.assertEqual([query["sql"] for query in asked if "tracking_linepoint" in query["sql"]], [])
+        self.assertNotEqual(self._history(self.author).content, first)  # an editor's own, up to now
+        shown_ms = json.loads(first)["riders"][0]["line"][-1][2]
+        LinePoint.objects.create(track=Track.objects.get(), moment=line._moment(shown_ms - 1000), lat=43.3, lon=76.3)
+        self.assertEqual(self._history().content, first)
+        with mock.patch.object(event_tracking.time, "monotonic", return_value=time.monotonic() + 61):
+            self.assertIn([43.3, 76.3], [point[:2] for point in self._history().json()["riders"][0]["line"]])
+
+    def test_a_rider_hidden_or_named_otherwise_changes_the_ways_at_once(self):
+        self._build()
+        self.assertEqual([rider["fields"] for rider in self._history().json()["riders"]], [{"bib": ""}])
+        self.tracking.mark_fields = ["name"]
+        self.tracking.save(update_fields=["mark_fields"])
+        shown.build(self.tracking)
+        event_tracking._kept.clear()  # the marks as built, the minute of the ways not over
+        self.assertEqual([list(rider["fields"]) for rider in self._history().json()["riders"]], [["name"]])
+        Track.objects.update(hidden_at=timezone.now())
+        shown.build(self.tracking)
+        event_tracking._kept.clear()
+        self.assertEqual(self._history().json()["riders"], [])
+
     def test_the_slider_way_ends_where_the_riders_mark_stands(self):
         # the mark may be a held piece's own last place, which the thinned line need not keep: the way ended up to
         # 250 m behind it, and opening the slider moved the rider back (review)
@@ -269,6 +299,7 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         marks.riders[0].update(lat=43.1, lon=76.1, at=newest + 60_000)
         marks.save(update_fields=["riders"])
         event_tracking._kept.clear()
+        event_tracking._ways_kept.clear()
         rider = self._history(self.author).json()["riders"][0]
         self.assertEqual(
             max(rider["line"] + rider["points"], key=lambda point: point[2]), [43.1, 76.1, newest + 60_000]

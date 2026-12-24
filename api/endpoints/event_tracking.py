@@ -3,6 +3,8 @@ under ``/api/v1/competitions/{id}/tracking/``; and a member's own phones' keys, 
 404 for an event the asker may not edit, or not see.
 """
 
+import json
+import threading
 import time
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -481,16 +483,39 @@ def _way(found: Track, held: list[line.Place], seen: View, marks: ShownMarks | N
     return _line_out(found, held, since, until, ahead_until=ahead, moments=not seen.moving_only)
 
 
+#: How long the riders' ways are given as they were made: with 300 riders they are 7 MB and the server's work for
+#: seconds, the same for every reader of one level -- the map puts the places polled since on their ends (the
+#: maintainer, 2026-12-24).
+WAYS_KEPT_S = 60.0
+#: By event and view: until when, whom they give with which words, and the answer itself.
+_ways_kept: dict[tuple[int, View], tuple[float, dict[int, dict], bytes]] = {}
+_making_ways = threading.Lock()
+
+
 @router.get("/{competition_id}/tracking/history", auth=reader_auth, summary="The riders' ways for the map's slider")
 def history(request, competition_id: int, response: HttpResponse):
     """Each rider ``positions`` gives the asker, with their way as ``tracks`` gives it, at once: the map's time slider
-    sets every mark where its rider was at a moment (issue #679). A map late by movement alone gives no moments --
-    they would say where the riders are now --, so no slider: ``moments`` false and no riders."""
+    sets every mark where its rider was at a moment (issue #679); up to a minute old. A map late by movement alone
+    gives no moments -- they would say where the riders are now --, so no slider: ``moments`` false and no riders."""
     response["Cache-Control"] = "no-store"
     competition, seen = _seen_event(request.auth, competition_id)
     if seen.moving_only and seen.level != Level.EDITOR:
         return {"moments": False, "riders": []}
     marks = _marks(competition, seen)
+    given = {rider["registration"]: rider["fields"] for rider in marks.riders} if marks else {}
+    with _making_ways:  # one ask makes them, those come meanwhile wait and take the same
+        now = time.monotonic()
+        kept = _ways_kept.get((competition.pk, seen))
+        # a rider come, or given no more, or named otherwise: made anew at once
+        if kept is None or kept[0] < now or kept[1] != given:
+            for old in [key for key, (until, *_) in _ways_kept.items() if until < now]:
+                del _ways_kept[old]
+            answer = json.dumps({"moments": True, "riders": _ways(competition, seen, marks)}).encode()
+            _ways_kept[competition.pk, seen] = kept = (now + WAYS_KEPT_S, given, answer)
+    return HttpResponse(kept[2], content_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+def _ways(competition: Competition, seen: View, marks: ShownMarks | None) -> list[dict]:
     given = marks.riders if marks else []
     tracks = {
         track.registration_id: track
@@ -511,7 +536,7 @@ def history(request, competition_id: int, response: HttpResponse):
         if "at" in rider and (last is None or rider["at"] > last):
             way["points"].append([rider["lat"], rider["lon"], rider["at"]])
         riders.append({"registration": rider["registration"], "fields": rider["fields"], **way})
-    return {"moments": True, "riders": riders}
+    return riders
 
 
 def _line_out(found: Track, held: list[line.Place], since, until, *, ahead_until: int | None, moments: bool) -> dict:
