@@ -496,16 +496,18 @@ def test_the_ride_s_time_past_an_hour_stands_in_line_and_clear_of_the_climb(page
     _trainer_in_its_menu(page, live_server, "ru")
     _riding(page)
     wrong = {}
-    for width, height in ((360, 640), (390, 844), (667, 375), (768, 1024), (820, 1180), (1280, 800)):
+    sizes = ((320, 568), (360, 640), (390, 844), (667, 375), (768, 1024), (820, 1180), (1280, 800))
+    for width, height in sizes:
         page.set_viewport_size({"width": width, "height": height})
-        tops, gap = page.evaluate(
+        tops, gap, past = page.evaluate(
             """() => {
-              raceT = 4201; me.stats.gain = 1512; drawFrame(100); drawFrame(100);
+              raceT = 5400; me.stats.gain = 1843; drawFrame(100); drawFrame(100);
               const at = [...document.querySelectorAll('.tbar .m b')].filter(e => e.offsetWidth).map(e => {
                 const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
-              return [at.map(r => Math.round(r.top)), Math.round(at[3].left - at[2].right)];
+              return [at.map(r => Math.round(r.top)), at[3].left - at[2].right,
+                at[3].right - document.querySelector('.tbar').getBoundingClientRect().right];
             }"""
         )
-        if len(set(tops)) > 1 or gap < 1:
-            wrong[f"{width}x{height}"] = (tops, gap)
+        if len(set(tops)) > 1 or gap < 2 or past > 0:
+            wrong[f"{width}x{height}"] = (tops, round(gap, 1), round(past, 1))
     assert not wrong, wrong
