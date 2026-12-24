@@ -623,7 +623,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #toast{white-space:pre-line;overflow-wrap:anywhere;left:50%;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);max-width:min(760px,82%);width:max-content;padding:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
   font-family:var(--display);font-weight:700;font-size:clamp(17px,2.3vw,28px);line-height:1.25;text-align:center;text-wrap:balance;text-shadow:0 2px 6px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.55);opacity:0;transition:opacity .35s}
 @media (max-width:1100px){ #planList{width:200px} #hudTop{width:min(580px,calc(100% - 448px))} .tbar b{font-size:24px} } /* the list is 200 px from here down */
-@media (max-width:1024px) and (min-width:641px) and (orientation:portrait){ .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} .tbar .m{flex-direction:column;align-items:center;gap:2px} .tbar span{max-width:100%} }
+@media (max-width:1024px) and (min-width:641px) and (orientation:portrait){ .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} .tbar .m{flex-direction:column;align-items:center;gap:2px} .tbar span{max-width:100%} .tbar span[hidden]{display:inline} }
 /* a tablet's column, narrower: the plates' and their rows' smaller sizes -- a name and its value 5 px apart: Linux draws
    "HRM-Pro" wider than a Mac does, and at 820 px it was cut (CI) */
 @media (max-width:1199px){
@@ -634,8 +634,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .tbar b{font-size:20px} .pbox .rv b{font-size:50px} .rbox .rv b{font-size:28px} .target .t2 b{font-size:28px}
   #planList{width:200px}
 }
+/* an upright tablet of 768 px: its row is 320 px, narrower than a phone's -- past an hour the climb and the time ran into each other */
+@media (max-width:800px) and (min-width:641px) and (orientation:portrait){ .tbar b{font-size:17px} }
 /* a small phone on its side: a word under its figure, as held upright -- beside it "of 32.3 km" was cut (audit, 2026-12-24) */
-@media (max-height:520px) and (max-width:800px){ .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} .tbar .m{flex-direction:column;align-items:center;gap:0} .tbar span{max-width:100%} }
+@media (max-height:520px) and (max-width:800px){ .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} .tbar .m{flex-direction:column;align-items:center;gap:0} .tbar span{max-width:100%} .tbar span[hidden]{display:inline} }
 @media (max-height:520px){
   #hudTop{gap:5px;top:calc(env(safe-area-inset-top,0px) + 6px)}
   .tbar{padding:5px 10px 9px} .tbar b{font-size:17px} .tbar span{font-size:10px}
@@ -658,6 +660,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
     left:calc(50% - 116px + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2);
     max-width:calc(100% - 256px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 }
+/* the smallest phone on its side (667 px): its row is 277 px, past an hour the climb and the time met */
+@media (max-height:520px) and (max-width:700px) and (min-width:641px){ .tbar b{font-size:15px} }
 /* a phone held sideways shares its column among the plates as a tablet does, a workout's target over them: as wide as
    they showed, under 800 px they ran under a workout's list -- a sprint's "1999" read "999" -- and the target jumped
    from beside them to over them as the pulse came (review, 2026-12-05); under 800 px, the narrowest phone's sizes */
@@ -724,6 +728,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .tbar .m{flex-direction:column;align-items:center;gap:2px}
   .tbar b{font-size:19px}
   .tbar span{font-size:10px;max-width:100%}
+  .tbar span[hidden]{display:inline}
   .prow{flex-direction:column;align-items:stretch;width:100%;gap:6px}
   .reads{gap:6px}
   .pbox .rv b{font-size:44px} .rbox .rv b{font-size:26px}
