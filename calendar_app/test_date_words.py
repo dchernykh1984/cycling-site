@@ -85,8 +85,19 @@ class EventDaysInWordsOnThePageTests(TestCase):
     def test_the_events_own_page_names_its_days_in_words(self):
         event = Competition.objects.get(title_ru="Spring Race")
         body = self.client.get(in_language(reverse("competition_detail", args=[event.pk]), "en")).content.decode()
-        self.assertIn(f"14{DASH}15 March 2027", body)
+        self.assertIn(f"14{DASH}15 March 2027, Sunday {DASH} Monday", body)
         self.assertNotIn("14.03.2027", body)
+
+    def test_the_events_own_page_names_the_weekday_of_a_single_day(self):
+        """The weekday decides whether a reader can come, and the shared text has it too (218)."""
+        Competition.objects.update(date_end=None)
+        event = Competition.objects.get(title_ru="Spring Race")
+        for language, weekday in (
+            ("en", "Sunday"),
+            ("ru", "\u0432\u043e\u0441\u043a\u0440\u0435\u0441\u0435\u043d\u044c\u0435"),
+        ):
+            body = self.client.get(in_language(reverse("competition_detail", args=[event.pk]), language))
+            self.assertRegex(body.content.decode(), rf"2027, {weekday}\s")
 
     def test_the_maps_popup_gets_the_days_in_words(self):
         response = self.client.get(f"{in_language(reverse('calendar_map_api'), 'en')}?{self.RANGE}")
