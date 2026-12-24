@@ -1642,6 +1642,21 @@ def _category_rows(comp, birth_date_mode: str = "") -> list[dict]:
     ]
 
 
+def _posted_categories(request, comp, birth_date_mode: str = "") -> str:
+    """The category editor's rows for a refused edit shown again: as they were posted; the event's own where none came
+    -- a page without the editor, or an event without categories --, in the shape the mode just submitted reads."""
+    posted = request.POST.get("categories_json", "")
+    return posted if posted not in ("", "[]") else json.dumps(_category_rows(comp, birth_date_mode))
+
+
+def _place_shown_again(form, comp) -> int | str:
+    """The place a refused edit is shown again with: the one picked on it; the event's own while the one picked is
+    itself what was refused -- the menus could not draw it, and the next save would drop the place."""
+    if "location" in form.errors:
+        return comp.location_id or ""
+    return form["location"].value() or ""
+
+
 def _new_category_rows(source) -> list[dict]:
     """``source``'s categories for the editor of a new event made from it: without their ids, which name ``source``'s
     own rows -- the save would look each up on the new event, find none and drop it (_save_categories)."""
@@ -2389,7 +2404,7 @@ class EditCompetitionView(View):
         ):
             cd = form.cleaned_data
             if not _validate_deadline(reg_form, cd["date_start"], cd.get("date_end")):
-                _cats = _category_rows(comp, reg_form.cleaned_data.get("birth_date_mode"))
+                categories = _posted_categories(request, comp, reg_form.cleaned_data.get("birth_date_mode"))
                 return render(
                     request,
                     self.template_name,
@@ -2399,7 +2414,7 @@ class EditCompetitionView(View):
                         "reg_form": reg_form,
                         "material_formset": material_formset,
                         "schedule_formset": schedule_formset,
-                        "categories_json": json.dumps(_cats),
+                        "categories_json": categories,
                         "mode_locked": comp.registration_mode_locked,
                         "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
                         **_discipline_picker_context(form),
@@ -2462,13 +2477,13 @@ class EditCompetitionView(View):
                 form.add_error(*_edit_refusal(refused))
             else:
                 return redirect("competition_detail", pk=comp.pk)
-        # In the shape the editor reads, for the birth date mode just submitted: a YEAR event's
+        # The event's own in the shape the editor reads, for the birth date mode just submitted: a YEAR event's
         # bounds as raw dates fit no number field, and the next save would drop them.
-        categories = _category_rows(comp, reg_form["birth_date_mode"].value())
+        categories = _posted_categories(request, comp, reg_form["birth_date_mode"].value())
         disc_ctx = {
             **_discipline_picker_context(form),
             "locations_data": _get_locations_data(request.user),
-            "initial_location_id": comp.location_id or "",
+            "initial_location_id": _place_shown_again(form, comp),
         }
         return render(
             request,
@@ -2479,7 +2494,7 @@ class EditCompetitionView(View):
                 "reg_form": reg_form,
                 "material_formset": material_formset,
                 "schedule_formset": schedule_formset,
-                "categories_json": json.dumps(categories),
+                "categories_json": categories,
                 "mode_locked": comp.registration_mode_locked,
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
                 **disc_ctx,
