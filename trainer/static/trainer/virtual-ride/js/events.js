@@ -35,8 +35,9 @@ document.querySelectorAll('#menu .fold').forEach(b => { b.onclick = () => Folds.
 // the rider's kit: its button opens and closes the list, a tap on the preview opens it
 $('#kitBtn').onclick = () => toggleKits();
 $('#charPrev').addEventListener('click', () => toggleKits(true));
-// the calendar box as the member left it last time, kept with the settings and so with the account
-$('#mpEvent').addEventListener('change', e => { settings.mpEvent = e.target.checked; saveSettings(); renderWhen(); });
+// the calendar box as the member left it last time, kept with the settings and so with the account; the route block's
+// checkpoints follow it, an event's race riding several laps (mpLaps)
+$('#mpEvent').addEventListener('change', e => { settings.mpEvent = e.target.checked; saveSettings(); renderStartSum(); });
 // the desktop app's graphics: kept by the app for this computer, the page drawn anew with them
 $('#quality').addEventListener('change', e => { if (window.desktop) window.desktop.setQuality(e.target.value); });
 // the Discord box, kept with the settings and so with the account
