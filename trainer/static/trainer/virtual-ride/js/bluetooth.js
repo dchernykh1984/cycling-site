@@ -1019,11 +1019,7 @@ const Calib = {
     this.got = null; d.zeroing = true; renderDevs(); this.render();
     const got = await d.setZero();
     d.zeroing = false; soundEvent(got.why ? 'zeroFailed' : 'zeroDone');
-    if (got.why !== 'gone') {
-      d.zeroed = { ...got, at: Date.now() }; if (!got.why) d.zeroAsk = false;
-      this.last[nameKey(devKey(d))] = d.zeroed;
-    }
-    renderDevs(); renderPauseZero();
+    this.keep(d, got);
     if (this.d === d) {
       this.got = got; this.render();
       if (held && [$('#btnZeroClose'), document.body].includes(document.activeElement) && !$('#btnZeroGo').disabled) $('#btnZeroGo').focus();
@@ -1031,6 +1027,14 @@ const Calib = {
     }
     // the window closed meanwhile -- a ride started --: how it went said on the screen
     if (got.why !== 'gone') this.say(...zeroWords(d, got));
+  },
+  // how a calibration went, kept on the meter's card; one done is offered on the pause no more
+  keep(d, got) {
+    if (got.why !== 'gone') {
+      d.zeroed = { ...got, at: Date.now() }; if (!got.why) d.zeroAsk = false;
+      this.last[nameKey(devKey(d))] = d.zeroed;
+    }
+    renderDevs(); renderPauseZero();
   },
   // next: another meter waiting opens its window as this one closes -- not as a ride starts, when it opened over the
   // ride (review, 2026-12-16)

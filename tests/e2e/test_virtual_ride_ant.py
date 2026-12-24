@@ -860,6 +860,27 @@ def test_how_an_ant_plus_meter_s_calibration_went_is_said(page: Page, live_serve
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_calibration_started_on_a_bike_computer_is_on_the_meter_s_card_too(page: Page, live_server):
+    _with_a_meter(page, live_server)
+    said = page.locator("#devList .zero-said")
+    expect(said).to_have_count(0)
+    _hear(page, 11, METER, _zero_answer(0xAC, 914))
+    expect(said).to_have_text(_card_line(page, "zero.cardDoneAt", v=914))
+    expect(page.locator("#zeroM")).to_be_hidden()
+    assert _asked(page) == []
+    # its word again, over and over for some seconds: that calibration still, at its time
+    first = page.evaluate("Sensors.devs[0].zeroed.at")
+    page.evaluate("takeTime(3000)")
+    _hear(page, 11, METER, _zero_answer(0xAC, 914))
+    assert page.evaluate("Sensors.devs[0].zeroed.at") == first
+    # and one that failed, a while after
+    page.evaluate("takeTime(60000)")
+    _hear(page, 11, METER, _zero_answer(0xAF, 7))
+    expect(said).to_have_text(_card_line(page, "zero.cardFailed"))
+    expect(said).to_have_class("zero-said warn")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_calibration_s_request_is_sent_again_until_the_meter_hears_and_answers_it(page: Page, live_server):
     """The ANT+ profile's own rule: a request that did not get through is sent again, and so is one the meter heard and
     left unanswered."""
