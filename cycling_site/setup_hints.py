@@ -119,7 +119,11 @@ def _refused_entry(user) -> dict | None:
         name = format_html('<a href="{}" class="alert-link">{}</a>', page, event.title)
     else:
         name = event.title
-    return {"key": REFUSED_ENTRY, "entry": entry, "event": name}
+    # "Your entry" is one's own: an added person's, someone else's typed in and a relay team's go by their names
+    own = entry.virtual_member_id is None and (
+        entry.display_name.casefold() == f"{user.last_name} {user.first_name}".casefold()
+    )
+    return {"key": REFUSED_ENTRY, "entry": entry, "event": name, "own": own}
 
 
 def current_hint(request) -> dict | None:

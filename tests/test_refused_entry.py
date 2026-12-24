@@ -30,12 +30,13 @@ class RefusedEntryTests(TestCase):
         self.race.registration_categories.create(name="All")
 
     def _user(self, name, role=User.Role.PARTICIPANT):
-        return User.objects.create_user(username=name, email=f"{name}@example.com", password="pw", role=role)
+        return User.objects.create_user(
+            username=name, email=f"{name}@example.com", password="pw", role=role, first_name="Anna", last_name="Kim"
+        )
 
     def _entry(self, **whose):
-        return CompetitionRegistration.objects.create(
-            competition=self.race, first_name="Anna", last_name="Kim", gender="F", birth_date="1990-01-01", **whose
-        )
+        who = {"first_name": "Anna", "last_name": "Kim", "gender": "F", "birth_date": "1990-01-01"}
+        return CompetitionRegistration.objects.create(competition=self.race, **(who | whose))
 
     def _refuse(self, entry, note="no licence"):
         self.client.force_login(self.organizer)
@@ -88,6 +89,18 @@ class RefusedEntryTests(TestCase):
         self.assertEqual(self._line(stranger)[0]["key"], "registration_data")
         self._got_it(entry)  # the stranger's word marks nothing read
         self.assertEqual(self._line(self.rider)[0]["key"], "refused_entry")
+
+    def test_another_person_typed_in_and_a_relay_team_go_by_their_names(self):
+        """(review) An event may take entries for anyone: "Your entry" left it unsaid who was refused."""
+        for whose, said in (
+            ({"first_name": "Ivan", "last_name": "Pak"}, "The entry of Pak Ivan for "),
+            ({"participant_names": "Kim Anna<BR>Pak Ivan"}, "The entry of Kim Anna, Pak Ivan for "),
+        ):
+            with self.subTest(said):
+                entry = self._entry(user=self.rider, **whose)
+                self._refuse(entry)
+                self.assertContains(self._line(self.rider)[1], said)
+                self._got_it(entry)
 
     def test_an_event_that_no_longer_opens_to_them_is_named_without_a_link(self):
         entry = self._entry(user=self.rider)
