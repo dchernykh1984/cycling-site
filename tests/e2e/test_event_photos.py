@@ -191,6 +191,28 @@ def test_portraits_are_complete_and_captions_never_cover_them(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_disconnecting_an_album_asks_first_and_hiding_it_does_not(page: Page, live_server, indexed_event):
+    # one tap beside "Hide" deleted the album and the marks its participants had made (audit, 2026-12-24)
+    _athlete, race, _reg, _album = indexed_event
+    inject_session(page, live_server, User.objects.create_superuser("photo-admin", "photo-admin@example.com", "pw"))
+    page.goto(f"{live_server.url}/en/calendar/{race.pk}/photos/manage/")
+    asked: list[str] = []
+
+    def refuse(dialog):
+        asked.append(dialog.message)
+        dialog.dismiss()
+
+    page.on("dialog", refuse)
+    with page.expect_navigation():
+        page.get_by_role("button", name="Hide").click()
+    assert asked == []
+    page.get_by_role("button", name="Disconnect").click()
+    assert len(asked) == 1 and "marks on them are deleted for good" in asked[0]
+    page.wait_for_timeout(300)
+    assert ExternalAlbum.objects.count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
 def test_curated_albums_use_the_same_photo_entry(page: Page, live_server, indexed_event):
     from gallery.models import Album
 
