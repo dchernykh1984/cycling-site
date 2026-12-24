@@ -621,8 +621,9 @@ function mpCreateGroup() {
 // at that minute, or a new one -- and the event form, filled from the route's template, for the member to check. A
 // race an event already holds is not sent on to another: the site would not let that event hold it, and the event
 // would be made with no start (issue #614)
-// shortcut: one gathered before the box was ticked goes as it was gathered -- its start, finish and checkpoints --,
-// whatever the setup says since: the site changes a ride's wind alone; more there if organizers meet it
+// shortcut: one gathered already -- without the box ticked, or with it and its event's form left unsaved -- goes as it
+// was gathered, its start, finish and checkpoints, whatever the setup says since: the site changes a ride's wind alone;
+// more there if organizers meet it
 async function mpAddEvent() {
   const when = mpWhen(); if (!when || !when.start_at) { mpNote(t('mp.badTime')); return; }
   if (MP.status !== 'on' || MP.eventBusy || !mpKind()) return;
