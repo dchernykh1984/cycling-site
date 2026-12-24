@@ -424,14 +424,18 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   a moderator (the maintainer, 2026-12-24: "until the approval the old version is shown, after it the new one";
   `calendar_app/changes.py`, `CompetitionChange`). Until it is approved everyone reads the event as it was; the rest
   of the same edit -- the descriptions, files, materials, schedule, kinds -- is seen at once, and so is every edit by
-  an organizer or above and of an event not published yet. The event's page tells its author and its moderators what
+  an organizer or above and of an event not published yet; a schedule edited while the days wait waits with them, for
+  its rows are counted from the first day. The event's page tells its author and its moderators what
   changes, "was" beside "becomes"; the moderation page has a card for it under the new events and the banner counts
-  it. Approving writes the change into the event by the rules of an event's approval (a place still under review above
+  it -- of an event an administrator hid, for administrators alone. Approving writes the change into the event by the
+  rules of an event's approval (a place still under review above
   its venue is an administrator's; a venue proposed with the change is approved with it) and of an edit (an event that
-  is over is made one ahead again by an administrator alone); a place gone meanwhile, or a change sent anew while the
-  moderator read the last, approves nothing. Rejecting asks for a reason, which the author reads on the event's page
+  is over is made one ahead again by an administrator alone); a place gone meanwhile, days that no longer go with the
+  event's, or a change sent anew since the moderator's page was opened -- its buttons name the change they show --
+  approve nothing. Rejecting asks for a reason, which the author reads on the event's page
   and in their list; the event stays. An event has one change at most: the author's form and patches go on from the
-  one that waits, and an edit that asks for the event as it is takes it back.
+  one that waits -- from the event's own place when the one asked for was refused meanwhile --, and an edit that asks
+  for the event as it is takes it back.
 - **FR-EVT-002b**: Repeating (issue #613; the maintainer, 2026-12-07): `calendar_app/repeat.py` holds every rule,
   for the card, the full form, a virtual ride's draft and `POST /api/v1/competitions/{id}/repeat`. Others may
   repeat a public event unless its author ticked "Forbid others to repeat" on its form (`repeat_forbidden`, for

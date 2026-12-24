@@ -33,7 +33,7 @@ from calendar_app import changes, organizers, repeat
 from calendar_app import files as event_files
 from calendar_app import schedule as schedules
 from calendar_app.feeds import build_calendar, calendar_response, site_base_url
-from calendar_app.models import Competition, CompetitionScheduleItem, Discipline, EventType
+from calendar_app.models import Competition, Discipline, EventType
 from calendar_app.tracks import route_track
 from calendar_app.visibility import (
     can_delete,
@@ -302,9 +302,9 @@ class StatusChangeOut(Schema):
 
 
 class ChangeOut(Schema):
-    """What a participant changed in the title, days, place or links of their published event, kept until a moderator
-    approves it (calendar_app.changes): only the fields it changes, by the names and in the shapes a patch takes them. A
-    rejected one says when and why; the next patch takes its place."""
+    """What a participant changed in the title, days, place or links of their published event, and the schedule changed
+    while its days wait, kept until a moderator approves it (calendar_app.changes): only the fields it changes, by the
+    names and in the shapes a patch takes them. A rejected one says when and why; the next patch takes its place."""
 
     title: LocalizedStr | None = None
     date_start: date | None = None
@@ -315,6 +315,7 @@ class ChangeOut(Schema):
     url_route: str | None = None
     url_regulations: str | None = None
     url_results: str | None = None
+    schedule: list[ScheduleRowIn] | None = None
     fields: list[str]
     submitted_at: datetime
     rejected_at: datetime | None = None
@@ -483,9 +484,9 @@ def _days_between(date_start, date_end) -> int:
     return ((date_end or date_start) - date_start).days + 1 if date_end and date_end > date_start else 1
 
 
-def _own_schedule(rows: list[ScheduleRowIn], days: int, user, held: bool) -> list[ScheduleRowIn]:
+def _own_schedule(rows: list[ScheduleRowIn], days: int, user, held: bool) -> list[dict]:
     """The event's own rows of a create or a patch (#614), checked as the site's form checks them -- a ride's rows
-    passed over --; a 422 names the row and the field."""
+    passed over --, in the shape of ``calendar_app.repeat.own_rows``; a 422 names the row and the field."""
     own = [(index, row) for index, row in enumerate(rows) if row.source == "event"]
     if len(own) > MAX_SCHEDULE_ROWS:
         raise _unprocessable(f"schedule: at most {MAX_SCHEDULE_ROWS} rows of the event's own")
@@ -508,27 +509,18 @@ def _own_schedule(rows: list[ScheduleRowIn], days: int, user, held: bool) -> lis
         venue = Location.objects.filter(pk=row.location_id).exclude(proposal__status=_PENDING).first()
         if venue is None or venue.is_hidden or competition_location_block_reason(venue, user, is_admin=is_admin):
             raise _unprocessable(f"schedule[{index}].location_id: not a venue this caller may choose")
-    return [row for _, row in own]
-
-
-def _write_schedule(competition: Competition, rows: list[ScheduleRowIn]) -> None:
-    """Replace the event's own schedule rows (#614), inside the caller's transaction."""
-    competition.schedule.all().delete()
-    CompetitionScheduleItem.objects.bulk_create(
-        CompetitionScheduleItem(
-            competition=competition,
-            day=row.day,
-            time=time.fromisoformat(row.time),
-            text_ru=row.text.ru,
-            text_kk=row.text.kk,
-            text_en=row.text.en,
-            is_start=row.start,
-            location_id=row.location_id,
-            lat=Decimal(f"{row.point.lat:.6f}") if row.point else None,
-            lng=Decimal(f"{row.point.lng:.6f}") if row.point else None,
-        )
-        for row in rows
-    )
+    return [
+        {
+            "day": row.day,
+            "time": time.fromisoformat(row.time),
+            **{f"text_{code}": getattr(row.text, code) for code in ("ru", "kk", "en")},
+            "is_start": row.start,
+            "location": row.location_id,
+            "lat": Decimal(f"{row.point.lat:.6f}") if row.point else None,
+            "lng": Decimal(f"{row.point.lng:.6f}") if row.point else None,
+        }
+        for _, row in own
+    ]
 
 
 def _refuse_null_lists(data: dict) -> None:
@@ -558,19 +550,22 @@ def _refuse_changes_to_rides_words(competition: Competition, data: dict) -> None
 
 
 def _patched_rows(
-    competition: Competition, payload, set_schedule: bool, user, dates_changed: bool
-) -> list[ScheduleRowIn] | None:
+    competition: Competition, payload, set_schedule: bool, user, dates_changed: bool, waited: list[dict] | None
+) -> list[dict] | None:
     """The event's own rows a patch writes, checked against its days as patched; None when it leaves them. Dates
-    shortened past a saved row's day are refused rather than the row dropped, as on the site (#614) -- checked only
-    when the patch changes them: a row left past them by an older rule does not stop a change of the title. An event
-    held in a virtual ride still to be ridden takes its own rows to the day after its rides' last, as its form does --
-    a finish after midnight (``schedule.own_days_offered``)."""
+    shortened past the day of a row -- a saved one, or one that ``waited`` for a moderator -- are refused rather than
+    the row dropped, as on the site (#614) -- checked only when the patch changes them: a row left past them by an
+    older rule does not stop a change of the title. An event held in a virtual ride still to be ridden takes its own
+    rows to the day after its rides' last, as its form does -- a finish after midnight
+    (``schedule.own_days_offered``)."""
     days = _days_between(competition.date_start, competition.date_end)
     if set_schedule:
         offered = schedules.own_days_offered(competition) if competition.held_in_rides else None
         return _own_schedule(payload.schedule or [], max(days, offered or 0), user, held=competition.held_in_rides)
-    if dates_changed and competition.schedule.filter(day__gt=days).exists():
-        raise _unprocessable("date_end: the event's schedule has a row on a day past its new last day")
+    if dates_changed:
+        used = competition.schedule.values_list("day", flat=True) if waited is None else [row["day"] for row in waited]
+        if max(used, default=1) > days:
+            raise _unprocessable("date_end: the event's schedule has a row on a day past its new last day")
     return None
 
 
@@ -641,11 +636,6 @@ def _apply_patch_fields(competition: Competition, data: dict, user) -> list[str]
         elif field == "location_id":
             competition.location_id = _lock_location_for_competition(value, user)
             update_fields.append("location_id")
-            # Re-pointing a published event at geography still under review publishes that branch,
-            # and then it can never be rejected. Mirror the web edit: send such an event back for
-            # review unless the caller may bless geography anyway.
-            if competition.unpublish_if_geography_is_pending(user):
-                update_fields += ["status", "approved_by", "approved_at"]
         else:
             setattr(competition, field, value)
             update_fields.append(field)
@@ -662,6 +652,18 @@ def _change_out(competition: Competition, user) -> dict | None:
         # a patch carries all three languages: those the change leaves as the event has them
         whole = {name[-2:]: titles.get(name, getattr(competition, name)) or "" for name in changes.TITLES}
         asked["title"] = LocalizedStr(**whole)
+    if changes.SCHEDULE in asked:
+        asked[changes.SCHEDULE] = [
+            {
+                "day": row["day"],
+                "time": row["time"][:5],
+                "text": {code: row[f"text_{code}"] or "" for code in ("ru", "kk", "en")},
+                "start": row["is_start"],
+                "location_id": row["location"],
+                "point": {"lat": float(row["lat"]), "lng": float(row["lng"])} if row["lat"] is not None else None,
+            }
+            for row in asked[changes.SCHEDULE]
+        ]
     return {
         **asked,
         "fields": sorted(asked),
@@ -903,7 +905,7 @@ def create_competition(request, payload: CompetitionIn):
             competition.save()
             _set_disciplines(competition, payload.discipline_ids)
             _set_event_types(competition, payload.event_type_ids)
-            _write_schedule(competition, own_rows)
+            schedules.write_rows(competition, own_rows)
             if competition.status == Competition.Status.APPROVED and competition.location is not None:
                 competition.location.approve_with_competition(user)
     except LocationConflictError:
@@ -942,6 +944,25 @@ def _keep_over_event_over(user, was_over: bool, competition: Competition) -> Non
         raise HttpError(HTTPStatus.FORBIDDEN, "An event that is over is moved ahead only by an administrator")
 
 
+def _go_on_from_change(competition: Competition, reviewed: dict | None, stays: bool, user) -> list[dict] | None:
+    """The event in hand with its waiting change on it, which an author's patch goes on from -- but for the place when
+    the patch names the event's own (``stays``); returns the schedule rows that wait too, None for none."""
+    if reviewed is None:
+        return None
+    changes.overlay(competition, user)
+    if stays:
+        competition.location_id = reviewed["location_id"]
+    return changes.waiting_rows(competition, user)
+
+
+def _save_rows_and_change(competition: Competition, user, asked, own_rows, waited) -> None:
+    """The event's own schedule rows of a patch, written unless they wait with its days, and what of it waits for a
+    moderator (``_put_back``)."""
+    if not changes.hold_rows(competition, asked, own_rows, waited) and own_rows is not None:
+        schedules.write_rows(competition, own_rows)
+    changes.keep(competition, user, asked)
+
+
 def _put_back(user, was_over: bool, competition: Competition, reviewed: dict | None) -> dict | None:
     """What of a patch waits for a review, taken out of the event (``changes.put_back``) -- a move ahead of an event
     that is over refused first: kept for a review it would pass (one held in virtual rides has no days of its own)."""
@@ -950,15 +971,16 @@ def _put_back(user, was_over: bool, competition: Competition, reviewed: dict | N
     return changes.put_back(competition, reviewed)
 
 
-def _check_new_place(competition: Competition, data: dict, user) -> None:
-    """A patch's place, if it names one: the event's own again, whoever proposed it, is no change and leaves the patch;
-    another is one this caller may choose."""
+def _check_new_place(competition: Competition, data: dict, user) -> bool:
+    """A patch's place, if it names one: the event's own again, whoever proposed it, is no change and leaves the patch
+    -- True, for a change that waits may ask for another --; another is one this caller may choose."""
     if "location_id" not in data:
-        return
+        return False
     if data["location_id"] == competition.location_id:
         del data["location_id"]
-    else:
-        _validate_location_id(data["location_id"], user)
+        return True
+    _validate_location_id(data["location_id"], user)
+    return False
 
 
 @router.patch("/{competition_id}", response=CompetitionDetailOut, auth=auth, summary="Update competition")
@@ -976,7 +998,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         raise HttpError(HTTPStatus.FORBIDDEN, "Only admins can change visibility")
     if "is_top" in data and not roles.at_least(user, roles.MARK_TOP_EVENTS):
         raise HttpError(HTTPStatus.FORBIDDEN, "Only admins can mark a top event")
-    _check_new_place(competition, data, user)
+    stays = _check_new_place(competition, data, user)
     _refuse_nulls(data)
     _refuse_changes_to_rides_words(competition, data)
     # the schedule's rows as sent, not the dicts the payload's dump made of them
@@ -992,25 +1014,27 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         # Lock + re-validate a changed location and save in one transaction so a concurrent
         # delete/level-change can't bind the competition to a removed or non-venue node.
         with transaction.atomic():
-            if reviewed is not None:
-                changes.overlay(competition, user)  # a patch goes on from the change that waits
+            waited = _go_on_from_change(competition, reviewed, stays, user)
             update_fields = _apply_patch_fields(competition, data, user)
             _validate_years(competition.date_start, competition.date_end)
             _validate_dates(competition.date_start, competition.date_end)
             _validate_title(competition)
             dates_changed = "date_start" in data or "date_end" in data
-            own_rows = _patched_rows(competition, payload, set_schedule, user, dates_changed)
+            own_rows = _patched_rows(competition, payload, set_schedule, user, dates_changed, waited)
             asked = _put_back(user, was_over, competition, reviewed)
+            # Re-pointing a published event at geography still under review publishes that branch, and then it can
+            # never be rejected. As the web edit does: such an event goes back for review, unless the caller may bless
+            # geography anyway or the place itself waits for a moderator.
+            if "location_id" in data and competition.unpublish_if_geography_is_pending(user):
+                update_fields += ["status", "approved_by", "approved_at"]
             if update_fields or set_disciplines or set_event_types or own_rows is not None:
                 # The edit time moves with any change, the many-to-many ones too (#348).
                 competition.save(update_fields=[*update_fields, "updated_at"])
-            changes.keep(competition, user, asked)
             if set_disciplines:
                 _set_disciplines(competition, discipline_ids)
             if set_event_types:
                 _set_event_types(competition, event_type_ids)
-            if own_rows is not None:
-                _write_schedule(competition, own_rows)
+            _save_rows_and_change(competition, user, asked, own_rows, waited)
             if "location_id" in data or own_rows is not None:
                 # moved, an event held in virtual rides takes its rides' days at its new place, and given its own
                 # rows, it reaches the last of them; a patch of anything else leaves its days -- those made before

@@ -91,6 +91,7 @@ from .models import (
     CompetitionInvite,
     CompetitionMaterial,
     CompetitionReport,
+    CompetitionScheduleItem,
     Discipline,
     DisciplineCategory,
     EventType,
@@ -1518,14 +1519,16 @@ def _schedule_formset(request, comp, form, initial=None, rides=None, draft=None)
     """The event's own schedule rows for this request (issue #614), bound only when the request carried them: a post
     that never mentions the schedule leaves it as it was, as one that never mentions the materials does. A schedule
     with no rows comes with one ready, marked as the start -- but for an event held in virtual rides, whose rides'
-    starts (``rides``) stand fixed beside its own rows and are its starts; a copy's with its source's rows
-    (``initial``). An event held in a virtual ride still to be ridden offers its own rows to the day after its rides'
-    last -- a finish after midnight --, its days then reaching it (FR-015; the maintainer, 2026-12-09)."""
+    starts (``rides``) stand fixed beside its own rows and are its starts; a copy's with its source's rows, and an
+    event's whose rows wait for a moderator with those (``initial``). An event held in a virtual ride still to be
+    ridden offers its own rows to the day after its rides' last -- a finish after midnight --, its days then reaching
+    it (FR-015; the maintainer, 2026-12-09)."""
     posted = request.method == "POST" and f"{SCHEDULE_PREFIX}-TOTAL_FORMS" in request.POST
     offered = _offered_days(request.user, form, comp, draft)
     formset = CompetitionScheduleFormSet(
         request.POST if posted else None,
         instance=comp if comp is not None else Competition(),
+        queryset=None if posted or initial is None else CompetitionScheduleItem.objects.none(),
         prefix=SCHEDULE_PREFIX,
         days=max(_days_of(form), offered or 0),
         user=request.user,
@@ -1535,7 +1538,7 @@ def _schedule_formset(request, comp, form, initial=None, rides=None, draft=None)
     formset.held = bool(rides)
     formset.offered_days = offered
     if not posted:
-        saved = comp is not None and comp.pk is not None and comp.schedule.exists()
+        saved = initial is None and comp is not None and comp.pk is not None and comp.schedule.exists()
         formset.extra = len(initial) if initial else 0 if saved or formset.held else 1
         if initial and len(initial) > formset.max_num:
             # a repeat's rows -- its original's own -- all shown, none cut unseen: the save's own limit asks its
@@ -1568,12 +1571,33 @@ def _schedule_fits(formset, cd) -> bool:
     return fits
 
 
-def _save_schedule(formset, comp) -> None:
+def _rows_given(formset) -> list[dict] | None:
+    """The event's own rows as the form asks for them, in the shape of ``repeat.own_rows``; None when the post never
+    mentioned the schedule."""
+    if not formset.is_bound:
+        return None
+    return [
+        {
+            **{
+                name: form.cleaned_data[name] for name in ("day", "time", "text_ru", "text_kk", "text_en", "lat", "lng")
+            },
+            "location": form.cleaned_data["location"].pk if form.cleaned_data["location"] else None,
+            "is_start": form.prefix == formset.start_prefix,
+        }
+        for form in formset.forms
+        if form.cleaned_data and form not in formset.deleted_forms
+    ]
+
+
+def _save_schedule(formset, comp, anew: bool = False) -> None:
     """Store the event's own schedule rows: those taken out erased, the rest kept, the row marked as the start the
-    one start -- none in an event held in virtual rides, whose rides' starts are its starts (FR-002). Inside the
-    event's transaction."""
+    one start -- none in an event held in virtual rides, whose rides' starts are its starts (FR-002). ``anew`` for a
+    form drawn with other rows than the event's own (``changes.waiting_rows``): its own go. Inside the event's
+    transaction."""
     if not formset.is_bound:
         return
+    if anew:
+        comp.schedule.all().delete()
     start = formset.start_prefix
     held = comp.held_in_rides
     # the mark moves from one row to another in the same save without two rows holding it at once
@@ -1589,6 +1613,15 @@ def _save_schedule(formset, comp) -> None:
         row.competition = comp
         row.is_start = form.prefix == start and not held
         row.save()
+
+
+def _save_schedule_and_change(formset, comp, user, asked: dict | None) -> None:
+    """The event's own schedule rows, written unless they wait with its days, and what of the edit waits for a moderator
+    (``changes.put_back``)."""
+    waited = changes.waiting_rows(comp, user)
+    if not changes.hold_rows(comp, asked, _rows_given(formset), waited):
+        _save_schedule(formset, comp, anew=waited is not None)
+    changes.keep(comp, user, asked)
 
 
 def _competition_initial(comp) -> dict:
@@ -2395,6 +2428,7 @@ class EditCompetitionView(LoginRequiredMixin, View):
         comp = _competition_or_403(request, pk)
         reviewed = changes.reviewed(comp, request.user) is not None
         changes.overlay(comp, request.user)
+        rows = changes.waiting_rows(comp, request.user)
         # The top mark is the edition's, set by an admin: editing shows it, a repeat starts without it.
         form = SubmitCompetitionForm(
             initial={**_competition_initial(comp), "is_top": comp.is_top, "repeat_forbidden": comp.repeat_forbidden},
@@ -2417,7 +2451,7 @@ class EditCompetitionView(LoginRequiredMixin, View):
                 "form": form,
                 "reg_form": reg_form,
                 "material_formset": _material_formset(request, comp),
-                "schedule_formset": _schedule_formset(request, comp, form, rides=_schedule_rides(comp)),
+                "schedule_formset": _schedule_formset(request, comp, form, initial=rows, rides=_schedule_rides(comp)),
                 "categories_json": json.dumps(categories),
                 "mode_locked": comp.registration_mode_locked,
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
@@ -2502,14 +2536,13 @@ class EditCompetitionView(LoginRequiredMixin, View):
                     asked = changes.put_back(comp, reviewed)  # what waits for a moderator (calendar_app.changes)
                     comp.unpublish_if_geography_is_pending(request.user)
                     comp.save()
-                    changes.keep(comp, request.user, asked)
                     event_files.forget_on_commit(replaced)  # a file given up for another leaves the disk
                     event_files.record_uploads(request.user, request.FILES)  # for the participants' daily cap
                     picked_uploads.consume_on_commit(attached)
                     comp.disciplines.set(cd.get("disciplines") or [])
                     comp.event_types.set(cd.get("event_types") or [])
                     _save_materials(material_formset, comp)
-                    _save_schedule(schedule_formset, comp)
+                    _save_schedule_and_change(schedule_formset, comp, request.user, asked)
                     races_before = _race_count(comp) if schedule_formset.held else None
                     _save_categories(comp, reg_form, is_org)
                     if is_org:
@@ -2881,6 +2914,14 @@ class ApproveChangeView(ReviewChangeView):
             messages.error(
                 request,
                 _("This event's location is still awaiting review; an administrator must approve it first."),
+            )
+        except changes.DaysMovedMeanwhileError:
+            messages.error(
+                request,
+                _(
+                    "The event's dates have been changed since, and this change does not fit them any more. Reject it: "
+                    "the author will make it anew."
+                ),
             )
         except (LocationConflictError, OverEventMovedAheadError) as refused:
             messages.error(request, _edit_refusal(refused)[1])
