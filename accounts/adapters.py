@@ -3,14 +3,17 @@ import json
 import logging
 import threading
 from datetime import datetime
+from urllib.parse import urlencode
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.account.utils import get_next_redirect_url
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.providers.base import AuthError, AuthProcess
 from allauth.socialaccount.providers.strava.provider import StravaProvider
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect
 from django.urls import reverse, translate_url
@@ -24,6 +27,8 @@ logger = logging.getLogger(__name__)
 _address_source_logged = threading.Event()
 # What allauth sends to the address somebody has just signed up with
 SIGNUP_CONFIRMATION = "account/email/email_confirmation_signup"
+# The session's key for the page a sign-up was begun from
+SIGNED_UP_FROM = "signed_up_from"
 
 
 def _with_language(url: str) -> str:
@@ -96,6 +101,21 @@ class AccountAdapter(DefaultAccountAdapter):
         if commit:
             user.save()
         return user
+
+    def get_email_confirmation_url(self, request, emailconfirmation):
+        """The letter's link leads on to the page the sign-up was begun from -- a race a guest may not enter yet, the
+        app waiting to be allowed: it came out on the home page (audit, 2026-12-24). The session keeps the page for a
+        letter asked for again."""
+        from accounts.access import needs_email_confirmation
+
+        url = super().get_email_confirmation_url(request, emailconfirmation)
+        if not needs_email_confirmation(emailconfirmation.email_address.user):
+            return url
+        back = get_next_redirect_url(request) or request.session.get(SIGNED_UP_FROM)
+        if not back:
+            return url
+        request.session[SIGNED_UP_FROM] = back
+        return f"{url}?{urlencode({REDIRECT_FIELD_NAME: back})}"
 
     def send_confirmation_mail(self, request, emailconfirmation, signup):
         # Stamp the shared mail-rate-limit timestamp for *every* confirmation email,
