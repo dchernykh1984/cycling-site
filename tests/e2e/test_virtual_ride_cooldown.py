@@ -249,6 +249,17 @@ def test_a_rider_still_on_the_road_heads_for_a_time_in_a_race_and_for_none_in_a_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_who_crossed_first_is_first_before_the_site_has_said_their_time(page: Page, live_server):
+    """(review) The place said at the line counted before me only those whose time the site had passed on; who crossed a
+    second ahead has none yet, and the second home of two was told "place 1 of 2"."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    page.evaluate(_ANOTHER, [page.evaluate("world.FIN") + 8, None])
+    page.evaluate(_OVER)
+    assert page.evaluate("[world.result.place, world.result.list.length]") == [2, 2]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_best_home_of_a_time_trial_leads_so_far_and_wins_once_the_last_is_home(page: Page, live_server):
     """(audit, 2026-12-24) The riders of a time trial set off one by one: the first home was told they had won, with
     the first place, over a list that put them second. They are told that they lead so far (the maintainer)."""
