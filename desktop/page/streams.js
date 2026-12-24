@@ -69,6 +69,13 @@ export function eased(line, reach = 2) {
     return [x / (to - from + 1), y / (to - from + 1)];
   });
 }
+// The heights of a stream's points in its channel, null on the land: one coming down the road's own bank goes on down it
+// to its foot. At its channel's height under the bank it broke off half way (the Cosmostation's bridge at 20.2 km)
+export function bedsOf(pts, banks) {
+  const beds = pts.map(p => p.bed);
+  pts.forEach((p, i) => { if (i && beds[i] != null && beds[i - 1] == null && banks.some(top => (top(p.x, p.z) ?? -Infinity) > beds[i])) beds[i] = null; });
+  return beds;
+}
 // A kids' river's middle in the road's own measure -- [metres along the route, metres right of the road's middle] --
 // as the web lays its band (js/fairy.js fairyWater): beside the road from `from` to `to`, or, crossing it `at`, beside
 // it, square across under the bridge and on along its other side -- the two corners rounded inside the band
@@ -257,7 +264,7 @@ export function startStreams(appSky) {
     if (!drawn || !page || !page.userData.streams.length) return;
     // the land as it is drawn, banks and cuttings over it
     const ground = (x, z) => { let y = drawn(x, z); for (const top of over) { const v = top(x, z); if (v != null && v > y) y = v; } return y; };
-    for (const stream of page.userData.streams) lay(eased(stream.pts.map(p => [p.x, p.z])), stream.half, 'stream', ground, stream.pts.map(p => p.bed));
+    for (const stream of page.userData.streams) lay(eased(stream.pts.map(p => [p.x, p.z])), stream.half, 'stream', ground, bedsOf(stream.pts, over));
     // the web's bands leave its mesh: its lakes and ponds stay
     const index = page.geometry.index.array, gone = page.userData.streams.map(s => s.index).sort((a, b) => a[0] - b[0]), kept = [];
     let from = 0;
