@@ -108,6 +108,13 @@ class RiderPagesTest(TestCase):
         resp = self.client.post("/api/v1/tracker/keys", {"code": code, "installation": PHONE}, "application/json")
         self.assertEqual(resp.status_code, 200)
 
+    def test_the_button_opens_the_app_of_the_download_link_with_nothing_set(self):
+        """Its package was a setting nobody gave: the button led back to the page it stood on."""
+        self.client.force_login(self.rider)
+        page = self.client.post(self.ride, {"entry": self.entry.pk}).content.decode()
+        self.assertIn('href="intent://testserver/en/tracker/open/?code=', page)
+        self.assertIn("package=com.dchernykh.racegpstracker;", page)
+
     @override_settings(TRACKER_APP_PACKAGE="team.example.tracker")
     def test_with_the_apps_package_set_the_button_opens_it_by_an_intent(self):
         self.client.force_login(self.rider)

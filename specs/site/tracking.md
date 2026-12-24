@@ -71,7 +71,7 @@ rider's track file.
 1. **Given** a member with their own entry, not rejected, in an event with timing by tracks on and not over a week
    ago, **Then** the event's page offers "Record with the tracker" (with a choice among their entries when they have
    several); it gives a one-time code good for five minutes and a page that hands it to the app by an explicit tap:
-   an Android intent address naming the app (`TRACKER_APP_PACKAGE`) with the tracker's link,
+   an Android intent address naming the app (`TRACKER_APP_PACKAGE`, the released app's by default) with the tracker's link,
    `/<lang>/tracker/open/?code=...`, where the app is not installed; for another phone the page shows that link as
    text and as a QR code (an inline SVG, black on white in every skin) that phone's camera opens. The event page's
    block says the app is for Android phones for now and links where it is downloaded (`TRACKER_APP_DOWNLOAD_URL`, its
