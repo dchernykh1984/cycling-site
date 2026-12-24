@@ -148,6 +148,13 @@ class TrainingApiTests(ApiTestMixin, TestCase):
         assert self.delete(f"{API}/weight/{logged.json()['id']}", user=self.member).status_code == 204
         assert not WeightEntry.objects.exists()
 
+    def test_a_mentor_logs_no_weight_for_a_member(self):
+        # it went into the mentor's own log, and answered 201 (audit, 2026-12-24)
+        for member, answer in ((self.member.pk, 403), (999_999, 404)):
+            sent = self.post(f"{API}/weight?member={member}", {"kg": 61.5}, user=self.mentor)
+            assert sent.status_code == answer
+        assert not WeightEntry.objects.exists()
+
     def test_progress_offers_the_ride_s_kept_weight_for_one_press(self):
         # FR-712-051 (review): with nothing logged, the ride's kept weight is offered; its default is no one's word
         assert self.get(f"{API}/progress", user=self.member).json()["ride_kg"] is None

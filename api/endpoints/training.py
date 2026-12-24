@@ -426,7 +426,9 @@ def get_weight(request, member: int | None = None):
 
 
 @router.post("/weight", response={HTTPStatus.CREATED: WeightOut}, auth=member_auth, summary="Log my weight")
-def add_weight(request, payload: WeightIn):
+def add_weight(request, payload: WeightIn, member: int | None = None):
+    if access.member_for(request.auth, member) != request.auth:
+        raise HttpError(HTTPStatus.FORBIDDEN, "Only the member logs their weight")
     try:
         entry = weight.set_on_training(
             request.auth, payload.kg, payload.day or timezone.localdate(), WeightEntry.Where.API
