@@ -3,8 +3,8 @@
 Three things keep a published event out of sight, each with its own audience:
 
 * deleted -- nobody;
-* hidden -- taken down by a manager: admins and up in the listings, and whoever manages the event
-  on its own page;
+* hidden -- taken down by a manager: admins and up in the listings, and whoever manages the event or
+  is its author on its own page;
 * invite-only (issue #313) -- the people who may edit it (its author while an organizer, admins,
   owners) and everybody who opened its invitation link while signed in.
 
@@ -112,7 +112,7 @@ def is_invited(user, competition) -> bool:
 
 def can_see(user, competition) -> bool:
     """Whether ``user`` may see this published event's own page, and everything hung off it."""
-    if competition.is_hidden and not manages(user, competition):
+    if competition.is_hidden and not can_manage_or_own(user, competition):
         return False
     if competition.invite_only and not (manages(user, competition) or is_invited(user, competition)):
         return False

@@ -8724,3 +8724,7 @@ msgstr "Удалить этот комментарий?"
 #: calendar_app/views.py
 msgid "You already have an event on that day: {event}. Check it, and delete one if it is a double."
 msgstr "У вас уже есть мероприятие в этот день: {event}. Проверьте и удалите, если это дубль."
+
+#: calendar_app/templates/calendar_app/detail.html
+msgid "An administrator has hidden this event."
+msgstr "Администратор скрыл это мероприятие."
