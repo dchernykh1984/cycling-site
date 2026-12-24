@@ -880,3 +880,23 @@ def test_on_an_upright_tablet_the_step_s_plate_keeps_to_its_column_clear_of_the_
     box, list_, column = seen["steps"][0]["box"], seen["list"], seen["column"]
     assert column[0] <= box[0] and box[1] <= column[1] and list_[1] <= box[0], seen
     assert all(step == seen["steps"][0] for step in seen["steps"]) and not seen["steps"][0]["cut"], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_finished_workout_is_named_and_not_said_to_be_another_site_s(page: Page, live_server):
+    """(audit, 2026-12-24) The results said every workout was from intervals.icu, the site's own too."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            Records.me = { authenticated: true, intervals_connected: true };
+            settings.mode = 'plan'; settings.planIcu = 9;
+            Icu.plan = { name: 'Ramp', ftp: null, cues: [], steps: [{ min: 1, w: null, w2: null, cad: null }] };
+            startRace();
+        }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; cdT = -1; drawFrame(200); }")
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resSub")).to_contain_text("Ramp")
+    expect(page.locator("#resSub")).not_to_contain_text("intervals.icu")
