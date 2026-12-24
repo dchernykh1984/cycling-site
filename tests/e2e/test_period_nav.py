@@ -272,6 +272,32 @@ def test_a_date_typed_by_hand_is_named_too(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("tab", ["list", "map"])
+def test_a_first_day_past_the_last_runs_to_the_end_of_its_month(page: Page, live_server, tab):
+    """Setting the first day alone left "10 January - 31 December", a period of no days (audit, 2026-12-24)."""
+    first = _end_of_month(timezone.localdate()) + datetime.timedelta(days=10)
+    fields = "#map-date-{}" if tab == "map" else "#filter-form input[name=date_{}]"
+    page.set_viewport_size(WIDE)
+    page.goto(f"{live_server.url}/en/calendar/{tab}/")
+    page.eval_on_selector(
+        fields.format("from"),
+        """(el, day) => {
+            if (el._flatpickr) el._flatpickr.setDate(day, false); else el.value = day;
+            el.dispatchEvent(new Event('change', {bubbles: true}));
+        }""",
+        first.isoformat(),
+    )
+    expect(page.locator(fields.format("to"))).to_have_value(f"{_end_of_month(first):%Y-%m-%d}")
+    expect(page.locator(fields.format("from"))).to_have_value(first.isoformat())
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_calendar_link_whose_days_are_reversed_runs_to_the_end_of_the_month(page: Page, live_server):
+    _calendar(page, live_server, query="?date_from=2027-03-10&date_to=2027-02-01")
+    expect(_label(page)).to_have_text("10\u201331 March 2027")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_kazakh_names_the_period_in_kazakh(page: Page, live_server):
     page.clock.set_fixed_time(WEDNESDAY)
     page.goto(f"{live_server.url}/kk/calendar/")

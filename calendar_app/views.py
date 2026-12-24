@@ -491,6 +491,12 @@ def end_of_month(day: datetime.date) -> datetime.date:
     return day.replace(day=monthrange(day.year, day.month)[1])
 
 
+def last_day(date_from: datetime.date, date_to: datetime.date | None) -> datetime.date | None:
+    """The last day a listing shows: one before the first day -- the page's own, once the reader moved the first past
+    it -- gives way to the end of the first day's month. The calendar and the map say the same in their scripts."""
+    return end_of_month(date_from) if date_to is not None and date_to < date_from else date_to
+
+
 class Period(StrEnum):
     """What ``?period=`` names in place of dates (calendar_app/_period_nav.html)."""
 
@@ -793,6 +799,7 @@ class CompetitionListView(RemembersCalendarViewMixin, ListingIndexMixin, Default
                 date_from = form.cleaned_data["date_from"]
             if form.cleaned_data.get("date_to"):
                 date_to = form.cleaned_data["date_to"]
+        date_to = last_day(date_from, date_to)
 
         qs = _apply_id_filters(
             qs,
@@ -863,6 +870,7 @@ class CalendarMapView(RemembersCalendarViewMixin, ListingIndexMixin, DefaultFilt
         span = None if asked else _organizers_days(self.request.user, self.request.GET.getlist("organizer"))
         if span:
             context["date_from"], context["date_to"] = span
+        context["date_to"] = last_day(context["date_from"], context["date_to"])
         context["map_home_area"] = map_home_area(_parse_int_ids(self.request.GET.getlist("location")))
         context["map_default_view"] = settings.MAP_DEFAULT_VIEW
         return context

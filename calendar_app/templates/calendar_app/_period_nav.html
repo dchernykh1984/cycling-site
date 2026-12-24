@@ -277,6 +277,8 @@ from the browser's, as FullCalendar itself does.{% endcomment %}
   window.periodNav = {
     rangeOf: function (kind, day) { return rangeOf(kind, day).map(function (d) { return d ? iso(d) : ''; }); },
     today: function () { return iso(today()); },
+    // Where a last day before the first gives way to (calendar_app.views.last_day)
+    endOfMonth: function (day) { return iso(lastOfMonth(parse(day))); },
     // The days a link carries for a period the page shows: every day from today on as "upcoming",
     // which opens from the day the link is opened; an open one from a later day keeps that day.
     appendTo: function (params, from, to) {

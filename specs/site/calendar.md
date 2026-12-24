@@ -178,7 +178,8 @@ saved, opens its own page instead ([events](events.md), issue #611).
   (multi), discipline (multi), date from/to, favorites; comma-joined values are accepted. A period
   holds every event that runs on any of its days -- in the grid, the list and the map alike -- so a
   race from Friday to Sunday is a weekend race and one that began earlier stays while it is on
-  (issue #352).
+  (issue #352). A last day before the first -- the page's own, once the first is moved past it --
+  gives way to the end of the first day's month, on all three.
 - **FR-CAL-004**: The list shows each event's title, dates, types, directions, disciplines, its
   place -- venue, city, region and country in one column, so that on a desktop no heading or date
   breaks mid-word (issue #383) -- and links; it links the registration form on the site while it is
