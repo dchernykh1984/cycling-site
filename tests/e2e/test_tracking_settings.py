@@ -39,7 +39,7 @@ def test_on_a_phone_the_organizer_switches_timing_by_tracks_on(
         if box and round(box["height"], 1) < 44:
             small.append((row.inner_text(), box))
     assert not small, small
-    # Pressed from the keyboard: a click aimed while the page still scrolls lands wherever the scroll left it
+    # Pressed from the keyboard: a click aimed while the page still scrolled landed wherever the scroll left it
     page.locator("#tracking-settings-form .btn").press("Enter")
     expect(page.locator("#id_enabled")).to_be_checked()
     assert EventTracking.objects.get(competition=approved_competition).enabled

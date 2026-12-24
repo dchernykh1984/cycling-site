@@ -76,8 +76,8 @@ def _strava_row(page: Page):
 
 
 def _connect(page: Page) -> None:
-    # pressed rather than tapped: back on the card by its #anchor, WebKit is still scrolling to it, and a tap meanwhile
-    # lands nowhere (the iPhone job, 2026-12-03); Strava's own button goes to Strava at once
+    # pressed rather than tapped: back on the card by its #anchor, WebKit was still scrolling to it, and a tap
+    # meanwhile landed nowhere (the iPhone job, 2026-12-03), until pages jumped; Strava's own button goes there at once
     _strava_row(page).get_by_role("link", name="Connect with Strava").press("Enter")
     page.wait_for_url("**/accounts/profile/#services")
 
