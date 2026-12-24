@@ -173,11 +173,15 @@ function controlChoices(r, startM, finishM, laps = 1) {
   const lap = laps > 1 ? L : raceLap(r, startM, finishM);
   return routePoints(r).filter(p => apart(p.m, startM) >= SAME_PLACE_M && (finishM == null || apart(p.m, finishM) >= SAME_PLACE_M) && on(startM, p.m) < lap);
 }
+// the metres of route r's points the member ticked, those not offered now with them
+function tickedControls(r) {
+  const mine = (settings.controls || {})[r.id];
+  return [...new Set((Array.isArray(mine) ? mine : []).map(m => (pointNear(r, m) || {}).m))].filter(m => m != null).sort((a, b) => a - b);
+}
 // the ticked ones a ride of the member's own on route r is timed at, in their order along the route, ten at most
 function ownControls(r, startM, finishM, laps) {
   const offered = new Set(controlChoices(r, startM, finishM, laps).map(p => p.m));
-  const mine = (settings.controls || {})[r.id], kept = (Array.isArray(mine) ? mine : []).map(m => (pointNear(r, m) || {}).m).filter(m => offered.has(m));
-  return [...new Set(kept)].sort((a, b) => a - b).slice(0, MAX_CONTROLS);
+  return tickedControls(r).filter(m => offered.has(m)).slice(0, MAX_CONTROLS);
 }
 // the route's point a checkpoint kept by its metre names: the nearest within CONTROL_NEAR_M -- a map built again moves a
 // point a few metres (Medeu's cable car from 11854 to 11850 m), and matched exactly a member's tick was dropped and a
@@ -213,8 +217,10 @@ function renderControls(r, room) {
 }
 function readControls() {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
-  const ticked = [...$('#routeControlList').querySelectorAll('input:checked')].map(i => +i.value).sort((a, b) => a - b).slice(0, MAX_CONTROLS);
-  settings.controls = Object.assign({}, settings.controls, { [r.id]: ticked });
+  // a point not offered now -- past this finish, under its arch -- keeps its tick for a start and finish that offer it
+  const boxes = [...$('#routeControlList').querySelectorAll('input')], listed = new Set(boxes.map(i => +i.value));
+  const ticked = boxes.filter(i => i.checked).map(i => +i.value).slice(0, MAX_CONTROLS);
+  settings.controls = Object.assign({}, settings.controls, { [r.id]: tickedControls(r).filter(m => !listed.has(m)).concat(ticked).sort((a, b) => a - b) });
   saveSettings(); renderStartSum();
 }
 // the finish chosen on the chosen route: its kilometre kept as typed, a tenth down

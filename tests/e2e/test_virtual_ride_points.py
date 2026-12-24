@@ -534,6 +534,15 @@ def test_a_point_past_the_finish_is_an_event_s_race_s_alone_which_passes_it_on_t
     assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == [museum]
     page.uncheck("#mpEvent")
     assert page.evaluate(offered) == [hotel, palace]
+    # another box pressed meanwhile leaves the museum's tick as it was, offered again with the finish at the line
+    other = page.locator(f"#routeControlList input[value='{hotel}']")
+    other.check()
+    assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == [hotel]
+    page.select_option("#finishAt", "end")
+    expect(tick).to_be_checked()
+    assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == [hotel, museum]
+    other.uncheck()
+    page.select_option("#finishAt", "point")
     # the member's own race is one lap, whatever is being gathered
     page.check("#mpEvent")
     assert _ride(page, "race")["controls"] == []
