@@ -199,6 +199,26 @@ class CategoryRowsTests(EventFormTestCase):
         self.assertEqual(self.send(self.address, [self.BLANK]).status_code, 302)
         self.assertFalse(RegistrationCategory.objects.exists())
 
+    def test_a_category_that_would_take_nobody_is_refused_by_its_name(self):
+        # (audit, 2026-12-24) it was saved without a word, and every rider was told that no category takes them
+        date = {"birth_date_mode": "date"}
+        for row, extra in (
+            ({"male": False, "female": False}, {}),
+            ({"birth_from": "2010", "birth_to": "1990"}, {}),
+            ({"birth_from": "2010-01-02", "birth_to": "2010-01-01"}, date),
+            ({"bib_from": 50, "bib_to": 10}, {}),
+        ):
+            with self.subTest(row=row):
+                response = self.send(self.address, [{"name": "Juniors", **row}], **extra)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("Juniors", response.context["reg_form"].errors["categories_json"][0])
+        self.assertFalse(Competition.objects.exists())
+        taken = [
+            {"name": "One year", "birth_from": "2010", "birth_to": "2010", "bib_from": 7, "bib_to": 7},
+            {"name": "Women over", "male": False, "birth_to": "1990", "bib_from": 50},
+        ]
+        self.assertEqual(self.send(self.address, taken).status_code, 302)
+
     def test_a_saved_category_keeps_its_name(self):
         event = self.event(self.organizer)
         category = RegistrationCategory.objects.create(competition=event, name="Men")
