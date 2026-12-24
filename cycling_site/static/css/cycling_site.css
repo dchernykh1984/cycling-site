@@ -1204,3 +1204,9 @@ main .article-body h3 {
     min-height: 2.75rem;
     min-width: 2.75rem; /* a short name -- "BMX", "1 person" -- is still a finger wide */
 }
+
+/* Until its script comes, a text editor holds the room it will take -- the rows of its toolbar and the box of its
+   text (includes/rich_text_editor.html) --, so that what stands under it stays where it is. Here, not beside the
+   editor: its own styles stand at the foot of a long page and come after the form is drawn. */
+.quill-editor:not(.ql-container) { min-height: 297px; }
+@media (min-width: 768px) { .quill-editor:not(.ql-container) { min-height: 271px; } }
