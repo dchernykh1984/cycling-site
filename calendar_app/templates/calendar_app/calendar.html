@@ -303,6 +303,8 @@ document.addEventListener('DOMContentLoaded', function () {
     initialView: initialList ? 'listRange' : 'dayGridMonth',
     initialDate: selectedFrom || undefined,
     locale: '{{ CURRENT_LANGUAGE }}',
+    timeHint: '{% trans "Time" %}',
+    eventHint: '{% trans "Event" %}',
     // The site's week in every language: the English grid no longer starts a week the period calls the last
     firstDay: WEEK.first_day,
     views: {
