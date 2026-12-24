@@ -520,7 +520,9 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   enter it and is refused (403) if not, rather than sent round between the two sign-ins. Wagtail's
   own password reset is off (`WAGTAIL_PASSWORD_RESET_ENABLED`); the site's own, held to its limits,
   remains. Their own forms took any number of passwords, Wagtail's for any member, and its reset
-  any number of mails.
+  any number of mails. Nor does Wagtail's account page (`/admin/account/`) change an address or a password
+  (`WAGTAIL_EMAIL_MANAGEMENT_ENABLED`, `WAGTAIL_PASSWORD_MANAGEMENT_ENABLED`): it did both at once, with no link
+  to the new address and no notice (FR-ACC-018); the cabinet does them.
 - **FR-ACC-018**: The account mails, allauth's through `accounts.adapters.AccountAdapter`:
   - A password reset link works for an hour (`PASSWORD_RESET_TIMEOUT`): a copy of the mail kept
     anywhere -- the site's mailbox keeps one of every mail it sends -- is worth nothing after it.

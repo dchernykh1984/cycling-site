@@ -489,8 +489,11 @@ WAGTAILSEARCH_BACKENDS = {
 WAGTAILADMIN_BASE_URL = "http://example.com"
 # The admins' sign-in pages send a reader on to the site's own, held to allauth's limits
 # (cycling_site.urls.admin_sign_in); Wagtail's own password reset, which had none, is off -- the site's
-# "forgot password" does it.
+# "forgot password" does it. So is the change of an address and a password on Wagtail's account page: it asks for no
+# confirmation and tells nobody (FR-ACC-018); the cabinet does both.
 WAGTAIL_PASSWORD_RESET_ENABLED = False
+WAGTAIL_EMAIL_MANAGEMENT_ENABLED = False
+WAGTAIL_PASSWORD_MANAGEMENT_ENABLED = False
 
 MAX_PROTOCOL_SIZE_MB = env.int("MAX_PROTOCOL_SIZE_MB", default=5)
 # How often an open live protocol asks whether a newer upload exists, and how long it waits for a

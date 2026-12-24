@@ -69,3 +69,16 @@ class AdminSignInTests(TestCase):
         self.assertEqual(self.client.get("/admin/password_reset/").status_code, 404)
         self.client.post("/admin/password_reset/", {"email": "admin@example.com"})
         self.assertEqual(mail.outbox, [])
+
+    def test_wagtails_account_page_changes_neither_an_address_nor_a_password(self):
+        self.client.force_login(self.admin)
+        name = {"first_name": "A", "last_name": "B", "email": "new@example.com"}
+        theme = {"theme": "system", "contrast": "system", "density": "default", "keyboard_shortcuts": "on"}
+        password = {"old_password": PASSWORD, "new_password1": "Another-long-1", "new_password2": "Another-long-1"}
+        zone = {"preferred_language": "", "current_time_zone": ""}
+        parts = {"name_email": name, "theme": theme, "password": password, "locale": zone}
+        sent = {f"{part}-{field}": value for part, fields in parts.items() for field, value in fields.items()}
+        self.assertEqual(self.client.post("/admin/account/", sent).status_code, 302)
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.email, "admin@example.com")  # the cabinet does both, and tells of them
+        self.assertTrue(self.admin.check_password(PASSWORD))
