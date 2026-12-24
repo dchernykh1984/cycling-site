@@ -129,6 +129,14 @@ class RelayEntryTests(EntryPageTests):
         self.assertEqual(self.entry.participant_names, "O&#x27;Neil &amp; Co<BR>Ruth")
         self.assertEqual((self.entry.participant_birth_years, self.entry.participant_cities), ("<BR>", "<BR>"))
 
+    def test_a_members_name_or_city_too_long_for_a_single_person_is_refused(self):
+        shown = self._as_shown(self._page(self.entry, self.organizer))
+        for field in ("participant_names", "participant_cities"):
+            with self.subTest(field=field):
+                page = self._save(self.entry, self.organizer, **shown | {field: "Dana<BR>" + "x" * 101})
+                self.assertIn(field, page.context["form"].errors)
+                self.assertEqual(self._stored(), self.STORED)
+
     def test_a_team_with_nobody_in_it_is_refused(self):
         shown = self._as_shown(self._page(self.entry, self.organizer))
         for nobody in ("", " <BR> "):

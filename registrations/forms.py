@@ -5,6 +5,7 @@ from itertools import zip_longest
 from typing import ClassVar
 
 from django import forms
+from django.core.validators import MaxLengthValidator
 from django.utils.html import escape
 from django.utils.translation import gettext_lazy as _
 
@@ -22,6 +23,19 @@ def _date_widget() -> TypedDateInput:
     """The date typed as DD.MM.YYYY with a calendar button beside it (cycling_site/typed_date.py) for the additional
     field that collects a date of birth: the organizer's add page and the edit page draw the form's own widget."""
     return TypedDateInput()
+
+
+_member_length = MaxLengthValidator(100)  # a relay member's name and city: as long as a single person's
+
+
+def refuse_long(form, field: str | None, words: list[str]) -> None:
+    """A relay member's name or city longer than a single person's may be, refused in the same words: the whole start
+    list of the event was refused for one such line."""
+    try:
+        for word in words:
+            _member_length(word)
+    except forms.ValidationError as refused:
+        form.add_error(field, refused)
 
 
 def _birth_date_info(form) -> str:
@@ -207,12 +221,14 @@ class EditRegistrationForm(forms.ModelForm):
         if "participant_names" in self.fields:
             separator = re.compile(re.escape(RELAY_SEPARATOR), re.IGNORECASE)
             names, years, cities = (
-                [escape(part.strip()) for part in separator.split(cleaned.get(field) or "")] for field in RELAY_FIELDS
+                [part.strip() for part in separator.split(cleaned.get(field) or "")] for field in RELAY_FIELDS
             )
             size = len(names)
             members = [row for row in zip_longest(names, years[:size], cities[:size], fillvalue="") if row[0]]
             for index, field in enumerate(RELAY_FIELDS):
-                cleaned[field] = RELAY_SEPARATOR.join(row[index] for row in members)
+                cleaned[field] = RELAY_SEPARATOR.join(escape(row[index]) for row in members)
+            refuse_long(self, "participant_names", names)
+            refuse_long(self, "participant_cities", cities)
             if names != [""] and not members:  # separators alone: a team with nobody in it
                 self.add_error("participant_names", self.fields["participant_names"].error_messages["required"])
         return cleaned
