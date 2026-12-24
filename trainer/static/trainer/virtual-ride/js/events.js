@@ -37,12 +37,12 @@ $('#kitBtn').onclick = () => toggleKits();
 $('#charPrev').addEventListener('click', () => toggleKits(true));
 // the calendar box as the member left it last time, kept with the settings and so with the account; the route block's
 // checkpoints follow it, an event's race riding several laps (mpLaps)
-$('#mpEvent').addEventListener('change', e => { settings.mpEvent = e.target.checked; saveSettings(); renderStartSum(); });
+$('#mpEvent').addEventListener('change', e => { settings.mpEvent = e.target.checked; saveSettings(); inPlace(e.target, renderStartSum); });
 // the desktop app's graphics: kept by the app for this computer, the page drawn anew with them
 $('#quality').addEventListener('change', e => { if (window.desktop) window.desktop.setQuality(e.target.value); });
 // the Discord box, kept with the settings and so with the account
 $('#mpDiscord').addEventListener('change', e => { settings.discordRoom = e.target.checked; saveSettings(); });
-$('#mpDelay').addEventListener('change', () => { renderWhen(); renderMP(); });
+$('#mpDelay').addEventListener('change', e => inPlace(e.target, () => { renderWhen(); renderMP(); }));
 $('#mpRaceMode').addEventListener('change', renderRaceOpts);
 $('#mpRaceDraft').addEventListener('change', renderRaceOpts); // categories riding apart need no gap between their starts
 // a workout together's workout -- each rider's own, or one for all -- kept with the settings
@@ -84,7 +84,7 @@ $('#gUp').onclick = () => { gearR = Math.min(bikeR().length, gearR + 1); updateM
 $('#gDown').onclick = () => { gearR = Math.max(1, gearR - 1); updateModeUI(); };
 $('#gearV').parentElement.style.pointerEvents = 'auto'; $('#gearV').title = t('plan.chainringTitle');
 $('#gearV').onclick = () => { if (shifterTells()) return; gearF = gearF >= bikeF().length ? 1 : gearF + 1; updateModeUI(); };
-document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { settings.mode = b.dataset.mode; saveSettings(); renderPlanEditor(); });
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { settings.mode = b.dataset.mode; saveSettings(); inPlace(b, renderPlanEditor); });
 $('#plFront').onchange = e => { settings.plan.front = e.target.value; savePlan(); renderPlanEditor(); updateModeUI(); };
 $('#plCass').onchange = e => { settings.plan.cass = e.target.value; savePlan(); renderPlanEditor(); updateModeUI(); };
 $('#plFrontCustom').onchange = e => { const a = parseTeeth(e.target.value, 20, 60).sort((x, y) => x - y).slice(0, 3); if (a.length) { settings.plan.frontCustom = a; savePlan(); } renderPlanEditor(); updateModeUI(); };
