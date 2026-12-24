@@ -184,7 +184,8 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
 
 1. **Given** who may see the riders (`tracking/access.py`, the one rule), **Then** the event's editors see every rider
    at once; anyone else must be let open the event's page and is given the riders only as the event says --
-   everyone, its riders and their mentors, those who came by its secret link (`/<lang>/calendar/<id>/tracking/open/
+   everyone, its riders and their mentors -- a member's, and whoever added a person without an account (the
+   maintainer, 2026-12-24) --, those who came by its secret link (`/<lang>/calendar/<id>/tracking/open/
    <key>/`, signed in, the key gone from the address; on an invite-only event only those it already lets in), or no
    one. An editor replaces the link (`POST .../tracking/link`): those who came by the old one see the riders no more.
    Who sees the riders sees the event's gates too (FR-033): on the event's map, each named on a tap, and through

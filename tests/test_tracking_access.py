@@ -1,6 +1,7 @@
 """Who sees the riders of an event, and how late (issue #447, research R9, FR-033, FR-034): the one rule, the secret
 link and its replacement."""
 
+import datetime
 import uuid
 
 from django.contrib.auth.models import AnonymousUser
@@ -9,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
 
-from accounts.models import ManagedMember, User
+from accounts.models import ManagedMember, User, VirtualMember
 from api.tests import ApiTestMixin, _competition, _registration, _user
 from tracking.access import Level, view
 from tracking.models import Audience, EventTracking, TrackingInvite
@@ -46,6 +47,13 @@ class AccessTest(TestCase, ApiTestMixin):
         ManagedMember.objects.create(manager=mentor, member=self.rider, accepted_at=timezone.now())
         self.assertEqual(view(self.rider, self.comp).level, Level.READER)
         self.assertEqual(view(mentor, self.comp).level, Level.READER)
+        self.assertEqual(view(self.stranger, self.comp).level, Level.NONE)
+        # a parent whose child, without an account, is entered; the other parent, who added nobody, is a stranger yet
+        named = {"first_name": "A", "last_name": "B", "birth_date": datetime.date(2015, 6, 7), "gender": "F"}
+        child = VirtualMember.objects.create(owner=self.stranger, **named)
+        entry = _registration(self.comp, virtual_member=child, registered_by=mentor, **named)
+        self.assertEqual(view(self.stranger, self.comp).level, Level.READER)
+        type(entry).objects.filter(pk=entry.pk).update(is_rejected=True)
         self.assertEqual(view(self.stranger, self.comp).level, Level.NONE)
 
     def test_those_who_came_by_the_link_until_it_is_replaced(self):

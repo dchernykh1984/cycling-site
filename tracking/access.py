@@ -11,8 +11,8 @@ from dataclasses import dataclass
 
 from django.utils.translation import gettext
 
-from accounts.managing import member_ids
 from calendar_app.visibility import can_manage_or_own, can_open
+from event_photos.permissions import looked_after
 from registrations.models import CompetitionRegistration
 
 from .models import Audience, EventTracking, TrackingInvite
@@ -35,8 +35,9 @@ NOTHING = View(Level.NONE)
 
 
 def _rider_or_mentor(user, competition_id: int) -> bool:
-    riders = CompetitionRegistration.objects.filter(competition_id=competition_id, is_rejected=False)
-    return riders.filter(user=user).exists() or riders.filter(user_id__in=member_ids(user)).exists()
+    """Entered here themselves, or looking after somebody who is, with an account or without one."""
+    entries = CompetitionRegistration.objects.filter(competition_id=competition_id, is_rejected=False)
+    return entries.filter(looked_after(user)).exists()
 
 
 def view(user, competition) -> View:
