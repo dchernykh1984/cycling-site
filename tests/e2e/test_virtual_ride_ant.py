@@ -13,23 +13,27 @@ from tests.e2e.test_virtual_ride_sources import _BROKEN
 # A stick as WebUSB hands one to a page. What the page writes is in `fakeStick.sent`, [id, ...bytes] a message, each
 # command answered as a stick answers it; `hear` passes a sensor's broadcast on as the stick's scan does, the device it
 # came from after it; `unplug` and `plug` as a hand does them -- the browser lists no stick while it is out --;
-# `refuse`, an error claiming the stick throws; `device`, the stick itself.
+# `refuse`, an error claiming the stick throws; `device`, the stick itself. `slow`, what it hears is handed over only at
+# a `moment`, a message to each read waiting then, as a page busy drawing takes it: one moment a frame.
 _STICK = """(() => {
+  const HEARD_BYTES = 18; // a sensor's broadcast with the device it came from
   const message = (id, bytes) => {
     const m = [0xA4, bytes.length, id, ...bytes]; return [...m, m.reduce((x, b) => x ^ b, 0)];
   };
   const stick = globalThis.fakeStick = {
-    sent: [], inbox: [], reader: null, granted: false, plugged: true, asked: 0, refuse: null, on: {}
+    sent: [], inbox: [], readers: [], granted: false, plugged: true, asked: 0, refuse: null, on: {}, slow: false
   };
+  const give = (reader, bytes) => reader.resolve({ status: 'ok', data: new DataView(new Uint8Array(bytes).buffer) });
   stick.flush = () => {
-    if (!stick.reader || !stick.inbox.length) return;
-    const r = stick.reader; stick.reader = null;
-    r.resolve({ status: 'ok', data: new DataView(new Uint8Array(stick.inbox.splice(0, 64)).buffer) });
+    if (stick.slow || !stick.readers.length || !stick.inbox.length) return;
+    give(stick.readers.shift(), stick.inbox.splice(0, 64));
   };
+  stick.moment = () => stick.readers.splice(0, Math.ceil(stick.inbox.length / HEARD_BYTES))
+    .forEach(r => give(r, stick.inbox.splice(0, HEARD_BYTES)));
   stick.put = (id, bytes) => { stick.inbox.push(...message(id, bytes)); stick.flush(); };
   stick.hear = (type, number, bytes) =>
     stick.put(0x4E, [0, ...bytes, 0x80, number & 255, (number >> 8) & 255, type, 0x01 | (number >> 16) << 4]);
-  stick.drop = e => { const r = stick.reader; stick.reader = null; stick.inbox = []; if (r) r.reject(e); };
+  stick.drop = e => { stick.inbox = []; stick.readers.splice(0).forEach(r => r.reject(e)); };
   const device = {
     vendorId: 0x0fcf, productId: 0x1008, productName: 'ANT USBStick2', opened: false, configuration: null,
     async open() { this.opened = true; },
@@ -47,7 +51,9 @@ _STICK = """(() => {
       setTimeout(() => (b[2] === 0x4A ? stick.put(0x6F, [0x20]) : stick.put(0x40, [0, b[2], 0])), 0);
       return { status: 'ok', bytesWritten: b.length };
     },
-    transferIn() { return new Promise((resolve, reject) => { stick.reader = { resolve, reject }; stick.flush(); }); }
+    transferIn() {
+      return new Promise((resolve, reject) => { stick.readers.push({ resolve, reject }); stick.flush(); });
+    }
   };
   stick.device = device;
   stick.unplug = () => {
