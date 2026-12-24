@@ -621,3 +621,68 @@ def test_a_race_is_gathered_with_ten_checkpoints_at_most_however_many_ticks_are_
     assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == points[:10]
     ticked = "[...document.querySelectorAll('#routeControlList input:checked')].map(b => +b.value)"
     assert page.evaluate(ticked) == points[:10]
+
+
+# the ride's page on a phone, in the site's frame, and on a computer whose screen shows the list's end with block 3
+_SCREENS = [(369, 499), (1240, 1300)]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", _SCREENS, ids=["phone", "computer"])
+def test_what_is_pressed_under_the_checkpoints_stays_in_its_place_as_their_list_changes(page: Page, live_server, size):
+    """(review) Of Medeu's points a race to a finish on the way offers some, an event's race all and a free ride none:
+    with the list over it, the mode's button or the calendar's box just pressed went off the screen."""
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "medeu", at="km", km="5")
+    page.evaluate("Records.me = Object.assign({}, Records.me, { organizes: true })")
+    some, every = page.evaluate(
+        "(r => [1, RACE_LAPS].map(laps => controlChoices(r, 0, 5000, laps).length))(ROUTES.find(r => r.id === 'medeu'))"
+    )
+    assert every > some + 9
+    press = """([sel, value]) => {
+        const el = document.querySelector(sel), top = () => el.getBoundingClientRect().top;
+        el.scrollIntoView({ block: 'end' });
+        const was = top();
+        if (value) { el.value = value; el.dispatchEvent(new Event('change')); } else el.click();
+        return new Promise(done => setTimeout(() => done([Math.round(top() - was),
+            document.querySelectorAll('#routeControlList input').length]), 100)); }"""
+    for control, value, listed in (
+        ("#modeSeg [data-mode='race']", None, some),
+        ("#mpDelay", "at", some),
+        ("#mpEvent", None, every),
+        ("#mpDelay", "300", some),
+        ("#mpDelay", "at", every),
+        ("#mpEvent", None, some),
+        ("#modeSeg [data-mode='free']", None, 0),
+    ):
+        moved, rows = page.evaluate(press, [control, value])
+        assert rows == listed and abs(moved) <= 1, (control, value, moved, rows)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_linked_race_s_checkpoints_move_nothing_the_reader_has_in_view(page: Page, live_server):
+    """(review) The lobby puts a linked race's checkpoints in the list by itself, and the member's own back after it:
+    Safari before 27 holds no scroll as what stands over it changes, and what the reader was at went off the screen."""
+    page.set_viewport_size({"width": 369, "height": 499})
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    page.add_style_tag(content="* { overflow-anchor: none !important; }")
+    page.click("#modeSeg [data-mode='race']")
+    _choose(page, "medeu")
+    seen = page.evaluate(
+        """() => {
+            const point = routePoints(ROUTES.find(r => r.id === 'medeu'))[1].m;
+            const start_at = new Date(Date.now() + 1800e3).toISOString();
+            const race = { id: 9, kind: 'race', route: 'medeu', start_m: 0, controls: [point], start_at };
+            const rows = () => document.querySelectorAll('#routeControlList input').length;
+            return ['#mpCreate', '#height'].map(sel => {
+                const el = document.querySelector(sel), top = () => el.getBoundingClientRect().top;
+                el.scrollIntoView({ block: 'center' });
+                return [sel].concat([race, null].map(linked => {
+                    const was = top(); mpStartTarget = () => linked; renderStartSum();
+                    return [rows() === 1, Math.round(top() - was)];
+                }));
+            });
+        }"""
+    )
+    assert seen == [[at, [True, 0], [False, 0]] for at in ("#mpCreate", "#height")]
