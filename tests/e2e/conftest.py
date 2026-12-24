@@ -145,6 +145,9 @@ def _pages_jump_where_they_scroll(page):
     Every skin scrolls smoothly (Bootswatch's Lux), and a click aimed while the page still moved landed beside its
     mark, most often in WebKit on a busy runner: "Save" pressed, nothing sent (iPhone 15, CI, 2026-12-23). It had been
     got round one test at a time, with the keyboard. A context a test opens itself scrolls smoothly still.
+
+    What a press itself scrolls moves at once as well: WebKit brings a map that takes the focus whole into view, so a
+    test has it there before it reads the place of a mark to press (``_whole_map`` in test_tracking_map.py).
     """
     page.context.add_init_script(_JUMPS)
 
