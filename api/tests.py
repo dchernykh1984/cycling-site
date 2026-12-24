@@ -2663,6 +2663,14 @@ class ParticipantsAPITest(TestCase, ApiTestMixin):
         self.assertEqual([group["name"] for group in data["categories"]], ["Kids 1 (to 12)"])
         self.assertEqual(data["participants"][0]["category_name"], group_name(category))
 
+    def test_an_apostrophe_in_a_relay_carries_no_separator(self):
+        stored = {"participant_names": "O&#x27;Neill Sam<BR>Kim &lt;Kay&gt;", "participant_cities": "Val d&#x27;Or<BR>"}
+        entry = _registration(self.comp)
+        CompetitionRegistration.objects.filter(pk=entry.pk).update(**stored)
+        row = self.get(f"/api/v1/participants/?competition_token={self.comp.upload_token}").json()["participants"][0]
+        self.assertEqual(row["participant_names"], "O'Neill Sam<BR>Kim &lt;Kay&gt;")
+        self.assertEqual(row["participant_cities"], "Val d'Or<BR>")
+
     def test_invalid_token_returns_401(self):
         resp = self.get("/api/v1/participants/?competition_token=not-a-valid-uuid")
         self.assertEqual(resp.status_code, 401)
