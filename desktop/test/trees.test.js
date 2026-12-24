@@ -69,6 +69,9 @@ test('a kids\' map\'s fir and oak stand from the ground up as baked trees no wid
     assert.equal(Math.max(...ys), k.tall);
     assert.ok(s.wide <= k.wide);
   }
+  // the web's eucalyptus reaches 1.9 m from its trunk (fairy/plants.js): not a poplar's narrow column in its place
+  const gum = KIDS.eucalyptus;
+  assert.ok(Math.min(gum.wide, gum.tall * SLICED[gum.of][0].reach) >= 1.9);
 });
 
 test('on high the baked trees stand to 1200 m, twice the 600 m a tree was seen changing at', async () => {
