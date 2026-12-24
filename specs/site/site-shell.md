@@ -954,7 +954,8 @@ attempt): the page counts each lap it times (`me.stats.routeLaps`) and sends the
 A route's points are the sights it passes (the maintainer, 2026-11-30; the maps' `points`, written by
 `scripts/virtual_ride/route_points.py` where the road comes closest to each sight within 250 m, on a road ridden there
 and back once each way, "there" and "back"; `tests/e2e/test_virtual_ride_points.py` finds them where the maps keep
-them). A sight marked `"point": false` is drawn and told of but is no point (the mobile phone mast by Kyrbaltabay's
+them). The lists of them stand under their labels as wide as their card: their names want more than a field's 170 px.
+A sight marked `"point": false` is drawn and told of but is no point (the mobile phone mast by Kyrbaltabay's
 line); one with `"routes"` is a sight of those routes alone, and one with `"way": "there"` a point of its first pass
 alone: the Al-Farabi sprint, a route of its own until the maintainer took it off (2026-12-05), is two of Granfondo
 2026's points on its way west, "the sprint start" and "the sprint finish" 3.87 km on, which its way back passes on the

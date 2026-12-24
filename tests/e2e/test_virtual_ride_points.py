@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _trainer_in_its_menu
 
 _SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "virtual_ride" / "route_points.py"
 
@@ -82,6 +82,23 @@ def test_a_ride_starts_at_the_sight_chosen(page: Page, live_server):
     expect(page.locator("#startPointField")).to_be_visible()
     expect(page.locator("#startHint")).to_contain_text(page.evaluate(f"kmWords({museum})"))
     assert _ride(page, "free")["start"] == pytest.approx(museum, abs=0.5)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [_PHONE_FRAME["width"], 1280])
+def test_the_lists_of_sights_stand_under_their_labels_as_wide_as_their_card(page: Page, live_server, width):
+    """In a field's 170 px nearly every sight's name was cut, its kilometres with it."""
+    page.set_viewport_size({"width": width, "height": 800})
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "medeu", start="point", at="point")
+    for field in ("#startPointField", "#finishPointField"):
+        at = page.evaluate(
+            """f => { const box = part => $(f + part).getBoundingClientRect();
+                const all = box(''), words = box(' label'), list = box(' select');
+                return { all: all.width, list: list.width, below: list.top - words.bottom }; }""",
+            field,
+        )
+        assert at["list"] == pytest.approx(at["all"], abs=1) and at["list"] > 200 and at["below"] >= 0, at
 
 
 @pytest.mark.django_db(transaction=True)
