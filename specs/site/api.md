@@ -357,7 +357,8 @@ and protocols with the event's upload token. The API has no language prefix.
 ### Story 2 -- The timing tools exchange race data (P1)
 
 1. **Given** the event's upload token (`competition_token`), **Then** a tool fetches the participants
-   (only entries that count, category ids included, relay member names), uploads and fetches start
+   (only entries that count, category ids included, relay member names; no value carries the "#" that parts
+   the tools' own lines, nor is longer than an entry takes), uploads and fetches start
    lists, group-start times, finish times and remote control-point times per device, and uploads
    protocols -- an HTML file, a structured document (`protocols/schema/protocol-document-v1.json`),
    or both from one run -- into the section of the event's protocols it names, the first by default

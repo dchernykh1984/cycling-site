@@ -29,7 +29,7 @@ from protocols.models import (
     StartListUpload,
 )
 from protocols.streams import group_name
-from registrations.models import CompetitionRegistration, RegistrationCategory
+from registrations.models import CompetitionRegistration, RegistrationCategory, Team
 from tests.language_urls import in_language
 
 # ---------------------------------------------------------------------------
@@ -2676,6 +2676,26 @@ class ParticipantsAPITest(TestCase, ApiTestMixin):
         row = self.get(f"/api/v1/participants/?competition_token={self.comp.upload_token}").json()["participants"][0]
         self.assertEqual(row["participant_names"], "O'Neill Sam<BR>Kim &lt;Kay&gt;")
         self.assertEqual(row["participant_cities"], "Val d'Or<BR>")
+
+    def test_no_field_carries_a_separator_or_a_line_too_long_for_a_start_list(self):
+        # (the maintainer, 2026-12-24): a "#" parts the fields of the referee programs' lines
+        entry = _registration(self.comp)
+        entry.team = Team.objects.create(name="Team #1")
+        entry.save(update_fields=["team"])
+        fields = {"first_name": "An #na", "last_name": "Li#", "city": "#Almaty", "additional_info": "bike # 7"}
+        CompetitionRegistration.objects.filter(pk=entry.pk).update(**fields)
+        Competition.objects.filter(pk=self.comp.pk).update(title_ru="Race #5")
+        address = f"/api/v1/participants/?competition_token={self.comp.upload_token}"
+        answer = self.get(address).json()
+        row = answer["participants"][0]
+        self.assertEqual((row["first_name"], row["last_name"], row["participant_names"]), ("An na", "Li", "Li An na"))
+        self.assertEqual((row["city"], row["participant_cities"]), ("Almaty", "Almaty"))
+        self.assertEqual((row["team"], row["additional_info"]), ("Team 1", "bike 7"))
+        self.assertEqual(answer["competition_title"], "Race 5")
+        # one entered before the site refused it: the list would be refused for its line, each member cut to his own
+        CompetitionRegistration.objects.filter(pk=entry.pk).update(participant_names=f"{'A' * 3100}<BR>Kim #2")
+        row = self.get(address).json()["participants"][0]
+        self.assertEqual(row["participant_names"], f"{'A' * 100}<BR>Kim 2")
 
     def test_invalid_token_returns_401(self):
         resp = self.get("/api/v1/participants/?competition_token=not-a-valid-uuid")

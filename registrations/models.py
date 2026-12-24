@@ -12,6 +12,9 @@ from accounts.models import FIRST_BIRTH_YEAR, User, validate_birth_date
 
 # How a relay team's names, birth years and cities are joined in one column; the timing tools read it so.
 RELAY_SEPARATOR = "<BR>"
+
+#: the longest name, city, team or additional field an entry takes, a relay member's own too
+LONGEST_FIELD = 100
 # The birth date stored when the form gave none: the earliest year the site takes.
 UNKNOWN_BIRTH_DATE = datetime.date(FIRST_BIRTH_YEAR, 1, 1)
 

@@ -12,7 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from accounts.models import FIRST_BIRTH_YEAR, User, validate_birth_date, validate_birth_year
 from cycling_site.typed_date import FORMAT_ERROR, TypedDateField, TypedDateInput
 
-from .models import RELAY_SEPARATOR, CompetitionRegistration, RegistrationCategory
+from .models import LONGEST_FIELD, RELAY_SEPARATOR, CompetitionRegistration, RegistrationCategory
 
 # The organizer's add and edit pages print the fields' labels and choices as they are, so each is
 # translated here; the gender choices are the member's own.
@@ -25,7 +25,7 @@ def _date_widget() -> TypedDateInput:
     return TypedDateInput()
 
 
-_member_length = MaxLengthValidator(100)  # a relay member's name and city: as long as a single person's
+_member_length = MaxLengthValidator(LONGEST_FIELD)  # a relay member's name and city: as long as a single person's
 
 
 def refuse_long(form, field: str | None, words: list[str]) -> None:
@@ -65,8 +65,8 @@ class CategoryChoiceField(forms.ModelChoiceField):
 
 
 class RegistrationForm(forms.Form):
-    first_name = forms.CharField(max_length=100, label=_("First name"))
-    last_name = forms.CharField(max_length=100, label=_("Last name"))
+    first_name = forms.CharField(max_length=LONGEST_FIELD, label=_("First name"))
+    last_name = forms.CharField(max_length=LONGEST_FIELD, label=_("Last name"))
     gender = forms.ChoiceField(choices=GENDER_CHOICES, widget=forms.RadioSelect, label=_("Gender"))
     # typed as DD.MM.YYYY, the calendar on a button beside it (cycling_site/typed_date.py)
     birth_date = TypedDateField(label=_("Date of birth"), validators=[validate_birth_date])
@@ -74,12 +74,12 @@ class RegistrationForm(forms.Form):
         min_value=FIRST_BIRTH_YEAR, required=False, label=_("Year of birth"), validators=[validate_birth_year]
     )
     category = CategoryChoiceField(queryset=RegistrationCategory.objects.none(), required=False, label=_("Category"))
-    city = forms.CharField(max_length=100, required=False, label=_("City"))
-    team_name = forms.CharField(max_length=100, required=False, label=_("Team"))
+    city = forms.CharField(max_length=LONGEST_FIELD, required=False, label=_("City"))
+    team_name = forms.CharField(max_length=LONGEST_FIELD, required=False, label=_("Team"))
     additional_info = forms.CharField(
-        max_length=100,
+        max_length=LONGEST_FIELD,
         required=False,
-        widget=forms.TextInput(attrs={"maxlength": "100"}),
+        widget=forms.TextInput(attrs={"maxlength": str(LONGEST_FIELD)}),
         label=_("Additional info"),
     )
 
@@ -177,7 +177,7 @@ class BirthYearField(TypedDateField):
 
 
 class EditRegistrationForm(forms.ModelForm):
-    team_name = forms.CharField(max_length=100, required=False, label=_("Team"))
+    team_name = forms.CharField(max_length=LONGEST_FIELD, required=False, label=_("Team"))
     # Declared rather than taken from the model, whose choices are untranslated and add a blank radio.
     gender = forms.ChoiceField(choices=GENDER_CHOICES, widget=forms.RadioSelect, label=_("Gender"))
 
