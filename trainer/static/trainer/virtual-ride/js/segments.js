@@ -419,7 +419,7 @@ function renderSegState() {
     return;
   }
   // said once: the member's next step in the setup asks Strava again (never this answer itself: Strava down, a loop)
-  if (Segs.failed) { el.textContent = t('seg.failed', { msg: Segs.failed }); Segs.failed = null; return; }
+  if (Segs.failed) { el.textContent = t('seg.failed', { msg: inSentence(Segs.failed) }); Segs.failed = null; return; }
   if (!Segs.list) { el.textContent = t('seg.loading'); Segs.starred().then(() => { if (segOn()) renderSegState(); }); return; }
   // the segments the ride will race: their ends by the route and their lines along it the way it runs -- a segment
   // by a one-way road ridden the other way is not named

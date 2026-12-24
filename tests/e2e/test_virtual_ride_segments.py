@@ -282,6 +282,18 @@ def test_strava_connected_without_the_segments_reading_says_so_and_how_to_allow_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_segments_that_did_not_come_say_why_with_one_full_stop(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_CONNECTED_WITHOUT_THE_READING)
+    page.locator("#segOn").check()
+    page.evaluate(
+        "() => { Records.me.strava_segments = true; Segs.failed = 'The site cannot be reached.'; renderSegState(); }"
+    )
+    said = page.evaluate("t('seg.failed', { msg: 'The site cannot be reached' })")
+    expect(page.locator("#segState")).to_have_text(said)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ride_with_the_segments_on_and_not_allowed_says_why_none_comes(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_CONNECTED_WITHOUT_THE_READING)

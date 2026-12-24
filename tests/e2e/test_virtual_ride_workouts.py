@@ -356,7 +356,7 @@ def _plan_screen(
                 if (path === '/training/ready') return ready;
                 if (path === '/training/workouts') return mine;
                 if (path.startsWith('/intervals/workouts?')) return list;
-                if (fails) throw new Error('intervals.icu answered 503');
+                if (fails) throw new Error('The site cannot be reached.');
                 return workout;
             } };
         }""",
@@ -410,7 +410,8 @@ def test_the_plan_screen_lists_the_member_s_workouts_intervals_icu_s_and_the_rea
 def test_a_workout_that_did_not_load_says_why_and_holds_the_start(page: Page):
     errors = _plan_screen(page, workout_fails=True)
     page.locator("#plIcuList button.route", has_text="Sweet spot").click()
-    said = page.evaluate("t('icu.pickFailed', { name: 'Sweet spot', msg: 'intervals.icu answered 503' })")
+    # the reason, a whole sentence, leaves its full stop to the one it stands in
+    said = page.evaluate("t('icu.pickFailed', { name: 'Sweet spot', msg: 'The site cannot be reached' })")
     expect(page.locator("#plIcuInfo")).to_have_text(said)
     assert page.evaluate("planWaits()") is True
     # another one is one tap away
