@@ -531,6 +531,24 @@ class LegalPagesTests(TestCase):
                 self.assertNotContains(page, "People who manage your registrations")
                 self.assertNotContains(page, "the members you allowed to manage")
 
+    def test_privacy_page_says_what_others_see_and_what_training_and_the_tracker_keep(self):
+        # none of the four was on the page: a rider's power and height given to strangers on the road, positions kept as
+        # long as the account, the weight log, the year of birth on every start list (audit, 2026-12-24)
+        said = {
+            "On the virtual road.": "Beside your name and team, the signed-in members on your route see your power",
+            "Timing by tracks.": "We keep the tracks until your account is deleted.",
+            "Training.": "only you and the members you allowed to manage your training see this",
+        }
+        body = self.client.get(in_language(reverse("privacy_policy"), "en")).content.decode()
+        for name, words in said.items():
+            self.assertIn(f"<strong>{name}</strong>", body)
+            self.assertIn(words, body)
+        self.assertIn("show participants' names, their year of birth and the details", body)
+        for lang in ("ru", "kk"):
+            with self.subTest(lang):
+                page = self.client.get(in_language(reverse("privacy_policy"), lang)).content.decode()
+                self.assertEqual([name for name in said if f"<strong>{name}</strong>" in page], [])
+
     def test_privacy_page_says_what_is_read_from_intervals_icu(self):
         # Training reads the member's rides there and keeps their sums (FR-712-060, FR-712-061): the page went on
         # saying that no activity is read
