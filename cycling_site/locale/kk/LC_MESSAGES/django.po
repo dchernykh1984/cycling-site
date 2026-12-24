@@ -8537,7 +8537,7 @@ msgstr "аты"
 
 #: registrations/registering.py
 msgid "Registration is closed: the event has no categories."
-msgstr "Тіркеу жабық: іс-шараның бірде-бір санаты жоқ."
+msgstr "Тіркелу жабық: іс-шараның бірде-бір санаты жоқ."
 
 #: calendar_app/templates/calendar_app/_registration_fields.html
 msgid "Without a category nobody can register."
