@@ -57,7 +57,12 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     device away and back, a snapshot, a calibration. A new moment: its `rideEvent` or `soundEvent('name')` and its line.
 - **The engine** is `audio/sound.js` (Web Audio): a zone's beds looped with 3 s equal-power seams, faded into the next
   zone's over 150 m either side of where it begins; its calls panned left or right; the app's things through panners,
-  the nearest ten loops at a time. `soundState()` tells a test what is heard.
+  the ten loudest loops at a time (the nearest ten dropped a volcano's rumble for pools of lava beside the road). A
+  thing grows louder all the way as the rider nears it, 3.9 dB as its distance halves (`SOUND_FALL`; the maintainer,
+  2026-12-24): by the open air's own 6 dB what stands beside the road was heard over the rider's tyres (as loud, at
+  30 km/h, as a river from its bank) only within some four of its `ref`s, all at once and not growing. A new thing's
+  `ref` and `range`: heard over the tyres to some nine `ref`s, the range past that. `soundState()` tells a test what
+  is heard.
 - **A bed of two zones** is summed by power (`sqrt(sum share*gain^2)`): as loud at their border as inside either.
 - **The app** adds a zone's night by the sky (`nightOf`), its things (animals, geysers bursting, dragons' fire, rivers
   along their ways, ponds, lava, fumaroles, windmills, the volcano) and the trees' rustle by the wind and the trees near.
