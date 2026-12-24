@@ -8664,3 +8664,7 @@ msgstr "Категория «%(name)s»: «%(first)s» больше, чем «%(
 #: registrations/forms.py
 msgid "Category \"%(name)s\" does not take this gender and year of birth. Ask the organizer."
 msgstr "Категория «%(name)s» не принимает этот пол и год рождения. Спросите организатора."
+
+#: registrations/templates/registrations/participant_list.html
+msgid "Export to Excel"
+msgstr "Экспорт в Excel"

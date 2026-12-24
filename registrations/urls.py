@@ -10,6 +10,11 @@ urlpatterns = [
     path("competitions/<int:pk>/participants/add/", views.ManualAddRegistrationView.as_view(), name="manual_add"),
     path("competitions/<int:pk>/participants/export/", views.ExportParticipantsCSVView.as_view(), name="export_csv"),
     path(
+        "competitions/<int:pk>/participants/export/excel/",
+        views.ExportParticipantsExcelView.as_view(),
+        name="export_excel",
+    ),
+    path(
         "competitions/<int:pk>/participants/<int:reg_pk>/approve/",
         views.ApproveRegistrationView.as_view(),
         name="approve",

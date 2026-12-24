@@ -8644,3 +8644,7 @@ msgstr "«%(name)s» санаты: «%(first)s» мәні «%(last)s» мәні�
 #: registrations/forms.py
 msgid "Category \"%(name)s\" does not take this gender and year of birth. Ask the organizer."
 msgstr "«%(name)s» санаты осы жыныс пен туған жылды қабылдамайды. Ұйымдастырушыдан сұраңыз."
+
+#: registrations/templates/registrations/participant_list.html
+msgid "Export to Excel"
+msgstr "Excel экспорты"

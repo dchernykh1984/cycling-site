@@ -109,9 +109,10 @@ list groups riders by category with start numbers; the timing apps fetch the sam
 ### Story 3 -- Run the field (P1)
 
 1. **Given** a manager of the event, **Then** they may approve, reject (with a note), mark paid,
-   delete, add entries by hand (free mode only), edit any entry, and export a CSV, where an entry
-   starting with =, +, - or @ is kept as text (a leading apostrophe), not run as a formula, and the
-   registration times are at the event's place, as its other times. Rejecting tells the rider, or who added a person
+   delete, add entries by hand (free mode only), edit any entry, and export the list as a CSV, marked as UTF-8 for
+   Excel on Windows, or as an Excel file (the maintainer, 2026-12-24), where an entry starting with =, +, - or @ is
+   kept as text (in the CSV by a leading apostrophe), not run as a formula, and the registration times are at the
+   event's place, as its other times. Rejecting tells the rider, or who added a person
    without an account, by a line over the site's pages until they press "Got it" ([site-shell](site-shell.md), Story 3).
 2. **Given** the participant list, **Then** riders are grouped by category, each group numbered from
    its category's bib range (from 1 by default); uncategorised riders come last; the total and the
