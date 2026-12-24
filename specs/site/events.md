@@ -42,7 +42,9 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    awaiting approval, when it waits too. The form's button says so: "Submit for review" to a
    participant, "Save" to an organizer (`tests/test_event_form_fields.py`).
 2. **Given** the form, **Then** it takes a title (required in Russian, optional in Kazakh and
-   English), a rich-text description (sanitised, size-limited, edited with a bundled Quill editor),
+   English), a rich-text description (sanitised, size-limited, edited with a bundled Quill editor) -- the texts of
+   the three languages under tabs, the page's own open (the maintainer, 2026-12-24), the Russian one shown when its
+   title is left empty --,
    a start date and an optional end date (not before the start), each from 1900 to five years from today -- a year
    typed in two digits is no year of an event --, several event types and several
    disciplines (both optional; a direction chosen with no discipline under it is saved as its own "Other (...)"; the

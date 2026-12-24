@@ -21,6 +21,51 @@ def _goto_submit(page: Page, live_server, user):
 
 
 # ---------------------------------------------------------------------------
+# the texts in three languages
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_form_opens_on_the_pages_language_and_comes_to_the_russian_title_left_empty(
+    page: Page, live_server, organizer, lang
+):
+    """Opened on Russian everywhere, an English page's words went into the Russian fields (the maintainer, 2026-12-24).
+    The Russian title is the one asked for: out of sight, the browser refused the form without a word."""
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/{lang}/calendar/submit/")
+    titles = {code: page.locator(f"#id_title_{code}") for code in ("ru", "kk", "en")}
+    for code, title in titles.items():
+        expect(title).to_be_visible(visible=code == lang)
+    expect(page.locator("#event-texts .nav-link.active")).to_have_text(lang.upper())
+    if lang != "ru":
+        titles[lang].fill("Race")
+    page.locator("form:has(#event-texts) button[type=submit]").last.click()
+    expect(titles["ru"]).to_be_focused()
+    expect(titles["ru"]).to_be_visible()
+    expect(page.locator("#event-texts .nav-link.active")).to_have_text("RU")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_mistake_the_site_found_opens_its_language(page: Page, live_server, organizer):
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/submit/")
+    page.locator("form:has(#event-texts)").evaluate("form => { form.noValidate = true; form.submit(); }")
+    expect(page.locator("#tab-ru .text-danger")).to_be_visible()
+    expect(page.locator("#id_title_en")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_another_field_left_empty_leaves_the_language_as_it_is(page: Page, live_server, organizer):
+    _goto_submit(page, live_server, organizer)
+    page.locator("#id_title_ru").fill("Race")
+    page.locator("#event-texts .nav-link", has_text="EN").click()
+    page.locator("form:has(#event-texts) button[type=submit]").last.click()
+    expect(page.locator("#id_date_start")).to_be_focused()
+    expect(page.locator("#id_title_en")).to_be_visible()
+
+
+# ---------------------------------------------------------------------------
 # registration section toggle
 # ---------------------------------------------------------------------------
 

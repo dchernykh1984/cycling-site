@@ -1,0 +1,58 @@
+{% comment %}
+The event's title, description and link's line in each language, on the page's own to begin with (the maintainer,
+2026-12-24): opened on Russian everywhere, an English page's words went into the Russian fields. A tab with a
+mistake is shown instead, whether the site found it or the browser: a field out of sight cannot say it is empty.
+{% endcomment %}
+{% load i18n %}
+{% get_current_language as page_language %}
+<div class="mb-4" id="event-texts">
+  <ul class="nav nav-tabs" role="tablist">
+    {% for code, title, description, preview in form.texts %}
+    <li class="nav-item" role="presentation">
+      <button class="nav-link{% if code == page_language %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-{{ code }}" type="button" role="tab">{{ code|upper }}</button>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="tab-content border border-top-0 rounded-bottom p-3">
+    {% for code, title, description, preview in form.texts %}
+    <div class="tab-pane fade{% if code == page_language %} show active{% endif %}" id="tab-{{ code }}" role="tabpanel">
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="{{ title.id_for_label }}">{% trans "Title" %}{% if title.field.required %} *{% endif %}</label>
+        {{ title }}
+        {% if title.errors %}<div class="text-danger small mt-1">{% for e in title.errors %}{{ e }}{% endfor %}</div>{% endif %}
+      </div>
+      <div class="mb-0">
+        <label class="form-label fw-semibold">{% trans "Description" %}</label>
+        <div id="quill-desc-{{ code }}" class="quill-editor" data-target="{{ description.auto_id }}" data-init="init-desc-{{ code }}"></div>
+        {{ description }}
+        {% if description.errors %}<div class="text-danger small mt-1">{% for e in description.errors %}{{ e }}{% endfor %}</div>{% endif %}
+      </div>
+      <div class="mt-3">
+        <label class="form-label fw-semibold" for="{{ preview.id_for_label }}">{% trans "Link preview text" %}</label>
+        {{ preview }}
+        {% if preview.errors %}<div class="text-danger small mt-1">{% for e in preview.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        <div class="form-text">{% trans "The line a chat shows under the title when somebody pastes a link to this event; only about the first 80 characters show, and the chat cuts off the rest. For example: meet at 6:15, start at 6:30, by the main entrance. Leave it empty to show the date and the place. Write it before the link goes round: messengers remember the text they first saw for a long time." %}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<script>
+(function () {
+  var texts = document.getElementById('event-texts');
+  function show(pane) {
+    texts.querySelectorAll('[data-bs-target], .tab-pane').forEach(function (part) {
+      var on = part === pane || part.dataset.bsTarget === '#' + pane.id;
+      part.classList.toggle('active', on);
+      if (part.classList.contains('tab-pane')) part.classList.toggle('show', on);
+      else part.setAttribute('aria-selected', on);
+    });
+  }
+  var wrong = texts.querySelector('.tab-pane .text-danger');
+  if (wrong) show(wrong.closest('.tab-pane'));
+  texts.addEventListener('invalid', function (event) {
+    // The first wrong field of the form, the one the browser goes to.
+    if (event.target === event.target.form.querySelector(':invalid:not(fieldset)')) show(event.target.closest('.tab-pane'));
+  }, true);
+}());
+</script>

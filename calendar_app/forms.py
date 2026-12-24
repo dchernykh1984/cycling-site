@@ -259,6 +259,11 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
     # centrally in Competition.save() so every write path (form, API, admin, snippet) is
     # covered. The form only bounds their size (inline images are embedded base64).
 
+    def texts(self):
+        """(language, title, description, the link's line) for the form's tabs."""
+        names = ("title", "description", "preview_text")
+        return [(code, *(self[f"{name}_{code}"] for name in names)) for code, _name in settings.LANGUAGES]
+
     def _clean_description_length(self, field):
         value = self.cleaned_data.get(field) or ""
         if is_too_large(value):
