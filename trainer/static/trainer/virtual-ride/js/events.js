@@ -138,7 +138,7 @@ $('#btnFinish').onclick = e => {
   else if (rideMode === 'free') finishFree();
   else if (rideMode === 'plan') finishWorkout();
   // a ride together on a loop ends when its rider ends it, saved then: back in, it takes them from its start
-  else if (world && world.endless && me.finishT == null) { me.finishT = raceT; finishRace(); }
+  else if (world && world.endless && me.finishT == null) { me.finishT = kept10(raceT); finishRace(); }
   else saveUnfinished(); // a race before its line, alone or with a group: kept as ridden
   if (leaving) mpLeave(groupRide.gid);
 };

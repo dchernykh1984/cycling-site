@@ -187,6 +187,9 @@ const Work = {
     else { this.active = false; rideEvent('planDone'); }
   }
 };
+// a ride's time as it is kept and sent, to the tenth: cut to the second from more digits, a rider's own card said 0:56
+// and every other place 0:57 (audit, 2026-12-24)
+const kept10 = s => Math.round(s * 10) / 10;
 // how far a figure is from its target, or from its range's nearer end: 0 within it
 const rangeGap = (v, lo, hi) => v < lo ? lo - v : hi != null && v > hi ? v - hi : hi == null ? Math.abs(v - lo) : 0;
 // A race with protocols: the rider's crossings of its finish between `from` and `to` along the route -- each lap's pass
@@ -316,7 +319,7 @@ function stepRide(dt, inp, t, left = 0) {
         const lap = Math.floor(me.stats.dist / (world.FIN - world.S0));
         if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
         if (rideMode === 'plan' && Work.active && Work.update(dt, inp.cad, inp.mode, inp.P, !!inp.gear, me.s - s0)) rideEvent('planDone');
-      } else if (me.finishT == null && me.s >= world.FIN) { me.finishT = raceT; rideEvent('finish'); }
+      } else if (me.finishT == null && me.s >= world.FIN) { me.finishT = kept10(raceT); rideEvent('finish'); }
       else if (me.finishT == null && world.FIN - world.S0 > T.L * 1.5) { // a race of several laps: each one said, at its line
         const lap = Math.floor((me.s - world.S0 + (world.finBack || 0)) / T.L);
         if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
