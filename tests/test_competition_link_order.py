@@ -24,6 +24,7 @@ class CompetitionLinkOrderTests(TestCase):
             url_registration="https://example.com/register",
             **{f"url_{name}": f"https://example.com/{name}" for name in DOCUMENTS},
         )
+        self.competition.registration_categories.create(name="All")
         self.protocol = Protocol.objects.create(competition=self.competition, protocol_type="absolute")
         self.material = CompetitionMaterial.objects.create(
             competition=self.competition, title="Photos", url="https://example.com/photos"

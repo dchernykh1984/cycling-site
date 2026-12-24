@@ -8534,3 +8534,16 @@ msgstr "тегі"
 #: registrations/registering.py
 msgid "first name"
 msgstr "аты"
+
+#: registrations/registering.py
+msgid "Registration is closed: the event has no categories."
+msgstr "Тіркеу жабық: іс-шараның бірде-бір санаты жоқ."
+
+#: calendar_app/templates/calendar_app/_registration_fields.html
+msgid "Without a category nobody can register."
+msgstr "Санатсыз тіркелу мүмкін емес."
+
+#: calendar_app/templates/calendar_app/_registration_fields.html
+msgctxt "a race category that takes anybody"
+msgid "Everyone"
+msgstr "Барлығына"

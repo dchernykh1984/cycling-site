@@ -658,7 +658,12 @@ class Competition(index.Indexed, models.Model):
         # at the event's place, not the reader's.
         elif self.is_over:
             return False
-        return ignore_limit or self.full_at() is None
+        return ignore_limit or (self.has_categories() and self.full_at() is None)
+
+    def has_categories(self) -> bool:
+        """Whether an entry has a category to go in: an event without one takes none (the maintainer, 2026-12-24)."""
+        # read whole, as full_at reads them, so that a list of events can have them read once for all its rows
+        return any(not c.is_deleted for c in self.registration_categories.all())
 
     def full_at(self) -> int | None:
         """How many entries fill the event: its own limit, reached, or its categories' together, every one of them

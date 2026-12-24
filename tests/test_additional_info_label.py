@@ -90,6 +90,7 @@ class LabelOnThePageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.competition = _competition(additional_info_label="Bike type")
+        cls.competition.registration_categories.create(name="All")
         cls.rider = User.objects.create_user(
             username="rider", email="rider@example.com", password="Pass1234!", role=User.Role.PARTICIPANT
         )

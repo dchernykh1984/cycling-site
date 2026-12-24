@@ -161,12 +161,42 @@ def test_display_checkboxes_unchecked_when_parent_disabled(page: Page, live_serv
 def test_category_row_has_two_lines(page: Page, live_server, organizer):
     _goto_submit(page, live_server, organizer)
     page.locator("#reg_enabled").check()
-    page.locator("#add-category-btn").click()
     # First row contains name input
     first_row = page.locator("#categories-container .card").first
     expect(first_row.locator(".row").first.locator("input[type=text]").first).to_be_visible()
     # Second row contains Laps input
     expect(first_row.locator(".row").nth(1).locator("input[type=number]").first).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("lang", "everyone"),
+    [
+        ("ru", "\u0414\u043b\u044f \u0432\u0441\u0435\u0445"),
+        ("kk", "\u0411\u0430\u0440\u043b\u044b\u0493\u044b\u043d\u0430"),
+        ("en", "Everyone"),
+    ],
+)
+def test_registration_switched_on_begins_with_a_category_for_everyone(
+    page: Page, live_server, organizer, lang, everyone
+):
+    """An event without a category takes no entries (the maintainer, 2026-12-24): one that takes anybody stands there
+    from the start, gone with one press for whoever makes their own; with registration off the event has none."""
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/{lang}/calendar/submit/")
+    names, rows = page.locator("#categories-container input[type=text]"), page.locator("#categories_json_input")
+    expect(rows).to_have_value("[]")
+    page.locator("#reg_enabled").check()
+    expect(names).to_have_count(1)
+    expect(names).to_have_value(everyone)
+    page.locator("#categories-container .btn-outline-danger").click()
+    expect(names).to_have_count(0)
+    page.locator("#add-category-btn").click()
+    names.fill("Elite")
+    page.locator("#reg_enabled").uncheck()
+    page.locator("#reg_enabled").check()  # with one of their own nothing is added
+    expect(names).to_have_count(1)
+    expect(names).to_have_value("Elite")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -186,7 +216,6 @@ def test_every_field_of_the_documents_and_the_registration_has_a_name(page: Page
     page.locator("[name=relay_enabled]").check()
     for setting in ("registration_deadline", "max_participants", "relay_max_members"):
         expect(page.locator(f"[name={setting}]")).to_have_accessible_name(words)
-    page.locator("#add-category-btn").click()
     for birth in ("bdm_year", "bdm_date"):
         page.locator(f"#{birth}").check()
         fields = page.locator("#categories-container").locator("input, button")
@@ -208,7 +237,6 @@ def test_a_categorys_gender_boxes_are_lettered_in_the_pages_language_and_answer_
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/{lang}/calendar/submit/")
     page.locator("#reg_enabled").check()
-    page.locator("#add-category-btn").click()
     row = page.locator("#categories-container .card").first
     letters = row.locator(".form-check-label").evaluate_all("els => els.map(el => el.firstChild.textContent.trim())")
     assert letters == [men, women]

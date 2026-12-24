@@ -435,6 +435,7 @@ class CompetitionDetailViewTests(TestCase):
             description_ru="<p>Race announcement</p>",
             registration_enabled=True,
         )
+        comp.registration_categories.create(name="All")
         content = self.client.get(reverse("competition_detail", args=[comp.pk])).content.decode()
         signup_pos = content.index(reverse("registrations:register", args=[comp.pk]))
         reg_pos = content.index(reverse("registrations:participant_list", args=[comp.pk]))
@@ -1281,16 +1282,25 @@ class CompetitionIsRegistrationOpenTests(TestCase):
         # Dated from the day the suite runs: a fixed date would drift into the past and, since an
         # event with no deadline closes once it is ridden, quietly turn every case below red.
         kwargs.setdefault("date_start", _event_today() + datetime.timedelta(days=30))
-        return Competition.objects.create(
+        comp = Competition.objects.create(
             title_ru="Open Race",
             status=Competition.Status.APPROVED,
             registration_enabled=True,
             **kwargs,
         )
+        comp.registration_categories.create(name="All")
+        return comp
 
     def test_open_when_enabled_and_approved(self):
         comp = self._make_open_comp()
         self.assertTrue(comp.is_registration_open())
+
+    def test_closed_without_a_category(self):
+        # (the maintainer, 2026-12-24); an entry made before the last category went may still be changed
+        comp = self._make_open_comp()
+        comp.registration_categories.update(is_deleted=True)
+        self.assertFalse(comp.is_registration_open())
+        self.assertTrue(comp.is_registration_open(ignore_limit=True))
 
     def test_closed_when_disabled(self):
         comp = self._make_open_comp()
@@ -1349,13 +1359,15 @@ class CompetitionWithoutDeadlineTests(TestCase):
     """
 
     def _race_on(self, day, **kwargs):
-        return Competition.objects.create(
+        comp = Competition.objects.create(
             title_ru="No Deadline Race",
             date_start=day,
             status=Competition.Status.APPROVED,
             registration_enabled=True,
             **kwargs,
         )
+        comp.registration_categories.create(name="All")
+        return comp
 
     def test_open_before_the_race(self):
         self.assertTrue(self._race_on(_event_today() + datetime.timedelta(days=1)).is_registration_open())

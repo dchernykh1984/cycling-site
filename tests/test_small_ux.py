@@ -12,7 +12,7 @@ from django.utils import translation
 from accounts.access import EMAIL_CONFIRMATION_REQUIRED_MESSAGE
 from accounts.models import User, VirtualMember
 from calendar_app.models import Competition
-from registrations.tests import make_open_competition, make_user
+from registrations.tests import make_category, make_open_competition, make_user
 
 
 class SmallThingsTests(TestCase):
@@ -23,6 +23,7 @@ class SmallThingsTests(TestCase):
         cls.event = make_open_competition(
             submitted_by=cls.organizer, registration_mode=Competition.RegistrationMode.FREE
         )
+        make_category(cls.event)
 
     def _page(self, name, *args, by=None, lang="en"):
         if by:

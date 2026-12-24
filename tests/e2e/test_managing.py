@@ -227,6 +227,7 @@ def test_the_box_stands_level_with_the_name_and_can_be_seen(page: Page, live_ser
     """An empty box is all that says there is someone to tick: it sits by the name and has a frame."""
     _manage(coach, anna)
     comp = _event(organizer, registration_mode=Competition.RegistrationMode.FREE)
+    comp.registration_categories.create(name="All")
     page.set_viewport_size({"width": 360, "height": 800})
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/ru/competitions/{comp.pk}/register/")
@@ -356,6 +357,7 @@ def test_a_mentor_s_registration_buttons_stand_apart_from_the_block_s_edge_on_a_
     block's left edge (audit, 2026-12-24)."""
     _manage(coach, anna)
     event = _event(organizer)
+    event.registration_categories.create(name="All")
     CompetitionRegistration.objects.create(
         competition=event, user=coach, first_name="Coach", last_name="One", birth_date=datetime.date(1980, 1, 1)
     )

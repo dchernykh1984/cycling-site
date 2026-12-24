@@ -242,6 +242,7 @@ bounds: none of them sits in a field of its own that could carry the message.{% 
 
 <hr>
 <h3 class="h6">{% trans "Categories" %}</h3>
+<div class="form-text mb-2">{% trans "Without a category nobody can register." %}</div>
 <div id="categories-container"></div>
 <button type="button" class="btn btn-sm btn-outline-primary mb-3" id="add-category-btn">+ {% trans "Add category" %}</button>
 <input type="hidden" name="categories_json" id="categories_json_input" value="{{ categories_json|default:'[]' }}">
@@ -327,9 +328,18 @@ bounds: none of them sits in a field of its own that could carry the message.{% 
     jsonInput.value = JSON.stringify(categories);
   }
 
-  document.getElementById('add-category-btn').addEventListener('click', function() {
-    categories.push({name:'', male:true, female:true, birth_from:null, birth_to:null, laps:null, bib_from:null, bib_to:null, max_participants:null});
+  function addCategory(name) {
+    categories.push({name:name, male:true, female:true, birth_from:null, birth_to:null, laps:null, bib_from:null, bib_to:null, max_participants:null});
     renderCategories();
+  }
+  document.getElementById('add-category-btn').addEventListener('click', function() { addCategory(''); });
+
+  // Registration switched on begins with a category that takes anybody, its cross beside it for whoever makes their own:
+  // an event without one takes no entries (the maintainer, 2026-12-24)
+  const enabled = document.getElementById('reg_enabled');
+  if (enabled) enabled.addEventListener('change', function() {
+    if (enabled.checked && !categories.some(function(cat) { return !cat.is_deleted; }))
+      addCategory('{% filter escapejs %}{% translate "Everyone" context "a race category that takes anybody" %}{% endfilter %}');
   });
 
   birthDateModeInputs.forEach(function(el) {

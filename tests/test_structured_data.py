@@ -25,7 +25,10 @@ def _competition(title="Race", **kwargs):
         "status": Competition.Status.APPROVED,
     }
     defaults.update(kwargs)
-    return Competition.objects.create(**defaults)
+    comp = Competition.objects.create(**defaults)
+    if comp.registration_enabled:
+        comp.registration_categories.create(name="All")
+    return comp
 
 
 def _payload(client, comp):

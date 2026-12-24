@@ -75,7 +75,6 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
         """The page for several (issue #315): the reader and the members they manage, ticked."""
         # the people with a box to tick: neither "another person" nor one without a form or entered
         tickable = [row for row in rows if row.profile is not None and row.form is not None and not row.entered]
-        has_categories = registering.has_categories(competition)
         return render(
             request,
             "registrations/register_many.html",
@@ -90,9 +89,8 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
                     for row in rows
                     if row.profile is not None and registering.missing_details(row.profile)
                 ]
-                if has_categories and not registering.is_free(competition)
+                if not registering.is_free(competition)
                 else [],
-                "has_categories": has_categories,
                 "is_free": registering.is_free(competition),
                 "relay_enabled": False,
                 "all_categories_json": self._categories_json(competition),
@@ -153,7 +151,6 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
         by_profile = (
             competition.registration_mode == competition.RegistrationMode.SELF_ONLY and not competition.relay_enabled
         )
-        has_categories = registering.has_categories(competition)
         lacking, details = registering.lacking(competition, user), registering.missing_details(user)
         return render(
             request,
@@ -165,8 +162,7 @@ class RegisterForCompetitionView(ParticipantRequiredMixin, View):
                 # to anyone only asks for it -- the next entry is then filled in from the profile
                 "profile_incomplete": ", ".join(lacking or details),
                 # the category's own words where it alone is waited for; without a name the line above names everything
-                "missing": ", ".join(details) if by_profile and has_categories and lacking == details else "",
-                "has_categories": has_categories,
+                "missing": ", ".join(details) if by_profile and lacking == details else "",
                 "category_refusal": registering.category_refusal(competition, user) if by_profile else "",
                 "is_free": competition.registration_mode == competition.RegistrationMode.FREE,
                 "relay_enabled": competition.relay_enabled,

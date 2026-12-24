@@ -19,6 +19,7 @@ class EntryAnswerTests(TestCase):
         cls.organizer = make_user("answers_org", role=User.Role.ORGANIZER)
         cls.rider = make_user("answers_rider", first_name="Anna", last_name="Li")
         cls.event = make_open_competition(submitted_by=cls.organizer)
+        cls.everyone = make_category(cls.event).pk
         with translation.override("en"):
             cls.list = reverse("registrations:participant_list", args=[cls.event.pk])
             cls.form = reverse("registrations:register", args=[cls.event.pk])
@@ -32,6 +33,7 @@ class EntryAnswerTests(TestCase):
 
     def test_an_entry_sent_changed_and_cancelled_is_said(self):
         person = {"first_name": "Anna", "last_name": "Li", "gender": "F", "birth_year": 1990}
+        person["category"] = self.everyone
         self.assertEqual(self._said(self.rider, self.form, person), [SENT])
         entry = CompetitionRegistration.objects.get(competition=self.event)
         form = self.client.get(f"{self.list}{entry.pk}/edit/").context["form"]
@@ -48,6 +50,7 @@ class EntryAnswerTests(TestCase):
             owner=self.rider, first_name="Dana", last_name="Kim", gender="F", birth_date=datetime.date(2012, 3, 4)
         )
         person = {"first_name": "Dana", "last_name": "Kim", "gender": "F", "birth_year": 2012}
+        person["category"] = self.everyone
         sent = {"person": [f"v{kid.pk}"]} | {f"pv{kid.pk}-{name}": value for name, value in person.items()}
         self.assertEqual(self._said(self.rider, self.form, sent), [SENT])
 
@@ -87,10 +90,8 @@ class ProfileAskedForTests(TestCase):
     2026-12-24)."""
 
     def _page(self, **event):
-        category = event.pop("category", False)
         competition = make_open_competition(**event)
-        if category:
-            make_category(competition)
+        make_category(competition)
         self.client.force_login(self.rider)
         with translation.override("en"):
             return self.client.get(reverse("registrations:register", args=[competition.pk]))
@@ -105,5 +106,5 @@ class ProfileAskedForTests(TestCase):
 
     def test_one_that_takes_the_member_alone_names_what_is_missing(self):
         page = self._page(registration_mode="self_only")
-        self.assertContains(page, "Please complete your profile to register: gender, date of birth.")
+        self.assertContains(page, "Missing: gender, date of birth.")
         self.assertContains(page, "disabled>")

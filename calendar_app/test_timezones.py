@@ -67,6 +67,7 @@ class RegistrationClosesByTheEventsDayTests(TestCase):
             registration_enabled=True,
             location=location,
         )
+        comp.registration_categories.create(name="All")
         with mock.patch("django.utils.timezone.now", return_value=now):
             return comp.is_registration_open()
 
