@@ -164,3 +164,17 @@ class CategoryBadgeTests(EntryPageTests):
         page = self.client.get(reverse("registrations:participant_list", args=[event.pk]))
         self.assertContains(page, f'href="#cat-{taken.pk}"')
         self.assertNotContains(page, f'href="#cat-{empty.pk}"')
+
+
+class CategoryMenuTests(EntryPageTests):
+    def test_the_organizer_s_menus_name_a_category_alone(self):
+        """With the event's name in front of each, every category read the same on a phone (audit, 2026-12-24)."""
+        event = self._event()
+        entry = make_registration(event, category=make_category(event, "Juniors"))
+        self.client.force_login(self.organizer)
+        for address in (
+            reverse("registrations:manual_add", args=[event.pk]),
+            reverse("registrations:edit_registration", args=[event.pk, entry.pk]),
+        ):
+            menu = self.client.get(address).context["form"]["category"].field
+            self.assertEqual([str(label) for value, label in menu.choices if value], ["Juniors"], address)
