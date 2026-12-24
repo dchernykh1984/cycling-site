@@ -883,6 +883,19 @@ def test_a_race_s_finish_keeps_its_last_lap_s_result_said_above_its_words(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_of_one_lap_and_its_lap_say_one_time(page: Page, live_server):
+    # crossed at 299.96 s: the race's time is kept to the tenth, 5:00, and its lap's was said cut, 4:59 (review)
+    _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})
+    page.evaluate(_FIRST_STEP)
+    page.evaluate(
+        "() => { const m = Segs.on[0], end = m.run.at + m.len; "
+        "m.run.t0 = 0; raceT = 299.96; Segs.step(end - .01, end, .001, { P: 250 }); }"
+    )
+    assert page.evaluate("[fmtTime(Segs.results[0].t), fmtTime(kept10(raceT))]") == ["5:00", "5:00"]
+    expect(page.locator("#toast")).to_contain_text("5:00")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_lap_begun_at_the_line_is_under_way_from_the_ride_s_own_first_step(page: Page, live_server):
     # the ride's own frames, not the test's steps: its first step from the line starts the first lap
     _ride_with_the_lap(page, live_server, lambda _length: {"time": 0, "date": None, "attempts": 0})

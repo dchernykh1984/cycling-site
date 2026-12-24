@@ -229,6 +229,7 @@ const Segs = {
     this.fresh = false;
   },
   finish(m, r) {
+    if (m.lap) r.t = kept10(r.t); // as the race's own time, which one lap from the line is: said cut to the second, they differed (review)
     const best = m.d.best ? m.d.best.elapsed_s : m.seg.pr_s, efforts = m.d.efforts;
     this.result = { m, n: m.n, t: r.t, best, place: efforts ? 1 + efforts.filter(e => e < r.t).length : null, of: efforts ? efforts.length + 1 : null,
       power: r.t > 0 ? r.sumP / r.t : 0, speed: r.t > 0 ? m.Ls / r.t : 0, until: raceT + SEG_RESULT_S };
