@@ -1,0 +1,136 @@
+"""The page that changes an entry: what it asks a rider and a relay team, and what a save keeps."""
+
+import datetime
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import translation
+
+from accounts.models import User
+from calendar_app.models import Competition
+from registrations.tests import make_open_competition, make_registration, make_user
+
+BORN = datetime.date(1990, 1, 1)
+RIDER = {"first_name": "Ann", "last_name": "Bell", "gender": "M"}
+YEAR_WORDS = "Enter a year of birth between 1900 and this year."
+
+
+class EntryPageTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.organizer = make_user("edit_organizer", role=User.Role.ORGANIZER)
+        cls.rider = make_user("edit_rider")
+
+    def _event(self, **fields):
+        mode = Competition.RegistrationMode.FREE
+        return make_open_competition(**{"submitted_by": self.organizer, "registration_mode": mode} | fields)
+
+    def _page(self, entry, by):
+        self.client.force_login(by)
+        with translation.override("en"):
+            return self.client.get(reverse("registrations:edit_registration", args=[entry.competition_id, entry.pk]))
+
+    def _save(self, entry, by, **data):
+        self.client.force_login(by)
+        with translation.override("en"):
+            url = reverse("registrations:edit_registration", args=[entry.competition_id, entry.pk])
+            response = self.client.post(url, data)
+        entry.refresh_from_db()
+        return response
+
+    def _as_shown(self, page):
+        form = page.context["form"]
+        shown = {name: form[name].value() for name in form.fields}
+        return {name: value for name, value in shown.items() if value not in (None, False)}
+
+
+class RiderEntryTests(EntryPageTests):
+    def test_neither_name_can_be_emptied(self):
+        entry = make_registration(self._event(), user=self.rider)
+        for by in (self.rider, self.organizer):
+            for name in ("first_name", "last_name"):
+                with self.subTest(by=by.username, name=name):
+                    response = self._save(entry, by, **RIDER | {"birth_date": "1990", name: "  "})
+                    self.assertIn(name, response.context["form"].errors)
+                    self.assertEqual(entry.display_name, "User Test")
+
+    def test_an_event_that_asks_the_year_shows_and_takes_a_year(self):
+        entry = make_registration(self._event(birth_date_mode="year"), user=self.rider, birth_date=BORN)
+        for by in (self.rider, self.organizer):
+            page = self._page(entry, by)
+            self.assertContains(page, 'value="1990"')
+            self.assertNotContains(page, "01.01.1990")
+        self._save(entry, self.rider, **RIDER, birth_date="1985")
+        self.assertEqual(entry.birth_date, datetime.date(1985, 1, 1))
+        for wrong in ("1800", "2999", "0000", "85", "abc"):
+            with self.subTest(year=wrong):
+                response = self._save(entry, self.rider, **RIDER, birth_date=wrong)
+                self.assertContains(response, YEAR_WORDS)
+                self.assertEqual(entry.birth_date, datetime.date(1985, 1, 1))
+
+    def test_the_year_left_as_it_is_changes_neither_the_date_nor_the_approval(self):
+        event = self._event(birth_date_mode="year", require_approval=True)
+        for born in (BORN, datetime.date(1990, 5, 4)):  # the event may have asked the full date before
+            with self.subTest(born=born):
+                entry = make_registration(event, user=self.rider, birth_date=born, is_approved=True)
+                saved = self._save(entry, self.rider, **self._as_shown(self._page(entry, self.rider)))
+                self.assertEqual(saved.status_code, 302)
+                self.assertEqual((entry.birth_date, entry.is_approved), (born, True))
+
+    def test_an_event_that_asks_the_date_shows_and_takes_a_date(self):
+        entry = make_registration(self._event(birth_date_mode="date"), user=self.rider, birth_date=BORN)
+        self.assertContains(self._page(entry, self.rider), "01.01.1990")
+        self._save(entry, self.rider, **RIDER, birth_date="04.03.1985")
+        self.assertEqual(entry.birth_date, datetime.date(1985, 3, 4))
+
+    def test_team_members_are_asked_only_where_the_event_takes_relays(self):
+        for relays in (False, True):
+            with self.subTest(relays=relays):
+                entry = make_registration(self._event(relay_enabled=relays))
+                asked = self._page(entry, self.organizer).context["form"].fields
+                self.assertEqual("participant_names" in asked, relays)
+
+
+class RelayEntryTests(EntryPageTests):
+    STORED = (
+        ("participant_names", "O&#x27;Neil &amp; Co<BR>Dana<BR>Ruth"),
+        ("participant_birth_years", "<BR>1991<BR>"),
+        ("participant_cities", "<BR>Astana<BR>"),
+    )
+
+    def setUp(self):
+        event = self._event(relay_enabled=True)
+        self.entry = make_registration(event, user=self.rider, first_name="", last_name="", **dict(self.STORED))
+
+    def _stored(self):
+        return tuple((name, getattr(self.entry, name)) for name, _value in self.STORED)
+
+    def test_saving_it_as_it_is_changes_nothing(self):
+        for _again in range(2):
+            shown = self._as_shown(self._page(self.entry, self.organizer))
+            self.assertEqual(shown["participant_names"], "O'Neil & Co<BR>Dana<BR>Ruth")
+            self.assertEqual(self._save(self.entry, self.organizer, **shown).status_code, 302)
+            self.assertEqual(self._stored(), self.STORED)
+
+    def test_a_member_taken_out_takes_their_year_and_city_along(self):
+        shown = self._as_shown(self._page(self.entry, self.organizer))
+        self._save(self.entry, self.organizer, **shown | {"participant_names": "O'Neil & Co<BR><BR>Ruth"})
+        self.assertEqual(self.entry.participant_names, "O&#x27;Neil &amp; Co<BR>Ruth")
+        self.assertEqual((self.entry.participant_birth_years, self.entry.participant_cities), ("<BR>", "<BR>"))
+
+    def test_a_team_with_nobody_in_it_is_refused(self):
+        shown = self._as_shown(self._page(self.entry, self.organizer))
+        for nobody in ("", " <BR> "):
+            with self.subTest(names=nobody):
+                response = self._save(self.entry, self.organizer, **shown | {"participant_names": nobody})
+                self.assertIn("participant_names", response.context["form"].errors)
+                self.assertEqual(self._stored(), self.STORED)
+
+    def test_the_team_is_asked_nothing_of_one_rider(self):
+        page = self._page(self.entry, self.rider)
+        self.assertContains(page, "O&#x27;Neil &amp; Co, Dana, Ruth</h1>")
+        one_rider = {"first_name", "last_name", "birth_date", "city"}
+        for by in (self.rider, self.organizer):
+            self.assertFalse(one_rider & set(self._page(self.entry, by).context["form"].fields))
+        self.assertEqual(self._save(self.entry, self.rider, gender="F", team_name="Tulpar").status_code, 302)
+        self.assertEqual((self.entry.gender, self._stored()), ("F", self.STORED))
