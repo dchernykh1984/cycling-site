@@ -8970,3 +8970,7 @@ msgstr "%(email)s мекенжайын растаңыз"
 #: calendar_app/templates/calendar_app/_location_cascade.html
 msgid "Where it takes place"
 msgstr "Өткізілетін орны"
+
+#: ratings/views.py
+msgid "You have already answered: an event is rated once."
+msgstr "Сіз жауап беріп қойдыңыз: іс-шара бір-ақ рет бағаланады."
