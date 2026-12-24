@@ -232,6 +232,7 @@ class NewCompetitionsFeed(Feed):
             .prefetch_related("event_types", "disciplines__category")
             .order_by("-approved_at", "-pk")[: self.item_count]
         )
+        attach_places(items)  # each description names its place: read in one query, not one an item
         # Each description leaves the usual type unsaid: looked up once for the feed, not once an item
         usual = usual_event_type_id()
         for item in items:

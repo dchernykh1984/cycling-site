@@ -8,7 +8,9 @@ article or an event that is not public.
 import datetime
 from xml.etree import ElementTree
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -121,6 +123,31 @@ class NewCompetitionsFeedTests(TestCase):
         response = self.client.get(reverse("calendar_atom"))
         self.assertEqual(response.status_code, 200)
         self.assertIn("atom", response["Content-Type"])
+
+    def test_more_events_ask_the_database_no_more_often(self):
+        """Each item names its place: asked for one by one, the feed cost a query an item (audit, 2026-12-24)."""
+
+        def add(n):
+            region = add_location_child(add_location_child(None, name=f"Country {n}"), name=f"Region {n}")
+            Competition.objects.create(
+                title_ru=f"Race {n}",
+                date_start=timezone.localdate() + datetime.timedelta(days=n),
+                status=Competition.Status.APPROVED,
+                location=add_location_child(add_location_child(region, name=f"City {n}"), name=f"Venue {n}"),
+                approved_at=timezone.now(),
+            )
+
+        for address in ("calendar_rss", "calendar_atom"):
+            with self.subTest(address=address):
+                add(1)
+                self.client.get(reverse(address))  # what the first request of all looks up once
+                with CaptureQueriesContext(connection) as few:
+                    self.client.get(reverse(address))
+                for n in range(2, 6):
+                    add(n)
+                with CaptureQueriesContext(connection) as many:
+                    self.client.get(reverse(address))
+                self.assertEqual(len(many), len(few))
 
 
 class FeedDiscoveryTests(TestCase):
