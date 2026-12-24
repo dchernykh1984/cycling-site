@@ -867,10 +867,16 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   // shoulders, it showed as a step where the route's ended at the turn (the maintainer, 2026-12-04). Where no shoulder
   // is drawn, from the asphalt's edge: a bank a shoulder out left a dark gap beside the road (review, 2026-12-04)
   const runs = lines => { let cur = []; lines.forEach(l => { if (l) cur.push(l); else { strip(cur); cur = []; } }); strip(cur); };
+  // across a bank's end and the shoulder over it, `wide` metres, from their top down to the land
+  const cap = ([x, top, z, fx, g, fz], wide) => {
+    const v = P.length / 3, D = Math.hypot(fx - x, fz - z) || 1, ix = x - (fx - x) / D * wide, iz = z - (fz - z) / D * wide;
+    P.push(ix, top, iz, x, top, z, fx, g, fz, ix, g, iz); I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    [[top, 1], [top, 1], [g, 0], [g, 0]].forEach(([y, e]) => C.push(...fillColour(y, e)));
+  };
   const overRoute = (x, z) => { const n = routeNearest(T, x, z); return n.d < W / 2 + .5 && !onOnward(sampleOf(T, n.s)); };
   for (const r of onward) {
     const line = (T.onwardLines || []).find(l => l.r === r), { q, floor, ys } = line || onwardProfile(T, W, r, ground);
-    for (const [k, side] of [[0, -1], [1, 1]]) runs(q.map((p, i) => {
+    for (const [k, side] of [[0, -1], [1, 1]]) { const lines = q.map((p, i) => {
       if (floor[i] < ground(p.x, p.z) - .3) return null; // down its own cutting, between its walls
       const wide = line && line.sides ? line.sides[k][i] : sideWide || 0;
       const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, out = r.w / 2 + wide;
@@ -878,7 +884,11 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       const nx = -(b.z - a.z) / L * side, nz = (b.x - a.x) / L * side, x = p.x + nx * out, z = p.z + nz * out, top = ys[i] + (wide ? lift : .05) - BANK_UNDER_M;
       if (overRoute(x, z)) return null; // over the route's own road where that is drawn, which has its own banks there
       return ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz) : null;
-    }));
+    }); runs(lines);
+      // where the road going on begins past a side road's mouth, no shoulder of the route's before it: open, its bank and
+      // shoulder were a black hollow to the rider coming up to the turn (audit, 2026-12-24)
+      if (lines[0]) cap(lines[0], (line && line.sides ? line.sides[k][0] : sideWide || 0) / 2); // the inner half is over the route's own bank
+    }
   }
   for (const c of circles) {
     const top = c.y + ROAD_LIFT_M + .01 - BANK_UNDER_M, ring = [];
