@@ -8962,3 +8962,16 @@ msgstr "Для финиша введите 0, для контрольных пу
 #: tracking/templates/tracking/settings.html
 msgid "Revoke phone %(phone)s of %(name)s? It sends nothing more until it is linked again."
 msgstr "Отозвать телефон %(phone)s (%(name)s)? Он больше ничего не отправит, пока его не свяжут снова."
+
+#: tracking/templates/tracking/settings.html
+msgid "Riders' phones"
+msgstr "Телефоны участников"
+
+#, python-format
+#: tracking/templates/tracking/settings.html
+msgid "With a phone: %(with_phone)s of %(entered)s entries"
+msgstr "С телефоном: %(with_phone)s из %(entered)s заявок"
+
+#: tracking/templates/tracking/settings.html
+msgid "Without a phone"
+msgstr "Без телефона"

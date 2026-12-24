@@ -109,6 +109,15 @@ def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now, r
     }
 
 
+def without_phone(tracking: EventTracking) -> tuple[int, list[CompetitionRegistration]]:
+    """How many entries the event has, and those of them with no phone linked now and none that has ever sent."""
+    entries = CompetitionRegistration.objects.filter(competition_id=tracking.competition_id, is_rejected=False)
+    linked = TrackerKey.objects.filter(registration__in=entries, revoked_at__isnull=True).values("registration_id")
+    sent = TrackSource.objects.filter(track__registration__in=entries, kind=SourceKind.PHONE)
+    rest = entries.exclude(pk__in=linked).exclude(pk__in=sent.values("track__registration_id"))
+    return entries.count(), list(rest.order_by("last_name", "first_name", "pk"))
+
+
 def riders(tracking: EventTracking) -> list[dict]:
     """Every entry of the event with a key or a track, and the tracks whose entry is gone; the silent first."""
     now = timezone.now()

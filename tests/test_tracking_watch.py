@@ -15,7 +15,7 @@ from api.tests import ApiTestMixin, _registration, _user
 from event_photos.models import IssuedBib
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking import exchange, keys, watch
-from tracking.models import Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
+from tracking.models import EventTracking, Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
 
 class WatchTest(TrackedRiderCase, ApiTestMixin):
@@ -140,6 +140,29 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
             f'data-confirm="Revoke phone {PHONE[:4]} of Petrov Ivan? It sends nothing more until it is linked again."'
         )
         self.assertContains(self.client.get(page), asked)
+
+    def test_the_organizer_sees_how_many_riders_have_a_phone_and_who_has_none(self):
+        """(audit, 2026-12-24) Riders with no phone were nowhere on the page: the start was the first to tell."""
+        sent_then_revoked = _registration(self.comp, user=_user("revoked"), first_name="Old", last_name="Phone")
+        track = Track.objects.create(
+            tracking=self.tracking, registration=sent_then_revoked, user=sent_then_revoked.user
+        )
+        TrackSource.objects.create(track=track, source="phone")
+        by_file = _registration(self.comp, user=_user("filed"), first_name="By", last_name="File")
+        track = Track.objects.create(tracking=self.tracking, registration=by_file, user=by_file.user)
+        TrackSource.objects.create(track=track, source="file-1", kind=SourceKind.FILE)
+        _registration(self.comp, user=_user("refused"), first_name="Not", last_name="Counted", is_rejected=True)
+        _registration(self.comp, user=None, first_name="No", last_name="Account")
+        entered, rest = watch.without_phone(self.tracking)
+        self.assertEqual((entered, [entry.display_name for entry in rest]), (4, ["Account No", "File By"]))
+        with override("en"):
+            page = reverse("tracking_settings", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        shown = self.client.get(page)
+        self.assertContains(shown, "With a phone: 2 of 4 entries")
+        self.assertContains(shown, "<li>Account No</li><li>File By</li>")
+        EventTracking.objects.update(enabled=False)
+        self.assertNotContains(self.client.get(page), "With a phone:")
 
     def test_a_rider_without_a_bib_is_called_so_and_counted(self):
         """(audit, 2026-12-24) Their passings wait for a bib, and nothing said why none came."""

@@ -89,6 +89,19 @@
   </section>
   {% endif %}
 
+  {% if entered %}
+  <section class="mb-4" id="tracking-phones" aria-labelledby="tracking-phones-title">
+    <h2 class="h5" id="tracking-phones-title">{% trans "Riders' phones" %}</h2>
+    <p class="small mb-0">{% blocktrans %}With a phone: {{ with_phone }} of {{ entered }} entries{% endblocktrans %}</p>
+    {% if no_phone %}
+    <details class="small tracking-no-phone">
+      <summary>{% trans "Without a phone" %}: {{ no_phone|length }}</summary>
+      <ul class="mb-0">{% for entry in no_phone %}<li>{{ entry.display_name }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
+
   {% if watch %}
   <section class="mb-4" id="tracking-watch" aria-labelledby="tracking-watch-title">
     <h2 class="h5" id="tracking-watch-title">{% trans "Riders" %} <span class="badge bg-secondary">{{ watch|length }}</span></h2>
