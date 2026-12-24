@@ -342,3 +342,28 @@ def test_an_entry_s_button_takes_a_finger_however_short_its_word(
     button.evaluate("b => { b.textContent = 'i'; }")
     button.scroll_into_view_if_needed()
     assert min(button.evaluate(_REACH)) >= 44
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_card_s_caption_keeps_its_words_whole_on_a_phone(
+    page: Page, live_server, organizer, competition_with_approval, registration, lang: str
+):
+    """The Kazakh one over a refusal, wider than the captions' column, lost its last letter to a line of its own."""
+    page.set_viewport_size({"width": 360, "height": 900})
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/{lang}/competitions/{competition_with_approval.pk}/participants/")
+    torn = page.evaluate(
+        r"""async () => { await document.fonts.ready;
+            return [...document.querySelectorAll('.participant-list-table td[data-label]')].flatMap(td => {
+                const look = getComputedStyle(td, '::before'), word = document.createElement('span');
+                if (look.content === 'none' || !td.offsetWidth) return [];
+                word.style.cssText = `position: absolute; white-space: nowrap; font: ${look.font};`
+                    + `letter-spacing: ${look.letterSpacing}; text-transform: ${look.textTransform}`;
+                document.body.append(word);
+                const wide = td.dataset.label.split(/\s+/).filter(w => {
+                    word.textContent = w; return word.getBoundingClientRect().width > parseFloat(look.width) + .5; });
+                word.remove(); return wide; }); }"""
+    )
+    assert torn == []
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

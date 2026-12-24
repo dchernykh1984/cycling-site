@@ -187,6 +187,7 @@ html {
     .participant-list-table td::before {
         content: attr(data-label);
         flex: 0 0 7rem;
+        overflow-wrap: break-word; /* a longer word widens its caption, never tears */
         font-weight: 600;
         text-align: left;
         color: var(--bs-secondary-color);
