@@ -72,7 +72,7 @@ inputs keep the saved values if JavaScript is off; the JS replaces them on load/
 
 {{ categories_json|json_script:"pref-categories-data" }}
 {{ disciplines_json|json_script:"pref-disciplines-data" }}
-{{ locations_data|json_script:"pref-locations-data" }}
+{% include "locations/_form_places.html" %}
 {{ pref_direction_ids|json_script:"pref-direction-ids" }}
 {{ pref_discipline_ids|json_script:"pref-discipline-ids" }}
 {{ pref_location_ids|json_script:"pref-location-ids" }}
@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', function () {
   syncDir();
 
   // Country -> region -> city -> location, the calendar's place filter (window.placeCascade).
-  var places = window.placeCascade(j('pref-locations-data'));
+  var places = window.placeCascade(window.formPlaces);
   var prefLoc = j('pref-location-ids').map(String);
   var loc = window.MultiSelectCascade({
     levels: [1, 2, 3, 4].map(function (d) {

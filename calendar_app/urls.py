@@ -12,6 +12,7 @@ urlpatterns = [
     path("map/", views.CalendarMapView.as_view(), name="calendar_map"),
     path("events/", views.CalendarEventsAPIView.as_view(), name="calendar_events_api"),
     path("locations.json", views.LocationsDataView.as_view(), name="calendar_locations_json"),
+    path("places.js", views.PlacesScriptView.as_view(), name="calendar_places_script"),
     path("map/events/", views.CalendarMapAPIView.as_view(), name="calendar_map_api"),
     path("submit/", views.SubmitCompetitionView.as_view(), name="calendar_submit"),
     path("submit/draft/", views.SubmitDraftView.as_view(), name="calendar_submit_draft"),

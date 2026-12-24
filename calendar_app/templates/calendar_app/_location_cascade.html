@@ -104,7 +104,7 @@ field, so the script waits for the page to load.
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-  var allLocs = JSON.parse(document.getElementById('locations-data').textContent);
+  var allLocs = window.formPlaces;
   var places = window.placeCascade(allLocs);
   var MORE_LABEL = JSON.parse(document.getElementById('cascade-context').textContent).more;
   var SEARCH_LABEL = '{% filter escapejs %}{% trans "Search..." %}{% endfilter %}';
