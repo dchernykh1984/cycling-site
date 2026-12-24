@@ -12,7 +12,7 @@ is refused as unsigned, 401, the session another's by then, issue #730, `tests/t
 `tests/test_virtual_ride_sample_time.py`, `tests/test_virtual_ride_app_tokens.py`, `tests/test_virtual_ride_protocol.py`,
 `tests/test_managing_api.py`, `assistant/tests/test_api.py`, `tests/test_home_cards.py`,
 `tests/test_route_track_api.py`, `tests/test_stats.py`, `tests/test_virtual_members.py`,
-`tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/test_upload_on_pick.py`,
+`tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/test_api_described.py`, `tests/test_upload_on_pick.py`,
 `tests/test_news_hero_cleanup.py` (a news item's cover), `tests/test_cabinet_sections.py` (the cabinet's folds),
 `tests/test_quick_repeat.py` (repeating an event), `tests/e2e/test_api_to_front.py`,
 `tests/test_tracking_settings_api.py`, `tests/test_tracking_keys_api.py`
@@ -457,6 +457,10 @@ and protocols with the event's upload token. The API has no language prefix.
 - **FR-API-006**: Who may use each operation is written down for every one of them in `tests/test_api_who.py`; the
   test refuses an operation that is not (the maintainer, 2026-12-24), and one that answers a caller without a sign-in
   though it is not meant for anyone.
+- **FR-API-007**: Every operation that reads says in `/api/v1/openapi.json` what it answers, field by field, or
+  gives a file (`tests/test_api_described.py`). A field its description does not name is left out of the answer, so
+  a new one is described with it; the riders' places, polled by any number of readers, are given as they were built,
+  and a test reads them over against their description (`tests/test_tracking_shown.py`).
 
 ## Key Entities
 

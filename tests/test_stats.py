@@ -3,6 +3,7 @@ what the server has left, and who may read it all."""
 
 import datetime
 import itertools
+import json
 import re
 import shutil
 import tempfile
@@ -11,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import DatabaseError
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone, translation
@@ -664,6 +666,42 @@ class StatisticsApiTests(TestCase):
         disk = body["system"]["disk"]
         self.assertEqual(disk["total"], system.media_disk().total)
         self.assertTrue(0 <= disk["percent"] <= 100)
+
+    def test_the_answer_carries_all_that_the_page_is_drawn_from(self):
+        # what the answer's description does not name would be left out of it without a word
+        owner = _member("owner", User.Role.OWNER)
+        today = counting.now().date()
+        for dimension, key in (
+            (Tally.Dimension.VIEWS, Tally.Audience.PEOPLE),
+            (Tally.Dimension.VISITS, Tally.Audience.PEOPLE),
+            (Tally.Dimension.VIEWS, Tally.Audience.BOTS),
+            (Tally.Dimension.HOUR, "07"),
+            (Tally.Dimension.PAGE, "/ru/calendar/"),
+            (Tally.Dimension.SOURCE, "direct"),
+            (Tally.Dimension.DEVICE, "phone"),
+            (Tally.Dimension.LANGUAGE, "ru"),
+            (Tally.Dimension.BOT, "search:Googlebot"),
+            (Tally.Dimension.TEAM, str(owner.pk)),
+        ):
+            Tally.objects.create(day=today, dimension=dimension, key=key, count=3)
+        VirtualRide.objects.create(
+            user=owner, route="center", duration_s=600.4, distance_m=1000, finished_at=timezone.now()
+        )
+        taken = {
+            "events": [{"id": 1, "title": "A race", "deleted": True, "bytes": 5}],
+            "people": [{"id": 2, "name": "A rider", "bytes": 7}],
+        }
+        server = system.read()
+        with (
+            mock.patch("stats.disk_usage.tops", return_value=taken),
+            mock.patch("cycling_site.system.read", return_value=server),
+        ):
+            for period in ("today", "week"):
+                drawn = report.build(period) | {"system": server, "disk": taken}
+                for name, lines in (("people", drawn["people"]), ("bots", drawn["bots"]), ("site", drawn["site"])):
+                    self.assertEqual([key for key, value in lines.items() if value == []], [], name)
+                answer = self._get(owner, f"?period={period}").json()
+                self.assertEqual(answer, json.loads(json.dumps(drawn, cls=DjangoJSONEncoder)))
 
     def test_an_admin_does_not(self):
         answer = self._get(_member("admin", User.Role.ADMIN))

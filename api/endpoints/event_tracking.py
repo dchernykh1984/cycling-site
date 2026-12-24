@@ -11,7 +11,7 @@ from http import HTTPStatus
 
 from django.db import transaction
 from django.forms.models import model_to_dict
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.utils import timezone, translation
 from ninja import File, Router, Schema
 from ninja.errors import HttpError
@@ -414,6 +414,53 @@ SHOWN_KEPT_S = 5.0
 _kept: dict[tuple[int, str], tuple[float, ShownMarks | None]] = {}
 
 
+class ShownRiderOut(Schema):
+    """A rider on the map: where they are now for an editor, at their shown moment for a reader; what a reader is not
+    told -- the moment under a delay by movement alone, the silence under any -- is left out."""
+
+    registration: int
+    fields: dict[str, str]  # what the event writes on a mark, by its ``mark_fields``
+    lat: float
+    lon: float
+    at: int | None = None
+    silent_s: int | None = None
+    finished: bool
+    stopped: bool = False  # a reader's: at the end of what is shown of them
+    help: bool
+
+
+class PositionsOut(Schema):
+    as_of: int | None  # null until they are first built
+    late_s: int
+    moving_only: bool
+    silent_after_s: int | None
+    riders: list[ShownRiderOut]
+
+
+class WayOut(Schema):
+    """Each place is ``[lat, lon, moment]``, or ``[lat, lon]`` where no moments are given."""
+
+    line: list[list[float]]
+    points: list[list[float]]  # told since the line's end
+    breaks: list[int]  # the line's places, by their number, that nothing is drawn to
+
+
+class RiderWayOut(WayOut):
+    registration: int
+    fields: dict[str, str]
+
+
+class HistoryOut(Schema):
+    moments: bool
+    riders: list[RiderWayOut]
+
+
+def _as_built(answer: dict) -> JsonResponse:
+    """An answer polled by any number of readers, given as it was built: not read over against its description each
+    time, which the tests do."""
+    return JsonResponse(answer, headers={"Cache-Control": "no-store"})
+
+
 def _seen_event(user, competition_id: int) -> tuple[Competition, View]:
     competition = Competition.objects.filter(pk=competition_id).first()
     seen = view(user, competition) if competition is not None else NOTHING
@@ -433,11 +480,15 @@ def _marks(competition: Competition, seen: View) -> ShownMarks | None:
     return kept[1]
 
 
-@router.get("/{competition_id}/tracking/positions", auth=reader_auth, summary="Where the event's riders are")
-def positions(request, competition_id: int, response: HttpResponse):
+@router.get(
+    "/{competition_id}/tracking/positions",
+    response=PositionsOut,
+    auth=reader_auth,
+    summary="Where the event's riders are",
+)
+def positions(request, competition_id: int):
     """Each rider the asker may see, where they are now (an editor) or at their shown moment (a reader), as the
     background thread last built it (R10)."""
-    response["Cache-Control"] = "no-store"
     competition, seen = _seen_event(request.auth, competition_id)
     marks = _marks(competition, seen)
     # how long a rider is silent before the map marks them, as the event's page gives every reader (FR-037); none for
@@ -445,26 +496,32 @@ def positions(request, competition_id: int, response: HttpResponse):
     silent_after = (
         EventTracking.objects.filter(competition=competition).values_list("silent_after_s", flat=True).first()
     )
-    return {
-        "as_of": int(marks.built_at.timestamp() * 1000) if marks else None,
-        "late_s": seen.delay_s,
-        "moving_only": seen.moving_only,
-        "silent_after_s": silent_after,
-        "riders": marks.riders if marks else [],
-    }
+    return _as_built(
+        {
+            "as_of": int(marks.built_at.timestamp() * 1000) if marks else None,
+            "late_s": seen.delay_s,
+            "moving_only": seen.moving_only,
+            "silent_after_s": silent_after,
+            "riders": marks.riders if marks else [],
+        }
+    )
 
 
-@router.get("/{competition_id}/tracking/tracks/{registration}", auth=reader_auth, summary="A rider's track as held")
-def track(request, competition_id: int, registration: int, response: HttpResponse):
+@router.get(
+    "/{competition_id}/tracking/tracks/{registration}",
+    response=WayOut,
+    auth=reader_auth,
+    summary="A rider's track as held",
+)
+def track(request, competition_id: int, registration: int):
     """The rider's thinned line, the positions ahead of it, and where no line is drawn; for a reader cut to their
     window and shown moment, without moments where ``positions`` gives none; 404 for a rider not given there."""
-    response["Cache-Control"] = "no-store"
     competition, seen = _seen_event(request.auth, competition_id)
     found = Track.objects.filter(tracking__competition=competition, registration_id=registration).first()
     way = _way(found, line.lines([found])[found.pk], seen, _marks(competition, seen)) if found is not None else None
     if way is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
-    return way
+    return _as_built(way)
 
 
 def _way(found: Track, held: list[line.Place], seen: View, marks: ShownMarks | None) -> dict | None:
@@ -492,7 +549,12 @@ _ways_kept: dict[tuple[int, View], tuple[float, dict[int, dict], bytes]] = {}
 _making_ways = threading.Lock()
 
 
-@router.get("/{competition_id}/tracking/history", auth=reader_auth, summary="The riders' ways for the map's slider")
+@router.get(
+    "/{competition_id}/tracking/history",
+    response=HistoryOut,
+    auth=reader_auth,
+    summary="The riders' ways for the map's slider",
+)
 def history(request, competition_id: int, response: HttpResponse):
     """Each rider ``positions`` gives the asker, with their way as ``tracks`` gives it, at once: the map's time slider
     sets every mark where its rider was at a moment (issue #679); up to a minute old. A map late by movement alone
@@ -561,7 +623,48 @@ def _line_out(found: Track, held: list[line.Place], since, until, *, ahead_until
 # -- The watch (editor) ------------------------------------------------------------------------------------------------
 
 
-@router.get("/{competition_id}/tracking/riders", auth=member_auth, summary="The event's riders as their editor watches")
+class WatchedPhoneOut(Schema):
+    key: int
+    source: str
+    last_at: int | None
+
+
+class WatchedFileOut(Schema):
+    file: int
+    name: str
+    state: str
+    reason: str
+    overlap_s: int | None
+    median_m: int | None
+
+
+class WatchedRiderOut(Schema):
+    registration: int | None  # null for a track whose entry is gone
+    track: int | None
+    name: str
+    bib: str
+    group: str
+    last_piece_at: int | None
+    newest_at: int | None
+    silent_s: int | None
+    silent: bool  # for longer than the event lets one be
+    missing: list[list[int]]  # from when to when no piece has come
+    battery: int | None
+    phones: list[WatchedPhoneOut]
+    finished: bool
+    whole: bool
+    help: bool
+    hidden: bool
+    mocked: int
+    files: list[WatchedFileOut]
+
+
+@router.get(
+    "/{competition_id}/tracking/riders",
+    response=list[WatchedRiderOut],
+    auth=member_auth,
+    summary="The event's riders as their editor watches",
+)
 def watch_riders(request, competition_id: int, response: HttpResponse):
     """Every entry with a key or a track, and every track whose entry is gone; the silent first (US7)."""
     response["Cache-Control"] = "no-store"
@@ -621,7 +724,29 @@ def revoke_rider_key(request, competition_id: int, key_id: int):
 # -- Calls for help (R12) ----------------------------------------------------------------------------------------------
 
 
-@router.get("/{competition_id}/tracking/help", auth=member_auth, summary="The event's calls for help, open first")
+class HelpCallOut(Schema):
+    id: int
+    registration: int | None  # null once the entry is deleted
+    event: int
+    event_title: str
+    name: str
+    bib: str
+    at: int
+    lat: float | None
+    lon: float | None
+    place_at: int | None  # when the rider was there
+    received_at: int
+    called_off_at: int | None
+    answered_at: int | None
+    answered_by: str
+
+
+@router.get(
+    "/{competition_id}/tracking/help",
+    response=list[HelpCallOut],
+    auth=member_auth,
+    summary="The event's calls for help, open first",
+)
 def event_calls(request, competition_id: int, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     competition = _edited_event(request.auth, competition_id)
@@ -644,7 +769,12 @@ def answer_call(request, competition_id: int, call_id: int):
     return HTTPStatus.NO_CONTENT, None
 
 
-@member_router.get("/help/open", auth=member_auth, summary="The open calls for help of the events the asker may edit")
+@member_router.get(
+    "/help/open",
+    response=list[HelpCallOut],
+    auth=member_auth,
+    summary="The open calls for help of the events the asker may edit",
+)
 def open_calls(request, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     return help_calls.open_for(request.auth)
