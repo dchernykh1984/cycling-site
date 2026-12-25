@@ -2,6 +2,7 @@
 // API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -667,9 +668,12 @@ describe('the app with members kept on this computer', () => {
 
   test('deletes an account by its basket with all the app keeps of it, once its member has said yes to what goes', async () => {
     // (the maintainer, 2026-12-25)
-    const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = 'http://127.0.0.1:9', host = '127.0.0.1_9';
+    const told = []; // what reaches the site
+    const door = http.createServer((request, answer) => { told.push(`${request.method} ${request.url} ${request.headers.authorization}`); answer.writeHead(204).end(); });
+    await new Promise(open => { door.listen(0, '127.0.0.1', open); });
+    const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = `http://127.0.0.1:${door.address().port}`, host = `127.0.0.1_${door.address().port}`;
     const write = (file, content) => { mkdirSync(path.dirname(path.join(data, file)), { recursive: true }); writeFileSync(path.join(data, file), JSON.stringify(content)); };
-    write('accounts.json', { accounts: [[7, 'Parent'], [8, 'Child']].map(([id, name]) => ({ id, name, tokenId: id, site, token: null })), current: 7 });
+    write('accounts.json', { accounts: [[7, 'Parent'], [8, 'Child']].map(([id, name]) => ({ id, name, tokenId: id + 10, site, token: 'AAAA' })), current: 7 });
     write('prefs.json', { guest: { lang: 'en' }, 7: { lang: 'kk', devices: ['of Parent'] }, 8: { lang: 'en', devices: ['of Child'] } });
     for (const [id, name] of [[7, 'Parent'], [8, 'Child']]) {
       write(`rides/${host}/${id}/ride-0000${id}.json`, { client_id: `ride-0000${id}`, by: name });
@@ -692,6 +696,8 @@ describe('the app with members kept on this computer', () => {
       assert.deepEqual(await baskets(), [...['Parent', 'Child'].map(name => words.removeAccount.replace('{name}', name)), null, null]);
       // where the app keeps an account's storage is where the deletion looks for it
       assert.equal(await app.evaluate(({ session }) => session.fromPartition('persist:account-9').getStoragePath()), path.join(data, 'Partitions', 'account-9'));
+      // the token as the system would open it; an uncaught error's window, which nobody here would close, thrown away
+      await app.evaluate(({ dialog, safeStorage }) => { safeStorage.decryptString = () => 'kept'; dialog.showErrorBox = () => {}; });
       const answer = said => app.evaluate(({ dialog }, pressed) => { globalThis.asks = []; dialog.showMessageBoxSync = (_window, asked) => { globalThis.asks.push(asked); return pressed; }; }, said);
       const asks = () => app.evaluate(() => globalThis.asks);
       await answer(1); // Cancel, the one under the hand
@@ -710,19 +716,25 @@ describe('the app with members kept on this computer', () => {
       assert.deepEqual(speaks('Parent'), everything);
       chmodSync(storage, 0o755);
       await answer(0);
+      const tall = await list.evaluate(() => innerHeight);
       // pressed twice at once: the second press is about the same account, gone by then, not about the next one
       await list.evaluate(() => { const basket = document.querySelector('#list li:first-child .remove'); basket.click(); basket.click(); });
       await list.waitForFunction(() => document.querySelectorAll('#list li').length === 3);
+      await list.waitForFunction(was => innerHeight === was - 50, tall, { timeout: 5000 }); // a row shorter
       assert.equal((await asks()).length, 1);
       assert.deepEqual(speaks('Parent'), []);
       assert.equal(speaks('Child').length, 6);
       assert.equal(existsSync(path.join(data, 'Partitions', 'account-7')), false);
+      // the site is told to revoke its token, and nothing of that waits here any more
+      const waiting = () => JSON.parse(readFileSync(path.join(data, 'accounts.json'), 'utf8')).revoke.length;
+      for (let i = 0; i < 100 && (!told.length || waiting()); i++) await new Promise(on => { setTimeout(on, 50); });
+      assert.deepEqual([told, waiting()], [['DELETE /api/v1/virtual-ride/app/tokens/17 Bearer kept'], 0]);
       const seen = await list.evaluate(() => ({ rows: [...document.querySelectorAll('#list button:not(.remove)')].map(b => b.textContent), focused: document.activeElement.textContent }));
       assert.deepEqual(seen, { rows: ['Child', words.guest, words.addAccount], focused: words.guest }); // the one who rode last is gone
       await answer(1);
       await list.click('#list li:first-child .remove'); // the list stays in its language, and so does its question
       assert.equal((await asks())[0].message, words.removeAsk.replace('{name}', 'Child'));
-    } finally { await app.close(); }
+    } finally { await app.close(); door.close(); }
   });
 });
 
