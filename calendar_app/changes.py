@@ -3,7 +3,7 @@
 An event is approved for its title, days, place and links. Whoever may not publish events changes those through a
 review: until it everyone reads the event as it was. The rest of the edit -- the words, the files, the schedule -- is
 seen at once; but a schedule edited while the days wait waits with them, its rows' days counted from the first one. An
-event has one such change at most, the last edit's."""
+event has one such change at most, the last edit's; one gathered a virtual ride asks for days no more."""
 
 import datetime
 import json
@@ -90,14 +90,11 @@ def reviewed(event, user) -> dict | None:
 
 def overlay(event, user) -> None:
     """``event`` in hand with its waiting change on it: what its author's next edit goes on from. Not to be saved. A
-    place refused or deleted meanwhile is left out: the form knew it by no name and sent the event off with none; so
-    are the days of an event gathered a ride since, which are the ride's."""
+    place refused or deleted meanwhile is left out: the form knew it by no name and sent the event off with none."""
     change = _own_waiting(event, user)
     if change is None:
         return
     for name, value in _read(change).items():
-        if name in DAYS and event.held_in_rides:
-            continue
         if name != "location_id" or not value or Location.objects.filter(pk=value, is_deleted=False).exists():
             setattr(event, name, value)
 
@@ -159,6 +156,31 @@ def keep(event, user, taken: dict | None) -> None:
         and (rows is None or rows == _as_kept(own_rows(event)))
     ):
         change.delete()
+
+
+def settle_days(event) -> None:
+    """``event`` was gathered a virtual ride, which gives it its days: a change that waits asks for others no more, and
+    what else it asks for is read anew. The event stands, with its schedule or the one that waited, on the first of
+    these to hold its rides' days: those asked for, its own, the rides'."""
+    change = _of(event)
+    waits = change is not None and change.rejected_at is None and any(name in change.values for name in DAYS)
+    span = schedule.rides_span(event) if waits else None
+    if change is None or span is None:
+        return
+    asked, rows, own = _read(change), change.values.get(SCHEDULE), (event.date_start, event.date_end)
+    wished = (asked.get("date_start", own[0]), asked.get("date_end", own[1]))
+    first, last = next((days for days in (wished, own) if days[0] <= span[0] and span[1] <= (days[1] or days[0])), span)
+    change.values = {name: value for name, value in change.values.items() if name not in (*DAYS, SCHEDULE)}
+    with transaction.atomic():
+        if change.values:
+            change.submitted_at = timezone.now()
+            change.save(update_fields=["values", "submitted_at"])
+        else:
+            change.delete()
+        event.date_start, event.date_end = first, last if last and last > first else None
+        event.save(update_fields=["date_start", "date_end", "updated_at"])
+        if rows is not None:
+            schedule.write_rows(event, rows)
 
 
 def waiting():
@@ -315,10 +337,7 @@ def approve(change, reviewer) -> None:
         event.save()
         if rows is not None:
             schedule.write_rows(event, rows)
-        event.follow_rides()  # one held in virtual rides, by now perhaps, has their days, at the place it stands at
-        offered = schedule.own_days_offered(event) if any(name in new for name in DAYS) else None
-        if offered is not None and max((row["day"] for row in own_rows(event)), default=1) > offered:
-            raise DaysMovedMeanwhileError  # its rows went with the days asked for, too far from a ride gathered since
+        event.follow_rides()  # one held in virtual rides has their days, at the place it stands at
         change.delete()
     if place is not None:
         place.approve_with_competition(reviewer)

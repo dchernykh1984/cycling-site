@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from calendar_app import changes
+from calendar_app import changes, schedule
 from calendar_app.models import Competition, CompetitionChange
 from locations.models import Location, LocationProposal
 from tests.language_urls import in_language
@@ -407,38 +407,66 @@ def test_a_change_whose_days_no_longer_fit_the_event_s_is_not_approved(client, a
     assert changes.waiting().exists()
 
 
-def test_days_approved_for_an_event_held_in_a_ride_since_are_the_ride_s(client, author, moderator, event):
-    """(review) The event went to the days asked for before its race was gathered, the race stayed on the old one."""
-    _edit(client, author, event, date_start="2030-05-12")
-    _gather(event, author)
+def _gather(event, host, day=DAY):
+    """A race on ``day``, gathered by whoever may tie one to the event, which follows it as the site makes it."""
+    start = datetime.datetime.combine(day, datetime.time(6), tzinfo=datetime.UTC)
+    race = GroupRide.objects.create(
+        host=host, route="medeu", start_at=start, competition=event, kind=GroupRide.Kind.RACE
+    )
+    schedule.follow_ride(race)
+    event.refresh_from_db()
+
+
+def _days(event):
+    return (event.date_start.day, event.date_end and event.date_end.day)
+
+
+@pytest.mark.parametrize("own", [False, True])
+@pytest.mark.parametrize("asked_rows", [False, True])
+@pytest.mark.parametrize(("asked", "raced"), [(12, 5), (12, 12), (12, 20), (2, 5), (2, 2)])
+def test_new_days_that_wait_are_settled_as_the_event_is_gathered_a_race(
+    patch, client, author, moderator, event, asked, raced, asked_rows, own
+):
+    """(review) They went on waiting beside the race's: approved, the event stood for the days between them; its own
+    author's next word was refused by the rows that waited; a title asked for with them could not be approved."""
+    if own:
+        event.schedule.create(day=1, time="08:00", text_ru="Numbers")
+    rows = _rows((1, "09:00", "Briefing"), (2, "01:00", "Finish")) if asked_rows else {}
+    last = {"date_end": f"2030-05-{asked + 1:02}"} if asked_rows else {}
+    _edit(client, author, event, date_start=f"2030-05-{asked:02}", title_ru="New race", **last, **rows)
+    _gather(event, author, DAY.replace(day=raced))
+    days = (raced, raced + 1 if asked_rows else None)  # the race's, and the finish past its midnight
+    texts = ["Briefing", "Finish"] if asked_rows else ["Numbers"] * own
+    assert (_days(event), [row[2] for row in _own_rows(event)]) == (days, texts)
+    change = changes.waiting().get()
+    assert (list(change.values), changes.differences(change)[0]["becomes"]) == (["title_ru"], "New race")
+    client.force_login(author)
+    form = client.get(reverse("competition_edit", args=[event.pk])).context["form"]
+    assert (form.initial["date_start"].day, form.initial["title_ru"]) == (raced, "New race")
+    patch(author, {"url_results": "https://results.example/"})
     _review(client, moderator, event)
     event.refresh_from_db()
-    assert (event.date_start, changes.waiting().count()) == (DAY, 0)
+    assert (event.title_ru, _days(event), [row[2] for row in _own_rows(event)]) == ("New race", days, texts)
 
 
-def _gather(event, host):
-    """A race on the event's own day, gathered by whoever may tie one to it."""
-    start = datetime.datetime(2030, 5, 5, 6, tzinfo=datetime.UTC)
-    GroupRide.objects.create(host=host, route="medeu", start_at=start, competition=event, kind=GroupRide.Kind.RACE)
+def test_a_race_on_one_of_the_event_s_days_leaves_its_schedule_where_it_is(client, author, moderator, scheduled):
+    """(review) The change of the last day alone, its rows further than the day after the race, was not approved."""
+    _edit(client, author, scheduled, date_end="2030-05-08", title_ru="New race")
+    _gather(scheduled, author, DAY.replace(day=6))
+    assert (_days(scheduled), _own_rows(scheduled)) == ((5, 7), OLD_ROWS)
+    _review(client, moderator, scheduled)
+    scheduled.refresh_from_db()
+    assert (scheduled.title_ru, _days(scheduled), changes.waiting().count()) == ("New race", (5, 7), 0)
 
 
-def test_the_form_of_an_event_held_in_a_ride_since_shows_the_ride_s_day(client, author, event):
-    """(review) It showed the day asked for as the one the ride had given."""
-    event.schedule.create(day=1, time="08:00", text_ru="Start", is_start=True)
-    _edit(client, author, event, date_start="2030-05-12", title_ru="New race")
-    _gather(event, author)
-    form = client.get(reverse("competition_edit", args=[event.pk])).context["form"]
-    assert (form.initial["date_start"], form.initial["title_ru"]) == (DAY, "New race")
-
-
-def test_days_that_would_take_an_event_s_rows_away_from_its_race_are_not_approved(client, author, moderator, event):
-    """(review) The start went to the day asked for, the race stayed, and the event stood for the week between."""
-    event.schedule.create(day=1, time="08:00", text_ru="Start", is_start=True)
+def test_a_change_of_days_alone_is_over_as_the_event_is_gathered_a_race(client, author, moderator, event):
     _edit(client, author, event, date_start="2030-05-12")
+    read = changes.waiting().get().submitted_at.isoformat()
     _gather(event, author)
-    assert "does not fit them any more" in _review(client, moderator, event)
+    assert not CompetitionChange.objects.exists()
+    _review(client, moderator, event, read=read)  # the moderator's page, opened before
     event.refresh_from_db()
-    assert (event.date_start, event.date_end, changes.waiting().count()) == (DAY, None, 1)
+    assert _days(event) == (5, None)
 
 
 def test_a_row_taken_out_after_the_browser_s_back_takes_its_day_from_an_event_held_in_a_ride(client, author, event):
