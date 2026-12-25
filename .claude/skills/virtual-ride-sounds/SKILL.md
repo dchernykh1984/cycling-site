@@ -14,8 +14,10 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 
 - **One volume** (`settings.musicVol`, 0 for a new member, the web's and the app's alike): the menu's music in the
   menu, twice quieter than the volume says (`MENU_MUSIC_GAIN`; the maintainer, 2026-12-25), the world's sounds
-  through a ride as loud as it says, no music in a ride. The same slider stands among a ride's controls on a
-  computer (the maintainer, 2026-12-24) and moves into the pause while it is open; a phone's ride has it there alone.
+  through a ride as loud as it says, no music in a ride. On a computer the one slider keeps to the bottom right
+  (the maintainer, 2026-12-25: a control that jumps from corner to corner has to be looked for anew): beside Start in the
+  menu, among a ride's controls (2026-12-24); it moves into the pause while that is open. A phone has it in the menu's
+  top corner, and in a ride on the pause alone.
   Nothing is made for a volume of 0, not even an `AudioContext`: the maintainer hates pages that sound unasked.
 - **The table** is `trainer/static/trainer/virtual-ride/audio/zones.js`, apart from the drawing: a sound changes there
   and in its file, a map's look elsewhere. It is JSON inside `const SOUND_TABLE = ...;` (the Python tests read it):

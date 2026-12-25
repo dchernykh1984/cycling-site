@@ -167,19 +167,21 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .topbar .brand{margin:0;align-items:center;gap:12px}
 .topbar .brand h1{font-size:26px}
 #btnRecords{margin:0}
-/* the page's one volume in the corner; where a phone has no room beside My records, it goes above it, the two 44 px
+/* the page's one volume in a phone's corner; where it has no room beside My records, it goes above it, the two 44 px
    zones meeting without overlapping */
 .top-acts{display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;align-items:center;gap:0 12px}
 .vol{display:flex;align-items:center;gap:6px}
 .vol svg{width:20px;height:20px;flex:none}
 .vol input{width:120px;height:44px;margin:0;accent-color:var(--apple)} /* a finger's tap across its whole height */
 .vol span{font-size:13px;white-space:nowrap}
-/* the one slider's places: the menu's corner, laid out as if the slot were not there, the pause, and on a computer the
-   ride's own controls, whose room is kept while the pause has the slider: the profile beside it is drawn to its width */
+/* the one slider's places: a phone's corner of the menu, laid out as if the slot were not there, the pause, and on a
+   computer the bottom right, beside Start and among a ride's own controls, whose room is kept while the pause has the
+   slider: the profile beside it is drawn to its width */
 .vol-slot#topVol{display:contents}#pauseVol .vol{margin:0 0 12px}#pauseVol .vol input,#rideVol .vol input{flex:1;min-width:0}
-#rideVol{display:none;width:212px;height:48px}
+#startVol,#rideVol{display:none}
+#rideVol{width:212px;height:48px}
 #rideVol .vol{height:100%;padding:0 12px;border-radius:14px;background:var(--hud);color:var(--hud-ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-@media (min-width:901px) and (min-height:521px){ #rideVol{display:block} }
+@media (min-width:901px) and (min-height:521px){ #startVol,#rideVol{display:block} }
 @media (max-width:1199px){ #rideVol{width:152px} #rideVol .vol span{display:none} } /* the profile's room first */
 .setup{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
 .setup-in{max-width:1120px;margin:0 auto}
