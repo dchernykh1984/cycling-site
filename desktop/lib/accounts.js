@@ -70,19 +70,16 @@ export class Accounts {
     this.save();
   }
 
-  remove(id) {
+  // signed out on this computer (FR-DSK-012): the revocation queued while the token is still here to queue, then the
+  // account forgotten -- the other way round nothing would be left to tell the site --, both in one write: what cannot
+  // be written down (a scanner's hold on the file, on Windows) leaves all as it was, to be tried again
+  leave(id) {
+    const data = { ...this.data }, token = this.inMemory.get(id), revokeThisRun = new Map(this.revokeThisRun);
+    this.queueRevoke(id);
     this.inMemory.delete(id);
     this.data.accounts = this.data.accounts.filter(a => !(a.id === id && this.mine(a)));
     if (this.data.current === id) this.data.current = GUEST;
-    this.save();
-  }
-
-  // signed out on this computer (FR-DSK-012): the revocation queued while the token is still here to queue, then the
-  // account forgotten -- the other way round nothing would be left to tell the site. What cannot be written down (a
-  // scanner's hold on the file, on Windows) leaves all as it was, to be tried again
-  leave(id) {
-    const data = { ...this.data }, token = this.inMemory.get(id), revokeThisRun = new Map(this.revokeThisRun);
-    try { this.queueRevoke(id); this.remove(id); } catch (error) {
+    try { this.save(); } catch (error) {
       Object.assign(this, { data, revokeThisRun });
       if (token !== undefined) this.inMemory.set(id, token);
       throw error;
@@ -90,13 +87,12 @@ export class Accounts {
   }
 
   // a member signed out while the site could not be reached: the token kept as it was, encrypted, only until the site
-  // revokes it -- tried again with the rides waiting (FR-DSK-012)
+  // revokes it -- tried again with the rides waiting (FR-DSK-012); written down by leave
   queueRevoke(id) {
     const kept = this.data.accounts.find(a => a.id === id && this.mine(a));
     if (!kept) return;
     if (!kept.token) { if (this.inMemory.has(id)) this.revokeThisRun.set(kept.tokenId, this.inMemory.get(id)); return; }
     this.data.revoke = [...this.data.revoke.filter(r => !(r.tokenId === kept.tokenId && this.mine(r))), { tokenId: kept.tokenId, site: this.site, token: kept.token }];
-    this.save();
   }
 
   // what waits to be revoked: { tokenId, token } -- the token null when the system no longer opens it
