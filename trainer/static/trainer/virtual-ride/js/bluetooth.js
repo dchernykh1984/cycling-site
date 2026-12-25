@@ -163,11 +163,13 @@ class BLEDev {
     // offered its calibration (Calib)
     if (!this.linkedOnce) { this.linkedOnce = true; Calib.linked(this); }
   }
-  // the point its maker's own way commands it by, found, listened to and woken: true if it is commanded so
+  // the point its maker's own way commands it by, found, listened to and woken: true if it is commanded so.
+  // unasked: a way could not be looked for -- a device the browser remembers opens to the services asked for when it was
+  // chosen, a maker's not among them before the site drove one (review, 2026-12-26)
   async findOwnWay(server, ftms) {
-    this.way = null; this.told = [];
+    this.way = null; this.told = []; this.unasked = false;
     for (const way of OWN_WAYS.filter(w => !ftms || (w.first && w.first.test(this.dev.name)))) {
-      let of = null; try { of = await server.getPrimaryService(way.service); this.cpt = await of.getCharacteristic(way.point); } catch (e) { continue; }
+      let of = null; try { of = await server.getPrimaryService(way.service); this.cpt = await of.getCharacteristic(way.point); } catch (e) { if (e.name === 'SecurityError') this.unasked = true; continue; }
       try { await (way.hears ? await of.getCharacteristic(way.hears) : this.cpt).startNotifications(); } catch (e) {}
       this.way = way; this.roles.add('trainer'); this.ergRange = this.ergRange || OWN_ERG_W; this.ctrl = true;
       if (way.wake) this.ctrl = await this.tell([way.wake]);
@@ -452,7 +454,7 @@ const Sensors = {
   // then with the rider it names: it went to the guest's before (review, 2026-12-05)
   known: false, autoEarly: undefined,
   // since when the page has known this rider's devices; the ids of those the member disconnected on this visit
-  since: performance.now(), left: new Set(),
+  since: performance.now(), left: new Set(), chooseAgain: new Set(),
   // Each rider's devices and auto-connect box apart in this browser: a member's by their id, a guest's by none -- another
   // member signing in here neither sees nor connects them (the maintainer, 2026-11-29)
   key(k) { return this.rider == null ? k : k + ':' + this.rider; },
@@ -521,6 +523,7 @@ const Sensors = {
       if (e.name === 'NotFoundError') return; // окно выбора закрыто
       btSay(e.name === 'SecurityError' ? (window.desktop ? t('bt.blockedApp') : t('bt.blocked')) : t('bt.pickFailed', { msg: e.message }), true); return;
     } finally { this.picking = false; }
+    this.chooseAgain.delete(dev.id);
     await this.open(dev);
   },
   // quiet: opened with the page, so a device still asleep is tried again until it wakes, not given up on
@@ -530,7 +533,9 @@ const Sensors = {
     const d = new BLEDev(dev); this.devs.push(d); this.changed();
     try {
       await d.connect(); this.remember(d);
-      btSay(d.roles.has('trainer') ? (d.ctrl ? t('bt.trainerCtrl') : t('bt.trainerNoCtrl')) : d.roles.has('hr') && d.roles.size === 1 ? t('bt.hrOk') : t('bt.connected', { name: d.name }));
+      // it sends power and may be a trainer the site was never let look at: chosen again in the browser's list, it is
+      const again = d.unasked && d.roles.has('power') && !d.roles.has('trainer'); if (again) this.chooseAgain.add(dev.id);
+      btSay(again ? t('bt.chooseAgain', { name: d.name }) : d.roles.has('trainer') ? (d.ctrl ? t('bt.trainerCtrl') : t('bt.trainerNoCtrl')) : d.roles.has('hr') && d.roles.size === 1 ? t('bt.hrOk') : t('bt.connected', { name: d.name }));
     } catch (e) {
       console.warn('[trainer] ' + d.name + ' did not connect: ' + errWords(e));
       if (quiet) { d.err = errWords(e); d.onDisc(); return; }
@@ -554,7 +559,7 @@ const Sensors = {
     if (!this.supported()) { btHint(isIOS() ? t('bt.iosAdd') : t('bt.noneAdd'), true); return; }
     // wanted again: searched for again too, should it not come in now (a Mac's browser that has not searched since)
     this.left.delete(entry.id); if (entry.name) this.left.delete(nameKey(entry.name));
-    const dev = await this.permitted(entry);
+    const dev = this.chooseAgain.has(entry.id) ? null : await this.permitted(entry);
     if (dev) await this.open(dev);
     else {
       // the desktop app takes it at once when it is the one found by that name (its chooser, desktop/lib/devices.js)

@@ -213,6 +213,7 @@ const TEXT_EN = {
     "bt.trainerNoCtrl": "The trainer sends power but did not hand over resistance control. Close the other apps and connect again.",
     "bt.hrOk": "Heart rate monitor connected.",
     "bt.connected": "Connected: {name}. Turn the pedals or the wheel so the sensor can tell what it is.",
+    "bt.chooseAgain": "Connected: {name}. If it is a smart trainer, press Disconnect, then Connect, and choose it in the browser's list: without that the site cannot change its resistance.",
     "bt.failed": "The device was found but would not connect. Wake it up (turn the pedals, put on the heart rate monitor) and try again.",
     "bt.why": "The browser said: {msg}",
     "bt.whyApp": "The system said: {msg}",
