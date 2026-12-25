@@ -19,7 +19,8 @@ const Site = {
     const ctl = timeoutMs ? new AbortController() : null, timer = ctl && setTimeout(() => ctl.abort(), timeoutMs);
     try {
       const r = await fetch(API_BASE + path, { method, credentials: 'same-origin', headers, body: body ? JSON.stringify(body) : undefined, keepalive: !!keepalive, signal: ctl ? ctl.signal : undefined });
-      const data = r.status === 204 ? null : await r.json().catch(e => { if (e.name === 'AbortError') throw e; return null; });
+      // an answer cut off half way is no answer: who rides taken for nobody, their ride was not kept (review)
+      const data = r.status === 204 ? null : await r.json().catch(e => { if (r.ok || e.name === 'AbortError') throw e; return null; });
       return this.answer({ status: r.status, data });
     } catch (e) { throw e.status ? e : this.away(e.name); } finally { clearTimeout(timer); }
   },
