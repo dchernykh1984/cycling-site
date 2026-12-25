@@ -206,10 +206,11 @@ function addEdges(grp, T, edges, ground, onRoad) {
       im.name = b.name === 'rails' ? 'railPosts' : 'edgePosts'; im.computeBoundingSphere(); grp.add(im);
     }
     if (b.at) {
-      const im = new THREE.InstancedMesh(blockShape(b.shape), new THREE.MeshLambertMaterial({ vertexColors: true }), b.at.length), way = new THREE.Vector3(), Q = new THREE.Quaternion(), z = new THREE.Vector3(0, 0, 1), one = new THREE.Vector3(1, 1, 1);
+      const im = new THREE.InstancedMesh(blockShape(b.shape), new THREE.MeshLambertMaterial({ vertexColors: true }), b.at.length), way = new THREE.Vector3(), Q = new THREE.Quaternion(), turn = new THREE.Euler(0, 0, 0, 'YXZ'), one = new THREE.Vector3(1, 1, 1);
       b.at.forEach(([p, q], i) => {
         way.set(q.x - p.x, q.y - p.y, q.z - p.z); one.z = way.length() / BLOCK_M; // on a bend's inside a little shorter, end to end still
-        im.setMatrixAt(i, M.compose(new THREE.Vector3((p.x + q.x) / 2, (p.y + q.y) / 2 - .02, (p.z + q.z) / 2), Q.setFromUnitVectors(z, way.normalize()), one));
+        way.normalize(); Q.setFromEuler(turn.set(-Math.asin(way.y), Math.atan2(way.x, way.z), 0)); // upright: the shortest turn onto a road climbing north laid it on its head
+        im.setMatrixAt(i, M.compose(new THREE.Vector3((p.x + q.x) / 2, (p.y + q.y) / 2 - .02, (p.z + q.z) / 2), Q, one));
       });
       im.name = 'blocks'; im.computeBoundingSphere(); grp.add(im);
     }

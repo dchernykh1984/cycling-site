@@ -146,6 +146,27 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_block_stands_upright_whichever_way_its_road_climbs(page: Page, live_server):
+    """Turned the shortest way onto a road that climbs due north, a block went over onto its head, into the ground: a
+    hundred metres of Ushkonyr's gorge had black specks on the shoulder for its blocks."""
+    _road(
+        page,
+        live_server,
+        """() => {
+      const up = Array.from({ length: 21 }, (_, k) => {
+        const { lat, lon } = unproj(k % 2, -60 * k, { lat: 43.29, lon: 76.79 }); return [lat, lon, 900 + k * 6];
+      });
+      return { pts: [...up, ...up.slice().reverse()], edges: [{ k: 'blocks', side: 1, from: 2, to: 18, off: .4 }] };
+    }""",
+    )
+    ups = page.evaluate("""() => {
+      const [m] = named('blocks'), M = new THREE.Matrix4();
+      return Array.from({ length: m.count }, (_, i) => { m.getMatrixAt(i, M); return M.elements[5]; });
+    }""")
+    assert len(ups) > 300 and min(ups) > 0.95, min(ups)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_street_lamp_s_post_holds_its_head_out_over_the_road(page: Page, live_server):
     lamps = "{ k: 'posts', side: 1, from: 7, to: 8, off: 3, h: 8, every: 30, c: '#bbb', arm: 1.5 }"
     _road(page, live_server, f"() => ({{ edges: [{lamps}] }})")
