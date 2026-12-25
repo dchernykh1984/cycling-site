@@ -68,8 +68,10 @@ def on_account_page(request) -> bool:
 
 def _coming_back(request, name: str) -> str:
     """The account page ``name``, sending the reader back to this page afterwards, filters and all; from an account
-    page, where that one was to send them -- mostly nowhere."""
-    page = request.GET.get("next", "") if on_account_page(request) else request.get_full_path()
+    page, where that one was to send them -- mostly nowhere. Its form sent back with a mistake holds the way in what
+    was sent, no more in its address."""
+    there = request.POST.get("next") or request.GET.get("next", "")
+    page = there if on_account_page(request) else request.get_full_path()
     return f"{reverse(name)}?{urlencode({'next': page})}" if page else reverse(name)
 
 
