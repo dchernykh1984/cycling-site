@@ -1205,6 +1205,39 @@ def test_no_tree_grows_through_a_road_s_bridge_over_the_route(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_flyover_s_railing_runs_on_over_a_street_under_it(page: Page, live_server):
+    # a railing opens for a street that meets the road; it opened for one 7 to 10 m below as well, fourteen times on the
+    # Small Ring's flyovers (review, 2026-12-26). Wherever one is told of, 4 m and more over the land, it is there
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const rails = e => ['pipe', 'rail', 'fence'].includes(e.k) && !e.pts && !e.past && e.off >= 0;
+        const told = (r.edges || []).filter(rails);
+        const land = kids.find(m => m.name === 'land'), ground = land && (land.userData.ground || drawnLand(kids));
+        const cells = new Set(), at = (x, z) => [Math.round(x / 4), Math.round(z / 4)], o = {};
+        kids.filter(m => ['pipe', 'rails', 'fence'].includes(m.name)).forEach(m => {
+          const p = m.geometry.attributes.position;
+          for (let i = 0; i < p.count; i++) cells.add(at(p.getX(i), p.getZ(i)).join());
+        });
+        let high = 0;
+        for (const e of told) for (let s = routeAt(T, e.from) + 4; s < routeAt(T, e.to) - 4; s += 2) {
+          sampleAt(T, s, o);
+          const off = (halfAt(T, s) + e.off) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off;
+          if (o.y - ground(x, z) < 4) continue;
+          high++;
+          const [i, j] = at(x, z), beside = [-1, 0, 1];
+          if (!beside.some(a => beside.some(b => cells.has([i + a, j + b].join())))) {
+            out.push(r.id + ': no ' + e.k + ' at ' + Math.round(s) + ' m'); break;
+          }
+        }
+        if (high) out.push('seen:' + r.id);
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_only_a_route_with_a_lane_split_off_carries_lanes(page: Page, live_server):
     # Granfondo's narrower stretches are roads of their own: it carried an empty set of lanes, drew an empty lane
     # ribbon and counted as checked by the lanes' tests (review, 2026-12-04)
