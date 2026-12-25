@@ -670,7 +670,7 @@ describe('the app with members kept on this computer', () => {
     const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = 'http://127.0.0.1:9', host = '127.0.0.1_9';
     const write = (file, content) => { mkdirSync(path.dirname(path.join(data, file)), { recursive: true }); writeFileSync(path.join(data, file), JSON.stringify(content)); };
     write('accounts.json', { accounts: [[7, 'Parent'], [8, 'Child']].map(([id, name]) => ({ id, name, tokenId: id, site, token: null })), current: 7 });
-    write('prefs.json', { 7: { lang: 'en', devices: ['of Parent'] }, 8: { lang: 'en', devices: ['of Child'] } });
+    write('prefs.json', { guest: { lang: 'en' }, 7: { lang: 'kk', devices: ['of Parent'] }, 8: { lang: 'en', devices: ['of Child'] } });
     for (const [id, name] of [[7, 'Parent'], [8, 'Child']]) {
       write(`rides/${host}/${id}/ride-0000${id}.json`, { client_id: `ride-0000${id}`, by: name });
       write(`rides/${host}/${id}/refused/ride-1000${id}.json`, { client_id: `ride-1000${id}`, by: name, refused: 'why' });
@@ -685,7 +685,7 @@ describe('the app with members kept on this computer', () => {
       env: { ...process.env, VIRTUAL_RIDE_SITE: site, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '' },
     });
     try {
-      const list = await app.firstWindow(), words = TEXT.en;
+      const list = await app.firstWindow(), words = TEXT.kk; // the language of the one who rode last
       await list.waitForSelector('#list button');
       // a basket beside each member, none beside Guest and adding an account
       const baskets = () => list.evaluate(() => [...document.querySelectorAll('#list li')].map(li => { const b = li.querySelector('.remove'); return b && b.getAttribute('aria-label'); }));
@@ -711,6 +711,9 @@ describe('the app with members kept on this computer', () => {
       assert.equal(existsSync(path.join(data, 'Partitions', 'account-7')), false);
       const seen = await list.evaluate(() => ({ rows: [...document.querySelectorAll('#list button:not(.remove)')].map(b => b.textContent), focused: document.activeElement.textContent }));
       assert.deepEqual(seen, { rows: ['Child', words.guest, words.addAccount], focused: words.guest }); // the one who rode last is gone
+      await answer(1);
+      await list.click('#list li:first-child .remove'); // the list stays in its language, and so does its question
+      assert.equal((await asks())[0].message, words.removeAsk.replace('{name}', 'Child'));
     } finally { await app.close(); }
   });
 });

@@ -491,10 +491,10 @@ async function signOut(id) {
 // first and told what goes for good. Everything the app keeps of an account is deleted here: a thing newly kept per
 // account is added. Its storage is a folder no window has opened yet in this run; the account goes last, so a deletion
 // cut short leaves it in the list to be deleted again. The site is told to revoke its token, as at a sign-out.
-function removeAccount(id, list) {
+function removeAccount(id, list, words) {
   const kept = accounts.list().find(a => a.id === id);
   if (!kept) return false;
-  const words = TEXT[language()], unsent = rides.waiting(id).length + rides.refused(id).length;
+  const unsent = rides.waiting(id).length + rides.refused(id).length;
   const said = dialog.showMessageBoxSync(list, {
     type: 'warning', message: words.removeAsk.replace('{name}', kept.name),
     detail: [...(unsent ? [words.removeRides.replace('{n}', unsent)] : []), words.removeWhat, words.removeSure].join('\n\n'),
@@ -578,7 +578,7 @@ function pickAtStart(then) {
   asking.picked = id => { const list = asking, row = rowOf(id); if (!row) return; asking = null; picked(row); list.close(); };
   asking.basket = id => {
     const row = rowOf(id);
-    if (!row || !removeAccount(row.id, asking)) return;
+    if (!row || !removeAccount(row.id, asking, words)) return;
     rows = startRows(accounts.list(), accounts.current, words);
     asking.setContentSize(420, height()); show();
   };
