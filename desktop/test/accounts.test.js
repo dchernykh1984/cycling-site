@@ -135,6 +135,15 @@ test('an account and its token are the site\'s that issued them: an app talking 
   assert.deepEqual([back.list().map(a => a.name), back.token(7), back.revocations().length], [['Anna'], 'site-token', 1]);
 });
 
+test('Guest riding at another site\'s address leaves the one who rode last at the usual one marked', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'accounts-')), usual = 'https://universalbicycle.team';
+  const here = new Accounts(folder, vault, usual);
+  here.add({ id: 7, name: 'Parent', token: 'a', tokenId: 1 });
+  here.add({ id: 8, name: 'Child', token: 'b', tokenId: 2 });
+  new Accounts(folder, vault, 'http://127.0.0.1:8000').use(GUEST); // no member of that site's: the start's list chose Guest
+  assert.equal(new Accounts(folder, vault, usual).current, 8);
+});
+
 test('the start asks who rides in this order: the members as they were added, Guest, adding an account -- the last one who rode marked', () => {
   const accounts = new Accounts(mkdtempSync(path.join(tmpdir(), 'accounts-')), vault), words = { guest: 'Guest', addAccount: 'Add an account' };
   accounts.add({ id: 7, name: 'Parent', token: 'a', tokenId: 1 });

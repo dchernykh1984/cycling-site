@@ -62,7 +62,13 @@ export class Accounts {
     this.save();
   }
 
-  use(id) { this.data.current = id === GUEST || this.list().some(a => a.id === id) ? id : GUEST; this.save(); }
+  // who rides already is not written: Guest chosen at another site's address, with no member there, leaves the usual
+  // site's last rider kept
+  use(id) {
+    if (id === this.current) return;
+    this.data.current = this.list().some(a => a.id === id) ? id : GUEST;
+    this.save();
+  }
 
   remove(id) {
     this.inMemory.delete(id);
