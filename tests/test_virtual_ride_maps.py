@@ -811,6 +811,19 @@ class ObjectsTests(SimpleTestCase):
         self.assertGreater(len(told), 5)
         self.assertEqual([(name, c) for name, c in sorted(told) if max(bytes.fromhex(c.strip("#"))) > 0x80], [])
 
+    def test_a_pale_ground_is_no_snow_in_the_sun(self):
+        """The same sun made snow of Polis's pavements and of the marl over Olympus's valley, told as pale as a picture
+        shows them (review, 2026-12-26). A greenhouse's plastic, all but white in life, may be white."""
+        told = set()
+        for data in trainer_page.maps().values():
+            for route in data["routes"]:
+                land = route.get("land", {})
+                told |= {(route["id"], c) for _, *row in land.get("by", []) for c in row if isinstance(c, str)}
+                told |= {(route["id"], field[0]) for field in land.get("fields", [])}
+        self.assertGreater(len(told), 50)
+        channels = {(name, c): bytes.fromhex(c.strip("#")) for name, c in told}
+        self.assertEqual([k for k, v in sorted(channels.items()) if max(v) > 0xB0 and min(v) <= 0xC8], [])
+
     def test_a_house_in_a_cypriot_village_is_no_tower(self):
         """A house whose floors the map does not give stands as high as its kind does: an Almaty hotel's 30 m made a
         village's two-storey one a tower over the road (review, 2026-12-26)."""
