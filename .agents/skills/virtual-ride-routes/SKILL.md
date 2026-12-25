@@ -441,9 +441,17 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     the asphalt. A short piece of a cutting, higher than it is long, is a spike of rock: it is left out.
   - *A white road.* A colour measured in a photo is a sunlit one, and the ride's own sun lights it again: by a tenth on
     the web, by a third in the app at noon. Old asphalt told as the maintainer's film shows it, (143, 152, 151), came
-    out at 180, Olympus's at 200: tell about 0.8 of what is measured, and look on High at noon.
+    out at 180, Olympus's at 200: tell about 0.8 of what is measured, and look on High at noon. A pale ground too --
+    pavements, marl, stubble -- or it lies there like snow.
   - *Grass on the asphalt in the app.* Its grass knows the route's road alone: a turning circle, a dual road's other half
-    and any new ground of asphalt are told to it (`asphaltOf`, `desktop/page/grass.js`).
+    and any new ground of asphalt are told to it (`asphaltOf`, `desktop/page/grass.js`). A road that meets the route is
+    led on to it by the page: what keeps off roads asks for them as drawn (`T.roadsDrawn`), not for the data's.
+  - *A thing along the road in a turning circle.* A wall, a fence or a rail told up to the route's end follows its line
+    round the circle and stands in the circle's middle: end it where the circle begins.
+  - *A flyover open to the air.* A rail breaks where a street meets the road, not over one that passes metres below; a
+    tree keeps off a road's bridge over the route as it does off the road.
+  - *A side road cut short.* `surroundings.py` cuts a way within half the route's `width` and a metre of its line: on a
+    lane narrower than that, a track and a junction's legs ended metres from the road. Look at each short piece near it.
 
 ## Checks before calling a route done
 
