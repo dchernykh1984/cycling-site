@@ -14,7 +14,8 @@ python -I turn_on_road.py map.js osm.json route_id [circle]
 - the road on past each turn: the OpenStreetMap way the route rides there, ONWARD_M from ONWARD_LEAD_M before where
   the turn begins, as a road of the route's width and lanes marked "onward": drawn as the route's own road is, which
   gives way to it ONWARD_LEAD_M on (js/surroundings.js)
-- heights: a turn's at the height of the point it starts from
+- heights: a turn's at the height of the point it starts from; the road comes to a turning circle level, over its last
+  CIRCLE_LEVEL_M, at the height it had there
 - ``circle``, for a way out alone whose road ends where it turns (the Cosmostation's, where the asphalt ends among
   its buildings): there no turn from edge to edge on a 7 m road -- its road, drawn along the rider's turn, broke into
   triangles -- but a turning circle: the way there bears right off the road's end into a circle CIRCLE_R_M round its
@@ -46,6 +47,9 @@ STRAIGHT_M = 12.0  # a way out alone runs straight so far on to its far turn
 PAST_END_M = 8.0  # a way ending at a turn goes on so far past it, straight
 CIRCLE_R_M = 8.0  # a turning circle: its middle line's radius, the road's inner edge 4.5 m from its centre
 CIRCLE_BEND_M = 6.0  # the bends off the road's end into the circle and back, round their middle lines
+# the road's heights are smoothed over 60 m three times (js/track.js) and the circle's asphalt is flat: a road climbing
+# up to it at 6% lay half a metre under its edge, the circle a disc in the air (Ushkonyr's, 2026-12-25)
+CIRCLE_LEVEL_M = 45.0
 
 src = Path(map_path).read_text(encoding="utf-8")
 data = json.loads(src[src.index("addMap(") + 7 : src.rindex(")")])
@@ -202,6 +206,15 @@ else:  # out to its farthest point and back -- a way out alone to its end --: th
             [*ll(ax + (bx - ax) * j / n, ay + (by - ay) * j / n), round(h0 + (h1 - h0) * j / n, 1)] for j in range(1, n)
         ]
         there = [*there[: k + 1], *on, last]
+    if circle:
+        left, k = CIRCLE_LEVEL_M, len(there) - 1
+        while k > 0 and left > 0:
+            step = math.dist(xy(there[k - 1]), xy(there[k]))
+            left -= step
+            k -= 1
+        f = max(0.0, -left / step)  # of the way from that point to the next
+        level = round(there[k][2] + (there[k + 1][2] - there[k][2]) * f, 1)
+        there = [*there[: k + 1], *([*p[:2], min(p[2], level)] for p in there[k + 1 :])]
     pts = [*there, *there[::-1][1:]]
     k1 = k2 = len(there) - 1
 
