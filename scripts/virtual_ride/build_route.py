@@ -544,6 +544,8 @@ if cfg.get("out_and_back"):
     there = [(line[k][0] + (line[k + 1][0] - line[k][0]) * f, line[k][1] + (line[k + 1][1] - line[k][1]) * f)]
     there += line[k + 1 : far + 1]
     keep = [-1, *range(k + 1, far + 1)]  # each point's index on the lap's line, the first put between two of them
+    if dist(there[0], there[1]) < 0.5:  # put on a point of the line's own: once is enough
+        del there[1], keep[1]
     # a detour off the road and back -- for water, a stop -- is no part of the way: a stretch that comes back to within
     # SPUR_M of a point it left, after more than twice that and at most DETOUR_M, is cut out
     walked = [0.0]
