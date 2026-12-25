@@ -2564,8 +2564,8 @@ def test_the_menu_s_music_starts_silent_plays_once_raised_and_waits_out_a_ride(
     page: Page, live_server, browser_name: str
 ):
     """Silent for a new member; raised on its slider -- a key or a tap, the touch a browser waits for before a page
-    may sound -- it plays at that volume, stops for a ride and plays again back in the menu. Chromium is seen to play
-    the MP3; another browser here only to be asked."""
+    may sound -- it plays at half that volume (the maintainer, 2026-12-25), stops for a ride and plays again back in
+    the menu. Chromium is seen to play the MP3; another browser here only to be asked."""
     page.add_init_script(_PLAYS)
     _trainer_in_its_menu(page, live_server)
     volume, music = page.locator("#musicVol"), page.locator("#music")
@@ -2574,7 +2574,7 @@ def test_the_menu_s_music_starts_silent_plays_once_raised_and_waits_out_a_ride(
     assert page.evaluate("plays") == 0
     volume.press("ArrowRight")
     expect(volume).to_have_value("5")
-    assert music.evaluate("m => m.volume") == pytest.approx(0.05)
+    assert music.evaluate("m => m.volume") == pytest.approx(0.025)
     assert page.evaluate("plays") > 0
     if browser_name == "chromium":
         page.wait_for_function(_SOUNDING, polling=100)  # the page's frames are the test's: polled by the clock
