@@ -306,12 +306,14 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       for (const t of [.25, .5, .75]) over = Math.max(over, ground(p.x + (o.x - p.x) * t, p.z + (o.z - p.z) * t) - own - (far - own) * t);
       return own + over;
     };
+    const roofed = q.map(p => !!T.route.tunnels && overTunnel(T, routeNearest(T, p.x, p.z).s) != null);
     const height = (p, i) => {
       const n = routeNearest(T, p.x, p.z), land = onLand(p, i) + lift, g = Math.max(land, up ? up[i] : -Infinity), past = pastRoad(T, p.x, p.z, n);
       // what it meets is the route itself: not the valley drawn on past its finish, nor -- beside it -- its road down a
       // tunnel's ramp between walls, which a street beside keeps the ground over; on the route's road, under it
       // -- nor a flyover's road over the street under it
-      const ramp = T.route.tunnels && past >= .3 && cutGround(T, n.s) != null && overTunnel(T, n.s) == null;
+      // -- nor where a wide street over the roof has a corner out past the tunnel's mouth: down to the road there, it hung before it
+      const ramp = T.route.tunnels && (past >= 0 || roofed[i - 1] || roofed[i] || roofed[i + 1]) && cutGround(T, n.s) != null && overTunnel(T, n.s) == null;
       if (past > 22 || n.s > T.L || ramp || flyGround(T, n.s) != null || (up && up[i] > -Infinity && toJoin(i) > 30)) return g;
       // over a tunnel the street keeps the ground line; under the route's own road a hand's breadth below it, so the
       // two never flicker; off its edge rising to it over 22 m, and never under the land beside it -- nor past a roof
