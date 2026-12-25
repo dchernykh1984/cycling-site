@@ -1,0 +1,8 @@
+{% load i18n static %}
+{# beside a link to the desktop app's downloads: static/trainer/app-platform.js writes one of these #}
+<p class="app-platform small text-muted mb-0"
+   data-known="{% trans 'Your system: {system}. The file for it: {file}.' %}"
+   data-either="{% trans 'Your system: {system}. The file for it: {file}, or, with an ARM processor, {other}.' %}"
+   data-mac="{% trans 'Your system: {system}. The app needs an Apple chip, M1 or newer (Apple menu, About This Mac). The file for it: {file}.' %}"
+   data-none="{% trans 'Your system: {system}. The app does not support it yet.' %}"></p>
+<script src="{% static 'trainer/app-platform.js' %}" defer></script>

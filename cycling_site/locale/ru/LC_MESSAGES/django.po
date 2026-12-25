@@ -9084,3 +9084,19 @@ msgstr "intervals.icu не отдаёт шаги этой тренировки"
 #: calendar_app/views.py
 msgid "This change no longer waits for a review: it has been answered already, or its author has taken it back."
 msgstr "Эта правка больше не ждёт проверки: на неё уже ответили или автор её отозвал."
+
+#: trainer/templates/trainer/_app_platform.html
+msgid "Your system: {system}. The file for it: {file}."
+msgstr "Ваша система: {system}. Файл для неё: {file}."
+
+#: trainer/templates/trainer/_app_platform.html
+msgid "Your system: {system}. The file for it: {file}, or, with an ARM processor, {other}."
+msgstr "Ваша система: {system}. Файл для неё: {file}, а если процессор ARM, то {other}."
+
+#: trainer/templates/trainer/_app_platform.html
+msgid "Your system: {system}. The app needs an Apple chip, M1 or newer (Apple menu, About This Mac). The file for it: {file}."
+msgstr "Ваша система: {system}. Приложению нужен чип Apple, M1 или новее (меню Apple, «Об этом Mac»). Файл для него: {file}."
+
+#: trainer/templates/trainer/_app_platform.html
+msgid "Your system: {system}. The app does not support it yet."
+msgstr "Ваша система: {system}. На данный момент она не поддерживается."

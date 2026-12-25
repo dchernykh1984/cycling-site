@@ -9062,3 +9062,19 @@ msgstr "intervals.icu бұл жаттығудың қадамдарын берм�
 #: calendar_app/views.py
 msgid "This change no longer waits for a review: it has been answered already, or its author has taken it back."
 msgstr "Бұл өзгеріс енді тексеруді күтпейді: оған жауап берілді немесе автор оны қайтарып алды."
+
+#: trainer/templates/trainer/_app_platform.html
+msgid "Your system: {system}. The file for it: {file}."
+msgstr "Сіздің жүйеңіз: {system}. Оған арналған файл: {file}."
+
+#: trainer/templates/trainer/_app_platform.html
+msgid "Your system: {system}. The file for it: {file}, or, with an ARM processor, {other}."
+msgstr "Сіздің жүйеңіз: {system}. Оған арналған файл: {file}, ал процессоры ARM болса, {other}."
+
+#: trainer/templates/trainer/_app_platform.html
+msgid "Your system: {system}. The app needs an Apple chip, M1 or newer (Apple menu, About This Mac). The file for it: {file}."
+msgstr "Сіздің жүйеңіз: {system}. Қосымшаға Apple чипі керек, M1 немесе одан жаңа (Apple мәзіріндегі Mac туралы терезе). Оған арналған файл: {file}."
+
+#: trainer/templates/trainer/_app_platform.html
+msgid "Your system: {system}. The app does not support it yet."
+msgstr "Сіздің жүйеңіз: {system}. Әзірге оған қолдау көрсетілмейді."
