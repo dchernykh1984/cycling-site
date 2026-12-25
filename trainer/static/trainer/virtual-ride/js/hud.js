@@ -98,7 +98,7 @@ function drawMini() {
   const big = (R, c) => { sampleAt(T, R.s, o); const p = P(o.x, o.z); g.fillStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], 11, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(p[0], p[1], 8, 0, 7); g.fill(); };
   big(me, '#C3323B');
   if (Watch.who) big(Watch.who, '#' + Watch.who.color.toString(16).padStart(6, '0')); // the rider watched, as large (js/watch.js)
-  world.lms.forEach(l => { if (l.dist > 700) return; const q = P(l.x, l.z); if (q[0] < 0 || q[1] < 0 || q[0] > W || q[1] > H) return; g.save(); g.translate(q[0], q[1]); g.rotate(Math.PI / 4); g.fillStyle = '#E5A23A'; g.fillRect(-6, -6, 12, 12); g.restore(); });
+  world.lms.forEach(l => { if (!sightTold(world.T, l)) return; const q = P(l.x, l.z); if (q[0] < 0 || q[1] < 0 || q[0] > W || q[1] > H) return; g.save(); g.translate(q[0], q[1]); g.rotate(Math.PI / 4); g.fillStyle = '#E5A23A'; g.fillRect(-6, -6, 12, 12); g.restore(); });
   g.fillStyle = 'rgba(243,246,249,.6)'; g.font = '600 18px Golos Text, sans-serif'; g.fillText(t('map.north'), W - 26, 24);
   // the wind ridden in, as it blows over the map, north up: an arrow the way it goes and its speed
   if (rideWind) {

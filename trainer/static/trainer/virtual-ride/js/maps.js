@@ -65,7 +65,8 @@
 // A sight is { type, name, lat, lon, r } and what its object reads (objects/<type>.js): a sight is shown on a route
 // within its reach of it -- reach in metres, else 14 km for one seen from afar (far), else 1.3 km.
 // A sight is told of as it comes up, on the side of the road it will stand on, unless it is "told" "ahead" (a U-turn's
-// sign: the turn itself) or on the mountains' side ("mountains", js/track.js).
+// sign: the turn itself) or on the mountains' side ("mountains", js/track.js). One that is "quiet" is drawn, no more: a
+// billboard, a bridge by a greater sight is told nobody of and is no point -- on every route or on those named ("quiet": [ids]).
 // A route's points ({ id, m, way }) are the sights it passes, where a ride may start, finish or be timed (the
 // maintainer, 2026-11-30): the sight's id, metres past the route's start line where the road comes closest to it, and
 // on a road ridden there and back "there" or "back". scripts/virtual_ride/route_points.py writes them, and an id onto
