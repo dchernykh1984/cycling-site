@@ -38,8 +38,12 @@
 // A map may carry its relief ({ lat: [north, step, rows], lon: [west, step, columns], h: [metres, row by row from the
 // north] }): the land round its routes from SRTM, drawn in place of a range beyond the scenery's own ground, which
 // rises to it away from the road; relief.detail, grids of the same shape on a finer step, carry a hill the map's own
-// grid smooths away, such as one a sight stands on.
-// A route far from its map's others may carry a relief of its own, drawn in place of the map's.
+// grid smooths away, such as one a sight stands on, or the ground along a road alone ("spans": [[row, column, height,
+// each next one less the last], ...] in place of h).
+// A route may carry a relief of its own over its map's, on a finer step -- the mountains it is ridden among --, with
+// details of its own; and its land's cells by the road as many metres across as "fine" says, in the land's own colours
+// ("land": { tones: [[metres over the sea, colour], ...], by: [[metres from the start line where a stretch begins, its
+// ground's, its bare rock's and its shoulders' colour], ...] }) (js/land.js).
 // A route whose surroundings weigh much -- its buildings, roads, trees, water, relief -- keeps them out of its map's
 // file: "apart": true, and maps/<map>/<route>.js beside it calls addSurroundings with them. The page carries every
 // route and is opened by everyone; these are fetched as a ride on the route starts (race.js).
@@ -82,8 +86,7 @@ function addMap(map) {
   (map.landmarks || []).forEach(l => LANDMARKS.push(Object.assign({}, l, { city: map.id, name: L(l.name), names: l.name })));
 }
 const mapOf = route => CITIES.find(c => c.id === route.city);
-const reliefOf = route => route.relief || mapOf(route).relief;
-function addSurroundings(id, parts) { Object.assign(ROUTES.find(r => r.id === id), parts, { apart: false }); }
+function addSurroundings(id, parts) { Object.assign(ROUTES.find(r => r.id === id), parts, { apart: false, grids: null }); } // grids: js/world.js gridsOf
 // A promise of the route's surroundings: true once they are there, false where their file did not come -- the ride goes
 // on without them, and the next start asks again. Not waited for longer than SURROUNDINGS_WAIT_MS: a ride together starts by the clock
 const SURROUNDINGS_WAIT_MS = 20000;
