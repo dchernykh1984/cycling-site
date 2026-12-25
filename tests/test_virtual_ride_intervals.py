@@ -583,6 +583,12 @@ class ProfileTests(TestCase):
             self.told(KEY), self.said("intervals.icu could not check the key just now. Try connecting again later.")
         )
 
+    @mock.patch("requests.adapters.HTTPAdapter.send", side_effect=requests.ConnectionError("down"))
+    def test_a_key_typed_in_another_layout_is_refused_as_any_wrong_one(self, _send):
+        """(review) Its Cyrillic letters, which no header carries, were a server error."""
+        refused = "intervals.icu does not accept this key. Check it and try again."
+        self.assertEqual(self.told(chr(0x430) * 20), self.said(refused))
+
     @override_settings(CACHES=COUNTING_CACHE)
     @mock.patch("trainer.intervals.requests.request")
     def test_key_after_key_is_told_to_wait(self, call):

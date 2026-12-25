@@ -132,6 +132,8 @@ def connect(user, key: str) -> IntervalsConnection:
     key = key.strip()
     if not key:
         raise IntervalsError("No key given")
+    if not key.isascii():  # typed in another keyboard layout: no header carries it
+        raise IntervalsError("intervals.icu does not accept this key", revoked=True)
     if not _allowed(user, "connect-tries", _TRIES, _TRIES_WINDOW_S):
         raise TooManyTriesError("Too many tries: wait a few minutes before giving a key again")
     response = _call(key, "GET", "/athlete/0")
