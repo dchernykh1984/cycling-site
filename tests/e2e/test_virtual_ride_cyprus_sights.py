@@ -1,0 +1,150 @@
+"""The sights Cyprus's two routes brought (objects/church.js, rockgate.js, pier.js, harbour.js, radome.js and what the
+older objects learned for them): each is built by its data, stands on its land and leaves the road free."""
+
+import pytest
+from playwright.sync_api import Page
+
+from tests.e2e.test_virtual_ride_roadside import _road
+
+# A sight by its data beside the test's road, `off` metres to the right of its middle at `s`: how high over its foot
+# something of it stands at a place of its own frame (null: the sky), and whether the way between two such places is
+# free. Its data may be made of places on the map: `at` a place metres east and south of it, `ring` an oblong there
+SIGHT = """() => {
+  const ray = new THREE.Raycaster();
+  const all = window.meshes = G => { const m = []; G.traverse(o => { if (o.isMesh) m.push(o); }); return m; };
+  window.sight = (more, s = 600, off = 60) => {
+    const o = sampleAt(T, s, {}), x = o.x + o.rx * off, z = o.z + o.rz * off;
+    const at = (u, v) => { const { lat, lon } = unproj(x + u, z + v, T.origin); return [lat, lon]; };
+    const ring = (L, W, u = 0, v = 0) =>
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => at(u + a * L / 2, v + b * W / 2));
+    const [lat, lon] = at(0, 0), own = typeof more === 'function' ? more(ring, at) : more;
+    const lm = { lat, lon, x, z, s, dist: Math.abs(off), r: 5, ...own };
+    const G = addLandmark(new THREE.Group(), lm, T, null, null); G.updateMatrixWorld(true);
+    const cast = (from, to) => {
+      const a = G.localToWorld(new THREE.Vector3(...from)), way = G.localToWorld(new THREE.Vector3(...to)).sub(a);
+      ray.far = way.length(); ray.set(a, way.normalize()); return ray.intersectObjects(all(G))[0];
+    };
+    const over = (u, v) => {
+      const hit = cast([u, 500, v], [u, -500, v]); return hit ? +(hit.point.y - G.position.y).toFixed(2) : null;
+    };
+    return { G, lm, over, free: (from, to) => !cast(from, to) };
+  };
+}"""
+
+
+def _sights(page: Page, live_server, more: str = "() => ({})") -> None:
+    _road(page, live_server, more)
+    page.evaluate(SIGHT)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_church_is_built_by_its_data(page: Page, live_server):
+    _sights(page, live_server)
+    got = page.evaluate(
+        """() => {
+          const bare = { type: 'church', size: [12, 8], h: 4, c: '#dddddd', roof: '#aa4433' };
+          const plain = sight(bare), vault = sight({ ...bare, roof: null, vault: true });
+          const aisled = sight({ ...bare, nave: [4, 6.5], up: 1 });
+          const domed = sight({ ...bare, dome: { r: 2.5, h: 9, up: 2 }, apse: [2, 3.5, 1] });
+          const tower = { at: [-4, 7], w: 3, h: 12, tiers: 3, open: 1 }, bells = { w: 3, top: 9 };
+          const rich = sight({ ...bare, door: 's', porch: [5, 3, 3.5, .8], bells, tower });
+          return {
+            ridge: plain.over(0, 0), slope: plain.over(0, 2), past: [plain.over(0, 5), plain.over(7.2, 0)],
+            vault: vault.over(0, 2), aisled: [aisled.over(0, 0), aisled.over(0, 3)],
+            dome: [domed.over(0, 0), domed.over(1.5, 0), domed.over(4, 0)], apse: domed.over(7.2, 0),
+            // the sky through the tower's open tier over its bell, not through a closed one; through the bells' wall
+            tower: rich.over(-4, 7),
+            tiers: [10.95, 6].map(y => rich.free([-4, y, 12], [-4, y, 2])),
+            bells: [0, 1.2].map(z => rich.free([-9, 7.3, z], [-2, 7.3, z])),
+            // under the porch's middle arch to the door, a column beside it
+            porch: rich.over(0, 5.5), arch: [0, 1.17].map(x => rich.free([x, 1.5, 9], [x, 1.5, 4.2])),
+          };
+        }"""
+    )
+    assert got["ridge"] == pytest.approx(6.2, abs=0.05) and got["slope"] == pytest.approx(5.2, abs=0.05), got
+    assert got["past"] == [None, None], got  # nothing past its eaves
+    assert got["vault"] == pytest.approx(5.7, abs=0.1), got  # a barrel is fuller than a gable
+    assert got["aisled"][0] == pytest.approx(7.7, abs=0.05) and 4 < got["aisled"][1] < 5, got
+    assert got["dome"][0] == pytest.approx(12, abs=0.05) and 10 < got["dome"][1] < 11 and got["dome"][2] < 6.3, got
+    assert 3.5 < got["apse"] < 4.6 and got["tower"] > 13 and got["porch"] > 3.5, got
+    assert got["tiers"] == got["bells"] == got["arch"] == [True, False], got
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_church_s_yard_lies_over_the_land_of_a_slope(page: Page, live_server):
+    # the land's cells are tens of metres across: under a yard laid level on a slope the land came up through its paving
+    _sights(
+        page,
+        live_server,
+        """line => {
+          const [lat, lon] = line([600, 130])[0], pts = [[-22, -16], [22, -16], [22, 16], [-22, 16]];
+          const yard = { pts, c: '#bbbbbb' }, own = { type: 'church', size: [12, 8], h: 4, c: '#dddddd', yard };
+          LANDMARKS.push({ ...own, city: 'almaty', name: 'yard', lat, lon, r: 10 });
+          return { fine: null };
+        }""",
+    )
+    found = page.evaluate(
+        """() => {
+          const l = world.lms.find(l => l.name === 'yard'), ray = new THREE.Raycaster(), high = [];
+          const G = scenery.children.find(o => o.isGroup && o.position.x === l.x && o.position.z === l.z);
+          scenery.updateMatrixWorld(true);
+          for (let x = -20; x <= 20; x += 2) for (let z = -14; z <= 14; z += 2) {
+            ray.set(new THREE.Vector3(l.x + x, 5e3, l.z + z), new THREE.Vector3(0, -1, 0));
+            high.push(ray.intersectObjects([...named('land'), ...named('land near')])[0].point.y - G.position.y);
+          }
+          return { most: Math.max(...high), falls: terrainH(T, l.x, l.z + 16) - terrainH(T, l.x, l.z - 16) };
+        }"""
+    )
+    # the land would rise over a metre from one side of it to the other
+    assert found["falls"] > 1 and found["most"] < 0.1, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rock_gate_leaves_the_road_free(page: Page, live_server):
+    # an outline drawn a metre over the road's middle: its rock stands up right beside the road, none of it over it
+    _sights(page, live_server)
+    found = page.evaluate(
+        """() => {
+          const at = (s, off) => {
+            const o = sampleAt(T, s, {}), { lat, lon } = unproj(o.x + o.rx * off, o.z + o.rz * off, T.origin);
+            return [lat, lon];
+          };
+          const rock = { pts: [at(380, -1), at(420, -1), at(425, 25), at(375, 25)], h: 20, c: '#999999' };
+          const { G } = sight({ type: 'rockgate', rocks: [rock], stain: '#887766', bush: '#556622' }, 400, 14);
+          const { x, y, z } = G.position, all = meshes(G).flatMap(corners).map(p => by([p[0] + x, p[1] + y, p[2] + z]));
+          const beside = Math.max(...all.filter(p => p.off < 3).map(p => p.up));
+          return { off: range(all, 'off'), side: range(all, 'side'), beside };
+        }"""
+    )
+    assert found["off"][0] > 0.8 and found["side"] == [1, 1] and found["beside"] > 8, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_pier_is_whole_and_a_harbour_s_water_is_sheltered(page: Page, live_server):
+    _sights(page, live_server)
+    found = page.evaluate(
+        """() => {
+          const tones = { deck: '#c2b2ae', rail: '#e2dfd8', beam: '#8a4a2c', pile: '#5a3a2c', sheet: '#c28d5d' };
+          const ways = at => ({ line: [at(0, 0), at(0, 60)], head: [at(-10, 60), at(10, 60)] });
+          const pier = sight((ring, at) => ({ type: 'pier', ...ways(at), wide: 3, headWide: 5, up: 3, ...tones }));
+          const deck = [], mole = [];
+          for (let z = 1; z < 62; z++) deck.push(pier.over(0, z));
+          for (let x = -9; x < 10; x++) deck.push(pier.over(x, 61));
+          const pool = sight((ring, at) => ({
+            type: 'harbour', moles: [{ pts: [at(0, 0), at(60, 0)], w: 12, h: 3 }], quay: [ring(20, 6, 0, 30)],
+            basin: ring(60, 20, 30, 18), moor: [[at(10, 15), at(40, 15), 4]],
+            rock: ['#ac9d84', '#8f8169'], concrete: '#a9a69c', boats: ['#f2f2ee', '#3f7fa6'],
+          }));
+          for (let x = 6; x < 55; x++) mole.push(pool.over(x, 0));
+          const { ring, level, y } = PADS.harbour(pool.lm, T), low = new THREE.Box3().setFromObject(pier.G).min.y;
+          return {
+            deck: [Math.min(...deck), Math.max(...deck)], foot: [pier.G.position.y, low],
+            mole: Math.min(...mole), quay: pool.over(0, 30), pad: [ring.length, level, y],
+          };
+        }"""
+    )
+    assert found["deck"] == [3, 3], found  # not a gap in it from its root to its head
+    assert found["foot"] == [0, -4], found  # over the sea's own level, down to its bed
+    assert found["mole"] > 1 and found["quay"] == pytest.approx(1.2, abs=0.01), found
+    ring, level, deep = found["pad"]  # the land there is laid under the sea
+    assert ring == 4 and level < 0 and deep < 0, found
