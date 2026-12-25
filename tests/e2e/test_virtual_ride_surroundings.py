@@ -187,7 +187,8 @@ def test_the_roads_round_the_route_lie_on_the_land_not_under_it(page: Page, live
 @pytest.mark.django_db(transaction=True)
 def test_the_roads_round_the_route_keep_where_each_road_s_band_lies(page: Page, live_server):
     # for the desktop app, which gives each road its lines, its verge and a bank down to the land: every point of the
-    # roads' mesh belongs to one road's band, its points in pairs across the road, as wide as the road at most
+    # roads' mesh belongs to one road's band, its points in pairs across the road, as wide as the road at most -- a ramp
+    # begins at its deck's own corners, as wide as the deck
     faults = _faults(
         page,
         live_server,
@@ -196,6 +197,7 @@ def test_the_roads_round_the_route_keep_where_each_road_s_band_lies(page: Page, 
         if (!roads) return;
         out.push('seen:' + r.id);
         const strips = roads.userData.strips, p = roads.geometry.attributes.position;
+        const deck = Math.max(0, ...(r.over || []).filter(b => !b.foot).map(b => b.w));
         if (!strips || !strips.length) { out.push(r.id + ': no strips'); return; }
         let next = 0, wide = 0;
         for (const strip of strips) {
@@ -203,7 +205,8 @@ def test_the_roads_round_the_route_keep_where_each_road_s_band_lies(page: Page, 
           next += 2 * strip.n;
           for (let i = 0; i < strip.n; i++) {
             const a = strip.at + 2 * i, across = Math.hypot(p.getX(a + 1) - p.getX(a), p.getZ(a + 1) - p.getZ(a));
-            if (across > strip.w + .01) wide++;
+            const end = strip.ramp && (!i || i === strip.n - 1);
+            if (across > (end ? Math.max(strip.w, deck) : strip.w) + .01) wide++;
           }
         }
         if (next !== p.count) out.push(r.id + ': ' + next + ' points in bands of ' + p.count);
@@ -286,7 +289,7 @@ def test_the_road_onto_a_bridge_over_the_route_climbs_onto_its_deck(page: Page, 
         for (const d of decks) for (const e of [d.q[0], d.q[d.q.length - 1]]) {
           let on = false, near = false;
           for (let i = 0; i < p.count; i++) {
-            if (Math.hypot(p.getX(i) - e.x, p.getZ(i) - e.z) > 8) continue;
+            if (Math.hypot(p.getX(i) - e.x, p.getZ(i) - e.z) > Math.max(8, d.b.w / 2 + 1)) continue; // a ramp's corners
             near = true;
             if (Math.abs(p.getY(i) - d.deck) < .3) on = true;
           }
