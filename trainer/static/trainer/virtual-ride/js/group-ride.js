@@ -768,6 +768,9 @@ function mpSyncRemotes(named) {
     if (!!r.away !== !!b.away) b.fresh = true;
     const was = b.fresh ? null : mpReckoned(b, nowMs) + (b.off || 0);
     b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm ?? null; /* none from a rider with no cadence: a dash in the table, not 0 (review) */ b.P = r.power_w || 0;
+    // ahead of this rider when last heard of: their page silent since, they may be home first, untold (placesKnown). One
+    // gone for good further behind takes nobody's place away (review)
+    if (b.ahead == null || (r.age_s || 0) < MP_AHEAD_S) b.ahead = r.distance_m > me.s;
     // the riders table's figures, as the site gives them to this rider: none it may not have (js/board.js)
     b.wkgNow = typeof r.w_per_kg === 'number' ? r.w_per_kg : null; b.hrNow = typeof r.heart_rate_bpm === 'number' ? r.heart_rate_bpm : null;
     b.riddenM = typeof r.ridden_m === 'number' ? r.ridden_m : null; // from their own start: theirs is not this rider's
@@ -816,7 +819,7 @@ async function mpPollResults(gid, until) {
     const list = res.finished.filter(f => same(f.group)).map(f => ({ name: f.user_id === myId ? t('you') : f.name, t: f.duration_s, me: f.user_id === myId, color: f.user_id === myId ? hexs(ownColour()) : hexs(mpColor(f.user_id)), human: f.user_id !== myId, female: !!f.female }));
     if (!done.has(myId) && me.finishT != null) list.push({ name: t('you'), t: me.finishT, me: true, color: hexs(ownColour()) });
     const riding = bots.filter(b => b.remote && !done.has(b.uid) && same(b.group));
-    riding.forEach(b => list.push({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, human: true, female: !!b.female }));
+    riding.forEach(b => list.push({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, maybe: b.finishT == null && !!b.ahead, human: true, female: !!b.female }));
     if (boardItt()) groupRide.race.lastAt = lastOff(res.group); // who joined since sets off after the others
     // the road's riders as they stand now: the site back after a silence answers this before it tells of them
     if (!mpNoSite()) world.result.told = true;
@@ -949,11 +952,11 @@ const homeAt = b => b.finishT != null ? b.finishT : world.endless ? Infinity : r
 const byPlace = (a, b) => (boardItt() ? !!a.est - !!b.est : 0) || (a.at ?? a.t) - (b.at ?? b.t);
 function raceList() {
   const same = sameCategory();
-  const list = [{ name: t('you'), t: me.finishT, at: me.crossedT, me: true, color: hexs(ownColour()) }].concat(bots.filter(b => same(b.group)).map(b => ({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, human: !!b.remote, female: !!b.female })));
+  const list = [{ name: t('you'), t: me.finishT, at: me.crossedT, me: true, color: hexs(ownColour()) }].concat(bots.filter(b => same(b.group)).map(b => ({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, maybe: b.finishT == null && !!b.ahead, human: !!b.remote, female: !!b.female })));
   list.sort(byPlace); return list;
 }
 function renderRaceList(list) {
-  $('#resList').innerHTML = list.map((x, i) => '<li class="' + (x.me ? 'me' : '') + '"><span>' + (rideTogether() || x.est && boardItt() ? '' : i + 1) + '</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.color + ';margin-right:8px"></span>' + escapeHTML(x.name) + (x.human ? ' <small style="color:var(--muted)">' + (x.female ? t('res.humanF') : t('res.human')) + '</small>' : '') + '</span><span>' + (x.est && x.human ? t('res.onTheWay') : '') + (x.t === Infinity ? '' : (x.est ? (x.human ? ', ≈ ' : '≈ ') : '') + fmtTime(x.t)) + '</span></li>').join('');
+  $('#resList').innerHTML = list.map((x, i) => '<li class="' + (x.me ? 'me' : '') + '"><span>' + (rideTogether() || (boardItt() ? x.est : !placesKnown(list)) ? '' : i + 1) + '</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.color + ';margin-right:8px"></span>' + escapeHTML(x.name) + (x.human ? ' <small style="color:var(--muted)">' + (x.female ? t('res.humanF') : t('res.human')) + '</small>' : '') + '</span><span>' + (x.est && x.human ? t('res.onTheWay') : '') + (x.t === Infinity ? '' : (x.est ? (x.human ? ', ≈ ' : '≈ ') : '') + fmtTime(x.t)) + '</span></li>').join('');
 }
 function escapeHTML(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 setInterval(() => { if (phase === 'menu' && MP.status === 'on') { mpMaybeStart(); renderMP(); } }, 1000);

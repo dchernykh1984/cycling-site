@@ -226,9 +226,10 @@ def test_a_group_race_lists_a_rider_cooling_down_at_their_time_at_the_line_and_t
     expect(rows.filter(has_text="Vera")).to_contain_text(page.evaluate("fmtTime(290)"))
 
 
-# another member on the road of the group: [their metres, their time at the line]
-_ANOTHER = """([m, home]) => { MP.riders = [{ user_id: 2, name: 'Organizer', route: 'center', distance_m: m,
-        speed_ms: 5, cadence_rpm: 80, power_w: 100, lane_m: 2, finished_s: home, group_id: 9, age_s: 0 }];
+# another member on the road of the group: [their metres, their time at the line, for how long their page is silent]
+_ANOTHER = """([m, home, silent]) => { MP.riders = [{ user_id: 2, name: 'Organizer', route: 'center', distance_m: m,
+        speed_ms: silent ? 0 : 5, cadence_rpm: 80, power_w: 100, lane_m: 2, finished_s: home, group_id: 9,
+        age_s: silent || 0, away: !!silent }];
     mpSyncRemotes(); }"""
 
 
@@ -242,7 +243,7 @@ def test_a_rider_still_on_the_road_heads_for_a_time_in_a_race_and_for_none_in_a_
     _trainer_in_its_menu(page, live_server)
     _riding(page, kind, "center")
     page.evaluate(_ANOTHER, [300, None])
-    page.evaluate("() => { me.finishT = raceT; renderRaceList(raceList()); }")
+    page.evaluate("() => { me.finishT = raceT; world.result = {}; renderRaceList(raceList()); }")
     said = page.locator("#resList li", has_text="Organizer").locator("> span").last.text_content() or ""
     assert said.startswith(page.evaluate("t('res.onTheWay')")), said
     assert bool(re.search(r"\d", said)) is (kind == "race"), said
@@ -280,9 +281,49 @@ def test_the_second_home_of_a_race_is_told_no_first_place_with_the_winner_saved_
     page.evaluate(_ANOTHER, [300, None])
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.group')"))  # the start's own word said first
     over = page.evaluate(_OVER)[4]
+    page.evaluate(_ANOTHER, [300, None])  # the road's news of every second: they are behind
     assert not re.search(page.evaluate("t('res.place', { p: 1, n: 2 })"), over), over
     second = page.evaluate("t('res.place', { p: 2, n: 3 })")
     expect(page.locator("#toast")).to_have_text(over + second)
+
+
+# the places before the names of the results' list
+_NUMBERS = "rows => rows.map(li => li.children[0].textContent)"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("share", "known"), [(0.9, False), (0.5, True)], ids=["ahead", "behind"])
+def test_no_place_is_told_while_one_gone_silent_ahead_may_be_home(page: Page, live_server, share: float, known: bool):
+    """(review, 2026-12-25) The winner's page had lost its connection on the way: the second home was told they had won,
+    first in the list, until it was back. One gone for good further behind takes nobody's place away."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    page.evaluate(_RESULTS)
+    page.evaluate("() => { window.home = []; }")
+    metres, line = page.evaluate(
+        """share => { const at = part => world.S0 + part * (world.FIN - world.S0); me.s = at(0.7);
+            return [at(share), world.FIN]; }""",
+        share,
+    )
+    page.evaluate(_ANOTHER, [metres, None])  # their last word, then silence
+    page.evaluate(_ANOTHER, [metres, None, 60])
+    page.evaluate(_OVER)
+    page.evaluate(_ANOTHER, [metres, None, 90])
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    page.evaluate("async () => { await mpPollResults(9, Date.now() + 60000); }")  # the site has told who is home
+    title, said, rows = page.locator("#resTitle"), page.locator("#resSub"), page.locator("#resList li")
+    finish, won, first, second = page.evaluate(
+        "[t('res.finish'), t('res.winGroup'), t('res.place', { p: 1, n: 2 }), t('res.place', { p: 2, n: 2 })]"
+    )
+    expect(title).to_have_text(won if known else finish)
+    assert (first in (said.text_content() or "")) is known
+    assert rows.evaluate_all(_NUMBERS) == (["1", "2"] if known else ["", ""])
+    # back, home before this rider after all
+    page.evaluate(_ANOTHER, [line + 300, 280])
+    expect(said).to_contain_text(second, timeout=10000)
+    expect(title).to_have_text(finish)
+    assert rows.evaluate_all(_NUMBERS) == ["1", "2"]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -303,6 +344,7 @@ def test_a_race_is_won_by_nobody_while_the_site_is_silent(page: Page, live_serve
     title, said = page.locator("#resTitle"), page.locator("#resSub")
     expect(title).to_have_text(finish)
     expect(said).not_to_contain_text(first)
+    assert page.locator("#resList li").evaluate_all(_NUMBERS) == ["", ""]
     # back: who has saved their ride is told a moment before the road, where the other one is home before them
     page.evaluate("async () => { window.home = []; await mpPollResults(9, Date.now() + 60000); }")
     expect(title).to_have_text(finish)
