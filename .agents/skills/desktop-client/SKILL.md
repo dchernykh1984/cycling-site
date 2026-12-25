@@ -51,6 +51,8 @@ alone, until the maintainer made it the web's too, 2026-12-23), in `#appLook`, h
 the lamps along the route and the sky's date and time (2026-12-14). A new setting of how the app draws goes there; the
 rider's headlight, switched with L in a ride, stays in the rider's section. After them, on the web too, what the ride's
 screen shows, each on a plate of its own (`.sub`): the Nearby table's figures, a segment window's, "Readings".
+The page's last line, in the app alone, is the app's version (`#appVersion`, `desktop/page/app.js`; the maintainer,
+2026-12-25).
 
 A member may watch another rider through their eyes (#715, `js/watch.js`): the camera, the HUD, the riders drawn,
 the name tags, the sounds of a place and of the tyres, the speed's blur and the watched rider's beam (on medium and

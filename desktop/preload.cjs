@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   site: request => ipcRenderer.invoke('desktop:site', request),
   // the site's address, for the links the page builds to it (a share link, a page of the site)
   siteAddress: ipcRenderer.sendSync('desktop:site-address'),
+  // the app's version, which the setup page's last line names
+  version: ipcRenderer.sendSync('desktop:version'),
   // the window regained focus: the member may be back from the site's page in the browser
   onFocus: callback => { ipcRenderer.on('desktop:focus', () => callback()); },
   // "Sign in": the app's own sign-in through the site, in the system browser
