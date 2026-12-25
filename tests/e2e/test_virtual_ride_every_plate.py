@@ -136,15 +136,19 @@ _LOOK = """async (names) => {
     const r = e.getBoundingClientRect(); put(e, [r.left, r.top, r.right, r.bottom]);
     if (e.matches('button') && Math.min(r.width, r.height) < 24) out.push('small: ' + called(e));
   }
-  const plates = [...ink];
-  plates.forEach(([one, inks], i) => plates.slice(i + 1).forEach(([other, others]) => {
-    for (const a of inks) for (const b of others) {
-      const wide = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), high = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
-      if (wide > 1 && high > 1)
-        out.push([called(one), called(a[4]), 'over', called(other), called(b[4]), Math.round(wide), Math.round(high)]
-          .join(' '));
-    }
-  }));
+  const plates = [...ink], lies = (a, one, b, other) => {
+    const wide = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), high = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+    if (wide > 1 && high > 1)
+      out.push([called(one), called(a[4]), 'over', called(other), called(b[4]), Math.round(wide), Math.round(high)]
+        .join(' '));
+  };
+  plates.forEach(([one, inks], i) => {
+    for (const [other, others] of plates.slice(i + 1))
+      for (const a of inks) for (const b of others) lies(a, one, b, other);
+    // two figures of one row, run into each other
+    const words = inks.filter(a => !a[4].matches('canvas, button, input'));
+    words.forEach((a, k) => words.slice(k + 1).forEach(b => { if (a[4] !== b[4]) lies(a, one, b, one); }));
+  });
   return [...new Set(out)];
 }"""
 

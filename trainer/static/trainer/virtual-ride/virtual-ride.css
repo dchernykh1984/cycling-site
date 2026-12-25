@@ -646,8 +646,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .tbar b{font-size:20px} .pbox .rv b{font-size:50px} .rbox .rv b{font-size:28px} .target .t2 b{font-size:28px}
   #planList{width:200px}
 }
-/* an upright tablet of 768 px: its row is 320 px, narrower than a phone's -- past an hour the climb and the time ran into each other */
-@media (max-width:800px) and (min-width:641px) and (orientation:portrait){ .tbar b{font-size:17px} }
+/* an upright tablet of 768 px, a small window: the row is 300-352 px, narrower than a phone's -- past an hour the climb and the time ran into each other */
+@media (max-width:800px) and (min-width:641px) and (min-height:521px){ .tbar b{font-size:17px} }
 /* a small phone on its side, a window as narrow: a word under its figure, as held upright -- beside it "of 32.3 km" was
    cut (audit, 2026-12-24); on any phone on its side in Kazakh, "km, lap 1" the longest there */
 @media (max-width:800px), (max-width:980px) and (min-height:521px){ .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} .tbar .m{flex-direction:column;align-items:center;gap:0} .tbar span{max-width:100%} .tbar span[hidden]{display:inline} }
@@ -674,8 +674,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
     left:calc(50% - 116px + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2);
     max-width:calc(100% - 256px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 }
-/* the smallest phones on their side (640 and 667 px): the row is 250-277 px, past an hour the climb and the time met */
-@media (max-height:520px) and (max-width:700px) and (min-width:640px){ .tbar b{font-size:15px} }
+/* the smallest phones on their side (640 and 667 px): the row is 250-277 px, past an hour the climb and the time met, past
+   1000 m still at 15 px */
+@media (max-height:520px) and (max-width:700px) and (min-width:640px){ .tbar b{font-size:14px} }
 /* a phone held sideways shares its column among the plates as a tablet does, a workout's target over them: as wide as
    they showed, under 800 px they ran under a workout's list -- a sprint's "1999" read "999" -- and the target jumped
    from beside them to over them as the pulse came (review, 2026-12-05); under 800 px, the narrowest phone's sizes */
