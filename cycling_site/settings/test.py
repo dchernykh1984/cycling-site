@@ -14,6 +14,11 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
 # tests that need it set a key of their own and replace the call.
 ASSISTANT_LLM_API_KEY = ""
 
+# Nor search engines or a phone's app: with a developer's keys each test's pages were told to IndexNow (review), and
+# the links' association names a certificate. The tests that need either set their own.
+INDEXNOW_KEY = ""
+TRACKER_APP_CERT_SHA256 = []
+
 # A key of the tests' own, so sealing works whatever a developer's .env holds; no real secret.
 INTEGRATIONS_ENCRYPTION_KEY = "dGVzdHMtb25seS1pbnRlZ3JhdGlvbnMta2V5LTMyYjo="
 
