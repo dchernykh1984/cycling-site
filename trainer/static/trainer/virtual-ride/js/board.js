@@ -67,11 +67,13 @@ function readBoardFields() {
 function boardRoom() {
   const b = $('#board'), w = b.getBoundingClientRect().width;
   $('#hud').style.setProperty('--board-room', w ? Math.ceil(w) + 24 + 'px' : '0px');
-  // on a tablet held upright the line "You are watching" reaches down past the table's top and under its corner: the
-  // table begins under it (audit, 2026-12-24)
+  // on a tablet held upright a line under the figures -- whom one watches (audit, 2026-12-24), a race's ghosts, the site
+  // that does not answer -- reaches down past the table's top and under its corner: the table begins under the lowest. In
+  // a low window it has no room to go down for the others: they stand clear of its words there
   b.style.marginTop = '';
-  const at = b.getBoundingClientRect(), line = $('#watchBar').getBoundingClientRect();
-  if (w && line.width && line.right > at.left && line.bottom + 8 > at.top) b.style.marginTop = Math.ceil(line.bottom + 8 - at.top) + 'px';
+  const at = b.getBoundingClientRect(), lines = innerHeight > innerWidth ? [...$('#hudTop').children] : [$('#watchBar')];
+  const under = Math.max(0, ...lines.map(e => e.getBoundingClientRect()).filter(r => r.width && r.right > at.left).map(r => r.bottom + 8 - at.top));
+  if (w && under) b.style.marginTop = Math.ceil(under) + 'px';
 }
 if (window.ResizeObserver) { const seen = new ResizeObserver(boardRoom); ['#board', '#hudTop'].forEach(id => seen.observe($(id))); }
 
