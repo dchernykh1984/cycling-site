@@ -468,8 +468,10 @@ function roadPlants(T, route, tooClose, ground, trees) {
       for (let i = 0; i < want; i++) {
         const s = s0 + (s1 - s0) * (row ? (i + .5) / want : rr()); sampleAt(T, s, o);
         const half = halfAt(T, s), j = side < 0 && O ? sampleOf(T, s) : -1, out = j < 0 ? 0 : p.median ? O.gap[j] / 2 : otherOut(T, j);
-        const off = (half + out + near + rr() * (far - near)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off, sz = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
-        if (p.median ? !O.w[j] || O.gap[j] < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.min(near, 3) - .4)) continue;
+        const stands = near + rr() * (far - near), sz = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
+        const reach = !p.median && GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * sz : 0; // a bush's leaves end where the asphalt does, however near its middle may stand
+        const off = (half + out + Math.max(stands, reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;
+        if (p.median ? !O.w[j] || O.gap[j] < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.max(Math.min(near, 3), reach) - .4)) continue;
         trees.push({ x, z, y: ground(x, z) - ROOT_M, k, s: sz, c });
       }
     }
