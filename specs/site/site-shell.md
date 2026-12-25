@@ -692,11 +692,11 @@ profile that says a woman offers them on a woman's figure, one that says a man o
 a guest too -- both lists, the figure then chosen with the kit and sent to the others beside, who draw it. A kit is a
 jersey, helmet, shoes and bike, and where a team's has them long sleeves, socks and words on the shorts; the rider's own
 face and height stay; the choice goes with the settings, and the bot whose kit the rider wears stays off the start
-(`tests/e2e/test_virtual_ride_kits.py`). The bike (its frame) and the helmet take a colour of their own (the maintainer,
-2026-12-25): "Bike colour" and "Helmet colour" under the kit open 28 colours, every bike's and helmet's of the riders and
-kits among them, and "Same as the kit", which everyone has until they choose; the choice stays over any kit, goes with
-the settings and to the riders beside, who see it -- in UBT's kit the others see a helmet in the member's own list colour
-until one is chosen (`tests/e2e/test_virtual_ride_colours.py`). A team's name on the back sits above a race's number. A bot's kit carries on
+(`tests/e2e/test_virtual_ride_kits.py`). The bike (its frame), the helmet and the glasses take a colour of their own (the
+maintainer, 2026-12-25): "Bike colour", "Helmet colour" and "Glasses colour" under the kit open 31 colours, every bike's,
+helmet's and lens's of the riders and kits among them, and what everyone has until they choose, "Same as the kit" and for
+the glasses, which no kit brings, "Plain dark"; the choice stays over any kit, goes with the settings and to the riders
+beside, who see it -- in UBT's kit the others see a helmet in the member's own list colour until one is chosen (`tests/e2e/test_virtual_ride_colours.py`). A team's name on the back sits above a race's number. A bot's kit carries on
 its back the team the member's profile names, as written (the maintainer, 2026-11-30), the others beside drawing it
 too: in the site's text face, as large as it fits across the back down to the smallest size still read from behind,
 and past that without its last words, or a single word's last letters, with no mark on the kit; a team's kit has its

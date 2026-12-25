@@ -19,7 +19,9 @@ again if red), or every older app is told to update with nothing newer to get.
 # 4: whether the member may watch a rider beside them (RiderOut.watchable), and the rider's HUD given to one who may
 # (PresenceIn.watch, RiderOut.watch; specs/715-watching-riders) -- optional both ways: an app on 3 or older never
 # watches, and its riders are watched with what the table shows of them
-CURRENT = 4
+# 5: the colours a rider chose for the bike, the helmet and the glasses (PresenceIn and RiderOut bike_colour,
+# helmet_colour, glasses_colour) -- optional both ways: on 4 or older a rider is seen in the kit's and with dark glasses
+CURRENT = 5
 OLDEST = 1
 # the first protocol that knows a workout together: the groups' lists leave it out for a page on an older one
 WORKOUTS_TOGETHER = 2
@@ -43,7 +45,7 @@ SCHEMAS = (
     "PresenceOut",
     "RiderOut",
 )
-PINNED_SCHEMAS = "8ee72c272a80408e215d24005adbeea09cd4a898fe1c3ca14018533206f7fddc"
+PINNED_SCHEMAS = "57f56fe9f4dba2acb2aab91569c133932c83bad8c6e740f1accedd139842a4fc"
 
 # a gather form the app hands over to the site's page, filled there as typed (trainer/views.py, js/group-ride.js)
 GATHER = "gather"
