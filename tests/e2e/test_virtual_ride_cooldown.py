@@ -267,9 +267,12 @@ def test_the_best_home_of_a_time_trial_leads_so_far_and_wins_once_the_last_is_ho
     _riding(page, "race", "center", event=True)
     page.evaluate(
         """() => { Object.assign(groupRide.race, { mode: 'itt', ghosts: true }); window.home = [];
+            const at = new Date(Date.now() - 300e3).toISOString();
+            window.trial = { start_at: at, members: [1, 2], itt_interval_s: 30 };
             const get = Site.get;
             Site.get = function (path) {
-                return path.endsWith('/results') ? Promise.resolve({ finished: window.home }) : get.call(this, path);
+                if (!path.endsWith('/results')) return get.call(this, path);
+                return Promise.resolve({ group: window.trial, finished: window.home });
             }; }"""
     )
     page.evaluate(_ANOTHER, [300, None])
@@ -300,6 +303,12 @@ def test_the_best_home_of_a_time_trial_leads_so_far_and_wins_once_the_last_is_ho
     # or slower: they have won now
     page.evaluate("() => { window.home[0].duration_s = 400; mpPollResults(9, Date.now() + 5000); }")
     expect(page.locator("#resTitle")).to_have_text(won)
+    # another one joined since and is yet to set off, seen nowhere on the road: they lead, till that one's start is past
+    # and nobody is on the way
+    page.evaluate("() => { trial.members.push(3); trial.itt_interval_s = 600; mpPollResults(9, Date.now() + 60000); }")
+    expect(page.locator("#resTitle")).to_have_text(lead)
+    page.evaluate("() => { trial.itt_interval_s = 30; }")
+    expect(page.locator("#resTitle")).to_have_text(won, timeout=10000)
     # its others not shown, the page cannot know that none of them still rides
     page.evaluate("() => { groupRide.race.ghosts = false; drawResults(world.result.list); }")
     expect(page.locator("#resTitle")).to_have_text(lead)
@@ -317,7 +326,9 @@ def test_the_lead_in_a_time_trial_that_shows_no_others_goes_to_who_comes_home_fa
             const get = Site.get;
             Site.get = function (path) {
                 if (!path.endsWith('/results')) return get.call(this, path);
-                return window.home ? Promise.resolve({ finished: window.home }) : Promise.reject(new Error('no site'));
+                const group = { start_at: new Date().toISOString(), members: [1, 2], itt_interval_s: 30 };
+                if (!window.home) return Promise.reject(new Error('no site'));
+                return Promise.resolve({ group, finished: window.home });
             }; }"""
     )
     finish, lead = page.evaluate("[t('res.finish'), t('res.lead')]")
