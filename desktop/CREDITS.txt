@@ -27,14 +27,20 @@ Textures
   town's pavement on medium and high, carried by the app; changed: its brightness alone, its contrast raised
 - Withered Grass, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/withered_grass: the ground's grain on a route with a
   land of its own, on medium and high, carried by the app; changed: its brightness alone, its contrast raised
-- Rock Face 03, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/rock_face_03: its rocks' and its cuttings', the same
+- Rock Face 03, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/rock_face_03: its rocks' and its cuttings', and
+  the boulders' by a road, the same
   (all four made by scripts/virtual_ride/shoulder_details.py)
 
-Models the trees of the high preset are drawn from (Poly Haven, CC0 1.0; changed: put together into whole trees and
-drawn into pictures by scripts/virtual_ride/bake_trees.py, the pictures carried by the app)
-- Fir Sapling, Rob Tuytel and Rico Cilliers -- https://polyhaven.com/a/fir_sapling: the spruces' boughs
-- Island Tree 02, Rob Tuytel and Rico Cilliers -- https://polyhaven.com/a/island_tree_02: the broadleaf trees and the
-  poplars' leaves
+Models the trees of the medium and high presets are drawn from (Poly Haven, CC0 1.0; changed: put together into whole
+trees, the new routes' toned to a colour, and drawn into pictures by scripts/virtual_ride/bake_trees.py, the pictures
+carried by the app; the palms are drawn by that script itself)
+- Fir Sapling, Rob Tuytel and Rico Cilliers -- https://polyhaven.com/a/fir_sapling: the spruces' and the cypress's boughs
+- Island Tree 02, Rob Tuytel and Rico Cilliers -- https://polyhaven.com/a/island_tree_02: the broadleaf trees, the
+  poplars' leaves and the citrus
+- Island Tree 01, Rob Tuytel and Rico Cilliers -- https://polyhaven.com/a/island_tree_01: the olive
+- Pine Sapling Small, Rob Tuytel and Rico Cilliers -- https://polyhaven.com/a/pine_sapling_small: the pines' boughs
+- Searsia Lucida, James Ray Cock and Jenelle van Heerden -- https://polyhaven.com/a/searsia_lucida: the bushes
+- Didelta Spinosa, Jenelle van Heerden -- https://polyhaven.com/a/didelta_spinosa: the vines
 
 Models of the riders of the high preset (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; carried by the app)
 - "B'Twin Triban 100 Road Bike", Tomaso -- https://sketchfab.com/3d-models/btwin-triban-100-road-bike-1443433035054564801ca9098c7e6e9f:

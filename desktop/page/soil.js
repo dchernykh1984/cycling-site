@@ -13,7 +13,11 @@ export function withSoil(vertex, fragment, rock) {
   const v = '#include <begin_vertex>', f = '#include <color_fragment>';
   if (!vertex.includes(v) || !fragment.includes(f)) return null;
   return {
-    vertex: 'varying vec3 vSoilAt;\nvarying vec3 vSoilUp;\n' + vertex.replace(v, `${v}\n  vSoilAt = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vSoilUp = mat3(modelMatrix) * vec3(normal);`),
+    vertex: 'varying vec3 vSoilAt;\nvarying vec3 vSoilUp;\n' + vertex.replace(v, [
+      `${v}\n  vSoilAt = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vSoilUp = mat3(modelMatrix) * vec3(normal);`,
+      '  #ifdef USE_INSTANCING', // a planted rock, one of many (trees.js)
+      '  vSoilAt = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vSoilUp = mat3(modelMatrix) * mat3(instanceMatrix) * vec3(normal);',
+      '  #endif'].join('\n')),
     fragment: 'uniform sampler2D soilGrass;\nuniform sampler2D soilRock;\nvarying vec3 vSoilAt;\nvarying vec3 vSoilUp;\n' + fragment.replace(f, [f,
       '  {',
       '    float soilFar = length(vViewPosition);',
@@ -33,7 +37,7 @@ export function withSoil(vertex, fragment, rock) {
 
 export function startSoil() {
   const THREE = window.THREE;
-  if (quality() === 'low') return { on: () => false };
+  if (quality() === 'low') return { on: () => false, rock: () => {} };
   let waiting = Object.keys(PICTURES).length, built = null, on = false;
   const maps = Object.fromEntries(Object.entries(PICTURES).map(([key, { file }]) => {
     const t = new THREE.TextureLoader().load(new URL(`./textures/${file}`, import.meta.url).href, () => { waiting--; });
@@ -55,11 +59,14 @@ export function startSoil() {
     material.customProgramCacheKey = () => `${key}-soil-${rock}`;
     material.needsUpdate = true;
   };
+  const rocks = []; // materials of rocks that stand on the land (trees.js), their grain given once the photos have come
   appHooks.frame.push(() => {
-    if (built === world || waiting) return;
+    if (waiting) return;
+    rocks.splice(0).forEach(material => dress(material, true));
+    if (built === world) return;
     built = world; on = false;
     if (!world || !world.T || !world.T.route.land || !scenery) return;
     scenery.traverse(o => { if (o.isMesh && GROUNDS.has(o.name) && o.material.isMeshLambertMaterial) { dress(o.material, o.name === 'cut'); on = true; } });
   });
-  return { on: () => on };
+  return { on: () => on, rock: material => { rocks.push(material); } };
 }

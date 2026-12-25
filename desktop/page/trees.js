@@ -3,7 +3,8 @@ import { lampLit } from './lamplight.js';
 // Trees on medium and high (issue #618, FR-DSK-005, T041): the web's trees where they stand. On medium their crowns are
 // drawn in detail -- a broadleaf's as clumps of leaves, a poplar's tall and knobbly, a spruce's in drooping tiers -- each
 // kind's shapes made from a fixed seed; on high they are real trees' pictures, their branches, leaves and needles seen
-// (SLICED below). Every rider sees the same trees; their places and sizes stay the web's.
+// (SLICED below). What a route's data plants besides -- pines, olives, bushes, rocks -- is pictures and stones on both
+// (GROWN). Every rider sees the same trees; their places and sizes stay the web's.
 const SEED = 618;
 
 // a small seeded value noise in three dimensions, for lumps that look the same on every computer
@@ -78,10 +79,12 @@ export const crownOf = (x, z, kinds) => Math.abs(Math.floor(x * 7.3 + z * 13.7))
 // On high a tree near the camera is a tree: a real one's branches, leaves and needles (Poly Haven's models, CC0, put
 // together and drawn in thin upright slabs from three sides by scripts/virtual_ride/bake_trees.py; the pictures and
 // their sources are desktop/page/textures/trees/). Each picture stands where its slab was cut, so the tree has depth
-// from any side at twelve squares. reach: how far the tree reaches from its trunk for each metre it stands.
+// from any side at twelve squares. reach: how far the tree reaches from its trunk for each metre it stands. trunk: where a
+// leaning tree's trunk stands off its pictures' middle, back from the first side it is seen from and to the right of it,
+// in shares of its half width: stood by its middle, a big one by the road had its trunk in the lane (2026-12-25).
 export const SLICED = {
   ConeGeometry: [{ file: 'spruce_a', reach: 3.166 / 16.611 }, { file: 'spruce_b', reach: 2.638 / 15.76 }],
-  IcosahedronGeometry: [{ file: 'broadleaf_a', reach: 2.497 / 3.347 }, { file: 'broadleaf_b', reach: 4.282 / 7.127 }],
+  IcosahedronGeometry: [{ file: 'broadleaf_a', reach: 2.497 / 3.347, trunk: [-0.03, 0.37] }, { file: 'broadleaf_b', reach: 4.282 / 7.127 }],
   SphereGeometry: [{ file: 'poplar', reach: 1.855 / 19.5 }],
 };
 // The web's frame of each kind's crown (js/world.js addTrees), in metres of a tree's size: its unit across and up, how
@@ -92,35 +95,128 @@ export const FRAMES = {
   IcosahedronGeometry: { across: 3.4, up: 3, foot: 2, top: 2, turns: [0] },
   SphereGeometry: { across: 1.7, up: 8.5, foot: 2.2, top: 2, turns: [0, 0.9, 2.2] },
 };
+// The kinds a route's data plants (js/roadside.js GROWS), on medium and high alike (issue #741): pictures by the same
+// baker, each standing in the web's frame of its kind, its leaves of that kind's colour in the mean -- a tree far off,
+// still the web's, and one near by are of one colour. A vineyard's piece of a row is drawn along it and across it
+// (rowOf); a rock is a boulder (rockShape). cuts: one with a trunk seen bare, or a dense crown, is whole in each of its
+// pictures, the three crossing at the trunk: cut into two slabs as the others are, it stood there twice, its cut side dark
+export const GROWN = {
+  pine: [{ file: 'pine_a', reach: 3.196 / 9.861, cuts: 1 }, { file: 'pine_b', reach: 3.427 / 10.637, cuts: 1 }],
+  blackpine: [{ file: 'blackpine_a', reach: 3.966 / 12.801, cuts: 1 }, { file: 'blackpine_b', reach: 3.523 / 12.825, cuts: 1 }],
+  cypress: [{ file: 'cypress', reach: 0.96 / 10.284, cuts: 1 }],
+  olive: [{ file: 'olive', reach: 2.686 / 4.869, cuts: 1, trunk: [-0.11, -0.09] }],
+  citrus: [{ file: 'citrus', reach: 1.916 / 2.872, cuts: 1 }],
+  palm: [{ file: 'palm_date', reach: 2.751 / 8.443, cuts: 1 }, { file: 'palm_fan', reach: 2.531 / 8.199, cuts: 1 }],
+  bush: [{ file: 'bush_a', reach: 1.148 / 1.006 }, { file: 'bush_b', reach: 1.219 / 1.098 }],
+  vine: [{ file: 'vine', row: true }],
+  rock: [{ boulders: 4 }],
+};
+// one of these stands in its picture so many metres off for each metre it is tall, SLICED_M at most: from there on it is a
+// few pixels, the web's shape of its colour
+export const GROWN_SEEN = { medium: 60, high: 130 };
+export const frameOf = kind => FRAMES[kind] || { ...GROWS[kind], top: 1, turns: [0] }; // the web turns each of them its own way
 export const SIDES = 3, SLABS = 2;
 // no wider than this over the web's crown: a tree stands by a road and a wall where the web's crown fits
 const WIDEST = 1.3, SLAB_OFF = 0.35;
 // A tree's slabs in the web's frame of its crown, its foot on the ground under it: for each side and slab a square, its
 // picture's part of the sheet, and normals leaning out and up from the trunk so the whole is lit as one crown. Both
 // faces of a square are drawn with the one normal (two triangles each way): seen from behind it is not dark.
-export function slabs(kind, reach, turn = 0) {
-  const f = FRAMES[kind];
-  return slabsOf(Math.min(WIDEST, (f.foot + f.top * f.up) * reach / f.across), -f.foot / f.up, f.top, turn);
+export function slabs(kind, reach, turn = 0, cuts = SLABS, trunk = [0, 0]) {
+  const f = frameOf(kind);
+  return slabsOf(Math.min(WIDEST, (f.foot + f.top * f.up) * reach / f.across), -f.foot / f.up, f.top, turn, cuts, trunk);
 }
 // the same from the ground up in any frame: wide either way from the trunk, from bottom to top
-export function slabsOf(wide, bottom, top, turn = 0) {
-  const position = [], uv = [], normal = [], index = [];
+export function slabsOf(wide, bottom, top, turn = 0, cuts = SLABS, [back, aside] = [0, 0]) {
+  const position = [], uv = [], normal = [], index = [], c = Math.cos(turn), s = Math.sin(turn);
+  const toX = (aside * s - back * c) * wide, toZ = (aside * c + back * s) * wide; // its trunk over its spot
   for (let side = 0; side < SIDES; side++) {
     const a = side * Math.PI / SIDES + turn, way = [Math.cos(a), -Math.sin(a)], right = [-Math.sin(a), -Math.cos(a)];
-    for (let slab = 0; slab < SLABS; slab++) {
-      const off = wide * (1 - (2 * slab + 1) / SLABS) * 2 * SLAB_OFF, first = position.length / 3;
+    for (let slab = 0; slab < cuts; slab++) {
+      const off = wide * (1 - (2 * slab + 1) / cuts) * 2 * SLAB_OFF, first = position.length / 3;
       [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([u, v]) => {
         const x = way[0] * off + right[0] * wide * u, z = way[1] * off + right[1] * wide * u;
-        position.push(x, v ? top : bottom, z);
-        uv.push((side + (u + 1) / 2) / SIDES, (slab + v) / SLABS);
-        const out = v ? 0.6 : 1, len = Math.hypot(x / wide * out, v ? 0.9 : 0.1, z / wide * out);
-        normal.push(x / wide * out / len, (v ? 0.9 : 0.1) / len, z / wide * out / len);
+        position.push(x + toX, v ? top : bottom, z + toZ);
+        uv.push((side + (u + 1) / 2) / SIDES, (slab + v) / cuts);
+        // through the trunk itself they lean up at the foot too: level there, a bright line ran up a cypress's middle
+        const out = v ? 0.6 : 1, lift = v ? 0.9 : cuts > 1 ? 0.1 : 0.6, len = Math.hypot(x / wide * out, lift, z / wide * out);
+        normal.push(x / wide * out / len, lift / len, z / wide * out / len);
       });
       index.push(first, first + 1, first + 2, first, first + 2, first + 3, first, first + 2, first + 1, first, first + 3, first + 2);
     }
   }
   return { position, uv, normal, index, wide, bottom, top };
 }
+// A piece of a vineyard's row in the web's frame of it (js/roadside.js GROW_SHAPES.row: VINE_M along z): its near half and
+// its far one along it, and the bushes of each metre of it across it -- the three rows of its sheet, from below
+export function rowOf(across, long) {
+  const position = [], uv = [], normal = [], index = [], half = long / 2 / across, HALF_OFF = 0.5;
+  const square = (corners, [u0, u1], row, face) => {
+    const first = position.length / 3;
+    corners.forEach(([x, z], k) => [0, 1].forEach(v => {
+      position.push(x, v, z); uv.push(k ? u1 : u0, (row + v) / 3);
+      const out = v ? 0.5 : 0.8, len = Math.hypot(out, v ? 0.9 : 0.3);
+      normal.push(face[0] * out / len, (v ? 0.9 : 0.3) / len, face[1] * out / len);
+    }));
+    index.push(first, first + 2, first + 3, first, first + 3, first + 1, first, first + 3, first + 2, first, first + 1, first + 3); // both its faces
+  };
+  [1, -1].forEach((side, k) => square([[side * HALF_OFF, half], [side * HALF_OFF, -half]], [0, 1], k, [side, 0]));
+  for (let k = 0; k < long; k++) {
+    const z = (k + 0.5 - long / 2) / across, wide = 0.5 / across;
+    square([[wide, z], [-wide, z]], [k / long, (k + 1) / long], 2, [0, k * 2 < long ? -1 : 1]);
+  }
+  return { position, uv, normal, index, wide: half, bottom: 0, top: 1 };
+}
+// A tree's own colour is its leaves' alone, its bark as light and as dark with it but of its own brown or grey: a wood
+// given a colour of its own had olive green trunks (2026-12-25). A leaf is told from bark by how much greener than grey
+// it is, of its light: bark is under 0.035, leaves are from 0.08 on (scripts/virtual_ride/bake_trees.py LEAF).
+export const LEAF = [0.035, 0.065];
+export const leafTinted = fragment => fragment.replace('#include <color_fragment>', [
+  '#if defined( USE_COLOR )',
+  '  {',
+  '    float light = diffuseColor.r + diffuseColor.g + diffuseColor.b;',
+  `    float leaf = smoothstep(${LEAF[0].toFixed(3)}, ${LEAF[1].toFixed(3)}, (3.0 * diffuseColor.g - light) / max(light, 0.03));`,
+  '    diffuseColor.rgb *= mix(vec3(dot(vColor.rgb, vec3(0.3, 0.59, 0.11))), vColor.rgb, leaf);',
+  '  }',
+  '#endif'].join('\n'));
+// Of a tree whole on three squares one is seen now and then along its face, its crown squeezed into a dark strip up the
+// tree's middle: turned so far from the eye it falls apart, bit by bit, and the two others stand for the tree. EDGE_ON: how
+// squarely it is seen, by the compass alone -- a tree is looked down on too --, gone at the first and whole from the second.
+export const EDGE_ON = [0.12, 0.3];
+export const edgeless = fragment => fragment.replace('#include <alphatest_fragment>', [
+  '  {',
+  '    vec3 up = viewMatrix[1].xyz, look = vViewPosition - up * dot(vViewPosition, up);',
+  '    float squarely = abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(look)));',
+  '    float bit = fract(sin(dot(floor(vMapUv * 90.0), vec2(12.9898, 78.233))) * 43758.5453);',
+  `    if (smoothstep(${EDGE_ON[0].toFixed(3)}, ${EDGE_ON[1].toFixed(3)}, squarely) < bit) discard;`,
+  '  }',
+  '  #include <alphatest_fragment>'].join('\n'));
+// A planted rock: a boulder broken flat on many sides and worn between them, as wide, as tall and as deep as the web's
+// lump it stands in place of; next() gives 0 to 1
+export function rockShape(THREE, next) {
+  const ball = new THREE.IcosahedronGeometry(1, 6).attributes.position, v = new THREE.Vector3(), own = next() * 50;
+  const breaks = Array.from({ length: 14 }, () => ({ way: new THREE.Vector3(next() - 0.5, next() - 0.5, next() - 0.5).normalize(), off: 0.55 + 0.3 * next() }));
+  const points = new Map(), position = [], index = []; // a point its faces share, so that light runs over an edge as over a worn one
+  for (let i = 0; i < ball.count; i++) {
+    const key = v.fromBufferAttribute(ball, i).toArray().map(c => c.toFixed(3)).join();
+    if (!points.has(key)) {
+      const out = breaks.reduce((r, { way, off }) => (way.dot(v) > off / r ? off / way.dot(v) : r), 1);
+      v.multiplyScalar(out * (1 + 0.14 * (noise3(v.x * 5 + own, v.y * 5, v.z * 5) - 0.5)));
+      points.set(key, points.size); position.push(v.x, v.y, v.z);
+    }
+    index.push(points.get(key));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setIndex(index); g.computeBoundingBox();
+  const { min, max } = g.boundingBox, size = max.clone().sub(min);
+  g.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(2 / size.x, 1.1 / size.y, 1.6 / size.z).translate(0, -0.1, 0);
+  g.computeVertexNormals();
+  return g;
+}
+// A planted kind's leaves are its picture's by the web's colour of one over the kind's own, and darker: a picture takes the
+// sun on the whole of itself, the web's shape on half. At 1 a pine stood twice as light as its far neighbours and an olive
+// lighter than dry grass; a sunlit pine is half as light as its road (a photo of the road to Stavros tis Psokas).
+export const PLANTED_LIGHT = 0.65;
+export const ownTint = ([r, g, b], [r0, g0, b0]) => [r / r0, g / g0, b / b0].map(v => v * PLANTED_LIGHT);
 // A kids' map's trees that are real ones (trainer/static/trainer/virtual-ride/fairy/plants.js: a fir of three cones, a dark
 // forest's, an oak of five balls): which baked trees stand for each, how tall and how wide at most in the plant's own
 // metres, and the colour they lean to -- a dark forest's fir all but black
@@ -158,7 +254,8 @@ const TREE_LAMP = 2.5; // a lamp's pool's light on a tree's own colour, as the l
 
 export function startTrees() {
   const THREE = window.THREE;
-  let built = null, shapes = null, sliced = null, sets = [], at = null, waiting = 0, lost = false;
+  let built = null, shapes = null, sliced = null, sets = [], at = null, waiting = 0, lost = false, asked = null, growing = 0;
+  const grown = {}; // the planted kinds' pictures and stones, each kind's once a world plants it
   const shapeOf = s => {
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', new THREE.Float32BufferAttribute(s.position, 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2));
@@ -201,7 +298,7 @@ export function startTrees() {
       const painted = k.bloom ? chunk.meshes.find(m => m.isInstancedMesh && m.userData.kind === o.userData.kind && m.instanceColor) : null, own = new THREE.Color();
       const stands = pictures.map((t, which) => {
         const key = o.userData.kind + which;
-        kidsShapes[key] ||= shapeOf(slabsOf(Math.min(k.wide, k.tall * t.reach), 0, k.tall));
+        kidsShapes[key] ||= shapeOf(slabsOf(Math.min(k.wide, k.tall * t.reach), 0, k.tall, 0, SLABS, t.trunk));
         const tree = new THREE.InstancedMesh(kidsShapes[key], k.bloom ? blooming(t.material) : t.material, o.count);
         let n = 0;
         for (let i = which; i < o.count; i += pictures.length) {
@@ -217,34 +314,62 @@ export function startTrees() {
       o.visible = false; o.userData.baked = true;
     });
   };
+  // a baked picture on its squares, and in their shadow: { material, depth }; done(true) where it did not come. whole: each
+  // of its squares shows the whole tree; low: it stands in the headlight's beam, and is lit by it
+  const picture = (file, done, { whole = false, low = false } = {}) => {
+    const map = new THREE.TextureLoader().load(new URL(`./textures/trees/${file}.webp`, import.meta.url).href, () => done(false),
+      undefined, () => { console.warn(`trees: ${file}.webp did not load, the trees keep their plain crowns`); done(true); });
+    map.anisotropy = 4;
+    const material = new THREE.MeshLambertMaterial({ map, alphaTest: CUT });
+    material.onBeforeCompile = shader => { shader.fragmentShader = leafTinted(whole ? edgeless(shader.fragmentShader) : shader.fragmentShader); };
+    material.customProgramCacheKey = () => (whole ? 'tree-leaves-whole' : 'tree-leaves');
+    // a street lamp's light on it by how near it stands, no real light's: lit as flat squares by the lamps and by
+    // the headlight's beam, each square showed as a lit rectangle in the dark (the maintainer, 2026-12-19)
+    lampLit(THREE, material, { albedo: true, strength: TREE_LAMP, beam: low });
+    return { material, depth: new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: CUT }) }; // its shadow its leaves', not its squares'
+  };
   // the baked trees, once their pictures have come: { kind: [{ shape, material, depth, reach }] }
   const bake = () => {
     const out = {};
     for (const kind of Object.keys(SLICED)) {
       out[kind] = [];
-      SLICED[kind].forEach(({ file, reach }) => {
+      SLICED[kind].forEach(({ file, reach, trunk }) => {
         waiting++;
         // a picture that does not come is said, and the trees stay the medium preset's crowns: waited for without end, no
         // tree was dressed at all
         // -- once: after the first loss the plain crowns are built, and no later picture, come or lost, builds them anew
         // over the same world (its trees near the camera, already moved to their crowns, were lost to the second build)
-        const map = new THREE.TextureLoader().load(new URL(`./textures/trees/${file}.webp`, import.meta.url).href, () => { waiting--; if (!lost) built = null; },
-          undefined, () => { waiting--; console.warn(`trees: ${file}.webp did not load, the trees keep their plain crowns`); if (!lost) { lost = true; built = null; } });
-        map.anisotropy = 4;
-        const material = new THREE.MeshLambertMaterial({ map, alphaTest: CUT });
-        // a street lamp's light on it by how near it stands, no real light's: lit as flat squares by the lamps and by
-        // the headlight's beam, each square showed as a lit rectangle in the dark (the maintainer, 2026-12-19)
-        lampLit(THREE, material, { albedo: true, strength: TREE_LAMP });
-        const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: CUT }); // its shadow its leaves', not its squares'
-        FRAMES[kind].turns.forEach(turn => out[kind].push({ shape: shapeOf(slabs(kind, reach, turn)), material, depth, reach }));
+        const drawn = picture(file, missing => { waiting--; if (!lost) { lost = missing; built = null; } });
+        FRAMES[kind].turns.forEach(turn => out[kind].push({ shape: shapeOf(slabs(kind, reach, turn, SLABS, trunk)), ...drawn, reach, trunk }));
       });
     }
     return out;
   };
+  // the same for a kind a route's data plants, asked for when a world first has it; a kind whose picture did not come
+  // keeps the web's shape
+  const plant = kind => {
+    if (grown[kind] || !GROWN[kind]) return;
+    const kinds = grown[kind] = [];
+    GROWN[kind].forEach(({ file, reach, cuts, trunk, row, boulders }) => {
+      if (boulders) {
+        const next = rng(SEED), material = new THREE.MeshLambertMaterial();
+        window.appSoil.rock(material);
+        for (let k = 0; k < boulders; k++) kinds.push({ shape: rockShape(THREE, next), material });
+        return;
+      }
+      growing++;
+      const drawn = picture(file, missing => { growing--; if (missing) kinds.missing = true; }, { whole: cuts === 1, low: !GROWS[kind].trunk });
+      kinds.push({ shape: shapeOf(row ? rowOf(GROWS[kind].across, VINE_M) : slabs(kind, reach, 0, cuts, trunk)), ...drawn });
+    });
+  };
   appHooks.frame.push(() => {
     const high = quality() === 'high' && !lost;
     if (high && !sliced) sliced = bake();
-    if (high && waiting) return; // the web's trees stand until the pictures have come
+    if (asked !== world) {
+      asked = world;
+      if (world && scenery && quality() !== 'low') scenery.traverse(o => { if (o.name === 'grown') plant(o.userData.grows); });
+    }
+    if ((high && waiting) || growing) return; // the web's trees stand until the pictures have come
     if (built !== world) {
       // the last world's near crowns: the web frees its scenery's shapes, not their instances' buffers
       sets.forEach(({ nears }) => nears.forEach(near => near.dispose()));
@@ -254,44 +379,56 @@ export function startTrees() {
       if (high && world.fair) kidsTrees();
       shapes ||= crowns(THREE);
       const found = [];
-      scenery.traverse(o => { if (o.isInstancedMesh && o.material === treeMat && shapes[o.geometry.type]) found.push(o); });
+      scenery.traverse(o => {
+        const planted = o.name === 'grown' && grown[o.userData.grows];
+        if (planted ? !planted.missing : o.isInstancedMesh && o.material === treeMat && shapes[o.geometry.type]) found.push(o);
+      });
       sets = found.map(far => {
-        const n = far.count, plain = far.instanceMatrix.array.slice(), kinds = high ? sliced[far.geometry.type] : shapes[far.geometry.type].map(shape => ({ shape }));
+        const grows = far.name === 'grown' && GROWS[far.userData.grows], n = far.count, plain = far.instanceMatrix.array.slice();
+        const kinds = grows ? grown[far.userData.grows] : high ? sliced[far.geometry.type] : shapes[far.geometry.type].map(shape => ({ shape }));
         const nears = kinds.map(({ shape, material, depth }) => {
           const near = new THREE.InstancedMesh(shape, material || far.material, n);
           if (far.instanceColor) near.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
-          near.count = 0; near.name = 'crownsNear'; near.castShadow = true; near.receiveShadow = !material;
+          near.count = 0; near.name = 'crownsNear'; near.castShadow = true; near.receiveShadow = !depth; near.visible = false;
           if (depth) near.customDepthMaterial = depth;
           far.parent.add(near);
           return near;
         });
         far.castShadow = false;
         // a baked tree has its own trunk: the web's under it is found by where it stands, and put away with the crown
-        const trunks = high ? far.parent.children.find(o => o.name === 'trunks' && o.isInstancedMesh) : null, own = new Int32Array(n).fill(-1);
+        const trunks = high || grows ? far.parent.children.find(o => o.name === (grows ? 'stems' : 'trunks') && o.isInstancedMesh) : null, own = new Int32Array(n).fill(-1);
         if (trunks) {
           trunks.userData.plain ||= trunks.instanceMatrix.array.slice();
           const where = new Map(), t = trunks.userData.plain;
           for (let k = 0; k < trunks.count; k++) where.set(t[16 * k + 12] + ',' + t[16 * k + 14], k);
           for (let i = 0; i < n; i++) { const k = where.get(plain[16 * i + 12] + ',' + plain[16 * i + 14]); if (k != null) own[i] = k; }
         }
-        return { far, nears, plain, trunks, own, reach: high ? SLICED_M : NEAR_M, baked: high };
+        // how far off each stands as it is near by: a planted one by how tall it is, its crown's height the matrix's own
+        const each = grows ? GROWN_SEEN[quality()] * (grows.foot + grows.up) / grows.up : 0;
+        let reach = high ? SLICED_M : NEAR_M;
+        if (grows) { reach = 0; for (let i = 0; i < n; i++) reach = Math.max(reach, Math.min(SLICED_M, each * plain[16 * i + 5])); }
+        const kindOwn = grows && kinds[0].depth && new THREE.Color(grows.c).toArray();
+        return { far, nears, plain, trunks, own, reach, each, tinted: kindOwn ? c => ownTint(c, kindOwn) : high && !grows ? c => leaning(c) : c => c };
       });
     }
     if (!sets.length) return;
     const c = camera.position;
     if (at && Math.hypot(c.x - at.x, c.z - at.z) < REPART_M) return;
     at = { x: c.x, z: c.z };
-    sets.forEach(({ far, nears, plain, trunks, own, reach, baked }) => {
+    sets.forEach(({ far, nears, plain, trunks, own, reach, each, tinted }) => {
+      // a long route's cell (js/roadside.js inCells) none of whose trees is near or was: nothing to sort nor to send
+      const ball = far.boundingSphere;
+      if (ball && !nears.some(near => near.count) && Math.hypot(ball.center.x - at.x, ball.center.z - at.z) > ball.radius + reach) return;
       const fm = far.instanceMatrix.array, filled = nears.map(() => 0), tm = trunks && trunks.instanceMatrix.array, tp = trunks && trunks.userData.plain;
       for (let i = 0; i < far.count; i++) {
         const x = plain[16 * i + 12], z = plain[16 * i + 14], dx = x - at.x, dz = z - at.z, row = plain.subarray(16 * i, 16 * i + 16), k = own[i];
-        const close = dx * dx + dz * dz < reach * reach;
+        const seen = each ? Math.min(SLICED_M, each * row[5]) : reach, close = dx * dx + dz * dz < seen * seen;
         if (close) {
           const which = crownOf(x, z, nears.length), near = nears[which], put = filled[which]++;
           near.instanceMatrix.array.set(row, 16 * put);
           if (near.instanceColor) {
             const tint = far.instanceColor.array.subarray(3 * i, 3 * i + 3);
-            near.instanceColor.array.set(baked ? leaning(tint) : tint, 3 * put);
+            near.instanceColor.array.set(tinted(tint), 3 * put);
           }
           fm.fill(0, 16 * i, 16 * i + 16); // drawn near instead: a zero scale here
         } else fm.set(row, 16 * i);
@@ -302,7 +439,7 @@ export function startTrees() {
       // only the near trees drawn go to the graphics card: their buffers are sized for every tree, and sent whole each
       // REPART_M they took a frame of 80 ms with a wider scenery's trees (2026-12-19)
       nears.forEach((near, which) => {
-        near.count = filled[which];
+        near.count = filled[which]; near.visible = filled[which] > 0;
         if (!filled[which]) return; // none to send: a range of none is read by WebGL 2 as the whole buffer (review)
         near.instanceMatrix.clearUpdateRanges(); near.instanceMatrix.addUpdateRange(0, 16 * filled[which]); near.instanceMatrix.needsUpdate = true;
         if (near.instanceColor) { near.instanceColor.clearUpdateRanges(); near.instanceColor.addUpdateRange(0, 3 * filled[which]); near.instanceColor.needsUpdate = true; }
