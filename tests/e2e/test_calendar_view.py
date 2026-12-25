@@ -138,9 +138,11 @@ def test_an_older_days_answer_that_comes_late_says_nothing_of_the_days_shown(pag
     page.goto(f"{live_server.url}/en/calendar/{tab}")
     for asked in (2, 3):
         page.locator('[data-period-step="1"]').click()
-        page.wait_for_function("() => true")
-        while len(held) < asked:
+        for _ in range(250):  # five seconds, not for ever
+            if len(held) >= asked:
+                break
             page.wait_for_timeout(20)
+        assert len(held) == asked
     calendar, failed = page.locator("#calendar"), page.get_by_text("Could not load events. Try again.")
     held[0].fulfill(json=[])
     if not tab:
@@ -152,6 +154,19 @@ def test_an_older_days_answer_that_comes_late_says_nothing_of_the_days_shown(pag
     held[1].abort()
     page.wait_for_timeout(100)
     expect(failed).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("tab", "script"),
+    [("", "fullcalendar/index.global.min.js"), ("map/", "leaflet.js"), ("map/", "leaflet.markercluster.js")],
+)
+def test_without_its_own_script_the_page_says_the_events_did_not_load(page: Page, live_server, tab: str, script: str):
+    """(review) The calendar stood on "Loading..." for good, and the map blank with no word."""
+    page.route(f"**/{script}*", lambda route: route.abort())
+    page.goto(f"{live_server.url}/en/calendar/{tab}")
+    expect(page.get_by_text("Could not load events. Try again.")).to_be_visible()
+    expect(page.locator("#calendar" if not tab else "#calendar-map")).not_to_contain_text("Loading...")
 
 
 @pytest.mark.django_db(transaction=True)

@@ -86,6 +86,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var DEFAULT_CENTER = DEFAULT_VIEW.center, DEFAULT_ZOOM = DEFAULT_VIEW.zoom;
   // The reader's home area from settings.MAP_HOME_AREAS (see map_home_area), or null.
   var HOME_AREA = JSON.parse(document.getElementById('map-home-area').textContent);
+  if (!window.L || !L.markerClusterGroup) { failedBox.hidden = false; return; }  // the map's scripts did not come (review)
   var map = L.map('calendar-map').setView(DEFAULT_CENTER, DEFAULT_ZOOM);
   window.calendarMap = map;  // exposed for e2e/debugging
   _addMapLayers(map);
