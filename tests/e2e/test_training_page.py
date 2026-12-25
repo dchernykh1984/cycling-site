@@ -350,16 +350,57 @@ def test_every_button_and_fold_on_progress_takes_a_finger_on_a_phone(page: Page,
     _nothing_off_the_edge(page)
 
 
-@pytest.mark.django_db(transaction=True)
-def test_a_mentor_types_their_member_s_weight_on_progress(page: Page, live_server, member):
-    from training.models import WeightEntry
-
+def _mentor_of(member):
     mentor = User.objects.create_user(
         username="mentor", email="mentor@example.com", password="pw", role=User.Role.PARTICIPANT
     )
     EmailAddress.objects.create(user=mentor, email=mentor.email, verified=True, primary=True)
     ManagedMember.objects.create(manager=mentor, member=member, accepted_at=timezone.now())
-    _open(page, live_server, mentor, f"progress/?member={member.pk}")
+    return mentor
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_weight_added_or_deleted_leaves_progress_where_it_stood(page: Page, live_server, member):
+    """(review) In Chromium a mentor was thrown up the page by either, the list they were at out of sight."""
+    from training.models import FtpValue, ThresholdHr, WeightEntry
+
+    today = timezone.localdate()
+    for ago in (30, 20, 10):  # charts over the weights
+        day = today - datetime.timedelta(days=ago)
+        FtpValue.objects.create(user=member, day=day, watts=250 - ago, kind=FtpValue.Kind.ESTIMATE)
+        ThresholdHr.objects.create(user=member, day=day, bpm=170)
+    for ago in range(1, 60, 7):
+        day = today - datetime.timedelta(days=ago)
+        WeightEntry.objects.create(user=member, day=day, kg=70, where="training")
+        VirtualRide.objects.create(
+            user=member, route="center", duration_s=3600, distance_m=30000, finished_at=timezone.now(), ridden_on=day
+        )
+    page.set_viewport_size({"width": 390, "height": 664})
+    _open(page, live_server, _mentor_of(member), f"progress/?member={member.pk}")
+    typed = page.get_by_role("spinbutton", name="Weight, kg")  # the chart is called so too
+    typed.fill("68.5")
+    typed.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
+    top = "e => e.getBoundingClientRect().top"
+    before = typed.evaluate(top)
+    page.get_by_role("button", name="Add", exact=True).click()
+    expect(typed).to_have_value("")  # the page is drawn anew
+    assert typed.evaluate(top) == pytest.approx(before, abs=2)
+    page.get_by_text("Weight entries").click()
+    row = page.get_by_role("row").filter(has=page.get_by_role("button", name="Delete")).nth(4)
+    row.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
+    before = row.evaluate(top)
+    page.once("dialog", lambda dialog: dialog.accept())
+    with page.expect_response("**/api/v1/training/weight?*"):
+        row.get_by_role("button", name="Delete").click()
+    expect(page.get_by_role("row").filter(has=page.get_by_role("button", name="Delete"))).to_have_count(9)
+    assert row.evaluate(top) == pytest.approx(before, abs=2)  # the next one, where the deleted one was
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_mentor_types_their_member_s_weight_on_progress(page: Page, live_server, member):
+    from training.models import WeightEntry
+
+    _open(page, live_server, _mentor_of(member), f"progress/?member={member.pk}")
     page.get_by_label("Weight, kg").fill("68.5")
     page.get_by_role("button", name="Add", exact=True).click()
     page.get_by_text("Weight entries").click()
