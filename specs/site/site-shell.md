@@ -1043,7 +1043,22 @@ is drawn as wide as that road, marked for its lanes, its riders in its right lan
 near turn; `scripts/virtual_ride/narrow.py`). The road a route turns back on at its top goes on past the turn as the
 route's own: Medeu's serpentine on to Shymbulak. Every route is a loop,
 ridden round or out and back along its road (the maintainer, 2026-12-05): no route from one place to another is added,
-and the page knows no other kind (`tests/test_virtual_ride_maps.py`). A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
+and the page knows no other kind (`tests/test_virtual_ride_maps.py`). The maintainer's own roads (issue #741,
+2026-12-25) are built to look as the place does: in the Almaty region the climb to Ushkonyr, its own road alone from past
+the crossroads up to a dacha's checkpoint -- a gate, a guard's booth and a devil by it -- and back; in Almaty the ring
+through Shirokaya Shchel, on to Al-Farabi as cars are led and not under its bridge; on a map of its own, Cyprus, the
+climb to Olympus and back, and the ring from Polis, closed along its own road. Such a route keeps its heavy
+surroundings -- buildings, roads, woods, water, a relief of its own with the ground along its road every few tens of
+metres -- in a file beside its map's, fetched as a ride on it starts; where the file does not come within 20 s the ride
+goes on without them, and the next start asks again (`tests/e2e/test_virtual_ride_apart.py`). Its land takes the place's
+own colours by stretches, under its woods and on its fields, bare rock where it is steep, and goes down under a sea with
+surf along the shore (`tests/e2e/test_virtual_ride_land.py`). What runs along its road and grows there goes by stretches
+too: how the road is marked and what colour its asphalt is, how wide its shoulders are, rails, rock cut for the road,
+walls, fences, hedges, posts, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
+bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
+on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
+`lit` stretches say where they do. A sight may be drawn and told nobody of, `quiet`: a billboard, a bridge by a greater
+sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
 scenery's own ground as it is: the real ranges, hills and valleys, lowered by the Earth's curve as a rider sees
 them, and not drawn over that ground; within 400 m of that ground's edge the ground comes to
 the relief's own surface, on the triangles the relief is drawn as, so they meet there within a metre. A map without one raises a range instead, which runs 150 km either
