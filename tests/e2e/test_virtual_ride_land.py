@@ -86,11 +86,13 @@ def test_the_land_cut_finer_by_the_road_has_no_gap_and_never_stands_through_the_
     found = page.evaluate("""() => {
       const T = buildWorld(ROUTES.find(x => x.id === 'hill-test')).T;
       const land = scenery.children.find(o => o.name === 'land'), ground = land.userData.ground;
-      const near = scenery.children.find(o => o.name === 'land near'), b = near.geometry.attributes.position;
-      const out = { edges: 0, gap: 0, over: -Infinity, off: 0 };
+      const near = scenery.children.filter(o => o.name === 'land near');
+      const out = { pieces: near.length, edges: 0, gap: 0, over: -Infinity, off: 0 };
+      const all = near.flatMap(m => Array.from(m.geometry.attributes.position.array)), of = n => i => all[i * 3 + n];
+      const b = { count: all.length / 3, getX: of(0), getY: of(1), getZ: of(2) };
       // the coarse cells cut finer are left out of the coarse land, no others: 6 indexes a cell
       const { widthSegments: nx, heightSegments: nz } = land.geometry.parameters, left = land.geometry.index.count / 6;
-      const k = Math.sqrt(near.geometry.index.count / 6 / (nx * nz - left));
+      const k = Math.sqrt(near.reduce((sum, m) => sum + m.geometry.index.count, 0) / 6 / (nx * nz - left));
       out.whole = Number.isInteger(k) && k >= 5;
       // every corner of the fine cells on the coarse ones left beside them lies on their plane
       const plain = new THREE.Mesh(land.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
@@ -110,6 +112,7 @@ def test_the_land_cut_finer_by_the_road_has_no_gap_and_never_stands_through_the_
       return out;
     }""")
     assert found["whole"], found
+    assert found["pieces"] > 1, found  # each drawn only when in view
     assert found["edges"] > 20, found
     assert found["gap"] < 0.02, found
     assert found["off"] < 0.02, found

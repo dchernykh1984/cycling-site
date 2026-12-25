@@ -59,11 +59,11 @@ function fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) {
   }
   const coarse = groundOf(pos, x0, z0, x1, z1, nx, nz), H = new Float32Array(cells.length * m * m);
   const xAt = fx => x0 + fx * cw / k, zAt = fz => z0 + fz * ch / k;
-  const near = new Float32Array(H.length); // how far each corner is from the road
+  const near = new Float32Array(H.length), along = new Float64Array(H.length); // how far each corner is from the road, and where along it
   cells.forEach(([ix, iz], p) => {
     for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
       const x = xAt(ix * k + a), z = zAt(iz * k + b), n = nearest(T, x, z), plane = coarse(x, z), o = p * m * m + a + b * m;
-      near[o] = n.d;
+      near[o] = n.d; along[o] = n.s;
       const by = 1 - smooth((n.d - FINE_FULL_M) / (FINE_REACH_M - FINE_FULL_M));
       H[o] = by > 0 ? plane + (shape(x, z, n) - plane) * by : plane;
     }
@@ -88,26 +88,23 @@ function fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) {
     setY: (i, y) => places(i, o => { H[o] = y; }),
     each: fn => cells.forEach(([ix, iz]) => { for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) fn(ix * k + a + (iz * k + b) * w); }),
   };
-  return { grid, ground, cells, patch, H, near, k, m, nx: nx * k, nz: nz * k, xAt, zAt, step: Math.min(cw, ch) / k };
+  return { grid, ground, cells, patch, H, near, along, k, m, nx: nx * k, nz: nz * k, xAt, zAt, step: Math.min(cw, ch) / k };
 }
 // the fine cells as drawn, over the land's own mesh, whose cells under them are left out of it; colour: (x, z, h, n, steep,
-// out) => the land's colour there, steep its slope (js/land.js landColour)
+// out) => the land's colour there, steep its slope (js/land.js landColour). In meshes of NEAR_PIECE cells one after another
+// along the road, each drawn only when in view: a route of 87 km had 860,000 triangles of it drawn wherever a rider looked
+const NEAR_PIECE = 60;
 function fineMesh(T, fine, land, colour, material) {
-  const { cells, H, m, k, patch, xAt, zAt, ground, step } = fine, count = H.length, P = new Float32Array(count * 3), N = new Float32Array(count * 3), C = new Float32Array(count * 3);
-  const I = new Uint32Array(cells.length * k * k * 6), c = new THREE.Color();
-  let q = 0;
+  const { cells, H, near, along, m, k, patch, xAt, zAt, ground, step } = fine, count = H.length, P = new Float32Array(count * 3), N = new Float32Array(count * 3), C = new Float32Array(count * 3);
+  const c = new THREE.Color();
   cells.forEach(([ix, iz], p) => {
     for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
       const o = p * m * m + a + b * m, x = xAt(ix * k + a), z = zAt(iz * k + b), dx = (ground(x - step, z) - ground(x + step, z)) / 2 / step, dz = (ground(x, z - step) - ground(x, z + step)) / 2 / step, l = Math.hypot(dx, 1, dz);
       P[o * 3] = x; P[o * 3 + 1] = H[o]; P[o * 3 + 2] = z; N[o * 3] = dx / l; N[o * 3 + 1] = 1 / l; N[o * 3 + 2] = dz / l;
-      colour(x, z, H[o], nearest(T, x, z), Math.hypot(dx, dz), c);
+      colour(x, z, H[o], { d: near[o], s: along[o] }, Math.hypot(dx, dz), c);
       C[o * 3] = c.r; C[o * 3 + 1] = c.g; C[o * 3 + 2] = c.b;
-      if (a < k && b < k) { I[q++] = o; I[q++] = o + m; I[q++] = o + 1; I[q++] = o + m; I[q++] = o + m + 1; I[q++] = o + 1; }
     }
   });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-  g.setIndex(new THREE.BufferAttribute(I, 1));
   const whole = land.geometry.index.array; // PlaneGeometry's: six a cell, row by row
   land.geometry.setIndex(new THREE.BufferAttribute(whole.filter((_, i) => patch[Math.floor(i / 6)] < 0), 1));
   // the land as drawn -- its height, its colour, how far a place is past what lies beside the road -- for what the desktop
@@ -115,8 +112,17 @@ function fineMesh(T, fine, land, colour, material) {
   land.userData.ground = ground;
   land.userData.past = (x, z) => { const n = nearest(T, x, z); return n.d - halfAt(T, n.s) - besideAt(T, x, z, n.s); };
   land.userData.colour = (x, z, out) => { const dx = (ground(x + step, z) - ground(x - step, z)) / 2 / step, dz = (ground(x, z + step) - ground(x, z - step)) / 2 / step; colour(x, z, ground(x, z), nearest(T, x, z), Math.hypot(dx, dz), out); return out; };
-  const mesh = new THREE.Mesh(g, material); mesh.name = 'land near';
-  return mesh;
+  const one = []; // a cell's own triangles
+  for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) { const o = a + b * m; one.push(o, o + m, o + 1, o + m, o + m + 1, o + 1); }
+  const meshes = [];
+  for (let from = 0; from < cells.length; from += NEAR_PIECE) {
+    const n = Math.min(NEAR_PIECE, cells.length - from), g = new THREE.BufferGeometry(), I = new Uint32Array(n * one.length);
+    for (let p = 0; p < n; p++) one.forEach((o, i) => { I[p * one.length + i] = p * m * m + o; });
+    [['position', P], ['normal', N], ['color', C]].forEach(([name, all]) => g.setAttribute(name, new THREE.BufferAttribute(all.subarray(from * m * m * 3, (from + n) * m * m * 3), 3)));
+    g.setIndex(new THREE.BufferAttribute(I, 1));
+    const mesh = new THREE.Mesh(g, material); mesh.name = 'land near'; meshes.push(mesh);
+  }
+  return meshes;
 }
 // A route's land in its own colours ("land", js/maps.js): by height over the sea ("tones", the far relief's too), by the
 // road the stretch's own ("by"), and bare rock where it is steep; null for a route without
