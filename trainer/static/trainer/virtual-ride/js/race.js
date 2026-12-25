@@ -263,7 +263,7 @@ function coolDownOn() { me.cooling = true; $('#pauseHint').textContent = t('paus
 // figures shown, and how much of the power log is the race's
 function raceResult() {
   const t = me.finishT, st = me.stats, distKm = (world.endless ? st.dist : world.FIN - world.S0) / 1000;
-  const list = raceList(), place = list.findIndex(x => x.me) + 1;
+  const list = raceList(), place = placeOf(list);
   const avgP = Math.round(st.sumP / Math.max(1, st.t));
   const ride = { id: Date.now().toString(36), date: Date.now(), route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(distKm * 100) / 100, avgSpeed: Math.round(distKm / (t / 3600) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: rideTogether() ? 1 : place, of: rideTogether() ? 1 : list.length, char: settings.char, whole: !world.endless && !(me.laps > 1), group: !!groupRide, held: groupRide ? heldOf(groupRide.kind, groupRide.race && groupRide.race.mode) : undefined, wind: rideWind, startM: world.S0 - world.S00, finishM: world.ownFinish ? world.finishM : null, routeTime: routeTimeOf(t), routeLaps: routeLapsOf() };
   // the race's figures as they stood at its line, whatever is ridden after it
@@ -303,17 +303,17 @@ function saveUnfinished() {
 const placesKnown = list => !groupRide || !!world.result.told && !list.some(x => x.maybe) && (!boardItt()
   || mpGhosts() && !mpNoSite() && Date.now() > groupRide.race.lastAt && !list.some(x => x.human && x.est));
 // who is home comes first (byPlace), as the site has told of them
-const leadsSoFar = list => boardItt() && !!world.result.told && !placesKnown(list) && !!list[0].me;
+const leadsSoFar = list => boardItt() && !!world.result.told && !placesKnown(list) && placeOf(list) === 1;
 // the place, or the lead so far, beside the words at the line, as the site tells who is home
 function sayPlace(list) {
-  const el = $('#toast'), place = list.length > 1 && placesKnown(list) ? t('res.place', { p: list.findIndex(x => x.me) + 1, n: list.length }) : '';
+  const el = $('#toast'), place = list.length > 1 && placesKnown(list) ? t('res.place', { p: placeOf(list), n: list.length }) : '';
   if (el.classList.contains('show') && el.textContent.endsWith(world.result.over)) el.textContent += leadsSoFar(list) ? '\n' + t('res.lead') : place;
 }
 // The results' title, the rider's place and the list under them, all from one list each time it is drawn: the place taken
 // at the line told the first home of a time trial they had won, over a list that put them second (audit, 2026-12-24). A
 // ride together has no winner: its riders finish, with no place
 function drawResults(list) {
-  const place = list.findIndex(x => x.me) + 1, field = list.length > 1 && !rideTogether(), open = field && list.some(x => x.human && x.est), best = world.result.best;
+  const place = placeOf(list), field = list.length > 1 && !rideTogether(), open = field && list.some(x => x.human && x.est), best = world.result.best;
   const won = field && place === 1 && placesKnown(list);
   $('#resTitle').textContent = won ? (groupRide ? tr('res.winGroup') : tr('res.win')) : leadsSoFar(list) ? tr('res.lead') : tr('res.finish');
   $('#resSub').textContent = world.route.name + (field && (boardItt() ? world.result.told && !open : placesKnown(list)) ? tr('res.place', { p: place, n: list.length }) : '') + (best ? tr('res.best', { t: fmtTime(best) }) : '.') + (open ? tr('res.pending') : '');

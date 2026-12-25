@@ -230,7 +230,10 @@ def rank_group(group) -> None:
 
 
 def _place(rides, field) -> None:
-    for place, ride in enumerate(rides, start=1):
+    """Riders of one time share the place, the next comes after them all: 1, 1, 3 (the maintainer, 2026-12-25)."""
+    times = [ride.duration_s for ride in rides]
+    for ride in rides:
+        place = times.index(ride.duration_s) + 1
         if (ride.place, ride.field_size) != (place, field):
             ride.place, ride.field_size = place, field
             ride.save(update_fields=["place", "field_size"])

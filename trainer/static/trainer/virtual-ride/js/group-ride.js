@@ -955,15 +955,20 @@ function maybeHome(b) {
 }
 // by their times, home or headed for: from one start who is a second ahead is so before the site has said their time
 // (review); in a time trial who still rides may beat those home, and stands after them till then
-// -- the rider by the moment they crossed (at): their time, kept to the tenth, put them behind a bot they had beaten
-const byPlace = (a, b) => (boardItt() ? !!a.est - !!b.est : 0) || (a.at ?? a.t) - (b.at ?? b.t);
+// -- against the bots the rider by the moment they crossed (at): their time, kept to the tenth, put them behind one they
+// had beaten; members by that tenth, two computers' clocks telling no more
+const homeBy = x => groupRide ? kept10(x.t) : x.at ?? x.t;
+const byPlace = (a, b) => (boardItt() ? !!a.est - !!b.est : 0) || homeBy(a) - homeBy(b);
+// A rider's place in the sorted list, one's own unless named: riders of one time share it, the next comes after them all
+// -- 1, 1, 3 (the maintainer, 2026-12-25)
+const placeOf = (list, x = list.find(y => y.me)) => list.findIndex(y => x && !byPlace(y, x)) + 1;
 function raceList() {
   const same = sameCategory();
   const list = [{ name: t('you'), t: me.finishT, at: me.crossedT, me: true, color: hexs(ownColour()) }].concat(bots.filter(b => same(b.group)).map(b => ({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, maybe: maybeHome(b), human: !!b.remote, female: !!b.female })));
   list.sort(byPlace); return list;
 }
 function renderRaceList(list) {
-  $('#resList').innerHTML = list.map((x, i) => '<li class="' + (x.me ? 'me' : '') + '"><span>' + (rideTogether() || (boardItt() ? x.est || !world.result.told : !placesKnown(list)) ? '' : i + 1) + '</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.color + ';margin-right:8px"></span>' + escapeHTML(x.name) + (x.human ? ' <small style="color:var(--muted)">' + (x.female ? t('res.humanF') : t('res.human')) + '</small>' : '') + '</span><span>' + (x.est && x.human ? t('res.onTheWay') : '') + (x.t === Infinity ? '' : (x.est ? (x.human ? ', ≈ ' : '≈ ') : '') + fmtTime(x.t)) + '</span></li>').join('');
+  $('#resList').innerHTML = list.map(x => '<li class="' + (x.me ? 'me' : '') + '"><span>' + (rideTogether() || (boardItt() ? x.est || !world.result.told : !placesKnown(list)) ? '' : placeOf(list, x)) + '</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.color + ';margin-right:8px"></span>' + escapeHTML(x.name) + (x.human ? ' <small style="color:var(--muted)">' + (x.female ? t('res.humanF') : t('res.human')) + '</small>' : '') + '</span><span>' + (x.est && x.human ? t('res.onTheWay') : '') + (x.t === Infinity ? '' : (x.est ? (x.human ? ', ≈ ' : '≈ ') : '') + fmtTime(x.t)) + '</span></li>').join('');
 }
 function escapeHTML(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 setInterval(() => { if (phase === 'menu' && MP.status === 'on') { mpMaybeStart(); renderMP(); } }, 1000);

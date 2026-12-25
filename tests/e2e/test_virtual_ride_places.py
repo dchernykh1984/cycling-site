@@ -32,7 +32,7 @@ _RIDDEN = r"""async ({ races, trial }) => {
         for (const b of bots.splice(0)) removeRiderModel(b);
         ['#resTitle', '#resSub', '#resList', '#toast'].forEach(id => { $(id).textContent = ''; });
         others.forEach((o, i) => Object.assign(o, { id: 2 + i, off: o.off ?? -T, told: false, heard: -Infinity }));
-        others.forEach(o => { o.took = o.home - o.off; });
+        others.forEach(o => { o.took = kept10(o.home - o.off); });
         const lastOff = Math.max(...others.map(o => o.off)), mute = () => at >= site[0] && at < site[1];
         const silent = (o, s) => s >= (o.lost ?? Infinity) && s < (o.back ?? Infinity);
         const saved = o => o.saves != null && at >= o.saves && !(silent(o, o.saves) && silent(o, at));
@@ -92,13 +92,18 @@ _RIDDEN = r"""async ({ races, trial }) => {
                 if (answers && !solo && !(said && atLine)) bad.push('kept back');
             } else { // who came home first, but for those gone for good before they told it
                 const gone = o => !o.told && at - o.heard >= GONE;
-                const place = 1 + same.filter(o => o.home < 0 && !gone(o)).length;
+                const place = 1 + same.filter(o => o.took < T && !gone(o)).length;
                 const far = o => o.v * (o.home - o.heard) > FASTER_THAN_ANY * -o.heard; // off the line when last heard
                 const clear = o => o.told || gone(o) || o.heard > 0 || far(o);
                 if ([won && 1, sub && sub[0], line && line[0], no].some(p => p && p !== place)) bad.push('false place');
                 const said = won === (place === 1) && sub && sub[1] === 1 + same.length && no;
                 if (answers && same.every(clear) && !(said && (line || at > RACE_OVER_S))) bad.push('kept back');
             }
+            // riders of one time share the place, the next comes after them all: 1, 1, 3
+            const times = [T, ...same.map(o => o.took)].sort((a, b) => a - b);
+            const places = times.map(x => 1 + times.indexOf(x)).join();
+            const list = rows.map(li => li.children[0].textContent).filter(Boolean).join();
+            if (no && same.every(o => o.told) && list !== places) bad.push('false numbers');
             if (bad.length) wrong.push([race, at, bad.join(), title, sub, rows.map(li => li.innerText).join(' | ')]);
             if (bad.length) break;
         }
@@ -125,6 +130,9 @@ def _from_one_start():
     ways = list(itertools.product([-6, 0.5], [12, 20], [_HEARD, (-45, None), (-3, 40), (-3, None)], [None, 1]))
     for a, b in itertools.combinations_with_replacement(ways, 2):
         yield {"others": [_rider(*a), _rider(*b)]}
+    for a, b in itertools.product([-0.04, 0, 0.04], [-6, -0.04, 0.04, 0.5]):  # one time as kept, to the tenth
+        for saves in itertools.product([None, 1, 30], repeat=2):
+            yield {"others": [_rider(a, saves=saves[0]), _rider(b, saves=saves[1])]}
     for a, b in itertools.product(ways[::2], ways[::5]):
         yield {"others": [_rider(*a), _rider(*b, other=True)]}
     for site in [(-60, 5), (-13, 3), (-5, 20), (-2, 2), (3, 40), (-160, 60), (-160, 61)]:
@@ -144,7 +152,7 @@ def _one_by_one():
         start, _took, (lost, _back), _saves, waits = way
         if waits or lost is None or lost > start - 1000:  # on the road, the page has told the site of it at least once
             yield {"others": [off(*way)]}
-    ways = list(itertools.product([-60, 1020], [980, 1020, 80], [_HEARD], [None, 2]))
+    ways = list(itertools.product([-60, 1020], [980, 1000.04, 1020, 80], [_HEARD], [None, 2]))
     for a, b in itertools.combinations_with_replacement(ways, 2):
         yield {"others": [off(*a), off(*b)]}
     for site in [(-60, 5), (-5, 20), (-2, 2), (3, 40), (-160, 60), (-160, 61)]:
