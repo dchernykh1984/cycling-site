@@ -184,6 +184,24 @@ def test_a_real_route_is_heard_by_its_land_and_a_town_rises_with_its_buildings(p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_zone_come_back_to_waits_for_its_call_and_does_not_greet_the_rider_at_its_border(page: Page, live_server):
+    # a road's own zones come again and again -- Olympus' fourteen villages there and back (issue 741): a call left due
+    # from the last one was heard at each one's border
+    _trainer_in_its_menu(page, live_server)
+    heard = page.evaluate(
+        """() => {
+            const called = []; window.soundCall = name => called.push(name);
+            Sound.spots.clear();
+            const tick = now => { soundSpots([['hamlet', 1]], 0, now); return Sound.spots.get('hamlet'); };
+            const due = tick(100), next = tick(due); // come into: a wait; as it ends, a call
+            const later = tick(next + 600); // ten minutes on, at the next village
+            return [called.length, due > 100, later >= next + 600, tick(later) > later, called.length];
+        }"""
+    )
+    assert heard == [1, True, True, True, 2], heard
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_new_member_s_ride_makes_no_sound_at_all(page: Page, live_server):
     # silent for a new one, the web's and the app's alike: not even a sound context is made (the maintainer, 2026-12-19)
     _trainer_in_its_menu(page, live_server)
