@@ -29,7 +29,8 @@ function markedRoad(T, route) {
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards"
      hedge   h metres high: c
      pipe    a pipe d thick at h metres on posts: c
-     posts   h metres high, every so many metres: c
+     posts   h metres high, every so many metres: c; arm: a street lamp's arm so many metres long toward the road at
+             its top, and the lamp's head (it gives no light: a lit road's lamps are the route's "lit", js/maps.js)
      chevrons a sharp bend's boards, end to end on low posts: c, their arrows' colour and the ground's
      path    a path w metres wide behind a kerb: c its asphalt's colour */
 const EDGE_STEP_M = 2, BLOCK_M = 3;
@@ -118,6 +119,10 @@ function edgePipe(bins, T, e, runs) {
 function edgePosts(bins, T, e, runs) {
   const bin = edgeBin(bins, 'posts', () => edgeMat()), c = new THREE.Color(e.c); // every: the runs' own step (addEdges)
   bin.posts = (bin.posts || []).concat(runs.flatMap(run => run.map(p => ({ ...p, h: e.h || .8, w: e.w || .14, c }))));
+  if (!e.arm) return;
+  // flat and upright across the road, as one riding along it sees them
+  const across = (p, thick, prof, colour) => edgeBand(bin, [p, { ...p, y: p.y - thick }], prof, colour), head = new THREE.Color(0x6f7679);
+  runs.flat().forEach(p => { across(p, .09, [[0, e.h - .3], [-e.arm, e.h + .1]], c); across(p, .16, [[-e.arm, e.h + .16], [-e.arm - .6, e.h + .26]], head); });
 }
 function edgeChevrons(bins, T, e, runs) {
   const c = [].concat(e.c || ['#c3323b', '#f1f1ec']), bin = edgeBin(bins, 'chevrons ' + c.join(), () => edgeMat(greys(64, 64, (g, w, h) => {

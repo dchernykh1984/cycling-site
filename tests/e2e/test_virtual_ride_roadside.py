@@ -141,6 +141,19 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_street_lamp_s_post_holds_its_head_out_over_the_road(page: Page, live_server):
+    lamps = "{ k: 'posts', side: 1, from: 7, to: 8, off: 3, h: 8, every: 30, c: '#bbb', arm: 1.5 }"
+    _road(page, live_server, f"() => ({{ edges: [{lamps}] }})")
+    arms, posts = page.evaluate("""() => {
+      return ['posts', 'edgePosts'].map(name => named(name).flatMap(corners).map(by)); // the arms and heads, the posts
+    }""")
+    assert len(posts) == pytest.approx(60 / 30, abs=1) and {round(p["off"]) for p in posts} == {3}, posts
+    assert {p["side"] for p in arms} == {1}
+    ends = [p for p in arms if p["off"] < 1.1]  # the heads' far ends: the arm and the head out from the post
+    assert len(ends) == 2 * len(posts) and all(7.8 < p["up"] < 8.6 for p in ends), arms
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_edge_ending_between_two_points_a_metre_apart_ends_there(page: Page, live_server):
     """Both points fall on one of the track's samples: a place between them was read as the route's end, and Ushkonyr's
     last blocks ran on over the whole way back."""

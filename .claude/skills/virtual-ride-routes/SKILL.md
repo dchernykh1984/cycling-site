@@ -70,6 +70,11 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   past the last stretch. A city's streets are lit from end to end; a mountain road at its foot. OpenStreetMap's lamps
   (a map's `lamps`, `scripts/virtual_ride/lamps.py`) are a fallback for a route without `lit`: they are patchy in a
   city and some are mapped on the road itself. No post stands on a road, the route's own or one that meets it.
+  Outside towns and villages a road is dark (the maintainer, 2026-12-25): a new route has `lit`, its lamps where the
+  road runs between houses -- a few by a group of buildings, one by a guard's booth -- and nowhere else; in a city,
+  street by street, as OpenStreetMap's `lit`, photographs and other open sources have it. Posts that stand by a road
+  and light nothing there (the bicycle path's under Ushkonyr, on the maintainer's video) are `posts` with an `arm`
+  among its `edges`.
 - **Sights the rider would name.** Monuments, stadiums, towers -- a map's `landmarks`, built from
   `objects/<type>.js`.
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
