@@ -432,6 +432,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     touch the route, so it was left out and the avenue ended in grass: look straight ahead at every bend.
   - *A crown over the lane.* A bush's leaves are wider than the place it stands at: its width, not its stem, is kept off
     the asphalt. A short piece of a cutting, higher than it is long, is a spike of rock: it is left out.
+  - *A white road.* A colour measured in a photo is a sunlit one, and the ride's own sun lights it again: by a tenth on
+    the web, by a third in the app at noon. Old asphalt told as the maintainer's film shows it, (143, 152, 151), came
+    out at 180, Olympus's at 200: tell about 0.8 of what is measured, and look on High at noon.
   - *Grass on the asphalt in the app.* Its grass knows the route's road alone: a turning circle, a dual road's other half
     and any new ground of asphalt are told to it (`asphaltOf`, `desktop/page/grass.js`).
 
