@@ -6,6 +6,9 @@
 // x, y, z) and cyl(r1, r2, h, colour, x, y, z, segments) stand on y and return their mesh; onion(r, colour, x, y,
 // z, spire) puts an onion dome on y, under a golden spire that tall when given. A colour is 0xRRGGBB or a material.
 // land(x, z) is the height of the land as drawn at a place on the route's metres, for a sight that spreads over it.
+// figure(k => ...) lays a sight of many shapes as one mesh, each shape in its own colour, by the kit a kids' map's models
+// are laid with (js/fairy.js fairyKit). stone(w, h, d, [colours], joint, x, y, z) is a box of rubble masonry, its stones as
+// big on every wall.
 // The ground slopes under a sight: what box and cyl stand at or below its base (y <= 0) reaches kit.sink further
 // down, so the sight goes into the ground at its lowest, its top where it was; a shape of its own does the same.
 const OBJECTS = {}, PADS = {}, SHAPES = {};
@@ -48,6 +51,26 @@ function planOf(o) {
   const mid = k => (o[0][k] + o[1][k] + o[2][k] + o[3][k]) / 4, x = mid('x'), z = mid('z');
   return { x, z, y: Math.max(...o.map(p => p.y)), L: Math.hypot(o[1].x - o[0].x, o[1].z - o[0].z), W: Math.hypot(o[2].x - o[1].x, o[2].z - o[1].z), turn: Math.atan2((o[0].x + o[1].x) / 2 - x, (o[0].z + o[1].z) / 2 - z) };
 }
+// rubble laid in mortar, STONE_TILE_M of a wall to a picture that goes on round its edges: a pixel is of the stone whose
+// middle is nearest, and of the joint where two are as near
+const STONE_PX = 128, STONE_TILE_M = 2.4, STONE_COUNT = 30, STONE_JOINT_PX = 1.6, STONE_WALLS = new Map();
+function stoneWall(colours, joint) {
+  const key = colours.join() + joint; if (STONE_WALLS.has(key)) return STONE_WALLS.get(key);
+  const n = STONE_PX, r = rng(7), gap = new THREE.Color(joint);
+  const at = Array.from({ length: STONE_COUNT }, (_, i) => [r() * n, r() * n, new THREE.Color(colours[i % colours.length]).multiplyScalar(.82 + .3 * r())]);
+  const map = canvasTex(n, n, g => {
+    const img = g.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let a = Infinity, b = Infinity, c = gap;
+      at.forEach(([u, v, own]) => { const dx = Math.abs(x - u), dy = Math.abs(y - v), d = Math.hypot(Math.min(dx, n - dx), Math.min(dy, n - dy)); if (d < a) { b = a; a = d; c = own; } else if (d < b) b = d; });
+      if (b - a < STONE_JOINT_PX) c = gap;
+      img.data.set([c.r * 255, c.g * 255, c.b * 255, 255], (y * n + x) * 4);
+    }
+    g.putImageData(img, 0, 0);
+  });
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const m = new THREE.MeshLambertMaterial({ map }); STONE_WALLS.set(key, m); return m;
+}
 function addLandmark(grp, lm, T, ground, land) {
   const lam = c => new THREE.MeshLambertMaterial({ color: c });
   const M = c => typeof c === 'number' ? lam(c) : c;
@@ -63,7 +86,13 @@ function addLandmark(grp, lm, T, ground, land) {
       const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), M(c)); m.position.set(x, y, z); G.add(m);
       if (spire) { cyl(.18, .25, spire, 0xe2b23c, x, y + r * 2.1, z, 6); box(.25, .25, spire * .35, 0xe2b23c, x, y + r * 2.1 + spire * .7, z); }
     };
-    if (OBJECTS[lm.type]) OBJECTS[lm.type](G, lm, T, { lam, box, cyl, onion, sink, land: land || ((x, z) => terrainH(T, x, z)) });
+    const stone = (w, h, d, colours, joint, x, y, z) => {
+      const m = box(w, h, d, stoneWall(colours, joint), x, y, z), p = m.geometry.attributes.position, q = m.geometry.attributes.normal, uv = m.geometry.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(q.getX(i)) > .5 ? p.getZ(i) : p.getX(i)) / STONE_TILE_M, (Math.abs(q.getY(i)) > .5 ? p.getZ(i) : p.getY(i)) / STONE_TILE_M);
+      return m;
+    };
+    const figure = lay => { const f = fairyFigure(lay, null, fairyMaterials()); G.add(f); return f; };
+    if (OBJECTS[lm.type]) OBJECTS[lm.type](G, lm, T, { lam, box, cyl, onion, stone, figure, sink, land: land || ((x, z) => terrainH(T, x, z)) });
     return G;
   };
   let G = build(0);

@@ -122,9 +122,12 @@ function fairyKit(tint = null) {
       const v = to.map((n, i) => n - from[i]), h = Math.hypot(...v) || 1e-6;
       return put(up(new THREE.BoxGeometry(w, h, d), h), c, ...from, Math.acos(clamp(v[1] / h, -1, 1)), Math.atan2(v[0], v[2]));
     },
-    // a flat shape, its outline [[x, y], ...], d thick along z about its place: a gable, a wedge
-    slab: (outline, d, c, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) =>
-      put(new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(p => new THREE.Vector2(p[0], p[1]))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), c, x, y, z, rx, ry, rz),
+    // a flat shape, its outline [[x, y], ...], d thick along z about its place, its holes, outlines too, through it; a
+    // sheet where d is 0: a gable, a wedge, a wall with an arch in it, a painted sign
+    slab: (outline, d, c, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, holes = []) => {
+      const line = pts => pts.map(p => new THREE.Vector2(p[0], p[1])), s = new THREE.Shape(line(outline)); s.holes = holes.map(h => new THREE.Path(line(h)));
+      return put(d ? new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2) : new THREE.ShapeGeometry(s), c, x, y, z, rx, ry, rz);
+    },
     // a five-pointed star r across its points, d thick, standing up and facing along z
     star: (r, d, c, x = 0, y = 0, z = 0) => {
       const s = new THREE.Shape();
