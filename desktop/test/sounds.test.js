@@ -94,16 +94,20 @@ test('the trees are counted where they stand, also those the app\'s own trees pu
   at.forEach(([x, z], i) => { [0, 5, 10, 15].forEach(k => { plain[16 * i + k] = 1; }); plain[16 * i + 12] = x; plain[16 * i + 14] = z; });
   const shown = plain.slice();
   shown.fill(0, 0, 32); // the two near the camera put away, zeroed, as trees.js does on high
-  const cells = treeCells({ count: at.length, instanceMatrix: { array: shown }, userData: { plain } });
+  const wood = (array, userData = {}, name = 'trunks') => ({ isInstancedMesh: true, name, count: at.length, instanceMatrix: { array }, userData });
+  const cells = treeCells(wood(shown, { plain }));
   assert.equal(cells.get('5,10'), 2);
   assert.equal(cells.get('45,45'), 1);
   assert.equal(cells.get('0,0'), undefined); // none of them counted at the map's origin
   assert.ok(Math.abs(treesNear(cells, 110, 206) - 2 * Math.PI * 40 * 40 / 100 ** 2) < 1e-9);
   assert.equal(treesNear(cells, 0, 0), 0);
   // no copy kept -- the lower presets, the web's own trunks -- the matrices are where they stand
-  assert.equal(treeCells({ count: at.length, instanceMatrix: { array: plain }, userData: {} }).get('5,10'), 2);
+  assert.equal(treeCells(wood(plain)).get('5,10'), 2);
   // a route's trees stand in several pieces: each adds its own to the same cells
-  assert.equal(treeCells({ count: at.length, instanceMatrix: { array: plain }, userData: {} }, cells).get('5,10'), 4);
+  assert.equal(treeCells(wood(plain), cells).get('5,10'), 4);
+  // the kinds a route's data plants as the web's own woods, their crowns not again
+  assert.equal(treeCells(wood(plain, {}, 'stems'), cells).get('5,10'), 6);
+  assert.equal(treeCells(wood(plain, {}, 'grown'), cells).get('5,10'), 6);
 });
 
 test('a river\'s ways are joined where they meet end to end, heard as one river, a tributary as a stream of its own', () => {

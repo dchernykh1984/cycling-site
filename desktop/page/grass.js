@@ -71,12 +71,13 @@ export function gapNear(grid, cell, X, Z, x, z) {
 }
 // the route's asphalt beside its own road, where grass came up through it (review, 2026-12-26): the circles a road ridden
 // there and back turns on, as places, and a dual road's other half (O: js/roadside.js otherOf, edge(i) its own half's
-// edge there), as roads a few of the track's points long
+// edge there), as roads a few of the track's points long -- with the roads that meet it and the sights' grounds, all that
+// grass keeps off
 const PIECE = 4;
-export function asphaltOf(T, circles, O, edge) {
+export function asphaltOf(T, circles, O, edge, met, sights) {
   const mid = i => { const off = edge(i) + O.gap[i] + O.w[i] / 2; return { x: T.X[i] + T.TZ[i] * off, z: T.Z[i] - T.TX[i] * off }; }, roads = [];
   for (let i = 0; O && i + PIECE < T.N; i += PIECE) if (O.w[i] && O.w[i + PIECE]) roads.push({ w: Math.max(O.w[i], O.w[i + PIECE]), q: [mid(i), mid(i + PIECE)] });
-  return { roads, places: circles.map(({ x, z, r }) => ({ x, z, r: r + OWN_CLEAR_M })) };
+  return { roads: met.concat(roads), places: sights.concat(circles.map(({ x, z, r }) => ({ x, z, r: r + OWN_CLEAR_M }))) };
 }
 // what grows on a land of this colour: { grow: how thick, 0 to 1; tint: the tufts' colour; tall: [least, most] metres;
 // flowers: the share of tufts with a flower by them } -- or null where nothing does.
@@ -227,9 +228,9 @@ export function startGrass() {
       grid = land && landGrid(land);
       if (!grid || !land.geometry.attributes.color) return;
       routeGap(T, 0, 0); // lays the route's grid
-      const own = asphaltOf(T, turningCircles(T, T.route), otherOf(T), i => edgeOn(T, 0, i));
-      roads = roadsNear(T, (T.route.roads || []).concat(own.roads)); wet = wetAt(T);
-      sights = (mapOf(T.route).landmarks || []).filter(l => l.lat != null && l.lon != null).map(l => Object.assign(proj(l.lat, l.lon, T.origin), { r: (l.r || 8) + 2 })).concat(own.places);
+      const seen = (mapOf(T.route).landmarks || []).filter(l => l.lat != null && l.lon != null).map(l => Object.assign(proj(l.lat, l.lon, T.origin), { r: (l.r || 8) + 2 }));
+      const off = asphaltOf(T, turningCircles(T, T.route), otherOf(T), i => edgeOn(T, 0, i), T.route.roads || [], seen);
+      roads = roadsNear(T, off.roads); sights = off.places; wet = wetAt(T);
       owned = land.userData.colour ? land.userData : null; if (owned) kind = 'own';
       ponds = world.fair && world.fair.ponds ? world.fair.ponds.map(p => ({ x: p.x, z: p.z, r: p.r + 0.5 })) : [];
       const drawn = drawnLand(land);
