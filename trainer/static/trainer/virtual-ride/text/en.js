@@ -378,6 +378,7 @@ const TEXT_EN = {
     "mp.leaveRace": "Leave the race? Its protocol will show you as DNF, and you cannot come back into it.",
     "res.unfinished": "Race stopped before the finish",
     "res.unfinishedSub": "{route}: the ride is saved in your history, with no time on the route.",
+    "toast.bare": "The route's surroundings did not load: riding without them",
     "toast.free": "Free ride: save it from the pause menu",
     "toast.group": "Group race: everyone starts together",
     "toast.groupRide": "Ride together: everyone starts together",

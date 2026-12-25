@@ -19,7 +19,7 @@ function gridAt(g, lat, lon) {
 // under it, where it ended in a step (Medeu's in four city sceneries, up to 34 m)
 const DETAIL_FADE = 3;
 function reliefAt(T, x, z) {
-  const rel = mapOf(T.route).relief;
+  const rel = reliefOf(T.route);
   if (!rel) return null;
   const { lat, lon } = unproj(x, z, T.origin), grids = (rel.detail || []).concat([rel]);
   const at = k => {
@@ -38,7 +38,7 @@ function reliefAt(T, x, z) {
 // The far relief's own surface at (x, z): the map's grid alone, on the two triangles a cell is drawn as -- split from
 // its next column's corner to its next row's, as addRelief lays them -- lowered by the Earth's curve
 function farReliefAt(T, x, z) {
-  const rel = mapOf(T.route).relief;
+  const rel = reliefOf(T.route);
   if (!rel) return null;
   const { lat, lon } = unproj(x, z, T.origin), [la0, dla, nr] = rel.lat, [lo0, dlo, nc] = rel.lon, fi = (lat - la0) / dla, fj = (lon - lo0) / dlo;
   if (fi < 0 || fj < 0 || fi > nr - 1 || fj > nc - 1) return null;
@@ -394,7 +394,7 @@ function buildWorld(route, seed) {
   const plain = fair ? fair.land : steppe ? 0x9d9563 : 0x7f8a60; // the ground beyond the scenery's, to the horizon
   const under = new THREE.Mesh(new THREE.PlaneGeometry(160000, 160000), new THREE.MeshLambertMaterial({ color: plain }));
   // under a map's relief, its lowest ground: the plain shows only past the relief's edge
-  const rel = mapOf(route).relief;
+  const rel = reliefOf(route);
   under.rotation.x = -Math.PI / 2; under.position.y = rel ? Math.min(T.minY - 30, reliefLow(rel) - 100) : T.minY - 30; grp.add(under);
   // a kids' route's hollows go deeper than that: it lies under the lowest of them
   if (route.hills) { let low = Infinity; for (let i = 0; i < pos.count; i++) low = Math.min(low, pos.getY(i)); under.position.y = Math.min(under.position.y, low - 5); }

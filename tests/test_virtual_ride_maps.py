@@ -93,6 +93,21 @@ class MapsTests(SimpleTestCase):
         for folder, data in trainer_page.maps().items():
             self.assertEqual(data["id"], folder)
 
+    def test_a_file_beside_a_map_s_is_the_surroundings_of_a_route_that_keeps_them_apart(self):
+        """The page fetches such a file as a ride on its route starts (js/maps.js surroundingsOf); one no route asks
+        for would never be read, and a part given in both places would be the file's alone."""
+        for folder in _listed():
+            path = trainer_page.MAPS / folder
+            text = (path / "map.js").read_text(encoding="utf-8")
+            routes = json.loads(text[text.index("addMap(") + len("addMap(") : text.rindex(");")])["routes"]
+            apart = {route["id"]: route for route in routes if "apart" in route}
+            self.assertEqual({file.stem for file in path.glob("*.js")} - {"map"}, set(apart), folder)
+            for key, route in apart.items():
+                self.assertIs(route["apart"], True, key)
+                parts = trainer_page.surroundings(path / f"{key}.js")
+                self.assertTrue(parts, key)
+                self.assertFalse(set(parts) & set(route), key)
+
     def test_a_map_its_routes_and_its_sights_are_named_in_every_language(self):
         for folder, data in trainer_page.maps().items():
             names = [data["name"]]
