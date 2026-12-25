@@ -1102,6 +1102,8 @@ def test_on_a_low_screen_a_line_said_keeps_its_room_clear_of_the_table_a_window_
             if (m) Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 });
             me.s = 1600; for (let i = 0; i < 4; i++) drawFrame(50);
             segHUD(); toast(t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5);
+            // a free ride's own words, five seconds after its start, took the line's place on a slow computer
+            window.toast = () => {};
         }"""
     )
     expect(page.locator("#toast.show")).to_be_visible()
