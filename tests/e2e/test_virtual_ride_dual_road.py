@@ -449,3 +449,81 @@ def test_an_arch_s_left_post_stands_on_the_median_by_the_middle_of_a_narrow_one(
     # on a metre of median, on 4 m of it, where its other half runs apart: a metre past its lanes but on the narrow one
     assert [posts[0] for posts in found] == [[-1, _near(0.5)], [-1, _near(1)], [-1, _near(1)]], found
     assert [posts[1] for posts in found] == [[1, _near(1)]] * 3, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_long_route_s_land_leaves_out_the_cuttings_nearest_to_the_camera(page: Page, live_server):
+    """Each pixel of the land is tried against every box it leaves out, and a phone's shader has room for 90 of them:
+    the small ring has more than twice as many."""
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    found = page.evaluate("""async () => {
+      const r = ROUTES.find(r => r.id === 'small-ring'); await surroundingsOf(r);
+      if (!scene) {
+        scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+      }
+      const { T } = buildWorld(r), holes = holesOf(T, r.width), land = scenery.children.find(m => m.name === 'land');
+      const sh = { uniforms: {}, vertexShader: '', fragmentShader: '' }; land.material.onBeforeCompile(sh);
+      const lands = scenery.children.filter(m => m.material === land.material); // and the fine one by the road
+      const { holeA, holeB } = sh.uniforms, eye = new THREE.PerspectiveCamera(), missed = [];
+      for (const z of tunnelZones(T)) {
+        const o = sampleAt(T, (z.s0 + z.s1) / 2, {}); eye.position.set(o.x, o.y + 2, o.z); eye.updateMatrixWorld();
+        lands[0].onBeforeRender(null, null, eye);
+        for (const [a, b] of holes) {
+          const there = holeA.value.includes(a) && holeB.value.includes(b);
+          if (Math.hypot(a.x - o.x, a.y - o.z) < 300 && !there) missed.push(z.s0);
+        }
+      }
+      const idle = lands.filter(m => m.onBeforeRender === THREE.Object3D.prototype.onBeforeRender).length;
+      const zones = tunnelZones(T).length, room = holeA.value.length;
+      return { all: holes.length, room, missed, zones, lands: lands.length, idle };
+    }""")
+    assert found["all"] > found["room"] == 90, found
+    assert found["zones"] > 5 and found["missed"] == [], found
+    assert found["lands"] > 1 and found["idle"] == 0, found  # every piece of the land by the road, cut finer, too
+
+
+@pytest.mark.django_db(transaction=True)
+def test_nothing_that_stands_by_the_small_ring_stands_on_either_half_of_it(page: Page, live_server):
+    """Walls, parapets, fences, streets, banks, posts, houses, trees: of each piece its corners and its middle. Its land
+    goes down its cuttings' walls and is left out over them by its shader (the every-route tests see to that)."""
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    found = page.evaluate("""async () => {
+      const r = ROUTES.find(r => r.id === 'small-ring'); await surroundingsOf(r);
+      if (!scene) {
+        scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+      }
+      const { T } = buildWorld(r), other = otherOf(T), v = new THREE.Vector3(), M = new THREE.Matrix4(), on = {};
+      const land = scenery.children.filter(m => m.name.startsWith('land')), own = ['road', 'median', 'hatch', 'relief'];
+      const look = (m, x, y, z) => {
+        const n = routeNearest(T, x, z), far = onOther(T, x, z, -.6), i = sampleOf(T, n.s);
+        // a tree by the far half stands past its shoulder
+        const by = n.d - wholeEdge(T, 0, i), left = (x - T.X[i]) * T.TZ[i] - (z - T.Z[i]) * T.TX[i] > 0;
+        const shoulder = left && other.w[i] && by > 0 && by < other.by[i] - .1;
+        if (shoulder && m.name === 'trunks') (on.shoulder ||= []).push(n.s);
+        if (!far && n.d > halfAt(T, n.s) - .6) return;
+        // a link comes down onto the other half's flyover there, its deck's side with it
+        if (/^overpass/.test(m.name) && far && other.up[sampleOf(T, n.s)] > 0) return;
+        const up = y - n.y - (far ? other.up[sampleOf(T, n.s)] : 0);
+        if (up > .1 && up < 3.5) (on[m.name || m.type] ||= []).push([Math.round(n.s), +up.toFixed(2)]);
+      };
+      let seen = 0; scenery.updateMatrixWorld(true);
+      scenery.traverse(m => {
+        if (!m.isMesh || land.includes(m) || own.includes(m.name)) return;
+        const p = m.geometry.attributes.position, ix = m.geometry.index; seen++;
+        if (m.isInstancedMesh) {
+          for (let i = 0; i < m.count; i++) {
+            m.getMatrixAt(i, M); v.set(0, .5, 0).applyMatrix4(M).applyMatrix4(m.matrixWorld); look(m, v.x, v.y, v.z);
+          }
+          return;
+        }
+        for (let k = 0; k + 2 < (ix ? ix.count : p.count); k += 3) {
+          const corner = i => v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray();
+          const c = [k, k + 1, k + 2].map(j => corner(ix ? ix.getX(j) : j));
+          [...c, [0, 1, 2].map(j => (c[0][j] + c[1][j] + c[2][j]) / 3)].forEach(q => look(m, ...q));
+        }
+      });
+      return { on: Object.fromEntries(Object.entries(on).map(([k, all]) => [k, all.slice(0, 5)])), seen };
+    }""")
+    assert found["seen"] > 40 and found["on"] == {}, found
