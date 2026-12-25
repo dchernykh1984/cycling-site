@@ -102,8 +102,24 @@ def test_the_ride_s_page_has_the_hint_by_its_link_and_nothing_moves_as_it_comes(
       const { x, y, width, height } = document.querySelector(at).getBoundingClientRect(); return [x, y, width, height];
     })"""
     expect(page.locator(".virtual-ride-frame")).to_be_visible()
+    page.evaluate("document.fonts.ready.then(() => null)")  # a skin's own font, come late, changes the link's width too
     before = page.evaluate(places)
     late[0].continue_()
     expect(page.locator(".app-platform")).not_to_be_empty()
     assert page.evaluate(places) == before
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if width < 768:
+        return
+    # in any font: a skin's wider letters took a line more than was kept (CI's dark, orange and ubt-dark, 2026-12-26)
+    moved = page.evaluate(
+        """() => {
+          const line = document.querySelector('.app-platform'), words = line.textContent, out = [];
+          for (let k = 0; k <= 30; k++) {
+            line.style.letterSpacing = k / 100 + 'em';
+            line.textContent = ''; const kept = line.offsetHeight; line.textContent = words;
+            if (line.offsetHeight !== kept) out.push(k / 100);
+          }
+          return out;
+        }"""
+    )
+    assert not moved, moved
