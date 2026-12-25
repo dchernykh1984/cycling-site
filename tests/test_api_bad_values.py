@@ -68,7 +68,9 @@ STEPS = [{"kind": "power", "min": 10, "w": 130, "w_hi": 170, "role": "warmup", "
 PLAN = {
     "name": "W",
     "sport": "cycling",
-    "steps": [{"type": "interval", "duration_seconds": 60, "power": {"low": 100, "high": 120}}],
+    "steps": [
+        {"type": "interval", "duration_seconds": 60, "targets": [{"type": "power", "low": 100, "high": 120}]},
+    ],
 }
 
 GATE = {"kind": "line_either", "point": 1, "point_back": None, "burst_s": 10, "burst_percent": 50, "pause_s": 10}
@@ -157,12 +159,13 @@ def _png() -> ContentFile:
 
 @pytest.fixture
 def world(db, monkeypatch, settings, tmp_path):
-    """One of everything an address or a body can name, as the names there call it; no request leaves the computer."""
+    """One of everything an address or a body can name, as the names there call it; no request leaves the computer:
+    each is made whole and stopped at the wire, so that a value no header can hold is met as it is live."""
 
     def _nobody_answers(*args, **kwargs):
         raise requests.ConnectionError
 
-    monkeypatch.setattr(requests.Session, "request", _nobody_answers)
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", _nobody_answers)
     settings.MEDIA_ROOT = str(tmp_path)
     owner = User.objects.create_user(
         "owner", "owner@example.com", "x", role=User.Role.OWNER, api_token=uuid.uuid4(), first_name="A", last_name="B"
@@ -292,11 +295,14 @@ def _errors(tries) -> list[str]:
     return found
 
 
+#: A Cyrillic letter: words as people type them, and what no header can hold.
+LETTER = chr(0x416)
 BAD = [
     None,
     "",
     "x" * 20_000,
     "a\x00b",
+    LETTER,
     "0026-05-01",
     "9999-12-31",
     -1,
@@ -314,6 +320,7 @@ BAD_WORDS = [
     "",
     "x",
     "a\x00b",
+    LETTER,
     "\U0001f6b2",
     "0026-05-01",
     "9999-12-31",
