@@ -438,7 +438,8 @@ is on screen and the volume is above 0 -- from the first touch of the slider, as
 stops for a ride; a browser that refuses to play it stays silent, and on an iPhone, which lets no page set an element's
 volume, the slider only turns the music on and off (the world's sounds go through Web Audio and follow it). The same
 slider stands among a ride's controls, beside the camera, the snapshot and the pause, on a screen over 900 px wide and
-520 px high, the web's and the app's alike (the maintainer, 2026-12-24: in a ride it was on the pause alone) -- without
+440 px high -- the site's frame on a small laptop is 448 px high at least, a phone on its side less than that --, the
+web's and the app's alike (the maintainer, 2026-12-24: in a ride it was on the pause alone) -- without
 its word under 1200 px, the route's profile needing the room; a phone's row has none for it --, and is moved into the
 pause while the pause is open, so a ride's sounds are set there too: a speaker, the word
 "Sound" and the slider, named "Sound: volume of the menu's music and the ride's sounds". Dragged in a ride, it leaves

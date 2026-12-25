@@ -107,6 +107,8 @@ def test_a_computer_has_the_volume_at_the_bottom_right_in_the_menu_as_in_a_ride(
     assert menu and start and menu["x"] + menu["width"] <= start["x"], (menu, start)
     page.set_viewport_size(_PHONE)  # no room there beside Start: the menu's top corner, as it was
     expect(page.locator(".topbar #musicVol")).to_be_visible()
+    page.set_viewport_size({"width": 932, "height": 430})  # nor on the widest phone's side
+    expect(page.locator(".topbar #musicVol")).to_be_visible()
     page.set_viewport_size(_COMPUTER)
     expect(page.locator(".startbar #musicVol")).to_be_visible()
     page.click("#modeSeg [data-mode='free']")
@@ -119,9 +121,13 @@ def test_a_computer_has_the_volume_at_the_bottom_right_in_the_menu_as_in_a_ride(
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
-@pytest.mark.parametrize("width", [901, 1199, 1280])
-def test_the_volume_among_a_ride_s_controls_fits_its_room_in_every_language(page: Page, live_server, lang, width):
-    page.set_viewport_size({"width": width, "height": 640})
+@pytest.mark.parametrize("width, height", [(901, 640), (1199, 640), (1280, 640), (901, 448), (1344, 466)])
+def test_the_volume_among_a_ride_s_controls_fits_its_room_in_every_language(
+    page: Page, live_server, lang, width, height
+):
+    """The last two sizes are the site's frame on a small laptop: 466 px high in a window of 1366x650, never under
+    448."""
+    page.set_viewport_size({"width": width, "height": height})
     _trainer_in_its_menu(page, live_server, lang)
     # beside Start it leaves the words of what is chosen their room
     cut, room = page.evaluate("""() => {
