@@ -717,6 +717,14 @@ describe('the app with members kept on this computer', () => {
       assert.deepEqual((await asks()).map(a => a.message), [words.removeAsk, words.removeFailed].map(text => text.replace('{name}', 'Parent')));
       assert.deepEqual(speaks('Parent'), everything);
       chmodSync(storage, 0o755);
+      // nor its rides counted: said the same way, not in Electron's own window
+      const trips = path.join(data, 'rides', host, '7');
+      chmodSync(trips, 0o000);
+      await answer(0);
+      await list.click('#list li:first-child .remove');
+      assert.deepEqual((await asks()).map(a => a.message), [words.removeFailed.replace('{name}', 'Parent')]);
+      chmodSync(trips, 0o755);
+      assert.deepEqual(speaks('Parent'), everything);
       await answer(0);
       const tall = await list.evaluate(() => innerHeight);
       // pressed twice at once: the second press is about the same account, gone by then, not about the next one
