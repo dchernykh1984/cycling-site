@@ -28,7 +28,8 @@ _TRAINER = """async kind => {
     const standard = char({ async writeValueWithResponse(bytes) { take(bytes);
         setTimeout(() => standard.fns.forEach(fn => fn({ target: { value: new DataView(
             new Uint8Array([0x80, bytes[0], 1]).buffer) } })), 2); } });
-    const tacx = { '6e40fec3-b5a3-f393-e0a9-e50e24dcca9e': char(kind === 'quiet' ? quiet : answered) };
+    const tacx = { '6e40fec3-b5a3-f393-e0a9-e50e24dcca9e': char(kind === 'quiet' ? quiet : answered),
+        '6e40fec2-b5a3-f393-e0a9-e50e24dcca9e': char({ async startNotifications() { held.heard = true; } }) };
     const services = {
         [0x1818]: { [0x2A63]: char(), [0x2A66]: char(),
             ...(kind === 'wahoo' ? { 'a026e005-0a7d-4ab3-97fa-f1500f9feb8b': char(answered) } : {}) },
@@ -86,6 +87,7 @@ def test_a_trainer_without_ftms_is_told_the_road_its_makers_way(page: Page, kind
     errors = _with_trainer(page, kind)
     who = [says[k] for k in ("rider", "air") if k in says]
     assert page.evaluate("[held.woken, trainer.ctrl, Sensors.trainer() === trainer]") == [says["woken"], True, True]
+    assert page.evaluate("!!held.heard") == (kind != "wahoo")  # Tacx's pages listened to, as all that drive one do
     # who rides and the air with the first grade, then the grade alone until they change
     assert page.evaluate("told(5)") == [*who, says[5]]
     assert page.evaluate("[Trainer.info(), Trainer.trouble()]") == [5, None]

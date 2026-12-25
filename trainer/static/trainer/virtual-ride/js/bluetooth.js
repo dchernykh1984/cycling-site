@@ -27,6 +27,7 @@ const fec = page => { const m = [0xA4, 9, 0x4E, 5, ...page]; return [...m, m.red
 const FEC_NONE = 0xFF, WHEEL_CM = 67, OWN_ERG_W = [0, 2000];
 const OWN_WAYS = [{
   service: '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e', point: '6e40fec3-b5a3-f393-e0a9-e50e24dcca9e', first: /^think/i,
+  hears: '6e40fec2-b5a3-f393-e0a9-e50e24dcca9e', // its pages come here, unread; every program known to drive one listens first
   road: (grade, drag) => {
     const bike = Math.round(drag.bike / .05); // 12 bits, after the wheel's four: its millimetres over WHEEL_CM, none
     return [
@@ -162,13 +163,12 @@ class BLEDev {
     // offered its calibration (Calib)
     if (!this.linkedOnce) { this.linkedOnce = true; Calib.linked(this); }
   }
-  // the point its maker's own way commands it by, found, listened to -- Wahoo's answers there, Tacx's has nothing to say
-  // -- and woken: true if it is commanded so
+  // the point its maker's own way commands it by, found, listened to and woken: true if it is commanded so
   async findOwnWay(server, ftms) {
     this.way = null; this.told = [];
     for (const way of OWN_WAYS.filter(w => !ftms || (w.first && w.first.test(this.dev.name)))) {
-      try { this.cpt = await (await server.getPrimaryService(way.service)).getCharacteristic(way.point); } catch (e) { continue; }
-      try { await this.cpt.startNotifications(); } catch (e) {}
+      let of = null; try { of = await server.getPrimaryService(way.service); this.cpt = await of.getCharacteristic(way.point); } catch (e) { continue; }
+      try { await (way.hears ? await of.getCharacteristic(way.hears) : this.cpt).startNotifications(); } catch (e) {}
       this.way = way; this.roles.add('trainer'); this.ergRange = this.ergRange || OWN_ERG_W; this.ctrl = true;
       if (way.wake) this.ctrl = await this.tell([way.wake]);
       return true;
