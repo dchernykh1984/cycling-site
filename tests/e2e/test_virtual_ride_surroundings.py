@@ -89,7 +89,7 @@ def test_a_road_the_route_meets_lies_under_its_road_where_they_cross(page: Page,
         const p = roads.geometry.attributes.position;
         for (let i = 0; i < p.count; i++) {
           const n = routeNearest(T, p.getX(i), p.getZ(i));
-          if (n.d >= W / 2 - .2) continue;
+          if (n.d >= halfAt(T, n.s) - .2) continue; // on the road as wide as it is there
           // against the route's height there, between its samples: its nearest sample's stood up to 28 cm off on
           // Medeu's 14% (2026-12-21)
           const up = p.getY(i) - routeAcross(T, p.getX(i), p.getZ(i)).y;
@@ -218,8 +218,9 @@ def test_a_bridge_over_the_route_clears_its_road_and_stands_beside_it(page: Page
         const m = new THREE.Matrix4(), v = new THREE.Vector3();
         for (let i = 0; i < (piers ? piers.count : 0); i++) {
           piers.getMatrixAt(i, m); v.setFromMatrixPosition(m);
-          const d = routeGap(T, v.x, v.z);
-          if (d < W / 2 + .5) { out.push(r.id + ': a pier ' + d.toFixed(1) + ' m from the route'); return; }
+          const n = routeNearest(T, v.x, v.z);
+          if (n.d >= halfAt(T, n.s) + .5) continue;
+          out.push(r.id + ': a pier ' + n.d.toFixed(1) + ' m from the route'); return;
         }
         """,
     )
