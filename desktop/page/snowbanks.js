@@ -87,7 +87,7 @@ export function banksOf(T, given = null) {
   // no index over its fills (review)
   let drawn = given;
   const ground = (x, z) => (drawn || (drawn = drawnGround(T)))(x, z);
-  const meets = roadsNear(T, route.roads), circles = turningCircles(T, route), o = {};
+  const meets = roadsNear(T, T.roadsDrawn || route.roads), circles = turningCircles(T, route), o = {};
   const P = [], C = [], I = [], colour = new THREE.Color(), cols = [DIRTY, SNOW, SNOW, SNOW, SHADE];
   // whether s is the road's first pass where it stands: a road ridden out and back gets its banks once
   let passAt = -Infinity, first = true;
