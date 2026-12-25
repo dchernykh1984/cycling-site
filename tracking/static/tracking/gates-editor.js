@@ -158,7 +158,7 @@
   function send(method, url, body) {
     error.textContent = '';
     function failed(answer) {
-      if (method === 'DELETE') { window.alert(refusal(answer, list.dataset.failed)); }
+      if (method === 'DELETE') { window.alert(list.dataset.failed); }
       else { error.textContent = refusal(answer, error.dataset.failed); }
     }
     return fetch(url, {
@@ -169,6 +169,11 @@
       body: body ? JSON.stringify(body) : undefined,
     }).then(function (resp) {
       if (resp.ok) { return refresh(); }
+      if (method === 'DELETE' && resp.status === 404) {  // gone already -- or the event is theirs to edit no more
+        return refresh().then(function () {
+          if (data.gates.some(function (gate) { return url === data.api + '/' + gate.id; })) { failed(); }
+        });
+      }
       return resp.json().catch(function () { return null; }).then(failed);
     }, function () { failed(null); });  // no answer at all: no connection
   }

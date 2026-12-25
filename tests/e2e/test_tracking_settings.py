@@ -187,6 +187,27 @@ def test_a_refused_gate_is_told_in_the_pages_words(page: Page, live_server, orga
     expect(error).to_have_text("The gate was not saved.")
 
 
+def _windows(page: Page) -> list[str]:
+    """What the browser's own windows say from now on, each accepted."""
+    said: list[str] = []
+
+    def answer(dialog):
+        said.append(dialog.message)
+        dialog.accept()
+
+    page.on("dialog", answer)
+    return said
+
+
+def _told(page: Page, said: list[str], count: int) -> list[str]:
+    """What the browser's own windows said, once ``count`` of them have come."""
+    for _ in range(50):
+        if len(said) >= count:
+            break
+        page.wait_for_timeout(100)
+    return said
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_gate_not_deleted_is_told_where_its_button_was_pressed(
     page: Page, live_server, organizer, approved_competition
@@ -197,20 +218,38 @@ def test_a_gate_not_deleted_is_told_where_its_button_was_pressed(
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
     page.route("**/tracking/gates/*", lambda route: route.abort())  # no connection
-    said: list[str] = []
-
-    def answer(dialog):
-        said.append(dialog.message)
-        dialog.accept()
-
-    page.on("dialog", answer)
+    said = _windows(page)
     page.locator(".tracking-gate .btn", has_text="Delete").press("Enter")
     expect(page.locator(".tracking-gate")).to_have_count(1)
-    for _ in range(50):
-        if len(said) > 1:
-            break
-        page.wait_for_timeout(100)
-    assert said == ["Delete this gate? The tracks will be counted again.", "The gate was not deleted."]
+    words = ["Delete this gate? The tracks will be counted again.", "The gate was not deleted."]
+    assert _told(page, said, 2) == words
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_gate_deleted_meanwhile_leaves_the_list_and_any_other_refusal_is_told_in_the_page_s_words(
+    page: Page, live_server, organizer, approved_competition
+):
+    """(review) "Not found", in English on every page, and the gate stood on the list at each press."""
+    tracking = EventTracking.objects.create(competition=approved_competition, enabled=True)
+    gone, kept = (
+        Gate.objects.create(tracking=tracking, kind=GateKind.CIRCLE, lat=43.2, lon=76.9, radius_m=30, point=point)
+        for point in (0, 1)
+    )
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/ru/calendar/{approved_competition.pk}/tracking/")
+    gates = page.locator("#gates-list")
+    said = _windows(page)
+    Gate.objects.filter(pk=gone.pk).delete()
+    gates.locator(".tracking-gate").first.locator("button").last.press("Enter")
+    expect(gates.locator(".tracking-gate")).to_have_count(1)
+    assert said == [gates.get_attribute("data-confirm")]
+    for status in (401, 404):  # signed out meanwhile, the event theirs to edit no more
+        refused = {"status": status, "json": {"detail": "No"}}
+        page.route("**/tracking/gates**", lambda route, _, refused=refused: route.fulfill(**refused))
+        said.clear()
+        gates.locator("button").last.press("Enter")
+        assert _told(page, said, 2) == [gates.get_attribute("data-confirm"), gates.get_attribute("data-failed")]
+    assert Gate.objects.get() == kept
 
 
 @pytest.mark.django_db(transaction=True)
