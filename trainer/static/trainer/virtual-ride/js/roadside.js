@@ -212,10 +212,12 @@ function edgeRail(bins, T, e, runs) {
 }
 // a face of broken rock: its foot under the shoulder, stepping back as it climbs, each corner pushed in and out by the
 // place it stands at; its crest uneven, down to the ground at the cutting's ends -- cut off there, its hollow back showed
-// as a black flap --, and from it the ground back down behind it
+// as a black flap --, and from it the ground back down behind it. A piece left between two side roads' mouths shorter
+// than CUT_LONG of its heights is left out: Olympus had one 4 m long and 7 m high, a spike of rock alone by the road
+const CUT_LONG = 3;
 function edgeCut(bins, T, e, runs) {
   const bin = edgeBin(bins, 'cut', () => edgeMat()), rock = new THREE.Color(e.c || '#8b857a'), grass = new THREE.Color(e.top || (T.route.land ? '#6f7748' : '#7c8a58')), c = new THREE.Color(), rows = [0, .12, .3, .5, .72, .9, 1];
-  runs.forEach(run => {
+  runs.filter(run => run[run.length - 1].s - run[0].s >= CUT_LONG * e.h).forEach(run => {
     const first = bin.P.length / 3, n = rows.length + 2, len = run[run.length - 1].s - run[0].s;
     run.forEach((p, i) => {
       const end = Math.min(1, Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / Math.min(18, len / 2 || 1)), H = e.h * smooth(end) * (.72 + .56 * vnoise(p.x * .06, p.z * .06));
