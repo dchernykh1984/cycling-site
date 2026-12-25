@@ -13,7 +13,7 @@ const ROUTE_SHAPES = {
   "kyrbaltabay-tuganbay": {"v":1,"fp":"a6b14cee51a5efb694c3849b69d53ecfc52409d9bbf9d2daf5a44b2008f5bd3d"},
   "medeu": {"v":1,"fp":"4f3ea079e91c8c06d3760590c2a9787945013edf38411fc9b6ca0a69e3a096f2"},
   "oldtown": {"v":1,"fp":"9fb3616f8eec8e867cbc7a952d79aa14a0a00319628c60b73996cafd3996f428"},
-  "olympus": {"v":4,"fp":"c04f942b64e1bc738bf3bfb2334c28f0e36c6a2c0655b1f6dad1715fb343fa9d"},
+  "olympus": {"v":7,"fp":"cdfbb931cde5406fb58882870ffb85462a3b377df2441459953ce4230acdf5bf"},
   "polis": {"v":4,"fp":"cb795f1e55f5fc1e958d3c925b46c7e17d45512c5d464ef1f618351ad059cf03"},
   "shirokaya-shchel": {"v":5,"fp":"f53b495a0109ae2a747d729396e1b727d45f4b123080529786ec817ba3b33944"},
   "small-ring": {"v":1,"fp":"8266e944900d539bdd3547e2044f4e28d665e29da55c66cd558f30f9cc050072"},

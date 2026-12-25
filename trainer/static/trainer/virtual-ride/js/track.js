@@ -69,6 +69,7 @@ function buildTrack(r) {
   // kids' map's route its biomes, each from where it begins
   const streets = r.streets ? r.streets.map(([k, nm]) => ({ s: ptS[k] || 0, n: nm })) : (r.biomes || []).map(b => ({ s: b.m, n: b.name }));
   const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line, hump: null, Yroad };
+  T.hand = (mapOf(r) || {}).left ? -1 : 1; // the half of the road its riders keep to: the right one, the left where traffic keeps left
   // the arch at s as the road is drawn -- between its points as sampleAt lays it --, and the road's own height without
   // it: what a trainer and the climb read (gradeAt, js/ride.js), so that nothing of it is felt (review, 2026-12-06)
   if (hump) { T.hump = s => sampleAt(T, s, _hs).y - trackAlong(T, Yroad, s); T.hump.spans = hump.spans; }
@@ -507,11 +508,13 @@ function streetAt(T, s) {
 const keepLane = W => Math.min(3.2, W / 2 - 1.5);
 // how far right of the road's middle a rider rides at the place o (a sample of the track): their lane; on a route
 // that carries its rider's line, that line -- the apex of a corner taken by it -- with a bunch spread round it as round
-// the right lane, all within the road's edges
+// the right lane, all within the road's edges. A rider's lane and that line are metres into their own half of the road:
+// where traffic keeps left (T.hand) they lie left of the middle, below nought here
 function laneOf(R, o, s = R.s) {
-  if (o.line == null) return R.lane;
+  const hand = world.T.hand;
+  if (o.line == null) return hand * R.lane;
   const W = world.T.route.width, sp = roadSpan(world.T, s || 0); // the road where o is, not where the rider is
-  return clamp(o.line + R.lane - keepLane(W), sp.lo + .6, sp.hi - .6);
+  return clamp(hand * (o.line + R.lane - keepLane(W)), sp.lo + .6, sp.hi - .6);
 }
 // The road is drawn ROAD_LIFT_M over the route's own heights, and a stretch over road drawn before a centimetre more for
 // each one under it (world.js's ribbons): a rider stands on the road as drawn -- on the route's own line their tyres

@@ -22,6 +22,7 @@ python -I turn_on_road.py map.js osm.json route_id [circle]
   middle, goes round it to the left and bears right back onto the road, the circle's far edge where the road ends;
   the route's "circles" ([[lat, lon, radius]]) its asphalt, drawn over the road there (js/world.js), and no road on
   past it
+- a map whose traffic keeps left ("drive": "left"): every turn the other way round, out to the left, round to the right
 
 osm.json: extract_boxes.py's ways, [{"t": "w", "id", "tags", "ll": [[lat, lon], ...]}].
 """
@@ -61,6 +62,7 @@ origin = pts[0]
 KX, KY = 111320 * math.cos(math.radians(origin[0])), 111195
 LANE = min(3.2, entry["width"] / 2 - 1.5)  # js/track.js keepLane: the right lane, 1.5 m in from the edge
 EDGE = entry["width"] / 2 - 0.6  # js/track.js laneOf: as near the edge as a rider rides
+HAND = -1 if data.get("drive") == "left" else 1  # what is aside to the right in a turn lies to the left there
 
 
 def xy(p):
@@ -224,7 +226,7 @@ def turn(at, ux, uy, far):
     """The points of a turn on the road from ``at``, on the road's middle and running (ux, uy), to its far point
     ``far`` metres on and back to ``at``: [lat, lon, height, the rider's line]."""
     ax, ay = xy(at)
-    rx, ry = uy, -ux  # the right of the way there
+    rx, ry = uy * HAND, -ux * HAND  # the right of the way there, the left where traffic keeps left
     begin = far - TURN_M  # where the way there leaves the middle
     into = begin + SHIFT_M  # where the turn itself begins, at the road's edge
     out = []
@@ -251,7 +253,7 @@ def round_circle(at, ux, uy):
     """The points round a turning circle from ``at``, the end of the way there, running (ux, uy), each at its height,
     the rider on the right lane; and the circle's asphalt, [lat, lon, radius]."""
     ax, ay = xy(at)
-    rx, ry = uy, -ux
+    rx, ry = uy * HAND, -ux * HAND
 
     def put(along, aside):
         return ll(ax + ux * along + rx * aside, ay + uy * along + ry * aside)
