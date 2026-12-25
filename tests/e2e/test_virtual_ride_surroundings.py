@@ -2232,3 +2232,21 @@ def test_a_lake_s_water_meets_the_land_along_its_outline(page: Page, live_server
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_nearest_point_of_a_route_is_the_one_a_look_at_every_point_finds(page: Page, live_server):
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
+    wrong = page.evaluate("""() => ROUTES.flatMap(r => {
+      const T = buildCourse(r).T, runs = coarseRuns(T.C), out = [];
+      const every = [{ from: 0, to: T.C.x.length, x: 0, z: 0, r: 1e9 }]; // all of them in one run: the plain look
+      for (let k = 0; k < 400; k++) {
+        const i = Math.floor(k / 400 * T.N), far = k % 5 * 700, a = k * 2.4;
+        const x = T.X[i] + Math.cos(a) * far, z = T.Z[i] + Math.sin(a) * far;
+        T.C.runs = runs; const by = JSON.stringify(nearest(T, x, z));
+        T.C.runs = every; if (JSON.stringify(nearest(T, x, z)) !== by) out.push(r.id + ' ' + k);
+      }
+      return out;
+    })""")
+    assert not wrong, wrong[:5]
