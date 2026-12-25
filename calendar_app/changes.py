@@ -128,22 +128,23 @@ def save_rows(event, taken: dict | None, rows: list[dict] | None) -> None:
 
 
 def keep(event, user, taken: dict | None) -> None:
-    """After the edit is saved: what it changed through a review waits, in place of the change before -- none when the
-    edit asks for the event as it is. An edit that waits for nobody leaves that change, unless the event now is as it
-    asks."""
-    if taken:
-        CompetitionChange.objects.update_or_create(
-            competition=event,
-            defaults={
-                "values": taken,
-                "submitted_by": user,
-                "submitted_at": timezone.now(),
-                "rejected_at": None,
-                "rejection_reason": "",
-            },
-        )
-        return
+    """After the edit is saved: what it changed through a review waits, in place of the change before -- the same one
+    when it asks for no other, none when the edit asks for the event as it is. An edit that waits for nobody leaves that
+    change, unless the event now is as it asks."""
     change = _of(event)
+    if taken:
+        if change is None or change.rejected_at is not None or change.values != _as_json(taken):
+            CompetitionChange.objects.update_or_create(
+                competition=event,
+                defaults={
+                    "values": taken,
+                    "submitted_by": user,
+                    "submitted_at": timezone.now(),
+                    "rejected_at": None,
+                    "rejection_reason": "",
+                },
+            )
+        return
     if change is None:
         return
     rows = change.values.get(SCHEDULE)
