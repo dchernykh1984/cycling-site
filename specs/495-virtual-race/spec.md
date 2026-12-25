@@ -128,9 +128,10 @@ phone is told so, and a route is lightened only without losing quality.
   them without a place (the maintainer, 2026-12-24) -- once the site has told who is home. One that shows no others
   on the road cannot see that all are home: it asks for ten minutes, and the lead goes to who comes home faster.
   A race from one start is won, and its places are said, once the site has told who is home: who has saved their ride
-  and left stands on the road no more, and a silent site tells of nobody. While a rider last heard of ahead of this
-  one is silent, for two minutes at most, no place is said either, nor the list numbered: they may be home, untold.
-  One silent longer has shut the page, and takes nobody's place away, as one gone further behind does not.
+  and left stands on the road no more, and a silent site tells of nobody. A rider silent since before this one's line
+  may be home first, untold, ahead of this one when last heard of or behind: if from there they could have come to the
+  line by then, at 90 km/h at most, no place is said either, nor the list numbered, for two minutes after their last
+  word. One silent longer has shut the page, and takes nobody's place away.
 - **FR-008**: On a phone (a coarse pointer) the start's summary says a route with many buildings and streets (more
   than 800 together: Granfondo 2026, the Medeu climb and the centre's loop have 1000 to 1400, the others under
   700) may run slowly.

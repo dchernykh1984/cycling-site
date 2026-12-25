@@ -768,9 +768,6 @@ function mpSyncRemotes(named) {
     if (!!r.away !== !!b.away) b.fresh = true;
     const was = b.fresh ? null : mpReckoned(b, nowMs) + (b.off || 0);
     b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm ?? null; /* none from a rider with no cadence: a dash in the table, not 0 (review) */ b.P = r.power_w || 0;
-    // ahead of this rider when last heard of, both as they stand now: beside where the rider is now, a state two seconds
-    // old put one a metre ahead behind (review). Their page silent since, they may be home first, untold (maybeHome)
-    if (b.ahead == null || (r.age_s || 0) < MP_AHEAD_S) b.ahead = mpReckoned(b, nowMs) > me.s;
     // the riders table's figures, as the site gives them to this rider: none it may not have (js/board.js)
     b.wkgNow = typeof r.w_per_kg === 'number' ? r.w_per_kg : null; b.hrNow = typeof r.heart_rate_bpm === 'number' ? r.heart_rate_bpm : null;
     b.riddenM = typeof r.ridden_m === 'number' ? r.ridden_m : null; // from their own start: theirs is not this rider's
@@ -946,11 +943,16 @@ function sameCategory() {
 }
 // a rider's time at the line, or the one they are heading for; a ride together has no line to head for (audit, 2026-12-24)
 const homeAt = b => b.finishT != null ? b.finishT : world.endless ? Infinity : raceT + (world.FIN - b.s) / Math.max(b.v, 2);
-// One gone silent ahead of this rider may be home before them, untold (placesKnown): for MP_GONE_MS after their last word.
-// Silent longer they have shut the page, as most who stop do, and take nobody's place away; back later, they are ranked
-// by their time (review)
-const MP_GONE_MS = 2 * 60000;
-const maybeHome = b => b.finishT == null && !!b.ahead && performance.now() - b.sampleT < MP_GONE_MS;
+// One silent since before this rider's line may be home before them, untold (placesKnown), if from where they were last
+// heard of they could have come to it by then, at no more than MP_FASTEST_MS all the way: who was ahead or behind at that
+// word does not tell (review). For MP_GONE_MS after it: silent longer they have shut the page, as most who stop do, and
+// take nobody's place away; back later, they are ranked by their time
+const MP_GONE_MS = 2 * 60000, MP_FASTEST_MS = 25;
+function maybeHome(b) {
+  if (!groupRide || world.endless || b.finishT != null) return false;
+  const silent = performance.now() - b.sampleT, rode = (me.crossedT ?? me.finishT) * 1000 - (Date.now() - groupRide.startAt - silent);
+  return silent < MP_GONE_MS && world.FIN - b.sampleS < MP_FASTEST_MS * rode / 1000;
+}
 // by their times, home or headed for: from one start who is a second ahead is so before the site has said their time
 // (review); in a time trial who still rides may beat those home, and stands after them till then
 // -- the rider by the moment they crossed (at): their time, kept to the tenth, put them behind a bot they had beaten
