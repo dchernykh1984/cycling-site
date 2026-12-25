@@ -746,7 +746,8 @@ function overDecks(T, W, list) {
 }
 // what is built of concrete by a route: "concrete", its colour, or the thing's own
 const concreteOf = (T, c) => new THREE.MeshLambertMaterial({ color: T.route.concrete || c, side: THREE.DoubleSide });
-function addOverpasses(G, T, W, decks, ground) {
+const PIER_EVERY = 15; // of a deck's points, 2 m apart
+function addOverpasses(G, T, W, decks, ground, onRoad) {
   const RP = [], RI = [], light = { P: [], I: [], piers: [], mat: new THREE.MeshLambertMaterial({ color: 0xb9b6ae, side: THREE.DoubleSide }) };
   const own = T.route.concrete ? { P: [], I: [], piers: [], mat: concreteOf(T) } : light; // a road's bridges; footbridges stay light
   decks.forEach(({ b, q, deck }) => {
@@ -761,11 +762,12 @@ function addOverpasses(G, T, W, decks, ground) {
       });
       wallOf(P, I, rail, .2);
     }
-    // piers beside the road and at the ends, where a bridge stands on the ground
+    // piers beside the road and at the ends, where a bridge stands on the ground, and all along a deck between, on no road
+    // under it: decks of the Small Ring's interchanges hung over 100-335 m of land (review, 2026-12-26)
     let mid = false; // one pier on a median, not two 2 m apart
     q.forEach((p, i) => {
       const n = routeNearest(T, p.x, p.z), end = i === 0 || i === q.length - 1, past = pastRoad(T, p.x, p.z, n), was = mid; mid = inMedian(T, p.x, p.z, n);
-      if ((end && !onOther(T, p.x, p.z)) || (past > 1.2 && past < 3.2 && i % 2 === 0) || (mid && !was)) piers.push({ x: p.x, z: p.z, y: ground(p.x, p.z) - ROOT_M, h: deck - th - ground(p.x, p.z) + ROOT_M, w: end && b.foot ? 3 : 1 });
+      if ((end && !onOther(T, p.x, p.z)) || (past > 1.2 && past < 3.2 && i % 2 === 0) || (mid && !was) || (i % PIER_EVERY === 7 && past > 8 && !onRoad(p.x, p.z, 1))) piers.push({ x: p.x, z: p.z, y: ground(p.x, p.z) - ROOT_M, h: deck - th - ground(p.x, p.z) + ROOT_M, w: end && b.foot ? 3 : 1 });
     });
   });
   const kinds = [...new Set([light, own])], bg = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(); bg.translate(0, .5, 0);

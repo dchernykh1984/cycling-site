@@ -433,6 +433,10 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     Yunnatskoe, they grow before it, seen in the maintainer's own film.
   - *A road ending before the rider's eyes.* Where the route bends off a wide avenue the avenue's next piece does not
     touch the route, so it was left out and the avenue ended in grass: look straight ahead at every bend.
+  - *A flyover ending in the air.* The roads were taken within some hundreds of metres of the route, and a long bridge
+    over it ended further off, 8 m up, with nothing under its end; long decks hung over 300 m of land with no pier.
+    `surroundings.py` takes what leads on from both ends of a bridge however far it lies (`LEAD_M`), an edit of the
+    route's own may not drop it again, and the test asks every route's bridges for it. Look at each one from the side.
   - *A crown over the lane.* A bush's leaves are wider than the place it stands at: its width, not its stem, is kept off
     the asphalt. A short piece of a cutting, higher than it is long, is a spike of rock: it is left out.
   - *A white road.* A colour measured in a photo is a sunlit one, and the ride's own sun lights it again: by a tenth on

@@ -353,31 +353,70 @@ def layer(t):
     return int(v) if v.lstrip("-").isdigit() else 0
 
 
+def on_bridge(t):
+    return t.get("bridge") not in (None, "no") or layer(t) > 0
+
+
+def in_tunnel(t):
+    return t.get("tunnel") not in (None, "no") or layer(t) < 0 or t.get("cutting") in ("yes",)
+
+
+def crosses_route(pts):
+    """Whether a way crosses the route, at more than 30 degrees to it."""
+    hit = None
+    for a, b in itertools.pairwise(pts):
+        hit = hit or crossing(a, b)
+    if not hit:
+        return False
+    a, b = pts[0], pts[-1]
+    c, d, _ = SEG[hit[1]]
+    t = abs(
+        (math.atan2(b[1] - a[1], b[0] - a[0]) - math.atan2(d[1] - c[1], d[0] - c[0]) + math.pi) % (2 * math.pi)
+        - math.pi
+    )
+    return min(t, math.pi - t) > math.radians(30)
+
+
+def chainage(pts):
+    return [0, *itertools.accumulate(dist(a, b) for a, b in itertools.pairwise(pts))]
+
+
+# The roads leading on from both ends of a road's bridge over the route, however far off, on bridges of their own too:
+# LEAD_M of them, what a ramp needs to come down 9 m on falling land (js/surroundings.js rampsOf, 6 %). By a way's id,
+# the metres of it wanted from its first point and from its last. Left out past the reach the other roads are taken
+# within, they let the bridges end in the air (review, 2026-12-26)
+LEAD_M = 200
+at_end = defaultdict(list)
+todo = []
+for e in ways:
+    t = e["tags"]
+    if t.get("highway") not in DRIVE or e["id"] in own_ids or in_tunnel(t):
+        continue
+    if on_bridge(t) and crosses_route(e["xy"]):
+        todo += [(e["xy"][0], LEAD_M), (e["xy"][-1], LEAD_M)]
+        continue
+    for k in (0, -1):
+        at_end[e["xy"][k]].append((e, k))
+leads: dict[int, list[float]] = defaultdict(lambda: [0, 0])
+while todo:
+    p, left = todo.pop()
+    for e, k in at_end[p]:
+        if left <= leads[e["id"]][k]:
+            continue
+        leads[e["id"]][k] = left
+        rest = left - chainage(e["xy"])[-1]
+        if rest > 0:
+            todo.append((e["xy"][-1 - k], rest))
+
 for e in ways:
     t = e["tags"]
     hw = t.get("highway")
     if hw not in DRIVE and hw not in FOOT:
         continue
-    lay, pts = layer(t), e["xy"]
-    hit = None
-    for a, b in itertools.pairwise(pts):
-        hit = hit or crossing(a, b)
-    bridge = t.get("bridge") not in (None, "no") or lay > 0
-    tunnel = t.get("tunnel") not in (None, "no") or lay < 0 or t.get("cutting") in ("yes",)
+    pts = e["xy"]
+    bridge, tunnel, hit = on_bridge(t), in_tunnel(t), crosses_route(pts)
     if e["id"] in own_ids and not NEAR.get("own_rest"):
         continue
-
-    def across(hit, pts=pts):
-        a, b = pts[0], pts[-1]
-        c, d, _ = SEG[hit[1]]
-        t = abs(
-            (math.atan2(b[1] - a[1], b[0] - a[0]) - math.atan2(d[1] - c[1], d[0] - c[0]) + math.pi) % (2 * math.pi)
-            - math.pi
-        )
-        return min(t, math.pi - t) > math.radians(30)
-
-    if hit and not across(hit):
-        hit = None
     if hit and bridge:
         # over the route: the deck from end to end, as OSM draws the bridge
         out["over"].append(
@@ -391,12 +430,14 @@ for e in ways:
     if hit and tunnel and hw in DRIVE:
         out["under"].append({"w": width_of(t), "pts": [ll(p) for p in simplify(pts, 0.5)]})
         continue
-    if hw in FOOT or bridge or tunnel:
+    lead = leads.get(e["id"])
+    if hw in FOOT or tunnel or (bridge and not lead):
         continue
     meets = min(gap(p) for p in pts) < W / 2 + 40
-    if not meets and (hw == "service" or t.get("service") in ("parking_aisle", "driveway")):
+    if not lead and not meets and (hw == "service" or t.get("service") in ("parking_aisle", "driveway")):
         continue
-    reach = NEAR["roads"] if meets else NEAR["side"]
+    reach = 0 if bridge else NEAR["roads"] if meets else NEAR["side"]
+    cum, last = chainage(pts), len(pts) - 1
     # a road round the route: its parts within reach, cut where it runs on the route's own line
     parts, cur = [], []
     for i, p in enumerate(pts):
@@ -404,7 +445,9 @@ for e in ways:
             pts[min(i + 1, len(pts) - 1)][1] - pts[max(i - 1, 0)][1],
             pts[min(i + 1, len(pts) - 1)][0] - pts[max(i - 1, 0)][0],
         )
-        keep = gap(p) < reach and gap(p, heading) > W / 2 + 1
+        # a lead's points up to the first past its end
+        led = lead and (cum[max(i - 1, 0)] < lead[0] or cum[last] - cum[min(i + 1, last)] < lead[1])
+        keep = (led or gap(p) < reach) and gap(p, heading) > W / 2 + 1
         if keep:
             cur.append(p)
         elif cur:

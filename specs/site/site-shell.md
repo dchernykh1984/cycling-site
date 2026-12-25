@@ -1096,7 +1096,8 @@ stands round it: the
 buildings with their heights and, where known, colours; the roads it meets and passes, on the ground -- never under
 a fold of it between their points -- and rising onto its road where they meet it (not down a tunnel's ramp, nor to
 the valley drawn on past a finish), under it where they cross; footbridges and road bridges over it, clear of its road on
-piers beside it, the roads onto a road bridge climbing onto its deck up ramps between retaining walls; roads
+piers beside it and every 30 m along a deck over land, the roads onto a road bridge climbing onto its deck up ramps
+between retaining walls, however far from the route the bridge ends: none ends in the air; roads
 under it down a cutting between walls; parapets along its own bridges; its tunnels, the road
 down a ramp between walls under a roof the crossing street runs over, closed at each portal by its face and the
 street's parapet, the land at the ground line up to the walls and
