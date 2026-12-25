@@ -9,8 +9,8 @@ from tests.e2e.test_virtual_ride import _ride_alone, trainer_page
 
 # A trainer connected as FTMS has it, its session its own: stopped, it takes a grade (1) and holds the one it had till
 # it is started. `kind`: "says" it stopped, by its status; "silent", it does not; "mute", it answers no command;
-# "fails", it answers a grade with Operation Failed till started. ride(watts, seconds) sends its data for that long, by
-# a clock of the test's own; told(grade) has the page tell it the road's.
+# "fails", it answers a grade or a power with Operation Failed till started. ride(watts, seconds) sends its data for
+# that long, by a clock of the test's own; told(grade, wait, watts) has the page tell it the road's grade, or the power.
 _TRAINER = """async kind => {
     Object.assign(globalThis, { settings: { difficulty: 100 }, toast() {}, renderDevs() {}, updateModeUI() {},
         saveSettings() {} });
@@ -24,7 +24,7 @@ _TRAINER = """async kind => {
         const op = bytes[0]; held.written.push(op);
         if (op === 7) held.on = true;
         if (op === 0x11 && held.on) held.grade = new DataView(new Uint8Array(bytes).buffer).getInt16(3, true) / 100;
-        const failed = kind === 'fails' && op === 0x11 && !held.on;
+        const failed = kind === 'fails' && op !== 0 && op !== 7 && !held.on;
         if (kind !== 'mute') setTimeout(() => point.say([0x80, op, failed ? 4 : 1]), 5);
     };
     const chars = { 0x2AD9: point, 0x2AD2: data, 0x2ADA: status };
@@ -37,7 +37,7 @@ _TRAINER = """async kind => {
         // flags: the power after the speed
         data.say([0x40, 0, 0, 0, watts & 255, watts >> 8]); }
         if (stops) { held.on = false; if (kind === 'says') status.say([2, 2]); } };
-    window.told = async (grade, wait = 80) => { t += 1.01; Trainer.update(t, grade, me);
+    window.told = async (grade, wait = 80, watts) => { t += 1.01; Trainer.update(t, grade, me, watts);
         await new Promise(done => setTimeout(done, wait)); };
 }"""
 
@@ -91,13 +91,17 @@ def test_a_trainer_that_answers_nothing_is_not_kept_waiting_for_its_climb(page: 
     assert errors == [], errors
 
 
-def test_a_trainer_that_fails_every_grade_is_started_again_for_the_first_alone(page: Page):
+@pytest.mark.parametrize(("says", "watts"), [(0x11, None), (0x05, 200)])
+def test_a_trainer_that_fails_every_setting_is_started_again_for_the_first_alone(page: Page, says: int, watts: int):
     errors = _with_trainer(page, "fails")
     page.evaluate(
-        """async () => { const write = Sensors.devs[0].cpt.writeValueWithResponse;
+        """async watts => { const write = Sensors.devs[0].cpt.writeValueWithResponse;
+            Sensors.devs[0].ergRange = [0, 1000]; // it holds a workout's power itself
             // one that never starts: each start is taken and undone
             Sensors.devs[0].cpt.writeValueWithResponse = async bytes => { await write(bytes); held.on = false; };
-            held.on = false; held.written = []; ride(200, 1); await told(3); await told(3); await told(3); }"""
+            held.on = false; held.written = []; ride(200, 1);
+            for (let i = 0; i < 3; i++) await told(3, 80, watts); }""",
+        watts,
     )
-    assert page.evaluate("[held.written, Trainer.trouble()]") == [[0x11, 0x07, 0x11, 0x11, 0x11], "refused"]
+    assert page.evaluate("[held.written, Trainer.trouble()]") == [[says, 0x07, says, says, says], "refused"]
     assert errors == [], errors

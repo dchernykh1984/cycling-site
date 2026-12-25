@@ -261,7 +261,7 @@ class BLEDev {
   async setPower(w) {
     if (this.way) { this.told = []; return this.tell(this.way.power(clamp(w, this.ergRange[0], this.ergRange[1]))); } // the road told whole after it
     const v = Math.round(clamp(w, this.ergRange[0], this.ergRange[1])), ok = await this.control([0x05, v & 255, (v >> 8) & 255]);
-    if (!ok && (this.answer === 2 || this.answer === 3)) { this.ergRange = null; Sensors.changed(); }
+    if (!ok && (this.answer === 2 || this.answer === 3)) { this.ergRange = null; this.answer = null; Sensors.changed(); } // no refusal to say: the grade is next
     return ok;
   }
   onIBD(dv) {
@@ -793,20 +793,21 @@ const Trainer = {
     // meanwhile cost it the readings being asked for (review)
     const d = Sensors.trainer(); if (!d || !d.ctrl || d.status !== 'online') return;
     if (t - this.last < 1) return;
+    // taken, or not: refused, or not reached time after time (trouble)
+    const told = (ok, then) => { if (ok) { then(); d.refused = false; d.missed = 0; } else if (d.answer > 1 || (d.answer === -1 && ++d.missed >= MISSED_SAY)) d.refused = true; };
     if (watts != null && d.ergRange) {
       if (this.held !== null && Math.abs(watts - this.held) < 1 && t - this.last < 5 && !d.restart) return;
-      this.last = t; this.sent = null; d.setPower(watts).then(ok => { if (ok) { this.held = watts; d.refused = false; } }); return;
+      this.last = t; this.sent = null; d.setPower(watts).then(ok => told(ok, () => { this.held = watts; })); return;
     }
     const target = trainerGrade(grade, settings.difficulty), drag = trainerDrag(rider), cw = Math.round(drag.cw * 100), wind = Math.round(drag.wind * 2);
     if (this.held === null && this.sent !== null && Math.abs(target - this.sent) < .2 && cw === this.cw && wind === this.wind && t - this.last < 5 && !d.restart) return;
-    this.last = t; d.setGrade(target, drag).then(ok => {
-      if (ok) { this.sent = target; this.cw = cw; this.wind = wind; this.held = null; d.refused = false; d.missed = 0; } else if (d.answer > 1 || (d.answer === -1 && ++d.missed >= MISSED_SAY)) d.refused = true;
-    });
+    this.last = t; d.setGrade(target, drag).then(ok => told(ok, () => { this.sent = target; this.cw = cw; this.wind = wind; this.held = null; }));
   },
   info() { const d = Sensors.trainer(); return d && d.ctrl && this.sent != null ? this.sent : null; },
   // why a trainer that is connected does not ride the route: 'control' when it gave no control (another app or a
-  // bike computer has it), 'refused' when it refuses the grade or is not reached by it; null while it rides it, reconnects, is not there, or
-  // has no control point to give (a bike that only sends its data, its resistance set by hand)
+  // bike computer has it), 'refused' when it refuses the grade or a workout's power, or is not reached by them; null
+  // while it rides it, reconnects, is not there, or has no control point to give (a bike that only sends its data, its
+  // resistance set by hand)
   trouble() { const d = Sensors.trainer(); if (!d || d.status !== 'online' || !d.cpt) return null; return !d.ctrl ? 'control' : d.refused ? 'refused' : null; },
   canErg() { const d = Sensors.trainer(); return !!(d && d.ctrl && d.ergRange); }
 };
