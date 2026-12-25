@@ -1180,6 +1180,31 @@ def test_no_tree_stands_in_a_river_or_a_lake(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_tree_grows_through_a_road_s_bridge_over_the_route(page: Page, live_server):
+    # the trees kept off the roads, the houses and the water, not off a deck: six on the Small Ring came up through
+    # theirs, one crown out of a bridge's face before the rider at 32.6 km (review, 2026-12-26)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const trunks = kids.flatMap(m => [m, ...m.children]).filter(m => m.name === 'trunks'); // a cell of them, or all
+        const decks = overDecks(T, W, r.over || []).filter(d => !d.b.foot && !d.b.kind);
+        if (!decks.length || !trunks.length) return;
+        out.push('seen:' + r.id);
+        const m = new THREE.Matrix4(), v = new THREE.Vector3();
+        for (const some of trunks) for (let k = 0; k < some.count; k++) {
+          some.getMatrixAt(k, m); v.setFromMatrixPosition(m);
+          if (decks.some(({ b, q }) => q.some((a, i) =>
+            i && segDist(v.x, v.z, q[i - 1].x, q[i - 1].z, a.x, a.z) < b.w / 2 + 1))) {
+            out.push(r.id + ': a tree under a bridge at ' + Math.round(routeNearest(T, v.x, v.z).s) + ' m');
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_only_a_route_with_a_lane_split_off_carries_lanes(page: Page, live_server):
     # Granfondo's narrower stretches are roads of their own: it carried an empty set of lanes, drew an empty lane
     # ribbon and counted as checked by the lanes' tests (review, 2026-12-04)

@@ -646,7 +646,9 @@ function buildWorld(route, seed) {
   // --- здания ---
   const bl = [];
   const osmB = route.buildings ? routeBuildings(route, T) : null;
-  const wet = wetAt(T), taken = (x, z, rad, house) => routeGap(T, x, z) < rad || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5) || house(x, z) || onRoad(x, z, 1.5) || onOther(T, x, z, 1, true) || wet(x, z) || inCutting(T, x, z, 1);
+  // no tree under a road's bridge over the route: its crown came out of the deck (review, 2026-12-26)
+  const underDeck = roadsNear(T, decks.filter(({ b }) => !b.foot && !b.kind).map(({ b, q }) => ({ w: b.w, q })));
+  const wet = wetAt(T), taken = (x, z, rad, house) => routeGap(T, x, z) < rad || underDeck(x, z, 3) || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5) || house(x, z) || onRoad(x, z, 1.5) || onOther(T, x, z, 1, true) || wet(x, z) || inCutting(T, x, z, 1);
   const tooClose = (x, z, rad) => taken(x, z, rad, osmB ? osmB.hit : () => false);
   // where a route's data plants along its road ("plants"): off the houses themselves, not off the circle round each -- a
   // block 100 m long left its whole street without a tree
