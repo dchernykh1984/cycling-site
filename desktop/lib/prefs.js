@@ -9,6 +9,10 @@ export function systemLanguage(preferred) {
   return preferred.map(tag => String(tag).slice(0, 2).toLowerCase()).find(code => LANGUAGES.includes(code)) || 'en';
 }
 
+// The graphics a computer draws with until another is chosen (FR-DSK-003): high; low on an Intel Mac, most of whose graphics are
+// the processor's own and years older than what high was made for
+export const startQuality = (platform, arch) => (platform === 'darwin' && arch === 'x64' ? 'low' : 'high');
+
 export class Prefs {
   constructor(folder) {
     this.file = path.join(folder, 'prefs.json');

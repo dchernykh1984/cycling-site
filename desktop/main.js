@@ -18,7 +18,7 @@ import { signIn } from './lib/signin.js';
 import { siteCaller } from './lib/site.js';
 import { CSP, DEVICES, allowPermission, asMember, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { reconcile } from './lib/language.js';
-import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
+import { LANGUAGES, Prefs, startQuality, systemLanguage } from './lib/prefs.js';
 import { HOST, locate, typeOf } from './lib/serve.js';
 import { LANGUAGE_NAMES, TEXT } from './text.js';
 
@@ -248,9 +248,9 @@ async function followAccount(owner, account, contents, asked) {
 }
 ipcMain.on('desktop:site-address', event => { event.returnValue = SITE; });
 ipcMain.on('desktop:packs', event => { event.returnValue = packList(); });
-// the graphics, per computer (Guest's and every account's alike): high unless chosen otherwise (FR-DSK-003)
+// the graphics, per computer (Guest's and every account's alike): the one chosen, else the one it starts with (FR-DSK-003)
 const QUALITIES = ['low', 'medium', 'high'];
-const quality = () => (QUALITIES.includes(prefs.get('computer', 'quality')) ? prefs.get('computer', 'quality') : 'high');
+const quality = () => (QUALITIES.includes(prefs.get('computer', 'quality')) ? prefs.get('computer', 'quality') : startQuality(process.platform, process.arch));
 ipcMain.on('desktop:quality', event => { event.returnValue = quality(); });
 // a double click where the page has no control turns the window full screen or back, as a video player's does (the
 // maintainer, 2026-12-16): the window's own full screen, the View menu's item's
