@@ -202,6 +202,10 @@ def send(workout: Workout, by, date: datetime.date | None) -> Workout:
     if response.status_code != HTTPStatus.OK:
         raise intervals.IntervalsError(f"intervals.icu answered {response.status_code}")
     event = intervals._body(response)
+    if workout.date == day:  # sent as it is, not changed: its last change stays its mentor's (review)
+        workout.intervals_event_id = int(event["id"])
+        workout.save(update_fields=["intervals_event_id"])
+        return workout
     return workouts.change(workout, by, date=day, intervals_event_id=int(event["id"]))
 
 

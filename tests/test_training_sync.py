@@ -196,6 +196,19 @@ class SyncTests(ApiTestMixin, TestCase):
         assert [call[0] for call in self.sent if "/events" in call[1]] == ["PUT"]
 
     @mock.patch("trainer.intervals.requests.request")
+    def test_a_workout_only_sent_keeps_who_changed_it_last(self, request):
+        # (review) a rider who put their mentor's workout on their calendar was told to the mentor as having changed it
+        request.side_effect = self.route
+        theirs = Workout.objects.create(
+            owner=self.member, author=self.coach, changed_by=self.coach, name="Tempo", date=timezone.localdate(),
+            steps=[{"kind": "power", "min": 20, "pct": 80}],
+        )  # fmt: skip
+        sent = self.post(f"{API}/workouts/{theirs.pk}/intervals", {}, user=self.member)
+        assert sent.status_code == 200 and sent.json()["intervals_event_id"] == 77
+        kept = Workout.objects.get(pk=theirs.pk)
+        assert (kept.changed_by, kept.changed_at, kept.intervals_event_id) == (self.coach, theirs.changed_at, 77)
+
+    @mock.patch("trainer.intervals.requests.request")
     def test_a_workout_there_that_cannot_be_brought_says_why_and_not_that_it_is_gone(self, request):
         # (review) planned without steps it stood in the list, and the page said it was no longer there
         request.side_effect = self.route
