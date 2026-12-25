@@ -14,9 +14,11 @@ Adds to the route (lat/lon rounded to ~0.1 m):
                                   goes to firs (needleleaved), broad (broadleaved) or mixed instead of woods
   signals    [[lat, lon]]         traffic lights on the route's road (OSM highway=traffic_signals)
 
-The fourth argument, JSON, sets the distances above and "own_rest": 1 -- the route's own ways drawn where it does not
-ride them, a dual carriageway's other half beside a stretch ridden one way (the Institute of Nuclear Physics' Alatau
-road); without it a way the route rides is left out whole.
+The fourth argument, JSON, sets the distances above, "kinds": {kind: metres} -- the heights of houses with neither a
+height nor floors where the table's are not the place's (a hotel is 30 m in Almaty, two floors in a Cypriot village) --
+and "own_rest": 1 -- the route's own ways drawn where it does not ride them, a dual carriageway's other half beside a
+stretch ridden one way (the Institute of Nuclear Physics' Alatau road); without it a way the route rides is left out
+whole.
 """
 
 import itertools
@@ -32,8 +34,11 @@ route = json.loads(Path(route_path).read_text(encoding="utf-8"))
 osm = json.loads(Path(osm_path).read_text(encoding="utf-8"))
 LEAF = {"needleleaved": "firs", "broadleaved": "broad", "mixed": "mixed"}  # a wood by its leaves, else woods
 NEAR = {"buildings": 250, "roads": 400, "side": 150, "lines": 2500, "water": 1500, "trees": 500}
+KINDS: dict[str, float] = {}
 if len(sys.argv) > 4:
-    NEAR.update(json.loads(sys.argv[4]))
+    given = json.loads(sys.argv[4])
+    KINDS = given.pop("kinds", {})
+    NEAR.update(given)
 W = route["width"]
 LAT0 = route["pts"][0][0]
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 111195
@@ -239,7 +244,8 @@ def height(t):
             n * 3.1 + (1.2 if n >= 2 else 0.6) + (1.5 if t.get("roof:shape", "flat") not in ("flat", "") else 0),
             1,
         )
-    return KIND_H.get(t.get("building", "yes"), 6)
+    kind = t.get("building", "yes")
+    return KINDS.get(kind) or KIND_H.get(kind, 6)
 
 
 def colour(t):

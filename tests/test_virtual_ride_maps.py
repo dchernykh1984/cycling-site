@@ -790,6 +790,13 @@ class ObjectsTests(SimpleTestCase):
                     self.assertFalse([key for key in named if sight.get("id") in points[key]], sight["name"])
         self.assertTrue(quiet)
 
+    def test_a_house_in_a_cypriot_village_is_no_tower(self):
+        """A house whose floors the map does not give stands as high as its kind does: an Almaty hotel's 30 m made a
+        village's two-storey one a tower over the road (review, 2026-12-26)."""
+        houses = [house for route in trainer_page.maps()["cyprus"]["routes"] for house in route["buildings"]]
+        self.assertTrue(houses)
+        self.assertLessEqual(max(house["h"] for house in houses), 15)
+
     def test_every_sight_is_built_from_an_object_the_page_loads(self):
         used = {sight["type"] for data in trainer_page.maps().values() for sight in data.get("landmarks", [])}
         self.assertTrue(used)
