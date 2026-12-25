@@ -311,6 +311,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // An empty list says why: the events are on their way, there are none, or they did not come (said above it).
   var NONE_FOUND = '{% trans "No events found for the selected period." %}', LOADING = '{% trans "Loading..." %}';
   var failedBox = document.getElementById('events-failed');
+  var asked = 0;
   function saysOfEmpty(words, failed) {
     if (calendar) calendar.setOption('noEventsContent', words);
     failedBox.hidden = !failed;
@@ -349,13 +350,14 @@ document.addEventListener('DOMContentLoaded', function () {
     moreLinkContent: function (arg) { return '+' + arg.num; },
     dayPopoverFormat: function (arg) { return dayLabel(arg.date.year, arg.date.month, arg.date.day); },
     events: function (fetchInfo, successCallback, failureCallback) {
+      var mine = ++asked;  // an older days' answer that comes late says nothing of these (review)
       var params = new URLSearchParams({start: fetchInfo.startStr, end: fetchInfo.endStr});
       appendFilterParams(params, 'direction');
       saysOfEmpty(LOADING, false);
       fetch(eventsUrl + '?' + params.toString())
         .then(function (r) { return r.json(); })
-        .then(function (events) { saysOfEmpty(NONE_FOUND, false); successCallback(events); })
-        .catch(function (error) { saysOfEmpty('', true); failureCallback(error); });
+        .then(function (events) { if (mine === asked) saysOfEmpty(NONE_FOUND, false); successCallback(events); })
+        .catch(function (error) { if (mine === asked) saysOfEmpty('', true); failureCallback(error); });
     },
     datesSet: function (info) {
       try { sessionStorage.setItem('cal_layout', info.view.type === 'dayGridMonth' ? 'grid' : 'list'); } catch (e) { /* storage blocked */ }

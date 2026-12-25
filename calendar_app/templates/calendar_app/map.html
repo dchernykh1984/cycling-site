@@ -155,15 +155,16 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch (e) { /* storage blocked */ }
   }
 
-  // fitView=true picks the first view (first load only): the reader's home area, or the matching
-  // markers. On later filter changes we pass false so the user's current
-  // pan/zoom stays put while only the markers update.
-  function refresh(fitView) {
-    var params = new URLSearchParams();
+  // The first answer drawn picks the view: the reader's home area, or the matching markers. On later filter
+  // changes the user's current pan/zoom stays put while only the markers update.
+  var asked = 0, fitted = false;
+  function refresh() {
+    var params = new URLSearchParams(), mine = ++asked;
     appendFilters(params, 'direction');
     fetch(mapUrl + '?' + params.toString())
       .then(function (r) { return r.json(); })
       .then(function (locations) {
+        if (mine !== asked) return;  // the days have changed since: their own answer draws them (review)
         failedBox.hidden = true;
         markersLayer.clearLayers();
         var bounds = [];
@@ -187,7 +188,8 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         // All at once: one by one, the clusters would be worked out again after every pin.
         markersLayer.addLayers(pins);
-        if (fitView) {
+        if (!fitted) {
+          fitted = true;
           // A reader whose places lie in a configured area gets that area -- even in a week with
           // nothing there, rather than a continent because of one race in Amsterdam; the rest is a
           // zoom away. Anyone else gets the matching markers.
@@ -196,7 +198,7 @@ document.addEventListener('DOMContentLoaded', function () {
           else map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
         }
       })
-      .catch(function () { failedBox.hidden = false; });  // the pins drawn before stay
+      .catch(function () { if (mine === asked) failedBox.hidden = false; });  // the pins drawn before stay
     updateSwitcherLinks();
   }
 
@@ -219,23 +221,21 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }());
 
-  // Filter changes update markers in place without moving the map (fitView=false); only the
-  // initial load picks the view.
-  window.onCalendarFilterChange = function () { refresh(false); };
+  window.onCalendarFilterChange = refresh;
   [dfEl, dtEl].forEach(function (el) {
     el.addEventListener('change', function () {
       if (dtEl.value && dtEl.value < dfEl.value) {
         // announced as another change, which draws the map
         window.setDateFields(dfEl, dtEl, {from: dfEl.value, to: window.periodNav.endOfMonth(dfEl.value)});
       } else {
-        refresh(false);
+        refresh();
       }
     });
   });
   // A period from the row above fills the two date fields, which redraw the map themselves.
   window.onPeriodChange = function (period) { window.setDateFields(dfEl, dtEl, period); };
-  if (favEl) favEl.addEventListener('change', function () { refresh(false); });
-  refresh(true);
+  if (favEl) favEl.addEventListener('change', refresh);
+  refresh();
 });
 </script>
 {% include "calendar_app/_datepicker.html" %}
