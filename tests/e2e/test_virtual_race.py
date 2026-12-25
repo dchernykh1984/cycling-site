@@ -180,17 +180,26 @@ def test_a_race_rider_wears_their_bib_and_rides_their_category_s_laps(page: Page
 @pytest.mark.django_db(transaction=True)
 def test_a_race_on_a_route_long_in_building_is_entered_sooner(page: Page, live_server):
     """Olympus is fetched and built once its rider is taken onto the line: seven seconds before the start left a slower
-    computer there after it (review)."""
+    computer there after it (review). Built anew after another route too, its surroundings come or not; not where the
+    rider has just left it, its world still standing."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_A_RACE, 0)
     entered = page.evaluate("""() => {
-        const g = MP.groups[0], out = []; mpEnter = g => out.push(g.route);
-        for (const route of ['center', 'olympus']) for (const s of [31, 29, 8, 6]) {
-            g.route = route; g.start_at = new Date(Date.now() + s * 1000).toISOString(); out.push(s); mpMaybeStart();
+        const g = MP.groups[0], olympus = ROUTES.find(r => r.id === 'olympus'), out = {};
+        let took; mpEnter = () => { took = true; };
+        for (const [what, route, come, stands] of [
+            ['another', 'center', true, null], ['olympus', 'olympus', false, null],
+            ['olympus again', 'olympus', true, 'center'], ['olympus standing', 'olympus', true, 'olympus'],
+        ]) {
+            olympus.apart = !come; world = stands && { route: { id: stands } };
+            out[what] = [31, 29, 8, 6].filter(s => {
+                took = false; g.route = route; g.start_at = new Date(Date.now() + s * 1000).toISOString();
+                mpMaybeStart(); return took;
+            });
         }
-        return out;
+        world = null; return out;
     }""")
-    assert entered == [31, 29, 8, 6, "center", 31, 29, "olympus", 8, "olympus", 6, "olympus"], entered
+    assert entered == {"another": [6], "olympus": [29, 8, 6], "olympus again": [29, 8, 6], "olympus standing": [6]}
 
 
 @pytest.mark.django_db(transaction=True)

@@ -556,7 +556,8 @@ is by category, then bib, those who joined after its start last, in the order th
 the line in those last seconds is not put straight back on it, and a second press on a card before the
 first is answered asks the site nothing; back
 in the menu before it, they may come again, and the ride takes them there by itself seven seconds before it -- half a
-minute on a route whose surroundings come apart from its map, fetched and built before the line is stood on. A time trial without an event starts its riders an interval
+minute on a route whose surroundings come apart from its map, built before the line is stood on, unless it is the one just
+ridden, its world still standing. A time trial without an event starts its riders an interval
 apart in the order they joined, its card naming each rider's own start. A ride or race takes riders after its start
 too, until none of its riders has ridden it for two hours, and never after the day of its start and the whole day
 after it -- the days its Discord room lasts, counted the same way (`live.is_over`): a page closed by a power cut stops

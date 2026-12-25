@@ -451,10 +451,10 @@ function renderWhen() {
 }
 // when the member starts: in a time trial their own start, their place in the start order after the race's
 const mpStartOf = g => mpStartLocal(g) + ((g.me && g.me.start_offset_s) || 0) * 1000;
-// onto the ride's or race's start line, the scene drawn, counting down to its start: by itself seven seconds before
+// onto the ride's or race's start line, the scene drawn, counting down to its start: by itself mpEnterBefore before
 // it, or as soon as the member asks ("Go to the start"), however long before
-// (two seconds: the ride enters by itself only seven before the start, and a site slow at a race's start -- everyone
-// entering at once -- left a rider waiting most of them, onto the line after the gun)
+// (two seconds: the ride enters by itself only seven before the start on most routes, and a site slow at a race's start
+// -- everyone entering at once -- left a rider waiting most of them, onto the line after the gun)
 const LINE_WAIT_MS = 2000;
 async function mpEnter(g, auto = false) {
   // a workout together rides the member's own workout: one not ready yet -- an intervals.icu workout still being read,
@@ -537,10 +537,11 @@ function mpStartTarget() {
 }
 // the ride takes its member onto its line by itself from mpEnterBefore before their start to MP_ENTER_AFTER_MS after;
 // a race may drop out of the line's answer MP_GONE_MARGIN_MS before its start, the clocks apart. A route whose
-// surroundings come apart from its map is fetched and built after that: 6 s on a fast computer for the longest, over 12
-// on one half as fast, its rider on the line after the start
+// surroundings come apart from its map is built after that: 6 s on a fast computer for the longest, over 12 on one half
+// as fast, its rider on the line after the start -- each time but where it is the world that stands already, though its
+// surroundings have come (review, 2026-12-26)
 const MP_ENTER_BEFORE_MS = 7000, MP_ENTER_APART_MS = 30000, MP_ENTER_AFTER_MS = 30000, MP_GONE_MARGIN_MS = 3000;
-const mpEnterBefore = id => ((ROUTES.find(r => r.id === id) || {}).apart ? MP_ENTER_APART_MS : MP_ENTER_BEFORE_MS);
+const mpEnterBefore = id => ((ROUTES.find(r => r.id === id) || {}).apart != null && !(world && world.route.id === id) ? MP_ENTER_APART_MS : MP_ENTER_BEFORE_MS);
 function mpMaybeStart() {
   const g = mpMyGroup() || MP.groups.find(x => mpRegistered(x) && mpStartLocal(x) - Date.now() < MP_HOUR);
   if (!g || MP.started.has(g.id) || MP.refused.has(g.id)) return;
