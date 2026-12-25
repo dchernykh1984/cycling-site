@@ -260,7 +260,11 @@ A smart trainer is sent one command at a time, each once it has answered the one
 before, as FTMS requires; a trainer that never answers is given two seconds a command and driven all
 the same. A trainer that no longer grants control is asked for it once more and, if it still says no,
 is shown as not under control and left alone; a grade sent before the trainer reconnected is sent
-again. A ride on a trainer that does not ride the route -- it gave no control, or it refuses the grade -- says
+again. A trainer may stop its session by itself while the pedals stand, down a long descent, and then takes the next climb's
+grade and holds none of it (a rider's complaint, 2026-12-25: the speed fell on the climb, the resistance stayed): one
+whose Fitness Machine Status says it stopped or paused, and one that answers and whose data showed no pedalling for 5 s,
+is started again (Start or Resume) as the pedals turn and told the grade, or the power, anew at once; one that fails a
+setting is started again the first time (`tests/e2e/test_virtual_ride_trainer_stops.py`). A ride on a trainer that does not ride the route -- it gave no control, or it refuses the grade -- says
 so under the grade in words, dark on amber, rather than only writing "gradient" where "trainer 2 %" would stand;
 once a ride, after any message already on screen, a message says why. A refusal belongs to the connection that
 made it, a trainer holding a workout's power is riding as asked, and a bike that only sends its data (no FTMS

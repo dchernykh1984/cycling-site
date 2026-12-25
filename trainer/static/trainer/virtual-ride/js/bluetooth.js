@@ -1,12 +1,17 @@
 'use strict';
 /* ---------------- Устройства Bluetooth: датчики CSC, пульсометры, измерители мощности, умные станки FTMS ---------------- */
-const UUID = { csc: 0x1816, hr: 0x180D, cp: 0x1818, ftms: 0x1826, cscMeas: 0x2A5B, cscFeat: 0x2A5C, hrMeas: 0x2A37, cpMeas: 0x2A63, ibd: 0x2AD2, ftmsCP: 0x2AD9, ftmsFeat: 0x2ACC, powerRange: 0x2AD8, cpPoint: 0x2A66 };
+const UUID = { csc: 0x1816, hr: 0x180D, cp: 0x1818, ftms: 0x1826, cscMeas: 0x2A5B, cscFeat: 0x2A5C, hrMeas: 0x2A37, cpMeas: 0x2A63, ibd: 0x2AD2, ftmsCP: 0x2AD9, ftmsStatus: 0x2ADA, ftmsFeat: 0x2ACC, powerRange: 0x2AD8, cpPoint: 0x2A66 };
 // A power meter's zero (Bluetooth's Cycling Power Control Point): asked to set it -- op code 0x0C, Start Offset
 // Compensation -- the meter measures itself with its cranks still and unloaded and answers 0x20, the op code and how
 // it went (1: done, with the offset it found; 2: it knows no such command). ZERO_WAIT_MS: how long it may take.
 const CP_ZERO = 0x0C, CP_ANSWER = 0x20, CP_DONE = 1, CP_UNKNOWN = 2, CP_NO_OFFSET = 0xFFFF, ZERO_WAIT_MS = 30000;
 const fits = (dv, o, n) => o + n <= dv.byteLength;
 const CONTROL_ANSWER_MS = 2000; // how long a trainer may take to answer a command
+// A trainer may stop or pause its session by itself while the pedals stand -- down a long descent -- and then takes the
+// next climb's grade and holds none of it until it is started again (FTMS Start or Resume, 0x07; a rider's complaint,
+// 2026-12-25: the speed fell on the climb after a descent, the resistance stayed). Its Fitness Machine Status says so
+// (FTMS_STOPPED); of one that does not say, pedals still for REST_MS are taken for it
+const FTMS_START = 0x07, FTMS_STOPPED = 0x02, REST_MS = 5000;
 function parseCSC(dv) {
   let o = 0; const f = dv.getUint8(o); o += 1; const r = {};
   if ((f & 1) && fits(dv, o, 6)) { r.wr = dv.getUint32(o, true); r.wt = dv.getUint16(o + 4, true); o += 6; }
@@ -70,6 +75,9 @@ class BLEDev {
     // parameter, operation failed, control not permitted), so its resistance is not the route's -- until it takes a
     // grade, or holds a workout's power, which is riding as the rider asked
     this.refused = false;
+    // halted: its session stopped, by its own word; turnedAt: when its data last showed the pedals turning; restart:
+    // they turn again after either, so it is started again with its next setting (control)
+    this.halted = false; this.turnedAt = Infinity; this.restart = false;
   }
   role(r) { if (!this.roles.has(r)) { this.roles.add(r); Sensors.changed(); } }
   // its name in the devices' list and where the readings come from, its protocol first, in a word every member reads:
@@ -85,12 +93,14 @@ class BLEDev {
   async connect() {
     this.link = (this.link || 0) + 1; // each connection is told apart, so an answer from the last one is not taken for this one's
     this.refused = false; // nor a refusal: a trainer connected again has refused nothing yet
+    this.halted = false; this.turnedAt = Infinity; this.restart = false; // nor a stop: it is started below
     this.svcErr = null; const server = await this.dev.gatt.connect();
     const ftms = await this.svc(server, UUID.ftms), cp = await this.svc(server, UUID.cp), csc = await this.svc(server, UUID.csc), hr = await this.svc(server, UUID.hr);
     if (ftms) {
       this.hasFtms = true;
       try { await this.sub(ftms, UUID.ibd, dv => this.onIBD(dv)); this.roles.add('trainer'); this.roles.add('power'); } catch (e) {}
       await this.readTargets(ftms);
+      try { await this.sub(ftms, UUID.ftmsStatus, dv => { if (dv.getUint8(0) === FTMS_STOPPED) this.halted = true; }); } catch (e) {}
       try {
         this.cpt = await ftms.getCharacteristic(UUID.ftmsCP);
         if (!this.ls.has(this.cpt)) { this.ls.add(this.cpt); this.cpt.addEventListener('characteristicvaluechanged', e => this.onCtrl(e.target.value)); }
@@ -149,7 +159,7 @@ class BLEDev {
   async takeControl() {
     const r = await this.command([0x00]);
     if (r !== 1 && r !== null) { if (r > 1) toast(t('dev.noControl')); return false; }
-    await this.command([0x07]);
+    await this.command([FTMS_START]);
     return true;
   }
   // one setting for the trainer, as its controller: true once it took it (or never answers, as some do)
@@ -162,6 +172,12 @@ class BLEDev {
       if (r === 5) { // the trainer let go of control (a reset, another app): ask once more, and if it says no, stop asking
         if (await this.takeControl()) r = await this.command(cmd);
         else { this.ctrl = false; Sensors.changed(); return false; }
+      }
+      // stopped while the pedals stood, or the setting failed (4) for the first time: started again and told anew. One
+      // that answers nothing is only told: two answers waited for in vain would keep the climb from it
+      if (this.restart || (r === 4 && !this.refused)) {
+        this.restart = false;
+        if (r !== null) { await this.command([FTMS_START]); r = await this.command(cmd); }
       }
       this.answer = r;
       return link === this.link && (r === 1 || r === null);
@@ -181,6 +197,10 @@ class BLEDev {
   }
   onIBD(dv) {
     const r = parseIBD(dv), now = performance.now();
+    if (r.power > 0 || r.cad > 0) {
+      if (this.halted || now - this.turnedAt > REST_MS) { this.halted = false; this.restart = true; }
+      this.turnedAt = now;
+    }
     if (r.power != null) { this.powerV = Math.max(0, r.power); this.at.p = now; }
     if (r.cad != null) { this.crankRpm = r.cad; this.at.c = now; this.role('cadence'); }
     if (r.hr >= LEAST_PULSE) { this.hrV = r.hr; this.at.h = now; this.role('hr'); }
@@ -703,11 +723,11 @@ const Trainer = {
     const d = Sensors.trainer(); if (!d || !d.ctrl) return;
     if (t - this.last < 1) return;
     if (watts != null && d.ergRange) {
-      if (this.held !== null && Math.abs(watts - this.held) < 1 && t - this.last < 5) return;
+      if (this.held !== null && Math.abs(watts - this.held) < 1 && t - this.last < 5 && !d.restart) return;
       this.last = t; this.sent = null; d.setPower(watts).then(ok => { if (ok) { this.held = watts; d.refused = false; } }); return;
     }
     const target = trainerGrade(grade, settings.difficulty), drag = trainerDrag(rider), cw = Math.round(drag.cw * 100), wind = Math.round(drag.wind * 2);
-    if (this.held === null && this.sent !== null && Math.abs(target - this.sent) < .2 && cw === this.cw && wind === this.wind && t - this.last < 5) return;
+    if (this.held === null && this.sent !== null && Math.abs(target - this.sent) < .2 && cw === this.cw && wind === this.wind && t - this.last < 5 && !d.restart) return;
     this.last = t; d.setGrade(target, drag).then(ok => { if (ok) { this.sent = target; this.cw = cw; this.wind = wind; this.held = null; d.refused = false; } else if (d.answer > 1) d.refused = true; });
   },
   info() { const d = Sensors.trainer(); return d && d.ctrl && this.sent != null ? this.sent : null; },
