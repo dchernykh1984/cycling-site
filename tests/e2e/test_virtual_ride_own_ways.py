@@ -154,6 +154,21 @@ def test_a_trainer_its_grades_do_not_reach_is_said_to_refuse_them(page: Page, ki
     assert errors == [], errors
 
 
+@pytest.mark.parametrize("kind", ["tacx", "wahoo", "ftms"])
+def test_a_trainer_a_workouts_power_does_not_reach_is_said_to_refuse_it(page: Page, kind: str):
+    errors = _with_trainer(page, kind)
+    page.evaluate("() => { trainer.ergRange = [0, 2000]; held.lost = true; }")
+    for _ in range(4):
+        page.evaluate("told(0, 200)")
+        assert page.evaluate("Trainer.trouble()") is None
+    page.evaluate("told(0, 200)")
+    assert page.evaluate("[Trainer.trouble(), Trainer.held]") == ["refused", None]
+    page.evaluate("held.lost = false")
+    assert len(page.evaluate("told(0, 200)")) == 1
+    assert page.evaluate("[Trainer.trouble(), Trainer.held]") == [None, 200]
+    assert errors == [], errors
+
+
 def test_a_trainer_still_coming_in_is_told_nothing(page: Page):
     errors = _with_trainer(page, "tacx")
     # its link gone and back while the ride goes on, a frame before each of the page's requests: a phone does one thing

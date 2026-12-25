@@ -162,7 +162,7 @@ const TEXT_EN = {
     "dev.connectSaved": "Connect",
     "dev.forget": "Forget",
     "dev.noControl": "The trainer did not hand over control. Close other apps connected to it.",
-    "dev.refusedGrade": "The trainer does not take the route's gradient: its resistance does not change.",
+    "dev.refusedGrade": "The trainer does not take the gradient or the power: its resistance does not change.",
     "dev.lost": "Lost the connection to “{name}”, reconnecting",
     "dev.lostWhy": "Could not reconnect “{name}”, still trying. The browser said: {msg}",
     "dev.lostWhyApp": "Could not reconnect “{name}”, still trying. The system said: {msg}",
