@@ -818,8 +818,10 @@ async function mpPollResults(gid, until) {
     const riding = bots.filter(b => b.remote && !done.has(b.uid) && same(b.group));
     riding.forEach(b => list.push({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, human: true, female: !!b.female }));
     if (boardItt()) groupRide.race.lastAt = lastOff(res.group); // who joined since sets off after the others
-    list.sort(byPlace); world.result.list = list; world.result.told = true; drawResults(list);
-    if (me.cooling && leadsSoFar(list)) sayLead();
+    // the road's riders as they stand now: the site back after a silence answers this before it tells of them
+    if (!mpNoSite()) world.result.told = true;
+    list.sort(byPlace); world.result.list = list; drawResults(list);
+    if (me.cooling) sayPlace(list);
     // a time trial that shows no others cannot see that all are home: asked about to the end
     const more = !placesKnown(list) || riding.some(b => b.finishT == null);
     if (more) setTimeout(() => mpPollResults(gid, until), 2000); else MP.resultsFor = null;

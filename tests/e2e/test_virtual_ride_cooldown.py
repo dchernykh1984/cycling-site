@@ -259,6 +259,65 @@ def test_who_crossed_first_is_first_before_the_site_has_said_their_time(page: Pa
     assert page.evaluate("[world.result.place, world.result.list.length]") == [2, 2]
 
 
+# the group's results as the site gives them: `home`, who has saved their ride; refused while there is none
+_RESULTS = """() => { window.home = null; const get = Site.get;
+    Site.get = function (path) {
+        if (!path.endsWith('/results')) return get.call(this, path);
+        return window.home ? Promise.resolve({ finished: window.home }) : Promise.reject(new Error('no site'));
+    }; }"""
+_VERA_HOME = """() => { window.home = [{ user_id: 3, name: 'Vera', duration_s: 290, finished_at: '', group: '',
+    female: true }]; }"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_second_home_of_a_race_is_told_no_first_place_with_the_winner_saved_and_gone(page: Page, live_server):
+    """(review, 2026-12-25) The place at the line was counted among those on the road: the winner had saved their ride
+    and left, and the second rode the whole cool-down as "place 1 of 2". It is said as the site tells who is home."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    page.evaluate(_RESULTS)
+    page.evaluate(_VERA_HOME)
+    page.evaluate(_ANOTHER, [300, None])
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.group')"))  # the start's own word said first
+    over = page.evaluate(_OVER)[4]
+    assert not re.search(page.evaluate("t('res.place', { p: 1, n: 2 })"), over), over
+    second = page.evaluate("t('res.place', { p: 2, n: 3 })")
+    expect(page.locator("#toast")).to_have_text(over + second)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_is_won_by_nobody_while_the_site_is_silent(page: Page, live_server):
+    """(review, 2026-12-25) With the site gone since before the finish the others stood on the road where it had last
+    seen them: the results told the rider they had won, with the first place, until the site was back."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    page.evaluate(_RESULTS)
+    page.evaluate(_ANOTHER, [300, None])
+    page.evaluate("() => { MP.status = 'on'; MP.recv = MP.since = Date.now() - MP_NO_SITE_MS - 60000; }")
+    finish, won, first, second = page.evaluate(
+        "[t('res.finish'), t('res.winGroup'), t('res.place', { p: 1, n: 2 }), t('res.place', { p: 2, n: 2 })]"
+    )
+    page.evaluate(_OVER)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    title, said = page.locator("#resTitle"), page.locator("#resSub")
+    expect(title).to_have_text(finish)
+    expect(said).not_to_contain_text(first)
+    # back: who has saved their ride is told a moment before the road, where the other one is home before them
+    page.evaluate("async () => { window.home = []; await mpPollResults(9, Date.now() + 60000); }")
+    expect(title).to_have_text(finish)
+    expect(said).not_to_contain_text(first)
+    page.evaluate(_ANOTHER, [page.evaluate("world.FIN") + 300, 280])
+    page.evaluate("() => { MP.recv = Date.now(); }")
+    expect(said).to_contain_text(second, timeout=10000)
+    expect(title).to_have_text(finish)
+    # told once, it stands whatever the site does then
+    page.evaluate(_ANOTHER, [300, None])
+    page.evaluate("async () => { await mpPollResults(9, Date.now() + 60000); MP.recv = MP.since = 0; saveRace(); }")
+    expect(title).to_have_text(won)
+    expect(said).to_contain_text(first)
+
+
 @pytest.mark.django_db(transaction=True)
 def test_the_best_home_of_a_time_trial_leads_so_far_and_wins_once_the_last_is_home(page: Page, live_server):
     """(audit, 2026-12-24) The riders of a time trial set off one by one: the first home was told they had won, with
