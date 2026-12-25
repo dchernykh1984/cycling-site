@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
+import { GROUNDS, startSoil, withSoil } from '../page/soil.js';
+
+// the page's globals soil.js reads; its pictures come at once
+function start(preset) {
+  const loaded = [];
+  globalThis.quality = () => preset;
+  globalThis.appHooks = { frame: [] };
+  globalThis.window = { THREE: { TextureLoader: class { load(url, done) { loaded.push(url); setImmediate(done); return {}; } }, RepeatWrapping: 1000, NoColorSpace: '' } };
+  return { loaded, soil: startSoil() };
+}
+const lambert = () => ({ isMeshLambertMaterial: true });
+
+test('grass and rock get their grain on medium and high from pictures the app carries; low loads none', () => {
+  for (const preset of ['medium', 'high']) {
+    const { loaded } = start(preset);
+    assert.equal(loaded.length, 2, preset);
+    loaded.forEach(url => assert.ok(readFileSync(fileURLToPath(url)).length > 100000, url));
+  }
+  const { loaded, soil } = start('low');
+  assert.deepEqual([loaded, soil.on()], [[], false]);
+});
+
+test('the grain has its place in three\'s own Lambert shader, by the ground\'s metres; a shader without it is left alone', () => {
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert, { vertex, fragment } = withSoil(vertexShader, fragmentShader, false);
+  assert.ok(vertex.includes('vSoilAt = (modelMatrix * vec4(transformed, 1.0)).xyz;'));
+  // after the colour, vertex colours and all: the land keeps the web's
+  assert.ok(fragment.indexOf('diffuseColor.rgb *= grain;') > fragment.indexOf('#include <color_fragment>'));
+  assert.ok(fragment.includes('smoothstep') && withSoil(vertexShader, fragmentShader, true).fragment.includes('float rock = 1.0;'));
+  assert.equal(withSoil('void main() {}', fragmentShader, false), null);
+});
+
+test('only a route with a land in its own colours is dressed: its ground, its banks and its cuttings, each material once', async () => {
+  const { soil } = start('high'), ground = lambert(), cut = lambert(), road = lambert();
+  await new Promise(done => setImmediate(() => setImmediate(done)));
+  const meshes = [['land', ground], ['land near', ground], ['cut', cut], ['road', road]].map(([name, material]) => ({ isMesh: true, name, material }));
+  globalThis.scenery = { traverse: f => meshes.forEach(f) };
+  globalThis.world = { T: { route: {} } };
+  appHooks.frame.forEach(f => f());
+  assert.deepEqual([soil.on(), ground.onBeforeCompile], [false, undefined], 'another route\'s land keeps the web\'s look');
+  globalThis.world = { T: { route: { land: {} } } };
+  appHooks.frame.forEach(f => f());
+  assert.ok(soil.on() && ground.onBeforeCompile && cut.onBeforeCompile && !road.onBeforeCompile);
+  assert.notEqual(ground.customProgramCacheKey(), cut.customProgramCacheKey(), 'a cutting is rock whichever way it faces');
+  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
+  ground.onBeforeCompile(shader);
+  assert.ok(shader.uniforms.soilGrass && shader.uniforms.soilRock && shader.fragmentShader.includes('soilRock'));
+  assert.deepEqual([...GROUNDS], ['land', 'land near', 'fills', 'cut']);
+});
+
+test('the pictures\' makers are credited in the app', () => {
+  const credits = readFileSync(new URL('../CREDITS.txt', import.meta.url), 'utf8');
+  for (const source of ['https://polyhaven.com/a/withered_grass', 'https://polyhaven.com/a/rock_face_03']) assert.ok(credits.includes(source), source);
+});

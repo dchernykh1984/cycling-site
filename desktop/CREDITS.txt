@@ -25,7 +25,10 @@ Textures
   medium and high, carried by the app; changed: its brightness alone, its contrast raised
 - Patterned Concrete Pavers, Amal Kumar, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/patterned_concrete_pavers: a
   town's pavement on medium and high, carried by the app; changed: its brightness alone, its contrast raised
-  (both made by scripts/virtual_ride/shoulder_details.py)
+- Withered Grass, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/withered_grass: the ground's grain on a route with a
+  land of its own, on medium and high, carried by the app; changed: its brightness alone, its contrast raised
+- Rock Face 03, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/rock_face_03: its rocks' and its cuttings', the same
+  (all four made by scripts/virtual_ride/shoulder_details.py)
 
 Models the trees of the high preset are drawn from (Poly Haven, CC0 1.0; changed: put together into whole trees and
 drawn into pictures by scripts/virtual_ride/bake_trees.py, the pictures carried by the app)

@@ -23,6 +23,7 @@ import { startSnowBanks } from './snowbanks.js';
 import { startSounds } from './sounds.js';
 import { startStands } from './stands.js';
 import { startGround } from './ground.js';
+import { startSoil } from './soil.js';
 import { startSideRoads } from './sideroads.js';
 import { startStreams } from './streams.js';
 import { startSurfaces } from './surfaces.js';
@@ -49,6 +50,7 @@ window.appHeadlight = startHeadlight(window.appSky);
 window.appLamps = startLamps(window.appSky);
 window.appSurfaces = startSurfaces();
 window.appGround = startGround(); // a kids' map's land a surface: grain, patches, cracks on burnt land, ripples on sand
+window.appSoil = startSoil(); // the grain of grass and rock on a land in its route's own colours
 window.appSideRoads = startSideRoads(); // the roads beside the route: asphalt, lines, a verge and a bank down to the land
 window.appPost = startPost(window.appSky);
 window.appWindows = startWindows(window.appSky);
