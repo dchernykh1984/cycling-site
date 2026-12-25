@@ -53,6 +53,8 @@ def test_one_volume_sounds_the_menu_s_music_and_the_ride_s_world_its_slider_in_t
     expect(page.locator("#menu")).to_be_visible()
     page.evaluate("drawFrame(16)")
     expect(page.locator(".topbar #musicVol")).to_have_value("10")
+    # the menu's music twice quieter than the volume says, the ride's sounds as it says (the maintainer, 2026-12-25)
+    assert page.evaluate("[$('#music').volume, soundVolume()]") == pytest.approx([0.05, 0.1])
 
 
 @pytest.mark.django_db(transaction=True)
