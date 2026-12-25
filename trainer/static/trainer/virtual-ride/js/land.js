@@ -124,6 +124,40 @@ function fineMesh(T, fine, land, colour, material) {
   }
   return meshes;
 }
+// The ground of a route's woods and fields: under its woods a colour for each kind of its trees' rings ("woods" of its
+// "land", js/maps.js), and rings of ground with a colour each ("fields") -- an orchard's, a vineyard's, a mown field's. A far
+// wood is drawn as one tree to some hundreds of square metres: on a meadow's green it was a lawn with trees standing about.
+// In cells PATCH_CELL_M across; none by the road, from PATCH_FROM_M off its middle on and whole at PATCH_WHOLE_M: there the
+// stretch's own ground lies (landColour "by")
+const PATCH_CELL_M = 20, PATCH_FROM_M = 9, PATCH_WHOLE_M = 30, PATCH_SHARE = .8;
+function groundPatches(T, land) {
+  const rings = Object.entries(land.woods || {}).flatMap(([kind, c]) => (T.route.trees[kind] || []).map(ring => [c, ring])).concat(land.fields || []);
+  const names = [...new Set(rings.map(([c]) => c))], shades = names.map(c => new THREE.Color(c)), sum = new THREE.Color(), at = v => Math.floor(v / PATCH_CELL_M);
+  const x0 = at(T.box.x0), z0 = at(T.box.z0), w = at(T.box.x1) - x0 + 1, h = at(T.box.z1) - z0 + 1, cells = new Uint8Array(w * h);
+  rings.forEach(([c, places]) => {
+    const n = names.indexOf(c) + 1, ring = places.map(p => proj(p[0], p[1], T.origin)), zs = ring.map(p => p.z);
+    for (let row = Math.max(0, at(Math.min(...zs)) - z0); row <= Math.min(h - 1, at(Math.max(...zs)) - z0); row++) {
+      const z = (row + z0 + .5) * PATCH_CELL_M, cuts = [];
+      ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if ((a.z > z) !== (b.z > z)) cuts.push(a.x + (z - a.z) * (b.x - a.x) / (b.z - a.z)); });
+      cuts.sort((a, b) => a - b);
+      const cell = x => row * w + clamp(Math.round(x / PATCH_CELL_M) - x0, 0, w);
+      for (let i = 0; i + 1 < cuts.length; i += 2) cells.fill(n, cell(cuts[i]), cell(cuts[i + 1]));
+    }
+  });
+  // colours the ground at (x, z), d metres from the road's middle, by how much of the four cells round it each holds
+  return (x, z, d, out) => {
+    const share = PATCH_SHARE * smooth((d - PATCH_FROM_M) / (PATCH_WHOLE_M - PATCH_FROM_M)); if (share <= 0) return;
+    const fx = x / PATCH_CELL_M - .5 - x0, fz = z / PATCH_CELL_M - .5 - z0, i = Math.floor(fx), j = Math.floor(fz);
+    if (i < 0 || j < 0 || i > w - 2 || j > h - 2) return;
+    let all = 0; sum.setRGB(0, 0, 0);
+    for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const n = cells[(j + b) * w + i + a]; if (!n) continue;
+      const part = share * (a ? fx - i : 1 - fx + i) * (b ? fz - j : 1 - fz + j), c = shades[n - 1];
+      all += part; sum.r += c.r * part; sum.g += c.g * part; sum.b += c.b * part;
+    }
+    if (all) out.multiplyScalar(1 - all).add(sum);
+  };
+}
 // A route's land in its own colours ("land", js/maps.js): by height over the sea ("tones", the far relief's too), by the
 // road the stretch's own ("by"), and bare rock where it is steep; null for a route without
 function landColour(T, land) {
@@ -141,7 +175,7 @@ function landColour(T, land) {
     } else if (list[i + 1]) out.lerp(get(list[i + 1]), clamp((v - key(list[i])) / (key(list[i + 1]) - key(list[i])), 0, 1));
     return out;
   };
-  const near = new THREE.Color(), rock = new THREE.Color(), FADE = 250;
+  const near = new THREE.Color(), rock = new THREE.Color(), FADE = 250, patches = (land.woods || land.fields) && groundPatches(T, land);
   return {
     tone: (h, out) => mix(tones, h, t => t[0], t => t[1], 0, out),
     side: s => mix(by, s, b => b.m, b => b.side, FADE, new THREE.Color()),
@@ -150,6 +184,7 @@ function landColour(T, land) {
       mix(tones, h + fields * 260, t => t[0], t => t[1], 0, out);
       const road = 1 - smooth((n.d - 90) / 420);
       if (road > 0) out.lerp(mix(by, n.s, b => b.m, b => b.ground, FADE, near), road);
+      if (patches) patches(x, z, n.d, out);
       out.multiplyScalar(1 + spots * .42 + fields * .2);
       const bare = clamp((steep - .85 + spots * .6) / .4, 0, 1); // steeper than a bank or a grassed slope
       if (bare > 0) out.lerp(mix(by, n.s, b => b.m, b => b.rock, FADE, rock).multiplyScalar(1 + spots * .7), bare);

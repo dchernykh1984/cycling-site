@@ -119,6 +119,48 @@ def test_the_land_cut_finer_by_the_road_has_no_gap_and_never_stands_through_the_
     assert found["over"] < 0, found
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_wood_and_a_field_lie_on_ground_of_their_own_colours_and_a_wood_of_leaves_has_no_poplar(
+    page: Page, live_server
+):
+    """A far wood is a tree to some hundreds of square metres: on a meadow's green it looked a lawn."""
+    _page(page, live_server)
+    page.evaluate(HILL)
+    found = page.evaluate("""() => {
+      const r = ROUTES.find(x => x.id === 'hill-test');
+      const box = (lat, lon) => [[lat, lon], [lat, lon + .004], [lat + .0025, lon + .004], [lat + .0025, lon]];
+      // a wood on the north of the loop, across its road, a field inside it, and nothing round them
+      const wood = box(43.2945, 76.788), field = box(43.2885, 76.788);
+      const mean = (T, lat, lon) => {
+        const ground = scenery.children.find(o => o.name === 'land').userData, c = new THREE.Color(), sum = [0, 0, 0];
+        for (let k = 0; k < 49; k++) {
+          const p = proj(lat + (k % 7 - 3) * .00025, lon + (Math.floor(k / 7) - 3) * .0004, T.origin);
+          ground.colour(p.x, p.z, c); [c.r, c.g, c.b].forEach((v, i) => { sum[i] += v / 49; });
+        }
+        return sum;
+      };
+      const look = land => {
+        r.land = land; r.trees = { leaf: [wood] };
+        const T = buildWorld(r).T, byRoad = scenery.children.find(o => o.name === 'land').userData.colour;
+        const o = sampleAt(T, T.L * .25, {}), c = byRoad(o.x + o.rx * 6, o.z + o.rz * 6, new THREE.Color());
+        const [wooded, sown, bare] = [43.29575, 43.28975, 43.283].map(lat => mean(T, lat, 76.79));
+        return { wood: wooded, field: sown, bare, road: [c.r, c.g, c.b] };
+      };
+      const own = r.land, plain = look(own);
+      const patched = look({ ...own, woods: { leaf: '#102010' }, fields: [['#e0c030', field]] }), kinds = [];
+      scenery.traverse(o => {
+        if (o.isInstancedMesh && /Sphere|Icosa|Cone/.test(o.geometry.type)) kinds.push([o.geometry.type, o.count]);
+      });
+      return { plain, patched, kinds };
+    }""")
+    plain, patched = found["plain"], found["patched"]
+    assert max(patched["wood"]) < 0.6 * max(plain["wood"]), found  # dark under the wood
+    assert patched["field"][2] < patched["field"][0] - 0.3, found  # the field's yellow
+    assert patched["bare"] == pytest.approx(plain["bare"]), found
+    assert patched["road"] == pytest.approx(plain["road"]), found  # by the road the stretch's own
+    assert found["kinds"] and all(kind == "IcosahedronGeometry" for kind, _ in found["kinds"]), found
+
+
 # The same loop by a sea: its hill falls to the west, its foot under the water
 SHORE = """() => {
   const w = (lat, lon) => (lon - 76.7845 - .0006 * Math.sin((lat - 43.29) * 2500)) * 4050;
