@@ -146,19 +146,20 @@ function edgeRail(bins, T, e, runs) {
   });
 }
 // a face of broken rock: its foot under the shoulder, stepping back as it climbs, each corner pushed in and out by the
-// place it stands at; its crest uneven, lower towards the cutting's ends, and from it the ground back down behind it
+// place it stands at; its crest uneven, down to the ground at the cutting's ends -- cut off there, its hollow back showed
+// as a black flap --, and from it the ground back down behind it
 function edgeCut(bins, T, e, runs) {
   const bin = edgeBin(bins, 'cut', () => edgeMat()), rock = new THREE.Color(e.c || '#8b857a'), grass = new THREE.Color(e.top || (T.route.land ? '#6f7748' : '#7c8a58')), c = new THREE.Color(), rows = [0, .12, .3, .5, .72, .9, 1];
   runs.forEach(run => {
     const first = bin.P.length / 3, n = rows.length + 2, len = run[run.length - 1].s - run[0].s;
     run.forEach((p, i) => {
-      const end = Math.min(1, Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / Math.min(18, len / 2 || 1)), H = e.h * (.25 + .75 * smooth(end)) * (.72 + .56 * vnoise(p.x * .06, p.z * .06));
+      const end = Math.min(1, Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / Math.min(18, len / 2 || 1)), H = e.h * smooth(end) * (.72 + .56 * vnoise(p.x * .06, p.z * .06));
       const put = (a, y, col) => { const x = p.x + p.rx * a, z = p.z + p.rz * a; bin.P.push(x, y, z); bin.C.push(col.r, col.g, col.b); bin.U.push(p.s / 2, (y - p.y) / 2); return [x, z]; };
       rows.forEach((v, j) => {
         const out = H * v * .42 + (j ? (vnoise(p.x * .5 + j * 5.3, p.z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
         put(out, p.y - .5 + (H + .5) * v, c.copy(rock).multiplyScalar(.72 + .5 * vnoise(p.x * .8 + j * 2.7, p.z * .8 + j * 1.9)).lerp(grass, v > .85 ? .55 : 0));
       });
-      const crest = H * .42 + 1.2; put(crest, p.y + H + .15, c.copy(grass));
+      const crest = H * .42 + 1.2; put(crest, p.y + H + .15 * Math.min(1, H), c.copy(grass));
       const far = crest + H * 1.3, x = p.x + p.rx * far, z = p.z + p.rz * far; put(far, e.floor(x, z) - .4, c.copy(grass));
       if (i) for (let j = 0; j + 1 < n; j++) { const b = first + i * n + j, a = b - n; bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
     });

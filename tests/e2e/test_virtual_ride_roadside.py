@@ -138,6 +138,11 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
     assert found["blocks"][0]["n"] == pytest.approx(60 / 3, abs=2)
     # its foot under the ground, its crest as high as said, a little more or less
     assert found["cut"][0]["up"][0] < 0 and 3.5 < found["cut"][0]["up"][1] < 8, found["cut"]
+    # and its face, seven corners of the nine across it, comes down to the ground at both ends: no open end to look into
+    ends = page.evaluate("""() => {
+      const all = corners(named('cut')[0]).map(by); return range([...all.slice(0, 7), ...all.slice(-9, -2)], 'up');
+    }""")
+    assert ends[1] < 0.1, ends
 
 
 @pytest.mark.django_db(transaction=True)
