@@ -1,5 +1,6 @@
 """While a deploy runs, the release before goes on serving over the new database (``specs/site/operations.md``)."""
 
+import pytest
 from django.apps import apps
 from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.operations import AddField, CreateModel
@@ -34,6 +35,7 @@ def _new_operations():
                 yield app, name, operation
 
 
+@pytest.mark.django_db  # a package's migration reads the database as it is loaded
 def test_a_new_column_keeps_its_default_in_the_database():
     """The release before does not know the column: a row it writes was refused, and its reader met a server error."""
     new_tables = {(app, made.name.lower()) for app, _, made in _new_operations() if isinstance(made, CreateModel)}
