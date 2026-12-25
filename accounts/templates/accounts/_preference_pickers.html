@@ -148,8 +148,9 @@ document.addEventListener('DOMContentLoaded', function () {
     searchable: true, openLevels: true, collapseWholeLevels: true, labels: LABELS, onChange: syncLoc,
     limit: JSON.parse(document.getElementById('filter-places-limit').textContent)
   });
-  // As the calendar's filter sends them: every ticked level, the deepest of which counts.
-  function syncLoc() { syncInputs('pref-loc-inputs', 'preferred_locations', loc.chosenPks()); }
+  // As the calendar's filter sends them: every ticked level, the deepest of which counts. The places kept stay as the
+  // server wrote them when the site's list did not load: a save wiped them (review).
+  function syncLoc() { if (window.sitePlaces) syncInputs('pref-loc-inputs', 'preferred_locations', loc.chosenPks()); }
   syncLoc();
 
   // Event types (mirrors _event_type_filter.html): one level, no parents.
