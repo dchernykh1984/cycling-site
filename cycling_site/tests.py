@@ -529,12 +529,14 @@ class SanitizeRichHtmlTests(SimpleTestCase):
         self.assertLess(time.perf_counter() - started, 1.0)
         self.assertNotIn("rgb", out)
 
-    def test_a_line_of_deeply_nested_unknown_tags_is_cleaned_in_well_under_a_second(self):
+    def test_a_line_of_deeply_nested_unknown_tags_is_cleaned_in_well_under_five_seconds(self):
         # Unwrapping walked everything under each tag again: 8000 nested divs took seconds, and a document's 100
-        # header and footer lines of them minutes a draw. The bound is generous; a cleanup gone quadratic fails it.
+        # header and footer lines of them minutes a draw. Twice that line and five seconds, as the comments below:
+        # one second held 8000 divs under coverage on a fast machine, not on a CI runner (1.34 s, 2026-12-25), and
+        # the walk over everything takes 21 seconds here.
         started = time.perf_counter()
-        out = sanitize_rich_html("<div><x a=1>" * 4000 + "kept")
-        self.assertLess(time.perf_counter() - started, 1.0)
+        out = sanitize_rich_html("<div><x a=1>" * 8000 + "kept")
+        self.assertLess(time.perf_counter() - started, 5.0)
         self.assertEqual(out, "kept")
 
     def test_a_line_of_many_comments_is_cleaned_in_well_under_five_seconds(self):
