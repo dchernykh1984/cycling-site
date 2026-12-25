@@ -191,9 +191,10 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    group's crossings before it -- of the days past, and of the way to it that morning -- leave the timing points'
    streams: the generator, given them all, told each as an error though its results were right (the maintainer,
    2026-12-24). A rider off over a start line that day before the group keeps theirs from that moment on: the
-   generator's start at will starts them by it. A stage's
-   protocol is made before the next one starts; where no gate gives starts, or once the days are stages no more, the
-   streams hold every day's marks.
+   generator's start at will starts them by it. A later day whose riders set off one by one -- a time trial, a free
+   start, the groups started by the chronometer -- starts for a group with the first of them over a start gate, once as
+   many of the group are off that day as the gate's share asks. A stage's protocol is made before the next one starts;
+   where no start gate stands, or once the days are stages no more, the streams hold every day's marks.
 
 ### Story 5 -- Where everyone rides, on the event's map (P2)
 

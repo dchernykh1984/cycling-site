@@ -17,6 +17,9 @@ from registrations.models import RegistrationCategory
 from . import crossings
 from .models import Crossing, EventTracking, Gate, GroupStart, Track
 
+#: riders off one by one -- a time trial's, a free start's -- go all the day long
+ONE_BY_ONE_S = 24 * 60 * 60
+
 
 def burst_start(passes: list[tuple[datetime.datetime, int]], riders: int, window_s: int, percent: int):
     """The first moment from which ``window_s`` seconds hold at least ``percent`` of ``riders`` passing, each rider
@@ -78,14 +81,15 @@ def latest_start(
     return None
 
 
-def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.datetime]:
-    """Every group's start the event's start gates give, by (gate, category): its latest day's."""
+def work_out(tracking: EventTracking, one_by_one: bool = False) -> dict[tuple[int, int | None], datetime.datetime]:
+    """Every group's start the event's start gates give, by (gate, category): its latest day's. ``one_by_one``, of a
+    race of days: when the first of a group went, its riders off one after another over any start gate, once as many
+    are off that day as start a group."""
     found = {}
     event = tracking.competition
     zone, days = event.timezone, (event.date_start, event.date_end or event.date_start)
-    for gate in Gate.objects.filter(tracking=tracking, is_start=True, starts_groups=True).prefetch_related(
-        "categories"
-    ):
+    gates = Gate.objects.filter(tracking=tracking, is_start=True)
+    for gate in (gates if one_by_one else gates.filter(starts_groups=True)).prefetch_related("categories"):
         for category in _groups(tracking, gate):
             tracks = Track.objects.filter(
                 tracking=tracking, registration__isnull=False, registration__is_rejected=False
@@ -99,7 +103,9 @@ def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.d
             passes = list(passed.order_by("at", "pk").values_list("at", "track_id"))
             # a race of days starts its groups every morning; one race, once
             at = (
-                latest_start(passes, riders, gate.burst_s, gate.burst_percent, zone, days)
+                latest_start(
+                    passes, riders, ONE_BY_ONE_S if one_by_one else gate.burst_s, gate.burst_percent, zone, days
+                )
                 if tracking.stages_by_day
                 else burst_start(passes, riders, gate.burst_s, gate.burst_percent)
             )

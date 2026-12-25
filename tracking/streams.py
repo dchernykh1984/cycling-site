@@ -34,10 +34,19 @@ def _model(point: int):
 
 
 def _stage_starts(tracking: EventTracking) -> dict[int | None, datetime.datetime]:
-    """Where every day is a stage, the start of the one each group races: the latest day's (starts.py)."""
+    """Where every day is a stage, the start of the one each group races: the latest day's (starts.py). A later day
+    whose riders set off one by one, or by the chronometer, starts with the first of them: a time trial's protocol was
+    made of the marks of the day before it (review)."""
     if not tracking.stages_by_day:
         return {}
-    return dict(GroupStart.objects.filter(gate__tracking=tracking).values_list("category_id", "at"))
+    begun: dict[int | None, datetime.datetime] = dict(
+        GroupStart.objects.filter(gate__tracking=tracking).values_list("category_id", "at")
+    )
+    zone = tracking.competition.timezone
+    for (_gate, category), at in starts.work_out(tracking, one_by_one=True).items():
+        if category not in begun or at.astimezone(zone).date() > begun[category].astimezone(zone).date():
+            begun[category] = at
+    return begun
 
 
 def _own_starts(tracking: EventTracking, begun: dict[int | None, datetime.datetime]) -> dict[int, datetime.datetime]:

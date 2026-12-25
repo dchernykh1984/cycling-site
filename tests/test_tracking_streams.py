@@ -123,6 +123,40 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
             pass
         self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["7", "12", "7", "7"])
 
+    def test_a_stage_whose_riders_set_off_one_by_one_takes_the_days_before_it_out_too(self):
+        """(review) A time trial, or a free start, gives the group no start: the protocol of the second day was the
+        first day's. The first day's marks stand until as many are off as start a group."""
+        day = datetime.timedelta(days=1)
+        self.comp.date_end = self.comp.date_start + day
+        self.comp.save(update_fields=["date_end"])
+        EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=True)
+        tracking = EventTracking.objects.get(pk=self.tracking.pk)
+        noon = datetime.datetime.combine(self.comp.date_start, datetime.time(12), tzinfo=self.comp.timezone)
+        first, second = ((at - self.noon).total_seconds() for at in (noon, noon + day))
+        riders = [self._rider(f"rider{bib}", bib) for bib in ("7", "12", "13")]
+        for gives_starts in (True, False):  # a mass start the first day; a free start both days
+            with self.subTest(gives_starts=gives_starts):
+                Crossing.objects.all().delete()
+                Gate.objects.filter(pk=self.cp.pk).update(
+                    is_start=True, starts_groups=gives_starts, burst_s=60, burst_percent=50
+                )
+                self.cp.refresh_from_db()
+                for rider in riders:
+                    self._crossed(rider, self.cp, first)
+                    self._crossed(rider, self.finish, first + 3600)
+                ridden = []
+                for off, rider in ((0, riders[0]), (120, riders[1])):  # the third comes to the start no more
+                    self._crossed(rider, self.cp, second + off)
+                    crossings.mark_changed(tracking, streams.all_points(tracking))
+                    while streams.write_marked(tracking):
+                        pass
+                    ridden.append([line.split("#")[0] for line in self._finish_items().items])
+                self.assertEqual(ridden, [["7", "12", "13"], []])
+                self._crossed(riders[1], self.finish, second + 1800)
+                streams.write_marked(tracking)
+                hour = clock(noon + day + datetime.timedelta(minutes=30), self.comp.timezone)
+                self.assertEqual(self._finish_items().items, [f"12#{hour}#nextLap#"])
+
     def test_a_rider_off_before_their_stage_s_group_keeps_their_marks_from_the_start_line_on(self):
         """(review) The generator's start at will starts them by it: without it a rider who finished was told as not,
         and without the points after it they had no time there. What another passed on their way there is left out."""
