@@ -52,14 +52,15 @@ function footbridgeOver(T, W, b, q, deck, ground) {
         if (i % 2) k.ball(.2, F.lamp, x0, F.rail + .2, w / 2 - .06, 1, 1, 1, 6);
       }
     }
-    // what carries it: a pier at each end, and one either side of the road under a truss
+    // what carries it: a pier at each end, and under a truss one either side of the road, of both halves of a dual one, and
+    // on its median
     [0, L].forEach(x => {
       if (b.kind === 'arch') { post(x, 0, 1.5, w + 1.5, -.3); [-1, 1].forEach(s => k.box(1.1, 2, .6, F.concrete, x, -.3, s * (w / 2 + .35))); } else post(x, 0, 1, w * .75, -deep + .05, kind.leg);
     });
     if (b.kind === 'truss') {
       let was = null;
       q.forEach((p, i) => {
-        const at = routeNearest(T, p.x, p.z), x = Math.hypot(p.x - a.x, p.z - a.z), by = at.d > W / 2 + 1.2 && at.d < W / 2 + 3.4 && x > 4 && x < L - 4;
+        const at = routeNearest(T, p.x, p.z), x = Math.hypot(p.x - a.x, p.z - a.z), past = pastRoad(T, p.x, p.z, at), by = ((past > 1.2 && past < 3.4) || inMedian(T, p.x, p.z, at)) && x > 4 && x < L - 4;
         if (by && (was == null || x - was > 5)) { was = x; post(x, 0, .8, w * .5, -deep - .5); k.box(1, .55, w * .9, F.concrete, x, -deep - .5, 0); }
       });
     }
