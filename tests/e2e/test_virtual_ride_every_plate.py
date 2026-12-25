@@ -37,7 +37,8 @@ STATES = {
         *EVERYWHERE,
         "cooling",
         "ghosts",
-        "watching",
+        "watching+street",  # a street's name in two lines under the map, then none
+        "watching+nameless",
         "watching+ghosts",
         "segment+gear+ghosts+wind+trouble+noSite+find",
     ],
@@ -48,11 +49,13 @@ _SHOW = """() => {
   const every = window.every ||= Sensors.devs.slice(), ordinary = [every[0], every[2]], segments = Segs.on;
   // the ride's own lines come by its clock and not the test's: none but the test's is said
   const say = window.sayIt ||= toast; window.toast = () => {};
+  const street = streetAt, long = 'Ridden street, its upper road';
   const trainer = Sensors.trainer, trouble = Trainer.trouble, show = id => () => $(id).classList.remove('hidden');
   const holds = { ctrl: true, ergRange: [0, 2000], status: 'online', roles: new Set(['trainer', 'power']), at: {} };
   window.shown = new Set();
   window.plain = () => {
     Watch.stop(); Sensors.trainer = trainer; Trainer.trouble = trouble; rideWind = null; PowerLock.on = false;
+    streetAt = street;
     Sensors.devs = ordinary.slice(); every.forEach(d => { d.gear = null; }); every[0].powerV = 250;
     every[0].roles = new Set(['trainer', 'power', 'cadence']); Segs.on = [];
     raceT = 4325; Object.assign(me.stats, { dist: 45600, gain: 840, t: 4325, sumP: 4325 * 245 }); me.lap = 6;
