@@ -716,7 +716,7 @@ const TEXT_EN = {
     "mp.raceMe": " Your bib {bib}, {group}, laps: {laps}.",
     "mp.raceStart": " Your start {t} after the race's.",
     "toast.race": "A race with protocols: bib {bib}",
-    "route.heavy": "May run slowly on a phone: many buildings and streets.",
+    "route.heavy": "May run slowly on a phone: many houses, roads and trees.",
     "seg.on": "Strava live segments",
     "seg.hint": "Your starred Strava segments on the route, in a window beside it with your time and gap. You race your own results only.",
     "seg.laps": "The lap as a live segment",

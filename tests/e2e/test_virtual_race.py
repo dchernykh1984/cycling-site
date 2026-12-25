@@ -1313,7 +1313,7 @@ def test_a_phone_is_told_a_heavy_route_may_run_slowly(page: Page, live_server):
         }"""
     )
     page.evaluate("renderStartSum()")
-    expect(notice).to_have_text("May run slowly on a phone: many buildings and streets.")
+    expect(notice).to_have_text("May run slowly on a phone: many houses, roads and trees.")
     # a racetrack with a few buildings round it is not heavy
     page.evaluate("routeSel = 'sokol'; renderStartSum()")
     expect(notice).to_have_count(0)
