@@ -162,10 +162,11 @@ def test_a_group_start_passed_in_a_frozen_browser_finds_its_rider_on_the_line_on
     got = page.evaluate(
         """() => { const real = Date.now, line = me.s; Date.now = () => real() + 60000;  // a minute frozen
             drawFrame(60000);
-            return [phase, me.s === line, raceT, (Date.now() - groupRide.startAt) / 1000]; }"""
+            return [phase, me.s === line, raceT, (Date.now() - groupRide.startAt) / 1000, $('#toast').textContent]; }"""
     )
     assert got[0] == "race" and got[1] and got[2] == pytest.approx(got[3], abs=0.5), got
-    expect(page.locator("#toast")).to_have_text(page.evaluate("t('ride.frozen', { t: fmtTime(60) })"))
+    # read with that frame: a slow machine had ridden on to the first sight, whose words took their place (CI)
+    assert got[4] == page.evaluate("t('ride.frozen', { t: fmtTime(60) })"), got
 
 
 @pytest.mark.django_db(transaction=True)
