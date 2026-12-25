@@ -116,7 +116,7 @@ function fineMesh(T, fine, land, colour, material) {
   // the land as drawn -- its height, its colour, how far a place is past what lies beside the road -- for what the desktop
   // app lays on it (desktop/page/rocks.js drawnLand, grass.js)
   land.userData.ground = ground;
-  land.userData.past = (x, z) => { const n = nearest(T, x, z); return n.d - halfAt(T, n.s) - besideAt(T, x, z, n.s); };
+  land.userData.past = (x, z) => { const n = routeNearest(T, x, z); return n.d - halfAt(T, n.s) - besideAt(T, x, z, n.s); };
   land.userData.colour = (x, z, out) => { const dx = (ground(x + step, z) - ground(x - step, z)) / 2 / step, dz = (ground(x, z + step) - ground(x, z - step)) / 2 / step; colour(x, z, ground(x, z), nearest(T, x, z), Math.hypot(dx, dz), out); return out; };
   const one = []; // a cell's own triangles
   for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) { const o = a + b * m; one.push(o, o + m, o + 1, o + m, o + m + 1, o + 1); }
