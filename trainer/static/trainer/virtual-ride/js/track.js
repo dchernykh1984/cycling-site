@@ -125,7 +125,7 @@ function narrowHalves(T, r) {
     T.laneMid = new Float32Array(T.N).fill(NaN); T.laneW = new Float32Array(T.N); T.laneSeam = new Float32Array(T.N);
   }
   r.narrow.forEach(([i0, i1, w, lanes]) => {
-    const s0 = T.ptS[i0], s1 = T.ptS[i1];
+    const s0 = T.ptS[i0], s1 = i1 === T.ptS.length - 1 ? T.L : T.ptS[i1]; // one to the last point goes on to the line itself
     if (lanes === 1) {
       const zone = [];
       for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1) zone.push(i);

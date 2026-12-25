@@ -81,6 +81,15 @@ def test_the_other_half_lies_past_the_median_as_wide_as_its_places_say_and_nowhe
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ring_s_road_is_as_wide_on_both_sides_of_its_line(page: Page, live_server):
+    # 14 m wide, 10 m for 200 m from its line and from 120 on to its last point, a stretch short of the line
+    _ring(page, live_server, "() => ({ narrow: [[0, 10, 10, 2], [120, 127, 10, 2]] })")
+    assert page.evaluate("T.route.pts.length") == 128
+    halves = page.evaluate("[-30, -16, -8, -2, 0, 2, 8, 30, 230].map(s => halfAt(T, (s + T.L) % T.L))")
+    assert halves == [5] * 8 + [7]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_what_runs_by_the_other_half_stands_short_of_it_or_beyond_it_and_grows_on_the_median(page: Page, live_server):
     _ring(
         page,
