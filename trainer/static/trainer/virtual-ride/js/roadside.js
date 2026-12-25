@@ -370,7 +370,11 @@ function addOther(T, ribbon, across, lift, sideMat, verge, kerb) {
   for (let i = 0; i < T.N; i++) if (on(i)) {
     sampleAt(T, T.D[i], o);
     const at = off => across(o.x + o.rx * off, o.z + o.rz * off);
-    street[i] = at(edge(i) - O.gap[i] / 2) ? 1 : 0; into[i] = at(far(i) - Math.max(.6, O.by[i] / 2)) || [0, .5, 1].some(f => overHole(T, o.x + o.rx * (far(i) - O.by[i] * f), o.z + o.rz * (far(i) - O.by[i] * f))) ? 1 : 0;
+    street[i] = at(edge(i) - O.gap[i] / 2) ? 1 : 0; into[i] = at(far(i) - Math.max(.6, O.by[i] / 2)) ? 1 : 0;
+    // and half way to the next: a channel aslant ran between two samples
+    for (const s of [T.D[i], (T.D[i] + T.D[Math.min(i + 1, T.N - 1)]) / 2]) {
+      sampleAt(T, s, o); if ([0, .5, 1].some(f => overHole(T, o.x + o.rx * (far(i) - O.by[i] * f), o.z + o.rz * (far(i) - O.by[i] * f)))) into[i] = 1;
+    }
   }
   O.looks.forEach((look, n) => {
     const tex = roadTexture(look.lanes || T.route.lanes, true, null, look); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
