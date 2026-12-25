@@ -75,7 +75,7 @@ function boardRoom() {
   const under = Math.max(0, ...lines.map(e => e.getBoundingClientRect()).filter(r => r.width && r.right > at.left).map(r => r.bottom + 8 - at.top));
   if (w && under) b.style.marginTop = Math.ceil(under) + 'px';
 }
-if (window.ResizeObserver) { const seen = new ResizeObserver(boardRoom); ['#board', '#hudTop', '.mapcard'].forEach(id => seen.observe($(id))); }
+if (window.ResizeObserver) { const seen = new ResizeObserver(boardRoom); ['#board', '#hudTop', '#watchBar', '.mapcard'].forEach(id => seen.observe($(id))); }
 
 // a rider's figures now: the rider's own from their devices, a member's as their page sent them, a bot's from its ride
 // (it has no cadence nor pulse); a finished rider rides no power. The rider's own W/kg is the one their page sends
