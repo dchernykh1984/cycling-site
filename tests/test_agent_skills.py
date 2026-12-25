@@ -1,5 +1,5 @@
-"""The project's skills are kept twice: for Claude Code in `.claude/skills` and for Codex in
-`.agents/skills`. An edit made to one copy alone leaves the other agent working by the old rules -- it
+"""The project's rules are kept twice: for Claude Code in `CLAUDE.md` and `.claude/skills`, for Codex in `AGENTS.md`
+and `.agents/skills`. An edit made to one copy alone leaves the other agent working by the old rules -- it
 happened to the translations skill (#384). Spec Kit's skills are generated for each agent and are left
 out; the two copies of ours may differ only where each names its own agent.
 """
@@ -18,6 +18,12 @@ def _skills(folder):
 
 def _files(folder):
     return sorted(path.relative_to(folder) for path in folder.rglob("*") if path.is_file())
+
+
+def test_the_rules_are_the_same_for_both_agents():
+    """(review) What `AGENTS.md` says of Codex itself comes after them."""
+    claude, codex = ((ROOT / name).read_text(encoding="utf-8") for name in ("CLAUDE.md", "AGENTS.md"))
+    assert codex.partition("\n## Coding agent context\n")[0].replace("Codex", "Claude") == claude
 
 
 def test_both_agents_have_the_same_skills():
