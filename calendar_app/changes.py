@@ -188,15 +188,22 @@ def _place_words(place) -> str:
 
 
 def _schedule_words(rows: list[dict], first: datetime.date) -> str:
+    """The rows in words, each with its day, its time and what happens then, whether it is the start, and where."""
     from calendar_app.views import day_words  # the views import this module
 
-    text = f"text_{(get_language() or 'ru')[:2]}"
-    said = [
-        f"{day_words(first + datetime.timedelta(days=row['day'] - 1))} {row['time'][:5]} "
-        f"{row.get(text) or row['text_ru'] or ''}"
-        for row in _as_kept(rows)
-    ]
-    return "; ".join(map(str.strip, said))
+    text, start = f"text_{(get_language() or 'ru')[:2]}", pgettext("a schedule's start", "Start")
+    venues = Location.objects.in_bulk({row["location"] for row in rows if row["location"]})
+    said = []
+    for row in _as_kept(rows):
+        words = row.get(text) or row["text_ru"] or (start if row["is_start"] else "")
+        about = [start] if row["is_start"] and words != start else []
+        if row["location"] in venues:
+            about.append(venues[row["location"]].name)
+        elif row["lat"] is not None:
+            about.append(f"{float(row['lat'])}, {float(row['lng'])}")
+        day = day_words(first + datetime.timedelta(days=row["day"] - 1))
+        said.append(f"{day} {row['time'][:5]} {words}{f' ({", ".join(about)})' if about else ''}".strip())
+    return "; ".join(said)
 
 
 def differences(change) -> list[dict]:

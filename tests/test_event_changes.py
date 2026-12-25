@@ -332,6 +332,17 @@ def test_days_moved_alone_leave_the_schedule_to_whoever_mends_it_meanwhile(clien
     assert _own_rows(scheduled)[1] == (2, "08:00", "Start", True)
 
 
+def test_a_change_says_which_row_is_the_start_and_where_each_is(client, author, moderator, city, scheduled):
+    """(review) The start moved to another row and place was approved unseen."""
+    park = city.add_child(name_ru="Park", name_en="Park")
+    rows = _rows((1, "09:00", "Meeting"), (2, "18:00", "Finish"))
+    rows |= {"schedule-0-location": park.pk, "schedule-1-lat": "43.25", "schedule-1-lng": "76.9"}
+    _edit(client, author, scheduled, date_start="2030-05-06", date_end="2030-05-07", **rows)
+    page = _page(client, scheduled, moderator)
+    assert "5 May 10:00 Numbers; 6 May 09:00 Start; 7 May 18:00 Finish</s>" in page
+    assert "6 May 09:00 Meeting (Start, Park); 7 May 18:00 Finish (43.25, 76.9)</span>" in page
+
+
 def test_a_longer_event_s_new_row_waits_and_nobody_else_s_edit_trips_over_it(client, author, moderator, event):
     _edit(client, author, event, date_end="2030-05-06", **_rows((1, "09:00", "Start"), (2, "18:00", "Finish")))
     assert _own_rows(event) == []
