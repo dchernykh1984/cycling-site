@@ -20,6 +20,34 @@ function lowestUnder(ground, box) {
   for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) m = Math.min(m, ground(box.min.x + (box.max.x - box.min.x) * i / 8, box.min.z + (box.max.z - box.min.z) * j / 8));
   return m;
 }
+// What a sight that spreads over the land is put together from (its group G then stands at the land's zero): at(place) a
+// place, [latitude, longitude], as metres from the sight, y its land's height; and part(name, p, turn, build) a figure of
+// shapes (js/fairy.js) at one, its front (+z) turned by `turn`. One that stands on the ground, as each does unless told
+// not, is built as addLandmark builds a sight, as deep as the ground under it asks: build(kit, root), root metres down
+const SIGHT_ROOT_M = .3;
+function sightParts(G, lm, T, land) {
+  G.userData.spread = true; G.position.set(lm.x, 0, lm.z);
+  const mats = fairyMaterials();
+  return {
+    at: p => { const q = proj(p[0], p[1], T.origin); return { x: q.x - lm.x, z: q.z - lm.z, y: land(q.x, q.z) }; },
+    part(name, p, turn, build, stands = true) {
+      const built = root => { const f = fairyFigure(k => build(k, root), null, mats); f.position.set(p.x, p.y, p.z); f.rotation.y = turn; return f; };
+      let root = SIGHT_ROOT_M, f = built(root);
+      for (let k = 0; stands && k < 4; k++) {
+        const box = new THREE.Box3().setFromObject(f).translate(new THREE.Vector3(lm.x, 0, lm.z)), need = box.min.y - lowestUnder(land, box);
+        if (need <= 0) break;
+        root += need + SIGHT_ROOT_M; f = built(root);
+      }
+      f.name = name; f.userData.stands = stands; G.add(f); return f;
+    }
+  };
+}
+// a plan of four corners (sightParts' places), its first side the front: its middle on the highest of its land, its
+// length along the front, its depth and the turn that brings its front to +z
+function planOf(o) {
+  const mid = k => (o[0][k] + o[1][k] + o[2][k] + o[3][k]) / 4, x = mid('x'), z = mid('z');
+  return { x, z, y: Math.max(...o.map(p => p.y)), L: Math.hypot(o[1].x - o[0].x, o[1].z - o[0].z), W: Math.hypot(o[2].x - o[1].x, o[2].z - o[1].z), turn: Math.atan2((o[0].x + o[1].x) / 2 - x, (o[0].z + o[1].z) / 2 - z) };
+}
 function addLandmark(grp, lm, T, ground, land) {
   const lam = c => new THREE.MeshLambertMaterial({ color: c });
   const M = c => typeof c === 'number' ? lam(c) : c;

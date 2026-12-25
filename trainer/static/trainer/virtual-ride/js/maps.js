@@ -22,7 +22,9 @@
 // each, on its first pass; posts: their colour, the desktop app's on high) and
 // what stands round it (js/surroundings.js) -- each where OpenStreetMap maps it:
 //   roads   [{ w: metres, pts, lanes }]   the roads it meets and passes, on the ground, rising onto its own
-//   over    [{ w, pts, foot }]            bridges over it, a footbridge's (foot) or a road's: the deck's line
+//   over    [{ w, pts, foot, kind }]      bridges over it, a footbridge's (foot) or a road's: the deck's line; a
+//                                         footbridge of a kind of the city's as objects/footbridge.js draws them, plain
+//                                         without one
 //   under   [{ w, pts }]                  roads that go under it, down a cutting
 //   bridges [[i0, i1]]                    stretches of it on a bridge, as indexes of its points: parapets
 //   tunnels [[r0, i0, i1, r1]]            a stretch in a tunnel between i0 and i1, its ramps from r0 and to r1
