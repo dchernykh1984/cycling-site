@@ -79,6 +79,15 @@ class WhatAnEntryWaitsForTests(TestCase):
         for word in ("Pending</span>", "Not paid</span>"):
             self.assertNotContains(self._list(self.rider), word)
 
+    def test_one_that_waited_when_approval_is_asked_no_more_waits_for_nothing(self):
+        """(review, 2026-12-25) It counts and has its number, and "Pending" stood beside it, in the cabinet too."""
+        self.event.require_approval = False
+        self.event.save(update_fields=["require_approval"])
+        self.client.force_login(self.rider)
+        for page in (self._list(self.rider), self.client.get(reverse("account_profile"))):
+            self.assertContains(page, "Not paid</span>")
+            self.assertNotContains(page, "Pending</span>")
+
     def test_it_is_told_before_the_entry_is_made(self):
         # nothing said so till the entry was sent (the maintainer, 2026-12-24)
         asks = "Approval required", "Payment required"
