@@ -123,6 +123,32 @@ def test_the_gate_is_shut_across_the_road_that_goes_on_and_leaves_the_route_s_fr
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_station_the_cyclists_meet_at_leaves_the_road_free_and_its_canopy_is_high(page: Page, live_server):
+    """Its canopy, its pumps, its prices and the pole bent toward the road: none over the road a rider is on, and a
+    lorry passes under the canopy between its frames."""
+    check = """
+    if (!lm.arches) return false; // another make of station
+    const low = lowOver(T, G); if (low) out.push(low);
+    const canopy = G.children.find(o => o.name === 'canopy');
+    const up = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster();
+    const ring = lm.outline.map(p => proj(p[0], p[1], T.origin)), at = (f, g) => ['x', 'z'].map(k =>
+      (ring[0][k] * (1 - f) + ring[1][k] * f) * (1 - g) + (ring[3][k] * (1 - f) + ring[2][k] * f) * g);
+    for (let i = 1; i < lm.arches; i++) for (const g of [.15, .5, .85]) { // between two frames, across its depth
+      const [x, z] = at(i / lm.arches, g), hand = .5;
+      ray.set(new THREE.Vector3(x, terrainH(T, x, z) + hand, z), up);
+      const hit = ray.intersectObject(canopy, true)[0], high = hit ? hit.distance + hand : 0;
+      if (high < 4.5) out.push(hit ? 'the canopy ' + high.toFixed(1) + ' m high' : 'no canopy over its ground');
+    }
+    """
+    _check(page, live_server, "fuel", check)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_footbridge_that_is_a_sight_leaves_the_road_free(page: Page, live_server):
+    _check(page, live_server, "footbridge", "const low = lowOver(T, G); if (low) out.push(low);")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_footbridge_of_every_kind_goes_over_the_road_and_leaves_it_free(page: Page, live_server):
     """A bridge of the route's own (route.over) and one that is a sight are drawn by one figure: at the places of
     Granfondo's four footbridges, each kind both ways."""

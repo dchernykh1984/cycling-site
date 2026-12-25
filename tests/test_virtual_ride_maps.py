@@ -282,6 +282,28 @@ class MapsTests(SimpleTestCase):
             self.assertTrue(all(re.fullmatch(COLOUR, colour) for colour in colours), route["id"])
             self.assertTrue(all(len(ring) > 2 for _, ring in fields), route["id"])
 
+    def test_the_other_half_of_a_dual_road_is_said_from_place_to_place(self):
+        # js/roadside.js "other": on the left of a one-way route, so many metres past its edge and so wide, or apart
+        dual = [route for route in _routes() if "other" in route]
+        self.assertTrue(dual)
+        for route in dual:
+            rows = route["other"]
+            starts = [row[0] for row in rows]
+            marks = [[0, {}], *route.get("marks", [])]
+            for at, gap, *_ in rows:  # the whole route one way, or the road as it is marked there
+                mark = [look for start, look in marks if start <= at][-1]
+                self.assertTrue(gap is None or mark.get("oneway", route.get("oneway")), (route["id"], at))
+            self.assertEqual(starts, sorted(set(starts)), route["id"])
+            self.assertTrue(starts[0] >= 0 and starts[-1] <= len(route["pts"]) - 1, route["id"])
+            self.assertTrue(rows[0][1] is None or rows[0][3]["lanes"], route["id"])  # the later looks go on from it
+            for _, gap, *rest in rows:
+                if gap is None:
+                    self.assertEqual(rest, [], route["id"])
+                    continue
+                wide, look, up = rest[0], rest[1] if len(rest) > 1 else None, rest[2] if len(rest) > 2 else 0
+                self.assertTrue(0 <= gap <= 60 and 3 <= wide <= 30 and 0 <= up <= 12, (route["id"], rest))
+                self.assertLessEqual(set(look or {}), {"lanes", "edge", "centre", "road", "c", "by"}, route["id"])
+
     def test_what_runs_along_a_route_s_road_is_of_a_kind_the_page_draws(self):
         kinds = set(re.findall(r"(\w+): edge", re.search(r"const EDGES = {(.*)};", _roadside())[1]))
         self.assertLessEqual({"rail", "cut", "blocks", "fence", "path"}, kinds)
@@ -751,6 +773,22 @@ class ObjectsTests(SimpleTestCase):
                     self.assertTrue(sight["routes"], folder)
                     self.assertLessEqual(set(sight["routes"]), routes, folder)
         self.assertTrue(own)
+
+    def test_a_quiet_sight_is_quiet_on_its_map_s_every_route_or_on_those_it_names(self):
+        """A billboard is drawn and nobody is told of it, "quiet": true; a bus stop too near another sight to be told
+        of on one route is quiet there alone, "quiet": ["shirokaya-shchel"]. Nor is it a point there: a place a ride may
+        start at is told of by its name."""
+        quiet = 0
+        for data in trainer_page.maps().values():
+            points = {route["id"]: {point["id"] for point in route.get("points", [])} for route in data["routes"]}
+            for sight in data.get("landmarks", []):
+                if "quiet" in sight:
+                    quiet += 1
+                    named = set(points) if sight["quiet"] is True else set(sight["quiet"])
+                    self.assertTrue(named, sight["name"])
+                    self.assertLessEqual(named, set(points), sight["name"])
+                    self.assertFalse([key for key in named if sight.get("id") in points[key]], sight["name"])
+        self.assertTrue(quiet)
 
     def test_every_sight_is_built_from_an_object_the_page_loads(self):
         used = {sight["type"] for data in trainer_page.maps().values() for sight in data.get("landmarks", [])}
