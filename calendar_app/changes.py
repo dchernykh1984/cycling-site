@@ -159,9 +159,9 @@ def keep(event, user, taken: dict | None) -> None:
 
 
 def settle_days(event) -> None:
-    """``event`` was gathered a virtual ride, which gives it its days: a change that waits asks for others no more, and
-    what else it asks for is read anew. The event stands, with its schedule or the one that waited, on the first of
-    these to hold its rides' days: those asked for, its own, the rides'."""
+    """``event`` was gathered a virtual ride, which gives it its days: a change that waits asks for others no more, only
+    for what else it did. The event stands, with its schedule or the one that waited, on the first of these to hold its
+    rides' days: those asked for, its own, the rides'."""
     change = _of(event)
     waits = change is not None and change.rejected_at is None and any(name in change.values for name in DAYS)
     span = schedule.rides_span(event) if waits else None
@@ -173,8 +173,7 @@ def settle_days(event) -> None:
     change.values = {name: value for name, value in change.values.items() if name not in (*DAYS, SCHEDULE)}
     with transaction.atomic():
         if change.values:
-            change.submitted_at = timezone.now()
-            change.save(update_fields=["values", "submitted_at"])
+            CompetitionChange.objects.filter(pk=change.pk).update(values=change.values)  # gone, if approved meanwhile
         else:
             change.delete()
         event.date_start, event.date_end = first, last if last and last > first else None
