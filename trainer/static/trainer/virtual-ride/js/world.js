@@ -77,8 +77,14 @@ function reliefAt(T, x, z) {
 // The far relief's own surface at (x, z), lowered by the Earth's curve: no detail of it, the scenery's alone
 function farReliefAt(T, x, z) {
   const { lat, lon } = unproj(x, z, T.origin);
-  for (const g of gridsOf(T.route).far) { const h = drawnAt(g, lat, lon); if (h != null) return h - (x * x + z * z) / (2 * EARTH_R) * REFRACTION; }
+  for (const g of gridsOf(T.route).far) { const h = drawnAt(g, lat, lon); if (h != null) return h - curveDrop(T, x, z); }
   return null;
+}
+// How far the Earth's curve lowers the far land at (x, z): from the route's origin; with a relief of its own, laid as near
+// its scenery as the scenery is wide, from the scenery's box (T.box) on -- 20 km off the origin a coast stood 27 m under its sea
+function curveDrop(T, x, z) {
+  const b = T.route.relief && T.box, d2 = b ? Math.max(b.x0 - x, 0, x - b.x1) ** 2 + Math.max(b.z0 - z, 0, z - b.z1) ** 2 : x * x + z * z;
+  return d2 / (2 * EARTH_R) * REFRACTION;
 }
 // A route's land: under the road a little below it, and away from it, over 80 to 580 m, the ground SRTM has there --
 // the hills and slopes round a city's or the steppe's roads; a gorge's walls rise from 6 to 66 m off its road, its
@@ -382,6 +388,7 @@ function buildWorld(route, seed) {
   // --- рельеф ---
   const margin = gorge ? 2400 : 1600;
   const x0 = T.minX - margin, x1 = T.maxX + margin, z0 = T.minZ - margin, z1 = T.maxZ + margin;
+  T.box = { x0, z0, x1, z1 };
   // cells 40 m across, LAND_POINTS at most: a long route's land had cells 50 by 85 m, too coarse for a road cut into a
   // gorge's side (the Cosmostation's)
   const cell = Math.max(40, Math.sqrt((x1 - x0) * (z1 - z0) / LAND_POINTS));
@@ -436,6 +443,7 @@ function buildWorld(route, seed) {
   T.underCuts = underCuts(T, W, route, ground); // the land over them left out (holesOf), the roads in them too
   const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
   if (fine) grp.add(fineMesh(T, fine, landMesh, own.at, landMesh.material));
+  if (route.sea) addSea(grp, T, route.sea, pos, nx, nz, fine, ground);
   // the lowest ground under a footprint d by w turned by rot: its corners, the middles of its sides and its centre
   const lowest = (x, z, d, w, rot) => {
     const c = Math.cos(rot), sn = Math.sin(rot); let m = Infinity;
@@ -1219,8 +1227,8 @@ function addRelief(grp, T, rel, plain, holes, own) {
   const P = new Float32Array(nr * nc * 3), cols = new Float32Array(nr * nc * 3), I = [];
   const c = new THREE.Color(), low = new THREE.Color(plain), forest = new THREE.Color(0x40563a), rock = new THREE.Color(0x7d766c), snow = new THREE.Color(0xf3f6f8);
   for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
-    const k = i * nc + j, q = proj(la0 + i * dla, lo0 + j * dlo, O), d = Math.hypot(q.x, q.z), m = H[k];
-    const h = m - d * d / (2 * EARTH_R) * REFRACTION; // over the scenery's own ground it is not drawn at all
+    const k = i * nc + j, q = proj(la0 + i * dla, lo0 + j * dlo, O), m = H[k];
+    const h = m - curveDrop(T, q.x, q.z); // over the scenery's own ground it is not drawn at all
     const n = fbm(q.x * .0004, q.z * .0004, 3);
     if (own) own.tone(m + (n - .44) * 500, c); // a route's own colours by height (js/land.js)
     else {

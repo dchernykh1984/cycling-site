@@ -114,3 +114,67 @@ def test_the_land_cut_finer_by_the_road_has_no_gap_and_never_stands_through_the_
     assert found["gap"] < 0.02, found
     assert found["off"] < 0.02, found
     assert found["over"] < 0, found
+
+
+# The same loop by a sea: its hill falls to the west, its foot under the water
+SHORE = """() => {
+  const w = (lat, lon) => (lon - 76.7845 - .0006 * Math.sin((lat - 43.29) * 2500)) * 4050;
+  const at = k => {
+    const a = k / 40 * Math.PI, lat = 43.29 + .006 * Math.sin(a), lon = 76.794 + .006 * Math.cos(a);
+    return [lat, lon, Math.max(w(lat, lon), 3) + 2];
+  };
+  const pts = Array.from({ length: 80 }, (_, k) => at(k));
+  const lat = [43.34, -.0018, 57], lon = [76.73, .0025, 50];
+  const node = k => w(lat[0] + Math.floor(k / 50) * lat[1], lon[0] + k % 50 * lon[1]);
+  const relief = { lat, lon, h: Array.from({ length: 57 * 50 }, (_, k) => node(k)) };
+  ROUTES.push({
+    id: 'sea-test', city: 'almaty', name: 'sea', names: { en: 'sea' }, desc: '', loop: true, width: 7, lanes: 2,
+    scenery: 'gorge', origin: { lat: 43.0, lon: 76.79 }, pts, trees: { firs: [] }, relief, fine: 6,
+    sea: { deep: '#1c5a85', shallow: '#3fa3b0' },
+    land: { tones: [[0, '#b9a77f'], [300, '#8d8a55']], by: [[0, '#ab9c66', '#b8a07c', '#b6a888']] },
+  });
+  if (!scene) {
+    scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+  }
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_sea_covers_what_lies_under_it_and_nothing_else_with_its_surf_along_the_shore(page: Page, live_server):
+    _page(page, live_server)
+    page.evaluate(SHORE)
+    found = page.evaluate("""() => {
+      const T = buildWorld(ROUTES.find(x => x.id === 'sea-test')).T, b = T.box;
+      const named = name => scenery.children.filter(o => o.name === name);
+      const ground = named('land')[0].userData.ground, [near, far] = named('water'), surf = named('surf')[0];
+      const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+      const out = { wet: 0, dry: 0, bare: [], road: Infinity };
+      const over = (m, x, z) => {
+        ray.set(new THREE.Vector3(x, 500, z), down); m.updateMatrixWorld();
+        const hit = ray.intersectObject(m)[0]; return hit ? hit.point.y : null;
+      };
+      for (let k = 0; k < 400; k++) {
+        const x = b.x0 + (b.x1 - b.x0) * ((k * .618034) % 1), z = b.z0 + (b.z1 - b.z0) * (k + .5) / 400;
+        const g = ground(x, z);
+        if (Math.abs(g) < .2) continue;
+        const y = over(near, x, z); out[g < 0 ? 'wet' : 'dry']++;
+        if (g < 0 && (y == null || Math.abs(y) > 1e-6)) out.bare.push([x, z, g, y]);
+      }
+      // past the scenery's ground: at its edge as high as the sea in it, then lower by the Earth's curve
+      const mid = (b.z0 + b.z1) / 2;
+      out.edge = over(far, b.x0 - 1, mid); out.off = over(far, b.x0 - 50000, mid);
+      const s = surf.geometry.attributes.position, shore = [];
+      for (let i = 0; i < s.count; i += 2) shore.push(Math.abs(ground(s.getX(i), s.getZ(i))));
+      out.surf = Math.max(...shore); out.crossings = s.count / 4;
+      for (let i = 0, o = {}; i < T.N; i += 3) {
+        sampleAt(T, T.D[i], o);
+        for (const a of [-4, 0, 4]) out.road = Math.min(out.road, ground(o.x + o.rx * a, o.z + o.rz * a));
+      }
+      return out;
+    }""")
+    assert found["wet"] > 80 and found["dry"] > 80, found
+    assert found["bare"] == [], found
+    assert found["edge"] == pytest.approx(0, abs=0.01), found
+    assert -190 < found["off"] < -150, found  # 50 km: d2 / 2R, the air's bending taken off
+    assert found["crossings"] > 300 and found["surf"] < 0.3, found
+    assert found["road"] > 0, found

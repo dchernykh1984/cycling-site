@@ -11,6 +11,7 @@ const FINE_REACH_M = 110, FINE_FULL_M = 55;
 // The bench goes on past the shoulder by a fine cell: a cutting's foot runs from corner to corner of the cells, a saw's
 // teeth, which cut into the shoulder where it began at its edge
 const MEET_M = [90, 320], BENCH_UNDER_M = .25, CUT_SLOPE = 2.4;
+const SHORE_LEAST_M = .3, SHORE_FALL = .7; // a sea road's ground: no lower than this over the sea; down to the sea steeper than a bank, by a wall or rocks
 const benchEdge = route => route.width / 2 + 2.5 + route.fine;
 const smooth = k => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
 // how far the road runs over its relief at each of the track's coarse points, evened out over five of them
@@ -22,6 +23,7 @@ function roadOverRelief(T) {
 function cutLand(T, x, z, n, under) {
   const real = reliefAt(T, x, z), e = n.d - benchEdge(T.route), level = under + 1.2 - BENCH_UNDER_M;
   if (e <= 0 || real == null) return level;
+  const dry = T.route.sea ? clamp(real / 4, 0, 1) : 1; // by the sea the coast stays where it is: the road's height moves the land behind it
   let to = real;
   if (n.d < MEET_M[1]) {
     if (!T.overRelief) T.overRelief = roadOverRelief(T);
@@ -29,9 +31,10 @@ function cutLand(T, x, z, n, under) {
     // a serpentine's two stretches
     let sum = 0, all = 0;
     coarseWithin(T, x, z, MEET_M[1], (i, d) => { const w = (1 - d / MEET_M[1]) ** 2 / (d * d + 400); sum += w * T.overRelief[i]; all += w; });
-    if (all) to += sum / all * (1 - smooth((n.d - MEET_M[0]) / (MEET_M[1] - MEET_M[0])));
+    if (all) to += sum / all * dry * (1 - smooth((n.d - MEET_M[0]) / (MEET_M[1] - MEET_M[0])));
+    if (T.route.sea && real > 0) to = Math.max(to, Math.min(real, SHORE_LEAST_M));
   }
-  return clamp(to, level - e / FILL_SLOPE, level + e * CUT_SLOPE);
+  return clamp(to, level - e / (dry < 1 ? SHORE_FALL : FILL_SLOPE), level + e * CUT_SLOPE);
 }
 // The fine cells over the land's grid (pos, nx by nz cells): its ground, and itself as a grid of nx * k by nz * k cells --
 // getX, getY, getZ, setY and each, as sinkUnderRoad and the others take the land's own --, a corner in no fine cell read
@@ -137,4 +140,76 @@ function landColour(T, land) {
       else if (n.d < bench) out.lerp(mix(by, n.s, b => b.m, b => b.side, FADE, near), smooth((bench - n.d) / 4)); // the shoulder's gravel goes on over the bench
     },
   };
+}
+// The sea ("sea", js/maps.js): its surface at nought, which the ground goes under where the coast is
+// (scripts/virtual_ride/relief.py) -- inside the scenery's box on the land's own cells that dip under it, lighter where it
+// is shallow, and past the box out to SEA_REACH_M, falling with the Earth's curve as the far relief does --, and the surf
+// along the line where the ground comes out of it
+const SEA_REACH_M = 100000, SEA_DEEP_M = 7, SURF_M = 3;
+function addSea(grp, T, sea, pos, nx, nz, fine, ground) {
+  const { x0, z0, x1, z1 } = T.box, cw = (x1 - x0) / nx, ch = (z1 - z0) / nz, w = nx + 1, c = new THREE.Color();
+  const deep = new THREE.Color(sea.deep), shallow = new THREE.Color(sea.shallow);
+  const cellLow = (ix, iz) => {
+    const p = fine ? fine.patch[ix + nx * iz] : -1; let low = Infinity;
+    if (p < 0) for (const i of [ix + iz * w, ix + 1 + iz * w, ix + (iz + 1) * w, ix + 1 + (iz + 1) * w]) low = Math.min(low, pos.getY(i));
+    else for (let o = p * fine.m * fine.m; o < (p + 1) * fine.m * fine.m; o++) low = Math.min(low, fine.H[o]);
+    return low;
+  };
+  const mesh = (P, I, C, name, part) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (C) g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setIndex(I); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(C ? { vertexColors: true } : { color: sea.deep })); m.name = name; Object.assign(m.userData, { deep: deep.getHex(), sea: part }); grp.add(m); // the app's water (desktop/page/water.js)
+    return m;
+  };
+  // inside the box: a corner's colour by how deep the bed lies under it
+  const P = [], C = [], I = [], at = new Map();
+  const corner = (ix, iz) => {
+    const k = ix + iz * w; if (at.has(k)) return at.get(k);
+    const x = x0 + ix * cw, z = z0 + iz * ch; c.copy(shallow).lerp(deep, smooth(-ground(x, z) / SEA_DEEP_M)); P.push(x, 0, z); C.push(c.r, c.g, c.b);
+    at.set(k, P.length / 3 - 1); return P.length / 3 - 1;
+  };
+  for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
+    if (cellLow(ix, iz) > 0) continue;
+    const a = corner(ix, iz), b = corner(ix + 1, iz), d = corner(ix, iz + 1), e = corner(ix + 1, iz + 1);
+    I.push(a, d, b, d, e, b);
+  }
+  if (!I.length) return;
+  mesh(P, I, C, 'water', 'near');
+  // past the box: rings of quads round it, each further than the last, on the curve
+  const outer = [0, 300, 1000, 2500, 5000, 9000, 15000, 23000, 33000, 45000, 60000, 80000, SEA_REACH_M], Q = [], J = [], side = 24;
+  outer.forEach(r => {
+    const X0 = x0 - r, X1 = x1 + r, Z0 = z0 - r, Z1 = z1 + r;
+    for (let k = 0; k < 4 * side; k++) {
+      const f = k % side / side, s = Math.floor(k / side), x = s === 0 ? X0 + (X1 - X0) * f : s === 1 ? X1 : s === 2 ? X1 - (X1 - X0) * f : X0, z = s === 0 ? Z0 : s === 1 ? Z0 + (Z1 - Z0) * f : s === 2 ? Z1 : Z1 - (Z1 - Z0) * f;
+      Q.push(x, -curveDrop(T, x, z), z);
+    }
+  });
+  for (let r = 0; r + 1 < outer.length; r++) for (let k = 0; k < 4 * side; k++) {
+    const a = r * 4 * side + k, b = r * 4 * side + (k + 1) % (4 * side), d = a + 4 * side, e = b + 4 * side;
+    J.push(a, b, d, b, e, d);
+  }
+  farHaze(mesh(Q, J, null, 'water', 'far').material);
+  // the surf: where the land's own triangles cross nought, a band SURF_M wide on the water's side, its way there the
+  // ground's at each end, so two triangles' bands meet
+  const S = [], K = [], grey = [], down = (x, z) => { const e = 2, gx = ground(x + e, z) - ground(x - e, z), gz = ground(x, z + e) - ground(x, z - e), l = Math.hypot(gx, gz) || 1; return [-gx / l, -gz / l]; };
+  const cross = (a, b, d) => {
+    const cut = [[a, b], [b, d], [d, a]].filter(([p, q]) => (p[1] > 0) !== (q[1] > 0)).map(([p, q]) => { const f = p[1] / (p[1] - q[1]); return [p[0] + (q[0] - p[0]) * f, p[2] + (q[2] - p[2]) * f]; });
+    if (cut.length !== 2) return;
+    const n = S.length / 3;
+    for (const [x, z] of cut) {
+      const [ux, uz] = down(x, z), wide = SURF_M * (.55 + .9 * vnoise(x * .05, z * .05)), lit = .86 + .14 * vnoise(x * .4, z * .4);
+      S.push(x - ux * .4, .05, z - uz * .4, x + ux * wide, .05, z + uz * wide); grey.push(lit, lit, lit, lit, lit, lit);
+    }
+    K.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+  };
+  const tris = (a, b, d, e) => { cross(a, b, d); cross(d, b, e); }; // b, d: the split between the cell's two triangles
+  for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
+    if (cellLow(ix, iz) > 0) continue;
+    const p = fine ? fine.patch[ix + nx * iz] : -1;
+    if (p < 0) { const v = (a, b) => { const i = ix + a + (iz + b) * w; return [pos.getX(i), pos.getY(i), pos.getZ(i)]; }; tris(v(0, 0), v(1, 0), v(0, 1), v(1, 1)); continue; }
+    const { k, m, H, xAt, zAt } = fine, v = (a, b) => [xAt(ix * k + a), H[p * m * m + a + b * m], zAt(iz * k + b)];
+    for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) tris(v(a, b), v(a + 1, b), v(a, b + 1), v(a + 1, b + 1));
+  }
+  if (K.length) { const surf = mesh(S, K, grey, 'surf'); surf.material.side = THREE.DoubleSide; }
 }

@@ -44,6 +44,8 @@
 // details of its own; and its land's cells by the road as many metres across as "fine" says, in the land's own colours
 // ("land": { tones: [[metres over the sea, colour], ...], by: [[metres from the start line where a stretch begins, its
 // ground's, its bare rock's and its shoulders' colour], ...] }) (js/land.js).
+// By a sea such a route's relief goes on under it (relief.py's "coast"), and "sea": { deep, shallow }, its water's colours,
+// lays the sea at nought over it, out to the horizon (js/land.js addSea).
 // A route whose surroundings weigh much -- its buildings, roads, trees, water, relief -- keeps them out of its map's
 // file: "apart": true, and maps/<map>/<route>.js beside it calls addSurroundings with them. The page carries every
 // route and is opened by everyone; these are fetched as a ride on the route starts (race.js).
