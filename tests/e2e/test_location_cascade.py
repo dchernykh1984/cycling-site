@@ -229,6 +229,21 @@ def test_edit_form_shows_a_city_s_catch_all_with_everything_above_it(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_word_of_a_region_s_name_is_not_torn_in_its_menu(page: Page, live_server, organizer, location_tree):
+    """(review) The rule that breaks an event's long name tore "Leningradskaya" after its eighth letter."""
+    region = location_tree["region"]
+    type(region).objects.filter(pk=region.pk).update(name_ru="Leningradskaya oblast")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    _goto_edit(page, live_server, organizer, _event_at(location_tree["real"], organizer))
+    word = page.locator("#loc-region .loc-pick-text", has_text="Leningradskaya")
+    expect(word).to_be_visible()
+    lines = """n => { const r = document.createRange(); r.setStart(n.firstChild, 0); r.setEnd(n.firstChild, 14);
+        const b = n.closest('button').getBoundingClientRect(), w = r.getBoundingClientRect();
+        return [r.getClientRects().length, w.right < b.right]; }"""
+    assert word.evaluate(lines) == [1, True]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_edit_form_shows_the_saved_venue(page: Page, live_server, organizer, location_tree):
     _goto_edit(page, live_server, organizer, _event_at(location_tree["real"], organizer))
     _picked(page, "venue", location_tree["real"])

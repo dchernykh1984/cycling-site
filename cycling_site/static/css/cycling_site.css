@@ -755,6 +755,10 @@ main form select { max-width: 100%; }
 .loc-pick .dropdown-item {
     white-space: normal;
 }
+/* A region's word a little wider than its button's text runs up to the arrow, as it did, and is not torn in two. */
+.loc-pick > .form-select {
+    overflow-wrap: normal;
+}
 /* The venue map right below them keeps its panes and controls -- Leaflet's reach z-index 1000, a
    menu's own -- to itself, so an open menu is drawn over the map rather than under its buttons. */
 #venue-map {
