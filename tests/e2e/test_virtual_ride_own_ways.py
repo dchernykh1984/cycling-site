@@ -191,3 +191,33 @@ def test_the_browsers_chooser_is_asked_for_the_makers_service_too(page: Page):
     assert page.evaluate("s => ANY_SENSOR.filters.some(f => f.services.includes(s))", service)
     assert page.evaluate("ANY_SENSOR.optionalServices.length") == 5
     assert errors == [], errors
+
+
+def test_a_trainer_remembered_from_before_its_way_was_asked_for_is_to_be_chosen_again(page: Page):
+    """Chrome opens a remembered device to the services asked for when it was chosen: a Tacx or a ThinkRider, whose own
+    was not among them, came in by itself as a power meter, and nothing was said (review, 2026-12-26). A power meter
+    says the same once; a strap, a trainer driven already are left alone."""
+    errors = _with_trainer(page, "tacx")
+    said = page.evaluate(
+        """async () => {
+            const OWN = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e', out = [], listed = []; let allowed = false;
+            btSay = words => out.push(words); saveSettings = () => {};
+            const server = await trainer.dev.gatt.connect(), service = server.getPrimaryService;
+            server.getPrimaryService = async uuid => { if (uuid === OWN && !allowed)
+                throw new DOMException('Origin is not allowed to access the service.', 'SecurityError');
+                return service(uuid); };
+            const dev = { id: 'neo', name: 'Tacx Neo', addEventListener() {}, gatt: { connect: async () => server } };
+            Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: {
+                getDevices: async () => [dev],
+                requestDevice: async options => { allowed = options.optionalServices.includes(OWN);
+                    listed.push(dev.name); return dev; } } });
+            const state = () => [out.at(-1) === t('bt.chooseAgain', { name: 'Tacx Neo' }), listed.length,
+                Sensors.devs.some(d => d.roles.has('trainer'))];
+            Sensors.devs = []; await Sensors.open(dev, true); const first = state(); // with the page, by itself
+            Sensors.devs = []; await Sensors.reopen({ id: 'neo', name: 'Tacx Neo' }); const again = state();
+            Sensors.devs = []; await Sensors.reopen({ id: 'neo', name: 'Tacx Neo' }); // by itself from then on
+            return [first, again, state()];
+        }"""
+    )
+    assert said == [[True, 0, False], [False, 1, True], [False, 1, True]], said
+    assert errors == [], errors
