@@ -1486,7 +1486,7 @@ def _trainer_answering(page: Page) -> None:
         """() => {
             globalThis.settings = { difficulty: 50 }; globalThis.sent = [];
             const trainer = new BLEDev({ name: 'trainer' });
-            trainer.ctrl = true; trainer.roles.add('trainer');
+            trainer.ctrl = true; trainer.roles.add('trainer'); trainer.status = 'online';
             trainer.write = async bytes => {
                 sent.push(bytes);
                 setTimeout(() => trainer.onCtrl(new DataView(new Uint8Array([0x80, bytes[0], 1]).buffer)), 0);
@@ -1636,7 +1636,7 @@ def test_a_smart_trainer_that_takes_back_control_is_asked_once_then_left_alone(p
             globalThis.saveSettings = () => {}; // the menu's: the devices keep what they give with the settings
             // another app took the trainer: every command is answered "control not permitted" (5)
             const trainer = new BLEDev({ name: 'trainer' }), written = [];
-            trainer.ctrl = true; trainer.roles.add('trainer');
+            trainer.ctrl = true; trainer.roles.add('trainer'); trainer.status = 'online';
             trainer.write = async bytes => {
                 written.push(bytes[0]);
                 setTimeout(() => trainer.onCtrl(new DataView(new Uint8Array([0x80, bytes[0], 5]).buffer)), 10);
