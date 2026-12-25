@@ -247,3 +247,28 @@ def test_what_grows_by_a_road_stands_where_its_stretch_its_rows_and_its_places_s
     assert found["pine"] == [pytest.approx([500, 200], abs=0.5)]
     assert found["kinds"] == ["cypress", "olive", "pine", "vine"]
     assert found["cells"] >= 1 and found["near"] and not found["far"], found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_house_with_a_roof_s_colour_has_it_pitched_and_one_with_wings_keeps_it_flat(page: Page, live_server):
+    _road(
+        page,
+        live_server,
+        """ring => ({ buildings: [
+          { h: 3, pts: ring([300, 60], [312, 60], [312, 68], [300, 68]), c: '#eeeeee', roof: '#a03020' },
+          { h: 3, pts: ring([400, 60], [430, 60], [430, 66], [406, 66], [406, 90], [400, 90]), roof: '#a03020' },
+          { h: 3, pts: ring([500, 60], [512, 60], [512, 68], [500, 68]), c: '#eeeeee' },
+        ] })""",
+    )
+    found = page.evaluate("""() => {
+      const roofs = named('roofs'), all = roofs.flatMap(corners), n = roofs[0].geometry.attributes.normal.array;
+      const ground = named('land')[0].userData.ground(306, 64), up = range(all, 1).map(v => v - ground);
+      const least = Math.min(...n.filter((_, i) => i % 3 === 1));
+      return { meshes: roofs.length, x: range(all, 0), z: range(all, 2), up, least };
+    }""")
+    assert found["meshes"] == 1
+    # its eaves a little out over the walls, its ridge over them: the first house alone
+    assert found["x"] == pytest.approx([299.55, 312.45], abs=0.1)
+    assert found["z"] == pytest.approx([59.55, 68.45], abs=0.1)
+    assert found["up"][0] == pytest.approx(3, abs=0.9) and 4.3 < found["up"][1] < 6.2, found
+    assert found["least"] > -0.01, found  # no face of it looks down
