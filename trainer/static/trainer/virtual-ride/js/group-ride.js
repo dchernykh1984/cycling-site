@@ -768,9 +768,10 @@ function mpSyncRemotes(named) {
     if (!!r.away !== !!b.away) b.fresh = true;
     const was = b.fresh ? null : mpReckoned(b, nowMs) + (b.off || 0);
     b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm ?? null; /* none from a rider with no cadence: a dash in the table, not 0 (review) */ b.P = r.power_w || 0;
-    // ahead of this rider when last heard of: their page silent since, they may be home first, untold (placesKnown). One
-    // gone for good further behind takes nobody's place away (review)
-    if (b.ahead == null || (r.age_s || 0) < MP_AHEAD_S) b.ahead = r.distance_m > me.s;
+    // ahead of this rider when last heard of, both as they stand now: beside where the rider is now, a state two seconds
+    // old put one a metre ahead behind (review). Their page silent since, they may be home first, untold (placesKnown).
+    // One gone for good further behind takes nobody's place away (review)
+    if (b.ahead == null || (r.age_s || 0) < MP_AHEAD_S) b.ahead = mpReckoned(b, nowMs) > me.s;
     // the riders table's figures, as the site gives them to this rider: none it may not have (js/board.js)
     b.wkgNow = typeof r.w_per_kg === 'number' ? r.w_per_kg : null; b.hrNow = typeof r.heart_rate_bpm === 'number' ? r.heart_rate_bpm : null;
     b.riddenM = typeof r.ridden_m === 'number' ? r.ridden_m : null; // from their own start: theirs is not this rider's
