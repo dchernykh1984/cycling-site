@@ -8,43 +8,77 @@ function disposeWorld() {
   scenery = null; world = null;
 }
 // A grid of heights (js/maps.js) at a latitude and longitude, or null outside it
-function gridAt(g, lat, lon) {
+function gridAt(g, lat, lon, H = g.h) {
   const [la0, dla, nr] = g.lat, [lo0, dlo, nc] = g.lon, fi = (lat - la0) / dla, fj = (lon - lo0) / dlo;
   if (fi < 0 || fj < 0 || fi > nr - 1 || fj > nc - 1) return null;
-  const i = Math.min(nr - 2, Math.floor(fi)), j = Math.min(nc - 2, Math.floor(fj)), u = fi - i, v = fj - j, H = g.h;
-  return H[i * nc + j] * (1 - u) * (1 - v) + H[(i + 1) * nc + j] * u * (1 - v) + H[i * nc + j + 1] * (1 - u) * v + H[(i + 1) * nc + j + 1] * u * v;
+  const i = Math.min(nr - 2, Math.floor(fi)), j = Math.min(nc - 2, Math.floor(fj)), u = fi - i, v = fj - j;
+  const h = H[i * nc + j] * (1 - u) * (1 - v) + H[(i + 1) * nc + j] * u * (1 - v) + H[i * nc + j + 1] * (1 - u) * v + H[(i + 1) * nc + j + 1] * u * v;
+  return Number.isNaN(h) ? null : h; // a grid along a road alone (alongRoad) has none there
 }
-// The map's SRTM ground at (x, z) on the route's metres, or null outside its grid: a detail grid where one covers
-// the place, else the map's own (js/maps.js); over a detail grid's outer DETAIL_FADE cells it gives way to the grid
+// A relief's surface as it is drawn, on the two triangles a cell is -- split from its next column's corner to its next
+// row's, as addRelief lays them --, or null outside it
+function drawnAt(g, lat, lon) {
+  const [la0, dla, nr] = g.lat, [lo0, dlo, nc] = g.lon, fi = (lat - la0) / dla, fj = (lon - lo0) / dlo;
+  if (fi < 0 || fj < 0 || fi > nr - 1 || fj > nc - 1) return null;
+  const i = Math.min(nr - 2, Math.floor(fi)), j = Math.min(nc - 2, Math.floor(fj)), u = fi - i, v = fj - j, at = (a, b) => g.h[(i + a) * nc + j + b];
+  return u + v <= 1 ? at(0, 0) + (at(1, 0) - at(0, 0)) * u + (at(0, 1) - at(0, 0)) * v : at(1, 1) + (at(0, 1) - at(1, 1)) * (1 - u) + (at(1, 0) - at(1, 1)) * (1 - v);
+}
+// The grids a route's ground is read off (js/maps.js): `far`, those drawn past the scenery -- its own relief, then its
+// map's round it --, and `all`, their details before them. Its own relief comes to its map's drawn surface over its
+// outer RELIEF_MEET cells, so the two meet there
+const RELIEF_MEET = 8, DETAIL_FADE = 3;
+function gridsOf(route) {
+  if (route.grids) return route.grids;
+  const own = route.relief, rel = mapOf(route).relief, far = [own, rel].filter(Boolean);
+  far.forEach(g => (g.detail || []).forEach(alongRoad));
+  if (own && rel) {
+    const [la, dla, nr] = own.lat, [lo, dlo, nc] = own.lon;
+    own.h = own.h.map((h, k) => {
+      const i = Math.floor(k / nc), j = k % nc, e = Math.min(i, j, nr - 1 - i, nc - 1 - j) / RELIEF_MEET, out = e < 1 ? drawnAt(rel, la + i * dla, lo + j * dlo) : null;
+      return out == null ? h : out + (h - out) * e * e * (3 - 2 * e);
+    });
+  }
+  return route.grids = { far, all: far.flatMap(g => g.detail || []).concat(far) };
+}
+// A detail grid along a road alone ("spans": [[row, column, height, each next one less the last], ...]) unrolled: its
+// heights, NaN where it has none, and how many cells in from there each lies, up to DETAIL_FADE (`in`)
+function alongRoad(g) {
+  if (!g.spans) return;
+  const nr = g.lat[2], nc = g.lon[2], h = g.h = new Float32Array(nr * nc).fill(NaN), w = g.in = new Float32Array(nr * nc);
+  for (const [i, j, ...steps] of g.spans) { let v = 0; steps.forEach((d, k) => { h[i * nc + j + k] = v += d; }); }
+  g.spans = null;
+  const of = (i, j) => i < 0 || j < 0 || i >= nr || j >= nc ? -1 : w[i * nc + j];
+  for (const by of [-1, 1]) for (let a = 0; a < nr * nc; a++) { // there, then back
+    const k = by < 0 ? a : nr * nc - 1 - a, i = Math.floor(k / nc), j = k % nc;
+    const next = Number.isNaN(h[k]) ? -1 : Math.min(of(i + by, j - 1), of(i + by, j), of(i + by, j + 1), of(i, j + by)) + 1;
+    w[k] = by < 0 ? next : Math.min(w[k], next, DETAIL_FADE);
+  }
+}
+// The ground at (x, z) on the route's metres as its grids have it, or null outside them: a detail grid where one covers
+// the place, else the relief's own (js/maps.js); over a detail grid's outer DETAIL_FADE cells it gives way to the grid
 // under it, where it ended in a step (Medeu's in four city sceneries, up to 34 m)
-const DETAIL_FADE = 3;
 function reliefAt(T, x, z) {
-  const rel = reliefOf(T.route);
-  if (!rel) return null;
-  const { lat, lon } = unproj(x, z, T.origin), grids = (rel.detail || []).concat([rel]);
+  const grids = gridsOf(T.route).all;
+  if (!grids.length) return null;
+  const { lat, lon } = unproj(x, z, T.origin);
   const at = k => {
     if (k >= grids.length) return null;
     const g = grids[k], h = gridAt(g, lat, lon);
     if (h == null) return at(k + 1);
     if (k === grids.length - 1) return h;
     const fi = (lat - g.lat[0]) / g.lat[1], fj = (lon - g.lon[0]) / g.lon[1];
-    const inside = Math.min(fi, fj, g.lat[2] - 1 - fi, g.lon[2] - 1 - fj) / DETAIL_FADE;
+    const inside = (g.in ? gridAt(g, lat, lon, g.in) : Math.min(fi, fj, g.lat[2] - 1 - fi, g.lon[2] - 1 - fj)) / DETAIL_FADE;
     if (inside >= 1) return h;
     const under = at(k + 1);
     return under == null ? h : under + (h - under) * inside;
   };
   return at(0);
 }
-// The far relief's own surface at (x, z): the map's grid alone, on the two triangles a cell is drawn as -- split from
-// its next column's corner to its next row's, as addRelief lays them -- lowered by the Earth's curve
+// The far relief's own surface at (x, z), lowered by the Earth's curve: no detail of it, the scenery's alone
 function farReliefAt(T, x, z) {
-  const rel = reliefOf(T.route);
-  if (!rel) return null;
-  const { lat, lon } = unproj(x, z, T.origin), [la0, dla, nr] = rel.lat, [lo0, dlo, nc] = rel.lon, fi = (lat - la0) / dla, fj = (lon - lo0) / dlo;
-  if (fi < 0 || fj < 0 || fi > nr - 1 || fj > nc - 1) return null;
-  const i = Math.min(nr - 2, Math.floor(fi)), j = Math.min(nc - 2, Math.floor(fj)), u = fi - i, v = fj - j, H = rel.h, at = (a, b) => H[(i + a) * nc + j + b];
-  const h = u + v <= 1 ? at(0, 0) + (at(1, 0) - at(0, 0)) * u + (at(0, 1) - at(0, 0)) * v : at(1, 1) + (at(0, 1) - at(1, 1)) * (1 - u) + (at(1, 0) - at(1, 1)) * (1 - v);
-  return h - (x * x + z * z) / (2 * EARTH_R) * REFRACTION;
+  const { lat, lon } = unproj(x, z, T.origin);
+  for (const g of gridsOf(T.route).far) { const h = drawnAt(g, lat, lon); if (h != null) return h - (x * x + z * z) / (2 * EARTH_R) * REFRACTION; }
+  return null;
 }
 // A route's land: under the road a little below it, and away from it, over 80 to 580 m, the ground SRTM has there --
 // the hills and slopes round a city's or the steppe's roads; a gorge's walls rise from 6 to 66 m off its road, its
@@ -65,6 +99,7 @@ function routeLand(T, x, z, n) {
   // the ground does not; inside the walls the land is left out (landMaterial)
   const cut = T.route.tunnels ? cutGround(T, n.s) : null;
   if (cut != null) h = cut - 1.2 * (1 - tunnelCover(T, n.s));
+  if (T.route.fine) return cutLand(T, x, z, n, h); // cut into its slope (js/land.js)
   if (T.route.scenery !== 'gorge') {
     const far = n.d > T.route.width / 2 + RELIEF_FROM ? reliefAt(T, x, z) : null;
     if (far != null) { const k = clamp((n.d - T.route.width / 2 - RELIEF_FROM) / RELIEF_OVER, 0, 1); h += (far - 1.2 - h) * k * k * (3 - 2 * k); }
@@ -170,14 +205,15 @@ function sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, pad) {
   const inside = (x, z) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const [xi, zi] = pad.ring[i], [xj, zj] = pad.ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
   const edge = (x, z) => { let d = Infinity; for (let i = 0, j = n - 1; i < n; j = i++) d = Math.min(d, segDist(x, z, pad.ring[j][0], pad.ring[j][1], pad.ring[i][0], pad.ring[i][1])); return d; };
   const lx = Math.min(...xs) - m, hx = Math.max(...xs) + m, lz = Math.min(...zs) - m, hz = Math.max(...zs) + m;
-  for (let i = 0; i < pos.count; i++) {
+  const lower = i => {
     const x = pos.getX(i), z = pos.getZ(i);
-    if (x < lx || x > hx || z < lz || z > hz) continue;
+    if (x < lx || x > hx || z < lz || z > hz) return;
     if (shore) {
       const d = inside(x, z) ? -edge(x, z) : edge(x, z), y = Math.max(pad.y, pad.level + pad.slope * d);
       if (d <= shore && pos.getY(i) > y) pos.setY(i, y);
     } else if (pos.getY(i) > pad.y && (inside(x, z) || edge(x, z) <= m)) pos.setY(i, pad.y);
-  }
+  };
+  if (pos.each) pos.each(lower); else for (let i = 0; i < pos.count; i++) lower(i); // a fine land's own corners alone (js/land.js)
 }
 // A gorge's rivers run down: each along its OpenStreetMap way, which runs with the stream (turned round where it starts
 // lower than it ends), never rising -- on the land it climbed onto the road's shelf and down again --, and the land
@@ -359,11 +395,16 @@ function buildWorld(route, seed) {
   // takes its shape by it as by the route's own road (onwardLand)
   T.onwardLines = null;
   T.onwardLines = onwardLines(T, W, (route.roads || []).filter(x => x.onward), (x, z) => terrainH(T, x, z));
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), n = nearest(T, x, z);
+  const shape = (x, z, n) => {
     let h = edgeLand(T, x, z, terrainH(T, x, z, n), x0, x1, z0, z1);
     for (const f of shapes) { const v = f(x, z); if (v != null && v > h) h = v; }
+    return h;
+  };
+  const own = landColour(T, route.land); // a route's own colours of its land (js/land.js)
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), n = nearest(T, x, z), h = shape(x, z, n);
     pos.setY(i, h);
+    if (own) continue; // coloured by its slope too, once the land lies as it will
     const nz2 = fbm(x * .01, z * .01, 3);
     if (fair) fair.ground(x, z, n, W, tmp, h);
     else if (gorge) { const rise = h - n.y; tmp.copy(cForest).lerp(cGrass, clamp(1 - n.d / 120, 0, 1) * .6).lerp(cRock, clamp((rise - 250) / 350, 0, 1) * .8 + nz2 * .15); if (h > ROCK_FROM_M) tmp.lerp(cRock, clamp((h - ROCK_FROM_M) / (ROCK_WHOLE_M - ROCK_FROM_M), 0, 1)); if (h > SNOW_FROM_M) tmp.lerp(cSnow, clamp((h - SNOW_FROM_M) / (SNOW_WHOLE_M - SNOW_FROM_M), 0, 1)); }
@@ -371,18 +412,30 @@ function buildWorld(route, seed) {
     else tmp.copy(cGrass).lerp(cDust, clamp(1 - (n.d - W) / 60, 0, 1) * .7 + nz2 * .3);
     cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b;
   }
-  sinkUnderRoad(T, pos, x0, z0, x1, z1, nx, nz, W + 2 * (gorge || steppe ? 2.5 : 5));
-  sinkUnderOnward(T.onwardLines, pos, x0, z0, x1, z1, nx, nz, gorge || steppe ? 2.5 : 5);
-  lms.forEach(lm => { const pad = PADS[lm.type] && PADS[lm.type](lm, T); if (pad) sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, pad); });
-  turningCircles(T, route).forEach(c => sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, { ring: c.ring, margin: 1, y: c.y - .1 }));
-  const water = route.water && wholeRivers(route.water);
-  if (gorge && water) carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, W + 2 * 2.5);
-  else if (!fair && water) channelRivers(T, water, groundOf(pos, x0, z0, x1, z1, nx, nz));
+  const water = route.water && wholeRivers(route.water), pads = lms.map(lm => PADS[lm.type] && PADS[lm.type](lm, T)).filter(Boolean);
+  // the land under the road, the sights and the water let down: the grid's, then a fine land's by the road (js/land.js)
+  const settle = (at, mx, mz) => {
+    sinkUnderRoad(T, at, x0, z0, x1, z1, mx, mz, W + 2 * (gorge || steppe ? 2.5 : 5));
+    sinkUnderOnward(T.onwardLines, at, x0, z0, x1, z1, mx, mz, gorge || steppe ? 2.5 : 5);
+    pads.forEach(pad => sinkUnderPad(at, x0, z0, x1, z1, mx, mz, pad));
+    turningCircles(T, route).forEach(c => sinkUnderPad(at, x0, z0, x1, z1, mx, mz, { ring: c.ring, margin: 1, y: c.y - .1 }));
+    if (gorge && water) carveRivers(T, water, at, x0, z0, x1, z1, mx, mz, W + 2 * 2.5);
+  };
+  settle(pos, nx, nz);
+  const fine = route.fine ? fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) : null;
+  if (fine) settle(fine.grid, fine.nx, fine.nz);
+  const ground = fine ? fine.ground : groundOf(pos, x0, z0, x1, z1, nx, nz);
+  if (!gorge && !fair && water) channelRivers(T, water, ground);
   if (route.hills) fairyShade(pos, cols, nx, nz, (x1 - x0) / nx, (z1 - z0) / nz); // its slopes a shade darker (js/fairy.js)
+  if (own) for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), steep = Math.hypot(ground(x + cell, z) - ground(x - cell, z), ground(x, z + cell) - ground(x, z - cell)) / 2 / cell;
+    own.at(x, z, pos.getY(i), nearest(T, x, z), steep, tmp);
+    cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b;
+  }
   tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
-  const ground = groundOf(pos, x0, z0, x1, z1, nx, nz);
   T.underCuts = underCuts(T, W, route, ground); // the land over them left out (holesOf), the roads in them too
   const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
+  if (fine) grp.add(fineMesh(T, fine, landMesh, own.at, landMesh.material));
   // the lowest ground under a footprint d by w turned by rot: its corners, the middles of its sides and its centre
   const lowest = (x, z, d, w, rot) => {
     const c = Math.cos(rot), sn = Math.sin(rot); let m = Infinity;
@@ -391,11 +444,11 @@ function buildWorld(route, seed) {
   };
   // a block goes down to the lowest ground under it, its roof where it was
   const standing = (b, top) => { b.y = Math.min(b.y, lowest(b.x, b.z, b.d, b.w, b.rot) - ROOT_M); b.h = top - b.y; return b; };
-  const plain = fair ? fair.land : steppe ? 0x9d9563 : 0x7f8a60; // the ground beyond the scenery's, to the horizon
+  const plain = fair ? fair.land : own ? own.tone(-Infinity, tmp).getHex() : steppe ? 0x9d9563 : 0x7f8a60; // the ground beyond the scenery's, to the horizon
   const under = new THREE.Mesh(new THREE.PlaneGeometry(160000, 160000), new THREE.MeshLambertMaterial({ color: plain }));
   // under a map's relief, its lowest ground: the plain shows only past the relief's edge
-  const rel = reliefOf(route);
-  under.rotation.x = -Math.PI / 2; under.position.y = rel ? Math.min(T.minY - 30, reliefLow(rel) - 100) : T.minY - 30; grp.add(under);
+  const far = gridsOf(route).far;
+  under.rotation.x = -Math.PI / 2; under.position.y = Math.min(T.minY - 30, ...far.map(g => reliefLow(g) - 100)); grp.add(under);
   // a kids' route's hollows go deeper than that: it lies under the lowest of them
   if (route.hills) { let low = Infinity; for (let i = 0; i < pos.count; i++) low = Math.min(low, pos.getY(i)); under.position.y = Math.min(under.position.y, low - 5); }
 
@@ -526,8 +579,8 @@ function buildWorld(route, seed) {
     for (let d = 0; d < w + 1; d++) { const a = e + Math.min(d, w); if (mouthNear(o3.x + o3.rx * a * side, o3.z + o3.rz * a * side, MOUTH_NEAR_M)) return 1; }
     return 0;
   }));
-  // a kids' map's shoulders of its path's look (js/maps.js), else each biome's verge
-  const verged = !!fair && fair.side == null, verge = verged ? i => fair.verge(T.D[i]) : null;
+  // a kids' map's shoulders of its path's look (js/maps.js), else each biome's verge; a route's own by its land's stretches
+  const verged = !!own || (!!fair && fair.side == null), verge = own ? i => own.side(T.D[i]) : verged ? i => fair.verge(T.D[i]) : null;
   const sideMat = new THREE.MeshLambertMaterial(verged ? { vertexColors: true } : { color: fair ? fair.side : town ? 0xa7a59c : 0x8b8574 });
   // a lane split off has its own over the road ridden again too: the earlier way's road stops at its middle there, and
   // the later lane's outer shoulder was missing for 10-30 m at each of Medeu's forks (review, 2026-12-04)
@@ -547,7 +600,7 @@ function buildWorld(route, seed) {
   // running beside it too, which lies over them: one stopped there left a trench 1.2 m deep between the Central loop and
   // the street beside it. None by a road passing under the route, down its own cutting, nor where a sight is the land up
   // to the road (a dam climbed in hairpins): a plain slope with the road on it, as in life
-  const underNear = roadsNear(T, route.under), palette = fair ? fair.palette : gorge ? { slope: new THREE.Color(0x3c5536).lerp(new THREE.Color(0x7c8a58), .6), edge: 0x7d7a5c, heights: true }
+  const underNear = roadsNear(T, route.under), palette = fair ? fair.palette : own ? { slope: 0, edge: 0, at: own.bank } : gorge ? { slope: new THREE.Color(0x3c5536).lerp(new THREE.Color(0x7c8a58), .6), edge: 0x7d7a5c, heights: true }
     : steppe ? { slope: new THREE.Color(0xa49b67).lerp(new THREE.Color(0x9a9684), .5), edge: 0x9a9684 }
     : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
   const bankTop = addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
@@ -649,7 +702,8 @@ function buildWorld(route, seed) {
 
   // --- the land beyond the scenery: the map's relief as it is, else a range to the south where a route or map has one ---
   const range = route.mountains || mapOf(route).mountains;
-  if (rel) addRelief(grp, T, rel, plain, x0, x1, z0, z1); else if (range) addMountains(grp, T, range.south, plain);
+  if (far.length) far.forEach((g, i) => addRelief(grp, T, g, plain, [new THREE.Vector4(x0, z0, x1, z1), ...far.slice(0, i).map(inner => reliefBox(T, inner))], own));
+  else if (range) addMountains(grp, T, range.south, plain);
   // --- ориентиры ---
   // the land as drawn: the scenery's ground, and past its edge the map's relief
   const land = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? ground(x, z) : (reliefAt(T, x, z) ?? terrainH(T, x, z));
@@ -1153,7 +1207,14 @@ function edgeLand(T, x, z, h, x0, x1, z0, z1) {
   return far + (h - far) * k * k * (3 - 2 * k);
 }
 const reliefLow = rel => rel.low != null ? rel.low : (rel.low = rel.h.reduce((a, b) => Math.min(a, b), Infinity));
-function addRelief(grp, T, rel, plain, x0, x1, z0, z1) {
+// the box (x0, z0, x1, z1) a relief drawn inside another covers, a little in from its edge, where the two surfaces are one
+function reliefBox(T, g) {
+  const a = proj(g.lat[0], g.lon[0], T.origin), b = proj(g.lat[0] + g.lat[1] * (g.lat[2] - 1), g.lon[0] + g.lon[1] * (g.lon[2] - 1), T.origin);
+  return new THREE.Vector4(Math.min(a.x, b.x) + 30, Math.min(a.z, b.z) + 30, Math.max(a.x, b.x) - 30, Math.max(a.z, b.z) - 30);
+}
+// holes: boxes (x0, z0, x1, z1) it is left out of -- the scenery's own ground, a finer relief's; own: the route's own
+// colours (js/land.js)
+function addRelief(grp, T, rel, plain, holes, own) {
   const [la0, dla, nr] = rel.lat, [lo0, dlo, nc] = rel.lon, H = rel.h, O = T.origin;
   const P = new Float32Array(nr * nc * 3), cols = new Float32Array(nr * nc * 3), I = [];
   const c = new THREE.Color(), low = new THREE.Color(plain), forest = new THREE.Color(0x40563a), rock = new THREE.Color(0x7d766c), snow = new THREE.Color(0xf3f6f8);
@@ -1161,8 +1222,11 @@ function addRelief(grp, T, rel, plain, x0, x1, z0, z1) {
     const k = i * nc + j, q = proj(la0 + i * dla, lo0 + j * dlo, O), d = Math.hypot(q.x, q.z), m = H[k];
     const h = m - d * d / (2 * EARTH_R) * REFRACTION; // over the scenery's own ground it is not drawn at all
     const n = fbm(q.x * .0004, q.z * .0004, 3);
-    c.copy(low).lerp(forest, clamp((m - 1100) / 500, 0, 1)).lerp(rock, clamp((m - 2300 - n * 300) / 500, 0, 1));
-    if (m > 3300 + n * 400) c.copy(snow);
+    if (own) own.tone(m + (n - .44) * 500, c); // a route's own colours by height (js/land.js)
+    else {
+      c.copy(low).lerp(forest, clamp((m - 1100) / 500, 0, 1)).lerp(rock, clamp((m - 2300 - n * 300) / 500, 0, 1));
+      if (m > 3300 + n * 400) c.copy(snow);
+    }
     P[k * 3] = q.x; P[k * 3 + 1] = h; P[k * 3 + 2] = q.z; cols[k * 3] = c.r; cols[k * 3 + 1] = c.g; cols[k * 3 + 2] = c.b;
     if (i + 1 < nr && j + 1 < nc) I.push(k, k + nc, k + 1, k + 1, k + nc, k + nc + 1);
   }
@@ -1171,14 +1235,14 @@ function addRelief(grp, T, rel, plain, x0, x1, z0, z1) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); farHaze(mat);
   // inside the scenery's box its own ground is the land: the relief's facets there, a kilometre across, stood through
   // it where it dips between their corners (Medeu's gorge, by up to 110 m), so they are left out
-  const haze = mat.onBeforeCompile, box = new THREE.Vector4(x0, z0, x1, z1);
+  const haze = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     haze(sh);
-    sh.uniforms.sceneBox = { value: box };
+    sh.uniforms.holes = { value: holes };
     sh.vertexShader = 'varying vec2 vBoxXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBoxXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    sh.fragmentShader = 'uniform vec4 sceneBox;\nvarying vec2 vBoxXZ;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (vBoxXZ.x > sceneBox.x && vBoxXZ.x < sceneBox.z && vBoxXZ.y > sceneBox.y && vBoxXZ.y < sceneBox.w) discard;');
+    sh.fragmentShader = 'uniform vec4 holes[' + holes.length + '];\nvarying vec2 vBoxXZ;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  for (int i = 0; i < ' + holes.length + '; i++) if (vBoxXZ.x > holes[i].x && vBoxXZ.x < holes[i].z && vBoxXZ.y > holes[i].y && vBoxXZ.y < holes[i].w) discard;');
   };
-  mat.customProgramCacheKey = () => 'far-range-boxed';
+  mat.customProgramCacheKey = () => 'far-range-boxed' + holes.length;
   const relief = new THREE.Mesh(g, mat); relief.name = 'relief'; grp.add(relief);
 }
 // Where a line from (px, pz) along the unit (nx, nz) is within h of the segment a-b -- the band round it with round

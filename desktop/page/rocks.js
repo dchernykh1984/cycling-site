@@ -41,6 +41,7 @@ export function stoneShape(THREE, next, detail = 1) {
 // the land as it is drawn (js/world.js groundOf, the land's own grid): its plane between the grid's points lies metres off
 // the shape terrainH gives, and a stone set by that one hung in the air
 export function drawnLand(land) {
+  if (land.userData.ground) return land.userData.ground; // a land cut finer by its road (js/land.js)
   const grid = landGrid(land), at = land.geometry.attributes.position;
   return grid && groundOf(at, grid.x0, grid.z0, grid.x1, grid.z1, grid.nx, grid.nz);
 }
