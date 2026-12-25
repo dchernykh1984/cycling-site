@@ -155,9 +155,11 @@ async function mpGatherFill() {
 let groupRide = null;   // { gid, startAt, wind, race } во время групповой гонки; wind, { ms, from }, is its host's
 // a ride together names no winner: its riders finish, nobody is placed
 const rideTogether = () => !!groupRide && groupRide.kind === 'ride';
+// when the last of a time trial's riders sets off, by the page's clock: one each interval
+const lastOff = g => mpStartLocal(g) + ((g.members || []).length - 1) * (g.itt_interval_s || 0) * 1000;
 // A race with protocols (specs/495-virtual-race) or a time trial: its event, mode and drafting rule, and what the member
 // rides in it -- bib, group, laps and own start
-const groupRules = g => g.event || g.mode === 'itt' ? { event: g.event || null, mode: g.mode, draftBetween: g.draft_between_groups !== false, me: g.me || null, ghosts: !!g.show_ghosts } : null;
+const groupRules = g => g.event || g.mode === 'itt' ? { event: g.event || null, mode: g.mode, draftBetween: g.draft_between_groups !== false, me: g.me || null, ghosts: !!g.show_ghosts, lastAt: lastOff(g) } : null;
 // whom a race's rules keep apart, as on a route of their own -- not drawn, not drafting: a time trial's others unless
 // shown as ghosts, another category riding apart
 function mpApart(r) {
@@ -815,10 +817,11 @@ async function mpPollResults(gid, until) {
     if (!done.has(myId) && me.finishT != null) list.push({ name: t('you'), t: me.finishT, me: true, color: hexs(ownColour()) });
     const riding = bots.filter(b => b.remote && !done.has(b.uid) && same(b.group));
     riding.forEach(b => list.push({ name: b.name, t: homeAt(b), color: hexs(b.color), est: b.finishT == null, human: true, female: !!b.female }));
+    if (boardItt()) groupRide.race.lastAt = lastOff(res.group); // who joined since sets off after the others
     list.sort(byPlace); world.result.list = list; world.result.told = true; drawResults(list);
     if (me.cooling && leadsSoFar(list)) sayLead();
     // a time trial that shows no others cannot see that all are home: asked about to the end
-    const more = boardItt() && !mpGhosts() || riding.some(b => b.finishT == null);
+    const more = !placesKnown(list) || riding.some(b => b.finishT == null);
     if (more) setTimeout(() => mpPollResults(gid, until), 2000); else MP.resultsFor = null;
   } catch (e) { setTimeout(() => mpPollResults(gid, until), 5000); }
 }
