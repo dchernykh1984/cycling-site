@@ -153,8 +153,14 @@
     return body;
   }
 
+  // a gate not saved is told under its form's button; one not deleted as its deletion was asked about, by the browser:
+  // its button is far above the form (review)
   function send(method, url, body) {
     error.textContent = '';
+    function failed(answer) {
+      if (method === 'DELETE') { window.alert(refusal(answer, list.dataset.failed)); }
+      else { error.textContent = refusal(answer, error.dataset.failed); }
+    }
     return fetch(url, {
       method: method,
       credentials: 'same-origin',
@@ -163,8 +169,8 @@
       body: body ? JSON.stringify(body) : undefined,
     }).then(function (resp) {
       if (resp.ok) { return refresh(); }
-      return resp.json().catch(function () { return null; }).then(function (answer) { error.textContent = refusal(answer); });
-    }, function () { error.textContent = refusal(null); });  // no answer at all: no connection
+      return resp.json().catch(function () { return null; }).then(failed);
+    }, function () { failed(null); });  // no answer at all: no connection
   }
 
   // the gates as the site now holds them, drawn again without leaving the page: what the organizer typed in the
@@ -188,8 +194,8 @@
   }
 
   // the site's refusal in the page's words: "field: words; ..." with each field's label, a type check of a number
-  // as the page's own words, anything else as the gate not saved
-  function refusal(answer) {
+  // as the page's own words, anything else as ``otherwise``
+  function refusal(answer, otherwise) {
     var detail = answer && answer.detail;
     if (typeof detail === 'string' && detail) {
       return detail.split('; ').map(function (part) {
@@ -199,7 +205,7 @@
         return label ? label + ': ' + part.slice(at + 2) : part.slice(at + 2);
       }).join('; ');
     }
-    return Array.isArray(detail) ? error.dataset.numbers : error.dataset.failed;
+    return Array.isArray(detail) ? error.dataset.numbers : otherwise;
   }
 
   function remove(gate) {

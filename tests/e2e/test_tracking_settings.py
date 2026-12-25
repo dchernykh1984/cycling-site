@@ -188,6 +188,32 @@ def test_a_refused_gate_is_told_in_the_pages_words(page: Page, live_server, orga
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_gate_not_deleted_is_told_where_its_button_was_pressed(
+    page: Page, live_server, organizer, approved_competition
+):
+    """(review) The words stood under the form, a screen and a half below the button, and spoke of saving."""
+    tracking = EventTracking.objects.create(competition=approved_competition, enabled=True)
+    Gate.objects.create(tracking=tracking, kind=GateKind.CIRCLE, lat=43.2, lon=76.9, radius_m=30, point=0)
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
+    page.route("**/tracking/gates/*", lambda route: route.abort())  # no connection
+    said: list[str] = []
+
+    def answer(dialog):
+        said.append(dialog.message)
+        dialog.accept()
+
+    page.on("dialog", answer)
+    page.locator(".tracking-gate .btn", has_text="Delete").press("Enter")
+    expect(page.locator(".tracking-gate")).to_have_count(1)
+    for _ in range(50):
+        if len(said) > 1:
+            break
+        page.wait_for_timeout(100)
+    assert said == ["Delete this gate? The tracks will be counted again.", "The gate was not deleted."]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_gate_without_a_timing_point_is_named_with_no_dash_after_it(
     page: Page, live_server, organizer, approved_competition
 ):

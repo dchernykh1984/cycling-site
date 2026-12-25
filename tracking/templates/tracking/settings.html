@@ -164,7 +164,7 @@
     <div id="gates-map" class="mb-3"></div>
     <ul class="list-unstyled mb-4" id="gates-list" data-change="{% trans 'Change' context 'a gate' %}" data-delete="{% trans 'Delete' %}"
         data-point="{% trans 'point' context 'a timing point' %}" data-confirm="{% trans 'Delete this gate? The tracks will be counted again.' %}"
-        data-none="{% trans 'No gates yet.' %}"></ul>
+        data-failed="{% trans 'The gate was not deleted.' %}" data-none="{% trans 'No gates yet.' %}"></ul>
     <form id="gate-form" class="mb-4" novalidate>
       <h3 class="h6" id="gate-form-title" data-new="{% trans 'New gate' %}" data-change="{% trans 'Change the gate' %}">{% trans "New gate" %}</h3>
       <div class="mb-3">
