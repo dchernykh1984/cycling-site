@@ -238,8 +238,20 @@ class MapsTests(SimpleTestCase):
             last = len(route["pts"]) - 1
             for i0, i1 in route.get("bridges", []):
                 self.assertTrue(0 <= i0 <= i1 <= last, route["id"])
-            for r0, i0, i1, r1 in route.get("tunnels", []):
-                self.assertTrue(0 <= r0 < i0 <= i1 < r1 <= last, route["id"])
+            for r0, i0, i1, r1, *rest in route.get("tunnels", []):
+                # one roof, or more of them over the same cutting, one after another; the ground's rise over it, metres
+                more, rise = rest[0] if rest else [], rest[1] if len(rest) > 1 else 0
+                roofs = [[i0, i1], *more]
+                self.assertTrue(isinstance(r0, int) and isinstance(r1, int) and 0 <= rise <= 20, (route["id"], r0))
+                self.assertTrue(0 <= r0 < i0 and roofs[-1][1] < r1 <= last, (route["id"], r0))
+                self.assertTrue(all(a <= b for a, b in roofs), (route["id"], roofs))
+                self.assertTrue(all(a[1] < b[0] for a, b in itertools.pairwise(roofs)), (route["id"], roofs))
+            for r0, r1 in route.get("flyovers", []):  # the land goes on under a bridge of its own within
+                self.assertTrue(0 <= r0 < r1 <= last, route["id"])
+                self.assertTrue(any(r0 < i0 <= i1 < r1 for i0, i1 in route["bridges"]), (route["id"], r0))
+            for key in {"concrete", "kerb"} & set(route):
+                self.assertRegex(route[key], COLOUR, route["id"])
+            self.assertTrue(0 <= route.get("parapet", 0) <= 3, route["id"])
 
     def _stretch(self, route: dict, item: dict) -> None:
         """A stretch's two places are numbers of the route's points (js/roadside.js), the first before the second: one
@@ -283,6 +295,35 @@ class MapsTests(SimpleTestCase):
                 else:
                     self._stretch(route, edge)
                     self.assertTrue(edge["side"] in (1, -1) and isinstance(edge["off"], Real), (route["id"], edge))
+                    if edge["off"] < 0 or edge.get("past"):  # short of a dual road's other half, or beyond it
+                        self.assertTrue(edge["side"] == -1 and "other" in route, (route["id"], edge))
+
+    def test_an_edge_says_what_its_kind_is_drawn_by(self):
+        def named(what: str) -> set[str]:
+            body = re.findall(rf"\b{what} = {{\n(.*?)^}};", _roadside(), re.M | re.S)[0]
+            return set(re.findall(r"^  (\w+): \(\) =>", body, re.M))
+
+        faces = {"wall": named("WALL_FACES"), "fence": named("FENCES")}
+        self.assertLessEqual({"stone", "ashlar"}, faces["wall"])
+        self.assertLessEqual({"sheet", "mesh", "bars", "boards"}, faces["fence"])
+        for route in _routes():
+            for edge in route.get("edges", []):
+                what = (route["id"], edge)
+                self.assertIn(edge.get("of"), {None, *faces.get(edge["k"], ())}, what)
+                if edge.get("h") == "rim":  # up to the rim of the cutting it stands in
+                    cuttings = [(row[0], row[3]) for row in route["tunnels"]]
+                    self.assertTrue(any(r0 <= edge["from"] < edge["to"] <= r1 for r0, r1 in cuttings), what)
+                if edge["k"] == "hatch":
+                    self.assertTrue(len(edge["c"]) == 2 and edge["w"] > 0, what)
+                if edge["k"] == "vault":
+                    self.assertTrue(edge["w"] > 0 and edge["h"] > 0, what)
+
+    def test_what_stands_by_the_other_half_begins_where_there_is_one(self):
+        for route in _routes():
+            for item in [*route.get("edges", []), *route.get("plants", [])]:
+                if item.get("past") or item.get("off", 0) < 0 or item.get("median"):
+                    row = [row for row in route["other"] if row[0] <= item["from"]][-1]
+                    self.assertIsNotNone(row[1], (route["id"], item))
 
     def test_what_grows_by_a_route_s_road_is_of_a_kind_the_page_grows(self):
         grows = _grown() | {"p", "d", "s"}
@@ -292,6 +333,7 @@ class MapsTests(SimpleTestCase):
             for stretch in route.get("plants", []):
                 self._stretch(route, stretch)
                 self.assertIn(stretch.get("side"), (None, 1, -1), route["id"])
+                self.assertFalse(stretch.get("median") and ("side" in stretch or "other" not in route), route["id"])
                 for kind, many, near, far, *_ in stretch["grow"]:
                     self.assertTrue(kind in grows and many > 0 and 0 <= near <= far, (route["id"], stretch))
             for grove in route.get("groves", []):
@@ -636,7 +678,9 @@ class LampsTests(SimpleTestCase):
                 continue
             ends = []
             for stretch in route["lit"]:
-                self.assertLessEqual(set(stretch), {"to", "every", "side", "off"}, route["id"])
+                self.assertLessEqual(set(stretch), {"to", "every", "side", "off", "rim"}, route["id"])
+                self.assertIn(stretch.get("rim"), (None, True), route["id"])
+                self.assertTrue("tunnels" in route or "rim" not in stretch, route["id"])
                 self.assertIn(stretch.get("side"), (None, 1, -1), route["id"])
                 every = stretch.get("every", [])
                 steps = every if isinstance(every, list) else [every]

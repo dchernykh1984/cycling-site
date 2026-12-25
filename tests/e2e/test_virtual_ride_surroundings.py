@@ -54,21 +54,21 @@ def test_a_rider_rides_the_route_s_line_through_its_corners_and_stays_on_its_roa
         if (lined) out.push('seen:' + r.id);
         world = buildCourse(r); // laneOf reads the course being ridden
         for (let s = 0; s < T.L; s += 5) {
-          sampleAt(T, s, o);
+          sampleAt(T, s, o); const { lo, hi } = roadSpan(T, s); // the road as wide as it is there
           // the lanes riders keep: the right one, a bunch's narrowest and widest
           for (const lane of [keep, .8, W / 2 - 1]) {
-            const at = laneOf({ lane }, o);
-            if (Math.abs(at) > W / 2 - .6 + 1e-6) {
+            const at = laneOf({ lane }, o, s);
+            if (at < lo + .6 - 1e-6 || at > hi - .6 + 1e-6) {
               out.push(r.id + ': off the road at ' + Math.round(s) + ' m'); return;
             }
           }
-          // the rider keeping the right lane rides the route's own line where it has one
-          // -- on the road as wide as it is there: a line of 2.5 m where its half is 3 comes in to 2.4
-          const { lo, hi } = roadSpan(T, s), line = lined ? clamp(o.line, lo + .6, hi - .6) : null;
-          if (lined && Math.abs(laneOf({ lane: keep }, o) - line) > 1e-6) {
+          // the rider keeping the right lane rides the route's own line where it has one: a line of 2.5 m comes in to
+          // 2.4 where the road's half is 3
+          const line = lined ? clamp(o.line, lo + .6, hi - .6) : null;
+          if (lined && Math.abs(laneOf({ lane: keep }, o, s) - line) > 1e-6) {
             out.push(r.id + ': off its line at ' + Math.round(s) + ' m'); return;
           }
-          if (!lined && laneOf({ lane: keep }, o) !== keep) {
+          if (!lined && laneOf({ lane: keep }, o, s) !== keep) {
             out.push(r.id + ': a lane moved without a line'); return;
           }
         }
@@ -354,11 +354,18 @@ def test_a_tunnel_s_roof_clears_the_road_under_it_and_the_land_keeps_its_level_b
             out.push(r.id + ': the land beside its tunnel ' + (beside - o.y).toFixed(1) + ' m over the road');
           }
         }
-        const roof = kids.find(m => m.name === 'structures'), p = roof.geometry.attributes.position;
-        for (let i = 0; i < p.count; i++) {
-          const n = routeNearest(T, p.getX(i), p.getZ(i));
-          if (n.d < W / 2 - .5 && overTunnel(T, n.s) != null && p.getY(i) - n.y < 4.5) {
-            out.push(r.id + ': a tunnel ' + (p.getY(i) - n.y).toFixed(1) + ' m high'); return;
+        // over the road as wide as it is there and over a dual road's other half, by each piece's middle too: a roof
+        // over both halves has its corners on their walls, and one 2 m over the small ring's road was not seen
+        const g = kids.find(m => m.name === 'structures').geometry, p = g.attributes.position, ix = g.index;
+        const at = k => [p.getX(ix.getX(k)), p.getY(ix.getX(k)), p.getZ(ix.getX(k))];
+        for (let k = 0; k < ix.count; k += 3) {
+          const c = [at(k), at(k + 1), at(k + 2)];
+          for (const [x, y, z] of [...c, [0, 1, 2].map(j => (c[0][j] + c[1][j] + c[2][j]) / 3)]) {
+            const n = routeNearest(T, x, z);
+            if (n.d >= halfAt(T, n.s) - .5 && !onOther(T, x, z, -.5)) continue;
+            if (overTunnel(T, n.s) != null && y - n.y < 4.5) {
+              out.push(r.id + ': a tunnel ' + (y - n.y).toFixed(1) + ' m high at ' + Math.round(n.s) + ' m'); return;
+            }
           }
         }
         """,
@@ -403,9 +410,11 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
         live_server,
         """
         // two vectors a box in the land's shader, with its material's own (its light is the vertex shader's) under a
-        // phone's 224: every map's, whatever leaves its land out
-        const holes = holesOf(T, W);
-        if (holes.length > 90) { out.push(r.id + ': ' + holes.length + ' boxes in its land'); return; }
+        // phone's 224: every map's, whatever leaves its land out -- a long route's shader has the nearest of more
+        const holes = holesOf(T, W), sh = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+        if (holes.length) kids.find(m => m.name === 'land').material.onBeforeCompile(sh);
+        const room = holes.length ? sh.uniforms.holeA.value.length : 0;
+        if (room !== Math.min(90, holes.length)) { out.push(r.id + ': ' + room + ' boxes in its land'); return; }
         const cuts = T.underCuts || [];
         if (!cuts.length) return;
         out.push('seen:' + r.id);
@@ -625,7 +634,10 @@ def test_the_land_is_left_out_of_a_tunnel_and_its_cutting_from_wall_to_wall(page
         const holes = holesOf(T, W);
         for (const z of zones) for (let s = z.s0; s <= z.s1; s += 2) {
           sampleAt(T, s, o);
-          for (const off of [-halfAt(T, s), 0, halfAt(T, s)]) {
+          // from wall to wall, a dual road's past its other half: 22 m off, on a bend, a wedge of land lay between two
+          // of the boxes
+          const left = -wallAt(T, 0, s);
+          for (const off of [left, left / 2, 0, wallAt(T, 1, s)]) {
             const x = o.x + o.rx * off, zz = o.z + o.rz * off, y = terrainH(T, x, zz);
             const lid = holes.every(([a, b]) => {
               const dx = x - a.x, dz = zz - a.y, u = dx * a.z + dz * a.w, v = dz * a.z - dx * a.w;
@@ -868,8 +880,9 @@ def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, 
           const s = T.D[i];
           if (T.again[i] || (r.tunnels && cutGround(T, s) != null)) continue;
           if (bridges.some(([p, q]) => s >= p && s <= q)) continue;
-          sampleAt(T, s, o); const h = halfAt(T, s);
+          sampleAt(T, s, o);
           for (const k of [-1, 1]) {
+            const h = halfAt(T, s) + (k < 0 ? otherOut(T, i) : 0); // a dual road's left edge is its other half's
             const fx = o.x + o.rx * (h + 1) * k, fz = o.z + o.rz * (h + 1) * k;
             const mx = o.x + o.rx * (h + 3) * k, mz = o.z + o.rz * (h + 3) * k;
             // another stretch's road -- a dual carriageway's other half across a median under 3 m -- or land up to it

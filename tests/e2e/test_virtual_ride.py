@@ -707,13 +707,20 @@ def test_no_tree_stands_on_a_road_or_its_shoulder(page: Page, live_server):
           }
           const m = new THREE.Matrix4(), p = new THREE.Vector3();
           return ROUTES.flatMap(r => {
-            const T = buildWorld(r).T, out = [];
-            const trunks = scenery.children.find(o => o.isInstancedMesh && o.geometry.type === 'CylinderGeometry');
-            for (let i = 0; i < trunks.count; i++) {
-              trunks.getMatrixAt(i, m); p.setFromMatrixPosition(m);
-              let gap = Infinity;
-              for (let j = 0; j < T.N; j++) gap = Math.min(gap, Math.hypot(T.X[j] - p.x, T.Z[j] - p.z));
-              if (gap < r.width / 2 + 2.5) out.push(r.id + ': a tree ' + gap.toFixed(1) + ' m from the route');
+            const T = buildWorld(r).T, out = [], trunks = [], wide = r.sides && shouldersOf(T), O = otherOf(T);
+            scenery.traverse(o => { if (o.name === 'trunks') trunks.push(o); }); // a long route's stand in cells
+            for (const mesh of trunks) for (let i = 0; i < mesh.count; i++) {
+              mesh.getMatrixAt(i, m); p.setFromMatrixPosition(m);
+              let gap = Infinity, j = 0;
+              for (let q = 0; q < T.N; q++) {
+                const d = (T.X[q] - p.x) ** 2 + (T.Z[q] - p.z) ** 2; if (d < gap) { gap = d; j = q; }
+              }
+              gap = Math.sqrt(gap);
+              // off its shoulders, as wide as it says they are; a dual road's off both halves, or on the median between
+              const k = (p.x - T.X[j]) * -T.TZ[j] + (p.z - T.Z[j]) * T.TX[j] >= 0 ? 1 : 0, own = edgeOn(T, k, j);
+              const dual = !k && O && O.w[j], median = dual && gap > own + .4 && gap < own + O.gap[j] - .4;
+              const least = dual ? wholeEdge(T, 0, j) + O.by[j] : wide ? own + wide[k][j] : r.width / 2 + 2.5;
+              if (gap < least && !median) out.push(`${r.id}: a tree ${gap.toFixed(1)} m from the route at ${T.D[j]} m`);
             }
             return out;
           });

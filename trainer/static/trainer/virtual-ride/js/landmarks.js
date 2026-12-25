@@ -117,7 +117,7 @@ const ARCH = { h: 6.5, band: 1.6 }, CONTROL_ARCH = { h: 4.4, band: 1.1 };
 // maintainer, 2026-12-04). On a lane split off onto its own carriageway, over that lane -- over the two where it still
 // leans on the other way's --: started at Medeu's rink, its arch spanned the route's whole width from one carriageway
 // and stood a post on the other's island
-const ARCH_OFF_M = .5, ARCH_ASKEW = Math.cos(10 * Math.PI / 180), ARCH_PUSH_M = .5, ARCH_PUSH_N = 12; // posts 6 m out at most
+const ARCH_OFF_M = .5, ARCH_ASKEW = Math.cos(10 * Math.PI / 180), ARCH_POST_M = 1, ARCH_PUSH_M = .5, ARCH_PUSH_N = 12; // a post a metre past the road's edge, pushed 6 m out at most
 function archAt(T, s) {
   const o = sampleAt(T, s, {}), onward = (T.route.roads || []).filter(r => r.onward);
   // only where the route rides that road (onwardCover): within an onward road's width on the map the route may be
@@ -140,7 +140,11 @@ function archAt(T, s) {
     const k = best.tx * o.tx + best.tz * o.tz < 0 ? -1 : 1;
     return { x: best.x, y: o.y, z: best.z, tx: best.tx * k, tz: best.tz * k, w: best.w };
   }
-  const i = sampleOf(T, s);
+  const i = sampleOf(T, s), dual = otherOf(T);
+  if (dual) { // its left post on the median, by the middle of a narrow one: a metre past the lanes it stood on the other half
+    const l = edgeOn(T, 0, i) - ARCH_POST_M + (dual.w[i] ? Math.min(ARCH_POST_M, dual.gap[i] / 2) : ARCH_POST_M), r = edgeOn(T, 1, i), off = (r - l) / 2;
+    return { ...o, x: o.x + o.rx * off, z: o.z + o.rz * off, w: l + r };
+  }
   if (!T.lane || !T.lane[i]) return { ...o, w: T.route.width };
   // over its own lane, each post pushed out past any road it would stand on -- the other way's lane where the two touch,
   // part or cross its line askew: over its own lane alone a post stood on the other's asphalt, 290 m of Medeu (review,
@@ -163,7 +167,7 @@ function archParts(g, w) {
   g.children.slice().forEach(c => { g.remove(c); c.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); }); });
   if (g.userData.portal) { portalParts(g, w); g.userData.w = w; return; }
   const red = new THREE.MeshLambertMaterial({ color: 0xC3323B });
-  [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, size.h, .8), red); p.position.set(k * (w / 2 + 1), size.h / 2, 0); g.add(p); });
+  [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, size.h, .8), red); p.position.set(k * (w / 2 + ARCH_POST_M), size.h / 2, 0); g.add(p); });
   // the canvas as long for its height as the banner, 128 px high -- lower where that would be over 2048 px long, a wide
   // road's checkpoint arch: held at 2048 its words were drawn a fifth wider (review, 2026-12-04)
   const aspect = (w + 3) / size.band, high = Math.round(Math.min(128, 2048 / aspect)), px = 76 * high / 128;
