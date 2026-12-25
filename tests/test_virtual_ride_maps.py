@@ -200,7 +200,7 @@ class MapsTests(SimpleTestCase):
                 self.assertGreater(route["barriers"]["gap"], 0, route["id"])
             trees = route.get("trees", {})
             # woods by their leaves where OpenStreetMap gives them, or by what grows there (js/roadside.js GROWS)
-            woods = ("woods", "firs", "broad", "mixed", *_grown())
+            woods = ("woods", "firs", "broad", "leaf", "mixed", *_grown())
             self.assertLessEqual(set(trees), {"rows", "pts", *woods}, route["id"])
             lines = [(row, 2) for row in trees.get("rows", [])]
             lines += [(wood, 3) for key in woods for wood in trees.get(key, [])]
@@ -261,8 +261,14 @@ class MapsTests(SimpleTestCase):
                 self.assertIn(look.get("centre"), (None, "dash", "line", "double"), route["id"])
             for row in route.get("sides", []):
                 self.assertTrue(all(0 <= wide <= 8 for wide in row[1:]), (route["id"], row))
-            # what a land of its own is cut finer on, and coloured by (js/land.js)
+            # what a land of its own is cut finer on, and coloured by (js/land.js), under its woods too
             self.assertTrue("fine" not in route or {"land", "relief"} <= set(route), route["id"])
+            under = route.get("land", {}).get("woods", {})
+            self.assertLessEqual(set(under), set(route.get("trees", {})) - {"rows", "pts"}, route["id"])
+            fields = route.get("land", {}).get("fields", [])
+            colours = [*under.values(), *(colour for colour, _ in fields)]
+            self.assertTrue(all(re.fullmatch(COLOUR, colour) for colour in colours), route["id"])
+            self.assertTrue(all(len(ring) > 2 for _, ring in fields), route["id"])
 
     def test_what_runs_along_a_route_s_road_is_of_a_kind_the_page_draws(self):
         kinds = set(re.findall(r"(\w+): edge", re.search(r"const EDGES = {(.*)};", _roadside())[1]))

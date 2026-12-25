@@ -675,7 +675,7 @@ function buildWorld(route, seed) {
   // without, has its Tian Shan spruces at random
   // a kids' map's plants where its biomes have them, a new place for each every day (js/fairy.js)
   if (fair) fairyPlants(fair, grp, W, tooClose, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, trees);
-  else if (route.trees && (!gorge || route.trees.firs)) plantOwnTrees(T, route.trees, r, tooClose, ground, W, trees);
+  else if (route.trees && (!gorge || route.trees.firs || own)) plantOwnTrees(T, route.trees, r, tooClose, ground, W, trees);
   else if (steppe) {
     // along the road a tree now and then, in ones, twos and threes, beyond the shoulder; and a few alone in the grass
     if (!track) for (const side of [-1, 1]) {
@@ -787,7 +787,7 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
   });
   const kinds = {
     woods: gorge ? (y, rr) => y > TREES_TO_M ? null : y > FIRS_FROM_M ? 's' : broad(y, rr) : broad,
-    firs: () => 's', broad, mixed: (y, rr) => rr() < .5 ? 's' : broad(y, rr)
+    firs: () => 's', broad, leaf: () => 'd', mixed: (y, rr) => rr() < .5 ? 's' : broad(y, rr)
   };
   Object.keys(GROWS).forEach(k => { kinds[k] = () => k; }); // a warm country's (js/roadside.js)
   const most = T.route.fine ? LONG_TREES : OWN_TREES;

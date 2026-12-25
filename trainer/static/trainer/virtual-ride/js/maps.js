@@ -16,10 +16,10 @@
 // colour is known, kind: "stand" a grandstand's rectangle -- its rows of seats the desktop app's on high }, drawn as
 // OpenStreetMap's are), barriers ({ gap: metres }: a guardrail and a catch fence that far
 // beyond each edge, broken at the buildings), trees ({ rows: [lines], woods: [rings], pts: [places] }, and woods by
-// their leaves where OpenStreetMap gives them: firs, broad, mixed) in place of the scattered ones -- a gorge's only
-// with firs --, traffic lights (signals: [[latitude, longitude], ...] on its road, always green for its riders), a
-// mountain road's guardrails and chevrons (rails: { from, to }: [latitude, longitude] each, on its first pass; posts: their
-// colour, the desktop app's on high) and
+// their leaves where OpenStreetMap gives them: firs, broad, mixed; leaf, broadleaved with no poplar) in place of the
+// scattered ones -- a gorge's only with firs --, traffic lights (signals: [[latitude, longitude], ...] on its road,
+// always green for its riders), a mountain road's guardrails and chevrons (rails: { from, to }: [latitude, longitude]
+// each, on its first pass; posts: their colour, the desktop app's on high) and
 // what stands round it (js/surroundings.js) -- each where OpenStreetMap maps it:
 //   roads   [{ w: metres, pts, lanes }]   the roads it meets and passes, on the ground, rising onto its own
 //   over    [{ w, pts, foot }]            bridges over it, a footbridge's (foot) or a road's: the deck's line
@@ -44,7 +44,8 @@
 // A route may carry a relief of its own over its map's, on a finer step -- the mountains it is ridden among --, with
 // details of its own; and its land's cells by the road as many metres across as "fine" says, in the land's own colours
 // ("land": { tones: [[metres over the sea, colour], ...], by: [[metres from the start line where a stretch begins, its
-// ground's, its bare rock's and its shoulders' colour], ...] }) (js/land.js).
+// ground's, its bare rock's and its shoulders' colour], ...], woods: { a kind of its trees' rings: the ground's colour
+// under them, ... }, fields: [[a colour, a ring of ground that has it], ...] }) (js/land.js).
 // By a sea such a route's relief goes on under it (relief.py's "coast"), and "sea": { deep, shallow }, its water's colours,
 // lays the sea at nought over it, out to the horizon (js/land.js addSea).
 // A route whose surroundings weigh much -- its buildings, roads, trees, water, relief -- keeps them out of its map's
