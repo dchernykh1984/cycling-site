@@ -116,8 +116,12 @@ _LOOK = """async (names) => {
     for (const r of range.getClientRects()) {
       const middle = (r.top + r.bottom) / 2; put(e, [r.left, middle - tall / 2, r.right, middle + tall / 2]);
     }
-    if (getComputedStyle(e).overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1)
-      out.push('cut: ' + called(e) + ' "' + n.data.trim() + '" by ' + (e.scrollWidth - e.clientWidth));
+    // a pixel cut off is not seen, but the browser puts its dots for a tenth of one; a device's name may be cut short
+    const { overflowX, textOverflow } = getComputedStyle(e), dots = textOverflow === 'ellipsis' && !e.closest('.srcs');
+    const whole = range.getBoundingClientRect().width - e.getBoundingClientRect().width;
+    const over = dots ? whole : e.scrollWidth - e.clientWidth;
+    if (overflowX !== 'visible' && over > (dots ? .02 : 1))
+      out.push('cut: ' + called(e) + ' "' + n.data.trim() + '" by ' + over.toFixed(2));
   }
   for (const e of hud.querySelectorAll('canvas, button, input')) {
     if (!seen(e) || e.id === 'btnLock') continue;  // the lock is its whole plate
