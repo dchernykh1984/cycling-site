@@ -33,6 +33,11 @@ SIDE = 3601  # an arc-second tile's points a side, its edges shared with the nex
 tiles: dict[tuple[int, int], array.array] = {}
 
 
+def tenth(h):
+    """To a decimetre, a whole metre as a whole number: the data's shorter for it."""
+    return int(h) if (h := round(h, 1)) == int(h) else h
+
+
 def tile(lat, lon):
     if (lat, lon) not in tiles:
         a = array.array("h")
@@ -112,7 +117,7 @@ def height(lat, lon):
 
 def whole(h):
     """In whole metres; by the sea in tenths."""
-    return round(h, 1) if COAST and h < 6 else round(h)
+    return tenth(h) if COAST and h < 6 else round(h)
 
 
 def grid(north, west, south, east, dlat, dlon):
@@ -160,9 +165,7 @@ def along(step, reach):
         for j in [*sorted(cols), -1]:
             if run and j != run[-1] + 1:
                 hs = [whole(height(near["lat"][0] - i * dlat, near["lon"][0] + c * dlon)) for c in run]
-                near["spans"].append(
-                    [i, run[0], hs[0], *(round(b - a, 1) if COAST else b - a for a, b in itertools.pairwise(hs))]
-                )
+                near["spans"].append([i, run[0], hs[0], *(tenth(b - a) for a, b in itertools.pairwise(hs))])
                 run = []
             run.append(j)
     return near
