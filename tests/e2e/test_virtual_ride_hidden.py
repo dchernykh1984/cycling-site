@@ -379,6 +379,29 @@ def test_a_rider_gone_leaves_nothing_on_the_graphics_card(page: Page, live_serve
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_route_left_gives_its_whole_world_back(page: Page, live_server):
+    """Of every route of the list: what its world made anew is given back when it goes, its shapes and its pictures;
+    what stays is what the page keeps for good and takes again (audit, 2026-12-24)."""
+    _trainer_in_its_menu(page, live_server)
+    left = page.evaluate(
+        """() => {
+          const made = () => { const all = new Set();
+            scenery.traverse(o => { if (o.geometry) all.add(o.geometry);
+              for (const m of [].concat(o.material || []))
+                for (const v of Object.values(m)) if (v && v.isTexture) all.add(v); });
+            return all; };
+          const stays = r => { buildWorld(r); const all = made(), gone = new Set();
+            for (const x of all) x.addEventListener('dispose', () => gone.add(x));
+            disposeWorld(); return [all.size, [...all].filter(x => !gone.has(x))]; };
+          return ROUTES.map(r => { const [, kept] = stays(r), [count, again] = stays(r);
+            return [r.id, count, again.filter(x => !kept.includes(x)).map(x => x.type || x.constructor.name)]; });
+        }"""
+    )
+    assert left and all(count > 20 for _route, count, _left in left), left
+    assert [route for route in left if route[2]] == []
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk"])
 def test_the_setup_page_says_in_its_own_language_that_the_site_did_not_answer(page: Page, live_server, lang):
     """A race gathered without a connection answered "Failed to fetch" on every page, and half a minute into it the
