@@ -204,9 +204,9 @@ inside a form is not HTML.
       } else if (name === 'disciplines') {
         if (window.eventDisciplines) window.eventDisciplines.set(v);
       } else if (name === 'location') {
-        if (window.eventLocation) window.eventLocation.select(v);
+        if (!window.eventLocation || !window.eventLocation.select(v)) say('assistant', words.noPlace, 'error');
       } else if (name === 'new_venue') {
-        if (window.eventLocation) window.eventLocation.propose(v.city, { ru: v.name_ru, kk: v.name_kk, en: v.name_en }, v.lat, v.lng);
+        if (!window.eventLocation || !window.eventLocation.propose(v.city, { ru: v.name_ru, kk: v.name_kk, en: v.name_en }, v.lat, v.lng)) say('assistant', words.noPlace, 'error');
       } else if (name === 'schedule') {
         if (window.eventSchedule) window.eventSchedule.fill(v);
       } else if (name === 'timing_by_tracks') {

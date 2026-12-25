@@ -97,6 +97,9 @@ def assistant_chat(context, kind: str = Conversation.Kind.EVENT):
                 "thinking": _("The assistant is writing..."),
                 "failed": _("The message did not go through. Send it again."),
                 "signedOut": _("You are signed out: sign in again in another tab, then send the message once more."),
+                "noPlace": _(
+                    "The place did not get into the form: pick it there, or reload the page if its list is empty."
+                ),
                 "attachedRoute": _("Attached to the form as the route: %(name)s"),
                 "attachedRegulations": _("Attached to the form as the regulations: %(name)s"),
                 "noTrack": _(NO_TRACK),
