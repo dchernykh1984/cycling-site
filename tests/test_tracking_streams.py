@@ -15,6 +15,7 @@ from locations.models import Location
 from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, RemotePointUpload
 from protocols.streams import clock
 from tracking import crossings, streams
+from tracking.forms import TrackingSettingsForm, settings_of
 from tracking.models import (
     GROUP_STARTS_POINT,
     Crossing,
@@ -112,6 +113,13 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
                 pass
             self.assertEqual([line.split("#")[0] for line in self._finish_items().items], expected)
             self.assertEqual(self._finish_items().items[-1], last)
+        # switched off after all, the race is one again: the first day's marks come back (review)
+        form = TrackingSettingsForm(settings_of(tracking) | {"stages_by_day": False}, instance=tracking)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        while streams.write_marked(tracking):
+            pass
+        self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["7", "12", "7"])
 
     def test_a_rider_without_a_bib_has_no_line_yet(self):
         self._crossed(self._rider("ann", ""), self.finish, 10)
