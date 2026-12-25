@@ -180,7 +180,7 @@ function watchedHUD(inp) {
   // list is the watched rider's, its room kept while it shows; segHUD and updateHUD give the member's own back
   $('#hud').classList.remove('seg-on', 'seg-many'); $('#hud').classList.toggle('plan-on', !!plan);
   drawBoard(inp);
-  ['#vPower', '#vCad', '#vHR', '#vGear'].forEach(s => fitFigure($(s)));
+  fitPlates();
   drawMini(); drawProfile();
   updateTagText();
 }
@@ -227,6 +227,21 @@ function fitFigure(b) {
   const scale = wide > room ? (room / wide).toFixed(3) : '';
   if (b.dataset.fit === scale) return;
   b.dataset.fit = scale; b.style.transform = scale ? 'scale(' + scale + ')' : '';
+}
+// the words by a figure of the top row and on the map's card, drawn smaller where they do not fit beside or under it: a
+// lap past nine, a gear after "km/h", a language's longer word, a font's wider letters were cut, each at a width of its
+// own (review, 2026-12-25). Measured anew as the words, the room or the length of what stands beside them change
+function fitWords(e) {
+  const room = e.parentElement.clientWidth, said = [e.textContent, room, innerHeight, e.parentElement.textContent.length].join();
+  if (!e.clientWidth || e.dataset.fit === said) return; // hidden, it is measured once it is seen
+  e.dataset.fit = said; e.style.fontSize = '';
+  // a word with a margin of its own inside takes a second look: the margin does not grow smaller with it
+  for (let i = 0; i < 3 && e.scrollWidth > e.clientWidth; i++)
+    e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * e.clientWidth / e.scrollWidth * 10) / 10 + 'px';
+}
+function fitPlates() {
+  ['#vPower', '#vCad', '#vHR', '#vGear'].forEach(s => fitFigure($(s)));
+  document.querySelectorAll('.tbar span, #uGrade, #hudWind, #hudStars span').forEach(fitWords);
 }
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
@@ -298,7 +313,7 @@ function updateHUD(inp, grade) {
   segHUD();
   // the figures fitted to their plates once a tick, after its writes: read in the middle, it took a layout pass of
   // its own (review, 2026-12-05)
-  ['#vPower', '#vCad', '#vHR', '#vGear'].forEach(s => fitFigure($(s)));
+  fitPlates();
   drawMini(); drawProfile();
   updateTagText();
 }

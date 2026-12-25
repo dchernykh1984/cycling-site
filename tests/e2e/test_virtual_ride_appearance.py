@@ -476,13 +476,9 @@ def test_the_ride_s_row_of_figures_reads_whole_past_an_hour_and_a_thousand_metre
             """([ridden, climbed]) => {
               raceT = ridden; me.stats.gain = climbed; drawFrame(100); drawFrame(100);
               $('#vDist').textContent = fmt1(25.5); $('#uDist').textContent = t('hud.ofKm', { total: fmt1(32.3) });
-              // figures and words side by side want five pixels more: Linux draws them wider than a Mac does (CI)
-              const beside = m => getComputedStyle(m).flexDirection === 'row';
-              const tight = m => { const r = document.createRange(); r.selectNodeContents(m);
-                return beside(m) && m.clientWidth - r.getBoundingClientRect().width < 5; };
-              const cut = e => e.scrollWidth > e.clientWidth + 1 || (e.matches('.m') && tight(e));
+              fitPlates();  // as the ride does with the words it writes
               return [...document.querySelectorAll('.tbar .m, .tbar .m span')]
-                .filter(e => e.offsetWidth && cut(e)).map(e => e.textContent.trim());
+                .filter(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim());
             }""",
             [ridden, climbed],
         )
