@@ -240,6 +240,17 @@ def test_a_change_sent_anew_while_a_moderator_read_the_last_is_not_reviewed_unre
     assert changes.waiting().get().values == {"title_ru": "Unread"}
 
 
+def test_an_edit_of_the_words_alone_leaves_the_change_the_one_the_moderator_read(client, author, moderator, event):
+    """(review) "The author has changed it again", which they had not, and the change went to the queue's end."""
+    _edit(client, author, event, title_ru="New race", date_start="2030-05-06")
+    change = changes.waiting().get()
+    _edit(client, author, event, title_ru="New race", date_start="2030-05-06", description_ru="<p>Mended</p>")
+    assert changes.waiting().get().submitted_at == change.submitted_at
+    _review(client, moderator, event, read=change.submitted_at.isoformat())
+    event.refresh_from_db()
+    assert event.title_ru == "New race"
+
+
 def _rows(*rows):
     """The schedule of an edit form drawn without rows of the event's own: each its day, its time and its words."""
     sent = {"schedule-TOTAL_FORMS": len(rows), "schedule-INITIAL_FORMS": 0, "schedule-start": "schedule-0"}
