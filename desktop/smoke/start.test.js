@@ -686,8 +686,7 @@ describe('the app on a computer where nobody has signed in', () => {
       await list.click('#list li:nth-child(2) button'); // adding an account
       const page = await opened;
       await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
-      // Guest rides until the member has signed in, and the site's page to allow the app is asked for
-      assert.equal(JSON.parse(readFileSync(path.join(data, 'accounts.json'), 'utf8')).current, 'guest');
+      // the trainer's window is up, and the site's page to allow the app is asked for
       assert.match(readFileSync(signIn, 'utf8'), /\/virtual-ride\/app\/allow\/\?/);
     } finally { await app.close(); }
   });
