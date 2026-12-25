@@ -59,6 +59,7 @@
           ? body.detail.map(function (d) { return d && d.msg ? d.msg : String(d); }).join('; ') : String(response.status);
         // the sign-in lost, the browser's cookies with it or not: the API's own refusal is a program's too
         if (response.status === 401 || response.status === 403 && !init.headers['X-CSRFToken']) why = say('signed_out');
+        if (response.status === 404) why = say('gone');
         var error = new Error(why); error.status = response.status; throw error;
       });
     }, lost);

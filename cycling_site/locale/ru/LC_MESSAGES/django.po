@@ -9064,3 +9064,7 @@ msgstr "нет связи с сайтом, попробуйте ещё раз ч
 #: training/words.py
 msgid "you are signed out: sign in again in another tab, then press once more"
 msgstr "вы вышли из аккаунта: войдите снова в другой вкладке и нажмите ещё раз"
+
+#: training/words.py
+msgid "it is no longer here: open the page again"
+msgstr "этого здесь больше нет: откройте страницу заново"

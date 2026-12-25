@@ -9042,3 +9042,7 @@ msgstr "сайтпен байланыс жоқ, бір минуттан кейі
 #: training/words.py
 msgid "you are signed out: sign in again in another tab, then press once more"
 msgstr "сіз тіркелгіден шықтыңыз: басқа қойындыда қайта кіріп, тағы бір рет басыңыз"
+
+#: training/words.py
+msgid "it is no longer here: open the page again"
+msgstr "ол мұнда енді жоқ: бетті қайта ашыңыз"
