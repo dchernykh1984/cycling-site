@@ -117,6 +117,10 @@ def test_the_list_of_places_did_not_load_and_no_place_kept_is_wiped(
     expect(page.locator("#places-failed")).to_be_visible()
     expect(page.locator("#location-form button[type=submit]")).to_be_disabled()
 
+    page.goto(f"{live_server.url}/en/calendar/{kz_competition.pk}/edit/")
+    expect(page.locator("#loc-city")).to_contain_text(re.compile(r"\w"))  # its own place, which the page brings
+    for level in page.locator(".loc-pick > button").all():
+        expect(level).to_be_disabled()  # taken off by hand, it was kept all the same (review)
     page.goto(f"{live_server.url}/en/calendar/submit/?clone={kz_competition.pk}")
     expect(page.locator("#places-failed")).to_be_visible()
     page.locator("form[enctype] button[type=submit]").last.click()

@@ -289,9 +289,10 @@ document.addEventListener('DOMContentLoaded', function () {
       text.textContent = node ? locName(node) : '--';
       text.classList.toggle('text-muted', !node);
     }
-    // The place the form came with stays while the site's list has not come and none is picked: a repeat, or a ride's
-    // event, was published with none (review).
-    if (window.sitePlaces || chosen.some(Boolean)) locInp.value = locationValue();
+    // The site's list did not come: the place stays as the form came with it, which no menu, map or assistant changes
+    // then -- a repeat, or a ride's event, was published with none, one taken off by hand was kept (review).
+    if (!window.sitePlaces) return;
+    locInp.value = locationValue();
     // A new venue is proposed in the city picked: without one there is nowhere to propose it.
     if (chosen[3] === null) closeProposeBox();
     if (addVenueToggle) addVenueToggle.style.display = chosen[3] !== null && !proposing ? '' : 'none';
@@ -389,18 +390,20 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  // Select an existing venue by pk, with everything above it. Shared by the initial value and by
-  // clicking a marker on the map (#118).
+  // Select an existing venue by pk, with everything above it: a marker clicked on the map (#118), or the event
+  // assistant's. False when the form cannot take it.
   function selectExistingVenue(pk) {
     var loc = byPk[pk];
-    if (loc && loc.depth === 4) pick(4, loc.pk);
+    if (!window.sitePlaces || !loc || loc.depth !== 4) return false;
+    pick(4, loc.pk);
+    return true;
   }
 
   // Propose a new venue in a city, its names and, when known, its point filled in: what a person
   // does with the propose button and the map, done for the event assistant (issue #353).
   function proposeVenue(cityPk, names, lat, lng) {
     var city = byPk[cityPk];
-    if (!city || city.depth !== 3) return false;
+    if (!window.sitePlaces || !city || city.depth !== 3) return false;
     pick(3, city.pk);
     proposing = true;
     chosen[4] = null;
@@ -429,8 +432,9 @@ document.addEventListener('DOMContentLoaded', function () {
   if (sentCity && proposed && addVenueBtn) {
     pick(3, Number(sentCity));
     addVenueBtn.click();
-  } else if (initId) selectExistingVenue(initId);
+  } else if (initId) pick(4, initId);
   else if (sentCity) pick(3, Number(sentCity));
   update();
+  if (!window.sitePlaces) LEVELS.forEach(function (id) { if (id) document.getElementById(id).disabled = true; });
 });
 </script>
