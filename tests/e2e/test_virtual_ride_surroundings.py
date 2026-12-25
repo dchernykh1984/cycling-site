@@ -89,6 +89,40 @@ def test_riders_keep_to_the_side_their_country_drives_on_and_turn_back_the_same_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_nothing_stands_in_the_middle_of_a_turning_circle(page: Page, live_server):
+    # what stands along the road by its km follows the route's line, round a circle too: once riders turned the other
+    # way about on Olympus, the last of the wall by its road stood in the circle's middle (2026-12-26). A block or a
+    # sign may stand on the asphalt's edge
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const circles = turningCircles(T, r);
+        if (!circles.length) return;
+        out.push('seen:' + r.id);
+        const v = new THREE.Vector3(), m = new THREE.Matrix4(), found = new Set();
+        const inside = (x, z, room) => circles.find(c => Math.hypot(x - c.x, z - c.z) < c.r + room);
+        scenery.updateMatrixWorld(true);
+        scenery.traverse(o => {
+          const p = o.geometry && o.geometry.attributes.position;
+          for (let k = 0; p && k < (o.isInstancedMesh ? o.count : 1); k++) {
+            if (o.isInstancedMesh) o.getMatrixAt(k, m); else m.identity();
+            m.premultiply(o.matrixWorld);
+            if (o.isInstancedMesh && !inside(m.elements[12], m.elements[14], 20)) continue;
+            for (let i = 0; i < p.count; i++) {
+              v.fromBufferAttribute(p, i).applyMatrix4(m);
+              const c = inside(v.x, v.z, -2), up = c && v.y - c.y;
+              if (c && up > .3 && up < 4) { found.add(o.name || o.geometry.type); break; }
+            }
+          }
+        });
+        found.forEach(name => out.push(r.id + ': ' + name));
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_rides_the_route_s_line_through_its_corners_and_stays_on_its_road(page: Page, live_server):
     faults = _faults(
         page,
