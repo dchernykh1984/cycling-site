@@ -71,7 +71,10 @@
   function openBox(box, under) {
     if (under.isConnected && window.matchMedia('(max-width: 991.98px)').matches) {
       under.after(box);
-      box.firstElementChild.scrollIntoView({ block: 'nearest' });  // under the window's edge the press seemed to do nothing
+      // under the window's edge the press seemed to do nothing; above it, the list drawn anew after a press on one of
+      // its rows, the reader stays where they are
+      var heading = box.firstElementChild;
+      if (heading.getBoundingClientRect().bottom > window.innerHeight) heading.scrollIntoView({ block: 'nearest' });
     } else main.insertBefore(box, main.firstChild);
   }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
