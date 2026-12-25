@@ -325,6 +325,12 @@ opens on a list of the three and Guest, and each picks their own.
   - A ride saved offline is answered as "kept, sent when online".
   - "Sign out on this computer" MUST revoke the token through the API -- offline, at the next connection --, delete it
     and the account's storage, after asking what to do with that account's unsent rides.
+  - Each member's row of the start's list MUST have a basket that deletes the account from this computer (the
+    maintainer, 2026-12-25); Guest and adding an account have none. The app asks first, in the system's window, Cancel
+    under the hand: it says how many of the account's rides the site does not have, what goes for good and what stays
+    on the site, and asks whether the member is sure. Then everything the app keeps of the account goes -- its token
+    (revoked as at a sign-out), its unsent and refused rides, its language and remembered devices, its copies and its
+    storage --, and the list stays open without it.
 - **FR-DSK-016**: Every route MUST have a shape: a fingerprint and a shape version, kept in one generated file
   (`virtual-ride/data/route-shapes.js`, a global loaded by `<script src>` like the map files, so a page always holds the
   shapes of its own deploy; the site parses the same file) that a test pins.
