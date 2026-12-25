@@ -37,6 +37,8 @@ def _file(name: str) -> str:
     return f"virtual-ride-\u2026-{name}.zip"
 
 
+# the longest words, a computer's: a Mac whose browser keeps its processor to itself. A phone's width has a phone's
+MAC = [SAFARI % "Macintosh; Intel Mac OS X 10_15_7", 0, None, None]
 CASES = {
     "windows-x64": ((CHROME, 0, "Windows", _chip("x86")), "Windows, x64", "win-x64"),
     "windows-arm": ((CHROME, 0, "Windows", _chip("arm")), "Windows, ARM64", "win-arm64"),
@@ -88,6 +90,24 @@ def test_a_system_the_browser_does_not_name_leaves_the_line_empty(page: Page):
     assert _said(page, (FIREFOX % "X11; FreeBSD amd64", 0, None, None)) == ""
 
 
+def _without_its_words(page: Page, address: str, asked: str):
+    """What is asked of the page before the hint's words come; it is left with them. Two loads, not one with the script
+    held: WebKit and Firefox say a skin's own fonts are in -- they change every width -- once the page has loaded whole,
+    and a page whose script is held never does: the pipeline's jobs stood for good (review, 2026-12-26)."""
+    fonts, empty = "document.fonts.ready.then(() => null)", {"body": "", "content_type": "text/javascript"}
+    come: list[bool] = []
+    page.route("**/app-platform.js", lambda route: route.continue_() if come else route.fulfill(**empty))
+    page.goto(address)
+    page.evaluate(fonts)
+    expect(page.locator(".app-platform")).to_be_empty()
+    before = page.evaluate(asked)
+    come.append(True)
+    page.reload()
+    page.evaluate(fonts)
+    expect(page.locator(".app-platform")).not_to_be_empty()
+    return before
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 @pytest.mark.parametrize("width", [360, 768, 1024, 1280])
@@ -95,20 +115,12 @@ def test_the_ride_s_page_has_the_hint_by_its_link_and_nothing_moves_as_it_comes(
     page: Page, live_server, lang: str, width: int
 ):
     page.set_viewport_size({"width": width, "height": 800})
-    if width >= 768:  # the longest words: a Mac whose browser keeps its processor to itself
-        page.add_init_script(f"({AS})({json.dumps([SAFARI % 'Macintosh; Intel Mac OS X 10_15_7', 0, None, None])})")
+    page.add_init_script(f"({AS})({json.dumps(MAC if width >= 768 else CASES['android'][0])})")
     page.route("**/virtual-ride.html*", lambda route: route.fulfill(body=""))  # the ride itself is not this test's
-    late: list = []
-    page.route("**/app-platform.js", lambda route: late.append(route))  # held until the page is drawn without it
-    page.goto(f"{live_server.url}/{lang}/virtual-ride/", wait_until="commit")
     places = """['#virtual-ride-app', '.virtual-ride-frame'].map(at => {
       const { x, y, width, height } = document.querySelector(at).getBoundingClientRect(); return [x, y, width, height];
     })"""
-    expect(page.locator(".virtual-ride-frame")).to_be_visible()
-    page.evaluate("document.fonts.ready.then(() => null)")  # a skin's own font, come late, changes the link's width too
-    before = page.evaluate(places)
-    late[0].continue_()
-    expect(page.locator(".app-platform")).not_to_be_empty()
+    before = _without_its_words(page, f"{live_server.url}/{lang}/virtual-ride/", places)
     assert page.evaluate(places) == before
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if width < 768:
@@ -134,21 +146,13 @@ def test_the_ride_s_page_has_the_hint_by_its_link_and_nothing_moves_as_it_comes(
 def test_nothing_of_the_profile_moves_as_the_hint_comes(page: Page, live_server, lang: str, width: int):
     # the ride's page alone kept the hint's room: the profile's cards under it went down 42 px (review, 2026-12-26)
     page.set_viewport_size({"width": width, "height": 800})
-    mac = [SAFARI % "Macintosh; Intel Mac OS X 10_15_7", 0, None, None]
-    page.add_init_script(f"({AS})({json.dumps(mac if width >= 768 else CASES['android'][0])})")
-    late: list = []
-    page.route("**/app-platform.js", lambda route: late.append(route))
+    page.add_init_script(f"({AS})({json.dumps(MAC if width >= 768 else CASES['android'][0])})")
     member = User.objects.create_user(
         username="platform", email="platform@test.local", password="testpass123!", role=User.Role.PARTICIPANT
     )
     inject_session(page, live_server, member)
-    page.goto(f"{live_server.url}/{lang}/accounts/profile/", wait_until="commit")
-    expect(page.locator("footer")).to_be_attached()
-    page.evaluate("document.fonts.ready.then(() => null)")
     height = "document.querySelector('.app-platform').offsetHeight"
-    before = page.evaluate(height)
-    late[0].continue_()
-    expect(page.locator(".app-platform")).not_to_be_empty()
+    before = _without_its_words(page, f"{live_server.url}/{lang}/accounts/profile/", height)
     assert page.evaluate(height) == before > 0
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     # its words begin where the card's other lines do
