@@ -551,6 +551,8 @@ def test_a_mentor_s_copy_with_its_date_cleared_is_undated_and_a_refusal_says_its
             break
         page.wait_for_timeout(100)
     assert list(Workout.objects.filter(owner=mentee).values_list("date", flat=True)) == [None]
+    # the plan is drawn anew after the copy, its box gone: one opened before that went with it on a slow machine
+    expect(page.get_by_role("button", name="Copy", exact=True)).to_have_count(0)
     expect(page.locator(".alert-danger")).to_have_count(0)
     page.route(
         "**/api/v1/training/workouts/*/copy-to/**",
