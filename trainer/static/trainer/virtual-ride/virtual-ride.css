@@ -446,10 +446,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* centred between the plan's list on the left (12 + 236 px) and the map card on the right, with room on both sides */
 #hudTop{top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(580px,calc(100% - 520px));min-width:300px}
 /* each cell as wide as its longest figure and words want: four alike cut "1512 m climbed" beside room to spare (audit, 2026-12-24) */
-.tbar{position:relative;display:grid;grid-template-columns:minmax(0,116fr) minmax(0,139fr) minmax(0,163fr) minmax(0,130fr);width:100%;padding:9px 12px 13px;overflow:hidden;border-radius:14px}
+.tbar{position:relative;display:grid;grid-template-columns:minmax(0,106fr) minmax(0,167fr) minmax(0,149fr) minmax(0,132fr);width:100%;padding:9px 12px 13px;overflow:hidden;border-radius:14px}
 .tbar .m{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:0;white-space:nowrap}
 .tbar b{font-family:var(--figures);font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
 .tbar span{font-size:11.5px;color:var(--hud-dim);overflow:hidden;text-overflow:ellipsis}
+@media (min-width:981px) and (min-height:521px){ html:lang(kk) .tbar span{font-size:11px} } /* its longest "km, lap 1" past 100 km */
 .rprog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
 .rprog i{display:block;height:100%;width:0;background:var(--amber);transition:width .4s}
 /* the target and the power never squeeze: when both do not fit side by side, the target goes over the power */
@@ -568,7 +569,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #hudStars span{font-size:11px} /* Kazakh's word in a phone's 104 px card: at 12 px it was cut (review, 2026-12-06) */
 #hudStars b{display:block;font-size:15px;font-weight:700}
 @media (max-height:520px){ .mapcard{width:112px} #grade{padding:5px 8px 4px} #grade b{font-size:17px} #grade span{font-size:10px} }
-@media (max-width:640px){ .mapcard{width:104px} }
+@media (max-width:639px){ .mapcard{width:104px} }
 /* a phone held sideways lays the demo power panel over the card's lower end: the stars taken go under the grade there,
    on one line, the count before the word -- at its foot the panel hid their count at 568 and 640 px (review,
    2026-12-06) */
@@ -647,8 +648,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 }
 /* an upright tablet of 768 px: its row is 320 px, narrower than a phone's -- past an hour the climb and the time ran into each other */
 @media (max-width:800px) and (min-width:641px) and (orientation:portrait){ .tbar b{font-size:17px} }
-/* a small phone on its side: a word under its figure, as held upright -- beside it "of 32.3 km" was cut (audit, 2026-12-24) */
-@media (max-height:520px) and (max-width:800px){ .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} .tbar .m{flex-direction:column;align-items:center;gap:0} .tbar span{max-width:100%} .tbar span[hidden]{display:inline} }
+/* a small phone on its side, a window as narrow: a word under its figure, as held upright -- beside it "of 32.3 km" was
+   cut (audit, 2026-12-24); on any phone on its side in Kazakh, "km, lap 1" the longest there */
+@media (max-width:800px), (max-width:980px) and (min-height:521px){ .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} .tbar .m{flex-direction:column;align-items:center;gap:0} .tbar span{max-width:100%} .tbar span[hidden]{display:inline} }
+@media (max-height:520px){ html:lang(kk) .tbar{grid-template-columns:repeat(4,minmax(0,1fr))} html:lang(kk) .tbar .m{flex-direction:column;align-items:center;gap:0} html:lang(kk) .tbar span{max-width:100%;display:inline} }
 @media (max-height:520px){
   #hudTop{gap:5px;top:calc(env(safe-area-inset-top,0px) + 6px)}
   .tbar{padding:5px 10px 9px} .tbar b{font-size:17px} .tbar span{font-size:10px}
@@ -671,8 +674,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
     left:calc(50% - 116px + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2);
     max-width:calc(100% - 256px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 }
-/* the smallest phone on its side (667 px): its row is 277 px, past an hour the climb and the time met */
-@media (max-height:520px) and (max-width:700px) and (min-width:641px){ .tbar b{font-size:15px} }
+/* the smallest phones on their side (640 and 667 px): the row is 250-277 px, past an hour the climb and the time met */
+@media (max-height:520px) and (max-width:700px) and (min-width:640px){ .tbar b{font-size:15px} }
 /* a phone held sideways shares its column among the plates as a tablet does, a workout's target over them: as wide as
    they showed, under 800 px they ran under a workout's list -- a sprint's "1999" read "999" -- and the target jumped
    from beside them to over them as the pulse came (review, 2026-12-05); under 800 px, the narrowest phone's sizes */
@@ -686,7 +689,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    lay over the power and its devices' names -- the list hidden as on a phone, the step in the target's box (review,
    2026-12-05) */
 @media (max-width:723px) and (min-height:521px){ #planList{display:none} }
-@media (max-width:640px){
+/* not a phone of 640 px on its side, whose card stands beside the plates: over the pulse, it hid it (audit) */
+@media (max-width:639px), (max-width:640px) and (min-height:521px){
   #hudTop{width:calc(100% - 24px);min-width:0}
   #hudTR{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
   #board,#planList{display:none}
@@ -710,7 +714,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #segBox canvas{display:block;width:100%;height:46px;margin-top:6px}
 /* a plan's steps and the segment share the left side: the list stops above the window */
 #hud.seg-on #planList{max-height:max(120px,calc(100% - 420px))} /* on a short screen a few steps still show */
-@media (max-height:520px){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)} .seg-plate{width:180px;padding:5px 8px}
+@media (max-height:520px){ #hud.seg-on #planList{max-height:calc(100% - 100px - var(--seg-h,200px))} #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)} .seg-plate{width:180px;padding:5px 8px}
   #segBox .sgh{font-size:12px;margin-bottom:2px} #segBox dl{gap:0} #segBox dt{font-size:10.5px} #segBox dd{font-size:13px}
   #segBox .big dd{font-size:18px} #segBox canvas{height:24px;margin-top:4px} }
 /* on a phone held upright the figures' column, the search in it, over a segment's window: it lay over the search */
@@ -783,7 +787,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   html:lang(kk) #uHR{min-height:2.3em}
 }
 /* the trainer's frame on a 320 px phone, the site page's margins round it: 296 px */
-@media (max-width:340px) and (orientation:portrait){ .tbar b{font-size:16px} } /* a climb of thousands and a time past an hour side by side */
+@media (max-width:340px) and (orientation:portrait){ .tbar b{font-size:16px} /* a climb of thousands and a time past an hour side by side */
+  #gear{padding:4px;gap:4px} #gear .v{min-width:0;max-width:62px;font-size:14px} } /* beside the map's card: its button lay on the map */
 @media (max-width:320px) and (orientation:portrait){ .pbox,.rbox{padding:4px 3px} .srcs{font-size:11px} }
 
 /* last, so that no rule above brings an animation back for a reader who asked for less motion */
