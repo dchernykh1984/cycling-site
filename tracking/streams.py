@@ -25,7 +25,6 @@ from .models import (
     EventTracking,
     Gate,
     GateKind,
-    GroupStart,
     StreamChange,
     Track,
 )
@@ -72,52 +71,26 @@ def _stage(tracking: EventTracking) -> starts.Stage | None:
     return begins, ends
 
 
-def _own_starts(marks, begun: dict[int | None, datetime.datetime]) -> dict[int, datetime.datetime]:
-    """Of a stage's ``marks``, the riders off over a start line before their group's start, and when first: the
-    generator's start at will starts them by that mark. A circle is no line: whoever comes to it has left it often
-    enough by the start."""
-    over_a_line = marks.filter(gate__is_start=True).exclude(gate__kind=GateKind.CIRCLE).order_by("-at")
-    return {
-        entry: at
-        for entry, category, at in over_a_line.values_list(
-            "track__registration_id", "track__registration__category_id", "at"
-        )
-        if category in begun and at < begun[category]
-    }
-
-
 def lines(tracking: EventTracking, point: int, stage: starts.Stage | None = None) -> list[str]:
     """The point's lines from its counted crossings: of the gates timing it, forward, or back where the gate times
     its way back as this point -- of entries not rejected: riders are the entries not rejected (R9). Of a ``stage``,
-    its day's alone, and of those what a rider passed before their group's start, or their own over its line before
-    it, is left out, the way to the start: the generator told each such crossing as an error beside right results
-    (the maintainer, 2026-12-24)."""
+    its day's alone, and every one of them, as in an event of that one day: those before the group's start were once
+    left out as the way there, and a start read late took a rider's laps with them (review)."""
     way_back = Q(gate__point_back__isnull=True) & ~Q(gate__kind=GateKind.CIRCLE)  # a circle left is a start
     timing = Q(gate__point=point) & (Q(forward=True) | way_back) | Q(gate__point_back=point, forward=False)
     marks = Crossing.objects.filter(
+        timing,
         gate__tracking=tracking,
         counted=True,
         track__registration__isnull=False,
         track__registration__is_rejected=False,
     )
-    begun: dict[int | None, datetime.datetime] = {}
-    own: dict[int, datetime.datetime] = {}
     if stage is not None:
         marks = marks.filter(at__gte=stage[0], at__lt=stage[1])
-        begun.update(GroupStart.objects.filter(gate__tracking=tracking).values_list("category_id", "at"))
-        own = _own_starts(marks, begun) if begun else {}
-    rows = list(
-        marks.filter(timing)
-        .order_by("at", "pk")
-        .values_list("track__registration_id", "track__registration__category_id", "at")
-    )
-    bibs = line_bibs(registration_id__in={r for r, _category, _at in rows})
+    rows = list(marks.order_by("at", "pk").values_list("track__registration_id", "at"))
+    bibs = line_bibs(registration_id__in={r for r, _at in rows})
     zone = tracking.competition.timezone
-    return [
-        f"{bibs[entry]}#{clock(at, zone)}#nextLap#"
-        for entry, category, at in rows
-        if entry in bibs and at >= own.get(entry, begun.get(category, at))
-    ]
+    return [f"{bibs[entry]}#{clock(at, zone)}#nextLap#" for entry, at in rows if entry in bibs]
 
 
 def _online_judge(model, tracking: EventTracking, **key):
@@ -160,11 +133,11 @@ def write_marked(tracking: EventTracking) -> int:
         return 0
     changes = StreamChange.objects.filter(tracking=tracking)
     if tracking.stages_by_day and changes.exists():
-        # any mark may turn the streams to the next stage, or be a rider's start (``lines``): all points are written
+        # any mark may turn the streams to the next stage: all points are written
         crossings.mark_changed(tracking, all_points(tracking))
     stage = _stage(tracking)
     written = 0
-    for change in changes.order_by("point"):  # the groups' starts first: a stage's points are told from them on
+    for change in changes:
         if change.point == GROUP_STARTS_POINT:
             write_starts(tracking, stage)
         else:
