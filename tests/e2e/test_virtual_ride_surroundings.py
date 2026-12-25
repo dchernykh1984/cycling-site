@@ -2183,6 +2183,30 @@ def test_a_checkpoint_built_from_its_way_back_keeps_its_booth_on_its_side(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_lake_told_of_is_drawn_once(page: Page, live_server):
+    # a lake that is a sight lies among the route's water too, which keeps the trees out of it: drawn from both, its two
+    # surfaces would flicker in each other; from neither, as Shirokaya Shchel's two, a rider looks at a meadow (review)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const lakes = nearLandmarks(T).filter(l => l.type === 'lake');
+        if (!lakes.length) return;
+        out.push('seen:' + r.id);
+        const waters = [], ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        kids.forEach(k => k.traverse(o => { if (o.isMesh && o.name === 'water') waters.push(o); }));
+        waters.forEach(o => o.updateWorldMatrix(true));
+        lakes.forEach(l => {
+          ray.set(new THREE.Vector3(l.x, 6000, l.z), down);
+          const hit = waters.filter(o => ray.intersectObject(o).length).length;
+          if (hit !== 1) out.push(r.id + ': ' + l.names.en + ' drawn ' + hit + ' times');
+        });
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_lake_s_water_meets_the_land_along_its_outline(page: Page, live_server):
     # the land laid level under a lake inside its outline and left as it was outside cut the water at its 40 m cells'
     # corners: Big Almaty Lake's shore ran in squares seen from the road (the maintainer, 2026-12-18) -- 43 % of its
