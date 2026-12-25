@@ -101,7 +101,7 @@ function edgeFence(bins, T, e, runs) {
 function edgeWall(bins, T, e, runs) {
   const hedge = e.k === 'hedge', thick = (e.thick || (hedge ? 1 : .3)) / 2, h = e.h || 1, colour = new THREE.Color(e.c), c = new THREE.Color();
   // a hedge's top is uneven, a wall's level; either a little lighter and darker along it
-  const bin = edgeBin(bins, hedge ? 'hedge' : 'wall', () => edgeMat());
+  const bin = edgeBin(bins, hedge ? 'hedge' : 'wall', () => edgeMat(null, { flatShading: !hedge })); // a wall's top meets its face at an edge
   const uneven = p => c.copy(colour).multiplyScalar(.9 + .2 * vnoise(p.x * .35, p.z * .35));
   runs.forEach(run => {
     const line = hedge ? run.map(p => ({ ...p, y: p.y + .18 * (vnoise(p.x * .7, p.z * .7) - .5) })) : run;
