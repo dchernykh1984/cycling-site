@@ -501,11 +501,16 @@ function removeAccount(id, list, words) {
     buttons: [words.remove, words.chooser.cancel], defaultId: 1, cancelId: 1,
   });
   if (said !== 0) return false;
-  rmSync(path.join(app.getPath('userData'), 'Partitions', partitionOf(id).replace('persist:', '')), { recursive: true, force: true, maxRetries: 5 });
-  rides.forget(id);
-  copies.forget(id);
-  prefs.forget(String(id));
-  accounts.leave(id);
+  try {
+    rmSync(path.join(app.getPath('userData'), 'Partitions', partitionOf(id).replace('persist:', '')), { recursive: true, force: true, maxRetries: 5 });
+    rides.forget(id);
+    copies.forget(id);
+    prefs.forget(String(id));
+    accounts.leave(id);
+  } catch (error) { // a file in use, or out of reach
+    dialog.showMessageBoxSync(list, { type: 'error', message: words.removeFailed.replace('{name}', kept.name), detail: String(error.message) });
+    return false;
+  }
   revokeWaiting();
   return true;
 }
