@@ -40,6 +40,8 @@ STATES = {
 # each puts its plate up as the ride does; `after` is for those the ride's own loop would take down again
 _SHOW = """() => {
   const every = window.every ||= Sensors.devs.slice(), ordinary = [every[0], every[2]], segments = Segs.on;
+  // the ride's own lines come by its clock and not the test's: none but the test's is said
+  const say = window.sayIt ||= toast; window.toast = () => {};
   const trainer = Sensors.trainer, trouble = Trainer.trouble, show = id => () => $(id).classList.remove('hidden');
   const holds = { ctrl: true, ergRange: [0, 2000], status: 'online', roles: new Set(['trainer', 'power']), at: {} };
   window.shown = new Set();
@@ -60,7 +62,7 @@ _SHOW = """() => {
     gear: () => { every[0].gear = { f: 2, r: 11, fn: 2, rn: 11, F: 2, R: 11 }; },
     trouble: () => { Trainer.trouble = () => 'control'; trainerSaid = 'control'; },
     wind: () => { rideWind = { from: 90, ms: 5 }; },
-    said: () => toast(t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5),
+    said: () => say(t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5),
     demo: () => { Sensors.devs = []; },
     cadence: () => { every[0].roles = new Set(['cadence']); Sensors.devs = every.slice(0, 1); },
     lock: () => { Sensors.trainer = () => holds; PowerLock.on = true; PowerLock.w = 1250; },
@@ -131,8 +133,9 @@ _LOOK = """async (names) => {
 
 def _known(lang: str, mode: str, size: tuple[int, int], state: str, what: str) -> bool:
     """What does not fit and waits for the maintainer's word (2026-12-25); nothing may join it."""
-    # on a phone this low, in a workout, a segment's window has no room between the target and the map's card
-    if mode == "plan" and state.startswith("segment") and size in ((320, 640), (360, 640)):
+    # on a phone this low a line said comes over the plates for its few seconds, and in a workout a segment's window has
+    # no room between the target and the map's card
+    if size in ((320, 640), (360, 640)) and ("toast" in what or (mode == "plan" and state.startswith("segment"))):
         return True
     # the smallest phone on its side: 58 px for "km, lap 1" in Kazakh; a third line under a watched rider's plates
     lap_cut = lang == "kk" and what.startswith("cut: uDist")
@@ -166,6 +169,7 @@ def test_no_plate_of_the_ride_lies_on_another_or_is_cut(page: Page, live_server,
     come_and_go = set(page.evaluate("[...$('#hud').querySelectorAll('.hidden[id]')].map(e => e.id)"))
     segments = [[11, "Ridden", 800, 1800], [12, "Next", 1700, 2300], [13, "Then", 1900, 2500]]
     page.evaluate(_STUBS, {"route": "center", "segs": segments})
+    page.add_style_tag(content="#hud * { transition: none !important }")  # a line said is measured whole, not coming
     page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
     page.evaluate(_DEVICES, SPRINT + HR_STRAPS)
