@@ -75,6 +75,9 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   street by street, as OpenStreetMap's `lit`, photographs and other open sources have it. Posts that stand by a road
   and light nothing there (the bicycle path's under Ushkonyr, on the maintainer's video) are `posts` with an `arm`
   among its `edges`.
+  "In the city, so lit" is checked street by street: the ways' `lit`, then the posts themselves -- on street photos every
+  250 m, their heads on a close satellite picture --, which side or median they stand on and how far apart, counted on
+  photos in a row. A cutting's stand on its walls' tops (`rim`).
 - **Sights the rider would name.** Monuments, stadiums, towers -- a map's `landmarks`, built from
   `objects/<type>.js`, each looked at beside a picture of the real one, from the road at the distance it is seen
   from. Two told of within 250 m along the road talk over each other: the lesser is `"quiet"`, drawn and no
@@ -178,6 +181,21 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   so the water meets it along the outline; `tests/e2e/test_virtual_ride_surroundings.py` holds it. Look at a new
   lake from above.
 
+- **One half of a dual road** (the small ring, 2026-12-25). Its other half is the route's `other`, its median, width and
+  lanes measured from OpenStreetMap every 20 m: as a street beside the route it was a grey strip with no marks, no median
+  and no lamps. Look for each of these on such a route:
+  - *The halves' own levels.* By each half's `bridge`, `tunnel` and `layer`: at km 32.4-32.9 one runs on a flyover over
+    the ground the other lies on, and was first drawn flat beside it (`other`'s fifth value).
+  - *A deck that ends over the road or in the air*, where OSM cuts one bridge into two ways: every deck's two ends.
+  - *Where the halves part*, the street that carries the other one on begins under its end, not metres after it.
+  - *What stands beside the road* -- a bridge's piers, traffic lights, lamps, trees -- is beside both halves or on the
+    median: 37 lamp posts stood in the oncoming lanes.
+  - *A street under the route's own bridge* that OpenStreetMap marks `covered` has no `tunnel` and comes with those on
+    the ground: beside a cutting it was taken for one over it, a roof 2 m over the road. For every `bridge` of the ways
+    ridden: what passes under it; for every roof: the source's `tunnel` as long as it, and 4.5 m over both halves.
+  - *What crosses under* -- a river's walls, a street's -- keeps under both halves, not the route's own alone.
+  - *Roofs over ramps and painted gores* are on the satellite picture alone, the map has neither.
+  - *A street photo taken from the other half* shows that half's right side, the rider's far left: note its heading.
 - **Turning back.** A loop round twice the road's width was drawn as a ring where the road goes straight on
   (Kyrbaltabay): riders turn on the road itself, from edge to edge, and the road goes on past the turn as OSM has it
   (`turn_on_road.py`, `"onward"` roads). A loop turned at its start finishes a race on its way back past its line.
@@ -361,7 +379,7 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     on a bridge, its sides and deck (`underCuts`, `outOfCuttings`, `overCuts`); a street crossing a cutting is on a
     deck between parapets, and no pavement lies over land left out, a bridge's own too (`cutBeside`, `mouth`);
     `test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_over_it` holds every map's land to 90
-    boxes, a phone's shader's own limit, and
+    boxes at once, a phone's shader's own limit -- a long route's nearest to the camera, `LAND_HOLES_MAX` --, and
     `test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunnel` the road, the bridges and the
     pavements.
   - *A pavement on the road.* A piece beside the road was kept off it by one of its points: Al-Farabi's shoulder going
@@ -380,6 +398,22 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     striped antenna (`objects/tubetower.js`, from its lighting project's elevation); Esentai Tower, its mall and Nurly
     Tau were boxes and cylinders. A city's calling card is drawn from its drawings and photos (Wikimedia Commons), the
     old lattice tower kept a lattice; look at each from the saddle where the route passes it.
+- **Five routes at once** (issue #741, 2026-12-25; each found while they were built, before the maintainer rode them):
+  - *A barometer that jumps.* A device sets its height right in a jump now and then: 42 m in ten seconds on the ring from
+    Polis, 62 % over 60 m where the road falls 7 %; 30 m within 400 m under Platres. Compare the ride's heights with the
+    relief's (SRTM) over 60 and over 200 m and take the relief's change where the two part, before the route is built.
+  - *Legs of a zigzag averaged.* Two legs of a mountain road 20 m apart were taken for one road ridden twice, their
+    heights averaged, and the grade jumped at each hairpin: a lap that rides no road twice says `"twice": false`.
+  - *A zigzag GPS does not tell apart.* Where the legs stand nearer each other than GPS is exact, the line ran between
+    them and a hairpin was lost: lay that stretch on OpenStreetMap's way and spread the ride's heights along it.
+  - *The way back in the summit's colours.* A land's colours by the metres of the route (`land.by`) given for the way out
+    alone paint the whole way back as the last stretch, the summit: give the way back its own, the same in reverse.
+  - *A lake's arms under the land.* An arm narrower than the land's cells drowned in it: look at a lake from above
+    against the satellite's picture, its arms as well as its middle.
+  - *A rock face with an open end.* A cutting's face (`edges`, `cut`) broken off at a quarter of its height showed its
+    hollow back as a black flap: it comes down to the ground at both ends.
+  - *The start line of a ring.* Its last point is joined to its first by a stretch no point of the data lies on: there the
+    road swelled to the route's widest, a jog in both its edges before the arch. Look at the line from straight above.
 
 ## Checks before calling a route done
 
@@ -395,6 +429,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   banks lit from under (the Cosmostation), a slip road and a road between two bridges (a route made up for it). A thing
   of a new kind comes with a check of its own there, on every route, not at the one place it was seen: the audit of
   2026-12-24 found the same gap, ledge or buried river on the next route each time one had been mended.
+- A route on one half of a dual road, with flyovers, or with several roofs over a cutting:
+  `tests/e2e/test_virtual_ride_dual_road.py`.
 - The app's own ground, water and buildings are other files (`desktop/page/`): ride the route in the app on Low,
   Medium and High, by day and by night.
 - Look at it: screenshots from the saddle at the start, at every turn and junction, on the way back

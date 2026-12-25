@@ -252,6 +252,10 @@ opens on a list of the three and Guest, and each picks their own.
   | Night | the headlight | plus street lights and lit windows | the same |
   | Post-processing | none | anti-aliasing | anti-aliasing, a glow round the lights at night, ambient occlusion |
 
+  The trees of the land -- spruces, broadleaves, poplars -- are the web's cones and balls on low, shapes of their kind on
+  medium and pictures of real ones on high. What a route's data plants by its kind (the web's `GROWS`: a pine, an olive, a
+  vine, a rock ...) is the web's shape on low and a real plant's picture on medium and high alike (issue #741).
+
   The glow at night is the lights' own -- a lamp's head, a children's route's lantern in its colour, a rider's
   headlight, a children's map's crystals, the moon, a dragon's flame --, never a surface they light, however bright: a road's lines and a pavement
   under a lamp and the headlight are as bright as they are lit and no brighter. It comes once the sunset's glow has
