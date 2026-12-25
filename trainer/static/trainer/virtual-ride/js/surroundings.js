@@ -762,9 +762,10 @@ function addOverpasses(G, T, W, decks, ground) {
       wallOf(P, I, rail, .2);
     }
     // piers beside the road and at the ends, where a bridge stands on the ground
+    let mid = false; // one pier on a median, not two 2 m apart
     q.forEach((p, i) => {
-      const n = routeNearest(T, p.x, p.z), end = i === 0 || i === q.length - 1, past = pastRoad(T, p.x, p.z, n);
-      if ((end && !onOther(T, p.x, p.z)) || (past > 1.2 && past < 3.2 && i % 2 === 0) || inMedian(T, p.x, p.z, n)) piers.push({ x: p.x, z: p.z, y: ground(p.x, p.z) - ROOT_M, h: deck - th - ground(p.x, p.z) + ROOT_M, w: end && b.foot ? 3 : 1 });
+      const n = routeNearest(T, p.x, p.z), end = i === 0 || i === q.length - 1, past = pastRoad(T, p.x, p.z, n), was = mid; mid = inMedian(T, p.x, p.z, n);
+      if ((end && !onOther(T, p.x, p.z)) || (past > 1.2 && past < 3.2 && i % 2 === 0) || (mid && !was)) piers.push({ x: p.x, z: p.z, y: ground(p.x, p.z) - ROOT_M, h: deck - th - ground(p.x, p.z) + ROOT_M, w: end && b.foot ? 3 : 1 });
     });
   });
   const kinds = [...new Set([light, own])], bg = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(); bg.translate(0, .5, 0);
