@@ -8,8 +8,9 @@ export const LAMP_MODES = ['auto', 'on', 'off'];
 // how brightly the lamps glow, 0 to 1: by the night on auto, full when on, none when off
 export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0 : night);
 // pool: half a street lamp's pool of light across, metres -- wide enough for the lamps of a lit street, 25 m apart
-// side to side, to light its whole road with no dark stretch between them
-const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 14, near: 6, light: 26, every: 1000, side: 1.5, apart: 0.8, parapet: 0.3, past: 20, pastStep: 2 };
+// side to side, to light its whole road with no dark stretch between them. rim: a post past the wall of a cutting; over:
+// its head over the land there, at the least
+const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 14, near: 6, light: 26, every: 1000, side: 1.5, apart: 0.8, parapet: 0.3, rim: 0.8, over: 4, past: 20, pastStep: 2 };
 const LANTERN = { step: 45, side: 2.5, pool: 5.4 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
 // what a pool of light lies on besides the land: by the meshes' names (lamplight.js lights them where it falls) -- looked
@@ -80,15 +81,15 @@ export function lanternsAlong(length, step = LANTERN.step) {
 // route's end -- with a lamp every "every" metres, or, [from, to], ever further apart along it, as many fewer a
 // metre at its middle as at its end: side to side on a two-way road, on the right of a one-way one, or all on the side
 // the stretch names (1 right, -1 left), its "off" metres past the road's edge -- behind a path beside it. A stretch
-// with no "every" is dark, between a village and the next.
+// with no "every" is dark, between a village and the next. "rim": down a cutting too, on its wall's top.
 export function litAlong(route, length) {
   const out = [], metres = to => (to == null ? length : typeof to === 'number' ? to : ((route.points || []).find(p => p.id === to && p.way !== 'back') || {}).m);
   let from = 0, side = 1;
-  for (const { to, every, side: own, off } of route.lit || []) {
+  for (const { to, every, side: own, off, rim } of route.lit || []) {
     const end = Math.min(metres(to) ?? from, length), [a, b] = Array.isArray(every) ? every : [every, every];
     for (let s = from + a / 2, step = a; every && s < end; s += step) {
       step = 1 / (1 / a + (1 / b - 1 / a) * (s - from) / (end - from)); // the lamps a metre thin out evenly along it
-      out.push({ s, side: own || side, step, ...(off ? { off } : null) });
+      out.push({ s, side: own || side, step, ...(off ? { off } : null), ...(rim ? { rim } : null) });
       if (!route.oneway) side = -side;
     }
     from = Math.max(from, end);
@@ -97,9 +98,11 @@ export function litAlong(route, length) {
 }
 
 // the lamps' places in the scene: { x, y (the road's), z, tx, tz (towards the road), base (the ground's), kid, past
-// (how far past the road's edge it had to stand, where not at it) } -- a
-// kids' route's lanterns; a lit route's lamps (its "lit") at its road's edge; else the map's own lamps beside the
-// ridden route (the page's sampleAt, sampleOf, edgeOn, nearest, onRoadOf, roadsNear, cutGround, terrainH, mapOf, proj)
+// (how far past the road's edge it had to stand, where not at it), tall (its head over the road, where higher than a
+// street lamp's: on a cutting's wall) } -- a kids' route's lanterns; a lit route's lamps (its "lit") at its road's
+// edge; else the map's own lamps beside the ridden route (the page's sampleAt, sampleOf, edgeOn, nearest, onRoadOf,
+// roadsNear, cutGround, terrainH, mapOf, proj; of a dual road's onOther, of a flyover's flyGround, of a cutting's walls
+// tunnelZones and wallAt)
 export function lampPlaces(w) {
   const T = w.T, o = {}, out = [];
   if (w.fair) {
@@ -112,18 +115,25 @@ export function lampPlaces(w) {
   }
   // no lamp on a road: the route's own, either way's, and the roads that meet it or pass under it (the maintainer,
   // 2026-12-13: a post stood in the middle of the Central loop's road at its start -- a boulevard's own, mapped
-  // between its two ways)
-  const beside = roadsNear(T, [...(T.route.roads || []), ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5);
+  // between its two ways) -- nor on a dual road's other half: where a street met the small ring on its right, 37 posts
+  // stood across it in the oncoming lanes
+  const beside = roadsNear(T, [...(T.route.roads || []), ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5) && !(T.route.other && onOther(T, x, z, 0.3));
   if (T.route.lit) {
     const spans = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - 6, T.ptS[b] + 6]), along = [];
-    for (const { s, side, step, off: past0 = LAMP.side } of litAlong(T.route, T.L)) {
-      if (T.route.tunnels && cutGround(T, s) != null) continue; // a tunnel and its ramps: walls where the posts would be
+    for (const { s, side, step, off: past0 = LAMP.side, rim } of litAlong(T.route, T.L)) {
+      // a tunnel and its ramps: walls where the posts would be. Dark, but where the stretch has them on the walls' tops
+      // ("rim"): on the wall by the route's own half, its head LAMP.over over the land there at the least -- the small
+      // ring's wall is 10 m high at km 20.3 --, its light on the road below; none on a roof
+      const cut = T.route.tunnels && cutGround(T, s) != null;
+      if (cut && !(rim && !tunnelZones(T).some(z => z.roofs.some(([a, b]) => s >= a && s <= b)))) continue;
       sampleAt(T, s, o);
-      const deck = spans.some(([a, b]) => s >= a && s <= b), i = sampleOf(T, s);
+      // a flyover's ramps as its bridge: the land beside them lies metres below
+      const deck = spans.some(([a, b]) => s >= a && s <= b) || (T.route.flyovers && flyGround(T, s) != null), i = sampleOf(T, s);
       // on a bridge the post stands on its parapet, from the deck; elsewhere just past the road's edge, from the land:
       // this side, else across the road where a road meets it here, else -- roads lying against both its edges, the
       // Central loop's for hundreds of metres (review, 2026-12-13) -- past them, the nearest free place first
-      let at = null;
+      const top = cut ? wallAt(T, 1, s) + LAMP.rim : 0;
+      let at = cut ? { x: o.x + o.rx * top, z: o.z + o.rz * top, k: 1, past: 0 } : null;
       for (let past = 0; !at && past <= LAMP.past; past += LAMP.pastStep) for (const k of [side, -side]) {
         const off = edgeOn(T, k > 0 ? 1 : 0, i) + (deck ? LAMP.parapet : past0 + past), x = o.x + o.rx * off * k, z = o.z + o.rz * off * k;
         if (deck || free(x, z)) { at = { x, z, k, past }; break; }
@@ -136,7 +146,8 @@ export function lampPlaces(w) {
       const near = (l, j) => { const d = Math.hypot(l.x - at.x, l.z - at.z); return d < step * LAMP.apart && d < Math.abs(s - along[j]) / 2; };
       if (out.some(near)) continue;
       along.push(s);
-      out.push({ x: at.x, z: at.z, y: o.y, base: deck ? o.y : terrainH(T, at.x, at.z), tx: -o.rx * at.k, tz: -o.rz * at.k, kid: false, ...(at.past ? { past: at.past } : null) });
+      const base = deck ? o.y : terrainH(T, at.x, at.z), tall = cut ? Math.max(LAMP.pole, base - o.y + LAMP.over) : LAMP.pole;
+      out.push({ x: at.x, z: at.z, y: o.y, base, tx: -o.rx * at.k, tz: -o.rz * at.k, kid: false, ...(at.past ? { past: at.past } : null), ...(tall > LAMP.pole ? { tall } : null) });
     }
     return out;
   }
@@ -208,7 +219,7 @@ export function startLamps(sky) {
     poles.castShadow = !!look;
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     list.forEach((l, i) => {
-      const tall = look ? look.at[1] : LAMP.pole, reach = look ? look.at[0] : LAMP.arm;
+      const tall = look ? look.at[1] : l.tall || LAMP.pole, reach = look ? look.at[0] : LAMP.arm;
       const base = Math.min(l.base, l.y) - LAMP.sunk, top = l.y + tall;
       const hx = l.x + l.tx * reach, hz = l.z + l.tz * reach;
       Q.setFromAxisAngle(up, facing(l.tx, l.tz));
