@@ -78,8 +78,16 @@ export class Accounts {
   }
 
   // signed out on this computer (FR-DSK-012): the revocation queued while the token is still here to queue, then the
-  // account forgotten -- the other way round nothing would be left to tell the site
-  leave(id) { this.queueRevoke(id); this.remove(id); }
+  // account forgotten -- the other way round nothing would be left to tell the site. What cannot be written down (a
+  // scanner's hold on the file, on Windows) leaves all as it was, to be tried again
+  leave(id) {
+    const data = { ...this.data }, token = this.inMemory.get(id), revokeThisRun = new Map(this.revokeThisRun);
+    try { this.queueRevoke(id); this.remove(id); } catch (error) {
+      Object.assign(this, { data, revokeThisRun });
+      if (token !== undefined) this.inMemory.set(id, token);
+      throw error;
+    }
+  }
 
   // a member signed out while the site could not be reached: the token kept as it was, encrypted, only until the site
   // revokes it -- tried again with the rides waiting (FR-DSK-012)
