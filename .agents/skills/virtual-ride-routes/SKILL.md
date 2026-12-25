@@ -414,6 +414,13 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     hollow back as a black flap: it comes down to the ground at both ends.
   - *The start line of a ring.* Its last point is joined to its first by a stretch no point of the data lies on: there the
     road swelled to the route's widest, a jog in both its edges before the arch. Look at the line from straight above.
+  - *One lap's GPS is no apex line.* The rider's line at corners is the laps' mean; one lap strays as far as a lane is
+    wide, and in Cyprus, where traffic keeps left, it runs on the road's other side: the rider was thrown across the road
+    58 times on Shirokaya Shchel, 253 on Polis. Built from one lap, or from such a country, a route says `"apex": false`.
+  - *A corner sharper than a road.* The map's line has a crossroads or a hairpin in two or three points a couple of
+    metres apart; a rider jerked round it by 13 degrees in half a metre. Lay an arc there of the radius a car takes.
+  - *A tree on the shoulder.* A tree placed by a picture stands a metre or two off, and where the shoulder is wide that
+    is on it: `offShoulders` moves it out, but a whole row found there means the shoulder is too wide or the row too near.
 
 ## Checks before calling a route done
 
