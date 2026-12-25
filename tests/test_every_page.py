@@ -117,7 +117,9 @@ def _sendings(page: BeautifulSoup, address: str):
     of its buttons."""
     for form in page.select(f"form[method=post i]:not([action='{reverse('set_language')}'])"):
         to = urljoin(address, str(form.get("action", "")))
-        buttons = form.select("button[name], input[type=submit][name]")
+        buttons = form.select("button[name], input[type=submit][name]") + page.select(
+            f"button[name][form='{form.get('id')}']"
+        )
         for pressed in [{button["name"]: button.get("value", "")} for button in buttons] or [{}]:
             by = "".join(f", by {name}={value}" for name, value in pressed.items())
             yield to, f"as it stands{by}", _filled(form) | pressed

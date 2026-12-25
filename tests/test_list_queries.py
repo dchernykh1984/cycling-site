@@ -67,6 +67,20 @@ UNOPENED = {
         "GET /virtual-ride/rides/{ride_id}/file",
     },
     "a password to ask for again": {"account_reauthenticate", "wagtailcore_authenticate_with_password"},
+    "a person on their way: a consent or a password still to give, a code sent, another site's sign-up": {
+        "account_change_password",
+        "account_confirm_login_code",
+        "account_privacy_consent",
+        "socialaccount_signup",
+    },
+    "no page of its own: it sends on to a file, the app, an invitation's event, an address of today": {
+        "event_photos:open",
+        "gallery_albums",
+        "tracking_invite",
+        "virtual_ride_app_open",
+        "wagtailcore_login",
+        "GET /event-photos/photos/{photo_id}/open",
+    },
 }
 
 
@@ -109,15 +123,15 @@ def _operations(world) -> dict[str, str]:
 
 
 def test_no_address_is_passed_by_in_silence(world):
-    """A page of a new kind asks for something of its own: until ``World`` holds it the answer is a refusal, and no
-    test that goes round the site has read the page."""
+    """A page of a new kind asks for something of its own: until ``World`` holds it the answer is a refusal or another
+    page, and no test that goes round the site has read this one."""
     addresses, opened = world.pages() | _operations(world), set()
-    for person in (world.owner, world.rider):
-        client = Client(headers={"Authorization": f"Bearer {person.api_token}"})
-        client.force_login(person)
+    for person in (world.owner, world.rider, None):
+        client = Client(headers={"Authorization": f"Bearer {person.api_token}"} if person else {})
+        if person:
+            client.force_login(person)
         for name in addresses.keys() - opened:
-            status = client.get(addresses[name]).status_code
-            if status < HTTPStatus.BAD_REQUEST or status == HTTPStatus.METHOD_NOT_ALLOWED:
+            if client.get(addresses[name]).status_code in (HTTPStatus.OK, HTTPStatus.METHOD_NOT_ALLOWED):
                 opened.add(name)
     assert addresses.keys() - opened == set().union(*UNOPENED.values())
 
