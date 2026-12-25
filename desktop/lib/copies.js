@@ -21,5 +21,5 @@ export class Copies {
     mkdirSync(this.folder, { recursive: true });
     writeFileSync(this.file(owner) + '.tmp', JSON.stringify(all)); renameSync(this.file(owner) + '.tmp', this.file(owner));
   }
-  forget(owner) { rmSync(this.file(owner), { force: true }); }
+  forget(owner) { for (const end of ['', '.tmp']) rmSync(this.file(owner) + end, { force: true }); } // and what a write cut short left
 }
