@@ -4,13 +4,20 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { Prefs, systemLanguage } from '../lib/prefs.js';
+import { Prefs, startQuality, systemLanguage } from '../lib/prefs.js';
 
 test('the system\'s language when the page has it, else English', () => {
   assert.equal(systemLanguage(['kk-KZ', 'ru-RU']), 'kk');
   assert.equal(systemLanguage(['de-DE', 'ru']), 'ru');
   assert.equal(systemLanguage(['de-DE', 'fr']), 'en');
   assert.equal(systemLanguage([]), 'en');
+});
+
+test('a computer starts on high, an Intel Mac on low', () => {
+  assert.equal(startQuality('darwin', 'x64'), 'low');
+  for (const [platform, arch] of [['darwin', 'arm64'], ['win32', 'x64'], ['win32', 'arm64'], ['linux', 'x64'], ['linux', 'arm64']]) {
+    assert.equal(startQuality(platform, arch), 'high', `${platform} ${arch}`);
+  }
 });
 
 test('a choice is kept for its owner across starts, and a broken file is a fresh start', () => {

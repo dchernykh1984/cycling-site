@@ -17,8 +17,8 @@ The questions and every answer are kept outside the repository with the working 
 - **One map, one file.** Both apps read the same `maps/<id>/map.js`. The map gains *semantic* attributes (a tree's
   species, its size and a seed; a building's floors, colour, roof and material; a road's surface) that the web
   ignores and the desktop draws in detail.
-- **Quality presets: low, medium, high.** The web stays on low, as it looks today. The desktop defaults to high and
-  may be switched.
+- **Quality presets: low, medium, high.** The web stays on low, as it looks today. The desktop defaults to high, on an
+  Intel Mac to low (2026-12-25), and may be switched.
   - Target: 60 frames a second at 1440p on a MacBook M1 Pro on high; down to 25 is acceptable.
   - A 2020 laptop with integrated graphics: 30 frames at 1080p on low.
 - **What becomes beautiful, in order:** the creatures of the fairy maps (dragons, penguins and the rest, behaving as
@@ -237,7 +237,8 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-002**: three.js MAY be upgraded from r128; the web MUST look the same or very close after the upgrade,
   checked by screenshots before and after on every route.
 - **FR-DSK-003**: A quality preset (low, medium, high) MUST choose what is drawn from the same map data. The web uses
-  low and nothing it did not draw before; the app defaults to high.
+  low and nothing it did not draw before; the app defaults to high, on an Intel Mac to low: most of those draw with
+  the processor's own graphics.
 - **FR-DSK-004**: The map files MUST gain semantic attributes only -- what a thing is, never which model draws it --
   that the web ignores. The OpenStreetMap extract the maps were built from (2026-11-23) was not kept, so attributes
   are added to the existing objects without moving them: a fresh extract is matched to them by position, and new
