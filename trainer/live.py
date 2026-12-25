@@ -227,11 +227,13 @@ def watchable_by(viewer, rows) -> set[int]:
     return {r.user_id for r in rows if r.group_id in own}
 
 
-def keep_place(group: GroupRide, user, distance_m: float, finished_s: float | None, now) -> None:
-    """Where a rider is on the ride's road, kept with their membership as they ride it: their page may go off
-    (left_off). Once past its line, their time there is kept too, for the cool-down they ride on in before saving the
-    ride (the maintainer, 2026-12-05): a page back meanwhile that does not know it yet says none, and takes nothing."""
-    kept: dict[str, object] = {"distance_m": distance_m, "seen_at": now}
+def keep_place(group: GroupRide, user, distance_m: float, finished_s: float | None, at: datetime) -> None:
+    """Where a rider is on the ride's road, and at which moment they were (sample_time: dated by its coming, the word of
+    one silent since just before the line left them too little time to have been home first; review), kept with their
+    membership as they ride it: their page may go off (left_off). Once past its line, their time there is kept too, for
+    the cool-down they ride on in before saving the ride (the maintainer, 2026-12-05): a page back meanwhile that does
+    not know it yet says none, and takes nothing."""
+    kept: dict[str, object] = {"distance_m": distance_m, "seen_at": at}
     if finished_s is not None:
         kept["finished_s"] = finished_s
     GroupRideMember.objects.filter(group=group, user=user).update(**kept)
