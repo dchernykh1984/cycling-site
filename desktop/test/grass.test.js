@@ -77,4 +77,8 @@ test('what grows by the land: a lawn with flowers on a mountain\'s green, low wi
   // burnt land: dark, with no green in it (the Fire Fields' two colours)
   assert.equal(coverOf('fair', [0.173, 0.149, 0.141]), null);
   assert.equal(coverOf('fair', [0.29, 0.227, 0.188]), null);
+  // a land in a route's own colours: a lawn on its green, withered grass on its straw, none on its rock or its red earth
+  const own = coverOf('own', [0.24, 0.33, 0.21]), straw = coverOf('own', [0.63, 0.59, 0.37]);
+  assert.ok(own.grow > 0.8 && straw.grow > 0.3 && straw.grow < own.grow && straw.tint[0] > straw.tint[2], JSON.stringify(straw));
+  assert.deepEqual([coverOf('own', [0.51, 0.48, 0.44]), coverOf('own', [0.62, 0.36, 0.25])], [null, null]);
 });
