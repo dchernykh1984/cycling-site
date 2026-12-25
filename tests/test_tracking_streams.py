@@ -143,6 +143,25 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         everyone = [str(bib) for bib in range(1, 12)]
         self.assertEqual(told, [everyone, everyone, *[["1", "1", "2"]] * 3])
 
+    def test_a_day_raced_by_one_small_category_alone_is_a_stage(self):
+        """The children's day of a race: fewer than a tenth of its riders, but half of their category."""
+        day = datetime.timedelta(days=1)
+        type(self.comp).objects.filter(pk=self.comp.pk).update(date_end=self.comp.date_start + day)
+        EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=True)
+        tracking = EventTracking.objects.get(pk=self.tracking.pk)
+        noon = datetime.datetime.combine(self.comp.date_start, datetime.time(12), tzinfo=self.comp.timezone)
+        first = (noon - self.noon).total_seconds()
+        riders = [self._rider(f"rider{bib}", str(bib)) for bib in range(1, 33)]
+        children = self.comp.registration_categories.create(name="Children")
+        entries = [track.registration_id for track, _source in riders[-3:]]
+        type(riders[0][0].registration).objects.filter(pk__in=entries).update(category=children)
+        told = []
+        for rider, hours in ((0, 0), (31, 1), (30, 24), (31, 25)):
+            self._crossed(riders[rider], self.finish, first + hours * 3600)
+            streams.write_marked(tracking)
+            told.append([line.split("#")[0] for line in self._finish_items().items])
+        self.assertEqual(told, [["1"], ["1", "32"], ["1", "32"], ["31", "32"]])
+
     def test_a_rider_off_before_their_stage_s_group_keeps_their_marks_from_the_start_line_on(self):
         """(review) The generator's start at will starts them by it: without it a rider who finished was told as not,
         and without the points after it they had no time there. What another passed on their way there is left out."""

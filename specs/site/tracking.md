@@ -190,8 +190,9 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    event's days or place do.
 6. **Given** every day is a stage, **Then** the streams carry one day, the stage being raced: the latest of the
    event's days in its zone, midnight to midnight and none of the margin's, on which at least a tenth of its riders
-   with a track were timed at any gate, the first day until then -- a phone left recording past midnight does not
-   turn them to the next. The generator knows no stages: it is so given what an event of that one day would give it,
+   with a track were timed at any gate, or half of a category's, two at least -- the children's day of a race --; the
+   first day until then. A phone left recording past midnight does not turn them to the next, except among ten riders
+   or fewer. The generator knows no stages: it is so given what an event of that one day would give it,
    whichever way each day is raced -- together, one by one, at will, started by a gate or by the chronometer, from
    another town --; given every day's marks it told each as an error beside right results (the maintainer,
    2026-12-24). Of a stage whose groups' start a gate gives, a rider's crossings before it, the way to the start, are
