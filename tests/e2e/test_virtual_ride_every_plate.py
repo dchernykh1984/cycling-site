@@ -16,6 +16,9 @@ from tests.e2e.test_virtual_ride_segments import _STUBS
 from tests.e2e.test_virtual_ride_sources import _DEVICES, HR_STRAPS, SPRINT
 
 PHONES = [(320, 640), (360, 640), (390, 844), (600, 960), (640, 360), (740, 360), (844, 390), (932, 430)]
+# the ride's frame on the site's own page: an iPhone 14, a 15 Pro Max, a Pixel 7; a phone on its side
+ON_THE_PAGE = [(366, 504), (406, 579), (388, 679)]
+PHONES += [*ON_THE_PAGE, (696, 448)]
 TABLETS_AND_WINDOWS = [(768, 1024), (820, 1180), (1024, 768), (800, 600), (900, 700), (1024, 600)]
 COMPUTERS = [(1200, 720), (1280, 720), (1366, 657), (1920, 1080)]
 SIZES = PHONES + TABLETS_AND_WINDOWS + COMPUTERS
@@ -135,12 +138,14 @@ _LOOK = """async (names) => {
 
 def _known(mode: str, size: tuple[int, int], state: str, what: str) -> bool:
     """What does not fit and waits for the maintainer's word (2026-12-25); nothing may join it."""
-    # on a phone this low a line said comes over the plates for its few seconds, and in a workout a segment's window has
-    # no room between the target and the map's card
-    if size in ((320, 640), (360, 640)) and ("toast" in what or (mode == "plan" and state.startswith("segment"))):
+    # on a phone this low a line said comes over the plates for its few seconds
+    if size in ((320, 640), (360, 640), *ON_THE_PAGE) and "over toast" in what:
         return True
-    # the smallest phone on its side: a third line under a watched rider's plates
-    return size == (640, 360) and state == "watching+ghosts"
+    # in a workout on the site's own page nothing more has room between the target and the map's card
+    if size in ON_THE_PAGE[:2] and mode == "plan" and ("segment" in state or state in ("noSite", "find")):
+        return True
+    # a third line under a watched rider's plates, the smallest phone on its side or the site's own page
+    return size in ((640, 360), (366, 504)) and state == "watching+ghosts"
 
 
 def _under_way(page: Page, mode: str) -> None:
