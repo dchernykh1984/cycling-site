@@ -67,7 +67,10 @@ def test_a_real_route_s_own_zones_follow_one_another_from_its_start_to_its_end()
         assert starts[0] == 0 and list(starts) == sorted(set(starts)), route_id
         assert set(zones) <= set(table["zones"]), (route_id, sorted(set(zones) - set(table["zones"])))
         assert all(zone != following for zone, following in itertools.pairwise(zones)), route_id
-    measured = [route for route in _routes() if route["id"] in told]
+    routes = list(_routes())
+    # one whose surroundings lie in a file of their own, built since zones were, has them: not its scenery's zone alone
+    assert not {route["id"] for route in routes if route.get("apart")} - set(told)
+    measured = [route for route in routes if route["id"] in told]
     assert measured, "no route with zones of its own"
     for route in measured:
         own = told[route["id"]]
