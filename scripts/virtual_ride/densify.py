@@ -6,8 +6,8 @@ A route made before the tools (Medeu's) had points up to 800 m apart on a straig
 the whole route at two steps a metre, spread evenly over the points (three.js's arc-length table): on a stretch of
 hundreds of metres a step was 8 m, and samples meant to lie 4 m apart came 3.4 to 4.6 m apart where it met a short
 one. Points go in on each stretch longer than `metres`, evenly, on the line between its two ends -- their heights and
-the rider's line too --, and every field that counts the route's points (bridges, tunnels, narrow, streets) is moved
-on with them. Nothing else changes: the curve runs through the same points and is as straight between them.
+the rider's line too --, and every field that counts the route's points (bridges, flyovers, tunnels, narrow, streets) is
+moved on with them. Nothing else changes: the curve runs through the same points and is as straight between them.
 """
 
 import itertools
@@ -41,10 +41,22 @@ for a, b in itertools.pairwise(pts):
     out.append(b)
     moved.append(len(out) - 1)
 entry["pts"] = out
-for key, at in (("bridges", (0, 1)), ("tunnels", (0, 1, 2, 3)), ("narrow", (0, 1)), ("streets", (0,))):
+
+
+def now(i):
+    """Where a place among the old points is among the new ones; a tunnel's portal may stand between two."""
+    k = int(i)
+    return moved[k] + (round((i - k) * (moved[k + 1] - moved[k]), 2) if i > k else 0)
+
+
+counted = {"bridges": (0, 1), "flyovers": (0, 1), "tunnels": (0, 1, 2, 3), "narrow": (0, 1), "streets": (0,)}
+for key, at in counted.items():
     for item in entry.get(key, []):
         for j in at:
-            item[j] = moved[item[j]]
+            item[j] = now(item[j])
+for row in entry.get("tunnels", []):
+    for roof in (row[4] if len(row) > 4 else None) or []:  # the other roofs over the same cutting
+        roof[:] = map(now, roof)
 print(f"{rid}: {len(pts)} points, {len(out)} now", file=sys.stderr)
 
 
