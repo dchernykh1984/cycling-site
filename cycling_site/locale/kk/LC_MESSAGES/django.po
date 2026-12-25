@@ -9058,3 +9058,7 @@ msgstr "Бұл велосипед жаттығуы емес"
 #: training/sync.py
 msgid "intervals.icu hands out no steps of this workout"
 msgstr "intervals.icu бұл жаттығудың қадамдарын бермейді"
+
+#: calendar_app/views.py
+msgid "This change no longer waits for a review: another moderator has answered it, or its author has taken it back."
+msgstr "Бұл өзгеріс енді тексеруді күтпейді: оған басқа модератор жауап берді немесе автор оны қайтарып алды."

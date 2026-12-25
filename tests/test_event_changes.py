@@ -252,6 +252,18 @@ def test_a_change_sent_anew_while_a_moderator_read_the_last_is_not_reviewed_unre
     assert changes.waiting().get().values == {"title_ru": "Unread"}
 
 
+@pytest.mark.parametrize("how", ["approve", "reject"])
+def test_a_change_another_moderator_has_answered_says_so_in_the_queue(client, author, moderator, event, how):
+    """(review) The second moderator's press opened "404, page not found"."""
+    _edit(client, author, event, title_ru="New race")
+    read = changes.waiting().get().submitted_at.isoformat()
+    _review(client, moderator, event)
+    page = _review(client, _user("second", User.Role.ORGANIZER), event, how, read=read, rejection_reason="Why")
+    assert "This change no longer waits for a review" in page and "Moderation" in page
+    event.refresh_from_db()
+    assert event.title_ru == "New race" and not CompetitionChange.objects.exists()
+
+
 def test_an_edit_of_the_words_alone_leaves_the_change_the_one_the_moderator_read(client, author, moderator, event):
     """(review) "The author has changed it again", which they had not, and the change went to the queue's end."""
     _edit(client, author, event, title_ru="New race", date_start="2030-05-06")

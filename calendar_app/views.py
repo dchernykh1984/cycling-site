@@ -2880,10 +2880,18 @@ class ReviewChangeView(ModeratorRequiredMixin, View):
     """Approve or reject what a participant changed in their published event (calendar_app.changes)."""
 
     def post(self, request, pk):
-        change = get_object_or_404(changes.waiting().select_related("competition"), competition=pk)
-        if not moderates(request.user, change.competition):
+        change = changes.waiting().select_related("competition").filter(competition=pk).first()
+        if change is None:
+            messages.warning(
+                request,
+                _(
+                    "This change no longer waits for a review: another moderator has answered it, or its author has "
+                    "taken it back."
+                ),
+            )
+        elif not moderates(request.user, change.competition):
             raise Http404
-        if request.POST.get("read") == change.submitted_at.isoformat():
+        elif request.POST.get("read") == change.submitted_at.isoformat():
             self.review(request, change)
         else:
             messages.warning(
