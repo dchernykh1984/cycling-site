@@ -2,7 +2,7 @@
 one script for both. A row added on the page goes outright with its "x"; a saved row's "x" sets its hidden DELETE,
 which the save carries out, and the row says so with an "Undo" until then (the maintainer, 2026-12-03). The
 formset's TOTAL_FORMS moves only on adding: the server builds a form per index, and one with nothing posted for it is
-an untouched row, which it ignores.{% endcomment %}
+no row, which it does not save.{% endcomment %}
 <script>
 window.editableRows = window.editableRows || function (o) {
   var container = document.getElementById(o.container), tpl = document.getElementById(o.template);

@@ -338,6 +338,15 @@ def test_a_form_opened_without_a_schedule_leaves_the_one_written_since(client, a
     assert _own_rows(event) == [(1, "08:00", "Start", True)]
 
 
+def test_rows_taken_out_of_a_form_opened_without_a_schedule_go(client, author, event):
+    """(review) The browser's Back opened the page its rows had been typed on; all taken out of it, the form left them
+    in the event without a word. A row taken out of the page sends nothing, the count of rows alone names it."""
+    typed = _rows((1, "08:00", "Start"))
+    _edit(client, author, event, **typed)
+    _edit(client, author, event, **{name: value for name, value in typed.items() if not name.startswith("schedule-0")})
+    assert _own_rows(event) == []
+
+
 def test_days_moved_alone_leave_the_schedule_to_whoever_mends_it_meanwhile(client, author, moderator, scheduled):
     """(review) Rows sent as they were -- a language of theirs empty, a point's zeros dropped -- waited too, and the
     approval wrote them over the start an administrator had corrected."""
@@ -430,6 +439,15 @@ def test_days_that_would_take_an_event_s_rows_away_from_its_race_are_not_approve
     assert "does not fit them any more" in _review(client, moderator, event)
     event.refresh_from_db()
     assert (event.date_start, event.date_end, changes.waiting().count()) == (DAY, None, 1)
+
+
+def test_a_row_taken_out_after_the_browser_s_back_takes_its_day_from_an_event_held_in_a_ride(client, author, event):
+    """(review) The row past midnight went, and the event stayed two days long."""
+    _gather(event, author)
+    _edit(client, author, event, **_rows((2, "01:00", "Finish")))
+    assert (event.date_end, len(_own_rows(event))) == (DAY + datetime.timedelta(days=1), 1)
+    _edit(client, author, event, **{"schedule-TOTAL_FORMS": 1, "schedule-INITIAL_FORMS": 0})
+    assert (event.date_end, _own_rows(event)) == (None, [])
 
 
 def test_a_place_refused_meanwhile_leaves_the_author_s_form_at_the_event_s_own(client, author, city, event):
