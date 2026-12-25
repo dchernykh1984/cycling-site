@@ -172,6 +172,7 @@
   var ASK_AGAIN_MS = 60000;  // an ask answered with nothing, or refused: the next no sooner than a minute later
   var ASKS_FOR_A_STRETCH = 15;  // for the stretch a phone rode without a network and is still sending, a minute apart
   var tries = ASKS_FOR_A_STRETCH;  // those left
+  var awaited = false;  // a stretch was still on its way in the ways taken last
   var first = 0;
   var last = 0;
   var floor = 0;  // the day's first moment shown
@@ -351,7 +352,10 @@
     var meanwhile = stale;  // a gap or a rider come back while the ask was on its way: asked again at the next poll
     if (latest) { keepOn(latest); }  // the places come meanwhile, and the riders still given alone
     stale = meanwhile;  // a gap left in the ways just given asks nothing at once: the site gives the same for a minute
-    if (!stale && tries && past && past.some(sending)) { stale = true; tries--; quietUntil = Date.now() + ASK_AGAIN_MS; }
+    // and once more after the hole has closed: the stretch's last minutes, under HOLE_MS, leave none
+    var coming = !!past && past.some(sending);
+    if (!stale && tries && (coming || awaited)) { stale = true; tries--; quietUntil = Date.now() + ASK_AGAIN_MS; }
+    awaited = coming;
     if (!past || !past.length) { past = null; quietUntil = Date.now() + ASK_AGAIN_MS; return; }  // none yet
     if (opening) {
       range.disabled = false;
