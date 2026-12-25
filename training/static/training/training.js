@@ -441,7 +441,9 @@
       // the member's own entries, each to delete when it was a mistake (FR-712-050, review)
       return Promise.all([api('/progress'), api('/ftp'), api('/threshold-hr'), api('/weight')]).then(function (found) {
         var p = found[0], ftp = found[1], hr = found[2], entries = found[3];
-        clear(main);
+        // made whole off the page, in one element, and shown in one step: drawn piece by piece, or put up as many pieces
+        // at once, Chromium threw a mentor up the page (review)
+        var shown = document.getElementById('training-main'), main = el('div', {});
         if (read && read.came) main.appendChild(el('div', { class: 'alert alert-success', role: 'status', text: say('week_read', { came: read.came }) }));
         // a read that went well answers its failures as an empty list: nothing to say then (review)
         if (read && read.failed && read.failed.length) main.appendChild(el('div', { class: 'alert alert-warning', role: 'status', text: say('failed', { why: read.failed.join('; ') }) }));
@@ -503,6 +505,7 @@
           return [inFigures(w.week), String(w.rides), String(w.hours), String(w.km), String(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
         })));
         if (C.intervals) main.appendChild(historyButton());
+        clear(shown).appendChild(main);
       });
     });
   }
