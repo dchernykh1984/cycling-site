@@ -134,6 +134,24 @@ def test_a_power_meter_stays_a_power_meter(page: Page):
     assert errors == [], errors
 
 
+@pytest.mark.parametrize("kind", ["tacx", "wahoo", "ftms"])
+def test_a_trainer_its_grades_do_not_reach_is_said_to_refuse_them(page: Page, kind: str):
+    errors = _with_trainer(page, kind)
+    page.evaluate("told(1)")
+    page.evaluate("held.lost = true")
+    # one lost now and then is only told again
+    for _ in range(4):
+        page.evaluate("told(5)")
+        assert page.evaluate("Trainer.trouble()") is None
+    page.evaluate("told(5)")
+    assert page.evaluate("[Trainer.trouble(), Trainer.info()]") == ["refused", 1]
+    # reached again: told whole, and nothing is said any more
+    page.evaluate("held.lost = false")
+    assert len(page.evaluate("told(5)")) == {"tacx": 3, "wahoo": 2, "ftms": 1}[kind]
+    assert page.evaluate("[Trainer.trouble(), Trainer.info()]") == [None, 5]
+    assert errors == [], errors
+
+
 def test_the_browsers_chooser_is_asked_for_the_makers_service_too(page: Page):
     errors = _with_trainer(page, "meter")
     service = "6e40fec1-b5a3-f393-e0a9-e50e24dcca9e"

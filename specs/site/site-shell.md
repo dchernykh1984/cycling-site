@@ -269,7 +269,8 @@ FTMS is driven by its maker's own way (`js/bluetooth.js` `OWN_WAYS`; a rider's T
 meter, no climb came to the pedals and nothing was said, 2026-12-25): Tacx's, ThinkRider's and others made after them
 by ANT+'s FE-C pages sent over Bluetooth, Wahoo's from before 2020 by the point beside their power. Both are told
 the rider's and the bike's weight, which FTMS has no place for, and hold a workout's power as the rest do. One that
-has FTMS as well goes by FTMS, but for a ThinkRider, whose FTMS gives its power and takes no grade
+has FTMS as well goes by FTMS, but for a ThinkRider, whose FTMS gives its power and takes no grade. Nothing answers
+these messages, so five settings in a row that did not reach a trainer, of any kind, are said as a refusal is
 (`tests/e2e/test_virtual_ride_own_ways.py`). A ride on a trainer that does not ride the route -- it gave no control,
 or it refuses the grade -- says so under the grade in words, dark on amber, rather than only writing "gradient" where "trainer 2 %" would stand;
 once a ride, after any message already on screen, a message says why. A refusal belongs to the connection that
