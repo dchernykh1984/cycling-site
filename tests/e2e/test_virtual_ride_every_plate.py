@@ -21,12 +21,14 @@ ON_THE_PAGE = [(366, 504), (406, 579), (388, 679)]
 PHONES += [*ON_THE_PAGE, (696, 448)]
 TABLETS_AND_WINDOWS = [(768, 1024), (820, 1180), (1024, 768), (800, 600), (900, 700), (1024, 600)]
 TABLETS_AND_WINDOWS += [(696, 920), (936, 650)]  # the same frame on an iPad
+# a small window; one made wider at the same height: what is measured once is measured anew
+TABLETS_AND_WINDOWS += [(740, 700), (1060, 800), (1300, 800)]
 COMPUTERS = [(1200, 720), (1280, 720), (1366, 657), (1920, 1080)]
 SIZES = PHONES + TABLETS_AND_WINDOWS + COMPUTERS
 
 # what may come over an ordinary ride -- a trainer and a strap, an hour ridden --, one at a time, then all at once
 EVERYWHERE = [
-    *["plain", "devices", "segment", "segments", "long", "gear", "noSite", "trouble", "wind", "find", "said", "stars"],
+    *["long", "plain", "devices", "segment", "segments", "gear", "noSite", "trouble", "wind", "find", "said", "stars"],
     *["light", "demo", "cadence", "direct", "segment+said"],
 ]
 STATES = {
@@ -63,7 +65,9 @@ _SHOW = """() => {
     devices: () => { Sensors.devs = every.slice(); },
     segment: () => { Segs.on = segments.slice(0, 1); },
     segments: () => { Segs.on = segments; },
-    long: () => { every[0].powerV = 1250; raceT = 12325; me.stats.dist = 123400; me.stats.gain = 1840; me.lap = 17; },
+    long: () => { every[0].powerV = 1250; raceT = 12325; me.stats.dist = 123400; me.stats.gain = 1840; me.lap = 38; },
+    street: () => { streetAt = () => ({ ru: long, kk: long, en: long }); },
+    nameless: () => { streetAt = () => null; },
     gear: () => { every[0].gear = { f: 2, r: 11, fn: 2, rn: 11, F: 2, R: 11 }; },
     trouble: () => { Trainer.trouble = () => 'control'; trainerSaid = 'control'; },
     wind: () => { rideWind = { from: 90, ms: 5 }; },
@@ -189,7 +193,7 @@ def test_no_plate_of_the_ride_lies_on_another_or_is_cut(page: Page, live_server,
         _under_way(page, mode)
         for size in SIZES:
             page.set_viewport_size({"width": size[0], "height": size[1]})
-            for state in states:
+            for state in [*states, states[0]]:  # each size begins with the words the last one ended with
                 if state.count("+") > 1 and size in PHONES:
                     continue  # so much at once has no room on a phone
                 found = [f for f in page.evaluate(_LOOK, state.split("+")) if not _known(mode, size, state, f)]
