@@ -170,6 +170,8 @@
   var HOLE_MS = 360000;  // a way's points are 5 min apart at most (a line point a 250 m or 5 min): more is a hole
   var STEP_MS = 60000;  // the slider's step, a minute
   var ASK_AGAIN_MS = 60000;  // an ask answered with nothing, or refused: the next no sooner than a minute later
+  var ASKS_FOR_A_STRETCH = 15;  // for the stretch a phone rode without a network and is still sending, a minute apart
+  var tries = ASKS_FOR_A_STRETCH;  // those left
   var first = 0;
   var last = 0;
   var floor = 0;  // the day's first moment shown
@@ -187,7 +189,7 @@
   // -- an hour in a gorge with no network --, is cut from the one before: the rider never slides across it
   function wayOf(rider) {
     var way = rider.line.map(function (p, i) { return { lat: p[0], lon: p[1], t: p[2], cut: rider.breaks.indexOf(i) !== -1 }; });
-    rider.points.forEach(function (p) { way.push({ lat: p[0], lon: p[1], t: p[2], cut: false }); });
+    rider.points.forEach(function (p) { way.push({ lat: p[0], lon: p[1], t: p[2], cut: false, ahead: true }); });
     way.sort(function (a, b) { return a.t - b.t; });
     way.forEach(function (p, i) { if (i && p.t - way[i - 1].t > HOLE_MS) { p.cut = true; } });
     return way;
@@ -316,8 +318,8 @@
       var end = rider.way[rider.way.length - 1];
       if (typeof now.at === 'number' && (!end || now.at > end.t)) {
         var gap = !!end && now.at - end.t > HOLE_MS;
-        stale = stale || gap;
-        var place = { lat: now.lat, lon: now.lon, t: now.at, cut: gap, polled: true };
+        if (gap) { stale = true; tries = ASKS_FOR_A_STRETCH; }
+        var place = { lat: now.lat, lon: now.lon, t: now.at, cut: gap, ahead: true, polled: true };
         // a place within the slider's minute of the one before the last a poll brought takes the last one's place,
         // its break kept: a page open through a day's race keeps no point every 15 s for every rider (review)
         var before = rider.way[rider.way.length - 2];
@@ -335,6 +337,10 @@
     if (live) { toLast(); say(+range.value); } else { drawPast(); }
   }
 
+  // a phone back in the coverage tells its newest place first and sends the stretch before it a piece at a time: a hole
+  // after the line's end is that stretch still on its way, one the line goes on past is the coverage's own
+  function sending(rider) { return rider.way.some(function (p) { return p.ahead && p.cut; }); }
+
   // the ways the site gives: the slider opened with them, at the riders' last moment, live -- the marks drawn stay,
   // nothing drawn again --, or taken anew, the moment picked kept
   function takeWays(answer) {
@@ -344,7 +350,8 @@
     });
     var meanwhile = stale;  // a gap or a rider come back while the ask was on its way: asked again at the next poll
     if (latest) { keepOn(latest); }  // the places come meanwhile, and the riders still given alone
-    stale = meanwhile;  // a gap left in the ways just given is a hole in the coverage: never asked again for it
+    stale = meanwhile;  // a gap left in the ways just given asks nothing at once: the site gives the same for a minute
+    if (!stale && tries && past && past.some(sending)) { stale = true; tries--; quietUntil = Date.now() + ASK_AGAIN_MS; }
     if (!past || !past.length) { past = null; quietUntil = Date.now() + ASK_AGAIN_MS; return; }  // none yet
     if (opening) {
       range.disabled = false;
