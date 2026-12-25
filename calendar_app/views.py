@@ -1576,56 +1576,30 @@ def _schedule_fits(formset, cd) -> bool:
     return fits
 
 
-def _rows_given(formset) -> list[dict] | None:
-    """The event's own rows as the form asks for them, in the shape of ``repeat.own_rows``; None when the post never
-    mentioned the schedule."""
+def _rows_given(formset, comp) -> list[dict] | None:
+    """The event's own rows as the form asks for them, in the shape of ``repeat.own_rows``: the row marked as the start
+    the one start -- none in an event held in virtual rides, whose rides' starts are its starts (FR-002). None when the
+    post never mentioned the schedule."""
     if not formset.is_bound:
         return None
+    held = comp.held_in_rides
     return [
         {
-            **{
-                name: form.cleaned_data[name] for name in ("day", "time", "text_ru", "text_kk", "text_en", "lat", "lng")
-            },
+            **{name: form.cleaned_data[name] for name in ("day", "time", "lat", "lng")},
+            **{name: form.cleaned_data[name] or "" for name in ("text_ru", "text_kk", "text_en")},
             "location": form.cleaned_data["location"].pk if form.cleaned_data["location"] else None,
-            "is_start": form.prefix == formset.start_prefix,
+            "is_start": form.prefix == formset.start_prefix and not held,
         }
         for form in formset.forms
         if form.cleaned_data and form not in formset.deleted_forms
     ]
 
 
-def _save_schedule(formset, comp, anew: bool = False) -> None:
-    """Store the event's own schedule rows: those taken out erased, the rest kept, the row marked as the start the
-    one start -- none in an event held in virtual rides, whose rides' starts are its starts (FR-002). ``anew`` for a
-    form drawn with other rows than the event's own (``changes.waiting_rows``): its own go. Inside the event's
-    transaction."""
-    if not formset.is_bound:
-        return
-    if anew:
-        comp.schedule.all().delete()
-    start = formset.start_prefix
-    held = comp.held_in_rides
-    # the mark moves from one row to another in the same save without two rows holding it at once
-    comp.schedule.filter(is_start=True).update(is_start=False)
-    for form in formset.forms:
-        if form in formset.deleted_forms:
-            if form.instance.pk:
-                form.instance.delete()
-            continue
-        if not form.cleaned_data:
-            continue
-        row = form.save(commit=False)
-        row.competition = comp
-        row.is_start = form.prefix == start and not held
-        row.save()
-
-
 def _save_schedule_and_change(formset, comp, user, asked: dict | None) -> None:
-    """The event's own schedule rows, written unless they wait with its days, and what of the edit waits for a moderator
-    (``changes.put_back``)."""
-    waited = changes.waiting_rows(comp, user)
-    if not changes.hold_rows(comp, asked, _rows_given(formset), waited):
-        _save_schedule(formset, comp, anew=waited is not None)
+    """The event's own schedule rows as the form holds them, whatever rows the event has by now -- a change approved
+    since the form was opened, a patch --, and what of the edit waits for a moderator (``changes.put_back``)."""
+    rows = _rows_given(formset, comp)
+    changes.save_rows(comp, asked, changes.waiting_rows(comp, user) if rows is None else rows)
     changes.keep(comp, user, asked)
 
 
@@ -2381,7 +2355,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                         _save_categories(comp, reg_form, True)
                         _save_tracking(comp, reg_form)
                     # its own rows before its ride: following the ride, its days reach a row past the ride's day
-                    _save_schedule(schedule_formset, comp)
+                    changes.save_rows(comp, None, _rows_given(schedule_formset, comp))
                     not_held = _apply_draft(_posted_draft(request), comp, request.user, is_organizer)
                     # The event assistant's conversation that filled the form goes on from the
                     # event's edit page (issue #353).

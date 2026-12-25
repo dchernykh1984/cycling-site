@@ -956,10 +956,9 @@ def _go_on_from_change(competition: Competition, reviewed: dict | None, stays: b
 
 
 def _save_rows_and_change(competition: Competition, user, asked, own_rows, waited) -> None:
-    """The event's own schedule rows of a patch, written unless they wait with its days, and what of it waits for a
-    moderator (``_put_back``)."""
-    if not changes.hold_rows(competition, asked, own_rows, waited) and own_rows is not None:
-        schedules.write_rows(competition, own_rows)
+    """The event's own schedule rows of a patch -- one that names none goes on from those that ``waited`` --, and what
+    of it waits for a moderator (``_put_back``)."""
+    changes.save_rows(competition, asked, waited if own_rows is None else own_rows)
     changes.keep(competition, user, asked)
 
 
