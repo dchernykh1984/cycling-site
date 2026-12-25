@@ -296,15 +296,18 @@ function saveUnfinished() {
   $('#resList').innerHTML = '';
   $('#resM').classList.remove('hidden');
 }
-// A time trial's places are known once its last rider has set off and is home -- they may be the faster --, and the page
-// sees that only while the others are shown, as ghosts. Till then the best time of those home leads so far (the
-// maintainer, 2026-12-24): said in the results' title and, once the site has told who is home, in the words at the line
-const placesKnown = list => !boardItt() || mpGhosts() && Date.now() > groupRide.race.lastAt && !list.some(x => x.human && x.est);
+// A race together knows its places once the site has told who is home: the winner may have saved their ride and left the
+// road (review). A time trial does once its last rider has set off and is home too -- they may be the faster --, which
+// the page sees only while the others are shown, as ghosts, and the site answers. Till then the best time of those home
+// leads so far (the maintainer, 2026-12-24): said in the results' title and in the words at the line
+const placesKnown = list => !groupRide || !!world.result.told && (!boardItt()
+  || mpGhosts() && !mpNoSite() && Date.now() > groupRide.race.lastAt && !list.some(x => x.human && x.est));
 // who is home comes first (byPlace), as the site has told of them
-const leadsSoFar = list => !!world.result.told && !placesKnown(list) && !!list[0].me;
-function sayLead() {
-  const el = $('#toast');
-  if (el.classList.contains('show') && el.textContent.endsWith(world.result.over)) el.textContent += '\n' + t('res.lead');
+const leadsSoFar = list => boardItt() && !!world.result.told && !placesKnown(list) && !!list[0].me;
+// the place, or the lead so far, beside the words at the line, as the site tells who is home
+function sayPlace(list) {
+  const el = $('#toast'), place = list.length > 1 && placesKnown(list) ? t('res.place', { p: list.findIndex(x => x.me) + 1, n: list.length }) : '';
+  if (el.classList.contains('show') && el.textContent.endsWith(world.result.over)) el.textContent += leadsSoFar(list) ? '\n' + t('res.lead') : place;
 }
 // The results' title, the rider's place and the list under them, all from one list each time it is drawn: the place taken
 // at the line told the first home of a time trial they had won, over a list that put them second (audit, 2026-12-24). A
@@ -313,7 +316,7 @@ function drawResults(list) {
   const place = list.findIndex(x => x.me) + 1, field = list.length > 1 && !rideTogether(), open = field && list.some(x => x.human && x.est), best = world.result.best;
   const won = field && place === 1 && placesKnown(list);
   $('#resTitle').textContent = won ? (groupRide ? tr('res.winGroup') : tr('res.win')) : leadsSoFar(list) ? tr('res.lead') : tr('res.finish');
-  $('#resSub').textContent = world.route.name + (field && !(open && boardItt()) ? tr('res.place', { p: place, n: list.length }) : '') + (best ? tr('res.best', { t: fmtTime(best) }) : '.') + (open ? tr('res.pending') : '');
+  $('#resSub').textContent = world.route.name + (field && (!groupRide || world.result.told) && !(open && boardItt()) ? tr('res.place', { p: place, n: list.length }) : '') + (best ? tr('res.best', { t: fmtTime(best) }) : '.') + (open ? tr('res.pending') : '');
   renderRaceList(list);
 }
 // The race's result kept -- in the member's records, on the site and, as the member chose, at Strava and intervals.icu,
