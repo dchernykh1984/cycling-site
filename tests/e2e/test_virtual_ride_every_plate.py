@@ -16,8 +16,9 @@ from tests.e2e.test_virtual_ride_segments import _STUBS
 from tests.e2e.test_virtual_ride_sources import _DEVICES, HR_STRAPS, SPRINT
 
 PHONES = [(320, 640), (360, 640), (390, 844), (600, 960), (640, 360), (740, 360), (844, 390), (932, 430)]
-# the ride's frame on the site's own page: an iPhone 14, a 15 Pro Max, a Pixel 7; a phone on its side
-ON_THE_PAGE = [(366, 504), (406, 579), (388, 679)]
+# the ride's frame on the site's own page: an iPhone 14, a 15 Pro Max, a Pixel 7, the largest iPhones by their size; a
+# phone on its side
+ON_THE_PAGE = [(366, 504), (406, 579), (388, 679), (416, 602)]
 PHONES += [*ON_THE_PAGE, (696, 448)]
 TABLETS_AND_WINDOWS = [(768, 1024), (820, 1180), (1024, 768), (800, 600), (900, 700), (1024, 600)]
 TABLETS_AND_WINDOWS += [(696, 920), (936, 650)]  # the same frame on an iPad
