@@ -309,6 +309,33 @@ def test_a_bush_s_leaves_end_at_the_asphalt_s_edge(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_tree_s_leaves_hang_low_over_the_asphalt(page: Page, live_server):
+    """Two crowns hung in the rider's own lane on Shirokaya Shchel, from 1.8 m up: their stems stood down the slope
+    beside it, as near the road as their stretch lets them (review, 2026-12-26)."""
+    _road(page, live_server, "() => ({ plants: [{ from: 2, to: 18, grow: [['d', 20, 1, 5], ['s', 5, 1, 5]] }] })")
+    found = page.evaluate("""() => {
+      const M = new THREE.Matrix4(), v = new THREE.Vector3(), out = [], over = []; let crowns = 0;
+      for (let a = 0; a <= 5; a++) for (let b = 0; a + b <= 5; b++) over.push([a / 5, b / 5]); // places over a face
+      scenery.traverse(o => {
+        if (!o.isInstancedMesh || !['IcosahedronGeometry', 'ConeGeometry'].includes(o.geometry.type) || o.name) return;
+        const p = o.geometry.attributes.position, index = o.geometry.index;
+        const corner = (k, i) => new THREE.Vector3().fromBufferAttribute(p, index ? index.getX(k + i) : k + i);
+        for (let n = 0; n < o.count; n++, crowns++) {
+          o.getMatrixAt(n, M);
+          for (let k = 0; k < (index || p).count; k += 3) for (const [a, b] of over) {
+            v.set(0, 0, 0).addScaledVector(corner(k, 0), a).addScaledVector(corner(k, 1), b)
+              .addScaledVector(corner(k, 2), 1 - a - b).applyMatrix4(M);
+            const at = routeNearest(T, v.x, v.z), past = pastRoad(T, v.x, v.z, at), up = v.y - at.y;
+            if (past < -.3 && up < 2.8) out.push([+past.toFixed(2), +up.toFixed(2)]);
+          }
+        }
+      });
+      return { crowns, out: out.slice(0, 5), n: out.length };
+    }""")
+    assert found["crowns"] > 200 and not found["out"], found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_far_tree_is_a_lump_down_to_the_ground_without_a_trunk_and_a_bush_is_drawn_near_alone(
     page: Page, live_server
 ):

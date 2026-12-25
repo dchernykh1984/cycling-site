@@ -406,6 +406,14 @@ const GROWS = {
   rock: { shape: 'rock', across: .8, up: 1, foot: -.3, trunk: 0, c: '#8b857a' },
 };
 const VINE_M = 3;
+// the crowns of all of them, the web's own three too (js/world.js addTrees), and how far out from its stem one's leaves come
+// lower than h metres over its ground: an egg's widest half way up it, a spruce's at its foot
+const CROWNS = { ...GROWS, p: { across: 1.7, up: 17, foot: 2.2 }, d: { across: 3.4, up: 6, foot: 2 }, s: { across: 2.6, up: 15, foot: 1.2 } };
+const HEAD_ROOM_M = 3; // over the asphalt no leaf hangs lower
+function leavesTo(k, s, h) {
+  const { across, up, foot } = CROWNS[k], u = (h / s - foot) / up;
+  return u <= 0 ? 0 : across * s * (k === 's' || u >= .5 ? 1 : 2 * Math.sqrt(u * (1 - u)));
+}
 const GROW_SHAPES = { // each a unit across either way from its middle, and one up from nought
   pine() { // three lumps, the widest above the middle
     const at = [[0, .62, 0, .8, .36], [.34, .34, .2, .62, .3], [-.36, .4, -.16, .6, .3]];
@@ -472,8 +480,11 @@ function roadPlants(T, route, tooClose, ground, trees) {
         const s = s0 + (s1 - s0) * (row ? (i + .5) / want : rr()); sampleAt(T, s, o);
         const half = halfAt(T, s), j = side < 0 && O ? sampleOf(T, s) : -1, out = j < 0 ? 0 : p.median ? O.gap[j] / 2 : otherOut(T, j);
         const stands = near + rr() * (far - near), sz = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
-        const reach = !p.median && GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * sz : 0; // a bush's leaves end where the asphalt does, however near its middle may stand
-        const off = (half + out + Math.max(stands, reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;
+        // a bush's leaves end where the asphalt does, however near its middle may stand, and a tree's that hang low over the
+        // road, its stem down a slope: two crowns stood in the rider's own lane on Shirokaya Shchel (review, 2026-12-26)
+        const place = by => { const off = (half + out + Math.max(stands, by)) * side; return [o.x + o.rx * off, o.z + o.rz * off]; };
+        const reach = p.median ? 0 : GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * sz : leavesTo(k, sz, HEAD_ROOM_M + o.y - ground(...place(0)));
+        const [x, z] = place(reach);
         if (p.median ? !O.w[j] || O.gap[j] < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.max(Math.min(near, 3), reach) - .4)) continue;
         trees.push({ x, z, y: ground(x, z) - ROOT_M, k, s: sz, c });
       }
