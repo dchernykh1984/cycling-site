@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from tests.test_virtual_ride_api import MemberClientMixin, _user
 from trainer import live
-from trainer.models import LiveRider
+from trainer.models import GroupRide, LiveRider
 
 
 class SampleTimeTests(MemberClientMixin, TestCase):
@@ -37,6 +37,19 @@ class SampleTimeTests(MemberClientMixin, TestCase):
         # read 0.4 s before it came: as old as that when it came, and a second older when Anna asks
         self.assertEqual(self.boris_age_seen_by_anna(at_ms=self.ms(self.t - timedelta(milliseconds=400))), [1.4])
         self.assertEqual(LiveRider.objects.get(user=self.boris).sampled_at, self.t - timedelta(milliseconds=400))
+
+    def test_a_rider_gone_off_is_as_old_as_their_last_state_was_when_read(self):
+        """(review) Counted from when it came, one silent just before the line was told too late to have been home
+        first: the others were told they had won."""
+        race = GroupRide.objects.create(
+            route="center", route_name="Center loop", host=self.anna, start_at=self.t - timedelta(minutes=5)
+        )
+        for rider in (self.anna, self.boris):
+            race.memberships.create(user=rider)
+        racing = {"mode": "race", "group_id": race.pk}
+        self.ride(self.client_b, self.t, at_ms=self.ms(self.t - timedelta(milliseconds=400)), **racing)
+        answer = self.ride(self.client_a, self.t + timedelta(minutes=1), **racing).json()
+        self.assertEqual([(r["away"], r["age_s"]) for r in answer["riders"]], [(True, 60.4)])
 
     def test_a_page_that_does_not_say_is_read_as_its_state_came(self):
         self.assertEqual(self.boris_age_seen_by_anna(), [1.0])

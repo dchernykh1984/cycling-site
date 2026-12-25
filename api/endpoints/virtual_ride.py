@@ -2241,7 +2241,7 @@ def presence(request, payload: PresenceIn, speaks: int = SPEAKS):
     )
     if group is not None and data["status"] == LiveRider.Status.RIDE:
         live.mark_ridden(group, now)
-        live.keep_place(group, request.auth, data["distance_m"], data["finished_s"], now)
+        live.keep_place(group, request.auth, data["distance_m"], data["finished_s"], sampled_at)
     if member is not None and member.group.competition_id and crossings:
         for c in crossings:
             at = datetime.fromtimestamp(c["at_ms"] / 1000, tz=UTC)
