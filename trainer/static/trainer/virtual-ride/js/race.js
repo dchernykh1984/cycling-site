@@ -296,11 +296,11 @@ function saveUnfinished() {
   $('#resList').innerHTML = '';
   $('#resM').classList.remove('hidden');
 }
-// A race together knows its places once the site has told who is home: the winner may have saved their ride and left the
-// road (review). A time trial does once its last rider has set off and is home too -- they may be the faster --, which
+// A race together knows its places once the site has told who is home -- the winner may have saved their ride and left
+// the road -- and nobody gone silent may be home before the rider (review). A time trial does once its last rider has set off and is home too -- they may be the faster --, which
 // the page sees only while the others are shown, as ghosts, and the site answers. Till then the best time of those home
 // leads so far (the maintainer, 2026-12-24): said in the results' title and in the words at the line
-const placesKnown = list => !groupRide || !!world.result.told && (!boardItt()
+const placesKnown = list => !groupRide || !!world.result.told && !list.some(x => x.maybe) && (!boardItt()
   || mpGhosts() && !mpNoSite() && Date.now() > groupRide.race.lastAt && !list.some(x => x.human && x.est));
 // who is home comes first (byPlace), as the site has told of them
 const leadsSoFar = list => boardItt() && !!world.result.told && !placesKnown(list) && !!list[0].me;
@@ -316,7 +316,7 @@ function drawResults(list) {
   const place = list.findIndex(x => x.me) + 1, field = list.length > 1 && !rideTogether(), open = field && list.some(x => x.human && x.est), best = world.result.best;
   const won = field && place === 1 && placesKnown(list);
   $('#resTitle').textContent = won ? (groupRide ? tr('res.winGroup') : tr('res.win')) : leadsSoFar(list) ? tr('res.lead') : tr('res.finish');
-  $('#resSub').textContent = world.route.name + (field && (!groupRide || world.result.told) && !(open && boardItt()) ? tr('res.place', { p: place, n: list.length }) : '') + (best ? tr('res.best', { t: fmtTime(best) }) : '.') + (open ? tr('res.pending') : '');
+  $('#resSub').textContent = world.route.name + (field && (boardItt() ? world.result.told && !open : placesKnown(list)) ? tr('res.place', { p: place, n: list.length }) : '') + (best ? tr('res.best', { t: fmtTime(best) }) : '.') + (open ? tr('res.pending') : '');
   renderRaceList(list);
 }
 // The race's result kept -- in the member's records, on the site and, as the member chose, at Strava and intervals.icu,
