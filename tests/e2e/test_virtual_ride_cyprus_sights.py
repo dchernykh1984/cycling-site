@@ -215,3 +215,50 @@ def test_a_summit_s_lift_tower_and_radome_are_built_by_their_data(page: Page, li
     top, wide, low = found["ball"]
     assert top == pytest.approx(2 + 0.73 * 30, abs=0.3) and wide == pytest.approx(30, abs=0.5), found
     assert low == pytest.approx(0, abs=0.01), found  # its wall goes into the ground, not the ball inside it
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_sight_of_cyprus_stands_over_the_asphalt_and_no_two_are_told_together(page: Page, live_server):
+    """Every sight of Cyprus's routes as the map has it: none of it over the route's asphalt at any height, the
+    turning circle's at its end too, and no two told of closer than 250 m to each other along the road."""
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
+    found = page.evaluate(
+        """() => ROUTES.filter(r => r.city === 'cyprus').map(r => {
+          const { T, lms } = buildCourse(r), first = lms.filter(l => !l.of), over = [], o = {};
+          const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), v = new THREE.Vector3();
+          const round = s => ((s % T.L) + T.L) % T.L;
+          const blocks = (lm, G) => { // the first place along the road that something of it stands over
+            const all = [], b = new THREE.Box3().setFromObject(G), long = b.getSize(v).length();
+            G.updateMatrixWorld(true); G.traverse(m => { if (m.isMesh) all.push(m); });
+            for (let s = lm.s - long; all.length && s <= lm.s + long; s++) {
+              const half = halfAt(T, round(s)); sampleAt(T, round(s), o); ray.far = b.max.y + .9 - o.y;
+              for (let a = -half; ray.far > 0 && a <= half; a += .5) {
+                const x = o.x + o.rx * a, z = o.z + o.rz * a;
+                if (x < b.min.x || x > b.max.x || z < b.min.z || z > b.max.z) continue;
+                ray.set(v.set(x, b.max.y + 1, z), down); if (ray.intersectObjects(all).length) return Math.round(s);
+              }
+            }
+            // the turning circle at the road's end is its asphalt too; by the sight's own points: a sign's post is
+            // thinner than the rays are apart
+            for (const c of turningCircles(T, r)) for (const m of all) {
+              const p = m.geometry.attributes.position;
+              for (let i = 0; i < p.count; i++) {
+                v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+                if (Math.hypot(v.x - c.x, v.z - c.z) < c.r) return 'the turning circle';
+              }
+            }
+            return null;
+          };
+          first.forEach(lm => {
+            const at = blocks(lm, addLandmark(new THREE.Group(), lm, T, null, null));
+            if (at != null) over.push((lm.id || lm.name) + ' at ' + at);
+          });
+          const told = first.filter(l => l.dist <= 700 && !quietOn(l, r.id)).sort((a, b) => a.s - b.s);
+          const close = told.slice(1).filter((l, i) => l.s - told[i].s < 250).map(l => l.id);
+          return { id: r.id, told: told.length, over, close };
+        })"""
+    )
+    assert sorted(route["id"] for route in found) == ["olympus", "polis"], found
+    for route in found:
+        assert route["over"] == [] and route["close"] == [] and route["told"] >= 14, route
