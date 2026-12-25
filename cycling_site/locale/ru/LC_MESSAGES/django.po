@@ -9044,3 +9044,7 @@ msgstr "Автор изменил правку, пока страница был
 #: calendar_app/views.py
 msgid "The event's dates have been changed since, and this change does not fit them any more. Reject it: the author will make it anew."
 msgstr "Даты мероприятия с тех пор изменили, и эта правка с ними больше не сходится. Отклоните её: автор внесёт её заново."
+
+#: tracking/templates/tracking/settings.html
+msgid "The gate was not deleted."
+msgstr "Ворота не удалены."

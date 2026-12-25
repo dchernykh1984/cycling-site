@@ -9022,3 +9022,7 @@ msgstr "Бет ашық тұрғанда автор өзгерісін жаңа�
 #: calendar_app/views.py
 msgid "The event's dates have been changed since, and this change does not fit them any more. Reject it: the author will make it anew."
 msgstr "Іс-шараның күндері содан бері өзгерді, бұл өзгеріс оларға енді сәйкес келмейді. Оны қабылдамаңыз: автор оны қайта енгізеді."
+
+#: tracking/templates/tracking/settings.html
+msgid "The gate was not deleted."
+msgstr "Қақпа жойылмады."
