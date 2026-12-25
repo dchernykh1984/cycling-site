@@ -297,6 +297,50 @@ def test_the_road_onto_a_bridge_over_the_route_climbs_onto_its_deck(page: Page, 
     assert not faults, faults
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_road_s_bridge_over_the_route_ends_on_a_road_or_the_land_and_hangs_over_no_long_way(page: Page, live_server):
+    # the roads that lead on from a bridge were taken no further off than the rest: flyovers ended in the air, 8 m up,
+    # and long decks hung over 100-335 m of land with no pier (review, 2026-12-26)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const decks = overDecks(T, W, (r.over || []).filter(b => !b.foot && !b.kind));
+        if (!decks.length) return;
+        out.push('seen:' + r.id);
+        const ground = drawnLand(kids), lines = (r.roads || []).map(x => ({ w: x.w, q: roadLine(T, x) }));
+        const ends = lines.flatMap(({ q }) => [q[0], q[q.length - 1]]), onRoad = roadsNear(T, lines);
+        const m = new THREE.Matrix4(), piers = kids.filter(o => o.name === 'piers').flatMap(im =>
+          Array.from({ length: im.count }, (_, i) => {
+            im.getMatrixAt(i, m); return new THREE.Vector3().setFromMatrixPosition(m);
+          }));
+        const off = (p, by) => pastRoad(T, p.x, p.z, routeNearest(T, p.x, p.z)) > by;
+        const at = p => r.id + ' km ' + (routeNearest(T, p.x, p.z).s / 1000).toFixed(2) + ': ';
+        for (const d of decks) {
+          for (const p of [d.q[0], d.q[d.q.length - 1]]) {
+            const up = d.deck - ground(p.x, p.z);
+            if (up > 1.5 && off(p, 3) && !ends.some(e => Math.hypot(e.x - p.x, e.z - p.z) < 2.5))
+              out.push(at(p) + 'a bridge ends ' + up.toFixed(1) + ' m up in the air');
+          }
+          let bare = 0, worst = 0; // the deck's points are 2 m apart
+          for (const p of d.q) {
+            const held = !off(p, 8) || onRoad(p.x, p.z, 1) || piers.some(v => Math.hypot(v.x - p.x, v.z - p.z) < 1.1);
+            bare = held ? 0 : bare + 2; worst = Math.max(worst, bare);
+          }
+          if (worst > 40) out.push(at(d.q[0]) + 'a bridge hangs over ' + worst + ' m of land');
+        }
+        // and the ramps down from them come down to the land
+        const joined = ends.concat(decks.flatMap(d => [d.q[0], d.q[d.q.length - 1]]));
+        rampsOf(T, r.roads || [], decks, ground).forEach((h, k) => h && [0, h.length - 1].forEach(e => {
+          const p = lines[k].q[e], up = h[e] - ground(p.x, p.z);
+          if (up > 1 && off(p, 3) && !joined.some(v => v !== p && Math.hypot(v.x - p.x, v.z - p.z) < 2.5))
+            out.push(at(p) + 'a ramp ends ' + up.toFixed(1) + ' m up in the air');
+        }));
+        """,
+    )
+    assert not faults, faults
+
+
 # A made-up loop, 1 km north on the flat and back 400 m east of it, with road bridges across its way north and roads
 # round them, given in metres east and north of its start; what it answers is, for each place asked about, how far the
 # road nearest a bridge's deck stands from the deck's height there.

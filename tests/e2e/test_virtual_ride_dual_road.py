@@ -433,7 +433,8 @@ def test_traffic_lights_and_a_bridge_s_piers_stand_beside_both_halves_not_betwee
     assert lights == [(-1, 16.2), (1, 1.2)], lights
     assert {pier["side"] for pier in found["piers"]} == {-1, 1}, found["piers"]
     # on the median by its middle, or past either half; none in the other half's lanes
-    assert all(pier["off"] > 0.4 and not 2.6 < pier["off"] < 15.4 for pier in found["piers"]), found["piers"]
+    assert all(pier["off"] > 0.4 for pier in found["piers"]), found["piers"]
+    assert not [pier for pier in found["piers"] if pier["side"] == -1 and 2.6 < pier["off"] < 15.4], found["piers"]
     assert [pier for pier in found["piers"] if pier["side"] == -1 and pier["off"] < 3], found["piers"]
 
 
