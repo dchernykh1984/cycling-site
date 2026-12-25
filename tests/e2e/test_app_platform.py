@@ -11,6 +11,9 @@ from django.template.loader import render_to_string
 from django.utils.translation import override
 from playwright.sync_api import Page, expect
 
+from accounts.models import User
+from tests.e2e.conftest import inject_session
+
 SCRIPT = Path(settings.BASE_DIR) / "trainer/static/trainer/app-platform.js"
 
 # the browser as the page sees it: the user agent, how many fingers its screen takes, what Chromium tells when asked
@@ -123,3 +126,34 @@ def test_the_ride_s_page_has_the_hint_by_its_link_and_nothing_moves_as_it_comes(
         }"""
     )
     assert not moved, moved
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+@pytest.mark.parametrize("width", [360, 768, 1280])
+def test_nothing_of_the_profile_moves_as_the_hint_comes(page: Page, live_server, lang: str, width: int):
+    # the ride's page alone kept the hint's room: the profile's cards under it went down 42 px (review, 2026-12-26)
+    page.set_viewport_size({"width": width, "height": 800})
+    mac = [SAFARI % "Macintosh; Intel Mac OS X 10_15_7", 0, None, None]
+    page.add_init_script(f"({AS})({json.dumps(mac if width >= 768 else CASES['android'][0])})")
+    late: list = []
+    page.route("**/app-platform.js", lambda route: late.append(route))
+    member = User.objects.create_user(
+        username="platform", email="platform@test.local", password="testpass123!", role=User.Role.PARTICIPANT
+    )
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/{lang}/accounts/profile/", wait_until="commit")
+    expect(page.locator("footer")).to_be_attached()
+    page.evaluate("document.fonts.ready.then(() => null)")
+    height = "document.querySelector('.app-platform').offsetHeight"
+    before = page.evaluate(height)
+    late[0].continue_()
+    expect(page.locator(".app-platform")).not_to_be_empty()
+    assert page.evaluate(height) == before > 0
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # its words begin where the card's other lines do
+    assert page.evaluate("""() => {
+      const line = document.querySelector('.app-platform'), words = document.createRange();
+      words.selectNodeContents(line);
+      return Math.abs(words.getBoundingClientRect().left - line.getBoundingClientRect().left) < 1;
+    }""")
