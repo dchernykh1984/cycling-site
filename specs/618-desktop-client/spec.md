@@ -199,7 +199,7 @@ opens on a list of the three and Guest, and each picks their own.
 ### User Story 8 -- The app is released by itself and found from the site (Priority: P2)
 
 **Acceptance Scenarios**:
-1. **Given** a merge touching the app or the shared code, **Then** a release with the five platforms' zips follows.
+1. **Given** a merge touching the app or the shared code, **Then** a release with every platform's zip follows.
 2. **Given** a newer release, **When** the app starts with a connection, **Then** it says a new version exists, with
    the link; it never replaces itself.
 3. **Given** a member's cabinet, **Then** its virtual rides section has the download link and the list of the
@@ -679,7 +679,7 @@ opens on a list of the three and Guest, and each picks their own.
   and at most 0.5 % of the pixels by more than 24 -- a missing dragon or landmark fails it.
 - **SC-003**: With the network off, a guest rides every route; with it back, nothing ridden is lost or doubled.
 - **SC-004**: A web rider and an app rider see each other in one group ride.
-- **SC-005**: A release for the five platforms appears after a merge without anyone's hand.
+- **SC-005**: A release for every platform appears after a merge without anyone's hand.
 
 ## Assumptions
 

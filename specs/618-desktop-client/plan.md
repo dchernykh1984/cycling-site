@@ -331,7 +331,7 @@ three.js no longer ships a classic-script build.
 - **7.** Devices: the Bluetooth chooser, USB for ANT+, the shifter, drivers (Windows WinUSB through libwdi, else
   steps; Linux udev through pkexec).
 - **8.** Packs: build, manifest, their release, download, check, fallback.
-- **9.** Release: the five platforms' zips; a release on every merge touching the app or the shared code (or
+- **9.** Release: every platform's zip; a release on every merge touching the app or the shared code (or
   release-please's PR, as the maintainer decides); the update check; install notes.
 - **10.** Visual pass over every route (low and high, day and night) with fixes; frames measured on the M1 Pro.
 - **11.** The PR, then three review cycles of one agent for 20 minutes each.
