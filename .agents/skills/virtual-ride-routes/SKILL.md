@@ -134,7 +134,8 @@ give the same data byte for byte.
    pond or a wood too small to draw left out. `near` widens a reach where a rider sees further: the Institute of
    Nuclear Physics in the steppe took `'{"buildings": 400, "trees": 1300, "side": 400}'`; `"own_rest": 1` there draws
    the route's own ways where it does not ride them, such as a dual carriageway's other half. About 60 KB for 7 km in
-   the country, 280 KB for 15 km in a city: the map file is the page's, so keep what a rider sees.
+   the country, 280 KB for 15 km in a city: the map file is the page's, so keep what a rider sees. Where the map
+   gives neither height nor floors, `"kinds": {"hotel": 10.5}` says what a kind stands as high as there.
 5. **Into the map** (`finish.py route.json around.json meta.json map.js`, meta the names, description and event in
    three languages): a tunnel gets its real profile, 6.5 m under the ground line between ramps of 100 m -- the
    barometer smooths the dip away -- and the route goes into the map's routes, the other entries' text untouched.
@@ -421,6 +422,18 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     metres apart; a rider jerked round it by 13 degrees in half a metre. Lay an arc there of the radius a car takes.
   - *A tree on the shoulder.* A tree placed by a picture stands a metre or two off, and where the shoulder is wide that
     is on it: `offShoulders` moves it out, but a whole row found there means the shoulder is too wide or the row too near.
+  - *An Almaty hotel in a village.* A hotel, a block of flats or a first-aid post whose floors OpenStreetMap does not
+    give came out nine floors high among a Cypriot village's houses: list a new place's houses by height, look the
+    highest up (photos, a hotel's own page), and give the place its `kinds` or the house its floors.
+  - *A lake with a sight and no water.* The place's name stood in the list of sights over bare grass. A lake near the
+    road is a sight of type `lake`, its shore from OpenStreetMap; where trees or reeds hide it from the saddle, as at
+    Yunnatskoe, they grow before it, seen in the maintainer's own film.
+  - *A road ending before the rider's eyes.* Where the route bends off a wide avenue the avenue's next piece does not
+    touch the route, so it was left out and the avenue ended in grass: look straight ahead at every bend.
+  - *A crown over the lane.* A bush's leaves are wider than the place it stands at: its width, not its stem, is kept off
+    the asphalt. A short piece of a cutting, higher than it is long, is a spike of rock: it is left out.
+  - *Grass on the asphalt in the app.* Its grass knows the route's road alone: a turning circle, a dual road's other half
+    and any new ground of asphalt are told to it (`asphaltOf`, `desktop/page/grass.js`).
 
 ## Checks before calling a route done
 
