@@ -71,6 +71,6 @@ function botCadence(b, grade, t) {
 // (a headwind above zero, as ANT+ FE-C has it) and to the
 // rider's own drag as the ride counts it: rolling resistance Crr and wind resistance Cw = CdA·ρ in kg/m
 // (as ANT+ FE-C defines it: frontal area × drag coefficient × air density; the air drag is ½·Cw·v²), less
-// the share a wake ahead takes
+// the share a wake ahead takes; who rides, for the trainers that are told (js/bluetooth.js OWN_WAYS): kg, the bike's too
 function trainerGrade(gradePct, difficulty) { return Math.round(gradePct * difficulty / 100 * 10) / 10; }
-function trainerDrag(r) { return { crr: r.Crr || PHYS.Crr, cw: r.CdA * (1 - r.draft) * r.rho, wind: -(r.tail || 0) }; }
+function trainerDrag(r) { return { crr: r.Crr || PHYS.Crr, cw: r.CdA * (1 - r.draft) * r.rho, wind: -(r.tail || 0), kg: r.mass, bike: r.bike || PHYS.bike }; }

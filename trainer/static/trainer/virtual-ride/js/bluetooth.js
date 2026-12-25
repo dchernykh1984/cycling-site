@@ -12,6 +12,36 @@ const CONTROL_ANSWER_MS = 2000; // how long a trainer may take to answer a comma
 // 2026-12-25: the speed fell on the climb after a descent, the resistance stayed). Its Fitness Machine Status says so
 // (FTMS_STOPPED); of one that does not say, pedals still for REST_MS are taken for it
 const FTMS_START = 0x07, FTMS_STOPPED = 0x02, REST_MS = 5000;
+// Trainers that know no FTMS take the road by their makers' own ways: the page took them for power meters, no climb
+// came to the pedals and nothing was said (a rider's ThinkRider X5 Neo at 100 %, 2026-12-25). Tacx's -- NEO, NEO 2, NEO
+// 2T, Flow, Vortex, Bushido, Genius by the maker's own table (developer.garmin.com/tacx-trainer) --, ThinkRider's and
+// others made after them by ANT+'s pages for trainers (FE-C) over a service of Tacx's; Wahoo's before 2020 by a point
+// of its own beside their power. Of each, the messages that tell the road (grade %, drag as trainerDrag gives it) or a
+// power in watts, in their order: who rides and the air first -- unlike FTMS both are told the weight, else a trainer
+// keeps the last one any app gave it --, the setting last. first: whose are driven so even with FTMS beside it: a
+// ThinkRider X5's FTMS sends its power and does not change its resistance; every other with both goes by FTMS
+const u16 = v => { const n = Math.round(v); return [n & 255, (n >> 8) & 255]; };
+// a page of FE-C as a message of ANT's own: its start, its length, "broadcast" -- as Tacx's and ThinkRider's are both
+// known to take it --, the channel, the page, all of it XORed
+const fec = page => { const m = [0xA4, 9, 0x4E, 5, ...page]; return [...m, m.reduce((x, b) => x ^ b)]; };
+const FEC_NONE = 0xFF, WHEEL_CM = 67, OWN_ERG_W = [0, 2000];
+const OWN_WAYS = [{
+  service: '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e', point: '6e40fec3-b5a3-f393-e0a9-e50e24dcca9e', first: /^think/i,
+  road: (grade, drag) => {
+    const bike = Math.round(drag.bike / .05); // 12 bits, after the wheel's four: its millimetres over WHEEL_CM, none
+    return [
+      fec([0x37, ...u16(drag.kg * 100), FEC_NONE, (bike & 15) << 4, bike >> 4, WHEEL_CM, 0]),
+      // the drag in 0.01 kg/m, the wind against the rider in km/h over 127, the whole of it: a wake is in the drag
+      fec([0x32, ...Array(4).fill(FEC_NONE), Math.min(186, Math.round(drag.cw * 100)), Math.round(clamp(drag.wind * 3.6, -127, 127)) + 127, 100]),
+      fec([0x33, ...Array(4).fill(FEC_NONE), ...u16((grade + 200) * 100), Math.min(254, Math.round(drag.crr / 5e-5))])];
+  },
+  power: w => [fec([0x31, ...Array(5).fill(FEC_NONE), ...u16(w * 4)])]
+}, {
+  service: UUID.cp, point: 'a026e005-0a7d-4ab3-97fa-f1500f9feb8b', wake: [0x20, 0xEE, 0xFC], // it takes nothing before that
+  // the wind is not told: which way its sign goes no source says
+  road: (grade, drag) => [[0x43, ...u16((drag.kg + drag.bike) * 100), ...u16(drag.crr * 1e4), ...u16(drag.cw * 1000)], [0x46, ...u16((grade / 100 + 1) * 32768)]],
+  power: w => [[0x42, ...u16(w)]]
+}];
 function parseCSC(dv) {
   let o = 0; const f = dv.getUint8(o); o += 1; const r = {};
   if ((f & 1) && fits(dv, o, 6)) { r.wr = dv.getUint32(o, true); r.wt = dv.getUint16(o + 4, true); o += 6; }
@@ -75,6 +105,9 @@ class BLEDev {
     // parameter, operation failed, control not permitted), so its resistance is not the route's -- until it takes a
     // grade, or holds a workout's power, which is riding as the rider asked
     this.refused = false;
+    // way: its maker's way it is commanded by (OWN_WAYS), null for one by FTMS; told: what it was told last, by each
+    // message's place
+    this.way = null; this.told = [];
     // halted: its session stopped, by its own word; turnedAt: when its data last showed the pedals turning; restart:
     // they turn again after either, so it is started again with its next setting (control)
     this.halted = false; this.turnedAt = Infinity; this.restart = false;
@@ -100,6 +133,8 @@ class BLEDev {
       this.hasFtms = true;
       try { await this.sub(ftms, UUID.ibd, dv => this.onIBD(dv)); this.roles.add('trainer'); this.roles.add('power'); } catch (e) {}
       await this.readTargets(ftms);
+    }
+    if (!await this.findOwnWay(server, !!ftms) && ftms) {
       try { await this.sub(ftms, UUID.ftmsStatus, dv => { if (dv.getUint8(0) === FTMS_STOPPED) this.halted = true; }); } catch (e) {}
       try {
         this.cpt = await ftms.getCharacteristic(UUID.ftmsCP);
@@ -111,7 +146,7 @@ class BLEDev {
     if (cp && !ftms) { try { await this.sub(cp, UUID.cpMeas, dv => this.onCP(dv)); this.roles.add('power'); } catch (e) {} }
     // a power meter with a control point may be asked to set its zero (setZero); a trainer calibrates its own way
     this.zero = null;
-    if (cp && !ftms) { try { this.zero = await cp.getCharacteristic(UUID.cpPoint); } catch (e) {} }
+    if (cp && !ftms && !this.way) { try { this.zero = await cp.getCharacteristic(UUID.cpPoint); } catch (e) {} }
     if (this.zero) this.zeroable = true; // its card's calibration line and box stay while it sleeps (renderDevs)
     if (csc) {
       try { const f = await csc.getCharacteristic(UUID.cscFeat); const b = (await f.readValue()).getUint16(0, true); if (b & 1) this.roles.add('speed'); if (b & 2) this.roles.add('cadence'); } catch (e) {}
@@ -126,6 +161,33 @@ class BLEDev {
     // offered its calibration (Calib)
     if (!this.linkedOnce) { this.linkedOnce = true; Calib.linked(this); }
   }
+  // the point its maker's own way commands it by, found, listened to -- Wahoo's answers there, Tacx's has nothing to say
+  // -- and woken: true if it is commanded so
+  async findOwnWay(server, ftms) {
+    this.way = null; this.told = [];
+    for (const way of OWN_WAYS.filter(w => !ftms || (w.first && w.first.test(this.dev.name)))) {
+      try { this.cpt = await (await server.getPrimaryService(way.service)).getCharacteristic(way.point); } catch (e) { continue; }
+      try { await this.cpt.startNotifications(); } catch (e) {}
+      this.way = way; this.roles.add('trainer'); this.ergRange = this.ergRange || OWN_ERG_W; this.ctrl = true;
+      if (way.wake) this.ctrl = await this.tell([way.wake]);
+      return true;
+    }
+    return false;
+  }
+  // its maker's messages in their order, the last every time, one before it only as it changes. Nothing answers for them:
+  // true once they are written; one that did not reach the trainer leaves them all to be told again
+  async tell(messages) {
+    this.answer = undefined;
+    if (!this.ctrl || this.busy) return false; this.busy = true; this.restart = false;
+    const link = this.link;
+    try {
+      for (const [i, m] of messages.entries()) {
+        if (i < messages.length - 1 && this.told[i] === String(m)) continue;
+        await this.write(m); this.told[i] = String(m);
+      }
+      return link === this.link;
+    } catch (e) { console.warn('[trainer] not told: ' + e.message); this.told = []; this.answer = -1; return false; } finally { this.busy = false; }
+  }
   // Whether the trainer holds a power itself (ERG): the second field of its Fitness Machine Feature (0x2ACC)
   // has bit 3, Power Target Setting, and then it reports the watts it can hold (Supported Power Range, 0x2AD8)
   async readTargets(ftms) {
@@ -138,7 +200,11 @@ class BLEDev {
       if (r.byteLength >= 4 && r.getInt16(2, true) > r.getInt16(0, true)) this.ergRange = [Math.max(0, r.getInt16(0, true)), r.getInt16(2, true)];
     } catch (e) {}
   }
-  async write(bytes) { const data = new Uint8Array(bytes); if (this.cpt.writeValueWithResponse) await this.cpt.writeValueWithResponse(data); else await this.cpt.writeValue(data); }
+  async write(bytes) {
+    const data = new Uint8Array(bytes), point = this.cpt, takes = point.properties;
+    if (takes && !takes.write && takes.writeWithoutResponse) await point.writeValueWithoutResponse(data); // a maker's own may take it so alone
+    else if (point.writeValueWithResponse) await point.writeValueWithResponse(data); else await point.writeValue(data);
+  }
   // A command to the FTMS control point is answered by an indication [0x80, opcode, result]; until it is,
   // the trainer refuses the next command (Procedure Already In Progress), so each command waits for its
   // answer. Resolves to the result (1 = success, 5 = control not permitted, ...), null when no answer came
@@ -184,6 +250,7 @@ class BLEDev {
     } finally { this.busy = false; }
   }
   setGrade(g, drag) {
+    if (this.way) return this.tell(this.way.road(clamp(g, -10, 20), drag));
     const v = Math.round(clamp(g, -10, 20) * 100), w = Math.round(clamp(drag.wind || 0, -30, 30) * 1000);
     return this.control([0x11, w & 255, (w >> 8) & 255, v & 255, (v >> 8) & 255, Math.round(drag.crr * 1e4), Math.round(drag.cw * 100)]); // FTMS: wind speed in 0.001 m/s, grade in 0.01 %, Crr in 0.0001, Cw in 0.01 kg/m
   }
@@ -191,6 +258,7 @@ class BLEDev {
   // that said it can and still refuses the command (Op Code Not Supported, Invalid Parameter) is ridden by the
   // grade from then on, rather than told the power every second and moved by nothing
   async setPower(w) {
+    if (this.way) { this.told = []; return this.tell(this.way.power(clamp(w, this.ergRange[0], this.ergRange[1]))); } // the road told whole after it
     const v = Math.round(clamp(w, this.ergRange[0], this.ergRange[1])), ok = await this.control([0x05, v & 255, (v >> 8) & 255]);
     if (!ok && (this.answer === 2 || this.answer === 3)) { this.ergRange = null; Sensors.changed(); }
     return ok;
@@ -292,7 +360,7 @@ class BLEDev {
   wakeUp() { if (this.wake) { this.retries = 0; this.wake(); } }
   disconnect() { this.manual = true; try { this.dev.gatt.disconnect(); } catch (e) {} }
 }
-const SERVICES = [UUID.ftms, UUID.cp, UUID.csc, UUID.hr];
+const SERVICES = [...new Set([UUID.ftms, UUID.cp, UUID.csc, UUID.hr, ...OWN_WAYS.map(way => way.service)])];
 // The readings a ride takes from its devices, each from the devices that send it (the maintainer, 2026-12-03: a power
 // meter went unused once the trainer dropped out): in the member's order -- the first that sends it leads, the next
 // takes over when it drops out -- or the average of all that send it, as the member chose (settings.sources). A device

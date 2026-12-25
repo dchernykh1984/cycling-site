@@ -194,7 +194,7 @@ const TEXT_EN = {
     "src.shown": "Shown",
     "src.now": "Now",
     "src.avg": "Average over {s} s",
-    "bt.default": "Speed and cadence sensors, heart rate monitors, power meters and smart trainers with the FTMS protocol work. Devices connect one at a time. Without them the ride runs in demo mode.",
+    "bt.default": "Speed and cadence sensors, heart rate monitors, power meters and smart trainers work: those with the FTMS protocol, and without it Tacx, ThinkRider and Wahoo. Devices connect one at a time. Without them the ride runs in demo mode.",
     "bt.iosAdd": "Safari on iPhone and iPad does not support Bluetooth for websites. Open the page in the Bluefy browser, or use Chrome on Android or a computer.",
     "bt.noneAdd": "This browser does not support Web Bluetooth. Open the page in Chrome or Edge on a computer or Android.",
     "bt.iosBoot": "On iPhone and iPad, Safari does not support Bluetooth for websites: for sensors, open the page in the Bluefy browser. Demo mode works anyway.",
