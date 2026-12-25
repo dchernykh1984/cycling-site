@@ -16,6 +16,14 @@ SCENES = """(check) => {
   if (!scene) {
     scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
   }
+  // the land as it is drawn: its grid's corners, or the ground kept of a land cut finer by its road
+  // (test_virtual_ride_land.py holds that ground to what is drawn)
+  window.drawnLand = kids => {
+    const land = kids.find(m => m.name === 'land'), g = land.geometry, q = g.parameters; g.computeBoundingBox();
+    const { min, max } = g.boundingBox;
+    return land.userData.ground
+      || groundOf(g.attributes.position, min.x, min.z, max.x, max.z, q.widthSegments, q.heightSegments);
+  };
   const f = new Function('r', 'T', 'W', 'kids', 'out', check);
   return ROUTES.flatMap(r => {
     const w = buildWorld(r), out = [];
@@ -55,7 +63,8 @@ def test_a_rider_rides_the_route_s_line_through_its_corners_and_stays_on_its_roa
             }
           }
           // the rider keeping the right lane rides the route's own line where it has one
-          const line = lined ? clamp(o.line, -W / 2 + .6, W / 2 - .6) : null;
+          // -- on the road as wide as it is there: a line of 2.5 m where its half is 3 comes in to 2.4
+          const { lo, hi } = roadSpan(T, s), line = lined ? clamp(o.line, lo + .6, hi - .6) : null;
           if (lined && Math.abs(laneOf({ lane: keep }, o) - line) > 1e-6) {
             out.push(r.id + ': off its line at ' + Math.round(s) + ' m'); return;
           }
@@ -106,13 +115,10 @@ def test_the_roads_round_the_route_lie_on_the_land_not_under_it(page: Page, live
         page,
         live_server,
         """
-        const land = kids.find(m => m.isMesh && m.geometry.type === 'PlaneGeometry' && m.material.vertexColors);
         const roads = kids.find(m => m.isMesh && m.name === 'roads');
         if (!roads) return;
         out.push('seen:' + r.id);
-        const g = land.geometry; g.computeBoundingBox();
-        const b = g.boundingBox, drawn = groundOf(g.attributes.position, b.min.x, b.min.z, b.max.x, b.max.z,
-          g.parameters.widthSegments, g.parameters.heightSegments);
+        const drawn = drawnLand(kids);
         const p = roads.geometry.attributes.position, idx = roads.geometry.index.array;
         let all = 0, under = 0, worst = 0;
         for (let t = 0; t < idx.length; t += 3) {
@@ -120,7 +126,7 @@ def test_the_roads_round_the_route_lie_on_the_land_not_under_it(page: Page, live
             const w = 1 - u - v, at = k => [p.getX(idx[t + k]), p.getY(idx[t + k]), p.getZ(idx[t + k])];
             const [a, c, d] = [at(0), at(1), at(2)];
             const mix = j => a[j] * w + c[j] * u + d[j] * v, x = mix(0), y = mix(1), z = mix(2);
-            if (x <= b.min.x || x >= b.max.x || z <= b.min.z || z >= b.max.z) continue;
+            if (x <= T.box.x0 || x >= T.box.x1 || z <= T.box.z0 || z >= T.box.z1) continue;
             all++;
             const deep = drawn(x, z) - y;
             if (deep > .02) { under++; worst = Math.max(worst, deep); }
@@ -173,20 +179,19 @@ def test_the_roads_round_the_route_keep_to_the_land_across_a_slope(page: Page, l
         page,
         live_server,
         """
-        const land = kids.find(m => m.isMesh && m.geometry.type === 'PlaneGeometry' && m.material.vertexColors);
         const roads = kids.find(m => m.isMesh && m.name === 'roads');
         if (!roads || r.over) return;
         out.push('seen:' + r.id);
-        const g = land.geometry; g.computeBoundingBox();
-        const b = g.boundingBox, drawn = groundOf(g.attributes.position, b.min.x, b.min.z, b.max.x, b.max.z,
-          g.parameters.widthSegments, g.parameters.heightSegments);
+        const drawn = drawnLand(kids);
         const p = roads.geometry.attributes.position;
         let all = 0, high = 0;
-        for (let i = 0; i < p.count; i++) {
+        for (const strip of roads.userData.strips) for (let i = strip.at; i < strip.at + 2 * strip.n; i++) {
           const x = p.getX(i), z = p.getZ(i);
           if (routeGap(T, x, z) < W / 2 + 25) continue;
           all++;
-          if (p.getY(i) - drawn(x, z) > 1) high++;
+          // on a hillside of 40 % and more a forest track's lower edge hangs by what the land falls over its width
+          const falls = Math.hypot(drawn(x + 5, z) - drawn(x - 5, z), drawn(x, z + 5) - drawn(x, z - 5)) / 10;
+          if (p.getY(i) - drawn(x, z) > Math.max(1, strip.w * falls)) high++;
         }
         if (high > all / 100) out.push(r.id + ': ' + high + ' of ' + all + ' points over 1 m over the land');
         """,
@@ -312,10 +317,7 @@ def test_the_ground_keeps_under_the_road_and_its_sides(page: Page, live_server):
         page,
         live_server,
         """
-        const land = kids.find(m => m.isMesh && m.geometry.type === 'PlaneGeometry' && m.material.vertexColors);
-        const g = land.geometry; g.computeBoundingBox();
-        const b = g.boundingBox, drawn = groundOf(g.attributes.position, b.min.x, b.min.z, b.max.x, b.max.z,
-          g.parameters.widthSegments, g.parameters.heightSegments), o = {}, wide = W + (r.scenery === 'gorge' ? 5 : 0);
+        const drawn = drawnLand(kids), o = {}, wide = W + (r.scenery === 'gorge' ? 5 : 0);
         if (r.scenery === 'gorge') out.push('seen:' + r.id);
         for (let s = 0; s < T.L; s += 2) {
           if (r.tunnels && cutGround(T, s) != null) continue;
@@ -507,7 +509,10 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
             from.set(o.x + o.rx * off, o.y + 5, o.z + o.rz * off);
             ray.set(from, down);
             const hit = st && ray.intersectObject(st, false).find(h => h.point.y < o.y);
-            if (!hit || hit.point.y < o.y - 1.5) {
+            // a road ridden back over its bridge has its own metres, up to one off those its deck is drawn by: that far
+            // past the deck's end the land is whole
+            const open = [0, Math.sign(off)].some(k => overHole(T, from.x + o.rx * k, from.z + o.rz * k));
+            if (open && (!hit || hit.point.y < o.y - 1.5)) {
               out.push(r.id + ': no deck under its road at ' + Math.round(s) + ' m'); return;
             }
           }
@@ -620,8 +625,8 @@ def test_the_land_is_left_out_of_a_tunnel_and_its_cutting_from_wall_to_wall(page
         const holes = holesOf(T, W);
         for (const z of zones) for (let s = z.s0; s <= z.s1; s += 2) {
           sampleAt(T, s, o);
-          for (const k of [-1, 0, 1]) {
-            const x = o.x + o.rx * k * W / 2, y = terrainH(T, x, o.z + o.rz * k * W / 2), zz = o.z + o.rz * k * W / 2;
+          for (const off of [-halfAt(T, s), 0, halfAt(T, s)]) {
+            const x = o.x + o.rx * off, zz = o.z + o.rz * off, y = terrainH(T, x, zz);
             const lid = holes.every(([a, b]) => {
               const dx = x - a.x, dz = zz - a.y, u = dx * a.z + dz * a.w, v = dz * a.z - dx * a.w;
               const top = b.z + (b.w - b.z) * Math.min(1, Math.max(0, u / (2 * b.x) + .5)) + 1.5;
@@ -1634,12 +1639,9 @@ def test_no_river_s_edge_hangs_over_its_land(page: Page, live_server):
         page,
         live_server,
         """
-        const water = kids.find(m => m.name === 'water'), land = kids.find(m => m.name === 'land');
+        const water = kids.find(m => m.name === 'water' && m.userData.streams), ground = drawnLand(kids);
         if (!water || !(r.water || []).some(w => w.pts)) return;
         out.push('seen:' + r.id);
-        const g = land.geometry; g.computeBoundingBox();
-        const { min, max } = g.boundingBox, p = g.parameters;
-        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
         const pos = water.geometry.attributes.position, a = new THREE.Vector3(), b = new THREE.Vector3();
         let worst = 0, at = null;
         // a river's band runs left, middle, right, left: each point of an edge, and half way to the next on that edge
@@ -1733,11 +1735,8 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
         page,
         live_server,
         """
-        const water = kids.find(m => m.name === 'water'), land = kids.find(m => m.name === 'land');
-        if (!water || !water.userData.streams) return;
-        const g = land.geometry; g.computeBoundingBox();
-        const { min, max } = g.boundingBox, p = g.parameters;
-        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
+        const water = kids.find(m => m.name === 'water' && m.userData.streams), ground = drawnLand(kids);
+        if (!water) return;
         const wet = surfaceOf(water.geometry.attributes.position.array, water.geometry.index.array);
         const rivers = r.water.filter(w => w.pts).map(w => along(w.pts.map(q => xzOf(T, q)), 1));
         for (const [a, b] of bridgeSpans(T)) {
@@ -1772,10 +1771,7 @@ def test_a_gorge_s_river_beside_the_road_is_seen_over_its_land(page: Page, live_
         """
         if (r.scenery !== 'gorge') return;
         out.push('seen:' + r.id);
-        const water = kids.find(m => m.name === 'water'), g = kids.find(m => m.name === 'land').geometry;
-        g.computeBoundingBox();
-        const { min, max } = g.boundingBox, p = g.parameters;
-        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
+        const water = kids.find(m => m.name === 'water' && m.userData.streams), ground = drawnLand(kids);
         const wet = surfaceOf(water.geometry.attributes.position.array, water.geometry.index.array);
         let all = 0, hid = 0;
         r.water.filter(w => w.pts).forEach(w => along(w.pts.map(q => xzOf(T, q)), 2).forEach(q => {
@@ -2195,12 +2191,13 @@ def test_a_lake_s_water_meets_the_land_along_its_outline(page: Page, live_server
         """
         const land = kids.find(m => m.isMesh && m.geometry.type === 'PlaneGeometry' && m.material.vertexColors);
         const lakes = [];
-        kids.forEach(k => k.traverse(o => { if (o.isMesh && o.name === 'water' && o.userData.deep) lakes.push(o); }));
+        // the sea's surface goes on under the land, its shore where the ground comes out: no outline to look inside
+        const lake = o => o.isMesh && o.name === 'water' && o.userData.deep && !o.userData.sea;
+        kids.forEach(k => k.traverse(o => { if (lake(o)) lakes.push(o); }));
         if (!lakes.length) return;
         out.push('seen:' + r.id);
-        const g = land.geometry; g.computeBoundingBox();
-        const b = g.boundingBox, drawn = groundOf(g.attributes.position, b.min.x, b.min.z, b.max.x, b.max.z,
-          g.parameters.widthSegments, g.parameters.heightSegments);
+        const g = land.geometry, drawn = drawnLand(kids); g.computeBoundingBox();
+        const b = g.boundingBox;
         lakes.forEach(lake => {
           const at = new THREE.Vector3(); lake.getWorldPosition(at);
           const p = lake.geometry.attributes.position, ring = [];
