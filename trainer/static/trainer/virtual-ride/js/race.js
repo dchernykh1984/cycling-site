@@ -142,6 +142,7 @@ function renderStartSum() {
 // surroundings are fetched apart (maps.js) has more
 const HEAVY_SCENERY = 800, heavyRoute = r => r.apart != null || (r.buildings || []).length + (r.roads || []).length > HEAVY_SCENERY;
 // страница 2: заезд
+let starts = 0; // each start's own number: one still waiting for its route's file when another was made is called off
 function startRace() {
   $('#music').pause(); // the menu's music is the menu's: a ride is heard in its world's sounds (audio/sound.js)
   ErgMatch.reset(); // each ride measures its trainer against its power anew
@@ -154,10 +155,11 @@ function startRace() {
   // a group rides as a race -- a ride together endless --, a workout together as the rider's own workout
   rideMode = groupRide ? (groupRide.kind === 'plan' ? 'plan' : 'race') : settings.mode;
   rideWind = groupRide ? groupRide.wind : ownWind(); // in a group race, its host's: everyone in it rides in one air
-  const route = ROUTES.find(r => r.id === routeSel);
+  const route = ROUTES.find(r => r.id === routeSel), start = ++starts;
   showLoading(true);
   setTimeout(async () => {
     const whole = await surroundingsOf(route); // the route's surroundings, where they come apart from its map (maps.js)
+    if (start !== starts) return;
     $('#gl').classList.remove('hidden'); onResize();
     // a kids' map's route anew each day, what grows and lives on it drawn again (js/fairy.js), and a map's sky
     // (js/clouds.js); any other kept

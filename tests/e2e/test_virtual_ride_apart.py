@@ -47,3 +47,24 @@ def test_a_route_s_surroundings_come_as_its_ride_starts_and_once(page: Page, liv
     page.evaluate(START)
     page.wait_for_function(RIDING)
     assert len(asked) == 2  # there already: not fetched again
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_start_that_waits_for_its_surroundings_is_called_off_by_a_later_one(page: Page, live_server):
+    """A race entered while a start alone still waited for its route's file was lost as the file came: the rider was put
+    back on the first route's line (review)."""
+    held = []
+    page.route(FILE, lambda route: held.append(route))
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof startRace === 'function' && scene")
+    page.evaluate(ROUTE)
+    page.evaluate(START)
+    while not held:
+        page.wait_for_timeout(50)
+    page.evaluate("() => { routeSel = 'oldtown'; startRace(); }")
+    page.wait_for_function("() => phase === 'countdown' && world && world.route.id === 'oldtown'")
+    page.evaluate("() => { me.s += 300; }")
+    held[0].fulfill(body=HOUSES, content_type="text/javascript")
+    page.wait_for_function("() => ROUTES.find(r => r.id === 'apart-test').buildings")
+    page.wait_for_timeout(200)
+    assert page.evaluate("() => [world.route.id, me.s > world.S0 + 299]") == ["oldtown", True]
