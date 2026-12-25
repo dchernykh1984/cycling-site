@@ -34,6 +34,7 @@ $('#mpCreate').onclick = mpCreateGroup;
 document.querySelectorAll('#menu .fold').forEach(b => { b.onclick = () => Folds.toggle(b.dataset.fold); });
 // the rider's kit: its button opens and closes the list, a tap on the preview opens it
 $('#kitBtn').onclick = () => toggleKits();
+COLOUR_PARTS.forEach(part => { $('#' + part + 'Btn').onclick = () => toggleColours(part); });
 $('#charPrev').addEventListener('click', () => toggleKits(true));
 // the calendar box as the member left it last time, kept with the settings and so with the account; the route block's
 // checkpoints follow it, an event's race riding several laps (mpLaps)

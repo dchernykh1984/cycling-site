@@ -51,7 +51,7 @@ function renderKits() {
   const words = !(me && me.authenticated) || teamKit(mine) ? '' : !team ? t('kit.teamHint') : teamFits(team) ? '' : t('kit.teamCut');
   hint.hidden = !words;
   if (words) { const a = $('#kitTeamLink'); a.textContent = words; a.href = langPath(me.profile_edit_url || ''); }
-  renderRiderWords();
+  renderRiderWords(); renderColours();
   if (box.classList.contains('hidden')) return;
   box.innerHTML = '';
   figs.forEach(fig => {
@@ -76,6 +76,27 @@ function renderKits() {
   });
   // the pictures kept, the context that drew them let go: a browser allows a page few, and the scene needs its own
   if (kitThumbGL) { kitThumbGL.r.dispose(); kitThumbGL.r.forceContextLoss(); kitThumbGL = null; }
+}
+// The bike's and the helmet's colour (the maintainer, 2026-12-25), the setting that keeps each: a button opens its
+// colours as the kits' does theirs -- the kit's own first, in words, then a swatch a colour, named for who cannot see it.
+const COLOUR_PARTS = ['bikeColour', 'helmetColour'];
+function renderColours() {
+  COLOUR_PARTS.forEach(part => {
+    const mine = rideColour(settings[part]), box = $('#' + part + 'Pick');
+    $('#' + part + 'Now').textContent = mine ? RIDE_COLOURS[mine].name : t('colour.kit');
+    if (!box.children.length) ['', ...Object.keys(RIDE_COLOURS)].forEach(id => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.dataset.colour = id;
+      if (id) { b.style.background = hexs(RIDE_COLOURS[id].c); b.setAttribute('aria-label', RIDE_COLOURS[id].name); }
+      else b.textContent = t('colour.kit');
+      b.onclick = () => { settings[part] = id; saveSettings(); setPreview(settings.char); setPlayerChar(settings.char); renderColours(); };
+      box.appendChild(b);
+    });
+    [...box.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.colour === mine)));
+  });
+}
+function toggleColours(part) {
+  const open = $('#' + part + 'Pick').classList.toggle('hidden');
+  $('#' + part + 'Btn').setAttribute('aria-expanded', String(!open));
 }
 // a kit picked: worn at once, in the preview and on the road, and kept with the settings; the figure too where the
 // profile leaves it to the member

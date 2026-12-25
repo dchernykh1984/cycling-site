@@ -23,6 +23,15 @@ const ownColour = () => { const k = kitted(charById(settings.char)); return k.ma
 const ownTeam = () => ((Records.me && Records.me.authenticated && Records.me.team) || '').trim();
 const teamOnBack = (kit, team) => (teamKit(kit) ? '' : (team || '').trim());
 function kitted(ch, kit = ownKit()) { return Object.assign({}, ch, kitOver(kit), { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale(), teamName: teamOnBack(kit, ownTeam()), bikeKind: settings.bikeType } : {}); }
+// the colours chosen for the bike and the helmet, over the kit's (js/kits.js renderColours); an id this page does not
+// know -- none chosen, or a newer page's -- leaves the kit's
+const rideColour = id => (Object.keys(RIDE_COLOURS).includes(id) ? id : '');
+function painted(bike, helmet) {
+  const b = RIDE_COLOURS[rideColour(bike)], h = RIDE_COLOURS[rideColour(helmet)];
+  return Object.assign({}, b && { bike: b.c }, h && { helmet: h.c });
+}
+// the page's own rider: the kit, and the colours chosen over it
+const ownRider = id => Object.assign(kitted(charById(id)), painted(settings.bikeColour, settings.helmetColour));
 // the profile's gender, 'F' or 'M', or null where it names neither (a guest's page too)
 const profileGender = () => (Records.me && Records.me.female ? 'F' : Records.me && Records.me.male ? 'M' : null);
 // a woman's figure: as the profile says; one that says neither, as the member chose it with their kit (js/kits.js)
@@ -65,7 +74,7 @@ function spawnBots(n, levelKey, s0) {
 function setPlayerChar(id) {
   settings.char = charById(id).id;
   if (playerAvatar) { scene.remove(playerAvatar.g); freeRiderModel(playerAvatar); }
-  playerAvatar = makeRider(kitted(charById(settings.char))); playerAvatar.g.visible = false; scene.add(playerAvatar.g);
+  playerAvatar = makeRider(ownRider(settings.char)); playerAvatar.g.visible = false; scene.add(playerAvatar.g);
   if (me) me.color = ownColour();
 }
 /* превью персонажа в меню */
@@ -82,7 +91,7 @@ function initPreview() {
 }
 function setPreview(id) {
   if (!prev) return; if (prev.model) { prev.sc.remove(prev.model.g); freeRiderModel(prev.model); }
-  prev.model = makeRider(kitted(charById(id))); prev.sc.add(prev.model.g);
+  prev.model = makeRider(ownRider(id)); prev.sc.add(prev.model.g);
 }
 function renderPreview(dt) {
   if (!prev || !prev.model) return; const cv = prev.r.domElement, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
