@@ -141,6 +141,21 @@ def test_a_save_the_site_did_is_not_told_as_lost_when_its_answer_is_cut_off(page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_what_was_deleted_meanwhile_is_told_so_in_the_page_s_words(page: Page, live_server, member):
+    """(review, 2026-12-25) "Not Found" stood on the Russian and Kazakh pages."""
+    Workout.objects.create(owner=member, author=member, name="Tempo", steps=[{"kind": "power", "min": 30, "w": 150}])
+    _open(page, live_server, member)
+    page.goto(f"{live_server.url}/kk/training/")
+    row = page.locator(".list-group-item")
+    expect(row).to_be_visible()
+    Workout.objects.all().delete()
+    page.on("dialog", lambda dialog: dialog.accept())
+    row.locator("button.btn-outline-danger").click()
+    with translation.override("kk"):
+        expect(page.get_by_role("alert")).to_contain_text(gettext("it is no longer here: open the page again"))
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_cue_left_empty_is_dropped_when_the_workout_is_saved(page: Page, live_server, member):
     # (review) a cue added and left without words made the save refused
     _open(page, live_server, member)
