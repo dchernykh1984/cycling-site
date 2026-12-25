@@ -17,6 +17,9 @@ config (JSON):
                             where the asphalt ends, the ride going on from there on foot -- not at its furthest point
   twice                     optional false: the lap rides no road twice, so a stretch passing near itself is a mountain
                             road's zigzag, its legs one above another, each with a height of its own
+  apex                      optional false: the rider keeps the right lane through every corner. One lap's GPS strays as
+                            far as a lane is wide, and where traffic keeps left its line runs on the road's other side:
+                            taken for apexes, either threw the rider across the road at corner after corner
   against_oneway            optional true: the course rides one-way carriageways against their direction (the
                             one closed to it -- the Institute of Nuclear Physics' does the Alatau road's both
                             ways), so a lap is matched to the carriageway it was ridden on, whichever way it runs
@@ -525,7 +528,7 @@ out_pts = []
 for i, p in enumerate(line):
     lat, lon = ll(p)
     h = H[i]
-    dev = at(offs, cum[i]) - KEEP
+    dev = at(offs, cum[i]) - KEEP if cfg.get("apex", True) else 0.0
     # only a line toward the turn's inside is an apex; one outside is GPS and the map apart, and keeps right
     lane = KEEP + abs(wgt[i]) * dev if dev * wgt[i] < 0 else KEEP
     out_pts.append([round(lat, 6), round(lon, 6), round(h, 1), round(max(-lim, min(lim, lane)), 1)])
