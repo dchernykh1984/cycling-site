@@ -20,6 +20,7 @@ language named in its address.{% endcomment %}
       <a id="virtual-ride-app" href="{{ releases_url }}" target="_blank" rel="noopener">{% trans "Desktop app" %}</a>
       <a id="virtual-ride-fullscreen" href="{% static 'trainer/virtual-ride.html' %}?{{ trainer_query }}" target="_blank" rel="noopener">{% trans "Open full screen" %}</a>
     </span>
+    {% include "trainer/_app_platform.html" %}
   </div>
   <iframe class="virtual-ride-frame" src="{% static 'trainer/virtual-ride.html' %}?{{ trainer_query }}" title="{% trans 'Virtual ride' %}"
           allow="bluetooth; usb; screen-wake-lock; fullscreen; clipboard-write; web-share" allowfullscreen></iframe>
@@ -30,7 +31,11 @@ language named in its address.{% endcomment %}
 
 {% block extra_css %}
 <style>
-  .virtual-ride-frame { display: block; width: 100%; height: calc(100dvh - 10rem); min-height: 28rem; border: 0; border-radius: .5rem; }
+  /* --app-line: the room of the line under the links that names the reader's system, kept until its words come */
+  .virtual-ride { --app-line: 1.5rem; }
+  .virtual-ride .app-platform { flex: 1 1 100%; min-height: var(--app-line); text-align: end; }
+  @media (max-width: 767.98px) { .virtual-ride { --app-line: 3rem; } .virtual-ride .app-platform { text-align: start; } }
+  .virtual-ride-frame { display: block; width: 100%; height: calc(100dvh - 10rem - var(--app-line)); min-height: 28rem; border: 0; border-radius: .5rem; }
   .virtual-ride-frame:fullscreen { border-radius: 0; }
 </style>
 {% endblock %}

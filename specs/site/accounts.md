@@ -223,7 +223,12 @@ once; confirming the address unlocks everything that writes.
    unconfirmed account, which has no card, is sent from that page to confirm its address.
 5a. **Given** a member let the virtual ride's desktop app ride for them (issue #618), **Then** the "Virtual rides" card
    lists each computer's app -- its name, when it was allowed and last used -- with "Revoke", a POST that stops it at
-   once, and links to the app's downloads (`DESKTOP_RELEASES_URL`); the API lists and revokes them as well
+   once, and links to the app's downloads (`DESKTOP_RELEASES_URL`), the reader's system and processor and the
+   release's file for them named under the link, as under the virtual ride page's own (the maintainer, 2026-12-25: most
+   people do not know which processor they have; `static/trainer/app-platform.js`, `tests/e2e/test_app_platform.py`):
+   what the browser tells -- where it keeps the processor to itself, the file for each --, a system the app has no file
+   for, a phone's or an Intel Mac, said not to be supported yet, one the browser does not name left out; the API lists
+   and revokes them as well
    ([api](api.md) Story 1, 7a, `tests/test_virtual_ride_app_tokens.py`).
 5b. **Given** a member whose phones send their tracks for their entries (issue #447), **Then** a "Tracker phones"
    card after the virtual rides lists each -- the event, when it was allowed and last used -- with "Revoke", a POST

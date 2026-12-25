@@ -300,8 +300,9 @@ class CabinetTests(TestCase):
         page = self.client.get(reverse("account_profile"))
         self.assertContains(page, "Virtual Ride, darwin")
         self.assertContains(page, reverse("virtual_ride_app_revoke", args=[self.row.pk]))
-        # in a tab of its own: the cabinet stays where it was
+        # in a tab of its own: the cabinet stays where it was; the reader's own system is named under it
         self.assertContains(page, 'href="https://github.com/dchernykh1984/cycling-site/releases" target="_blank"')
+        self.assertContains(page, "trainer/app-platform.js")
 
     def test_revoke_stops_the_app_and_takes_only_the_member_s_own(self):
         other = _member("boris")
@@ -320,6 +321,7 @@ class CabinetTests(TestCase):
         self.assertContains(
             page, 'id="virtual-ride-app" href="https://github.com/dchernykh1984/cycling-site/releases" target="_blank"'
         )
+        self.assertContains(page, "trainer/app-platform.js")
 
 
 class OpenAsMemberTests(TestCase):

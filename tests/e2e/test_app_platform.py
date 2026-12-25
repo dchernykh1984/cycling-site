@@ -1,0 +1,105 @@
+"""Beside the links to the desktop app's downloads: the reader's system and the release's file for it, or that the app
+does not support it yet (static/trainer/app-platform.js; the maintainer, 2026-12-25)."""
+
+import re
+from pathlib import Path
+
+import pytest
+from django.conf import settings
+from django.template.loader import render_to_string
+from django.utils.translation import override
+from playwright.sync_api import Page, expect
+
+SCRIPT = Path(settings.BASE_DIR) / "trainer/static/trainer/app-platform.js"
+
+# the browser as the page sees it: the user agent, how many fingers its screen takes, what Chromium tells when asked
+AS = """([ua, touch, platform, told]) => {
+  const is = (name, value) => Object.defineProperty(navigator, name, { value, configurable: true });
+  is('userAgent', ua); is('maxTouchPoints', touch);
+  const answer = () => told ? Promise.resolve(told) : Promise.reject(new Error('refused'));
+  is('userAgentData', platform ? { platform, getHighEntropyValues: answer } : undefined);
+}"""
+
+CHROME = "Mozilla/5.0 (X; Y) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36"
+FIREFOX = "Mozilla/5.0 (%s; rv:151.0) Gecko/20100101 Firefox/151.0"
+SAFARI = "Mozilla/5.0 (%s) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15"
+
+
+def _chip(architecture: str, bitness: str = "64", wow64: bool = False) -> dict:
+    return {"architecture": architecture, "bitness": bitness, "wow64": wow64}
+
+
+def _file(name: str) -> str:
+    return f"virtual-ride-\u2026-{name}.zip"
+
+
+CASES = {
+    "windows-x64": ((CHROME, 0, "Windows", _chip("x86")), "Windows, x64", "win-x64"),
+    "windows-arm": ((CHROME, 0, "Windows", _chip("arm")), "Windows, ARM64", "win-arm64"),
+    "a-32-bit-browser": ((CHROME, 0, "Windows", _chip("x86", "32", wow64=True)), "Windows, x64", "win-x64"),
+    "windows-32-bit": ((CHROME, 0, "Windows", _chip("x86", "32")), "Windows, x86 (32-bit)", None),
+    "mac-apple": ((CHROME, 0, "macOS", _chip("arm")), "macOS, Apple (ARM64)", "mac-arm64"),
+    "mac-intel": ((CHROME, 0, "macOS", _chip("x86")), "macOS, Intel", None),
+    "linux-x64": ((CHROME, 0, "Linux", _chip("x86")), "Linux, x64", "linux-x64"),
+    "android": ((CHROME, 5, "Android", _chip("")), "Android", None),
+    "chromeos": ((CHROME, 0, "Chrome OS", _chip("x86")), "ChromeOS", None),
+    "firefox-linux": ((FIREFOX % "X11; Linux x86_64", 0, None, None), "Linux, x64", "linux-x64"),
+    "firefox-linux-arm": ((FIREFOX % "X11; Linux aarch64", 0, None, None), "Linux, ARM64", "linux-arm64"),
+    "firefox-android": ((FIREFOX % "Android 16; Mobile", 5, None, None), "Android", None),
+    "iphone": ((SAFARI % "iPhone; CPU iPhone OS 18_7 like Mac OS X", 5, None, None), "iOS", None),
+    "ipad": ((SAFARI % "Macintosh; Intel Mac OS X 10_15_7", 5, None, None), "iPadOS", None),
+}
+
+
+def _said(page: Page, browser: tuple) -> str:
+    """What the hint says in this browser, its words the template's."""
+    with override("en"):
+        hint = re.sub(r"<script.*?</script>", "", render_to_string("trainer/_app_platform.html"))
+    page.set_content(hint)
+    page.evaluate(AS, list(browser))
+    page.add_script_tag(path=SCRIPT)
+    page.evaluate("() => new Promise(done => setTimeout(done, 0))")  # what Chromium tells comes by a promise
+    return page.locator(".app-platform").inner_text()
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_the_system_is_named_with_its_file_or_as_one_not_supported_yet(page: Page, case: str):
+    browser, system, name = CASES[case]
+    rest = f"The file for it: {_file(name)}." if name else "The app does not support it yet."
+    assert _said(page, browser) == f"Your system: {system}. {rest}"
+
+
+def test_a_processor_the_browser_keeps_to_itself_is_asked_of_the_reader(page: Page):
+    either = f"The file for it: {_file('win-x64')}, or, with an ARM processor, {_file('win-arm64')}."
+    assert _said(page, (FIREFOX % "Windows NT 10.0; Win64; x64", 0, None, None)) == f"Your system: Windows. {either}"
+    # Chromium's own, its answer refused by a policy
+    assert _said(page, (CHROME, 0, "Windows", None)) == f"Your system: Windows. {either}"
+    # Safari calls every Mac an Intel one
+    mac = _said(page, (SAFARI % "Macintosh; Intel Mac OS X 10_15_7", 0, None, None))
+    assert mac.startswith("Your system: macOS. The app needs an Apple chip") and _file("mac-arm64") in mac
+
+
+def test_a_system_the_browser_does_not_name_leaves_the_line_empty(page: Page):
+    assert _said(page, (FIREFOX % "X11; FreeBSD amd64", 0, None, None)) == ""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+@pytest.mark.parametrize("width", [360, 768, 1280])
+def test_the_ride_s_page_has_the_hint_by_its_link_and_nothing_moves_as_it_comes(
+    page: Page, live_server, lang: str, width: int
+):
+    page.set_viewport_size({"width": width, "height": 800})
+    page.route("**/virtual-ride.html*", lambda route: route.fulfill(body=""))  # the ride itself is not this test's
+    late: list = []
+    page.route("**/app-platform.js", lambda route: late.append(route))  # held until the page is drawn without it
+    page.goto(f"{live_server.url}/{lang}/virtual-ride/", wait_until="commit")
+    places = """['#virtual-ride-app', '.virtual-ride-frame'].map(at => {
+      const { x, y, width, height } = document.querySelector(at).getBoundingClientRect(); return [x, y, width, height];
+    })"""
+    expect(page.locator(".virtual-ride-frame")).to_be_visible()
+    before = page.evaluate(places)
+    late[0].continue_()
+    expect(page.locator(".app-platform")).not_to_be_empty()
+    assert page.evaluate(places) == before
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
