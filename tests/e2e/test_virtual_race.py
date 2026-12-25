@@ -178,6 +178,22 @@ def test_a_race_rider_wears_their_bib_and_rides_their_category_s_laps(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_on_a_route_long_in_building_is_entered_sooner(page: Page, live_server):
+    """Olympus is fetched and built once its rider is taken onto the line: seven seconds before the start left a slower
+    computer there after it (review)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_A_RACE, 0)
+    entered = page.evaluate("""() => {
+        const g = MP.groups[0], out = []; mpEnter = g => out.push(g.route);
+        for (const route of ['center', 'olympus']) for (const s of [31, 29, 8, 6]) {
+            g.route = route; g.start_at = new Date(Date.now() + s * 1000).toISOString(); out.push(s); mpMaybeStart();
+        }
+        return out;
+    }""")
+    assert entered == [31, 29, 8, 6, "center", 31, 29, "olympus", 8, "olympus", 6, "olympus"], entered
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_time_trial_rider_starts_at_their_own_time(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_A_RACE, 60)
