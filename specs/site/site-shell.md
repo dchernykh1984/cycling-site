@@ -553,9 +553,10 @@ start counts down each second in days, hours, minutes and seconds, and "Go to th
 start line whenever they like, counting down there by the clock to its start -- the time left alone, the last ten seconds large; a time trial's
 card and line count to the rider's own start, the line taking it again from the site as others come (its order
 is by category, then bib, those who joined after its start last, in the order they came), and a race cancelled meanwhile sends them back to the menu, saying so; one who leaves
-the line in its last seven seconds is not put straight back on it, and a second press on a card before the
+the line in those last seconds is not put straight back on it, and a second press on a card before the
 first is answered asks the site nothing; back
-in the menu before it, they may come again, and the ride takes them there by itself seven seconds before it. A time trial without an event starts its riders an interval
+in the menu before it, they may come again, and the ride takes them there by itself seven seconds before it -- half a
+minute on a route whose surroundings come apart from its map, fetched and built before the line is stood on. A time trial without an event starts its riders an interval
 apart in the order they joined, its card naming each rider's own start. A ride or race takes riders after its start
 too, until none of its riders has ridden it for two hours, and never after the day of its start and the whole day
 after it -- the days its Discord room lasts, counted the same way (`live.is_over`): a page closed by a power cut stops
