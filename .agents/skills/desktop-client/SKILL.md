@@ -36,7 +36,8 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 - What the app keeps of an account on the computer is deleted in one place, `main.js` `removeAccount` (the basket in the
   start's list; the maintainer, 2026-12-25). A file or a store newly kept per account is deleted there too, and laid
   down for its two members in the smoke test, which looks through the whole user data folder for the one deleted: it
-  opens no member's window, so what it does not lay down it does not miss.
+  opens no member's window, so what it does not lay down it does not miss. A call about a member is made with
+  `cache: 'no-store'`: Chromium's cache under the app keeps every other answer in files of its own.
 
 ## Shared code
 
