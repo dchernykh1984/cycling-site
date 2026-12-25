@@ -20,6 +20,10 @@ BroTeam after Dakam, 2026-12-03). Each kit is offered on a woman's figure and a 
   of the spine and 85 to 171 px down the jersey's 512 x 256 canvas. A word on the back stays above it, its letters
   clear of 85 px, within 90 px of the spine (the canvas's two edges are the spine).
 - **The figure's chest.** Where the chest is not the jersey's main colour, `bust` gives a woman's figure that colour.
+- **Its bike and helmet, chosen over by some.** A rider may take a colour of their own for either (`RIDE_COLOURS`, the
+  maintainer, 2026-12-25): the kit's stay until they do, and every kit's are among the colours offered -- a new kit's
+  colour that the eye tells from all of them joins the list, with its name in three languages. An id is never renamed:
+  it is kept in members' settings and goes to the riders beside.
 
 ## The canvas
 
@@ -39,6 +43,8 @@ In `tests/e2e/test_virtual_ride_kits.py`:
   (2026-12-03): a new kit never goes in it.
 - `test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it` checks that no word sits under the number.
 - `test_a_woman_s_figure_wears_a_team_s_jersey_colour_where_its_bust_is` checks a woman's chest colour.
+- `test_every_bike_s_and_helmet_s_colour_of_the_riders_and_kits_is_offered` (`tests/e2e/test_virtual_ride_colours.py`)
+  fails where a new kit's bike or helmet has no like among the colours offered.
 - A kit's own test names what its photos asked for (Almaty BroTeam's: "Almaty" over "BroTeam", front and back).
 
 Look at the kit before calling it done. Take a picture of the preview turned to show the front and the back, and the

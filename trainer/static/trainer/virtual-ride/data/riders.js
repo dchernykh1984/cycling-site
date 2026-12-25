@@ -46,6 +46,40 @@ const KITS = {
 const KIT_UBT = 'ubt';
 const RIDER_KITS = [...Object.keys(KITS), ...CHARS.map(c => c.id)];
 const FIGURE = { FEMALE: 'female', MALE: 'male' };
+// the colours a rider may choose for the bike and for the helmet over the kit's own (the maintainer, 2026-12-25): among
+// them every bike's and helmet's of the riders and kits above, those the eye cannot tell apart -- the blacks, the whites --
+// once; a new kit's join them (tests/e2e/test_virtual_ride_colours.py). An id goes to the riders beside and stays with
+// the settings: none is renamed
+const RIDE_COLOURS = {
+  black: { c: 0x17181a, name: L({ ru: "Чёрный", kk: "Қара", en: "Black" }) },
+  anthracite: { c: 0x26292e, name: L({ ru: "Антрацитовый", kk: "Антрацит", en: "Anthracite" }) },
+  graphite: { c: 0x33383f, name: L({ ru: "Графитовый", kk: "Графит", en: "Graphite" }) },
+  silver: { c: 0xaab2bb, name: L({ ru: "Серебристый", kk: "Күміс түсті", en: "Silver" }) },
+  white: { c: 0xf4f6f8, name: L({ ru: "Белый", kk: "Ақ", en: "White" }) },
+  burgundy: { c: 0x6a1a24, name: L({ ru: "Бордовый", kk: "Қара қызыл", en: "Burgundy" }) },
+  red: { c: 0xc3323b, name: L({ ru: "Красный", kk: "Қызыл", en: "Red" }) },
+  raspberry: { c: 0xc8405a, name: L({ ru: "Малиновый", kk: "Таңқурай түсті", en: "Raspberry" }) },
+  pink: { c: 0xf2a7c0, name: L({ ru: "Розовый", kk: "Қызғылт", en: "Pink" }) },
+  magenta: { c: 0xb53f7a, name: L({ ru: "Пурпурный", kk: "Күлгін қызыл", en: "Magenta" }) },
+  violet: { c: 0x6d4fb0, name: L({ ru: "Фиолетовый", kk: "Күлгін", en: "Violet" }) },
+  ultramarine: { c: 0x2b3fc9, name: L({ ru: "Ультрамариновый", kk: "Ультрамарин", en: "Ultramarine" }) },
+  blue: { c: 0x1f4e8c, name: L({ ru: "Синий", kk: "Көк", en: "Blue" }) },
+  navy: { c: 0x1c2f5a, name: L({ ru: "Тёмно-синий", kk: "Қою көк", en: "Navy" }) },
+  slate: { c: 0x26304a, name: L({ ru: "Сланцевый", kk: "Тақтатас түсті", en: "Slate" }) },
+  steel: { c: 0x1f4a60, name: L({ ru: "Стальной синий", kk: "Болат көк", en: "Steel blue" }) },
+  sky: { c: 0x4bb3d6, name: L({ ru: "Голубой", kk: "Көгілдір", en: "Sky blue" }) },
+  turquoise: { c: 0x2aa39a, name: L({ ru: "Бирюзовый", kk: "Көкшіл жасыл", en: "Turquoise" }) },
+  aqua: { c: 0x7fd6c8, name: L({ ru: "Аквамариновый", kk: "Аквамарин", en: "Aquamarine" }) },
+  mint: { c: 0x5ccdb0, name: L({ ru: "Мятный", kk: "Жалбыз түсті", en: "Mint" }) },
+  forest: { c: 0x2f4a33, name: L({ ru: "Тёмно-зелёный", kk: "Қою жасыл", en: "Dark green" }) },
+  green: { c: 0x2c7a4b, name: L({ ru: "Зелёный", kk: "Жасыл", en: "Green" }) },
+  lime: { c: 0xa8d03c, name: L({ ru: "Лаймовый", kk: "Лайм түсті", en: "Lime" }) },
+  yellow: { c: 0xf0c430, name: L({ ru: "Жёлтый", kk: "Сары", en: "Yellow" }) },
+  gold: { c: 0xc28a2e, name: L({ ru: "Золотистый", kk: "Алтын түсті", en: "Gold" }) },
+  orange: { c: 0xee6a1f, name: L({ ru: "Оранжевый", kk: "Қызғылт сары", en: "Orange" }) },
+  pumpkin: { c: 0xe0702c, name: L({ ru: "Тыквенный", kk: "Асқабақ түсті", en: "Pumpkin" }) },
+  coral: { c: 0xf07b5a, name: L({ ru: "Коралловый", kk: "Маржан түсті", en: "Coral" }) }
+};
 // Популярные типы велосипедов: типичный вес, сопротивление качению (шины), посадка (аэродинамика), ширина шины на рисунке
 const BIKE_TYPES = {
   road: { name: L({ ru: "Шоссейный", kk: "Шоссейлік", en: "Road" }), kg: 8.5, crr: .0045, aero: 1.0, tire: .021 },

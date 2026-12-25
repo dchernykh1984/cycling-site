@@ -364,7 +364,7 @@ async function mpPoll() {
   const gid = riding ? (groupRide ? groupRide.gid : null) : (MP.crossings.length ? MP.crossings[0].gid : null);
   const sent = MP.crossings.filter(c => c.gid === gid).slice(0, 50), crossings = sent.map(c => ({ point: c.point, at_ms: c.at_ms, last: c.last }));
   const body = riding
-    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: inp.cad == null ? null : Math.round(clamp(inp.cad, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(Math.max(0, me.s - world.S0)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: mpCda(), height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings, watch: hudSent(inp), watching: (Watch.asked || Watch.who) ? (Watch.asked || Watch.who).uid : null }
+    ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: inp.cad == null ? null : Math.round(clamp(inp.cad, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), w_per_kg: mpWkg(inp), heart_rate_bpm: mpHr(), ridden_m: Math.round(Math.max(0, me.s - world.S0)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: mpCda(), height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), bike_colour: rideColour(settings.bikeColour), helmet_colour: rideColour(settings.helmetColour), figure_female: riderIsFemale(), crossings, watch: hudSent(inp), watching: (Watch.asked || Watch.who) ? (Watch.asked || Watch.who).uid : null }
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
   // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted --
   // the ride's last step (js/loop.js lastWall), up to a frame before the call, a hidden page's tick (review, 2026-12-06)
@@ -747,9 +747,10 @@ function mpSyncRemotes(named) {
     let b = bots.find(x => x.remote && x.uid === uid);
     if (!b) {
       // a member in their kit -- in UBT's, their helmet their colour -- at their own height, not the one of the page they
-      // are drawn on (the maintainer, 2026-11-29), a woman's figure when their profile or their choice says so
+      // are drawn on (the maintainer, 2026-11-29), a woman's figure when their profile or their choice says so; the bike
+      // and the helmet in the colours they chose, if any (2026-12-25)
       const col = mpColor(uid), kit = RIDER_KITS.includes(r.kit) ? r.kit : KIT_UBT;
-      const ch = Object.assign({}, kitted(PLAYER_CH, kit), { size: figureSize(r.height_cm), female: !!r.female, teamName: teamOnBack(kit, r.team) }, kit === KIT_UBT ? { helmet: col, stripe: col } : {});
+      const ch = Object.assign({}, kitted(PLAYER_CH, kit), { size: figureSize(r.height_cm), female: !!r.female, teamName: teamOnBack(kit, r.team) }, kit === KIT_UBT ? { helmet: col, stripe: col } : {}, painted(r.bike_colour, r.helmet_colour));
       b = newRider(r.name || (r.female ? t('mp.riderF') : t('mp.rider')), col, 75, r.distance_m, clamp(r.lane_m || 2, .5, world.route.width / 2 - .8));
       Object.assign(b, { remote: true, uid, ch, seed: 0, wkg: 0, bib: r.bib || '', female: !!r.female, rank: groupRide && groupRide.order && uid in groupRide.order ? groupRide.order[uid] : LATE_RANK });
       addRiderModel(b, ch); bots.push(b); b.fresh = true;
