@@ -623,7 +623,7 @@ class LampsTests(SimpleTestCase):
     def test_a_lit_route_names_its_stretches_from_its_start_on(self):
         """A route's "lit" (the maintainer, 2026-12-13): stretches from its start on, each to a point of the route on
         its way there, to a metre of it or -- the last alone -- to its end, with a lamp every so many metres, or from
-        so many to so many where the lighting fades."""
+        so many to so many where the lighting fades; one without lamps lies before one that has them."""
         lit_routes = {}
         for route in _routes():
             if "lit" not in route:
@@ -632,9 +632,9 @@ class LampsTests(SimpleTestCase):
             for stretch in route["lit"]:
                 self.assertLessEqual(set(stretch), {"to", "every", "side", "off"}, route["id"])
                 self.assertIn(stretch.get("side"), (None, 1, -1), route["id"])
-                every = stretch["every"]
+                every = stretch.get("every", [])
                 steps = every if isinstance(every, list) else [every]
-                self.assertIn(len(steps), (1, 2), route["id"])
+                self.assertLessEqual(len(steps), 2, route["id"])
                 self.assertTrue(all(10 <= step <= 500 for step in steps), route["id"])
                 self.assertEqual(steps, sorted(steps), route["id"])
                 to = stretch.get("to")
@@ -644,6 +644,8 @@ class LampsTests(SimpleTestCase):
                     to = there[0]
                 ends.append(to)
             self.assertNotIn(None, ends[:-1], route["id"])
+            dark = [i for i, stretch in enumerate(route["lit"]) if "every" not in stretch]
+            self.assertFalse(any(i == len(ends) - 1 or i + 1 in dark for i in dark), route["id"])
             metres = [end for end in ends if end is not None]
             self.assertEqual(metres, sorted(set(metres)), route["id"])
             lit_routes[route["id"]] = ends

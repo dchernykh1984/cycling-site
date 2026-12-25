@@ -33,7 +33,8 @@
 // A route whose street lights the desktop app sets itself carries "lit": [{ to, every }, ...] -- stretches from its
 // start on, each to a point of it (the point's id, on its way there), to a metre of it or, the last one with no "to",
 // to its end; a lamp every "every" metres at the road's edge, or [from, to]: ever further apart along the stretch,
-// where the lighting fades; side to side, or all on one ("side": 1 right, -1 left), "off" metres past the edge. Past the last stretch the road is dark. Such a route's lamps are these alone; a route
+// where the lighting fades; side to side, or all on one ("side": 1 right, -1 left), "off" metres past the edge. A
+// stretch with no "every" is dark, as the road past the last one is. Such a route's lamps are these alone; a route
 // without "lit" has its map's "lamps" (OpenStreetMap's) that stand beside it.
 // A map may carry its relief ({ lat: [north, step, rows], lon: [west, step, columns], h: [metres, row by row from the
 // north] }): the land round its routes from SRTM, drawn in place of a range beyond the scenery's own ground, which
