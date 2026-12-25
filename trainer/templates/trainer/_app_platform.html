@@ -1,5 +1,14 @@
 {% load i18n static %}
-{# beside a link to the desktop app's downloads: static/trainer/app-platform.js writes one of these #}
+{% comment %}Beside a link to the desktop app's downloads: static/trainer/app-platform.js writes one of these. Its room is
+kept until its words come -- by the longest of them, a Mac's, laid unseen under them, for how many lines they take is the
+skin's font's to say -- so that nothing under it moves.{% endcomment %}
+<style>
+  .app-platform { min-height: 3rem; }
+  @media (min-width: 768px) {
+    .app-platform { display: flex; flex-direction: row-reverse; justify-content: flex-end; min-height: 0; }
+    .app-platform::before { content: attr(data-mac) " virtual-ride-mac-arm64.zip mac-x64.zip"; flex: 0 0 100%; margin-left: -100%; visibility: hidden; }
+  }
+</style>
 <p class="app-platform small text-muted mb-0"
    data-known="{% trans 'Your system: {system}. The file for it: {file}.' %}"
    data-either="{% trans 'Your system: {system}. The file for it: {file}, or, with an ARM processor, {other}.' %}"
