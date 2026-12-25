@@ -8,7 +8,7 @@ import itertools
 import pytest
 from playwright.sync_api import Page
 
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _surroundings, _trainer_in_its_menu
 
 # Every route the maps carry, its scene built once (a browser without 3D builds it all the same), and what a check
 # finds wrong in it: `check` is the body of a function of (r, T, W, kids, out), out a list of faults to push to.
@@ -30,6 +30,7 @@ def _faults(page: Page, live_server, check: str) -> list[str]:
     "seen:", and some route has to be one -- a check that finds nothing anywhere checks nothing."""
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    _surroundings(page)
     found = page.evaluate(SCENES, check)
     assert any(line.startswith("seen:") for line in found), "no route has what this checks"
     return [line for line in found if not line.startswith("seen:")]
@@ -770,6 +771,7 @@ def test_a_road_going_on_ahead_goes_down_only_where_the_route_crosses_over_it(pa
     # finish, which the route's nearest point runs on along, went down a cutting 6.5 m deep with it
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof onwardUnder === 'function'")
+    _surroundings(page)
     dips = page.evaluate(
         """() => Object.fromEntries(ROUTES.filter(r => (r.roads || []).some(x => x.onward)).map(r => {
           const T = buildTrack(r);
@@ -2129,6 +2131,7 @@ def test_every_sight_is_built_once_though_passed_both_ways(page: Page, live_serv
     # stood twice, a sign once facing each way, a checkpoint had a booth on each side of the road
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    _surroundings(page)
     found = page.evaluate(
         """() => {
         if (!scene) {

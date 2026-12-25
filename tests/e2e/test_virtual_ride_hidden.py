@@ -9,7 +9,7 @@ import itertools
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _surroundings, _trainer_in_its_menu
 from tests.e2e.test_virtual_ride_cooldown import _CATCH_SAVE
 
 # the page hidden or shown, as the browser says it
@@ -384,6 +384,7 @@ def test_a_route_left_gives_its_whole_world_back(page: Page, live_server):
     """Of every route of the list: what its world made anew is given back when it goes, its shapes and its pictures;
     what stays is what the page keeps for good and takes again (audit, 2026-12-24)."""
     _trainer_in_its_menu(page, live_server)
+    _surroundings(page)
     left = page.evaluate(
         """() => {
           const made = () => { const all = new Set();

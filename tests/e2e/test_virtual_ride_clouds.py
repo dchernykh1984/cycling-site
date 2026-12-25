@@ -5,6 +5,8 @@ some at its own height, ridden past; the other maps keep their own skies."""
 import pytest
 from playwright.sync_api import Page
 
+from tests.e2e.test_virtual_ride import _surroundings
+
 # a browser without 3D builds the scene all the same
 _SCENE = """() => {
   // a route's world under the sky of day d (days since 1970, UTC) as a ride that day draws it: every sky a rider sees
@@ -23,6 +25,7 @@ def _page(page: Page, live_server) -> None:
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     page.evaluate(_SCENE)
+    _surroundings(page)
 
 
 @pytest.mark.django_db(transaction=True)

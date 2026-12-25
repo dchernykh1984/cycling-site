@@ -588,6 +588,7 @@ def test_every_tree_house_and_sight_stands_in_the_ground(page: Page, live_server
     # sample rather than on the ground itself, a tree or a house hangs in the air where the ground dips under it
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    _surroundings(page)
     faults = page.evaluate(
         """() => {
           if (!scene) { // a browser without 3D still builds the scene
@@ -667,6 +668,7 @@ def test_no_tree_is_buried_in_a_road_s_bank(page: Page, live_server):
     a little way into it as into the land."""
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    _surroundings(page)
     buried = page.evaluate(
         """() => {
           if (!scene) { // a browser without 3D still builds the scene
@@ -697,6 +699,7 @@ def test_no_tree_stands_on_a_road_or_its_shoulder(page: Page, live_server):
     # measured to the route itself: its coarse points are 32 m apart, and a bend between two of them looked far away
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    _surroundings(page)
     close = page.evaluate(
         """() => {
           if (!scene) { // a browser without 3D still builds the scene
@@ -724,6 +727,7 @@ def test_a_road_ridden_out_and_back_is_drawn_once_and_finishes_at_its_start(page
     # the way back runs on the road the way out drew: drawn again at the same height, the two would flicker
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    _surroundings(page)
     found = page.evaluate(
         """() => {
           if (!scene) { // a browser without 3D still builds the scene
@@ -2058,6 +2062,11 @@ def _ride_plan(page: Page, steps=None, name: str = "Plan") -> None:
     )
 
 
+def _surroundings(page: Page) -> None:
+    """Every route's heavy surroundings there: some come in a file beside their map's, as their ride starts."""
+    page.evaluate("() => Promise.all(ROUTES.map(surroundingsOf))")
+
+
 def _trainer_in_its_menu(page: Page, live_server, lang: str = "en", query: str = "") -> None:
     page.add_init_script(_FRAMES)
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang={lang}{query}")
@@ -2260,6 +2269,7 @@ def test_the_far_relief_meets_the_scenery_s_ground_at_its_edge_without_a_wall(pa
     """Medeu's start showed a mountain cut off: past its scenery's edge the relief had sunk under it, a gorge's wall
     met it there as a cliff, kilometres high. Along every edge of every route's scenery the two now meet."""
     _trainer_in_its_menu(page, live_server)
+    _surroundings(page)
     steps = page.evaluate(
         """() => {
             if (!scene) {
