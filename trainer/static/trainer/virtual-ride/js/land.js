@@ -23,12 +23,18 @@ function besideAt(T, x, z, s) {
 const smooth = k => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
 // how far the road runs over its relief at each of the track's coarse points, evened out over five of them
 function roadOverRelief(T) {
-  const C = T.C, n = C.x.length, off = Float32Array.from(C.x, (x, i) => { const h = reliefAt(T, x, C.z[i]); return h == null ? 0 : C.y[i] - h; });
+  // -- the ground's there, not the road's down a cutting or up on a flyover
+  const C = T.C, n = C.x.length, own = T.route.tunnels || T.route.flyovers, off = Float32Array.from(C.x, (x, i) => {
+    const h = reliefAt(T, x, C.z[i]), s = own && h != null ? nearest(T, x, C.z[i]).s : null, line = own && h != null ? cutGround(T, s) ?? flyGround(T, s) : null;
+    return h == null ? 0 : (line ?? C.y[i]) - h;
+  });
   return Float32Array.from(off, (_, i) => { let s = 0; for (let k = -2; k <= 2; k++) s += off[(i + k + n) % n]; return s / 5; });
 }
-// the ground at (x, z) of a route with "fine": n the road's nearest point, under its level there (the road's own, or a cutting's)
-function cutLand(T, x, z, n, under) {
-  const real = reliefAt(T, x, z), e = n.d - benchEdge(T, x, z, n.s), level = under + 1.2 - BENCH_UNDER_M;
+// the ground at (x, z) of a route with "fine": n the road's nearest point, under its level there (the road's own, or a
+// cutting's), cover how whole a tunnel's ground is over it (tunnelCover): there at that level itself, the streets on the
+// roof lying on it -- lifted to a road's bench it stood a metre over them
+function cutLand(T, x, z, n, under, cover) {
+  const real = reliefAt(T, x, z), e = n.d - benchEdge(T, x, z, n.s), level = under + (1.2 - BENCH_UNDER_M) * (1 - cover);
   if (e <= 0 || real == null) return level;
   const dry = T.route.sea ? clamp(real / 4, 0, 1) : 1; // by the sea the coast stays where it is: the road's height moves the land behind it
   let to = real;

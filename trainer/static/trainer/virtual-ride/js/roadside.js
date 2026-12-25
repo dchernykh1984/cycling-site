@@ -21,20 +21,27 @@ function markedRoad(T, route) {
 }
 
 /* "edges": [{ k, side, from, to, off, ... }, ...]: what runs along the road, side 1 on its right and -1 on its left, off metres
-   past its asphalt's edge -- or, with pts ([[lat, lon], ...]) in place of side, from and to, along a line of its own:
+   past its asphalt's edge -- on a dual road's left below nought: so far short of its other half, "past": true: beyond it --
+   or, with pts ([[lat, lon], ...]) in place of side, from and to, along a line of its own:
      rail    a guardrail on posts: c its colour, or two it is painted by turns; post its posts' (grey)
      cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour, top the ground's on it
      blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends
-     wall    h metres high, thick (.3): c
+     wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
+             rows; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
+             ends
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards"
      hedge   h metres high: c
-     pipe    a pipe d thick at h metres on posts: c
+     pipe    a pipe d thick at h metres on posts: c, or two colours it is painted by turns
+     screen  a noise screen h metres high on posts: c its panels, its upper third clear, leaning over the road
+     vault   a half-round roof of ribbed sheet w metres wide and h high over a way beside the road, a tunnel's ramp: c;
+             dark inside, seen into at its ends
+     hatch   a band w metres wide painted on its shoulder or its median in slanting stripes: c, their two colours
      posts   h metres high, every so many metres: c; arm: a street lamp's arm so many metres long toward the road at
              its top, and the lamp's head (it gives no light: a lit road's lamps are the route's "lit", js/maps.js)
      chevrons a sharp bend's boards, end to end on low posts: c, their arrows' colour and the ground's
      path    a path w metres wide behind a kerb: c its asphalt's colour */
 const EDGE_STEP_M = 2, BLOCK_M = 3;
-const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall, fence: edgeFence, hedge: edgeWall, pipe: edgePipe, posts: edgePosts, chevrons: edgeChevrons, path: edgePath };
+const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall, fence: edgeFence, hedge: edgeWall, pipe: edgePipe, screen: edgeScreen, vault: edgeVault, hatch: edgeHatch, posts: edgePosts, chevrons: edgeChevrons, path: edgePath };
 // The line an edge runs along: runs of { x, z, y, s, rx, rz } every EDGE_STEP_M, broken where a road meets the route there and
 // where the line would come nearer another stretch of the road than its own, inside a hairpin
 function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
@@ -42,10 +49,12 @@ function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
   const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), n = Math.max(1, Math.round((s1 - s0) / step)), runs = [], o = {}; let run = null;
   for (let k = 0; k <= n; k++) {
     const s = s0 + (s1 - s0) * k / n; sampleAt(T, s, o);
-    const off = (halfAt(T, s) + e.off) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off;
-    if (onRoad(x, z) || routeGap(T, x, z) < Math.abs(off) - 1) { run = null; continue; }
-    // on the shoulder it stands at the road's level, past it on the ground
-    const p = { x, z, y: e.off <= shoulderAt(T, s, e.side) + .2 ? o.y : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side };
+    const i = sampleOf(T, s), O = e.side < 0 && otherOf(T), out = O && O.w[i] ? (e.past ? otherOut(T, i) : e.off < 0 ? O.gap[i] : 0) : 0;
+    const off = (halfAt(T, s) + out + e.off) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off;
+    // a street over a cutting breaks nothing down in it
+    if ((onRoad(x, z) && !(T.route.tunnels && cutGround(T, s) != null)) || routeGap(T, x, z) < Math.abs(off) - 1 || ((e.past || e.off < 0) && !out)) { run = null; continue; } // nor by the other half where there is none
+    // on the shoulder it stands at the road's level -- by the other half at that one's --, past it on the ground
+    const wide = O && O.w[i] ? otherOut(T, i) + O.by[i] : shoulderAt(T, s, e.side), p = { x, z, y: out + e.off <= wide + .2 ? o.y + (out ? O.up[i] : 0) : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side };
     if (!run) runs.push(run = []); run.push(p);
   }
   return runs.filter(r => r.length > 1);
@@ -64,14 +73,14 @@ function edgeBin(bins, name, make) {
   if (!bins.has(name)) bins.set(name, { make, P: [], C: [], U: [], I: [] });
   return bins.get(name);
 }
-// a band along a run: prof its section, [[metres out from the road, metres up], ...], its colour c (a colour or a point's
-// own), u metres along and v across it in the picture's measure
+// a band along a run: prof its section, [[metres out from the road, metres up], ...], or a point's own, its colour c (a
+// colour or a point's own), u metres along and v across it in the picture's measure
 function edgeBand(bin, run, prof, c, u = 1, v = 1) {
-  const n = prof.length; let first = bin.P.length / 3;
+  const at = typeof prof === 'function' ? prof : () => prof, n = at(run[0]).length; let first = bin.P.length / 3;
   run.forEach((p, i) => {
-    const col = typeof c === 'function' ? c(p, i) : c; let w = 0;
-    prof.forEach(([a, h], j) => {
-      if (j) w += Math.hypot(a - prof[j - 1][0], h - prof[j - 1][1]);
+    const col = typeof c === 'function' ? c(p, i) : c, sec = at(p); let w = 0;
+    sec.forEach(([a, h], j) => {
+      if (j) w += Math.hypot(a - sec[j - 1][0], h - sec[j - 1][1]);
       bin.P.push(p.x + p.rx * a, p.y + h, p.z + p.rz * a); bin.C.push(col.r, col.g, col.b); bin.U.push(p.s / u, w / v);
     });
     if (i) for (let j = 0; j + 1 < n; j++) { const b = first + i * n + j, a = b - n; bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
@@ -102,19 +111,75 @@ function edgeFence(bins, T, e, runs) {
 function edgeWall(bins, T, e, runs) {
   const hedge = e.k === 'hedge', thick = (e.thick || (hedge ? 1 : .3)) / 2, h = e.h || 1, colour = new THREE.Color(e.c), c = new THREE.Color();
   // a hedge's top is uneven, a wall's level; either a little lighter and darker along it
-  const bin = edgeBin(bins, hedge ? 'hedge' : 'wall', () => edgeMat(null, { flatShading: !hedge })); // a wall's top meets its face at an edge
+  const face = !hedge && WALL_FACES[e.of], bin = edgeBin(bins, hedge ? 'hedge' : face ? 'wall ' + e.of : 'wall', () => edgeMat(face ? face() : null, { flatShading: !hedge })), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
   const uneven = p => c.copy(colour).multiplyScalar(.9 + .2 * vnoise(p.x * .35, p.z * .35));
+  const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : h;
+  // cap: so many metres of its top stand out from the rest
+  const head = top => e.cap ? [[-thick, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, top]] : [[-thick, top]];
   runs.forEach(run => {
     const line = hedge ? run.map(p => ({ ...p, y: p.y + .18 * (vnoise(p.x * .7, p.z * .7) - .5) })) : run;
-    edgeBand(bin, line, [[-thick, -.6], [-thick, h], [thick, h], [thick, -.6]], uneven);
+    edgeBand(bin, line, p => { const top = rise(p, run); return [[-thick, -.6], ...head(top), [thick, top], [thick, -.6]]; }, uneven, tile, tile);
   });
 }
+const CAP_OUT_M = .15;
+// a wall's face, FACE_M metres of it either way, in greys its colour tints: "stone", rough stones of every shape, or
+// "ashlar", rough-faced blocks in rows; their joints dark
+const FACE_M = 3, WALL_FACES = {
+  stone: () => greys(256, 256, (g, w, h) => {
+    const r = rng(31), n = 7, at = Array.from({ length: n * n }, () => [.1 + r() * .8, .1 + r() * .8, 196 + r() * 54]), im = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x / w * n, v = y / h * n; let near = 9, next = 9, tone = 0; // the nearest stone's middle and the next one's: a joint between them
+      for (let i = Math.floor(u) - 1; i <= u + 1; i++) for (let j = Math.floor(v) - 1; j <= v + 1; j++) {
+        const p = at[(i + n) % n + (j + n) % n * n], d = Math.hypot(i + p[0] - u, j + p[1] - v);
+        if (d < near) { next = near; near = d; tone = p[2]; } else if (d < next) next = d;
+      }
+      const k = (y * w + x) * 4, t = next - near < .1 ? 112 : tone; im.data[k] = im.data[k + 1] = im.data[k + 2] = t; im.data[k + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+  }),
+  ashlar: () => greys(256, 256, (g, w, h) => {
+    const r = rng(37), rows = 12; g.fillStyle = '#8c8c8a'; g.fillRect(0, 0, w, h);
+    for (let j = 0; j < rows; j++) for (let x = 0; x < w;) {
+      const rest = w - x, len = rest < 60 ? rest : 26 + r() * 18 | 0, t = 205 + r() * 45 | 0; g.fillStyle = `rgb(${t},${t},${t - 4})`;
+      g.fillRect(x + 1, j * h / rows + 1, len - 2, h / rows - 2); x += len;
+    }
+  }),
+};
+const PIPE_THIN_M = .12; // a thinner one has four faces round it, not six: no eye on the road tells them, a long route has kilometres of it
 function edgePipe(bins, T, e, runs) {
-  const bin = edgeBin(bins, 'pipe', () => edgeMat()), c = new THREE.Color(e.c), R = (e.d || .1) / 2, h = e.h || 2.2;
+  const bin = edgeBin(bins, 'pipe', () => edgeMat()), [c, by = c] = [].concat(e.c).map(x => new THREE.Color(x)), R = (e.d || .1) / 2, h = e.h || 2.2;
+  const faces = R * 2 < PIPE_THIN_M ? 4 : 6, round = Array.from({ length: faces + 1 }, (_, k) => { const a = 2 * Math.PI * k / faces; return [R * Math.cos(a), h + R * Math.sin(a)]; });
   runs.forEach(run => {
-    edgeBand(bin, run, [0, 1, 2, 3, 4, 5, 6].map(k => [R * Math.cos(k * Math.PI / 3), h + R * Math.sin(k * Math.PI / 3)]), c);
-    bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 3 === 0).map(p => ({ ...p, h, w: .08, c })));
+    edgeBand(bin, run, round, by === c ? c : (p, i) => i % 3 ? c : by);
+    bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 3 === 0).map(p => ({ ...p, h, w: e.w || .08, c: by === c ? c : by })));
   });
+}
+// its panels upright to SCREEN_SOLID of its height, the clear sheet over them leaning in over the road by SCREEN_LEAN of what is left
+const SCREEN_SOLID = .66, SCREEN_LEAN = .7;
+function edgeScreen(bins, T, e, runs) {
+  const c = new THREE.Color(e.c), clear = new THREE.Color(0xc4d6dc), dark = new THREE.Color(e.post || 0x33373b), h = e.h || 4.5, up = h * SCREEN_SOLID, lean = (h - up) * SCREEN_LEAN;
+  const panels = edgeBin(bins, 'screen', () => edgeMat(greys(32, 32, (g, w, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, H); g.fillStyle = '#b9b9b9'; for (let y = 4; y < H; y += 8) for (let x = 4; x < w; x += 8) g.fillRect(x, y, 3, 3); })));
+  const sheet = edgeBin(bins, 'screen clear', () => edgeMat(null, { transparent: true, opacity: .4, depthWrite: false }));
+  runs.forEach(run => {
+    edgeBand(panels, run, [[0, -.2], [0, up]], c, .5, .5); edgeBand(sheet, run, [[0, up], [-lean, h]], clear);
+    edgeBand(panels, run, [[-lean - .05, h - .05], [-lean + .05, h + .05]], dark);
+    panels.posts = (panels.posts || []).concat(run.filter((_, i) => i % 2 === 0).map(p => ({ ...p, h: up + .1, w: .18, c: dark })));
+  });
+}
+const VAULT_SIDES = 8, VAULT_RIB_M = 1.2;
+function edgeVault(bins, T, e, runs) {
+  const bin = edgeBin(bins, 'vault', () => edgeMat(greys(32, 8, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#b4b4b4'; g.fillRect(0, 0, 5, h); })));
+  const c = new THREE.Color(e.c), dark = new THREE.Color(0x26282a), R = e.w / 2, arch = Array.from({ length: VAULT_SIDES + 1 }, (_, k) => { const a = Math.PI * k / VAULT_SIDES; return [R - R * Math.cos(a), e.h * Math.sin(a)]; });
+  // its two ends: the same arch drawn in to a point on the ground, dark there
+  runs.forEach(run => edgeBand(bin, [{ ...run[0], end: true }, ...run, { ...run[run.length - 1], end: true }], p => (p.end ? arch.map(() => [R, 0]) : arch), p => (p.end ? dark : c), VAULT_RIB_M));
+}
+const HATCH_UP_M = .2, HATCH_M = 2.6; // over the shoulder's level; a stripe and the way to the next, along the road
+function edgeHatch(bins, T, e, runs) {
+  const c = [].concat(e.c), bin = edgeBin(bins, 'hatch ' + c.join(), () => edgeMat(greys(64, 64, (g, w, h) => {
+    g.fillStyle = c[0]; g.fillRect(0, 0, w, h); g.fillStyle = c[1]; // the second colour's stripes a third as wide as the first's
+    for (const x of [-w, 0]) { g.beginPath(); [[0, h], [.27 * w, h], [1.27 * w, 0], [w, 0]].forEach(([a, y]) => g.lineTo(x + a, y)); g.fill(); }
+  }))), white = new THREE.Color(1, 1, 1);
+  runs.forEach(run => edgeBand(bin, run, [[0, HATCH_UP_M], [e.w || 2, HATCH_UP_M]], white, HATCH_M, e.w || 2));
 }
 function edgePosts(bins, T, e, runs) {
   const bin = edgeBin(bins, 'posts', () => edgeMat()), c = new THREE.Color(e.c); // every: the runs' own step (addEdges)
@@ -193,6 +258,7 @@ function edgeBlocks(bins, T, e, runs) {
 }
 function addEdges(grp, T, edges, ground, onRoad) {
   const bins = new Map(), M = new THREE.Matrix4(), box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
+  box.setIndex([...box.index.array].filter((_, i) => i < 18 || i > 23)); // a post without its lower end, in the ground
   edges.forEach(e => EDGES[e.k](bins, T, e.k === 'cut' ? { ...e, floor: ground } : e, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
   bins.forEach((b, name) => {
     if (b.I.length) {
@@ -219,7 +285,8 @@ function addEdges(grp, T, edges, ground, onRoad) {
 // how far past the road's edge its shoulder and a path beside it reach at each sample, on its left [0] and its right [1]:
 // the land's bench goes on under both (js/land.js), and grass grows from there (desktop/page/grass.js)
 function besideRoad(T) {
-  const paths = (T.route.edges || []).filter(e => e.k === 'path'), out = shouldersOf(T).map(a => a.slice());
+  const paths = (T.route.edges || []).filter(e => e.k === 'path'), out = shouldersOf(T).map(a => a.slice()), O = otherOf(T);
+  if (O) for (let i = 0; i < T.N; i++) if (O.w[i]) out[0][i] = otherOut(T, i) + O.by[i];
   paths.forEach(e => {
     const s0 = routeAt(T, e.from) - 8, s1 = routeAt(T, e.to) + 8;
     for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1 && !T.again[i]) { const k = e.side > 0 ? 1 : 0; out[k][i] = Math.max(out[k][i], e.off + (e.w || 3)); }
@@ -249,6 +316,72 @@ function shouldersOf(T) {
     [0, 1].forEach(j => { out[j][i] = Math.min(SHOULDER_MOST_M, f < 1 ? route.sides[k - 1][j + 1] * (1 - f) + route.sides[k][j + 1] * f : route.sides[k][j + 1]); });
   }
   return T.shoulders = bothWays(T, out);
+}
+
+/* "other": [[at, gap, w, look, up] | [at, null], ...]: the other half of a dual road, on the left of a one-way route: at each
+   place its gap past the route's own edge -- the median -- and its width, metres, going evenly to the next place's; null where
+   it runs apart from there on. look (null or none: the last one's): how it is marked ("marks"), c its median's colour, by its
+   far shoulder's width. It lies at the route's height, down its tunnels and over its bridges with it: they are as wide as
+   both; up: so many metres over it, evenly to the next place's too, on a flyover of its own (js/surroundings.js) */
+function otherOf(T) {
+  if (T.other !== undefined) return T.other;
+  const rows = T.route.other; if (!rows) return T.other = null;
+  const from = rows.map(([i]) => routeAt(T, i)), of = new Map(), O = { gap: new Float32Array(T.N), w: new Float32Array(T.N), by: new Float32Array(T.N), up: new Float32Array(T.N), look: new Int16Array(T.N).fill(-1), looks: [] };
+  let last = {};
+  const looks = rows.map(r => { last = { ...last, ...r[3] }; const key = JSON.stringify(last); if (!of.has(key)) { of.set(key, O.looks.length); O.looks.push(last); } return of.get(key); });
+  for (let i = 0, k = 0; i < T.N; i++) {
+    while (k + 1 < rows.length && T.D[i] >= from[k + 1]) k++;
+    if (T.D[i] < from[0] || rows[k][1] == null) continue;
+    const next = rows[k + 1] && rows[k + 1][1] != null ? rows[k + 1] : rows[k], f = next === rows[k] ? 0 : (T.D[i] - from[k]) / (from[k + 1] - from[k] || 1);
+    O.gap[i] = rows[k][1] + (next[1] - rows[k][1]) * f; O.w[i] = rows[k][2] + (next[2] - rows[k][2]) * f; O.up[i] = (rows[k][4] || 0) * (1 - f) + (next[4] || 0) * f;
+    O.look[i] = looks[k]; O.by[i] = O.looks[looks[k]].by || 0;
+  }
+  return T.other = O;
+}
+// how far past the route's own left edge the other half reaches at sample i, nought where there is none; and how far from
+// the route's line its whole road reaches on side k, both halves of a dual one
+const otherOut = (T, i) => { const O = otherOf(T); return O && O.w[i] ? O.gap[i] + O.w[i] : 0; };
+const wholeEdge = (T, k, i) => edgeOn(T, k, i) + (k ? 0 : otherOut(T, i));
+// metres from (x, z) to the whole road's edge on its side, below nought on it: s along the route of its nearest point, d from it
+function pastRoad(T, x, z, n) {
+  if (!otherOf(T)) return n.d - T.route.width / 2;
+  const i = sampleOf(T, n.s);
+  return n.d - ((x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? T.route.width / 2 : wholeEdge(T, 0, i));
+}
+// whether (x, z) lies on the other half, m metres to spare, by: or on its far shoulder; its median is no part of it
+function onOther(T, x, z, m = 0, by = false) {
+  const O = otherOf(T); if (!O) return false;
+  const i = sampleOf(T, routeNearest(T, x, z).s), left = (x - T.X[i]) * T.TZ[i] - (z - T.Z[i]) * T.TX[i] - edgeOn(T, 0, i);
+  return O.w[i] > 0 && left > O.gap[i] - m && left < O.gap[i] + O.w[i] + (by ? Math.max(m, O.by[i]) : m);
+}
+// on a dual road's median, by its middle, where it is wide enough for a bridge's pier
+const MEDIAN_PIER_M = 2;
+function inMedian(T, x, z, n) {
+  const O = otherOf(T); if (!O) return false;
+  const i = sampleOf(T, n.s), left = (x - T.X[i]) * T.TZ[i] - (z - T.Z[i]) * T.TX[i] - edgeOn(T, 0, i);
+  return O.gap[i] >= MEDIAN_PIER_M && Math.abs(left - O.gap[i] / 2) <= 1;
+}
+// drawn as the route's own road is (ribbon, js/world.js): each look's road, the median -- laid down to the road where a
+// street crosses it (across) -- and the far shoulder, open where a street comes in and where it is on no land: on a
+// bridge it hung over the street below, past the parapet
+function addOther(T, ribbon, across, lift, sideMat, verge, kerb) {
+  const O = otherOf(T), on = i => O.look[i] >= 0, own = i => on(i) && on(i + 1), edge = i => -edgeOn(T, 0, i), near = i => edge(i) - O.gap[i], far = i => near(i) - O.w[i];
+  const colours = O.looks.map(l => new THREE.Color(l.c || 0xa7a59c)), street = new Uint8Array(T.N), into = new Uint8Array(T.N), o = {};
+  for (let i = 0; i < T.N; i++) if (on(i)) {
+    sampleAt(T, T.D[i], o);
+    const at = off => across(o.x + o.rx * off, o.z + o.rz * off);
+    street[i] = at(edge(i) - O.gap[i] / 2) ? 1 : 0; into[i] = at(far(i) - Math.max(.6, O.by[i] / 2)) || [0, .5, 1].some(f => overHole(T, o.x + o.rx * (far(i) - O.by[i] * f), o.z + o.rz * (far(i) - O.by[i] * f))) ? 1 : 0;
+  }
+  O.looks.forEach((look, n) => {
+    const tex = roadTexture(look.lanes || T.route.lanes, true, null, look); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
+    ribbon(far, near, i => ROAD_LIFT_M + O.up[i], new THREE.MeshLambertMaterial({ map: tex }), 9, null, i => own(i) && O.look[i] === n).name = 'road';
+  });
+  const strip = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const whole = i => own(i) && !street[i] && !street[i + 1];
+  ribbon(near, edge, lift, strip, 1, null, whole, i => colours[Math.max(0, O.look[i])]).name = 'median';
+  if (kerb) [near, edge].forEach(at => { ribbon(at, at, [ROAD_LIFT_M - .1, lift], kerb, 1, null, whole).name = 'kerbs'; });
+  ribbon(near, edge, ROAD_LIFT_M - .01, new THREE.MeshLambertMaterial({ color: 0x3f4144 }), 1, null, i => own(i) && !!(street[i] || street[i + 1])).name = 'median';
+  ribbon(i => far(i) - O.by[i], far, i => lift + O.up[i], sideMat, 1, null, i => own(i) && O.by[i] > 0 && !into[i] && !into[i + 1], verge).name = 'shoulders';
 }
 
 /* ---------------- What grows by the road and round it ---------------- */
@@ -318,17 +451,21 @@ function addGrown(grp, list) {
   place(im, stems, 'stems');
 }
 /* "plants": [{ from, to, side, grow: [[kind, how many to 100 m of a side, nearest and farthest metres off the road's edge, times
-   its size, in a row, its colour], ...] }, ...]: what stands along a stretch of the road, on one side of it or (no side) on both */
+   its size, in a row, its colour], ...] }, ...]: what stands along a stretch of the road, on one side of it or (no side) on
+   both -- of a dual road, the left past its other half; "median": true: on its median, so far off its middle */
+const MEDIAN_TREE_M = 1.6; // no tree on a median narrower
 function roadPlants(T, route, tooClose, ground, trees) {
   const rr = rng(route.id.length * 977 + 4217), o = {};
   route.plants.forEach(p => {
     const s0 = routeAt(T, p.from), s1 = routeAt(T, p.to);
-    for (const side of p.side ? [p.side] : [-1, 1]) for (const [k, n, near, far, size = 1, row, c] of p.grow) {
+    const O = otherOf(T);
+    for (const side of p.median ? [-1] : p.side ? [p.side] : [-1, 1]) for (const [k, n, near, far, size = 1, row, c] of p.grow) {
       const want = Math.max(1, Math.round((s1 - s0) / 100 * n));
       for (let i = 0; i < want; i++) {
         const s = s0 + (s1 - s0) * (row ? (i + .5) / want : rr()); sampleAt(T, s, o);
-        const half = halfAt(T, s), off = (half + near + rr() * (far - near)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off, sz = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
-        if (tooClose(x, z, half + Math.min(near, 3) - .4)) continue;
+        const half = halfAt(T, s), j = side < 0 && O ? sampleOf(T, s) : -1, out = j < 0 ? 0 : p.median ? O.gap[j] / 2 : otherOut(T, j);
+        const off = (half + out + near + rr() * (far - near)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off, sz = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
+        if (p.median ? !O.w[j] || O.gap[j] < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.min(near, 3) - .4)) continue;
         trees.push({ x, z, y: ground(x, z) - ROOT_M, k, s: sz, c });
       }
     }

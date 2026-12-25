@@ -26,17 +26,24 @@
 //                                         footbridge of a kind of the city's as objects/footbridge.js draws them, plain
 //                                         without one
 //   under   [{ w, pts }]                  roads that go under it, down a cutting
-//   bridges [[i0, i1]]                    stretches of it on a bridge, as indexes of its points: parapets
-//   tunnels [[r0, i0, i1, r1]]            a stretch in a tunnel between i0 and i1, its ramps from r0 and to r1
+//   bridges [[i0, i1]]                    stretches of it on a bridge, as indexes of its points: parapets, "parapet"
+//                                         metres high (1.05)
+//   flyovers [[r0, r1]]                   up from r0, over a bridge of its own within and down to r1: the land under it, and
+//                                         the streets on that, keep the line between the two, the bridge on columns
+//   tunnels [[r0, i0, i1, r1, more, rise]] a stretch in a tunnel between i0 and i1, its ramps from r0 and to r1; more: other
+//                                         roofs over the same cutting, [[i0, i1], ...]; rise: the ground stands so many
+//                                         metres over the line between its ends, the road running on as it does there
 //   lines   [{ k, pts }]                  power lines (k "power" on towers, "minor" on poles) and railways ("rail")
 //   water   [{ w, pts } | { area }]       rivers and canals; lakes and ponds as their shore's ring
 //   streets [[i, names | null]]           the streets it rides, each from its point i on, named under the map (null:
 //                                         no name there); scripts/virtual_ride/streets.py
+// Its road bridges, ramps and cuttings' walls are of the colour "concrete" says, its kerbs' faces of "kerb"'s (none without it).
 // A route whose street lights the desktop app sets itself carries "lit": [{ to, every }, ...] -- stretches from its
 // start on, each to a point of it (the point's id, on its way there), to a metre of it or, the last one with no "to",
 // to its end; a lamp every "every" metres at the road's edge, or [from, to]: ever further apart along the stretch,
 // where the lighting fades; side to side, or all on one ("side": 1 right, -1 left), "off" metres past the edge. A
-// stretch with no "every" is dark, as the road past the last one is. Such a route's lamps are these alone; a route
+// stretch with no "every" is dark, as the road past the last one is, and so is a cutting, but on a stretch with "rim":
+// its lamps stand on the wall's top there, over the road below. Such a route's lamps are these alone; a route
 // without "lit" has its map's "lamps" (OpenStreetMap's) that stand beside it.
 // A map may carry its relief ({ lat: [north, step, rows], lon: [west, step, columns], h: [metres, row by row from the
 // north] }): the land round its routes from SRTM, drawn in place of a range beyond the scenery's own ground, which
@@ -57,9 +64,15 @@
 // way from its 13th point to the next, on the first pass of a road ridden out and back (js/roadside.js has each key whole):
 //   marks   [[from, { lanes, oneway, edge, centre, road }], ...]   how it is marked from there on, and its asphalt's colour
 //   sides   [[from, left, right], ...]    how wide its shoulders are, metres
+//   other   [[at, gap, w, look, up] | [at, null], ...]   the other half of a dual road, on the left of a one-way route: the
+//           median's width and its own, going evenly from place to place, its marks, and how high over the route's it
+//           stands on a flyover of its own; null: it runs apart from there on. Tunnels and bridges are then as wide as both
 //   edges   [{ k, side, from, to, off, ... }] or, along a line of their own, [{ k, pts, ... }]: rails, rock faces cut for the
-//           road, concrete blocks, walls, fences, hedges, pipes, posts, a bend's chevrons, a path beside it
-//   plants  [{ from, to, side, grow: [[kind, how many to 100 m, nearest and farthest metres, size, in a row, colour], ...] }]
+//           road, concrete blocks, walls plain or of stones, fences, hedges, pipes, noise screens, a tunnel ramp's vaulted
+//           roof, stripes painted by it, posts, a bend's chevrons, a path beside it. By a dual road's other half: off
+//           below nought, short of it, or "past": true, beyond it
+//   plants  [{ from, to, side, grow: [[kind, how many to 100 m, nearest and farthest metres, size, in a row, colour], ...] }];
+//           "median": true: on a dual road's median, metres off its middle
 //   groves  [{ k, pts, rows, each, way }]  an orchard or a vineyard in rows; lone [[lat, lon, kind, size, colour], ...] trees
 //           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
 //           rings (trees) go by GROWS's names too
