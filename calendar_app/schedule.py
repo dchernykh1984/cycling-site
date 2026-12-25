@@ -417,10 +417,12 @@ def link_line(event: Competition, language: str, rows: list[Row] | None = None, 
 
 
 def follow(event: Competition) -> None:
-    """An event held in virtual rides follows them: its days (``follow_rides``) and the day and time on the picture
-    the site drew for it (``ride_picture.redraw``), whose start may move with its days or without them."""
-    from calendar_app import ride_picture
+    """An event held in virtual rides follows them: its days (``follow_rides``), other ones asked for before no more
+    (``changes.settle_days``), and the day and time on the picture the site drew for it (``ride_picture.redraw``), whose
+    start may move with its days or without them."""
+    from calendar_app import changes, ride_picture
 
+    changes.settle_days(event)
     follow_rides(event)
     ride_picture.redraw(event)
 
