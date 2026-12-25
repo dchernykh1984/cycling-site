@@ -129,8 +129,9 @@ function renderStartSum() {
   if (heavyRoute(r) && matchMedia('(pointer: coarse)').matches) { const n = document.createElement('small'); n.className = 'heavy'; n.textContent = t('route.heavy'); el.appendChild(n); }
 }
 // A route this full of buildings and streets may draw slowly on a phone, which is told so (specs/495-virtual-race):
-// Granfondo 2026, the Medeu climb and the centre's loop have 1000 to 1400 of them, the others under 700
-const HEAVY_SCENERY = 800, heavyRoute = r => (r.buildings || []).length + (r.roads || []).length > HEAVY_SCENERY;
+// Granfondo 2026, the Medeu climb and the centre's loop have 1000 to 1400 of them, the others under 700; a route whose
+// surroundings are fetched apart (maps.js) has more
+const HEAVY_SCENERY = 800, heavyRoute = r => r.apart != null || (r.buildings || []).length + (r.roads || []).length > HEAVY_SCENERY;
 // страница 2: заезд
 function startRace() {
   $('#music').pause(); // the menu's music is the menu's: a ride is heard in its world's sounds (audio/sound.js)
@@ -146,12 +147,13 @@ function startRace() {
   rideWind = groupRide ? groupRide.wind : ownWind(); // in a group race, its host's: everyone in it rides in one air
   const route = ROUTES.find(r => r.id === routeSel);
   showLoading(true);
-  setTimeout(() => {
+  setTimeout(async () => {
+    const whole = await surroundingsOf(route); // the route's surroundings, where they come apart from its map (maps.js)
     $('#gl').classList.remove('hidden'); onResize();
     // a kids' map's route anew each day, what grows and lives on it drawn again (js/fairy.js), and a map's sky
     // (js/clouds.js); any other kept
     const seed = rideSeed(route);
-    if (!world || world.route.id !== route.id || (world.seed !== seed && !world.skyOf)) buildWorld(route, seed);
+    if (!world || world.route.id !== route.id || (world.seed !== seed && !world.skyOf) || (world.bare && whole)) buildWorld(route, seed).bare = !whole;
     else if (world.seed !== seed) newSky(world, seed); // a real map's new day: its sky alone drawn again
     fairyStart(world);
     // where this ride starts: a ride or race together at its host's start, any other where the member chose; the
@@ -221,6 +223,7 @@ function startRace() {
       setTimeout(() => toast(me.bib ? t('toast.race', { bib: me.bib }) : ride ? t('toast.groupRide') : plan ? t('toast.groupPlan') : itt ? t('toast.groupItt') : t('toast.group'), 4), 300);
       if (me.finishT != null) coolDownOn(); // back in a race over, its cool-down going on (mpResume)
     }
+    if (!whole) setTimeout(() => toast(t('toast.bare'), 6), 300);
     raceT = 0; pausedT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
     playMusic(); // the menu's music quiet from the countdown: the ride's world sounds instead (audio/sound.js)
     $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#count').classList.remove('hidden');

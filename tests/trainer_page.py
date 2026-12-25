@@ -36,7 +36,8 @@ def local_files() -> list[Path]:
 
 
 def maps() -> dict[str, dict]:
-    """The maps the page loads, by folder, in its order: the data each map's file hands to ``addMap(...)``."""
+    """The maps the page loads, by folder, in its order: the data each map's file hands to ``addMap(...)``, a route's
+    surroundings kept apart from it (``"apart": true``) put back onto the route."""
     found = {}
     for path in local_files():
         if path.parent.parent == MAPS:
@@ -46,7 +47,22 @@ def maps() -> dict[str, dict]:
             if call is None:
                 raise ValueError(f"{path} is not one addMap() of the map's data")
             found[path.parent.name] = json.loads(call.group(1))
+            for route in found[path.parent.name]["routes"]:
+                if route.get("apart"):
+                    route.update(surroundings(path.parent / f"{route['id']}.js"))
     return found
+
+
+def surroundings(path: Path) -> dict:
+    """What a route's file beside its map's hands to ``addSurroundings(...)``, the route it names being the file's."""
+    call = re.fullmatch(
+        r"'use strict';\n(?:/\*.*?\*/\n)?addSurroundings\(\"([a-z0-9-]+)\", (\{.*\})\);\n",
+        path.read_text(encoding="utf-8"),
+        re.DOTALL,
+    )
+    if call is None or call.group(1) != path.stem:
+        raise ValueError(f"{path} is not one addSurroundings() of the route it is named after")
+    return json.loads(call.group(2))
 
 
 def scripts() -> list[str]:
