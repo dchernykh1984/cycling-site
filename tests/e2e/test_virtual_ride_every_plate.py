@@ -23,7 +23,7 @@ SIZES = PHONES + TABLETS_AND_WINDOWS + COMPUTERS
 # what may come over an ordinary ride -- a trainer and a strap, an hour ridden --, one at a time, then all at once
 EVERYWHERE = [
     *["plain", "devices", "segment", "segments", "long", "gear", "noSite", "trouble", "wind", "find", "said", "stars"],
-    *["light", "demo", "cadence", "segment+said"],
+    *["light", "demo", "cadence", "direct", "segment+said"],
 ]
 STATES = {
     "free": [*EVERYWHERE, "lock", "segment+gear+lock+wind+trouble+noSite+find"],
@@ -49,7 +49,8 @@ _SHOW = """() => {
     Watch.stop(); Sensors.trainer = trainer; Trainer.trouble = trouble; rideWind = null; PowerLock.on = false;
     Sensors.devs = ordinary.slice(); every.forEach(d => { d.gear = null; }); every[0].powerV = 250;
     every[0].roles = new Set(['trainer', 'power', 'cadence']); Segs.on = [];
-    raceT = 4325; me.stats.dist = 45600; me.stats.gain = 840; toastT = 0; $('#toast').classList.remove('show');
+    raceT = 4325; Object.assign(me.stats, { dist: 45600, gain: 840, t: 4325, sumP: 4325 * 245 }); me.lap = 6;
+    settings.cadSpeed = 'physics'; toastT = 0; $('#toast').classList.remove('show');
     ['#hudFind', '#hudStars', '#btnLight', '#ghostBanner'].forEach(s => $(s).classList.add('hidden'));
     $('#hud').classList.remove('stars-on');
   };
@@ -58,13 +59,14 @@ _SHOW = """() => {
     devices: () => { Sensors.devs = every.slice(); },
     segment: () => { Segs.on = segments.slice(0, 1); },
     segments: () => { Segs.on = segments; },
-    long: () => { every[0].powerV = 1250; raceT = 12325; me.stats.dist = 123400; me.stats.gain = 1840; },
+    long: () => { every[0].powerV = 1250; raceT = 12325; me.stats.dist = 123400; me.stats.gain = 1840; me.lap = 17; },
     gear: () => { every[0].gear = { f: 2, r: 11, fn: 2, rn: 11, F: 2, R: 11 }; },
     trouble: () => { Trainer.trouble = () => 'control'; trainerSaid = 'control'; },
     wind: () => { rideWind = { from: 90, ms: 5 }; },
     said: () => say(t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5),
     demo: () => { Sensors.devs = []; },
     cadence: () => { every[0].roles = new Set(['cadence']); Sensors.devs = every.slice(0, 1); },
+    direct: () => { states.cadence(); settings.cadSpeed = 'direct'; gearF = 2; gearR = 11; },
     lock: () => { Sensors.trainer = () => holds; PowerLock.on = true; PowerLock.w = 1250; },
     watching: () => { Object.assign(bots[0], { remote: true, watchable: true, uid: 5 }); Watch.start(bots[0]); },
   };
@@ -131,15 +133,14 @@ _LOOK = """async (names) => {
 }"""
 
 
-def _known(lang: str, mode: str, size: tuple[int, int], state: str, what: str) -> bool:
+def _known(mode: str, size: tuple[int, int], state: str, what: str) -> bool:
     """What does not fit and waits for the maintainer's word (2026-12-25); nothing may join it."""
     # on a phone this low a line said comes over the plates for its few seconds, and in a workout a segment's window has
     # no room between the target and the map's card
     if size in ((320, 640), (360, 640)) and ("toast" in what or (mode == "plan" and state.startswith("segment"))):
         return True
-    # the smallest phone on its side: 58 px for "km, lap 1" in Kazakh; a third line under a watched rider's plates
-    lap_cut = lang == "kk" and what.startswith("cut: uDist")
-    return size == (640, 360) and (lap_cut or state == "watching+ghosts")
+    # the smallest phone on its side: a third line under a watched rider's plates
+    return size == (640, 360) and state == "watching+ghosts"
 
 
 def _under_way(page: Page, mode: str) -> None:
@@ -181,7 +182,7 @@ def test_no_plate_of_the_ride_lies_on_another_or_is_cut(page: Page, live_server,
             for state in states:
                 if state.count("+") > 1 and size in PHONES:
                     continue  # so much at once has no room on a phone
-                found = [f for f in page.evaluate(_LOOK, state.split("+")) if not _known(lang, mode, size, state, f)]
+                found = [f for f in page.evaluate(_LOOK, state.split("+")) if not _known(mode, size, state, f)]
                 wrong += [f"{mode}, {size[0]}x{size[1]}, {state}: {what}" for what in found]
         shown |= set(page.evaluate("[...shown]"))
         page.evaluate("() => { plain(); startMenu(); }")
