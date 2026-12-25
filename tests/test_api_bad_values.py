@@ -261,12 +261,13 @@ def _good_body(operation: str, schema: dict, world: dict):
 
 
 def _address(operation: str, world: dict, **asked) -> str:
-    """The operation's address over what the world holds; ``asked`` in place of some of its parts, the rest a query."""
+    """The operation's address over what the world holds; ``asked`` in place of some of its parts, the rest a query. A
+    number the world does not name is 0, never there: 1 is there or not by what ran before in the database (review)."""
     path = operation.split(" ", 1)[1]
     area = path.split("/")[1]
-    known = world | world.get(area, {}) | {"pk": world["pk"].get(path.split("/")[-2 if path.count("{") else -1], 1)}
+    known = world | world.get(area, {}) | {"pk": world["pk"].get(path.split("/")[-2 if path.count("{") else -1], 0)}
     for part in re.findall(r"\{([^}]+)\}", path):
-        path = path.replace(f"{{{part}}}", quote(str(asked.pop(part, known.get(part.split(":")[-1], 1))), safe=""))
+        path = path.replace(f"{{{part}}}", quote(str(asked.pop(part, known.get(part.split(":")[-1], 0))), safe=""))
     return f"/api/v1{path}" + (f"?{urlencode(asked)}" if asked else "")
 
 

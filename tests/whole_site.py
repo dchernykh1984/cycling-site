@@ -270,6 +270,7 @@ class World:
             "competition_id": self.event.pk,
             "registration": self.mine.pk,
             "registration_id": self.mine.pk,
+            "declared_bib_id": self.bib.pk,
             "location_id": self.event.location_id,
             "category_id": self.kind.pk,
             "article_id": self.article.pk,
@@ -310,7 +311,7 @@ class World:
         if name == "competition_invite":
             parts["pk"] = self.closed.pk
         with translation.override(language):
-            return reverse(name, kwargs={part: parts.get(part, 1) for part in asked})
+            return reverse(name, kwargs={part: parts.get(part, 0) for part in asked})
 
     def pages(self, language: str = "ru") -> dict[str, str]:
         """The address of every page in the language, by its name; those of the site's own tree of pages, which have
