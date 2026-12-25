@@ -181,7 +181,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #startVol,#rideVol{display:none}
 #rideVol{width:212px;height:48px}
 #rideVol .vol{height:100%;padding:0 12px;border-radius:14px;background:var(--hud);color:var(--hud-ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-@media (min-width:901px) and (min-height:521px){ #startVol,#rideVol{display:block} }
+@media (min-width:901px) and (min-height:441px){ #startVol,#rideVol{display:block} } /* the site's frame on a small laptop is 448 px tall and more, a phone on its side less */
 @media (max-width:1199px){ #rideVol{width:152px} #rideVol .vol span{display:none} } /* the profile's room first */
 .setup{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
 .setup-in{max-width:1120px;margin:0 auto}
