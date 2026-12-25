@@ -159,6 +159,10 @@ def _tracks_asked() -> list[Track]:
         Track.objects.filter(tracking=tracking).filter(recount_asked_at__isnull=True).update(
             recount_asked_at=tracking.recount_asked_at
         )
+        # refused as of another day, a file is read once more: the event's days may be what was put right (review)
+        TrackSource.objects.filter(
+            track__tracking=tracking, file_state=FileState.REFUSED, file_reason=files.Reason.OTHER_DAYS
+        ).update(file_state=FileState.READING, file_reason="")
         EventTracking.objects.filter(pk=tracking.pk, recount_asked_at=tracking.recount_asked_at).update(
             recount_asked_at=None
         )
