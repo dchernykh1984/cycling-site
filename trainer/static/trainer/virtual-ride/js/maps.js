@@ -103,6 +103,8 @@
 // --, metres along its long axis and across it, the axis's bearing], ...]: the land rises into them past the road's
 // shoulder, js/fairy.js fairyLand). What grows where, and which animals are there, is drawn anew every day; a
 // route without biomes is built as it always was.
+// Where traffic keeps left, the map says "drive": "left" (Cyprus; the maintainer, 2026-12-26): on every route of it riders ride
+// on the left half of the road and pass on the right -- a point's fourth value is then metres left of the middle.
 // A map's sky ("sky": { cumulus: { n, base: [lowest, highest metres over the sea], towers, byRoad }, altocumulus: { n,
 // h: [metres] }, cirrus: { n, h } }): its clouds as real ones are, at their levels, the same on every ride (js/clouds.js).
 // A new map: a folder like maps/almaty/ and its line in virtual-ride.html; a new kind of sight: its object's file in
@@ -110,7 +112,7 @@
 const CITIES = [], ROUTES = [], LANDMARKS = [];
 function addMap(map) {
   // lamps: the street lamps the desktop app lights at night (scripts/virtual_ride/lamps.py); the web draws none
-  CITIES.push({ id: map.id, name: L(map.name), origin: map.origin, mountains: map.mountains || null, relief: map.relief || null, sky: map.sky || null , lamps: map.lamps || null });
+  CITIES.push({ id: map.id, name: L(map.name), origin: map.origin, mountains: map.mountains || null, relief: map.relief || null, sky: map.sky || null, lamps: map.lamps || null, left: map.drive === 'left' });
   // its name in the page's language, and in every language for what is written for all of them (an event)
   map.routes.forEach(r => ROUTES.push(Object.assign({}, r, { city: map.id, name: L(r.name), names: r.name, desc: L(r.desc) })));
   // a sight's name in the page's language, and in every language for an event's words (a ride's finish at it)

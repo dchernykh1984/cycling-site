@@ -1115,7 +1115,9 @@ ones made before the tools too (`scripts/virtual_ride/`, the `virtual-ride-route
 carriageway's two halves lies their median, measured from each half's own edges -- a pavement each way where it is
 wide, a concrete barrier down one under 4 m -- and one road ridden twice has one height, the barometer's lag up and down a slope evened out. Where
 a route's points carry the rider's line, the rider rides it -- the source track's way through a corner it took by
-the apex, the right lane elsewhere -- with the bunch round it and the camera on it, always on the road. A sight
+the apex, the right lane elsewhere -- with the bunch round it and the camera on it, always on the road. On a map whose
+traffic keeps left (its `"drive": "left"`: Cyprus; the maintainer, 2026-12-26) all of it is the other way round: the
+riders on the left half, out and back alike, a turn on the road bearing left into its circle and round it to the right. A sight
 shows on a route within its own reach, else 14 km for one seen from afar, else 1.3 km, and a rider is told of it
 220 m before its nearest point, "on the left as you ride" or the right: the side it stands on as the road comes to it,
 on a hairpin the side it is on past the bend (the Alpen Rose, on the left of the climb to the Cosmostation) -- on a

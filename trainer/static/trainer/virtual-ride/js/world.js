@@ -1136,8 +1136,8 @@ function addSignals(grp, T, W, list, ground) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, SIGNAL_POLE_M + .5, 8), pole); post.position.y = (SIGNAL_POLE_M - .5) / 2; g.add(post);
       const head = new THREE.Mesh(new THREE.BoxGeometry(.4, 1.1, .3), dark); head.position.y = SIGNAL_POLE_M - .1; g.add(head);
       lens.forEach((m, k) => { const l = new THREE.Mesh(new THREE.CircleGeometry(.12, 12), m); l.position.set(0, SIGNAL_POLE_M + .25 - k * .35, .16); g.add(l); });
-      // the riders on the right side of the road come along it, those on the left against it: the lights face them
-      g.position.set(x, y, z); g.rotation.y = Math.atan2(-o.tx * side, -o.tz * side); grp.add(g);
+      // the riders on their own side of the road come along it, those on the other against it: the lights face them
+      g.position.set(x, y, z); g.rotation.y = Math.atan2(-o.tx * side * T.hand, -o.tz * side * T.hand); grp.add(g);
     });
   });
 }

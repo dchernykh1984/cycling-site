@@ -4,6 +4,7 @@ tunnel's roof clears the road under it, a dual carriageway's barrier stands betw
 off the road and hang high over it, and a rider on a route that carries its line rides it within the road."""
 
 import itertools
+import math
 
 import pytest
 from playwright.sync_api import Page
@@ -45,6 +46,49 @@ def _faults(page: Page, live_server, check: str) -> list[str]:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_riders_keep_to_the_side_their_country_drives_on_and_turn_back_the_same_way_round(page: Page, live_server):
+    # on Cyprus traffic keeps left, and so do the riders on every route of it (the maintainer, 2026-12-26): not a metre
+    # right of the road's middle, one who passes another nearer that middle, and round the circle at the top of Olympus
+    # clockwise, their own side of the road all the way; on the right of it, and round the other way, everywhere else
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
+    rows = page.evaluate(
+        """() => ROUTES.map(r => {
+          world = buildCourse(r);
+          const T = world.T, keep = keepLane(r.width), o = {}, aside = (lane, s) => {
+            riderPos({ lane }, o, s); return (o.px - o.x) * o.rx + (o.pz - o.z) * o.rz; };
+          let left = 0, right = 0, inward = 0, n = 0;
+          for (let s = 0; s < T.L; s += 10, n++) {
+            const at = aside(keep, s), passing = aside(keep - .8, s);
+            if (at < -1e-6) left++; else if (at > 1e-6) right++;
+            if (Math.abs(passing) < Math.abs(at)) inward++;
+          }
+          // the way round each circle: the sum of its steps' turns about its middle, east to south above nought
+          const round = turningCircles(T, r).map(c => {
+            let turn = 0, was = null;
+            for (let i = 0; i < T.N; i++) {
+              if (Math.hypot(T.X[i] - c.x, T.Z[i] - c.z) > c.r) { was = null; continue; }
+              riderPos({ lane: keep }, o, T.D[i]);
+              const way = Math.atan2(o.pz - c.z, o.px - c.x);
+              if (was != null) turn += ((way - was + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+              was = way;
+            }
+            return turn;
+          });
+          return [r.id, r.city, left / n, right / n, inward / n, round];
+        })"""
+    )
+    assert {row[1] == "cyprus" for row in rows if row[5]} == {True, False}, "a circle on each side"
+    for route, city, left, right, inward, turns in rows:
+        if city == "cyprus":
+            assert right == 0 and left > 0.99 and inward > 0.99, (route, left, right, inward)
+            assert all(turn > math.pi for turn in turns), (route, turns)
+        else:
+            assert right > 0.9, (route, left, right)
+            assert all(turn < -math.pi for turn in turns), (route, turns)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_rides_the_route_s_line_through_its_corners_and_stays_on_its_road(page: Page, live_server):
     faults = _faults(
         page,
@@ -63,12 +107,12 @@ def test_a_rider_rides_the_route_s_line_through_its_corners_and_stays_on_its_roa
             }
           }
           // the rider keeping the right lane rides the route's own line where it has one: a line of 2.5 m comes in to
-          // 2.4 where the road's half is 3
-          const line = lined ? clamp(o.line, lo + .6, hi - .6) : null;
+          // 2.4 where the road's half is 3; where traffic keeps left (T.hand) it lies left of the middle
+          const line = lined ? clamp(T.hand * o.line, lo + .6, hi - .6) : null;
           if (lined && Math.abs(laneOf({ lane: keep }, o, s) - line) > 1e-6) {
             out.push(r.id + ': off its line at ' + Math.round(s) + ' m'); return;
           }
-          if (!lined && laneOf({ lane: keep }, o, s) !== keep) {
+          if (!lined && laneOf({ lane: keep }, o, s) !== T.hand * keep) {
             out.push(r.id + ': a lane moved without a line'); return;
           }
         }

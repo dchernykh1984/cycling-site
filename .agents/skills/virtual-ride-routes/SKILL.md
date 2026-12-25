@@ -1,6 +1,6 @@
 ---
 name: virtual-ride-routes
-description: Building a route for the virtual ride as the real place is - the roads it meets running off where they really go, turns made on the real road, widths and lanes, the rider on the right, buildings with their floors and look, the relief and what is seen far off, tunnels and bridges, water, trees, and the sources and checks that keep it honest. Read before adding a route to the trainer's maps or changing one.
+description: Building a route for the virtual ride as the real place is - the roads it meets running off where they really go, turns made on the real road, widths and lanes, the rider on the side traffic keeps to, buildings with their floors and look, the relief and what is seen far off, tunnels and bridges, water, trees, and the sources and checks that keep it honest. Read before adding a route to the trainer's maps or changing one.
 ---
 
 # Virtual ride routes
@@ -40,9 +40,12 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
    - Where it turns back, it turns on the road itself, and the road goes on past the turn as in life.
    - Widths and lanes as the road has them: OpenStreetMap's `lanes`, `width` and `oneway`, a dual
      carriageway as its two ways, else measured on satellite imagery. The markings follow the lanes.
-   - The rider keeps to the right side of the road, out and back alike -- but where the source track
-     takes a corner by its apex while the road runs otherwise, the road is laid as it really runs and
-     the rider follows the track's line through the apex.
+   - The rider keeps to the side of the road traffic keeps to there, out and back alike: the right, or
+     the left on a map that says `"drive": "left"` (Cyprus; the maintainer, 2026-12-26), where every turn
+     on the road goes the other way round too -- but where the source track takes a corner by its apex
+     while the road runs otherwise, the road is laid as it really runs and the rider follows the track's
+     line through the apex. The points' own line and the lanes are metres into the rider's half either
+     way; `laneOf` (`js/track.js`) alone lays them on the left.
 
 ## Proposed on top -- keep these too
 
@@ -60,7 +63,7 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   painted run-offs, guardrails and catch fences (a route's `barriers` field).
 - **A point at the far turn.** A road ridden there and back has a point a ride can finish or be timed at
   where it turns: a sight within 100 m of the turn, else a sign of the route's own (`"type": "sign"`,
-  `"routes": [its id]`, the text `{ru, kk, en}` "U-turn") on the right of the way there, 15 m before it.
+  `"routes": [its id]`, the text `{ru, kk, en}` "U-turn") on the rider's side of the way there, 15 m before it.
   A sight that should not be a point (a mast by a lap's line) is `"point": false`. Rerun
   `scripts/virtual_ride/route_points.py` after; `test_every_route_ridden_there_and_back_has_a_point_at_its_far_turn`
   holds it.
