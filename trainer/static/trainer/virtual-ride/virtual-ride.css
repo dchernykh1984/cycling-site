@@ -446,7 +446,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* centred between the plan's list on the left (12 + 236 px) and the map card on the right, with room on both sides */
 #hudTop{top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(580px,calc(100% - 520px));min-width:300px}
 /* each cell as wide as its longest figure and words want: four alike cut "1512 m climbed" beside room to spare (audit, 2026-12-24) */
-.tbar{position:relative;display:grid;grid-template-columns:minmax(0,106fr) minmax(0,167fr) minmax(0,149fr) minmax(0,132fr);width:100%;padding:9px 12px 13px;overflow:hidden;border-radius:14px}
+.tbar{position:relative;display:grid;grid-template-columns:minmax(0,106fr) minmax(0,167fr) minmax(0,149fr) minmax(0,132fr);column-gap:4px;width:100%;padding:9px 12px 13px;overflow:hidden;border-radius:14px}
 .tbar .m{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:0;white-space:nowrap}
 .tbar b{font-family:var(--figures);font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
 .tbar span{font-size:11.5px;color:var(--hud-dim);overflow:hidden} /* fitted whole by js/hud.js fitWords, as the map card's: no dots, which a tenth of a pixel would bring */
