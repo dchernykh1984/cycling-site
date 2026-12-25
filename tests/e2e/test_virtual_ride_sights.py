@@ -67,6 +67,62 @@ def _check(page: Page, live_server, type_: str, check: str) -> None:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_devil_by_the_checkpoint_is_seen_by_whoever_rides_up_to_the_turn(page: Page, live_server):
+    """(the maintainer, 2026-12-25) a devil by the booth where Ushkonyr's road is shut, plain to see and not huge: a
+    man's height, in the grass off the road, and nothing between him and a rider's eyes over the last 60 m to the turn,
+    where the rider looks ahead."""
+    check = """
+    const devil = G.children.find(o => o.name === 'devil'), foot = devil.getWorldPosition(new THREE.Vector3());
+    const tall = new THREE.Box3().setFromObject(devil.userData.parts.head).max.y - foot.y;
+    if (Math.abs(tall - 1.9) > .05) out.push('the devil is ' + tall.toFixed(2) + ' m tall');
+    const near = routeNearest(T, foot.x, foot.z), off = near.d - halfAt(T, near.s);
+    if (off < 1 || off > 25) out.push('the devil ' + off.toFixed(1) + ' m off the road');
+    const others = scenery.children.filter(o => o !== G).concat(G.children.filter(o => o !== devil));
+    const ray = new THREE.Raycaster(), eye = new THREE.Vector3(), face = foot.clone(), turn = turnPoints(T)[0];
+    ray.camera = camera; face.y += 1.6;
+    for (let s = turn - 60; s <= turn; s += 6) {
+      const o = sampleAt(T, s, {}), way = face.clone().sub(eye.set(o.x + o.rx * 2, o.y + 1.75, o.z + o.rz * 2));
+      ray.set(eye, way.clone().normalize()); ray.far = way.length() - .3;
+      const hit = ray.intersectObjects(others, true)[0];
+      if (hit) out.push('the devil is hidden ' + Math.round(turn - s) + ' m before the turn');
+      const aside = Math.acos((o.tx * way.x + o.tz * way.z) / Math.hypot(way.x, way.z)) * 180 / Math.PI;
+      if (turn - s > 27 && aside > 45) out.push('the devil ' + Math.round(aside) + ' degrees aside');
+    }
+    """
+    _check(page, live_server, "checkpoint", check)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_gate_is_shut_across_the_road_that_goes_on_and_leaves_the_route_s_free(page: Page, live_server):
+    """The road goes on past the turn and is shut there: the bar lies level a metre over it from side to side, and
+    nothing of the checkpoint stands on the route's own road."""
+    check = """
+    const xz = p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; };
+    const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    const [a, b] = lm.gate.map(xz), cut = (p, q) => side(a, b, p) !== side(a, b, q) && side(p, q, a) !== side(p, q, b);
+    const road = T.route.roads.find(r => r.pts.map(xz).some((p, i, line) => i && cut(line[i - 1], p)));
+    if (!road) out.push('the gate is across no road');
+    else if (Math.hypot(b[0] - a[0], b[1] - a[1]) < road.w - 2) out.push('the bar is shorter than its road is wide');
+    // the bar as drawn, seen from over it at three places between the gate's ends: it is as thin as a bar is
+    const gate = G.children.find(o => o.name === 'gate'), down = new THREE.Vector3(0, -1, 0);
+    const ray = new THREE.Raycaster(), tops = [.25, .5, .75].map(f => {
+      const x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f, land = terrainH(T, x, z);
+      const hits = [0, .03, -.03].flatMap(o => {
+        ray.set(new THREE.Vector3(x + o, land + 4, z + o), down); return ray.intersectObject(gate, true);
+      });
+      if (!hits.length) return null;
+      const up = hits[0].point.y - land;
+      if (up < .7 || up > 1.8) out.push('the bar ' + up.toFixed(2) + ' m over the road');
+      return hits[0].point.y;
+    });
+    if (tops.includes(null)) out.push('no bar from side to side');
+    else if (Math.abs(tops[0] - tops[2]) > .02) out.push('the bar slopes');
+    const low = lowOver(T, G); if (low) out.push(low);
+    """
+    _check(page, live_server, "checkpoint", check)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_footbridge_of_every_kind_goes_over_the_road_and_leaves_it_free(page: Page, live_server):
     """A bridge of the route's own (route.over) and one that is a sight are drawn by one figure: at the places of
     Granfondo's four footbridges, each kind both ways."""
