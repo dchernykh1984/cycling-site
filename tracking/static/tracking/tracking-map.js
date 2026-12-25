@@ -190,7 +190,8 @@
   // -- an hour in a gorge with no network --, is cut from the one before: the rider never slides across it
   function wayOf(rider) {
     var way = rider.line.map(function (p, i) { return { lat: p[0], lon: p[1], t: p[2], cut: rider.breaks.indexOf(i) !== -1 }; });
-    rider.points.forEach(function (p) { way.push({ lat: p[0], lon: p[1], t: p[2], cut: false, ahead: true }); });
+    var end = way.length ? way[way.length - 1].t : 0;
+    rider.points.forEach(function (p) { way.push({ lat: p[0], lon: p[1], t: p[2], cut: false, ahead: p[2] > end }); });
     way.sort(function (a, b) { return a.t - b.t; });
     way.forEach(function (p, i) { if (i && p.t - way[i - 1].t > HOLE_MS) { p.cut = true; } });
     return way;

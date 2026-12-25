@@ -401,6 +401,33 @@ def test_a_stretch_a_phone_is_still_sending_is_asked_for_until_it_has_come(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_place_told_in_a_hole_the_line_has_gone_on_past_asks_for_nothing(page: Page, live_server, ridden):
+    """(review) A phone that told its place in the gorge and died before it sent the way to it, its rider on with
+    another: every page opened asked for all the riders' ways fifteen times over."""
+    entry = CompetitionRegistration.objects.get(competition=ridden).pk
+    t0 = int(timezone.now().timestamp() * 1000)
+    line = [[43.206, 76.9, t0 - 3_600_000], [43.212, 76.9, t0 - 60_000]]
+    told = [[43.209, 76.9, t0 - 1_800_000]]
+    answer = {"registration": entry, "fields": {"bib": "77"}, "line": line, "points": told, "breaks": []}
+    asked = []
+
+    def history(route):
+        asked.append(route.request.url)
+        route.fulfill(json={"moments": True, "riders": [answer]})
+
+    place = {"registration": entry, "fields": {"bib": "77"}, "lat": 43.212, "lon": 76.9, "at": t0 - 60_000}
+    page.route("**/tracking/history", history)
+    page.route("**/tracking/positions", lambda route: route.fulfill(json={"riders": [place], "late_s": 0}))
+    page.clock.install()
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    _slider_ready(page)
+    page.clock.fast_forward(61_000)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(700)
+    assert len(asked) == 1, asked
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_come_since_asks_no_ways_again_and_one_come_back_does(page: Page, live_server, ridden):
     """Riders reach the start one by one: each asking every rider's whole way again, every open page asked the site
     for it at nearly every poll (review). A rider come since starts their way with their first place; one the site
