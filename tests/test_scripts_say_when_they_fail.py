@@ -16,7 +16,6 @@ NOT_ITS_OWN = {
     "accounts/profile.html: url + section.dataset.section": "the chain it is returned into",
     "gallery/event-picker.js: url": "awaited in a try",
     "js/site.js: API_BASE + path": "awaited in a try",
-    "training/training.js: url": "each of its callers ends in failed()",
     # by nobody
     "calendar_app/_save_filter.html: url": "its button goes on offering to save, or the next change saves it",
     "calendar_app/_upload_on_pick.html: cfg.url + hidden.value": "an upload nobody saves is swept away by the site",

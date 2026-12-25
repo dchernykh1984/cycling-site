@@ -9034,3 +9034,11 @@ msgstr "Нөмір жойылды."
 #: event_photos/views.py
 msgid "No bib is named: there is nothing to remove."
 msgstr "Нөмір көрсетілмеген: жоятын ештеңе жоқ."
+
+#: training/words.py
+msgid "no connection with the site, try again in a minute"
+msgstr "сайтпен байланыс жоқ, бір минуттан кейін қайталап көріңіз"
+
+#: training/words.py
+msgid "you are signed out: sign in again in another tab, then press once more"
+msgstr "сіз тіркелгіден шықтыңыз: басқа қойындыда қайта кіріп, тағы бір рет басыңыз"

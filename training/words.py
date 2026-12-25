@@ -11,6 +11,8 @@ def words() -> dict[str, str]:
         # the page's own
         "loading": _("Loading..."),
         "failed": _("Something went wrong: %(why)s"),
+        "no_site": _("no connection with the site, try again in a minute"),
+        "signed_out": _("you are signed out: sign in again in another tab, then press once more"),
         "save": _("Save"),
         "cancel": _("Cancel"),
         "delete": _("Delete"),
