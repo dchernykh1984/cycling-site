@@ -22,6 +22,7 @@ from tracking.models import (
     EventTracking,
     Gate,
     GateKind,
+    GroupStart,
     StreamChange,
     Track,
     TrackSource,
@@ -55,7 +56,7 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
             track=track,
             source=source,
             gate=gate,
-            forward=not gate.is_start,  # a start's circle is left, any other entered
+            forward=not (gate.is_start and gate.kind == GateKind.CIRCLE),  # a start's circle is left, any other entered
             at=self.noon + datetime.timedelta(seconds=seconds),
             counted=True,
         )
@@ -121,6 +122,25 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         while streams.write_marked(tracking):
             pass
         self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["7", "12", "7", "7"])
+
+    def test_a_rider_off_before_their_stage_s_group_keeps_the_mark_of_the_start_line(self):
+        """(review) The generator's start at will is read from it: without it a rider who finished was told as not."""
+        line = {"kind": GateKind.LINE_ONE_WAY, "is_start": True, "starts_groups": True, "burst_s": 60}
+        Gate.objects.filter(pk=self.finish.pk).update(burst_percent=50, **line)
+        self.finish.refresh_from_db()
+        EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=True)
+        noon = datetime.datetime.combine(self.comp.date_start, datetime.time(12), tzinfo=self.comp.timezone)
+        start = (noon - self.noon).total_seconds()
+        for bib, off in (("7", -600), ("12", 0), ("13", 5)):
+            rider = self._rider(f"rider{bib}", bib)
+            self._crossed(rider, self.finish, start + off)
+            self._crossed(rider, self.finish, start + off + 1800)
+        tracking = EventTracking.objects.get(pk=self.tracking.pk)
+        crossings.mark_changed(tracking, streams.all_points(tracking))
+        while streams.write_marked(tracking):
+            pass
+        self.assertEqual(GroupStart.objects.get().at, noon)
+        self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["7", "12", "13"] * 2)
 
     def test_a_rider_without_a_bib_has_no_line_yet(self):
         self._crossed(self._rider("ann", ""), self.finish, 10)
