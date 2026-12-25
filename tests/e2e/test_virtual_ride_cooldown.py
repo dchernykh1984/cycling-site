@@ -295,15 +295,16 @@ _NUMBERS = "rows => rows.map(li => li.children[0].textContent)"
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(
     ("share", "age", "silent", "known"),
-    [(0.9, 0, 60, False), (0.7, 1, 60, False), (0.5, 0, 60, True)],
-    ids=["ahead", "a wheel ahead", "behind"],
+    [(0.9, 0, 60, False), (0.7, 1, 60, False), (0.5, 0, 60, True), (0.9, 0, 150, True)],
+    ids=["ahead", "a wheel ahead", "behind", "ahead, gone for good"],
 )
 def test_no_place_is_told_while_one_gone_silent_ahead_may_be_home(
     page: Page, live_server, share: float, age: int, silent: int, known: bool
 ):
     """(review, 2026-12-25) The winner's page had lost its connection on the way: the second home was told they had won,
     first in the list, until it was back -- and one two metres ahead was taken for one behind, their last state a second
-    old. One gone for good further behind takes nobody's place away."""
+    old. One gone for good, further behind or minutes ago, takes nobody's place away: whoever shut the page early left
+    everybody behind them without a place."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "center")
     page.evaluate(_RESULTS)
