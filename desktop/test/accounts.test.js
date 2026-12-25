@@ -49,6 +49,19 @@ test('a token kept for this run alone, signed out offline, waits in memory to be
   assert.deepEqual(accounts.revocations(), []);
 });
 
+test('an account whose leaving cannot be written down stays as it was, and can leave again', () => {
+  for (const remember of [true, false]) {
+    const accounts = new Accounts(mkdtempSync(path.join(tmpdir(), 'accounts-')), vault), { save } = accounts;
+    accounts.add({ id: 7, name: 'Anna', token: 'a', tokenId: 3 }, { remember });
+    accounts.save = () => { if (!accounts.data.accounts.length) throw new Error('EPERM'); save.call(accounts); }; // the last write alone fails
+    assert.throws(() => accounts.leave(7), /EPERM/);
+    assert.deepEqual([accounts.list().length, accounts.current, accounts.token(7), accounts.revocations()], [1, 7, 'a', []]);
+    accounts.save = save;
+    accounts.leave(7);
+    assert.deepEqual([accounts.list(), accounts.token(7), accounts.revocations()], [[], null, [{ tokenId: 3, token: 'a' }]]);
+  }
+});
+
 test('a waiting revocation the system can no longer open says so instead of throwing', () => {
   const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
   const accounts = new Accounts(folder, vault);
