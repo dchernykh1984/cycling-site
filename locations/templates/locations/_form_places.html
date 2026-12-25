@@ -3,8 +3,9 @@
 until the tree changes, and what the page brings itself -- the member's own proposals, the event's own place.{% endcomment %}
 {% if own_places %}{{ own_places|json_script:"own-places" }}{% endif %}
 <p class="alert alert-warning" id="places-failed" hidden>{% trans "The list of places did not load. Reload the page." %}</p>
-<script src="{% url 'calendar_places_script' %}?v={% places_version %}" onerror="document.getElementById('places-failed').hidden = false"></script>
+<script src="{% url 'calendar_places_script' %}?v={% places_version %}"></script>
 <script>
+if (!window.sitePlaces) document.getElementById('places-failed').hidden = false;  // refused, or cut off half way
 window.formPlaces = (function () {
   var own = document.getElementById('own-places'), site = window.sitePlaces || [], known = {};
   site.forEach(function (l) { known[l.pk] = true; });

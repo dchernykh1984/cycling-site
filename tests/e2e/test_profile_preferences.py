@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
+from calendar_app.models import Competition
 from locations.models import Location
 from tests.e2e.conftest import inject_session
 
@@ -84,13 +85,19 @@ def test_a_preferred_venue_is_typed_in_without_its_city_and_comes_back_alone(pag
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_list_of_places_did_not_load_and_no_place_kept_is_wiped(page: Page, live_server, location_tree):
-    """(review) The profile saved then lost the places its member prefers, and a place an administrator corrected
-    became a country, both unsaid."""
+@pytest.mark.parametrize("answer", [None, "window.sitePlaces = [{"], ids=["refused", "cut off"])
+def test_the_list_of_places_did_not_load_and_no_place_kept_is_wiped(
+    page: Page, live_server, location_tree, kz_competition, answer
+):
+    """(review) The profile saved then lost the places its member prefers, a place an administrator corrected became a
+    country, and an event repeated was published with no place, all unsaid."""
     member, venue = _member(), location_tree["real"]
     member.preferred_locations.set([venue])
     admin = User.objects.create_user(username="admin", email="admin@example.com", password="x", role=User.Role.ADMIN)
-    page.route("**/places.js*", lambda route: route.abort())
+    page.route(
+        "**/places.js*",
+        lambda route: route.fulfill(body=answer, content_type="text/javascript") if answer else route.abort(),
+    )
     inject_session(page, live_server, member)
     page.goto(f"{live_server.url}/en/accounts/profile/edit/")
     expect(page.locator("#places-failed")).to_be_visible()
@@ -109,6 +116,13 @@ def test_the_list_of_places_did_not_load_and_no_place_kept_is_wiped(page: Page, 
     page.goto(f"{live_server.url}/en/locations/add/")  # a new one would have been a country
     expect(page.locator("#places-failed")).to_be_visible()
     expect(page.locator("#location-form button[type=submit]")).to_be_disabled()
+
+    page.goto(f"{live_server.url}/en/calendar/submit/?clone={kz_competition.pk}")
+    expect(page.locator("#places-failed")).to_be_visible()
+    page.locator("form[enctype] button[type=submit]").last.click()
+    expect(page.locator("form[enctype]")).to_have_count(0)
+    copy = Competition.objects.exclude(pk=kz_competition.pk).get()
+    assert copy.location_id == kz_competition.location_id
 
 
 @pytest.mark.django_db(transaction=True)

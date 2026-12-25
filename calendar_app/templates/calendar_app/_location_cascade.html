@@ -289,7 +289,9 @@ document.addEventListener('DOMContentLoaded', function () {
       text.textContent = node ? locName(node) : '--';
       text.classList.toggle('text-muted', !node);
     }
-    locInp.value = locationValue();
+    // The place the form came with stays while the site's list has not come and none is picked: a repeat, or a ride's
+    // event, was published with none (review).
+    if (window.sitePlaces || chosen.some(Boolean)) locInp.value = locationValue();
     // A new venue is proposed in the city picked: without one there is nowhere to propose it.
     if (chosen[3] === null) closeProposeBox();
     if (addVenueToggle) addVenueToggle.style.display = chosen[3] !== null && !proposing ? '' : 'none';
