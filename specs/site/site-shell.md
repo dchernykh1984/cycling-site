@@ -264,10 +264,16 @@ again. A trainer may stop its session by itself while the pedals stand, down a l
 grade and holds none of it (a rider's complaint, 2026-12-25: the speed fell on the climb, the resistance stayed): one
 whose Fitness Machine Status says it stopped or paused, and one that answers and whose data showed no pedalling for 5 s,
 is started again (Start or Resume) as the pedals turn and told the grade, or the power, anew at once; one that fails a
-setting is started again the first time (`tests/e2e/test_virtual_ride_trainer_stops.py`). A ride on a trainer that does not ride the route -- it gave no control, or it refuses the grade -- says
-so under the grade in words, dark on amber, rather than only writing "gradient" where "trainer 2 %" would stand;
+setting is started again the first time (`tests/e2e/test_virtual_ride_trainer_stops.py`). A trainer that knows no
+FTMS is driven by its maker's own way (`js/bluetooth.js` `OWN_WAYS`; a rider's ThinkRider X5 Neo was taken for a power
+meter, no climb came to the pedals and nothing was said, 2026-12-25): Tacx's, ThinkRider's and others made after them
+by ANT+'s FE-C pages sent over Bluetooth, Wahoo's from before 2020 by the point beside their power. Both are told
+the rider's and the bike's weight, which FTMS has no place for, and hold a workout's power as the rest do. One that
+has FTMS as well goes by FTMS, but for a ThinkRider, whose FTMS gives its power and takes no grade
+(`tests/e2e/test_virtual_ride_own_ways.py`). A ride on a trainer that does not ride the route -- it gave no control,
+or it refuses the grade -- says so under the grade in words, dark on amber, rather than only writing "gradient" where "trainer 2 %" would stand;
 once a ride, after any message already on screen, a message says why. A refusal belongs to the connection that
-made it, a trainer holding a workout's power is riding as asked, and a bike that only sends its data (no FTMS
+made it, a trainer holding a workout's power is riding as asked, and a bike that only sends its data (no
 control point) is not warned: its resistance is set by hand. A box on the setup page is ticked from its
 box and its words, not from the empty row beside them. A trainer whose Fitness Machine Feature says it holds a
 power (Power Target Setting) is set to

@@ -54,9 +54,9 @@ The questions and every answer are kept outside the repository with the working 
     their own settings, devices and records.
   - A guest mode.
   - The token does not expire; it is revoked from the virtual rides section of the member's cabinet.
-- **Devices: everything the web supports.** Bluetooth trainers (FTMS), power meters, heart rate, cadence, and ANT+
-  through a USB stick, including the ANT+ shifter's gear (#640). The drivers come with the app; an instruction is the
-  fallback where they cannot. Our own Bluetooth device chooser.
+- **Devices: everything the web supports.** Bluetooth trainers (FTMS, or their makers' own ways), power meters, heart
+  rate, cadence, and ANT+ through a USB stick, including the ANT+ shifter's gear (#640). The drivers come with the app;
+  an instruction is the fallback where they cannot. Our own Bluetooth device chooser.
 - **Riding together.** Riders from the web and from the app ride and race together. An outdated app is told to
   update -- and kept out of group rides -- only when the protocol changed incompatibly, never because a model looks
   better.
