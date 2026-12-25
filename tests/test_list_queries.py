@@ -22,6 +22,7 @@ KNOWN = {
     "registrations:register": "two a person: whom an event refuses twice is asked person by person (rows_for)",
     "account_profile": "three an entry of an event with photos: its bibs and its photos (registration_summary)",
     "event_photos:event": "the same three for each entry the reader looks after",
+    "calendar_moderate": "six a waiting change: its old and its new place and schedule (changes.differences)",
     "GET /event-photos/me/registrations": "the same three",
 }
 
@@ -54,7 +55,7 @@ def _grown(world, client: Client, addresses: dict[str, str]) -> str:
     return "\n".join(told)
 
 
-@pytest.mark.parametrize("visitor", ["owner", "rider", None])
+@pytest.mark.parametrize("visitor", ["owner", "organizer", "rider", None])
 def test_more_rows_ask_no_more_of_a_page(world, visitor):
     client = Client()
     if visitor:

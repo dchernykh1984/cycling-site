@@ -31,6 +31,7 @@ from locations.models import (
 TITLES = ("title_ru", "title_kk", "title_en")
 DAYS = ("date_start", "date_end")
 LINKS = ("url_announcement", "url_registration", "url_route", "url_regulations", "url_results")
+DESCRIPTIONS = [f"competition__description{suffix}" for suffix in ("", "_ru", "_kk", "_en")]
 REVIEWED = (*TITLES, *DAYS, "location_id", *LINKS)
 #: Among a change's values, the event's own schedule rows that wait with its days, in the shape of ``repeat.own_rows``.
 SCHEDULE = "schedule"
@@ -166,20 +167,25 @@ def awaiting_review(user) -> list:
     """The waiting changes ``user`` can act on, by the rules of ``visibility.awaiting_review`` for new events."""
     changes = [
         change
-        for change in waiting().select_related("submitted_by", "competition__location")
+        # the banner counts them on every page: a description can carry a megabyte of pictures
+        for change in waiting().select_related("submitted_by", "competition__location").defer(*DESCRIPTIONS)
         if moderates(user, change.competition)
     ]
     if not changes or roles.at_least(user, roles.APPROVE_PLACES):
         return changes
-    pending = pending_place_paths()
-    return [change for change in changes if geography_above_is_approved(_place(change), pending)]
+    pending, places = pending_place_paths(), _places(changes)
+    return [change for change in changes if geography_above_is_approved(_place(change, places), pending)]
 
 
-def _place(change) -> Location | None:
-    """The place the event would stand at."""
-    if "location_id" not in change.values:
-        return change.competition.location
-    return Location.objects.filter(pk=change.values["location_id"]).first()
+def _places(changes) -> dict[int, Location]:
+    """The places ``changes`` ask for, by their numbers, read together."""
+    asked = {change.values["location_id"] for change in changes if change.values.get("location_id")}
+    return Location.objects.in_bulk(asked)
+
+
+def _place(change, places: dict[int, Location]) -> Location | None:
+    """The place the event would stand at, of ``places`` when the change asks for another."""
+    return places.get(change.values["location_id"]) if "location_id" in change.values else change.competition.location
 
 
 def _place_words(place) -> str:
@@ -246,7 +252,7 @@ def differences(change) -> list[dict]:
             {
                 "label": _("Where it takes place"),
                 "was": _place_words(event.location),
-                "becomes": _place_words(_place(change)),
+                "becomes": _place_words(_place(change, _places([change]))),
             }
         )
     rows += [
