@@ -1156,7 +1156,8 @@ function addWater(G, T, water, ground) {
     // a gorge's river along its profile, running down (carveRivers), else on the ground
     const profile = T.rivers && T.rivers.get(w);
     // under the route's own bridge it runs on, below the road
-    const clear = p => routeGap(T, p.x, p.z) > T.route.width / 2 + 1 || underBridge(T, p.x, p.z);
+    const clear = p => (routeGap(T, p.x, p.z) > T.route.width / 2 + 1 || underBridge(T, p.x, p.z))
+      && (profile || !overHole(T, p.x, p.z, false)); // a stream on the ground ends at the wall of the channel it runs into
     const pts = along(profile || w.pts.map(p => xzOf(T, p)), WATER_STEP_M).filter(p => routeGap(T, p.x, p.z) < LINE_REACH && clear(p));
     // a river under the route's road is cut where it passes under it: each run of points on its own. A gorge's runs
     // along its bed, but never over the land at its edge: a bank lower than the bed beside it left the water's edge in
