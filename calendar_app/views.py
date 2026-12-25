@@ -2885,7 +2885,7 @@ class ReviewChangeView(ModeratorRequiredMixin, View):
             messages.warning(
                 request,
                 _(
-                    "This change no longer waits for a review: another moderator has answered it, or its author has "
+                    "This change no longer waits for a review: it has been answered already, or its author has "
                     "taken it back."
                 ),
             )
