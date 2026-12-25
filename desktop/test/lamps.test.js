@@ -37,6 +37,8 @@ test('a lit route has a lamp every so many metres of each stretch, side to side 
   assert.equal(litAlong({ oneway: true, lit: [{ every: 30 }] }, 300).length, 10, 'no "to": to the route\'s end');
   assert.deepEqual(litAlong({ lit: [{ to: 'nowhere', every: 25 }] }, 300), [], 'a point the route has not: no stretch');
   assert.deepEqual(litAlong({}, 300), []);
+  // all on the side a stretch names, behind a path beside the road
+  assert.deepEqual(litAlong({ lit: [{ to: 60, every: 20, side: -1, off: 5.3 }] }, 300), [10, 30, 50].map(s => ({ s, side: -1, step: 20, off: 5.3 })));
 });
 
 test('a lit route\'s lamps stand just past its road\'s edge, facing it: across the road where a road meets it, on a bridge\'s parapet, none in a tunnel or where the road is ridden again', () => {

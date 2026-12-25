@@ -78,15 +78,16 @@ export function lanternsAlong(length, step = LANTERN.step) {
 // Where a lit route's lamps stand along it (a route's "lit", js/maps.js): [{ s, side, step }]. Each stretch runs from
 // the end of the one before to its "to" -- metres, the id of one of the route's points (on its way there), or the
 // route's end -- with a lamp every "every" metres, or, [from, to], ever further apart along it, as many fewer a
-// metre at its middle as at its end: side to side on a two-way road, on the right of a one-way one.
+// metre at its middle as at its end: side to side on a two-way road, on the right of a one-way one, or all on the side
+// the stretch names (1 right, -1 left), its "off" metres past the road's edge -- behind a path beside it.
 export function litAlong(route, length) {
   const out = [], metres = to => (to == null ? length : typeof to === 'number' ? to : ((route.points || []).find(p => p.id === to && p.way !== 'back') || {}).m);
   let from = 0, side = 1;
-  for (const { to, every } of route.lit || []) {
+  for (const { to, every, side: own, off } of route.lit || []) {
     const end = Math.min(metres(to) ?? from, length), [a, b] = Array.isArray(every) ? every : [every, every];
     for (let s = from + a / 2, step = a; s < end; s += step) {
       step = 1 / (1 / a + (1 / b - 1 / a) * (s - from) / (end - from)); // the lamps a metre thin out evenly along it
-      out.push({ s, side, step });
+      out.push({ s, side: own || side, step, ...(off ? { off } : null) });
       if (!route.oneway) side = -side;
     }
     from = Math.max(from, end);
@@ -114,7 +115,7 @@ export function lampPlaces(w) {
   const beside = roadsNear(T, [...(T.route.roads || []), ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5);
   if (T.route.lit) {
     const spans = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - 6, T.ptS[b] + 6]), along = [];
-    for (const { s, side, step } of litAlong(T.route, T.L)) {
+    for (const { s, side, step, off: past0 = LAMP.side } of litAlong(T.route, T.L)) {
       if (T.route.tunnels && cutGround(T, s) != null) continue; // a tunnel and its ramps: walls where the posts would be
       sampleAt(T, s, o);
       const deck = spans.some(([a, b]) => s >= a && s <= b), i = sampleOf(T, s);
@@ -123,7 +124,7 @@ export function lampPlaces(w) {
       // Central loop's for hundreds of metres (review, 2026-12-13) -- past them, the nearest free place first
       let at = null;
       for (let past = 0; !at && past <= LAMP.past; past += LAMP.pastStep) for (const k of [side, -side]) {
-        const off = edgeOn(T, k > 0 ? 1 : 0, i) + (deck ? LAMP.parapet : LAMP.side + past), x = o.x + o.rx * off * k, z = o.z + o.rz * off * k;
+        const off = edgeOn(T, k > 0 ? 1 : 0, i) + (deck ? LAMP.parapet : past0 + past), x = o.x + o.rx * off * k, z = o.z + o.rz * off * k;
         if (deck || free(x, z)) { at = { x, z, k, past }; break; }
       }
       if (!at) continue; // a crossroads: roads either side as far as a lamp would reach
