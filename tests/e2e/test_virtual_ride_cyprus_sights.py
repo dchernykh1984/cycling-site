@@ -148,3 +148,70 @@ def test_a_pier_is_whole_and_a_harbour_s_water_is_sheltered(page: Page, live_ser
     assert found["mole"] > 1 and found["quay"] == pytest.approx(1.2, abs=0.01), found
     ring, level, deep = found["pad"]  # the land there is laid under the sea
     assert ring == 4 and level < 0 and deep < 0, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_village_s_house_and_mosque_have_roofs_of_tiles(page: Page, live_server):
+    _sights(page, live_server)
+    found = page.evaluate(
+        """() => {
+          const part = { h: 4, c: '#cccccc', roof: '#aa4433' };
+          const parts = (ring, more) => [{ ...part, outline: ring(12, 6), ...more }];
+          const house = more => sight(ring => ({ type: 'building', parts: parts(ring, more) }));
+          const flat = house({}), gable = house({ gable: true }), band = house({ from: 3 });
+          const { normal, color } = meshes(gable.G)[1].geometry.attributes, tones = new Set(), c = new THREE.Color();
+          for (let i = 0; i < normal.count; i++) {
+            const what = Math.abs(normal.getY(i)) < .05 ? 'wall ' : 'roof ';
+            tones.add(what + c.fromArray(color.array, 3 * i).getHexString());
+          }
+          const small = sight((ring, at) => ({
+            type: 'mosque', outline: ring(10, 6), ...part, shutters: '#334433', minaret: 13, minaretAt: at(6, 0),
+          }));
+          const free = b => [1, 3.5].map(y => b.free([0, y, 9], [0, y, 2]));
+          return {
+            house: [flat.over(0, 0), gable.over(0, 0), gable.over(6.2, 0)], tones: [...tones].sort(),
+            walls: free(flat), band: free(band), small: [small.over(0, 0), small.over(6, 0)],
+            great: sight(ring => ({ type: 'mosque', outline: ring(20, 20) })).over(0, 0),
+          };
+        }"""
+    )
+    ridge = pytest.approx(5.44, abs=0.02)
+    assert found["house"] == [4, ridge, ridge], found
+    assert found["tones"] == ["roof aa4433", "wall cccccc"], found  # a gable's end is the wall's, not of tiles
+    assert found["walls"] == [False, False] and found["band"] == [True, False], found  # the air under a band
+    assert found["small"][0] == ridge and 13 < found["small"][1] < 15, found  # its minaret where the map has it
+    assert found["great"] > 15, found  # its drum and its dome as ever where it has no roof of tiles
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_summit_s_lift_tower_and_radome_are_built_by_their_data(page: Page, live_server):
+    _sights(page, live_server)
+    found = page.evaluate(
+        """() => {
+          const tones = { steel: '#2f4a3a', seat: '#7d3b2c', box: '#c9ccd0' }, c = new THREE.Color(), seats = [];
+          const lift = sight((ring, at) => ({
+            type: 'cablecar', line: [0, 40, 120, 160].map(d => at(0, d)), chairs: 10, pylon: 8, ...tones,
+          }));
+          const { x, y, z } = lift.G.position;
+          meshes(lift.G).filter(m => m.geometry.attributes.color).forEach(m => {
+            const { position: p, color } = m.geometry.attributes;
+            for (let i = 0; i < p.count; i++) {
+              if ('#' + c.fromArray(color.array, 3 * i).getHexString() !== tones.seat) continue;
+              seats.push(p.getY(i) + y - terrainH(T, x + p.getX(i), z + p.getZ(i)));
+            }
+          });
+          const tower = sight({ type: 'mast', h: 80, foot: 4.5, tube: { from: .5, r: 1, c: ['#aa4433', '#eeeeee'] } });
+          const ball = sight({ type: 'radome', d: 30, c: '#e4e2da', wall: [2, '#b9b1a2'] });
+          const box = new THREE.Box3().setFromObject(ball.G);
+          return {
+            chairs: seats.length / 72, low: Math.min(...seats), tower: tower.over(0, 0), parts: meshes(tower.G).length,
+            ball: [ball.over(0, 0), box.max.x - box.min.x, box.min.y - ball.G.position.y],
+          };
+        }"""
+    )
+    assert found["chairs"] == 10 and found["low"] > 1, found  # as many as its data says, over the ground
+    # its lattice, the platform over that and two bands; no compound of a phone mast's
+    assert found["tower"] == pytest.approx(80, abs=0.05) and found["parts"] == 4, found
+    top, wide, low = found["ball"]
+    assert top == pytest.approx(2 + 0.73 * 30, abs=0.3) and wide == pytest.approx(30, abs=0.5), found
+    assert low == pytest.approx(0, abs=0.01), found  # its wall goes into the ground, not the ball inside it

@@ -8,7 +8,8 @@
    crest's ends too, onto a valley SRTM has from before it was built, not to a wall hanging over it. A dam the route
    climbs over (lm.road, Ayusai's in five hairpins up its face) is no surface of its own: the land itself takes its
    shape (a land shape, js/landmarks.js), meeting the route's road at its level over DAM_BANK_M beside it -- a plain
-   slope with a flat road on it, where a sheet over the land hung in the air and cut benches into its face. */
+   slope with a flat road on it, where a sheet over the land hung in the air and cut benches into its face. lm.c: its faces'
+   colour, a rockfill's (grassed earth unless given). */
 const DAM_SLOPE = 2, DAM_CREST = 50, DAM_STEP = 8, DAM_INTO_WALLS = 160, DAM_BANK_M = 10;
 // the dam's frame on the route's metres: along its crest (a) and across it (b), its height over its foot at a place
 function damFrame(lm, T) {
@@ -32,7 +33,7 @@ addObject('dam', (G, lm, T, { lam, box, land }) => {
   const face = (b, a = 0) => H - Math.max(0, Math.abs(b) - CREST / 2) / SLOPE - (lm.taper ? Math.max(0, Math.abs(a) - len / 2) / SLOPE : 0);
   // the dam as a surface over the land: its height where it stands over the ground, a metre under the ground elsewhere
   const half = len / 2 + (lm.into != null ? lm.into : DAM_INTO_WALLS), wide = CREST / 2 + SLOPE * H + 40, na = Math.ceil(2 * half / STEP), nb = Math.ceil(2 * wide / STEP);
-  const pos = [], col = [], idx = [], c = new THREE.Color(), earth = new THREE.Color(0x7d8456), top = new THREE.Color(0xa9a48a);
+  const pos = [], col = [], idx = [], c = new THREE.Color(), earth = new THREE.Color(lm.c || 0x7d8456), top = new THREE.Color(0xa9a48a);
   for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) {
     const a = -half + 2 * half * i / na, b = -wide + 2 * wide * j / nb, g = ground(a, b), y = face(b, a), [x, z] = put(a, b);
     pos.push(x, y > g ? y : g - 1, z); c.copy(Math.abs(b) <= CREST / 2 ? top : earth); col.push(c.r, c.g, c.b);
