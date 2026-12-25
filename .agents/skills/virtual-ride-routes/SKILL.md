@@ -379,10 +379,12 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   on the road or its shoulder, road ridden twice drawn once, barriers beyond the edges -- and
   `tests/e2e/test_virtual_ride_surroundings.py`: roads under the route where they cross it, bridges clear of it and the roads onto them climbing onto their decks,
   a tunnel's roof over it and no land left in it or its cutting, a median's barrier and power lines off it, the rider's line on the road,
-  a bank at every edge over low land and the rider on the road as drawn. Each goes over every route of the list
-  (`_faults`), so a route added is under all of them at once, on the web's preset. A thing of a new kind comes with a
-  check of its own there, on every route, not at the one place it was seen: the audit of 2026-12-24 found the same
-  gap, ledge or buried river on the next route each time one had been mended.
+  a bank at every edge over low land. A check that calls `_faults` goes over every route of the list, so a route added
+  is under it at once, on the web's preset. A few look at one place alone, so look at these by eye on a new route: the
+  rider standing on the road as drawn (the old town), a shoulder over its shelf, a serpentine's upper bank, water and
+  banks lit from under (the Cosmostation), a slip road and a road between two bridges (a route made up for it). A thing
+  of a new kind comes with a check of its own there, on every route, not at the one place it was seen: the audit of
+  2026-12-24 found the same gap, ledge or buried river on the next route each time one had been mended.
 - The app's own ground, water and buildings are other files (`desktop/page/`): ride the route in the app on Low,
   Medium and High, by day and by night.
 - Look at it: screenshots from the saddle at the start, at every turn and junction, on the way back
