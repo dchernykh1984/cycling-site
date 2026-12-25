@@ -194,11 +194,11 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    first day until then. A phone left recording past midnight does not turn them to the next, except among ten riders
    or fewer. The generator knows no stages: it is so given what an event of that one day would give it,
    whichever way each day is raced -- together, one by one, at will, started by a gate or by the chronometer, from
-   another town --; given every day's marks it told each as an error beside right results (the maintainer,
-   2026-12-24). Of a stage whose groups' start a gate gives, a rider's crossings before it, the way to the start, are
-   left out too, but a rider off over a start line before the group keeps theirs from that moment on: the generator's
-   start at will starts them by it. A stage's protocol is made the day it is raced; its finishes and readers' windows
-   stand when the next begins. Once the days are stages no more, the streams hold every day's marks.
+   another town --; given every day's marks it told each of the days before as an error beside right results (the
+   maintainer, 2026-12-24). Every mark of the day is told, one passed on the way to the start too, which the
+   generator's own checks deal with (specs/447-online-judge, FR-025). A stage's protocol is made the day it is raced;
+   its finishes and readers' windows stand when the next begins. Once the days are stages no more, the streams hold
+   every day's marks.
 
 ### Story 5 -- Where everyone rides, on the event's map (P2)
 

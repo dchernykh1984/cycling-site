@@ -22,7 +22,6 @@ from tracking.models import (
     EventTracking,
     Gate,
     GateKind,
-    GroupStart,
     StreamChange,
     Track,
     TrackSource,
@@ -107,7 +106,7 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         self._crossed(riders[0], self.cp, second)  # the second morning: the short race goes no further
         self._crossed(riders[0], self.finish, second + 3600)
         last = f"7#{clock(noon + day + datetime.timedelta(hours=1), self.comp.timezone)}#nextLap#"
-        for by_stages, expected in ((False, ["7", "12", "7", "7"]), (True, ["7"])):
+        for by_stages, expected in ((False, ["7", "12", "7", "7"]), (True, ["7", "7"])):
             EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=by_stages)
             tracking = EventTracking.objects.get(pk=self.tracking.pk)
             crossings.mark_changed(tracking, {GROUP_STARTS_POINT} if by_stages else streams.all_points(tracking))
@@ -161,39 +160,6 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
             streams.write_marked(tracking)
             told.append([line.split("#")[0] for line in self._finish_items().items])
         self.assertEqual(told, [["1"], ["1", "32"], ["1", "32"], ["31", "32"]])
-
-    def test_a_rider_off_before_their_stage_s_group_keeps_their_marks_from_the_start_line_on(self):
-        """(review) The generator's start at will starts them by it: without it a rider who finished was told as not,
-        and without the points after it they had no time there. What another passed on their way there is left out."""
-        line = {"kind": GateKind.LINE_ONE_WAY, "is_start": True, "starts_groups": True, "burst_s": 60}
-        Gate.objects.filter(pk=self.finish.pk).update(burst_percent=50, **line)
-        self.finish.refresh_from_db()
-        EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=True)
-        noon = datetime.datetime.combine(self.comp.date_start, datetime.time(12), tzinfo=self.comp.timezone)
-        start = (noon - self.noon).total_seconds()
-        for bib, off in (("7", -1200), ("12", 0), ("13", 5)):
-            rider = self._rider(f"rider{bib}", bib)
-            self._crossed(rider, self.cp, start - 3600)
-            self._crossed(rider, self.finish, start + off)
-            self._crossed(rider, self.cp, start + off + 780)
-            self._crossed(rider, self.finish, start + off + 1800)
-        tracking = EventTracking.objects.get(pk=self.tracking.pk)
-        crossings.mark_changed(tracking, streams.all_points(tracking))
-        while streams.write_marked(tracking):
-            pass
-        self.assertEqual(GroupStart.objects.get().at, noon)
-        point = RemotePointUpload.objects.get(competition=self.comp, device_id=ONLINE_JUDGE_DEVICE, point_number=2)
-        bibs = [[line.split("#")[0] for line in items] for items in (self._finish_items().items, point.items)]
-        self.assertEqual(bibs, [["7", "12", "13"] * 2, ["7", "12", "13"]])
-        # that mark found last -- a watch's file sent after the race -- or lost: the points after it follow
-        early = Crossing.objects.filter(gate=self.finish).earliest("at")
-        for counted, there in ((False, ["12", "13"]), (True, ["7", "12", "13"])):
-            Crossing.objects.filter(pk=early.pk).update(counted=counted)
-            crossings.mark_changed(tracking, self.finish.points())
-            while streams.write_marked(tracking):
-                pass
-            point.refresh_from_db()
-            self.assertEqual([line.split("#")[0] for line in point.items], there)
 
     def test_a_rider_without_a_bib_has_no_line_yet(self):
         self._crossed(self._rider("ann", ""), self.finish, 10)
