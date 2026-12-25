@@ -1,10 +1,10 @@
 name: Desktop release
 
 # The virtual ride's desktop app (desktop/, issue #618, FR-DSK-060): every merge touching the app or the trainer's shared
-# files makes a release of its own -- zips for macOS arm64, Windows x64 and arm64, Linux x64 and arm64 -- its version
-# from the conventional commits since the last desktop-v* tag (desktop/scripts/next-version.mjs). Of two merges one after
-# the other only the later is released. A change to the packs
-# alone makes none: they are released on their own (desktop-packs.yml), and the app fetches their newer versions itself.
+# files makes a release of its own -- zips for macOS arm64 and x64 (Intel), Windows x64 and arm64, Linux x64 and arm64 --
+# its version from the conventional commits since the last desktop-v* tag (desktop/scripts/next-version.mjs). Of two
+# merges one after the other only the later is released. A change to the packs alone makes none: they are released on
+# their own (desktop-packs.yml), and the app fetches their newer versions itself.
 on:
   push:
     branches: [main]
@@ -43,7 +43,7 @@ jobs:
       matrix:
         include:
           - os: macos-15
-            target: --mac zip --arm64
+            target: --mac zip --arm64 --x64
           - os: windows-latest
             target: --win zip --x64 --arm64
           - os: ubuntu-24.04

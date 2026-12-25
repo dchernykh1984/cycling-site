@@ -62,8 +62,8 @@ The questions and every answer are kept outside the repository with the working 
   better.
 - **Release.**
   - Built on every merge that touches the app or the shared code.
-  - Versions by release-please, as for the referee apps; zip archives for the referee apps' five platforms: Linux
-    x64 and arm64, Windows x64 and arm64, macOS arm64.
+  - Versions by release-please, as for the referee apps; zip archives for the referee apps' five platforms -- Linux
+    x64 and arm64, Windows x64 and arm64, macOS arm64 -- and for Intel Macs, macOS x64 (the maintainer, 2026-12-25).
   - No code signing: on macOS `xattr -dr com.apple.quarantine` in the instructions, on Windows "Run anyway". The app
     checks for a newer version itself, since macOS lets an unsigned app not update itself.
   - The member's cabinet (virtual rides section) links to the releases, and the virtual ride page says, in one modest
@@ -526,9 +526,10 @@ opens on a list of the three and Guest, and each picks their own.
 
 **Release and packs**
 - **FR-DSK-060**: Every merge touching the app or the shared code -- whatever its commit types -- MUST lead to a
-  release with zips for Linux x64 and arm64, Windows x64 and arm64 and macOS arm64. The version is worked out from the
-  conventional commits since the app's last tag; a merge with only refactor, chore or build commits makes a patch
-  release (default; release-please's PR flow if the maintainer chooses it).
+  release with zips for Linux x64 and arm64, Windows x64 and arm64 and macOS arm64 and x64 (Intel), its notes saying in
+  the three languages which file is whose. The version is worked out from the conventional commits since the app's last
+  tag; a merge with only refactor, chore or build commits makes a patch release (default; release-please's PR flow if
+  the maintainer chooses it).
 - **FR-DSK-061**: The app MUST tell a member a newer release exists, with its link, and MUST NOT update itself. It
   looks only at the app's own releases (their tag), not the packs'.
 - **FR-DSK-062**: Map packs MUST be published apart from the app's releases, listed in a manifest with sizes and

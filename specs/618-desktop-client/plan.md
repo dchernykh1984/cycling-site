@@ -47,8 +47,8 @@ upload and protocol versions. three.js moves from r128 to the current release fo
 - `node --test` for the app's main-process modules.
 - Playwright `_electron` smoke tests under xvfb in CI.
 
-**Target Platform**: Linux x64 and arm64, Windows x64 and arm64, macOS arm64. The reference machine is a MacBook
-M1 Pro.
+**Target Platform**: Linux x64 and arm64, Windows x64 and arm64, macOS arm64 and x64 (Intel). The
+reference machine is a MacBook M1 Pro.
 
 **Performance Goals**:
 - 60 frames a second at 1440p on high on the M1 Pro, never under 25.
