@@ -682,12 +682,18 @@ describe('the app on a computer where nobody has signed in', () => {
       }));
       const words = Object.values(TEXT).find(said => said.whoRides === seen.title); // in the computer's language
       assert.deepEqual([seen.rows, seen.focused], [[words.guest, words.addAccount], words.guest]);
+      // has the browser been sent to the site before the trainer's window shows? Shown after it, that window hid its page
+      await app.evaluate(({ app: main }, file) => {
+        main.once('browser-window-created', (event, win) => win.once('ready-to-show', () => { globalThis.askedBefore = process.getBuiltinModule('node:fs').existsSync(file); }));
+      }, signIn);
       const opened = app.waitForEvent('window');
       await list.click('#list li:nth-child(2) button'); // adding an account
       const page = await opened;
       await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
-      // the trainer's window is up, and the site's page to allow the app is asked for
+      // the trainer's window is up, and then the site's page to allow the app is asked for
+      for (let i = 0; i < 100 && !existsSync(signIn); i++) await new Promise(done => setTimeout(done, 100));
       assert.match(readFileSync(signIn, 'utf8'), /\/virtual-ride\/app\/allow\/\?/);
+      assert.equal(await app.evaluate(() => globalThis.askedBefore), false);
     } finally { await app.close(); }
   });
 });

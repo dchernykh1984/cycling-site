@@ -313,8 +313,9 @@ opens on a list of the three and Guest, and each picks their own.
   - The app MUST start on its own list of who rides, in this order: the members as they were added (one signing in
     again keeps their place), Guest, a row to add an account -- the one who rode last under the hand. With nobody
     signed in on the computer yet it is the same list, Guest and the row to add an account alone (the maintainer,
-    2026-12-25). A row chosen opens that rider's window; adding an account opens Guest's and the sign-in. The list
-    closed without a choice quits the app. The account menu lists them in the same order.
+    2026-12-25). A row chosen opens that rider's window; adding an account opens Guest's and, once it
+    is shown, the sign-in's page in the browser, which so stands in front. The list closed without a choice quits
+    the app. The account menu lists them in the same order.
   - Each account MUST have a storage of its own (a persistent session partition), so their settings, devices and
     records never mix, online or offline.
   - Offline, the app answers the page's `/me`, `/records`, `/rides` and `/settings` from that account's last copies.

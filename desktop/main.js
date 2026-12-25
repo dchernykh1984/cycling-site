@@ -591,10 +591,11 @@ else {
     copies = new Copies(app.getPath('userData'), SITE);
     pickAtStart(add => {
       setMenu();
-      open(accounts.current);
+      const rider = open(accounts.current);
       const retry = () => { sendWaiting(); revokeWaiting(); };
       retry(); setInterval(retry, RETRY_MS);
-      if (add) startSignIn();
+      // the browser after the app's window: shown over a browser already open, it hid the page to sign in on (Windows, 2026-12-25)
+      if (add) rider.once('ready-to-show', startSignIn);
       // a newer release is looked for once a rider's window is up: its word would open over the list of who rides,
       // and its menu would offer riders past the list's own way on (review, 2026-12-13)
       if (!process.env.VIRTUAL_RIDE_USER_DATA) { setTimeout(lookForNewer, 10 * 1000); setInterval(lookForNewer, 24 * 3600 * 1000); }
