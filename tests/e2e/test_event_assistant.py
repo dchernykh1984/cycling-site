@@ -433,6 +433,14 @@ def test_without_a_network_or_a_sign_in_the_chat_says_so_in_the_page_s_words(
     page.click("#assistant-send")
     expect(page.locator("#assistant-log")).to_contain_text("When is it?")
     assert page.locator("#id_title_ru").evaluate("i => i.form.csrfmiddlewaretoken.value") == "n" * 32
+    # an answer cut off half way left the chat shut for good, the message gone from its box (review)
+    page.route("**/api/v1/assistant/**", lambda route: route.fulfill(content_type="application/json", body='{"reply'))
+    page.fill("#assistant-text", "On Saturday")
+    page.click("#assistant-send")
+    with translation.override("ru"):
+        expect(said.last).to_have_text(gettext("The message did not go through. Send it again."))
+    expect(page.locator("#assistant-text")).to_have_value("On Saturday")
+    expect(page.locator("#assistant-send")).to_be_enabled()
 
 
 @pytest.mark.django_db(transaction=True)
