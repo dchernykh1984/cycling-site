@@ -669,7 +669,7 @@ describe('the app with members kept on this computer', () => {
     // (the maintainer, 2026-12-25)
     const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = 'http://127.0.0.1:9', host = '127.0.0.1_9';
     const write = (file, content) => { mkdirSync(path.dirname(path.join(data, file)), { recursive: true }); writeFileSync(path.join(data, file), JSON.stringify(content)); };
-    write('accounts.json', { accounts: [[7, 'Parent'], [8, 'Child']].map(([id, name]) => ({ id, name, tokenId: id, site, token: null })), current: 8 });
+    write('accounts.json', { accounts: [[7, 'Parent'], [8, 'Child']].map(([id, name]) => ({ id, name, tokenId: id, site, token: null })), current: 7 });
     write('prefs.json', { 7: { lang: 'en', devices: ['of Parent'] }, 8: { lang: 'en', devices: ['of Child'] } });
     for (const [id, name] of [[7, 'Parent'], [8, 'Child']]) {
       write(`rides/${host}/${id}/ride-0000${id}.json`, { client_id: `ride-0000${id}`, by: name });
@@ -678,7 +678,7 @@ describe('the app with members kept on this computer', () => {
       write(`Partitions/account-${id}/Local Storage/kept.json`, { of: name });
     }
     const speaks = word => readdirSync(data, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && readFileSync(path.join(f.parentPath, f.name)).includes(word)).map(f => f.name).sort();
-    const everything = speaks('Child');
+    const everything = speaks('Parent');
     assert.equal(everything.length, 6); // the list, the choices, two rides, the copies, the storage
     const app = await electron.launch({
       args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
@@ -692,22 +692,25 @@ describe('the app with members kept on this computer', () => {
       assert.deepEqual(await baskets(), [...['Parent', 'Child'].map(name => words.removeAccount.replace('{name}', name)), null, null]);
       // where the app keeps an account's storage is where the deletion looks for it
       assert.equal(await app.evaluate(({ session }) => session.fromPartition('persist:account-9').getStoragePath()), path.join(data, 'Partitions', 'account-9'));
-      const answer = said => app.evaluate(({ dialog }, pressed) => { dialog.showMessageBoxSync = (_window, asked) => { globalThis.asked = asked; return pressed; }; }, said);
+      const answer = said => app.evaluate(({ dialog }, pressed) => { globalThis.asks = []; dialog.showMessageBoxSync = (_window, asked) => { globalThis.asks.push(asked); return pressed; }; }, said);
+      const asks = () => app.evaluate(() => globalThis.asks);
       await answer(1); // Cancel, the one under the hand
-      await list.click('#list li:nth-child(2) .remove');
-      const asked = await app.evaluate(() => globalThis.asked);
-      assert.deepEqual([asked.message, asked.buttons, asked.defaultId, asked.cancelId], [words.removeAsk.replace('{name}', 'Child'), [words.remove, words.chooser.cancel], 1, 1]);
+      await list.click('#list li:first-child .remove');
+      const [asked] = await asks();
+      assert.deepEqual([asked.message, asked.buttons, asked.defaultId, asked.cancelId], [words.removeAsk.replace('{name}', 'Parent'), [words.remove, words.chooser.cancel], 1, 1]);
       assert.equal(asked.detail, [words.removeRides.replace('{n}', 2), words.removeWhat, words.removeSure].join('\n\n'));
-      assert.deepEqual(speaks('Child'), everything);
+      assert.deepEqual(speaks('Parent'), everything);
       assert.equal(await list.evaluate(() => document.querySelectorAll('#list li').length), 4);
       await answer(0);
-      await list.click('#list li:nth-child(2) .remove');
+      // pressed twice at once: the second press is about the same account, gone by then, not about the next one
+      await list.evaluate(() => { const basket = document.querySelector('#list li:first-child .remove'); basket.click(); basket.click(); });
       await list.waitForFunction(() => document.querySelectorAll('#list li').length === 3);
-      assert.deepEqual(speaks('Child'), []);
-      assert.equal(speaks('Parent').length, 6);
-      assert.equal(existsSync(path.join(data, 'Partitions', 'account-8')), false);
+      assert.equal((await asks()).length, 1);
+      assert.deepEqual(speaks('Parent'), []);
+      assert.equal(speaks('Child').length, 6);
+      assert.equal(existsSync(path.join(data, 'Partitions', 'account-7')), false);
       const seen = await list.evaluate(() => ({ rows: [...document.querySelectorAll('#list button:not(.remove)')].map(b => b.textContent), focused: document.activeElement.textContent }));
-      assert.deepEqual(seen, { rows: ['Parent', words.guest, words.addAccount], focused: words.guest }); // the one who rode last is gone
+      assert.deepEqual(seen, { rows: ['Child', words.guest, words.addAccount], focused: words.guest }); // the one who rode last is gone
     } finally { await app.close(); }
   });
 });
