@@ -49,7 +49,7 @@ CIRCLE_R_M = 8.0  # a turning circle: its middle line's radius, the road's inner
 CIRCLE_BEND_M = 6.0  # the bends off the road's end into the circle and back, round their middle lines
 # the road's heights are smoothed over 60 m three times (js/track.js) and the circle's asphalt is flat: a road climbing
 # up to it at 6% lay half a metre under its edge, the circle a disc in the air (Ushkonyr's, 2026-12-25)
-CIRCLE_LEVEL_M = 45.0
+CIRCLE_LEVEL_M = 70.0
 
 src = Path(map_path).read_text(encoding="utf-8")
 data = json.loads(src[src.index("addMap(") + 7 : src.rindex(")")])
