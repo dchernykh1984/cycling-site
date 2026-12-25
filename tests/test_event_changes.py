@@ -253,13 +253,16 @@ def test_a_change_sent_anew_while_a_moderator_read_the_last_is_not_reviewed_unre
 
 
 @pytest.mark.parametrize("how", ["approve", "reject"])
-def test_a_change_another_moderator_has_answered_says_so_in_the_queue(client, author, moderator, event, how):
-    """(review) The second moderator's press opened "404, page not found"."""
+@pytest.mark.parametrize("own", [True, False])
+def test_a_change_answered_already_says_so_in_the_queue(client, author, moderator, event, how, own):
+    """(review) The second moderator's press opened "404, page not found"; one's own second, as a double click sends it,
+    was told that another moderator had answered."""
     _edit(client, author, event, title_ru="New race")
     read = changes.waiting().get().submitted_at.isoformat()
     _review(client, moderator, event)
-    page = _review(client, _user("second", User.Role.ORGANIZER), event, how, read=read, rejection_reason="Why")
-    assert "This change no longer waits for a review" in page and "Moderation" in page
+    second = moderator if own else _user("second", User.Role.ORGANIZER)
+    page = _review(client, second, event, how, read=read, rejection_reason="Why")
+    assert "no longer waits for a review: it has been answered already" in page and "Moderation" in page
     event.refresh_from_db()
     assert event.title_ru == "New race" and not CompetitionChange.objects.exists()
 
