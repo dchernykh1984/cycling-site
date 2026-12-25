@@ -1,7 +1,7 @@
 // The app starts and the trainer reaches its menu as a guest with no site, and keeps to its own page and the site's
 // API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -701,6 +701,14 @@ describe('the app with members kept on this computer', () => {
       assert.equal(asked.detail, [words.removeRides.replace('{n}', 2), words.removeWhat, words.removeSure].join('\n\n'));
       assert.deepEqual(speaks('Parent'), everything);
       assert.equal(await list.evaluate(() => document.querySelectorAll('#list li').length), 4);
+      await answer(0);
+      // a file that cannot be deleted: said so, and the account kept in the list with its rides, to be deleted again
+      const storage = path.join(data, 'Partitions', 'account-7', 'Local Storage');
+      chmodSync(storage, 0o555);
+      await list.click('#list li:first-child .remove');
+      assert.deepEqual((await asks()).map(a => a.message), [words.removeAsk, words.removeFailed].map(text => text.replace('{name}', 'Parent')));
+      assert.deepEqual(speaks('Parent'), everything);
+      chmodSync(storage, 0o755);
       await answer(0);
       // pressed twice at once: the second press is about the same account, gone by then, not about the next one
       await list.evaluate(() => { const basket = document.querySelector('#list li:first-child .remove'); basket.click(); basket.click(); });
