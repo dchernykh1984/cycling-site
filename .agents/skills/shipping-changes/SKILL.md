@@ -89,6 +89,16 @@ A cycle is run by a fresh agent that did not write the code, never by its author
   it once without the fix. One that does not hold is said out loud, with why, never dropped in
   silence; one that holds and is kept as a known limit says so in a `shortcut:` comment in the code.
 
+**A second finding in a place mended already is not mended alone** (the maintainer, 2026-12-25). Seven cycles
+running brought one Medium each from the same two places -- the marks a stage's protocol is given, the place a
+rider is told after the line --, each mend right for its case and wrong for the next one. List every combination
+the place can meet (who, when, silent for how long, back or not), put them all into one test that holds what the
+code does against what a person should get, or against a simpler case known to be right (an event of that one day),
+and mend everything it shows at once -- looking first for the one simpler rule under which the cases are no longer
+cases. Break the rule on purpose in a few ways and see the test catch each. Thousands of combinations ride in
+seconds inside one test (`tests/test_tracking_stages.py`, `tests/e2e/test_virtual_ride_places.py`); measure what it
+adds to the run and say so.
+
 Cycles run one after another, one agent at a time, unless the maintainer allows more at once.
 Questions for the maintainer that come up on the way are put once the next reviewer is running, not
 before it is launched (the maintainer, 2026-12-22): the review goes on while they answer. Between
