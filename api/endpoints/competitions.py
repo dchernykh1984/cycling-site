@@ -554,15 +554,15 @@ def _patched_rows(
 ) -> list[dict] | None:
     """The event's own rows a patch writes, checked against its days as patched; None when it leaves them. Dates
     shortened past the day of a row -- a saved one, or one that ``waited`` for a moderator -- are refused rather than
-    the row dropped, as on the site (#614) -- checked only when the patch changes them: a row left past them by an
-    older rule does not stop a change of the title. An event held in a virtual ride still to be ridden takes its own
-    rows to the day after its rides' last, as its form does -- a finish after midnight
+    the row dropped, as on the site (#614) -- checked only when the patch changes them or goes on from rows that
+    waited: a row left past them by an older rule does not stop a change of the title. An event held in a virtual ride
+    still to be ridden takes its own rows to the day after its rides' last, as its form does -- a finish after midnight
     (``schedule.own_days_offered``)."""
     days = _days_between(competition.date_start, competition.date_end)
     if set_schedule:
         offered = schedules.own_days_offered(competition) if competition.held_in_rides else None
         return _own_schedule(payload.schedule or [], max(days, offered or 0), user, held=competition.held_in_rides)
-    if dates_changed:
+    if dates_changed or waited is not None:
         used = competition.schedule.values_list("day", flat=True) if waited is None else [row["day"] for row in waited]
         if max(used, default=1) > days:
             raise _unprocessable("date_end: the event's schedule has a row on a day past its new last day")

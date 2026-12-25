@@ -470,6 +470,21 @@ def test_a_patch_that_takes_the_days_back_writes_the_schedule_that_waited_with_t
     assert _own_rows(scheduled) == [(1, "11:00", "Later", True)]
 
 
+def test_a_patch_going_on_from_rows_past_the_days_given_meanwhile_is_refused_as_the_form_is(patch, author, scheduled):
+    """(review) An administrator gave the event the start asked for and fewer days: a patch of a word then wrote the row
+    of its fifth day into an event of two."""
+    rows = [
+        {"day": 1, "time": "09:00", "text": {"ru": "Start"}, "start": True},
+        {"day": 5, "time": "18:00", "text": {"ru": "Finish"}},
+    ]
+    patch(author, {"date_start": "2030-05-03", "schedule": rows})
+    days = {"date_start": "2030-05-03", "date_end": "2030-05-04"}
+    patch(_user("admin", User.Role.ADMIN), days | {"schedule": rows[:1]})
+    with pytest.raises(AssertionError, match="past its new last day"):
+        patch(author, {"url_results": "https://results.example/"})
+    assert _own_rows(scheduled) == [(1, "09:00", "Start", True)]
+
+
 def test_a_patch_takes_back_the_place_its_change_asked_for(patch, author, city, event):
     """(review) Naming the event's own place was taken for no change, and the other one went on waiting."""
     venue = city.add_child(name_ru="New venue", name_en="New venue")
