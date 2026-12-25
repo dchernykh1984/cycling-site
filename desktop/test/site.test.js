@@ -81,6 +81,16 @@ test('a site deployed or too busy answers a member\'s reads from their copy as o
   assert.deepEqual(await call({ path: ME, owner: 7 }), { status: 404, data: null }); // the site's own word stands
 });
 
+test('an answer cut off half way is no answer, and a member\'s copy stays as it was', async () => {
+  let text = JSON.stringify({ name: 'Anna' });
+  const { call } = app(() => ({ status: 200, ok: true, text: async () => text }));
+  await call({ path: ME, owner: 7 });
+  text = text.slice(0, 5);
+  for (const _again of [1, 2]) assert.deepEqual(await call({ path: ME, owner: 7 }), { status: 200, data: { name: 'Anna' }, copy: true });
+  assert.deepEqual(await call({ path: ME, owner: 8 }), { status: 0, error: 'network' }); // asked again, not taken for nobody
+  assert.deepEqual(await call({ method: 'POST', path: RIDES, body: {}, owner: 7 }), { status: 0, error: 'network' });
+});
+
 test('a call that outlasts its time is given up and says so', async () => {
   const { call } = app((url, options) => new Promise((_done, fail) => options.signal.addEventListener('abort', () => fail(Object.assign(new Error('aborted'), { name: 'AbortError' })))));
   assert.deepEqual(await call({ path: ME, owner: GUEST, timeoutMs: 20 }), { status: 0, error: 'timeout' });

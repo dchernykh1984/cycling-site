@@ -32,7 +32,8 @@ export function siteCaller({ site, fetch, accounts, copies, refused }) {
       if (answer.status === 401 && owner !== GUEST) refused(owner); // revoked on the site (US2.3)
       const text = await answer.text();
       let data = null;
-      try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+      // an answer cut off half way is no answer, as on the web, and is written over no copy (review)
+      try { data = text ? JSON.parse(text) : null; } catch (error) { if (answer.ok) throw error; }
       // an account's reads kept for offline (FR-DSK-012)
       if (verb === 'GET' && answer.status === 200 && owner !== GUEST) copies().set(owner, path, data);
       // a site that answers but cannot serve -- deployed (502, 503), too busy (429) -- is no site: its copy as offline
