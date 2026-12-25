@@ -147,7 +147,7 @@ def _one_by_one():
     ways = list(itertools.product([-60, 1020], [980, 1020, 80], [_HEARD], [None, 2]))
     for a, b in itertools.combinations_with_replacement(ways, 2):
         yield {"others": [off(*a), off(*b)]}
-    for site in [(-60, 5), (-5, 20), (-2, 2), (3, 40), (-160, 60)]:
+    for site in [(-60, 5), (-5, 20), (-2, 2), (3, 40), (-160, 60), (-160, 61)]:
         for way in ways:
             yield {"others": [off(*way)], "site": site}
 

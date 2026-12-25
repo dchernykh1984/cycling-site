@@ -963,7 +963,7 @@ function raceList() {
   list.sort(byPlace); return list;
 }
 function renderRaceList(list) {
-  $('#resList').innerHTML = list.map((x, i) => '<li class="' + (x.me ? 'me' : '') + '"><span>' + (rideTogether() || (boardItt() ? x.est : !placesKnown(list)) ? '' : i + 1) + '</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.color + ';margin-right:8px"></span>' + escapeHTML(x.name) + (x.human ? ' <small style="color:var(--muted)">' + (x.female ? t('res.humanF') : t('res.human')) + '</small>' : '') + '</span><span>' + (x.est && x.human ? t('res.onTheWay') : '') + (x.t === Infinity ? '' : (x.est ? (x.human ? ', ≈ ' : '≈ ') : '') + fmtTime(x.t)) + '</span></li>').join('');
+  $('#resList').innerHTML = list.map((x, i) => '<li class="' + (x.me ? 'me' : '') + '"><span>' + (rideTogether() || (boardItt() ? x.est || !world.result.told : !placesKnown(list)) ? '' : i + 1) + '</span><span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.color + ';margin-right:8px"></span>' + escapeHTML(x.name) + (x.human ? ' <small style="color:var(--muted)">' + (x.female ? t('res.humanF') : t('res.human')) + '</small>' : '') + '</span><span>' + (x.est && x.human ? t('res.onTheWay') : '') + (x.t === Infinity ? '' : (x.est ? (x.human ? ', ≈ ' : '≈ ') : '') + fmtTime(x.t)) + '</span></li>').join('');
 }
 function escapeHTML(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 setInterval(() => { if (phase === 'menu' && MP.status === 'on') { mpMaybeStart(); renderMP(); } }, 1000);
