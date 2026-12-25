@@ -162,7 +162,7 @@ function startRace() {
     // a kids' map's route anew each day, what grows and lives on it drawn again (js/fairy.js), and a map's sky
     // (js/clouds.js); any other kept
     const seed = rideSeed(route);
-    if (!world || world.route.id !== route.id || (world.seed !== seed && !world.skyOf) || (world.bare && whole)) buildWorld(route, seed).bare = !whole;
+    if (!world || world.route.id !== route.id || (world.seed !== seed && !world.skyOf) || (world.bare && whole)) { buildWorld(route, seed); world.bare = !whole; }
     else if (world.seed !== seed) newSky(world, seed); // a real map's new day: its sky alone drawn again
     fairyStart(world);
     // where this ride starts: a ride or race together at its host's start, any other where the member chose; the
