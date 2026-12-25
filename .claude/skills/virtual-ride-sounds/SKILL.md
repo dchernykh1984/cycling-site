@@ -100,14 +100,14 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
    `desktop/packs/sources.json`). Commit the files, `audio/CREDITS.txt` and `sources.json`.
 5. Run `tests/test_virtual_ride_sounds.py`, `tests/e2e/test_virtual_ride_sounds.py` and `desktop/test/sounds.test.js`.
 
-## Where free sounds can be had (what was learned on 2026-12-19)
+## Where free sounds can be had (what was learned on 2026-12-19 and 25)
 
 - **Licences**: public domain, CC0, CC BY (credited); never SA, NC or ND (FR-DSK-041). Xeno-canto's are mostly
   BY-NC-SA: skip that category whole.
 - **Freesound**: its robots.txt disallows `/search/` and ClaudeBot entirely; its API needs a member's key. Not used
   without the maintainer's own key.
 - **OpenGameArt**: its robots.txt refuses Claude agents by name. **BigSoundBank** answers 403 to a script.
-  **Internet Archive** timed out from here.
+  **Internet Archive** timed out from here. **iNaturalist**'s API disallows everything but its docs in its robots.txt.
 - **Wikimedia Commons** works through its API (`/w/api.php`, `list=categorymembers`; its search answered "too
   busy"): one request every 6 s with a plain client name (no one's personal data), or it answers 429; its media
   downloads (upload.wikimedia.org) answer 429 too while the API is walked -- fetch after. Read each file's
@@ -124,8 +124,12 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     own MP3 of it, `.../wikipedia/commons/transcoded/<a>/<ab>/<File>/<File>.mp3` (`sounds.py` `commons()` does).
   - upload.wikimedia.org answers Python's own requests with 429 where curl's, with the same plain name, get the file:
     `sounds.py` fetches with curl, a few seconds apart, and waits two minutes after a 429 (some still come).
+  - Europe's and Asia's birds: `Audio files of <Genus species>`, asked for one by one -- Mysid's (public domain) and
+    Amada44's (CC BY) are the cleanest. A file with no author on its page: its page's text says whose ("own recording"
+    is its uploader's), else it is not used.
   - Not found free on 2026-12-19: a camel (silent), a zebra (a donkey's bray, its nearest kin, a little higher), a
-    mouse's squeak (a guinea pig's, higher; a mouse's own are mostly beyond hearing), a macaw (all BY-SA).
+    mouse's squeak (a guinea pig's, higher; a mouse's own are mostly beyond hearing), a macaw (all BY-SA). On
+    2026-12-25: a skylark (all BY-SA), a cow, a dog's bark, a train passing (noise alone), a cuckoo without a hiss.
 - **The NPS sound gallery** (www.nps.gov/subjects/sound/gallery.htm): public domain, short clips (2-30 s) for calls.
 - **Make what is noise**: wind, leaves, bamboo, fizz, cave drips, a wing's downstroke and a dragon's fire, a
   volcano's rumble, a windmill's sail and creak, ice cracking, chimes, a rider's tyres (Commons holds no tyre rolling;
@@ -155,7 +159,10 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
   author named where a reader reads it.
 - Checked by signal: a mono recording's two channels alike make no stereo (lay two stretches, or one turned round,
   panned apart); a crackle's sharp peaks are rounded rather than the whole made quieter; an MP3 is read back and
-  made again quieter where its peaks would clip.
+  made again quieter where its peaks would clip; a bed's level along its whole length -- its layers ending before it
+  leave a hole at its end --, how far it swells and whether at a pace (waves laid over themselves 13 s on beat every
+  12 s, 7 s on at none); a zone's beds summed at their gains, as loud as the others' (-27 to -21 LUFS), no call of it
+  more than some 6 dB over them.
 
 ## Checks
 

@@ -54,6 +54,7 @@ NPS = "https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/"
 PD, CC0, BY3, BY4 = "LicenseRef-Public-Domain", "CC0-1.0", "CC-BY-3.0", "CC-BY-4.0"
 YS = "NPS & MSU Acoustic Atlas, Yellowstone sound library"
 BL = "British Library"
+MYSID = "Oona R\u00e4is\u00e4nen (Mysid)"
 
 
 def commons(path: str, licence: str, author: str) -> dict:
@@ -197,6 +198,20 @@ SOURCES = {
     "robin": nps("nri-AmericanRobinYELL.mp3", "American robin, Yellowstone National Park"),
     "eagle-nps": nps("nri-BaldEagleYELL.mp3", "Bald eagle, Yellowstone National Park"),
     "pigfrog": nps("nri-PigFrogEvergladesNP.mp3", "Pig frog, Everglades National Park"),
+    # Cyprus' and Almaty's roads (issue 741, 2026-12-25): birds that live there, a village's sparrows, a chapel's bell
+    "april-woods": commons("7/75/Birdsong_mild_sunny_day.ogg", PD, "stephan (PDSounds)"),
+    "little-wood": commons("0/0a/20090610_0_ambience.ogg", PD, "nille (PDSounds)"),
+    "house-sparrows": commons("3/33/R%C3%A9veil_des_oiseaux.ogg", CC0, "Joseph Sardin"),
+    "chaffinch": commons("b/bb/Fringilla_coelebs_song.ogg", BY3, "Amada44"),
+    "corn-bunting": commons("4/48/Miliaria_calandra.ogg", PD, "Qwertzuiop71"),
+    "great-tit": commons("d/df/Parus_major.ogg", PD, MYSID),
+    "eurasian-jay": commons("4/4f/Eichelh%C3%A4her_ruf.ogg", BY3, "Amada44"),
+    "hooded-crow": commons("9/91/Corvus_cornix.ogg", PD, MYSID),
+    "eurasian-magpie": commons("b/b6/Pica_pica.ogg", PD, MYSID),
+    "eurasian-blackbird": commons("7/7c/Turdus_merula_2.ogg", PD, MYSID),
+    "chapel-bell": commons(
+        "f/f5/Totenglocke_aus_der_Friedhofskapelle_am_Friedhof_2016.ogg", BY4, "Thirunavukkarasye-Raveendran"
+    ),
 }
 
 # ---- how each sound is made ----
@@ -298,6 +313,36 @@ SOUNDS: dict[str, dict[str, Any]] = {
         "seconds": 36,
         "parts": [part("berlin-street", 36, "steady"), part("autobahn", 36, "steady", gain=-12, lp=1500)],
     },
+    # a road of six lanes and more: the same roar all along, no street's cars one by one
+    "highway": {
+        "kind": "bed",
+        "seconds": 36,
+        "parts": [part("autobahn", 36, "steady", hp=50, pan=-0.6), part("autobahn", 36, "steady2", hp=50, pan=0.6)],
+    },
+    # small waves drawing back over pebbles, the sea further out between them; the pebbles laid twice, 7 s apart -- of 3
+    # to 33 s, where they swell least and keep the least of a pace
+    "shingle": {
+        "kind": "bed",
+        "seconds": 36,
+        "parts": [
+            part("pebble-beach", 36, 3, hp=150),
+            part("pebble-beach", 36, 3, hp=150, rotate=7),
+            part("waves", 29, 134, hp=150, gain=16),
+            part("waves", 9, 250, place=27, hp=150, gain=16),
+        ],
+    },
+    # Europe's woods in April; the rainforest under "birds-forest" was heard as a jungle (the maintainer, 2026-12-21)
+    "wood-birds": {
+        "kind": "bed",
+        "seconds": 36,
+        "parts": [
+            part("april-woods", 27, 9.4, hp=300, fade=2),
+            part("little-wood", 36, 3, hp=300, gain=-6),  # its breeze under them, and between their songs
+            part("eurasian-blackbird", 2.6, 13.5, place=30, hp=1000, gain=-18, pan=0.5),
+        ],
+    },
+    # a village's sparrows and pigeons
+    "village-birds": {"kind": "bed", "seconds": 36, "parts": [part("house-sparrows", 36, "steady", hp=200)]},
     # calls of a zone, heard left or right
     "robin": {"kind": "call", "parts": [part("robin", 3.5, 0)]},
     "sparrow": {"kind": "call", "parts": [part("sparrow", 3.5, "loud")]},
@@ -326,6 +371,15 @@ SOUNDS: dict[str, dict[str, Any]] = {
     "sheep": {"kind": "call", "parts": [part("sheep", 3, "loud")]},
     "pebbles": {"kind": "call", "parts": [part("rockslide", 5, "loud", gain=-4)]},
     "ice-crack": {"kind": "call", "synth": lambda: synth.ice(12)},
+    "chaffinch": {"kind": "call", "parts": [part("chaffinch", 2.9, 47, hp=1500)]},
+    "corn-bunting": {"kind": "call", "parts": [part("corn-bunting", 2.7, 4.45, hp=2000)]},
+    "great-tit": {"kind": "call", "parts": [part("great-tit", 1.7, 0.5, hp=2800, fade=0.2)]},
+    "eurasian-jay": {"kind": "call", "parts": [part("eurasian-jay", 2.3, 0.4, hp=600)]},
+    "crow": {"kind": "call", "parts": [part("hooded-crow", 2.7, 0.85, hp=500, lp=5000)]},
+    "magpie": {"kind": "call", "parts": [part("eurasian-magpie", 2.6, 11.9, hp=700)]},
+    # two of its phrases, as it sings them
+    "eurasian-blackbird": {"kind": "call", "parts": [part("eurasian-blackbird", 8.3, 1.2, hp=1000)]},
+    "church-bell": {"kind": "call", "parts": [part("chapel-bell", 7, 6.6, hp=450, lp=2500, fade=3)]},
     "owl": {"kind": "call", "parts": [part("spotted-owl", 5.3, 0)]},
     "nightjar": {"kind": "call", "parts": [part("nightjar", 6, "loud")]},
     "scops-owl": {"kind": "call", "parts": [part("scops-owl", 5, "loud")]},

@@ -12,19 +12,25 @@ bluebird.mp3: Yellowstone sound library - Mountain Bluebird - 001.mp3, NPS & MSU
 buzz-big.mp3: Bee sounds near Cologne, Germany - reinsamba.wav, reinsamba, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne%2C_Germany_-_reinsamba.wav -- cut, mixed and made as loud as the others
 buzz.mp3: Bee sounds near Cologne, Germany - reinsamba.wav, reinsamba, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne%2C_Germany_-_reinsamba.wav -- cut, mixed and made as loud as the others
 chachalaca.mp3: Herd of Ortalis ruficauda Guacharacas in Henri Pittier national park Venezuela.ogg, Bobjgalindo, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Herd_of_Ortalis_ruficauda_Guacharacas_in_Henri_Pittier_national_park_Venezuela.ogg -- cut, mixed and made as loud as the others
+chaffinch.mp3: Fringilla coelebs song.ogg, Amada44, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_song.ogg -- cut, mixed and made as loud as the others
 chimes.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 chocolate.mp3: Yellowstone sound library - Artist Paint Pots - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Artist_Paint_Pots_-_001.mp3 -- cut, mixed and made as loud as the others
+church-bell.mp3: Totenglocke aus der Friedhofskapelle am Friedhof 2016.ogg, Thirunavukkarasye-Raveendran, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Totenglocke_aus_der_Friedhofskapelle_am_Friedhof_2016.ogg -- cut, mixed and made as loud as the others
 cicadas.mp3: Walking in a mediterran.ogg, aldor (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Walking_in_a_mediterran.ogg -- cut, mixed and made as loud as the others
 cisticola.mp3: Wailing Cisticola (Cisticola lais) (W1CDR0001145 BD25).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Wailing_Cisticola_%28Cisticola_lais%29_%28W1CDR0001145_BD25%29.ogg -- cut, mixed and made as loud as the others
+corn-bunting.mp3: Miliaria calandra.ogg, Qwertzuiop71, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Miliaria_calandra.ogg -- cut, mixed and made as loud as the others
 coyote.mp3: Coyotes, Mojave National Preserve, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
 crane.mp3: Yellowstone sound library - Sandhill Crane - 002.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Sandhill_Crane_-_002.mp3 -- cut, mixed and made as loud as the others
 creak.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 creek.mp3: Forest lawn creek.ogg, Dsw4, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Forest_lawn_creek.ogg -- cut, mixed and made as loud as the others
 crickets.mp3: Crickets, Mojave National Preserve, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm; Country night noise.ogg, hc (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Country_night_noise.ogg -- cut, mixed and made as loud as the others
 croak.mp3: Green treefrog, Everglades National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
+crow.mp3: Corvus cornix.ogg, Oona Räisänen (Mysid), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Corvus_cornix.ogg -- cut, mixed and made as loud as the others
 drips.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 eagle-far.mp3: Yellowstone sound library - Bald Eagle - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Bald_Eagle_-_001.mp3 -- cut, mixed and made as loud as the others
 eagle.mp3: Bald eagle, Yellowstone National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
+eurasian-blackbird.mp3: Turdus merula 2.ogg, Oona Räisänen (Mysid), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Turdus_merula_2.ogg -- cut, mixed and made as loud as the others
+eurasian-jay.mp3: Eichelhäher ruf.ogg, Amada44, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Eichelh%C3%A4her_ruf.ogg -- cut, mixed and made as loud as the others
 fire-crackle.mp3: Campfire sound ambience.ogg, Glaneur de sons, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg -- cut, mixed and made as loud as the others
 fire.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 fizz.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
@@ -39,9 +45,11 @@ geyser-pool.mp3: Yellowstone sound library - Beryl Spring - 001.mp3, NPS & MSU A
 geysers.mp3: Yellowstone sound library - Anemone Group - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Anemone_Group_-_001.mp3 -- cut, mixed and made as loud as the others
 goaway.mp3: Bare-faced go-away Bird (Corythaixoides personata) (022A-WA03044X0032-0005M0).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Bare-faced_go-away_Bird_%28Corythaixoides_personata%29_%28022A-WA03044X0032-0005M0%29.ogg -- cut, mixed and made as loud as the others
 grasshoppers.mp3: Stridulation of Chorthippus albomarginatus.wav, Natural History Museum, London, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Stridulation_of_Chorthippus_albomarginatus.wav -- cut, mixed and made as loud as the others
+great-tit.mp3: Parus major.ogg, Oona Räisänen (Mysid), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Parus_major.ogg -- cut, mixed and made as loud as the others
 grouse.mp3: Yellowstone sound library - Ruffed Grouse - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Ruffed_Grouse_-_001.mp3 -- cut, mixed and made as loud as the others
 growl.mp3: Yellowstone sound library - Grizzly Bear vocalizations - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bear_vocalizations_-_001.mp3 -- cut, mixed and made as loud as the others
 gull.mp3: Western gull, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/sounds-western-gull.htm -- cut, mixed and made as loud as the others
+highway.mp3: Bundesautobahn A6.flac, Erdie, CC-BY-3.0, https://commons.wikimedia.org/wiki/File:Bundesautobahn_A6.flac -- cut, mixed and made as loud as the others
 hotspring.mp3: Yellowstone sound library - Beryl Spring - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Beryl_Spring_-_001.mp3 -- cut, mixed and made as loud as the others
 howler.mp3: Mantled Howler Monkey (Alouatta palliata) (W ALOUATTA PALLIATA R1 C2).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Mantled_Howler_Monkey_%28Alouatta_palliata%29_%28W_ALOUATTA_PALLIATA_R1_C2%29.ogg -- cut, mixed and made as loud as the others
 hyena.mp3: Spotted Hyaena (Crocuta crocuta) (W1CDR0000381 BD12).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Spotted_Hyaena_%28Crocuta_crocuta%29_%28W1CDR0000381_BD12%29.ogg -- cut, mixed and made as loud as the others
@@ -60,6 +68,7 @@ lava.mp3: Yellowstone sound library - Artist Paint Pots - 001.mp3, NPS & MSU Aco
 leaves.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 lemonade.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 loon.mp3: Yellowstone sound library - Common Loon - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Common_Loon_-_001.mp3 -- cut, mixed and made as loud as the others
+magpie.mp3: Pica pica.ogg, Oona Räisänen (Mysid), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Pica_pica.ogg -- cut, mixed and made as loud as the others
 marsh.mp3: Yellowstone sound library - American Coots - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_American_Coots_-_001.mp3 -- cut, mixed and made as loud as the others
 meow.mp3: Maullido de gata hembra joven.ogg, George Miquilena, CC0-1.0, https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg -- cut, mixed and made as loud as the others
 moment-back.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
@@ -97,6 +106,7 @@ sail.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 savanna.mp3: Royal Natal National Park dawn chorus (W1CDR0001146 BD3).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:Royal_Natal_National_Park_dawn_chorus_%28W1CDR0001146_BD3%29.ogg -- cut, mixed and made as loud as the others
 scops-owl.mp3: African Scops Owl (Otus senegalensis) (022A-WA03044X0041-0006M0).ogg, British Library, CC-BY-4.0, https://commons.wikimedia.org/wiki/File:African_Scops_Owl_%28Otus_senegalensis%29_%28022A-WA03044X0041-0006M0%29.ogg -- cut, mixed and made as loud as the others
 sheep.mp3: Sheep bleating.ogg, earthcalling (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg -- cut, mixed and made as loud as the others
+shingle.mp3: On a pebble beach.ogg, earthcalling (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:On_a_pebble_beach.ogg; Waves.ogg, Dsw4, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Waves.ogg -- cut, mixed and made as loud as the others
 snuffle.mp3: Hedgehog O.ogg, Ullus, CC0-1.0, https://commons.wikimedia.org/wiki/File:Hedgehog_O.ogg -- cut, mixed and made as loud as the others
 song.mp3: Yellowstone sound library - Lazuli Bunting - 001.mp3, NPS & MSU Acoustic Atlas, Yellowstone sound library, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Lazuli_Bunting_-_001.mp3 -- cut, mixed and made as loud as the others
 sparrow.mp3: White-crowned sparrow, Grand Teton National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
@@ -114,6 +124,7 @@ tyre-hybrid.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 tyre-mtb.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 tyre-road.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 tyre-tt.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+village-birds.mp3: Réveil des oiseaux.ogg, Joseph Sardin, CC0-1.0, https://commons.wikimedia.org/wiki/File:R%C3%A9veil_des_oiseaux.ogg -- cut, mixed and made as loud as the others
 volcano.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 warbler.mp3: Yellow-rumped warbler, Grand Teton National Park, National Park Service, LicenseRef-Public-Domain, https://www.nps.gov/subjects/sound/gallery.htm -- cut, mixed and made as loud as the others
 waves.mp3: Waves.ogg, Dsw4, LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Waves.ogg -- cut, mixed and made as loud as the others
@@ -121,4 +132,5 @@ whinny.mp3: Segregation-of-information-about-emotional-arousal-and-valence-in-ho
 wind-cold.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 wind-sand.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
 wind.mp3: made by the site (scripts/virtual_ride/sound_synth.py), CC0
+wood-birds.mp3: Birdsong mild sunny day.ogg, stephan (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Birdsong_mild_sunny_day.ogg; 20090610 0 ambience.ogg, nille (PDSounds), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:20090610_0_ambience.ogg; Turdus merula 2.ogg, Oona Räisänen (Mysid), LicenseRef-Public-Domain, https://commons.wikimedia.org/wiki/File:Turdus_merula_2.ogg -- cut, mixed and made as loud as the others
 zebra.mp3: 157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav, Felix Blume, CC0-1.0, https://commons.wikimedia.org/wiki/File:157763_felix-blume_a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav -- cut, mixed and made as loud as the others
