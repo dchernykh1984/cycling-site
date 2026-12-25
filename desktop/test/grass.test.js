@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // the page's seeded numbers, which the module's tuft is cut with as it loads nothing of the page
-import { LAYERS, bandOf, cellRandom, coverOf, gapNear, greenOf, grownAt, isGrass, tilesNear } from '../page/grass.js';
+import { LAYERS, asphaltOf, bandOf, cellRandom, coverOf, gapNear, greenOf, grownAt, isGrass, tilesNear } from '../page/grass.js';
 
 test('a place\'s tuft is the place\'s own: the same number for the same cell, spread evenly over the land', () => {
   assert.equal(cellRandom(12, -7), cellRandom(12, -7));
@@ -81,4 +81,17 @@ test('what grows by the land: a lawn with flowers on a mountain\'s green, low wi
   const own = coverOf('own', [0.24, 0.33, 0.21]), straw = coverOf('own', [0.63, 0.59, 0.37]);
   assert.ok(own.grow > 0.8 && straw.grow > 0.3 && straw.grow < own.grow && straw.tint[0] > straw.tint[2], JSON.stringify(straw));
   assert.deepEqual([coverOf('own', [0.51, 0.48, 0.44]), coverOf('own', [0.62, 0.36, 0.25])], [null, null]);
+});
+
+test('grass keeps off all of the route\'s asphalt: a turn\'s circle at its end and a dual road\'s other half, and grows on the median', () => {
+  // a road straight along x, 5 m between its points, its left to -z; the other half 9 m wide past a 4 m median from the 20th on
+  const N = 60, along = Array.from({ length: N }, (_, i) => i), T = { N, X: along.map(i => i * 5), Z: along.map(() => 0), TX: along.map(() => 1), TZ: along.map(() => 0) };
+  const O = { gap: along.map(() => 4), w: along.map(i => (i < 20 ? 0 : 9)) };
+  const { roads, places } = asphaltOf(T, [{ x: 300, z: 6, r: 9 }], O, () => 3.5);
+  const on = (x, z) => roads.some(({ w, q: [a, b] }) => x >= a.x && x <= b.x && Math.abs(z - a.z) < w / 2);
+  assert.ok(on(150, -12) && on(150, -7.6) && on(150, -16.4), 'the other half, edge to edge');
+  assert.ok(!on(150, -5) && !on(150, -17) && !on(150, 12), 'not the median, nor past it, nor on the right');
+  assert.ok(!on(60, -12), 'nor where the road is one');
+  assert.deepEqual(places, [{ x: 300, z: 6, r: 9.25 }]);
+  assert.deepEqual(asphaltOf(T, [], null, () => 3.5), { roads: [], places: [] });
 });
