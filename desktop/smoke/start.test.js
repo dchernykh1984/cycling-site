@@ -674,7 +674,7 @@ describe('the app with members kept on this computer', () => {
       told.push(`${request.method} ${request.url} ${request.headers.authorization}`);
       return answer.writeHead(204).end();
     });
-    await new Promise(open => { door.listen(0, '127.0.0.1', open); });
+    await new Promise(open => { door.listen(0, '127.0.0.1', open).unref(); }); // an app that never starts fails the test, not hangs it
     const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = `http://127.0.0.1:${door.address().port}`, host = `127.0.0.1_${door.address().port}`;
     const write = (file, content) => { mkdirSync(path.dirname(path.join(data, file)), { recursive: true }); writeFileSync(path.join(data, file), JSON.stringify(content)); };
     write('accounts.json', { accounts: [[7, 'Parent'], [8, 'Child']].map(([id, name]) => ({ id, name, tokenId: id + 10, site, token: 'AAAA' })), current: 7 });
