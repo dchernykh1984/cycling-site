@@ -731,7 +731,8 @@ _METER = """async (answer) => {
       }, globalThis.meterWait || 30);
     } };
   const measure = { addEventListener() {}, async startNotifications() {} };
-  const power = { async getCharacteristic(uuid) { return uuid === 0x2A66 ? point : measure; } };
+  const chars = { [0x2A66]: point, [0x2A63]: measure };
+  const power = { async getCharacteristic(uuid) { if (chars[uuid]) return chars[uuid]; throw new Error('none'); } };
   const server = { async getPrimaryService(uuid) { if (uuid === 0x1818) return power; throw new Error('none'); } };
   const gatt = { async connect() { return server; } };
   const name = globalThis.meterName || 'Stages 30183';
