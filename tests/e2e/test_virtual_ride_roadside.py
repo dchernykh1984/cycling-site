@@ -289,6 +289,17 @@ def test_what_grows_by_a_road_stands_where_its_stretch_its_rows_and_its_places_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_bush_s_leaves_end_at_the_asphalt_s_edge(page: Page, live_server):
+    """A stretch says how near its middle may stand: sown half a metre off, bushes 2.5 m across either way hung over
+    the way back's lane of Ushkonyr (review)."""
+    _road(page, live_server, "() => ({ plants: [{ from: 2, to: 18, grow: [['bush', 30, .5, 4, 2.1]] }] })")
+    gaps = page.evaluate("""() => named('grown').filter(m => m.userData.grows === 'bush').flatMap(m => {
+        const M = new THREE.Matrix4(), S = new THREE.Vector3(), all = corners(m).map(by);
+        return all.map((p, i) => { m.getMatrixAt(i, M); return p.off - S.setFromMatrixScale(M).x; }); })""")
+    assert len(gaps) > 200 and min(gaps) > -0.2, (len(gaps), min(gaps))
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_far_tree_is_a_lump_down_to_the_ground_without_a_trunk_and_a_bush_is_drawn_near_alone(
     page: Page, live_server
 ):
