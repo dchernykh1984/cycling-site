@@ -287,6 +287,40 @@ def test_a_schedule_edited_with_the_days_waits_with_them(client, author, moderat
     assert _own_rows(scheduled) == (new if approved else OLD_ROWS)
 
 
+@pytest.mark.parametrize("opened_by", ["author", "admin"])
+def test_a_form_left_open_over_a_review_saves_the_rows_it_shows(client, author, moderator, scheduled, opened_by):
+    """(review) The rows approved meanwhile stood in the event twice, for everybody; a form that names the event's old
+    rows was refused without a word."""
+    ids = {f"schedule-{number}-id": row.pk for number, row in enumerate(scheduled.schedule.order_by("day"))}
+    moved = {"date_start": "2030-05-06", "date_end": "2030-05-07"}
+    rows = _rows((1, "09:00", "Start"), (2, "18:00", "Finish"))
+    _edit(client, author, scheduled, **moved, **rows)
+    _review(client, moderator, scheduled)
+    if opened_by == "author":
+        _edit(client, author, scheduled, **moved, **rows, description_ru="<p>Mended</p>")
+        assert _own_rows(scheduled) == [(1, "09:00", "Start", True), (2, "18:00", "Finish", False)]
+    else:
+        old = (
+            _rows(*[row[:3] for row in OLD_ROWS]) | ids | {"schedule-INITIAL_FORMS": 3, "schedule-start": "schedule-1"}
+        )
+        days = {"date_start": "2030-05-05", "date_end": "2030-05-07"}
+        _edit(client, _user("admin", User.Role.ADMIN), scheduled, **days, **old)
+        assert _own_rows(scheduled) == OLD_ROWS
+
+
+def test_days_moved_alone_leave_the_schedule_to_whoever_mends_it_meanwhile(client, author, moderator, scheduled):
+    """(review) Rows sent as they were -- a language of theirs empty, a point's zeros dropped -- waited too, and the
+    approval wrote them over the start an administrator had corrected."""
+    scheduled.schedule.filter(day=1).update(lat="43.25", lng="76.9")
+    drawn = _rows(*[row[:3] for row in OLD_ROWS]) | {"schedule-start": "schedule-1"}
+    drawn |= {"schedule-0-lat": "43.25", "schedule-0-lng": "76.9"}
+    _edit(client, author, scheduled, date_start="2030-05-12", date_end="2030-05-14", **drawn)
+    assert set(changes.waiting().get().values) == {"date_start", "date_end"}
+    scheduled.schedule.filter(is_start=True).update(time="08:00")
+    _review(client, moderator, scheduled)
+    assert _own_rows(scheduled)[1] == (2, "08:00", "Start", True)
+
+
 def test_a_longer_event_s_new_row_waits_and_nobody_else_s_edit_trips_over_it(client, author, moderator, event):
     _edit(client, author, event, date_end="2030-05-06", **_rows((1, "09:00", "Start"), (2, "18:00", "Finish")))
     assert _own_rows(event) == []
@@ -396,6 +430,15 @@ def test_a_patch_s_schedule_waits_with_its_days(patch, client, author, moderator
     ]
     _review(client, moderator, scheduled)
     assert _own_rows(scheduled) == [(1, "09:00", "Start", True), (2, "18:00", "Finish", False)]
+
+
+def test_a_patch_that_takes_the_days_back_writes_the_schedule_that_waited_with_them(patch, author, scheduled):
+    """(review) As the form does: it was lost without a word."""
+    later = [{"day": 1, "time": "11:00", "text": {"ru": "Later"}, "start": True}]
+    patch(author, {"date_start": "2030-05-06", "schedule": later})
+    assert _own_rows(scheduled) == OLD_ROWS
+    assert patch(author, {"date_start": "2030-05-05"})["change"] is None
+    assert _own_rows(scheduled) == [(1, "11:00", "Later", True)]
 
 
 def test_a_patch_takes_back_the_place_its_change_asked_for(patch, author, city, event):

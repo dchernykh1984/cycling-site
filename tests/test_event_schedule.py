@@ -468,7 +468,7 @@ class ScheduleFormTests(TestCase):
             {"id": str(kept.pk), "day": "1", "time": "07:00"},
         ]
         self._edit(event, rows, "schedule-1")
-        self.assertEqual(list(event.schedule.all()), [kept])
+        self.assertEqual([(row.time, row.is_start) for row in event.schedule.all()], [(kept.time, True)])
 
     def test_an_edit_that_never_mentions_the_schedule_leaves_it_as_it_was(self):
         event = self._event()

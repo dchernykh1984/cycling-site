@@ -6,7 +6,7 @@ site's, found by its name as the event's own place is, or a point on the map. A 
 row's own -- a venue and a point together, half a point -- at its foot.{% endcomment %}
 <div class="schedule-row border rounded p-2 mb-2{% if row.DELETE.value %} schedule-gone{% endif %}">
   {{ row.id }}
-  {% if row.instance.pk %}{{ row.DELETE }}{% endif %}
+  {{ row.DELETE }}
   <div class="schedule-field">
     <div class="d-flex flex-wrap align-items-end gap-2">
       <div class="schedule-day{% if days < 2 %} d-none{% endif %}">
@@ -66,7 +66,7 @@ row's own -- a venue and a point together, half a point -- at its foot.{% endcom
     </div>
     {% for e in row.non_field_errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
   </div>
-  {% if row.instance.pk %}
+  {% if row.DELETE %}
   <div class="small upload-line schedule-goes" aria-live="polite">
     {% trans "This row will be removed when you save." %}
     <button type="button" class="btn btn-link btn-sm p-0 schedule-undo">{% trans "Undo" %}</button>

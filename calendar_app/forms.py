@@ -814,6 +814,11 @@ class BaseScheduleFormSet(forms.BaseInlineFormSet):
 
     def add_fields(self, form, index):
         super().add_fields(form, index)
+        # a row's id says only that it was saved when the form was opened -- its "x" waits for the save --: the save
+        # writes every row anew (schedule.write_rows), so one written anew meanwhile, under another id, refuses nothing
+        name = self._pk_field.name
+        kept = form.fields[name]
+        form.fields[name] = forms.IntegerField(initial=kept.initial, required=False, widget=kept.widget)
         delete_field = form.fields.get("DELETE")
         if delete_field is not None:
             delete_field.widget = forms.HiddenInput()

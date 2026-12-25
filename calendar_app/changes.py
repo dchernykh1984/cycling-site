@@ -7,6 +7,7 @@ event has one such change at most, the last edit's."""
 
 import datetime
 import json
+from decimal import Decimal
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
@@ -52,9 +53,18 @@ def _read(change) -> dict:
     }
 
 
+def _as_json(values):
+    """``values`` as the database gives back what a change keeps."""
+    return json.loads(DjangoJSONEncoder().encode(values))
+
+
 def _as_kept(rows: list[dict]) -> list[dict]:
-    """Schedule rows as a change keeps them, in the order of their time: what two lists of rows are compared by."""
-    return sorted(json.loads(DjangoJSONEncoder().encode(rows)), key=lambda row: (row["day"], row["time"]))
+    """Schedule rows as a change keeps them, in the order of their time: what two lists of rows are compared by, a
+    point with as many digits as the database holds."""
+    kept = _as_json(rows)
+    for row in kept:
+        row.update({name: f"{Decimal(row[name]):.6f}" for name in ("lat", "lng") if row[name] is not None})
+    return sorted(kept, key=lambda row: (row["day"], row["time"]))
 
 
 def _of(event) -> CompetitionChange | None:
@@ -106,16 +116,15 @@ def put_back(event, before: dict | None) -> dict | None:
     return taken
 
 
-def hold_rows(event, taken: dict | None, rows: list[dict] | None, waited: list[dict] | None) -> bool:
-    """Whether the event's own schedule rows are not to be written but wait, put with ``taken``: they do while its days
-    do. ``rows`` are those the edit asks for, None when it asks for none -- those that ``waited`` then go on waiting."""
+def save_rows(event, taken: dict | None, rows: list[dict] | None) -> None:
+    """The event's own schedule ``rows`` as an edit asks for them, in its transaction, None for one that asks for
+    none: they wait, put with ``taken``, while its days do -- those it has already do not --, else they are written."""
+    if rows is None:
+        return
     if not taken or not any(name in taken for name in DAYS):
-        return False
-    asked = waited if rows is None else rows
-    if asked is None or _as_kept(asked) == _as_kept(own_rows(event)):
-        return False
-    taken[SCHEDULE] = _as_kept(asked)
-    return True
+        schedule.write_rows(event, rows)
+    elif _as_kept(rows) != _as_kept(own_rows(event)):
+        taken[SCHEDULE] = _as_kept(rows)
 
 
 def keep(event, user, taken: dict | None) -> None:
