@@ -180,21 +180,24 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
 5. **Given** a start gate that gives its groups their starts, **Then** each group it serves -- its categories, else
    every category, else the one group `1` of an event without them -- starts at the first crossing of the first
    stretch of the gate's burst seconds in which at least its share of the group's riders with a track passed it, each
-   rider once -- where every day is a stage, each of the event's days in its zone apart (none of the margin's), as a
-   race of days starts its groups every morning, the share counted of every rider of the group with a track (a stage
-   after many have left the race may want the gate's share made smaller); else once for the event, so a ride on
-   through midnight or a morning's ride out after a night's stop starts no group again --; the latest day's start
-   (one race's one start) is written by the thread, one `group#time#` line a group of the online judge's group-times
-   stream (the protocol generator takes a group's first line and reads a group named twice as a slip),
-   again when the gate's crossings, its burst, its categories or whether it gives starts change, it is removed, a
-   category is renamed, whether every day is a stage changes, or the event's days or place do. With that start the
-   group's crossings before it -- of the days past, and of the way to it that morning -- leave the timing points'
-   streams: the generator, given them all, told each as an error though its results were right (the maintainer,
-   2026-12-24). A rider off over a start line that day before the group keeps theirs from that moment on: the
-   generator's start at will starts them by it. A later day whose riders set off one by one -- a time trial, a free
-   start, the groups started by the chronometer -- starts for a group with the first of them over a start gate, once as
-   many of the group are off that day as the gate's share asks. A stage's protocol is made before the next one starts;
-   where no start gate stands, or once the days are stages no more, the streams hold every day's marks.
+   rider once -- where every day is a stage, of the stage being raced alone, as a race of days starts its groups every
+   morning, the share counted of every rider of the group with a track (a stage after many have left the race may want
+   the gate's share made smaller); else once for the event, so a ride on through midnight or a morning's ride out
+   after a night's stop starts no group again --; the start is written by the thread, one `group#time#` line a group
+   of the online judge's group-times stream, the earliest of several gates' (the protocol generator takes a group's
+   first line and reads a group named twice as a slip), again when the gate's crossings, its burst, its categories or
+   whether it gives starts change, it is removed, a category is renamed, whether every day is a stage changes, or the
+   event's days or place do.
+6. **Given** every day is a stage, **Then** the streams carry one day, the stage being raced: the latest of the
+   event's days in its zone, midnight to midnight and none of the margin's, on which at least a tenth of its riders
+   with a track were timed at any gate, the first day until then -- a phone left recording past midnight does not
+   turn them to the next. The generator knows no stages: it is so given what an event of that one day would give it,
+   whichever way each day is raced -- together, one by one, at will, started by a gate or by the chronometer, from
+   another town --; given every day's marks it told each as an error beside right results (the maintainer,
+   2026-12-24). Of a stage whose groups' start a gate gives, a rider's crossings before it, the way to the start, are
+   left out too, but a rider off over a start line before the group keeps theirs from that moment on: the generator's
+   start at will starts them by it. A stage's protocol is made the day it is raced; its finishes and readers' windows
+   stand when the next begins. Once the days are stages no more, the streams hold every day's marks.
 
 ### Story 5 -- Where everyone rides, on the event's map (P2)
 

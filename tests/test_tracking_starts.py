@@ -23,7 +23,7 @@ from tracking.models import (
     Track,
     TrackSource,
 )
-from tracking.starts import burst_start, latest_start
+from tracking.starts import burst_start
 
 T0 = datetime.datetime(2027, 7, 1, 8, 0, tzinfo=datetime.UTC)
 
@@ -37,16 +37,6 @@ def test_a_burst_is_the_first_stretch_holding_enough_of_the_group_each_rider_onc
     passes = [(_at(0), 1), (_at(200), 1), (_at(600), 1), (_at(610), 2), (_at(640), 3), (_at(900), 4)]
     assert burst_start(passes, riders=4, window_s=60, percent=50) == _at(600)
     assert burst_start(passes[:3], riders=4, window_s=60, percent=50) is None  # one rider alone is no burst
-
-
-def test_a_race_of_days_starts_its_groups_every_day_and_keeps_the_latest_days_start():
-    day = datetime.timedelta(days=1)
-    first = [(_at(0), 1), (_at(20), 2)]
-    second = [(_at(0) + day, 1), (_at(30) + day, 2)]
-    assert latest_start(first + second, riders=2, window_s=60, percent=50, zone=datetime.UTC) == _at(0) + day
-    # the next morning one rider warms up through the gate alone: the day before's start stands
-    alone = [(_at(0) + day, 1)]
-    assert latest_start(first + alone, riders=2, window_s=100, percent=100, zone=datetime.UTC) == _at(0)
 
 
 class GroupStartsTest(TestCase, ApiTestMixin):
@@ -117,6 +107,18 @@ class GroupStartsTest(TestCase, ApiTestMixin):
         lines = self._lines()
         self.assertEqual(len(lines), 1)
         self.assertEqual(lines[0], f"1#{streams.clock(self.noon, self.comp.timezone)}#")
+
+    def test_a_new_stage_leaves_the_finishes_of_the_day_before_as_they_were(self):
+        # that day's start is told no more: worked out again, a finish had no group's start to be counted from
+        self._stages()
+        self._rider("a", None, -86400)
+        self._lines()
+        Track.objects.update(finish_asked_at=None, shown_from=self.noon - datetime.timedelta(days=1))
+        self._rider("b", None, 0)
+        Track.objects.filter(shown_from=None).update(shown_from=self.noon)
+        self.assertEqual(self._lines(), [f"1#{streams.clock(self.noon, self.comp.timezone)}#"])
+        asked = Track.objects.filter(finish_asked_at__isnull=False).values_list("user__username", flat=True)
+        self.assertEqual(list(asked), ["b"])
 
     def _second_start_gate(self):
         return Gate.objects.create(

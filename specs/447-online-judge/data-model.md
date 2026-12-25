@@ -20,7 +20,7 @@ One row an event that ever had it on.
 | delay_moving_only | bool | FR-044; only with `delay_s` of 300 or more, a stay's least length (R10) |
 | silent_after_s | int 60-86400 | when a rider is marked silent (FR-037); 1800 by default |
 | margin_h | int 0-72 | hours before the first day and after the last in which pieces are taken (FR-003); 24 by default |
-| stages_by_day | bool | every day of the event a stage: its own groups' starts, readers' window and finish, on the event's own days; off by default, the event one race through midnight too (issue #680) |
+| stages_by_day | bool | every day of the event a stage: its own groups' starts, readers' window, finish and streams, on the event's own days; off by default, the event one race through midnight too (issue #680) |
 | recount_asked_at | datetime, null | the recount's queue (R14): cleared by the thread only if unchanged since it began |
 | recount_started_at | datetime, null | set by the thread as a recount begins, cleared as it ends: "waiting" is asked and not begun, "running" begun |
 | shown_asked_at | datetime, null | what readers are shown, to be built again however long the event is over (R10): a setting, a rider hidden or shown, an entry or an account gone, a name, a group or a team put right, the thread's work on a track, a call made, answered or called off; a build spends only the ask it read |

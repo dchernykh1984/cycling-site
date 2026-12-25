@@ -28,65 +28,83 @@ from .models import (
     Track,
 )
 
+#: the share of an event's riders with a track whose marks make a later day the stage being raced: a phone left
+#: recording past midnight does not turn the streams to it, and a stage many do not start is raced all the same
+STAGE_SHARE = 0.1
+
 
 def _model(point: int):
     return (FinishTimesUpload, {}) if point == FINISH_POINT else (RemotePointUpload, {"point_number": point})
 
 
-def _stage_starts(tracking: EventTracking) -> dict[int | None, datetime.datetime]:
-    """Where every day is a stage, the start of the one each group races: the latest day's (starts.py). A later day
-    whose riders set off one by one, or by the chronometer, starts with the first of them: a time trial's protocol was
-    made of the marks of the day before it (review)."""
+def _stage(tracking: EventTracking) -> starts.Stage | None:
+    """Where every day is a stage, the one the streams carry, from its midnight to the next in the event's zone: the
+    protocol generator knows no stages, so it is given what an event of that one day alone would give it. The latest
+    of the event's days on which STAGE_SHARE of its riders with a track were timed, the first one until then; None
+    where the event is one race."""
     if not tracking.stages_by_day:
-        return {}
-    begun: dict[int | None, datetime.datetime] = dict(
-        GroupStart.objects.filter(gate__tracking=tracking).values_list("category_id", "at")
+        return None
+    event, zone = tracking.competition, tracking.competition.timezone
+    riders = Track.objects.filter(tracking=tracking, registration__is_rejected=False)
+    timed = starts.by_day(Crossing.objects.filter(track__in=riders, counted=True).values_list("at", "track_id"), zone)
+    needed = riders.count() * STAGE_SHARE
+    raced = max(
+        (
+            day
+            for day, passes in timed.items()
+            if event.date_start <= day <= (event.date_end or event.date_start)
+            and len({rider for _at, rider in passes}) >= needed
+        ),
+        default=event.date_start,
     )
-    zone = tracking.competition.timezone
-    for (_gate, category), at in starts.work_out(tracking, one_by_one=True).items():
-        if category not in begun or at.astimezone(zone).date() > begun[category].astimezone(zone).date():
-            begun[category] = at
-    return begun
+    begins, ends = (
+        datetime.datetime.combine(day, datetime.time(), tzinfo=zone).astimezone(datetime.UTC)
+        for day in (raced, raced + datetime.timedelta(days=1))
+    )
+    return begins, ends
 
 
-def _own_starts(tracking: EventTracking, begun: dict[int | None, datetime.datetime]) -> dict[int, datetime.datetime]:
-    """The riders off over a start line before their group's start that day, and when first: the generator's start at
-    will starts them by that mark. A circle is no line: whoever comes to it has left it often enough by the start."""
-    zone, own = tracking.competition.timezone, {}
-    marks = Crossing.objects.filter(gate__tracking=tracking, gate__is_start=True, counted=True)
-    for entry, category, at in (
-        marks.exclude(gate__kind=GateKind.CIRCLE)
-        .order_by("-at")
-        .values_list("track__registration_id", "track__registration__category_id", "at")
-    ):
-        start = begun.get(category)
-        if start and at < start and at.astimezone(zone).date() == start.astimezone(zone).date():
-            own[entry] = at
-    return own
+def _own_starts(marks, begun: dict[int | None, datetime.datetime]) -> dict[int, datetime.datetime]:
+    """Of a stage's ``marks``, the riders off over a start line before their group's start, and when first: the
+    generator's start at will starts them by that mark. A circle is no line: whoever comes to it has left it often
+    enough by the start."""
+    over_a_line = marks.filter(gate__is_start=True).exclude(gate__kind=GateKind.CIRCLE).order_by("-at")
+    return {
+        entry: at
+        for entry, category, at in over_a_line.values_list(
+            "track__registration_id", "track__registration__category_id", "at"
+        )
+        if category in begun and at < begun[category]
+    }
 
 
-def lines(tracking: EventTracking, point: int) -> list[str]:
+def lines(tracking: EventTracking, point: int, stage: starts.Stage | None = None) -> list[str]:
     """The point's lines from its counted crossings: of the gates timing it, forward, or back where the gate times
-    its way back as this point -- of entries not rejected: riders are the entries not rejected (R9). Of stages, what a
-    rider passed before their group's latest start, or their own over its line before it, is left out, the stages past
-    and the way to this one: the generator told each such crossing as an error (the maintainer, 2026-12-24)."""
+    its way back as this point -- of entries not rejected: riders are the entries not rejected (R9). Of a ``stage``,
+    its day's alone, and of those what a rider passed before their group's start, or their own over its line before
+    it, is left out, the way to the start: the generator told each such crossing as an error beside right results
+    (the maintainer, 2026-12-24)."""
     way_back = Q(gate__point_back__isnull=True) & ~Q(gate__kind=GateKind.CIRCLE)  # a circle left is a start
     timing = Q(gate__point=point) & (Q(forward=True) | way_back) | Q(gate__point_back=point, forward=False)
+    marks = Crossing.objects.filter(
+        gate__tracking=tracking,
+        counted=True,
+        track__registration__isnull=False,
+        track__registration__is_rejected=False,
+    )
+    begun: dict[int | None, datetime.datetime] = {}
+    own: dict[int, datetime.datetime] = {}
+    if stage is not None:
+        marks = marks.filter(at__gte=stage[0], at__lt=stage[1])
+        begun.update(GroupStart.objects.filter(gate__tracking=tracking).values_list("category_id", "at"))
+        own = _own_starts(marks, begun) if begun else {}
     rows = list(
-        Crossing.objects.filter(
-            timing,
-            gate__tracking=tracking,
-            counted=True,
-            track__registration__isnull=False,
-            track__registration__is_rejected=False,
-        )
+        marks.filter(timing)
         .order_by("at", "pk")
         .values_list("track__registration_id", "track__registration__category_id", "at")
     )
     bibs = line_bibs(registration_id__in={r for r, _category, _at in rows})
     zone = tracking.competition.timezone
-    begun = _stage_starts(tracking)
-    own = _own_starts(tracking, begun) if begun else {}
     return [
         f"{bibs[entry]}#{clock(at, zone)}#nextLap#"
         for entry, category, at in rows
@@ -105,25 +123,26 @@ def _online_judge(model, tracking: EventTracking, **key):
     return row
 
 
-def write_point(tracking: EventTracking, point: int) -> None:
+def write_point(tracking: EventTracking, point: int, stage: starts.Stage | None) -> None:
     """One point's stream of the online judge."""
     model, key = _model(point)
     with transaction.atomic():
-        replace(_online_judge(model, tracking, **key), lines(tracking, point))
+        replace(_online_judge(model, tracking, **key), lines(tracking, point, stage))
 
 
-def write_starts(tracking: EventTracking) -> None:
+def write_starts(tracking: EventTracking, stage: starts.Stage | None) -> None:
     """The groups' starts the start gates give, worked out anew and written as ``group#time#`` (R7)."""
     zone = tracking.competition.timezone
     with transaction.atomic():
         row = _online_judge(GroupTimesUpload, tracking)
         before = row.items
-        replace(row, [f"{group_name(start.category)}#{clock(start.at, zone)}#" for start in starts.keep(tracking)])
+        found = starts.keep(tracking, stage)
+        replace(row, [f"{group_name(start.category)}#{clock(start.at, zone)}#" for start in found])
         if row.items != before:
-            # the riders' starts moved with their group's: their finishes and windows' ends are worked out again (R14)
-            analysis.ask_finish(Track.objects.filter(tracking=tracking))
-            if tracking.stages_by_day:  # a stage begun: the marks of the one before leave the points (``lines``)
-                crossings.mark_changed(tracking, all_points(tracking) - {GROUP_STARTS_POINT})
+            # the riders' starts moved with their group's: their finishes and windows' ends are worked out again
+            # (R14) -- a stage's alone: a finish of the day before stands, whose groups' starts are told no more
+            tracks = Track.objects.filter(tracking=tracking)
+            analysis.ask_finish(tracks if stage is None else tracks.filter(shown_from__gte=stage[0]))
 
 
 def write_marked(tracking: EventTracking) -> int:
@@ -131,15 +150,17 @@ def write_marked(tracking: EventTracking) -> int:
     The marks are kept while the site may not write the event's timing, and written once it may."""
     if not (tracking.enabled and writes(tracking.competition)):
         return 0
-    if tracking.stages_by_day and StreamChange.objects.filter(tracking=tracking).exists():
-        # a stage's points hang on its riders' marks at the start line too (``lines``): one marked, all are written
-        crossings.mark_changed(tracking, all_points(tracking) - {GROUP_STARTS_POINT})
+    changes = StreamChange.objects.filter(tracking=tracking)
+    if tracking.stages_by_day and changes.exists():
+        # any mark may turn the streams to the next stage, or be a rider's start (``lines``): all points are written
+        crossings.mark_changed(tracking, all_points(tracking))
+    stage = _stage(tracking)
     written = 0
-    for change in StreamChange.objects.filter(tracking=tracking):
+    for change in changes.order_by("point"):  # the groups' starts first: a stage's points are told from them on
         if change.point == GROUP_STARTS_POINT:
-            write_starts(tracking)
+            write_starts(tracking, stage)
         else:
-            write_point(tracking, change.point)
+            write_point(tracking, change.point, stage)
         StreamChange.objects.filter(pk=change.pk, asked_at=change.asked_at).delete()
         written += 1
     return written
