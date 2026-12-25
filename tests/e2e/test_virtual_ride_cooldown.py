@@ -226,10 +226,11 @@ def test_a_group_race_lists_a_rider_cooling_down_at_their_time_at_the_line_and_t
     expect(rows.filter(has_text="Vera")).to_contain_text(page.evaluate("fmtTime(290)"))
 
 
-# another member on the road of the group: [their metres, their time at the line, for how long their page is silent]
-_ANOTHER = """([m, home, silent]) => { MP.riders = [{ user_id: 2, name: 'Organizer', route: 'center', distance_m: m,
-        speed_ms: silent ? 0 : 5, cadence_rpm: 80, power_w: 100, lane_m: 2, finished_s: home, group_id: 9,
-        age_s: silent || 0, away: !!silent }];
+# another member on the road of the group: [their metres, their time at the line, for how long their page is silent,
+# how old the state of one who is not silent is]
+_ANOTHER = """([m, home, silent, age]) => { MP.riders = [{ user_id: 2, name: 'Organizer', route: 'center',
+        distance_m: m, speed_ms: silent ? 0 : 5, cadence_rpm: 80, power_w: 100, lane_m: 2, finished_s: home,
+        group_id: 9, age_s: silent || age || 0, away: !!silent }];
     mpSyncRemotes(); }"""
 
 
@@ -292,23 +293,30 @@ _NUMBERS = "rows => rows.map(li => li.children[0].textContent)"
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize(("share", "known"), [(0.9, False), (0.5, True)], ids=["ahead", "behind"])
-def test_no_place_is_told_while_one_gone_silent_ahead_may_be_home(page: Page, live_server, share: float, known: bool):
+@pytest.mark.parametrize(
+    ("share", "age", "silent", "known"),
+    [(0.9, 0, 60, False), (0.7, 1, 60, False), (0.5, 0, 60, True)],
+    ids=["ahead", "a wheel ahead", "behind"],
+)
+def test_no_place_is_told_while_one_gone_silent_ahead_may_be_home(
+    page: Page, live_server, share: float, age: int, silent: int, known: bool
+):
     """(review, 2026-12-25) The winner's page had lost its connection on the way: the second home was told they had won,
-    first in the list, until it was back. One gone for good further behind takes nobody's place away."""
+    first in the list, until it was back -- and one two metres ahead was taken for one behind, their last state a second
+    old. One gone for good further behind takes nobody's place away."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "center")
     page.evaluate(_RESULTS)
     page.evaluate("() => { window.home = []; }")
     metres, line = page.evaluate(
-        """share => { const at = part => world.S0 + part * (world.FIN - world.S0); me.s = at(0.7);
-            return [at(share), world.FIN]; }""",
-        share,
+        """([share, age]) => { const at = part => world.S0 + part * (world.FIN - world.S0); me.s = at(0.7);
+            return [at(share) - 3 * age, world.FIN]; }""",
+        [share, age],
     )
-    page.evaluate(_ANOTHER, [metres, None])  # their last word, then silence
-    page.evaluate(_ANOTHER, [metres, None, 60])
+    page.evaluate(_ANOTHER, [metres, None, None, age])  # their last word, at 5 m/s, then silence
+    page.evaluate(_ANOTHER, [metres, None, silent - 30])
     page.evaluate(_OVER)
-    page.evaluate(_ANOTHER, [metres, None, 90])
+    page.evaluate(_ANOTHER, [metres, None, silent])
     page.click("#btnPause")
     page.click("#btnFinish")
     page.evaluate("async () => { await mpPollResults(9, Date.now() + 60000); }")  # the site has told who is home
