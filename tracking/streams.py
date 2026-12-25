@@ -122,6 +122,9 @@ def write_marked(tracking: EventTracking) -> int:
     The marks are kept while the site may not write the event's timing, and written once it may."""
     if not (tracking.enabled and writes(tracking.competition)):
         return 0
+    if tracking.stages_by_day and StreamChange.objects.filter(tracking=tracking).exists():
+        # a stage's points hang on its riders' marks at the start line too (``lines``): one marked, all are written
+        crossings.mark_changed(tracking, all_points(tracking) - {GROUP_STARTS_POINT})
     written = 0
     for change in StreamChange.objects.filter(tracking=tracking):
         if change.point == GROUP_STARTS_POINT:
