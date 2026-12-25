@@ -223,6 +223,15 @@ function reachRoute(T, r, wide) {
   }
   return pts === r.pts ? r : { ...r, pts };
 }
+// a road's line, a row every ROAD_STEP_M; on a land cut fine twice as often where it comes to the route's own road: a row by
+// that road lies under it whole (addRoads byRoute), and with the next one 5 m off its edge a corner lay 1.5 m in the bank
+const ROAD_STEP_M = 5, ROAD_MEET_M = 12;
+function roadLine(T, r) {
+  const q = along(r.pts.map(p => xzOf(T, p)), ROAD_STEP_M);
+  if (!T.route.fine) return q;
+  const by = q.map(p => routeNearest(T, p.x, p.z).d < T.route.width / 2 + ROAD_MEET_M);
+  return q.flatMap((p, i) => (i && (by[i] || by[i - 1]) ? [{ x: (p.x + q[i - 1].x) / 2, z: (p.z + q[i - 1].z) / 2 }, p] : [p]));
+}
 const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1;
 // --- the roads round the route: on the ground, rising onto the route's own road where they meet it
 function addRoads(G, T, W, roads, ground, decks = []) {
@@ -238,7 +247,7 @@ function addRoads(G, T, W, roads, ground, decks = []) {
   // track's edge and left a black gap to the deck on its other side (audit, 2026-12-24)
   const corner = (d, x, z) => { const k = (x - d.x) * d.nx + (z - d.z) * d.nz < 0 ? -1 : 1; return { x: d.x + d.nx * k, z: d.z + d.nz * k }; };
   roads.forEach((r, k) => {
-    const lift = .02 + (k % 5) * .015, q = along(r.pts.map(p => xzOf(T, p)), 5), up = ramps[k]; // two roads that meet never flicker
+    const lift = .02 + (k % 5) * .015, q = roadLine(T, r), up = ramps[k]; // two roads that meet never flicker
     // a slip road that runs into the route's own road comes down to it over its last 30 m, from a ramp too; a ramp
     // elsewhere keeps its height, beside the route's edge as well -- a deck's end may stand a metre off it
     const joins = [q[0], q[q.length - 1]].map(p => routeNearest(T, p.x, p.z).d < W / 2 + 3 && !atDeck(p));
@@ -652,7 +661,7 @@ function onwardCover(T, roads, W) {
 // `along` lays them, 5 m apart), or null for a road on the ground.
 const RAMP_GRADE = .06, TOUCH_M = 2.5;
 function rampsOf(T, roads, decks, ground) {
-  const lines = roads.map(r => along(r.pts.map(p => xzOf(T, p)), 5)), out = roads.map(() => null);
+  const lines = roads.map(r => roadLine(T, r)), out = roads.map(() => null);
   // the highest ramp yet that set off from each road's end: a lower one from the same end has nothing to add, and a
   // road between two bridges takes the ramp of each, from its own end
   const best = new Map(), queue = decks.filter(d => !d.b.foot).flatMap(d => [d.q[0], d.q[d.q.length - 1]].map(p => ({ x: p.x, z: p.z, y: d.deck })));
