@@ -449,7 +449,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .tbar{position:relative;display:grid;grid-template-columns:minmax(0,106fr) minmax(0,167fr) minmax(0,149fr) minmax(0,132fr);width:100%;padding:9px 12px 13px;overflow:hidden;border-radius:14px}
 .tbar .m{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:0;white-space:nowrap}
 .tbar b{font-family:var(--figures);font-weight:700;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
-.tbar span{font-size:11.5px;color:var(--hud-dim);overflow:hidden;text-overflow:ellipsis}
+.tbar span{font-size:11.5px;color:var(--hud-dim);overflow:hidden} /* fitted whole by js/hud.js fitWords, as the map card's: no dots, which a tenth of a pixel would bring */
 @media (min-width:981px) and (min-height:521px){ html:lang(kk) .tbar span{font-size:11px} } /* its longest "km, lap 1" past 100 km */
 .rprog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}
 .rprog i{display:block;height:100%;width:0;background:var(--amber);transition:width .4s}
@@ -551,10 +551,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .mapcard{width:150px;border-radius:14px;overflow:hidden}
 #grade{position:static;display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:6px;min-width:0;padding:7px 10px 6px;border-radius:0;transition:background .4s}
 #grade b{font-family:var(--figures);font-weight:700;font-size:22px;line-height:1}
-#grade span{font-size:11px;opacity:.9;white-space:nowrap;margin:0;overflow:hidden;text-overflow:ellipsis}
+#grade span{font-size:11px;opacity:.9;white-space:nowrap;margin:0;overflow:hidden}
 /* what the trainer is set to, under the grade: beside it the card has no room for its words and its per cent */
 #grade.two{flex-wrap:wrap;gap:0 6px} #grade.two span{flex:1 0 100%}
-#hudWind{font-size:11px;line-height:1.25;padding:3px 10px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hudWind{font-size:11px;line-height:1.25;padding:3px 10px 5px;white-space:nowrap;overflow:hidden}
 /* a trainer that does not ride the route: in words, on the warning colour -- dark ink on it, as amber letters on the
    see-through card over a light sky read at 2.3:1 -- on two lines where a language needs them */
 #hudTrainer{font-size:11px;line-height:1.25;padding:3px 10px 4px;background:var(--amber);color:var(--amber-ink);font-weight:600}
@@ -564,7 +564,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* a kids' map's stars taken on the ride (js/fairy.js), under the street: the word in the card's white, the star yellow
    -- all yellow, it was 3.4:1 over a pale biome --, the count on a line of its own from the start: on one line a phone's
    card cut Kazakh's count off, and wrapping, Russian's at 100 grew the card mid-ride (review, 2026-12-06) */
-#hudStars{font-size:12px;line-height:1.25;padding:2px 10px 6px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hudStars{font-size:12px;line-height:1.25;padding:2px 10px 6px;font-weight:600;overflow:hidden;white-space:nowrap}
 #hudStars i{font-style:normal;color:#ffd23f}
 #hudStars span{font-size:11px} /* Kazakh's word in a phone's 104 px card: at 12 px it was cut (review, 2026-12-06) */
 #hudStars b{display:block;font-size:15px;font-weight:700}
@@ -576,7 +576,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 @media (max-height:520px){
   #hud.stars-on .mapcard{display:flex;flex-direction:column} #hud.stars-on #grade{order:-2}
   #hud.stars-on #hudStars{order:-1;display:flex;align-items:baseline;gap:4px}
-  #hudStars b{display:inline;font-size:14px;order:1} #hudStars span{order:2;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #hudStars b{display:inline;font-size:14px;order:1} #hudStars span{order:2;min-width:0;overflow:hidden}
 }
 #board{position:static;transform:none;min-width:0;width:calc(236px + max(var(--n,2) - 2, 0) * 46px);padding:6px 8px 8px}
 #board .bh{font-size:12px;color:var(--hud-dim);padding:0 4px 4px}
