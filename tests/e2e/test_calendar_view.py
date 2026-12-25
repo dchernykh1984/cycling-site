@@ -128,6 +128,33 @@ def test_the_calendar_asks_for_no_missing_file_and_has_its_reader_s_language(pag
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("tab", ["", "map/"])
+def test_an_older_days_answer_that_comes_late_says_nothing_of_the_days_shown(page: Page, live_server, tab: str):
+    """(review) On a slow connection the days left were answered after those shown: "no events found" stood while
+    these were on their way, and "could not load" over the events drawn."""
+    page.set_viewport_size({"width": 360, "height": 800})
+    held: list[Route] = []
+    page.route(f"**/calendar/{tab}events/?**", lambda route: held.append(route))
+    page.goto(f"{live_server.url}/en/calendar/{tab}")
+    for asked in (2, 3):
+        page.locator('[data-period-step="1"]').click()
+        page.wait_for_function("() => true")
+        while len(held) < asked:
+            page.wait_for_timeout(20)
+    calendar, failed = page.locator("#calendar"), page.get_by_text("Could not load events. Try again.")
+    held[0].fulfill(json=[])
+    if not tab:
+        page.wait_for_timeout(100)
+        expect(calendar).to_contain_text("Loading...")
+    held[2].fulfill(json=[])
+    if not tab:
+        expect(calendar).to_contain_text("No events found for the selected period.")
+    held[1].abort()
+    page.wait_for_timeout(100)
+    expect(failed).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("width", [360, 1280])
 def test_events_on_their_way_or_not_come_are_not_called_none_found(page: Page, live_server, width: int):
     """(audit, 2026-12-24) The calendar said "no events found" before the answer had come, and when none came."""
