@@ -40,6 +40,7 @@ STATES = {
         "ghosts",
         "watching+street",  # a street's name in two lines under the map, then none
         "watching+nameless",
+        "another+nameless",  # on to a rider with a longer name, nothing else changed
         "watching+ghosts",
         "segment+gear+ghosts+wind+trouble+noSite+find",
     ],
@@ -53,6 +54,7 @@ _SHOW = """() => {
   const street = streetAt, long = 'Ridden street, its upper road';
   const trainer = Sensors.trainer, trouble = Trainer.trouble, show = id => () => $(id).classList.remove('hidden');
   const holds = { ctrl: true, ergRange: [0, 2000], status: 'online', roles: new Set(['trainer', 'power']), at: {} };
+  const watch = (b, name) => { Object.assign(b, { remote: true, watchable: true, uid: 5, name }); Watch.start(b); };
   window.shown = new Set();
   window.plain = () => {
     Watch.stop(); Sensors.trainer = trainer; Trainer.trouble = trouble; rideWind = null; PowerLock.on = false;
@@ -80,7 +82,8 @@ _SHOW = """() => {
     cadence: () => { every[0].roles = new Set(['cadence']); Sensors.devs = every.slice(0, 1); },
     direct: () => { states.cadence(); settings.cadSpeed = 'direct'; gearF = 2; gearR = 11; },
     lock: () => { Sensors.trainer = () => holds; PowerLock.on = true; PowerLock.w = 1250; },
-    watching: () => { Object.assign(bots[0], { remote: true, watchable: true, uid: 5 }); Watch.start(bots[0]); },
+    watching: () => watch(bots[0], 'Rider A'),
+    another: () => watch(bots[1], 'Rider number three'),
   };
   window.after = {
     noSite: show('#noSiteBanner'), cooling: show('#coolBanner'), ghosts: show('#ghostBanner'), find: show('#hudFind'),
@@ -124,6 +127,7 @@ _LOOK = """async (names) => {
     for (const r of range.getClientRects()) {
       const middle = (r.top + r.bottom) / 2; put(e, [r.left, middle - tall / 2, r.right, middle + tall / 2]);
     }
+    if (e.matches('.nm')) continue;  // a rider's name, as long as they like
     // a pixel cut off is not seen, but the browser puts its dots for a tenth of one; a device's name may be cut short
     const { overflowX, textOverflow } = getComputedStyle(e), dots = textOverflow === 'ellipsis' && !e.closest('.srcs');
     const whole = range.getBoundingClientRect().width - e.getBoundingClientRect().width;
