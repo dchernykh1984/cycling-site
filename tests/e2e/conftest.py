@@ -303,6 +303,8 @@ def inject_session(page, live_server, user):
     client.force_login(user)
     session_value = client.cookies["sessionid"].value
     host = live_server.url.split("//")[1].split(":")[0]
+    # the site has renewed its own session's cookie by now, and WebKit would keep both and send whoever was in before
+    page.context.clear_cookies(name="sessionid")
     page.context.add_cookies(
         [
             {"name": "sessionid", "value": session_value, "domain": host, "path": "/"},
