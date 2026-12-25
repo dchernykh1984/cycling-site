@@ -275,6 +275,11 @@ const SOUND_TABLE = {
       [0, "highway"], [4660, "hamlet"], [8830, "wood-edge"], [11700, "hamlet"], [12790, "wood"], [14300, "wood-edge"], [15700, "wood"], [22850, "lake"],
       [23250, "foothills"], [24950, "hamlet"], [26100, "lake"], [26700, "foothills"], [27800, "hamlet"], [28540, "wood-edge"], [29690, "avenue"],
       [29980, "avenue-river"], [30800, "avenue"], [33320, "highway"]]},
+    "small-ring": {"zones": [
+      [0, "highway"], [450, "highway-trees"], [1900, "highway"], [3780, "cutting"], [4240, "highway-trees"], [4900, "highway"], [5540, "highway-trees"],
+      [7700, "highway"], [8350, "highway-trees"], [11900, "town"], [20150, "cutting"], [21000, "town"], [21550, "cutting"], [22700, "town"],
+      [23400, "cutting"], [24450, "town"], [25650, "cutting"], [26350, "town"], [28400, "highway"], [32800, "highway-trees"], [34300, "highway"],
+      [35700, "highway-trees"], [37080, "highway"], [37980, "highway-trees"]]},
     "olympus": {"back": true, "zones": [
       [0, "april-fields"], [2700, "hamlet"], [3500, "april-fields"], [9400, "hamlet"], [9950, "april-fields"], [11000, "hamlet"], [11600, "april-fields"],
       [12650, "hamlet"], [13550, "april-fields"], [18100, "streamside"], [19500, "april-fields"], [20050, "hamlet"], [20400, "streamside"],

@@ -16,6 +16,7 @@ const ROUTE_SHAPES = {
   "olympus": {"v":4,"fp":"c04f942b64e1bc738bf3bfb2334c28f0e36c6a2c0655b1f6dad1715fb343fa9d"},
   "polis": {"v":4,"fp":"cb795f1e55f5fc1e958d3c925b46c7e17d45512c5d464ef1f618351ad059cf03"},
   "shirokaya-shchel": {"v":5,"fp":"f53b495a0109ae2a747d729396e1b727d45f4b123080529786ec817ba3b33944"},
+  "small-ring": {"v":1,"fp":"8266e944900d539bdd3547e2044f4e28d665e29da55c66cd558f30f9cc050072"},
   "sokol": {"v":1,"fp":"6dee6918187cd232cd8e9d4b804c622b304ff57056a2914aedf260c67f204be8"},
   "thumbelina": {"v":1,"fp":"fb6babe25ee34f6bb773df985d7720c705553fb06077d2db72f0530eb3eb71f3"},
   "ushkonyr": {"v":4,"fp":"f737dda5c3a74046ec4d6edcb10c7eaf142cb5aae127e64eb60d3fcc8bb1d0b9"}
