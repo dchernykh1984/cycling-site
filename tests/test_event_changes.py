@@ -434,6 +434,7 @@ def test_new_days_that_wait_are_settled_as_the_event_is_gathered_a_race(
     rows = _rows((1, "09:00", "Briefing"), (2, "01:00", "Finish")) if asked_rows else {}
     last = {"date_end": f"2030-05-{asked + 1:02}"} if asked_rows else {}
     _edit(client, author, event, date_start=f"2030-05-{asked:02}", title_ru="New race", **last, **rows)
+    read = changes.waiting().get().submitted_at.isoformat()
     _gather(event, author, DAY.replace(day=raced))
     days = (raced, raced + 1 if asked_rows else None)  # the race's, and the finish past its midnight
     texts = ["Briefing", "Finish"] if asked_rows else ["Numbers"] * own
@@ -443,8 +444,10 @@ def test_new_days_that_wait_are_settled_as_the_event_is_gathered_a_race(
     client.force_login(author)
     form = client.get(reverse("competition_edit", args=[event.pk])).context["form"]
     assert (form.initial["date_start"].day, form.initial["title_ru"]) == (raced, "New race")
-    patch(author, {"url_results": "https://results.example/"})
-    _review(client, moderator, event)
+    if own:  # the moderator's page may have been opened before the race, or after the author's next edit
+        patch(author, {"url_results": "https://results.example/"})
+        read = None
+    _review(client, moderator, event, read=read)
     event.refresh_from_db()
     assert (event.title_ru, _days(event), [row[2] for row in _own_rows(event)]) == ("New race", days, texts)
 
