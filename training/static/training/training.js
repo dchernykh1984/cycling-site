@@ -47,17 +47,20 @@
     if (C.member && !options.own) url += (url.indexOf('?') < 0 ? '?' : '&') + 'member=' + C.member;
     var init = { method: options.method || 'GET', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Accept-Language': document.documentElement.lang } };
     if (options.body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(options.body); }
+    // no connection, an answer cut off: the browser's own error is a program's English
+    function lost() { throw new Error(say('no_site')); }
     return fetch(url, init).then(function (response) {
       if (response.status === 204) return null;
-      if (options.raw && response.ok) return response;
+      if (response.ok) return (options.raw ? response.blob() : response.json()).catch(lost);
       return response.json().catch(function () { return {}; }).then(function (body) {
         // a refused field comes as a list of its reasons: each said, not the bare status (review)
         var why = typeof body.detail === 'string' ? body.detail : Array.isArray(body.detail) && body.detail.length
           ? body.detail.map(function (d) { return d && d.msg ? d.msg : String(d); }).join('; ') : String(response.status);
-        if (!response.ok) { var error = new Error(why); error.status = response.status; throw error; }
-        return body;
+        // the sign-in lost, the browser's cookies with it or not: the API's own refusal is a program's too
+        if (response.status === 401 || response.status === 403 && !init.headers['X-CSRFToken']) why = say('signed_out');
+        var error = new Error(why); error.status = response.status; throw error;
       });
-    });
+    }, lost);
   }
   function failed(error) {
     var box = el('div', { class: 'alert alert-danger', role: 'alert', text: say('failed', { why: error.message }) });
@@ -102,7 +105,7 @@
     return bits.join(' - ');
   }
   function download(workout, kind) {
-    api('/workouts/' + workout.id + '/file.' + kind, { raw: true }).then(function (response) { return response.blob(); }).then(function (blob) {
+    api('/workouts/' + workout.id + '/file.' + kind, { raw: true }).then(function (blob) {
       // the name as it is, in any language, but for what a file's name cannot hold (review)
       var name = workout.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'workout-' + workout.id;
       var link = el('a', { href: URL.createObjectURL(blob), download: name + '.' + kind });

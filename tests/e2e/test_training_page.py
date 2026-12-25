@@ -88,6 +88,39 @@ def test_the_editor_stops_a_wrong_number_at_its_field_and_says_the_rest_in_the_p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_save_without_the_site_or_the_sign_in_says_so_in_the_page_s_words(page: Page, live_server, member):
+    """(review, 2026-12-25) "Failed to fetch", "Unauthorized" and "CSRF check Failed" stood on the Russian and Kazakh
+    pages, and an answer cut off half way was taken for an empty one."""
+    _open(page, live_server, member)
+    page.goto(f"{live_server.url}/ru/training/")
+    page.locator("#training-main .btn-primary").first.click()
+    editor = page.locator(".training-editor")
+    editor.locator("input").first.fill("Tempo")
+    with translation.override("ru"):
+        gone = gettext("no connection with the site, try again in a minute")
+        out = gettext("you are signed out: sign in again in another tab, then press once more")
+    save = "**/api/v1/training/workouts"
+
+    def says(words: str):
+        editor.locator("button[type=submit]").click()
+        expect(page.get_by_role("alert").first).to_contain_text(words)
+        page.get_by_role("alert").first.evaluate("e => e.remove()")
+
+    page.route(save, lambda route: route.abort())
+    says(gone)
+    page.unroute(save)
+    page.route(save, lambda route: route.fulfill(content_type="application/json", body='{"id": 1, "na'))
+    says(gone)
+    page.unroute(save)
+    page.context.clear_cookies(name="sessionid")
+    says(out)
+    page.context.clear_cookies()
+    says(out)
+    expect(editor.locator("input").first).to_have_value("Tempo")
+    assert not Workout.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_cue_left_empty_is_dropped_when_the_workout_is_saved(page: Page, live_server, member):
     # (review) a cue added and left without words made the save refused
     _open(page, live_server, member)
