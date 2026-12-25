@@ -247,6 +247,7 @@ async function followAccount(owner, account, contents, asked) {
   contents.loadURL(pageAddress());
 }
 ipcMain.on('desktop:site-address', event => { event.returnValue = SITE; });
+ipcMain.on('desktop:version', event => { event.returnValue = app.getVersion(); });
 ipcMain.on('desktop:packs', event => { event.returnValue = packList(); });
 // the graphics, per computer (Guest's and every account's alike): the one chosen, else the one it starts with (FR-DSK-003)
 const QUALITIES = ['low', 'medium', 'high'];

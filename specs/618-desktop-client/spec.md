@@ -533,6 +533,8 @@ opens on a list of the three and Guest, and each picks their own.
   the maintainer chooses it).
 - **FR-DSK-061**: The app MUST tell a member a newer release exists, with its link, and MUST NOT update itself. It
   looks only at the app's own releases (their tag), not the packs'.
+- **FR-DSK-078**: The setup page's last line MUST name the app's version, in the app alone, the same on every system:
+  a Mac's menu names it, nothing in the app did on Windows and Linux (the maintainer, 2026-12-25).
 - **FR-DSK-062**: Map packs MUST be published apart from the app's releases, listed in a manifest with sizes and
   SHA-256 hashes; the app MUST download a map's pack on its first ride there, check it, keep it, and replace it only
   when the manifest names another one. The manifest's address MUST be a setting.
