@@ -20,6 +20,13 @@ export class Prefs {
 
   set(who, key, value) {
     this.data[who] = { ...(this.data[who] || {}), [key]: value };
+    this.save();
+  }
+
+  // everything chosen by an account deleted from this computer
+  forget(who) { delete this.data[who]; this.save(); }
+
+  save() {
     mkdirSync(path.dirname(this.file), { recursive: true });
     // written aside and moved into place: a crash mid-write leaves the old file whole
     writeFileSync(this.file + '.tmp', JSON.stringify(this.data, null, 1));

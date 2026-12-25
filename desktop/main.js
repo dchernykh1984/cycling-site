@@ -1,5 +1,5 @@
 // The virtual ride as a desktop app (issue #618): the web trainer's own files, served over app://, in a window.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -181,6 +181,7 @@ async function lookForNewer() {
 }
 
 ipcMain.on('chooser:words', event => { event.returnValue = asking && event.sender === asking.webContents ? { title: TEXT[language()].whoRides } : TEXT[language()].chooser; });
+ipcMain.on('chooser:remove', (event, id) => { if (asking && event.sender === asking.webContents) asking.basket(id); });
 ipcMain.on('chooser:choose', (event, id) => {
   if (asking && event.sender === asking.webContents) { asking.picked(id); return; }
   expecting = null;
@@ -486,6 +487,28 @@ async function signOut(id) {
   // a token kept for this run alone waits in memory alone, tried again while the app is open: the member is told so
   if (accounts.revocations().some(r => r.tokenId === kept.tokenId)) dialog.showMessageBox({ type: 'info', message: runOnly ? words.revokeWhileOpen : words.revokeLater });
 }
+// An account deleted from this computer by its basket in the start's list (the maintainer, 2026-12-25), its member asked
+// first and told what goes for good. Everything the app keeps of an account is deleted here: a thing newly kept per
+// account is added. Its storage is a folder no window has opened yet in this run; the account goes last, so a deletion
+// cut short leaves it in the list to be deleted again. The site is told to revoke its token, as at a sign-out.
+function removeAccount(id, list) {
+  const kept = accounts.list().find(a => a.id === id);
+  if (!kept) return false;
+  const words = TEXT[language()], unsent = rides.waiting(id).length + rides.refused(id).length;
+  const said = dialog.showMessageBoxSync(list, {
+    type: 'warning', message: words.removeAsk.replace('{name}', kept.name),
+    detail: [...(unsent ? [words.removeRides.replace('{n}', unsent)] : []), words.removeWhat, words.removeSure].join('\n\n'),
+    buttons: [words.remove, words.chooser.cancel], defaultId: 1, cancelId: 1,
+  });
+  if (said !== 0) return false;
+  rmSync(path.join(app.getPath('userData'), 'Partitions', partitionOf(id).replace('persist:', '')), { recursive: true, force: true, maxRetries: 5 });
+  rides.forget(id);
+  copies.forget(id);
+  prefs.forget(String(id));
+  accounts.leave(id);
+  revokeWaiting();
+  return true;
+}
 ipcMain.handle('desktop:sign-in', event => (isOwn(event.senderFrame && event.senderFrame.url) ? startSignIn() : null));
 
 // A finished ride: written to a file first, then -- a member's -- sent; a guest's waits for a member's choice
@@ -532,21 +555,31 @@ async function sendWaiting() {
 // on the site.
 let asking = null;
 function pickAtStart(then) {
-  const rows = startRows(accounts.list(), accounts.current, TEXT[language()]);
+  const words = TEXT[language()], height = () => 80 + Math.min(300, 50 * rows.length);
+  let rows = startRows(accounts.list(), accounts.current, words);
   const picked = row => { accounts.use(row.id === ADD ? GUEST : row.id); then(row.id === ADD); };
   if (answers.length) return picked(rows[answers.shift()] || rows.find(row => row.last)); // a test's answer: the row's place
   // no rider yet, so no menu of theirs: the system's own alone on a Mac, none elsewhere -- not Electron's default one
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
   asking = new BrowserWindow({
-    width: 420, height: 80 + Math.min(300, 50 * rows.length), useContentSize: true, resizable: false, minimizable: false, maximizable: false, backgroundColor: '#10161f', show: false, icon: ICON,
+    width: 420, height: height(), useContentSize: true, resizable: false, minimizable: false, maximizable: false, backgroundColor: '#10161f', show: false, icon: ICON,
     webPreferences: { preload: path.join(here, 'chooser.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   asking.setMenuBarVisibility(false);
   asking.once('ready-to-show', () => asking && asking.show());
-  asking.webContents.on('did-finish-load', () => asking && asking.webContents.send('chooser:list', rows.map((row, at) => ({ id: String(at + 1), name: row.name, last: row.last }))));
+  const show = () => asking && asking.webContents.send('chooser:list', rows.map((row, at) => ({
+    id: String(at + 1), name: row.name, last: row.last, remove: row.id === GUEST || row.id === ADD ? '' : words.removeAccount.replace('{name}', row.name),
+  })));
+  asking.webContents.on('did-finish-load', show);
   // the rider's window is opened before this one goes: an app with no window left quits. Nothing is opened as it
   // closes -- a list closed by the app quitting opened the rider's window and kept the app from quitting
   asking.picked = id => { const list = asking, row = rows[Number(id) - 1]; if (!row) return; asking = null; picked(row); list.close(); };
+  asking.basket = id => {
+    const row = rows[Number(id) - 1];
+    if (!row || !removeAccount(row.id, asking)) return;
+    rows = startRows(accounts.list(), accounts.current, words);
+    asking.setContentSize(420, height()); show();
+  };
   asking.once('closed', () => { asking = null; });
   asking.loadFile(path.join(here, 'chooser.html'));
 }

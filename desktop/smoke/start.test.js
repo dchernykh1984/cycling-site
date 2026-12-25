@@ -1,7 +1,7 @@
 // The app starts and the trainer reaches its menu as a guest with no site, and keeps to its own page and the site's
 // API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -648,7 +648,7 @@ describe('the app with members kept on this computer', () => {
       const list = await app.firstWindow();
       await list.waitForSelector('#list button');
       const seen = await list.evaluate(() => ({
-        title: document.title, rows: [...document.querySelectorAll('#list button')].map(b => b.textContent),
+        title: document.title, rows: [...document.querySelectorAll('#list button:not(.remove)')].map(b => b.textContent),
         focused: document.activeElement.textContent, cancel: document.getElementById('cancel').hidden,
       }));
       assert.equal(seen.rows.length, 4);
@@ -662,6 +662,52 @@ describe('the app with members kept on this computer', () => {
       // the row pressed rides: Guest, not Child who rode last and stands before it, nor the row after it, which adds an account
       assert.equal(JSON.parse(readFileSync(path.join(data, 'accounts.json'), 'utf8')).current, 'guest');
       assert.equal(existsSync(signIn), false);
+    } finally { await app.close(); }
+  });
+
+  test('deletes an account by its basket with all the app keeps of it, once its member has said yes to what goes', async () => {
+    // (the maintainer, 2026-12-25)
+    const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = 'http://127.0.0.1:9', host = '127.0.0.1_9';
+    const write = (file, content) => { mkdirSync(path.dirname(path.join(data, file)), { recursive: true }); writeFileSync(path.join(data, file), JSON.stringify(content)); };
+    write('accounts.json', { accounts: [[7, 'Parent'], [8, 'Child']].map(([id, name]) => ({ id, name, tokenId: id, site, token: null })), current: 8 });
+    write('prefs.json', { 7: { lang: 'en', devices: ['of Parent'] }, 8: { lang: 'en', devices: ['of Child'] } });
+    for (const [id, name] of [[7, 'Parent'], [8, 'Child']]) {
+      write(`rides/${host}/${id}/ride-0000${id}.json`, { client_id: `ride-0000${id}`, by: name });
+      write(`rides/${host}/${id}/refused/ride-1000${id}.json`, { client_id: `ride-1000${id}`, by: name, refused: 'why' });
+      write(`copies/${host}/${id}.json`, { '/api/v1/virtual-ride/me': { name } });
+      write(`Partitions/account-${id}/Local Storage/kept.json`, { of: name });
+    }
+    const speaks = word => readdirSync(data, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && readFileSync(path.join(f.parentPath, f.name)).includes(word)).map(f => f.name).sort();
+    const everything = speaks('Child');
+    assert.equal(everything.length, 6); // the list, the choices, two rides, the copies, the storage
+    const app = await electron.launch({
+      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      env: { ...process.env, VIRTUAL_RIDE_SITE: site, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '' },
+    });
+    try {
+      const list = await app.firstWindow(), words = TEXT.en;
+      await list.waitForSelector('#list button');
+      // a basket beside each member, none beside Guest and adding an account
+      const baskets = () => list.evaluate(() => [...document.querySelectorAll('#list li')].map(li => { const b = li.querySelector('.remove'); return b && b.getAttribute('aria-label'); }));
+      assert.deepEqual(await baskets(), [...['Parent', 'Child'].map(name => words.removeAccount.replace('{name}', name)), null, null]);
+      // where the app keeps an account's storage is where the deletion looks for it
+      assert.equal(await app.evaluate(({ session }) => session.fromPartition('persist:account-9').getStoragePath()), path.join(data, 'Partitions', 'account-9'));
+      const answer = said => app.evaluate(({ dialog }, pressed) => { dialog.showMessageBoxSync = (_window, asked) => { globalThis.asked = asked; return pressed; }; }, said);
+      await answer(1); // Cancel, the one under the hand
+      await list.click('#list li:nth-child(2) .remove');
+      const asked = await app.evaluate(() => globalThis.asked);
+      assert.deepEqual([asked.message, asked.buttons, asked.defaultId, asked.cancelId], [words.removeAsk.replace('{name}', 'Child'), [words.remove, words.chooser.cancel], 1, 1]);
+      assert.equal(asked.detail, [words.removeRides.replace('{n}', 2), words.removeWhat, words.removeSure].join('\n\n'));
+      assert.deepEqual(speaks('Child'), everything);
+      assert.equal(await list.evaluate(() => document.querySelectorAll('#list li').length), 4);
+      await answer(0);
+      await list.click('#list li:nth-child(2) .remove');
+      await list.waitForFunction(() => document.querySelectorAll('#list li').length === 3);
+      assert.deepEqual(speaks('Child'), []);
+      assert.equal(speaks('Parent').length, 6);
+      assert.equal(existsSync(path.join(data, 'Partitions', 'account-8')), false);
+      const seen = await list.evaluate(() => ({ rows: [...document.querySelectorAll('#list button:not(.remove)')].map(b => b.textContent), focused: document.activeElement.textContent }));
+      assert.deepEqual(seen, { rows: ['Parent', words.guest, words.addAccount], focused: words.guest }); // the one who rode last is gone
     } finally { await app.close(); }
   });
 });
