@@ -683,8 +683,8 @@ from the menu too, so a rider gone back at once still sends their finish -- and 
 the categories' starts and the crossings into the event's timing streams as the device `virtual-race-<id>`, for
 FinishProtocolGenerator's "Get data from site"; only while the event keeps its upload token, which never reaches a
 rider's browser (`tests/test_virtual_race.py`, `tests/e2e/test_virtual_race.py`). On a phone (a coarse pointer)
-the start's summary says a route with many buildings and streets (Granfondo 2026, the Medeu climb, the centre's
-loop) may run slowly. The settings page is separate from the ride and offers racing, a workout and free riding. It
+the start's summary says a route with many houses, roads and trees (Granfondo 2026, the Medeu climb, the centre's
+loop, every route whose surroundings are a file of their own) may run slowly. The settings page is separate from the ride and offers racing, a workout and free riding. It
 includes rider height/mass -- from 70 cm and 10 kg, so a child rides too, the mass in tenths of a kilogram as
 Training's weight log keeps it (FR-712-050: a changed weight is logged there, and a page with no settings of its own takes
 the log's) -- and bicycle type/mass, with third-person view as the
