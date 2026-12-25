@@ -14,5 +14,6 @@ const ROUTE_SHAPES = {
   "medeu": {"v":1,"fp":"4f3ea079e91c8c06d3760590c2a9787945013edf38411fc9b6ca0a69e3a096f2"},
   "oldtown": {"v":1,"fp":"9fb3616f8eec8e867cbc7a952d79aa14a0a00319628c60b73996cafd3996f428"},
   "sokol": {"v":1,"fp":"6dee6918187cd232cd8e9d4b804c622b304ff57056a2914aedf260c67f204be8"},
-  "thumbelina": {"v":1,"fp":"fb6babe25ee34f6bb773df985d7720c705553fb06077d2db72f0530eb3eb71f3"}
+  "thumbelina": {"v":1,"fp":"fb6babe25ee34f6bb773df985d7720c705553fb06077d2db72f0530eb3eb71f3"},
+  "ushkonyr": {"v":4,"fp":"f737dda5c3a74046ec4d6edcb10c7eaf142cb5aae127e64eb60d3fcc8bb1d0b9"}
 };
