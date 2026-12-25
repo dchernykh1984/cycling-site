@@ -79,13 +79,14 @@ export function lanternsAlong(length, step = LANTERN.step) {
 // the end of the one before to its "to" -- metres, the id of one of the route's points (on its way there), or the
 // route's end -- with a lamp every "every" metres, or, [from, to], ever further apart along it, as many fewer a
 // metre at its middle as at its end: side to side on a two-way road, on the right of a one-way one, or all on the side
-// the stretch names (1 right, -1 left), its "off" metres past the road's edge -- behind a path beside it.
+// the stretch names (1 right, -1 left), its "off" metres past the road's edge -- behind a path beside it. A stretch
+// with no "every" is dark, between a village and the next.
 export function litAlong(route, length) {
   const out = [], metres = to => (to == null ? length : typeof to === 'number' ? to : ((route.points || []).find(p => p.id === to && p.way !== 'back') || {}).m);
   let from = 0, side = 1;
   for (const { to, every, side: own, off } of route.lit || []) {
     const end = Math.min(metres(to) ?? from, length), [a, b] = Array.isArray(every) ? every : [every, every];
-    for (let s = from + a / 2, step = a; s < end; s += step) {
+    for (let s = from + a / 2, step = a; every && s < end; s += step) {
       step = 1 / (1 / a + (1 / b - 1 / a) * (s - from) / (end - from)); // the lamps a metre thin out evenly along it
       out.push({ s, side: own || side, step, ...(off ? { off } : null) });
       if (!route.oneway) side = -side;
