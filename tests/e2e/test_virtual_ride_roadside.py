@@ -146,6 +146,15 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_piece_of_a_cutting_shorter_than_it_is_high_is_left_out(page: Page, live_server):
+    """Between the two mouths of a side road one 4 m long stood 7 m high: a spike of rock alone by the road (review)."""
+    cut = "k: 'cut', side: 1, off: 1.5, h: 6, c: '#876'"
+    _road(page, live_server, f"() => ({{ edges: [{{ {cut}, from: 5, to: 5.15 }}, {{ {cut}, from: 11, to: 12 }}] }})")
+    s0, s1 = page.evaluate("() => range(corners(named('cut')[0]).map(by), 's')")
+    assert 650 < s0 < s1 < 750, (s0, s1)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_block_stands_upright_whichever_way_its_road_climbs(page: Page, live_server):
     """Turned the shortest way onto a road that climbs due north, a block went over onto its head, into the ground: a
     hundred metres of Ushkonyr's gorge had black specks on the shoulder for its blocks."""
