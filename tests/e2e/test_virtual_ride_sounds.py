@@ -184,6 +184,28 @@ def test_a_real_route_is_heard_by_its_land_and_a_town_rises_with_its_buildings(p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_real_route_s_own_zones_are_heard_by_its_metres_and_on_the_way_back_the_same(page: Page, live_server):
+    """A road whose table names its stretches (audio/zones.js routes "zones"; issue 741) is heard by them alone, no town
+    rising with its houses: Ushkonyr's village, its meadows, its stream, a spring of 100 m never heard whole, its scree,
+    its plateau -- and on the way back the same places the same ("back"); Polis' loop by the sea, in its forest, by the
+    sea again."""
+    _trainer_in_its_menu(page, live_server)
+    places = [0, 2000, 4700, 5830, 7000, 11000]
+    heard = page.evaluate(_ZONES, ["ushkonyr", places])
+    assert heard == [
+        {"hamlet": 1},
+        {"foothills": 1},
+        {"streamside": 1},
+        {"wood-edge": 0.333, "spring": 0.333, "scree": 0.333},
+        {"scree": 1},
+        {"plateau": 1},
+    ]
+    assert page.evaluate(_ZONES, ["ushkonyr", [-m for m in places]]) == heard
+    polis = page.evaluate(_ZONES, ["polis", [2000, 18500, 40000, -500]])
+    assert polis == [{"shore": 1}, {"seaside": 0.5, "cicada-hills": 0.5}, {"high-pines": 1}, {"shore": 1}]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_zone_come_back_to_waits_for_its_call_and_does_not_greet_the_rider_at_its_border(page: Page, live_server):
     # a road's own zones come again and again -- Olympus' fourteen villages there and back (issue 741): a call left due
     # from the last one was heard at each one's border

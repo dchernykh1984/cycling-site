@@ -56,6 +56,10 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     Its zones are its own too (`tiny-*`: insects close and loud). A file is never pre-lowered for it: lowered twice.
     A route's `town`, a point's id, makes it a town up to that point and from its way back's twin on, faded over
     150 m: the Cosmostation's through the city to the eco-post, there and back.
+    A real route's own `zones` (issue 741, 2026-12-25), `[[metres from the start line, zone], ...]`, each to the next, say
+    the whole of what it hears -- its scenery's land and the town by its buildings are not heard beside them --, and
+    `"back": true` a road ridden out and back: the zones of the way there, from the last to the first on the way back.
+    A stretch shorter than 300 m, a spring passed, is never heard whole: at its middle its share is its length to 300.
   - `events`: a ride's moments, a quiet synthesized sound each on the web too -- the countdown, the start, a lap and
     a lap record (the lap's own window, `js/segments.js`), a segment and its best, a checkpoint, the finish, a workout's step, a star, a
     device away and back, a snapshot, a calibration. A new moment: its `rideEvent` or `soundEvent('name')` and its line.
@@ -91,7 +95,11 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 ## Adding a route, an animal or a thing
 
 1. Each biome gets the zone that sounds like it; a new zone only for a new kind of place. Its day beds and calls must
-   be web files.
+   be web files. A real route gets its own `zones` by its metres, from its research and its own data -- the houses
+   within 100 m, a stream within 60 m, a lake, the metres to the sea: a stream the research had beside the road left it
+   for its last 500 m, and a lake stood 100 m further on. What is heard there is what lives, flows and drives there in
+   the season the route is drawn in: cicadas in September, not in April; a blackbird's or a chaffinch's song in spring
+   and early summer alone; no bell but a church's by the road, no goats where no flock was seen.
 2. A new animal that makes a sound in nature goes into `animals`; a silent one (a butterfly, a snail, a giraffe, a
    kangaroo, a gummy bear) is left out, and is silent. A sleeper is silent whatever it is.
 3. A new thing that sounds (water, fire, a machine) goes into `things` and is read in `desktop/page/sounds.js`.
@@ -166,11 +174,13 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
 
 ## Checks
 
-- `tests/test_virtual_ride_sounds.py`: every biome has a zone, every sound its file and its credit, the pack pinned with
+- `tests/test_virtual_ride_sounds.py`: every biome has a zone, a real route's own zones in order from its start to its
+  end, every sound its file and its credit, the pack pinned with
   licences it may ship, the day the web's own, the moments the code tells, the routes' scale, the sources' licences, the
   app's credits naming every source, a movement's sound played beat by beat and never looped.
 - `tests/e2e/test_virtual_ride_sounds.py`: one volume and its place in the pause (shut by Resume or Quit), an old ride
-  volume dropped, zones shared round a border and a shared bed as loud there, a town rising with its buildings, nothing
+  volume dropped, zones shared round a border and a shared bed as loud there, a town rising with its buildings, a real
+  route's own zones by its metres and the same on its way back, a zone come back to waiting for its call, nothing
   made at volume 0, a ride heard and falling quiet, the countdown heard, a lap or segment record, a step's moments heard
   as one and a ride's own telling heard, a menu moment heard whole, a hidden page's zone, quiet results, Thumbelina's
   scale, a sound and a bed asked for again after a refusal, the ten things nearest the camera and their range's edge,

@@ -23,7 +23,10 @@
      a snail, a bumblebee droning past as something heavy does; or "town", a point of a real route: a town from its
      start to that point on its way there and from it on its way back to its end, whatever its buildings near the road
      -- Cosmostation's way through the city to the eco-post, its blocks too far from the road to be counted, began in
-     the mountains (the maintainer, 2026-12-21).
+     the mountains (the maintainer, 2026-12-21); or "zones", a real route's own from its start line to its end, by what
+     stands there -- [[metres where one begins, zone], ...], each to the next, no "land" and no "built" beside them --,
+     "back" where its road is ridden out and back: the zones of the way there, heard on the way back from the last to
+     the first (issue 741, 2026-12-25).
    animals: what a kids' map's animal says where it is (the desktop app's), by its kind; one missing is silent, as a
      butterfly is: "loop" a sound all the while, "calls" now and then, "every" [s, s], "range" metres it is heard
      within, "ref" metres within which it is at its gain; "flap" a wing's downstroke as its wings drawn start down,
@@ -221,7 +224,36 @@ const SOUND_TABLE = {
     "icecream": {"day": [["wind-cold", 0.5], ["chimes", 0.45]], "night": [["wind-cold", 0.5], ["chimes", 0.3]], "spots": {"every": [14, 34], "day": ["ice-crack"], "night": ["ice-crack"]}},
     "park": {"day": [["birds-forest", 0.8], ["leaves", 0.35], ["town", 0.25]], "night": [["crickets", 0.8], ["town", 0.2]], "spots": {"every": [7, 18], "day": ["robin", "sparrow", "flicker"], "night": ["owl"]}},
     "town": {"day": [["town", 1]], "night": [["town", 0.7], ["crickets", 0.3]], "spots": {"every": [9, 22], "day": ["sparrow", "raven"]}},
-    "mountain": {"day": [["wind", 0.55], ["birds-forest", 0.45], ["creek", 0.3]], "night": [["wind", 0.45], ["crickets", 0.3], ["creek", 0.3]], "spots": {"every": [8, 20], "day": ["raven", "nutcracker", "jay", "eagle-far"], "night": ["owl"]}}
+    "mountain": {"day": [["wind", 0.55], ["birds-forest", 0.45], ["creek", 0.3]], "night": [["wind", 0.45], ["crickets", 0.3], ["creek", 0.3]], "spots": {"every": [8, 20], "day": ["raven", "nutcracker", "jay", "eagle-far"], "night": ["owl"]}},
+    "highway": {"day": [["highway", 1]], "night": [["highway", 0.75]]},
+    "highway-trees": {"day": [["highway", 0.8], ["leaves", 0.4]], "night": [["highway", 0.6], ["leaves", 0.3]], "spots": {"every": [14, 34], "day": ["magpie", "great-tit"]}},
+    "cutting": {"day": [["highway", 1.25]], "night": [["highway", 0.95]]},
+    "avenue": {"day": [["town", 0.8], ["leaves", 0.4]], "night": [["town", 0.55], ["crickets", 0.35]], "spots": {"every": [12, 30], "day": ["magpie", "great-tit", "crow"]}},
+    "avenue-river": {"day": [["town", 0.7], ["creek", 0.55], ["leaves", 0.35]], "night": [["town", 0.5], ["creek", 0.5], ["crickets", 0.3]], "spots": {"every": [12, 30], "day": ["magpie", "great-tit"]}},
+    "hamlet": {"day": [["village-birds", 0.5], ["leaves", 0.25], ["wind", 0.2]], "night": [["crickets", 0.9]], "spots": {"every": [12, 32], "day": ["rooster", "magpie", "crow"], "night": ["scops-owl"]}},
+    "small-town": {"day": [["town", 0.5], ["village-birds", 0.35]], "night": [["town", 0.35], ["crickets", 0.5]], "spots": {"every": [14, 34], "day": ["crow", "magpie"]}},
+    "belfry": {"day": [["village-birds", 0.5], ["leaves", 0.3], ["wind", 0.2]], "night": [["crickets", 0.9]], "spots": {"every": [25, 60], "day": ["church-bell"], "night": ["scops-owl"]}},
+    "foothills": {"day": [["grasshoppers", 0.8], ["birds-meadow", 0.4], ["wind", 0.3]], "night": [["crickets", 1]], "spots": {"every": [10, 26], "day": ["corn-bunting", "magpie", "crow"], "night": ["scops-owl"]}},
+    "plateau": {"day": [["wind", 0.6], ["grasshoppers", 0.6], ["birds-meadow", 0.3]], "night": [["crickets", 1], ["wind", 0.3]], "spots": {"every": [12, 30], "day": ["corn-bunting", "eagle-far", "raven"], "night": ["nightjar"]}},
+    "streamside": {"day": [["creek", 0.6], ["wood-birds", 0.45], ["leaves", 0.2]], "night": [["creek", 0.55], ["crickets", 0.5]], "spots": {"every": [10, 26], "day": ["eurasian-blackbird", "great-tit"], "night": ["scops-owl"]}},
+    "spring": {"day": [["creek", 0.6], ["wind", 0.35], ["grasshoppers", 0.25]], "night": [["creek", 0.55], ["crickets", 0.7]]},
+    "scree": {"day": [["wind", 0.65], ["grasshoppers", 0.35]], "night": [["wind", 0.45], ["crickets", 0.4]], "spots": {"every": [14, 34], "day": ["pebbles", "raven", "eagle-far"], "night": ["pebbles"]}},
+    "poplars": {"day": [["leaves", 0.9], ["wind", 0.4]], "night": [["leaves", 0.6], ["wind", 0.35], ["crickets", 0.3]]},
+    "open-height": {"day": [["wind", 1]], "night": [["wind", 0.85]]},
+    "wood": {"day": [["wood-birds", 0.65], ["leaves", 0.55]], "night": [["crickets", 0.7], ["leaves", 0.3]], "spots": {"every": [10, 26], "day": ["eurasian-blackbird", "great-tit"], "night": ["owl"]}},
+    "wood-edge": {"day": [["wood-birds", 0.85], ["leaves", 0.25], ["wind", 0.2]], "night": [["crickets", 0.9]], "spots": {"every": [10, 26], "day": ["eurasian-blackbird", "great-tit", "magpie"], "night": ["owl"]}},
+    "lake": {"day": [["marsh", 0.7], ["leaves", 0.3]], "night": [["pond-night", 1], ["frogs", 0.6]], "spots": {"every": [14, 34], "day": ["crow", "magpie"]}},
+    "april-fields": {"day": [["birds-meadow", 0.5], ["bees", 0.3], ["wind", 0.3]], "night": [["crickets", 0.9]], "spots": {"every": [10, 26], "day": ["corn-bunting", "crow", "magpie"], "night": ["scops-owl"]}},
+    "maquis": {"day": [["wind", 0.45], ["birds-meadow", 0.3], ["bees", 0.25]], "night": [["crickets", 0.7], ["wind", 0.3]], "spots": {"every": [12, 30], "day": ["corn-bunting", "chaffinch", "crow"], "night": ["scops-owl"]}},
+    "pines": {"day": [["wind", 0.5], ["wood-birds", 0.5]], "night": [["wind", 0.4], ["crickets", 0.3]], "spots": {"every": [10, 28], "day": ["chaffinch", "great-tit", "eurasian-jay"], "night": ["scops-owl"]}},
+    "high-pines": {"day": [["wind", 0.65], ["wood-birds", 0.25]], "night": [["wind", 0.5], ["crickets", 0.25]], "spots": {"every": [16, 40], "day": ["eurasian-jay", "great-tit", "crow"], "night": ["scops-owl"]}},
+    "shore": {"day": [["shingle", 1], ["wind", 0.25]], "night": [["shingle", 0.9], ["crickets", 0.3]], "spots": {"every": [16, 40], "day": ["gull"]}},
+    "seaside": {"day": [["shingle", 0.5], ["village-birds", 0.3], ["wind", 0.3]], "night": [["shingle", 0.5], ["crickets", 0.6]], "spots": {"every": [16, 40], "day": ["gull", "crow", "magpie"], "night": ["scops-owl"]}},
+    "sea-cliffs": {"day": [["wind", 0.55], ["waves", 0.4]], "night": [["wind", 0.4], ["waves", 0.4], ["crickets", 0.3]], "spots": {"every": [18, 44], "day": ["gull", "crow"]}},
+    "harbour": {"day": [["shingle", 0.5], ["wind", 0.4], ["village-birds", 0.2]], "night": [["shingle", 0.4], ["crickets", 0.5]], "spots": {"every": [8, 20], "day": ["gull"]}},
+    "cicada-hills": {"day": [["wind", 0.45], ["cicadas", 0.35]], "night": [["crickets", 1]], "spots": {"every": [18, 44], "day": ["crow", "magpie"], "night": ["scops-owl"]}},
+    "forest-station": {"day": [["wind", 0.4], ["village-birds", 0.35], ["leaves", 0.3]], "night": [["crickets", 0.8], ["wind", 0.3]], "spots": {"every": [16, 40], "day": ["eurasian-jay", "crow"], "night": ["scops-owl"]}},
+    "dry-fields": {"day": [["wind", 0.5], ["grasshoppers", 0.5], ["village-birds", 0.2]], "night": [["crickets", 1]], "spots": {"every": [16, 40], "day": ["crow", "magpie"], "night": ["scops-owl"]}}
   },
   "biomes": {
     "knights-meadow": "meadow", "dark-forest": "forest-dark", "stony-valley": "stony", "fire-fields": "fire", "dragon-s-lair": "lair",
@@ -233,7 +265,33 @@ const SOUND_TABLE = {
     "valley-of-tea-geysers": "geysers", "gingerbread-village": "gingerbread", "sweet-drinks": "fizz", "ice-cream-mountains": "icecream"
   },
   "land": {"city": "town", "gorge": "mountain", "steppe": "steppe", "racetrack": "steppe", "built": "town"},
-  "routes": {"kosmostantsiya": {"town": "alma-arasan-eco-post"}, "thumbelina": {"scale": 0.5, "animals": {"butterfly": {"flap": "flap-light", "range": 18, "ref": 2, "gain": 0.7}, "snail": {"loop": "squelch", "range": 8, "ref": 1, "gain": 0.6}, "bee": {"loop": "buzz-big", "range": 28, "ref": 3, "gain": 1}}}},
+  "routes": {
+    "kosmostantsiya": {"town": "alma-arasan-eco-post"},
+    "thumbelina": {"scale": 0.5, "animals": {"butterfly": {"flap": "flap-light", "range": 18, "ref": 2, "gain": 0.7}, "snail": {"loop": "squelch", "range": 8, "ref": 1, "gain": 0.6}, "bee": {"loop": "buzz-big", "range": 28, "ref": 3, "gain": 1}}},
+    "ushkonyr": {"back": true, "zones": [
+      [0, "hamlet"], [310, "foothills"], [820, "spring"], [1010, "foothills"], [3050, "streamside"], [3500, "foothills"], [4050, "streamside"],
+      [5300, "wood-edge"], [5780, "spring"], [5880, "scree"], [8190, "spring"], [8300, "scree"], [8890, "poplars"], [9240, "open-height"], [9640, "plateau"]]},
+    "shirokaya-shchel": {"zones": [
+      [0, "highway"], [4660, "hamlet"], [8830, "wood-edge"], [11700, "hamlet"], [12790, "wood"], [14300, "wood-edge"], [15700, "wood"], [22850, "lake"],
+      [23250, "foothills"], [24950, "hamlet"], [26100, "lake"], [26700, "foothills"], [27800, "hamlet"], [28540, "wood-edge"], [29690, "avenue"],
+      [29980, "avenue-river"], [30800, "avenue"], [33320, "highway"]]},
+    "small-ring": {"zones": [
+      [0, "highway"], [450, "highway-trees"], [1900, "highway"], [3780, "cutting"], [4240, "highway-trees"], [4900, "highway"], [5540, "highway-trees"],
+      [7700, "highway"], [8350, "highway-trees"], [11900, "town"], [20150, "cutting"], [21000, "town"], [21550, "cutting"], [22700, "town"],
+      [23400, "cutting"], [24450, "town"], [25650, "cutting"], [26350, "town"], [28400, "highway"], [32800, "highway-trees"], [34300, "highway"],
+      [35700, "highway-trees"], [37080, "highway"], [37980, "highway-trees"]]},
+    "olympus": {"back": true, "zones": [
+      [0, "april-fields"], [2700, "hamlet"], [3500, "april-fields"], [9400, "hamlet"], [9950, "april-fields"], [11000, "hamlet"], [11600, "april-fields"],
+      [12650, "hamlet"], [13550, "april-fields"], [18100, "streamside"], [19500, "april-fields"], [20050, "hamlet"], [20400, "streamside"],
+      [21450, "maquis"], [25700, "hamlet"], [26200, "maquis"], [29200, "april-fields"], [30300, "maquis"], [34400, "pines"], [38900, "hamlet"],
+      [39700, "streamside"], [42550, "small-town"], [43000, "belfry"], [43560, "small-town"], [43850, "streamside"], [44750, "pines"],
+      [49000, "high-pines"], [52240, "small-town"], [52580, "high-pines"], [55250, "open-height"]]},
+    "polis": {"zones": [
+      [0, "shore"], [3500, "seaside"], [9400, "sea-cliffs"], [12900, "seaside"], [15050, "harbour"], [15850, "sea-cliffs"], [17700, "seaside"],
+      [18500, "cicada-hills"], [27300, "high-pines"], [52000, "forest-station"], [52900, "high-pines"], [59000, "cicada-hills"], [66900, "dry-fields"],
+      [70000, "hamlet"], [70600, "belfry"], [71200, "hamlet"], [71400, "dry-fields"], [76700, "hamlet"], [77600, "dry-fields"], [81500, "hamlet"],
+      [82280, "small-town"], [83400, "dry-fields"], [85200, "shore"]]}
+  },
   "events": {"count": "beep", "go": "go", "lap": "lap", "lapRecord": "record", "segment": "lap", "segmentBest": "record",
     "control": "checkpoint", "crossing": "checkpoint", "finish": "finish", "planDone": "finish", "planStep": "step",
     "planSoon": "soon", "star": "star", "lost": "lost", "back": "back", "shot": "shutter", "zeroDone": "done", "zeroFailed": "warn"},

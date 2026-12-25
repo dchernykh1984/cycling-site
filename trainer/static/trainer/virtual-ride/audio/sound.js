@@ -109,21 +109,31 @@ function soundZonesAt(w, s) {
   if (!at) { at = w.T.route.biomes ? soundBiomeZones(w.T) : soundLandZones(w.T); Sound.zonesOf.set(w, at); }
   return at(s);
 }
-// a kids' route: its biome's zone, and round where the next begins the two shared, the one falling as the other rises
-function soundBiomeZones(T) {
-  const B = T.route.biomes, L = T.L, loop = !!T.route.loop, zone = k => SOUND_TABLE.biomes[soundSlug(B[k].name && B[k].name.en)] || SOUND_TABLE.land.steppe;
+// What of each zone a place on a loop hears, its zones [[metres where one begins, zone], ...], the first from 0, each to
+// the next: as much of each as of the road SOUND_BLEND_M either side of the place lies in it -- half and half where two
+// meet, the one falling as the other rises, and a stretch shorter than that never heard whole: a spring passed in
+// 100 m comes and goes
+function soundStretches(zones, L) {
+  const W = SOUND_BLEND_M, spans = [];
+  for (const lap of [-L, 0, L]) zones.forEach(([from, zone], k) => spans.push([from + lap, (k + 1 < zones.length ? zones[k + 1][0] : L) + lap, zone]));
   return s => {
-    s = loop ? ((s % L) + L) % L : Math.min(Math.max(s, 0), L);
-    let k = 0; while (k + 1 < B.length && B[k + 1].m <= s) k++;
-    const start = B[k].m, end = k + 1 < B.length ? B[k + 1].m : L, out = new Map(), add = (z, f) => out.set(z, (out.get(z) || 0) + f);
-    const next = k + 1 < B.length ? k + 1 : loop ? 0 : -1, prev = k > 0 ? k - 1 : loop ? B.length - 1 : -1;
-    const toNext = next >= 0 && end - s < SOUND_BLEND_M ? .5 * (1 - (end - s) / SOUND_BLEND_M) : 0;
-    const fromPrev = prev >= 0 && s - start < SOUND_BLEND_M ? .5 * (1 - (s - start) / SOUND_BLEND_M) : 0;
-    add(zone(k), 1 - toNext - fromPrev);
-    if (toNext) add(zone(next), toNext);
-    if (fromPrev) add(zone(prev), fromPrev);
+    const at = ((s % L) + L) % L, out = new Map();
+    spans.forEach(([from, to, zone]) => {
+      const heard = Math.min(to, at + W) - Math.max(from, at - W);
+      if (heard > 0) out.set(zone, (out.get(zone) || 0) + heard / (2 * W));
+    });
     return [...out];
   };
+}
+// a kids' route: its biomes' zones
+function soundBiomeZones(T) {
+  return soundStretches(T.route.biomes.map(b => [b.m, SOUND_TABLE.biomes[soundSlug(b.name && b.name.en)] || SOUND_TABLE.land.steppe]), T.L);
+}
+// a real route's own zones by its table (audio/zones.js routes "zones"); ridden out and back ("back"), the way back's are
+// the way out's from the last to the first
+function soundOwnZones({ L }, { zones, back }) {
+  const home = zones.map(([, zone], k) => [L - (k + 1 < zones.length ? zones[k + 1][0] : L / 2), zone]).reverse();
+  return soundStretches(back ? zones.concat(home) : zones, L);
 }
 // A route's town by its table's word (audio/zones.js routes "town", one of its points): from its start to that point on
 // its way there, and from it on its way back to the end; faded over SOUND_BLEND_M either side, as a zone is. 0 to 1 at s
@@ -134,10 +144,12 @@ function soundTownTold(route) {
   const fade = x => Math.min(1, Math.max(0, x / (2 * SOUND_BLEND_M) + 0.5));
   return s => Math.max(there == null ? 0 : fade(there - s), back == null ? 0 : fade(s - back));
 }
-// a real route: its land by its scenery, and a town's sounds as its buildings near the road rise -- or where its own
-// table says it runs through a town (audio/zones.js routes "town")
+// a real route: its own zones where its table has them; else its land by its scenery, and a town's sounds as its
+// buildings near the road rise -- or where its own table says it runs through a town (audio/zones.js routes "town")
 function soundLandZones(T) {
   const route = T.route, land = SOUND_TABLE.land, base = land[route.scenery] || land.steppe, town = land.built;
+  const own = (SOUND_TABLE.routes || {})[route.id];
+  if (own && own.zones) return soundOwnZones(T, own);
   const told = soundTownTold(route);
   const n = Math.max(1, Math.ceil(T.L / SOUND_STEP_M)), counts = new Float32Array(n + 1), o = {}, grid = new Map(), C = 100;
   (route.buildings || []).forEach(b => {
