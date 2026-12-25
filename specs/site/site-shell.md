@@ -413,8 +413,9 @@ line's frame on the panel's colour, rounded 10 px, 14 px words; 44 px tall where
 mouse (a date or a time a little taller by its own controls); one put out of use fainter. WebKit draws a dropdown
 its own way otherwise: there the page draws its arrow, 3:1 against the panel, and keeps the words short of it
 (`tests/e2e/test_virtual_ride_fields.py`). The right corner of its top bar holds the page's one volume (the maintainer, 2026-12-19): the menu's music
-(`data/menu-music.mp3`, looped) while the setup page is on screen, and a ride's world's sounds through a ride -- no
-music in a ride (`audio/sound.js`). It sits above My records on a phone, which leaves it no room beside (the records
+(`data/menu-music.mp3`, looped) while the setup page is on screen, twice quieter than the volume says (the maintainer,
+2026-12-25), and a ride's world's sounds through a ride, as loud as it says -- no music in a ride (`audio/sound.js`). It
+sits above My records on a phone, which leaves it no room beside (the records
 close by their Close button or by a click on the dimmed page beside their card); its volume is kept with the member's
 settings (`musicVol`), as their height is -- 0, silent, for a new one, the web's and the app's alike (a page that sounds
 unasked is the maintainer's bane), a kept one sounding from the page's first touch. The music plays while the setup page
