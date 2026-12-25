@@ -6,13 +6,15 @@
 //
 // A tree's picture -- flat squares round its trunk on high (trees.js) -- takes the same light on its colour instead of
 // the lamps' and the headlight's real lights: lit by those as flat squares, each square showed in the dark as a lit
-// rectangle, its edge the beam's.
+// rectangle, its edge the beam's. A bush or a vine, no taller than the beam, keeps the headlight's (beam): without it one
+// at the road's edge stood black on lit ground (2026-12-25).
 export const POOLS = 64;
 // the pool's picture as the old pool had it, stop by stop: how far out (0 under the lamp, 1 its rim), how bright, its
 // colour -- what the shaders add and what this file's poolShare gives are made from these alone
 export const POOL_STOPS = [[0, 0.9, [1, 0.839, 0.627]], [0.45, 0.35, [1, 0.784, 0.549]], [1, 0, [1, 0.745, 0.51]]];
 const POOL_DY_M = [3, 6]; // nothing far over or under the lamp's road: a river under a bridge, a wall's top
 const INCLUDE = '#include <lights_fragment_begin>';
+// the street lamps' part of three.js's lighting, then the headlights'
 export const REAL_LIGHTS = ['#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )'];
 
 // how much light a pool adds r of the way from its middle to its rim (0..1), between its stops
@@ -58,12 +60,18 @@ vec3 lampPoolLight(vec3 at, float level) {
 }
 `;
 
-// A lit material's fragment text without its point and spot lights' parts: the lighting's own text written in first
-// where it is still an include. The far ridge's shade (farsun.js) works on the text as written in too, so the two
-// come in either order: each replacing the include, the one after found nothing and was dropped unseen (review)
-export function withoutRealLights(fragment, lighting) {
+// Whether a pool reaches a tree at all, asked at its squares' corners: no point between them stands further from its foot
+// than they do. Asked by every pixel, the pools of a town miles off took 2 ms a frame in a wood at night (2026-12-25)
+export const NEAR_GLSL = `float wide = distance(vLampAt.xz, lampFoot.xz);
+    for (int i = 0; i < ${POOLS}; i++) { vec4 p = lampPoolAt[i]; if (p.w <= 0.0) break; if (distance(p.xz, lampFoot.xz) < p.w + wide) vLampNear = 1.0; }`;
+
+// A lit material's fragment text without its point and spot lights' parts (beam: the headlights' left): the lighting's
+// own text written in first where it is still an include. The far ridge's shade (farsun.js) works on the text as written
+// in too, so the two come in either order: each replacing the include, the one after found nothing and was dropped
+// unseen (review)
+export function withoutRealLights(fragment, lighting, beam = false) {
   const text = fragment.includes(INCLUDE) ? fragment.replace(INCLUDE, lighting) : fragment;
-  return REAL_LIGHTS.reduce((t, line) => t.replace(line, '#if 0'), text);
+  return (beam ? REAL_LIGHTS.slice(0, 1) : REAL_LIGHTS).reduce((t, line) => t.replace(line, '#if 0'), text);
 }
 
 let shared = null;
@@ -74,9 +82,9 @@ export function lampPoolUniforms(THREE) {
 }
 
 // light on a material as a pool lies on it: added to the ground's and the roads' light, or (albedo) on a tree's colour,
-// its lamps' and headlight's own lights left out. Once a material; its program built anew.
+// its lamps' and headlight's own lights left out (beam: the lamps' alone). Once a material; its program built anew.
 const lit = new WeakMap();
-export function lampLit(THREE, material, { albedo = false, strength = 1 } = {}) {
+export function lampLit(THREE, material, { albedo = false, strength = 1, beam = false } = {}) {
   if (!material || lit.has(material)) return;
   lit.set(material, true);
   const uniforms = lampPoolUniforms(THREE), before = material.onBeforeCompile;
@@ -87,23 +95,24 @@ export function lampLit(THREE, material, { albedo = false, strength = 1 } = {}) 
     // where each point is, and its thing's foot: a tree is lit by the pools round the ground it stands on, its crown
     // too -- kept near the pixel's own height, a crown more than 6 m over the road took none (review, 2026-12-19). A
     // tree's foot is its shape's own (trees.js lampFootY): a real map's crown stands over its origin, a kids' at it
-    const foot = albedo ? 'attribute float lampFootY;\n' : '';
+    const foot = albedo ? `attribute float lampFootY;\nuniform vec4 lampPoolAt[${POOLS}];\nvarying float vLampNear;\n` : '';
     shader.vertexShader = `${foot}varying vec3 vLampAt;\nvarying float vLampFoot;\n${shader.vertexShader}`.replace('#include <project_vertex>', [
       '#include <project_vertex>',
       `  { vec4 lampAt = vec4(transformed, 1.0), lampFoot = vec4(0.0, ${albedo ? 'lampFootY' : '0.0'}, 0.0, 1.0);`,
       '  #ifdef USE_INSTANCING',
       '    lampAt = instanceMatrix * lampAt; lampFoot = instanceMatrix * lampFoot;',
       '  #endif',
-      '    vLampAt = (modelMatrix * lampAt).xyz; vLampFoot = (modelMatrix * lampFoot).y; }',
+      '    vLampAt = (modelMatrix * lampAt).xyz; lampFoot = modelMatrix * lampFoot; vLampFoot = lampFoot.y;',
+      albedo ? `    vLampNear = 0.0; ${NEAR_GLSL} }` : '  }',
     ].join('\n'));
-    let f = `${GLSL}\n${shader.fragmentShader}`;
+    let f = `${GLSL}${albedo ? 'varying float vLampNear;' : ''}\n${shader.fragmentShader}`;
     // without its point and spot lights: three.js writes their numbers in for their names, so a #define cannot
-    if (albedo) f = withoutRealLights(f, THREE.ShaderChunk.lights_fragment_begin);
+    if (albedo) f = withoutRealLights(f, THREE.ShaderChunk.lights_fragment_begin, beam);
     shader.fragmentShader = f.replace('#include <opaque_fragment>', albedo
       // a crown over the lamp's head less as it rises, as the lamp's own light left it: whole to 9 m, 0.3 by 20 m
-      ? `outgoingLight += diffuseColor.rgb * lampPoolLight(vLampAt, vLampFoot) * (1.0 - 0.7 * smoothstep(9.0, 20.0, vLampAt.y - vLampFoot)) * ${strength.toFixed(2)};\n#include <opaque_fragment>`
+      ? `if (vLampNear > 0.0) outgoingLight += diffuseColor.rgb * lampPoolLight(vLampAt, vLampFoot) * (1.0 - 0.7 * smoothstep(9.0, 20.0, vLampAt.y - vLampFoot)) * ${strength.toFixed(2)};\n#include <opaque_fragment>`
       : `outgoingLight += lampPoolLight(vLampAt, vLampAt.y) * ${strength.toFixed(2)};\n#include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => `${key}|lamp-pools-${albedo ? 'albedo' : 'added'}-${strength}`;
+  material.customProgramCacheKey = () => `${key}|lamp-pools-${albedo ? 'albedo' : 'added'}-${strength}${beam ? '-beam' : ''}`;
   material.needsUpdate = true;
 }
