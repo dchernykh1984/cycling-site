@@ -154,6 +154,21 @@ def test_a_trainer_its_grades_do_not_reach_is_said_to_refuse_them(page: Page, ki
     assert errors == [], errors
 
 
+def test_a_trainer_still_coming_in_is_told_nothing(page: Page):
+    errors = _with_trainer(page, "tacx")
+    # its link gone and back while the ride goes on, a frame before each of the page's requests: a phone does one thing
+    # with a device at a time, and the road written meanwhile cost the trainer the readings being asked for
+    page.evaluate(
+        """async () => { const sub = trainer.sub; window.midway = 0; window.asked = 0; trainer.status = 'reconnecting';
+            trainer.sub = async function (...of) {
+                midway += (await told(5)).length; asked++; return sub.apply(this, of); };
+            await trainer.connect(); }"""
+    )
+    assert page.evaluate("[asked > 0, midway, trainer.status]") == [True, 0, "online"]
+    assert page.evaluate("told(5)") == [_TACX["rider"], _TACX["air"], _TACX[5]]
+    assert errors == [], errors
+
+
 def test_the_browsers_chooser_is_asked_for_the_makers_service_too(page: Page):
     errors = _with_trainer(page, "meter")
     service = "6e40fec1-b5a3-f393-e0a9-e50e24dcca9e"
