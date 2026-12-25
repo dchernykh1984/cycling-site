@@ -184,6 +184,17 @@ def test_an_admin_s_edit_leaves_the_waiting_change_unless_it_makes_the_event_so(
     assert not CompetitionChange.objects.exists()
 
 
+def test_an_author_who_may_publish_by_now_edits_the_event_as_it_is(client, author, event):
+    """(review) The form went on opening with the change that waited, and a word saved in it published that change over
+    a later edit."""
+    _edit(client, author, event, title_ru="Asked race")
+    User.objects.filter(pk=author.pk).update(role=User.Role.ORGANIZER)
+    _edit(client, author, event, title_ru="Third race")
+    form = client.get(reverse("competition_edit", args=[event.pk])).context["form"]
+    assert (event.title_ru, form.initial["title_ru"]) == ("Third race", "Third race")
+    assert changes.waiting().get().values == {"title_ru": "Asked race"}
+
+
 def test_only_a_moderator_reviews_it(client, author, event):
     _edit(client, author, event, title_ru="New race")
     _review(client, author, event)
