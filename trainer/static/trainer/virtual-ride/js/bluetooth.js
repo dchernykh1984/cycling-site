@@ -789,7 +789,9 @@ const Sensors = {
 const Trainer = {
   last: -10, sent: null, held: null, cw: null, wind: null,
   update(t, grade, rider, watts) {
-    const d = Sensors.trainer(); if (!d || !d.ctrl) return;
+    // one still coming in is told nothing: a phone does one thing with a device at a time, and a setting written
+    // meanwhile cost it the readings being asked for (review)
+    const d = Sensors.trainer(); if (!d || !d.ctrl || d.status !== 'online') return;
     if (t - this.last < 1) return;
     if (watts != null && d.ergRange) {
       if (this.held !== null && Math.abs(watts - this.held) < 1 && t - this.last < 5 && !d.restart) return;

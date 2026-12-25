@@ -1993,7 +1993,7 @@ def test_a_grade_sent_before_the_trainer_reconnected_is_not_counted_as_on_it(pag
             };
             const gatt = { async connect() { return server; } };
             const trainer = new BLEDev({ name: 'trainer', addEventListener() {}, gatt });
-            trainer.ctrl = true; trainer.cpt = point; trainer.roles.add('trainer');
+            trainer.ctrl = true; trainer.cpt = point; trainer.roles.add('trainer'); trainer.status = 'online';
             Sensors.devs.push(trainer);
             Trainer.update(10, 4, me);
             point.answers = true;

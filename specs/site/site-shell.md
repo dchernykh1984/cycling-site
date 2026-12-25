@@ -271,8 +271,10 @@ by ANT+'s FE-C pages sent over Bluetooth, Wahoo's from before 2020 by the point 
 the rider's and the bike's weight, which FTMS has no place for, and hold a workout's power as the rest do. One that
 has FTMS as well goes by FTMS, but for a ThinkRider, whose FTMS gives its power and takes no grade. Nothing answers
 these messages, so five settings in a row that did not reach a trainer, of any kind, are said as a refusal is
-(`tests/e2e/test_virtual_ride_own_ways.py`). A ride on a trainer that does not ride the route -- it gave no control,
-or it refuses the grade -- says so under the grade in words, dark on amber, rather than only writing "gradient" where "trainer 2 %" would stand;
+(`tests/e2e/test_virtual_ride_own_ways.py`). A trainer still coming in is told nothing: a phone does one thing with a
+device at a time, and a setting written meanwhile cost it its readings. A ride on a trainer that does not ride the
+route -- it gave no control, or it refuses the grade -- says so under the grade in words, dark on
+amber, rather than only writing "gradient" where "trainer 2 %" would stand;
 once a ride, after any message already on screen, a message says why. A refusal belongs to the connection that
 made it, a trainer holding a workout's power is riding as asked, and a bike that only sends its data (no
 control point) is not warned: its resistance is set by hand. A box on the setup page is ticked from its

@@ -30,7 +30,7 @@ def _with_bluetooth(page: Page) -> list[str]:
 # a trainer under control that answers each command at once, as FTMS asks
 _TRAINER = """range => {
     const trainer = new BLEDev({ name: 'trainer' }), sent = [];
-    trainer.ctrl = true; trainer.roles.add('trainer'); trainer.ergRange = range;
+    trainer.status = 'online'; trainer.ctrl = true; trainer.roles.add('trainer'); trainer.ergRange = range;
     trainer.write = async bytes => {
         sent.push(Array.from(bytes));
         setTimeout(() => trainer.onCtrl(new DataView(new Uint8Array([0x80, bytes[0], 1]).buffer)), 5);
@@ -553,7 +553,8 @@ def test_a_trainer_that_refuses_to_hold_a_power_is_ridden_by_the_grade(page: Pag
         """async () => {
             // it said it holds a power, then answers Set Target Power "Op Code Not Supported" (2)
             const trainer = new BLEDev({ name: 'trainer' }), sent = [];
-            trainer.ctrl = true; trainer.roles.add('trainer'); trainer.ergRange = [0, 2000];
+            trainer.status = 'online'; trainer.ctrl = true; trainer.roles.add('trainer');
+            trainer.ergRange = [0, 2000];
             trainer.write = async bytes => {
                 sent.push(bytes[0]);
                 const result = bytes[0] === 0x05 ? 2 : 1;
