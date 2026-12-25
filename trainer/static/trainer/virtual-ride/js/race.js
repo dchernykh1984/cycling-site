@@ -108,7 +108,7 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   if (phase !== 'menu') rememberEnd(); // back from a ride: where it ended, for the next one to start there
   // back from a start line before its start: the ride waits for the member again, by itself or their button -- but not
   // in its last seconds, when it would take them straight back
-  if (phase === 'countdown' && groupRide && typeof MP !== 'undefined' && groupRide.startAt - Date.now() > MP_ENTER_BEFORE_MS) MP.started.delete(groupRide.gid);
+  if (phase === 'countdown' && groupRide && typeof MP !== 'undefined' && groupRide.startAt - Date.now() > mpEnterBefore(routeSel)) MP.started.delete(groupRide.gid);
   phase = 'menu'; paused = false; Segs.stop(); shotsClear(); PowerLock.reset(); Watch.stop(false); // a ride's snapshots go with it: the results were their place; its lock and its watching too
   atMenu.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } }); // before the rider below takes the settings
   // a ride's words end with it, those kept to be read whole and the one on screen: one kept came back in the next ride

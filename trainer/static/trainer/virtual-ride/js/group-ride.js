@@ -535,14 +535,17 @@ function mpStartTarget() {
   const linked = LINKED && MP.groups.find(g => g.id === LINKED && !g.left && mpStartLocal(g) - now < MP_HOUR && !ridden(g));
   return linked || mpMyGroup() || null;
 }
-// the ride takes its member onto its line by itself from MP_ENTER_BEFORE_MS before their start to MP_ENTER_AFTER_MS after;
-// a race may drop out of the line's answer MP_GONE_MARGIN_MS before its start, the clocks apart
-const MP_ENTER_BEFORE_MS = 7000, MP_ENTER_AFTER_MS = 30000, MP_GONE_MARGIN_MS = 3000;
+// the ride takes its member onto its line by itself from mpEnterBefore before their start to MP_ENTER_AFTER_MS after;
+// a race may drop out of the line's answer MP_GONE_MARGIN_MS before its start, the clocks apart. A route whose
+// surroundings come apart from its map is fetched and built after that: 6 s on a fast computer for the longest, over 12
+// on one half as fast, its rider on the line after the start
+const MP_ENTER_BEFORE_MS = 7000, MP_ENTER_APART_MS = 30000, MP_ENTER_AFTER_MS = 30000, MP_GONE_MARGIN_MS = 3000;
+const mpEnterBefore = id => ((ROUTES.find(r => r.id === id) || {}).apart ? MP_ENTER_APART_MS : MP_ENTER_BEFORE_MS);
 function mpMaybeStart() {
   const g = mpMyGroup() || MP.groups.find(x => mpRegistered(x) && mpStartLocal(x) - Date.now() < MP_HOUR);
   if (!g || MP.started.has(g.id) || MP.refused.has(g.id)) return;
   const at = mpStartOf(g), now = Date.now();
-  if (now >= at - MP_ENTER_BEFORE_MS && now < at + MP_ENTER_AFTER_MS) mpEnter(g, true);
+  if (now >= at - mpEnterBefore(g.route) && now < at + MP_ENTER_AFTER_MS) mpEnter(g, true);
 }
 // a refusal stays in the status line a while: the lobby, drawn again at once, wiped it before anyone read it
 const MP_FAILED_MS = 10000;
