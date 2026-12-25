@@ -608,6 +608,10 @@ function turnPoints(T) {
 // stands off, so that it is ahead to one side and in view; and before a tunnel's cutting that would hide it then --
 // Nurly Tau was told of in the cutting by Al-Farabi's tunnel, its walls in the way
 const SIGHT_AHEAD_M = 220, SIGHT_CUE_SPAN_M = 60, SIGHT_OFF_AHEAD = 1.2;
+// a sight is "quiet" on every route of its map, or on those it names; the others near the road are the ones a ride, its
+// map and its route's list tell of
+const quietOn = (l, id) => l.quiet === true || (l.quiet || []).includes(id);
+const SIGHT_TOLD_M = 700, sightTold = (T, l) => l.dist <= SIGHT_TOLD_M && !quietOn(l, T.route.id);
 const sightAhead = l => Math.max(SIGHT_AHEAD_M, l.dist * SIGHT_OFF_AHEAD);
 // a loop's cue before its start line comes on the lap before -- unless its road is ridden there and back (sightPasses)
 function sightCue(T, l) {

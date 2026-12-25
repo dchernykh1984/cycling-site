@@ -25,7 +25,7 @@ function renderMenu() {
     b.innerHTML = '<b></b><span class="meta"></span><span class="desc"></span>';
     b.querySelector('b').textContent = r.name;
     b.querySelector('.meta').textContent = t('route.meta', { d: fmt1(T.L / 1000), g: Math.round(T.gain) }) + (pb ? ', ' + t('route.record', { t: fmtTime(pb) }) : '');
-    const sights = nearLandmarks(T).filter(l => l.dist <= 700).map(l => l.name); b.querySelector('.desc').textContent = r.desc + (sights.length ? t('route.sights', { list: sights.join(', ') }) : ''); b.appendChild(cv);
+    const sights = nearLandmarks(T).filter(l => sightTold(T, l)).map(l => l.name); b.querySelector('.desc').textContent = r.desc + (sights.length ? t('route.sights', { list: sights.join(', ') }) : ''); b.appendChild(cv);
     b.onclick = () => pickRoute(r.id);
     box.appendChild(b);
   });
