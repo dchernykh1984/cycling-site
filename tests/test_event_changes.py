@@ -319,6 +319,13 @@ def test_a_form_left_open_over_a_review_saves_the_rows_it_shows(client, author, 
         assert _own_rows(scheduled) == OLD_ROWS
 
 
+def test_a_form_opened_without_a_schedule_leaves_the_one_written_since(client, author, event):
+    """(review) Its ready row, left empty, took away the start an administrator had given the event meanwhile."""
+    event.schedule.create(day=1, time="08:00", text_ru="Start", is_start=True)
+    _edit(client, author, event, description_ru="<p>Mended</p>", **_rows((1, "", "")))
+    assert _own_rows(event) == [(1, "08:00", "Start", True)]
+
+
 def test_days_moved_alone_leave_the_schedule_to_whoever_mends_it_meanwhile(client, author, moderator, scheduled):
     """(review) Rows sent as they were -- a language of theirs empty, a point's zeros dropped -- waited too, and the
     approval wrote them over the start an administrator had corrected."""

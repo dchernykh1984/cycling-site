@@ -1598,8 +1598,10 @@ def _rows_given(formset, comp) -> list[dict] | None:
 def _save_schedule_and_change(formset, comp, user, asked: dict | None) -> None:
     """The event's own schedule rows as the form holds them, whatever rows the event has by now -- a change approved
     since the form was opened, a patch --, and what of the edit waits for a moderator (``changes.put_back``)."""
-    rows = _rows_given(formset, comp)
-    changes.save_rows(comp, asked, changes.waiting_rows(comp, user) if rows is None else rows)
+    rows, waited = _rows_given(formset, comp), changes.waiting_rows(comp, user)
+    if not (rows or waited or formset.initial_form_count() or formset.deleted_forms):
+        rows = None  # the ready row left empty: the form says nothing of a schedule written since it was opened
+    changes.save_rows(comp, asked, waited if rows is None else rows)
     changes.keep(comp, user, asked)
 
 
