@@ -9072,3 +9072,11 @@ msgstr "этого здесь больше нет: откройте страни
 #: assistant/templatetags/assistant.py
 msgid "The place did not get into the form: pick it there, or reload the page if its list is empty."
 msgstr "Место не попало в форму: выберите его там, а если список мест пуст, обновите страницу."
+
+#: training/sync.py
+msgid "This is not a cycling workout"
+msgstr "Это не велосипедная тренировка"
+
+#: training/sync.py
+msgid "intervals.icu hands out no steps of this workout"
+msgstr "intervals.icu не отдаёт шаги этой тренировки"

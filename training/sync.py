@@ -11,6 +11,7 @@ from http import HTTPStatus
 
 from defusedxml import ElementTree
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.views.decorators.debug import sensitive_variables
 
 from trainer import intervals, zwo
@@ -242,8 +243,11 @@ def fetch(member, by, event_id: int) -> Workout:
     event = intervals._body(intervals._get(connection, key, path))
     listed = intervals._listed(event)
     if listed is None or event.get("category") != "WORKOUT":
-        raise intervals.NotFoundError("This is not a cycling workout")
-    file = intervals._get(connection, key, f"{path}/download.zwo", "intervals.icu hands out no steps", accept="*/*")
+        raise intervals.NotRideableError(gettext("This is not a cycling workout"))
+    try:
+        file = intervals._get(connection, key, f"{path}/download.zwo", accept="*/*")
+    except intervals.NotFoundError:  # the workout is there: a 404 is told on Training as one gone (review)
+        raise intervals.NotRideableError(gettext("intervals.icu hands out no steps of this workout")) from None
     try:
         steps = _steps_of(file.content)
     except zwo.ZwoError as exc:
