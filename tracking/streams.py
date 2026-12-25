@@ -40,12 +40,27 @@ def _stage_starts(tracking: EventTracking) -> dict[int | None, datetime.datetime
     return dict(GroupStart.objects.filter(gate__tracking=tracking).values_list("category_id", "at"))
 
 
+def _own_starts(tracking: EventTracking, begun: dict[int | None, datetime.datetime]) -> dict[int, datetime.datetime]:
+    """The riders off over a start line before their group's start that day, and when first: the generator's start at
+    will starts them by that mark. A circle is no line: whoever comes to it has left it often enough by the start."""
+    zone, own = tracking.competition.timezone, {}
+    marks = Crossing.objects.filter(gate__tracking=tracking, gate__is_start=True, counted=True)
+    for entry, category, at in (
+        marks.exclude(gate__kind=GateKind.CIRCLE)
+        .order_by("-at")
+        .values_list("track__registration_id", "track__registration__category_id", "at")
+    ):
+        start = begun.get(category)
+        if start and at < start and at.astimezone(zone).date() == start.astimezone(zone).date():
+            own[entry] = at
+    return own
+
+
 def lines(tracking: EventTracking, point: int) -> list[str]:
     """The point's lines from its counted crossings: of the gates timing it, forward, or back where the gate times
     its way back as this point -- of entries not rejected: riders are the entries not rejected (R9). Of stages, what a
-    group's riders passed before its latest start is left out, the stages past and the way to this one: the generator
-    told each such crossing as an error (the maintainer, 2026-12-24). A start line's own marks stay from that day's
-    beginning: a rider off before the group started there, and a start at will is read from that mark."""
+    rider passed before their group's latest start, or their own over its line before it, is left out, the stages past
+    and the way to this one: the generator told each such crossing as an error (the maintainer, 2026-12-24)."""
     way_back = Q(gate__point_back__isnull=True) & ~Q(gate__kind=GateKind.CIRCLE)  # a circle left is a start
     timing = Q(gate__point=point) & (Q(forward=True) | way_back) | Q(gate__point_back=point, forward=False)
     rows = list(
@@ -57,16 +72,16 @@ def lines(tracking: EventTracking, point: int) -> list[str]:
             track__registration__is_rejected=False,
         )
         .order_by("at", "pk")
-        .values_list("track__registration_id", "track__registration__category_id", "at", "gate__is_start", "gate__kind")
+        .values_list("track__registration_id", "track__registration__category_id", "at")
     )
-    bibs = line_bibs(registration_id__in={r for r, *_rest in rows})
+    bibs = line_bibs(registration_id__in={r for r, _category, _at in rows})
     zone = tracking.competition.timezone
     begun = _stage_starts(tracking)
-    mornings = {c: datetime.datetime.combine(at.astimezone(zone), datetime.time(), zone) for c, at in begun.items()}
+    own = _own_starts(tracking, begun) if begun else {}
     return [
         f"{bibs[entry]}#{clock(at, zone)}#nextLap#"
-        for entry, category, at, starts_here, kind in rows
-        if entry in bibs and at >= (mornings if starts_here and kind != GateKind.CIRCLE else begun).get(category, at)
+        for entry, category, at in rows
+        if entry in bibs and at >= own.get(entry, begun.get(category, at))
     ]
 
 
