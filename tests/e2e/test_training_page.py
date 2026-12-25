@@ -121,19 +121,22 @@ def test_a_ready_workout_is_taken_and_a_plan_file_taken_in(page: Page, live_serv
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_ready_workout_hidden_far_down_the_list_leaves_the_page_where_it_is(page: Page, live_server, member):
-    """(review) Drawn anew, the list threw its owner back to its heading at every press."""
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_ready_workout_hidden_far_down_the_list_leaves_the_page_where_it_is(page: Page, live_server, member, width):
+    """(review) Drawn anew, the list threw its owner back to its heading at every press; taken away while the new one
+    was fetched, it left the page short, and the browser threw them to its foot or its top."""
     User.objects.filter(pk=member.pk).update(role=User.Role.OWNER)
     steps = [{"kind": "power", "min": 30, "w": 150}]
     ReadyWorkout.objects.all().delete()
     for number in range(12):
         ReadyWorkout.objects.create(group="base", name=f"R{number}", name_en=f"Ready {number}", steps=steps)
+    page.set_viewport_size({"width": width, "height": 664})
     _open(page, live_server, member)
     page.get_by_role("button", name="Ready workouts").click()
     hide = page.locator(".card .border-top", has_text="Ready 9").get_by_role("button", name="Hide")
     hide.scroll_into_view_if_needed()
     before = page.evaluate("scrollY")
-    assert before > 1000
+    assert before > 500
     hide.click()
     row = page.locator(".card .border-top", has_text="Ready 9")
     expect(row.get_by_role("button", name="Show")).to_be_visible()
