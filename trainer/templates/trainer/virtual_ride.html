@@ -34,7 +34,8 @@ language named in its address.{% endcomment %}
   /* --app-line: the room of the line under the links that names the reader's system, kept until its words come */
   .virtual-ride { --app-line: 1.5rem; }
   .virtual-ride .app-platform { flex: 1 1 100%; min-height: var(--app-line); text-align: end; }
-  @media (max-width: 767.98px) { .virtual-ride { --app-line: 3rem; } .virtual-ride .app-platform { text-align: start; } }
+  @media (max-width: 1199.98px) { .virtual-ride { --app-line: 3rem; } } /* two files, one for each processor, take two lines there */
+  @media (max-width: 767.98px) { .virtual-ride .app-platform { text-align: start; } }
   .virtual-ride-frame { display: block; width: 100%; height: calc(100dvh - 10rem - var(--app-line)); min-height: 28rem; border: 0; border-radius: .5rem; }
   .virtual-ride-frame:fullscreen { border-radius: 0; }
 </style>

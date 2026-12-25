@@ -1,6 +1,7 @@
 """Beside the links to the desktop app's downloads: the reader's system and the release's file for it, or that the app
 does not support it yet (static/trainer/app-platform.js; the maintainer, 2026-12-25)."""
 
+import json
 import re
 from pathlib import Path
 
@@ -39,7 +40,7 @@ CASES = {
     "a-32-bit-browser": ((CHROME, 0, "Windows", _chip("x86", "32", wow64=True)), "Windows, x64", "win-x64"),
     "windows-32-bit": ((CHROME, 0, "Windows", _chip("x86", "32")), "Windows, x86 (32-bit)", None),
     "mac-apple": ((CHROME, 0, "macOS", _chip("arm")), "macOS, Apple (ARM64)", "mac-arm64"),
-    "mac-intel": ((CHROME, 0, "macOS", _chip("x86")), "macOS, Intel", None),
+    "mac-intel": ((CHROME, 0, "macOS", _chip("x86")), "macOS, Intel", "mac-x64"),
     "linux-x64": ((CHROME, 0, "Linux", _chip("x86")), "Linux, x64", "linux-x64"),
     "android": ((CHROME, 5, "Android", _chip("")), "Android", None),
     "chromeos": ((CHROME, 0, "Chrome OS", _chip("x86")), "ChromeOS", None),
@@ -70,13 +71,14 @@ def test_the_system_is_named_with_its_file_or_as_one_not_supported_yet(page: Pag
 
 
 def test_a_processor_the_browser_keeps_to_itself_is_asked_of_the_reader(page: Page):
-    either = f"The file for it: {_file('win-x64')}, or, with an ARM processor, {_file('win-arm64')}."
+    either = f"The file for it: {_file('win-x64')}, or, with an ARM processor, \u2026-win-arm64.zip."
     assert _said(page, (FIREFOX % "Windows NT 10.0; Win64; x64", 0, None, None)) == f"Your system: Windows. {either}"
     # Chromium's own, its answer refused by a policy
     assert _said(page, (CHROME, 0, "Windows", None)) == f"Your system: Windows. {either}"
     # Safari calls every Mac an Intel one
     mac = _said(page, (SAFARI % "Macintosh; Intel Mac OS X 10_15_7", 0, None, None))
-    assert mac.startswith("Your system: macOS. The app needs an Apple chip") and _file("mac-arm64") in mac
+    either = f"The file for it: {_file('mac-arm64')}, or, with an Intel processor, \u2026-mac-x64.zip"
+    assert mac == f"Your system: macOS. {either} (Apple menu, About This Mac)."
 
 
 def test_a_system_the_browser_does_not_name_leaves_the_line_empty(page: Page):
@@ -85,11 +87,13 @@ def test_a_system_the_browser_does_not_name_leaves_the_line_empty(page: Page):
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
-@pytest.mark.parametrize("width", [360, 768, 1280])
+@pytest.mark.parametrize("width", [360, 768, 1024, 1280])
 def test_the_ride_s_page_has_the_hint_by_its_link_and_nothing_moves_as_it_comes(
     page: Page, live_server, lang: str, width: int
 ):
     page.set_viewport_size({"width": width, "height": 800})
+    if width >= 768:  # the longest words: a Mac whose browser keeps its processor to itself
+        page.add_init_script(f"({AS})({json.dumps([SAFARI % 'Macintosh; Intel Mac OS X 10_15_7', 0, None, None])})")
     page.route("**/virtual-ride.html*", lambda route: route.fulfill(body=""))  # the ride itself is not this test's
     late: list = []
     page.route("**/app-platform.js", lambda route: late.append(route))  # held until the page is drawn without it

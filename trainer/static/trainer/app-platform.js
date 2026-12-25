@@ -12,16 +12,16 @@
   var name = (NAMES.find(function (n) { return n[0].test(named); }) || [])[1];
   if (!name) return;
   if (name === "macOS" && navigator.maxTouchPoints > 1) name = "iPadOS"; // an iPad's Safari says it is a Mac
-  var FILES = { Windows: "win", macOS: "mac", Linux: "linux" }; // desktop-release.yml's zips: a Mac's for Apple chips alone
+  var FILES = { Windows: "win", macOS: "mac", Linux: "linux" }; // desktop-release.yml's zips
   var CHIPS = { x64: "x64", arm64: "ARM64", x86: "x86 (32-bit)", arm: "ARM (32-bit)" };
   function file(chip) { return "virtual-ride-\u2026-" + FILES[name] + "-" + chip + ".zip"; }
   function say(chip) {
     var mac = name === "macOS", which, system = name, words = {};
     if (chip) system += ", " + (mac ? (chip === "arm64" ? "Apple (ARM64)" : "Intel") : CHIPS[chip]);
-    if (!FILES[name] || chip === "x86" || chip === "arm" || (mac && chip === "x64")) which = "none";
+    if (!FILES[name] || chip === "x86" || chip === "arm") which = "none";
     else if (chip) which = "known";
     else which = mac ? "mac" : "either";
-    words = { "{system}": system, "{file}": file(chip || (mac ? "arm64" : "x64")), "{other}": file("arm64") };
+    words = { "{system}": system, "{file}": file(chip || (mac ? "arm64" : "x64")), "{other}": file(mac ? "x64" : "arm64").replace("virtual-ride-", "") };
     places.forEach(function (place) {
       place.textContent = place.dataset[which].replace(/\{\w+\}/g, function (word) { return words[word]; });
     });

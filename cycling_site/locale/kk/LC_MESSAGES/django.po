@@ -9072,8 +9072,8 @@ msgid "Your system: {system}. The file for it: {file}, or, with an ARM processor
 msgstr "Сіздің жүйеңіз: {system}. Оған арналған файл: {file}, ал процессоры ARM болса, {other}."
 
 #: trainer/templates/trainer/_app_platform.html
-msgid "Your system: {system}. The app needs an Apple chip, M1 or newer (Apple menu, About This Mac). The file for it: {file}."
-msgstr "Сіздің жүйеңіз: {system}. Қосымшаға Apple чипі керек, M1 немесе одан жаңа (Apple мәзіріндегі Mac туралы терезе). Оған арналған файл: {file}."
+msgid "Your system: {system}. The file for it: {file}, or, with an Intel processor, {other} (Apple menu, About This Mac)."
+msgstr "Сіздің жүйеңіз: {system}. Оған арналған файл: {file}, ал процессоры Intel болса, {other} (Apple мәзірі, «Осы Mac туралы»)."
 
 #: trainer/templates/trainer/_app_platform.html
 msgid "Your system: {system}. The app does not support it yet."
