@@ -569,7 +569,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #hudStars span{font-size:11px} /* Kazakh's word in a phone's 104 px card: at 12 px it was cut (review, 2026-12-06) */
 #hudStars b{display:block;font-size:15px;font-weight:700}
 @media (max-height:520px){ .mapcard{width:112px} #grade{padding:5px 8px 4px} #grade b{font-size:17px} #grade span{font-size:10px} }
-@media (max-width:639px){ .mapcard{width:104px} }
+@media (max-width:639px), (max-width:640px) and (min-height:521px){ .mapcard{width:104px} }
 /* a phone held sideways lays the demo power panel over the card's lower end: the stars taken go under the grade there,
    on one line, the count before the word -- at its foot the panel hid their count at 568 and 640 px (review,
    2026-12-06) */
@@ -721,6 +721,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 @media (max-width:640px) and (orientation:portrait){ #hud.seg-on #hudTop{z-index:11} #hud.seg-on #toast{z-index:12} }
 @media (max-width:640px) and (orientation:portrait){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 93px + var(--card-h,169px))} .seg-plate{width:180px;padding:6px 8px}
   #segBox dt{font-size:11px} #segBox dd{font-size:14px} #segBox .big dd{font-size:20px} #segBox canvas{height:34px} }
+/* a low screen held upright, the ride on the site's own page among them (366 x 504 on an iPhone 14): the window keeps
+   what there is room for between the plates and the map's card -- its name and two rows, the time and the gap; in a
+   workout, whose target stands there too, four on a screen of 601-700 px. Whole, it lay under the power and the average */
+@media (max-width:640px) and (orientation:portrait) and (max-height:600px){ .seg-plate{width:200px} #segBox dl div:nth-child(n+3), #segBox canvas{display:none} }
+@media (max-width:640px) and (orientation:portrait) and (max-height:700px){ #hud.plan-on #segBox dl div:nth-child(n+5), #hud.plan-on #segBox canvas{display:none} }
 /* a line said while the segment's window is up -- its result above all -- stands clear of it: centred over the road
    right of the window, and on a phone held upright, whose window is half its width, above it (--seg-h, js/segments.js) */
 #hud.seg-on #toast{left:calc(50% + 113px);max-width:min(760px,calc(100% - 262px))}
