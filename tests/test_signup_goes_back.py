@@ -1,6 +1,7 @@
 """Whoever signs up on the way to a race comes back to it from the letter: a guest may not enter it before the address
 is confirmed, and the letter's link opened the home page (audit, 2026-12-24)."""
 
+import html
 import re
 from datetime import timedelta
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -47,8 +48,16 @@ class SignUpGoesBackTests(TestCase):
         self.assertEqual(page.count(f'href="{kept}"'), 2)
         # the sign-in page the race's "Register" opens: its menu's button leads on to the race
         page = self.client.get(f"/en/accounts/login/?{urlencode({'next': RACE})}").content.decode()
+        self.assertEqual(self._ways(page), {RACE})
+        # and still does once the form came back with a mistake: no account under the address typed
+        for form, sent in (("login", {"login": "nobody@example.com", "password": "x"}), ("signup", {"email": "no"})):
+            page = self.client.post(f"/en/accounts/{form}/", {**sent, "next": RACE}).content.decode()
+            self.assertEqual(self._ways(page), {RACE}, form)
+
+    def _ways(self, page: str) -> set[str]:
+        """Where each link of the page that creates an account leads on to."""
         ways = re.findall(r'href="(/en/accounts/signup/[^"]*)"', page)
-        self.assertEqual({parse_qs(urlsplit(way).query).get("next", [""])[0] for way in ways}, {RACE})
+        return {parse_qs(urlsplit(html.unescape(way)).query).get("next", [""])[0] for way in ways}
 
     def test_so_does_a_letter_asked_for_again(self):
         user = self._sign_up(next=RACE)
