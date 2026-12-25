@@ -42,6 +42,7 @@ const OWN_WAYS = [{
   road: (grade, drag) => [[0x43, ...u16((drag.kg + drag.bike) * 100), ...u16(drag.crr * 1e4), ...u16(drag.cw * 1000)], [0x46, ...u16((grade / 100 + 1) * 32768)]],
   power: w => [[0x42, ...u16(w)]]
 }];
+const MISSED_SAY = 5; // settings in a row, a second apart, that did not reach the trainer: said as a refusal is
 function parseCSC(dv) {
   let o = 0; const f = dv.getUint8(o); o += 1; const r = {};
   if ((f & 1) && fits(dv, o, 6)) { r.wr = dv.getUint32(o, true); r.wt = dv.getUint16(o + 4, true); o += 6; }
@@ -103,8 +104,8 @@ class BLEDev {
     this.cpt = null;
     // refused: the trainer answered this connection's last grade with a refusal (FTMS: op code not supported, invalid
     // parameter, operation failed, control not permitted), so its resistance is not the route's -- until it takes a
-    // grade, or holds a workout's power, which is riding as the rider asked
-    this.refused = false;
+    // grade, or holds a workout's power, which is riding as the rider asked; missed: settings in a row not delivered
+    this.refused = false; this.missed = 0;
     // way: its maker's way it is commanded by (OWN_WAYS), null for one by FTMS; told: what it was told last, by each
     // message's place
     this.way = null; this.told = [];
@@ -125,7 +126,7 @@ class BLEDev {
   }
   async connect() {
     this.link = (this.link || 0) + 1; // each connection is told apart, so an answer from the last one is not taken for this one's
-    this.refused = false; // nor a refusal: a trainer connected again has refused nothing yet
+    this.refused = false; this.missed = 0; // nor a refusal: a trainer connected again has refused nothing yet
     this.halted = false; this.turnedAt = Infinity; this.restart = false; // nor a stop: it is started below
     this.svcErr = null; const server = await this.dev.gatt.connect();
     const ftms = await this.svc(server, UUID.ftms), cp = await this.svc(server, UUID.cp), csc = await this.svc(server, UUID.csc), hr = await this.svc(server, UUID.hr);
@@ -796,11 +797,13 @@ const Trainer = {
     }
     const target = trainerGrade(grade, settings.difficulty), drag = trainerDrag(rider), cw = Math.round(drag.cw * 100), wind = Math.round(drag.wind * 2);
     if (this.held === null && this.sent !== null && Math.abs(target - this.sent) < .2 && cw === this.cw && wind === this.wind && t - this.last < 5 && !d.restart) return;
-    this.last = t; d.setGrade(target, drag).then(ok => { if (ok) { this.sent = target; this.cw = cw; this.wind = wind; this.held = null; d.refused = false; } else if (d.answer > 1) d.refused = true; });
+    this.last = t; d.setGrade(target, drag).then(ok => {
+      if (ok) { this.sent = target; this.cw = cw; this.wind = wind; this.held = null; d.refused = false; d.missed = 0; } else if (d.answer > 1 || (d.answer === -1 && ++d.missed >= MISSED_SAY)) d.refused = true;
+    });
   },
   info() { const d = Sensors.trainer(); return d && d.ctrl && this.sent != null ? this.sent : null; },
   // why a trainer that is connected does not ride the route: 'control' when it gave no control (another app or a
-  // bike computer has it), 'refused' when it refuses the grade; null while it rides it, reconnects, is not there, or
+  // bike computer has it), 'refused' when it refuses the grade or is not reached by it; null while it rides it, reconnects, is not there, or
   // has no control point to give (a bike that only sends its data, its resistance set by hand)
   trouble() { const d = Sensors.trainer(); if (!d || d.status !== 'online' || !d.cpt) return null; return !d.ctrl ? 'control' : d.refused ? 'refused' : null; },
   canErg() { const d = Sensors.trainer(); return !!(d && d.ctrl && d.ergRange); }
