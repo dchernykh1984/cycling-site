@@ -232,7 +232,7 @@ function fitFigure(b) {
 // lap past nine, a gear after "km/h", a language's longer word, a font's wider letters were cut, each at a width of its
 // own (review, 2026-12-25). Measured anew as the words, the room or the length of what stands beside them change
 function fitWords(e) {
-  const room = e.parentElement.clientWidth, said = [e.textContent, room, innerHeight, e.parentElement.textContent.length].join();
+  const room = e.parentElement.clientWidth, said = [e.textContent, room, innerWidth, innerHeight, e.parentElement.textContent.length].join();
   if (!e.clientWidth || e.dataset.fit === said) return; // hidden, it is measured once it is seen
   e.dataset.fit = said; e.style.fontSize = '';
   // a word with a margin of its own inside takes a second look: the margin does not grow smaller with it
