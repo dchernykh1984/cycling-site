@@ -192,6 +192,7 @@ def test_the_ready_workouts_opened_again_come_into_sight(page: Page, live_server
 @pytest.mark.django_db(transaction=True)
 def test_the_ready_workouts_pressed_twice_are_drawn_once(page: Page, live_server, member):
     """(review) The second answer drew the list anew: a day typed in it was gone, and a phone went back to its top."""
+    ReadyWorkout.objects.all().delete()  # a new database still holds the site's own
     ReadyWorkout.objects.create(group="base", name="R", name_en="Ready 0", steps=[{"kind": "power", "min": 9, "w": 90}])
     _open(page, live_server, member)
     asked: list = []
