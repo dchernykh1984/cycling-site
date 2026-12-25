@@ -455,7 +455,10 @@ told together heard as the one that matters most (the finish over its line's che
 sound sleeps while no ride is heard, a moment waking it till it is over. Every biome
 of every route has its zone: a route is added with its sounds, and a route may be heard at a scale of its own -- on
 Thumbelina's, whose rider is a thumb tall, its zones' beds and calls an octave lower and twice as slow (`audio/zones.js`
-"routes"). The page's credits line names the sounds' kinds and links their authors (`audio/CREDITS.txt`). The files are MP3, one format, made by `scripts/virtual_ride/sounds.py` from public domain, CC0 and CC BY
+"routes"). A real route may have zones of its own by its metres from the start line (issue 741, 2026-12-25: a village, a
+stream, a pine wood, the sea beside the road): it is heard by them alone, not by its scenery nor its buildings, and on
+a road ridden out and back the same both ways.
+The page's credits line names the sounds' kinds and links their authors (`audio/CREDITS.txt`). The files are MP3, one format, made by `scripts/virtual_ride/sounds.py` from public domain, CC0 and CC BY
 recordings and the site's own synthesis (`scripts/virtual_ride/sound_synth.py`), each credited in `audio/CREDITS.txt`
 (`tests/e2e/test_virtual_ride_sounds.py`, `tests/test_virtual_ride_sounds.py`). The pause's three buttons keep one row
 on a 360 px phone in every language (a modal's card wider there and its buttons' words at 13 px; "Back to the menu"

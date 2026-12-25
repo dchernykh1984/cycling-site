@@ -10,8 +10,8 @@ riding it looks like riding there. These are their requirements (2026-11-26) and
 The data format is in `trainer/static/trainer/virtual-ride/js/maps.js`; the scene is drawn by `js/world.js`.
 
 **Every route comes with its sounds** (the maintainer, 2026-12-19): a kids' biome gets its zone in
-`audio/zones.js`, a real route's scenery its land, a new animal or thing that sounds in nature its line there --
-the `virtual-ride-sounds` skill; `tests/test_virtual_ride_sounds.py` fails a route without them.
+`audio/zones.js`, a real route its own zones by its metres, a new animal or thing that sounds in nature its line
+there -- the `virtual-ride-sounds` skill; `tests/test_virtual_ride_sounds.py` fails a route without them.
 
 **Every route is a loop** (`"loop": true`): ridden round, or out and back along its road, turned round on it at both
 ends (`turn_on_road.py`). No route from one place to another is added -- the page no longer knows that kind, and

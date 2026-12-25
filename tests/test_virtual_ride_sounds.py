@@ -5,7 +5,9 @@ drawing; the files are made by scripts/virtual_ride/sounds.py -- the web's in au
 pinned in desktop/packs/sources.json -- and credited in audio/CREDITS.txt.
 """
 
+import itertools
 import json
+import math
 import re
 from pathlib import Path
 
@@ -53,6 +55,27 @@ def test_every_real_route_is_heard_by_its_scenery_and_a_town_by_its_buildings():
     missing = sorted(str(s) for s in sceneries if table["land"].get(s) not in table["zones"])
     assert not missing, missing
     assert table["land"]["built"] in table["zones"]
+
+
+def test_a_real_route_s_own_zones_follow_one_another_from_its_start_to_its_end():
+    # each stretch of a road heard by what is there (issue 741, 2026-12-25): a gap before the first zone or a name
+    # misspelt would be a silent stretch, a zone past the route's end never heard
+    table = _table()
+    told = {route_id: own for route_id, own in table["routes"].items() if "zones" in own}
+    for route_id, own in told.items():
+        starts, zones = zip(*own["zones"], strict=True)
+        assert starts[0] == 0 and list(starts) == sorted(set(starts)), route_id
+        assert set(zones) <= set(table["zones"]), (route_id, sorted(set(zones) - set(table["zones"])))
+        assert all(zone != following for zone, following in itertools.pairwise(zones)), route_id
+    measured = [route for route in _routes() if route["id"] in told]
+    assert measured, "no route with zones of its own"
+    for route in measured:
+        own = told[route["id"]]
+        length = sum(
+            math.hypot((a[0] - b[0]) * 111_195, (a[1] - b[1]) * 111_195 * math.cos(math.radians(a[0])))
+            for a, b in itertools.pairwise([*route["pts"], route["pts"][0]])
+        )
+        assert own["zones"][-1][0] < length / (2 if own.get("back") else 1), route["id"]
 
 
 def test_no_zone_names_a_biome_no_route_has():
