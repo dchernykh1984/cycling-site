@@ -407,11 +407,11 @@ function buildWorld(route, seed) {
     for (const f of shapes) { const v = f(x, z); if (v != null && v > h) h = v; }
     return h;
   };
-  const own = landColour(T, route.land); // a route's own colours of its land (js/land.js)
+  const own = landColour(T, route.land), off = own && { d: new Float32Array(pos.count), s: new Float64Array(pos.count) }; // a route's own colours of its land (js/land.js)
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), n = nearest(T, x, z), h = shape(x, z, n);
     pos.setY(i, h);
-    if (own) continue; // coloured by its slope too, once the land lies as it will
+    if (own) { off.d[i] = n.d; off.s[i] = n.s; continue; } // coloured by its slope too, once the land lies as it will
     const nz2 = fbm(x * .01, z * .01, 3);
     if (fair) fair.ground(x, z, n, W, tmp, h);
     else if (gorge) { const rise = h - n.y; tmp.copy(cForest).lerp(cGrass, clamp(1 - n.d / 120, 0, 1) * .6).lerp(cRock, clamp((rise - 250) / 350, 0, 1) * .8 + nz2 * .15); if (h > ROCK_FROM_M) tmp.lerp(cRock, clamp((h - ROCK_FROM_M) / (ROCK_WHOLE_M - ROCK_FROM_M), 0, 1)); if (h > SNOW_FROM_M) tmp.lerp(cSnow, clamp((h - SNOW_FROM_M) / (SNOW_WHOLE_M - SNOW_FROM_M), 0, 1)); }
@@ -436,13 +436,13 @@ function buildWorld(route, seed) {
   if (route.hills) fairyShade(pos, cols, nx, nz, (x1 - x0) / nx, (z1 - z0) / nz); // its slopes a shade darker (js/fairy.js)
   if (own) for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), steep = Math.hypot(ground(x + cell, z) - ground(x - cell, z), ground(x, z + cell) - ground(x, z - cell)) / 2 / cell;
-    own.at(x, z, pos.getY(i), nearest(T, x, z), steep, tmp);
+    own.at(x, z, pos.getY(i), { d: off.d[i], s: off.s[i] }, steep, tmp);
     cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b;
   }
   tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
   T.underCuts = underCuts(T, W, route, ground); // the land over them left out (holesOf), the roads in them too
   const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
-  if (fine) grp.add(fineMesh(T, fine, landMesh, own.at, landMesh.material));
+  if (fine) grp.add(...fineMesh(T, fine, landMesh, own.at, landMesh.material));
   if (route.sea) addSea(grp, T, route.sea, pos, nx, nz, fine, ground);
   // the lowest ground under a footprint d by w turned by rot: its corners, the middles of its sides and its centre
   const lowest = (x, z, d, w, rot) => {
