@@ -9080,3 +9080,7 @@ msgstr "Это не велосипедная тренировка"
 #: training/sync.py
 msgid "intervals.icu hands out no steps of this workout"
 msgstr "intervals.icu не отдаёт шаги этой тренировки"
+
+#: calendar_app/views.py
+msgid "This change no longer waits for a review: another moderator has answered it, or its author has taken it back."
+msgstr "Эта правка больше не ждёт проверки: на неё ответил другой модератор или автор её отозвал."
