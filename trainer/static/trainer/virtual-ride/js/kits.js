@@ -77,17 +77,19 @@ function renderKits() {
   // the pictures kept, the context that drew them let go: a browser allows a page few, and the scene needs its own
   if (kitThumbGL) { kitThumbGL.r.dispose(); kitThumbGL.r.forceContextLoss(); kitThumbGL = null; }
 }
-// The bike's and the helmet's colour (the maintainer, 2026-12-25), the setting that keeps each: a button opens its
-// colours as the kits' does theirs -- the kit's own first, in words, then a swatch a colour, named for who cannot see it.
-const COLOUR_PARTS = ['bikeColour', 'helmetColour'];
+// The bike's, the helmet's and the glasses' colour (the maintainer, 2026-12-25), the setting that keeps each: a button
+// opens its colours as the kits' does theirs -- its own first, in words, then a swatch a colour, named for who cannot see it.
+const COLOUR_PARTS = ['bikeColour', 'helmetColour', 'glassesColour'];
+// what each is in until a colour is chosen: the kit's, but the glasses, dark with every kit
+const ownWords = part => (part === 'glassesColour' ? t('colour.dark') : t('colour.kit'));
 function renderColours() {
   COLOUR_PARTS.forEach(part => {
     const mine = rideColour(settings[part]), box = $('#' + part + 'Pick');
-    $('#' + part + 'Now').textContent = mine ? RIDE_COLOURS[mine].name : t('colour.kit');
+    $('#' + part + 'Now').textContent = mine ? RIDE_COLOURS[mine].name : ownWords(part);
     if (!box.children.length) ['', ...Object.keys(RIDE_COLOURS)].forEach(id => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.dataset.colour = id;
       if (id) { b.style.background = hexs(RIDE_COLOURS[id].c); b.setAttribute('aria-label', RIDE_COLOURS[id].name); }
-      else b.textContent = t('colour.kit');
+      else b.textContent = ownWords(part);
       b.onclick = () => { settings[part] = id; saveSettings(); setPreview(settings.char); setPlayerChar(settings.char); renderColours(); };
       box.appendChild(b);
     });

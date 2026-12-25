@@ -1,4 +1,4 @@
-"""The bike's and the helmet's colours, chosen over the kit's (the maintainer, 2026-12-25)."""
+"""The bike's, the helmet's and the glasses' colours, chosen over their own (the maintainer, 2026-12-25)."""
 
 from math import dist
 
@@ -7,7 +7,7 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its_menu
 
-_WORN = "[prev.model, playerAvatar].map(m => [m.ch.bike, m.ch.helmet])"
+_WORN = "[prev.model, playerAvatar].map(m => [m.ch.bike, m.ch.helmet, m.ch.glass])"
 # the colours the figure in the menu is drawn in, whatever part of it
 _DRAWN = """() => { const all = new Set();
     prev.model.g.traverse(o => { if (o.isMesh && !o.material.map) all.add(o.material.color.getHex()); });
@@ -29,10 +29,10 @@ def _lab(colour: int) -> tuple[float, float, float]:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_bike_and_the_helmet_take_a_colour_of_their_own_and_the_kit_s_back(page: Page, live_server):
+def test_the_bike_the_helmet_and_the_glasses_take_a_colour_of_their_own_and_give_it_back(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
     ubt, mint, red = page.evaluate("[KITS.ubt.over, RIDE_COLOURS.mint.c, RIDE_COLOURS.red.c]")
-    black = page.evaluate("[PLAYER_CH.bike, PLAYER_CH.helmet]")
+    black = page.evaluate("[PLAYER_CH.bike, PLAYER_CH.helmet, PLAYER_CH.glass]")
     assert "bike" not in ubt and page.evaluate(_WORN) == [black, black], "the colours everyone rode in till now"
     expect(page.locator("#bikeColourNow")).to_have_text(page.evaluate("t('colour.kit')"))
     page.click("#bikeColourBtn")
@@ -41,35 +41,43 @@ def test_the_bike_and_the_helmet_take_a_colour_of_their_own_and_the_kit_s_back(p
     expect(page.locator("#bikeColourPick [aria-pressed='true']")).to_have_text(page.evaluate("t('colour.kit')"))
     page.click("#bikeColourPick [data-colour='mint']")
     expect(page.locator("#bikeColourNow")).to_have_text(page.evaluate("RIDE_COLOURS.mint.name"))
-    assert page.evaluate(_WORN) == [[mint, black[1]]] * 2
+    assert page.evaluate(_WORN) == [[mint, *black[1:]]] * 2
     assert mint in page.evaluate(_DRAWN)
     page.click("#helmetColourBtn")
     page.click("#helmetColourPick [data-colour='red']")
-    assert page.evaluate(_WORN) == [[mint, red]] * 2
-    assert {mint, red} <= set(page.evaluate(_DRAWN))
+    lemon = page.evaluate("RIDE_COLOURS.lemon.c")
+    expect(page.locator("#glassesColourNow")).to_have_text(page.evaluate("t('colour.dark')"))
+    assert lemon not in page.evaluate(_DRAWN)
+    page.click("#glassesColourBtn")
+    page.click("#glassesColourPick [data-colour='lemon']")
+    assert page.evaluate(_WORN) == [[mint, red, lemon]] * 2
+    assert {mint, red, lemon} <= set(page.evaluate(_DRAWN))
     # over another kit too, and kept for the next visit
     page.evaluate("pickKit('sundaybike', 'male')")
-    assert page.evaluate(_WORN) == [[mint, red]] * 2
+    assert page.evaluate(_WORN) == [[mint, red, lemon]] * 2
     kept = page.evaluate("localStorage.getItem('virtual-ride:settings')")
-    assert '"bikeColour":"mint"' in kept and '"helmetColour":"red"' in kept, kept
+    chosen = ('"bikeColour":"mint"', '"helmetColour":"red"', '"glassesColour":"lemon"')
+    assert all(one in kept for one in chosen), kept
     page.click("#bikeColourPick [data-colour='']")
     pressed = page.locator("#bikeColourPick [aria-pressed='true']").evaluate_all("bs => bs.map(b => b.dataset.colour)")
-    assert pressed == [""] and page.evaluate(_WORN) == [[page.evaluate("KITS.sundaybike.over.bike"), red]] * 2
+    assert pressed == [""] and page.evaluate(_WORN) == [[page.evaluate("KITS.sundaybike.over.bike"), red, lemon]] * 2
+    page.click("#glassesColourPick [data-colour='']")
+    expect(page.locator("#glassesColourNow")).to_have_text(page.evaluate("t('colour.dark')"))
     # the account's copy, saved on another device, brings its own; an id of a newer page leaves the kit's
     page.evaluate("replaceSettings({ kit: 'ubt', bikeColour: 'sky', helmetColour: 'constructor' }, {})")
     expect(page.locator("#bikeColourNow")).to_have_text(page.evaluate("RIDE_COLOURS.sky.name"))
     expect(page.locator("#helmetColourNow")).to_have_text(page.evaluate("t('colour.kit')"))
-    assert page.evaluate(_WORN) == [[page.evaluate("RIDE_COLOURS.sky.c"), black[1]]] * 2
+    assert page.evaluate(_WORN) == [[page.evaluate("RIDE_COLOURS.sky.c"), *black[1:]]] * 2
 
 
 @pytest.mark.django_db(transaction=True)
-def test_every_bike_s_and_helmet_s_colour_of_the_riders_and_kits_is_offered(page: Page, live_server):
+def test_every_colour_the_riders_and_kits_wear_is_offered(page: Page, live_server):
     """Among the colours offered each rider's and kit's own is found, or one no eye tells from it: of two blacks one."""
     _trainer_in_its_menu(page, live_server)
     offered, worn, names = page.evaluate(
         """[Object.values(RIDE_COLOURS).map(o => o.c),
             [...CHARS, PLAYER_CH, ...Object.values(KITS).map(k => k.over)]
-                .flatMap(o => [o.bike, o.helmet]).filter(c => c != null),
+                .flatMap(o => [o.bike, o.helmet, o.glass]).filter(c => c != null),
             Object.values(RIDE_COLOURS).map(o => o.name)]"""
     )
     near = {c: min(dist(_lab(c), _lab(o)) for o in offered) for c in worn}
@@ -82,7 +90,8 @@ def test_every_bike_s_and_helmet_s_colour_of_the_riders_and_kits_is_offered(page
 def test_the_riders_beside_get_the_colours_and_are_drawn_in_theirs(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(
-        """() => { Object.assign(settings, { bikeColour: 'sky', helmetColour: 'nosuch', mode: 'free', bots: 0 });
+        """() => { Object.assign(settings, { bikeColour: 'sky', helmetColour: 'nosuch', glassesColour: 'flame' });
+            Object.assign(settings, { mode: 'free', bots: 0 });
             startRace(); }"""
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
@@ -90,23 +99,25 @@ def test_the_riders_beside_get_the_colours_and_are_drawn_in_theirs(page: Page, l
         """async () => { let body = null; const post = Site.post;
             Site.post = async (path, b) => { if (path.startsWith('/presence')) body = b; throw new Error('off'); };
             MP.status = 'on'; await mpPoll(); Site.post = post;  // the site is not asked here
-            return body && [body.bike_colour, body.helmet_colour]; }"""
+            return body && [body.bike_colour, body.helmet_colour, body.glasses_colour]; }"""
     )
-    assert sent == ["sky", ""], sent
+    assert sent == ["sky", "", "flame"], sent
     drawn = page.evaluate(
         """() => {
-            const chosen = [['gold', 'pink'], ['', ''], ['toString', undefined]];
-            MP.riders = chosen.map(([bike_colour, helmet_colour], i) => ({ user_id: 7 + i, name: 'R' + i,
-                route: world.route.id, distance_m: me.s + 10, lane_m: 2, speed_ms: 8, power_w: 200, cadence_rpm: 90,
-                age_s: 0, kit: '', female: false, team: '', bike_colour, helmet_colour }));
+            const chosen = [['gold', 'pink', 'scarlet'], ['', '', ''], ['toString', undefined, undefined]];
+            MP.riders = chosen.map(([bike_colour, helmet_colour, glasses_colour], i) => ({
+                user_id: 7 + i, name: 'R' + i, route: world.route.id, distance_m: me.s + 10, lane_m: 2,
+                speed_ms: 8, power_w: 200, cadence_rpm: 90, age_s: 0, kit: '', female: false, team: '',
+                bike_colour, helmet_colour, glasses_colour }));
             mpSyncRemotes();
             return [7, 8, 9].map(uid => { const ch = riderModels.get(bots.find(x => x.remote && x.uid === uid)).ch;
-                return [ch.bike, ch.helmet]; });
+                return [ch.bike, ch.helmet, ch.glass]; });
         }"""
     )
     # one who chose none, or an id this page does not know, as before: the kit's bike, their own colour on the helmet
     assert drawn == page.evaluate(
-        "[[RIDE_COLOURS.gold.c, RIDE_COLOURS.pink.c], [PLAYER_CH.bike, mpColor(8)], [PLAYER_CH.bike, mpColor(9)]]"
+        """[["gold", "pink", "scarlet"].map(id => RIDE_COLOURS[id].c),
+            ...[8, 9].map(uid => [PLAYER_CH.bike, mpColor(uid), PLAYER_CH.glass])]"""
     ), drawn
 
 
@@ -117,9 +128,10 @@ def test_the_colours_fit_a_320_px_phone_and_each_takes_a_finger(page: Page, live
     _trainer_in_its_menu(page, live_server, lang)
     page.click("#bikeColourBtn")
     page.click("#helmetColourBtn")
+    page.click("#glassesColourBtn")
     wide, room, sticking_out = page.evaluate(_SIDEWAYS)
     assert wide <= room and not sticking_out, (wide, room, sticking_out)
-    sizes = page.locator(".swatch, #bikeColourBtn, #helmetColourBtn").evaluate_all(
+    sizes = page.locator(".swatch, #bikeColourBtn, #helmetColourBtn, #glassesColourBtn").evaluate_all(
         "bs => bs.map(b => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); })"
     )
     assert min(sizes) >= 44, min(sizes)

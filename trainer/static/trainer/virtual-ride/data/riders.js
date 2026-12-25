@@ -46,8 +46,8 @@ const KITS = {
 const KIT_UBT = 'ubt';
 const RIDER_KITS = [...Object.keys(KITS), ...CHARS.map(c => c.id)];
 const FIGURE = { FEMALE: 'female', MALE: 'male' };
-// the colours a rider may choose for the bike and for the helmet over the kit's own (the maintainer, 2026-12-25): among
-// them every bike's and helmet's of the riders and kits above, those the eye cannot tell apart -- the blacks, the whites --
+// the colours a rider may choose for the bike, the helmet and the glasses over their own (the maintainer, 2026-12-25): among
+// them every bike's, helmet's and lens's of the riders and kits above, those the eye cannot tell apart -- the blacks, the whites --
 // once; a new kit's join them (tests/e2e/test_virtual_ride_colours.py). An id goes to the riders beside and stays with
 // the settings: none is renamed
 const RIDE_COLOURS = {
@@ -58,6 +58,7 @@ const RIDE_COLOURS = {
   white: { c: 0xf4f6f8, name: L({ ru: "Белый", kk: "Ақ", en: "White" }) },
   burgundy: { c: 0x6a1a24, name: L({ ru: "Бордовый", kk: "Қара қызыл", en: "Burgundy" }) },
   red: { c: 0xc3323b, name: L({ ru: "Красный", kk: "Қызыл", en: "Red" }) },
+  scarlet: { c: 0xd8402a, name: L({ ru: "Алый", kk: "Алқызыл", en: "Scarlet" }) },
   raspberry: { c: 0xc8405a, name: L({ ru: "Малиновый", kk: "Таңқурай түсті", en: "Raspberry" }) },
   pink: { c: 0xf2a7c0, name: L({ ru: "Розовый", kk: "Қызғылт", en: "Pink" }) },
   magenta: { c: 0xb53f7a, name: L({ ru: "Пурпурный", kk: "Күлгін қызыл", en: "Magenta" }) },
@@ -74,10 +75,12 @@ const RIDE_COLOURS = {
   forest: { c: 0x2f4a33, name: L({ ru: "Тёмно-зелёный", kk: "Қою жасыл", en: "Dark green" }) },
   green: { c: 0x2c7a4b, name: L({ ru: "Зелёный", kk: "Жасыл", en: "Green" }) },
   lime: { c: 0xa8d03c, name: L({ ru: "Лаймовый", kk: "Лайм түсті", en: "Lime" }) },
+  lemon: { c: 0xd8c83a, name: L({ ru: "Лимонный", kk: "Лимон түсті", en: "Lemon" }) },
   yellow: { c: 0xf0c430, name: L({ ru: "Жёлтый", kk: "Сары", en: "Yellow" }) },
   gold: { c: 0xc28a2e, name: L({ ru: "Золотистый", kk: "Алтын түсті", en: "Gold" }) },
   orange: { c: 0xee6a1f, name: L({ ru: "Оранжевый", kk: "Қызғылт сары", en: "Orange" }) },
   pumpkin: { c: 0xe0702c, name: L({ ru: "Тыквенный", kk: "Асқабақ түсті", en: "Pumpkin" }) },
+  flame: { c: 0xe0552a, name: L({ ru: "Огненный", kk: "Жалын түсті", en: "Flame" }) },
   coral: { c: 0xf07b5a, name: L({ ru: "Коралловый", kk: "Маржан түсті", en: "Coral" }) }
 };
 // Популярные типы велосипедов: типичный вес, сопротивление качению (шины), посадка (аэродинамика), ширина шины на рисунке
