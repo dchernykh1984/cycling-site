@@ -33,20 +33,18 @@ def _model(point: int):
     return (FinishTimesUpload, {}) if point == FINISH_POINT else (RemotePointUpload, {"point_number": point})
 
 
-def _stage_days(tracking: EventTracking) -> dict[int | None, datetime.date]:
-    """Where every day is a stage, the day each group races: its start's, the latest day's (starts.py)."""
+def _stage_starts(tracking: EventTracking) -> dict[int | None, datetime.datetime]:
+    """Where every day is a stage, the start of the one each group races: the latest day's (starts.py)."""
     if not tracking.stages_by_day:
         return {}
-    zone = tracking.competition.timezone
-    kept = GroupStart.objects.filter(gate__tracking=tracking).values_list("category_id", "at")
-    return {category: at.astimezone(zone).date() for category, at in kept}
+    return dict(GroupStart.objects.filter(gate__tracking=tracking).values_list("category_id", "at"))
 
 
 def lines(tracking: EventTracking, point: int) -> list[str]:
     """The point's lines from its counted crossings: of the gates timing it, forward, or back where the gate times
-    its way back as this point -- of entries not rejected: riders are the entries not rejected (R9). Of stages, a
-    group's days before its latest start's are left out: the generator told each rider's crossings of the stages past
-    as an error (the maintainer, 2026-12-24)."""
+    its way back as this point -- of entries not rejected: riders are the entries not rejected (R9). Of stages, what a
+    group's riders passed before its latest start is left out, the stages past and the way to this one: the generator
+    told each such crossing as an error (the maintainer, 2026-12-24)."""
     way_back = Q(gate__point_back__isnull=True) & ~Q(gate__kind=GateKind.CIRCLE)  # a circle left is a start
     timing = Q(gate__point=point) & (Q(forward=True) | way_back) | Q(gate__point_back=point, forward=False)
     rows = list(
@@ -62,11 +60,11 @@ def lines(tracking: EventTracking, point: int) -> list[str]:
     )
     bibs = line_bibs(registration_id__in={r for r, _category, _at in rows})
     zone = tracking.competition.timezone
-    days = _stage_days(tracking)
+    begun = _stage_starts(tracking)
     return [
         f"{bibs[entry]}#{clock(at, zone)}#nextLap#"
         for entry, category, at in rows
-        if entry in bibs and at.astimezone(zone).date() >= days.get(category, datetime.date.min)
+        if entry in bibs and at >= begun.get(category, at)
     ]
 
 

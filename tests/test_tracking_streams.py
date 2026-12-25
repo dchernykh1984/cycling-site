@@ -102,10 +102,11 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         for rider in riders:
             self._crossed(rider, self.cp, first)
             self._crossed(rider, self.finish, first + 3600)
+        self._crossed(riders[0], self.finish, second - 1800)  # come to the start through the finish (review)
         self._crossed(riders[0], self.cp, second)  # the second morning: only the long race is off yet
         self._crossed(riders[0], self.finish, second + 3600)
         last = f"7#{clock(noon + day + datetime.timedelta(hours=1), self.comp.timezone)}#nextLap#"
-        for by_stages, expected in ((False, ["7", "12", "7"]), (True, ["12", "7"])):
+        for by_stages, expected in ((False, ["7", "12", "7", "7"]), (True, ["12", "7"])):
             EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=by_stages)
             tracking = EventTracking.objects.get(pk=self.tracking.pk)
             crossings.mark_changed(tracking, {GROUP_STARTS_POINT} if by_stages else streams.all_points(tracking))
@@ -119,7 +120,7 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         form.save()
         while streams.write_marked(tracking):
             pass
-        self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["7", "12", "7"])
+        self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["7", "12", "7", "7"])
 
     def test_a_rider_without_a_bib_has_no_line_yet(self):
         self._crossed(self._rider("ann", ""), self.finish, 10)
