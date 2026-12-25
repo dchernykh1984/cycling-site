@@ -110,7 +110,8 @@ def round_the_turn():
             way += bend * ds
             along += math.cos(way) * ds
             aside -= math.sin(way) * ds
-        if math.dist(out[-1], (along, aside)) > POINT_M / 2:  # its end, unless a point stands there already
+        # its end, unless a point stands there already: half a metre off read as less once rounded to six digits
+        if math.dist(out[-1], (along, aside)) > POINT_M * 0.6:
             out.append((along, aside))
         return out
 
