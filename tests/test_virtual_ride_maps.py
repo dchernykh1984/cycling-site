@@ -790,6 +790,14 @@ class ObjectsTests(SimpleTestCase):
                     self.assertFalse([key for key in named if sight.get("id") in points[key]], sight["name"])
         self.assertTrue(quiet)
 
+    def test_a_lake_told_of_is_drawn_as_one(self):
+        """Shirokaya Shchel told of its two lakes beside a bare meadow: they were places, a name and nothing to see
+        (review, 2026-12-26)."""
+        sights = [sight for data in trainer_page.maps().values() for sight in data.get("landmarks", [])]
+        named = [sight for sight in sights if re.search(r"\b(Lake|reservoir)$", sight["name"]["en"])]
+        self.assertTrue([sight for sight in named if sight["type"] == "lake"])
+        self.assertEqual([sight["name"]["en"] for sight in named if sight["type"] == "place"], [])
+
     def test_a_house_in_a_cypriot_village_is_no_tower(self):
         """A house whose floors the map does not give stands as high as its kind does: an Almaty hotel's 30 m made a
         village's two-storey one a tower over the road (review, 2026-12-26)."""
