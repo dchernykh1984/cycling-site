@@ -11,7 +11,6 @@ would race on one start; written as ``group#time#`` in the online judge's group-
 import datetime
 import math
 from collections import Counter
-from collections.abc import Iterable
 
 from registrations.models import RegistrationCategory
 
@@ -48,16 +47,6 @@ def _groups(tracking: EventTracking, gate: Gate) -> list[RegistrationCategory | 
     if not served:
         served = list(RegistrationCategory.objects.filter(competition_id=tracking.competition_id, is_deleted=False))
     return served or [None]
-
-
-def by_day(
-    passes: Iterable[tuple[datetime.datetime, int]], zone
-) -> dict[datetime.date, list[tuple[datetime.datetime, int]]]:
-    """The passes of each day of the event's zone, in the order given."""
-    days: dict[datetime.date, list[tuple[datetime.datetime, int]]] = {}
-    for moment, rider in passes:
-        days.setdefault(moment.astimezone(zone).date(), []).append((moment, rider))
-    return days
 
 
 def work_out(tracking: EventTracking, stage: Stage | None = None) -> dict[tuple[int, int | None], datetime.datetime]:

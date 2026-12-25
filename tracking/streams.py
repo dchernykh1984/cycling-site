@@ -7,9 +7,11 @@ by tracks on. A rider without a bib has no line yet; their crossings wait as row
 """
 
 import datetime
+from collections import Counter
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
+from django.db.models.functions import TruncDate
 
 from event_photos.bindings import line_bibs
 from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, GroupTimesUpload, RemotePointUpload
@@ -28,38 +30,44 @@ from .models import (
     Track,
 )
 
-#: the share of an event's riders with a track whose marks make a later day the stage being raced: a phone left
-#: recording past midnight does not turn the streams to it, and a stage many do not start is raced all the same
-STAGE_SHARE = 0.1
+#: the riders timed on a later day who make it the stage being raced: this share of the event's with a track -- many
+#: may not start it --, or this one of a category, two at least: its race may be the day's only one. A phone left
+#: recording past midnight turns the streams to no stage, except among ten riders or fewer, where one is a tenth
+STAGE_SHARE, STAGE_CATEGORY_SHARE = 0.1, 0.5
 
 
 def _model(point: int):
     return (FinishTimesUpload, {}) if point == FINISH_POINT else (RemotePointUpload, {"point_number": point})
 
 
+def _raced(timed: Counter[int | None], riders: Counter[int | None]) -> bool:
+    """Whether a day with so many riders of each category timed is a stage raced; ``riders``, those with a track."""
+    return timed.total() >= riders.total() * STAGE_SHARE or any(
+        number >= max(2, riders[category] * STAGE_CATEGORY_SHARE) for category, number in timed.items()
+    )
+
+
 def _stage(tracking: EventTracking) -> starts.Stage | None:
     """Where every day is a stage, the one the streams carry, from its midnight to the next in the event's zone: the
     protocol generator knows no stages, so it is given what an event of that one day alone would give it. The latest
-    of the event's days on which STAGE_SHARE of its riders with a track were timed, the first one until then; None
-    where the event is one race."""
+    of the event's days on which enough of its riders were timed (``_raced``), the first one until then; None where
+    the event is one race."""
     if not tracking.stages_by_day:
         return None
     event, zone = tracking.competition, tracking.competition.timezone
+    category = "track__registration__category_id"
     riders = Track.objects.filter(tracking=tracking, registration__is_rejected=False)
-    timed = starts.by_day(Crossing.objects.filter(track__in=riders, counted=True).values_list("at", "track_id"), zone)
-    needed = riders.count() * STAGE_SHARE
-    raced = max(
-        (
-            day
-            for day, passes in timed.items()
-            if event.date_start <= day <= (event.date_end or event.date_start)
-            and len({rider for _at, rider in passes}) >= needed
-        ),
-        default=event.date_start,
-    )
+    timed: dict[datetime.date, Counter[int | None]] = {}
+    marks = Crossing.objects.filter(track__in=riders, counted=True).values_list(TruncDate("at", tzinfo=zone), category)
+    for day, of, number in marks.annotate(Count("track", distinct=True)):
+        timed.setdefault(day, Counter())[of] = number
+    entered: Counter[int | None] = Counter(riders.values_list("registration__category_id", flat=True))
+    raced = [day for day, there in timed.items() if _raced(there, entered)]
+    last = event.date_end or event.date_start
+    day = max((day for day in raced if event.date_start <= day <= last), default=event.date_start)
     begins, ends = (
         datetime.datetime.combine(day, datetime.time(), tzinfo=zone).astimezone(datetime.UTC)
-        for day in (raced, raced + datetime.timedelta(days=1))
+        for day in (day, day + datetime.timedelta(days=1))
     )
     return begins, ends
 
