@@ -193,7 +193,7 @@
   }
 
   function updateParent() {
-    if (parentLocked) return;
+    if (parentLocked || !window.sitePlaces) return; // no list, no choice: a save made the place a country (review)
     parentInp.value = cityEl.value || regEl.value || cntEl.value || '';
   }
 
@@ -248,6 +248,8 @@
     }
   }
   updateParent();
+  // with no list to choose from, a new place would be saved as a country (review)
+  if (!window.sitePlaces && !parentInp.value) document.querySelector('#location-form [type=submit]').disabled = true;
   if (parentLocked) {
     cntEl.disabled = true;
     regEl.disabled = true;

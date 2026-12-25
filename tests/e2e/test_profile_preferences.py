@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
+from locations.models import Location
 from tests.e2e.conftest import inject_session
 
 
@@ -80,6 +81,34 @@ def test_a_preferred_venue_is_typed_in_without_its_city_and_comes_back_alone(pag
     page.goto(f"{live_server.url}/ru/accounts/profile/edit/")
     expect(page.locator("#pl-btn-4")).to_contain_text("Velodrome")
     expect(page.locator("#pl-btn-3 .mf-text")).to_have_class(re.compile(r"\btext-muted\b"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_list_of_places_did_not_load_and_no_place_kept_is_wiped(page: Page, live_server, location_tree):
+    """(review) The profile saved then lost the places its member prefers, and a place an administrator corrected
+    became a country, both unsaid."""
+    member, venue = _member(), location_tree["real"]
+    member.preferred_locations.set([venue])
+    admin = User.objects.create_user(username="admin", email="admin@example.com", password="x", role=User.Role.ADMIN)
+    page.route("**/places.js*", lambda route: route.abort())
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/en/accounts/profile/edit/")
+    expect(page.locator("#places-failed")).to_be_visible()
+    page.locator("form button[type=submit].btn-primary").click()
+    expect(page).to_have_url(f"{live_server.url}/en/accounts/profile/")
+    assert list(member.preferred_locations.all()) == [venue]
+
+    inject_session(page, live_server, admin)
+    page.goto(f"{live_server.url}/en/locations/{venue.pk}/edit/")
+    expect(page.locator("#places-failed")).to_be_visible()
+    page.locator("#id_name_ru").fill("Trek")
+    page.locator("#location-form button[type=submit]").click()
+    expect(page.locator("#location-form")).to_have_count(0)
+    kept = Location.objects.get(pk=venue.pk)
+    assert (kept.name_ru, kept.depth, kept.path) == ("Trek", venue.depth, venue.path)
+    page.goto(f"{live_server.url}/en/locations/add/")  # a new one would have been a country
+    expect(page.locator("#places-failed")).to_be_visible()
+    expect(page.locator("#location-form button[type=submit]")).to_be_disabled()
 
 
 @pytest.mark.django_db(transaction=True)
