@@ -15,6 +15,8 @@ config (JSON):
                             the way (for water, a stop) is cut out
   end                       optional [lat, lon], with out_and_back: the way out ends where it first comes there --
                             where the asphalt ends, the ride going on from there on foot -- not at its furthest point
+  twice                     optional false: the lap rides no road twice, so a stretch passing near itself is a mountain
+                            road's zigzag, its legs one above another, each with a height of its own
   against_oneway            optional true: the course rides one-way carriageways against their direction (the
                             one closed to it -- the Institute of Nuclear Physics' does the Alatau road's both
                             ways), so a lap is matched to the carriageway it was ridden on, whichever way it runs
@@ -478,7 +480,7 @@ H = [shift + at(rel_h, cum[i]) for i in range(len(line))]
 cell: dict[tuple[int, int], list[int]] = {}
 for i, p in enumerate(line):
     cell.setdefault((int(p[0] // 40), int(p[1] // 40)), []).append(i)
-for _ in range(3):
+for _ in range(3 if cfg.get("twice", True) else 0):
     new = list(H)
     for i, p in enumerate(line):
         nearest: tuple[float, int] | None = None
