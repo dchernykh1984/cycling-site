@@ -173,6 +173,43 @@ def test_on_a_phone_a_list_opens_under_its_button(page: Page, live_server, membe
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_ready_workouts_opened_again_come_into_sight(page: Page, live_server, member):
+    """(review) Under another box opened since, the list was drawn anew where it stood, below a phone's edge."""
+    from tests.test_virtual_ride_intervals import _connected
+
+    _connected(member)
+    planned = [{"id": n, "date": "2030-05-06", "name": f"Planned {n}", "workout_id": None} for n in range(12)]
+    page.route("**/api/v1/training/intervals/workouts", lambda route: route.fulfill(json=planned))
+    ReadyWorkout.objects.create(group="base", name="R", name_en="Ready 0", steps=[{"kind": "power", "min": 9, "w": 90}])
+    _open(page, live_server, member)
+    for pressed, opened in {"Ready workouts": "Ready 0", "From intervals.icu": "Planned 11"}.items():
+        page.get_by_role("button", name=pressed).click()
+        expect(page.locator(".card", has_text=opened)).to_be_visible()
+    page.get_by_role("button", name="Ready workouts").click()
+    expect(page.locator(".card", has_text="Ready 0").locator("h2")).to_be_in_viewport()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ready_workouts_pressed_twice_are_drawn_once(page: Page, live_server, member):
+    """(review) The second answer drew the list anew: a day typed in it was gone, and a phone went back to its top."""
+    ReadyWorkout.objects.create(group="base", name="R", name_en="Ready 0", steps=[{"kind": "power", "min": 9, "w": 90}])
+    _open(page, live_server, member)
+    asked: list = []
+    page.route("**/api/v1/training/ready", lambda route: asked.append(route))
+    for _press in range(2):
+        with page.expect_request("**/api/v1/training/ready"):
+            page.get_by_role("button", name="Ready workouts").click()
+    day = page.locator(".card", has_text="Ready 0").locator("input[type=date]")
+    for number, route in enumerate(asked):
+        with page.expect_response("**/api/v1/training/ready"):
+            route.continue_()
+        if not number:
+            day.fill("2030-05-06")
+    page.wait_for_timeout(300)  # the second answer's drawing, if any
+    expect(day).to_have_value("2030-05-06")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live_server, member):
     today = timezone.localdate()
     FtpValue.objects.create(user=member, day=today, watts=262, kind="estimate", proposed=True)
