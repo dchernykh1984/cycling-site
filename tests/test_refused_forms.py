@@ -17,7 +17,7 @@ from django.test import Client
 from django.urls import reverse
 
 from tests.test_every_page import SITE, _page, _sent
-from tests.whole_site import World, named_addresses
+from tests.whole_site import World
 
 FIELDS = "input[name]:not([disabled]), select[name]:not([disabled]), textarea[name]:not([disabled])"
 #: Never given back, or not typed.
@@ -99,8 +99,7 @@ def test_a_refused_form_holds_what_was_typed(db, settings, tmp_path, visitor):
     if visitor:
         client.force_login(getattr(world, visitor))
     tried, wrong = set(), []
-    for page_name in named_addresses():
-        address = world.address(page_name)
+    for page_name, address in world.pages().items():
         answer = client.get(address)
         if answer.status_code != HTTPStatus.OK or not answer.headers["Content-Type"].startswith("text/html"):
             continue

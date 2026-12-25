@@ -19,7 +19,7 @@ from django.test import Client
 from django.urls import reverse
 from django.utils.translation import trans_real
 
-from tests.whole_site import World, named_addresses
+from tests.whole_site import World
 
 WORD = re.compile(r"\w+")
 SITE = "http://testserver"
@@ -148,8 +148,7 @@ def test_every_page_and_answer_speaks_the_reader_s_language(db, settings, tmp_pa
         client.force_login(getattr(world, visitor))
     reader, tried = Reader(language), set()
     foreign, silent = defaultdict(set), []
-    for name in named_addresses():
-        address = world.address(name, language)
+    for name, address in world.pages(language).items():
         answer = client.get(address)
         if not address.startswith(f"/{language}/") or not answer.headers.get("Content-Type", "").startswith(
             "text/html"

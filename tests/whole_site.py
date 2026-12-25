@@ -13,6 +13,7 @@ from django.db.models import Model
 from django.urls import LocalePrefixPattern, URLPattern, get_resolver, reverse
 from django.urls.resolvers import RoutePattern
 from django.utils import timezone, translation
+from wagtail.models import Page
 
 from accounts.models import ManagedMember, ManagerInvite, User, VirtualMember, VirtualMemberTransfer
 from assistant.models import Conversation
@@ -24,6 +25,7 @@ from knowledge.models import DraftSubmission, KnowledgeArticle
 from locations.models import Location
 from news.models import NewsArticle
 from protocols.models import Protocol, ProtocolSection
+from ratings.models import AgeGroup, RatingGroup
 from registrations.tests import make_category, make_open_competition, make_registration
 from tracking.models import EventTracking, Gate, HelpCall, Track, TrackSource
 from trainer.models import GroupRide, VirtualRide
@@ -53,6 +55,9 @@ class World:
         self.rider = self.person(User.Role.PARTICIPANT)
         self.region = Location.add_root(**in_languages("name", "Zq land")).add_child(**in_languages("name", "Zq side"))
         self.kind = DisciplineCategory.objects.create(**in_languages("name", "Zq sport"))
+        self.rated = Discipline.objects.create(category=self.kind, **in_languages("name", "Zq race"))
+        RatingGroup.objects.create(**in_languages("name", "Zq rating")).disciplines.add(self.rated)
+        AgeGroup.objects.create(**in_languages("name", "Zq ages"))
         self.event = self.make_event()
         self.group = make_category(self.event, name="Zq group")
         self.tracking = EventTracking.objects.create(competition=self.event, enabled=True)
@@ -117,13 +122,12 @@ class World:
             self._grow_rest()
 
     def _grow_calendar(self) -> None:
-        """An event for each list of events: to come and entered, over and to be reviewed, of each kind that waits."""
+        """An event for each list of events: to come and entered, of each kind that waits; a race over."""
         coming = self.make_event()
         make_registration(coming, user=self.rider, category=make_category(coming, name=self.word()))
         coming.favorited_by.create(user=self.rider)
         coming.reports.create(reason=self.word(), reported_by=self.person())
-        over = self.make_event(in_days=-3)
-        make_registration(over, user=self.rider, category=make_category(over, name=self.word()))
+        self._grow_race()
         author = self.person()
         self.make_event(status=Competition.Status.PENDING_APPROVAL, submitted_by=author)
         self.make_event(status=Competition.Status.PENDING_APPROVAL, submitted_by=self.rider)
@@ -141,6 +145,22 @@ class World:
         self.make_event(virtual_ride=GroupRide.objects.create(host=author, route="medeu", start_at=start).pk)
         venue = Location.propose_venue(self.region.get_children().first(), self.word(), submitted_by=author)
         self.make_event(status=Competition.Status.PENDING_APPROVAL, submitted_by=author, location=venue)
+
+    def _grow_race(self) -> None:
+        """A race the rider and one more rode: its results make their ratings, and it waits for their reviews."""
+        race = self.make_event(in_days=-3)
+        race.disciplines.set([self.rated])
+        group = make_category(race, name=self.word())
+        rows = []
+        for bib, rider in (("1", self.rider), ("2", self.person())):
+            named = {"last_name": rider.last_name, "first_name": rider.first_name}
+            entry = make_registration(race, user=rider, category=group, **named)
+            IssuedBib.objects.create(competition=race, registration=entry, bib=bib, state="active")
+            rows.append({"cells": {"place": bib, "bib": bib, "name": rider.last_name}})
+        columns = [{"id": role, "role": role} for role in ("place", "bib", "name")]
+        table = {"type": "table", "columns": columns, "rows": rows}
+        document = {"schema": 1, "sections": [table]}
+        race.protocols.create(protocol_type="absolute", section=1, is_live=False, document=document)
 
     def _grow_event(self) -> None:
         """A row in each list of the one event's pages."""
@@ -223,8 +243,9 @@ class World:
             ("partner", Partner.objects.earliest("pk")),
             ("location", Location.objects.get(pk=self.event.location_id)),
             ("account_virtual", self.rider.virtual_members.earliest("pk")),
+            ("ratings:review", Competition.objects.filter(disciplines=self.rated).earliest("pk")),
             ("protocol_sections", self.event),
-            ("protocol", Protocol.objects.earliest("pk")),
+            ("protocol", self.event.protocols.earliest("pk")),
             ("", self.event),
         ]
 
@@ -257,7 +278,7 @@ class World:
             "photo_id": self.album.photos.earliest("pk").pk,
             "pk": {"news": self.news.pk},
             "event-photos": {"album_id": self.outside.pk, "photo_id": self.outside.photos.earliest("pk").pk},
-            "protocol_id": Protocol.objects.earliest("pk").pk,
+            "protocol_id": self.event.protocols.earliest("pk").pk,
             "competition_token": self.event.upload_token,
             "bib": "9001",
             "key": f"u{self.rider.pk}",
@@ -290,6 +311,16 @@ class World:
             parts["pk"] = self.closed.pk
         with translation.override(language):
             return reverse(name, kwargs={part: parts.get(part, 1) for part in asked})
+
+    def pages(self, language: str = "ru") -> dict[str, str]:
+        """The address of every page in the language, by its name; those of the site's own tree of pages, which have
+        none, by their kind, and the article's."""
+        tree = Page.objects.live().filter(depth__gt=1, locale__language_code=language).specific()
+        return {
+            **{name: self.address(name, language) for name in named_addresses()},
+            **{type(page).__name__: page.get_url() for page in tree},
+            "article": self.article.get_absolute_url(),
+        }
 
 
 def named_addresses() -> dict[str, URLPattern]:
