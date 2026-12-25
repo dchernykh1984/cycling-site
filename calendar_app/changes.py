@@ -90,11 +90,14 @@ def reviewed(event, user) -> dict | None:
 
 def overlay(event, user) -> None:
     """``event`` in hand with its waiting change on it: what its author's next edit goes on from. Not to be saved. A
-    place refused or deleted meanwhile is left out: the form knew it by no name and sent the event off with none."""
+    place refused or deleted meanwhile is left out: the form knew it by no name and sent the event off with none; so
+    are the days of an event gathered a ride since, which are the ride's."""
     change = _own_waiting(event, user)
     if change is None:
         return
     for name, value in _read(change).items():
+        if name in DAYS and event.held_in_rides:
+            continue
         if name != "location_id" or not value or Location.objects.filter(pk=value, is_deleted=False).exists():
             setattr(event, name, value)
 
@@ -312,8 +315,10 @@ def approve(change, reviewer) -> None:
         event.save()
         if rows is not None:
             schedule.write_rows(event, rows)
-        if "location_id" in new:
-            event.follow_rides()  # moved, one held in virtual rides takes their days at its new place
+        event.follow_rides()  # one held in virtual rides, by now perhaps, has their days, at the place it stands at
+        offered = schedule.own_days_offered(event) if any(name in new for name in DAYS) else None
+        if offered is not None and max((row["day"] for row in own_rows(event)), default=1) > offered:
+            raise DaysMovedMeanwhileError  # its rows went with the days asked for, too far from a ride gathered since
         change.delete()
     if place is not None:
         place.approve_with_competition(reviewer)

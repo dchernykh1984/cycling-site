@@ -430,12 +430,13 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   it -- of an event an administrator hid, for administrators alone. Approving writes the change into the event by the
   rules of an event's approval (a place still under review above
   its venue is an administrator's; a venue proposed with the change is approved with it) and of an edit (an event that
-  is over is made one ahead again by an administrator alone); a place gone meanwhile, days that no longer go with the
-  event's, or a change sent anew since the moderator's page was opened -- its buttons name the change they show --
-  approve nothing. Rejecting asks for a reason, which the author reads on the event's page
+  is over is made one ahead again by an administrator alone; one held in virtual rides by then has their days); a
+  place gone meanwhile, days that no longer go with the event's, or a change sent anew since the moderator's page
+  was opened -- its buttons name the change they show -- approve nothing. Rejecting asks for a reason, which the
+  author reads on the event's page
   and in their list; the event stays. An event has one change at most: the author's form and patches go on from the
-  one that waits -- from the event's own place when the one asked for was refused meanwhile --, and an edit that asks
-  for the event as it is takes it back. An author who may publish events by then edits the event itself.
+  one that waits -- from the event's own place when the one asked for was refused meanwhile, from its rides' days when
+  it was gathered one --, and an edit that asks for the event as it is takes it back. An author who may publish events by then edits the event itself.
 - **FR-EVT-002b**: Repeating (issue #613; the maintainer, 2026-12-07): `calendar_app/repeat.py` holds every rule,
   for the card, the full form, a virtual ride's draft and `POST /api/v1/competitions/{id}/repeat`. Others may
   repeat a public event unless its author ticked "Forbid others to repeat" on its form (`repeat_forbidden`, for

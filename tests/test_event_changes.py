@@ -14,6 +14,7 @@ from calendar_app import changes
 from calendar_app.models import Competition, CompetitionChange
 from locations.models import Location, LocationProposal
 from tests.language_urls import in_language
+from trainer.models import GroupRide
 
 DAY = datetime.date(2030, 5, 5)
 
@@ -395,6 +396,40 @@ def test_a_change_whose_days_no_longer_fit_the_event_s_is_not_approved(client, a
     scheduled.refresh_from_db()
     assert scheduled.date_end >= scheduled.date_start
     assert changes.waiting().exists()
+
+
+def test_days_approved_for_an_event_held_in_a_ride_since_are_the_ride_s(client, author, moderator, event):
+    """(review) The event went to the days asked for before its race was gathered, the race stayed on the old one."""
+    _edit(client, author, event, date_start="2030-05-12")
+    _gather(event, author)
+    _review(client, moderator, event)
+    event.refresh_from_db()
+    assert (event.date_start, changes.waiting().count()) == (DAY, 0)
+
+
+def _gather(event, host):
+    """A race on the event's own day, gathered by whoever may tie one to it."""
+    start = datetime.datetime(2030, 5, 5, 6, tzinfo=datetime.UTC)
+    GroupRide.objects.create(host=host, route="medeu", start_at=start, competition=event, kind=GroupRide.Kind.RACE)
+
+
+def test_the_form_of_an_event_held_in_a_ride_since_shows_the_ride_s_day(client, author, event):
+    """(review) It showed the day asked for as the one the ride had given."""
+    event.schedule.create(day=1, time="08:00", text_ru="Start", is_start=True)
+    _edit(client, author, event, date_start="2030-05-12", title_ru="New race")
+    _gather(event, author)
+    form = client.get(reverse("competition_edit", args=[event.pk])).context["form"]
+    assert (form.initial["date_start"], form.initial["title_ru"]) == (DAY, "New race")
+
+
+def test_days_that_would_take_an_event_s_rows_away_from_its_race_are_not_approved(client, author, moderator, event):
+    """(review) The start went to the day asked for, the race stayed, and the event stood for the week between."""
+    event.schedule.create(day=1, time="08:00", text_ru="Start", is_start=True)
+    _edit(client, author, event, date_start="2030-05-12")
+    _gather(event, author)
+    assert "does not fit them any more" in _review(client, moderator, event)
+    event.refresh_from_db()
+    assert (event.date_start, event.date_end, changes.waiting().count()) == (DAY, None, 1)
 
 
 def test_a_place_refused_meanwhile_leaves_the_author_s_form_at_the_event_s_own(client, author, city, event):
