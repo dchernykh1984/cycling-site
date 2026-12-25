@@ -18,6 +18,14 @@ from tracking.models import Audience, EventTracking, Gate, GateKind, LinePoint, 
 
 
 @pytest.fixture
+def browser_context_args(browser_context_args):
+    """Every reader here at noon of their own clock. Within twenty minutes of their midnight the riders' newest place
+    falls on the next day, the slider stands there, and a moment a test slides it to is out of its reach (CI)."""
+    east = 12 - datetime.datetime.now(datetime.UTC).hour
+    return {**browser_context_args, "timezone_id": f"Etc/GMT{-east:+d}"}  # Etc/GMT's sign runs the other way
+
+
+@pytest.fixture
 def ridden(approved_competition):
     tracking = EventTracking.objects.create(competition=approved_competition, enabled=True, audience=Audience.EVERYONE)
     Gate.objects.create(  # the finish, across the riders' way: readers see it on the map
@@ -557,9 +565,7 @@ def test_a_rider_the_site_gives_no_more_leaves_the_slider_too(page: Page, live_s
 @pytest.mark.django_db(transaction=True)
 def test_the_slider_never_slides_a_rider_across_a_hole_in_the_coverage(page: Page, live_server, ridden):
     """An hour with no network: the rider stands at their last place before it, never on the straight line (review)."""
-    # ten in the morning of the site's day: across a midnight the slider opens on the last day, both slides fall on its
-    # first moment and the test passed unmeasured (review)
-    start = int(timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0).timestamp() * 1000)
+    start = int(timezone.now().timestamp() * 1000) - 3_600_000
     entry = CompetitionRegistration.objects.get(competition=ridden).pk
     # near the live mark the map fits on at zoom 15 and keeps for the slider: 43.201 lay ~220 px below it, off the
     # 300 px map, where Leaflet draws an empty path (CI)
