@@ -58,7 +58,8 @@
 //   plants  [{ from, to, side, grow: [[kind, how many to 100 m, nearest and farthest metres, size, in a row, colour], ...] }]
 //   groves  [{ k, pts, rows, each, way }]  an orchard or a vineyard in rows; lone [[lat, lon, kind, size, colour], ...] trees
 //           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
-//           rings (trees) go by GROWS's names too.
+//           rings (trees) go by GROWS's names too
+// and a house of its own may have a pitched roof's colour ("roof", js/osm.js), h then its walls' height.
 // A sight is { type, name, lat, lon, r } and what its object reads (objects/<type>.js): a sight is shown on a route
 // within its reach of it -- reach in metres, else 14 km for one seen from afar (far), else 1.3 km.
 // A sight is told of as it comes up, on the side of the road it will stand on, unless it is "told" "ahead" (a U-turn's

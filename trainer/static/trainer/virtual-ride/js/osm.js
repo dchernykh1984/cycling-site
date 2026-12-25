@@ -1,7 +1,7 @@
 'use strict';
 /* ---------------- Настоящие здания из OpenStreetMap (map.js маршрута) ---------------- */
 // Подготовка зданий: метры, центр, радиус и сетка для быстрых проверок
-function prepOSM(arr, colours) {
+function prepOSM(arr, colours, roofs) {
   const list = [], g = new Map(), cell = 40;
   (arr || []).forEach((a, ai) => {
     if (!Array.isArray(a) || a.length < 8) return;
@@ -10,7 +10,7 @@ function prepOSM(arr, colours) {
     if (ring.length < 3) return;
     let cx = 0, cz = 0; ring.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= ring.length; cz /= ring.length;
     let r = 0; ring.forEach(p => { r = Math.max(r, Math.hypot(p[0] - cx, p[1] - cz)); });
-    const b = { ring, h: clamp(h, 2.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null }; list.push(b);
+    const b = { ring, h: clamp(h, 2.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null, roof: roofs && roofs[ai] || null }; list.push(b);
     const k = Math.floor(cx / cell) + ',' + Math.floor(cz / cell); (g.get(k) || g.set(k, []).get(k)).push(b);
   });
   return {
@@ -34,7 +34,36 @@ function ringGap(ring, x, z) {
 // a route's own buildings -- footprints in latitude and longitude with a height each and a colour where OpenStreetMap
 // gives one, a map's data -- packed as prepOSM reads a file's, in the route's metres
 function routeBuildings(route, T) {
-  return prepOSM(route.buildings.map(b => [b.h * 10, 0].concat(...b.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x * 10, q.z * 10]; }))), route.buildings.map(b => b.c));
+  return prepOSM(route.buildings.map(b => [b.h * 10, 0].concat(...b.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x * 10, q.z * 10]; }))), route.buildings.map(b => b.c), route.buildings.map(b => b.roof));
+}
+// A house's pitched roof ("roof": its colour, js/maps.js): over the smallest rectangle round its footprint, its ridge along the
+// longer side, hipped where the house is near square, its eaves ROOF_EAVES_M out over the walls; b.h is the walls' height.
+// None for a footprint that fills under ROOF_FILL of that rectangle: a house with wings keeps its flat top, in that colour
+const ROOF_PITCH = .48, ROOF_EAVES_M = .45, ROOF_FILL = .72, HIP_UNDER = 1.35;
+function boxRound(ring) {
+  let best = null;
+  ring.forEach((p, i) => {
+    const q = ring[(i + 1) % ring.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < .5) return;
+    const ux = (q[0] - p[0]) / L, uz = (q[1] - p[1]) / L, a = ring.map(r => r[0] * ux + r[1] * uz), b = ring.map(r => -r[0] * uz + r[1] * ux);
+    const a0 = Math.min(...a), a1 = Math.max(...a), b0 = Math.min(...b), b1 = Math.max(...b), area = (a1 - a0) * (b1 - b0);
+    if (!best || area < best.area) best = { area, ux, uz, a0, a1, b0, b1 };
+  });
+  return best;
+}
+function pitchedRoof(ring, area, top, push) {
+  const r = boxRound(ring); if (!r || area < ROOF_FILL * r.area) return false;
+  // u along the longer side, v across it, from the middle
+  const long = r.a1 - r.a0 >= r.b1 - r.b0, hu = (long ? r.a1 - r.a0 : r.b1 - r.b0) / 2 + ROOF_EAVES_M, hv = (long ? r.b1 - r.b0 : r.a1 - r.a0) / 2 + ROOF_EAVES_M;
+  const ca = (r.a0 + r.a1) / 2, cb = (r.b0 + r.b1) / 2, cx = ca * r.ux - cb * r.uz, cz = ca * r.uz + cb * r.ux, U = long ? [r.ux, r.uz] : [-r.uz, r.ux], V = [-U[1], U[0]];
+  const low = top - ROOF_EAVES_M * ROOF_PITCH, high = low + hv * ROOF_PITCH, ridge = hu / hv < HIP_UNDER ? Math.max(.1, hu - hv * .8) : hu;
+  const at = (u, v, y) => [cx + U[0] * u + V[0] * v, y, cz + U[1] * u + V[1] * v];
+  const face = (...q) => { // turned outwards and up, whatever way it was given round
+    const [a, b, c] = q, n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+    const l = Math.hypot(...n) || 1, out = (a[0] + b[0] + c[0]) / 3 - cx, outZ = (a[2] + b[2] + c[2]) / 3 - cz, k = n[1] / l > .05 ? 1 : n[1] / l < -.05 ? -1 : n[0] * out + n[2] * outZ >= 0 ? 1 : -1;
+    for (let i = 1; i + 1 < q.length; i++) (k > 0 ? [q[0], q[i], q[i + 1]] : [q[0], q[i + 1], q[i]]).forEach(p => push(p, n.map(v => v / l * k)));
+  };
+  for (const s of [-1, 1]) { face(at(-hu, s * hv, low), at(hu, s * hv, low), at(ridge, 0, high), at(-ridge, 0, high)); face(at(s * hu, -hv, low), at(s * hu, hv, low), at(s * ridge, 0, high)); }
+  return true;
 }
 // Все здания маршрута — одна геометрия: стены, крыша, цвет фасада в вершинах
 // ground(x, z): the land as drawn (js/world.js groundOf); a building goes down to the lowest of it under its walls,
@@ -53,7 +82,7 @@ function addOSMBuildings(grp, T, W, lms, osmB, ground) {
   for (let i = 0; i < T.N; i += 2) { const k = Math.floor(T.X[i] / cell) + ',' + Math.floor(T.Z[i] / cell); (rg.get(k) || rg.set(k, []).get(k)).push(i); }
   const roadD = (x, z) => { let b = 1e9; const ci = Math.floor(x / cell), cj = Math.floor(z / cell); for (let a = -1; a <= 1; a++) for (let d = -1; d <= 1; d++) { const L = rg.get((ci + a) + ',' + (cj + d)); if (L) for (const i of L) { const v = Math.hypot(T.X[i] - x, T.Z[i] - z); if (v < b) b = v; } } return b; };
   const pal = [0xd8cfbf, 0xc9c2b5, 0xe2dccd, 0xb9b5ad, 0xd6c4a8, 0xc7cdd1, 0xe8e3d8, 0xb7a993, 0xcfc1a9], glass = 0x7f97ab;
-  const P = [], N = [], C = [], c = new THREE.Color(); let kept = 0;
+  const P = [], N = [], C = [], c = new THREE.Color(), roofs = { P: [], N: [], C: [] }; let kept = 0;
   const push = (x, y, z, nx, ny, nz) => { P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b); };
   osmB.list.forEach((b, bi) => {
     if (lms.some(l => Math.hypot(l.x - b.cx, l.z - b.cz) < l.r + b.r * .5)) return;   // на месте наших достопримечательностей
@@ -68,6 +97,7 @@ function addOSMBuildings(grp, T, W, lms, osmB, ground) {
       push(p[0], base, p[1], nx, 0, nz); push(q[0], base, q[1], nx, 0, nz); push(q[0], top, q[1], nx, 0, nz);
       push(p[0], base, p[1], nx, 0, nz); push(q[0], top, q[1], nx, 0, nz); push(p[0], top, p[1], nx, 0, nz);
     }
+    if (b.roof) { c.set(b.roof); pitchedRoof(R, Math.abs(area) / 2, top, (p, n) => { roofs.P.push(...p); roofs.N.push(...n); roofs.C.push(c.r, c.g, c.b); }); }
     let tris = []; try { tris = THREE.ShapeUtils.triangulateShape(R.map(p => new THREE.Vector2(p[0], p[1])), []); } catch (e) {}
     tris.forEach(t => {
       let [a, b2, d] = t; const A = R[a], B = R[b2], D = R[d];
@@ -80,5 +110,9 @@ function addOSMBuildings(grp, T, W, lms, osmB, ground) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   g.computeBoundingSphere(); grp.add(new THREE.Mesh(g, osmMat));
+  if (roofs.P.length) {
+    const rg2 = new THREE.BufferGeometry(); ['position', 'normal', 'color'].forEach((k, i) => rg2.setAttribute(k, new THREE.Float32BufferAttribute([roofs.P, roofs.N, roofs.C][i], 3)));
+    const m = new THREE.Mesh(rg2, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'roofs'; grp.add(m);
+  }
   return kept;
 }
