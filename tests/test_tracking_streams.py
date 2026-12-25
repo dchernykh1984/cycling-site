@@ -143,23 +143,27 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         self.assertEqual(told, [everyone, everyone, *[["1", "1", "2"]] * 3])
 
     def test_a_day_raced_by_one_small_category_alone_is_a_stage(self):
-        """The children's day of a race: fewer than a tenth of its riders, but half of their category."""
+        """The children's day of a race: fewer than a tenth of its riders, but half of a category, two of them at
+        least."""
         day = datetime.timedelta(days=1)
-        type(self.comp).objects.filter(pk=self.comp.pk).update(date_end=self.comp.date_start + day)
+        type(self.comp).objects.filter(pk=self.comp.pk).update(date_end=self.comp.date_start + 2 * day)
         EventTracking.objects.filter(pk=self.tracking.pk).update(stages_by_day=True)
         tracking = EventTracking.objects.get(pk=self.tracking.pk)
         noon = datetime.datetime.combine(self.comp.date_start, datetime.time(12), tzinfo=self.comp.timezone)
         first = (noon - self.noon).total_seconds()
-        riders = [self._rider(f"rider{bib}", str(bib)) for bib in range(1, 33)]
-        children = self.comp.registration_categories.create(name="Children")
-        entries = [track.registration_id for track, _source in riders[-3:]]
-        type(riders[0][0].registration).objects.filter(pk__in=entries).update(category=children)
+        riders = {bib: self._rider(f"rider{bib}", str(bib)) for bib in range(1, 46)}
+        for name, bibs in (("Children", (36, 37, 38)), ("Juniors", range(39, 45)), ("Masters", (45,))):
+            entries = [riders[bib][0].registration_id for bib in bibs]
+            category = self.comp.registration_categories.create(name=name)
+            type(riders[1][0].registration).objects.filter(pk__in=entries).update(category=category)
         told = []
-        for rider, hours in ((0, 0), (31, 1), (30, 24), (31, 25)):
-            self._crossed(riders[rider], self.finish, first + hours * 3600)
+        # the only one of a category, then two of six on the second day, a third; one of three on the third, a second
+        for bib, hours in ((1, 0), (45, 24), (39, 25), (40, 26), (41, 27), (36, 48), (37, 49)):
+            self._crossed(riders[bib], self.finish, first + hours * 3600)
             streams.write_marked(tracking)
             told.append([line.split("#")[0] for line in self._finish_items().items])
-        self.assertEqual(told, [["1"], ["1", "32"], ["1", "32"], ["31", "32"]])
+        second = ["45", "39", "40", "41"]
+        self.assertEqual(told, [["1"]] * 4 + [second] * 2 + [["36", "37"]])
 
     def test_a_rider_without_a_bib_has_no_line_yet(self):
         self._crossed(self._rider("ann", ""), self.finish, 10)
