@@ -5,7 +5,12 @@ config (JSON):
   tiles    the folder of SRTM's 1 arc-second tiles, N43E076.hgt and the like
   far      [north, west, south, east, step of latitude, step of longitude]: the grid drawn past the scenery
   near     [[step, reach], ...]: details along the road, the finest first: a height every `step` metres within `reach`
+  coast    optional, the area's OSM features (extract_boxes.py): its natural=coastline ways, the sea on their right
   out      the JSON written: {"relief": {"lat", "lon", "h", "detail": [{"lat", "lon", "spans"}]}}
+
+By a sea (js/maps.js "sea", its surface at nought) the ground goes under it where the map has the coast: SRTM gives
+the sea nought, or heights that are not there, and the shore some metres either way. Within COAST_M of the coastline
+a height is the ground's or the bed's by its distance from the line, so the ground crosses nought on the line itself.
 
 Heights are SRTM's between its four nearest points, in whole metres. A span of the detail is a row's run of heights,
 [row, column, height, each next one less the last]: along 56 km of road a whole grid would be ten times as long.
@@ -20,6 +25,10 @@ from pathlib import Path
 
 cfg = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 MOST_APART_M = 2000  # between two points of a road
+COAST_M, CELL_M = 400, 200
+ROUGH_M, ROUGH_REACH_M, WRONG_M = 150, 8000, 120  # SRTM's heights over the open sea: up to 73 m off Pachyammos
+BED_SLOPE, BED_M = 0.12, 12.0  # the bed falls so steeply from the coast, down to so deep
+SHORE_M, SHORE_SLOPE = 0.3, 0.05  # and the ground stands at least so high by it, rising so
 SIDE = 3601  # an arc-second tile's points a side, its edges shared with the next tiles
 tiles: dict[tuple[int, int], array.array] = {}
 
@@ -37,7 +46,7 @@ def tile(lat, lon):
     return tiles[(lat, lon)]
 
 
-def height(lat, lon):
+def srtm(lat, lon):
     la, lo = math.floor(lat), math.floor(lon)
     a, r, c = tile(la, lo), (la + 1 - lat) * (SIDE - 1), (lon - lo) * (SIDE - 1)
     i, j = min(int(r), SIDE - 2), min(int(c), SIDE - 2)
@@ -45,8 +54,65 @@ def height(lat, lon):
     corners = [(a[k], (1 - u) * (1 - v)), (a[k + SIDE], u * (1 - v)), (a[k + 1], (1 - u) * v), (a[k + SIDE + 1], u * v)]
     known = [(h, w) for h, w in corners if h > -1000]  # a void is -32768
     if not sum(w for _, w in known):
+        if COAST:
+            return 0.0  # the open sea is a void
         raise SystemExit(f"no height at {lat:.5f}, {lon:.5f}")
     return sum(h * w for h, w in known) / sum(w for _, w in known)
+
+
+class Coast:
+    """The mapped coastline, the sea on its right; past where its ways end on no other it is not known."""
+
+    def __init__(self, path):
+        osm = json.loads(Path(path).read_text(encoding="utf-8"))
+        lines = [f["ll"] for f in osm if f["t"] == "w" and f["tags"].get("natural") == "coastline"]
+        ends = [tuple(line[k]) for line in lines for k in (0, -1)]
+        self.ends = {(p[1] * KX, p[0] * KY) for p in ends if ends.count(p) == 1}
+        self.rough = []  # its shape a node every ROUGH_M: which side of it a place far off lies
+        self.near: dict[tuple[int, int], list] = {}  # and its own segments by the CELL_M cells within COAST_M of them
+        for line in lines:
+            xy = [(p[1] * KX, p[0] * KY) for p in line]
+            for a, b in itertools.pairwise(xy):
+                xs, ys = (int((min(p) - COAST_M) // CELL_M) for p in zip(a, b, strict=True))
+                xe, ye = (int((max(p) + COAST_M) // CELL_M) for p in zip(a, b, strict=True))
+                for cell in itertools.product(range(xs, xe + 1), range(ys, ye + 1)):
+                    self.near.setdefault(cell, []).append((a, b))
+            nodes = [xy[0]]
+            nodes += [p for p in xy[1:-1] if math.dist(p, nodes[-1]) > ROUGH_M]
+            self.rough += itertools.pairwise([*nodes, xy[-1]])
+
+    def off(self, x, y, segments, best):
+        """Metres from the nearest of the segments, below nought at sea; None where none is within `best`."""
+        side = None
+        for a, b in segments:
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            t = max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / ((dx * dx + dy * dy) or 1)))
+            at = (a[0] + dx * t, a[1] + dy * t)
+            d = math.dist((x, y), at)
+            # at a corner two segments are as near: the one the place stands more squarely to says the side
+            square = ((x - a[0]) * dy - (y - a[1]) * dx) / (math.hypot(dx, dy) or 1)
+            if d < best - 1e-6 or (d < best + 1e-6 and side is not None and abs(square) > abs(side)):
+                best, side = d, None if at in self.ends else square
+        return None if side is None else math.copysign(best, -side)
+
+    def __call__(self, lat, lon, h):
+        """The height at a place where SRTM has h: the ground's, or the sea bed's."""
+        x, y = lon * KX, lat * KY
+        off = self.off(x, y, self.near.get((int(x // CELL_M), int(y // CELL_M)), ()), COAST_M)
+        if off is None:  # SRTM's sea is nought, or wrong
+            far = self.off(x, y, self.rough, ROUGH_REACH_M) if 0 < h < WRONG_M else None
+            return -BED_M if h <= 0 or (far is not None and far < 0) else h
+        return max(-BED_M, off * BED_SLOPE - SHORE_M) if off < 0 else max(h, SHORE_M + off * SHORE_SLOPE)
+
+
+def height(lat, lon):
+    h = srtm(lat, lon)
+    return COAST(lat, lon, h) if COAST else h
+
+
+def whole(h):
+    """In whole metres; by the sea in tenths."""
+    return round(h, 1) if COAST and h < 6 else round(h)
 
 
 def grid(north, west, south, east, dlat, dlon):
@@ -55,14 +121,14 @@ def grid(north, west, south, east, dlat, dlon):
 
 
 pts = json.loads(Path(cfg["route"]).read_text(encoding="utf-8"))["pts"]
+KX, KY = 111320 * math.cos(math.radians(pts[0][0])), 111195
+COAST = Coast(cfg["coast"]) if "coast" in cfg else None
 relief = grid(*cfg["far"])
 relief["h"] = [
-    round(height(relief["lat"][0] + i * relief["lat"][1], relief["lon"][0] + j * relief["lon"][1]))
+    whole(height(relief["lat"][0] + i * relief["lat"][1], relief["lon"][0] + j * relief["lon"][1]))
     for i in range(relief["lat"][2])
     for j in range(relief["lon"][2])
 ]
-
-KX, KY = 111320 * math.cos(math.radians(pts[0][0])), 111195
 
 
 def along(step, reach):
@@ -93,8 +159,10 @@ def along(step, reach):
         run: list[int] = []
         for j in [*sorted(cols), -1]:
             if run and j != run[-1] + 1:
-                hs = [round(height(near["lat"][0] - i * dlat, near["lon"][0] + c * dlon)) for c in run]
-                near["spans"].append([i, run[0], hs[0], *(b - a for a, b in itertools.pairwise(hs))])
+                hs = [whole(height(near["lat"][0] - i * dlat, near["lon"][0] + c * dlon)) for c in run]
+                near["spans"].append(
+                    [i, run[0], hs[0], *(round(b - a, 1) if COAST else b - a for a, b in itertools.pairwise(hs))]
+                )
                 run = []
             run.append(j)
     return near

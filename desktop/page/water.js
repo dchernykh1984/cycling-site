@@ -20,17 +20,21 @@ export function startWater(appSky) {
   };
   // a water of its own depth's colour; mirror: the sky's reflection alone, see-through, laid over a pond
   // gloss: how much of the sky it takes -- water all of it, a kids' river of chocolate or lava under half
-  const made = new Map(), surface = (deep, mirror = false, gloss = 1) => {
-    const key = (mirror ? 'm' : 'w') + deep + '/' + gloss;
+  // sea: its mesh's own colours by its depth ('near', js/land.js addSea), or the open sea past them, seen through the far
+  // range's haze ('far')
+  const made = new Map(), surface = (deep, mirror = false, gloss = 1, sea = '') => {
+    const key = (mirror ? 'm' : 'w') + deep + '/' + gloss + sea;
     if (!made.has(key)) made.set(key, new THREE.ShaderMaterial({
-    uniforms: { ...shared, ...FAR_SUN_UNIFORMS, deep: { value: new THREE.Color(deep) }, mirror: { value: mirror ? 1 : 0 }, gloss: { value: gloss } }, side: THREE.DoubleSide, transparent: mirror, depthWrite: !mirror,
+    uniforms: { ...shared, ...FAR_SUN_UNIFORMS, deep: { value: new THREE.Color(deep) }, mirror: { value: mirror ? 1 : 0 }, gloss: { value: gloss } }, side: THREE.DoubleSide, transparent: mirror, depthWrite: !mirror, vertexColors: sea === 'near',
     // the page draws with a logarithmic depth buffer (js/render.js): without its chunks the land hides the water everywhere
     vertexShader: [
-      '#include <common>', '#include <logdepthbuf_pars_vertex>', 'varying vec3 vWP;',
-      'void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;', '#include <logdepthbuf_vertex>', '}',
+      '#include <common>', '#include <logdepthbuf_pars_vertex>', 'varying vec3 vWP, vDeep;',
+      'void main(){',
+      '#ifdef USE_COLOR\n vDeep = color;\n#endif',
+      'vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;', '#include <logdepthbuf_vertex>', '}',
     ].join('\n'),
     fragmentShader: [
-      '#include <logdepthbuf_pars_fragment>', FIELD_GLSL, 'uniform vec3 top, hor, sunDir, sunCol, fogCol, deep; uniform float sunUp, dayLight, time, fogDensity, mirror, gloss; varying vec3 vWP;',
+      '#include <logdepthbuf_pars_fragment>', FIELD_GLSL, 'uniform vec3 top, hor, sunDir, sunCol, fogCol, deep; uniform float sunUp, dayLight, time, fogDensity, mirror, gloss; varying vec3 vWP, vDeep;',
       'vec2 wave(vec2 p, vec2 d, float k, float s){ float a = dot(p, d) * k + time * s; return d * cos(a) * k; }',
       'void main(){',
       '#include <logdepthbuf_fragment>',
@@ -42,7 +46,7 @@ export function startWater(appSky) {
       '  float fres = pow(1.0 - max(dot(n, V), 0.0), 4.0);',
       '  vec3 R = reflect(-V, n);',
       '  vec3 skyCol = mix(hor, top, clamp(R.y * 1.6, 0.0, 1.0));',
-      '  vec3 depth = deep * (.25 + .75 * dayLight);',
+      '  vec3 depth = ' + (sea === 'near' ? 'vDeep' : 'deep') + ' * (.25 + .75 * dayLight);',
       '  float shine = (.32 + .62 * fres) * gloss;',
       '  vec3 col = mix(depth, skyCol, shine);',
       '  vec3 S = normalize(sunDir);',
@@ -58,6 +62,7 @@ export function startWater(appSky) {
       // in a far ridge's shade no glint and no road of the sun (farsun.js)
       '  float seen = farSunAt(vWP.xz); glint *= seen; road *= seen;',
       '  col += sunCol * glint * 1.6 + warm * road * .62;',
+      ...(sea === 'far' ? [`  if (d > ${RANGE_CLEAR_M.toFixed(1)}) d = ${RANGE_CLEAR_M.toFixed(1)} + (d - ${RANGE_CLEAR_M.toFixed(1)}) * ${RANGE_HAZE.toFixed(2)};`] : []),
       '  float f = 1.0 - exp(-fogDensity * fogDensity * d * d);',
       '  col = mix(col, fogCol, clamp(f, 0.0, 1.0));',
       // over a pond the mirror alone: what lies under it shows where the water is looked straight into
@@ -79,7 +84,7 @@ export function startWater(appSky) {
     if (!scenery) return;
     scenery.traverse(o => {
       if (!o.isMesh) return;
-      if (o.name === 'water') o.material = surface(o.userData.deep != null ? o.userData.deep : DEEP);
+      if (o.name === 'water') o.material = surface(o.userData.deep != null ? o.userData.deep : DEEP, false, 1, o.userData.sea);
       // a kids' map's river: its own colour's water
       else if (o.name === 'river' && o.geometry.attributes.color) { const [r, g, b] = meanColour(o.geometry.attributes.color.array); o.material = surface(new THREE.Color(r * 0.85, g * 0.85, b * 0.85).getHex(), false, THICK_GLOSS); }
     });
