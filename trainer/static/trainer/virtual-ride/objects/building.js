@@ -4,12 +4,13 @@
    (lm.sign), turned to the route. lm.blind, walls without windows, a mall's; lm.cap, [metres, colour], a band round their
    top; lm.letters, a name standing on the roof in letters of its own: { text, at: its middle, faces: the bearing it is read
    from, w: metres long, c: its colour }. Or one of parts, as OpenStreetMap's building:part draws it (lm.parts, [{outline, h,
-   c, roof}]): each its own outline, height, walls' and roof's colours -- the Almaty Museum of Arts' limestone and
-   aluminium blocks, 3 to 12 m, and its glass roof. */
+   c, roof, gable}]): each its own outline, height, walls' and roof's colours -- the Almaty Museum of Arts' limestone and
+   aluminium blocks, 3 to 12 m, and its glass roof --, its roof a pitched one of that colour where gable is true, and a
+   part with `from` begins that high over the ground: a band round a floor. */
 addObject('building', (G, lm, T, { sink }) => {
-  const pos = [], col = [], c = new THREE.Color(), base = -2 - sink;
+  const pos = [], col = [], tiles = { P: [], N: [], C: [] }, c = new THREE.Color(), base = -2 - sink;
   const push = (x, y, z) => { pos.push(x, y, z); col.push(c.r, c.g, c.b); };
-  const block = (outline, top, walls, roof) => {
+  const block = ({ outline, h: top, c: walls, roof, gable, from: foot = base }) => {
     let ring = outline.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x - lm.x, q.z - lm.z]; });
     if (ring.length > 2 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]) ring.pop();
     let area = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; area += p[0] * q[1] - q[0] * p[1]; });
@@ -20,12 +21,13 @@ addObject('building', (G, lm, T, { sink }) => {
       push(p[0], low, p[1]); push(q[0], low, q[1]); push(q[0], high, q[1]);
       push(p[0], low, p[1]); push(q[0], high, q[1]); push(p[0], high, p[1]);
     });
-    walled(base, top - band); if (band) { c.set(dark); walled(top - band, top); }
+    walled(foot, top - band); if (band) { c.set(dark); walled(top - band, top); }
     c.set(roof || walls);
     THREE.ShapeUtils.triangulateShape(ring.map(p => new THREE.Vector2(p[0], p[1])), []).forEach(t => t.slice().reverse().forEach(k => push(ring[k][0], top, ring[k][1])));
+    if (gable) pitchedRoof(ring, Math.abs(area) / 2, top, (p, n) => { c.set(gableWall(n) ? walls : roof); tiles.P.push(...p); tiles.N.push(...n); tiles.C.push(c.r, c.g, c.b); });
     return ring;
   };
-  const ring = lm.parts ? lm.parts.map(p => block(p.outline, p.h, p.c, p.roof)).flat() : block(lm.outline, lm.h, lm.c || '#d9d4c8');
+  const ring = lm.parts ? lm.parts.map(block).flat() : block({ outline: lm.outline, h: lm.h, c: lm.c || '#d9d4c8' });
   const top = lm.parts ? Math.max(...lm.parts.map(p => p.h)) : lm.h;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   G.add(new THREE.Mesh(g, lm.blind ? new THREE.MeshLambertMaterial({ vertexColors: true }) : osmMat));
@@ -34,6 +36,10 @@ addObject('building', (G, lm, T, { sink }) => {
     const face = canvasTex(1024, 128, (x, cw, ch) => { x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; let size = ch; const type = () => { x.font = '700 ' + size + 'px Golos Text, sans-serif'; }; type(); size *= Math.min(1, cw * .98 / x.measureText(text).width); type(); x.fillText(text, cw / 2, ch / 2); });
     const name = new THREE.Mesh(new THREE.PlaneGeometry(w, h), printed(new THREE.MeshBasicMaterial({ map: face, alphaTest: .4, side: THREE.DoubleSide })));
     name.position.set(q.x - lm.x, top + h / 2, q.z - lm.z); name.rotation.y = Math.PI - faces * Math.PI / 180; G.add(name);
+  }
+  if (tiles.P.length) {
+    const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(tiles.P, 3)); r.setAttribute('normal', new THREE.Float32BufferAttribute(tiles.N, 3)); r.setAttribute('color', new THREE.Float32BufferAttribute(tiles.C, 3));
+    G.add(new THREE.Mesh(r, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))); // no windows in it: not the walls' material
   }
   if (!lm.sign) return;
   // the name, white on a dark board on the roof, turned to the nearest of the route

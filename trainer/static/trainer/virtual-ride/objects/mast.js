@@ -1,12 +1,20 @@
 'use strict';
 /* A mobile phone mast: a three-sided lattice tower lm.h tall (30 m unless given), narrowing to its top -- drawn as
    its lines, which stay a pixel wide however far it stands, as the TV tower's do -- its three antennas and a dish
-   there over a platform, and at its foot a fenced compound with its equipment cabinets. */
+   there over a platform, and at its foot a fenced compound with its equipment cabinets. A television tower stands on a
+   wider foot, lm.foot, and from lm.tube.from of its height up is a tube lm.tube.r metres thick in bands of lm.tube.c, from
+   the foot of it up, with none of the rest; lm.c its lattice's colour. */
 const MAST_FOOT_R = 1.45, MAST_TOP_R = .45, MAST_COMPOUND = 9;
 addObject('mast', (G, lm, T, { lam, box, cyl, sink }) => {
-  const H = lm.h || 30, steel = new THREE.MeshLambertMaterial({ color: 0x5f666c, wireframe: true }); // dark against the sky
-  const tower = new THREE.Mesh(new THREE.CylinderGeometry(MAST_TOP_R, MAST_FOOT_R, H + sink, 3, Math.round(H / 2), true), steel);
-  tower.position.y = (H - sink) / 2; G.add(tower);
+  const H = lm.h || 30, steel = new THREE.MeshLambertMaterial({ color: lm.c || 0x5f666c, wireframe: true }); // dark against the sky
+  const lattice = lm.tube ? H * lm.tube.from : H;
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(lm.tube ? lm.tube.r * 1.5 : MAST_TOP_R, lm.foot || MAST_FOOT_R, lattice + sink, lm.tube ? 4 : 3, Math.round(lattice / 2), true), steel);
+  tower.position.y = (lattice - sink) / 2; G.add(tower);
+  if (lm.tube) {
+    const each = (H - lattice) / lm.tube.c.length; cyl(lm.tube.r * 2, lm.tube.r * 2, .4, 0x9aa0a6, 0, lattice - .4, 0, 8);
+    lm.tube.c.forEach((c, i) => cyl(lm.tube.r * (i > lm.tube.c.length / 2 ? .6 : 1), lm.tube.r * (i > lm.tube.c.length / 2 ? .6 : 1), each, lam(c), 0, lattice + each * i, 0, 10));
+    return;
+  }
   // the antennas round its top, each turned out from the tower; the platform under them; a dish below
   for (let k = 0; k < 3; k++) {
     const a = k * 2 * Math.PI / 3, panel = box(.35, 2.2, .14, 0xeeeeea, Math.sin(a) * (MAST_TOP_R + .5), H - 2.6, Math.cos(a) * (MAST_TOP_R + .5));

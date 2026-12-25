@@ -65,6 +65,8 @@ function pitchedRoof(ring, area, top, push) {
   for (const s of [-1, 1]) { face(at(-hu, s * hv, low), at(hu, s * hv, low), at(ridge, 0, high), at(-ridge, 0, high)); face(at(s * hu, -hv, low), at(s * hu, hv, low), at(s * ridge, 0, high)); }
   return true;
 }
+// whether a face of it is a gable's wall, by its normal: a sight's is of its walls' colour (objects/building.js)
+const gableWall = n => Math.abs(n[1]) < .05;
 // Все здания маршрута — одна геометрия: стены, крыша, цвет фасада в вершинах
 // ground(x, z): the land as drawn (js/world.js groundOf); a building goes down to the lowest of it under its walls,
 // every BUILDING_FOOT_STEP metres along them, its roof as high over the land at its middle as it was
