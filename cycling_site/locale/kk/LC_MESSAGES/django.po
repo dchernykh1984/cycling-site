@@ -9046,3 +9046,7 @@ msgstr "сіз тіркелгіден шықтыңыз: басқа қойынд�
 #: training/words.py
 msgid "it is no longer here: open the page again"
 msgstr "ол мұнда енді жоқ: бетті қайта ашыңыз"
+
+#: assistant/templatetags/assistant.py
+msgid "The place did not get into the form: pick it there, or reload the page if its list is empty."
+msgstr "Орын формаға түспеді: оны сол жерден таңдаңыз, ал орындар тізімі бос болса, бетті қайта жүктеңіз."

@@ -147,6 +147,27 @@ def test_the_chat_fills_the_form_and_saving_links_it(page: Page, live_server, pe
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("venue", ["Giant shop", "Bridge"], ids=["known", "new"])
+def test_a_place_the_form_cannot_take_is_said_so_in_the_chat(
+    page: Page, live_server, admin_user, chat_on, monkeypatch, venue
+):
+    """(review, 2026-12-25) With the site's list of places not loaded the chat said it had filled the place in, and the
+    event was published with none."""
+    _tree()
+    place = {"city": "Testville", "venue": {"en": venue}, "lat": 43.25, "lng": 76.95}
+    _model(monkeypatch, {"reply": "Filled it in.", "set": {"place": place}})
+    page.route("**/places.js*", lambda route: route.abort())
+    inject_session(page, live_server, admin_user)
+    page.goto(f"{live_server.url}/en/calendar/submit/")
+    page.click("#assistant-toggle")
+    page.fill("#assistant-text", "By the shop")
+    page.click("#assistant-send")
+    expect(page.locator("#assistant-log .assistant-error")).to_contain_text("The place did not get into the form")
+    expect(page.locator("#id_location")).to_have_value("")
+    expect(page.locator("#new-venue-box")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_phone_the_chat_takes_the_lower_screen_and_hides(page: Page, live_server, admin_user, chat_on):
     inject_session(page, live_server, admin_user)
     page.set_viewport_size({"width": 360, "height": 740})
