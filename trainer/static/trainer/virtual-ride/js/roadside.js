@@ -41,6 +41,7 @@ function markedRoad(T, route) {
      chevrons a sharp bend's boards, end to end on low posts: c, their arrows' colour and the ground's
      path    a path w metres wide behind a kerb: c its asphalt's colour */
 const EDGE_STEP_M = 2, BLOCK_M = 3;
+const PASSES_UNDER_M = 3; // the land so far under the road: a street there goes under it
 const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall, fence: edgeFence, hedge: edgeWall, pipe: edgePipe, screen: edgeScreen, vault: edgeVault, hatch: edgeHatch, posts: edgePosts, chevrons: edgeChevrons, path: edgePath };
 // The line an edge runs along: runs of { x, z, y, s, rx, rz } every EDGE_STEP_M, broken where a road meets the route there and
 // where the line would come nearer another stretch of the road than its own, inside a hairpin
@@ -50,11 +51,11 @@ function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
   for (let k = 0; k <= n; k++) {
     const s = s0 + (s1 - s0) * k / n; sampleAt(T, s, o);
     const i = sampleOf(T, s), O = e.side < 0 && otherOf(T), out = O && O.w[i] ? (e.past ? otherOut(T, i) : e.off < 0 ? O.gap[i] : 0) : 0;
-    const off = (halfAt(T, s) + out + e.off) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off;
-    // a street over a cutting breaks nothing down in it
-    if ((onRoad(x, z) && !(T.route.tunnels && cutGround(T, s) != null)) || routeGap(T, x, z) < Math.abs(off) - 1 || ((e.past || e.off < 0) && !out)) { run = null; continue; } // nor by the other half where there is none
+    const off = (halfAt(T, s) + out + e.off) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off, level = o.y + (out ? O.up[i] : 0);
+    // a street over a cutting breaks nothing down in it, nor one under a flyover the rail up on it
+    if ((onRoad(x, z) && !(T.route.tunnels && cutGround(T, s) != null) && ground(x, z) > level - PASSES_UNDER_M) || routeGap(T, x, z) < Math.abs(off) - 1 || ((e.past || e.off < 0) && !out)) { run = null; continue; } // nor by the other half where there is none
     // on the shoulder it stands at the road's level -- by the other half at that one's --, past it on the ground
-    const wide = O && O.w[i] ? otherOut(T, i) + O.by[i] : shoulderAt(T, s, e.side), p = { x, z, y: out + e.off <= wide + .2 ? o.y + (out ? O.up[i] : 0) : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side };
+    const wide = O && O.w[i] ? otherOut(T, i) + O.by[i] : shoulderAt(T, s, e.side), p = { x, z, y: out + e.off <= wide + .2 ? level : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side };
     if (!run) runs.push(run = []); run.push(p);
   }
   return runs.filter(r => r.length > 1);
