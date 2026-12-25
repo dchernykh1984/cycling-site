@@ -8,6 +8,7 @@ hundreds of metres a step was 8 m, and samples meant to lie 4 m apart came 3.4 t
 one. Points go in on each stretch longer than `metres`, evenly, on the line between its two ends -- their heights and
 the rider's line too --, and every field that counts the route's points (bridges, flyovers, tunnels, narrow, streets) is
 moved on with them. Nothing else changes: the curve runs through the same points and is as straight between them.
+A route whose surroundings lie in a file of their own ("apart") is refused: they count its points too.
 """
 
 import itertools
@@ -22,6 +23,8 @@ data = json.loads(src[src.index("addMap(") + 7 : src.rindex(")")])
 entry = next((r for r in data["routes"] if r["id"] == rid), None)
 if entry is None:
     raise SystemExit(f"{map_path} has no route {rid!r}")
+if entry.get("apart"):
+    raise SystemExit(f"{rid}: its surroundings count its points in a file of their own, which this leaves as it is")
 pts = entry["pts"]
 KX, KY = 111320 * math.cos(math.radians(pts[0][0])), 111195
 

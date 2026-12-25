@@ -1094,6 +1094,24 @@ def _medeu_top():
     return route, {**top, "ahead": ahead, "near": near, "turn": turn}
 
 
+class DensifyTests(SimpleTestCase):
+    def test_points_are_not_put_into_a_route_whose_surroundings_count_them_elsewhere(self):
+        # its rails, walls and plants, in a file of their own, went up to 22 km off their places (review, 2026-12-26)
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "map.js"
+            shutil.copy(trainer_page.MAPS / "cyprus" / "map.js", copy)
+            before = copy.read_bytes()
+            run = subprocess.run(
+                [sys.executable, "-I", "scripts/virtual_ride/densify.py", str(copy), "olympus", "15"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("surroundings", run.stderr)
+            self.assertEqual(copy.read_bytes(), before)
+
+
 class NarrowStretchTests(SimpleTestCase):
     def test_a_stretch_of_one_lane_is_refused(self):
         # the page draws a stretch of one lane as a carriageway's lane split off, beside any other way of the route
