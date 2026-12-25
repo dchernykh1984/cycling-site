@@ -51,6 +51,21 @@ def _routes():
     return [route for data in trainer_page.maps().values() for route in data["routes"]]
 
 
+def _roadside() -> str:
+    return (trainer_page.PAGE.parent / "virtual-ride" / "js" / "roadside.js").read_text(encoding="utf-8")
+
+
+def _grown() -> set[str]:
+    """What the page can grow besides its own three kinds of trees."""
+    return set(re.findall(r"^  (\w+): { shape:", _roadside(), re.M))
+
+
+def _origins() -> dict[str, dict]:
+    """Where each route is laid out from: its own origin, else its map's."""
+    maps = trainer_page.maps().values()
+    return {route["id"]: route.get("origin", data.get("origin")) for data in maps for route in data["routes"]}
+
+
 class MapsTests(SimpleTestCase):
     def test_the_page_loads_every_map_folder_once(self):
         folders = sorted(path.name for path in trainer_page.MAPS.iterdir() if path.is_dir())
@@ -169,16 +184,12 @@ class MapsTests(SimpleTestCase):
         # road, rows and woods of trees -- every point a place near the route's origin
         owned = [route for route in _routes() if {"buildings", "barriers", "trees"} & set(route)]
         self.assertTrue(owned)
-        origins = {
-            route["id"]: route.get("origin", data.get("origin"))
-            for data in trainer_page.maps().values()
-            for route in data["routes"]
-        }
+        origins = _origins()
         for route in owned:
             for building in route.get("buildings", []):
                 self.assertGreater(building["h"], 0, route["id"])
-                if "c" in building:
-                    self.assertRegex(building["c"], r"^#[0-9a-f]{6}$", route["id"])
+                for part in {"c", "roof"} & set(building):  # its walls' colour, its pitched roof's
+                    self.assertRegex(building[part], COLOUR, route["id"])
                 # a grandstand the desktop app draws as its rows of seats: a rectangle (desktop/page/stands.js)
                 if "kind" in building:
                     self.assertEqual(building["kind"], "stand", route["id"])
@@ -188,7 +199,8 @@ class MapsTests(SimpleTestCase):
                 self.assertEqual(set(route["barriers"]), {"gap"}, route["id"])
                 self.assertGreater(route["barriers"]["gap"], 0, route["id"])
             trees = route.get("trees", {})
-            woods = ("woods", "firs", "broad", "mixed")  # woods by their leaves where OpenStreetMap gives them
+            # woods by their leaves where OpenStreetMap gives them, or by what grows there (js/roadside.js GROWS)
+            woods = ("woods", "firs", "broad", "mixed", *_grown())
             self.assertLessEqual(set(trees), {"rows", "pts", *woods}, route["id"])
             lines = [(row, 2) for row in trees.get("rows", [])]
             lines += [(wood, 3) for key in woods for wood in trees.get(key, [])]
@@ -206,11 +218,7 @@ class MapsTests(SimpleTestCase):
         # stretches between two of its points, a tunnel's between the ends of its ramps
         routes = [route for route in _routes() if {"roads", "over", "under", "lines", "water"} & set(route)]
         self.assertTrue(routes)
-        origins = {
-            route["id"]: route.get("origin", data.get("origin"))
-            for data in trainer_page.maps().values()
-            for route in data["routes"]
-        }
+        origins = _origins()
         for route in routes:
             near = origins[route["id"]]
             lines = [(item["pts"], item["w"]) for key in ("roads", "over", "under") for item in route.get(key, [])]
@@ -233,6 +241,58 @@ class MapsTests(SimpleTestCase):
             for r0, i0, i1, r1 in route.get("tunnels", []):
                 self.assertTrue(0 <= r0 < i0 <= i1 < r1 <= last, route["id"])
 
+    def _stretch(self, route: dict, item: dict) -> None:
+        """A stretch's two places are numbers of the route's points (js/roadside.js), the first before the second: one
+        the wrong way round or past the last point would stand along the whole route."""
+        places = (item["from"], item["to"])
+        self.assertTrue(all(isinstance(place, Real) for place in places), (route["id"], item))
+        self.assertTrue(0 <= places[0] < places[1] <= len(route["pts"]) - 1, (route["id"], item))
+
+    def test_a_road_s_marks_and_shoulders_are_said_from_its_start_on(self):
+        for route in _routes():
+            for key, wide in (("marks", 2), ("sides", 3)):
+                rows = route.get(key, [])
+                starts = [row[0] for row in rows]
+                self.assertTrue(all(len(row) == wide for row in rows), (route["id"], key))
+                self.assertEqual(starts, sorted(set(starts)), (route["id"], key))
+                self.assertTrue(not rows or (starts[0] == 0 and starts[-1] < len(route["pts"])), (route["id"], key))
+            for _, look in route.get("marks", []):
+                self.assertLessEqual(set(look), {"lanes", "oneway", "edge", "centre", "road"}, route["id"])
+                self.assertIn(look.get("centre"), (None, "dash", "line", "double"), route["id"])
+            for row in route.get("sides", []):
+                self.assertTrue(all(0 <= wide <= 8 for wide in row[1:]), (route["id"], row))
+            # what a land of its own is cut finer on, and coloured by (js/land.js)
+            self.assertTrue("fine" not in route or {"land", "relief"} <= set(route), route["id"])
+
+    def test_what_runs_along_a_route_s_road_is_of_a_kind_the_page_draws(self):
+        kinds = set(re.findall(r"(\w+): edge", re.search(r"const EDGES = {(.*)};", _roadside())[1]))
+        self.assertLessEqual({"rail", "cut", "blocks", "fence", "path"}, kinds)
+        origins = _origins()
+        for route in _routes():
+            for edge in route.get("edges", []):
+                self.assertIn(edge["k"], kinds, route["id"])
+                if "pts" in edge:  # along a line of its own
+                    self.assertFalse({"side", "from", "to"} & set(edge), (route["id"], edge["k"]))
+                    self.assertTrue(all(_km(origins[route["id"]], point) < 50 for point in edge["pts"]), route["id"])
+                else:
+                    self._stretch(route, edge)
+                    self.assertTrue(edge["side"] in (1, -1) and isinstance(edge["off"], Real), (route["id"], edge))
+
+    def test_what_grows_by_a_route_s_road_is_of_a_kind_the_page_grows(self):
+        grows = _grown() | {"p", "d", "s"}
+        self.assertLessEqual({"pine", "olive", "bush"}, grows)
+        origins = _origins()
+        for route in _routes():
+            for stretch in route.get("plants", []):
+                self._stretch(route, stretch)
+                self.assertIn(stretch.get("side"), (None, 1, -1), route["id"])
+                for kind, many, near, far, *_ in stretch["grow"]:
+                    self.assertTrue(kind in grows and many > 0 and 0 <= near <= far, (route["id"], stretch))
+            for grove in route.get("groves", []):
+                self.assertTrue(grove["k"] in grows and len(grove["pts"]) > 2, (route["id"], grove["k"]))
+            for lat, lon, kind, *_ in route.get("lone", []):
+                self.assertTrue(kind in grows and _km(origins[route["id"]], (lat, lon)) < 50, (route["id"], kind))
+
     def test_a_map_s_relief_is_a_whole_grid_of_heights_round_its_routes(self):
         # SRTM heights by latitude and longitude (js/maps.js): rows from the north, every one there, each a height a
         # place on land can have, and the grid wide enough to hold every route of the map with 20 km to spare
@@ -243,7 +303,7 @@ class MapsTests(SimpleTestCase):
             heights = data["relief"]["h"]
             self.assertTrue(dlat < 0 < dlon, folder)
             self.assertEqual(len(heights), rows * cols, folder)
-            self.assertTrue(all(isinstance(h, int) and -430 <= h <= 8849 for h in heights), folder)
+            self.assertTrue(all(isinstance(h, Real) and -430 <= h <= 8849 for h in heights), folder)
             south, east = north + dlat * (rows - 1), west + dlon * (cols - 1)
             for route in data["routes"]:
                 for lat, lon, *_ in route["pts"]:
@@ -255,6 +315,32 @@ class MapsTests(SimpleTestCase):
                 self.assertTrue(all(isinstance(h, int) and -430 <= h <= 8849 for h in grid["h"]), folder)
                 self.assertTrue(dla < 0 < dlo and abs(dla) < abs(dlat) and dlo < dlon, folder)
                 self.assertTrue(south < n + dla * (nr - 1) < n < north and west < w < w + dlo * (nc - 1) < east, folder)
+
+    def test_a_route_s_own_relief_lies_within_its_map_s_and_round_its_road(self):
+        """js/land.js: the land a route is ridden through, on a finer step; a detail of it gives the ground along the
+        road alone, by "spans": a row, a column, a height, then how much each next one differs."""
+        for data in trainer_page.maps().values():
+            for route in data["routes"]:
+                if "relief" not in route:
+                    continue
+                self.assertIn("relief", data, route["id"])  # what the far land beyond it goes on as
+                grids = [route["relief"], *route["relief"].get("detail", [])]
+                for finer, grid in enumerate(grids):
+                    (north, dlat, rows), (west, dlon, cols) = grid["lat"], grid["lon"]
+                    outer = grids[0] if finer else data["relief"]
+                    self.assertTrue(dlat < 0 < dlon and dlon < outer["lon"][1], route["id"])
+                    self.assertLessEqual(north, outer["lat"][0], route["id"])
+                    self.assertGreaterEqual(west, outer["lon"][0], route["id"])
+                    heights = grid.get("h") or []
+                    self.assertIn(len(heights), (0, rows * cols), route["id"])
+                    for row, column, first, *steps in grid.get("spans", []):
+                        self.assertTrue(0 <= row < rows and 0 <= column and column + len(steps) < cols, route["id"])
+                        heights += itertools.accumulate(steps, initial=first)
+                    self.assertTrue(heights and all(-430 <= h <= 8849 for h in heights), route["id"])
+                (north, dlat, rows), (west, dlon, cols) = route["relief"]["lat"], route["relief"]["lon"]
+                for lat, lon, *_ in route["pts"]:
+                    self.assertTrue(north + dlat * (rows - 1) < lat < north, route["id"])
+                    self.assertTrue(west < lon < west + dlon * (cols - 1), route["id"])
 
     def test_a_sight_stands_at_a_place(self):
         for folder, data in trainer_page.maps().items():
@@ -544,7 +630,8 @@ class LampsTests(SimpleTestCase):
                 continue
             ends = []
             for stretch in route["lit"]:
-                self.assertLessEqual(set(stretch), {"to", "every"}, route["id"])
+                self.assertLessEqual(set(stretch), {"to", "every", "side", "off"}, route["id"])
+                self.assertIn(stretch.get("side"), (None, 1, -1), route["id"])
                 every = stretch["every"]
                 steps = every if isinstance(every, list) else [every]
                 self.assertIn(len(steps), (1, 2), route["id"])

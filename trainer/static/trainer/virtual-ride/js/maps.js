@@ -33,7 +33,7 @@
 // A route whose street lights the desktop app sets itself carries "lit": [{ to, every }, ...] -- stretches from its
 // start on, each to a point of it (the point's id, on its way there), to a metre of it or, the last one with no "to",
 // to its end; a lamp every "every" metres at the road's edge, or [from, to]: ever further apart along the stretch,
-// where the lighting fades. Past the last stretch the road is dark. Such a route's lamps are these alone; a route
+// where the lighting fades; side to side, or all on one ("side": 1 right, -1 left), "off" metres past the edge. Past the last stretch the road is dark. Such a route's lamps are these alone; a route
 // without "lit" has its map's "lamps" (OpenStreetMap's) that stand beside it.
 // A map may carry its relief ({ lat: [north, step, rows], lon: [west, step, columns], h: [metres, row by row from the
 // north] }): the land round its routes from SRTM, drawn in place of a range beyond the scenery's own ground, which
@@ -49,6 +49,16 @@
 // A route whose surroundings weigh much -- its buildings, roads, trees, water, relief -- keeps them out of its map's
 // file: "apart": true, and maps/<map>/<route>.js beside it calls addSurroundings with them. The page carries every
 // route and is opened by everyone; these are fetched as a ride on the route starts (race.js).
+// What runs along such a route's road, and grows by it, goes by stretches too, a place on it a point's number, 12.5 half
+// way from its 13th point to the next, on the first pass of a road ridden out and back (js/roadside.js has each key whole):
+//   marks   [[from, { lanes, oneway, edge, centre, road }], ...]   how it is marked from there on, and its asphalt's colour
+//   sides   [[from, left, right], ...]    how wide its shoulders are, metres
+//   edges   [{ k, side, from, to, off, ... }] or, along a line of their own, [{ k, pts, ... }]: rails, rock faces cut for the
+//           road, concrete blocks, walls, fences, hedges, pipes, posts, a bend's chevrons, a path beside it
+//   plants  [{ from, to, side, grow: [[kind, how many to 100 m, nearest and farthest metres, size, in a row, colour], ...] }]
+//   groves  [{ k, pts, rows, each, way }]  an orchard or a vineyard in rows; lone [[lat, lon, kind, size, colour], ...] trees
+//           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
+//           rings (trees) go by GROWS's names too.
 // A sight is { type, name, lat, lon, r } and what its object reads (objects/<type>.js): a sight is shown on a route
 // within its reach of it -- reach in metres, else 14 km for one seen from afar (far), else 1.3 km.
 // A sight is told of as it comes up, on the side of the road it will stand on, unless it is "told" "ahead" (a U-turn's

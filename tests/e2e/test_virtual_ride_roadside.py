@@ -1,0 +1,249 @@
+"""What a route's data says of its road by stretches (js/roadside.js): its marks, shoulders, rails, blocks and walls,
+what grows by it and round it: each where its points say, on its own side, once on a road ridden out and back."""
+
+import itertools
+
+import pytest
+from playwright.sync_api import Page
+
+# A road 1200 m long ridden out and back round a circle at its far end, on a slope of its own. Its points stand every
+# 60 m; the last two before the circle are a metre and a half apart, as a road's end may have them. `more` is what the
+# test says of it
+ROAD = """more => {
+  const origin = { lat: 43.29, lon: 76.79 }, at = (x, z) => {
+    const { lat, lon } = unproj(x, z, origin); return [lat, lon, 902 + x * .02];
+  };
+  const there = Array.from({ length: 21 }, (_, k) => [k * 60, 30 * Math.sin(k / 4)]);
+  const [ex, ez] = there[20], round = Array.from({ length: 13 }, (_, k) => {
+    const a = Math.PI * (k / 12 * 1.7 - .85); return [ex + 14 + 11 * Math.cos(Math.PI - a), ez + 11 * Math.sin(a)];
+  });
+  there.splice(20, 0, [ex - 1.5, ez]);
+  const grid = { lat: [43.33, -.002, 41], lon: [76.75, .002, 56] };
+  const h = Array.from({ length: 41 * 56 }, (_, k) => {
+    const p = proj(43.33 - Math.floor(k / 56) * .002, 76.75 + k % 56 * .002, origin);
+    return 900 + p.x * .02 + p.z * .05;
+  });
+  const route = {
+    id: 'side-test', city: 'almaty', name: 'side', names: { en: 'side' }, desc: '', loop: true, width: 7, lanes: 2,
+    scenery: 'gorge', origin, pts: [...there, ...round, ...there.slice().reverse()].map(p => at(...p)),
+    trees: { firs: [] }, relief: { ...grid, h }, fine: 6,
+    land: { tones: [[600, '#a39a66'], [1200, '#7c8650']], by: [[0, '#a0965f', '#93866a', '#a79a7a']] },
+  };
+  // `line`: places on the ground alone, a line's, a ring's or a tree's
+  Object.assign(route, eval(more)((...p) => p.map(q => at(...q).slice(0, 2))));
+  if (!scene) {
+    scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+  }
+  ROUTES.push(route);
+  window.T = buildWorld(route).T;
+  window.named = name => { const all = []; scenery.traverse(o => { if (o.name === name) all.push(o); }); return all; };
+  // every corner of a mesh, or the middle of each of its instances
+  window.corners = m => {
+    if (m.isInstancedMesh) {
+      const M = new THREE.Matrix4(), out = [];
+      for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); out.push(M.elements.slice(12, 15)); }
+      return out;
+    }
+    const p = m.geometry.attributes.position;
+    return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]);
+  };
+  // where a place is by the road there: metres along it, past its edge, on which side of it, over it
+  window.by = ([x, y, z]) => {
+    let i = 0, d = 1e9;
+    for (let k = 0; k < T.N; k++) {
+      const e = T.again[k] ? 1e9 : Math.hypot(T.X[k] - x, T.Z[k] - z); if (e < d) { d = e; i = k; }
+    }
+    const out = (x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i];
+    return { s: T.D[i], off: Math.abs(out) - halfAt(T, T.D[i]), side: Math.sign(out), up: y - T.Y[i] };
+  };
+  window.range = (all, key) => [Math.min(...all.map(p => p[key])), Math.max(...all.map(p => p[key]))];
+}"""
+
+
+def _road(page: Page, live_server, more: str) -> None:
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    page.evaluate(ROAD, more)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_road_is_marked_by_its_stretches_and_none_of_it_twice(page: Page, live_server):
+    _road(
+        page,
+        live_server,
+        """() => ({ marks: [
+          [0, { centre: 'dash' }], [5.5, { centre: 'line', edge: null, road: '#8b8e8c' }], [10, { centre: 'dash' }],
+        ] })""",
+    )
+    found = page.evaluate("""() => named('road').map(m => {
+      const p = m.geometry.attributes.position, I = m.geometry.index.array, s = [];
+      for (let k = 0; k < I.length; k += 6) s.push(by([p.getX(I[k]), p.getY(I[k]), p.getZ(I[k])]).s);
+      return s.filter(v => v > 30 && v < 1190).map(Math.round); // clear of the lap's own seam and the circle
+    })""")
+    dashed, solid = found  # one mesh a kind of marking, the first and the last stretch in one
+    assert min(solid) >= 325 and max(solid) <= 605, (min(solid), max(solid))
+    assert not [s for s in dashed if 338 < s < 592], "the dashes go on under the line"
+    drawn = sorted(dashed + solid)
+    twice = [a for a, b in itertools.pairwise(drawn) if a == b]
+    assert twice == [] and max(b - a for a, b in itertools.pairwise(drawn)) <= 5
+
+
+EDGES = """() => ({ sides: [[0, 1.5, 1.5]], edges: [
+  { k: 'rail', side: 1, from: 1, to: 2, off: .6 },
+  { k: 'rail', side: -1, from: 1, to: 2, off: .6, c: ['#fff', '#222'] },
+  { k: 'blocks', side: 1, from: 3, to: 4, off: .4, c: ['#ddd', '#222'] },
+  { k: 'wall', side: -1, from: 3, to: 4, off: 2, h: 1.2, c: '#999' },
+  { k: 'fence', side: 1, from: 5, to: 6, off: 4, h: 2, c: ['#a33', '#3a3'], of: 'sheet' },
+  { k: 'hedge', side: -1, from: 5, to: 6, off: 3, h: 1, c: '#353' },
+  { k: 'pipe', side: 1, from: 7, to: 8, off: 3, h: 2.2, d: .1, c: '#cc2' },
+  { k: 'posts', side: -1, from: 7, to: 8, off: 1, h: .8, every: 6, c: '#fff' },
+  { k: 'chevrons', side: 1, from: 9, to: 10, off: 1.2 },
+  { k: 'path', side: -1, from: 9, to: 10, off: 0, w: 3, c: '#777', line: 1.5 },
+  { k: 'cut', side: 1, from: 11, to: 12, off: 1.5, h: 6, c: '#876' },
+] })"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: Page, live_server):
+    _road(page, live_server, EDGES)
+    found = page.evaluate("""() => {
+      const out = {}, names = 'rails railPosts blocks wall fence hedge pipe edgePosts chevrons path cut';
+      for (const name of names.split(' ')) {
+        out[name] = named(name).map(m => {
+          const all = corners(m).map(by), sides = [...new Set(all.map(p => p.side))];
+          return { sides, s: range(all, 's'), off: range(all, 'off'), up: range(all, 'up'), n: all.length };
+        });
+      }
+      return out;
+    }""")
+    where = {
+        "blocks": (1, 180, 240, 0.4, 0.4),
+        "wall": (-1, 180, 240, 1.85, 2.15),
+        "fence": (1, 300, 360, 4, 4),
+        "hedge": (-1, 300, 360, 2.5, 3.5),
+        "pipe": (1, 420, 480, 2.95, 3.05),
+        "chevrons": (1, 540, 600, 1.2, 1.2),
+        "path": (-1, 540, 600, -0.15, 4.2),
+        "cut": (1, 660, 720, 0.4, 14),
+    }
+    for name, (side, s0, s1, near, far) in where.items():
+        (one,) = found[name]
+        assert one["sides"] == [side], (name, one)
+        # its points stand 60 m apart, a little more along the road's bends
+        assert s0 - 4 <= one["s"][0] and one["s"][1] <= s1 + 24 and one["s"][1] - one["s"][0] > 45, (name, one)
+        assert near - 0.25 <= one["off"][0] and one["off"][1] <= far + 0.4, (name, one)
+    # a rail of each look on its own side, its posts behind it
+    assert sorted(rail["sides"] for rail in found["rails"]) == [[-1], [1]], found["rails"]
+    assert all(0.4 < rail["up"][0] < rail["up"][1] < 0.9 for rail in found["rails"]), found["rails"]
+    assert found["blocks"][0]["n"] == pytest.approx(60 / 3, abs=2)
+    # its foot under the ground, its crest as high as said, a little more or less
+    assert found["cut"][0]["up"][0] < 0 and 3.5 < found["cut"][0]["up"][1] < 8, found["cut"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_edge_ending_between_two_points_a_metre_apart_ends_there(page: Page, live_server):
+    """Both points fall on one of the track's samples: a place between them was read as the route's end, and Ushkonyr's
+    last blocks ran on over the whole way back."""
+    edge = "{ k: 'blocks', side: 1, from: 18, to: 20.6, off: .4 }"
+    _road(page, live_server, f"() => ({{ sides: [[0, 1.5, 1.5], [20.5, 3, 3]], edges: [{edge}] }})")
+    found = page.evaluate("""() => {
+      const all = corners(named('blocks')[0]).map(by);
+      return { sides: [...new Set(all.map(p => p.side))], s: range(all, 's'), n: all.length };
+    }""")
+    assert found["sides"] == [1] and found["s"][0] > 1070, found
+    assert found["n"] == pytest.approx(120 / 3, abs=4), found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_edge_opens_where_a_road_meets_the_route_and_may_run_along_a_line_of_its_own(page: Page, live_server):
+    _road(
+        page,
+        live_server,
+        """line => ({ roads: [{ w: 8, lanes: 2, pts: line([600, 16], [600, 120]) }], edges: [
+          { k: 'blocks', side: 1, from: 8, to: 12, off: .4 },
+          { k: 'fence', pts: line([300, 60], [330, 60], [330, 90]), h: 2, c: '#777', of: 'bars' },
+        ] })""",
+    )
+    found = page.evaluate("""() => {
+      const all = corners(named('blocks')[0]).map(p => p[0]).sort((a, b) => a - b);
+      const [w, x] = all.slice(1).map((v, i) => [v - all[i], v]).sort((a, b) => b[0] - a[0])[0];
+      const line = corners(named('fence')[0]), ground = named('land')[0].userData.ground;
+      // each of its corners from its foot, .3 m under the ground, or its top, 2 m over it
+      const off = line.map(([x, y, z]) => Math.min(...[-.3, 2].map(h => Math.abs(y - h - ground(x, z)))));
+      return { w, x, line: [range(line, 0), range(line, 2)], off: Math.max(...off) };
+    }""")
+    assert 8 < found["w"] < 16 and 600 < found["x"] < 612, found  # the road's eight metres, a block at either side
+    assert found["line"] == [pytest.approx([300, 330], abs=0.5), pytest.approx([60, 90], abs=2.1)], found
+    assert found["off"] < 0.05, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_shoulder_is_as_wide_as_its_stretch_says_and_the_ground_begins_past_it_and_a_path(page: Page, live_server):
+    path = "{ k: 'path', side: 1, from: 12, to: 16, off: .5, w: 4 }"
+    _road(page, live_server, f"() => ({{ sides: [[0, .5, 1], [5, 6, 1], [10, .5, .5]], edges: [{path}] }})")
+    found = page.evaluate("""() => {
+      const own = named('land')[0].userData, back = T.D[T.N - 1], out = {};
+      const at = s => T.shoulders.map(side => Math.round(side[sampleOf(T, s)] * 100) / 100);
+      out.there = [100, 420, 700].map(at); out.back = [100, 420, 700].map(s => at(back - s));
+      // the shoulders as drawn, by their outer corners, on the left and the right of the way out
+      const all = named('shoulders').flatMap(corners).map(by);
+      const near = (s, side) => all.filter(p => p.side === side && Math.abs(p.s - s) < 20).map(p => p.off);
+      out.drawn = [100, 420, 700].map(s => [-1, 1].map(side => Math.max(...near(s, side))));
+      const spot = (s, side, off) => {
+        const o = sampleAt(T, s, {}), a = (halfAt(T, s) + off) * side; return [o.x + o.rx * a, o.z + o.rz * a, o.y];
+      };
+      // how far a place 6 m past the road's edge is past what lies beside it: a path's far side, or the shoulder's
+      out.past = [[850, 1, 6], [850, -1, 6], [420, -1, 6]].map(q => own.past(...spot(...q)));
+      // and the ground beside the road lies under it as far as they reach
+      out.under = [[850, 1, 4.4], [420, -1, 5.9]].map(q => {
+        const [x, z, y] = spot(...q); return y - own.ground(x, z);
+      });
+      return out;
+    }""")
+    assert found["there"] == [[0.5, 1], [6, 1], [0.5, 0.5]], found
+    assert found["back"] == [[1, 0.5], [1, 6], [0.5, 0.5]], found  # the same shoulders, met from the other end
+    assert found["drawn"] == [pytest.approx(pair, abs=0.2) for pair in found["there"]], found
+    assert found["past"] == [pytest.approx(far, abs=0.3) for far in (1.5, 5.5, 0)], found
+    assert all(0 < under < 0.5 for under in found["under"]), found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_grows_by_a_road_stands_where_its_stretch_its_rows_and_its_places_say(page: Page, live_server):
+    _road(
+        page,
+        live_server,
+        """line => ({
+          plants: [
+            { from: 2, to: 7, side: -1, grow: [['cypress', 10, 4, 9]] },
+            { from: 8, to: 13, grow: [['olive', 5, 6, 6, 1, 1]] },
+          ],
+          groves: [{ k: 'vine', pts: line([200, 150], [320, 150], [320, 230], [200, 230]), rows: 3, way: 90 }],
+          lone: [[...line([500, 200])[0], 'pine', 1.5], [...line([520, 200])[0], 'p', 1]],
+        })""",
+    )
+    found = page.evaluate("""() => {
+      const of = k => named('grown').filter(m => m.userData.grows === k).flatMap(corners), vine = of('vine');
+      const rows = [...new Set(vine.map(p => Math.round(p[2])))].sort((a, b) => a - b), cells = named('cell');
+      const out = { cypress: of('cypress').map(by), olive: of('olive').map(by) };
+      out.pine = of('pine').map(p => [p[0], p[2]]); out.vine = [vine.length, range(vine, 0), range(vine, 2)];
+      out.rows = rows.slice(1).map((v, i) => v - rows[i]);
+      out.kinds = [...new Set(named('grown').map(m => m.userData.grows))].sort();
+      // each cell is drawn while it is near the camera
+      camera = camera || new THREE.PerspectiveCamera(); camera.position.set(0, 0, 0); cellsSeen = -1e9; showCells(1e6);
+      out.near = cells.every(c => c.visible); camera.position.set(30000, 0, 0); showCells(2e6);
+      out.far = cells.some(c => c.visible); out.cells = cells.length;
+      return out;
+    }""")
+    cypresses = found["cypress"]
+    assert len(cypresses) == pytest.approx(30, abs=3)  # ten to a hundred metres of the one side, 300 m of it
+    assert {tree["side"] for tree in cypresses} == {-1}
+    assert all(3.4 < tree["off"] < 9.6 and 115 < tree["s"] < 445 for tree in cypresses), cypresses
+    olives = found["olive"]
+    assert {tree["side"] for tree in olives} == {-1, 1}  # no side said: both
+    assert all(5.4 < tree["off"] < 6.6 for tree in olives), olives
+    number, across, along = found["vine"]
+    assert number > 600 and across[0] > 199 and across[1] < 321 and along[0] > 149 and along[1] < 231, found["vine"]
+    assert set(found["rows"]) == {3}, found["rows"]
+    assert found["pine"] == [pytest.approx([500, 200], abs=0.5)]
+    assert found["kinds"] == ["cypress", "olive", "pine", "vine"]
+    assert found["cells"] >= 1 and found["near"] and not found["far"], found

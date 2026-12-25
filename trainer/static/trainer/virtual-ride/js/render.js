@@ -66,25 +66,37 @@ function onResize() {
 }
 
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
+// asphalt and its grain: a new road's near black, or an old one's own paler colour
+function asphalt(g, w, h, road) {
+  g.fillStyle = road || '#3a3c3f'; g.fillRect(0, 0, w, h);
+  const pale = road ? new THREE.Color(road).g * 255 - 60 : 0, r = rng(7);
+  for (let i = 0; i < 2600; i++) { const c = pale + 40 + r() * 40 | 0; g.fillStyle = 'rgba(' + c + ',' + c + ',' + (c + 3) + ',.55)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+}
 // a road's surface and markings across its width: edge lines, and between its lanes a two-way road's centre line and
 // dashes; a one-way carriageway's lanes parted by dashes alone. A kids' map's route may have a path of its own look
 // ({ road: colour, lines: false }, js/maps.js): its colour, grained, and no lines where it says so
-function roadTexture(lanes, oneway, look) {
+function roadTexture(lanes, oneway, look, marks = {}) {
   if (look && look.road) return canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = look.road; g.fillRect(0, 0, w, h);
     const r = rng(7); for (let i = 0; i < 2600; i++) { g.fillStyle = r() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
     if (look.lines !== false) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(4, 0, 4, h); g.fillRect(w - 8, 0, 4, h); }
   });
   return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#3a3c3f'; g.fillRect(0, 0, w, h);
-    const r = rng(7); for (let i = 0; i < 2600; i++) { const c = 40 + r() * 40 | 0; g.fillStyle = 'rgba(' + c + ',' + c + ',' + (c + 3) + ',.55)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(w * .18, 0, w * .1, h); g.fillRect(w * .72, 0, w * .1, h);
-    g.fillStyle = '#e9e9e2'; g.fillRect(4, 0, 4, h); g.fillRect(w - 8, 0, 4, h);
-    if (oneway) { for (let k = 1; k < lanes; k++) g.fillRect(w * k / lanes - 2, 0, 4, h * .4); return; }
-    if (lanes >= 4) { g.fillRect(w / 2 - 5, 0, 3, h); g.fillRect(w / 2 + 2, 0, 3, h); } else if (lanes > 1) { g.fillRect(w / 2 - 2, 0, 4, h * .45); } // one lane, a racetrack's: no centre line
+    asphalt(g, w, h, marks.road);
+    g.fillStyle = marks.road ? 'rgba(0,0,0,.05)' : 'rgba(0,0,0,.18)'; g.fillRect(w * .18, 0, w * .1, h); g.fillRect(w * .72, 0, w * .1, h);
+    // a stretch's own marks (js/roadside.js): its edge lines' colour or none, its centre line
+    if (marks.edge !== null) { g.fillStyle = marks.edge || '#e9e9e2'; g.fillRect(4, 0, 4, h); g.fillRect(w - 8, 0, 4, h); }
+    g.fillStyle = '#e9e9e2';
+    if (marks.centre !== undefined && !oneway) { centreLine(g, w, h, marks.centre); if (lanes < 4) return; }
+    else if (oneway) { for (let k = 1; k < lanes; k++) g.fillRect(w * k / lanes - 2, 0, 4, h * .4); return; }
+    else if (lanes >= 4) { g.fillRect(w / 2 - 5, 0, 3, h); g.fillRect(w / 2 + 2, 0, 3, h); } else if (lanes > 1) { g.fillRect(w / 2 - 2, 0, 4, h * .45); } // one lane, a racetrack's: no centre line
     const per = lanes / 2;
     for (let k = 1; k < per; k++) { const x1 = w / 2 * k / per, x2 = w - x1; g.fillRect(x1 - 2, 0, 4, h * .4); g.fillRect(x2 - 2, 0, 4, h * .4); }
   });
+}
+function centreLine(g, w, h, how) {
+  if (how === 'double') { g.fillRect(w / 2 - 5, 0, 3, h); g.fillRect(w / 2 + 2, 0, 3, h); }
+  else if (how) g.fillRect(w / 2 - 2, 0, 4, how === 'dash' ? h * .45 : h);
 }
 // a lane split off onto its own carriageway: the right half of the two-way road it leaves, its wheel band and edge line
 // where that half has them -- a one-lane road's stood elsewhere, and the markings broke off and stepped at each of

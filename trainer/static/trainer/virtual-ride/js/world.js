@@ -494,9 +494,12 @@ function buildWorld(route, seed) {
   // a stretch on a narrower road (T.half): its own width, marked for its own lanes, the switch half way through its ease
   const narrowest = T.half ? Math.min(...T.half) : W / 2, edge = (k, i) => edgeOn(T, k, i), thin = i => T.half != null && T.half[i] < (W / 2 + narrowest) / 2;
   const lane = i => T.lane != null && T.lane[i] === 1;
-  ribbon(i => -edge(0, i), i => edge(1, i), ROAD_LIFT_M, roadMat, 9, i => yields(i) || (thin(i) && thin(i - 1)) || lane(i)).name = 'road';
+  // a route marked by stretches (js/roadside.js): each marking's road apart
+  const marked = route.marks && markedRoad(T, route);
+  if (marked) marked.forEach(({ mat, on }) => { ribbon(i => -edge(0, i), i => edge(1, i), ROAD_LIFT_M, mat, 9, i => yields(i) || (!on(i) && !on(i - 1))).name = 'road'; }); // a piece goes with its first sample
+  else ribbon(i => -edge(0, i), i => edge(1, i), ROAD_LIFT_M, roadMat, 9, i => yields(i) || (thin(i) && thin(i - 1)) || lane(i)).name = 'road';
   // each narrow stretch marked for its own lanes
-  new Set(route.narrow ? route.narrow.filter(n => n[3] > 1).map(n => n[3]) : []).forEach(lanes => {
+  new Set(route.narrow && !route.marks ? route.narrow.filter(n => n[3] > 1).map(n => n[3]) : []).forEach(lanes => {
     const tex = roadTexture(lanes, route.oneway); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
     const mine = i => thin(i) && !lane(i) && T.halfLanes[i] === lanes;
     ribbon(i => -edge(0, i), i => edge(1, i), ROAD_LIFT_M, new THREE.MeshLambertMaterial({ map: tex }), 9, i => onOnward(i) || (!mine(i) && !mine(i - 1))).name = 'road';
@@ -517,7 +520,8 @@ function buildWorld(route, seed) {
     .map(x => reachRoute(T, x, !gorge && !steppe ? 5 : 2.5)); // on to the route's road where they stop in its pavement
   const room = roomBeside(T, W), onRoad = roadsNear(T, drawn), o2 = {};
   cutBeside(T, cuttingLines(T), room); // the pavement short of every cutting's wall beside the route
-  const sideOf = (k, wide) => i => clamp(Math.min(room[k][i], free[k][i]) / 2, 0, wide);
+  const wides = route.sides ? shouldersOf(T) : null; // as wide as each stretch says (js/roadside.js)
+  const sideOf = (k, wide) => i => clamp(Math.min(room[k][i], free[k][i]) / 2, 0, wides ? Math.min(wide, wides[k][i]) : wide);
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
   const mouth = (k, wide) => i => {
     sampleAt(T, T.D[i], o2); const off = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * .5), x = o2.x + o2.rx * off, z = o2.z + o2.rz * off;
@@ -531,7 +535,7 @@ function buildWorld(route, seed) {
       || (cutGround(T, T.D[i], 2) == null && [0, .5, 1].some(across));
   };
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
-  const town = !gorge && !steppe, sideWide = town ? 5 : 2.5, sideLift = town ? .18 : .02;
+  const town = !gorge && !steppe, sideWide = route.sides ? Math.max(...route.sides.flatMap(([, l, w]) => [l, w])) : town ? 5 : 2.5, sideLift = town ? .18 : .02;
   // and before any stretch's road straight out from the edge, half the land up to it: the room roomBeside leaves out
   // -- a stretch within 2W + 20 m of this one along the route, a U-turn's other half --, and the road's own on the
   // inside of a turn tighter than the shoulder is wide: round Granfondo's U-turn at its far end the inner shoulder
@@ -596,19 +600,22 @@ function buildWorld(route, seed) {
   ribbon(i => -edge(0, i) - sideOf(0, sideWide)(i), i => -edge(0, i), sideLift, sideMat, 1, null, shoulder(0), verge).name = 'shoulders';
   ribbon(i => edge(1, i), i => edge(1, i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, null, shoulder(1), verge).name = 'shoulders';
   // the roads drawn round it: Dostyk's own pieces under the avenue going on took its shoulders
-  addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, roadsNear(T, drawn.filter(x => !x.onward)), onOnward);
+  const others = roadsNear(T, drawn.filter(x => !x.onward));
+  // a road going on in a route's own colours: its shoulder's where the route turns off it, no wider than the route's there
+  if (own) T.onwardLines.forEach(l => { const s = nearest(T, l.q[0].x, l.q[0].z).s; addOnwardShoulders(grp, T, [l], Math.min(sideWide, 2.5), sideLift, new THREE.MeshLambertMaterial({ color: own.side(s) }), others, onOnward); });
+  else addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, others, onOnward);
   addMedianBarriers(grp, T, W, room);
   // a turning circle where the road ends: its asphalt over the road ridden round it, which there crosses itself
   turningCircles(T, route).forEach(c => {
     const g = new THREE.CircleGeometry(c.r, 48); g.rotateX(-Math.PI / 2);
     // a centimetre over the road ridden round it, which a rider stands on: 10 cm over, their tyres sank into it
-    const m = new THREE.Mesh(g, circleMat()); m.position.set(c.x, c.y + ROAD_LIFT_M + .01, c.z); m.name = 'turning circle'; grp.add(m);
+    const m = new THREE.Mesh(g, circleMat(marked ? route.marks[route.marks.length - 1][1].road : undefined)); m.position.set(c.x, c.y + ROAD_LIFT_M + .01, c.z); m.name = 'turning circle'; grp.add(m);
   });
   // banks under the road's edges on every route, coloured as the land beside its road -- under a road meeting it or
   // running beside it too, which lies over them: one stopped there left a trench 1.2 m deep between the Central loop and
   // the street beside it. None by a road passing under the route, down its own cutting, nor where a sight is the land up
   // to the road (a dam climbed in hairpins): a plain slope with the road on it, as in life
-  const underNear = roadsNear(T, route.under), palette = fair ? fair.palette : own ? { slope: 0, edge: 0, at: own.bank } : gorge ? { slope: new THREE.Color(0x3c5536).lerp(new THREE.Color(0x7c8a58), .6), edge: 0x7d7a5c, heights: true }
+  const underNear = roadsNear(T, route.under), palette = fair ? fair.palette : own ? { slope: 0, edge: 0, land: true, at: (s, x, z, y) => { own.at(x, z, y, { d: 0, s: s ?? nearest(T, x, z).s }, 0, tmp); return tmp; } } : gorge ? { slope: new THREE.Color(0x3c5536).lerp(new THREE.Color(0x7c8a58), .6), edge: 0x7d7a5c, heights: true }
     : steppe ? { slope: new THREE.Color(0xa49b67).lerp(new THREE.Color(0x9a9684), .5), edge: 0x9a9684 }
     : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
   const bankTop = addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
@@ -617,7 +624,9 @@ function buildWorld(route, seed) {
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
   if (route.roads) addRoads(grp, T, W, drawn.filter(r => !r.onward), ground, decks);
-  if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
+  // marked as the route is where it goes on from
+  if (route.marks) onward.forEach(r => { const q = proj(r.pts[0][0], r.pts[0][1], T.origin), i = sampleOf(T, nearest(T, q.x, q.z).s); addOnwardRoads(grp, T, W, [r], ground, marked.find(m => m.on(i)).mat); });
+  else if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
   if (decks.length) addOverpasses(grp, T, W, decks, ground);
   if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground);
   if (route.bridges || route.tunnels || (T.onwardLines && T.onwardLines.length) || T.underCuts.length) addRouteStructures(grp, T, W, ground);
@@ -696,8 +705,11 @@ function buildWorld(route, seed) {
   }
   // one planted where a road's bank lies over the land stands on the bank, as trees grow on a fill: on the land, it was
   // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03)
+  if (route.plants) roadPlants(T, route, tooClose, ground, trees);
+  if (route.groves || route.lone) plantGroves(T, route, tooClose, ground, trees);
   trees.forEach(t => { const y = bankTop(t.x, t.z); if (y != null && y - ROOT_M > t.y) t.y = y - ROOT_M; });
-  addTrees(grp, trees);
+  const plant = (g, list) => { addTrees(g, list.filter(t => !GROWS[t.k])); addGrown(g, list); };
+  if (route.fine) inCells(grp, trees, plant); else plant(grp, trees);
   if (route.barriers) {
     // open where a road comes out onto the track, as a mountain road's rails are: one with an end inside the barrier
     // runs through it, one that only runs along it does not (Sokol's service road)
@@ -707,6 +719,7 @@ function buildWorld(route, seed) {
   }
   if (route.signals) addSignals(grp, T, W, route.signals, ground);
   if (route.rails) addRails(grp, T, W, route.rails, ground, (x, z) => onRoad(x, z, 0));
+  if (route.edges) addEdges(grp, T, route.edges, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, (x, z) => onRoad(x, z, 0));
 
   // --- the land beyond the scenery: the map's relief as it is, else a range to the south where a route or map has one ---
   const range = route.mountains || mapOf(route).mountains;
@@ -747,7 +760,7 @@ function buildWorld(route, seed) {
 // half -- in a gorge one whose leaves OpenStreetMap does not give has spruces in the spruce belt, FIRS_FROM_M to
 // TREES_TO_M, broadleaved under it and none over it. Its woods hold OWN_TREES at most between them, those within
 // NEAR_TREES_M of the route first, up to NEAR_SHARE of them.
-const FIRS_FROM_M = 1500, TREES_TO_M = 2700, OWN_TREES = 25000, NEAR_TREES_M = 150, NEAR_SHARE = .6;
+const FIRS_FROM_M = 1500, TREES_TO_M = 2700, OWN_TREES = 25000, LONG_TREES = 50000, NEAR_TREES_M = 150, NEAR_SHARE = .6;
 // In a river, 2 m either side of it, or in a lake: no tree or house stands there -- a wood drawn round a valley takes
 // in its river (the Cosmostation's spruces up to the Alpen Rose), and Medeu's spruces at random stood in its river
 function wetAt(T) {
@@ -776,6 +789,8 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
     woods: gorge ? (y, rr) => y > TREES_TO_M ? null : y > FIRS_FROM_M ? 's' : broad(y, rr) : broad,
     firs: () => 's', broad, mixed: (y, rr) => rr() < .5 ? 's' : broad(y, rr)
   };
+  Object.keys(GROWS).forEach(k => { kinds[k] = () => k; }); // a warm country's (js/roadside.js)
+  const most = T.route.fine ? LONG_TREES : OWN_TREES;
   const woods = Object.keys(kinds).flatMap(key => (own[key] || []).map(wood => {
     const ring = wood.map(at).map(p => [p.x, p.z]);
     let area = 0; ring.forEach((p, i) => { const n = ring[(i + 1) % ring.length]; area += p[0] * n[1] - n[0] * p[1]; });
@@ -794,15 +809,15 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
     }
   });
   const near = places.filter(p => p.near).length, far = places.length - near;
-  const nearOnes = Math.min(near, OWN_TREES * NEAR_SHARE), keepNear = nearOnes / Math.max(1, near);
-  const keepFar = clamp((OWN_TREES - nearOnes) / Math.max(1, far), 0, 1);
+  const nearOnes = Math.min(near, most * NEAR_SHARE), keepNear = nearOnes / Math.max(1, near);
+  const keepFar = clamp((most - nearOnes) / Math.max(1, far), 0, 1);
   places.forEach(p => { p.kept = r() < (p.near ? keepNear : keepFar); if (p.kept) add(p.x, p.z, p.kind); });
   // the desktop app's higher presets (appHooks.wide) keep more of the woods past NEAR_TREES_M -- those far off
   // OUTER_THICK as many again for each band as wide as the web's --, from a stream of their own: the web's trees, the
   // same for every rider, stay, the wood by the road too; past it more than scattered trees (the maintainer, 2026-12-18)
   const wide = appHooks.wide || 1;
   if (wide > 1 && keepFar < 1) {
-    const more = clamp((OWN_TREES - nearOnes) * (1 + OUTER_THICK * (wide - 1)) / Math.max(1, far), 0, 1), also = (more - keepFar) / (1 - keepFar);
+    const more = clamp((most - nearOnes) * (1 + OUTER_THICK * (wide - 1)) / Math.max(1, far), 0, 1), also = (more - keepFar) / (1 - keepFar);
     const rr = rng((T.route.id.length * 977 + 13) ^ 0x68e31da4);
     places.forEach(p => { if (!p.near && !p.kept && rr() < also) add(p.x, p.z, p.kind, rr); });
   }
@@ -816,15 +831,13 @@ function turningCircles(T, route) {
   });
 }
 // asphalt without lines, as the road's, a tile every 8 m
-let world_circleMat = null;
-function circleMat() {
-  if (world_circleMat) return world_circleMat;
-  const tex = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#3a3c3f'; g.fillRect(0, 0, w, h);
-    const r = rng(7); for (let i = 0; i < 2600; i++) { const c = 40 + r() * 40 | 0; g.fillStyle = 'rgba(' + c + ',' + c + ',' + (c + 3) + ',.55)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
-  });
+const circleMats = new Map(); // by the asphalt's colour
+function circleMat(road) {
+  if (circleMats.has(road)) return circleMats.get(road);
+  const tex = canvasTex(256, 256, (g, w, h) => asphalt(g, w, h, road));
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 4);
-  return (world_circleMat = new THREE.MeshLambertMaterial({ map: tex }));
+  circleMats.set(road, new THREE.MeshLambertMaterial({ map: tex }));
+  return circleMats.get(road);
 }
 // A road's banks: the land's cells, 40 m across, cannot follow a road, and the land is laid 1.2 m under it (terrainH),
 // so the road and its shoulders stood over it with nothing under their edges -- on every route a rider looked under the
@@ -877,8 +890,8 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   });
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
-  const fillColour = (y, edge, s) => {
-    if (palette.at && s != null) { const v = palette.at(s); return [v.r, v.g, v.b]; } // a kids' map's: its biome's verge
+  const fillColour = (y, edge, s, x, z) => {
+    if (palette.at && (s != null || palette.land)) { const v = palette.at(s, x, z, y); return [v.r, v.g, v.b]; } // a kids' map's: its biome's verge
     c.copy(slope).lerp(earth, edge ? .45 : 0);
     if (palette.heights) c.lerp(rock, clamp((y - ROCK_FROM_M) / (ROCK_WHOLE_M - ROCK_FROM_M), 0, 1)).lerp(snow, clamp((y - SNOW_FROM_M) / (SNOW_WHOLE_M - SNOW_FROM_M), 0, 1));
     return [c.r, c.g, c.b];
@@ -946,7 +959,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
         // the shelf, then the slope: prev's three points, then this one's
         const b = P.length / 3; P.push(...prev, ...fill);
         I.push(b, b + 1, b + 4, b, b + 4, b + 3, b + 1, b + 2, b + 5, b + 1, b + 5, b + 4);
-        [[prev[1], 1], [prev[4], 1], [prev[7], 0], [fill[1], 1], [fill[4], 1], [fill[7], 0]].forEach(([y, e]) => C.push(...fillColour(y, e, s)));
+        [[prev, 0, 1], [prev, 3, 1], [prev, 6, 0], [fill, 0, 1], [fill, 3, 1], [fill, 6, 0]].forEach(([q, j, e]) => C.push(...fillColour(q[j + 1], e, s, q[j], q[j + 2])));
       }
       prev = fill;
     }
@@ -961,7 +974,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const strip = lines => lines.forEach((cur, j) => {
     const prev = lines[j - 1]; if (!prev) return;
     const b = P.length / 3; P.push(...prev, ...cur); I.push(b, b + 1, b + 3, b, b + 3, b + 2);
-    [[prev[1], 1], [prev[4], 0], [cur[1], 1], [cur[4], 0]].forEach(([y, e]) => C.push(...fillColour(y, e)));
+    [[prev, 0, 1], [prev, 3, 0], [cur, 0, 1], [cur, 3, 0]].forEach(([q, j, e]) => C.push(...fillColour(q[j + 1], e, null, q[j], q[j + 2])));
   });
   // the road going on past a turn and the circle a road ends in: a bank under their edges too, where they stand over the
   // land -- the Cosmostation's circle at its top and the road on past its turn at its start stood over it. The road's
@@ -973,7 +986,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const cap = ([x, top, z, fx, g, fz], wide) => {
     const v = P.length / 3, D = Math.hypot(fx - x, fz - z) || 1, ix = x - (fx - x) / D * wide, iz = z - (fz - z) / D * wide;
     P.push(ix, top, iz, x, top, z, fx, g, fz, ix, g, iz); I.push(v, v + 1, v + 2, v, v + 2, v + 3);
-    [[top, 1], [top, 1], [g, 0], [g, 0]].forEach(([y, e]) => C.push(...fillColour(y, e)));
+    [[top, 1], [top, 1], [g, 0], [g, 0]].forEach(([y, e]) => C.push(...fillColour(y, e, null, x, z)));
   };
   const overRoute = (x, z) => { const n = routeNearest(T, x, z); return n.d < W / 2 + .5 && !onOnward(sampleOf(T, n.s)); };
   for (const r of onward) {
@@ -1155,11 +1168,11 @@ function addTrees(grp, list) {
   trunks.name = 'trunks';
   const crowns = (geo, arr, f) => { if (!arr.length) return; const im = new THREE.InstancedMesh(geo, treeMat, arr.length); arr.forEach((t, i) => { f(t, i, im); M.makeTranslation(t.x, t.y, t.z); M.scale(S.set(1, t.s * (t.k === 's' ? 2.2 : 3), 1)); trunks.setMatrixAt(ti++, M); }); im.frustumCulled = false; grp.add(im); };
   const pG = new THREE.SphereGeometry(1, 8, 6); pG.translate(0, 1, 0);
-  crowns(pG, kinds.p, (t, i, im) => { P.set(t.x, t.y + 2.2 * t.s, t.z); S.set(1.7 * t.s, 8.5 * t.s, 1.7 * t.s); M.compose(P, Q.identity(), S); im.setMatrixAt(i, M); col.setHSL(.24 + Math.random() * .04, .35, .27 + Math.random() * .08); im.setColorAt(i, col); });
+  crowns(pG, kinds.p, (t, i, im) => { P.set(t.x, t.y + 2.2 * t.s, t.z); S.set(1.7 * t.s, 8.5 * t.s, 1.7 * t.s); M.compose(P, Q.identity(), S); im.setMatrixAt(i, M); col.setHSL(.24 + Math.random() * .04, .35, .27 + Math.random() * .08); im.setColorAt(i, t.c ? col.set(t.c) : col); });
   const dG = new THREE.IcosahedronGeometry(1, 0); dG.translate(0, 1, 0);
-  crowns(dG, kinds.d, (t, i, im) => { P.set(t.x, t.y + 2 * t.s, t.z); S.set(3.4 * t.s, 3 * t.s, 3.4 * t.s); M.compose(P, Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6), S); im.setMatrixAt(i, M); col.setHSL(.2 + Math.random() * .08, .4, .3 + Math.random() * .1); im.setColorAt(i, col); });
+  crowns(dG, kinds.d, (t, i, im) => { P.set(t.x, t.y + 2 * t.s, t.z); S.set(3.4 * t.s, 3 * t.s, 3.4 * t.s); M.compose(P, Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6), S); im.setMatrixAt(i, M); col.setHSL(.2 + Math.random() * .08, .4, .3 + Math.random() * .1); im.setColorAt(i, t.c ? col.set(t.c) : col); });
   const sG = new THREE.ConeGeometry(1, 1, 7); sG.translate(0, .5, 0);
-  crowns(sG, kinds.s, (t, i, im) => { P.set(t.x, t.y + 1.2 * t.s, t.z); S.set(2.6 * t.s, 15 * t.s, 2.6 * t.s); M.compose(P, Q.identity(), S); im.setMatrixAt(i, M); col.setHSL(.38 + Math.random() * .05, .3, .17 + Math.random() * .06); im.setColorAt(i, col); });
+  crowns(sG, kinds.s, (t, i, im) => { P.set(t.x, t.y + 1.2 * t.s, t.z); S.set(2.6 * t.s, 15 * t.s, 2.6 * t.s); M.compose(P, Q.identity(), S); im.setMatrixAt(i, M); col.setHSL(.38 + Math.random() * .05, .3, .17 + Math.random() * .06); im.setColorAt(i, t.c ? col.set(t.c) : col); });
   list.forEach(t => { if (t.k === 'fairy') { M.makeTranslation(t.x, t.y, t.z); M.scale(S.set(t.tw, t.trunk, t.tw)); trunks.setMatrixAt(ti++, M); } });
   trunks.count = ti; trunks.frustumCulled = false; grp.add(trunks);
 }
