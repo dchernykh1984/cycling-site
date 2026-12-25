@@ -497,6 +497,30 @@ for _ in range(3 if cfg.get("twice", True) else 0):
             w = 0.5 * min(1.0, max(0.0, (WIDTH + 30 - nearest[0]) / 15))
             new[i] = H[i] * (1 - w) + H[nearest[1]] * w
     H = new
+GRADE_TURN = 1.0  # points of grade in 10 m: the trainer's resistance turns smoothly, the tests take 1.5
+
+
+def eased(hs, spans):
+    """Where the grade turns sharply -- the barometer's foot of a descent, a ramp off a bridge -- only there, a point at
+    a time, the heights are evened until it changes by at most GRADE_TURN points in 10 m: the rest keeps the
+    barometer's shape. spans: the metres between each two."""
+    hs = list(hs)
+    for _ in range(400):
+        sharp = [
+            i
+            for i in range(1, len(hs) - 1)
+            if abs((hs[i + 1] - hs[i]) / spans[i] - (hs[i] - hs[i - 1]) / spans[i - 1]) * 1000
+            > GRADE_TURN * (spans[i - 1] + spans[i]) / 2
+        ]
+        if not sharp:
+            break
+        for i in sharp:  # half way to the line between its neighbours
+            line_h = (hs[i - 1] * spans[i] + hs[i + 1] * spans[i - 1]) / (spans[i - 1] + spans[i])
+            hs[i] = (line_h + hs[i]) / 2
+    return hs
+
+
+H = eased(H, [dist(a, b) or 1.0 for a, b in itertools.pairwise(line)])
 out_pts = []
 for i, p in enumerate(line):
     lat, lon = ll(p)
@@ -521,7 +545,6 @@ loop = True
 END_M = 15.0  # how near the way out comes to its end
 SPUR_M, DETOUR_M = 4.0, 600.0  # a detour off the road comes back within SPUR_M of where it left, after at most DETOUR_M
 RADIUS_MIN = 6.0  # metres: the road's middle round a hairpin, its rider 2 m inside it
-GRADE_TURN = 1.0  # points of grade in 10 m: the trainer's resistance turns smoothly, the tests take 1.5
 if cfg.get("out_and_back"):
     # the way out: from 20 m before the start line, put there, to the point furthest from it
     _, s_start, _ = project(xy(*cfg["start"]), bearing=cfg.get("start_bearing"))
@@ -590,21 +613,7 @@ if cfg.get("out_and_back"):
         hs_out.append(up[j]["alt"])
     for _ in range(3):  # smoothed over about 60 m: the points are 20 m apart
         hs_out = [sum(hs_out[max(0, i - 1) : i + 2]) / len(hs_out[max(0, i - 1) : i + 2]) for i in range(len(hs_out))]
-    # and where the grade still turns sharply -- the barometer's foot of a descent, a ramp off a bridge -- only there,
-    # a point at a time, until it changes by at most GRADE_TURN points in 10 m: the rest keeps the barometer's shape
-    spans = [dist(a, b) or 1.0 for a, b in itertools.pairwise(there)]
-    for _ in range(400):
-        sharp = [
-            i
-            for i in range(1, len(hs_out) - 1)
-            if abs((hs_out[i + 1] - hs_out[i]) / spans[i] - (hs_out[i] - hs_out[i - 1]) / spans[i - 1]) * 1000
-            > GRADE_TURN * (spans[i - 1] + spans[i]) / 2
-        ]
-        if not sharp:
-            break
-        for i in sharp:  # half way to the line between its neighbours
-            line_h = (hs_out[i - 1] * spans[i] + hs_out[i + 1] * spans[i - 1]) / (spans[i - 1] + spans[i])
-            hs_out[i] = (line_h + hs_out[i]) / 2
+    hs_out = eased(hs_out, [dist(a, b) or 1.0 for a, b in itertools.pairwise(there)])
     first = out_pts[k][3]
     out_pts = [
         [round(ll(q)[0], 6), round(ll(q)[1], 6), round(h, 1), out_pts[i][3] if i >= 0 else first]
