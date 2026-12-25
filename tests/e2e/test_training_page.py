@@ -130,8 +130,8 @@ def test_a_ready_workout_hidden_far_down_the_list_leaves_the_page_where_it_is(pa
     ReadyWorkout.objects.all().delete()
     for number in range(12):
         ReadyWorkout.objects.create(group="base", name=f"R{number}", name_en=f"Ready {number}", steps=steps)
-    page.set_viewport_size({"width": width, "height": 664})
     _open(page, live_server, member)
+    page.set_viewport_size({"width": width, "height": 664})
     page.get_by_role("button", name="Ready workouts").click()
     hide = page.locator(".card .border-top", has_text="Ready 9").get_by_role("button", name="Hide")
     hide.scroll_into_view_if_needed()
