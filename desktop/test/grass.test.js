@@ -87,11 +87,13 @@ test('grass keeps off all of the route\'s asphalt: a turn\'s circle at its end a
   // a road straight along x, 5 m between its points, its left to -z; the other half 9 m wide past a 4 m median from the 20th on
   const N = 60, along = Array.from({ length: N }, (_, i) => i), T = { N, X: along.map(i => i * 5), Z: along.map(() => 0), TX: along.map(() => 1), TZ: along.map(() => 0) };
   const O = { gap: along.map(() => 4), w: along.map(i => (i < 20 ? 0 : 9)) };
-  const { roads, places } = asphaltOf(T, [{ x: 300, z: 6, r: 9 }], O, () => 3.5);
+  const street = { w: 8, pts: [[43, 77], [43.1, 77]] }, statue = { x: 40, z: 30, r: 6 };
+  const { roads: all, places } = asphaltOf(T, [{ x: 300, z: 6, r: 9 }], O, () => 3.5, [street], [statue]), roads = all.filter(r => r.q);
+  assert.equal(all[0], street, 'and off the roads that meet it');
   const on = (x, z) => roads.some(({ w, q: [a, b] }) => x >= a.x && x <= b.x && Math.abs(z - a.z) < w / 2);
   assert.ok(on(150, -12) && on(150, -7.6) && on(150, -16.4), 'the other half, edge to edge');
   assert.ok(!on(150, -5) && !on(150, -17) && !on(150, 12), 'not the median, nor past it, nor on the right');
   assert.ok(!on(60, -12), 'nor where the road is one');
-  assert.deepEqual(places, [{ x: 300, z: 6, r: 9.25 }]);
-  assert.deepEqual(asphaltOf(T, [], null, () => 3.5), { roads: [], places: [] });
+  assert.deepEqual(places, [statue, { x: 300, z: 6, r: 9.25 }]);
+  assert.deepEqual(asphaltOf(T, [], null, () => 3.5, [street], [statue]), { roads: [street], places: [statue] });
 });
