@@ -1300,12 +1300,12 @@ def _apply_registration_settings(comp, reg_form, is_organizer_plus):
         comp.registration_mode_locked = True
 
 
-def _race_count(comp) -> int:
-    """How many categories the event's race has: in a race whose categories start apart, one more or fewer moves its
-    last start (issue #614)."""
+def _rows_and_races(comp) -> tuple[list[dict], int]:
+    """What an edit may change of what gives an event held in virtual rides its days: its own rows, and how many
+    categories its race has -- in one whose categories start apart, one more or fewer moves its last start (#614)."""
     from registrations.models import RegistrationCategory
 
-    return RegistrationCategory.objects.filter(competition=comp, is_deleted=False).count()
+    return repeat.own_rows(comp), RegistrationCategory.objects.filter(competition=comp, is_deleted=False).count()
 
 
 def _save_categories(comp, reg_form, is_organizer_plus):
@@ -1599,8 +1599,10 @@ def _save_schedule_and_change(formset, comp, user, asked: dict | None) -> None:
     """The event's own schedule rows as the form holds them, whatever rows the event has by now -- a change approved
     since the form was opened, a patch --, and what of the edit waits for a moderator (``changes.put_back``)."""
     rows, waited = _rows_given(formset, comp), changes.waiting_rows(comp, user)
-    if not (rows or waited or formset.initial_form_count() or formset.deleted_forms):
-        rows = None  # the ready row left empty: the form says nothing of a schedule written since it was opened
+    # the ready row is sent though left empty, one taken out of the page is not; an event held in rides is given none
+    left = f"{formset.prefix}-0-day" in formset.data or not formset.total_form_count()
+    if left and not (rows or waited or formset.initial_form_count()):
+        rows = None  # the form says nothing of a schedule written since it was opened
     changes.save_rows(comp, asked, waited if rows is None else rows)
     changes.keep(comp, user, asked)
 
@@ -2524,14 +2526,12 @@ class EditCompetitionView(LoginRequiredMixin, View):
                     comp.disciplines.set(cd.get("disciplines") or [])
                     comp.event_types.set(cd.get("event_types") or [])
                     _save_materials(material_formset, comp)
+                    held_by = _rows_and_races(comp) if schedule_formset.held else None
                     _save_schedule_and_change(schedule_formset, comp, request.user, asked)
-                    races_before = _race_count(comp) if schedule_formset.held else None
                     _save_categories(comp, reg_form, is_org)
                     if is_org:
                         _save_tracking(comp, reg_form)
-                    rows_changed = schedule_formset.is_bound and schedule_formset.has_changed()
-                    races_changed = races_before is not None and _race_count(comp) != races_before
-                    if comp.location_id != placed_at or (schedule_formset.held and (rows_changed or races_changed)):
+                    if comp.location_id != placed_at or (held_by is not None and _rows_and_races(comp) != held_by):
                         # moved, an event held in virtual rides takes its rides' days at its new place; its own rows
                         # changed, it reaches the last of them; a category added or taken away, its race's last
                         # start, categories starting apart, may move past midnight (issue #614). An edit of anything
