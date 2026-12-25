@@ -246,6 +246,17 @@ worked out anew every 40 m.
   the app.
 - A look or a behaviour the maintainer describes is written here and in the spec with the code that makes it, in the
   same pull request: a rule kept in the js alone is lost at the next rework.
+- A plant kind of the web's `GROWS` (`js/roadside.js`: pine, olive, vine ...) is the web's shape on low and a baked
+  picture on medium and high (a rock a broken boulder). A new kind takes an entry in `TREES` of
+  `scripts/virtual_ride/bake_trees.py` -- its Poly Haven models pinned by SHA-256, the web shape's height and width, its
+  leaves toned to the kind's colour --, one in `GROWN` of `desktop/page/trees.js` with the reach the script prints, and
+  its line in `desktop/CREDITS.txt`; `desktop/test/trees.test.js` fails for a kind without one, and
+  `tests/test_virtual_ride_trees.py` holds the pictures' leaf colour and where their trunks stand. A bare trunk is drawn
+  whole (`cuts: 1`, three squares crossing at it): cut into slabs as a thick crown is, a pine or a palm showed two to
+  four trunks, some black inside. A leaning tree names its trunk's place (`trunk`), or it stands off its spot: an old
+  broadleaf's stood in the lane. A tree's own colour tints its leaves alone (`LEAF`), its bark keeps its brown or grey.
+  Near and far agree in light too (`PLANTED_LIGHT`): photograph the same trees as picture and as shape, by day and at
+  dusk.
 
 ## Traps
 
@@ -267,7 +278,8 @@ worked out anew every 40 m.
 - A street lamp's pool of light is worked out in the land's and the roads' shaders (`desktop/page/lamplight.js`),
   never laid as a mesh over the ground: such a mesh went under every kerb and bank between its points, in steps and
   triangles (the maintainer, 2026-12-19). And what is drawn as flat squares -- a baked tree on high -- shows its squares
-  under a real light, the lamps' or the headlight's beam: it takes the pools' light on its colour instead.
+  under a real light, the lamps' or the headlight's beam: it takes the pools' light on its colour instead. A bush or a
+  vine, low enough to stand in the beam, keeps the headlight's (`beam`): one at the road's edge stood black on lit ground.
 - The sun's shadows follow the sun a little every frame (`shadows.js` `between`; the maintainer, 2026-12-18): the sky
   sets the sun every two seconds, and the light goes from its last setting to the newest over the time between them,
   one step behind. Set in steps, every shadow jumped each time; held for a degree and let go, a setting sun's shadows

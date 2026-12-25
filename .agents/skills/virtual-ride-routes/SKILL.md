@@ -51,7 +51,7 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   is below the horizon: do not draw what cannot be seen from a saddle.
 - **Trees where they grow.** OpenStreetMap's tree rows, woods, orchards and parks rather than random
   planting (a route's `trees` field), and the trees the place has: poplars and elms in the steppe,
-  firs in the gorges.
+  firs in the gorges. A kind new to `GROWS` needs its picture in the desktop app too (`desktop-client`, Models).
 - **Land cover.** Fields, steppe, grass, sand and paved areas from OSM `landuse`/`natural`, not one
   colour to the horizon.
 - **Lines seen from the road.** Railways and their level crossings, power lines, canals, walls and
