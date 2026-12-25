@@ -494,14 +494,14 @@ async function signOut(id) {
 function removeAccount(id, list, words) {
   const kept = accounts.list().find(a => a.id === id);
   if (!kept) return false;
-  const unsent = rides.waiting(id).length + rides.refused(id).length;
-  const said = dialog.showMessageBoxSync(list, {
-    type: 'warning', message: words.removeAsk.replace('{name}', kept.name),
-    detail: [...(unsent ? [words.removeRides.replace('{n}', unsent)] : []), words.removeWhat, words.removeSure].join('\n\n'),
-    buttons: [words.remove, words.chooser.cancel], defaultId: 1, cancelId: 1,
-  });
-  if (said !== 0) return false;
   try {
+    const unsent = rides.waiting(id).length + rides.refused(id).length;
+    const said = dialog.showMessageBoxSync(list, {
+      type: 'warning', message: words.removeAsk.replace('{name}', kept.name),
+      detail: [...(unsent ? [words.removeRides.replace('{n}', unsent)] : []), words.removeWhat, words.removeSure].join('\n\n'),
+      buttons: [words.remove, words.chooser.cancel], defaultId: 1, cancelId: 1,
+    });
+    if (said !== 0) return false;
     rmSync(path.join(app.getPath('userData'), 'Partitions', partitionOf(id).replace('persist:', '')), { recursive: true, force: true, maxRetries: 5 });
     rides.forget(id);
     copies.forget(id);
