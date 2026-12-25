@@ -12,7 +12,14 @@ const FINE_REACH_M = 110, FINE_FULL_M = 55;
 // teeth, which cut into the shoulder where it began at its edge
 const MEET_M = [90, 320], BENCH_UNDER_M = .25, CUT_SLOPE = 2.4;
 const SHORE_LEAST_M = .3, SHORE_FALL = .7; // a sea road's ground: no lower than this over the sea; down to the sea steeper than a bank, by a wall or rocks
-const benchEdge = route => route.width / 2 + 2.5 + route.fine;
+// how far the bench reaches on the side of the road (x, z) is on, s along it: past the shoulder there, or a path beside it
+const benchEdge = (T, x, z, s) => halfAt(T, s) + Math.max(2.5, besideAt(T, x, z, s) + .6) + T.route.fine;
+// how wide the shoulder is there, or a path beside it (js/roadside.js)
+function besideAt(T, x, z, s) {
+  if (!T.beside) T.beside = besideRoad(T);
+  const i = sampleOf(T, s);
+  return T.beside[(x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0][i];
+}
 const smooth = k => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
 // how far the road runs over its relief at each of the track's coarse points, evened out over five of them
 function roadOverRelief(T) {
@@ -21,7 +28,7 @@ function roadOverRelief(T) {
 }
 // the ground at (x, z) of a route with "fine": n the road's nearest point, under its level there (the road's own, or a cutting's)
 function cutLand(T, x, z, n, under) {
-  const real = reliefAt(T, x, z), e = n.d - benchEdge(T.route), level = under + 1.2 - BENCH_UNDER_M;
+  const real = reliefAt(T, x, z), e = n.d - benchEdge(T, x, z, n.s), level = under + 1.2 - BENCH_UNDER_M;
   if (e <= 0 || real == null) return level;
   const dry = T.route.sea ? clamp(real / 4, 0, 1) : 1; // by the sea the coast stays where it is: the road's height moves the land behind it
   let to = real;
@@ -103,7 +110,11 @@ function fineMesh(T, fine, land, colour, material) {
   g.setIndex(new THREE.BufferAttribute(I, 1));
   const whole = land.geometry.index.array; // PlaneGeometry's: six a cell, row by row
   land.geometry.setIndex(new THREE.BufferAttribute(whole.filter((_, i) => patch[Math.floor(i / 6)] < 0), 1));
-  land.userData.ground = ground; // the land as drawn, for what the desktop app lays on it (desktop/page/rocks.js drawnLand)
+  // the land as drawn -- its height, its colour, how far a place is past what lies beside the road -- for what the desktop
+  // app lays on it (desktop/page/rocks.js drawnLand, grass.js)
+  land.userData.ground = ground;
+  land.userData.past = (x, z) => { const n = nearest(T, x, z); return n.d - halfAt(T, n.s) - besideAt(T, x, z, n.s); };
+  land.userData.colour = (x, z, out) => { const dx = (ground(x + step, z) - ground(x - step, z)) / 2 / step, dz = (ground(x, z + step) - ground(x, z - step)) / 2 / step; colour(x, z, ground(x, z), nearest(T, x, z), Math.hypot(dx, dz), out); return out; };
   const mesh = new THREE.Mesh(g, material); mesh.name = 'land near';
   return mesh;
 }
@@ -124,11 +135,10 @@ function landColour(T, land) {
     } else if (list[i + 1]) out.lerp(get(list[i + 1]), clamp((v - key(list[i])) / (key(list[i + 1]) - key(list[i])), 0, 1));
     return out;
   };
-  const near = new THREE.Color(), rock = new THREE.Color(), FADE = 250, bench = T.route.fine ? benchEdge(T.route) : 0;
+  const near = new THREE.Color(), rock = new THREE.Color(), FADE = 250;
   return {
     tone: (h, out) => mix(tones, h, t => t[0], t => t[1], 0, out),
     side: s => mix(by, s, b => b.m, b => b.side, FADE, new THREE.Color()),
-    bank: s => mix(by, s, b => b.m, b => b.ground, FADE, new THREE.Color()).lerp(mix(by, s, b => b.m, b => b.side, FADE, near), .4),
     at: (x, z, h, n, steep, out) => {
       const spots = fbm(x * .02, z * .02, 3) - .44, fields = fbm(x * .0021 + 7, z * .0021, 2) - .38; // both about nought
       mix(tones, h + fields * 260, t => t[0], t => t[1], 0, out);
@@ -137,7 +147,6 @@ function landColour(T, land) {
       out.multiplyScalar(1 + spots * .42 + fields * .2);
       const bare = clamp((steep - .85 + spots * .6) / .4, 0, 1); // steeper than a bank or a grassed slope
       if (bare > 0) out.lerp(mix(by, n.s, b => b.m, b => b.rock, FADE, rock).multiplyScalar(1 + spots * .7), bare);
-      else if (n.d < bench) out.lerp(mix(by, n.s, b => b.m, b => b.side, FADE, near), smooth((bench - n.d) / 4)); // the shoulder's gravel goes on over the bench
     },
   };
 }

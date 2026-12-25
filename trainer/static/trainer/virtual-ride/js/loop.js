@@ -145,6 +145,7 @@ function frame(now) {
   updateCamera(frozen ? 0 : dt, frozen ? 0 : drawnCad(inp.cad, inp.P), me.v);
   appHooks.placed.forEach(hook => hook()); // the desktop app's lamps, on the bikes where they now stand
   soundTick(); // the world heard from where the camera now stands (audio/sound.js)
+  if (world.route.fine) showCells(now); // a long route's trees near the camera (js/roadside.js)
   if (world.fair) fairyTick(world, fairyClock(world)); // a kids' map's animals, eggs, smoke and stars, by its day's time (js/fairy.js)
   // пост-обработка
   const u = postMat.uniforms;
