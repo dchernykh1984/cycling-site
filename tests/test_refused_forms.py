@@ -16,7 +16,7 @@ from django.db import transaction
 from django.test import Client
 from django.urls import reverse
 
-from tests.test_every_page import SITE, _page, _sent
+from tests.test_every_page import BUTTONS, SITE, _page, _sent
 from tests.whole_site import World
 
 FIELDS = "input[name]:not([disabled]), select[name]:not([disabled]), textarea[name]:not([disabled])"
@@ -110,7 +110,8 @@ def test_a_refused_form_holds_what_was_typed(db, settings, tmp_path, visitor):
             if kind in tried or not to.startswith("/ru/"):
                 continue
             tried.add(kind)
-            pressed = {button["name"]: button.get("value", "") for button in form.select("button[name]")[:1]}
+            first = form.select_one(BUTTONS)  # as Enter presses it
+            pressed = {first["name"]: first.get("value", "")} if first and first.get("name") else {}
             for spoilt, field in texts.items():
                 body = sent | pressed | {spoilt: [BAD.get(_kind(field), "x" * LONG)]}
                 with transaction.atomic():

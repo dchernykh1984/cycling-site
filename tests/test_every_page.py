@@ -27,6 +27,8 @@ SITE = "http://testserver"
 SPOKEN = ("aria-label", "placeholder", "title", "alt")
 #: Not the site's words: what is shown as code, what says itself that it is in another language, Wagtail's own bar.
 NOT_WORDS = "code, pre, body [lang], wagtail-userbar"
+#: What sends the form it stands in.
+BUTTONS = "button:not([type=button]), input[type=submit]"
 
 
 def _catalogue(language: str) -> dict[str, set[str]]:
@@ -117,10 +119,9 @@ def _sendings(page: BeautifulSoup, address: str):
     of its buttons."""
     for form in page.select(f"form[method=post i]:not([action='{reverse('set_language')}'])"):
         to = urljoin(address, str(form.get("action", "")))
-        buttons = form.select("button[name], input[type=submit][name]") + page.select(
-            f"button[name][form='{form.get('id')}']"
-        )
-        for pressed in [{button["name"]: button.get("value", "")} for button in buttons] or [{}]:
+        buttons = form.select(BUTTONS) + page.select(f"button[form='{form.get('id')}']")
+        named = [{button["name"]: button.get("value", "")} if button.get("name") else {} for button in buttons]
+        for pressed in named or [{}]:
             by = "".join(f", by {name}={value}" for name, value in pressed.items())
             yield to, f"as it stands{by}", _filled(form) | pressed
             yield to, f"empty{by}", _filled(form, emptied=True) | pressed
