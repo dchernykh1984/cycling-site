@@ -352,7 +352,7 @@ class BLEDev {
       this.wake = null;
       if (this.manual) break;
       this.retries++;
-      try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; btSay(t('dev.back', { name: this.name })); if (phase === 'race') soundEvent('back'); break; } catch (e) {
+      try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; Sensors.cameIn(this, t('dev.back', { name: this.name })); if (phase === 'race') soundEvent('back'); break; } catch (e) {
         // the browser says nothing of why a link dropped, only why a try to connect again failed: its words, for diagnosis
         this.err = errWords(e); Sensors.changed(); console.warn('[trainer] ' + this.name + ' did not connect again: ' + this.err);
         if (this.retries === 1 && phase === 'race') toast(window.desktop ? t('dev.lostWhyApp', { name: this.name, msg: this.err }) : t('dev.lostWhy', { name: this.name, msg: this.err }), 6);
@@ -533,15 +533,20 @@ const Sensors = {
     const d = new BLEDev(dev); this.devs.push(d); this.changed();
     try {
       await d.connect(); this.remember(d);
-      // it sends power and may be a trainer the site was never let look at: chosen again in the browser's list, it is
-      const again = d.unasked && d.roles.has('power') && !d.roles.has('trainer'); if (again) this.chooseAgain.add(dev.id);
-      btSay(again ? t('bt.chooseAgain', { name: d.name }) : d.roles.has('trainer') ? (d.ctrl ? t('bt.trainerCtrl') : t('bt.trainerNoCtrl')) : d.roles.has('hr') && d.roles.size === 1 ? t('bt.hrOk') : t('bt.connected', { name: d.name }));
+      this.cameIn(d, d.roles.has('trainer') ? (d.ctrl ? t('bt.trainerCtrl') : t('bt.trainerNoCtrl')) : d.roles.has('hr') && d.roles.size === 1 ? t('bt.hrOk') : t('bt.connected', { name: d.name }));
     } catch (e) {
       console.warn('[trainer] ' + d.name + ' did not connect: ' + errWords(e));
       if (quiet) { d.err = errWords(e); d.onDisc(); return; }
       this.devs = this.devs.filter(x => x !== d); this.changed();
       btSay(t('bt.failed') + ' ' + whyWords(errWords(e)), true);
     }
+  },
+  // said of a device that has come in: words, or once a visit, on whichever try it came in, that it is to be chosen again in
+  // the browser's list -- it sends power, by FTMS too, and may be a trainer whose way the site was never let look for
+  cameIn(d, words) {
+    const again = d.unasked && !d.way && d.roles.has('power') && !this.chooseAgain.has(d.dev.id);
+    if (again) this.chooseAgain.add(d.dev.id);
+    btSay(again ? t('bt.chooseAgain', { name: d.name }) : words);
   },
   // the newest first; one entry a device, matched by its id or, where the browser gave it a new id, its name
   remember(d) { this.keep({ id: d.dev.id, name: d.dev.name || '' }); },
