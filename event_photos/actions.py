@@ -412,8 +412,9 @@ def declare_bib(person, competition, bib: str) -> DeclaredBib:
         return kept
 
 
-def forget_bib(person, competition) -> None:
-    DeclaredBib.objects.filter(**virtual_members.who(person), competition=competition).delete()
+def forget_bib(person, competition) -> bool:
+    """Whether there was one to forget."""
+    return bool(DeclaredBib.objects.filter(**virtual_members.who(person), competition=competition).delete()[0])
 
 
 def declared_photos(declared) -> QuerySet:

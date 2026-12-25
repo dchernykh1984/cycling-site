@@ -327,7 +327,10 @@ def declare(request, pk):
         if person is None:
             raise Http404
     if request.POST.get("action") == "remove":
-        actions.forget_bib(person, competition)
+        if actions.forget_bib(person, competition):
+            messages.success(request, _("The bib is removed."))
+        else:
+            messages.info(request, _("No bib is named: there is nothing to remove."))
         return redirect("event_photos:event", competition.pk)
     form = DeclaredBibForm(request.POST)
     refusal = declared_bib_refusal(person, competition)
