@@ -19,7 +19,7 @@ test('a member\'s token is kept encrypted, never as it is, and Guest is there fr
   const again = new Accounts(folder, vault);
   assert.equal(again.token(7), 'secret-token-value');
   assert.equal(again.installation, accounts.installation);
-  again.remove(7);
+  again.leave(7);
   assert.deepEqual([again.current, again.list()], [GUEST, []]);
   assert.deepEqual([partitionOf(GUEST), partitionOf(7)], ['persist:guest', 'persist:account-7']);
 });
@@ -51,11 +51,14 @@ test('a token kept for this run alone, signed out offline, waits in memory to be
 
 test('an account whose leaving cannot be written down stays as it was, and can leave again', () => {
   for (const remember of [true, false]) {
-    const accounts = new Accounts(mkdtempSync(path.join(tmpdir(), 'accounts-')), vault), { save } = accounts;
+    const folder = mkdtempSync(path.join(tmpdir(), 'accounts-')), accounts = new Accounts(folder, vault), { save } = accounts;
     accounts.add({ id: 7, name: 'Anna', token: 'a', tokenId: 3 }, { remember });
     accounts.save = () => { if (!accounts.data.accounts.length) throw new Error('EPERM'); save.call(accounts); }; // the last write alone fails
     assert.throws(() => accounts.leave(7), /EPERM/);
     assert.deepEqual([accounts.list().length, accounts.current, accounts.token(7), accounts.revocations()], [1, 7, 'a', []]);
+    // the file too: with the account in it and its token to be revoked, the next run signed its member out
+    const next = new Accounts(folder, vault);
+    assert.deepEqual([next.list().length, next.revocations()], [1, []]);
     accounts.save = save;
     accounts.leave(7);
     assert.deepEqual([accounts.list(), accounts.token(7), accounts.revocations()], [[], null, [{ tokenId: 3, token: 'a' }]]);
@@ -66,7 +69,7 @@ test('a waiting revocation the system can no longer open says so instead of thro
   const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
   const accounts = new Accounts(folder, vault);
   accounts.add({ id: 7, name: 'Anna', token: 't', tokenId: 3 });
-  accounts.queueRevoke(7);
+  accounts.leave(7);
   const locked = new Accounts(folder, { ...vault, decrypt: () => { throw new Error('locked'); } });
   assert.deepEqual(locked.revocations(), [{ tokenId: 3, token: null }]);
 });
@@ -140,7 +143,8 @@ test('an account and its token are the site\'s that issued them: an app talking 
   const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
   const here = new Accounts(folder, vault, 'https://universalbicycle.team');
   here.add({ id: 7, name: 'Anna', token: 'site-token', tokenId: 3 });
-  here.queueRevoke(7);
+  here.leave(7); // signed out, not yet revoked, and signed in again
+  here.add({ id: 7, name: 'Anna', token: 'site-token', tokenId: 4 });
   const elsewhere = new Accounts(folder, vault, 'https://somewhere.example');
   assert.deepEqual([elsewhere.list(), elsewhere.token(7), elsewhere.current, elsewhere.revocations()], [[], null, GUEST, []]);
   elsewhere.add({ id: 7, name: 'Local Anna', token: 'local-token', tokenId: 1 });
