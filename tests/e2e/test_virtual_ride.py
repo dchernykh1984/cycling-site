@@ -2779,13 +2779,14 @@ def test_the_music_s_volume_is_kept_with_the_member_s_settings(page: Page, live_
 def test_the_music_s_volume_sits_in_the_top_bar_s_corner_named_and_big_enough_to_tap(
     page: Page, live_server, lang: str
 ):
-    """The slider is the top bar's rightmost control -- on a phone above My records, which leaves it no room beside --
-    named in the page's language, and it and My records each answer a tap across 44 px: neither covers the other, and
-    the bar scrolls nowhere beside the heading -- in Kazakh, whose "My records" is the longest, and in Russian, whose
-    heading's word is (the maintainer, 2026-12-15: "Virtual rides")."""
+    """Where a screen has no room for it beside Start (test_virtual_ride_sounds.py), the slider is the top bar's
+    rightmost control -- on a phone above My records, which leaves it no room beside -- named in the page's language,
+    and it and My records each answer a tap across 44 px: neither covers the other, and the bar scrolls nowhere beside
+    the heading -- in Kazakh, whose "My records" is the longest, and in Russian, whose heading's word is (the
+    maintainer, 2026-12-15: "Virtual rides")."""
     page.set_viewport_size({"width": 320, "height": 740})
     _trainer_in_its_menu(page, live_server, lang)
-    for width in (320, 342, 360, 412, 1280):
+    for width in (320, 342, 360, 412, 900):
         page.set_viewport_size({"width": width, "height": 740})
         volume = page.get_by_role("slider", name=page.evaluate(f"TEXT.{lang}['sound.name']"), exact=True)
         records = page.locator("#btnRecords")
