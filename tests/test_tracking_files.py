@@ -129,6 +129,17 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
         self._rounds()
         self.assertEqual((self._file().file_state, self._file().file_reason), (FileState.REFUSED, "other_days"))
 
+    def test_a_file_of_another_day_is_added_once_the_events_days_are_put_right(self):
+        """(review) The day corrected, the file stayed refused as of another day, and its rider without a time."""
+        self._upload("ride.gpx", _gpx([(seconds - 5 * 86400, lat) for seconds, lat in CROSSING]))
+        self._rounds()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.comp.date_start = self.comp.date_end = timezone.localdate() - datetime.timedelta(days=5)
+            self.comp.save()
+        self._rounds()
+        self.assertEqual((self._file().file_state, self._file().file_reason), (FileState.ADDED, ""))
+        self.assertTrue(Crossing.objects.filter(counted=True).exists())
+
     def test_the_apps_file_of_another_ride_is_refused(self):
         header = f"# ride-track v1 event={self.comp.pk + 1} entry={self.entry.pk}\n"
         data = header + "1797236400000#43238900#76945600#5#80#70#0#\n"
