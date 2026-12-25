@@ -359,6 +359,10 @@ def _mentor_of(member):
     return mentor
 
 
+def _weights_read(response):
+    return "/training/weight" in response.url and response.request.method == "GET"
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_weight_added_or_deleted_leaves_progress_where_it_stood(page: Page, live_server, member):
     """(review) In Chromium a mentor was thrown up the page by either, the list they were at out of sight."""
@@ -375,14 +379,14 @@ def test_a_weight_added_or_deleted_leaves_progress_where_it_stood(page: Page, li
         VirtualRide.objects.create(
             user=member, route="center", duration_s=3600, distance_m=30000, finished_at=timezone.now(), ridden_on=day
         )
-    page.set_viewport_size({"width": 390, "height": 664})
     _open(page, live_server, _mentor_of(member), f"progress/?member={member.pk}")
     typed = page.get_by_role("spinbutton", name="Weight, kg")  # the chart is called so too
     typed.fill("68.5")
     typed.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
     top = "e => e.getBoundingClientRect().top"
     before = typed.evaluate(top)
-    page.get_by_role("button", name="Add", exact=True).click()
+    with page.expect_response(_weights_read):
+        page.get_by_role("button", name="Add", exact=True).click()
     expect(typed).to_have_value("")  # the page is drawn anew
     assert typed.evaluate(top) == pytest.approx(before, abs=2)
     page.get_by_text("Weight entries").click()
@@ -390,7 +394,7 @@ def test_a_weight_added_or_deleted_leaves_progress_where_it_stood(page: Page, li
     row.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
     before = row.evaluate(top)
     page.once("dialog", lambda dialog: dialog.accept())
-    with page.expect_response("**/api/v1/training/weight?*"):
+    with page.expect_response(_weights_read):
         row.get_by_role("button", name="Delete").click()
     expect(page.get_by_role("row").filter(has=page.get_by_role("button", name="Delete"))).to_have_count(9)
     assert row.evaluate(top) == pytest.approx(before, abs=2)  # the next one, where the deleted one was
