@@ -233,7 +233,9 @@ function soundSpots(zones, night, now) {
     const zone = SOUND_TABLE.zones[z], spots = zone && zone.spots;
     if (!spots || share < SOUND_SPOT_MIN) return;
     const at = Sound.spots.get(z);
-    if (at == null) { Sound.spots.set(z, now + soundRand(spots.every) * Math.random()); return; }
+    // its first call, and its first again as the rider comes back to it -- a road's villages one after another --, waits:
+    // one left over from the last time was called at every village's border
+    if (at == null || now - at > spots.every[1]) { Sound.spots.set(z, now + soundRand(spots.every) * Math.random()); return; }
     if (now < at) return;
     Sound.spots.set(z, now + soundRand(spots.every) / share);
     const list = Math.random() < soundDark(zone, night) ? spots.night : spots.day; // none of the day's at night: birds sleep

@@ -60,7 +60,8 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     a lap record (the lap's own window, `js/segments.js`), a segment and its best, a checkpoint, the finish, a workout's step, a star, a
     device away and back, a snapshot, a calibration. A new moment: its `rideEvent` or `soundEvent('name')` and its line.
 - **The engine** is `audio/sound.js` (Web Audio): a zone's beds looped with 3 s equal-power seams, faded into the next
-  zone's over 150 m either side of where it begins; its calls panned left or right; the app's things through panners,
+  zone's over 150 m either side of where it begins; its calls panned left or right, a zone come back to waiting for its
+  call anew (a road's fourteen villages would each greet the rider at its border); the app's things through panners,
   the ten loudest loops at a time (the nearest ten dropped a volcano's rumble for pools of lava beside the road). A
   thing grows louder all the way as the rider nears it, 3.9 dB as its distance halves (`SOUND_FALL`; the maintainer,
   2026-12-24): by the open air's own 6 dB what stands beside the road was heard over the rider's tyres (as loud, at
