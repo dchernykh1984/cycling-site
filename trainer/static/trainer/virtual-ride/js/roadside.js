@@ -475,6 +475,18 @@ function roadPlants(T, route, tooClose, ground, trees) {
     }
   });
 }
+// A tree set down on the road's shoulder -- by its place in the data a metre or two off, or by a stretch's nearest metres
+// where the shoulder is wider -- moved out to its far edge and up to a metre on; of a dual road, off either half's
+function offShoulders(T, trees, ground) {
+  const O = otherOf(T), sides = shouldersOf(T), most = T.route.width / 2 + SHOULDER_MOST_M;
+  trees.forEach(t => {
+    if (GROWS[t.k] && !GROWS[t.k].trunk) return;
+    const n = routeNearest(T, t.x, t.z), i = sampleOf(T, n.s), k = (t.x - T.X[i]) * -T.TZ[i] + (t.z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0, dual = !k && O && O.w[i] > 0;
+    if (!n.d || (dual ? n.d < edgeOn(T, 0, i) + O.gap[i] : n.d > most)) return; // on a median, or far off
+    const least = (dual ? wholeEdge(T, 0, i) + O.by[i] : edgeOn(T, k, i) + sides[k][i]) + .3; if (n.d >= least) return;
+    const f = (least + hash2(t.x, t.z)) / n.d, x = T.X[i] + (t.x - T.X[i]) * f, z = T.Z[i] + (t.z - T.Z[i]) * f; t.y += ground(x, z) - ground(t.x, t.z); t.x = x; t.z = z;
+  });
+}
 /* "groves": [{ k, pts, rows, each, way, c, s }, ...]: an orchard or a vineyard planted in rows: its ring, metres between its rows and
    between two trees of one, its rows' bearing; "lone": [[lat, lon, kind, size, colour], ...]: trees standing alone where they do */
 const GROVE_REACH_M = 700, GROVE_MOST = 900;
