@@ -227,7 +227,7 @@ fails and says what to add: add it, never an exception, unless the reason stands
 | A column | `tests/test_new_columns.py`: one that may not be empty has a `db_default`, for the release before goes on writing while the new one's migrations run | -- |
 | A script that asks the site | `tests/test_scripts_say_when_they_fail.py`: it has a handler of no answer | -- |
 | A plate or a state of the ride's screen | `tests/e2e/test_virtual_ride_every_plate.py`: at every size and in every language it lies on no other and nothing is cut | the state that shows it |
-| A route of the ride | `tests/e2e/test_virtual_ride_surroundings.py`: every check there goes over every route (`virtual-ride-routes`) | -- |
+| A route of the ride | `tests/e2e/test_virtual_ride_surroundings.py`: nearly every check there goes over every route (`virtual-ride-routes` names those that do not) | -- |
 
 What no test can ask for you:
 
