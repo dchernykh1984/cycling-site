@@ -114,7 +114,8 @@ function topPath() {
 // its site -- the site updates at night -- hides what the site does not take yet, with a line saying so. Never on the web.
 function siteBehind(feature) { return !!window.desktop && !(Records.me && (Records.me.features || []).includes(feature)); }
 // What the scene draws (FR-DSK-003): low on the web, as it always has; in the desktop app the computer's own choice,
-// high unless changed -- a laptop's graphics and a desktop's differ, so it is kept with the app, not the account
+// high unless changed (on an Intel Mac low) -- a laptop's graphics and a desktop's differ, so it is kept with the app,
+// not the account
 const QUALITIES = ['low', 'medium', 'high'];
 function quality() { return window.desktop && QUALITIES.includes(window.desktop.quality) ? window.desktop.quality : 'low'; }
 // In the desktop app "Sign in" is the app's own sign-in through the site (FR-DSK-006): a link to the site's login
