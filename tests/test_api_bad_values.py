@@ -120,6 +120,19 @@ BODIES: dict[str, dict] = {
         "age_groups": [{"name": {"ru": "A", "kk": "A", "en": "A"}, "age_from": 0, "age_to": None}],
     },
     "POST /registrations/": {"entries": [{"person": "me"}]},
+    "POST /protocols/upload/": {"section": 1, "protocol_type": "absolute"},
+    "POST /protocols/delete/": {"section": 1, "protocol_type": "absolute"},
+}
+
+GPX = b'<gpx><trk><trkseg><trkpt lat="43.2" lon="76.9"><time>2026-05-01T05:00:00Z</time></trkpt></trkseg></trk></gpx>'
+#: The files an operation takes, by their field: the name and what it holds, where it is no picture.
+IN_FILES = {
+    "POST /competitions/{competition_id}/tracking/tracks/{registration}/file": {"file": ("a.gpx", GPX)},
+    "POST /assistant/track-start": {"file": ("a.gpx", GPX)},
+    "POST /protocols/upload/": {
+        "html_file": ("a.html", b"<p>x</p>"),
+        "document": ("a.json", b'{"schema": 1, "sections": []}'),
+    },
 }
 
 #: The operations that refuse a good body too, for a reason that is not its own: what their bodies name is not there.
@@ -152,8 +165,9 @@ def _whole(schema: dict) -> dict:
 
 
 def _png() -> ContentFile:
+    """A picture of the least side the gallery takes."""
     picture = io.BytesIO()
-    Image.new("RGB", (8, 8)).save(picture, "PNG")
+    Image.new("RGB", (300, 300)).save(picture, "PNG")
     return ContentFile(picture.getvalue(), "a.png")
 
 
@@ -265,7 +279,7 @@ def _address(operation: str, world: dict, **asked) -> str:
     number the world does not name is 0, never there: 1 is there or not by what ran before in the database (review)."""
     path = operation.split(" ", 1)[1]
     area = path.split("/")[1]
-    known = world | world.get(area, {}) | {"pk": world["pk"].get(path.split("/")[-2 if path.count("{") else -1], 0)}
+    known = world | world.get(area, {}) | {"pk": world["pk"].get(path.split("/{pk}")[0].split("/")[-1], 0)}
     for part in re.findall(r"\{([^}]+)\}", path):
         path = path.replace(f"{{{part}}}", quote(str(asked.pop(part, known.get(part.split(":")[-1], 0))), safe=""))
     return f"/api/v1{path}" + (f"?{urlencode(asked)}" if asked else "")
@@ -279,6 +293,26 @@ def _answer(operation: str, world: dict, address: str = "", body: bytes | str = 
         content_type=kind,
         headers={"Authorization": f"Bearer {world['token']}", "Accept-Language": "en"},
     )
+
+
+def _is_file(told: dict) -> bool:
+    return "binary" in json.dumps(told)
+
+
+def _file(operation: str, field: str, bad: bytes | None = None) -> ContentFile:
+    """The file the operation takes in the field, or a bad one under its name: another name is refused unread."""
+    name, held = IN_FILES.get(operation, {}).get(field) or ("a.png", _png().read())
+    return ContentFile(held if bad is None else bad, name)
+
+
+def _answer_to_form(operation: str, world: dict, **other):
+    """The answer to the operation's good form with ``other`` in it, its files made anew: a file is read but once."""
+    fields = _bodies(FORM, FILES)[operation]["properties"]
+    form = {
+        name: _file(operation, name) if _is_file(told) else _good(name, told, world) for name, told in fields.items()
+    }
+    body = encode_multipart(BOUNDARY, form | BODIES.get(operation, {}) | other)
+    return _answer(operation, world, body=body, kind=MULTIPART_CONTENT)
 
 
 def _errors(tries) -> list[str]:
@@ -367,21 +401,21 @@ def test_a_bad_value_in_a_body_is_no_server_error(world, operation):
 
 
 @pytest.mark.parametrize("operation", _bodies(FORM, FILES))
+def test_a_good_form_is_taken(world, operation):
+    """Else the bad ones meet another field's refusal, or nothing at the address, never the code that reads them."""
+    answer = _answer_to_form(operation, world)
+    refused = b'"refused"' in answer.content or answer.json().get("document_error")
+    assert answer.status_code < 400 and not refused, (answer.status_code, answer.json())
+
+
+@pytest.mark.parametrize("operation", _bodies(FORM, FILES))
 def test_a_bad_value_in_a_form_is_no_server_error(world, operation):
-    fields = _bodies(FORM, FILES)[operation]["properties"]
-    files = {name for name, told in fields.items() if "binary" in json.dumps(told)}
-    good = {name: _good(name, told, world) for name, told in fields.items() if name not in files}
-    good |= {name: _png() for name in files}
     tries = [
-        (f"{name} = {bad!r:.24}", good | {name: ContentFile(bad, "a.gpx") if name in files else bad})
-        for name in fields
-        for bad in (BAD_FILES if name in files else BAD_WORDS)
+        (f"{name} = {bad!r:.24}", {name: _file(operation, name, bad) if _is_file(told) else bad})
+        for name, told in _bodies(FORM, FILES)[operation]["properties"].items()
+        for bad in (BAD_FILES if _is_file(told) else BAD_WORDS)
     ]
-
-    def _sent(form):
-        return _answer(operation, world, body=encode_multipart(BOUNDARY, form), kind=MULTIPART_CONTENT)
-
-    assert _errors((told, partial(_sent, form)) for told, form in tries) == []
+    assert _errors((told, partial(_answer_to_form, operation, world, **other)) for told, other in tries) == []
 
 
 @pytest.mark.parametrize("operation", [name for name, told in OPERATIONS.items() if told.get("parameters")])
