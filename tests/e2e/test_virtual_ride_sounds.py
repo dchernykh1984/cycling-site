@@ -35,7 +35,7 @@ def test_one_volume_sounds_the_menu_s_music_and_the_ride_s_world_its_slider_in_t
     volume = page.get_by_role("slider", name="Sound: volume of the menu's music and the ride's sounds", exact=True)
     expect(volume).to_be_visible()
     expect(page.locator("#pauseM #musicVol")).to_have_count(1)
-    expect(page.locator(".topbar #musicVol")).to_have_count(0)
+    expect(page.locator(".topbar #musicVol, .startbar #musicVol")).to_have_count(0)
     expect(page.locator("#rideMusicVol, #rideMusic")).to_have_count(0)  # the ride's music is gone, and its volume
     shape = "v => [...v.children].map(c => c.tagName.toLowerCase() + ':' + c.textContent.trim())"
     assert page.locator("#pauseM .vol").evaluate(shape) == ["svg:", "span:Sound", "input:"]
@@ -52,7 +52,7 @@ def test_one_volume_sounds_the_menu_s_music_and_the_ride_s_world_its_slider_in_t
     page.click("#btnQuit")
     expect(page.locator("#menu")).to_be_visible()
     page.evaluate("drawFrame(16)")
-    expect(page.locator(".topbar #musicVol")).to_have_value("10")
+    expect(page.locator("#startVol #musicVol")).to_have_value("10")
     # the menu's music twice quieter than the volume says, the ride's sounds as it says (the maintainer, 2026-12-25)
     assert page.evaluate("[$('#music').volume, soundVolume()]") == pytest.approx([0.05, 0.1])
 
@@ -97,11 +97,38 @@ def test_on_a_computer_the_volume_stands_among_a_ride_s_controls_and_leaves_the_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_computer_has_the_volume_at_the_bottom_right_in_the_menu_as_in_a_ride(page: Page, live_server):
+    """(the maintainer, 2026-12-25) It jumped from the menu's top corner to a ride's bottom one."""
+    page.set_viewport_size(_COMPUTER)
+    _trainer_in_its_menu(page, live_server)
+    volume = page.locator("#musicVol")
+    expect(page.locator(".startbar #musicVol")).to_be_visible()
+    menu, start = volume.bounding_box(), page.locator("#btnStart").bounding_box()
+    assert menu and start and menu["x"] + menu["width"] <= start["x"], (menu, start)
+    page.set_viewport_size(_PHONE)  # no room there beside Start: the menu's top corner, as it was
+    expect(page.locator(".topbar #musicVol")).to_be_visible()
+    page.set_viewport_size(_COMPUTER)
+    expect(page.locator(".startbar #musicVol")).to_be_visible()
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    expect(page.locator("#rideVol #musicVol")).to_be_visible()
+    ride = volume.bounding_box()
+    assert ride and abs(ride["x"] - menu["x"]) < 120 and abs(ride["y"] - menu["y"]) < 30, (menu, ride)
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 @pytest.mark.parametrize("width", [901, 1199, 1280])
 def test_the_volume_among_a_ride_s_controls_fits_its_room_in_every_language(page: Page, live_server, lang, width):
     page.set_viewport_size({"width": width, "height": 640})
     _trainer_in_its_menu(page, live_server, lang)
+    # beside Start it leaves the words of what is chosen their room
+    cut, room = page.evaluate("""() => {
+      const bar = $('.startbar'), words = $('#startSum');
+      return [Math.max(...[bar, words].map(e => e.scrollWidth - e.clientWidth)), words.clientWidth];
+    }""")
+    assert cut <= 0 and room >= 300, (cut, room)
     page.click("#modeSeg [data-mode='free']")
     page.click("#btnStart")
     page.wait_for_function("phase === 'countdown'", polling=100)

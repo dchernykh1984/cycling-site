@@ -410,21 +410,23 @@ function soundStopAll() {
   Sound.shots.forEach(shot => { try { shot.src.stop(); } catch (e) { /* ended */ } }); Sound.shots.clear();
   Sound.spots.clear();
 }
-// The one slider where the member is: in the pause while it is open, else among a ride's controls where the screen has
-// room for it there -- a computer's (the maintainer, 2026-12-24: in a ride it was the pause's alone) --, else in the
-// menu's corner
+// The one slider where the member is: in the pause while it is open, else at the bottom right where the screen has room
+// for it there -- a computer's --, among a ride's controls (the maintainer, 2026-12-24: in a ride it was the pause's
+// alone) and beside Start in the menu (2026-12-25: it jumped from the menu's top corner to a ride's bottom one), else in
+// the menu's top corner
 function soundSlider() {
-  const vol = $('#vol'), ride = $('#rideVol'), riding = !$('#hud').classList.contains('hidden') && getComputedStyle(ride).display !== 'none';
-  const slot = !$('#pauseM').classList.contains('hidden') ? $('#pauseVol') : riding ? ride : $('#topVol');
+  const vol = $('#vol'), low = $('#hud').classList.contains('hidden') ? $('#startVol') : $('#rideVol');
+  const slot = !$('#pauseM').classList.contains('hidden') ? $('#pauseVol') : getComputedStyle(low).display !== 'none' ? low : $('#topVol');
   if (vol.parentNode !== slot) slot.appendChild(vol);
 }
 // the sounds' authors linked from the page's credits line on the web; the app names them in its own Credits (its
 // menu), the link leading nowhere there (review, 2026-12-19)
 if (window.desktop) $('#attrSounds').classList.add('hidden');
 // as the pause and the ride's screen open and shut, whichever way: its button, Space, a ride's end -- and as the window
-// is made wider or narrower in a ride
+// is made wider or narrower
 ['#pauseM', '#hud'].forEach(id => new MutationObserver(soundSlider).observe($(id), { attributes: true, attributeFilter: ['class'] }));
 window.addEventListener('resize', soundSlider);
+soundSlider();
 function soundTick() {
   try { soundStep(); } catch (e) { if (!Sound.fault) { Sound.fault = true; console.warn('sound:', e); } } // the ride drawn on
 }
