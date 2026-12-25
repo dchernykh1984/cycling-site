@@ -567,6 +567,18 @@ def test_place_counts_this_rider_s_own_category(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_riders_home_in_one_time_share_the_place_as_in_the_results(page: Page, live_server):
+    _race_with_bots(page, live_server, board={"fields": {"power": True, "place": True}})
+    places = page.evaluate(
+        """() => { me.finishT = bots[0].finishT = 1000; bots[1].finishT = 1000.1;
+            updateHUD(readInput(), 0);
+            const cells = document.querySelectorAll('#boardList li:not(.units) .c:nth-child(4)');
+            return [...cells].map(e => e.textContent); }"""
+    )
+    assert places == ["1", "1", "3", "4"], places
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("size", [(1024, 768), (1280, 800), (1440, 900)])
 def test_without_subgrid_the_table_s_figures_stay_apart_and_in_line(page: Page, live_server, size):
     # (review) a browser without subgrid lays each row out alone: its fallback is put in force here as such a browser

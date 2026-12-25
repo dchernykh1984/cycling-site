@@ -175,8 +175,8 @@ function boardRows(all, shown, own, eye, pressed) {
       if (k === 'place') {
         if (rideMode !== 'race' || boardItt() || rideTogether()) return '—';
         // among the rider in view's own category, as the results place them; another category's rider has none here
-        // (review: a leading woman behind the men's earlier wave read 4th)
-        return cat(r) !== cat(eye) ? '—' : String(all.filter(x => cat(x) === cat(eye)).indexOf(r) + 1);
+        // (review: a leading woman behind the men's earlier wave read 4th); those home in one time share it, as there
+        return cat(r) !== cat(eye) ? '—' : String(all.filter(x => cat(x) === cat(eye)).findIndex(x => x === r || r.finishT != null && x.finishT === r.finishT) + 1);
       }
       return (mine ? me.bib : r.bib) || '—';
     };
