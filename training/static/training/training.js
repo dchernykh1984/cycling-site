@@ -51,7 +51,8 @@
     function lost() { throw new Error(say('no_site')); }
     return fetch(url, init).then(function (response) {
       if (response.status === 204) return null;
-      if (response.ok) return (options.raw ? response.blob() : response.json()).catch(lost);
+      // a save's answer cut off: the site has done it, and pressed again it would do it twice (review)
+      if (response.ok) return (options.raw ? response.blob() : response.json()).catch(init.method === 'GET' || options.read ? lost : function () { return null; });
       return response.json().catch(function () { return {}; }).then(function (body) {
         // a refused field comes as a list of its reasons: each said, not the bare status (review)
         var why = typeof body.detail === 'string' ? body.detail : Array.isArray(body.detail) && body.detail.length
@@ -189,7 +190,7 @@
       return api('/workouts/import', { method: 'POST', body: data });
     }).then(function (made) {
       return plan().then(function () {
-        main.insertBefore(el('div', { class: 'alert alert-success', role: 'status', text: say('plan_file_taken', { n: made.length }) }), main.firstChild);
+        if (made) main.insertBefore(el('div', { class: 'alert alert-success', role: 'status', text: say('plan_file_taken', { n: made.length }) }), main.firstChild);
       });
     }).catch(failed);
     input.value = '';
@@ -522,7 +523,7 @@
       go.disabled = true;
       var year = Number(sessionStorage.getItem(from)) || new Date().getFullYear();
       (function next() {
-        api('/sync/year/' + year, { method: 'POST' }).then(function (read) {
+        api('/sync/year/' + year, { method: 'POST', read: true }).then(function (read) {
           said.appendChild(el('div', { text: say('history_year', { year: year, came: read.came, already: read.already }) }));
           if (read.older && year > 1990) { year -= 1; next(); } else { sessionStorage.removeItem(from); said.appendChild(el('div', { text: say('history_done') })); go.disabled = false; }
         }).catch(function (error) { sessionStorage.setItem(from, String(year)); go.disabled = false; failed(error); });
