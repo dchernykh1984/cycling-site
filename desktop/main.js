@@ -567,15 +567,17 @@ function pickAtStart(then) {
   });
   asking.setMenuBarVisibility(false);
   asking.once('ready-to-show', () => asking && asking.show());
-  const show = () => asking && asking.webContents.send('chooser:list', rows.map((row, at) => ({
-    id: String(at + 1), name: row.name, last: row.last, remove: row.id === GUEST || row.id === ADD ? '' : words.removeAccount.replace('{name}', row.name),
+  // by its account, not its place: a second press of one basket, come while the first was asked about, named the next one
+  const rowOf = id => rows.find(row => String(row.id) === id);
+  const show = () => asking && asking.webContents.send('chooser:list', rows.map(row => ({
+    id: String(row.id), name: row.name, last: row.last, remove: row.id === GUEST || row.id === ADD ? '' : words.removeAccount.replace('{name}', row.name),
   })));
   asking.webContents.on('did-finish-load', show);
   // the rider's window is opened before this one goes: an app with no window left quits. Nothing is opened as it
   // closes -- a list closed by the app quitting opened the rider's window and kept the app from quitting
-  asking.picked = id => { const list = asking, row = rows[Number(id) - 1]; if (!row) return; asking = null; picked(row); list.close(); };
+  asking.picked = id => { const list = asking, row = rowOf(id); if (!row) return; asking = null; picked(row); list.close(); };
   asking.basket = id => {
-    const row = rows[Number(id) - 1];
+    const row = rowOf(id);
     if (!row || !removeAccount(row.id, asking)) return;
     rows = startRows(accounts.list(), accounts.current, words);
     asking.setContentSize(420, height()); show();
