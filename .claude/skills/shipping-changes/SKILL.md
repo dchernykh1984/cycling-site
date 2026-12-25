@@ -204,6 +204,42 @@ a map not whole on the screen misses its press in WebKit, by `page.mouse.click` 
 `.click()` alike, which brings the mark into view and not its map: the map takes the focus, and WebKit scrolls
 it whole into view from under the pointer. Scroll the map there first, then press.
 
+No day is written into a test (one of a workout planned for 24 December failed from the 25th on): days are
+counted from today, or the clock is stopped. A test that compares pages names the period it opens, for what
+opens by default is not the same in a month's last week. A browser test that answers a page's requests itself
+(`page.route`) stops doing so before it leaves the page (`page.unroute_all()`), or the page's last request is
+lost.
+
+## The tests every new thing comes under
+
+An audit of the whole site (2026-12-24) found some 170 defects with a dozen causes: one rule kept at one door and
+not at the next, a state, a size, a language or a day nobody had looked at. So these tests go over the whole
+site by themselves, and what is made anew is under them the same day. One that meets something it does not know
+fails and says what to add: add it, never an exception, unless the reason stands beside it.
+
+| Made anew | Under | What to add |
+| --- | --- | --- |
+| A page | `tests/test_every_page.py`: it opens for the owner, a rider and a guest, and speaks one language | an address's new parameter: a part in `World.address` (`tests/whole_site.py`) |
+| A form | the same file: sent as it stands and emptied, it answers in words or by a change to be seen. `tests/test_refused_forms.py`: refused, it holds all that was typed | -- |
+| A list | `tests/test_list_queries.py`: as many queries with six rows as with two | its row in `World.grow` |
+| A list, feed, map or search of events | `tests/test_days_of_events.py`: an event over, in the third of its days, today, tomorrow, of a mistyped year | its line in `SHOWN` |
+| An API operation | `tests/test_api_who.py`: who may call it. `tests/test_api_bad_values.py`: nonsense is refused, never a 500. `tests/test_api_described.py`: what it gives is described | its line in `WHO` |
+| A column | `tests/test_new_columns.py`: one that may not be empty has a `db_default`, for the release before goes on writing while the new one's migrations run | -- |
+| A script that asks the site | `tests/test_scripts_say_when_they_fail.py`: it has a handler of no answer | -- |
+| A plate or a state of the ride's screen | `tests/e2e/test_virtual_ride_every_plate.py`: at every size and in every language it lies on no other and nothing is cut | the state that shows it |
+| A route of the ride | `tests/e2e/test_virtual_ride_surroundings.py`: every check there goes over every route (`virtual-ride-routes`) | -- |
+
+What no test can ask for you:
+
+- **A rule has one function, and every door calls it**: the page, the API, the tracker's and the desktop app's
+  own operations, the admin. Its test knocks at each of them.
+- **An action ends in one of three answers**: done, not done and why, no connection. A press that says nothing is
+  taken for one not felt, or for one that worked.
+- **A new state is looked at in the old ones**: in the three languages, on a phone and on a computer, by a guest,
+  a rider and an organizer, on a day the event is over.
+- **Slow is measured on a slow machine**: with the processor held back (`Emulation.setCPUThrottlingRate`), with the
+  rows production has, with the messages coming as fast as a device sends them.
+
 ## Specifications stay current
 
 A change that alters behaviour described in `specs/site/` updates that file in the same pull request;

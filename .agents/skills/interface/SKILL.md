@@ -240,6 +240,8 @@ second page.
 - Is each thing drawn as the site already draws its kind (principle 14), and any second look agreed
   with the maintainer before it was built?
 - Empty it (a period with nothing on): does it say so and offer the next step?
+- Send its form with one field wrong: is all that was typed still there, what a script drew too? Send it with
+  the connection cut: does it say that nothing was saved?
 - Run the checks below.
 
 ## Writing a control
