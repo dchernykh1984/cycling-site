@@ -76,7 +76,12 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   and light nothing there (the bicycle path's under Ushkonyr, on the maintainer's video) are `posts` with an `arm`
   among its `edges`.
 - **Sights the rider would name.** Monuments, stadiums, towers -- a map's `landmarks`, built from
-  `objects/<type>.js`.
+  `objects/<type>.js`, each looked at beside a picture of the real one, from the road at the distance it is seen
+  from. Two told of within 250 m along the road talk over each other: the lesser is `"quiet"`, drawn and no
+  more, told nobody of and no point -- on the routes it names (`[ids]`) or everywhere (`true`). A new object that
+  spreads over the land is put together with `sightParts` (`js/landmarks.js`), each part as deep as its ground asks.
+- **Footbridges as the city builds them.** One in a route's `over` is a plain deck; with a `kind` it is the city's
+  own by its picture -- truss, arch, bow or cable (`objects/footbridge.js`).
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
   first point of a line.
 - **The sky.** A map's clouds (`sky`, `js/clouds.js`) as the place's climate has them: their kinds by its climate table,

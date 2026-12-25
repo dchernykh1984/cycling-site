@@ -627,7 +627,9 @@ function buildWorld(route, seed) {
   // marked as the route is where it goes on from
   if (route.marks) onward.forEach(r => { const q = proj(r.pts[0][0], r.pts[0][1], T.origin), i = sampleOf(T, nearest(T, q.x, q.z).s); addOnwardRoads(grp, T, W, [r], ground, marked.find(m => m.on(i)).mat); });
   else if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
-  if (decks.length) addOverpasses(grp, T, W, decks, ground);
+  const cityBridges = decks.filter(({ b }) => b.kind), plainDecks = decks.filter(({ b }) => !b.kind);
+  if (plainDecks.length) addOverpasses(grp, T, W, plainDecks, ground);
+  if (cityBridges.length) addFootbridges(grp, T, W, cityBridges, ground); // footbridges of the city's kinds
   if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground);
   if (route.bridges || route.tunnels || (T.onwardLines && T.onwardLines.length) || T.underCuts.length) addRouteStructures(grp, T, W, ground);
   if (route.lines) addLines(grp, T, route.lines, ground);

@@ -1,0 +1,106 @@
+'use strict';
+/* A footbridge over the road as the city builds them, by lm.kind, from lm.pts' first place to its last, lm.w wide:
+   'truss', a steel truss under its deck on concrete piers; 'arch', hung from two steel ribs between concrete towers;
+   'bow', one span of a deep girder arched a little; 'cable', hung by cables from a mast (lm.mast, how far along it, 0 to
+   1) that opens upwards like a V, with hoops over the walkway. Its stairs go down from both ends: straight on, or to the
+   bearings of lm.stairs ([[the first end's], [the last's]], degrees); under a vault of the colour lm.cover, if any. A bridge of a route's own (route.over,
+   js/surroundings.js) that gives a kind is drawn by the same footbridgeOver, and is no sight: nobody is told of it. */
+// deep: how far its lowest part hangs under its deck's top; c its steel's colour, floor its deck's, leg its end posts'
+// where they are not of concrete; rise: an arch's, a share of its length, a bow's, metres
+const FOOTBRIDGES = {
+  truss: { deep: 1.5, c: 0x9a9d9c, floor: 0x8f8d87 },
+  arch: { deep: .6, c: 0x7f8584, floor: 0x77797a, rise: .19 },
+  bow: { deep: 1.2, c: 0xb9c1c6, floor: 0xa3a5a4, leg: 0x4c5357, rise: 1.3 },
+  cable: { deep: .9, c: 0x6f7675, floor: 0x65605a }
+};
+const FOOTBRIDGE = { clear: 5, piece: 3, rail: 1.15, concrete: 0xb9b6ae, stair: 2.1, slope: .5, vault: 2.3, mast: 6.6, open: 3.4, lamp: 0xf3f1e6 };
+// the bridge b over the points q (js/surroundings.js overDecks), its deck's top at `deck`: its place on the route's metres,
+// its turn and its shapes, for sightParts' part
+function footbridgeOver(T, W, b, q, deck, ground) {
+  const kind = FOOTBRIDGES[b.kind], F = FOOTBRIDGE, w = b.w, a = q[0], e = q[q.length - 1], L = Math.hypot(e.x - a.x, e.z - a.z), ux = (e.x - a.x) / L, uz = (e.z - a.z) / L;
+  const steel = b.c ? new THREE.Color(b.c).getHex() : kind.c, { deep } = kind;
+  // its own metres: x along it from its first end, z to the right of that, y over its deck; the land under a place there
+  const low = (x, z = 0) => ground(a.x + ux * x - uz * z, a.z + uz * x + ux * z) - deck;
+  const lift = x => b.kind === 'bow' ? kind.rise * 4 * (x / L) * (1 - x / L) : 0;
+  const rib = x => kind.rise * L * 4 * (x / L) * (1 - x / L);
+  return [{ x: a.x, y: deck, z: a.z }, Math.atan2(-uz, ux), (k, root) => {
+    const post = (x, z, thick, wide, top, c = F.concrete) => k.box(thick, top - low(x, z) + root, wide, c, x, low(x, z) - root, z);
+    const n = Math.max(4, Math.round(L / F.piece)), X = i => L * i / n, zigzag = b.kind === 'truss' || b.kind === 'cable';
+    // the deck, its rails, and under its edges a girder or a truss' lower chord: straight from end to end but on a bow
+    (b.kind === 'bow' ? Array.from({ length: n }, (_, i) => [X(i), X(i + 1)]) : [[0, L]]).forEach(([x0, x1]) => {
+      const along = (y, z, wide, thick, c) => k.bar([x0, lift(x0) + y, z], [x1, lift(x1) + y, z], wide, thick, c);
+      along(-.15, 0, w, .3, kind.floor);
+      [-1, 1].forEach(s => {
+        const z = s * (w / 2 - .06); [F.rail, F.rail / 2].forEach(h => along(h, z, .07, .07, steel));
+        if (zigzag) along(.1 - deep, z, .18, .18, steel); else along(-deep / 2, z, .22, deep - .1, steel);
+      });
+    });
+    for (let i = 0; i < n; i++) {
+      const x0 = X(i), x1 = X(i + 1), mid = (x0 + x1) / 2;
+      [-1, 1].forEach(s => {
+        const z = s * (w / 2 - .06); k.box(.08, F.rail, .08, steel, x0, lift(x0), z);
+        if (zigzag) { k.bar([x0, -.25, z], [mid, .1 - deep, z], .11, .11, steel); k.bar([mid, .1 - deep, z], [x1, -.25, z], .11, .11, steel); }
+        if (b.kind === 'arch') {
+          const out = s * (w / 2 + .3), r0 = rib(x0), r1 = rib(x1);
+          k.bar([x0, r0, out], [x1, r1, out], .45, .65, steel); if (r0 > 1.2) k.box(.09, r0, .09, steel, x0, 0, out);
+        }
+      });
+      if (b.kind === 'arch' && rib(x0) > 3.4 && i % 2 === 0) k.bar([x0, rib(x0), -w / 2 - .3], [x0, rib(x0), w / 2 + .3], .2, .2, steel);
+      if (b.kind === 'cable') { // its hoops, a globe lamp by every other
+        const hoop = [[-.5, 0], [-.5, 1.5], [-.38, 2.3], [-.15, 2.75], [.15, 2.75], [.38, 2.3], [.5, 1.5], [.5, 0]];
+        hoop.slice(1).forEach(([z, y], j) => k.bar([mid, hoop[j][1], hoop[j][0] * w], [mid, y, z * w], .06, .06, steel));
+        if (i % 2) k.ball(.2, F.lamp, x0, F.rail + .2, w / 2 - .06, 1, 1, 1, 6);
+      }
+    }
+    // what carries it: a pier at each end, and one either side of the road under a truss
+    [0, L].forEach(x => {
+      if (b.kind === 'arch') { post(x, 0, 1.5, w + 1.5, -.3); [-1, 1].forEach(s => k.box(1.1, 2, .6, F.concrete, x, -.3, s * (w / 2 + .35))); } else post(x, 0, 1, w * .75, -deep + .05, kind.leg);
+    });
+    if (b.kind === 'truss') {
+      let was = null;
+      q.forEach((p, i) => {
+        const at = routeNearest(T, p.x, p.z), x = Math.hypot(p.x - a.x, p.z - a.z), by = at.d > W / 2 + 1.2 && at.d < W / 2 + 3.4 && x > 4 && x < L - 4;
+        if (by && (was == null || x - was > 5)) { was = x; post(x, 0, .8, w * .5, -deep - .5); k.box(1, .55, w * .9, F.concrete, x, -deep - .5, 0); }
+      });
+    }
+    if (b.kind === 'cable') { // the mast: a trunk by the road, two arms either side of the walkway, cables from their tips
+      const x = L * b.mast; post(x, 0, 1, 1, -deep - .4);
+      [-1, 1].forEach(s => {
+        const z = s * (w / 2 + .35), tips = [-1, 1].map(d => [x + d * F.open, F.mast, z]);
+        tips.forEach((tip, i) => {
+          k.bar([x, -deep - 1.4, s * .3], [x, -deep, z], .4, .4, steel); k.bar([x, -deep, z], tip, .34, .34, steel);
+          [.3, .52, .74].forEach(f => k.bar(tip, i ? [x + (L - x) * f, .1, z] : [x - x * f, .1, z], .08, .08, steel));
+        });
+        [0, .8].forEach(d => k.bar([tips[0][0] + d * .4, F.mast - d, z], [tips[1][0] - d * .4, F.mast - d, z], .16, .16, steel));
+      });
+      [-1, 1].forEach(d => k.bar([x + d * F.open, F.mast, -w / 2 - .35], [x + d * F.open, F.mast, w / 2 + .35], .16, .16, steel));
+    }
+    // the stairs, down to the land from a landing at each end
+    [[0, -1], [L, 1]].forEach(([x, away], end) => (b.stairs ? b.stairs[end] : [null]).forEach(bearing => {
+      const g = bearing == null ? null : bearing * Math.PI / 180, dx = g == null ? away : Math.sin(g) * ux - Math.cos(g) * uz, dz = g == null ? 0 : -Math.sin(g) * uz - Math.cos(g) * ux;
+      const from = [x + away * (w / 2 + .2), 0], start = [from[0] + dx * F.stair / 2, from[1] + dz * F.stair / 2];
+      k.box(F.stair + .4, .3, w + .3, F.concrete, from[0], -.3, from[1]);
+      let run = 1; while (run < 40 && -run * F.slope > low(start[0] + dx * run, start[1] + dz * run)) run += .5;
+      const P = r => [start[0] + dx * r, -r * F.slope, start[1] + dz * r], side = (p, o, up) => [p[0] - dz * o, p[1] + up, p[2] + dx * o], foot = P(run);
+      k.bar([P(0)[0], -.15, P(0)[2]], [foot[0], foot[1] - .15, foot[2]], F.stair, .3, F.concrete);
+      [-1, 1].forEach(s => k.bar(side(P(0), s * F.stair / 2, 1), side(foot, s * F.stair / 2, 1), .07, .07, steel));
+      if (run > 7) { const [px, py, pz] = P(run / 2); post(px, pz, .5, .5, py - .3); }
+      if (!b.cover) return;
+      const arc = [[-1.15, 0], [-1.15, F.vault - .7], [-.6, F.vault], [.6, F.vault], [1.15, F.vault - .7], [1.15, 0]], hoops = Math.max(2, Math.round(run / 2.4)), roof = new THREE.Color(b.cover).getHex();
+      for (let i = 0; i <= hoops; i++) {
+        const p = P(run * i / hoops); arc.slice(1).forEach(([o, y], j) => k.bar(side(p, arc[j][0], arc[j][1]), side(p, o, y), .07, .07, steel));
+        if (i) { const was = P(run * (i - 1) / hoops); [[0, F.vault, 1.25, .06], [-.88, F.vault - .17, .55, .38], [.88, F.vault - .17, .55, .38]].forEach(([o, y, wide, d]) => k.bar(side(was, o, y), side(p, o, y), wide, d, roof)); }
+      }
+    }));
+  }];
+}
+// a route's own (route.over) of these kinds, as js/surroundings.js addOverpasses draws the plain ones
+function addFootbridges(G, T, W, decks, ground) {
+  const H = new THREE.Group(), { part } = sightParts(H, { x: 0, z: 0 }, T, ground); G.add(H);
+  decks.forEach(({ b, q, deck }) => part('footbridge', ...footbridgeOver(T, W, b, q, deck, ground)));
+}
+addObject('footbridge', (G, lm, T, { land }) => {
+  const { part } = sightParts(G, lm, T, land), b = { ...lm, foot: true }, over = overDecks(T, T.route.width, [b])[0], q = over ? over.q : along(lm.pts.map(p => xzOf(T, p)), 2);
+  const [p, turn, build] = footbridgeOver(T, T.route.width, b, q, over ? over.deck : Math.max(...q.map(p => land(p.x, p.z))) + FOOTBRIDGE.clear + FOOTBRIDGES[lm.kind].deep, land);
+  part('footbridge', { ...p, x: p.x - lm.x, z: p.z - lm.z }, turn, build);
+});

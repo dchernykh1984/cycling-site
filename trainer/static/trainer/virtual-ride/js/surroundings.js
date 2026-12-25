@@ -690,7 +690,7 @@ function overDecks(T, W, list) {
       const a = q[Math.max(0, i - 1)], c = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(c.x - a.x, c.z - a.z) || 1;
       for (const k of [-1, 0, 1]) { const n = routeNearest(T, p.x - (c.z - a.z) / L * h * k, p.z + (c.x - a.x) / L * h * k); if (n.d < W / 2 + 1.5) top = Math.max(top, n.y); }
     });
-    return Number.isFinite(top) ? [{ b, q, deck: top + (b.foot ? 5.4 : 6) }] : [];
+    return Number.isFinite(top) ? [{ b, q, deck: top + (b.kind ? FOOTBRIDGE.clear + FOOTBRIDGES[b.kind].deep : b.foot ? 5.4 : 6) }] : [];
   });
 }
 function addOverpasses(G, T, W, decks, ground) {
