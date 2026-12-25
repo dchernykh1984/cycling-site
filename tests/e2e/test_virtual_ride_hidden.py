@@ -85,6 +85,22 @@ def test_a_frozen_browser_stands_its_rider_still_while_the_time_runs_on(page: Pa
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_world_long_in_building_costs_its_ride_no_countdown_and_is_no_frozen_browser(page: Page, live_server):
+    """The first frame after a world was built bore the time before it, and the next one counted the build: Olympus, six
+    seconds long, began with "The browser froze", a shorter one without its countdown (review)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate(
+        "() => { window.said = []; const was = toast; toast = (text, d) => { said.push(text); was(text, d); }; }"
+    )
+    before = page.evaluate("cdT")
+    page.evaluate("() => { drawFrame(-6000); drawFrame(6016); drawFrame(16); }")
+    assert page.evaluate("cdT") == pytest.approx(before - 0.032, abs=0.001)
+    assert page.evaluate("said.filter(text => text === t('ride.frozen', { t: fmtTime(6) }))") == []
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_pause_is_in_the_track_at_its_real_time_and_the_track_ends_as_the_ride_is_saved(page: Page, live_server):
     """A pause left out of a ride's track moved everything before it in the files sent to Strava, as the frozen page did
     on 5 December (the maintainer, 2026-12-05): the track keeps the real time, a pause a stop in it, and it ends as the

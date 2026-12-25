@@ -52,7 +52,9 @@ Object.assign(rideHooks, {
 // takes it before drawing; a hidden page's ticks take it alone (hiddenTicks). Answers what the drawing needs, or null.
 function rideStep(now) {
   const wall = Date.now(), slept = (wall - lastWall - (now - last)) / 1000;
-  const gap = Math.max(0, (now - last) / 1000 + (slept > asleepS ? slept : 0)); last = now; lastWall = wall; clockT += gap;
+  // never back by a frame that began before the last step: Chromium gives the first one after a world was built the
+  // time before it, and the next counted the build as the countdown's, or as a frozen browser's
+  const gap = Math.max(0, (now - last) / 1000 + (slept > asleepS ? slept : 0)); last = Math.max(last, now); lastWall = wall; clockT += gap;
   // frozen on a ride's line too: a start passed meanwhile finds its rider there, not ridden off on the gap's seconds
   const frozen = paused, stood = (phase === 'race' || phase === 'countdown') && !!world && !frozen && gap > FROZEN_S;
   const dt = stood ? 0 : Math.min(gap, FROZEN_S);
