@@ -2551,7 +2551,8 @@ def test_a_city_s_button_lists_its_routes_and_picks_the_first_of_them(page: Page
     expect(routes).to_have_text(["east", "west"])
     assert page.evaluate("routeSel") == "east"
     almaty.click()
-    expect(routes).to_have_text(["Central loop", "Climb to Medeu", "Old centre", "Granfondo 2026", "Cosmostation"])
+    names = ["Central loop", "Climb to Medeu", "Old centre", "Granfondo 2026", "Cosmostation", "Shirokaya Shchel"]
+    expect(routes).to_have_text(names)
     assert page.evaluate("routeSel") == "center"
 
 
