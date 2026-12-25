@@ -33,8 +33,8 @@ priorities reads what it read before.
   gates whose point is n; `group-times`: the groups' starts from start gates, `group#time#`.
 - Lines: `bib#<days since 1970> H:M:S.mmm#nextLap#`, the time in the event's time zone, as a chronometer's and
   as the virtual race's (`trainer/race.py`). Every counted crossing is a line, in time order; those before a
-  rider's start and after their finish too -- but where every day is a stage, none from before the stage their
-  group races (`specs/site/tracking.md`, Story 4.5). No `finish`, no `DSQ`, no penalty.
+  rider's start and after their finish too -- but where every day is a stage, those of the stage being raced alone,
+  and none of a rider's way to its start (`specs/site/tracking.md`, Story 4.6). No `finish`, no `DSQ`, no penalty.
 - `priority`: the event's setting, 90 unless changed; a change of it reaches the streams with a larger
   `client_revision` and the same lines.
 - The device writes only while the event has its upload token, is approved and not deleted -- the virtual
