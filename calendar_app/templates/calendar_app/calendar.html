@@ -319,6 +319,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // --- FullCalendar ---
   document.getElementById('calendar').textContent = '';  // "Loading...", while this script was on its way
+  if (!window.FullCalendar) { saysOfEmpty('', true); return; }  // its own script did not come (review)
   var calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
     initialView: initialList ? 'listRange' : 'dayGridMonth',
     initialDate: selectedFrom || undefined,
