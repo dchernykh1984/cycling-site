@@ -1,9 +1,11 @@
-"""Makes the desktop app's shoulder pictures (issue #618, FR-DSK-075): python shoulder_details.py <downloads> <out dir>
+"""Makes the desktop app's pictures of the ground (issue #618, FR-DSK-075; #741):
+python shoulder_details.py <downloads> <out dir>
 
 Each is a Poly Haven (CC0) diffuse map at 1k (https://api.polyhaven.com/files/<id>), fetched into <downloads> when it
 is not there yet, its SHA-256 the one pinned here. The picture written is its brightness alone (ITU-R 601), its
 contrast raised by the factor given, its mean DETAIL_MEAN of white: desktop/page/surfaces.js multiplies a shoulder's
-own colour by it over that mean, so the shoulder keeps the web's colour. The pictures go to desktop/page/textures/.
+own colour by it over that mean, and desktop/page/soil.js a land's, so each keeps the web's colour. The pictures go to
+desktop/page/textures/.
 """
 
 import hashlib
@@ -24,6 +26,8 @@ PICTURES = [
         "0738df63d1f4825ee718dd4cc1ee443dd6d7a0015ea8fb9e89304f5447b94027",
         2.2,
     ),
+    ("soil_grass.jpg", "withered_grass", "8bebfb639ef74f651bc445526c46c845beee52a86d831848b82eb2bbbf2d98ee", 1.9),
+    ("soil_rock.jpg", "rock_face_03", "ea48e0e47ad42c8bd312476178b1248ec66f0eb19156a26a1c222f2a40caaf2d", 1.7),
 ]
 
 
