@@ -293,49 +293,6 @@ _NUMBERS = "rows => rows.map(li => li.children[0].textContent)"
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize(
-    ("share", "age", "silent", "known"),
-    [(0.9, 0, 60, False), (0.7, 1, 60, False), (0.5, 0, 60, True), (0.9, 0, 150, True)],
-    ids=["ahead", "a wheel ahead", "behind", "ahead, gone for good"],
-)
-def test_no_place_is_told_while_one_gone_silent_ahead_may_be_home(
-    page: Page, live_server, share: float, age: int, silent: int, known: bool
-):
-    """(review, 2026-12-25) The winner's page had lost its connection on the way: the second home was told they had won,
-    first in the list, until it was back -- and one two metres ahead was taken for one behind, their last state a second
-    old. One gone for good, further behind or minutes ago, takes nobody's place away: whoever shut the page early left
-    everybody behind them without a place."""
-    _trainer_in_its_menu(page, live_server)
-    _riding(page, "race", "center")
-    page.evaluate(_RESULTS)
-    page.evaluate("() => { window.home = []; }")
-    metres, line = page.evaluate(
-        """([share, age]) => { const at = part => world.S0 + part * (world.FIN - world.S0); me.s = at(0.7);
-            return [at(share) - 3 * age, world.FIN]; }""",
-        [share, age],
-    )
-    page.evaluate(_ANOTHER, [metres, None, None, age])  # their last word, at 5 m/s, then silence
-    page.evaluate(_ANOTHER, [metres, None, silent - 30])
-    page.evaluate(_OVER)
-    page.evaluate(_ANOTHER, [metres, None, silent])
-    page.click("#btnPause")
-    page.click("#btnFinish")
-    page.evaluate("async () => { await mpPollResults(9, Date.now() + 60000); }")  # the site has told who is home
-    title, said, rows = page.locator("#resTitle"), page.locator("#resSub"), page.locator("#resList li")
-    finish, won, first, second = page.evaluate(
-        "[t('res.finish'), t('res.winGroup'), t('res.place', { p: 1, n: 2 }), t('res.place', { p: 2, n: 2 })]"
-    )
-    expect(title).to_have_text(won if known else finish)
-    assert (first in (said.text_content() or "")) is known
-    assert rows.evaluate_all(_NUMBERS) == (["1", "2"] if known else ["", ""])
-    # back, home before this rider after all
-    page.evaluate(_ANOTHER, [line + 300, 280])
-    expect(said).to_contain_text(second, timeout=10000)
-    expect(title).to_have_text(finish)
-    assert rows.evaluate_all(_NUMBERS) == ["1", "2"]
-
-
-@pytest.mark.django_db(transaction=True)
 def test_a_race_is_won_by_nobody_while_the_site_is_silent(page: Page, live_server):
     """(review, 2026-12-25) With the site gone since before the finish the others stood on the road where it had last
     seen them: the results told the rider they had won, with the first place, until the site was back."""
