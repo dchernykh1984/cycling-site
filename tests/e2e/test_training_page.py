@@ -92,13 +92,18 @@ def test_a_save_without_the_site_or_the_sign_in_says_so_in_the_page_s_words(page
     """(review, 2026-12-25) "Failed to fetch", "Unauthorized" and "CSRF check Failed" stood on the Russian and Kazakh
     pages, and an answer cut off half way was taken for an empty one."""
     _open(page, live_server, member)
+    with translation.override("ru"):
+        gone = gettext("no connection with the site, try again in a minute")
+        out = gettext("you are signed out: sign in again in another tab, then press once more")
+    lists = "**/api/v1/training/workouts?*"
+    page.route(lists, lambda route: route.fulfill(content_type="application/json", body='[{"id": 1, "na'))
+    page.goto(f"{live_server.url}/ru/training/")
+    expect(page.get_by_role("alert")).to_contain_text(gone)
+    page.unroute(lists)
     page.goto(f"{live_server.url}/ru/training/")
     page.locator("#training-main .btn-primary").first.click()
     editor = page.locator(".training-editor")
     editor.locator("input").first.fill("Tempo")
-    with translation.override("ru"):
-        gone = gettext("no connection with the site, try again in a minute")
-        out = gettext("you are signed out: sign in again in another tab, then press once more")
     save = "**/api/v1/training/workouts"
 
     def says(words: str):
@@ -109,15 +114,30 @@ def test_a_save_without_the_site_or_the_sign_in_says_so_in_the_page_s_words(page
     page.route(save, lambda route: route.abort())
     says(gone)
     page.unroute(save)
-    page.route(save, lambda route: route.fulfill(content_type="application/json", body='{"id": 1, "na'))
-    says(gone)
-    page.unroute(save)
     page.context.clear_cookies(name="sessionid")
     says(out)
     page.context.clear_cookies()
     says(out)
     expect(editor.locator("input").first).to_have_value("Tempo")
     assert not Workout.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_save_the_site_did_is_not_told_as_lost_when_its_answer_is_cut_off(page: Page, live_server, member):
+    """(review, 2026-12-25) Told "no connection, try again", its member pressed Save once more: two workouts."""
+
+    def half(route):
+        answer = route.fetch()
+        route.fulfill(response=answer, body=answer.body()[:20])
+
+    _open(page, live_server, member)
+    page.locator("#training-main .btn-primary").first.click()
+    page.locator(".training-editor input").first.fill("Tempo")
+    page.route("**/api/v1/training/workouts", half)
+    page.locator(".training-editor button[type=submit]").click()
+    expect(page.locator(".list-group-item")).to_contain_text("Tempo")
+    expect(page.get_by_role("alert")).to_have_count(0)
+    assert Workout.objects.count() == 1
 
 
 @pytest.mark.django_db(transaction=True)
