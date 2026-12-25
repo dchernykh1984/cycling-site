@@ -840,7 +840,7 @@ function renderMP() {
     else st.textContent = MP.status === 'connecting' ? t('mp.connecting') : MP.status === 'updateApp' ? t('mp.updateApp') : MP.status === 'siteBehind' ? t('mp.siteBehind') : t('mp.offSite');
     inPlace(renderStartSum); return;
   }
-  st.textContent = MP.failed && Date.now() < MP.failed.until ? MP.failed.msg : mpNoSite() ? t('rec.whyUnreachable') : MP.online.length ? t('mp.others', { n: MP.online.length }) : t('mp.alone');
+  st.textContent = MP.failed && Date.now() < MP.failed.until ? MP.failed.msg : mpNoSite() ? t('rec.whyUnreachable') : !MP.recv ? t('mp.connecting') : MP.online.length ? t('mp.others', { n: MP.online.length }) : t('mp.alone');
   MP.online.forEach(p => {
     const el = document.createElement('span'); el.className = 'mp-chip';
     const held = heldOf(p.group_kind, p.group_mode);

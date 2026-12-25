@@ -419,3 +419,6 @@ def test_the_setup_page_says_in_its_own_language_that_the_site_did_not_answer(pa
     expect(status).to_have_text(page.evaluate("t('rec.whyUnreachable')"))
     page.evaluate("() => { MP.recv = Date.now(); renderMP(); }")
     expect(status).to_have_text(page.evaluate("t('mp.alone')"))
+    # its first answer on the way: nobody is called alone yet (review)
+    page.evaluate("() => { MP.recv = null; MP.since = Date.now(); renderMP(); }")
+    expect(status).to_have_text(page.evaluate("t('mp.connecting')"))
