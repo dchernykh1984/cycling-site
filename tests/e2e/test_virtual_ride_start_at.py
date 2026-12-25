@@ -6,7 +6,7 @@ import json
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _surroundings, _trainer_in_its_menu
 
 # the ride started on the chosen route, its countdown on
 _START = "() => { startRace(); }"
@@ -271,6 +271,7 @@ def test_an_arch_inside_a_turn_on_the_road_stands_at_the_middle_of_the_road_as_d
     # arch inside the turn, at the way's middle, stood a post in the rider's lane (review, 2026-12-04). Every 2 m of
     # each turn on the road: the arch's middle on the road's as drawn, within ARCH_OFF_M (the route's line there)
     _trainer_in_its_menu(page, live_server)
+    _surroundings(page)
     found = page.evaluate(
         """() => ROUTES.flatMap(r => {
           const onward = (r.roads || []).filter(x => x.onward && !x.ahead);
