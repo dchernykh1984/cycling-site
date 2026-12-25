@@ -9048,3 +9048,11 @@ msgstr "Даты мероприятия с тех пор изменили, и э
 #: tracking/templates/tracking/settings.html
 msgid "The gate was not deleted."
 msgstr "Ворота не удалены."
+
+#: event_photos/views.py
+msgid "The bib is removed."
+msgstr "Номер удалён."
+
+#: event_photos/views.py
+msgid "No bib is named: there is nothing to remove."
+msgstr "Номер не указан: удалять нечего."

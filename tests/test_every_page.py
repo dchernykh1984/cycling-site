@@ -119,8 +119,9 @@ def _sendings(page: BeautifulSoup, address: str):
         to = urljoin(address, str(form.get("action", "")))
         buttons = form.select("button[name], input[type=submit][name]")
         for pressed in [{button["name"]: button.get("value", "")} for button in buttons] or [{}]:
-            yield to, "as it stands", _filled(form) | pressed
-            yield to, "empty", _filled(form, emptied=True) | pressed
+            by = "".join(f", by {name}={value}" for name, value in pressed.items())
+            yield to, f"as it stands{by}", _filled(form) | pressed
+            yield to, f"empty{by}", _filled(form, emptied=True) | pressed
 
 
 def _sent(client: Client, to: str, body: dict, back: str):
@@ -159,7 +160,7 @@ def test_every_page_and_answer_speaks_the_reader_s_language(db, settings, tmp_pa
         for said in reader.foreign_in(page):
             foreign[said].add(name)
         for to, how, body in _sendings(page, address):
-            kind = (re.sub(r"\d+", "N", to), how, tuple(body))
+            kind = (re.sub(r"\d+", "N", f"{to} {how}"), tuple(body))
             if kind in tried or not to.startswith("/"):
                 continue
             tried.add(kind)

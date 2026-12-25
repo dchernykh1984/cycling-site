@@ -9026,3 +9026,11 @@ msgstr "Іс-шараның күндері содан бері өзгерді, �
 #: tracking/templates/tracking/settings.html
 msgid "The gate was not deleted."
 msgstr "Қақпа жойылмады."
+
+#: event_photos/views.py
+msgid "The bib is removed."
+msgstr "Нөмір жойылды."
+
+#: event_photos/views.py
+msgid "No bib is named: there is nothing to remove."
+msgstr "Нөмір көрсетілмеген: жоятын ештеңе жоқ."
