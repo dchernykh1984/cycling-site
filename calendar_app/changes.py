@@ -73,8 +73,10 @@ def _of(event) -> CompetitionChange | None:
 
 
 def _own_waiting(event, user) -> CompetitionChange | None:
-    """The waiting change ``user``'s next edit goes on from: their own event's."""
-    change = _of(event) if user.pk == event.submitted_by_id else None
+    """The waiting change ``user``'s next edit goes on from: their own event's. Not for an author who may publish events
+    by now, whose edit waits for nobody: it would be published over a later edit of theirs."""
+    own = user.pk == event.submitted_by_id and not roles.at_least(user, roles.PUBLISH_EVENTS)
+    change = _of(event) if own else None
     return change if change is not None and change.rejected_at is None else None
 
 

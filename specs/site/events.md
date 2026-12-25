@@ -435,7 +435,7 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   approve nothing. Rejecting asks for a reason, which the author reads on the event's page
   and in their list; the event stays. An event has one change at most: the author's form and patches go on from the
   one that waits -- from the event's own place when the one asked for was refused meanwhile --, and an edit that asks
-  for the event as it is takes it back.
+  for the event as it is takes it back. An author who may publish events by then edits the event itself.
 - **FR-EVT-002b**: Repeating (issue #613; the maintainer, 2026-12-07): `calendar_app/repeat.py` holds every rule,
   for the card, the full form, a virtual ride's draft and `POST /api/v1/competitions/{id}/repeat`. Others may
   repeat a public event unless its author ticked "Forbid others to repeat" on its form (`repeat_forbidden`, for
