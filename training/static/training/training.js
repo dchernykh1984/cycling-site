@@ -208,11 +208,13 @@
   }
 
   // ready workouts: grouped, taken into the list; the owner adds, changes, hides and shows them again (T031b) -- drawn
-  // anew in the place of the list on the page, which stands till then: taken away first, it left the page short, and
-  // the browser threw the owner to its foot or its top (review)
+  // ``again`` in the place of the list on the page, which stands till then: taken away first, it left the page short,
+  // and the browser threw the owner to its foot or its top (review)
   var readyShown = null;
-  function readyList(under) {
+  function readyList(under, again) {
+    var stood = readyShown;
     api('/ready' + (C.edits_ready ? '?hidden=true' : ''), { own: true }).then(function (rows) {
+      if (!again && readyShown !== stood) return; // pressed twice: the list of the first press stands already
       var lang = document.documentElement.lang.slice(0, 2);
       var box = el('div', { class: 'card card-body mb-3' }, [el('h2', { class: 'h5', text: say('ready') })]);
       C.groups.forEach(function (group) {
@@ -232,10 +234,10 @@
               }, 'btn-primary') : null,
               C.edits_ready ? button(say('edit'), function () { editor(ready, true); }) : null,
               C.edits_ready && ready.active ? button(say('hide'), function () {
-                api('/ready/' + ready.id, { method: 'DELETE', own: true }).then(function () { readyList(under); }).catch(failed);
+                api('/ready/' + ready.id, { method: 'DELETE', own: true }).then(function () { readyList(under, true); }).catch(failed);
               }) : null,
               C.edits_ready && !ready.active ? button(say('show'), function () {
-                api('/ready/' + ready.id + '/show', { method: 'POST', own: true }).then(function () { readyList(under); }).catch(failed);
+                api('/ready/' + ready.id + '/show', { method: 'POST', own: true }).then(function () { readyList(under, true); }).catch(failed);
               }) : null
             ])
           ]));
@@ -245,7 +247,11 @@
         C.edits_ready ? button(say('add_ready'), function () { editor(null, true); }) : null,
         button(say('close'), function () { box.remove(); })
       ]));
-      if (readyShown && readyShown.isConnected) readyShown.replaceWith(box); else openBox(box, under);
+      if (again && readyShown.isConnected) readyShown.replaceWith(box);
+      else {
+        if (readyShown) readyShown.remove();
+        openBox(box, under);
+      }
       readyShown = box;
     }).catch(failed);
   }
