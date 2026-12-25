@@ -798,6 +798,19 @@ class ObjectsTests(SimpleTestCase):
         self.assertTrue([sight for sight in named if sight["type"] == "lake"])
         self.assertEqual([sight["name"]["en"] for sight in named if sight["type"] == "place"], [])
 
+    def test_an_old_road_s_asphalt_is_grey_in_the_sun_not_white(self):
+        """The ride's sun lifts a colour by a third in the app at noon: told as pale as a picture shows it, sunlit
+        already, Olympus's road came out white (2026-12-26)."""
+        told = {
+            (route["id"], mark["road"])
+            for data in trainer_page.maps().values()
+            for route in data["routes"]
+            for _, mark in route.get("marks", [])
+            if mark.get("road")
+        }
+        self.assertGreater(len(told), 5)
+        self.assertEqual([(name, c) for name, c in sorted(told) if max(bytes.fromhex(c.strip("#"))) > 0x80], [])
+
     def test_a_house_in_a_cypriot_village_is_no_tower(self):
         """A house whose floors the map does not give stands as high as its kind does: an Almaty hotel's 30 m made a
         village's two-storey one a tower over the road (review, 2026-12-26)."""
