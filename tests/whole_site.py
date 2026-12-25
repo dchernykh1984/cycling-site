@@ -41,14 +41,15 @@ def in_languages(name: str, words: str) -> dict:
 
 
 class World:
-    """An owner, who sees every page, and a rider; one event with all an event can have; ``grow`` adds rows to every
-    list of the site."""
+    """An owner, who sees every page, an organizer and a rider; one event with all an event can have; ``grow`` adds rows
+    to every list of the site."""
 
     def __init__(self, language: str = "ru") -> None:
         self.language = language  # of what belongs to one language, an article
         self._number = itertools.count(1)
         HomePage.objects.update(title="Zq home", draft_title="Zq home")
         self.owner = self.person(User.Role.OWNER)
+        self.organizer = self.person(User.Role.ORGANIZER)
         self.rider = self.person(User.Role.PARTICIPANT)
         self.region = Location.add_root(**in_languages("name", "Zq land")).add_child(**in_languages("name", "Zq side"))
         self.kind = DisciplineCategory.objects.create(**in_languages("name", "Zq sport"))
@@ -128,7 +129,14 @@ class World:
         self.make_event(status=Competition.Status.PENDING_APPROVAL, submitted_by=self.rider)
         self.make_event(invite_only=True)
         changed = self.make_event(submitted_by=author)
-        CompetitionChange.objects.create(competition=changed, values={"title_ru": self.word()}, submitted_by=author)
+        later = {"date_start": self.today + datetime.timedelta(days=30), "location_id": self.event.location_id}
+        rows = [
+            {"day": 1, "time": "10:00", "is_start": True, "location": self.event.location_id, "lat": None, "lng": None}
+        ]
+        rows[0] |= in_languages("text", self.word())
+        CompetitionChange.objects.create(
+            competition=changed, values={"title_ru": self.word(), **later, "schedule": rows}, submitted_by=author
+        )
         start = timezone.now() + datetime.timedelta(days=5)
         self.make_event(virtual_ride=GroupRide.objects.create(host=author, route="medeu", start_at=start).pk)
         venue = Location.propose_venue(self.region.get_children().first(), self.word(), submitted_by=author)
