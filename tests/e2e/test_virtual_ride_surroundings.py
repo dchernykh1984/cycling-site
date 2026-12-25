@@ -419,11 +419,7 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
         const cuts = T.underCuts || [];
         if (!cuts.length) return;
         out.push('seen:' + r.id);
-        const land = kids.find(m => m.name === 'land').geometry;
-        land.computeBoundingBox();
-        const { min, max } = land.boundingBox, lp = land.parameters;
-        const at = land.attributes.position;
-        const drawn = groundOf(at, min.x, min.z, max.x, max.z, lp.widthSegments, lp.heightSegments);
+        const drawn = drawnLand(kids);
         // the land as drawn, its cells' planes, as the shader sees it -- not the relief it is drawn from
         const lid = (x, z) => {
           const y = drawn(x, z);
@@ -485,10 +481,7 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
         const holes = holesOf(T, W);
         if (!holes.length) return;
         out.push('seen:' + r.id);
-        const land = kids.find(m => m.name === 'land').geometry;
-        land.computeBoundingBox();
-        const { min, max } = land.boundingBox, lp = land.parameters, at = land.attributes.position;
-        const drawn = groundOf(at, min.x, min.z, max.x, max.z, lp.widthSegments, lp.heightSegments);
+        const drawn = drawnLand(kids);
         const gone = (x, z) => {
           const y = drawn(x, z);
           return holes.some(([a, b]) => {
@@ -849,20 +842,18 @@ def test_power_lines_stand_off_the_road_and_hang_high_over_it(page: Page, live_s
 @pytest.mark.django_db(transaction=True)
 def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, live_server):
     # the land lies 1.2 m under the road (terrainH): the road and its shoulders stood over it with nothing under their
-    # edges, and a rider looked under the road on every route (the maintainer, 2026-12-01). Where the land a metre out
-    # lies under the road, a bank starts at the road's edge: on 95 % of such places at least -- none on a bridge or by
-    # a road passing under the route, whose edges stand open by design -- and on 98 % of the Cosmostation's top,
-    # 26.5-32.3 km
+    # edges, and a rider looked under the road on every route (the maintainer, 2026-12-01). Where the land a metre out,
+    # and past the shoulder or the pull-out there, lies under the road, a bank starts at the road's edge or the road
+    # going on past a turning place has its own: on 95 % of such places at least -- none on a bridge or by one passing
+    # under the route, whose edges stand open by design -- and on 98 % of the Cosmostation's top, 26.5-32.3 km
     faults = _faults(
         page,
         live_server,
         """
-        const land = kids.find(m => m.name === 'land'), fills = kids.find(m => m.name === 'fills');
-        const g = land.geometry; g.computeBoundingBox();
-        const b = g.boundingBox, drawn = groundOf(g.attributes.position, b.min.x, b.min.z, b.max.x, b.max.z,
-          g.parameters.widthSegments, g.parameters.heightSegments);
+        const fills = kids.find(m => m.name === 'fills'), drawn = drawnLand(kids);
         // the banks' corners on a grid of 2 m cells: one at the road's edge, at about its height, starts a bank there
         const P = fills ? fills.geometry.attributes.position : null, cells = new Map();
+        const bank = fills ? surfaceOf(P.array, fills.geometry.index.array) : () => null;
         const key = (x, z) => Math.floor(x / 2) + ',' + Math.floor(z / 2);
         for (let v = 0; P && v < P.count; v++) {
           const k = key(P.getX(v), P.getZ(v)); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(v);
@@ -889,7 +880,9 @@ def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, 
             // another stretch's road -- a dual carriageway's other half across a median under 3 m -- or land up to it
             if (routeGap(T, fx, fz) < h || routeGap(T, mx, mz) < h) continue;
             if (under(fx, fz, 3) || drawn(fx, fz) > o.y - .3) continue;
-            const open = !banked(o.x + o.rx * h * k, o.z + o.rz * h * k, o.y);
+            const past = h + besideAt(T, fx, fz, s) + .5;
+            if (drawn(o.x + o.rx * past * k, o.z + o.rz * past * k) > o.y - .3) continue;
+            const open = !banked(o.x + o.rx * h * k, o.z + o.rz * h * k, o.y) && bank(fx, fz) == null;
             if (open && first == null) first = Math.round(s);
             tally.all[0]++; tally.all[1] += open;
             if (r.id === 'kosmostantsiya' && s >= 26500 && s <= 32300) {
@@ -1378,9 +1371,7 @@ def test_a_road_going_on_past_a_turn_has_no_hole_at_the_mouth_of_a_road_meeting_
         if (!T.onwardLines || !T.onwardLines.length) return;
         out.push('seen:' + r.id);
         const names = ['onward shoulders', 'shoulders', 'fills', 'roads', 'road', 'onward'];
-        const land = kids.find(m => m.name === 'land'), g = land.geometry; g.computeBoundingBox();
-        const { min, max } = g.boundingBox, p = g.parameters;
-        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
+        const ground = drawnLand(kids);
         const tops = kids.filter(m => names.includes(m.name))
           .map(m => surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array));
         for (const l of T.onwardLines) {
@@ -1851,9 +1842,7 @@ def test_no_land_hangs_inside_a_river_s_channel(page: Page, live_server):
         """
         if (!(T.channels || []).length) return;
         out.push('seen:' + r.id);
-        const g = kids.find(m => m.name === 'land').geometry; g.computeBoundingBox();
-        const { min, max } = g.boundingBox, p = g.parameters;
-        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
+        const ground = drawnLand(kids);
         const holes = holesOf(T, W); // as landMaterial's shader has them
         const leftOut = (x, z, y) => holes.some(([a, b]) => {
           const dx = x - a.x, dz = z - a.y, u = dx * a.z + dz * a.w, v = dz * a.z - dx * a.w;
