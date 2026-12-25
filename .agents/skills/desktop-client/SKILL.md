@@ -91,7 +91,9 @@ worked out anew every 40 m.
 
 - Run from the working tree: `cd desktop && npm ci && node node_modules/electron/install.js && npm start`
   (npm 11 does not run Electron's install script by itself). `VIRTUAL_RIDE_SITE` points it at another site (a local one,
-  `http://127.0.0.1:8000`), `VIRTUAL_RIDE_USER_DATA` at a folder of its own.
+  `http://127.0.0.1:8000`), `VIRTUAL_RIDE_USER_DATA` at a folder of its own. Its first window is always the list of who
+  rides, not the page: a script answers it with `VIRTUAL_RIDE_ANSWERS=0`, the list's first row -- Guest, with nobody
+  signed in.
 - `npm run lint` (every file parses), `npm test` (node tests), `npm run smoke` (the app started under Playwright with
   no site). By hand against a running site of the branch: `smoke/signin-round.mjs`, `smoke/rides-round.mjs`.
 - A zip for this computer: `npx electron-builder --mac zip --arm64 --publish never` (output in `desktop/dist/`).
