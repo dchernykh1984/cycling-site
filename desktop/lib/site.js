@@ -26,8 +26,10 @@ export function siteCaller({ site, fetch, accounts, copies, refused }) {
     if (token) headers.Authorization = `Bearer ${token}`; // the account's own, added here: the page never holds it
     const stop = new AbortController(), timer = timeoutMs ? setTimeout(() => stop.abort(), timeoutMs) : null;
     try {
+      // no-store: an answer about a member is kept in their copies alone, which go with the account -- the browser's cache
+      // under the app held it in files nothing deleted (review)
       const answer = await fetch(site + path, {
-        method: verb, headers, body: body == null ? undefined : JSON.stringify(body), redirect: 'error', credentials: 'omit', signal: stop.signal,
+        method: verb, headers, body: body == null ? undefined : JSON.stringify(body), redirect: 'error', credentials: 'omit', cache: 'no-store', signal: stop.signal,
       });
       if (answer.status === 401 && owner !== GUEST) refused(owner); // revoked on the site (US2.3)
       const text = await answer.text();

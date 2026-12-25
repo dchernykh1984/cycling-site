@@ -470,6 +470,7 @@ ipcMain.handle('desktop:guest-settings', event => {
 // the member says --; then the revocation queued, the account, its copies and its storage forgotten at once, Guest
 // after it; the site told in the background -- the network never holds the window -- and, offline, the member told so
 const SIGN_OUT_SEND_MS = 20 * 1000;
+const forgetAnswers = () => session.defaultSession.clearCache(); // the site's, about a member too, as 0.35 and before let them be kept (lib/site.js)
 async function signOut(id) {
   const kept = accounts.list().find(a => a.id === id);
   if (!kept) return;
@@ -483,6 +484,7 @@ async function signOut(id) {
   copies.forget(id);
   switchTo(GUEST);
   await session.fromPartition(partitionOf(id)).clearStorageData();
+  forgetAnswers();
   await revokeWaiting();
   // a token kept for this run alone waits in memory alone, tried again while the app is open: the member is told so
   if (accounts.revocations().some(r => r.tokenId === kept.tokenId)) dialog.showMessageBox({ type: 'info', message: runOnly ? words.revokeWhileOpen : words.revokeLater });
@@ -511,6 +513,7 @@ function removeAccount(id, list, words) {
     dialog.showMessageBoxSync(list, { type: 'error', message: words.removeFailed.replace('{name}', kept.name), detail: String(error.message) });
     return false;
   }
+  forgetAnswers();
   revokeWaiting();
   return true;
 }
