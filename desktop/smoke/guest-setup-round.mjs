@@ -11,8 +11,9 @@ import { _electron as electron, chromium } from 'playwright-core';
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = process.env.VIRTUAL_RIDE_SITE || 'http://127.0.0.1:8018', data = mkdtempSync(path.join(tmpdir(), 'vr-data-')), opened = path.join(data, 'open.txt');
-// the one question asked -- carry Guest's settings? -- answered with its first button, yes
-const app = await electron.launch({ args: [APP], env: { ...process.env, VIRTUAL_RIDE_SITE: SITE, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_OPEN_FILE: opened, VIRTUAL_RIDE_ANSWERS: '0' } });
+// who rides, asked at the start, answered with the list's first row, Guest; then the one question asked -- carry
+// Guest's settings? -- with its first button, yes
+const app = await electron.launch({ args: [APP], env: { ...process.env, VIRTUAL_RIDE_SITE: SITE, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_OPEN_FILE: opened, VIRTUAL_RIDE_ANSWERS: '0,0' } });
 let page = await app.firstWindow();
 await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
 await page.evaluate(() => { settings.bikeKg = 9.3; store.set('settings', settings); });

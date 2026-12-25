@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 import { _electron as electron } from 'playwright-core';
 
+import { TEXT } from '../text.js';
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 describe('the app with no site', () => {
@@ -22,7 +24,10 @@ describe('the app with no site', () => {
       // a closed port: the site is unreachable, as offline
       env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')) },
     });
-    page = await app.firstWindow();
+    // nobody has signed in here: who rides is asked all the same, and Guest, its first row, pressed
+    const list = await app.firstWindow(), opened = app.waitForEvent('window');
+    await list.click('#list li:first-child button');
+    page = await opened;
     page.on('pageerror', error => errors.push(String(error)));
     page.on('request', request => { if (!/^app:/.test(request.url())) away.push(request.url()); });
     await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true, null, { timeout: 60000 });
@@ -412,8 +417,8 @@ describe('a ride under way and the menu', () => {
   before(async () => {
     app = await electron.launch({
       args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
-      // the question a menu choice asks while a ride is under way, answered "keep riding"
-      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), VIRTUAL_RIDE_ANSWERS: '1' },
+      // who rides, answered with its first row, Guest; the question a menu choice asks in a ride, with "keep riding"
+      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), VIRTUAL_RIDE_ANSWERS: '0,1' },
     });
     page = await app.firstWindow();
     await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true, null, { timeout: 60000 });
@@ -438,7 +443,7 @@ describe('a ride with the headlight', () => {
   before(async () => {
     app = await electron.launch({
       args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
-      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')) },
+      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), VIRTUAL_RIDE_ANSWERS: '0' },
     });
     page = await app.firstWindow();
     await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true, null, { timeout: 60000 });
@@ -657,6 +662,33 @@ describe('the app with members kept on this computer', () => {
       // the row pressed rides: Guest, not Child who rode last and stands before it, nor the row after it, which adds an account
       assert.equal(JSON.parse(readFileSync(path.join(data, 'accounts.json'), 'utf8')).current, 'guest');
       assert.equal(existsSync(signIn), false);
+    } finally { await app.close(); }
+  });
+});
+
+describe('the app on a computer where nobody has signed in', () => {
+  test('starts on the same list, with Guest and adding an account alone, and adding one begins the sign-in', async () => {
+    // (the maintainer, 2026-12-25) it opened as Guest at once: the list came only once a member had signed in elsewhere
+    const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), signIn = path.join(data, 'sign-in.txt');
+    const app = await electron.launch({
+      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '', VIRTUAL_RIDE_OPEN_FILE: signIn },
+    });
+    try {
+      const list = await app.firstWindow();
+      await list.waitForSelector('#list button');
+      const seen = await list.evaluate(() => ({
+        title: document.title, rows: [...document.querySelectorAll('#list button')].map(b => b.textContent), focused: document.activeElement.textContent,
+      }));
+      const words = Object.values(TEXT).find(said => said.whoRides === seen.title); // in the computer's language
+      assert.deepEqual([seen.rows, seen.focused], [[words.guest, words.addAccount], words.guest]);
+      const opened = app.waitForEvent('window');
+      await list.click('#list li:nth-child(2) button'); // adding an account
+      const page = await opened;
+      await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
+      // Guest rides until the member has signed in, and the site's page to allow the app is asked for
+      assert.equal(JSON.parse(readFileSync(path.join(data, 'accounts.json'), 'utf8')).current, 'guest');
+      assert.match(readFileSync(signIn, 'utf8'), /\/virtual-ride\/app\/allow\/\?/);
     } finally { await app.close(); }
   });
 });

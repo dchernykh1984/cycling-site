@@ -524,14 +524,14 @@ async function sendWaiting() {
   try { rides.retryRefused(owner); await rides.sendAll(owner, sendRide(owner, RIDE_SEND_MS), id => inFlight.has(id)); } finally { sending = false; }
 }
 
-// Who rides (US2): with members signed in on this computer, the app starts on a choice of them, Guest and adding an
-// account, in that order (lib/accounts.js startRows) -- a child does not ride as the parent who rode last. The app's own
-// list, the one who rode last under the hand; closed without a choice, the app quits as with any last window closed.
+// Who rides (US2): the app starts on a choice of the members signed in on this computer, Guest and adding an account, in
+// that order (lib/accounts.js startRows) -- a child does not ride as the parent who rode last --, with nobody signed in
+// yet too: Guest and adding an account alone (the maintainer, 2026-12-25). The app's own list, the one who rode last
+// under the hand; closed without a choice, the app quits as with any last window closed.
 // A row chosen, the app goes on: then(true) when an account is to be added -- as Guest until its member has signed in
 // on the site.
 let asking = null;
 function pickAtStart(then) {
-  if (!accounts.list().length) return then(false);
   const rows = startRows(accounts.list(), accounts.current, TEXT[language()]);
   const picked = row => { accounts.use(row.id === ADD ? GUEST : row.id); then(row.id === ADD); };
   if (answers.length) return picked(rows[answers.shift()] || rows.find(row => row.last)); // a test's answer: the row's place
