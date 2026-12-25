@@ -11,7 +11,6 @@ from registrations.models import RegistrationCategory
 
 from . import crossings, shown, streams
 from .models import (
-    GROUP_STARTS_POINT,
     RADIUS_MAX_M,
     RADIUS_MIN_M,
     STAY_LEAST_S,
@@ -100,9 +99,10 @@ class TrackingSettingsForm(forms.ModelForm):
             tracking.recount_asked_at = timezone.now()
             EventTracking.objects.filter(pk=tracking.pk).update(recount_asked_at=tracking.recount_asked_at)
         if commit and "stages_by_day" in self.changed_data:
-            # the groups' starts worked out anew, a day's or the race's one: the switch moves no crossing, so the
-            # recount marks none and the stream kept the other way's start (review)
-            crossings.mark_changed(tracking, streams.all_points(tracking) & {GROUP_STARTS_POINT})
+            # the groups' starts worked out anew, a day's or the race's one, and with them the marks each point gives
+            # (streams.lines): the switch moves no crossing, so the recount marks none, and the streams stayed the
+            # other way's (review)
+            crossings.mark_changed(tracking, streams.all_points(tracking))
         if commit and set(self.changed_data) & SHOWN_FIELDS:
             shown.ask(tracking.competition_id)
         return tracking

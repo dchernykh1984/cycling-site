@@ -190,7 +190,8 @@ referrer at all a browser sends a form's `Origin` as `null`, which the CSRF chec
    category is renamed, whether every day is a stage changes, or the event's days or place do. With that start the
    group's crossings of the days before it leave the timing points' streams: the generator, given them all, told each
    rider's marks of the stages past as an error though its results were right (the maintainer, 2026-12-24). A stage's
-   protocol is made before the next one starts; where no gate gives starts, the streams hold every day's marks.
+   protocol is made before the next one starts; where no gate gives starts, or once the days are stages no more, the
+   streams hold every day's marks.
 
 ### Story 5 -- Where everyone rides, on the event's map (P2)
 
