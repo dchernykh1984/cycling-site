@@ -348,6 +348,54 @@ def test_a_gap_the_polls_left_is_filled_from_the_site(page: Page, live_server, r
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_stretch_a_phone_is_still_sending_is_asked_for_until_it_has_come(page: Page, live_server, ridden):
+    """(review) A phone back in the coverage tells its newest place first and sends the twenty minutes before it a piece
+    at a time: the ways asked for at its first word lacked them, and the slider stood the rider still through them."""
+    entry = CompetitionRegistration.objects.get(competition=ridden).pk
+    t0 = int(timezone.now().timestamp() * 1000)
+    back = t0 + 1_200_000
+    line = [[43.206, 76.9, t0 - 120_000], [43.208, 76.9, t0 - 60_000]]
+    answer = {"registration": entry, "fields": {"bib": "77"}, "line": line, "points": [], "breaks": []}
+    asked = []
+
+    def history(route):
+        asked.append(route.request.url)
+        route.fulfill(json={"moments": True, "riders": [answer]})
+
+    place = {"registration": entry, "fields": {"bib": "77"}, "lat": 43.208, "lon": 76.9, "at": t0 - 60_000}
+    page.route("**/tracking/history", history)
+    page.route("**/tracking/positions", lambda route: route.fulfill(json={"riders": [place], "late_s": 0}))
+    page.clock.install()
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    page.add_style_tag(content=NO_FADES)
+    _slider_ready(page)
+
+    def poll():
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        page.wait_for_timeout(700)
+
+    place.update(lat=43.212, at=back)
+    answer["points"] = [[43.212, 76.9, back]]  # its first word: the place alone
+    poll()
+    assert len(asked) == 2, asked
+    poll()
+    assert len(asked) == 2, asked  # the site gives the same for a minute
+    page.evaluate(_SLIDE, t0 + 600_000)
+    before = _settled_mark(page)
+    answer["line"] = [*line, *[[43.208 + i * 0.0002, 76.9, t0 + i * 60_000] for i in range(21)]]
+    answer["points"] = []
+    page.clock.fast_forward(61_000)
+    poll()
+    assert len(asked) == 3, asked
+    page.evaluate(_SLIDE, t0 + 600_000)
+    inside = _settled_mark(page)
+    assert inside["y"] < before["y"] - 5, (inside, before)  # on its way north, not standing before the stretch
+    page.clock.fast_forward(61_000)
+    poll()
+    assert len(asked) == 3, asked  # all come: asked for no more
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_come_since_asks_no_ways_again_and_one_come_back_does(page: Page, live_server, ridden):
     """Riders reach the start one by one: each asking every rider's whole way again, every open page asked the site
     for it at nearly every poll (review). A rider come since starts their way with their first place; one the site
