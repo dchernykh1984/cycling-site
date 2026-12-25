@@ -69,11 +69,13 @@ function boardRoom() {
   $('#hud').style.setProperty('--board-room', w ? Math.ceil(w) + 24 + 'px' : '0px');
   // on a tablet held upright a line under the figures -- whom one watches (audit, 2026-12-24), a race's ghosts, the site
   // that does not answer -- reaches down past the table's top and under its corner: the table begins under the lowest. In
-  // a low window it has no room to go down for the others: they stand clear of its words there
+  // a low window it has no room to go down for the others: they stand clear of its words there. The 8 px between them
+  // give way to the route's profile under the table
   b.style.marginTop = '';
   const at = b.getBoundingClientRect(), lines = innerHeight > innerWidth ? [...$('#hudTop').children] : [$('#watchBar')];
   const under = Math.max(0, ...lines.map(e => e.getBoundingClientRect()).filter(r => r.width && r.right > at.left).map(r => r.bottom + 8 - at.top));
-  if (w && under) b.style.marginTop = Math.ceil(under) + 'px';
+  const room = $('#profile').getBoundingClientRect().top - at.bottom;
+  if (w && under) b.style.marginTop = Math.ceil(Math.min(under, Math.max(under - 8, room))) + 'px';
 }
 if (window.ResizeObserver) { const seen = new ResizeObserver(boardRoom); ['#board', '#hudTop', '#watchBar', '.mapcard'].forEach(id => seen.observe($(id))); }
 
