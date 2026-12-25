@@ -13,6 +13,8 @@ import { drawnLand, landGrid, topOf } from './rocks.js';
 const SHOULDER_M = 2.5, CLEAR_M = 0.4, BLADES = 6;
 // a kids' road's verge is grass itself: its cover comes up to the road's own edge
 const FAIR_CLEAR_M = 0.5;
+// a route with a land of its own says how wide its shoulders are (js/roadside.js): its grass begins past them
+const OWN_CLEAR_M = 0.25, OWN_REACH_M = 9;
 // a layer: its cells' size, how many cells a tile of it is across, how far from the camera it is seen, its tufts' size
 // and whether flowers stand in it
 export const LAYERS = {
@@ -70,6 +72,8 @@ export function gapNear(grid, cell, X, Z, x, z) {
 // what grows on a land of this colour: { grow: how thick, 0 to 1; tint: the tufts' colour; tall: [least, most] metres;
 // flowers: the share of tufts with a flower by them } -- or null where nothing does.
 //   a mountain's land ('gorge'): a lawn on its green, as thick as it is green;
+//   a land in a route's own colours ('own'): the mountain's lawn on its green, withered grass on its straw, nothing on
+//   grey rock and bare earth;
 //   the steppe: low withered grass on all of it, paler and yellower than the land;
 //   a kids' map: a lawn on its green, a low dark floor under its woods (a dark green), nothing on sand, snow, sweets
 //   or burnt land (a dark land with no green in it: the Fire Fields grew grass, the maintainer, 2026-12-13)
@@ -77,6 +81,10 @@ export function coverOf(kind, [r, g, b]) {
   const green = greenOf(r, g, b), sum = r + g + b;
   // the steppe's own colour a shade darker and greyer: withered, not sown
   if (kind === 'steppe') return sum >= 1.9 ? null : { grow: 0.5, tint: [r * 0.9, g * 0.88, b * 0.84], tall: [0.1, 0.19], flowers: 0.004 };
+  if (kind === 'own' && green < 0.35) {
+    const straw = Math.min(1, Math.max(0, ((r + g) / 2 - b - 0.1) / 0.08)) * (g > r * 0.86 ? 1 : 0); // red earth has none
+    return straw && sum < 1.9 ? { grow: 0.55 * straw, tint: [r * 1.02, g, b * 0.88], tall: [0.14, 0.32], flowers: 0.004 } : null;
+  }
   if (!green) return null;
   // a wood's floor on a kids' map (its green dark): lower, with hardly a flower
   if (kind === 'fair' && sum < 0.8) return { grow: 0.8 * green, tint: [r * 1.1, g * 1.12, b], tall: [0.14, 0.24], flowers: 0.006 };
@@ -135,11 +143,13 @@ export function startGrass() {
   const blades = layers.map((_, n) => swaying(n)), petals = layers.map((_, n) => swaying(n));
   // each layer's tiles by their place ('i,j': { mesh, blooms } or an empty one's null) and the meshes it has to spare
   let built = null, tiles = [], spare = [], waiting = true, settled = false, late = 0, kind = null, ground = null, grid = null, colours = null, roads = null, wet = null, sights = [], ponds = [], half = 4, clear = 0;
+  let owned = null; // a land in a route's own colours, drawn finer by its road (js/land.js): what it says of itself
   const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color(), seen = { x: Infinity, z: Infinity };
 
   // the land's own colour at a point, between its grid's corners as the land itself is painted: taken from the nearest
   // corner, the grass ended along the grid's straight lines where the land's green fades
   const landColour = (x, z) => {
+    if (owned) return owned.colour(x, z, tint).toArray();
     const fx = (x - grid.x0) / (grid.x1 - grid.x0) * grid.nx, fz = (z - grid.z0) / (grid.z1 - grid.z0) * grid.nz;
     if (!(fx >= 0 && fz >= 0 && fx <= grid.nx && fz <= grid.nz)) return null;
     const i = Math.min(grid.nx - 1, Math.floor(fx)), j = Math.min(grid.nz - 1, Math.floor(fz)), u = fx - i, v = fz - j, w = grid.nx + 1;
@@ -167,7 +177,8 @@ export function startGrass() {
       const x = (i + cellRandom(i, j, salt + 1)) * c, z = (j + cellRandom(i, j, salt + 2)) * c;
       const colour = landColour(x, z), cover = colour && coverOf(kind, colour), grows = cellRandom(i, j, salt);
       if (!cover || grows > cover.grow) continue;
-      if (gapNear(T.grid, ROUTE_CELL, T.X, T.Z, x, z) < half + clear) continue;
+      const gap = gapNear(T.grid, ROUTE_CELL, T.X, T.Z, x, z);
+      if (owned ? gap < half + OWN_REACH_M && owned.past(x, z) < OWN_CLEAR_M : gap < half + clear) continue;
       // out of the water and a kids' pond, off the roads that meet the route and a sight's ground: at any distance,
       // or a tuft far off on a side road went as the rider came
       if (wet(x, z) || ponds.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) continue;
@@ -209,6 +220,7 @@ export function startGrass() {
       routeGap(T, 0, 0); // lays the route's grid
       roads = roadsNear(T, T.route.roads); wet = wetAt(T);
       sights = (mapOf(T.route).landmarks || []).filter(l => l.lat != null && l.lon != null).map(l => Object.assign(proj(l.lat, l.lon, T.origin), { r: (l.r || 8) + 2 }));
+      owned = land.userData.colour ? land.userData : null; if (owned) kind = 'own';
       ponds = world.fair && world.fair.ponds ? world.fair.ponds.map(p => ({ x: p.x, z: p.z, r: p.r + 0.5 })) : [];
       const drawn = drawnLand(land);
       ground = (x, z) => { let y = drawn(x, z); for (const top of over) { const v = top(x, z); if (v != null && v > y) y = v; } return y; };
