@@ -31,11 +31,16 @@ language named in its address.{% endcomment %}
 
 {% block extra_css %}
 <style>
-  /* --app-line: the room of the line under the links that names the reader's system, kept until its words come */
+  /* --app-line: the line under the links that names the reader's system, two of them on a narrower screen */
   .virtual-ride { --app-line: 1.5rem; }
-  .virtual-ride .app-platform { flex: 1 1 100%; min-height: var(--app-line); text-align: end; }
-  @media (max-width: 1199.98px) { .virtual-ride { --app-line: 3rem; } } /* two files, one for each processor, take two lines there */
-  @media (max-width: 767.98px) { .virtual-ride .app-platform { text-align: start; } }
+  @media (max-width: 1199.98px) { .virtual-ride { --app-line: 3rem; } }
+  .virtual-ride .app-platform { flex: 1 1 100%; min-height: var(--app-line); }
+  /* its room is kept until its words come: by the longest of them, a Mac's, laid unseen under them, for how many lines
+     they take is the skin's font's to say */
+  @media (min-width: 768px) {
+    .virtual-ride .app-platform { display: flex; flex-direction: row-reverse; text-align: end; }
+    .virtual-ride .app-platform::before { content: attr(data-mac) " virtual-ride-mac-arm64.zip mac-x64.zip"; flex: 0 0 100%; margin-left: -100%; visibility: hidden; }
+  }
   .virtual-ride-frame { display: block; width: 100%; height: calc(100dvh - 10rem - var(--app-line)); min-height: 28rem; border: 0; border-radius: .5rem; }
   .virtual-ride-frame:fullscreen { border-radius: 0; }
 </style>
