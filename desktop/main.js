@@ -498,7 +498,7 @@ function removeAccount(id, list, words) {
     const unsent = rides.waiting(id).length + rides.refused(id).length;
     const said = dialog.showMessageBoxSync(list, {
       type: 'warning', message: words.removeAsk.replace('{name}', kept.name),
-      detail: [...(unsent ? [words.removeRides.replace('{n}', unsent)] : []), words.removeWhat, words.removeSure].join('\n\n'),
+      detail: [...(unsent ? [words.removeRides.replace('{n}', unsent)] : []), words.removeWhat, ...(accounts.token(id) ? [words.removeTold] : []), words.removeSure].join('\n\n'),
       buttons: [words.remove, words.chooser.cancel], defaultId: 1, cancelId: 1,
     });
     if (said !== 0) return false;

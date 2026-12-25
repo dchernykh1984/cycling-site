@@ -698,15 +698,17 @@ describe('the app with members kept on this computer', () => {
       assert.deepEqual(await baskets(), [...['Parent', 'Child'].map(name => words.removeAccount.replace('{name}', name)), null, null]);
       // where the app keeps an account's storage is where the deletion looks for it
       assert.equal(await app.evaluate(({ session }) => session.fromPartition('persist:account-9').getStoragePath()), path.join(data, 'Partitions', 'account-9'));
-      // the token as the system would open it; an uncaught error's window, which nobody here would close, thrown away
-      await app.evaluate(({ dialog, safeStorage }) => { safeStorage.decryptString = () => 'kept'; dialog.showErrorBox = () => {}; });
+      // the token as the system would open it, or not; an uncaught error's window, which nobody here would close, thrown away
+      const opens = token => app.evaluate(({ dialog, safeStorage }, kept) => { safeStorage.decryptString = () => { if (!kept) throw new Error('locked'); return kept; }; dialog.showErrorBox = () => {}; }, token);
+      await opens(null);
       const answer = said => app.evaluate(({ dialog }, pressed) => { globalThis.asks = []; dialog.showMessageBoxSync = (_window, asked) => { globalThis.asks.push(asked); return pressed; }; }, said);
       const asks = () => app.evaluate(() => globalThis.asks);
       await answer(1); // Cancel, the one under the hand
       await list.click('#list li:first-child .remove');
       const [asked] = await asks();
       assert.deepEqual([asked.message, asked.buttons, asked.defaultId, asked.cancelId], [words.removeAsk.replace('{name}', 'Parent'), [words.remove, words.chooser.cancel], 1, 1]);
-      assert.equal(asked.detail, [words.removeRides.replace('{n}', 2), words.removeWhat, words.removeSure].join('\n\n'));
+      assert.equal(asked.detail, [words.removeRides.replace('{n}', 2), words.removeWhat, words.removeSure].join('\n\n')); // nothing to tell the site with
+      await opens('kept');
       assert.deepEqual(speaks('Parent'), everything);
       assert.equal(await list.evaluate(() => document.querySelectorAll('#list li').length), 4);
       await answer(0);
@@ -715,6 +717,7 @@ describe('the app with members kept on this computer', () => {
       chmodSync(storage, 0o555);
       await list.click('#list li:first-child .remove');
       assert.deepEqual((await asks()).map(a => a.message), [words.removeAsk, words.removeFailed].map(text => text.replace('{name}', 'Parent')));
+      assert.ok((await asks())[0].detail.includes(`\n\n${words.removeTold}\n\n`));
       assert.deepEqual(speaks('Parent'), everything);
       chmodSync(storage, 0o755);
       // nor its rides counted: said the same way, not in Electron's own window
