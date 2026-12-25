@@ -425,13 +425,42 @@ function trackAlong(T, A, s) {
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
   return A[lo] + (A[hi] - A[lo]) * (s - T.D[lo]) / ((T.D[hi] - T.D[lo]) || 1);
 }
+// The coarse points by runs of NEAR_RUN, each with its middle and how far it reaches from there: what lies near a place
+// is looked for in the runs that can hold it alone -- every point scanned, 3500 on Olympus for each of the 350 000
+// corners of its land, took its world longer than all the rest
+const NEAR_RUN = 16;
+function coarseRuns(C) {
+  if (C.runs) return C.runs;
+  C.runs = [];
+  for (let from = 0; from < C.x.length; from += NEAR_RUN) {
+    const to = Math.min(from + NEAR_RUN, C.x.length); let x = 0, z = 0, r = 0;
+    for (let i = from; i < to; i++) { x += C.x[i] / (to - from); z += C.z[i] / (to - from); }
+    for (let i = from; i < to; i++) r = Math.max(r, Math.hypot(C.x[i] - x, C.z[i] - z));
+    C.runs.push({ from, to, x, z, r: r + 1e-6 });
+  }
+  return C.runs;
+}
+const runGap = (run, x, z) => Math.sqrt((run.x - x) * (run.x - x) + (run.z - z) * (run.z - z));
+// the coarse points within R of (x, z), each with its distance, to fn
+function coarseWithin(T, x, z, R, fn) {
+  const C = T.C;
+  for (const run of coarseRuns(C)) {
+    if (runGap(run, x, z) - run.r > R) continue;
+    for (let i = run.from; i < run.to; i++) { const d = Math.sqrt((C.x[i] - x) * (C.x[i] - x) + (C.z[i] - z) * (C.z[i] - z)); if (d < R) fn(i, d); }
+  }
+}
 // The route's nearest point to (x, z) by its coarse points: on the line between the nearest and the one either side, its
 // height and place along it there -- the nearest point's own height made the land by the route a stair, a step at
 // each point's edge, up to half a metre every 32 m on a climb, and the roads round the route and on past its turns
 // rode its steps (the maintainer, 2026-12-21: Granfondo's Al-Farabi past its turn "all bumps", its side roads crooked)
 function nearest(T, x, z) {
   const C = T.C, n = C.x.length, loop = !!T.route.loop; let best = 1e18, bi = 0;
-  for (let i = 0; i < n; i++) { const dx = C.x[i] - x, dz = C.z[i] - z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
+  const runs = coarseRuns(C); let reach = Infinity;
+  for (const run of runs) reach = Math.min(reach, runGap(run, x, z) + run.r); // some run lies whole within this
+  for (const run of runs) {
+    if (runGap(run, x, z) - run.r > reach) continue;
+    for (let i = run.from; i < run.to; i++) { const dx = C.x[i] - x, dz = C.z[i] - z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
+  }
   // between two points their heights without a humped bridge's hump, which is no line, the hump where it is added back:
   // the land by a kids' bridge waved 1.6 m; a loop's last point and its first one more stretch
   const hump = s => T.hump ? T.hump(s) : 0, flat = i => C.y[i] - hump(C.d[i]);
