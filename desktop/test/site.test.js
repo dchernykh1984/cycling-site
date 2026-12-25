@@ -29,8 +29,9 @@ test('a call rides as the account of the window that made it, whoever is current
   await call({ method: 'POST', path: RIDES, body: { client_id: 'ride-0001-aaaa' }, owner: 8 });
   await call({ path: ME, owner: GUEST });
   assert.deepEqual(sent.map(s => s.headers.Authorization), ['Bearer anna-token', 'Bearer boris-token', undefined]);
-  assert.deepEqual(sent.map(s => [s.url, s.method, s.redirect, s.credentials]), [
-    [SITE + ME, 'GET', 'error', 'omit'], [SITE + RIDES, 'POST', 'error', 'omit'], [SITE + ME, 'GET', 'error', 'omit'],
+  // and leaves no answer in the browser's cache, whose files no sign-out and no basket deletes
+  assert.deepEqual(sent.map(s => [s.url, s.method, s.redirect, s.credentials, s.cache]), [
+    [SITE + ME, 'GET', 'error', 'omit', 'no-store'], [SITE + RIDES, 'POST', 'error', 'omit', 'no-store'], [SITE + ME, 'GET', 'error', 'omit', 'no-store'],
   ]);
 });
 

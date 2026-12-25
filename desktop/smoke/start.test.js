@@ -669,7 +669,11 @@ describe('the app with members kept on this computer', () => {
   test('deletes an account by its basket with all the app keeps of it, once its member has said yes to what goes', async () => {
     // (the maintainer, 2026-12-25)
     const told = []; // what reaches the site
-    const door = http.createServer((request, answer) => { told.push(`${request.method} ${request.url} ${request.headers.authorization}`); answer.writeHead(204).end(); });
+    const door = http.createServer((request, answer) => {
+      if (request.method === 'GET') return answer.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ name: 'Parent' }));
+      told.push(`${request.method} ${request.url} ${request.headers.authorization}`);
+      return answer.writeHead(204).end();
+    });
     await new Promise(open => { door.listen(0, '127.0.0.1', open); });
     const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = `http://127.0.0.1:${door.address().port}`, host = `127.0.0.1_${door.address().port}`;
     const write = (file, content) => { mkdirSync(path.dirname(path.join(data, file)), { recursive: true }); writeFileSync(path.join(data, file), JSON.stringify(content)); };
@@ -684,8 +688,8 @@ describe('the app with members kept on this computer', () => {
     const speaking = word => readdirSync(data, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && readFileSync(path.join(f.parentPath, f.name)).includes(word)).map(f => f.name).sort();
     // Chromium renames its cache's files as it goes: one gone between the list and the reading, all is read again
     const speaks = (word, tries = 20) => { try { return speaking(word); } catch (error) { if (error.code !== 'ENOENT' || !tries) throw error; return speaks(word, tries - 1); } };
-    const everything = speaks('Parent');
-    assert.equal(everything.length, 6); // the list, the choices, two rides, the copies, the storage
+    const files = speaks('Parent');
+    assert.equal(files.length, 6); // the list, the choices, two rides, the copies, the storage
     const app = await electron.launch({
       args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
       env: { ...process.env, VIRTUAL_RIDE_SITE: site, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '' },
@@ -705,6 +709,11 @@ describe('the app with members kept on this computer', () => {
       const asks = () => app.evaluate(() => globalThis.asks);
       await answer(1); // Cancel, the one under the hand
       await list.click('#list li:first-child .remove');
+      // an answer of the site's as an earlier version let the browser's cache keep it, written there a moment later
+      await app.evaluate(async ({ net }, address) => (await net.fetch(address, { credentials: 'omit' })).text(), `${site}/api/v1/virtual-ride/me`);
+      let everything = files;
+      for (let i = 0; i < 100 && everything.length === files.length; i++) { await new Promise(on => { setTimeout(on, 50); }); everything = speaks('Parent'); }
+      assert.ok(everything.length > files.length, 'the site\'s answer is in the cache');
       const [asked] = await asks();
       assert.deepEqual([asked.message, asked.buttons, asked.defaultId, asked.cancelId], [words.removeAsk.replace('{name}', 'Parent'), [words.remove, words.chooser.cancel], 1, 1]);
       assert.equal(asked.detail, [words.removeRides.replace('{n}', 2), words.removeWhat, words.removeSure].join('\n\n')); // nothing to tell the site with
@@ -735,6 +744,7 @@ describe('the app with members kept on this computer', () => {
       await list.waitForFunction(() => document.querySelectorAll('#list li').length === 3);
       await list.waitForFunction(was => innerHeight === was - 50, tall, { timeout: 5000 }); // a row shorter
       assert.equal((await asks()).length, 1);
+      for (let i = 0; i < 100 && speaks('Parent').length; i++) await new Promise(on => { setTimeout(on, 50); }); // the cache cleared a moment later
       assert.deepEqual(speaks('Parent'), []);
       assert.equal(speaks('Child').length, 6);
       assert.equal(existsSync(path.join(data, 'Partitions', 'account-7')), false);
