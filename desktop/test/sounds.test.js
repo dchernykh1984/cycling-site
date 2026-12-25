@@ -102,6 +102,8 @@ test('the trees are counted where they stand, also those the app\'s own trees pu
   assert.equal(treesNear(cells, 0, 0), 0);
   // no copy kept -- the lower presets, the web's own trunks -- the matrices are where they stand
   assert.equal(treeCells({ count: at.length, instanceMatrix: { array: plain }, userData: {} }).get('5,10'), 2);
+  // a route's trees stand in several pieces: each adds its own to the same cells
+  assert.equal(treeCells({ count: at.length, instanceMatrix: { array: plain }, userData: {} }, cells).get('5,10'), 4);
 });
 
 test('a river\'s ways are joined where they meet end to end, heard as one river, a tributary as a stream of its own', () => {
