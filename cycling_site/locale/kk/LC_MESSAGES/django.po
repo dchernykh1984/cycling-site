@@ -9050,3 +9050,11 @@ msgstr "ол мұнда енді жоқ: бетті қайта ашыңыз"
 #: assistant/templatetags/assistant.py
 msgid "The place did not get into the form: pick it there, or reload the page if its list is empty."
 msgstr "Орын формаға түспеді: оны сол жерден таңдаңыз, ал орындар тізімі бос болса, бетті қайта жүктеңіз."
+
+#: training/sync.py
+msgid "This is not a cycling workout"
+msgstr "Бұл велосипед жаттығуы емес"
+
+#: training/sync.py
+msgid "intervals.icu hands out no steps of this workout"
+msgstr "intervals.icu бұл жаттығудың қадамдарын бермейді"

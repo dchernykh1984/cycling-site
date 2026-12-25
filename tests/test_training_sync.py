@@ -78,6 +78,9 @@ class SyncTests(ApiTestMixin, TestCase):
         if path.endswith("/events/5"):
             return _answer({"id": 5, "category": "WORKOUT", "type": "Ride", "name": "VO2",
                             "start_date_local": "2026-12-24T00:00:00", "description": "Hard"})  # fmt: skip
+        if path.endswith("/events/6"):  # planned without steps: its .zwo answers 404
+            return _answer({"id": 6, "category": "WORKOUT", "type": "Ride", "name": "Easy",
+                            "start_date_local": "2026-12-24T00:00:00"})  # fmt: skip
         if path.endswith("/athlete/i42"):
             return _answer({"sportSettings": [{"types": ["Ride", "VirtualRide"], "ftp": 255}]})
         return _answer({}, 404)
@@ -191,6 +194,15 @@ class SyncTests(ApiTestMixin, TestCase):
         back = self.post(f"{API}/workouts/{again.json()['id']}/intervals", {}, user=self.member)
         assert back.status_code == 200 and back.json()["intervals_event_id"] == 5
         assert [call[0] for call in self.sent if "/events" in call[1]] == ["PUT"]
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_workout_there_that_cannot_be_brought_says_why_and_not_that_it_is_gone(self, request):
+        # (review) planned without steps it stood in the list, and the page said it was no longer there
+        request.side_effect = self.route
+        answer = self.post(f"{API}/intervals/fetch/6", {}, user=self.member, HTTP_ACCEPT_LANGUAGE="en")
+        assert answer.status_code == 422
+        assert answer.json()["detail"] == "intervals.icu hands out no steps of this workout"
+        assert self.post(f"{API}/intervals/fetch/7", {}, user=self.member).status_code == 404  # gone there
 
     @mock.patch("trainer.intervals.requests.request")
     def test_a_workout_its_zwo_cannot_hold_is_refused_saying_why(self, request):
