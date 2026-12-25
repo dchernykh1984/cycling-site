@@ -14,8 +14,8 @@ const ROUTE_SHAPES = {
   "medeu": {"v":1,"fp":"4f3ea079e91c8c06d3760590c2a9787945013edf38411fc9b6ca0a69e3a096f2"},
   "oldtown": {"v":1,"fp":"9fb3616f8eec8e867cbc7a952d79aa14a0a00319628c60b73996cafd3996f428"},
   "olympus": {"v":4,"fp":"c04f942b64e1bc738bf3bfb2334c28f0e36c6a2c0655b1f6dad1715fb343fa9d"},
-  "polis": {"v":3,"fp":"7181dc0b145b6a3a62ee23d919695bf9fc69eab737ad3815368b7af7931f1a13"},
-  "shirokaya-shchel": {"v":4,"fp":"df19f1cca873a3e535a83322e26501cda55c66c79de3242ef50be7f04f5413e2"},
+  "polis": {"v":4,"fp":"cb795f1e55f5fc1e958d3c925b46c7e17d45512c5d464ef1f618351ad059cf03"},
+  "shirokaya-shchel": {"v":5,"fp":"f53b495a0109ae2a747d729396e1b727d45f4b123080529786ec817ba3b33944"},
   "sokol": {"v":1,"fp":"6dee6918187cd232cd8e9d4b804c622b304ff57056a2914aedf260c67f204be8"},
   "thumbelina": {"v":1,"fp":"fb6babe25ee34f6bb773df985d7720c705553fb06077d2db72f0530eb3eb71f3"},
   "ushkonyr": {"v":4,"fp":"f737dda5c3a74046ec4d6edcb10c7eaf142cb5aae127e64eb60d3fcc8bb1d0b9"}
