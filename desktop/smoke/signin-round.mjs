@@ -10,7 +10,8 @@ import { _electron as electron, chromium } from 'playwright-core';
 
 const SITE = process.env.VIRTUAL_RIDE_SITE || 'http://127.0.0.1:8018', opened = path.join(mkdtempSync(path.join(tmpdir(), 'vr-open-')), 'url.txt'), data = mkdtempSync(path.join(tmpdir(), 'vr-data-'));
 const app = await electron.launch({ args: [path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')],
-  env: { ...process.env, VIRTUAL_RIDE_SITE: SITE, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_OPEN_FILE: opened } });
+  // who rides, asked at the start: Guest, the list's first row
+  env: { ...process.env, VIRTUAL_RIDE_SITE: SITE, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_OPEN_FILE: opened, VIRTUAL_RIDE_ANSWERS: '0' } });
 let page = await app.firstWindow();
 await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
 console.log('before:', JSON.stringify(await page.evaluate(() => Site.get('/me').then(me => [me.authenticated, me.user_id]))));
