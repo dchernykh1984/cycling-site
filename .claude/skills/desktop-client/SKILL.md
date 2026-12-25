@@ -34,8 +34,9 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 - `app://` serves only the bundle, the app's page scripts and packs, every path checked to stay inside them.
 - Through an app token a member has a participant's powers only (`accounts.roles.member_powers`).
 - What the app keeps of an account on the computer is deleted in one place, `main.js` `removeAccount` (the basket in the
-  start's list; the maintainer, 2026-12-25). A file or a store newly kept per account is deleted there too: the smoke
-  test looks through the whole user data folder for the member deleted.
+  start's list; the maintainer, 2026-12-25). A file or a store newly kept per account is deleted there too, and laid
+  down for its two members in the smoke test, which looks through the whole user data folder for the one deleted: it
+  opens no member's window, so what it does not lay down it does not miss.
 
 ## Shared code
 
