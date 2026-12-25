@@ -62,6 +62,28 @@ test('a lit route\'s lamps stand just past its road\'s edge, facing it: across t
   assert.equal(lamps.length, 6, 'the way back adds none: 8 on the way out, less the tunnel\'s two');
 });
 
+test('a dual road\'s lamp stands on its median or beyond its other half, never on it; a flyover\'s ramp has its lamps on its parapet, a cutting on its wall\'s top where its stretch says so', () => {
+  globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
+  globalThis.sampleOf = (T, s) => Math.round(s);
+  globalThis.edgeOn = () => 4;
+  globalThis.terrainH = () => -5;
+  globalThis.onRoadOf = (T, x, z) => Math.abs(z) < 4;
+  globalThis.onOther = (T, x, z, m) => z < -5 + m && z > -13 - m; // its median 1 m wide, its other half 8 m
+  globalThis.roadsNear = () => (x, z) => x >= 30 && x <= 45 && z > 0; // a road meets it on its right
+  globalThis.flyGround = (T, s) => (s > 100 && s < 200 ? 0 : null);
+  globalThis.cutGround = (T, s) => (s > 200 && s < 300 ? 8 : null);
+  globalThis.tunnelZones = () => [{ roofs: [[230, 245]] }];
+  globalThis.wallAt = (T, k) => (k ? 4 : 13);
+  const route = { other: [], flyovers: [[0, 1]], tunnels: [[0, 0, 0, 0]], lit: [{ to: 75, every: 25, side: 1 }, { to: 100, every: 25, side: -1, off: 0.5 }, { to: 400, every: 25, side: 1 }] }, zs = r => lampPlaces({ T: { L: 400, ptS: [], route: r } }).map(l => [l.x, l.z, l.base]);
+  assert.deepEqual(zs(route).slice(0, 4), [[12.5, 5.5, -5], [37.5, -13.5, -5], [62.5, 5.5, -5], [87.5, -4.5, -5]], 'where a road meets it: past the other half; on the median');
+  assert.deepEqual(zs(route).slice(4, 8), [112.5, 137.5, 162.5, 187.5].map(x => [x, 4.3, 2]), 'up the flyover: on its parapet, from its road');
+  assert.deepEqual(zs(route).slice(8).map(l => l[0]), [312.5, 337.5, 362.5, 387.5], 'the cutting is dark');
+  const rim = { ...route, lit: route.lit.map(l => ({ ...l, rim: true })) };
+  assert.deepEqual(zs(rim).slice(8, 11), [[212.5, 4.8, -5], [262.5, 4.8, -5], [287.5, 4.8, -5]], 'on its wall\'s top, none on its roof');
+  globalThis.terrainH = () => 12; // the land by the wall 10 m over the road, higher than a lamp
+  assert.deepEqual(lampPlaces({ T: { L: 400, ptS: [], route: rim } }).map(l => l.tall).filter(Boolean), [14, 14, 14], 'its head clears the wall\'s top');
+});
+
 test('where roads lie against both edges of a lit road, its lamp stands past the nearer of them, not left out; at a crossroads there is none', () => {
   globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
   globalThis.sampleOf = (T, s) => Math.round(s);
