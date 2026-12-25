@@ -250,6 +250,47 @@ def test_what_grows_by_a_road_stands_where_its_stretch_its_rows_and_its_places_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_far_tree_is_a_lump_down_to_the_ground_without_a_trunk_and_a_bush_is_drawn_near_alone(
+    page: Page, live_server
+):
+    """A long route's forest is tens of thousands of trees: their trunks and lumps were most of what a phone drew."""
+    _road(
+        page,
+        live_server,
+        """ring => ({
+          trees: { pine: [ring([200, 40], [600, 40], [600, 500], [200, 500])] },
+          plants: [{ from: 2, to: 7, grow: [['bush', 10, 4, 9]] }],
+        })""",
+    )
+    found = page.evaluate("""() => {
+      const of = k => named('grown').filter(m => m.userData.grows === k), M = new THREE.Matrix4(), out = { pines: [] };
+      const ground = named('land')[0].userData.ground, box = new THREE.Box3();
+      for (const m of of('pine')) {
+        const gaps = corners(m).map(([x, y, z]) => routeGap(T, x, z)), foot = []; m.geometry.computeBoundingBox();
+        for (let i = 0; i < m.count; i++) {
+          m.getMatrixAt(i, M); const [x, , z] = M.elements.slice(12, 15);
+          foot.push(box.copy(m.geometry.boundingBox).applyMatrix4(M).min.y - ground(x, z));
+        }
+        const faces = (m.geometry.index || m.geometry.attributes.position).count / 3;
+        out.pines.push({ n: m.count, gap: [Math.min(...gaps), Math.max(...gaps)], foot: Math.max(...foot), faces });
+      }
+      out.stems = named('stems').reduce((sum, m) => sum + m.count, 0);
+      camera = camera || new THREE.PerspectiveCamera();
+      const drawn = x => {
+        camera.position.set(x, 0, 0); cellsSeen = -1e9; showCells(1e6);
+        return ['bush', 'pine'].map(k => of(k).some(m => m.visible && m.parent.visible));
+      };
+      out.drawn = [300, 3500, 9000].map(drawn);
+      return out;
+    }""")
+    near, far = sorted(found["pines"], key=lambda pines: pines["gap"][0])
+    assert near["gap"][1] <= 150 < far["gap"][0] and near["n"] and far["n"], found
+    assert far["faces"] < near["faces"] and found["stems"] == near["n"], found
+    assert far["foot"] < 0.2, found  # stands on the ground
+    assert found["drawn"] == [[True, True], [False, True], [False, False]], found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_house_with_a_roof_s_colour_has_it_pitched_and_one_with_wings_keeps_it_flat(page: Page, live_server):
     _road(
         page,

@@ -756,11 +756,12 @@ function buildWorld(route, seed) {
 // a route's own trees, as OpenStreetMap maps them: rows along the fields' edges, a tree about every 7 m, woods, one
 // tree to about 90 square metres, and trees alone; none on the road's shoulder (a racetrack's: none on its run-off,
 // 30 m) and none past 1.5 km from it -- the ground is drawn 1.6 km beyond the route, and a tree further out would
-// hang over the plain. A wood's leaves say its trees: firs spruces, broad and the rest broadleaved, mixed half and
-// half -- in a gorge one whose leaves OpenStreetMap does not give has spruces in the spruce belt, FIRS_FROM_M to
-// TREES_TO_M, broadleaved under it and none over it. Its woods hold OWN_TREES at most between them, those within
-// NEAR_TREES_M of the route first, up to NEAR_SHARE of them.
-const FIRS_FROM_M = 1500, TREES_TO_M = 2700, OWN_TREES = 25000, LONG_TREES = 50000, NEAR_TREES_M = 150, NEAR_SHARE = .6;
+// hang over the plain. A wood's leaves say its trees: firs spruces, broad and the rest broadleaved with a poplar here and
+// there, leaf with none, mixed half and half -- in a gorge one whose leaves OpenStreetMap does not give has spruces in the spruce belt, FIRS_FROM_M to
+// TREES_TO_M, broadleaved under it and none over it. Its woods hold OWN_TREES at most between them -- on a route with a
+// fine land TREES_A_M to a metre of it, up to LONG_TREES --, those within NEAR_TREES_M of the route first, up to
+// NEAR_SHARE of them.
+const FIRS_FROM_M = 1500, TREES_TO_M = 2700, OWN_TREES = 25000, LONG_TREES = 40000, TREES_A_M = .9, NEAR_TREES_M = 150, NEAR_SHARE = .6;
 // In a river, 2 m either side of it, or in a lake: no tree or house stands there -- a wood drawn round a valley takes
 // in its river (the Cosmostation's spruces up to the Alpen Rose), and Medeu's spruces at random stood in its river
 function wetAt(T) {
@@ -773,9 +774,10 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
   // a tree's kind and size drawn from rr: the world's own numbers, or the more trees' own stream
   const broad = (y, rr) => rr() < .75 ? 'd' : 'p';
   const add = (x, z, kind = broad, rr = r) => {
-    if (routeGap(T, x, z) >= 1500 || tooClose(x, z, W / 2 + clear)) return;
+    const gap = routeGap(T, x, z);
+    if (gap >= 1500 || tooClose(x, z, W / 2 + clear)) return;
     const y = ground(x, z), k = kind(y, rr);
-    if (k) trees.push({ x, z, y: y - ROOT_M, k, s: .7 + rr() * .5 });
+    if (k) trees.push({ x, z, y: y - ROOT_M, k, s: .7 + rr() * .5, far: gap > FAR_TREE_M });
   };
   (own.pts || []).forEach(p => { const q = at(p); add(q.x, q.z); });
   (own.rows || []).forEach(row => {
@@ -790,7 +792,7 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
     firs: () => 's', broad, leaf: () => 'd', mixed: (y, rr) => rr() < .5 ? 's' : broad(y, rr)
   };
   Object.keys(GROWS).forEach(k => { kinds[k] = () => k; }); // a warm country's (js/roadside.js)
-  const most = T.route.fine ? LONG_TREES : OWN_TREES;
+  const most = T.route.fine ? clamp(T.L * TREES_A_M, OWN_TREES, LONG_TREES) : OWN_TREES;
   const woods = Object.keys(kinds).flatMap(key => (own[key] || []).map(wood => {
     const ring = wood.map(at).map(p => [p.x, p.z]);
     let area = 0; ring.forEach((p, i) => { const n = ring[(i + 1) % ring.length]; area += p[0] * n[1] - n[0] * p[1]; });
@@ -1162,7 +1164,7 @@ function addTrees(grp, list) {
   // a kids' map's tree ('fairy') is its trunk alone here, its own model drawn over it (js/fairy.js)
   const kinds = { p: [], d: [], s: [] }; list.forEach(t => { if (kinds[t.k]) kinds[t.k].push(t); });
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), col = new THREE.Color();
-  const trunkG = new THREE.CylinderGeometry(.18, .28, 1, 5); trunkG.translate(0, .5, 0);
+  const trunkG = new THREE.CylinderGeometry(.18, .28, 1, 5, 1, true); trunkG.translate(0, .5, 0);
   const all = list.length; if (!all) return;
   const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: 0x5a4a3a }), all); let ti = 0;
   trunks.name = 'trunks';

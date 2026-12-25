@@ -282,23 +282,30 @@ function joined(parts) {
   const P = parts.flatMap(g => Array.from((g.index ? g.toNonIndexed() : g).attributes.position.array)), g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
 }
+// one further from the road than this is a single lump down to the ground, no trunk: a forest's tens of thousands
+const FAR_TREE_M = 150;
+function farShape(g) {
+  const foot = Math.max(0, g.foot / g.up), s = new THREE.IcosahedronGeometry(1, 0);
+  s.scale(1, .588 * (1 + foot), 1); s.translate(0, .5 - foot / 2, 0); return s; // its corners stand .85 of its radius up
+}
 let growMat = null;
 // the trees of these kinds in a list of { x, y, z, k, s, c: a colour of its own, rot }: a mesh a kind, and their trunks
 function addGrown(grp, list) {
   const kinds = new Map(), M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-  list.forEach(t => { if (GROWS[t.k]) (kinds.get(t.k) || kinds.set(t.k, []).get(t.k)).push(t); });
+  const bare = t => t.far && GROWS[t.k].trunk; // a far tree, drawn without its trunk
+  list.forEach(t => { if (GROWS[t.k]) { const k = t.k + (bare(t) ? ' far' : ''); (kinds.get(k) || kinds.set(k, []).get(k)).push(t); } });
   growMat = growMat || new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   const place = (im, all, name) => { im.name = name; im.computeBoundingSphere(); grp.add(im); return im; };
-  kinds.forEach((all, k) => {
-    const g = GROWS[k], im = new THREE.InstancedMesh(GROW_SHAPES[g.shape](), growMat, all.length);
+  kinds.forEach(all => {
+    const k = all[0].k, g = GROWS[k], im = new THREE.InstancedMesh(bare(all[0]) ? farShape(g) : GROW_SHAPES[g.shape](), growMat, all.length);
     all.forEach((t, i) => {
       im.setMatrixAt(i, M.compose(P.set(t.x, t.y + g.foot * t.s, t.z), Q.setFromAxisAngle(up, t.rot ?? hash2(t.x, t.z) * 6.283), S.set(g.across * t.s, g.up * t.s, g.across * t.s)));
       im.setColorAt(i, c.set(t.c || g.c).multiplyScalar(.86 + .28 * hash2(t.z, t.x)));
     });
     place(im, all, 'grown').userData.grows = k;
   });
-  const stems = list.filter(t => GROWS[t.k] && GROWS[t.k].trunk); if (!stems.length) return;
-  const stem = new THREE.CylinderGeometry(.14, .22, 1, 5); stem.translate(0, .5, 0);
+  const stems = list.filter(t => GROWS[t.k] && GROWS[t.k].trunk && !t.far); if (!stems.length) return;
+  const stem = new THREE.CylinderGeometry(.14, .22, 1, 5, 1, true); stem.translate(0, .5, 0);
   const im = new THREE.InstancedMesh(stem, new THREE.MeshLambertMaterial({ color: 0x6b5b4a }), stems.length);
   stems.forEach((t, i) => im.setMatrixAt(i, M.makeScale(t.s, GROWS[t.k].trunk * t.s, t.s).setPosition(t.x, t.y, t.z)));
   place(im, stems, 'stems');
@@ -342,8 +349,9 @@ function plantGroves(T, route, tooClose, ground, trees) {
 
 /* ---------------- A long route's scenery in cells ---------------- */
 // A route of 87 km has its trees in cells CELL_M across, each drawn only while it is in view and within CELL_SEEN_M of the
-// camera: all of them in one mesh were drawn wherever the rider looked
-const CELL_M = 1500, CELL_SEEN_M = 4500, CELL_EVERY_MS = 500;
+// camera: all of them in one mesh were drawn wherever the rider looked. What has no trunk -- a bush, a vine, a rock -- is
+// lost to the eye sooner, LOW_SEEN_M off
+const CELL_M = 1500, CELL_SEEN_M = 4500, LOW_SEEN_M = 900, CELL_EVERY_MS = 500;
 function inCells(grp, list, add) {
   const cells = new Map();
   list.forEach(t => { const k = Math.floor(t.x / CELL_M) + ',' + Math.floor(t.z / CELL_M); (cells.get(k) || cells.set(k, []).get(k)).push(t); });
@@ -357,6 +365,11 @@ let cellsSeen = 0;
 function showCells(now) {
   if (!scenery || now - cellsSeen < CELL_EVERY_MS) return;
   cellsSeen = now;
-  const far = CELL_SEEN_M * (appHooks.wide || 1), p = camera.position;
-  scenery.children.forEach(o => { if (o.name === 'cell') o.visible = Math.hypot(o.userData.at[0] - p.x, o.userData.at[1] - p.z) < far + CELL_M * .7; });
+  const wide = appHooks.wide || 1, p = camera.position;
+  scenery.children.forEach(o => {
+    if (o.name !== 'cell') return;
+    const d = Math.hypot(o.userData.at[0] - p.x, o.userData.at[1] - p.z) - CELL_M * .7;
+    o.visible = d < CELL_SEEN_M * wide;
+    if (o.visible) o.children.forEach(m => { const g = GROWS[m.userData.grows]; if (g && !g.trunk) m.visible = d < LOW_SEEN_M * wide; });
+  });
 }
