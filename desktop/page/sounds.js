@@ -206,8 +206,8 @@ export function packAsker(fetchPack, done) {
 // away the web's trunks near the camera where its own trees stand, zeroed (trees.js), and keeps their places in
 // userData.plain: read from the matrices, every tree round a world's first frame was counted at the map's origin, and
 // the leaves fell silent near the start (review, 2026-12-19)
-export function treeCells(trunks) {
-  const a = trunks.userData.plain || trunks.instanceMatrix.array, cells = new Map();
+export function treeCells(trunks, cells = new Map()) {
+  const a = trunks.userData.plain || trunks.instanceMatrix.array;
   for (let i = 0; i < trunks.count; i++) {
     const key = Math.floor(a[16 * i + 12] / TREES_CELL_M) + ',' + Math.floor(a[16 * i + 14] / TREES_CELL_M);
     cells.set(key, (cells.get(key) || 0) + 1);
@@ -326,9 +326,11 @@ export function startSounds(sky) {
     const peak = name => (SOUND_TABLE.sounds[name] || {}).peak || 0;
     return out.map(s => scaled(s, scale)).map(s => (s.flap || s.sail ? { ...s, lead: peak(s.flap || s.sail) / (s.rate || 1) } : s));
   }
-  // the trees in cells, counted round the camera as it goes
+  // the trees in cells, counted round the camera as it goes: the web's own, in as many pieces as a route's land has, and
+  // the kinds that grow there (js/roadside.js 'stems')
   function treesOf() {
-    const im = scenery && scenery.getObjectByName('trunks'), cells = im ? treeCells(im) : new Map();
+    const cells = new Map();
+    if (scenery) scenery.traverse(o => { if (o.isInstancedMesh && (o.name === 'trunks' || o.name === 'stems')) treeCells(o, cells); });
     return (x, z) => treesNear(cells, x, z);
   }
   // the tyres of the bike chosen: its loops through its body's filter and the ear's, into the world's sound -- heard as
