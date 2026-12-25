@@ -34,7 +34,8 @@
       words.textContent = banner.dataset.title + ': ' + [call.name, call.bib].filter(Boolean).join(' ') +
         ' — ' + call.event_title + ', ' + when(call.at);
       var link = document.createElement('a');
-      link.href = banner.dataset.settings.replace('/0/', '/' + call.event + '/') + '#tracking-help';
+      // by its own address: on the settings page itself, drawn before the call, the anchor alone went nowhere (review)
+      link.href = banner.dataset.settings.replace('/0/', '/' + call.event + '/') + '?call=' + call.id + '#tracking-help';
       link.className = 'btn btn-sm btn-outline-dark';
       link.textContent = banner.dataset.answer;
       line.appendChild(words);

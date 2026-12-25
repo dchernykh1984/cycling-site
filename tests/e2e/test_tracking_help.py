@@ -60,6 +60,24 @@ def test_its_editor_finds_the_call_at_the_top_of_a_page_and_opens_it(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_call_that_comes_on_the_settings_page_itself_opens_from_the_banner(
+    page: Page, live_server, organizer, called
+):
+    """(review, 2026-12-25) The page was drawn before the call, without its section: Answer, a jump to it on the same
+    page, did nothing."""
+    kept = list(HelpCall.objects.values("track_id", "source_id", "call_id", "at", "lat", "lon"))
+    HelpCall.objects.all().delete()
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/{called.pk}/tracking/")
+    expect(page.locator("#tracking-help-banner")).to_be_hidden()
+    expect(page.locator("#tracking-help")).to_have_count(0)
+    HelpCall.objects.create(**kept[0])
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # asked anew, as every half minute
+    page.locator("#tracking-help-banner a.btn").first.press("Enter")
+    expect(page.locator("#tracking-help")).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["kk", "en"])
 def test_the_banner_tells_an_older_calls_day_on_the_24_hour_clock(page: Page, live_server, organizer, called, lang):
     """In the page's language, whatever the browser's: a call two days old is not read as this morning's."""
