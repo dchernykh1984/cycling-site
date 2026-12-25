@@ -681,7 +681,9 @@ describe('the app with members kept on this computer', () => {
       write(`copies/${host}/${id}.json`, { '/api/v1/virtual-ride/me': { name } });
       write(`Partitions/account-${id}/Local Storage/kept.json`, { of: name });
     }
-    const speaks = word => readdirSync(data, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && readFileSync(path.join(f.parentPath, f.name)).includes(word)).map(f => f.name).sort();
+    const speaking = word => readdirSync(data, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && readFileSync(path.join(f.parentPath, f.name)).includes(word)).map(f => f.name).sort();
+    // Chromium renames its cache's files as it goes: one gone between the list and the reading, all is read again
+    const speaks = (word, tries = 20) => { try { return speaking(word); } catch (error) { if (error.code !== 'ENOENT' || !tries) throw error; return speaks(word, tries - 1); } };
     const everything = speaks('Parent');
     assert.equal(everything.length, 6); // the list, the choices, two rides, the copies, the storage
     const app = await electron.launch({
