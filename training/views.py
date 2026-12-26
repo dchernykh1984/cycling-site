@@ -14,6 +14,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
 from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
+from accounts.managing import invite_of
 from accounts.models import ManagedMember
 from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from calendar_app.views import calendar_date_words
@@ -43,11 +44,18 @@ def training(request, part: str = "plan"):
     ftp.estimate(member, timezone.localdate())  # and today's estimate, as old efforts leave the 90 days (FR-712-040)
     mine = member == request.user
     query = "" if mine else f"?member={member.pk}"
+    mentees = access.mentees(request.user)
     context = {
         "part": part,
         "member": member,
         "mine": mine,
-        "mentees": access.mentees(request.user),
+        "mentees": mentees,
+        # how the people they coach come here: to one who added people or made a link and has nobody here yet, and to
+        # nobody else (the maintainer, 2026-12-26)
+        "offer_people": part == "plan"
+        and mine
+        and not mentees
+        and (request.user.virtual_members.exists() or invite_of(request.user) is not None),
         "parts": [(key, reverse(f"training_{key}") + query) for key in PARTS],
         # the one-time line that a mentor now handles training too (FR-712-004): the member's own page alone
         "notice": mine
@@ -65,7 +73,7 @@ def training(request, part: str = "plan"):
             "words_max": assistant.MAX_TEXT if assistant.offered(request.user) else None,
             "intervals": IntervalsConnection.objects.filter(user=member).exists(),
             "ride": reverse("virtual_ride"),
-            "mentees": [{"id": m.pk, "name": m.public_display_name} for m in access.mentees(request.user)],
+            "mentees": [{"id": m.pk, "name": m.public_display_name} for m in mentees],
             "groups": [[value, str(label)] for value, label in ReadyWorkout.Group.choices],
             "test_rules": [[value, str(label)] for value, label in FtpTestRule.choices if value],
         },

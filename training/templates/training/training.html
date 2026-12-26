@@ -26,6 +26,8 @@ training/training.js from /api/v1/training/; the words it shows come translated 
     </div>
     <button type="submit" class="btn btn-outline-secondary">{% trans "Show" %}</button>
   </form>
+  {% elif offer_people %}
+  <p class="small text-body-secondary" id="training-offer-people">{% trans "The plans of those you coach can be here too: a person with an account on the site opens your link and allows it, and you accept them." %} <a href="{% url 'account_profile' %}#managing-link">{% trans "Your link" %}</a></p>
   {% endif %}
 
   <nav aria-label="{% trans 'Parts of Training' %}" class="mb-3">

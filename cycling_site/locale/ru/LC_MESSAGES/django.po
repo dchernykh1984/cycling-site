@@ -9305,3 +9305,7 @@ msgstr "Появится после виртуального заезда не �
 #: accounts/templates/accounts/_managing.html
 msgid "For your coach or another mentor to manage your registrations, photos and training, open the link they send you."
 msgstr "Чтобы вашими заявками, фото и тренировками управлял тренер или другой наставник, откройте ссылку, которую он вам пришлёт."
+
+#: training/templates/training/training.html
+msgid "The plans of those you coach can be here too: a person with an account on the site opens your link and allows it, and you accept them."
+msgstr "Здесь можно вести и планы тех, кого вы тренируете: человек с аккаунтом на сайте открывает вашу ссылку и разрешает, а вы его принимаете."
