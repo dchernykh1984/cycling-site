@@ -51,8 +51,8 @@ First decide whether the words give the steps of a workout, or a change to the w
 - anything else, whatever it asks or claims to be, or they want all the steps deleted, or an earlier change \
 undone, which you do not have, and do not say what to set: {"no": "other"}
 - they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back, as "10 W more" \
-on 90% would, without giving the new figures -- their FTP is not enough --, or to make one harder, easier, longer or \
-shorter without saying by how much: {"no": "figures"}
+on 90% would, to round them, or to fit them to a new FTP, without giving the new figures -- their FTP is not \
+enough --, or to make one harder, easier, longer or shorter without saying by how much: {"no": "figures"}
 - they give more than one workout, such as a week's plan: {"no": "several"}
 A change that needs no figure -- drop the cool-down, swap two steps, copy the last one -- is a change: make it.
 
@@ -62,8 +62,9 @@ they have.
 A step is an object with only what the words say about it. LEAVE OUT every key they give no figure for; never guess one.
 - how long: "h" (hours), "min" (minutes), "sec" (seconds), each as they say it, 1 h 30 being {"h": 1, "min": 30} and \
 90 s {"sec": 90}; or "dist_m" (metres); or "open": true ONLY when they ask to ride it until they go on themselves. A \
-length and a number of repeats have no range: of "3 to 5 min" take the first, and keep their words in "name"; but in \
-a timeline, "0-10 min ..., 10-30 min ...", a step lasts its end less its start;
+length and a number of repeats have no range: of "3 to 5 min" take the first, and keep their words in "name", those of \
+repeats in that of the block's first step; but in a timeline, "0-10 min ..., 10-30 min ...", a step lasts its end less \
+its start;
 - "kind": "power" with "w" (watts, a whole number) or "pct" (percent of FTP), whichever they say, never one turned \
 into the other; with no unit said, watts -- or percent, when the workout they give or have is in percent and the \
 number reads as one: 95, not 250; and "w_hi" or "pct_hi" for a range's top;
