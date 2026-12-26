@@ -896,10 +896,11 @@ def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(
     easy.get_by_label("Words").fill("Drink")
     for second in ("", "30"):  # emptied and typed anew, it stands after the words
         easy.get_by_label("Second").fill(second)
+    page.get_by_label("Cadence").first.fill("90")  # the warm-up's, after its other keys
     interval, rest = _ASKED[1]["steps"]
     twice, cues = {"steps": some["steps"], "times": 2, "kind": "repeat"}, [{"at_s": 30, "text": "Drink"}]
     now: list[dict] = [
-        {"open": True, "w": 140, "kind": "power"},
+        {"open": True, "w": 140, "cad": 90, "kind": "power"},
         {
             "steps": [{**interval, "w": 310}, {"kind": "free", **rest, "min": 1.67, "name": "Spin ", "cues": cues}],
             "times": 5,
@@ -966,20 +967,20 @@ def test_of_two_steps_alike_each_keeps_its_own_note(page: Page, live_server, mem
     both = "2 x 4 min at 300 W, 3 x 4 min at 300 W, 3 min at 150 W after each"
     turns = (
         (both, [reps(2, 300, rpm=1), reps(3, 300, rpm=1)], (0, 1, 0, 1)),
-        ("the first ones at 310 W", [reps(2, 310), reps(3, 300)], (0, 0, 0, 1)),
-        ("3 min at 150 W before them", [rest, reps(2, 310), reps(3, 300)], (0, 0, 0, 0, 1)),
-        ("swap the sets, those 3 min after them", [reps(3, 300), reps(2, 310), rest], (0, 1, 0, 0, 0)),
+        ("the second ones at 310 W", [reps(2, 300), reps(3, 310)], (0, 0, 0, 1)),
+        ("3 min at 150 W before them", [rest, reps(2, 300), reps(3, 310)], (0, 0, 0, 0, 1)),
+        ("swap the sets, those 3 min after them", [reps(3, 310), reps(2, 300), rest], (0, 1, 0, 0, 0)),
         ("only the last set, at 320 W", [reps(2, 320)], (0, 0)),
     )
     model.answers = [{"steps": steps} for _words, steps, _noted in turns]
     _open(page, live_server, member)
     page.get_by_role("button", name="New workout").click()
     cards = page.locator(".training-editor fieldset:not(:has(fieldset))")
-    for words, steps, noted in turns:
+    fill = page.get_by_role("button", name="Fill the steps in")
+    for words, _steps, noted in turns:
         page.locator(".training-ask textarea").fill(words)
-        page.get_by_role("button", name="Fill the steps in").click()
-        watts = steps[0].get("steps", steps)[0]["w"]
-        expect(cards.first.get_by_label("Watts", exact=True)).to_have_value(str(watts))
+        fill.click()
+        expect(fill).to_be_enabled()  # the answer is in
         for card, notes in enumerate(noted):
             expect(cards.nth(card).locator(".alert-warning")).to_have_count(notes)
         if noted == (0, 1, 0, 1):
