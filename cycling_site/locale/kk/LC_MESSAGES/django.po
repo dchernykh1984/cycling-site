@@ -9292,3 +9292,7 @@ msgstr "Жаттықтырушыңыз не басқа тәлімгер тірк
 #: training/templates/training/training.html
 msgid "The plans of those you coach can be here too: a person with an account on the site opens your link and allows it, and you accept them."
 msgstr "Мұнда өзіңіз жаттықтыратын адамдардың жоспарларын да жүргізуге болады: сайтта тіркелгісі бар адам сілтемеңізді ашып, рұқсат береді, ал сіз оны қабылдайсыз."
+
+#: calendar_app/templates/calendar_app/_registration.html
+msgid "An organizer can also take registrations on this site, make the event invite-only and time it by the riders' tracks."
+msgstr "Ұйымдастырушыға сайттағы тіркелу, шақыру бойынша іс-шара және трек бойынша хронометраж да қолжетімді."

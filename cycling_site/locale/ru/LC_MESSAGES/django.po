@@ -9309,3 +9309,7 @@ msgstr "Чтобы вашими заявками, фото и тренировк
 #: training/templates/training/training.html
 msgid "The plans of those you coach can be here too: a person with an account on the site opens your link and allows it, and you accept them."
 msgstr "Здесь можно вести и планы тех, кого вы тренируете: человек с аккаунтом на сайте открывает вашу ссылку и разрешает, а вы его принимаете."
+
+#: calendar_app/templates/calendar_app/_registration.html
+msgid "An organizer can also take registrations on this site, make the event invite-only and time it by the riders' tracks."
+msgstr "Организатору доступны ещё регистрация на сайте, мероприятие по приглашениям и хронометраж по трекам."

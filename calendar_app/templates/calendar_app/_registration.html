@@ -34,4 +34,8 @@ the tick off brings it back.{% endcomment %}
   show();
 })();
 </script>
+{% else %}
+{% comment %}What the form keeps for an organizer, told to the one who is none, with the way to become one (the maintainer,
+2026-12-26); a tab of its own, what is typed here kept.{% endcomment %}
+<p class="form-text mt-0 mb-4" id="organizer-offer">{% trans "An organizer can also take registrations on this site, make the event invite-only and time it by the riders' tracks." %} <a href="{% url 'account_request_role' %}" target="_blank" rel="noopener">{% trans "Request a role" %}</a></p>
 {% endif %}

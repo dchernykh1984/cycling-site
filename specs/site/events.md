@@ -72,7 +72,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    was entered.
 4. **Given** an organizer, **Then** they may also enable registration on the site, choose its mode
    and options (see [registrations](registrations.md)), and make the event invite-only;
-   participants are not offered these.
+   participants are not offered these: a line in their place names them and leads to the request for a role (the
+   maintainer, 2026-12-26; `tests/test_event_form_fields.py`).
 5. **Given** someone who may edit an event, **Then** its page offers "Edit" and "Repeat" under the
    title, on a phone's first screen, in one row in every language, each answering a tap across 44 px
    (issue #611; the rest of their tools stays at the foot); "Repeat" -- in place of the old "Clone", whose

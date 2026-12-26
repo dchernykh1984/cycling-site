@@ -89,6 +89,19 @@ class RouteHintTests(_EventFormPages):
                     self.assertEqual(html.count(gettext("or upload file")), 3)
 
 
+class OrganizerOfferTests(_EventFormPages):
+    """What the form keeps for an organizer is told to the one who is none, with the way to the role (the maintainer,
+    2026-12-26)."""
+
+    def test_a_participant_is_told_what_an_organizer_may_and_where_to_ask(self):
+        for role, told in ((User.Role.PARTICIPANT, 1), (User.Role.ORGANIZER, 0)):
+            User.objects.filter(pk=self.organizer.pk).update(role=role)
+            for name, html in self._pages():
+                with self.subTest(role=role, page=name):
+                    self.assertEqual(html.count('id="organizer-offer"'), told)
+                    self.assertEqual(html.count(reverse("account_request_role")), told)
+
+
 class SubmitButtonTests(TestCase):
     """The submit page's button says what happens to the event: a participant's waits for a moderator, an
     organizer's is published as it is saved."""
