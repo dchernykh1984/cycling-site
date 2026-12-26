@@ -57,7 +57,7 @@ rest). three.js 0.187.0 comes from the site itself (`trainer/static/trainer/vend
 management, linear output, lights times pi (issue #618). It needs WebGL2 and a browser from 2023 on (Safari 16.4): an
 older one is told it is too old, one without WebGL2 what it lacks, and only one whose three.js did not come to check its
 network. A page that cannot start names what broke first: the script that did not come, or that the browser would not
-run, with its words, before the error it led to -- on the loading screen at once, by `js/boot.js`, for the script
+run, with its words, before the error it led to -- on the loading screen at once, by `js/failed.js`, for the script
 missing may be the one that says it (`js/start.js`, `tests/e2e/test_virtual_ride.py`). The page's files share one global
 scope with whatever the browser itself puts into a page: Bluefy, an iPhone's browser with a Bluetooth of its own, ran
 none of `js/bluetooth.js`, most likely for one of its names taken already, and a rider read "Can't find variable:

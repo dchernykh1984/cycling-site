@@ -46,6 +46,8 @@ def test_a_route_s_surroundings_come_as_its_ride_starts_and_once(page: Page, liv
     page.wait_for_function(RIDING)
     assert page.evaluate("() => [world.bare, !!world.route.buildings]") == [True, False]  # it rides without them
     page.wait_for_function("() => /did not load/.test(document.querySelector('#toast').textContent)")
+    # its file is not named on the loading screen, over the world being built
+    assert "apart-test" not in page.evaluate("document.querySelector('#loading').textContent")
     page.evaluate("() => { phase = 'menu'; }")
     page.evaluate(START)
     page.wait_for_function(RIDING)

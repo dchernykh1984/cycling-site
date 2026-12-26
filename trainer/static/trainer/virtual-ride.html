@@ -501,7 +501,9 @@
 
 
 <!-- three.js, served by the site: js/boot.js makes it the global THREE. The scripts below are deferred, so they run
-     after it, in this order: while it loads, each file uses only what the files above it declared. -->
+     after it, in this order: while it loads, each file uses only what the files above it declared. js/failed.js, run at
+     once, hears which of them does not run. -->
+<script src="virtual-ride/js/failed.js"></script>
 <script type="module" src="virtual-ride/js/boot.js"></script>
 <script defer src="virtual-ride/text/ru.js"></script>
 <script defer src="virtual-ride/text/kk.js"></script>
