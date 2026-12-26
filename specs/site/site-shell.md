@@ -1100,7 +1100,7 @@ same on both (the maintainer, 2026-12-26; `scripts/virtual_ride/same_places.py`,
 `tests/e2e/test_virtual_ride_same_places.py`). A house right by the road is drawn unless it stands on the road or well
 onto its shoulder, as wide as they are there (`tests/e2e/test_virtual_ride_roadside.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
-near turn; `scripts/virtual_ride/narrow.py`), its edges easing from one width to the next, its middle line straight, and is
+near turn; `scripts/virtual_ride/narrow.py`), its edges easing from one width to the next, its lines without a kink there, and is
 as wide when it is ridden again: a group keeps to its asphalt both ways (`tests/e2e/test_virtual_ride_surroundings.py`). The
 road a route turns back on at its top goes on past the turn as the
 route's own: Medeu's serpentine on to Shymbulak. Every route is a loop,
@@ -1123,8 +1123,8 @@ how wide its shoulders are, rails, rock cut for the road and leaning back as it 
 a pipe beside the road or over it, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
 bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). A rock face is part of the slope it is
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
-them): where the slope behind comes up as high its top runs on to it and its ends turn into it, by a valley both ends go
-down to the ground, and no river or road runs under it; below the next stretch of the road it keeps a metre and a half off that
+them): where the slope behind comes up as high its top runs on to it, turned the colour its land has there, and its ends turn into it, by a
+valley both ends go down under the ground, and no river or road runs under it; below the next stretch of the road it keeps a metre and a half off that
 one's asphalt, no higher than it; nothing grows and no stone lies in its foot (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
 beside the route may have a colour of its own, two ruts and no lines, as those on the way to the Cosmostation do; its
 trees may have the leaves of its season (`leaves`). The
@@ -1183,7 +1183,8 @@ beside the road no lower than the road's own bank goes, so that its water shows
 (`test_a_gorge_s_river_beside_the_road_is_seen_over_its_land`), its edges never over the land beside it, a point every
 2 m (no underside of its water to be seen: `test_no_river_s_edge_hangs_over_its_land`), and by the route's bridge,
 where the land kept for the road would hide it, in a channel between walls as a city's
-(`test_a_river_under_the_route_s_bridge_is_seen_beside_it`), in a pipe under it up to the road on both sides; a river
+(`test_a_river_under_the_route_s_bridge_is_seen_beside_it`) on to where no bank stands over it, in a pipe under it right up to
+the road's shoulder on both sides; a river
 the map cuts in pieces runs as one
 (`test_a_river_in_pieces_on_the_map_runs_as_one`), and a river's
 water that falls down a slope is drawn by its line, not as a flat sheet --; canals and ponds; trees in rows, woods,
