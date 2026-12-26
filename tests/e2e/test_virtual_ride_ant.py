@@ -408,6 +408,24 @@ def test_a_stick_another_program_holds_is_said_with_the_browser_s_words(page: Pa
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_list_of_sticks_closed_with_none_chosen_says_what_it_takes(page: Page, live_server):
+    """(the maintainer, 2026-12-26) a phone with ANT+ of its own opened the browser's empty list, and closing it said
+    nothing: no page reaches that one."""
+    page.add_init_script(
+        """Object.defineProperty(navigator, 'usb', { configurable: true, value: {
+            addEventListener() {}, getDevices: async () => [], requestDevice: async () => {
+                throw new DOMException('No device selected.', 'NotFoundError'); } } })"""
+    )
+    _trainer_in_its_menu(page, live_server)
+    page.click("#btnAnt")
+    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('ant.notChosen')"))
+    expect(page.locator("#antM")).to_be_hidden()
+    # the app runs on a computer: no word of a phone's there
+    page.evaluate("() => { window.desktop = {}; Ant.choose(); }")
+    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('ant.notChosenApp')"))
+
+
+@pytest.mark.django_db(transaction=True)
 def test_closing_the_chooser_with_nothing_connected_lets_the_stick_go(page: Page, live_server):
     _chooser_with_a_strap(page, live_server)
     page.click("#btnAntClose")

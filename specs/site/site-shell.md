@@ -233,8 +233,9 @@ ways, two buttons (the maintainer, 2026-12-06:
 a page cannot list the Bluetooth devices near, only the browser's chooser can): "Connect via Bluetooth" opens the
 browser's Bluetooth chooser,
 as "Connect a device" did before it was named for its way, and "Connect via ANT+" beside it, shown only there, opens the
-stick -- through the browser's chooser of sticks the first time, at once after that, the site being given the stick --
-and then the page's own chooser of sensors: the stick listens all the time (ANT's receive scan mode), and the chooser
+stick -- through the browser's chooser of sticks the first time (closed with none chosen, the page says that it takes a
+USB stick: a phone's own ANT+ is out of a page's reach; the maintainer, 2026-12-26), at once after that, the site being
+given the stick -- and then the page's own chooser of sensors: the stick listens all the time (ANT's receive scan mode), and the chooser
 lists every sensor it hears, the member's and others', in the order heard, each with its kind, its name and its
 readings, and Connect -- the member knows theirs by its readings. A device in the devices' list, and where the readings
 come from, goes by its protocol first, "Bluetooth: HRM-Pro+:541169" and "ANT+: Garmin 541169" (the maintainer,
