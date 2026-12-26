@@ -2200,7 +2200,8 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
     # grass and began again across the road --, right up to its shoulder, not to a square end in the grass some metres
     # short of it, and no run of its water goes on under it (review, 2026-12-27). A gorge's comes down to its bridge
     # with no land across it: between its last point on the land and its channel's first, grass lay up to 2.4 m over it,
-    # in wedges, by four of the Cosmostation's bridges (review, 2026-12-27)
+    # in wedges, by four of the Cosmostation's bridges, and on one side of it alone below that at 19.44 km (review,
+    # 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2227,6 +2228,20 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
           const short = -inRoad(T, p.x, p.z);
           if (short > .7 && piped.some(q => far(p, q) < 8))
             out.push(r.id + ': a stream breaks off ' + short.toFixed(1) + ' m short of the road at ' + km(p));
+        }));
+        if (r.scenery === 'gorge') T.channels.forEach(c => [c.pts[0], c.pts[c.pts.length - 1]].forEach((p, last) => {
+          const river = rivers.map(q => [q, q.findIndex(o => far(p, o) < 1)]).find(([, i]) => i >= 0);
+          if (!river) return;
+          const [q, i] = river, on = last ? 1 : -1, covers = [];
+          for (let k = 1; k <= 20 && q[i + on * k] && q[i + on * (k + 1)]; k++) {
+            const o = q[i + on * k], e = q[i + on * (k + 1)], wide = c.half / (far(o, e) || 1);
+            for (const side of [-.6, .6]) {
+              const x = o.x - (e.z - o.z) * wide * side, z = o.z + (e.x - o.x) * wide * side, top = wet(x, z);
+              if (top != null && !overHole(T, x, z)) covers.push(ground(x, z) - top);
+            }
+          }
+          const most = Math.max(...covers).toFixed(1);
+          if (most > .6) out.push(r.id + ': ' + most + ' m of land over the river past its channel at ' + km(p));
         }));
         for (const [a, b] of bridgeSpans(T)) {
           const at = Math.round((a + b) / 2), deck = [];
