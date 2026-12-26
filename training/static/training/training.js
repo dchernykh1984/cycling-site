@@ -424,15 +424,11 @@
     });
   }
   // a step's own figures and words, in whatever order they came, its length in whole seconds as the site keeps it; a
-  // block's, without the steps in it
+  // block's, without the steps in it; ``withSteps``, with them
   function own(step) {
     return JSON.stringify(Object.keys(step).sort().map(function (key) { return key === 'steps' ? key : [key, key === 'min' ? Math.round(step.min * 60) : step[key]]; }));
   }
-  function same(one, other) { // whatever the order of their keys: a list of keys is the order they are written in
-    var keys = [];
-    JSON.stringify([one, other], function (key, value) { keys.push(key); return value; });
-    return JSON.stringify(one, keys) === JSON.stringify(other, keys);
-  }
+  function withSteps(step) { return [own(step)].concat((step.steps || []).map(own)).join(); }
   // the field that fills the steps in from the member's words (FR-712-018): they land in the editor, nothing is saved.
   // ``hold`` keeps the steps and the save as they are while the answer is awaited
   function askBox(draft, workout, name, drawSteps, hold) {
@@ -446,8 +442,11 @@
     }
     function setName(value) { name.value = draft.name = value; }
     // what must not move as the line under the field comes: what the member is at, or, with the line out of sight above
-    // and nothing in hand, all that is below it (WebKit does not hold it by itself)
-    function held() { return document.activeElement === document.body && answer.getBoundingClientRect().bottom < 0 ? name : document.activeElement; }
+    // -- behind the site's menu, too -- and nothing below it in hand, all that is there
+    function held() {
+      var at = document.activeElement, menu = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      return (at === document.body || at === text) && answer.getBoundingClientRect().bottom < menu ? name : at;
+    }
     function filled() {
       var now = flat(draft.steps).filter(function (step) { return marksOf(step).length; }).length;
       if (now === left) return; // a screen reader reads the line out each time it is drawn
@@ -476,12 +475,18 @@
       hold(undo.inert = ask.disabled = true);
       tell('info', say('ask_filling')); // the button alone does not show it: a disabled one is hardly seen in some skins
       api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: words, steps: mine } }).then(function (made) {
-        var before = { steps: draft.steps, name: draft.name || '', given: given }, was = flat(draft.steps), asked = flat(mine).map(own);
+        var before = { steps: draft.steps, name: draft.name || '', given: given }, was = flat(draft.steps), asked = flat(mine);
+        var changed = mine.map(withSteps).join() !== made.steps.map(withSteps).join();
         sent = words;
         flat(made.steps).forEach(function (step, i, all) { // one that came back as it was is as little set or looked over as before
-          var is = own(step), k = all.length === asked.length && asked[i] === is ? i : asked.indexOf(is);
+          function find(as) { // of two alike each has its own notes, the one in the same place first
+            function is(one) { return one && as(one) === as(step); }
+            return all.length === asked.length && is(asked[i]) ? i : asked.findIndex(is);
+          }
+          var k = find(withSteps); // a block with the steps it had, before one of as many repeats
+          if (k < 0) k = find(own);
           if (k < 0) return;
-          asked[k] = null; // of two alike each has its own notes, the one in the same place first
+          asked[k] = null;
           marksOf(was[k]).forEach(function (what) { mark(step, what); });
         });
         draft.steps = made.steps;
@@ -494,7 +499,7 @@
         steady(held(), function () {
           drawSteps();
           filled();
-          if (!same(mine, tidy(made.steps))) offerUndo(before); // "put it back", say: the former steps stay a press away
+          if (changed) offerUndo(before); // "put it back", say, changes nothing: the former steps stay a press away
         });
       }).catch(function (error) {
         // a refusal is the site's own whole sentence; a connection lost, a sign-in gone are said as everywhere here
