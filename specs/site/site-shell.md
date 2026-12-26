@@ -515,7 +515,7 @@ maintainer, 2026-12-05) -- then says to look in Strava later; and a ride a servi
 there (`tests/e2e/test_virtual_ride.py`). What waits for a service -- a ride saved before the member connected it,
 one it refused, one its limits held back -- the site sends itself ([accounts](accounts.md), story 6). So after every
 ride a service could take the results offer, under the ride's figures, the services the member has not connected, each
-with what else it gives -- the segments on the route from Strava, the planned workouts from intervals.icu --, its
+with what else it can give -- the segments on the route from Strava, the planned workouts from intervals.icu --, its
 room held empty until the site has the ride, so nothing moves under a finger; a guest is asked to sign in first. A
 service opens in a tab of its own: the results stay, and lose what the rider comes back with connected. "Do not show
 again" puts the offer away, a guest's and a member's each kept with their settings (the maintainer, 2026-12-26;
