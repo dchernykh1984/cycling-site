@@ -514,7 +514,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     season for a route (`leaves`, the ground's colours): two films of two seasons are not to be mixed.
   - *A cutting as steep as it is.* Every face stood as Ushkonyr's rock does; there they lie back at 40 to 65 degrees: tell
     its `lean`. A face lets a stream through, 13 m clear either way -- counted in metres, the route's points stand 4 to
-    19 m apart.
+    19 m apart. In a hairpin the next stretch is a dozen metres off: a face leaning back at its ease laid its grass in the
+    middle of the road above (`cutRoom` holds it to the room there is).
+  - *A stream in a pipe.* The map's piece in a culvert is left out with the tunnels: the stream ended in the grass and
+    began again across the road. Let the upper piece run on to where the lower one begins, and the page draws one river
+    up to the road on both sides.
   - *Every track of asphalt.* OpenStreetMap's `surface` and `highway=track` say which are not: tell their colour (`c`). A
     service road's zigzag becomes a ramp straight up the smoothed relief: cut it where it is steeper than a road can be.
   - *A slope's foot.* A dam's sloping face comes nearer the road at the road's level than its crest does, and stood 0.7 m
@@ -530,7 +534,7 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *One opening's width for both.* The film's note told how wide one of a dam's two openings is, and the road through it
     was drawn that wide for both ways: a width is the whole road's, the wall between the openings with it.
   - *What stood there before the rock.* A cutting's face is laid over the land after the trees are planted: they stood
-    inside it, 1300 there and hundreds on Ushkonyr and Olympus. They go up onto its top, none on its face. So does a row of
+    inside it, 1300 there and hundreds on Ushkonyr and Olympus. They go up onto its top or its ledges. So does a row of
     poles every 45 m put one in the middle of a stream: begin the row a little further on.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
     page (`shouldersOf`, `edgeOn`), and walk the whole scene.
