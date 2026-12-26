@@ -21,10 +21,10 @@ language named in its address.{% endcomment %}
       <a id="virtual-ride-fullscreen" href="{% static 'trainer/virtual-ride.html' %}?{{ trainer_query }}" target="_blank" rel="noopener">{% trans "Open full screen" %}</a>
     </span>
     {% include "trainer/_app_platform.html" %}
-    {% comment %}The app has none for an iPhone or an iPad, and said over the ride that read as the ride's own, which works
+    {% comment %}The app has none for a phone or a tablet, and said over the ride that read as the ride's own, which works
     there (riders' letters, 2026-12-26). At once, for the line's room to be gone before the page is drawn.{% endcomment %}
     <script>
-      if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+      if (/Android|iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
         document.querySelector(".virtual-ride").classList.add("no-app-line");
     </script>
   </div>
