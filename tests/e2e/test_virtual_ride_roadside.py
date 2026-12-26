@@ -312,7 +312,11 @@ def test_a_bush_s_leaves_end_at_the_asphalt_s_edge(page: Page, live_server):
 def test_no_tree_s_leaves_hang_low_over_the_asphalt(page: Page, live_server):
     """Two crowns hung in the rider's own lane on Shirokaya Shchel, from 1.8 m up: their stems stood down the slope
     beside it, as near the road as their stretch lets them (review, 2026-12-26)."""
-    _road(page, live_server, "() => ({ plants: [{ from: 2, to: 18, grow: [['d', 20, 1, 5], ['s', 5, 1, 5]] }] })")
+    _road(
+        page,
+        live_server,
+        "() => ({ sides: [[0, .5, .5]], plants: [{ from: 2, to: 18, grow: [['d', 20, 1, 5], ['s', 5, 1, 5]] }] })",
+    )
     found = page.evaluate("""() => {
       const M = new THREE.Matrix4(), v = new THREE.Vector3(), out = [], over = []; let crowns = 0;
       for (let a = 0; a <= 5; a++) for (let b = 0; a + b <= 5; b++) over.push([a / 5, b / 5]); // places over a face
