@@ -785,7 +785,7 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     name.fill("Tuesday with Aliya")
     expect(save).to_be_disabled()
     held = page.locator(".training-editor [inert]")
-    expect(held.filter(has=page.get_by_role("button", name="Add a step"))).to_have_count(1)
+    expect(held.filter(has=page.get_by_role("button", name="Add a step"))).to_have_css("opacity", "0.5")  # and look so
     name.press("Enter")
     stood = name.bounding_box()
     model.may_answer.set()
