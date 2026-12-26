@@ -1107,7 +1107,10 @@ walls, fences, hedges, posts, a bend's chevrons, a path, and pines, black pines,
 bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
 on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
 `lit` stretches say where they do. A sight may be drawn and told nobody of, `quiet`: a billboard, a bridge by a greater
-sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
+sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). What moves in life
+moves (the maintainer, 2026-12-26): a cable car's cabins go round its two cables at the lift's own speed and turn inside
+its stations, a Ferris wheel turns with its cabins upright, by the site's time, so that every rider sees them in the
+same places; the Zeus chair lift, a ski lift out of its season, stands. A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
 scenery's own ground as it is: the real ranges, hills and valleys, lowered by the Earth's curve as a rider sees
 them, and not drawn over that ground; within 400 m of that ground's edge the ground comes to
 the relief's own surface, on the triangles the relief is drawn as, so they meet there within a metre. A map without one raises a range instead, which runs 150 km either

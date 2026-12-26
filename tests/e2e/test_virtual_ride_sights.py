@@ -1,6 +1,6 @@
 """The sights of the routes round Almaty (#741, objects/): the devil by the checkpoint that ends Ushkonyr's road and the
-gate beside him, the filling station the city's cyclists meet at, its footbridges by their kinds, and a sight that is
-drawn and told nobody of."""
+gate beside him, the filling station the city's cyclists meet at, its footbridges by their kinds, a sight that is drawn
+and told nobody of, and what moves in life: a lift's cabins, a Ferris wheel."""
 
 import pytest
 from playwright.sync_api import Page
@@ -219,3 +219,69 @@ def test_a_quiet_sight_is_drawn_and_told_nobody_of(page: Page, live_server):
     assert in_card and in_ride and seen["drawn"], seen
     assert seen["quiet"] == seen["here"] == [False, False, marks - 1], seen
     assert seen["there"] == seen["plain"], seen
+
+
+# the Central loop, its cable car and its wheel, and where each cabin of theirs is t seconds on, in metres
+MOVING = """() => {
+  const { T, lms, ticks } = buildWorld(ROUTES.find(r => r.id === 'center')), M = new THREE.Matrix4();
+  const of = type => {
+    const lm = lms.find(l => l.type === type);
+    return [lm, scenery.children.find(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z)];
+  };
+  const [lift, L] = of('cablecar'), [wheel, F] = of('wheel');
+  const cabins = L.children.find(m => m.name === 'cabins'), at = L.children.find(m => m.isLineSegments).geometry;
+  const wires = [], P = at.attributes.position, end = i => new THREE.Vector3().fromBufferAttribute(P, i);
+  for (let i = 0; i < P.count; i += 2) wires.push(new THREE.Line3(end(i), end(i + 1)));
+  const boxes = F.children.filter(m => m.geometry && m.geometry.type === 'BoxGeometry' && m.position.y > 1);
+  const places = t => {
+    ticks.forEach(tick => tick(t));
+    return {
+      lift: Array.from({ length: cabins.count }, (_, k) => {
+        cabins.getMatrixAt(k, M); return new THREE.Vector3().setFromMatrixPosition(M);
+      }),
+      wheel: boxes.map(m => m.position.clone()), upright: boxes.every(m => !m.rotation.x && !m.rotation.z),
+    };
+  };
+  const off = p => Math.min(...wires.map(w => w.closestPointToPoint(p, true, new THREE.Vector3()).distanceTo(p)));
+  const a = places(5000), b = places(5010), went = key => a[key].map((p, i) => p.distanceTo(b[key][i]));
+  const turn = places(5000 + 16 * 60 * ((wheel.h || 30) - 2.4) / 60), up = a.lift.map((p, i) => b.lift[i].y - p.y);
+  return {
+    cabins: [cabins.count, lift.cabins], ten: went('lift'), speed: lift.speed, off: Math.max(...a.lift.map(off)),
+    up: up.filter(y => y > 1).length, down: up.filter(y => y < -1).length,
+    next: a.lift.slice(1).map((p, i) => p.distanceTo(a.lift[i])), upright: a.upright && b.upright,
+    round: Math.max(...went('wheel')), back: Math.max(...a.wheel.map((p, i) => p.distanceTo(turn.wheel[i]))),
+  };
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lift_s_cabins_go_round_on_its_cables_and_a_ferris_wheel_turns(page: Page, live_server):
+    """They hung still (the maintainer, 2026-12-26). The cabins go up one cable and down the other at the lift's speed,
+    as many as it has, as far apart all the way; a wheel turns once in the time its rim takes at MEGA's pace, its
+    cabins upright."""
+    _opened(page, live_server)
+    got = page.evaluate(MOVING)
+    assert got["cabins"] == [17, 17], got
+    ten = sorted(got["ten"])[4:]  # but for those that turned round at a station or passed a pylon meanwhile
+    assert ten == [pytest.approx(10 * got["speed"], abs=0.5)] * len(ten), got
+    assert got["off"] < 2.7 and got["up"] >= 7 and got["down"] >= 7, (
+        got
+    )  # inside a station off the cables' ends by 2.6 m
+    assert max(got["next"]) - sorted(got["next"])[4] < 6, got
+    assert got["upright"] and 1.5 < got["round"] < 2.5 and got["back"] < 0.1, got
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_s_frames_move_the_lift_s_cabins(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { routeSel = 'center'; startRace(); }")
+    page.wait_for_function("() => phase === 'countdown' && world && world.route.id === 'center'", polling=50)
+    where = """() => {
+      let m = null; scenery.traverse(o => { if (o.name === 'cabins') m = o; });
+      return Array.from(m.instanceMatrix.array.slice(12, 15));
+    }"""
+    first = page.evaluate(where)
+    page.wait_for_timeout(500)
+    page.evaluate("() => drawFrame(16)")
+    then = page.evaluate(where)
+    assert sum((a - b) ** 2 for a, b in zip(first, then, strict=True)) ** 0.5 > 1, (first, then)

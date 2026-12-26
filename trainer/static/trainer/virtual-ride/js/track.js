@@ -654,5 +654,5 @@ function lineBack(T, S0) {
 const COURSE_S0 = 20;
 function buildCourse(route) {
   const T = buildTrack(route), S0 = COURSE_S0, FIN = COURSE_S0 + T.L;
-  return { T, S0, S00: S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), route, lms: sightPasses(T) };
+  return { T, S0, S00: S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), route, lms: sightPasses(T), ticks: [] };
 }
