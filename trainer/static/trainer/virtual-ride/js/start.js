@@ -11,6 +11,8 @@ const tooOld = () => !(window.HTMLScriptElement && HTMLScriptElement.supports &&
     setDemo(demoPos(demoP));
     Records.load(); initGL(); makeMaterials(); fillSettings(); renderMenu(); initPreview(); renderChars(); setPreview(settings.char); renderPlanEditor();
     if (!Sensors.supported()) btHint(isIOS() ? t('bt.iosBoot') : t('bt.noneBoot'), true);
+    $('#iosHint').classList.toggle('hidden', !isIOS() || Sensors.supported());
+    $('#iosOpen').href = 'bluefy://open?url=' + encodeURIComponent(location.origin + topPath()); // Bluefy's own scheme
     renderDevs(); // the devices come once the site says whose they are (Records.known)
     // the city file the page once took (its loader long gone) was kept in a database under the page's old name: gone
     try { indexedDB.deleteDatabase('alatau'); } catch (e) {}
