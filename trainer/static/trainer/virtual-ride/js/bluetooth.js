@@ -136,10 +136,13 @@ class BLEDev {
   // its name in the devices' list and where the readings come from, its protocol first, in a word every member reads:
   // a strap with ANT+ too is listed both ways (the maintainer, 2026-12-06: "Bluetooth: ..." and "ANT+: ...")
   label() { return 'Bluetooth: ' + this.name; }
+  // What the device has -- a service, its point, a reading of it -- or nothing where an iPhone's browser stays silent:
+  // after one silence the next are waited for a second each, or a strap was "connecting" for half a minute (review)
+  async has(what) { const it = await within(this.mute ? IOS_BEGUN_MS : IOS_FOUND_MS, what); if (!it) this.mute = true; return it; }
   // a service the device lacks is null; the first refusal is kept, the reason a device with none of them did not connect
-  async svc(server, u) { try { return await within(IOS_FOUND_MS, server.getPrimaryService(u)); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
+  async svc(server, u) { try { return await this.has(server.getPrimaryService(u)); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
   // a service's point; one it lacks is an error, the browser's or, with no answer at all, the page's own
-  async point(svc, uuid) { const ch = await within(IOS_FOUND_MS, svc.getCharacteristic(uuid)); if (!ch) throw new Error('no answer'); return ch; }
+  async point(svc, uuid) { const ch = await this.has(svc.getCharacteristic(uuid)); if (!ch) throw new Error('no answer'); return ch; }
   async sub(svc, uuid, fn) {
     const ch = await this.point(svc, uuid);
     if (!this.ls.has(ch)) { this.ls.add(ch); ch.addEventListener('characteristicvaluechanged', e => { try { fn(e.target.value); } catch (err) {} }); }
@@ -149,7 +152,7 @@ class BLEDev {
     this.link = (this.link || 0) + 1; // each connection is told apart, so an answer from the last one is not taken for this one's
     this.refused = false; this.missed = 0; // nor a refusal: a trainer connected again has refused nothing yet
     this.halted = false; this.turnedAt = Infinity; this.restart = false; // nor a stop: it is started below
-    this.svcErr = null; const server = await this.dev.gatt.connect();
+    this.svcErr = null; this.mute = false; const server = await this.dev.gatt.connect();
     const ftms = await this.svc(server, UUID.ftms), cp = await this.svc(server, UUID.cp), csc = await this.svc(server, UUID.csc), hr = await this.svc(server, UUID.hr);
     if (ftms) {
       this.hasFtms = true;
@@ -171,7 +174,7 @@ class BLEDev {
     if (cp && !ftms && !this.way) { try { this.zero = await this.point(cp, UUID.cpPoint); } catch (e) {} }
     if (this.zero) this.zeroable = true; // its card's calibration line and box stay while it sleeps (renderDevs)
     if (csc) {
-      try { const f = await this.point(csc, UUID.cscFeat); const b = (await within(IOS_FOUND_MS, f.readValue())).getUint16(0, true); if (b & 1) this.roles.add('speed'); if (b & 2) this.roles.add('cadence'); } catch (e) {}
+      try { const f = await this.point(csc, UUID.cscFeat); const b = (await this.has(f.readValue())).getUint16(0, true); if (b & 1) this.roles.add('speed'); if (b & 2) this.roles.add('cadence'); } catch (e) {}
       try { await this.sub(csc, UUID.cscMeas, dv => this.onCSC(dv)); } catch (e) {}
     }
     if (hr) { try { await this.sub(hr, UUID.hrMeas, dv => this.onHR(dv)); this.roles.add('hr'); } catch (e) {} }
@@ -189,7 +192,7 @@ class BLEDev {
   async findOwnWay(server, ftms) {
     this.way = null; this.told = []; this.unasked = false;
     for (const way of OWN_WAYS.filter(w => !ftms || (w.first && w.first.test(this.dev.name)))) {
-      let of = null; try { of = await within(IOS_FOUND_MS, server.getPrimaryService(way.service)); this.cpt = await this.point(of, way.point); } catch (e) { if (e.name === 'SecurityError') this.unasked = true; continue; }
+      let of = null; try { of = await this.has(server.getPrimaryService(way.service)); this.cpt = await this.point(of, way.point); } catch (e) { if (e.name === 'SecurityError') this.unasked = true; continue; }
       try { await within(IOS_BEGUN_MS, (way.hears ? await this.point(of, way.hears) : this.cpt).startNotifications()); } catch (e) {}
       this.way = way; this.roles.add('trainer'); this.ergRange = this.ergRange || OWN_ERG_W; this.ctrl = true;
       if (way.wake) this.ctrl = await this.tell([way.wake]);
@@ -216,10 +219,10 @@ class BLEDev {
   async readTargets(ftms) {
     this.ergRange = null;
     try {
-      const f = await within(IOS_FOUND_MS, (await this.point(ftms, UUID.ftmsFeat)).readValue());
+      const f = await this.has((await this.point(ftms, UUID.ftmsFeat)).readValue());
       if (f.byteLength < 8 || !(f.getUint32(4, true) & 8)) return;
       this.ergRange = [0, 2000];
-      const r = await within(IOS_FOUND_MS, (await this.point(ftms, UUID.powerRange)).readValue());
+      const r = await this.has((await this.point(ftms, UUID.powerRange)).readValue());
       if (r.byteLength >= 4 && r.getInt16(2, true) > r.getInt16(0, true)) this.ergRange = [Math.max(0, r.getInt16(0, true)), r.getInt16(2, true)];
     } catch (e) {}
   }
