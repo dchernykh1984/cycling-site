@@ -85,6 +85,8 @@ start at 50 W, +50 W every 3 min, 4 steps | 3m 50w; 3m 100w; 3m 150w; 3m 200w | 
 warm up at 140 W, then 20 min at 250 W | 10m 140w; 20m 250w | 10m 140w !check; 20m 250w
 some 4 min intervals at 300 W | 6x[4m 300w] | 6x[4m 300w] !check
 20 min at 95 rpm | 20m 210w 95r | 20m 95r !check
+20 min at 200 W | 20m 200-240w | 20m 200w !check
+10 min warm-up from 100 W, 20 min at 250 W | 10m 100>180w; 20m 250w | 10m !power; 20m 250w
 FTP 250, 5 по 4 минуты на пороге, отдых 2 минуты | 5x[4m 250w; 2m 125w] | 5x[4m 250w; 2m !power]
 5 x 4 min at 300 W, 4 min easy between | 5x[4m 300w; 4m 55%] | 5x[4m 300w; 4m !power]
 10 min at 50%, 5 x 4 min at 105% with 4 min easy between, 10 min at 50% | 10m 50%; 5x[4m 105%; 4m 55%]; 10m 50% | 10m 50%; 5x[4m 105%; 4m !power]; 10m 50%
