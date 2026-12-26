@@ -890,11 +890,16 @@ def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(
     minutes = page.get_by_role("spinbutton", name="Minutes")
     expect(minutes.nth(2)).to_have_value("0.67")  # no 0.6666666666666666
     minutes.nth(1).fill("1.67")  # the free rest's: the site keeps whole seconds
+    page.locator(".training-editor fieldset fieldset").nth(1).get_by_label("Name").fill("Spin ")  # and no spare space
     interval, rest = _ASKED[1]["steps"]
     twice = {"steps": some["steps"], "times": 2, "kind": "repeat"}
     now: list[dict] = [
         {"open": True, "w": 140, "kind": "power"},
-        {"steps": [{**interval, "w": 310}, {"kind": "free", **rest, "min": 1.67}], "times": 5, "kind": "repeat"},
+        {
+            "steps": [{**interval, "w": 310}, {"kind": "free", **rest, "min": 1.67, "name": "Spin "}],
+            "times": 5,
+            "kind": "repeat",
+        },
         {"w": 500, "min": 40 / 60, "kind": "power"},  # its 40 seconds are whole
         *[twice] * 2,
     ]
@@ -919,18 +924,22 @@ def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(
 @pytest.mark.django_db(transaction=True)
 def test_a_note_goes_with_its_block(page: Page, live_server, member, model):
     """Of two blocks of as many repeats, swapped by words, the one said exactly got the other's note (review)."""
-    some = {"kind": "repeat", "steps": [{"kind": "power", "min": 4, "w": 300}]}
-    said = {"kind": "repeat", "times": 2, "steps": [{"kind": "power", "min": 10, "w": 250}]}
-    harder = {**some, "times": 2, "steps": [{"kind": "power", "min": 4, "w": 310}]}
-    model.answers = [{"steps": [some, said]}, {"steps": [said, {**some, "times": 2}]}, {"steps": [said, harder]}]
+
+    def twice(minutes: int, watts: int) -> dict:
+        return {"kind": "repeat", "times": 2, "steps": [{"kind": "power", "min": minutes, "w": watts}]}
+
+    guessed = {"kind": "repeat", "steps": [{"kind": "power", "min": 4, "w": 300}]}
+    turns = (
+        ("some 4 min at 300 W, then 2 x 10 min at 250 W", [guessed, twice(10, 250)], "300", (1, 0)),
+        ("swap them, the 10 min ones at 240 W", [twice(10, 240), twice(4, 300)], "300", (0, 1)),
+        ("swap them back", [twice(4, 300), twice(10, 240)], "300", (1, 0)),
+        ("the first at 310 W", [twice(4, 310), twice(10, 240)], "310", (1, 0)),
+    )
+    model.answers = [{"steps": steps} for _words, steps, _watts, _noted in turns]
     _open(page, live_server, member)
     page.get_by_role("button", name="New workout").click()
     blocks = page.locator(".training-editor fieldset:has(fieldset)")
-    for words, watts, noted in (
-        ("some 4 min at 300 W, then 2 x 10 min at 250 W", "300", (1, 0)),
-        ("swap the two", "300", (0, 1)),
-        ("the second at 310 W", "310", (0, 1)),
-    ):
+    for words, _steps, watts, noted in turns:
         page.locator(".training-ask textarea").fill(words)
         page.get_by_role("button", name="Fill the steps in").click()
         expect(page.get_by_label("Watts", exact=True).nth(noted.index(1))).to_have_value(watts)
