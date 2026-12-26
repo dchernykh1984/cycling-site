@@ -624,9 +624,12 @@ class ResendEmailConfirmationView(LoginRequiredMixin, View):
             return redirect("account_profile")
         user.last_mail_action_at = now
 
-        email_address, _ = EmailAddress.objects.get_or_create(
-            user=user,
-            defaults={"email": user.email, "primary": True, "verified": False},
+        # a sign-up through a service may leave several waiting: the letter goes to the one the profile shows
+        addresses = EmailAddress.objects
+        email_address = (
+            addresses.get_primary(user)
+            or addresses.get_new(user)
+            or addresses.create(user=user, email=user.email, primary=True)
         )
         try:
             email_address.send_confirmation(request, signup=False)

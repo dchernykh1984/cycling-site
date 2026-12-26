@@ -21,7 +21,7 @@ from tests.language_urls import in_language
 
 RACE = "/en/calendar/12/register/"
 APP = {"client_id": "1", "secret": "x"}
-SERVICES = {name: {**settings.SOCIALACCOUNT_PROVIDERS[name], "APP": APP} for name in ("google", "strava")}
+SERVICES = {name: {**settings.SOCIALACCOUNT_PROVIDERS[name], "APP": APP} for name in ("google", "strava", "github")}
 
 
 def _link() -> str:
@@ -125,6 +125,15 @@ class SignUpThroughAServiceTests(TestCase):
         self.assertIsNone(user.last_mail_action_at)  # the profile's button sends it at once
         self.client.post(reverse("account_resend_confirmation"))
         self.assertEqual(parse_qs(urlsplit(_link()).query), {"next": [RACE]})
+
+    def test_of_two_addresses_waiting_the_letter_asked_for_again_goes_to_the_one_the_profile_shows(self):
+        """(#770 review) GitHub gave a second one, neither confirmed: the button answered with an error page."""
+        self._sign_up("github", EmailAddress(email="other@example.com", verified=False))
+        self.assertEqual(EmailAddress.objects.count(), 2)
+        User.objects.update(last_mail_action_at=None)
+        mail.outbox.clear()
+        self.client.post(reverse("account_resend_confirmation"))
+        self.assertEqual([letter.to for letter in mail.outbox], [["new@example.com"]])
 
     def test_an_address_the_service_vouches_for_gets_none(self):
         self._sign_up("google", EmailAddress(email="new@example.com", verified=True, primary=True))
