@@ -327,10 +327,10 @@ def _protocols(today: datetime.date) -> dict[tuple[int, int], Protocol]:
 
 def needs(competition: Competition) -> dict[str, bool | None] | None:
     """What the rating needs of a race and whether the race has it, for whoever may edit the event (the maintainer,
-    2026-12-26): its entries' bibs from a start list, a final protocol the site draws and, where its disciplines rate
-    apart (None where they do not), a discipline for each section with one. None at all where the event counts for
-    nothing whatever it has: no rating group takes it, its organizer gave every section a discipline that rates
-    nowhere, or it is hidden, deleted or not approved."""
+    2026-12-26): its entries' bibs from a start list, a final protocol the site draws a table of places from and, where
+    its disciplines rate apart (None where they do not), a discipline for each section with one. None at all where the
+    event counts for nothing whatever it has: no rating group takes it, its organizer gave every section a discipline
+    that rates nowhere, or it is hidden, deleted or not approved."""
     if competition.status != Competition.Status.APPROVED or competition.is_deleted or competition.is_hidden:
         return None
     prefetch_related_objects([competition], "event_types", "disciplines")
@@ -347,10 +347,10 @@ def needs(competition: Competition) -> dict[str, bool | None] | None:
     chosen = {number: discipline for number, discipline in named.items() if discipline in own}
     drawn = {
         section
-        for section, generator in counted(competition.date_start)
+        for section, document in counted(competition.date_start)
         .filter(competition=competition)
-        .values_list("section", "document__generator__name")
-        if generator != CUP_GENERATOR
+        .values_list("section", "document")
+        if (document.get("generator") or {}).get("name") != CUP_GENERATOR and _tables(document)
     }
     rated = {  # of those with a protocol, else of all there are: a discipline is chosen ahead of the race too
         section

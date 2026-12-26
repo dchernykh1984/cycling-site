@@ -9323,8 +9323,8 @@ msgid "its riders' bibs from a start list on the site"
 msgstr "номера участников из стартового протокола на сайте"
 
 #: ratings/templates/ratings/_needs.html
-msgid "a final protocol the site draws itself: an HTML file does not count"
-msgstr "итоговый протокол, который сайт рисует сам: HTML-файл не считается"
+msgid "a final protocol with a table of places that the site draws itself: an HTML file does not count"
+msgstr "итоговый протокол с таблицей мест, который сайт рисует сам: HTML-файл не считается"
 
 #: ratings/templates/ratings/_needs.html
 msgid "a discipline for each protocol section: the event's disciplines are in different ratings"

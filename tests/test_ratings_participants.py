@@ -312,6 +312,12 @@ class WhatCountsTest(_World):
             cup = self._protocol(event, [("1", 1, None)], document_extra={"generator": {"name": results.CUP_GENERATOR}})
             self.assertEqual(told(event), {"start_list": True, "protocol": False, "disciplines": None})
             cup.delete()
+            heats = [{"type": "ladder", "title": "Men", "sections": []}]
+            for document in ({"sections": heats}, None):  # heats alone, then a table with nobody in it (review)
+                empty = self._protocol(event, [], document_extra=document or {})
+                self.assertEqual(told(event), {"start_list": True, "protocol": False, "disciplines": None})
+                self.assertFalse(raced(event))
+                empty.delete()
             self._protocol(event, [("1", 1, None)])
             self.assertEqual(told(event), {"start_list": True, "protocol": True, "disciplines": None})
             self.assertTrue(raced(event))
