@@ -118,5 +118,6 @@ material or a kept file brought back with "Undo" after a pick takes room back. T
     note.textContent = say;
     event.preventDefault(); note.scrollIntoView({ block: 'center' });
   });
+  showRoom();  // a form sent back shows its uploads again and keeps what was taken away: the server's line counts neither
 })();
 </script>
