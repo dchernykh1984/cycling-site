@@ -351,7 +351,7 @@ def _plan_screen(
             globalThis.Records = { me: { authenticated: member, intervals_connected: connected } };
             const d = new Date(), two = n => String(n).padStart(2, '0');
             mine[0].date = d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); // the rider's today
-            globalThis.Site = { get: async path => {
+            globalThis.Site = { unconfirmed: () => false, get: async path => {
                 asked.push(path);
                 if (path === '/training/ready') return ready;
                 if (path === '/training/workouts') return mine;

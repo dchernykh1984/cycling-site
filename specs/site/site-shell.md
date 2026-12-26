@@ -545,7 +545,9 @@ language of the page they rode on -- the club named by
 `ORGANIZATION_SHORT_NAME`, else `ORGANIZATION_NAME`, else the site's name (`trainer/invitation.py`,
 `tests/test_ride_invitation.py`). A
 guest's progress stays in their
-browser, as does an unconfirmed account's; for a confirmed member the page saves every finished ride through `/api/v1/virtual-ride/`
+browser, as does an unconfirmed account's: wherever the ride asks a guest to sign in, one signed in already is told to
+confirm the address instead, with a link to the profile, which sends the letter again (the maintainer, 2026-12-26;
+`unconfirmed` of `/me`, `js/site.js` guestWords). For a confirmed member the page saves every finished ride through `/api/v1/virtual-ride/`
 (see [the API](api.md)), and their records -- best time per route, peak power, top speed, totals --
 are derived from those rides and shown on Training's Records, the profile keeping a summary ([accounts](accounts.md));
 the ride's records window leads there; rides in demo mode

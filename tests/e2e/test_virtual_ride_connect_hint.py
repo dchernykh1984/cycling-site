@@ -4,7 +4,8 @@ again" is pressed (the maintainer, 2026-12-26: nobody learnt that rides go to St
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from accounts.models import User
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _member_on_the_trainer, _trainer_in_its_menu
 
 # a member's page (user 5), with the services as said, whose site takes a ride -- or answers `answer`, a status --, the
 # rides it was sent counted in `taken`, the settings it was last sent for the account in `kept`
@@ -173,6 +174,29 @@ def test_a_guest_is_asked_to_sign_in_first_and_what_they_put_away_is_not_the_ser
     page.evaluate(_SITE, [False, False])
     _ridden(page)
     expect(page.locator("#connectSaid")).to_have_text(page.evaluate("t('connect.none')"))
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk"])
+def test_one_whose_address_is_not_confirmed_is_asked_to_confirm_it_not_to_sign_in(page: Page, live_server, lang: str):
+    """(the maintainer, 2026-12-26) signed in already, they were asked to sign in all over the ride."""
+    member = _member_on_the_trainer(page, live_server)
+    User.objects.filter(pk=member.pk).update(role=User.Role.GUEST)
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang=lang)
+    page.check("#segOn")
+    page.evaluate("() => { settings.mode = 'plan'; renderMenu(); renderIcu(); }")
+    wide, room, sticking_out = page.evaluate(_SIDEWAYS)
+    assert wide <= room and not sticking_out, (wide, room, sticking_out)
+    page.click("#btnRecords")
+    _ridden(page)
+    confirm, profile = page.evaluate("t('mail.confirm')"), f"/{lang}/accounts/profile/"
+    for place in ("#mpStatus", "#segState", "#recSync", "#plIcuHint", "#connectSaid"):
+        expect(page.locator(place)).to_contain_text(confirm)
+        expect(page.locator(place)).not_to_contain_text(page.evaluate("t('signIn')"))
+    for link in ("#mpStatus a", "#segState a", "#recSync a", "#connectSignIn a"):
+        expect(page.locator(link)).to_have_attribute("href", profile)
+        expect(page.locator(link)).to_have_text(page.evaluate("t('openProfile')"))
 
 
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])

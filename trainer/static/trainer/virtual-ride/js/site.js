@@ -44,7 +44,15 @@ const Site = {
   get(p) { return this.req('GET', p); },
   post(p, b, timeoutMs) { return this.req('POST', p, b || {}, false, timeoutMs); },
   patch(p, b) { return this.req('PATCH', p, b || {}); },
-  loginHref() { return (Records.loginUrl || '/accounts/login/') + '?next=' + encodeURIComponent(topPath()); }
+  loginHref() { return (Records.loginUrl || '/accounts/login/') + '?next=' + encodeURIComponent(topPath()); },
+  // What one riding as a guest is told, and where the link after it leads: one signed in whose address is not confirmed was
+  // asked to sign in like the rest (the maintainer, 2026-12-26). `words`: a place's own, for one who is not signed in
+  unconfirmed() { return !!Records.me && !!Records.me.unconfirmed; },
+  guestWords(words) { return this.unconfirmed() ? t('mail.confirm') : words; },
+  guestLink(a) {
+    a.target = '_top'; a.href = this.unconfirmed() ? langPath(Records.me.profile_url) : this.loginHref();
+    a.textContent = this.unconfirmed() ? t('openProfile') : t('signIn'); return a;
+  }
 };
 // The settings with the member's account, so every device they sign in on shows the same. The account stamps each
 // copy by the site's clock; this browser remembers whose account its copy goes with (settings.owner), the stamp of

@@ -371,8 +371,8 @@ const routeName = id => (ROUTES.find(r => r.id === id) || { name: id }).name;
 const routeTitle = g => ROUTES.some(r => r.id === g.route) ? routeName(g.route) : (g.route_name || g.route);
 function renderRecords() {
   const D = Records.data, T = D.totals;
-  $('#recSync').textContent = Records.synced ? t('records.synced') : t('records.local');
-  if (!Records.synced && Records.loginUrl) { const a = document.createElement('a'); a.href = Site.loginHref(); a.target = '_top'; a.textContent = ' ' + t('signIn'); $('#recSync').appendChild(a); }
+  $('#recSync').textContent = Records.synced ? t('records.synced') : t('records.local') + ' ' + Site.guestWords(t('records.signIn'));
+  if (!Records.synced && Records.loginUrl) $('#recSync').append(' ', Site.guestLink(document.createElement('a')));
   // the records and progress on Training (FR-712-082); a site from before it, the profile's card
   if (Records.synced && (Records.trainingUrl || Records.accountUrl)) {
     const a = document.createElement('a'); a.target = '_top';
