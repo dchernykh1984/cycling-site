@@ -41,7 +41,7 @@ function buildTrack(r) {
   const cx = [], cz = [], cy = [], cd = [];
   for (let i = 0; i < N; i += 8) { cx.push(X[i]); cz.push(Z[i]); cy.push(Y[i]); cd.push(D[i]); }
   const C = { x: Float32Array.from(cx), z: Float32Array.from(cz), y: Float32Array.from(cy), d: Float32Array.from(cd) };
-  const L = D[N - 1], { again, over } = ridden(X, Z, D, L, r.width || 8);
+  const L = D[N - 1], { again, first, over } = ridden(X, Z, D, L, r.width || 8);
   // where each of the route's points lies along it: its bridges and tunnels are stretches between two of them. The
   // first time the route passes it: one that passes a place again later -- a loop turned back at its start comes back
   // onto its first point -- put the points of that turn at its very end, and their rider's line with them
@@ -68,7 +68,7 @@ function buildTrack(r) {
   // the streets it rides, each from the point where it begins (maps.js): { s, n: its names, null where none } -- on a
   // kids' map's route its biomes, each from where it begins
   const streets = r.streets ? r.streets.map(([k, nm]) => ({ s: ptS[k] || 0, n: nm })) : (r.biomes || []).map(b => ({ s: b.m, n: b.name }));
-  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line, hump: null, Yroad };
+  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, first, over, ptS, line, hump: null, Yroad };
   T.hand = (mapOf(r) || {}).left ? -1 : 1; // the half of the road its riders keep to: the right one, the left where traffic keeps left
   // the arch at s as the road is drawn -- between its points as sampleAt lays it --, and the road's own height without
   // it: what a trainer and the climb read (gradeAt, js/ride.js), so that nothing of it is felt (review, 2026-12-06)
@@ -77,14 +77,15 @@ function buildTrack(r) {
   return T;
 }
 // Where a route comes back onto road it rode before -- out and back along one road, a loop round a turn: again[i]
-// is 1 where point i lies on the road of a stretch ridden earlier (its own lane apart), over[i] how many earlier
+// is 1 where point i lies on the road of a stretch ridden earlier (its own lane apart), first[i] the point there of the
+// earliest such stretch, over[i] how many earlier
 // stretches its road overlaps. A stretch is earlier when it is more than two road widths behind along the route.
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, f = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
   return Math.hypot(px - ax - dx * f, pz - az - dz * f);
 }
 function ridden(X, Z, D, L, W) {
-  const N = X.length, again = new Uint8Array(N), over = new Uint8Array(N), cell = new Map(), gap = 2 * W + 20;
+  const N = X.length, again = new Uint8Array(N), first = new Int32Array(N), over = new Uint8Array(N), cell = new Map(), gap = 2 * W + 20;
   const key = (x, z) => Math.floor(x / W) + ',' + Math.floor(z / W);
   for (let i = 0; i < N; i++) {
     const near = [];
@@ -94,12 +95,13 @@ function ridden(X, Z, D, L, W) {
         if (back > gap && L - back > gap && Math.hypot(X[i] - X[j], Z[i] - Z[j]) < W) near.push(j);
       }
     }
-    if (near.some(j => j + 1 < N && segDist(X[i], Z[i], X[j], Z[j], X[j + 1], Z[j + 1]) < 1.5)) again[i] = 1; // points 4 m apart
     near.sort((a, b) => D[a] - D[b]);
+    const on = near.find(j => j + 1 < N && segDist(X[i], Z[i], X[j], Z[j], X[j + 1], Z[j + 1]) < 1.5); // points 4 m apart
+    if (on != null) { again[i] = 1; first[i] = on; }
     for (let k = 0; k < near.length; k++) if (!k || D[near[k]] - D[near[k - 1]] > gap) over[i]++;
     const c = key(X[i], Z[i]); if (!cell.has(c)) cell.set(c, []); cell.get(c).push(i);
   }
-  return { again, over };
+  return { again, first, over };
 }
 // A stretch on a narrower road than the route's (narrow.py's "narrow", [[point, point, width, lanes]] -- Granfondo
 // 2026's frontage roads and their crossing over Al-Farabi at its near turn) or on a wider one -- Medeu's first
@@ -151,6 +153,12 @@ function narrowHalves(T, r) {
   });
   const out = new Float32Array(T.N).map((_, i) => r.width / 2 + more[i] + less[i]);
   zones.forEach(([zone, w]) => zone.forEach(i => { out[i] = w / 2; }));
+  // one road ridden again is as wide as it was: with the way up's widths alone the Cosmostation's way back was told as
+  // 7 m wide all along, and a group's outer riders went off a road of 5.5 (review, 2026-12-27)
+  for (let i = 0; i < T.N; i++) {
+    const j = T.first[i]; if (!T.again[i] || more[i] || less[i] || (T.lane && (T.lane[i] || T.lane[j]))) continue;
+    out[i] = out[j]; T.halfLanes[i] = T.halfLanes[j];
+  }
   // the lanes' places: the earlier way's first, then the later's against them
   const todo = new Map();
   zones.forEach(([zone, w]) => zone.forEach(i => [i - 1, i, i + 1].forEach(j => { if (j >= 0 && j < T.N && !todo.has(j)) todo.set(j, w); })));
