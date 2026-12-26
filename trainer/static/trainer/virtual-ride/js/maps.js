@@ -21,7 +21,8 @@
 // always green for its riders), a mountain road's guardrails and chevrons (rails: { from, to }: [latitude, longitude]
 // each, on its first pass; posts: their colour, the desktop app's on high) and
 // what stands round it (js/surroundings.js) -- each where OpenStreetMap maps it:
-//   roads   [{ w: metres, pts, lanes }]   the roads it meets and passes, on the ground, rising onto its own; "onward":
+//   roads   [{ w: metres, pts, lanes, c }]   the roads it meets and passes, on the ground, rising onto its own; c: an
+//                                         unpaved one's colour, with no asphalt nor lines; "onward":
 //                                         its own road going on past where it turns back or off ("ahead":
 //                                         scripts/virtual_ride/roads_ahead.py), marked as it is there; along it, by metres
 //                                         of it, edges, plants and "lit": [{ every, side, off, from, to }], and between
@@ -85,9 +86,9 @@
 //           below nought, short of it, or "past": true, beyond it
 //   plants  [{ from, to, side, grow: [[kind, how many to 100 m, nearest and farthest metres, size, in a row, colour], ...] }];
 //           "median": true: on a dual road's median, metres off its middle
+//   leaves  { a tree's kind: [colours], ... }   the colours of its trees that carry none of their own: an autumn's
 //   groves  [{ k, pts, rows, each, way }]  an orchard or a vineyard in rows; lone [[lat, lon, kind, size, colour], ...] trees
 //           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
-//   leaves  { a tree's kind: [colours], ... }   the colours of its trees that carry none of their own: an autumn's
 //           rings (trees) go by GROWS's names too
 // and a house of its own may have a pitched roof's colour ("roof", js/osm.js), h then its walls' height.
 // A sight is { type, name, lat, lon, r } and what its object reads (objects/<type>.js): a sight is shown on a route

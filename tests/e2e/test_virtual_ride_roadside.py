@@ -235,6 +235,20 @@ def test_a_pipe_over_the_road_lies_level_on_a_post_at_either_side(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_unpaved_road_beside_the_route_has_its_own_colour(page: Page, live_server):
+    """Every track in the mountains was drawn of asphalt, a ramp up the slope (the maintainer's films of the way to the
+    Big Almaty Lake, 2026-12-26)."""
+    roads = "[{ w: 3.5, c: '#75684f', pts: line([300, 60], [300, 160]) }, { w: 6, pts: line([600, 60], [600, 160]) }]"
+    _road(page, live_server, f"line => ({{ roads: {roads} }})")
+    found = page.evaluate("""() => {
+      const m = named('roads')[0], c = m.geometry.attributes.color, at = new THREE.Color();
+      const all = s => Array.from({ length: 2 * s.n }, (_, k) => at.fromBufferAttribute(c, s.at + k).getHexString());
+      return m.userData.strips.map(s => [...new Set(all(s))]);
+    }""")
+    assert found == [["75684f"], ["55575b"]], found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_block_stands_upright_whichever_way_its_road_climbs(page: Page, live_server):
     """Turned the shortest way onto a road that climbs due north, a block went over onto its head, into the ground: a
     hundred metres of Ushkonyr's gorge had black specks on the shoulder for its blocks."""
