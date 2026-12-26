@@ -1706,7 +1706,7 @@ def test_a_smart_trainer_that_never_answers_is_driven_all_the_same(page: Page):
             trainer.connect();
         }"""
     )
-    wait = page.evaluate("() => CONTROL_ANSWER_MS")  # how long a command is given its answer
+    wait = 2000  # how long a command is given its answer: js/bluetooth.js CONTROL_ANSWER_MS
     page.clock.run_for(wait // 2)
     assert page.evaluate("() => silent.written") == [0x00], "the start went out before the request was answered"
     # each unanswered command is given its time, then the next goes out: the start, then the route's grade
@@ -4182,8 +4182,8 @@ def test_the_desktop_app_searches_for_remembered_devices_itself_and_says_no_word
     )
     assert asked == {"names": [], "woken": 1}, asked
     # one that went away is waited for in the app's own words
-    said = page.evaluate("findWords([{ id: 'hr-1', name: 'HRM Pro' }])")
-    assert said == page.evaluate("t('dev.findApp', { names: 'HRM Pro' })")
+    said = page.evaluate("t('dev.findApp', { names: 'HRM Pro' })")
+    expect(page.locator("#findWhat")).to_have_text(said)
     assert said not in page.evaluate("['dev.findWhat', 'dev.findPick'].map(key => t(key, { names: 'HRM Pro' }))")
 
 
