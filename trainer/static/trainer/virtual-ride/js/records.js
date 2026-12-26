@@ -113,7 +113,8 @@ const Records = {
     try {
       this.me = me; this.loginUrl = langPath(me.login_url || ''); renderBoardBehind();
       this.known(me.authenticated ? me.user_id : null);
-      if (!me.authenticated) { loadPlanLists(); return; } // a guest's: the ready workouts alone (Training, decision 58)
+      // a guest's: the ready workouts alone (Training, decision 58); the segments' line stood drawn before this answer
+      if (!me.authenticated) { renderSegState(); loadPlanLists(); return; }
       this.synced = true; this.accountUrl = langPath(me.profile_url || ''); this.trainingUrl = langPath(me.training_url || ''); renderStravaNote(); renderIntervalsNote(); renderSegState(); loadPlanLists();
       renderRaceOpts(); // an organizer's calendar box, now that the site says who the member is
       // a woman's words and figure, if she is one, and the account's settings -- not waited for here; what the page fills

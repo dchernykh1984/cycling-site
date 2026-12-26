@@ -180,23 +180,31 @@ def test_a_guest_is_asked_to_sign_in_first_and_what_they_put_away_is_not_the_ser
 @pytest.mark.parametrize("lang", ["ru", "kk"])
 def test_one_whose_address_is_not_confirmed_is_asked_to_confirm_it_not_to_sign_in(page: Page, live_server, lang: str):
     """(the maintainer, 2026-12-26) signed in already, they were asked to sign in all over the ride."""
-    member = _member_on_the_trainer(page, live_server)
+    # the segments' box on from an earlier visit: its line is drawn before the site has said who rides (#766 review)
+    member = _member_on_the_trainer(page, live_server, {"segments": {"on": True}})
     User.objects.filter(pk=member.pk).update(role=User.Role.GUEST)
     page.set_viewport_size(_PHONE_FRAME)
     _trainer_in_its_menu(page, live_server, lang=lang)
-    page.check("#segOn")
-    page.evaluate("() => { settings.mode = 'plan'; renderMenu(); renderIcu(); }")
+    page.evaluate("() => { settings.mode = 'plan'; renderIcu(); }")
     wide, room, sticking_out = page.evaluate(_SIDEWAYS)
     assert wide <= room and not sticking_out, (wide, room, sticking_out)
+
+    def asked(*places: str) -> None:
+        for place in places:
+            expect(page.locator(place)).to_contain_text(page.evaluate("t('mail.confirm')"))
+            expect(page.locator(place)).not_to_contain_text(page.evaluate("t('signIn')"))
+
+    def led(*links: str) -> None:
+        for link in links:
+            expect(page.locator(link)).to_have_attribute("href", f"/{lang}/accounts/profile/")
+            expect(page.locator(link)).to_have_text(page.evaluate("t('openProfile')"))
+
+    asked("#mpStatus", "#segState", "#plIcuHint")
+    led("#mpStatus a", "#segState a")
     page.click("#btnRecords")
     _ridden(page)
-    confirm, profile = page.evaluate("t('mail.confirm')"), f"/{lang}/accounts/profile/"
-    for place in ("#mpStatus", "#segState", "#recSync", "#plIcuHint", "#connectSaid"):
-        expect(page.locator(place)).to_contain_text(confirm)
-        expect(page.locator(place)).not_to_contain_text(page.evaluate("t('signIn')"))
-    for link in ("#mpStatus a", "#segState a", "#recSync a", "#connectSignIn a"):
-        expect(page.locator(link)).to_have_attribute("href", profile)
-        expect(page.locator(link)).to_have_text(page.evaluate("t('openProfile')"))
+    asked("#recSync", "#connectSaid")
+    led("#recSync a", "#connectSignIn a")
 
 
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
