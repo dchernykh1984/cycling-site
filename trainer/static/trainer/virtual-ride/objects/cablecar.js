@@ -1,10 +1,13 @@
 'use strict';
 /* A gondola lift: its two stations, its pylons and two cables along lm.line -- OpenStreetMap's way, [[latitude,
-   longitude], ...], its first the station the sight stands at and its last the other -- and lm.cabins cabins hanging
-   still on the cables, half going up and half coming down. Each part stands on the land under it (kit.land). With
-   lm.chairs in place of cabins it is a chair lift: so many open chairs, lm.seat their boards' colour, over low pylons of
-   lm.steel, and for its stations a box lm.box on two steel legs over the wheel the cable turns round. */
+   longitude], ...], its first the station the sight stands at and its last the other -- and lm.cabins cabins going round
+   them at lm.speed metres a second, up on the right and down on the left, turning inside the stations: where each is at
+   the site's time, the same for every rider (userData.tick, js/loop.js; the maintainer, 2026-12-26). Each part stands on
+   the land under it (kit.land). With lm.chairs in place of cabins it is a chair lift: so many open chairs, lm.seat their
+   boards' colour, over low pylons of lm.steel, and for its stations a box lm.box on two steel legs over the wheel the
+   cable turns round; the chairs hang still -- a ski lift out of its season. */
 const CABLECAR_CABIN_M = 9, CABLECAR_CHAIR_M = 5;
+const CABLECAR_SIDE_M = 2.6, CABLECAR_MPS = 5; // half the way between its two cables; a gondola's usual speed, Medeu-Shymbulak's
 addObject('cablecar', (G, lm, T, { lam, box, cyl, figure, land }) => {
   G.userData.spread = true; // its parts stand each on its own land, the stations and the pylons (userData.stands)
   // the land under a part: the lowest under its footprint, r metres every way, so it stands on a slope
@@ -25,6 +28,7 @@ addObject('cablecar', (G, lm, T, { lam, box, cyl, figure, land }) => {
     }
     const st = box(12, 10, 26, 0xd9d4c8, pts[i].x, pts[i].g - .5, pts[i].z), roof = box(15, 1, 30, 0x6e7377, pts[i].x, pts[i].g + 9.5, pts[i].z);
     st.rotation.y = roof.rotation.y = Math.atan2(d.x, d.z); st.userData.stands = true;
+    const k = i ? -13 : 13; box(9, 5.6, .4, 0x2a2f33, pts[i].x + d.x * k, pts[i].g + 3.2, pts[i].z + d.z * k).rotation.y = st.rotation.y; // the opening its cabins go in and out by
   });
   for (let i = 1; i < last; i++) {
     const p = pts[i], d = dir(i);
@@ -33,7 +37,7 @@ addObject('cablecar', (G, lm, T, { lam, box, cyl, figure, land }) => {
   }
   // two cables 5.2 m apart, sagging between their supports; the cabins spread along the way up and the way down
   const wires = [], spots = [];
-  for (const side of [-2.6, 2.6]) {
+  for (const side of [-CABLECAR_SIDE_M, CABLECAR_SIDE_M]) {
     const line = [];
     for (let i = 0; i < last; i++) {
       const a = pts[i], b = pts[i + 1], da = dir(i), db = dir(i + 1), span = Math.hypot(b.x - a.x, b.z - a.z), sag = Math.min(30, span * .035);
@@ -56,10 +60,29 @@ addObject('cablecar', (G, lm, T, { lam, box, cyl, figure, land }) => {
     });
     return;
   }
-  const n = lm.cabins || 16, red = lam(0xc8372f), glass = lam(0x2d3a45);
-  for (let k = 0; k < n; k++) {
-    const line = spots[k % 2], at = line[Math.min(line.length - 1, Math.round((k + .5) / n * (line.length - 1)))];
-    box(2.2, 2.4, 2.4, red, at.x, at.y - 4.2, at.z); box(2.28, .8, 2.48, glass, at.x, at.y - 3.4, at.z); // its windows all round
-    cyl(.06, .06, 1.8, 0x3b3e42, at.x, at.y - 1.9, at.z, 4);
-  }
+  // the way round: up the one cable, half a turn past the upper station, down the other and half a turn past the lower
+  const half = (i, k) => Array.from({ length: 7 }, (_, j) => {
+    const a = (j + 1) / 8 * Math.PI, d = dir(i), c = Math.cos(a) * CABLECAR_SIDE_M * k, f = Math.sin(a) * CABLECAR_SIDE_M * k;
+    return new THREE.Vector3(pts[i].x - d.z * c + d.x * f, pts[i].top, pts[i].z + d.x * c + d.z * f);
+  });
+  const way = [...spots[0], ...half(last, 1), ...spots[1].reverse(), ...half(0, -1), spots[0][0]], far = [0];
+  for (let i = 1; i < way.length; i++) far.push(far[i - 1] + way[i].distanceTo(way[i - 1]));
+  // a cabin, its windows all round, on its hanger under the cable; all of them one mesh of instances
+  const n = lm.cabins || 16, one = fairyFigure(k => {
+    k.box(2.2, 2.4, 2.4, 0xc8372f, 0, -4.2, 0); k.box(2.28, .8, 2.48, 0x2d3a45, 0, -3.4, 0); k.cyl(.06, .06, 1.8, 0x3b3e42, 0, -1.9, 0, 4);
+  }, null, fairyMaterials()).children[0];
+  const cabins = new THREE.InstancedMesh(one.geometry, one.material, n), M = new THREE.Matrix4(), total = far[far.length - 1];
+  cabins.name = 'cabins'; cabins.frustumCulled = false; G.add(cabins); // its bounds are not worked out anew as they go
+  G.userData.tick = t => {
+    for (let k = 0; k < n; k++) {
+      const s = (k / n * total + t * (lm.speed || CABLECAR_MPS)) % total;
+      let lo = 0, hi = far.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (far[m] <= s) lo = m; else hi = m; }
+      const a = way[lo], b = way[hi], f = (s - far[lo]) / (far[hi] - far[lo] || 1);
+      M.makeRotationY(Math.atan2(b.x - a.x, b.z - a.z)).setPosition(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f);
+      cabins.setMatrixAt(k, M);
+    }
+    cabins.instanceMatrix.needsUpdate = true;
+  };
+  G.userData.tick(0);
 });

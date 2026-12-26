@@ -149,6 +149,7 @@ function frame(now) {
   soundTick(); // the world heard from where the camera now stands (audio/sound.js)
   if (world.route.fine) showCells(now); // a long route's trees near the camera (js/roadside.js)
   if (world.fair) fairyTick(world, fairyClock(world)); // a kids' map's animals, eggs, smoke and stars, by its day's time (js/fairy.js)
+  if (world.ticks.length) { const at = fairySiteNow() / 1000; world.ticks.forEach(tick => tick(at)); } // a real map's lifts and wheels
   // пост-обработка
   const u = postMat.uniforms;
   u.uTime.value = clockT; u.uDist.value = look.dist; u.uCA.value = look.ca; u.uGrain.value = look.grain; u.uVig.value = look.vig; u.uExp.value = look.exp; u.uSat.value = look.sat; u.uCon.value = look.con; u.uMono.value = look.mono; u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);

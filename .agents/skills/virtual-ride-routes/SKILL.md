@@ -86,6 +86,9 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   from. Of two within 250 m along the road the second is told of late, after the first: the lesser may be `"quiet"`,
   drawn and no more, told nobody of and no point -- on the routes it names (`[ids]`) or everywhere (`true`). A new object that
   spreads over the land is put together with `sightParts` (`js/landmarks.js`), each part as deep as its ground asks.
+- **What moves in life moves.** A lift's cabins, a Ferris wheel (the maintainer, 2026-12-26: Kok-Tobe's cabins hung
+  still): its object sets `G.userData.tick(t)`, t the site's time in seconds (`js/loop.js`), and looks its speed and how
+  many there are up -- a lift's data carry them (`cabins`, `speed`). One that stands out of its season stands.
 - **Footbridges as the city builds them.** One in a route's `over` is a plain deck; with a `kind` it is the city's
   own by its picture -- truss, arch, bow or cable (`objects/footbridge.js`).
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
