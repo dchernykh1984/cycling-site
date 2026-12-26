@@ -9284,3 +9284,7 @@ msgstr "Виртуалды заездтің маршруты стартынан 
 #: training/words.py
 msgid "Appears after a virtual ride, not in demo mode, or with rides with power from intervals.icu."
 msgstr "Демо режимде емес виртуалды заездтен кейін не intervals.icu-дағы қуаты бар заездтермен пайда болады."
+
+#: accounts/templates/accounts/_managing.html
+msgid "For your coach or another mentor to manage your registrations, photos and training, open the link they send you."
+msgstr "Жаттықтырушыңыз не басқа тәлімгер тіркелулеріңізді, фотоларыңызды және жаттығуларыңызды басқаруы үшін ол жіберген сілтемені ашыңыз."

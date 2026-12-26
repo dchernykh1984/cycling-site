@@ -9301,3 +9301,7 @@ msgstr "Появится, когда маршрут виртуального з�
 #: training/words.py
 msgid "Appears after a virtual ride, not in demo mode, or with rides with power from intervals.icu."
 msgstr "Появится после виртуального заезда не в демо-режиме или с заездами с мощностью из intervals.icu."
+
+#: accounts/templates/accounts/_managing.html
+msgid "For your coach or another mentor to manage your registrations, photos and training, open the link they send you."
+msgstr "Чтобы вашими заявками, фото и тренировками управлял тренер или другой наставник, откройте ссылку, которую он вам пришлёт."
