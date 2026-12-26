@@ -639,7 +639,7 @@ function buildWorld(route, seed) {
   const cityBridges = decks.filter(({ b }) => b.kind), plainDecks = decks.filter(({ b }) => !b.kind);
   if (plainDecks.length) addOverpasses(grp, T, W, plainDecks, ground, others);
   if (cityBridges.length) addFootbridges(grp, T, W, cityBridges, ground); // footbridges of the city's kinds
-  if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground);
+  if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground, onRoad);
   if (route.bridges || route.tunnels || dual || (T.onwardLines && T.onwardLines.length) || T.underCuts.length) addRouteStructures(grp, T, W, ground);
   if (route.lines) addLines(grp, T, route.lines, ground);
   if (water) { addWater(grp, T, water, ground); addChannels(grp, T, ground); }

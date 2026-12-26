@@ -1029,21 +1029,33 @@ function outOfCuttings(T, cuts) {
       .map(k => ({ ...r, pts: k.map(p => { const ll = unproj(p.x, p.z, T.origin); return [ll.lat, ll.lon]; }) }));
   }
 }
-function addUnderpasses(G, T, cuts, ground) {
+const WALL_STEPS = 12, DECK_EDGE_M = .15, UNDER_DECK_M = .3; // WALL_STEPS: between two points of a wall, 25 cm each
+function addUnderpasses(G, T, cuts, ground, onRoad) {
   const P = [], I = [], W2 = [], WI = [];
+  // where a street lies across a wall on its deck (addRoads) the wall's top is under its asphalt, from one parapet to the
+  // other: it stood 0.9 m high across the roundabout's bridges over Zhansugurov (review, 2026-12-26). in: the way into the cutting
+  const crossed = p => onRoad(p.x, p.z, DECK_EDGE_M) && onRoad(p.x + p.in[0], p.z + p.in[1], 0);
+  const underStreets = pts => {
+    const fine = pts.flatMap((a, i) => (pts[i + 1] ? Array.from({ length: WALL_STEPS }, (_, j) => {
+      const b = pts[i + 1], f = j / WALL_STEPS, at = k => a[k] + (b[k] - a[k]) * f;
+      return { x: at('x'), z: at('z'), y0: at('y0'), y1: at('y1'), in: a.in };
+    }) : [a])), low = fine.map(crossed);
+    return fine.map((p, i) => (low[i] ? { ...p, y1: Math.min(p.y1, ground(p.x, p.z) - UNDER_DECK_M) } : p))
+      .filter((p, i) => i % WALL_STEPS === 0 || low[i] !== low[i - 1] || low[i] !== low[i + 1]);
+  };
   cuts.forEach(({ u, deep, road, floor }) => {
     // its asphalt on under the walls' feet: from over it the land's far side showed as a pale line along each
     band(P, I, road, u.w / 2 + .3, (e, i) => (road[i].up ? ground(e.x, e.z) + .04 : floor(e)));
     for (const k of [-1, 1]) {
       const pts = deep.map((p, i) => {
         const c0 = deep[Math.max(0, i - 1)], c1 = deep[Math.min(deep.length - 1, i + 1)], LL = Math.hypot(c1.x - c0.x, c1.z - c0.z) || 1;
-        const x = p.x - (c1.z - c0.z) / LL * (u.w / 2 + .3) * k, z = p.z + (c1.x - c0.x) / LL * (u.w / 2 + .3) * k;
+        const out = [-(c1.z - c0.z) / LL * k, (c1.x - c0.x) / LL * k], x = p.x + out[0] * (u.w / 2 + .3), z = p.z + out[1] * (u.w / 2 + .3);
         // under the route's road below it: on a land cut fine by the road the ground there is right under the asphalt, and
         // on a slope the asphalt lies some centimetres under its nearest sample
         const n = T.route.fine && routeNearest(T, x, z), y = ground(x, z) + .9;
-        return { x, z, y0: floor(p) - .2, y1: n && pastRoad(T, x, z, n) < UNDER_SIDE_M ? Math.min(y, n.y - .25) : y };
+        return { x, z, y0: floor(p) - .2, y1: n && pastRoad(T, x, z, n) < UNDER_SIDE_M ? Math.min(y, n.y - .25) : y, in: [-out[0], -out[1]] };
       });
-      wallOf(W2, WI, pts, .35);
+      wallOf(W2, WI, underStreets(pts), .35);
     }
   });
   meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0x55575b, side: THREE.DoubleSide }), 'underpasses');
