@@ -63,9 +63,10 @@ export function startSideRoads() {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLane = lane;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLane;')
-      // vLane: metres from the road's middle, its width there (an unpaved one's below nought), metres to its nearer end
-      .replace('#include <map_fragment>', [
-        '#include <map_fragment>',
+      // vLane: metres from the road's middle, its width there (an unpaved one's below nought), metres to its nearer end.
+      // Over the points' own colours: painted before them, a white line came out as grey as the asphalt
+      .replace('#include <color_fragment>', [
+        '#include <color_fragment>',
         '\tfloat sideLine = step(' + EDGES_FROM_M.toFixed(1) + ', vLane.y) * (1.0 - smoothstep(0.05, 0.085, abs(abs(vLane.x) - (vLane.y * 0.5 - 0.3))));',
         '\tfloat midLine = step(' + CENTRE_FROM_M.toFixed(1) + ', vLane.y) * (1.0 - smoothstep(0.05, 0.085, abs(vLane.x))) * step(0.5, fract(vNormalMapUv.y * ' + (TILE_M / 9).toFixed(4) + '));',
         '\tdiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.84, 0.82), max(sideLine, midLine) * smoothstep(8.0, 14.0, vLane.z) * 0.85);',

@@ -78,6 +78,11 @@ test('an unpaved road keeps its own colour and gets no lines: its width is told 
   appHooks.frame.forEach(f => f());
   const { lane, color } = roads.geometry.attributes, at = i => new THREE.Color().fromBufferAttribute(color, i).getHexString();
   assert.deepEqual([0, 6].map(i => [Number(lane.getY(i).toFixed(2)), at(i)]), [[-3.5, '75684f'], [6, '5c5e61']]);
+  // a paved one's white lines are painted over that colour: before it, they were multiplied by the asphalt's grey
+  const shader = { ...THREE.ShaderLib.lambert };
+  roads.material.onBeforeCompile(shader);
+  const coloured = shader.fragmentShader.indexOf('#include <color_fragment>');
+  assert.ok(coloured > 0 && shader.fragmentShader.indexOf('max(sideLine, midLine)') > coloured);
   // its banks have the ground's grain (soil.js) on a land in its route's own colours alone
   const banks = () => scenery.children.filter(m => m.name === 'roadBanks').at(-1).material;
   assert.notEqual(banks(), grained[0]);
