@@ -2188,7 +2188,9 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
     # channel's ends. Asked of the bridge's own points: of a road ridden there and back the nearest pass may be the way
     # back's, on no bridge by the map, and two stood in their meadow still (review). In a pipe under the road a stream
     # comes up to it on both sides -- the map leaves its piece in the pipe out, and the Cosmostation's ended in the
-    # grass and began again across the road --, and no run of its water goes on under it (review, 2026-12-27)
+    # grass and began again across the road --, and no run of its water goes on under it (review, 2026-12-27). A gorge's
+    # comes down to its bridge with no land across it: between its last point on the land and its channel's first,
+    # grass lay up to 2.4 m over it, in wedges, by four of the Cosmostation's bridges (review, 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2218,11 +2220,15 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
             const mid = river.findIndex(q => Math.hypot(q.x - deck[0].x, q.z - deck[0].z) < 200 && gap(q) < 1);
             if (mid < 0) continue;
             out.push('seen:' + r.id);
-            const hid = river.slice(Math.max(0, mid - 45), mid + 46).filter(q => {
+            const over = river.slice(Math.max(0, mid - 45), mid + 46).map(q => {
               const d = routeGap(T, q.x, q.z), top = wet(q.x, q.z);
-              return d > W / 2 + 2 && d < 40 && (top == null || !overHole(T, q.x, q.z) && ground(q.x, q.z) - top > .02);
-            }).length;
+              if (d <= W / 2 + 2 || d >= 40 || top != null && overHole(T, q.x, q.z)) return 0;
+              return top == null ? .1 : ground(q.x, q.z) - top;
+            });
+            const hid = over.filter(y => y > .02).length, most = Math.max(...over);
             if (hid > 30) out.push(r.id + ': ' + hid + ' m of the river under the land, bridge at ' + at + ' m');
+            if (r.scenery === 'gorge' && most > .6)
+              out.push(r.id + ': land lies ' + most.toFixed(1) + ' m over the river by the bridge at ' + at + ' m');
           }
         }
         """,
