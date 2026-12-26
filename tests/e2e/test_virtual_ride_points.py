@@ -190,12 +190,9 @@ def test_the_checkpoints_ticked_in_the_route_block_go_with_the_ride_a_host_gathe
     expect(page.locator("#routeControls")).to_be_visible()
     boxes = page.locator("#routeControlList input")
     # the route's points the ride passes: all but the museum, its finish
-    hotel, lift = (_point(page, "center", k) for k in ("hotel-kazakhstan", "kok-tobe-cable-car"))
-    assert boxes.evaluate_all("bs => bs.map(b => +b.value)") == [
-        hotel,
-        _point(page, "center", "palace-of-the-republic"),
-        lift,
-    ]
+    keys = ("hotel-kazakhstan", "palace-of-the-republic", "kok-tobe-cable-car", "almaty-1000-years-arch")
+    hotel, palace, lift, arch = (_point(page, "center", k) for k in keys)
+    assert boxes.evaluate_all("bs => bs.map(b => +b.value)") == [hotel, palace, lift, arch]
     boxes.nth(2).check()
     boxes.nth(0).check()
     expect(page.locator("#startSum")).to_contain_text(page.evaluate("t('sum.controls', { n: 2 })"))
@@ -552,14 +549,17 @@ def test_a_point_past_the_finish_is_an_event_s_race_s_alone_which_passes_it_on_t
     _trainer_in_its_menu(page, live_server, lang="ru")
     page.click("#modeSeg [data-mode='race']")
     _choose(page, "center")
-    keys = ("hotel-kazakhstan", "palace-of-the-republic", "almaty-museum-of-arts")
-    hotel, palace, museum = (_point(page, "center", key) for key in keys)
+    keys = ("hotel-kazakhstan", "palace-of-the-republic", "almaty-1000-years-arch", "almaty-museum-of-arts")
+    hotel, palace, arch, museum = (_point(page, "center", key) for key in keys)
     tick = page.locator(f"#routeControlList input[value='{museum}']")
     tick.check()
     page.select_option("#finishAt", "point")
     page.select_option("#finishPoint", "kok-tobe-cable-car")
     offered = "[...document.querySelectorAll('#routeControlList input')].map(b => +b.value)"
-    assert page.evaluate(offered) == [hotel, palace]  # the museum lies past the cable car, the race's finish
+    assert page.evaluate(offered) == [
+        hotel,
+        palace,
+    ]  # the arch and the museum lie past the cable car, the race's finish
     expect(page.locator("#startSum")).not_to_contain_text(page.evaluate("t('sum.controls', { n: 1 })"))
     assert page.evaluate("mpRace({ start_in_s: 60 }).controls") == []
     # an organizer's race at a date and time, for the calendar: its event's categories ride several laps
@@ -568,7 +568,7 @@ def test_a_point_past_the_finish_is_an_event_s_race_s_alone_which_passes_it_on_t
     page.fill("#mpDate", "")
     page.fill("#mpTime", "07:10")
     page.check("#mpEvent")
-    assert page.evaluate(offered) == [hotel, palace, museum]
+    assert page.evaluate(offered) == [hotel, palace, arch, museum]
     # the box leaves a date not typed yet, and its time, as they are: no day the page made up is gathered (review)
     assert page.evaluate("[$('#mpDate').value, $('#mpTime').value, mpWhen()]") == ["", "07:10", None]
     expect(tick).to_be_checked()

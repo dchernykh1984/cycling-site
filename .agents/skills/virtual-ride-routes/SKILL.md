@@ -159,7 +159,7 @@ along them so a stretch begins and ends where they do, `surroundings.py`, a tunn
 and the entry written where it stands. Sokol keeps its buildings and trees (`buildings,trees`), set by hand. Rerun
 from the maps before it on the same extracts, it gives the same files byte for byte.
 
-Two more passes over a map entry, each writing it where it stands:
+More passes over a map entry, each writing it where it stands:
 
 - `streets.py map.js osm.json id [--whole]`: the streets the route rides, named under the mini-map in three
   languages from OSM's names (the ones OSM lacks in its NAMES); `--whole` names a route no named street runs along
@@ -168,6 +168,11 @@ Two more passes over a map entry, each writing it where it stands:
   start -- a loop -- from edge to edge, the road going on past each turn as OpenStreetMap has it (`"onward"` roads,
   drawn as the route's own) (Kyrbaltabay -- Tuganbay); a loop turned at its start finishes a race on its way back
   past its line.
+- `roads_ahead.py map.js osm.json id '[{...}]'`: the road a route turns back on or turns off, going on past the turn as
+  the route's own, each half of a dual one.
+- `same_places.py maps/<map>/map.js`, the last of all, and again after any route of the map is built anew: a street two
+  of its routes ride is given one look and the same houses round it on both. A pair not in its `SHARED` yet fails
+  `tests/test_virtual_ride_same_places.py`; add it, the giver the route whose look there came from photos.
 
 A route's picture for an event's link card is its view in the virtual world, `maps/<map>/views/<id>.jpg`, 1200 by
 630: rendered from its scene (headless Chromium draws it with SwiftShader), a rider in front of what the route is
@@ -341,6 +346,21 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   `test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road`,
   `test_a_road_going_on_past_a_turn_climbs_and_falls_as_a_road_does` and
   `test_no_land_lies_over_a_road_going_on_past_a_turn` find them.
+- **An avenue ending in the grass past a turn off it.** Shirokaya Shchel turns off the Eastern Bypass up to the
+  mountains, and the bypass ended there (the maintainer, 2026-12-26: "it must go on into the distance, we only turn off
+  it"). Look straight ahead at every turn, where a route joins an avenue behind too: `roads_ahead.py` carries both
+  halves on, with the median's colour, rails, trees and lamps told on them (`median`, `edges`, `plants`, `lit`). Such a
+  road begins where the route's line as drawn crosses the avenue's, not at the junction's node -- a route of sparse points
+  is drawn up to 2 m off its street --, and the other half told on the route runs `LEAD_M` into its own road going on:
+  ended at it, a strip of grass lay across the asphalt. Over a cutting it goes on a deck between parapets.
+- **One street, two looks.** Where two routes of a map ride one street, its houses had other colours on each, its
+  sights stood on one alone, its other half, trees, fences and underpasses too (the maintainer, 2026-12-26: "one place
+  must look the same on both"). A house's colour and front go by its place, never by its number in a list; a sight by a
+  shared street names both routes in its `routes`; the rest is `same_places.py`'s. What stands by the road -- a wall, a
+  stop, an arch, traffic lights -- is put by the road's real width there (`wideHalf`), not the route's nominal one: a
+  street of 14 m given to a route told as 9 had its traffic lights on the asphalt.
+- **A lane count mapped wrong.** OpenStreetMap gives Seifullin's two underpasses 7 lanes between streets of 2: 24 m
+  wide, their walls ran across the road beside them. `surroundings.py` takes the lanes of the ways such a one goes on as.
 - **A road's mouth under the route's bank.** The bank's shelf beside the route's road, at its shoulder's height, hid
   the first metres of every road meeting the route -- 157 of the Central loop's 163 -- and showed as gaps in Medeu's
   shoulders with no road in them (the maintainer, 2026-12-04). At a road's mouth, from where the road leaves the

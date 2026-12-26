@@ -1085,7 +1085,12 @@ to its edges, and part as the carriageways do, at one height side by side, with 
 maintainer, 2026-12-04: one lane each way, a neat fork; a `narrow` stretch of one lane). At its start Medeu turns round
 on Dostyk Avenue, which goes on 1.5 km past the turn (`roads_ahead.py`). A dual carriageway the route turns back on goes on ahead past the turn,
 each half drawn as the route's own road -- down a cutting between walls where it goes under the route, the land open
-over it (Granfondo 2026's Al-Farabi; `scripts/virtual_ride/roads_ahead.py`); a stretch of the route on a narrower road
+over it (Granfondo 2026's Al-Farabi; `scripts/virtual_ride/roads_ahead.py`); so does one a route turns off -- the
+Eastern Bypass at Shirokaya Shchel's turn up to the mountains, Al-Farabi where the Central loop joins it and leaves it --,
+into the distance, with its median, rails, trees and lamps, on a deck between parapets over a cutting it crosses (the
+maintainer, 2026-12-26). A street two routes of a map ride is one street, its road, houses, trees, ground and sights the
+same on both (the maintainer, 2026-12-26; `scripts/virtual_ride/same_places.py`, `tests/test_virtual_ride_same_places.py`,
+`tests/e2e/test_virtual_ride_same_places.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
 near turn; `scripts/virtual_ride/narrow.py`). The road a route turns back on at its top goes on past the turn as the
 route's own: Medeu's serpentine on to Shymbulak. Every route is a loop,
