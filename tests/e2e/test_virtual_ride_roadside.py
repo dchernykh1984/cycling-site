@@ -193,6 +193,27 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_wall_and_a_hedge_are_closed_at_their_ends(page: Page, live_server):
+    """Past a step down to a lower wall one saw into the hollow of the taller one, on the way to the Cosmostation at
+    19.10 and 45.53 km (2026-12-27)."""
+    _road(page, live_server, EDGES)
+    # looked at along the road from three metres before its first point and after its last, at half its height
+    seen = page.evaluate("""() => ['wall', 'hedge'].map(name => {
+      const m = named(name)[0], all = corners(m).map(p => ({ ...by(p), p })), [s0, s1] = range(all, 's');
+      return [[s0, 1], [s1, -1]].map(([s, way]) => {
+        const end = all.filter(q => Math.abs(q.s - s) < .1).map(q => q.p), mid = [0, 1, 2].map(k => {
+          const v = end.map(p => p[k]); return (Math.min(...v) + Math.max(...v)) / 2;
+        });
+        const o = sampleAt(T, s, {}), to = new THREE.Vector3(o.tx, 0, o.tz).normalize().multiplyScalar(way);
+        m.updateMatrixWorld();
+        const from = new THREE.Vector3(...mid).addScaledVector(to, -3), ray = new THREE.Raycaster(from, to);
+        const hit = ray.intersectObject(m)[0]; return hit ? hit.distance : null;
+      });
+    })""")
+    assert seen == [[pytest.approx(3, abs=1.2)] * 2] * 2, seen  # an end is known to a sample of the road
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_piece_of_a_cutting_shorter_than_it_is_high_is_left_out(page: Page, live_server):
     """Between the two mouths of a side road one 4 m long stood 7 m high: a spike of rock alone by the road (review)."""
     cut = "k: 'cut', side: 1, off: 1.5, h: 6, c: '#876'"

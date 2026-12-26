@@ -125,9 +125,15 @@ function edgeWall(bins, T, e, runs) {
   const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : h;
   // cap: so many metres of its top stand out from the rest
   const head = top => e.cap ? [[-thick, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, top]] : [[-thick, top]];
+  // closed at each end, its section drawn in to its far side there: past a step down to a lower wall one saw into the taller
+  // one's hollow, on the way to the Cosmostation at 19.10 and 45.53 km (2026-12-27)
+  const end = (p, way) => ({ ...p, s: p.s + way * 2 * thick, of: p });
   runs.forEach(run => {
     const line = hedge ? run.map(p => ({ ...p, y: p.y + .18 * (vnoise(p.x * .7, p.z * .7) - .5) })) : run;
-    edgeBand(bin, line, p => { const top = rise(p, run); return [[-thick, -.6], ...head(top), [thick, top], [thick, -.6]]; }, uneven, tile, tile);
+    edgeBand(bin, [end(line[0], -1), ...line, end(line[line.length - 1], 1)], p => {
+      const top = rise(p.of || p, run), section = [[-thick, -.6], ...head(top), [thick, top], [thick, -.6]];
+      return p.of ? section.map(([, up]) => [thick, up]) : section;
+    }, uneven, tile, tile);
   });
 }
 const CAP_OUT_M = .15;
