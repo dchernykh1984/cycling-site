@@ -29,6 +29,8 @@ _address_source_logged = threading.Event()
 SIGNUP_CONFIRMATION = "account/email/email_confirmation_signup"
 # The session's key for the page a sign-up was begun from
 SIGNED_UP_FROM = "signed_up_from"
+# allauth's words for a letter that went out
+LETTER_SENT = "account/messages/email_confirmation_sent.txt"
 
 
 def _with_language(url: str) -> str:
@@ -72,6 +74,8 @@ class AccountAdapter(DefaultAccountAdapter):
         """A message about a provider being connected, in the language of the page it is read on: it is written on
         the provider's way back, an address without a language (the maintainer, 2026-12-03: an English reader was
         told in Russian whose Strava was linked)."""
+        if message_template == LETTER_SENT and getattr(request, "letter_failed", False):
+            return
         sociallogin = (message_context or {}).get("sociallogin")
         back = (sociallogin.state.get("next") if sociallogin is not None else None) or ""
         with override(get_language_from_path(back) or get_language()):
@@ -121,8 +125,16 @@ class AccountAdapter(DefaultAccountAdapter):
         # Stamp the shared mail-rate-limit timestamp for *every* confirmation email,
         # including the very first one sent by allauth at signup. Otherwise a guest could
         # hit "resend" right after registering and send a second email past the cooldown.
-        super().send_confirmation_mail(request, emailconfirmation, signup)
         user = emailconfirmation.email_address.user
+        try:
+            super().send_confirmation_mail(request, emailconfirmation, signup)
+        except Exception:
+            if not signup:  # asked for again: the view that asks answers for it
+                raise
+            # the account is made by now: the sign-up goes on, and the profile sends the letter again
+            logger.exception("Failed to send the confirmation email of a sign-up to user %s", user.pk)
+            request.letter_failed = True
+            return
         user.last_mail_action_at = timezone.now()
         user.save(update_fields=["last_mail_action_at"])
 
