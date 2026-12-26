@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LOOKS, SEA_FROM_M, bedsOf, eased, kidsLine, lookOf, resample, rounded } from '../page/streams.js';
+import { LOOKS, SEA_FROM_M, bedsOf, eased, kidsLine, lookOf, offRoad, resample, rounded } from '../page/streams.js';
 
 test('a river\'s points stand every two metres along it, its ends kept', () => {
   const line = resample([[0, 0], [10, 0], [10, 7]], 2);
@@ -53,4 +53,11 @@ test("a stream on the road's bank goes on down it to its foot, then at its chann
   assert.deepEqual(bedsOf([at(0, null), at(6, -5.9), at(12, -5.9), at(18, -5.9)], [bank]), [null, null, null, -5.9]);
   assert.deepEqual(bedsOf([at(0, -5.9), at(6, -5.9), at(12, -5.9)], [bank]), [-5.9, -5.9, -5.9]);
   assert.deepEqual(bedsOf([at(20, null), at(26, -0.5)], [bank]), [null, -0.5], 'no bank over it: its channel, at sea level too');
+});
+
+test("no stone of a river's bed lies on the road or on its edge; under a bridge they stay", () => {
+  const inside = x => 3 - Math.abs(x), level = () => 10; // a road 6 m wide at 10 m
+  const stone = (x, size, y = 9.9) => ({ x, z: 0, y, size });
+  const beside = [stone(4, 0.4), stone(-3.6, 0.2)], under = stone(0, 0.6, 7);
+  assert.deepEqual(offRoad([stone(2.8, 0.2), stone(3.4, 0.4), ...beside, under], inside, level), [...beside, under]);
 });

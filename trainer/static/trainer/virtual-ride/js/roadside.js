@@ -5,7 +5,7 @@
 const routeAt = (T, i) => { const k = Math.min(Math.floor(i), T.ptS.length - 1), a = T.ptS[k], b = k + 1 < T.ptS.length ? T.ptS[k + 1] : T.L; return a + (b - a) * (i - k); };
 
 /* "marks": [[from, { lanes, oneway, edge, strip, centre }], ...]: how the road is marked from each place on. lanes and oneway
-   are the route's own where it says neither; edge: its edge lines' colour, null for none; strip: the share of a one-way road's
+   are the route's own where it says neither; edge: its edge lines' colour, null for none, or [the left one's, the right one's]; strip: the share of a one-way road's
    width that goes on past its right edge line, its lanes left of it; centre: "dash", "line", "double", null for none; road: its
    asphalt's colour, an old road's paler than a new one's */
 const MARK_WHITE = '#e9e9e2';
@@ -25,14 +25,16 @@ function markedRoad(T, route) {
    past its asphalt's edge -- on a dual road's left below nought: so far short of its other half, "past": true: beyond it --
    or, with pts ([[lat, lon], ...]) in place of side, from and to, along a line of its own:
      rail    a guardrail on posts: c its colour, or two it is painted by turns; post its posts' (grey)
-     cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour, top the ground's on it
+     cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour -- on it, its land's own;
+             lean: so many metres back for one up (CUT_LEAN), an earth bank's more than a rock's
      blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
              rows; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
              ends
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards"
      hedge   h metres high: c
-     pipe    a pipe d thick at h metres on posts: c, or two colours it is painted by turns
+     pipe    a pipe d thick at h metres on posts w across: c, or two colours it is painted by turns; "arch": true: level over the
+             road along its pts, a post at either end alone
      screen  a noise screen h metres high on posts: c its panels, its upper third clear, leaning over the road
      vault   a half-round roof of ribbed sheet w metres wide and h high over a way beside the road, a tunnel's ramp: c;
              dark inside, seen into at its ends
@@ -48,7 +50,12 @@ const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall
 // where the line would come nearer another stretch of the road than its own, inside a hairpin
 function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
   if (e.pts) return [lineRun(T, e.pts, ground, step)];
-  const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), n = Math.max(1, Math.round((s1 - s0) / step)), runs = [], o = {}; let run = null;
+  const runs = []; let run = null;
+  if (e.by) { // a road's going on past a turn: broken where the route's own comes off it
+    alongRoadOn(e.by, e.side, e.off, step, e.from, e.to).forEach(p => { if (inRoad(T, p.x, p.z) > -.2) run = null; else { if (!run) runs.push(run = []); run.push(p); } });
+    return runs.filter(r => r.length > 1);
+  }
+  const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), n = Math.max(1, Math.round((s1 - s0) / step)), o = {};
   for (let k = 0; k <= n; k++) {
     const s = s0 + (s1 - s0) * k / n; sampleAt(T, s, o);
     const i = sampleOf(T, s), O = e.side < 0 && otherOf(T), out = O && O.w[i] ? (e.past ? otherOut(T, i) : e.off < 0 ? O.gap[i] : 0) : 0;
@@ -118,9 +125,15 @@ function edgeWall(bins, T, e, runs) {
   const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : h;
   // cap: so many metres of its top stand out from the rest
   const head = top => e.cap ? [[-thick, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, top]] : [[-thick, top]];
+  // closed at each end, its section drawn in to its far side there: past a step down to a lower wall one saw into the taller
+  // one's hollow, on the way to the Cosmostation at 19.10 and 45.53 km (2026-12-27)
+  const end = (p, way) => ({ ...p, s: p.s + way * 2 * thick, of: p });
   runs.forEach(run => {
     const line = hedge ? run.map(p => ({ ...p, y: p.y + .18 * (vnoise(p.x * .7, p.z * .7) - .5) })) : run;
-    edgeBand(bin, line, p => { const top = rise(p, run); return [[-thick, -.6], ...head(top), [thick, top], [thick, -.6]]; }, uneven, tile, tile);
+    edgeBand(bin, [end(line[0], -1), ...line, end(line[line.length - 1], 1)], p => {
+      const top = rise(p.of || p, run), section = [[-thick, -.6], ...head(top), [thick, top], [thick, -.6]];
+      return p.of ? section.map(([, up]) => [thick, up]) : section;
+    }, uneven, tile, tile);
   });
 }
 const CAP_OUT_M = .15;
@@ -152,8 +165,9 @@ function edgePipe(bins, T, e, runs) {
   const bin = edgeBin(bins, 'pipe', () => edgeMat()), [c, by = c] = [].concat(e.c).map(x => new THREE.Color(x)), R = (e.d || .1) / 2, h = e.h || 2.2;
   const faces = R * 2 < PIPE_THIN_M ? 4 : 6, round = Array.from({ length: faces + 1 }, (_, k) => { const a = 2 * Math.PI * k / faces; return [R * Math.cos(a), h + R * Math.sin(a)]; });
   runs.forEach(run => {
-    edgeBand(bin, run, round, by === c ? c : (p, i) => i % 3 ? c : by);
-    bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 3 === 0).map(p => ({ ...p, h, w: e.w || .08, c: by === c ? c : by })));
+    const last = run.length - 1, top = e.arch ? Math.max(run[0].y, run[last].y) : null; // over the road it goes level
+    edgeBand(bin, e.arch ? run.map(p => ({ ...p, y: top })) : run, round, by === c ? c : (p, i) => i % 3 ? c : by);
+    bin.posts = (bin.posts || []).concat(run.filter((_, i) => e.arch ? i === 0 || i === last : i % 3 === 0).map(p => ({ ...p, h: e.arch ? h + top - p.y : h, w: e.w || .08, c: by === c ? c : by })));
   });
 }
 // its panels upright to SCREEN_SOLID of its height, the clear sheet over them leaning in over the road by SCREEN_LEAN of what is left
@@ -213,24 +227,83 @@ function edgeRail(bins, T, e, runs) {
   });
 }
 // a face of broken rock: its foot under the shoulder, stepping back as it climbs, each corner pushed in and out by the
-// place it stands at; its crest uneven, down to the ground at the cutting's ends -- cut off there, its hollow back showed
-// as a black flap --, and from it the ground back down behind it. A piece left between two side roads' mouths shorter
-// than CUT_LONG of its heights is left out: Olympus had one 4 m long and 7 m high, a spike of rock alone by the road
+// place it stands at; its crest uneven, and its top back from it to the slope it is cut from. A piece left between two side
+// roads' mouths shorter than CUT_LONG of its heights is left out: Olympus had one 4 m long and 7 m high, a spike of rock
+// alone by the road
 const CUT_LONG = 3;
+// The face at each point of its run: how far back its foot stands (foot, metres), how high it is over the run (H), and how
+// far back of its crest its top goes (top). Where the slope behind stands as high within CUT_BACK of its heights, no road in
+// between, the top runs on to it and each end of the face turns back into it, over CUT_END_M or CUT_TURN of the way there:
+// laid down to the ground behind it and ending in a point, the first crags on the way up to Ushkonyr stood before their
+// mountain like a wall (the maintainer, 2026-12-26). By a valley the top goes down behind it and the ends down to the ground:
+// cut off there, its hollow back showed as a black flap, and as long there as behind the face the top hung in the air over
+// the land beside it -- CUT_SINK_M under the road's height, for the land falls away beside it: laid at that height, an end
+// stood open like a pipe's (review, 2026-12-27). No top goes farther back than the one beside it by CUT_SPREAD of
+// the way between them: past that it hung over the hollow its neighbour went down in
+const CUT_BACK = 3.5, CUT_END_M = 18, CUT_TURN = .7, CUT_SPREAD = 3, CUT_SINK_M = 1;
+const CUT_LEAN = .42, cutCrest = (H, lean) => H * lean + 1.2; // lean: so many metres back for one up
+// Under another stretch of the road a face has the room left before it, CUT_CLEAR_M off its asphalt, and stands no higher than
+// it: leaning back as far as it would, a face's green crest lay on the middle of the road above, in the Cosmostation's hairpin
+// at 17.85 km (2026-12-27). Its height at p, how it leans and the room behind its foot
+const CUT_TOP = 1.3, CUT_CLEAR_M = 1.5; // its top as far back as so many of its heights
+function cutRoom(T, e, p) {
+  const H = e.h * (.72 + .56 * vnoise(p.x * .06, p.z * .06)), lean = e.lean || CUT_LEAN;
+  for (let d = 2, past; d < cutCrest(H, lean) + H * CUT_TOP; d += Math.max(.5, past - CUT_CLEAR_M)) { // as far on as no road can be
+    const x = p.x + p.rx * d, z = p.z + p.rz * d;
+    past = -inRoad(T, x, z);
+    if (past > CUT_CLEAR_M) continue;
+    const h = clamp(routeNearest(T, x, z).y - p.y, .5, H);
+    return { H: h, lean: Math.min(lean, Math.max(0, d - 1.2) / h), room: d };
+  }
+  return { H, lean, room: Infinity };
+}
+function cutFace(T, e, run) {
+  const len = run[run.length - 1].s - run[0].s, slope = run.map(p => { // where the slope behind stands as high as the face
+    const face = cutRoom(T, e, p), { H, lean } = face;
+    for (let d = cutCrest(H, lean); d < cutCrest(H, lean) + H * CUT_BACK; d += 2) {
+      const x = p.x + p.rx * d, z = p.z + p.rz * d;
+      if (routeGap(T, x, z) < 8 || e.onRoad(x, z)) break;
+      if (e.floor(x, z) > p.y + H) return { ...face, d };
+    }
+    return { ...face, d: null };
+  });
+  const from = p => p.s - run[0].s, to = p => len - from(p);
+  const [first, last] = [from, to].map(way => { // each end: over how many metres, and whether it turns back into the slope
+    const near = slope.filter((_, i) => way(run[i]) <= CUT_END_M), back = near.every(({ d }) => d != null);
+    return { way, back, over: Math.min(back ? Math.max(CUT_END_M, near[0].d * CUT_TURN) : CUT_END_M, len / 2 || 1) };
+  });
+  const tops = run.map((p, i) => {
+    const { H, lean, room, d } = slope[i], end = from(p) < to(p) ? first : last, k = smooth(end.way(p) / end.over), foot = end.back && d != null ? d * (1 - k) : 0, h = end.back ? H : (H + CUT_SINK_M) * k - CUT_SINK_M;
+    const crest = foot + cutCrest(h, lean), top = Math.max(h * CUT_TOP, d == null ? 0 : (d - crest) * (end.back ? 1 : k));
+    return { foot, H: h, lean, top: Math.min(top, Math.max(0, room - crest)) };
+  });
+  const within = (i, j) => { tops[i].top = Math.min(tops[i].top, tops[j].top + CUT_SPREAD * Math.abs(run[i].s - run[j].s)); };
+  for (let i = 1; i < tops.length; i++) within(i, i - 1);
+  for (let i = tops.length - 2; i >= 0; i--) within(i, i + 1);
+  return tops;
+}
 function edgeCut(bins, T, e, runs) {
-  const bin = edgeBin(bins, 'cut', () => edgeMat()), rock = new THREE.Color(e.c || '#8b857a'), grass = new THREE.Color(e.top || (T.route.land ? '#6f7748' : '#7c8a58')), c = new THREE.Color(), rows = [0, .12, .3, .5, .72, .9, 1];
+  const bin = edgeBin(bins, 'cut', () => edgeMat()), rock = new THREE.Color(e.c || '#8b857a'), grass = new THREE.Color('#7c8a58'), green = new THREE.Color(), c = new THREE.Color(), rows = [0, .12, .3, .5, .72, .9, 1];
   runs.filter(run => run[run.length - 1].s - run[0].s >= CUT_LONG * e.h).forEach(run => {
-    const first = bin.P.length / 3, n = rows.length + 2, len = run[run.length - 1].s - run[0].s;
+    const start = bin.P.length / 3, n = rows.length + 2, face = cutFace(T, e, run), was = []; let along = 0;
     run.forEach((p, i) => {
-      const end = Math.min(1, Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / Math.min(18, len / 2 || 1)), H = e.h * smooth(end) * (.72 + .56 * vnoise(p.x * .06, p.z * .06));
-      const put = (a, y, col) => { const x = p.x + p.rx * a, z = p.z + p.rz * a; bin.P.push(x, y, z); bin.C.push(col.r, col.g, col.b); bin.U.push(p.s / 2, (y - p.y) / 2); return [x, z]; };
+      const { foot, H, lean, top } = face[i], crest = cutCrest(H, lean), tx = p.rz * (e.side || 1), tz = -p.rx * (e.side || 1), before = was[0];
+      // row j's corner, a metres back of the foot: on the inside of a bend the lines back meet, and none goes back past
+      // the one before -- the face folded under itself there
+      const at = (j, a) => { const x = p.x + p.rx * (foot + a), z = p.z + p.rz * (foot + a), b = was[j]; return was[j] = b && (x - b[0]) * tx + (z - b[1]) * tz < 0 ? b : [x, z]; };
+      // the ground on it, the land's own there: a colour given for a whole face stood out of its slope as a slab, on the way
+      // to the Cosmostation and on Ushkonyr's first crags (review, 2026-12-27)
+      const turf = ([x, z], y) => { green.copy(grass); if (e.turf) e.turf(x, z, y, green); return green; };
+      const put = ([x, z], y, col) => { bin.P.push(x, y, z); bin.C.push(col.r, col.g, col.b); bin.U.push(along / 2, (y - p.y) / 2); }, [x, z] = at(0, 0);
+      if (before) along += Math.hypot(x - before[0], z - before[1]);
       rows.forEach((v, j) => {
-        const out = H * v * .42 + (j ? (vnoise(p.x * .5 + j * 5.3, p.z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
-        put(out, p.y - .5 + (H + .5) * v, c.copy(rock).multiplyScalar(.72 + .5 * vnoise(p.x * .8 + j * 2.7, p.z * .8 + j * 1.9)).lerp(grass, v > .85 ? .55 : 0));
+        const out = H * v * lean + (j ? (vnoise(x * .5 + j * 5.3, z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
+        const spot = at(j, out), y = p.y - .5 + (H + .5) * v; c.copy(rock).multiplyScalar(.72 + .5 * vnoise(x * .8 + j * 2.7, z * .8 + j * 1.9));
+        put(spot, y, v > .85 ? c.lerp(turf(spot, y), .55) : c);
       });
-      const crest = H * .42 + 1.2; put(crest, p.y + H + .15 * Math.min(1, H), c.copy(grass));
-      const far = crest + H * 1.3, x = p.x + p.rx * far, z = p.z + p.rz * far; put(far, e.floor(x, z) - .4, c.copy(grass));
-      if (i) for (let j = 0; j + 1 < n; j++) { const b = first + i * n + j, a = b - n; bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
+      const edge = at(n - 2, crest), h = p.y + H + .15 * Math.min(1, H), back = at(n - 1, crest + top), low = e.floor(...back) - .4;
+      put(edge, h, turf(edge, h)); put(back, low, turf(back, low));
+      if (i) for (let j = 0; j + 1 < n; j++) { const b = start + i * n + j, a = b - n; bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
     });
   });
 }
@@ -260,10 +333,10 @@ function edgeBlocks(bins, T, e, runs) {
   const c = [].concat(e.c || '#c9c9c4'), bin = edgeBin(bins, 'blocks ' + c.join(), null);
   bin.shape = c; bin.at = (bin.at || []).concat(runs.flatMap(run => run.slice(1).map((q, i) => [run[i], q]))); // the runs' step is a block's
 }
-function addEdges(grp, T, edges, ground, onRoad) {
+function addEdges(grp, T, edges, ground, onRoad, turf) {
   const bins = new Map(), M = new THREE.Matrix4(), box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
   box.setIndex([...box.index.array].filter((_, i) => i < 18 || i > 23)); // a post without its lower end, in the ground
-  edges.forEach(e => EDGES[e.k](bins, T, e.k === 'cut' ? { ...e, floor: ground } : e, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
+  edges.forEach(e => EDGES[e.k](bins, T, e.k === 'cut' ? { ...e, floor: ground, onRoad, turf } : e, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
   bins.forEach((b, name) => {
     if (b.I.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
@@ -287,13 +360,16 @@ function addEdges(grp, T, edges, ground, onRoad) {
   });
 }
 // how far past the road's edge its shoulder and a path beside it reach at each sample, on its left [0] and its right [1]:
-// the land's bench goes on under both (js/land.js), and grass grows from there (desktop/page/grass.js)
-function besideRoad(T) {
-  const paths = (T.route.edges || []).filter(e => e.k === 'path'), out = shouldersOf(T).map(a => a.slice()), O = otherOf(T);
+// the land's bench goes on under both (js/land.js), and grass grows from there (desktop/page/grass.js); fences: out to a
+// fence as well, for the bench alone, and CUT_BENCH_M on under a rock face's foot: the slope behind came out through the face
+// in teeth of grass up to 5 m high, by 15 places on the way to the Cosmostation (2026-12-27). Not under Ushkonyr's crags, 34 m off
+const CUT_BENCH_M = 2.5, CUT_BY_M = 8;
+function besideRoad(T, fences) {
+  const paths = (T.route.edges || []).filter(e => e.k === 'path' || (fences && (e.k === 'fence' || (e.k === 'cut' && e.off < CUT_BY_M)) && e.side)), out = shouldersOf(T).map(a => a.slice()), O = otherOf(T);
   if (O) for (let i = 0; i < T.N; i++) if (O.w[i]) out[0][i] = otherOut(T, i) + O.by[i];
   paths.forEach(e => {
     const s0 = routeAt(T, e.from) - 8, s1 = routeAt(T, e.to) + 8;
-    for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1 && !T.again[i]) { const k = e.side > 0 ? 1 : 0; out[k][i] = Math.max(out[k][i], e.off + (e.w || 3)); }
+    for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1 && !T.again[i]) { const k = e.side > 0 ? 1 : 0; out[k][i] = Math.max(out[k][i], e.off + (e.k === 'path' ? e.w || 3 : e.k === 'cut' ? CUT_BENCH_M : 0)); }
   });
   return paths.length ? bothWays(T, out) : out;
 }
@@ -306,8 +382,9 @@ function bothWays(T, out) {
   }
   return out;
 }
-/* "sides": [[from, left, right], ...]: how wide the road's shoulders are from each place on, metres, SHOULDER_MOST_M at most,
-   easing from one width to the next over SHOULDER_EASE_M */
+/* "sides": [[from, left, right, c], ...]: how wide the road's shoulders are from each place on, metres, SHOULDER_MOST_M at most,
+   easing from one width to the next over SHOULDER_EASE_M; c: the left one's colour where it is no pavement -- the median of a
+   dual road ridden on both its halves, which either lays up to its middle */
 const SHOULDER_MOST_M = 8, SHOULDER_EASE_M = 8;
 const shoulderAt = (T, s, side) => (T.route.sides ? shouldersOf(T)[side > 0 ? 1 : 0][sampleOf(T, s)] : 2.5);
 function shouldersOf(T) {
@@ -320,6 +397,13 @@ function shouldersOf(T) {
     [0, 1].forEach(j => { out[j][i] = Math.min(SHOULDER_MOST_M, f < 1 ? route.sides[k - 1][j + 1] * (1 - f) + route.sides[k][j + 1] * f : route.sides[k][j + 1]); });
   }
   return T.shoulders = bothWays(T, out);
+}
+// the left shoulder's own colour at each sample ("sides"), null for a route with none
+function medianOf(T) {
+  const rows = T.route.sides; if (!rows || !rows.some(r => r[3])) return null;
+  const from = rows.map(([i]) => routeAt(T, i)), colours = rows.map(r => r[3] && new THREE.Color(r[3])), out = new Array(T.N);
+  for (let i = 0, k = 0; i < T.N; i++) { while (k + 1 < from.length && T.D[i] >= from[k + 1]) k++; out[i] = colours[k]; }
+  return out;
 }
 
 /* "other": [[at, gap, w, look, up] | [at, null], ...]: the other half of a dual road, on the left of a one-way route: at each
@@ -348,14 +432,19 @@ const otherOut = (T, i) => { const O = otherOf(T); return O && O.w[i] ? O.gap[i]
 const wholeEdge = (T, k, i) => edgeOn(T, k, i) + (k ? 0 : otherOut(T, i));
 // metres from (x, z) to the whole road's edge on its side, below nought on it: s along the route of its nearest point, d from it
 function pastRoad(T, x, z, n) {
-  if (!otherOf(T)) return n.d - T.route.width / 2;
+  if (!otherOf(T)) return n.d - wideHalf(T, n.s);
   const i = sampleOf(T, n.s);
-  return n.d - ((x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? T.route.width / 2 : wholeEdge(T, 0, i));
+  return n.d - ((x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? wideHalf(T, n.s) : wholeEdge(T, 0, i));
 }
-// whether (x, z) lies on the other half, m metres to spare, by: or on its far shoulder; its median is no part of it
+// whether (x, z) lies on the other half, m metres to spare, by: or on its far shoulder; its median is no part of it. As
+// it is drawn, between two samples that both have it, and up to OTHER_ENDS_M short of its ends where m asks to be well on
+// it: past its last one its road going on stood off for it, a hole (the Central loop's)
+const OTHER_ENDS_M = .5;
 function onOther(T, x, z, m = 0, by = false) {
   const O = otherOf(T); if (!O) return false;
-  const i = sampleOf(T, routeNearest(T, x, z).s), left = (x - T.X[i]) * T.TZ[i] - (z - T.Z[i]) * T.TX[i] - edgeOn(T, 0, i);
+  const i = sampleOf(T, routeNearest(T, x, z).s), along = (x - T.X[i]) * T.TX[i] + (z - T.Z[i]) * T.TZ[i];
+  if ([-1, 1].some(k => !O.w[i + k] && along * k > (m < 0 ? -OTHER_ENDS_M : 0))) return false;
+  const left = (x - T.X[i]) * T.TZ[i] - (z - T.Z[i]) * T.TX[i] - edgeOn(T, 0, i);
   return O.w[i] > 0 && left > O.gap[i] - m && left < O.gap[i] + O.w[i] + (by ? Math.max(m, O.by[i]) : m);
 }
 // on a dual road's median, by its middle, where it is wide enough for a bridge's pier
@@ -370,11 +459,14 @@ function inMedian(T, x, z, n) {
 // bridge it hung over the street below, past the parapet
 function addOther(T, ribbon, across, lift, sideMat, verge, kerb) {
   const O = otherOf(T), on = i => O.look[i] >= 0, own = i => on(i) && on(i + 1), edge = i => -edgeOn(T, 0, i), near = i => edge(i) - O.gap[i], far = i => near(i) - O.w[i];
+  const onWay = roadsNear(T, T.onwardLines.map(l => ({ w: l.r.w, q: l.q })));
   const colours = O.looks.map(l => new THREE.Color(l.c || 0xa7a59c)), street = new Uint8Array(T.N), into = new Uint8Array(T.N), o = {};
   for (let i = 0; i < T.N; i++) if (on(i) && !overStreets(T, T.D[i])) {
     sampleAt(T, T.D[i], o);
     const at = off => across(o.x + o.rx * off, o.z + o.rz * off);
-    street[i] = at(edge(i) - O.gap[i] / 2) ? 1 : 0; into[i] = at(far(i) - Math.max(.6, O.by[i] / 2)) ? 1 : 0;
+    street[i] = at(edge(i) - O.gap[i] / 2) ? 1 : 0;
+    // nor where its own road going on lies half a metre and more further out than it, over the metres they share
+    into[i] = at(far(i) - Math.max(.6, O.by[i] / 2)) || onWay(o.x + o.rx * (far(i) - .5), o.z + o.rz * (far(i) - .5), 0) ? 1 : 0;
     // and half way to the next: a channel aslant ran between two samples
     for (const s of [T.D[i], (T.D[i] + T.D[Math.min(i + 1, T.N - 1)]) / 2]) {
       sampleAt(T, s, o); if ([0, .5, 1].some(f => overHole(T, o.x + o.rx * (far(i) - O.by[i] * f), o.z + o.rz * (far(i) - O.by[i] * f)))) into[i] = 1;
@@ -470,27 +562,49 @@ function addGrown(grp, list) {
 }
 /* "plants": [{ from, to, side, grow: [[kind, how many to 100 m of a side, nearest and farthest metres off the road's edge, times
    its size, in a row, its colour], ...] }, ...]: what stands along a stretch of the road, on one side of it or (no side) on
-   both -- of a dual road, the left past its other half; "median": true: on its median, so far off its middle */
-const MEDIAN_TREE_M = 1.6; // no tree on a median narrower
-function roadPlants(T, route, tooClose, ground, trees) {
-  const rr = rng(route.id.length * 977 + 4217), o = {};
-  route.plants.forEach(p => {
+   both -- of a dual road, the left past its other half; "median": true: on its median, so far off its middle. A road going on
+   past where the route turns off it has "plants" of its own, from and to metres of it */
+const MEDIAN_TREE_M = 1.6, MEDIAN_ROOM_M = .5; // no tree on a median narrower, nor nearer than that to either road
+// a tree so near the asphalt on a median: its crown no wider than that, nor its leaves, as wide as the app draws them, half a metre over it
+function medianSize(k, size, near, head) {
+  const s = Math.min(size, near / CROWNS[k].across);
+  return leavesTo(k, s, head) > near + .4 ? Math.min(s, (near + .4) / CROWNS[k].across / CROWN_LEANS) : s;
+}
+function roadPlants(T, route, tooClose, ground, trees, room) {
+  const rr = rng(route.id.length * 977 + 4217), o = {}, ridden = medianOf(T);
+  // the median's width at a sample: up to the dual road's other half, or up to the route's own way back where it rides both
+  const median = i => { const O = otherOf(T); return O ? (O.w[i] ? O.gap[i] : 0) : !ridden || !ridden[i] ? 0 : room[0][i] < Infinity ? room[0][i] : 2 * shouldersOf(T)[0][i]; };
+  // no leaves come through a fence of boards or of sheets: a bush by one stands clear of it, on its own side where there is
+  // room, else behind it (review, 2026-12-27)
+  const solid = (route.edges || []).filter(e => e.k === 'fence' && e.side && (e.of === 'boards' || e.of === 'sheet')).map(e => ({ side: e.side, from: routeAt(T, e.from), to: routeAt(T, e.to), off: e.off }));
+  const clearOf = (s, side, off, reach) => {
+    const f = solid.find(f => f.side === side && s > f.from - reach && s < f.to + reach && Math.abs(off - f.off) < reach);
+    return !f ? off : off < f.off && f.off > 2 * reach ? f.off - reach : f.off + reach;
+  };
+  (route.plants || []).forEach(p => {
     const s0 = routeAt(T, p.from), s1 = routeAt(T, p.to);
     const O = otherOf(T);
     for (const side of p.median ? [-1] : p.side ? [p.side] : [-1, 1]) for (const [k, n, near, far, size = 1, row, c] of p.grow) {
       const want = Math.max(1, Math.round((s1 - s0) / 100 * n));
       for (let i = 0; i < want; i++) {
         const s = s0 + (s1 - s0) * (row ? (i + .5) / want : rr()); sampleAt(T, s, o);
-        const half = halfAt(T, s), j = side < 0 && O ? sampleOf(T, s) : -1, out = j < 0 ? 0 : p.median ? O.gap[j] / 2 : otherOut(T, j);
-        const stands = near + rr() * (far - near), any = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
-        const sz = p.median ? Math.min(any, O.gap[j] / 2 / CROWNS[k].across) : any; // its crown no wider than the median
-        const reach = !p.median && GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * sz : 0; // a bush's leaves end where the asphalt does, however near its middle may stand
-        const off = (half + out + Math.max(stands, reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;
-        if (p.median ? !O.w[j] || O.gap[j] < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.max(Math.min(near, 3), reach) - .4)) continue;
-        trees.push({ x, z, y: ground(x, z) - ROOT_M, k, s: sz, c });
+        const half = halfAt(T, s), j = side < 0 ? sampleOf(T, s) : -1, gap = p.median ? median(j) : 0, out = p.median ? gap / 2 : j < 0 || !O ? 0 : otherOut(T, j);
+        const stands = Math.min(near + rr() * (far - near), p.median ? gap / 2 - MEDIAN_ROOM_M : Infinity), any = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
+        const reach = !p.median && GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * any : 0; // a bush's leaves end where the asphalt does, however near its middle may stand
+        const off = (half + out + clearOf(s, side, Math.max(stands, reach), reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;
+        if (p.median ? gap < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.max(Math.min(near, 3), reach) - .4)) continue;
+        const y = ground(x, z) - ROOT_M;
+        trees.push({ x, z, y, k, s: p.median ? medianSize(k, any, gap / 2 - stands, HEAD_ROOM_M + o.y - y) : any, c });
       }
     }
   });
+  for (const l of T.onwardLines) for (const p of l.r.plants || []) for (const [k, n, near, far, size = 1, row, c] of p.grow) {
+    const want = Math.round((p.to - p.from) / 100 * n);
+    for (let i = 0; i < want; i++) {
+      const [{ x, z }] = alongRoadOn(l, p.side, near + rr() * (far - near), 1, p.from + (p.to - p.from) * (row ? (i + .5) / want : rr()));
+      if (!tooClose(x, z, 0) && inRoad(T, x, z) < -Math.min(near, 3)) trees.push({ x, z, y: ground(x, z) - ROOT_M, k, s: size * (.75 + rr() * .5), c });
+    }
+  }
 }
 // A tree set down on the road's shoulder -- by its place in the data a metre or two off, or by a stretch's nearest metres
 // where the shoulder is wider -- moved out to its far edge and up to a metre on; of a dual road, off either half's. And
@@ -498,10 +612,11 @@ function roadPlants(T, route, tooClose, ground, trees) {
 // stood in the rider's own lane on Shirokaya Shchel (review, 2026-12-26). One that comes to a house or a street is left
 // out, and one whose leaves hang low over any other stretch near it, a serpentine's next leg above it or below
 function offShoulders(T, trees, ground, noTree) {
-  const O = otherOf(T), sides = shouldersOf(T), most = T.route.width / 2 + SHOULDER_MOST_M;
+  const O = otherOf(T), sides = shouldersOf(T), ridden = medianOf(T);
   // the road's side at sample i a tree stands on, d off its middle: its asphalt's edge and its shoulder; null on a median
   const sideOf = (t, i, d) => {
     const k = (t.x - T.X[i]) * -T.TZ[i] + (t.z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
+    if (!k && ridden && ridden[i]) return null;
     if (k || !O || !(O.w[i] > 0)) return { edge: edgeOn(T, k, i), by: sides[k][i] };
     return d < edgeOn(T, 0, i) + O.gap[i] ? null : { edge: wholeEdge(T, 0, i), by: O.by[i] };
   };
@@ -512,12 +627,16 @@ function offShoulders(T, trees, ground, noTree) {
   const gone = new Set(trees.filter(t => {
     if (GROWS[t.k] && !GROWS[t.k].trunk) return false;
     const n = routeNearest(T, t.x, t.z), i = sampleOf(T, n.s), at = n.d && sideOf(t, i, n.d); let d = n.d, moved = false;
-    if (!at) return false;
     const out = to => {
       const x = T.X[i] + (t.x - T.X[i]) * to / d, z = T.Z[i] + (t.z - T.Z[i]) * to / d;
       t.y += ground(x, z) - ground(t.x, t.z); t.x = x; t.z = z; d = to; moved = true;
     };
-    if (d <= most && d < at.edge + at.by + .3) out(at.edge + at.by + .3 + hash2(t.x, t.z));
+    if (!at) { // on a dual road's median: off both its roads, in the middle of one too narrow for that
+      const gap = n.d && O && O.w[i] ? O.gap[i] : 0, room = Math.min(gap / 2, MEDIAN_ROOM_M), to = clamp(d, edgeOn(T, 0, i) + room, edgeOn(T, 0, i) + gap - room);
+      if (gap && to !== d) out(to);
+      return false;
+    }
+    if (d < at.edge + at.by + .3) out(at.edge + at.by + .3 + hash2(t.x, t.z));
     // the farther down the slope, the wider its leaves hang at that height: asked again where it came to
     for (let again = 3; again-- && d < clear(t, i, at.edge);) out(clear(t, i, at.edge));
     return (moved && noTree(t.x, t.z, 0)) || (d < 2 * ROUTE_CELL && hangs(t));
@@ -543,6 +662,11 @@ function plantGroves(T, route, tooClose, ground, trees) {
     });
   });
 }
+
+// a boulder lies on no bank steeper than this, a metre up to a metre along: on one, it hung on the wall by Ushkonyr's road
+// like a ball on a string (2026-12-26)
+const ROCK_LIES = 1;
+const lies = (t, ground) => t.k !== 'rock' || Math.hypot(ground(t.x + 1, t.z) - ground(t.x - 1, t.z), ground(t.x, t.z + 1) - ground(t.x, t.z - 1)) < 2 * ROCK_LIES;
 
 /* ---------------- A long route's scenery in cells ---------------- */
 // A route of 87 km has its trees in cells CELL_M across, each drawn only while it is in view and within CELL_SEEN_M of the

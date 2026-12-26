@@ -161,6 +161,67 @@ def test_a_wood_and_a_field_lie_on_ground_of_their_own_colours_and_a_wood_of_lea
     assert found["kinds"] and all(kind == "IcosahedronGeometry" for kind, _ in found["kinds"]), found
 
 
+@pytest.mark.django_db(transaction=True)
+def test_snow_lies_by_height_whole_on_a_gentle_slope_and_broken_by_ribs_on_a_steep_one(page: Page, live_server):
+    """The Cosmostation's mountains stood bare to their tops, their snow on the map's own far range alone (the
+    maintainer's films, 2026-12-26)."""
+    _page(page, live_server)
+    page.evaluate(HILL)
+    found = page.evaluate("""() => {
+      const r = ROUTES.find(x => x.id === 'hill-test'), snow = new THREE.Color('#eef2f5');
+      const T = buildWorld(r).T, white = c => 1 - Math.hypot(c.r - snow.r, c.g - snow.g, c.b - snow.b);
+      const own = landColour(T, { ...r.land, snow: [2700, 3200, '#eef2f5'] });
+      // the share of its places with more snow on them than stone, as a slope's height and its steepness go
+      const share = (h, steep) => {
+        let n = 0; const c = new THREE.Color();
+        for (let k = 0; k < 400; k++) {
+          own.snowy(k % 20 * 90, Math.floor(k / 20) * 90, h, steep, c.set('#57534e')); n += white(c) > .46;
+        }
+        return n / 400;
+      };
+      const high = h => { // the far range's corners over h metres, and how white they are
+        const o = scenery.children.find(m => m.name === 'relief').geometry.attributes, c = new THREE.Color(), out = [];
+        for (let i = 0; i < o.position.count; i++) {
+          if (o.position.getY(i) > h) out.push(white(c.fromBufferAttribute(o.color, i)));
+        }
+        return out.reduce((a, b) => a + b, 0) / out.length;
+      };
+      const bare = high(1100); r.land = { ...r.land, snow: [900, 1000, '#eef2f5'] }; buildWorld(r);
+      return { gentle: [2690, 2950, 3200].map(h => share(h, .2)), steep: [2690, 3200, 3600].map(h => share(h, .7)),
+               wall: share(3600, 1.5), far: [bare, high(1100)] };
+    }""")
+    assert found["gentle"][0] == 0 and found["gentle"][2] == 1, found
+    assert found["steep"][0] == 0 and 0.1 < found["steep"][1] < 0.9 and found["steep"][1] == found["steep"][2], found
+    assert found["wall"] < 0.1, found
+    assert found["far"][1] > found["far"][0] + 0.3, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_route_s_leaves_colour_the_trees_that_have_no_colour_of_their_own(page: Page, live_server):
+    _page(page, live_server)
+    page.evaluate(HILL)
+    crowns = page.evaluate("""() => {
+      const r = ROUTES.find(x => x.id === 'hill-test'), kinds = { ConeGeometry: 's', IcosahedronGeometry: 'd' };
+      const box = [[43.2945, 76.788], [43.2945, 76.792], [43.297, 76.792], [43.297, 76.788]];
+      r.trees = { firs: [box] }; r.leaves = { s: ['#141f1a', '#1a2822'], d: ['#8f8a35'] };
+      r.lone = [[43.2905, 76.79, 'd', 1, null], [43.2895, 76.79, 'd', 1, '#3b4a33']];
+      const T = buildWorld(r).T, own = new THREE.Color(), out = [];
+      const at = (lat, lon) => proj(lat, lon, T.origin), [mine] = [at(43.2895, 76.79)];
+      const m = new THREE.Matrix4(), p = new THREE.Vector3();
+      scenery.traverse(o => {
+        const k = o.isInstancedMesh && kinds[o.geometry.type]; if (!k || !o.instanceColor) return;
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, m); p.setFromMatrixPosition(m); o.getColorAt(i, own);
+          out.push([k, '#' + own.getHexString(), Math.hypot(p.x - mine.x, p.z - mine.z) < 1]);
+        }
+      });
+      return out;
+    }""")
+    seen = {(kind, colour) for kind, colour, mine in crowns if not mine}
+    assert {("s", "#141f1a"), ("s", "#1a2822"), ("d", "#8f8a35")} == seen, seen
+    assert [colour for _, colour, mine in crowns if mine] == ["#3b4a33"], crowns[:9]
+
+
 # The same loop by a sea: its hill falls to the west, its foot under the water
 SHORE = """() => {
   const w = (lat, lon) => (lon - 76.7845 - .0006 * Math.sin((lat - 43.29) * 2500)) * 4050;

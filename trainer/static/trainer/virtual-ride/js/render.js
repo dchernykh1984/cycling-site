@@ -86,7 +86,8 @@ function roadTexture(lanes, oneway, look, marks = {}) {
     g.fillStyle = marks.road ? 'rgba(0,0,0,.05)' : 'rgba(0,0,0,.18)'; g.fillRect(w * .18, 0, w * .1, h); g.fillRect(w * .72, 0, w * .1, h);
     // a stretch's own marks (js/roadside.js): its edge lines' colour or none, its centre line
     const right = w * (1 - (marks.strip || 0)); // its lanes end there
-    if (marks.edge !== null) { g.fillStyle = marks.edge || '#e9e9e2'; g.fillRect(4, 0, 4, h); g.fillRect(right - (marks.strip ? 2 : 8), 0, 4, h); }
+    const edges = [].concat(marks.edge, marks.edge); // both of one colour, or the left one's and the right one's
+    [4, right - (marks.strip ? 2 : 8)].forEach((x, i) => { if (edges[i] !== null) { g.fillStyle = edges[i] || '#e9e9e2'; g.fillRect(x, 0, 4, h); } });
     g.fillStyle = '#e9e9e2';
     if (marks.centre !== undefined && !oneway) { centreLine(g, w, h, marks.centre); if (lanes < 4) return; }
     else if (oneway) { for (let k = 1; k < lanes; k++) g.fillRect(right * k / lanes - 2, 0, 4, h * .4); return; }

@@ -238,12 +238,14 @@ export const KIDS = {
   sakura: { of: 'IcosahedronGeometry', tall: 6.2, wide: 3.8, bloom: true, tint: [1, 0.72, 0.84] },
   candytree: { of: 'IcosahedronGeometry', tall: 6.6, wide: 3.4, bloom: true, tint: [1, 0.62, 0.82] },
 };
-// a baked tree's leaves are their own green: the web's colour of a tree only leans it, darker or yellower
+// a baked tree's leaves are their own green: the web's colour of a tree only leans it, darker or yellower; one darker than
+// the web's own darkest crown, a spruce's (js/world.js addTrees), darkens it as much: a route's own ("leaves", js/maps.js),
+// whose spruces stand all but black on their mountain
+const LIGHT = 1.15, DARKEST = 0.22;
 export function leaning([r, g, b], by = 0.45) {
-  const most = Math.max(r, g, b, 1e-6);
-  return [r, g, b].map(v => (1 - by + by * v / most) * LIGHT);
+  const most = Math.max(r, g, b, 1e-6), light = LIGHT * Math.min(1, most / DARKEST);
+  return [r, g, b].map(v => (1 - by + by * v / most) * light);
 }
-const LIGHT = 1.15;
 
 // Only the trees near the camera get the detailed crowns: a city's thousands of them in detail drew 15 million
 // triangles (Granfondo, 29 frames a second, 2026-12-12). The rest keep the web's own crowns and cast no shadow; who is

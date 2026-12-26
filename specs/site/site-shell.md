@@ -889,8 +889,9 @@ spruces, broadleaved or mixed, the others spruces in the spruce belt -- all as O
 river or a lake, those within 150 m of the route planted first, up to 60 % of them; and the Cosmostation's spruce
 forest from where its steep climb begins past the small descent, 19.75 km on, up to the Alpen Rose, as the maintainer
 knows it), its traffic
-lights (always green for its riders), a mountain road's guardrails from one place to another (black and white, over
-the drops, none across a road meeting it) with chevrons at its hairpins, signs 1.34.1 and 1.34.2 as GOST R
+lights (always green for its riders), a mountain road's guardrails from one place to another (black and white, where
+the land falls 5 m within 20 m of the road, none across a road meeting it) with chevrons at its hairpins, signs 1.34.1
+and 1.34.2 as GOST R
 52289-2019 places them (5.2.36, 5.1.5, 5.1.7; the maintainer, 2026-12-03): for the riders coming each way, on the
 half of the curve's outside their lane runs on into, at least four, at most 20 m apart, 1.5 to 2.0 m up, their
 nearest edge 0.5 to 2.5 m off the road, their fronts to those riders and their arrows the way they turn -- two on one
@@ -906,7 +907,7 @@ a first visit, or a remembered route no map has any more, starts on the first ma
 route's key is its own across every map and stays as it is: the members' saved rides and group races
 keep it. The objects the sights are built from are shared by every map, a file each in `objects/`,
 named after the object it adds (`addObject('<type>', build)`, `js/landmarks.js`), and listed by the
-page too; a new kind of sight is its object's file and that line. A sight on a road ridden there and back, told on each pass, is built once, as its first pass turns it -- a sign to the riders reading it on their way up, a checkpoint's booth on that way's side (the maintainer, 2026-12-08: the Royal Tulip stood twice, a checkpoint had a booth on each side). A building sight stands as one block or as its
+page too; a new kind of sight is its object's file and that line. A sight on a road ridden there and back, told on each pass, is built once, as its first pass turns it -- a checkpoint's booth on that way's side (the maintainer, 2026-12-08: the Royal Tulip stood twice, a checkpoint had a booth on each side). A place's sign by the road is read on every pass, never in a mirror: its words are on both its faces, or it stands along the road, its face to it, as the kumis board on the way up to Ushkonyr (the maintainer, 2026-12-26; `tests/e2e/test_virtual_ride_sights.py`); the ride's own, a U-turn's, is for those coming to it. A building sight stands as one block or as its
 OpenStreetMap parts, each its own height and colours (the Almaty Museum of Arts by Granfondo 2026's start). Every route's road stands on banks
 (the maintainer, 2026-12-01: on every route a rider looked under the road, its land laid 1.2 m under it): where the land
 beside it lies under it, a shelf runs from the road's edge as wide as its shoulder or pavement may be, 10 cm under the
@@ -918,7 +919,9 @@ ending clear of its road and shoulder and steeper where it must, never ending in
 road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; the
 road going on past a turn has the route's own shoulders, no wider than half the strip to another road going on and cut
 back to the route's road's edge, and its banks from their edge, or the asphalt's where none is drawn, and a turning circle a bank under its edge (the
-Cosmostation's top); at a road's mouth, where a road meets the route, no shelf and no shoulder: the bank starts at the
+Cosmostation's top), and its pavement a kerb where the route's has one, on from the end of the route's own; a street
+comes up onto it as onto the route's own road, no pavement or bank over its mouth; at a road's mouth, where a road meets
+the route, no shelf and no shoulder: the bank starts at the
 road's edge, under the road meeting it -- the shelf hid the first metres of every such road, gaps in Medeu's shoulders
 (the maintainer, 2026-12-04); a road round the route keeps the slope across it, raised only where a fold of the land rises
 over it; nothing beside the road lies on it -- a shoulder, a bank, a median, or a road meeting it, which lies under it by
@@ -936,10 +939,14 @@ inside a turn that a road on past it still leaves uncovered keep the route's own
 either side of them, so its rider rides on asphalt; a road
 ridden out and back keeps its shoulders (`tests/e2e/test_virtual_ride_surroundings.py`); a tree planted where a bank lies
 over the land stands on the bank, as trees grow on a fill -- on the land under it, it was buried in it, up to 26 m on
-the Cosmostation's serpentines (the maintainer, 2026-12-03; `tests/e2e/test_virtual_ride.py`). A rider stands on the road as
+the Cosmostation's serpentines (the maintainer, 2026-12-03; `tests/e2e/test_virtual_ride.py`) --, one by the road's rock
+on the rock's top, and none inside it (`tests/e2e/test_virtual_ride_surroundings.py`). A rider stands on the road as
 drawn, 6 cm over the route's heights and a centimetre more over each stretch under it: on the route's line their tyres
 sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road round it. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
-3200 m.
+3200 m. A route may say where its own snow begins and where it lies whole (`land.snow`): whole on a gentle slope there,
+down the gullies first on a steep one, its ribs bare, lower on the sides that look north; the app draws the far
+mountains so too (the maintainer's films of the Big Almaty Lake, 2026-12-26; `tests/e2e/test_virtual_ride_land.py`,
+`desktop/test/soil.test.js`).
 **The kids' map.** (the maintainer, 2026-12-06) Fairyland, a tab of its own after the region's, carries five routes for
 children -- Dragon Volcano, Flowers and Kitties and Thumbelina, as they were asked for, and two of the site's own,
 (Around the World in twelve lands, the Candy Kingdom in nine, a new one every 1 to 1.4 km)
@@ -1085,15 +1092,24 @@ to its edges, and part as the carriageways do, at one height side by side, with 
 maintainer, 2026-12-04: one lane each way, a neat fork; a `narrow` stretch of one lane). At its start Medeu turns round
 on Dostyk Avenue, which goes on 1.5 km past the turn (`roads_ahead.py`). A dual carriageway the route turns back on goes on ahead past the turn,
 each half drawn as the route's own road -- down a cutting between walls where it goes under the route, the land open
-over it (Granfondo 2026's Al-Farabi; `scripts/virtual_ride/roads_ahead.py`); a stretch of the route on a narrower road
+over it (Granfondo 2026's Al-Farabi; `scripts/virtual_ride/roads_ahead.py`); so does one a route turns off -- the
+Eastern Bypass at Shirokaya Shchel's turn up to the mountains, Al-Farabi where the Central loop joins it and leaves it --,
+into the distance, with its median, rails, trees and lamps, on a deck between parapets over a cutting it crosses (the
+maintainer, 2026-12-26). A street two routes of a map ride is one street, its road, houses, trees, ground and sights the
+same on both (the maintainer, 2026-12-26; `scripts/virtual_ride/same_places.py`, `tests/test_virtual_ride_same_places.py`,
+`tests/e2e/test_virtual_ride_same_places.py`). A house right by the road is drawn unless it stands on the road or well
+onto its shoulder, as wide as they are there (`tests/e2e/test_virtual_ride_roadside.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
-near turn; `scripts/virtual_ride/narrow.py`). The road a route turns back on at its top goes on past the turn as the
+near turn; `scripts/virtual_ride/narrow.py`), its edges easing from one width to the next, its lines without a kink there, and is
+as wide when it is ridden again: a group keeps to its asphalt both ways (`tests/e2e/test_virtual_ride_surroundings.py`). The
+road a route turns back on at its top goes on past the turn as the
 route's own: Medeu's serpentine on to Shymbulak. Every route is a loop,
 ridden round or out and back along its road (the maintainer, 2026-12-05): no route from one place to another is added,
 and the page knows no other kind (`tests/test_virtual_ride_maps.py`). The maintainer's own roads (issue #741,
 2026-12-25) are built to look as the place does: in the Almaty region the climb to Ushkonyr, its own road alone from past
 the crossroads up to a dacha's checkpoint -- a gate, a guard's booth and a devil by it -- and back; in Almaty the ring
-through Shirokaya Shchel, on to Al-Farabi as cars are led and not under its bridge, and the Small Ring round the city,
+through Shirokaya Shchel, past the restaurant on its ridge -- a blank wall with its name at the bend, a glazed floor and a
+balcony over it --, on to Al-Farabi as cars are led and not under its bridge, and the Small Ring round the city,
 on one half of its dual roads, past the filling station where cyclists meet; on a map of its own, Cyprus, the
 climb to Olympus and back, and the ring from Polis, closed along its own road. Such a route keeps its heavy
 surroundings -- buildings, roads, woods, water, a relief of its own with the ground along its road every few tens of
@@ -1102,12 +1118,27 @@ goes on without them, and the next start asks again (`tests/e2e/test_virtual_rid
 own colours by stretches, under its woods and on its fields, bare rock where it is steep, and goes down under a sea with
 surf along the shore (`tests/e2e/test_virtual_ride_land.py`). What runs along its road and grows there goes by stretches
 too: how the road is marked -- its right edge line in from the kerb where it stands so, 1.8 m on the Small Ring's
-flyover (the maintainer's photo, 2026-12-26) -- and what colour its asphalt is, how wide its shoulders are, rails, rock cut for the road,
-walls, fences, hedges, posts, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
-bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
+flyover (the maintainer's photo, 2026-12-26), each edge line of its own colour or none -- and what colour its asphalt is,
+how wide its shoulders are, rails, rock cut for the road and leaning back as it does there, walls and hedges closed at their ends, fences, posts,
+a pipe beside the road or over it, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
+bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). A rock face is part of the slope it is
+cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
+them): where the slope behind comes up as high its top runs on to it, turned the colour its land has there, and its ends turn into it, by a
+valley both ends go down under the ground, the road's level ground goes on under its foot, so that no slope comes out through it, and no
+river or road runs under it; below the next stretch of the road it keeps a metre and a half off that
+one's asphalt, no higher than it; nothing grows and no stone lies in its foot (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
+beside the route may have a colour of its own, two ruts and no lines, as those on the way to the Cosmostation do; its
+trees may have the leaves of its season (`leaves`). The
+way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
+in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, houses and trees by stretches, the lower
+mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains; past the
+border guards' checkpoint, where no film goes, by the map, the relief and its white top. No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
 on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
 `lit` stretches say where they do. A sight may be drawn and told nobody of, `quiet`: a billboard, a bridge by a greater
-sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
+sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). What moves in life
+moves (the maintainer, 2026-12-26): a cable car's cabins go round its two cables at the lift's own speed and turn inside
+its stations, a Ferris wheel turns with its cabins upright, by the site's time, so that every rider sees them in the
+same places; the Zeus chair lift, a ski lift out of its season, stands. A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
 scenery's own ground as it is: the real ranges, hills and valleys, lowered by the Earth's curve as a rider sees
 them, and not drawn over that ground; within 400 m of that ground's edge the ground comes to
 the relief's own surface, on the triangles the relief is drawn as, so they meet there within a metre. A map without one raises a range instead, which runs 150 km either
@@ -1153,7 +1184,9 @@ beside the road no lower than the road's own bank goes, so that its water shows
 (`test_a_gorge_s_river_beside_the_road_is_seen_over_its_land`), its edges never over the land beside it, a point every
 2 m (no underside of its water to be seen: `test_no_river_s_edge_hangs_over_its_land`), and by the route's bridge,
 where the land kept for the road would hide it, in a channel between walls as a city's
-(`test_a_river_under_the_route_s_bridge_is_seen_beside_it`); a river the map cuts in pieces runs as one
+(`test_a_river_under_the_route_s_bridge_is_seen_beside_it`) on to where no bank stands over it, in a pipe under it right up to
+the road's shoulder on both sides; a river
+the map cuts in pieces runs as one
 (`test_a_river_in_pieces_on_the_map_runs_as_one`), and a river's
 water that falls down a slope is drawn by its line, not as a flat sheet --; canals and ponds; trees in rows, woods,
 parks and alone.

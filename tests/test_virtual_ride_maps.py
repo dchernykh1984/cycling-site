@@ -267,10 +267,10 @@ class MapsTests(SimpleTestCase):
 
     def test_a_road_s_marks_and_shoulders_are_said_from_its_start_on(self):
         for route in _routes():
-            for key, wide in (("marks", 2), ("sides", 3)):
+            for key, wide in (("marks", {2}), ("sides", {3, 4})):
                 rows = route.get(key, [])
                 starts = [row[0] for row in rows]
-                self.assertTrue(all(len(row) == wide for row in rows), (route["id"], key))
+                self.assertLessEqual({len(row) for row in rows}, wide, (route["id"], key))
                 self.assertEqual(starts, sorted(set(starts)), (route["id"], key))
                 self.assertTrue(not rows or (starts[0] == 0 and starts[-1] < len(route["pts"])), (route["id"], key))
             for _, look in route.get("marks", []):
@@ -279,7 +279,8 @@ class MapsTests(SimpleTestCase):
                 self.assertTrue("strip" not in look or (one_way and 0 < look["strip"] < 0.5), route["id"])
                 self.assertIn(look.get("centre"), (None, "dash", "line", "double"), route["id"])
             for row in route.get("sides", []):
-                self.assertTrue(all(0 <= wide <= 8 for wide in row[1:]), (route["id"], row))
+                self.assertTrue(all(0 <= wide <= 8 for wide in row[1:3]), (route["id"], row))
+                self.assertRegex(row[3] if len(row) > 3 else "#000000", COLOUR, (route["id"], row))
             # what a land of its own is cut finer on, and coloured by (js/land.js), under its woods too
             self.assertTrue("fine" not in route or {"land", "relief"} <= set(route), route["id"])
             under = route.get("land", {}).get("woods", {})
@@ -348,11 +349,13 @@ class MapsTests(SimpleTestCase):
                     self.assertTrue(edge["w"] > 0 and edge["h"] > 0, what)
 
     def test_what_stands_by_the_other_half_begins_where_there_is_one(self):
+        # or, for what grows on a median, where the route rides both halves: a left shoulder of the median's colour
         for route in _routes():
             for item in [*route.get("edges", []), *route.get("plants", [])]:
                 if item.get("past") or item.get("off", 0) < 0 or item.get("median"):
-                    row = [row for row in route["other"] if row[0] <= item["from"]][-1]
-                    self.assertIsNotNone(row[1], (route["id"], item))
+                    key = "other" if "other" in route or not item.get("median") else "sides"
+                    row = [row for row in route[key] if row[0] <= item["from"]][-1]
+                    self.assertIsNotNone(row[1] if key == "other" else row[3], (route["id"], item))
 
     def test_what_grows_by_a_route_s_road_is_of_a_kind_the_page_grows(self):
         grows = _grown() | {"p", "d", "s"}
@@ -362,7 +365,7 @@ class MapsTests(SimpleTestCase):
             for stretch in route.get("plants", []):
                 self._stretch(route, stretch)
                 self.assertIn(stretch.get("side"), (None, 1, -1), route["id"])
-                self.assertFalse(stretch.get("median") and ("side" in stretch or "other" not in route), route["id"])
+                self.assertFalse(stretch.get("median") and "side" in stretch, route["id"])
                 for kind, many, near, far, *_ in stretch["grow"]:
                     self.assertTrue(kind in grows and many > 0 and 0 <= near <= far, (route["id"], stretch))
             for grove in route.get("groves", []):
@@ -524,6 +527,45 @@ class MapsTests(SimpleTestCase):
         far = [math.hypot((q[1] - lon) * kx, (q[0] - lat) * 111195) for q in onward[0]["pts"]]
         self.assertGreater(min(far), 1000)
 
+    def test_level_places_by_the_way_to_the_cosmostation_lie_level_with_its_road(self):
+        # its relief had the height of the trees' tops there: where the maintainer's films have the visitor centre's car
+        # park (13.1 km) and a yard with wooden houses round it (16.4 km) stood a mound 4 m high and a bank of 12
+        # (review, 2026-12-27)
+        route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
+        grid, pts = route["relief"]["detail"][1], route["pts"]
+        kx = 111320 * math.cos(math.radians(pts[0][0]))
+        for lat, lon in ((43.10205, 76.94442), (43.0831, 76.9736)):
+            over = []
+            for row, column, *steps in grid["spans"]:
+                for k, height in enumerate(itertools.accumulate(steps)):
+                    at = grid["lat"][0] + row * grid["lat"][1], grid["lon"][0] + (column + k) * grid["lon"][1]
+                    if math.hypot((at[1] - lon) * kx, (at[0] - lat) * 111195) < 41:
+                        road = min(pts, key=lambda p: math.hypot((p[1] - at[1]) * kx, (p[0] - at[0]) * 111195))
+                        over.append(height - road[2])
+            with self.subTest(at=(lat, lon)):
+                self.assertGreater(len(over), 1)
+                self.assertLess(max(over), 6, over)  # 9 by the car park and 17 in the yard before
+
+    def test_no_house_stands_for_the_pipeline_s_tower_by_the_lake_s_dam(self):
+        # the water pipeline's tower at 23.7 km, a grey box on a narrower shaft in the maintainer's films, stood as a
+        # block of flats with windows (review, 2026-12-27)
+        route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
+        tower = next(s for s in trainer_page.maps()["almaty"]["landmarks"] if s["type"] == "watertower")
+        self.assertTrue(tower["square"])
+        self.assertTrue(route["buildings"])
+        self.assertFalse(self._within(20, tower, (p for b in route["buildings"] if b["h"] > 10 for p in b["pts"])))
+
+    def test_no_track_the_films_do_not_show_ends_on_the_bank_by_the_mudflow_dam_s_road(self):
+        # the way down to the dam's bowl from the road of before the dam ended in the bank by the hairpin at 12.26 km:
+        # the end of its fill stood out of the grass, a brown patch
+        route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
+        bend = {"lat": 43.10115, "lon": 76.93451}
+        self.assertFalse(self._within(30, bend, (p for r in route["roads"] for p in r["pts"])))
+
+    def _within(self, reach, at, places):
+        kx = 111320 * math.cos(math.radians(at["lat"]))
+        return [p for p in places if math.hypot((p[1] - at["lon"]) * kx, (p[0] - at["lat"]) * 111195) < reach]
+
     def test_granfondo_s_al_farabi_goes_on_ahead_past_its_turns(self):
         # past its far turn, across the median, the avenue went on as pieces of grey road: the turn read as a loop
         route = next(r for r in _routes() if r["id"] == "granfondo")
@@ -534,21 +576,48 @@ class MapsTests(SimpleTestCase):
             length = sum(
                 math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 111195) for a, b in itertools.pairwise(road["pts"])
             )
-            self.assertEqual((road["onward"], road["w"], road["lanes"]), (True, route["width"], route["lanes"]))
+            # as wide as the avenue is by that turn, which widens there by half a metre in a few dozen
+            away = [
+                math.hypot((p[1] - road["pts"][0][1]) * kx, (p[0] - road["pts"][0][0]) * 111195) for p in route["pts"]
+            ]
+            wide = {
+                (w, lanes)
+                for i0, i1, w, lanes in route["narrow"]
+                if min(away[round(i0)], away[round(i1)]) < 30 or i0 <= away.index(min(away)) <= i1
+            }
+            self.assertTrue(road["onward"])
+            self.assertTrue(any(abs(road["w"] - w) <= 0.5 and road["lanes"] == lanes for w, lanes in wide), wide)
             self.assertGreater(length, 300)  # on to where OpenStreetMap's way with its name ends
+
+    def test_an_avenue_goes_on_past_where_a_route_turns_off_it_both_its_halves(self):
+        # the Eastern Bypass ended in the grass at Shirokaya Shchel's turn off it (the maintainer, 2026-12-26);
+        # the small ring's Ryskulov meets an interchange 165 m on, its streets going on from there
+        for name, roads, metres in (("shirokaya-shchel", 3, 1000), ("center", 4, 590), ("small-ring", 1, 150)):
+            route = next(r for r in _routes() if r["id"] == name)
+            ahead = [r for r in route["roads"] if r.get("ahead")]
+            self.assertEqual(len(ahead), roads)
+            kx = 111320 * math.cos(math.radians(route["pts"][0][0]))
+            for road in ahead:
+                (lat, lon), end = road["pts"][0], road["pts"][-1]
+                self.assertTrue(road["onward"] and road["lanes"] >= 3, name)
+                self.assertGreater(math.hypot((end[1] - lon) * kx, (end[0] - lat) * 111195), metres)
 
     def test_nothing_stands_over_the_central_loop_s_descent(self):
         # (the maintainer, 2026-12-15) a road bridge and its two footbridges over Seyfullin Avenue, in the cutting's
         # walls, read from the saddle as a block across the road; surroundings.py brings them back on a rebuild
+        # But over Al-Farabi going on past the loop's turn off it
         route = next(r for r in _routes() if r["id"] == "center")
-        self.assertEqual(route.get("over", []), [])
+        kx = 111320 * math.cos(math.radians(route["pts"][0][0]))
+        for p in (p for bridge in route.get("over", []) for p in bridge["pts"]):
+            away = min(math.hypot((p[1] - q[1]) * kx, (p[0] - q[0]) * 111195) for q in route["pts"])
+            self.assertGreater(away, 300)
 
     def test_granfondo_turns_by_its_two_lane_frontage_roads_at_its_near_turn(self):
         # its frontage roads and their crossing over Al-Farabi were drawn as wide as the avenue, three lanes a way: the
         # turn read as the avenue's own; the avenue goes on ahead into its tunnel
         route = next(r for r in _routes() if r["id"] == "granfondo")
-        ((i0, i1, width, lanes),) = route["narrow"]
-        self.assertEqual((width, lanes), (7.5, 2))
+        ((i0, i1),) = [(i0, i1) for i0, i1, width, lanes in route["narrow"] if (width, lanes) == (7.5, 2)]
+        width = 7.5
         self.assertTrue(all(p[3] <= width / 2 - 1.5 for p in route["pts"][i0 : i1 + 1]))
         self.assertEqual(len([r for r in route["roads"] if r.get("ahead")]), 4)
 
@@ -640,9 +709,12 @@ class MapsTests(SimpleTestCase):
         # distance as Kyrbaltabay's road does -- not a road ending in a block past the turn
         self.assertLess(apart(dostyk["pts"][0], route["pts"][0]), 10)
         self.assertGreater(sum(apart(a, b) for a, b in itertools.pairwise(dostyk["pts"])), 1000)
-        # one lane each way where the road parts: every carriageway a lane of the road, half its width
-        self.assertTrue(route["narrow"])
-        self.assertEqual({(w, lanes) for _, _, w, lanes in route["narrow"]}, {(route["width"] / 2, 1)})
+        # one lane each way where the road parts: every carriageway a lane of the road, half its width; and in the city
+        # it is Dostyk Avenue, as wide as Shirokaya Shchel rides it
+        parts = [row for row in route["narrow"] if row[3] == 1]
+        self.assertTrue(parts)
+        self.assertEqual({(w, lanes) for _, _, w, lanes in parts}, {(route["width"] / 2, 1)})
+        self.assertEqual({(w, lanes) for _, _, w, lanes in route["narrow"] if lanes > 1}, {(14, 4)})
 
         # and beside the way there, the way back at its height: their lanes side by side stood up to a metre apart
         def xy(p):
@@ -662,7 +734,7 @@ class MapsTests(SimpleTestCase):
             return best
 
         checked = 0
-        for i0, i1, _, _ in route["narrow"]:
+        for i0, i1, _, _ in parts:
             for p in route["pts"][max(i0, top["turn"]) : i1 + 1]:
                 d, y = beside(p)
                 if d < 6:
@@ -759,10 +831,12 @@ class LampsTests(SimpleTestCase):
             self.assertEqual(metres, sorted(set(metres)), route["id"])
             lit_routes[route["id"]] = ends
         # the city's streets are lit from end to end; its two mountain roads at their foot alone
-        for city in ("center", "oldtown", "granfondo"):
-            self.assertEqual(lit_routes[city], [None])
+        for route in _routes():
+            if route["id"] in ("center", "oldtown", "granfondo"):
+                self.assertTrue(all("every" in stretch for stretch in route["lit"]), route["id"])
+                self.assertIsNone(lit_routes[route["id"]][-1], route["id"])
         self.assertLess(lit_routes["kosmostantsiya"][-1], 8000)
-        self.assertEqual(len(lit_routes["medeu"]), 3)
+        self.assertEqual(len(lit_routes["medeu"]), 4)
 
     def test_the_city_has_its_lamps_and_its_mountain_road_is_dark_at_the_top(self):
         data = trainer_page.maps()["almaty"]

@@ -1,20 +1,20 @@
 """The sights of the routes round Almaty (#741, objects/): the devil by the checkpoint that ends Ushkonyr's road and the
-gate beside him, the filling station the city's cyclists meet at, its footbridges by their kinds, and a sight that is
-drawn and told nobody of."""
+gate beside him, the filling station the city's cyclists meet at, its footbridges by their kinds, a sight that is drawn
+and told nobody of, and what moves in life: a lift's cabins, a Ferris wheel."""
 
 import pytest
 from playwright.sync_api import Page
 
 from tests.e2e.test_virtual_ride import _STILL, _trainer_in_its_menu
 
-# lowOver(T, o): what of o hangs over the route's road under the 4.5 m a lorry takes, or stands within half a metre of
-# its edge
+# lowOver(T, o, mid): what of o hangs over the route's road under the 4.5 m a lorry takes, or stands within half a metre
+# of its edge, but for `mid` metres either side of its middle
 OPENED = """() => {
   if (!scene) { // a browser without 3D still builds the scene
     scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
   }
-  window.lowOver = (T, o) => {
-    const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(); let low = null;
+  window.lowOver = (T, o, mid = 0) => {
+    const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), o1 = {}; let low = null;
     o.updateMatrixWorld(true);
     o.traverse(m => {
       const g = m.geometry, p = g && g.attributes.position, count = p ? (g.index || p).count : 0;
@@ -25,7 +25,9 @@ OPENED = """() => {
         for (let j = 0, steps = Math.ceil(a.distanceTo(b)); !low && j < steps; j++) {
           v.lerpVectors(a, b, j / steps);
           const n = routeNearest(T, v.x, v.z), up = v.y - n.y;
-          if (n.d < halfAt(T, n.s) + .5 && up < 4.5) low = up.toFixed(1) + ' m up, ' + n.d.toFixed(1) + ' m aside';
+          if (n.d >= halfAt(T, n.s) + .5 || up >= 4.5) continue;
+          sampleAt(T, n.s, o1); if (Math.abs((v.x - o1.x) * o1.rx + (v.z - o1.z) * o1.rz) < mid) continue;
+          low = up.toFixed(1) + ' m up, ' + n.d.toFixed(1) + ' m aside';
         }
       }
     });
@@ -144,6 +146,30 @@ def test_the_station_the_cyclists_meet_at_leaves_the_road_free_and_its_canopy_is
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_restaurant_on_a_bend_leaves_the_road_free_and_shows_it_its_name(page: Page, live_server):
+    """Its walls stand right at the road's edge, level with it; its name is on the wall the riders see, its balcony
+    over that wall and its roof over the balcony."""
+    check = """
+    const low = lowOver(T, G); if (low) out.push(low);
+    G.updateMatrixWorld(true);
+    let name = null; G.traverse(o => { if (o.isMesh && o.material.userData.printed) name = o; });
+    if (!name) { out.push('no name on it'); return true; }
+    const at = name.getWorldPosition(new THREE.Vector3()), q = routeNearest(T, at.x, at.z), o = sampleAt(T, q.s, {});
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(name.getWorldQuaternion(new THREE.Quaternion()));
+    if ((face.x * (o.x - at.x) + face.z * (o.z - at.z)) / q.d < .8) out.push('its name looks away from the road');
+    if (at.y < o.y + 1 || at.y > o.y + lm.h) out.push('its name ' + (at.y - o.y).toFixed(1) + ' m over the road');
+    // seen from the road: a wall, over it the balcony's rails, over them the roof's edge
+    const ray = new THREE.Raycaster(), seen = up => {
+      ray.set(new THREE.Vector3(o.x, o.y + up, o.z), new THREE.Vector3(at.x - o.x, 0, at.z - o.z).normalize());
+      const hit = ray.intersectObject(G, true)[0]; return hit ? hit.distance : Infinity;
+    };
+    const wall = seen(lm.h / 2), rail = seen(lm.h + .22 + 1), roof = seen(lm.h + .22 + lm.floor.h + .5);
+    if (Math.abs(wall - rail) > .5 || roof > wall) out.push(`wall ${wall}, rail ${rail}, roof ${roof} m off`);
+    """
+    _check(page, live_server, "restaurant", check)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_footbridge_that_is_a_sight_leaves_the_road_free(page: Page, live_server):
     _check(page, live_server, "footbridge", "const low = lowOver(T, G); if (low) out.push(low);")
 
@@ -171,7 +197,15 @@ def test_a_footbridge_of_every_kind_goes_over_the_road_and_leaves_it_free(page: 
         for (const kind of Object.keys(FOOTBRIDGES)) {
           r.over = plain.map(b => ({ ...b, kind, mast: beside(b) }));
           const { T } = buildWorld(r);
-          const own = []; scenery.traverse(o => { if (o.name === 'footbridge') own.push(o); });
+          // the route's own: not a sight's off it, as the cable-stayed one over Al-Farabi where Granfondo has left it
+          const middle = b => {
+            const [p, q] = b.pts.map(p => xzOf(T, p)); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
+          };
+          const own = []; scenery.traverse(o => {
+            if (o.name !== 'footbridge') return;
+            const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+            if (r.over.map(middle).some(m => Math.hypot(m.x - c.x, m.z - c.z) < 20)) own.push(o);
+          });
           own.forEach(o => check(T, o, kind + ", the route's"));
           r.over.forEach(b => {
             const { x, z } = xzOf(T, b.pts[0]), sight = { ...b, type: 'footbridge', x, z };
@@ -219,3 +253,129 @@ def test_a_quiet_sight_is_drawn_and_told_nobody_of(page: Page, live_server):
     assert in_card and in_ride and seen["drawn"], seen
     assert seen["quiet"] == seen["here"] == [False, False, marks - 1], seen
     assert seen["there"] == seen["plain"], seen
+
+
+# the Central loop, its cable car and its wheel, and where each cabin of theirs is t seconds on, in metres
+MOVING = """() => {
+  const { T, lms, ticks } = buildWorld(ROUTES.find(r => r.id === 'center')), M = new THREE.Matrix4();
+  const of = type => {
+    const lm = lms.find(l => l.type === type);
+    return [lm, scenery.children.find(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z)];
+  };
+  const [lift, L] = of('cablecar'), [wheel, F] = of('wheel');
+  const cabins = L.children.find(m => m.name === 'cabins'), at = L.children.find(m => m.isLineSegments).geometry;
+  const wires = [], P = at.attributes.position, end = i => new THREE.Vector3().fromBufferAttribute(P, i);
+  for (let i = 0; i < P.count; i += 2) wires.push(new THREE.Line3(end(i), end(i + 1)));
+  const boxes = F.children.filter(m => m.geometry && m.geometry.type === 'BoxGeometry' && m.position.y > 1);
+  const places = t => {
+    ticks.forEach(tick => tick(t));
+    return {
+      lift: Array.from({ length: cabins.count }, (_, k) => {
+        cabins.getMatrixAt(k, M); return new THREE.Vector3().setFromMatrixPosition(M);
+      }),
+      wheel: boxes.map(m => m.position.clone()), upright: boxes.every(m => !m.rotation.x && !m.rotation.z),
+    };
+  };
+  const off = p => Math.min(...wires.map(w => w.closestPointToPoint(p, true, new THREE.Vector3()).distanceTo(p)));
+  const a = places(5000), b = places(5010), went = key => a[key].map((p, i) => p.distanceTo(b[key][i]));
+  const turn = places(5000 + 16 * 60 * ((wheel.h || 30) - 2.4) / 60), up = a.lift.map((p, i) => b.lift[i].y - p.y);
+  return {
+    cabins: [cabins.count, lift.cabins], ten: went('lift'), speed: lift.speed, off: Math.max(...a.lift.map(off)),
+    up: up.filter(y => y > 1).length, down: up.filter(y => y < -1).length,
+    next: a.lift.slice(1).map((p, i) => p.distanceTo(a.lift[i])), upright: a.upright && b.upright,
+    round: Math.max(...went('wheel')), back: Math.max(...a.wheel.map((p, i) => p.distanceTo(turn.wheel[i]))),
+  };
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lift_s_cabins_go_round_on_its_cables_and_a_ferris_wheel_turns(page: Page, live_server):
+    """They hung still (the maintainer, 2026-12-26). The cabins go up one cable and down the other at the lift's speed,
+    as many as it has, as far apart all the way; a wheel turns once in the time its rim takes at MEGA's pace, its
+    cabins upright."""
+    _opened(page, live_server)
+    got = page.evaluate(MOVING)
+    assert got["cabins"] == [17, 17], got
+    ten = sorted(got["ten"])[4:]  # but for those that turned round at a station or passed a pylon meanwhile
+    assert ten == [pytest.approx(10 * got["speed"], abs=0.5)] * len(ten), got
+    assert got["off"] < 2.7 and got["up"] >= 7 and got["down"] >= 7, (
+        got
+    )  # inside a station off the cables' ends by 2.6 m
+    assert max(got["next"]) - sorted(got["next"])[4] < 6, got
+    assert got["upright"] and 1.5 < got["round"] < 2.5 and got["back"] < 0.1, got
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_s_frames_move_the_lift_s_cabins(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { routeSel = 'center'; startRace(); }")
+    page.wait_for_function("() => phase === 'countdown' && world && world.route.id === 'center'", polling=50)
+    where = """() => {
+      let m = null; scenery.traverse(o => { if (o.name === 'cabins') m = o; });
+      return Array.from(m.instanceMatrix.array.slice(12, 15));
+    }"""
+    first = page.evaluate(where)
+    page.wait_for_timeout(500)
+    page.evaluate("() => drawFrame(16)")
+    then = page.evaluate(where)
+    assert sum((a - b) ** 2 for a, b in zip(first, then, strict=True)) ** 0.5 > 1, (first, then)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("type_", ["sign", "memorial"])
+def test_a_place_s_sign_is_read_each_time_the_road_goes_by_it(page: Page, live_server, type_):
+    """(the maintainer, 2026-12-26) the kumis board on the way up to Ushkonyr showed its back: "it should stand along
+    the road, then it is read on the way there and on the way back". A place's sign by the road has its words turned to
+    the rider 12 m before it on every pass, not as in a mirror; a U-turn's, the ride's own, is read coming to it."""
+    check = """
+    if (lm.told === 'ahead' || (lm.type === 'memorial' && !lm.board)) return false;
+    const passes = []; let near = 0;
+    for (let i = 0; i < T.N; i++) {
+      const d = Math.hypot(T.X[i] - lm.x, T.Z[i] - lm.z); if (d > 15) continue;
+      const last = passes[passes.length - 1];
+      if (!last || T.D[i] - last.to > 200) passes.push({ s: T.D[i], d, to: T.D[i] });
+      else { last.to = T.D[i]; if (d < last.d) { last.d = d; last.s = T.D[i]; } }
+    }
+    if (!passes.length) return false; // told from afar
+    const faces = [], corners = [0, 1, 2].map(() => new THREE.Vector3()), [a, b, c] = corners;
+    G.traverse(m => {
+      if (!m.isMesh) return;
+      const many = Array.isArray(m.material), { index, attributes: { position }, groups } = m.geometry;
+      (many ? groups : [{ start: 0, materialIndex: 0 }]).forEach(({ start, materialIndex }) => {
+        const mat = many ? m.material[materialIndex] : m.material;
+        if (!mat.map || !mat.userData.printed) return;
+        const corner = k => index ? index.getX(start + k) : start + k;
+        corners.forEach((v, k) => v.fromBufferAttribute(position, corner(k)).applyMatrix4(m.matrixWorld));
+        faces.push({ at: a.clone(), way: b.clone().sub(a).cross(c.clone().sub(a)).normalize() });
+      });
+    });
+    passes.forEach(({ s }) => {
+      const o = sampleAt(T, s - 12, {}), eyes = new THREE.Vector3(o.x, o.y + 1.5, o.z);
+      const seen = Math.max(...faces.map(f => eyes.clone().sub(f.at).normalize().dot(f.way)));
+      if (!(seen > .3)) out.push('its words are turned away at km ' + (s / 1000).toFixed(2));
+    });"""
+    _check(page, live_server, type_, check)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_lower_mudflow_dam_lets_a_lane_through_on_either_side_of_its_middle_wall(page: Page, live_server):
+    """(the maintainer's film of the way down from the Big Almaty Lake, 2026-12-26) The road goes through the dam by two
+    openings, a lane to each: over either nothing hangs lower than a lorry is high, each is as wide as the film shows
+    it -- the road was one opening's width for both --, the wall between them stands clear of a rider's line, and the
+    sign on its foot faces those who come down."""
+    check = """
+    const HALF = .9, low = lowOver(T, G, HALF), wall = lowOver(T, G), at = new THREE.Vector3(), o = {};
+    if (low) out.push('over a lane: ' + low);
+    if (!wall) out.push('no wall between the lanes');
+    const rider = keepLane(T.route.width) - HALF;
+    if (rider < .8) out.push('a rider ' + rider.toFixed(2) + ' m from the wall');
+    const [mid] = T.walls, opening = halfAt(T, routeNearest(T, mid.x, mid.z).s) - mid.half;
+    if (Math.abs(opening - 6) > .5) out.push('an opening ' + opening.toFixed(1) + ' m wide');
+    const sign = G.getObjectByName('keepRight'); sign.getWorldPosition(at);
+    sampleAt(T, routeNearest(T, at.x, at.z).s, o);
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(sign.getWorldQuaternion(new THREE.Quaternion()));
+    if (Math.abs(face.x * o.tx + face.z * o.tz) < .95) out.push('the sign stands edgeways');
+    const dam = G.getObjectByName('dam'), box = new THREE.Box3().setFromObject(dam);
+    if (box.max.y - o.y < 13) out.push('its crest ' + (box.max.y - o.y).toFixed(1) + ' m over the road');
+    """
+    _check(page, live_server, "checkdam", check)

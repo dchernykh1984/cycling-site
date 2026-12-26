@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { BANK_MAX_M, BANK_MIN_M, BANK_SLOPE, BANK_UNDER_M, VERGE_M, bankOf, endsOf } from '../page/sideroads.js';
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
+import { BANK_MAX_M, BANK_MIN_M, BANK_SLOPE, BANK_UNDER_M, VERGE_M, bankOf, endsOf, startSideRoads } from '../page/sideroads.js';
 
 test('a road\'s edge over the land gets a bank down to it: further out the higher it stands, its foot under the land', () => {
   // level land at 100, the edge 3 m over it
@@ -53,4 +55,38 @@ test('a road stopping over the land is closed at its two ends, from edge to edge
   const whole = (6 + 6.9) / 2 * 0.04 + (6.9 + 13.4) / 2 * 2.21;
   for (const end of [0, 10]) assert.ok(Math.abs(area[end] - whole) < 1e-9, `${area[end]} of ${whole} at ${end}`);
   assert.deepEqual(C.slice(3 * own, 3 * own + 3), [0, 1, 2]); // in the colours of the points they stand at
+});
+
+test('an unpaved road keeps its own colour and gets no lines: its width is told below nought', async () => {
+  const js = readFileSync(new URL('../../trainer/static/trainer/virtual-ride/js/surroundings.js', import.meta.url), 'utf8');
+  const wide = { track: 3.5, street: 6 }, P = [], strips = [];
+  for (const [k, w] of Object.values(wide).entries()) { // two roads side by side, three rows of two points each
+    strips.push({ at: P.length / 3, n: 3, w, c: k ? undefined : '#75684f' });
+    for (const z of [0, 10, 20]) P.push(40 * k - w / 2, 0.1, z, 40 * k + w / 2, 0.1, z);
+  }
+  const roads = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(P, 3)), new THREE.MeshLambertMaterial());
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(200, 200, 4, 4).rotateX(-Math.PI / 2)); land.name = 'land'; land.userData.ground = () => 0;
+  roads.name = 'roads'; roads.userData.strips = strips; const grained = [];
+  Object.assign(globalThis, {
+    window: { THREE: { ...THREE, TextureLoader: class { load(url, done) { setImmediate(done); return new THREE.Texture(); } } }, appSoil: { ground: m => grained.push(m) } },
+    quality: () => 'high', appHooks: { frame: [] }, litFromAbove: m => m, faceUp: () => {}, overHole: () => false, wideHalf: () => 3.5, routeNearest: () => ({ d: 100, s: 0 }),
+    roadColours: new Function('THREE', `${js.match(/^const roadColours = .*$/m)[0]} return roadColours;`)(THREE),
+    scenery: new THREE.Group().add(land, roads), world: { T: { route: { scenery: 'gorge' } } },
+  });
+  startSideRoads();
+  await new Promise(done => setImmediate(() => setImmediate(done)));
+  appHooks.frame.forEach(f => f());
+  const { lane, color } = roads.geometry.attributes, at = i => new THREE.Color().fromBufferAttribute(color, i).getHexString();
+  assert.deepEqual([0, 6].map(i => [Number(lane.getY(i).toFixed(2)), at(i)]), [[-3.5, '75684f'], [6, '5c5e61']]);
+  // a paved one's white lines are painted over that colour: before it, they were multiplied by the asphalt's grey
+  const shader = { ...THREE.ShaderLib.lambert };
+  roads.material.onBeforeCompile(shader);
+  const coloured = shader.fragmentShader.indexOf('#include <color_fragment>');
+  assert.ok(coloured > 0 && shader.fragmentShader.indexOf('max(sideLine, midLine)') > coloured);
+  // its banks have the ground's grain (soil.js) on a land in its route's own colours alone
+  const banks = () => scenery.children.filter(m => m.name === 'roadBanks').at(-1).material;
+  assert.notEqual(banks(), grained[0]);
+  roads.geometry.deleteAttribute('lane'); globalThis.world = { T: { route: { scenery: 'gorge', land: {} } } };
+  appHooks.frame.forEach(f => f());
+  assert.equal(banks(), grained[0]);
 });

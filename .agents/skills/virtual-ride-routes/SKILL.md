@@ -86,6 +86,9 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   from. Of two within 250 m along the road the second is told of late, after the first: the lesser may be `"quiet"`,
   drawn and no more, told nobody of and no point -- on the routes it names (`[ids]`) or everywhere (`true`). A new object that
   spreads over the land is put together with `sightParts` (`js/landmarks.js`), each part as deep as its ground asks.
+- **What moves in life moves.** A lift's cabins, a Ferris wheel (the maintainer, 2026-12-26: Kok-Tobe's cabins hung
+  still): its object sets `G.userData.tick(t)`, t the site's time in seconds (`js/loop.js`), and looks its speed and how
+  many there are up -- a lift's data carry them (`cabins`, `speed`). One that stands out of its season stands.
 - **Footbridges as the city builds them.** One in a route's `over` is a plain deck; with a `kind` it is the city's
   own by its picture -- truss, arch, bow or cable (`objects/footbridge.js`).
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
@@ -156,7 +159,7 @@ along them so a stretch begins and ends where they do, `surroundings.py`, a tunn
 and the entry written where it stands. Sokol keeps its buildings and trees (`buildings,trees`), set by hand. Rerun
 from the maps before it on the same extracts, it gives the same files byte for byte.
 
-Two more passes over a map entry, each writing it where it stands:
+More passes over a map entry, each writing it where it stands:
 
 - `streets.py map.js osm.json id [--whole]`: the streets the route rides, named under the mini-map in three
   languages from OSM's names (the ones OSM lacks in its NAMES); `--whole` names a route no named street runs along
@@ -165,6 +168,11 @@ Two more passes over a map entry, each writing it where it stands:
   start -- a loop -- from edge to edge, the road going on past each turn as OpenStreetMap has it (`"onward"` roads,
   drawn as the route's own) (Kyrbaltabay -- Tuganbay); a loop turned at its start finishes a race on its way back
   past its line.
+- `roads_ahead.py map.js osm.json id '[{...}]'`: the road a route turns back on or turns off, going on past the turn as
+  the route's own, each half of a dual one.
+- `same_places.py maps/<map>/map.js`, the last of all, and again after any route of the map is built anew: a street two
+  of its routes ride is given one look and the same houses round it on both. A pair not in its `SHARED` yet fails
+  `tests/test_virtual_ride_same_places.py`; add it, the giver the route whose look there came from photos.
 
 A route's picture for an event's link card is its view in the virtual world, `maps/<map>/views/<id>.jpg`, 1200 by
 630: rendered from its scene (headless Chromium draws it with SwiftShader), a rider in front of what the route is
@@ -240,6 +248,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 - **A tunnel that is a dam's gallery.** OpenStreetMap's tunnel under a mudflow dam got the 6.5 m dip of a tunnel cut
   under the ground: the road through a dam keeps its barometer's level and the dam stands over it as a sight
   (`surroundings.py` skips a tunnel inside a `waterway=dam`; `objects/checkdam.js`).
+- **Under a wood SRTM has the trees' tops.** Of a level yard under spruces it made a bank 12 m high by the road (the
+  Cosmostation, 16.4 km; review, 2026-12-27): where a film or a photo has level ground, those points of the relief's
+  detail go down to the road's height, and a test holds them there.
 - **A dam SRTM does not know, or knows.** SRTM is from 2000: a dam built since (Ayusai's, 2023) is missing from the
   land -- draw its body, tapered at its ends onto the old valley (`taper`), its face kept off the route's road where
   the road climbs it (`road`); an older one (Big Almaty Lake's) is in SRTM, smoothed: its crest goes a few metres
@@ -254,7 +265,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   a sign read on the way up gives its turn (`rot`).
 - **What the maintainer remembers of the colours.** In the Big Almaty gorge grass gives way to stone from 2600 to
   2800 m and snow lies from 3000 m, white from 3200 m; woods follow OpenStreetMap's `leaf_type` (spruces, broadleaved,
-  mixed), not one kind at random.
+  mixed), not one kind at random. A route's own films may tell it nearer: in early October snow lies in the gullies over
+  Big Almaty Lake from 2750 m and whole from 3200 (`land.snow`).
 - **A road hanging over its slope.** On the Cosmostation's serpentines the road hung up to 30 m over the land: a
   gorge's road lies on an earth fill down to it (`addFills`), and where its own way back made the room beside it read
   as none (`roomBeside`), no fill was built -- the same road ridden back is not a neighbour. A road a sight shapes
@@ -295,6 +307,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 - **A sight passed twice.** Told at its nearest point, Flow Park came on the wrong side: on a road ridden both ways
   it is told at its first pass, and a sight beside a road ridden out and back on two carriageways can be told as on
   the mountains' side (`"told": "mountains"`).
+- **A sign read one way only.** Turned as the video down the road showed it, the kumis board had its back to those
+  riding up to Ushkonyr; so had the picture boards there, the Alpen Rose, the Cosmostation's sign, the pine's signpost,
+  and Kato Platres' welcome read in a mirror (the maintainer, 2026-12-26: "it should stand along the road, then it is
+  read on the way there and on the way back"). A place's sign has its words on both faces, its posts under it and off
+  them; a small board stands along the road, its face to it. Only the ride's own, a U-turn's, is one-faced.
 - **One road up and down where traffic splits.** Medeu went down its way up reversed: where OpenStreetMap draws the
   road as two one-way carriageways (below the mosaic, below the cable car, round the island at the rink) its riders
   went down the way up, and it turned round on a 9 m road at 3.9 m -- the road's inner edge folded over itself, the
@@ -338,6 +355,30 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   `test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road`,
   `test_a_road_going_on_past_a_turn_climbs_and_falls_as_a_road_does` and
   `test_no_land_lies_over_a_road_going_on_past_a_turn` find them.
+- **An avenue ending in the grass past a turn off it.** Shirokaya Shchel turns off the Eastern Bypass up to the
+  mountains, and the bypass ended there (the maintainer, 2026-12-26: "it must go on into the distance, we only turn off
+  it"). Look straight ahead at every turn, where a route joins an avenue behind too: `roads_ahead.py` carries both
+  halves on, with the median's colour, rails, trees and lamps told on them (`median`, `edges`, `plants`, `lit`). Such a
+  road begins where the route's line as drawn crosses the avenue's, not at the junction's node -- a route of sparse points
+  is drawn up to 2 m off its street --, and the other half told on the route runs `LEAD_M` into its own road going on:
+  ended at it, a strip of grass lay across the asphalt. Over a cutting it goes on a deck between parapets.
+- **One street, two looks.** Where two routes of a map ride one street, its houses had other colours on each, its
+  sights stood on one alone, its other half, trees, fences and underpasses too (the maintainer, 2026-12-26: "one place
+  must look the same on both"). A house's colour and front go by its place, never by its number in a list; a sight by a
+  shared street names both routes in its `routes`; the rest is `same_places.py`'s. What stands by the road -- a wall, a
+  stop, an arch, traffic lights -- is put by the road's real width there (`wideHalf`), not the route's nominal one: a
+  street of 14 m given to a route told as 9 had its traffic lights on the asphalt. Nor on a side street's: a light steps
+  aside of one that comes in at its place.
+- **A house missing by a narrow road.** A house within half the route's own width and two metres of its line was left out
+  by `surroundings.py`, and by the page any within 5.5 m of the road on a route that tells no `sides`: a restaurant right
+  on a bend, 59 houses by Shirokaya Shchel's lanes, 30 in Olympus' villages, 51 along the Cosmostation's (the maintainer,
+  2026-12-26: "the building itself is not there"). The maker keeps all but what the line itself runs by, the page leaves
+  out what stands on the road as wide as it is there (`js/osm.js`). A building a place is known by gets a model of its
+  own: its plan and roof from the picture from above, its walls and lettering from a photo off the road; where the line
+  cuts its corner, the corner is drawn back, never the route's points, whose records are ridden. A tower or a tank mapped
+  as a building gets windows and floors: it is a quiet sight instead (`watertower`), out of the route's `buildings`.
+- **A lane count mapped wrong.** OpenStreetMap gives Seifullin's two underpasses 7 lanes between streets of 2: 24 m
+  wide, their walls ran across the road beside them. `surroundings.py` takes the lanes of the ways such a one goes on as.
 - **A road's mouth under the route's bank.** The bank's shelf beside the route's road, at its shoulder's height, hid
   the first metres of every road meeting the route -- 157 of the Central loop's 163 -- and showed as gaps in Medeu's
   shoulders with no road in them (the maintainer, 2026-12-04). At a road's mouth, from where the road leaves the
@@ -423,7 +464,14 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A lake's arms under the land.* An arm narrower than the land's cells drowned in it: look at a lake from above
     against the satellite's picture, its arms as well as its middle.
   - *A rock face with an open end.* A cutting's face (`edges`, `cut`) broken off at a quarter of its height showed its
-    hollow back as a black flap: it comes down to the ground at both ends.
+    hollow back as a black flap: by a valley it goes down under the ground at both ends.
+  - *Crags apart from their mountain.* Such a face, by a slope as high as itself, stood before it like a wall with a
+    hollow behind (Ushkonyr's first crags; the maintainer, 2026-12-26): where the slope comes up to its crest within 3.5
+    of its heights the page runs its top on to the slope and turns its ends into it (`cutFace`). What the data owes it: a
+    face begins and ends where the satellite's picture shows the scar -- not across the river that runs before it (give it
+    `pts` of its own beyond the water), not over a track that comes down there, and not in the crook of a bend. The
+    road's level ground goes on under the foot of one by the road (`CUT_BENCH_M`), not out to one far off (`CUT_BY_M`):
+    ended before it, the slope came out through the rock in teeth of grass by 15 places of the Cosmostation's road.
   - *The start line of a ring.* Its last point is joined to its first by a stretch no point of the data lies on: there the
     road swelled to the route's widest, a jog in both its edges before the arch. Look at the line from straight above.
   - *One lap's GPS is no apex line.* The rider's line at corners is the laps' mean; one lap strays as far as a lane is
@@ -463,6 +511,43 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     tree keeps off a road's bridge over the route as it does off the road.
   - *A side road cut short.* `surroundings.py` cuts a way within half the route's `width` and a metre of its line: on a
     lane narrower than that, a track and a junction's legs ended metres from the road. Look at each short piece near it.
+- **A road drawn from films of a ride along it** (the Cosmostation, 2026-12-26; the maintainer's two films, up to the lake
+  and down from it):
+  - *Tie the film to the route first.* By what both have -- a bridge, a dam, a hairpin, the height on the overlay --, a
+    place every kilometre or two, the way back by the road's own metres (there and back together, 65 m less than the
+    route's length there). Leave out where the rider left the route. Then write down facts by stretches, each with its
+    kilometre and frame, and only then draw: barriers, shoulders, lines, rock, trees, houses.
+  - *Compare at the film's own season and hour.* The same place in the app on High and in the film side by side; one
+    season for a route (`leaves`, the ground's colours): two films of two seasons are not to be mixed.
+  - *A cutting as steep as it is.* Every face stood as Ushkonyr's rock does; there they lie back at 40 to 65 degrees: tell
+    its `lean`. A face lets a stream through, 13 m clear either way -- counted in metres, the route's points stand 4 to
+    19 m apart. In a hairpin the next stretch is a dozen metres off: a face leaning back at its ease laid its grass in the
+    middle of the road above (`cutRoom` holds it to the room there is).
+  - *A stream in a pipe.* The map's piece in a culvert is left out with the tunnels: the stream ended in the grass and
+    began again across the road. Let the upper piece run on to where the lower one begins, and the page draws one river
+    up to the road on both sides.
+  - *Every track of asphalt.* OpenStreetMap's `surface` and `highway=track` say which are not: tell their colour (`c`). A
+    service road's zigzag becomes a ramp straight up the smoothed relief: cut it where it is steeper than a road can be.
+  - *A slope's foot.* A dam's sloping face comes nearer the road at the road's level than its crest does, and stood 0.7 m
+    over the asphalt's edge: measure what clears the road there, not at the top.
+  - *A row of junipers as a wall.* A hedge is a trimmed box; a loose row is little trees (`plants`, kind `s`, very dark).
+  - *Snow by height alone.* It lay in soft waves: on steep ground it lies in the gullies, the ribs bare (`land.snow`).
+  - *What a finer land takes away.* Once the land by the road is drawn finer (`fine`), it is level beside it for some
+    10 m and falls past that: a rail put where the land drops 2.5 m within 6 m of the edge went from 3.3 km to 150 m,
+    unseen by every test, and boulders laid by the ground under their middles hung over the road. Count rails,
+    fences and boulders before and after such a change, and look at the drops first.
+  - *A width that changes.* Where one stretch of `narrow` follows another the edges must ease, not step, and the
+    painted middle line stay straight: look along the road at every change of width.
+  - *One opening's width for both.* The film's note told how wide one of a dam's two openings is, and the road through it
+    was drawn that wide for both ways: a width is the whole road's, the wall between the openings with it.
+  - *What stood there before the rock.* A cutting's face is laid over the land after the trees are planted: they stood
+    inside it, 1300 there and hundreds on Ushkonyr and Olympus. They go up onto its top or its ledges. So does a row of
+    poles every 45 m put one in the middle of a stream: begin the row a little further on.
+  - *A bank of rock told in short pieces.* A film's rocky bank written down piece by piece, some of 20 to 40 m, left loose
+    teeth of rock in grass slopes that rise as steeply themselves: such a face is under its slope but for a corner or a
+    dark panel. Tell a face where the film shows bare rock, let a long one run through, and look at each short one.
+  - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
+    page (`shouldersOf`, `edgeOn`), and walk the whole scene.
 
 ## Checks before calling a route done
 

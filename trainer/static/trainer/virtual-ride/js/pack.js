@@ -37,7 +37,9 @@ function packLanes(T) {
 // PACK.ahead (a rider coming up moves out before, not into, the other's wheel), nor -- for one drawn out -- back in front
 // of a rider close behind on their own lane (they stay out until clear); then their own lane, then the one they are on,
 // then the one towards the middle. Answers { s, lane } per rider, s the metres they are drawn at (their own, or rows back).
-function packRiders(riders, lanes) {
+// held(s, lane): where the road at s holds that lane, on a route whose road changes: two lanes it pushes into one another
+// are one there, or the third of three abreast was drawn inside the first on the 5.5 m up to the Cosmostation (review, 2026-12-27)
+function packRiders(riders, lanes, held) {
   const last = lanes.map(() => Infinity), lastV = lanes.map(() => 0), out = new Map(), half = PACK.lat / 2;
   const order = riders.slice().sort((a, b) => b.s - a.s || a.rank - b.rank);
   const drawnOn = q => (q.r.vis ? q.r.vis.lane : q.r.lane);
@@ -46,7 +48,10 @@ function packRiders(riders, lanes) {
     // whether a rider close behind is on this lane as drawn now
     const behind = lane => { for (let k = i + 1; k < order.length && order[k].s >= p.s - PACK.row - PACK.ahead; k++) if (Math.abs(drawnOn(order[k]) - lane) < half) return true; return false; };
     let best = -1, bestS = -Infinity, bestCost = Infinity;
+    const open = [];
     lanes.forEach((lane, j) => {
+      const x = held ? held(p.s, lane) : lane; if (open.some(o => Math.abs(o - x) < PACK.lat - .05)) return;
+      open.push(x);
       const s = Math.min(p.s, last[j] - PACK.row);
       let cost = Math.abs(lane - own) * .1 + (Math.abs(lane - on) < half ? 0 : .05) + j * 1e-4;
       if (s >= p.s && p.s > last[j] - PACK.row - PACK.ahead && v > lastV[j] + PACK.closing) cost += 2; // riding up on them
@@ -61,12 +66,14 @@ function packRiders(riders, lanes) {
 // lane, a bridge -- holds its riders within its own edges, clear of its middle on a two-way road. The packing's lanes
 // are the riders' own, which laneOf moves by their line's shift from the right lane: the road's edges are taken back by
 // that shift -- held where the road itself has them, the riders on a lane apart were drawn 1.35 m left of their line,
-// on the island's side, all in one another (review, 2026-12-04)
+// on the island's side, all in one another (review, 2026-12-04). By a wall in the road's middle (T.walls: a dam's, between
+// its two openings) they keep off it as off the road's edge: the innermost rode into it (review, 2026-12-27)
 const _packAt = {};
 function onTheRoad(T, s, lane) {
   const { lo, hi, lane: own } = roadSpan(T, s), line = T.line ? sampleAt(T, s, _packAt).line : null;
   const shift = line == null ? 0 : line - keepLane(T.route.width), a = lo - shift, b = hi - shift;
-  const inner = T.route.oneway || own ? a + PACK.edge : Math.min(PACK.centre, b - PACK.edge);
+  const p = T.walls && sampleAt(T, s, _packAt), wall = T.walls && T.walls.find(w => Math.hypot(p.x - w.x, p.z - w.z) < w.reach);
+  const inner = T.route.oneway || own ? a + PACK.edge : Math.min(wall ? wall.half + PACK.edge : PACK.centre, b - PACK.edge);
   return clamp(lane, inner, Math.max(inner, b - PACK.edge));
 }
 // Each frame: the riders' drawn places eased towards where the packing puts them -- at once before the start, while
@@ -77,7 +84,7 @@ function drawRidersApart(dt, standing) {
   // a time trial's ghosts ride routes of their own: drawn where they are, through anyone
   bots.forEach(b => { if (b.ghost) b.vis = { s: b.s, lane: b.lane, back: 0 }; });
   const all = [me].concat(bots.filter(b => !b.ghost));
-  const placed = packRiders(all.map(r => ({ r, s: at(r.s), rank: r.rank != null ? r.rank : LATE_RANK })), lanes);
+  const placed = packRiders(all.map(r => ({ r, s: at(r.s), rank: r.rank != null ? r.rank : LATE_RANK })), lanes, T.half && ((s, lane) => onTheRoad(T, s, lane)));
   all.forEach(r => {
     const p = placed.get(r), back = p.s - at(r.s), lane = onTheRoad(T, r.s + back, p.lane); // behind their own metres
     if (!r.vis || standing) { r.vis = { s: r.s + back, lane, back }; return; }

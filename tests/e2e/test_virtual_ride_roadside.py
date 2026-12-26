@@ -93,6 +93,22 @@ def test_a_road_is_marked_by_its_stretches_and_none_of_it_twice(page: Page, live
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_edge_line_may_be_of_one_colour_on_the_left_and_another_on_the_right(page: Page, live_server):
+    """Yellow by the barrier on the left and none on the right, as below the eco post on the way to the Big Almaty Lake
+    (the maintainer's film of it, 2026-12-26)."""
+    _road(page, live_server, "() => ({})")
+    found = page.evaluate("""() => [['#ff0000', null], [null, '#ff0000'], '#ff0000', null].map(edge => {
+      const pic = roadTexture(2, false, null, { edge, road: '#101010', centre: false }).image, w = pic.width;
+      const row = pic.getContext('2d').getImageData(0, 5, w, 1).data, at = [];
+      for (let x = 0; x < w; x++) {
+        if (row[4 * x] > 200 && !(at.length && x / w - at[at.length - 1] < .02)) at.push(x / w);
+      }
+      return at;
+    })""")
+    assert found == [[_near(0.02)], [_near(0.97)], [_near(0.02), _near(0.97)], []], found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_edge_line_stands_in_from_the_kerb_by_the_strip_its_stretch_says(page: Page, live_server):
     _road(page, live_server, "() => ({})")
     found = page.evaluate("""() => [{}, { strip: .2 }].map(more => {
@@ -105,6 +121,18 @@ def test_an_edge_line_stands_in_from_the_kerb_by_the_strip_its_stretch_says(page
     })""")
     assert found[0] == [[_near(0.02), _near(0.97)], [_near(0.33), _near(0.66)]], found
     assert found[1] == [[_near(0.02), _near(0.79)], [_near(0.26), _near(0.53)]], found  # its lanes left of the line
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("sides", ["", "sides: [[0, 2.5, 2.5]],"], ids=["shoulders not told", "shoulders told"])
+def test_a_house_right_by_the_road_is_drawn_and_one_on_it_is_not(page: Page, live_server, sides):
+    # by the route's width and 5.5 m beside it, fifty houses along the Cosmostation's lanes were not (2026-12-26)
+    house = """([x, off]) => {
+      const z = 30 * Math.sin(x / 240) + off;
+      return { h: 6, pts: line([x, z], [x + 5, z], [x + 5, z + 5], [x, z + 5]) };
+    }"""
+    _road(page, live_server, f"line => ({{ {sides} buildings: [[300, 5.5], [420, 3], [540, 20]].map({house}) }})")
+    assert page.evaluate("world_osmKept") == 2
 
 
 EDGES = """() => ({ sides: [[0, 1.5, 1.5]], edges: [
@@ -165,12 +193,91 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_wall_and_a_hedge_are_closed_at_their_ends(page: Page, live_server):
+    """Past a step down to a lower wall one saw into the hollow of the taller one, on the way to the Cosmostation at
+    19.10 and 45.53 km (2026-12-27)."""
+    _road(page, live_server, EDGES)
+    # looked at along the road from three metres before its first point and after its last, at half its height
+    seen = page.evaluate("""() => ['wall', 'hedge'].map(name => {
+      const m = named(name)[0], all = corners(m).map(p => ({ ...by(p), p })), [s0, s1] = range(all, 's');
+      return [[s0, 1], [s1, -1]].map(([s, way]) => {
+        const end = all.filter(q => Math.abs(q.s - s) < .1).map(q => q.p), mid = [0, 1, 2].map(k => {
+          const v = end.map(p => p[k]); return (Math.min(...v) + Math.max(...v)) / 2;
+        });
+        const o = sampleAt(T, s, {}), to = new THREE.Vector3(o.tx, 0, o.tz).normalize().multiplyScalar(way);
+        m.updateMatrixWorld();
+        const from = new THREE.Vector3(...mid).addScaledVector(to, -3), ray = new THREE.Raycaster(from, to);
+        const hit = ray.intersectObject(m)[0]; return hit ? hit.distance : null;
+      });
+    })""")
+    assert seen == [[pytest.approx(3, abs=1.2)] * 2] * 2, seen  # an end is known to a sample of the road
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_piece_of_a_cutting_shorter_than_it_is_high_is_left_out(page: Page, live_server):
     """Between the two mouths of a side road one 4 m long stood 7 m high: a spike of rock alone by the road (review)."""
     cut = "k: 'cut', side: 1, off: 1.5, h: 6, c: '#876'"
     _road(page, live_server, f"() => ({{ edges: [{{ {cut}, from: 5, to: 5.15 }}, {{ {cut}, from: 11, to: 12 }}] }})")
     s0, s1 = page.evaluate("() => range(corners(named('cut')[0]).map(by), 's')")
     assert 650 < s0 < s1 < 750, (s0, s1)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rock_face_leans_back_as_its_stretch_says(page: Page, live_server):
+    """The cuttings on the way to the Big Almaty Lake lie back at 40 to 65 degrees (the maintainer's films of it,
+    2026-12-26): all of them stood as steep as Ushkonyr's rock."""
+    cut = "k: 'cut', side: 1, off: 1.5, h: 6, c: '#876'"
+    more = f"() => ({{ edges: [{{ {cut}, from: 3, to: 5 }}, {{ {cut}, lean: 1.1, from: 11, to: 13 }}] }})"
+    _road(page, live_server, more)
+    steep, leaning = page.evaluate("""() => {
+      const all = corners(named('cut')[0]).map(by), lean = [[], []];
+      for (let i = 0; i < all.length; i += 9) { // nine corners across it, its foot first, its crest the eighth
+        const foot = all[i], crest = all[i + 7], up = crest.up - foot.up;
+        if (up > 3) lean[foot.s < 500 ? 0 : 1].push((crest.off - foot.off) / up);
+      }
+      return lean.map(v => v.sort((a, b) => a - b)[v.length >> 1]);
+    }""")
+    assert 0.3 < steep < 0.7 and 0.9 < leaning < 1.4, (steep, leaning)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_road_s_level_ground_goes_on_under_a_rock_face_by_it_and_not_out_to_one_far_off(page: Page, live_server):
+    """Ending before the foot it let the slope out through the rock in teeth of grass (2026-12-27); out to Ushkonyr's
+    crags, 34 m off, it would cut the slope between them and the road down to the road, 12 m deep."""
+    cut = "k: 'cut', side: 1, h: 6, c: '#876'"
+    more = f"() => ({{ edges: [{{ {cut}, off: 4, from: 3, to: 5 }}, {{ {cut}, off: 34, from: 11, to: 13 }}] }})"
+    _road(page, live_server, more)
+    by, far = page.evaluate("() => [240, 720].map(s => T.fenced[1][sampleOf(T, s)])")
+    assert 5 < by < 8 and far < 3, (by, far)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_pipe_over_the_road_lies_level_on_a_post_at_either_side(page: Page, live_server):
+    """The gas pipe by the way to the Big Almaty Lake goes over the road on two posts eight times (the maintainer's
+    films of it, 2026-12-26): a lorry passes under it, and nothing of it stands on the asphalt."""
+    pipe = "{ k: 'pipe', arch: true, pts: line([600, 8], [600, 28]), h: 5.5, d: .3, c: '#cc2' }"
+    _road(page, live_server, f"line => ({{ edges: [{pipe}] }})")
+    found = page.evaluate("""() => {
+      const all = [...named('pipe'), ...named('edgePosts')].flatMap(corners).map(by);
+      const over = all.filter(p => p.off < .5), low = all.filter(p => p.up < 4.5), sides = low.map(p => p.side);
+      return { over: over.length && range(over, 'up'), sides: [...new Set(sides)].sort(), off: range(low, 'off') };
+    }""")
+    assert found["over"] and 5 < found["over"][0] <= found["over"][1] < 7, found
+    assert found["sides"] == [-1, 1] and found["off"][0] > 1, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_unpaved_road_beside_the_route_has_its_own_colour(page: Page, live_server):
+    """Every track in the mountains was drawn of asphalt, a ramp up the slope (the maintainer's films of the way to the
+    Big Almaty Lake, 2026-12-26)."""
+    roads = "[{ w: 3.5, c: '#75684f', pts: line([300, 60], [300, 160]) }, { w: 6, pts: line([600, 60], [600, 160]) }]"
+    _road(page, live_server, f"line => ({{ roads: {roads} }})")
+    found = page.evaluate("""() => {
+      const m = named('roads')[0], c = m.geometry.attributes.color, at = new THREE.Color();
+      const all = s => Array.from({ length: 2 * s.n }, (_, k) => at.fromBufferAttribute(c, s.at + k).getHexString());
+      return m.userData.strips.map(s => [...new Set(all(s))]);
+    }""")
+    assert found == [["75684f"], ["55575b"]], found
 
 
 @pytest.mark.django_db(transaction=True)
@@ -325,6 +432,28 @@ def test_a_bush_s_leaves_end_at_the_asphalt_s_edge(page: Page, live_server):
         const M = new THREE.Matrix4(), S = new THREE.Vector3(), all = corners(m).map(by);
         return all.map((p, i) => { m.getMatrixAt(i, M); return p.off - S.setFromMatrixScale(M).x; }); })""")
     assert len(gaps) > 200 and min(gaps) > -0.2, (len(gaps), min(gaps))
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("off", [2.2, 5])
+def test_no_bush_grows_through_a_fence_of_boards(page: Page, live_server, off: float):
+    """Leaves stuck out of the middle of a blue board fence on the way to the Cosmostation: the bushes of its stretch
+    stand where the fence does (review, 2026-12-27). Behind it where the road leaves them no room before it."""
+    fence = f"{{ k: 'fence', of: 'boards', side: 1, from: 5, to: 12, off: {off}, h: 1.7, c: '#33498f' }}"
+    plants = "{ from: 2, to: 18, side: 1, grow: [['bush', 60, .5, 8, 1.4]] }"
+    _road(page, live_server, f"() => ({{ edges: [{fence}], plants: [{plants}] }})")
+    bushes = page.evaluate("""() => {
+        const from = routeAt(T, 5), to = routeAt(T, 12);
+        return named('grown').filter(m => m.userData.grows === 'bush').flatMap(m => {
+          const M = new THREE.Matrix4(), S = new THREE.Vector3(), all = corners(m).map(by);
+          const leaves = i => { m.getMatrixAt(i, M); return S.setFromMatrixScale(M).x; };
+          return all.map((p, i) => [p.off, leaves(i), p.s > from && p.s < to]);
+        });
+    }""")
+    by_it = [(at, leaves) for at, leaves, fenced in bushes if fenced]
+    assert len(by_it) > 50 and all(abs(at - off) > leaves - 0.1 for at, leaves in by_it), sorted(by_it)
+    assert any(at < off for at, _ in by_it) == (off == 5), sorted(by_it)  # before it too, where there is room
+    assert any(abs(at - off) < leaves - 0.1 for at, leaves, fenced in bushes if not fenced)  # past it as it was
 
 
 @pytest.mark.django_db(transaction=True)

@@ -76,6 +76,9 @@ export function bedsOf(pts, banks) {
   pts.forEach((p, i) => { if (i && beds[i] != null && beds[i - 1] == null && banks.some(top => (top(p.x, p.z) ?? -Infinity) > beds[i])) beds[i] = null; });
   return beds;
 }
+// The stones of a river's bed that keep off the road: each whole beside it, by its own size and a hand more, or under a
+// bridge of it. A stream comes up to its pipe under the road's shoulder (js/surroundings.js), and some lay on the asphalt
+export const offRoad = (stones, inside, level) => stones.filter(s => inside(s.x, s.z) < -s.size - 0.3 || s.y < level(s.x, s.z) - 1);
 // A kids' river's middle in the road's own measure -- [metres along the route, metres right of the road's middle] --
 // as the web lays its band (js/fairy.js fairyWater): beside the road from `from` to `to`, or, crossing it `at`, beside
 // it, square across under the bridge and on along its other side -- the two corners rounded inside the band
@@ -169,10 +172,10 @@ export function startStreams(appSky) {
   const start = performance.now(), M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler(), tint = new THREE.Color();
 
   // One river along its middle's points [[x, z], ...], `half` metres to each side: its bank, its water and its lumps
-  function lay(line, half, name, land, beds = []) {
+  function lay(line, half, name, land, beds = [], keep = stones => stones) {
     const look = LOOKS[name], n = line.length;
     if (n < 2) return;
-    const wet = { at: [], across: [], along: [], fall: [], wide: [], index: [] }, dry = { at: [], uv: [], tone: [], index: [] }, stones = [];
+    const wet = { at: [], across: [], along: [], fall: [], wide: [], index: [] }, dry = { at: [], uv: [], tone: [], index: [] }, lying = [];
     let run = 0, before = null;
     for (let i = 0; i < n; i++) {
       // in a channel of its own (js/world.js channelsOf) at its height there: laid on the land, which is left out over the
@@ -205,11 +208,11 @@ export function startStreams(appSky) {
       const cx = Math.round(x), cz = Math.round(z);
       if (cellRandom(cx, cz, 31) < 0.3) {
         const side = cellRandom(cx, cz, 32) < 0.5 ? -1 : 1, k = side * half * (0.82 + 0.5 * cellRandom(cx, cz, 33)), size = 0.14 + 0.5 * cellRandom(cx, cz, 34) ** 2;
-        stones.push({ x: x + rx * k, y: ground(x + rx * k, z + rz * k), z: z + rz * k, size, turn: cellRandom(cx, cz, 35) * 6.283, tint: look.lumps[Math.floor(cellRandom(cx, cz, 36) * look.lumps.length)] });
+        lying.push({ x: x + rx * k, y: ground(x + rx * k, z + rz * k), z: z + rz * k, size, turn: cellRandom(cx, cz, 35) * 6.283, tint: look.lumps[Math.floor(cellRandom(cx, cz, 36) * look.lumps.length)] });
       }
       if (half >= 2.5 && cellRandom(cx, cz, 37) < 0.07) {
         const k = half * (cellRandom(cx, cz, 38) - 0.5) * 1.2, size = 0.35 + 0.5 * cellRandom(cx, cz, 39);
-        stones.push({ x: x + rx * k, y: ground(x + rx * k, z + rz * k), z: z + rz * k, size, turn: cellRandom(cx, cz, 40) * 6.283, tint: look.lumps[Math.floor(cellRandom(cx, cz, 41) * look.lumps.length)] });
+        lying.push({ x: x + rx * k, y: ground(x + rx * k, z + rz * k), z: z + rz * k, size, turn: cellRandom(cx, cz, 40) * 6.283, tint: look.lumps[Math.floor(cellRandom(cx, cz, 41) * look.lumps.length)] });
       }
     }
     const shape = (at, index) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(index); return g; };
@@ -220,6 +223,7 @@ export function startStreams(appSky) {
     for (const key of ['across', 'along', 'fall', 'wide']) flowG.setAttribute(key, new THREE.Float32BufferAttribute(wet[key], 1));
     const flow = new THREE.Mesh(flowG, water(name)); flow.name = 'riverFlow'; flow.renderOrder = 2;
     scenery.add(banks, flow); made.push(banks, flow); count++;
+    const stones = keep(lying);
     if (!stones.length) return;
     const rocks = new THREE.InstancedMesh(lump, lumps, stones.length);
     rocks.name = 'riverStones'; rocks.castShadow = true; rocks.receiveShadow = true;
@@ -264,7 +268,8 @@ export function startStreams(appSky) {
     if (!drawn || !page || !page.userData.streams.length) return;
     // the land as it is drawn, banks and cuttings over it
     const ground = (x, z) => { let y = drawn(x, z); for (const top of over) { const v = top(x, z); if (v != null && v > y) y = v; } return y; };
-    for (const stream of page.userData.streams) lay(eased(stream.pts.map(p => [p.x, p.z])), stream.half, 'stream', ground, bedsOf(stream.pts, over));
+    const keep = stones => offRoad(stones, (x, z) => inRoad(T, x, z), (x, z) => routeNearest(T, x, z).y);
+    for (const stream of page.userData.streams) lay(eased(stream.pts.map(p => [p.x, p.z])), stream.half, 'stream', ground, bedsOf(stream.pts, over), keep);
     // the web's bands leave its mesh: its lakes and ponds stay
     const index = page.geometry.index.array, gone = page.userData.streams.map(s => s.index).sort((a, b) => a[0] - b[0]), kept = [];
     let from = 0;

@@ -38,8 +38,10 @@ function routeBuildings(route, T) {
 }
 // A house's pitched roof ("roof": its colour, js/maps.js): over the smallest rectangle round its footprint, its ridge along the
 // longer side, hipped where the house is near square, its eaves ROOF_EAVES_M out over the walls; b.h is the walls' height.
-// None for a footprint that fills under ROOF_FILL of that rectangle: a house with wings keeps its flat top, in that colour
-const ROOF_PITCH = .48, ROOF_EAVES_M = .45, ROOF_FILL = .72, HIP_UNDER = 1.35;
+// None for a footprint that fills under ROOF_FILL of that rectangle: a house with wings keeps its flat top, in that colour.
+// It rises ROOF_RISE_M at the most, a wide shed's the flatter: as steep as a house's, one 40 m across stood by the
+// Eastern Bypass as a grey pyramid over its 3 m walls (2026-12-26)
+const ROOF_RISE_M = 3.5, ROOF_PITCH = .48, ROOF_EAVES_M = .45, ROOF_FILL = .72, HIP_UNDER = 1.35;
 function boxRound(ring) {
   let best = null;
   ring.forEach((p, i) => {
@@ -55,7 +57,7 @@ function pitchedRoof(ring, area, top, push) {
   // u along the longer side, v across it, from the middle
   const long = r.a1 - r.a0 >= r.b1 - r.b0, hu = (long ? r.a1 - r.a0 : r.b1 - r.b0) / 2 + ROOF_EAVES_M, hv = (long ? r.b1 - r.b0 : r.a1 - r.a0) / 2 + ROOF_EAVES_M;
   const ca = (r.a0 + r.a1) / 2, cb = (r.b0 + r.b1) / 2, cx = ca * r.ux - cb * r.uz, cz = ca * r.uz + cb * r.ux, U = long ? [r.ux, r.uz] : [-r.uz, r.ux], V = [-U[1], U[0]];
-  const low = top - ROOF_EAVES_M * ROOF_PITCH, high = low + hv * ROOF_PITCH, ridge = hu / hv < HIP_UNDER ? Math.max(.1, hu - hv * .8) : hu;
+  const low = top - ROOF_EAVES_M * ROOF_PITCH, high = low + Math.min(hv * ROOF_PITCH, ROOF_RISE_M), ridge = hu / hv < HIP_UNDER ? Math.max(.1, hu - hv * .8) : hu;
   const at = (u, v, y) => [cx + U[0] * u + V[0] * v, y, cz + U[1] * u + V[1] * v];
   const face = (...q) => { // turned outwards and up, whatever way it was given round
     const [a, b, c] = q, n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
@@ -70,7 +72,7 @@ const gableWall = n => Math.abs(n[1]) < .05;
 // Все здания маршрута — одна геометрия: стены, крыша, цвет фасада в вершинах
 // ground(x, z): the land as drawn (js/world.js groundOf); a building goes down to the lowest of it under its walls,
 // every BUILDING_FOOT_STEP metres along them, its roof as high over the land at its middle as it was
-const BUILDING_FOOT_STEP = 10, HOUSE_OVER_PAVED_M = 1.2; // the last: a wall may stand so far in over a pavement's edge, as wide as a guess
+const BUILDING_FOOT_STEP = 10, HOUSE_WALL_STEP = 2, HOUSE_OVER_PAVED_M = 1.2; // the last: a wall may stand so far in over a pavement's edge, as wide as a guess
 function footOf(ring, ground) {
   let low = Infinity;
   for (let i = 0; i < ring.length; i++) {
@@ -79,27 +81,34 @@ function footOf(ring, ground) {
   }
   return low;
 }
-function addOSMBuildings(grp, T, W, lms, osmB, ground) {
-  const cell = 30, rg = new Map();
-  for (let i = 0; i < T.N; i += 2) { const k = Math.floor(T.X[i] / cell) + ',' + Math.floor(T.Z[i] / cell); (rg.get(k) || rg.set(k, []).get(k)).push(i); }
-  const roadD = (x, z) => { let b = 1e9; const ci = Math.floor(x / cell), cj = Math.floor(z / cell); for (let a = -1; a <= 1; a++) for (let d = -1; d <= 1; d++) { const L = rg.get((ci + a) + ',' + (cj + d)); if (L) for (const i of L) { const v = Math.hypot(T.X[i] - x, T.Z[i] - z); if (v < b) b = v; } } return b; };
-  // a route that says how wide its shoulders are ("sides"): a house goes by its road and them there, both halves of a dual one --
-  // by the widest road and 5.5 m beside it the shops right at the small ring's pavement went
-  const paved = T.route.sides ? besideRoad(T) : null, onPaved = (x, z) => {
+function addOSMBuildings(grp, T, lms, osmB, ground) {
+  // a house goes by its road and the shoulder beside it as wide as they are there, both halves of a dual one: by the route's
+  // widest road and 5.5 m beside it the shops right at the small ring's pavement went, and fifty houses along the
+  // Cosmostation's lanes, whose route says nothing of its shoulders
+  const paved = besideRoad(T), onPaved = (x, z, more = 0) => {
     const n = routeNearest(T, x, z), i = sampleOf(T, n.s), k = (x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
-    return n.d < edgeOn(T, k, i) + paved[k][i] - HOUSE_OVER_PAVED_M;
+    return n.d < edgeOn(T, k, i) + Math.max(0, paved[k][i] - HOUSE_OVER_PAVED_M) + more || (!more && inRoad(T, x, z) > 0);
   };
+  // never on the road itself, by a shoulder of half a metre, nor across it between two corners of its own: every
+  // HOUSE_WALL_STEP metres of its walls, of the houses near enough (review, 2026-12-26). One may stand on a tunnel's roof
+  const roofed = (x, z) => T.route.tunnels && cutGround(T, routeNearest(T, x, z).s) != null;
+  const onWay = ({ cx, cz, r, ring }) => onPaved(cx, cz, r + HOUSE_WALL_STEP) && ring.some((p, i) => {
+    const q = ring[(i + 1) % ring.length], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / HOUSE_WALL_STEP) || 1;
+    const at = k => [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n];
+    return Array.from({ length: n }, (_, k) => at(k)).some(([x, z], k) => onPaved(x, z) && !(k && roofed(x, z)));
+  });
   const pal = [0xd8cfbf, 0xc9c2b5, 0xe2dccd, 0xb9b5ad, 0xd6c4a8, 0xc7cdd1, 0xe8e3d8, 0xb7a993, 0xcfc1a9], glass = 0x7f97ab;
   const P = [], N = [], C = [], c = new THREE.Color(), roofs = { P: [], N: [], C: [] }; let kept = 0;
   const push = (x, y, z, nx, ny, nz) => { P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b); };
-  osmB.list.forEach((b, bi) => {
+  osmB.list.forEach(b => {
     if (lms.some(l => Math.hypot(l.x - b.cx, l.z - b.cz) < l.r + b.r * .5)) return;   // на месте наших достопримечательностей
-    if (b.ring.some(p => paved ? onPaved(p[0], p[1]) : roadD(p[0], p[1]) < W / 2 + 5.5)) return; // ничего на проезжей части и тротуаре
+    if (onWay(b)) return; // ничего на проезжей части и тротуаре
     const mid = ground ? ground(b.cx, b.cz) : terrainH(T, b.cx, b.cz), top = mid + b.h;
     const base = Math.min(mid, ground ? footOf(b.ring, ground) : mid) - 1.5; // where the drawn land dips under it
     let area = 0; const R0 = b.ring; for (let i = 0; i < R0.length; i++) { const p = R0[i], q = R0[(i + 1) % R0.length]; area += p[0] * q[1] - q[0] * p[1]; }
     const R = area > 0 ? R0.slice().reverse() : R0; // обход, при котором нормали стен смотрят наружу
-    c.setHex(b.c != null ? b.c : b.h > 45 ? glass : pal[(bi * 2654435761 >>> 0) % pal.length]);
+    // by its place, not its number in the list: one house looks the same on every route that passes it (the maintainer, 2026-12-26)
+    c.setHex(b.c != null ? b.c : b.h > 45 ? glass : pal[Math.floor(hash2(Math.round(b.cx), Math.round(b.cz)) * pal.length)]);
     for (let i = 0; i < R.length; i++) {
       const p = R[i], q = R[(i + 1) % R.length], ex = q[0] - p[0], ez = q[1] - p[1], L = Math.hypot(ex, ez) || 1, nx = -ez / L, nz = ex / L;
       push(p[0], base, p[1], nx, 0, nz); push(q[0], base, q[1], nx, 0, nz); push(q[0], top, q[1], nx, 0, nz);

@@ -178,6 +178,30 @@ def test_a_lane_drawn_where_the_road_narrows_stays_on_it(page: Page, live_server
 
 
 @pytest.mark.django_db(transaction=True)
+def test_riders_abreast_fall_in_behind_where_the_road_is_too_narrow_for_them(page: Page, live_server):
+    # packed on the lanes of a 7 m road and only then held to the real one, the third of three abreast was drawn inside
+    # the first on the 5.5 m up to the Cosmostation, and the second's by the wall in the dam there (review, 2026-12-27)
+    _trainer_in_its_menu(page, live_server)
+    apart = page.evaluate(
+        """() => {
+            const T = buildTrack(ROUTES.find(r => r.id === 'kosmostantsiya')), wall = sampleAt(T, 6544, {});
+            T.walls = [{ x: wall.x, z: wall.z, half: .7, reach: 25 }]; world = { T, route: T.route };
+            return [2000, 6544, 17350, 47200].map(s => {
+                const four = [0, 1, 2, 3].map(rank => Object.assign(
+                    newRider('R' + rank, 0x888888, 75, s, keepLane(T.route.width)), { rank }));
+                me = four[0]; bots = four.slice(1); drawRidersApart(0, true);
+                const gaps = four.flatMap((a, i) => four.slice(i + 1).filter(b => Math.abs(a.vis.s - b.vis.s) < 1.8)
+                    .map(b => Math.abs(a.vis.lane - b.vis.lane)));
+                return [gaps.length, Math.min(...gaps)];
+            });
+        }"""
+    )
+    # all four abreast on the city's 7 m, fewer where it is narrower or the wall stands; none in another
+    assert apart[0][0] == 6 and all(0 < pairs < 6 for pairs, _ in apart[1:]), apart
+    assert all(gap > 0.6 for _, gap in apart), apart
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_bunch_on_a_carriageway_lane_rides_on_that_lane_side_by_side(page: Page, live_server):
     # Medeu's one-lane carriageways (2026-12-04): the packing held its lanes where the road has its edges, and laneOf
     # moved them by the line's shift after -- the riders were drawn 1.35 m left of their line, on the island's side, all

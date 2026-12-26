@@ -273,6 +273,7 @@ def colour(t):
     return KIND_C.get(t.get("building", "yes"))
 
 
+ON_ROAD_M = 2.5  # half a lane's road and a hand's breadth
 for e in ways:
     t = e["tags"]
     if "building" not in t or not closed(e) or t.get("building") in ("no", "construction", "ruins", "roof"):
@@ -284,7 +285,10 @@ for e in ways:
     tall = height(t) >= 30
     if gap(c) > (NEAR["buildings"] * 2 if tall else NEAR["buildings"]) or area(ring) < 8:
         continue
-    if min(gap(p) for p in ring) < W / 2 + 2:  # on the road: OSM's or the ride's line a metre off
+    # On the road itself. By the route's own width a village's houses went wherever its road is narrower than that
+    # ("narrow", told later): a restaurant right on a bend, fifty dachas by a lane. The page leaves out what stands on
+    # the road as wide as it is there (js/osm.js).
+    if min(gap(p) for p in ring) < ON_ROAD_M:
         continue
     ring = simplify([*ring, ring[0]], 0.5)[:-1]
     if len(ring) < 3:
@@ -338,13 +342,31 @@ CLASS_W = {
 own_ids = set(route.get("ways", []))
 
 
+def lanes_mapped(t):
+    return int(t["lanes"]) if t.get("lanes", "").isdigit() else 0
+
+
+# A way mapped with more than twice the lanes of every way it goes on as is mapped wrong: Seifullin's two underpasses of
+# 2 lanes stand in OpenStreetMap with 7, and their walls ran across the road beside them (2026-12-26). It has theirs
+goes_on = defaultdict(list)
+for e in ways:
+    for k in (0, -1):
+        goes_on[e["xy"][k], e["tags"].get("highway")].append(e)
+for e in ways:
+    met = [
+        lanes_mapped(o["tags"]) for k in (0, -1) for o in goes_on[e["xy"][k], e["tags"].get("highway")] if o is not e
+    ]
+    if 0 < 2 * max(met, default=0) < lanes_mapped(e["tags"]):
+        e["tags"]["lanes"] = str(max(met))
+
+
 def width_of(t):
     try:
         return max(2.0, float(t.get("width", "").replace("m", "").strip()))
     except ValueError:
         pass
-    if t.get("lanes", "").isdigit():
-        return round(int(t["lanes"]) * 3.3 + 0.5, 1)
+    if lanes_mapped(t):
+        return round(lanes_mapped(t) * 3.3 + 0.5, 1)
     return CLASS_W.get(t.get("highway"), 5)
 
 

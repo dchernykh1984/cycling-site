@@ -41,7 +41,7 @@ function buildTrack(r) {
   const cx = [], cz = [], cy = [], cd = [];
   for (let i = 0; i < N; i += 8) { cx.push(X[i]); cz.push(Z[i]); cy.push(Y[i]); cd.push(D[i]); }
   const C = { x: Float32Array.from(cx), z: Float32Array.from(cz), y: Float32Array.from(cy), d: Float32Array.from(cd) };
-  const L = D[N - 1], { again, over } = ridden(X, Z, D, L, r.width || 8);
+  const L = D[N - 1], { again, first, over } = ridden(X, Z, D, L, r.width || 8);
   // where each of the route's points lies along it: its bridges and tunnels are stretches between two of them. The
   // first time the route passes it: one that passes a place again later -- a loop turned back at its start comes back
   // onto its first point -- put the points of that turn at its very end, and their rider's line with them
@@ -68,7 +68,7 @@ function buildTrack(r) {
   // the streets it rides, each from the point where it begins (maps.js): { s, n: its names, null where none } -- on a
   // kids' map's route its biomes, each from where it begins
   const streets = r.streets ? r.streets.map(([k, nm]) => ({ s: ptS[k] || 0, n: nm })) : (r.biomes || []).map(b => ({ s: b.m, n: b.name }));
-  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line, hump: null, Yroad };
+  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, first, over, ptS, line, hump: null, Yroad };
   T.hand = (mapOf(r) || {}).left ? -1 : 1; // the half of the road its riders keep to: the right one, the left where traffic keeps left
   // the arch at s as the road is drawn -- between its points as sampleAt lays it --, and the road's own height without
   // it: what a trainer and the climb read (gradeAt, js/ride.js), so that nothing of it is felt (review, 2026-12-06)
@@ -77,14 +77,15 @@ function buildTrack(r) {
   return T;
 }
 // Where a route comes back onto road it rode before -- out and back along one road, a loop round a turn: again[i]
-// is 1 where point i lies on the road of a stretch ridden earlier (its own lane apart), over[i] how many earlier
-// stretches its road overlaps. A stretch is earlier when it is more than two road widths behind along the route.
+// is 1 where point i lies on the road of a stretch ridden earlier (its own lane apart), first[i] the nearest point there
+// of the earliest such stretch, over[i] how many earlier stretches its road overlaps. A stretch is earlier when it is
+// more than two road widths behind along the route.
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, f = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
   return Math.hypot(px - ax - dx * f, pz - az - dz * f);
 }
 function ridden(X, Z, D, L, W) {
-  const N = X.length, again = new Uint8Array(N), over = new Uint8Array(N), cell = new Map(), gap = 2 * W + 20;
+  const N = X.length, again = new Uint8Array(N), first = new Int32Array(N), over = new Uint8Array(N), cell = new Map(), gap = 2 * W + 20;
   const key = (x, z) => Math.floor(x / W) + ',' + Math.floor(z / W);
   for (let i = 0; i < N; i++) {
     const near = [];
@@ -94,16 +95,23 @@ function ridden(X, Z, D, L, W) {
         if (back > gap && L - back > gap && Math.hypot(X[i] - X[j], Z[i] - Z[j]) < W) near.push(j);
       }
     }
-    if (near.some(j => j + 1 < N && segDist(X[i], Z[i], X[j], Z[j], X[j + 1], Z[j + 1]) < 1.5)) again[i] = 1; // points 4 m apart
     near.sort((a, b) => D[a] - D[b]);
+    const on = near.filter(j => j + 1 < N && segDist(X[i], Z[i], X[j], Z[j], X[j + 1], Z[j + 1]) < 1.5); // points 4 m apart
+    if (on.length) {
+      const far = j => Math.hypot(X[i] - X[j], Z[i] - Z[j]);
+      again[i] = 1; first[i] = on.reduce((a, j) => (D[j] - D[on[0]] < gap && far(j) < far(a) ? j : a));
+    }
     for (let k = 0; k < near.length; k++) if (!k || D[near[k]] - D[near[k - 1]] > gap) over[i]++;
     const c = key(X[i], Z[i]); if (!cell.has(c)) cell.set(c, []); cell.get(c).push(i);
   }
-  return { again, over };
+  return { again, first, over };
 }
 // A stretch on a narrower road than the route's (narrow.py's "narrow", [[point, point, width, lanes]] -- Granfondo
-// 2026's frontage roads and their crossing over Al-Farabi at its near turn): the road's half width at each sample,
-// eased over NARROW_EASE_M at each end, and its lanes (T.halfLanes); null for a route with none.
+// 2026's frontage roads and their crossing over Al-Farabi at its near turn) or on a wider one -- Medeu's first
+// kilometres, a street of four lanes --: the road's half width at each sample, eased over NARROW_EASE_M at each end,
+// and its lanes (T.halfLanes); null for a route with none. What the wider ones add and the narrower ones take are eased
+// apart: where one followed the other, the later's ease cut the earlier's width short, a step of 1.25 m in the road's
+// edge by the Cosmostation's lower dam (review, 2026-12-26).
 // A stretch of one lane is a lane of the road split off onto a carriageway of its own -- Medeu's below the cable car
 // and round the island at the rink, one lane each way (the maintainer, 2026-12-04): its road is that lane (T.lane),
 // T.mid metres right of its line -- beside the other way's lane while the two run within a lane of each other, on the
@@ -116,7 +124,7 @@ const NARROW_EASE_M = 20, LANE_ON_M = 8;
 const LANE_SEAM_M = .15;
 function narrowHalves(T, r) {
   if (!r.narrow) return null;
-  const out = new Float32Array(T.N).fill(r.width / 2), zones = [];
+  const more = new Float32Array(T.N), less = new Float32Array(T.N), zones = [];
   T.halfLanes = new Uint8Array(T.N).fill(r.lanes);
   // a route with a lane split off: its lanes (T.lane), where each lies (T.mid), and, at each of its samples and the one
   // either side of it, where its ribbon begins and ends and how far its inner edge runs over the other way's lane --
@@ -125,8 +133,9 @@ function narrowHalves(T, r) {
     T.mid = new Float32Array(T.N); T.lane = new Uint8Array(T.N);
     T.laneMid = new Float32Array(T.N).fill(NaN); T.laneW = new Float32Array(T.N); T.laneSeam = new Float32Array(T.N);
   }
+  const at = i => { const k = Math.floor(i), a = T.ptS[k]; return a + ((k + 1 < T.ptS.length ? T.ptS[k + 1] : T.L) - a) * (i - k); };
   r.narrow.forEach(([i0, i1, w, lanes]) => {
-    const s0 = T.ptS[i0], s1 = i1 === T.ptS.length - 1 ? T.L : T.ptS[i1]; // one to the last point goes on to the line itself
+    const s0 = at(i0), s1 = i1 === T.ptS.length - 1 ? T.L : at(i1); // one to the last point goes on to the line itself
     if (lanes === 1) {
       const zone = [];
       for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1) zone.push(i);
@@ -135,15 +144,21 @@ function narrowHalves(T, r) {
       const first = zone[0], last = zone[zone.length - 1];
       for (let i = first - 1; i >= 0 && T.again[i] && T.D[i] >= s0 - LANE_ON_M; i--) zone.push(i);
       for (let i = last + 1; i < T.N && T.again[i] && T.D[i] <= s1 + LANE_ON_M; i++) zone.push(i);
-      zone.forEach(i => { out[i] = w / 2; T.halfLanes[i] = 1; T.lane[i] = 1; });
+      zone.forEach(i => { T.halfLanes[i] = 1; T.lane[i] = 1; });
       zones.push([zone, w]);
       return;
     }
     for (let i = 0; i < T.N; i++) {
-      const s = T.D[i], k = s < s0 ? (s0 - s) / NARROW_EASE_M : s > s1 ? (s - s1) / NARROW_EASE_M : 0, h = w / 2 + (r.width - w) / 2 * k * k * (3 - 2 * k);
-      if (k < 1 && h < out[i]) { out[i] = h; T.halfLanes[i] = lanes; }
+      const s = T.D[i], k = s < s0 ? (s0 - s) / NARROW_EASE_M : s > s1 ? (s - s1) / NARROW_EASE_M : 0;
+      const d = (w - r.width) / 2 * (1 - k * k * (3 - 2 * k)), kept = d > 0 ? more : less;
+      if (k < 1 && Math.abs(d) > Math.abs(kept[i])) { kept[i] = d; T.halfLanes[i] = lanes; }
     }
   });
+  const out = new Float32Array(T.N).map((_, i) => r.width / 2 + more[i] + less[i]);
+  zones.forEach(([zone, w]) => zone.forEach(i => { out[i] = w / 2; }));
+  // where a road is ridden again its riders have the asphalt its first pass drew: by the way up's widths alone the way back
+  // from the Cosmostation was told as 7 m wide all along, and a group's outer riders went off a road of 5.5 (review, 2026-12-27)
+  T.asphalt = out.map((h, i) => (!T.again[i] || more[i] || less[i] || (T.lane && (T.lane[i] || T.lane[T.first[i]])) ? h : out[T.first[i]]));
   // the lanes' places: the earlier way's first, then the later's against them
   const todo = new Map();
   zones.forEach(([zone, w]) => zone.forEach(i => [i - 1, i, i + 1].forEach(j => { if (j >= 0 && j < T.N && !todo.has(j)) todo.set(j, w); })));
@@ -347,8 +362,10 @@ const RIDE_EASE = 5, RIDE_REACH = 10, RIDE_PASSES = 4, BOUND_EASE = 2;
 // the road's half width where a rider is
 function halfAt(T, s) {
   if (!T.half) return T.route.width / 2;
-  return T.half[sampleOf(T, s)];
+  return T.asphalt[sampleOf(T, s)];
 }
+// what stands beside the road keeps off this much of it: half the route's width, or more where a stretch is wider
+const wideHalf = (T, s) => Math.max(T.route.width / 2, halfAt(T, s));
 // the samples either side of s and how far between them: found along the route's ground (T.D), as sampleAt finds them
 // -- the samples lie evenly along the curve up and down its slopes, not along the ground, and taken as even a sample
 // came up to 1.5 samples off on Medeu, its rider jumping 22 cm sideways where a lane parts
@@ -362,11 +379,11 @@ function sampleBetween(T, s) {
 function sampleOf(T, s) { const b = sampleBetween(T, s); return b.f < .5 ? b.lo : b.hi; }
 // where the road is at s, metres right of the route's line: its left edge (lo) and its right (hi) -- both right of the
 // line on a lane split off beside the other way's, on the road they share -- and whether it is such a lane (above);
-// between two samples, the road between theirs
+// between two samples, the road between theirs; on a road ridden again, as wide as it is drawn (T.asphalt)
 function roadSpan(T, s) {
   if (!T.half) return { lo: -T.route.width / 2, hi: T.route.width / 2, lane: false };
   const { lo, hi, f } = sampleBetween(T, s), at = A => A ? A[lo] + (A[hi] - A[lo]) * f : 0;
-  const m = at(T.mid), h = at(T.half);
+  const m = at(T.mid), h = at(T.asphalt || T.half);
   return { lo: m - h, hi: m + h, lane: !!T.lane && T.lane[f < .5 ? lo : hi] === 1 };
 }
 // how far from the route's line the road's edge is on side k (0 its left, 1 its right) at sample i
@@ -518,10 +535,10 @@ const keepLane = W => Math.min(3.2, W / 2 - 1.5);
 // the right lane, all within the road's edges. A rider's lane and that line are metres into their own half of the road:
 // where traffic keeps left (T.hand) they lie left of the middle, below nought here
 function laneOf(R, o, s = R.s) {
-  const hand = world.T.hand;
-  if (o.line == null) return hand * R.lane;
-  const W = world.T.route.width, sp = roadSpan(world.T, s || 0); // the road where o is, not where the rider is
-  return clamp(hand * (o.line + R.lane - keepLane(W)), sp.lo + .6, sp.hi - .6);
+  const { hand, half, route } = world.T;
+  if (o.line == null && !half) return hand * R.lane;
+  const sp = roadSpan(world.T, s || 0); // the road where o is, not where the rider is
+  return clamp(hand * (o.line == null ? R.lane : o.line + R.lane - keepLane(route.width)), sp.lo + .6, sp.hi - .6);
 }
 // The road is drawn ROAD_LIFT_M over the route's own heights, and a stretch over road drawn before a centimetre more for
 // each one under it (world.js's ribbons): a rider stands on the road as drawn -- on the route's own line their tyres
@@ -532,7 +549,8 @@ function roadLiftAt(T, s) {
   s = ((s % T.L) + T.L) % T.L;
   let lo = 0, hi = T.N - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
-  return ROAD_LIFT_M + .01 * Math.max(T.over[lo], T.over[hi]);
+  const f = clamp((s - T.D[lo]) / (T.D[hi] - T.D[lo] || 1), 0, 1), onto = T.onto ? T.onto[lo] + (T.onto[hi] - T.onto[lo]) * f : 0; // on a road going on past a turn (ontoOnward)
+  return ROAD_LIFT_M + .01 * Math.max(T.over[lo], T.over[hi]) + onto;
 }
 // where a rider is on the map: py the height of the road they stand on, y the route's own (their track's)
 function riderPos(R, out, s = R.s) { const o = sampleAt(world.T, s, out), lane = laneOf(R, o, s); o.px = o.x + o.rx * lane; o.pz = o.z + o.rz * lane; o.py = o.y + roadLiftAt(world.T, s); return o; }
@@ -654,5 +672,5 @@ function lineBack(T, S0) {
 const COURSE_S0 = 20;
 function buildCourse(route) {
   const T = buildTrack(route), S0 = COURSE_S0, FIN = COURSE_S0 + T.L;
-  return { T, S0, S00: S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), route, lms: sightPasses(T) };
+  return { T, S0, S00: S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), route, lms: sightPasses(T), ticks: [] };
 }

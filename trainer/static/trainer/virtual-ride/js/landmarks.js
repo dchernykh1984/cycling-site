@@ -30,7 +30,7 @@ function lowestUnder(ground, box) {
 const SIGHT_ROOT_M = .3;
 function sightParts(G, lm, T, land) {
   G.userData.spread = true; G.position.set(lm.x, 0, lm.z);
-  const mats = fairyMaterials();
+  const mats = fairyMaterials(); mats.lit.shadowSide = THREE.BackSide; // its shapes are solid: a wall the sun just grazes threw ripples of shade on itself in the app
   return {
     at: p => { const q = proj(p[0], p[1], T.origin); return { x: q.x - lm.x, z: q.z - lm.z, y: land(q.x, q.z) }; },
     part(name, p, turn, build, stands = true) {
@@ -145,7 +145,7 @@ function archAt(T, s) {
     const l = edgeOn(T, 0, i) - ARCH_POST_M + (dual.w[i] ? Math.min(ARCH_POST_M, dual.gap[i] / 2) : ARCH_POST_M), r = edgeOn(T, 1, i), off = (r - l) / 2;
     return { ...o, x: o.x + o.rx * off, z: o.z + o.rz * off, w: l + r };
   }
-  if (!T.lane || !T.lane[i]) return { ...o, w: T.route.width };
+  if (!T.lane || !T.lane[i]) return { ...o, w: 2 * wideHalf(T, s) };
   // over its own lane, each post pushed out past any road it would stand on -- the other way's lane where the two touch,
   // part or cross its line askew: over its own lane alone a post stood on the other's asphalt, 290 m of Medeu (review,
   // 2026-12-04)

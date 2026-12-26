@@ -6,7 +6,7 @@
 const STEP_M = 14, REACH_M = 130, FAR_M = 480, CLEAR_M = 4.5, DRIFTS_UNDER_M = 260, STRETCH_M = 500, SEEN_M = 3000;
 const ROCK_TINTS = [0xa39f97, 0x8f897f, 0xb0a99d, 0x857f76, 0x9b9184], SNOW = 0xf2f5f8, SKY_FILL = 0x3c4654;
 // by a spot of the road, on each side: so many beside it (within NEAR_M), so many up the slope
-const PER_SPOT = { medium: [16, 12], high: [40, 30] }, NEAR_M = 26;
+const PER_SPOT = { medium: [16, 12], high: [40, 30] }, NEAR_M = 26, BOULDER = 0.6;
 // none past the land's edge: it is drawn 1.6 km beyond the route (js/world.js), a stone further out hung in the air
 const EDGE_M = 1500;
 // how far up the slope a spot's far stones -- outcrops, patches of snow, seen across the valley -- lie: one from
@@ -36,6 +36,14 @@ export function stoneShape(THREE, next, detail = 1) {
   }
   ball.computeVertexNormals(); // its faces flat: the ball's points are not shared between them
   return ball;
+}
+
+// how much deeper than on the level a stone r in size lies where the land falls away under it, a slope's or a bank's
+// edge: past the third of it sunk already. A boulder where that is steeper than the web's own lie on (js/roadside.js
+// ROCK_LIES), 45 degrees, lies nowhere (null): above Big Almaty Lake they hung in the air over the road (review, 2026-12-26)
+export function sunkBy(ground, x, y, z, r) {
+  const d = 0.7 * r, fall = y - Math.min(ground(x + d, z), ground(x - d, z), ground(x, z + d), ground(x, z - d));
+  return r >= BOULDER && fall > d ? null : Math.max(0, fall - 0.35 * r);
 }
 
 // the land as it is drawn (js/world.js groundOf, the land's own grid): its plane between the grid's points lies metres off
@@ -82,6 +90,11 @@ export function rimDrop(rim, high) {
   const drop = Math.max(0, Math.max(...rim) + RIM_UNDER_M);
   return drop > high * 0.6 ? null : drop;
 }
+// A route that says where its snow lies has it drawn on its slopes (soil.js, land.snow): there a drift lies by the road
+// alone and where the land is all but level -- on a steep slope, and far up one, each stood out as a white oval.
+// up: how far the land there faces up, 1 where it is level
+const LEVEL = 0.95;
+export const driftLies = (up, far, drawn) => !drawn || (!far && up > LEVEL);
 // stones lie in fields, not evenly: how thick here, 0.1 to 1, the same for every rider
 export const fieldAt = (x, z) => 0.1 + 0.9 * (0.5 + 0.5 * Math.sin(x / 41 + 1.3) * Math.cos(z / 57 - 0.4)) * (0.6 + 0.4 * Math.sin((x + z) / 19));
 
@@ -112,6 +125,7 @@ export function startRocks() {
     const roads = roadsNear(T, T.route.roads), wet = wetAt(T);
     const parts = new Map(); // a stretch of the road's stones and drifts, STRETCH_M of it, by its number
     const part = s0 => { const k = Math.floor(s0 / STRETCH_M); if (!parts.has(k)) parts.set(k, { small: [], big: [], domes: [] }); return parts.get(k); };
+    const drawn = !!(T.route.land && T.route.land.snow);
     const half = (T.route.width || 8) / 2, [beside, beyond] = PER_SPOT[quality()] || PER_SPOT.medium, per = beside + beyond;
     const { far: farM, past } = bands(appHooks.wide || 1);
     for (let s = 0; s < T.L; s += STEP_M) {
@@ -144,9 +158,11 @@ export function startRocks() {
           const y = ground(x, z), share = sharesAt(y, limits);
           if (stone) {
             if (pick >= share.rock * (far ? 0.7 : fieldAt(x, z))) continue;
-            (r < 0.6 ? small : big).push({ x, y, z, r, turn, tint });
+            const sunk = sunkBy(ground, x, y, z, r);
+            if (sunk !== null) (r < BOULDER ? small : big).push({ x, y: y - sunk, z, r, turn, tint });
           } else if (pick < share.drift * (share.drift > 0.97 ? 0.25 : 1)) {
-            domes.push({ x, y, z, r, turn, n: slopeOf(ground, x, z) });
+            const n = slopeOf(ground, x, z);
+            if (driftLies(n.y, far, drawn)) domes.push({ x, y, z, r, turn, n });
           }
         }
       }

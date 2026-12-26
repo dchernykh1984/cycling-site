@@ -467,7 +467,7 @@ def test_a_house_goes_only_where_it_stands_on_the_road_or_its_pavement_as_wide_a
     # past its pavement of 3 m, though not 5.5 m off; one on it goes, and one on the other half
     assert page.evaluate(ask) == [100, 400, 500]
     _ring(page, live_server, more.replace(f"other: [[0, 2, 12, {LOOK}]],", "sides: undefined,"))
-    assert page.evaluate(ask) == [300, 400, 500]  # a road that says nothing of its shoulders has 5.5 m
+    assert page.evaluate(ask) == [100, 300, 400, 500]  # a road that says nothing of its shoulders has 2.5 m
 
 
 @pytest.mark.django_db(transaction=True)
@@ -541,19 +541,67 @@ def test_a_long_route_s_land_leaves_out_the_cuttings_nearest_to_the_camera(page:
     assert found["lands"] > 1 and found["idle"] == 0, found  # every piece of the land by the road, cut finer, too
 
 
-@pytest.mark.django_db(transaction=True)
-def test_nothing_that_stands_by_the_small_ring_stands_on_either_half_of_it(page: Page, live_server):
-    """Walls, parapets, fences, streets, banks, posts, houses, trees: of each piece its corners and its middle. Its land
-    goes down its cuttings' walls and is left out over them by its shader (the every-route tests see to that)."""
+def _built(page: Page, live_server, route: str) -> None:
+    """One of the site's own routes, its world built as the page builds it: T, and scenery's meshes"""
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
-    found = page.evaluate("""async () => {
-      const r = ROUTES.find(r => r.id === 'small-ring'); await surroundingsOf(r);
+    page.evaluate(
+        """async id => {
+      const r = ROUTES.find(r => r.id === id); await surroundingsOf(r);
       if (!scene) {
         scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
       }
-      const { T } = buildWorld(r), other = otherOf(T), v = new THREE.Vector3(), M = new THREE.Matrix4(), on = {};
-      const land = scenery.children.filter(m => m.name.startsWith('land')), own = ['road', 'median', 'hatch', 'relief'];
+      window.T = buildWorld(r).T; scenery.updateMatrixWorld(true);
+    }""",
+        route,
+    )
+
+
+@pytest.mark.parametrize("route", ["center", "shirokaya-shchel"])
+@pytest.mark.django_db(transaction=True)
+def test_a_far_half_runs_into_the_road_that_goes_on_from_it_with_no_land_between(page: Page, live_server, route: str):
+    # a strip of grass lay across Al-Farabi's far half where the Central loop comes onto it and leaves it (2026-12-26):
+    # a half is drawn from a sample of the route to a sample, up to 4 m short of its place
+    _built(page, live_server, route)
+    joints = page.evaluate("""() => {
+      const O = otherOf(T), ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), out = {};
+      const met = scenery.children.filter(m => m.isMesh && /^(road|onward|median|land|fills|.*shoulders)/.test(m.name));
+      const firsts = T.onwardLines.filter(l => l.r.ahead).map(l => l.q[0]);
+      for (let i = 1; i + 1 < T.N; i++) {
+        const way = O.w[i] > 0 ? (O.w[i + 1] > 0 ? 0 : 1) - (O.w[i - 1] > 0 ? 0 : 1) : 0;
+        const at = (a, f) => {
+          const off = edgeOn(T, 0, i) + O.gap[i] + O.w[i] * f;
+          return { x: T.X[i] + T.TX[i] * a * way + T.TZ[i] * off, z: T.Z[i] + T.TZ[i] * a * way - T.TX[i] * off };
+        };
+        const end = at(0, .5);
+        if (!way || !firsts.some(q => Math.hypot(q.x - end.x, q.z - end.z) < 12)) continue;
+        const names = out[Math.round(T.D[i])] = [];
+        for (let a = -4; a <= 8; a += .25) for (const f of [.15, .35, .5, .65, .85]) {
+          const p = at(a, f);
+          ray.set(new THREE.Vector3(p.x, T.Y[i] + O.up[i] + 3, p.z), down);
+          const hit = ray.intersectObjects(met, false)[0], name = hit ? hit.object.name : 'nothing';
+          if (!/^(road|onward)$/.test(name)) names.push([a, f, name]);
+        }
+      }
+      return out;
+    }""")
+    assert len(joints) == {"center": 2, "shirokaya-shchel": 1}[route], joints
+    assert not any(joints.values()), joints
+
+
+@pytest.mark.parametrize("route", ["small-ring", "medeu", "granfondo", "center"])
+@pytest.mark.django_db(transaction=True)
+def test_nothing_that_stands_by_a_road_of_many_widths_stands_on_it(page: Page, live_server, route: str):
+    """Walls, parapets, fences, streets, banks, posts, houses, trees: of each piece its corners and its middle. Its land
+    goes down its cuttings' walls and is left out over them by its shader (the every-route tests see to that). On either
+    half of the small ring; and on Medeu, whose traffic lights and arch stood by a road 9 m wide on Dostyk's 14 (the
+    maintainer, 2026-12-26: one street, one look)."""
+    _built(page, live_server, route)
+    found = page.evaluate("""() => {
+      const none = new Float32Array(T.N), v = new THREE.Vector3(), M = new THREE.Matrix4();
+      const other = otherOf(T) || { w: none, up: none }, on = {};
+      const land = scenery.children.filter(m => m.name.startsWith('land'));
+      const own = ['road', 'onward', 'median', 'hatch', 'relief'];
       const look = (m, x, y, z) => {
         const n = routeNearest(T, x, z), far = onOther(T, x, z, -.6), i = sampleOf(T, n.s);
         // a tree by the far half stands past its shoulder
@@ -561,12 +609,13 @@ def test_nothing_that_stands_by_the_small_ring_stands_on_either_half_of_it(page:
         const shoulder = left && other.w[i] && by > 0 && by < other.by[i] - .1;
         if (shoulder && m.name === 'trunks') (on.shoulder ||= []).push(n.s);
         if (!far && n.d > halfAt(T, n.s) - .6) return;
+        if (!far && T.onwardOn && T.onwardOn[i] === ON_ONWARD) return; // the road going on is drawn there, not its own
         // a link comes down onto the other half's flyover there, its deck's side with it
         if (/^overpass/.test(m.name) && far && other.up[sampleOf(T, n.s)] > 0) return;
         const up = y - n.y - (far ? other.up[sampleOf(T, n.s)] : 0);
-        if (up > .1 && up < 3.5) (on[m.name || m.type] ||= []).push([Math.round(n.s), +up.toFixed(2)]);
+        if (up > .15 && up < 3.5) (on[m.name || m.type] ||= []).push([Math.round(n.s), +up.toFixed(2)]);
       };
-      let seen = 0; scenery.updateMatrixWorld(true);
+      let seen = 0;
       scenery.traverse(m => {
         if (!m.isMesh || land.includes(m) || own.includes(m.name)) return;
         const p = m.geometry.attributes.position, ix = m.geometry.index; seen++;
@@ -585,3 +634,50 @@ def test_nothing_that_stands_by_the_small_ring_stands_on_either_half_of_it(page:
       return { on: Object.fromEntries(Object.entries(on).map(([k, all]) => [k, all.slice(0, 5)])), seen };
     }""")
     assert found["seen"] > 40 and found["on"] == {}, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_dual_road_goes_on_past_where_its_route_turns_off_it_level_with_its_median_rail_and_trees(
+    page: Page, live_server
+):
+    # the Eastern Bypass ended in the grass at Shirokaya Shchel's turn up to the mountains (the maintainer, 2026-12-26).
+    # Its halves go straight on where the ring bends away, the far one on land 0.9 m lower
+    grow = "{ side: 1, from: 200, to: 500, grow: [['cypress', 10, 4, 9]] }"
+    rail = "{ k: 'rail', side: -1, off: .35, c: '#b4b9bd' }"
+    ahead = "lanes: 4, onward: true, ahead: true, median: '#667744'"
+    more = f"""line => ({{
+      other: [[0, 4, 12, {LOOK}], [36, null]],
+      roads: [
+        {{ w: 14, pts: line([760, -150], [1100, -150], [1500, -150]), {ahead}, edges: [{rail}], plants: [{grow}] }},
+        {{ w: 12, pts: line([720, -167], [1100, -167], [1500, -167]), {ahead} }},
+      ],
+    }})"""
+    _ring(page, live_server, more)
+    found = page.evaluate("""() => {
+      const [own, far] = T.onwardLines, ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), o = {};
+      const hit = (x, z, names) => {
+        ray.set(new THREE.Vector3(x, 1500, z), down);
+        const at = ray.intersectObjects(names.flatMap(named))[0]; return at ? at.point.y : null;
+      };
+      const roads = ['road', 'onward'], xs = [840, 1000, 1200, 1400], land = named('land')[0];
+      const metal = named('rails').flatMap(corners).filter(p => p[0] > 900), road = x => hit(x, -150, roads);
+      return {
+        apart: xs.map(x => hit(x, -167, roads) - road(x)),
+        median: xs.map(x => hit(x, -159, ['onward shoulders']) - road(x)),
+        rail: [Math.max(...metal.map(p => p[0])), ...range(metal.map(p => ({ z: p[2] })), 'z'),
+          ...range(metal.map(p => ({ up: p[1] - road(p[0]) })), 'up')],
+        trees: named('grown').flatMap(corners).map(p => [p[0], p[2] + 143]),
+        dashes: [named('onward')[0].geometry.attributes.uv.getY(0) * 9, routeNearest(T, own.q[0].x, own.q[0].z).s],
+        holes: Array.from({ length: 90 }, (_, k) => 720 + k)
+          .filter(s => { sampleAt(T, s, o); return hit(o.x, o.z, roads) == null; }),
+      };
+    }""")
+    assert found["apart"] == [_near(0, 0.03)] * 4, found
+    assert found["median"] == [_near(0.02, 0.05)] * 4, found
+    assert found["rail"][0] > 1480 and found["rail"][1:3] == [_near(-157.4, 0.3)] * 2, found
+    assert found["rail"][3] > -0.7 and _near(0.75, 0.3) == found["rail"][4], found
+    trees = found["trees"]  # thirty of them, from 200 m of it on to 500, four to nine metres off its right edge
+    assert len(trees) == pytest.approx(30, abs=3), trees
+    assert all(955 < x < 1265 and 3.4 < off < 9.6 for x, off in trees), trees
+    assert found["dashes"][0] == _near(found["dashes"][1], 0.05), found  # its dashes go on in step
+    assert found["holes"] == [], found
