@@ -712,7 +712,8 @@ def model(settings, monkeypatch):
     settings.ASSISTANT_LLM_API_KEY = "sk-test"
     stand_in = Model()
     monkeypatch.setattr("assistant.llm.complete", stand_in.complete)
-    return stand_in
+    yield stand_in
+    stand_in.may_answer.set()  # a test failed meanwhile: its request holds the one lock no longer
 
 
 @pytest.mark.django_db(transaction=True)
@@ -792,6 +793,7 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     stands = name.bounding_box()
     assert stood and stands and abs(stands["y"] - stood["y"]) < 2
     expect(name).to_have_value("Tuesday with Aliya")
+    expect(name).to_be_focused()
     expect(save).to_be_enabled()
     assert not Workout.objects.exists() and len(model.asked) == 1
     back = page.get_by_role("button", name="Put the steps back")
@@ -969,7 +971,7 @@ def test_words_not_filled_in_and_words_cut_are_told_of(page: Page, live_server, 
 def test_a_note_goes_once_its_step_is_set_and_nothing_moves_under_the_finger(page: Page, live_server, member, model):
     """The field typed in jumped 60 to 100 px as the note over it went, the line that counts the notes was said again at
     every key, and a step removed was still counted (review)."""
-    block = {"kind": "repeat", "steps": [{"kind": "power", "min": 4, "w": 300}]}
+    block = {"kind": "repeat", "steps": [{"kind": "power", "min": 4, "w": 300, "cad": 90}]}
     model.answers = [{"name": "", "steps": [{"kind": "power", "w": 140}, block, {"min": 5}, {"min": 3}]}]
     _open(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 640})
@@ -983,11 +985,12 @@ def test_a_note_goes_once_its_step_is_set_and_nothing_moves_under_the_finger(pag
         page.locator(".training-ask").get_by_role("status"),
     )
     cards = page.locator(".training-editor > div > fieldset")
-    expect(notes).to_have_count(4)
+    expect(notes).to_have_count(5)
     drawn = line.element_handle()
     cards.nth(2).get_by_label("Name").press_sequentially("Easy")
     assert drawn.evaluate("line => line.isConnected")  # the note is still there: nothing new to say
     for left, control, settle in (
+        (4, cards.nth(1).get_by_label("Watts", exact=True), lambda field: field.fill("310")),  # the block's own stays
         (3, cards.nth(0).get_by_label("Length"), lambda field: field.select_option("min")),
         (2, cards.nth(1).get_by_label("Times"), lambda field: field.fill("6")),
         (1, cards.nth(2).get_by_label("Kind"), lambda field: field.select_option("power")),

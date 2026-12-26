@@ -21,6 +21,7 @@ half an hour at 200 watts, an hour and a half at 150 | 30m 200w; 90m 150w
 8 times 3 minutes at 280 minute off then 10 minutes at 100 | 8x[3m 280w; 1m]; 10m 100w | 8x[3m 280w; 1m !power !check]; 10m 100w
 first 5 min 270 second 285 | 5m 270w; 285w | 5m 270w; 285w !length
 40 km at 200 W, 90 rpm | 40km 200w 90r
+8 x 400 metres at 350 W, 200 m easy | 8x[0.4km 350w; 0.2km] | 8x[0.4km 350w; 0.2km !power]
 5х4 мин 300вт, отдых 4 мин 150вт | 5x[4m 300w; 4m 150w]
 5 по 4 по 300, отдых 4 по 150 | 5x[4m 300w; 4m 150w]
 5х4 мин 300/4 мин 150 | 5x[4m 300w; 4m 150w]

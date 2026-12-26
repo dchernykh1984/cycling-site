@@ -141,6 +141,7 @@ def test_what_the_site_makes_of_the_words(now, words, answer, made):
         ("20 min at 200-220 W, 90 rpm", {"min": 20, "w": "200-220", "cad": 90}, "20m 90r !check"),
         ("20 min at 250 W", {"min": 20, "w": 250, "cad": 0, "note": "steady"}, "20m 250w"),
         ("20 min at 250 W, 90 rpm", {"min": 20, "w": 250, "w_hi": 250, "cad": 90, "cad_hi": 90}, "20m 250w 90r"),
+        ("40 km in 70 min at 200 W", {"min": 70, "dist_m": 40000, "w": 200}, "70m 200w !check"),
         *(
             ("3 x 10 min at 250 W, 90 rpm", {"times": 3, **astray, "steps": [{"min": 10, "w": 250}]}, made)
             for astray, made in (
