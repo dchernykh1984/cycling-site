@@ -2831,7 +2831,9 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
     # behind a face comes up to its crest within two and a half of its heights the face's top runs on to it, nowhere
     # folded under itself, nor in the air at the face's end -- a dark wedge beside the road at 12 places on Polis
     # (review, 2026-12-27) --, and what runs by passes it by. Nor does it lie on the route's road: a face's green crest
-    # lay in the middle of the next stretch over it, in the Cosmostation's hairpin at 17.85 km (2026-12-27)
+    # lay in the middle of the next stretch over it, in the Cosmostation's hairpin at 17.85 km (2026-12-27). A face
+    # that lies under its slope but for a piece of it is none: at 18.27 km such a piece was a dark panel on the grass
+    # with a hole behind its top; and laid down to the ground, an end goes under it, not open like a pipe's (review)
     faults = _faults(
         page,
         live_server,
@@ -2843,6 +2845,10 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         const near = (x, z) => Math.round(routeNearest(T, x, z).s);
         // twice a triangle's area seen from above, its sign the way round it goes
         const up = (a, b, c) => (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
+        const banks = kids.filter(m => m.name === 'fills').map(m => m.geometry)
+          .map(g => surfaceOf(g.attributes.position.array, g.index.array));
+        const lies = p => Math.max(ground(p.x, p.z), ...banks.map(b => b(p.x, p.z) ?? -1e9));
+        const shows = i => [1, 2, 3, 4, 5, 6].map(j => at(i + j)).filter(p => p.y > lies(p) + .15).length >= 3;
         // a spot behind the crest, on the face's own line back, where the slope stands as high
         const slopeBehind = (crest, back, H) => {
           const dx = back.x - crest.x, dz = back.z - crest.z, L = Math.hypot(dx, dz) || 1;
@@ -2857,7 +2863,8 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         for (let i = 0, was = -1; i < index.count; i += QUADS) {
           const a = index.getX(i), b = index.getX(i + 1); if (a !== was) { run++; ends.add(was).add(a); } was = b;
           const foot = at(b), crest = at(b + ROWS - 2), back = at(b + ROWS - 1), before = at(a + ROWS - 1);
-          tops.push({ run, ring: [at(a), foot, back, before].map(p => [p.x, p.z]),
+          tops.push({ run, shown: shows(b), s: near(foot.x, foot.z),
+            ring: [at(a), foot, back, before].map(p => [p.x, p.z]),
             turned: [up(at(a + ROWS - 2), crest, before), up(before, crest, back)] });
           const H = crest.y - foot.y; if (!slopeBehind(crest, back, H)) continue;
           all++; if (back.y < crest.y - Math.max(1.5, H * .2)) hollow.push(near(foot.x, foot.z));
@@ -2865,16 +2872,25 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         if (hollow.length > all * .05) out.push(`${r.id}: a hollow by ${hollow.length} of ${all}, from ${hollow[0]}`);
         // a face's end, seen from its side: its top from the crest back lies on the land or a road's bank, not in air
         ends.add(index.getX(index.count - QUADS + 1)); ends.delete(-1);
-        const banks = kids.filter(m => m.name === 'fills').map(m => m.geometry)
-          .map(g => surfaceOf(g.attributes.position.array, g.index.array));
-        const lies = p => Math.max(ground(p.x, p.z), ...banks.map(b => b(p.x, p.z) ?? -1e9));
         const hang = [...ends].map(i => {
           const crest = at(i + ROWS - 2), back = at(i + ROWS - 1), foot = at(i);
           const gaps = [.2, .35, .5, .65, .8, .95].map(f => crest.clone().lerp(back, f)).map(p => p.y - lies(p));
           return [Math.max(...gaps).toFixed(1), near(foot.x, foot.z)];
         }).filter(([gap]) => gap > .8);
         if (hang.length) out.push(`${r.id}: a face's top in the air at its end, ${hang.slice(0, 6).join('; ')}`);
+        const open = [...ends].filter(i => routeNearest(T, at(i).x, at(i).z).d < 10).filter(i => {
+          let wide = 0; // metres across an end by the road, up to its crest, that stand clear of the land
+          for (let j = 1; j < ROWS - 1; j++) for (const f of [.25, .75]) {
+            const a = at(i + j - 1), b = at(i + j), p = a.clone().lerp(b, f);
+            if (p.y > lies(p) + .25) wide += Math.hypot(b.x - a.x, b.z - a.z) / 2;
+          }
+          return wide > .5;
+        });
+        if (open.length)
+          out.push(`${r.id}: a face's end open, at ${open.slice(0, 6).map(i => near(at(i).x, at(i).z))}`);
         for (let k = 1; k <= run; k++) {
+          const rows = tops.filter(t => t.run === k), shown = rows.filter(t => t.shown).length / rows.length;
+          if (shown < .35) out.push(`${r.id}: a face under its slope but for a piece, at ${rows[0].s} m`);
           const areas = tops.filter(t => t.run === k).flatMap(t => t.turned);
           const way = Math.sign(areas.reduce((a, b) => a + b, 0));
           const folded = areas.filter(a => a * way < -6).length; // three square metres, no more, in a hairpin's crook
