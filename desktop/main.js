@@ -739,9 +739,10 @@ function open(owner) {
 }
 
 if (finishing) finishUpdate(finishing).catch(error => console.error(error)).finally(() => app.exit());
-// opened by its member while a newer version takes its place, its files are in that one's way: it goes, and that one
-// opens the app once it is done
-else if ((PLACE && atWork(PLACE.beside)) || !app.requestSingleInstanceLock()) app.quit();
+// opened by its member while a newer version takes its place -- or another copy's, for they share what is noted --, its files
+// are in that one's way: it goes, and that one opens the app once it is done. By the note alone: a look into the folder the
+// app lies in, and macOS asks its member about Downloads at every start
+else if (atWork(new Prefs(app.getPath('userData')).get('computer', 'updateLeft')) || !app.requestSingleInstanceLock()) app.quit();
 else {
   // the app opened again with the update's window alone on the screen: one to ride in is opened beside it
   const rideAgain = () => (updating && !riders().length ? open(accounts.current) : null);
