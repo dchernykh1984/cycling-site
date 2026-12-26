@@ -723,10 +723,14 @@ function open(owner) {
   const partition = partitionOf(owner);
   prepare(partition);
   const win = new BrowserWindow({
-    width: 1280, height: 800, backgroundColor: '#0b1220', show: false, autoHideMenuBar: true, icon: ICON,
+    width: 1280, height: 800, backgroundColor: '#0b1220', show: false, icon: ICON,
     webPreferences: { partition, preload: path.join(here, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   owners.set(win.webContents, owner);
+  // the menu in sight on Windows and Linux, as a Mac's is -- behind Alt nobody learnt of the language, the accounts or an
+  // update put off (the maintainer, 2026-12-26) --, but in a full screen, which is the ride's
+  win.on('enter-full-screen', () => win.setMenuBarVisibility(false));
+  win.on('leave-full-screen', () => win.setMenuBarVisibility(true));
   win.once('ready-to-show', () => win.show());
   // a Bluetooth device the page asks for: the app's chooser (T070); asked again as more are found, the list grows
   win.webContents.on('select-bluetooth-device', (event, list, callback) => { event.preventDefault(); if (!searchedQuietly(win.webContents, list, callback)) chooseDevice(win, list, callback); });

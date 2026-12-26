@@ -557,6 +557,9 @@ opens on a list of the three and Guest, and each picks their own.
     browser put it -- the window says why and offers the release's page.
 - **FR-DSK-078**: The setup page's last line MUST name the app's version, in the app alone, the same on every system:
   a Mac's menu names it, nothing in the app did on Windows and Linux (the maintainer, 2026-12-25).
+- **FR-DSK-079**: The app's menu -- the accounts, the language, the view, an update put off -- MUST be in sight on every
+  system, but in a full screen: on Windows and Linux it was behind Alt, and nothing said so (the maintainer,
+  2026-12-26).
 - **FR-DSK-062**: Map packs MUST be published apart from the app's releases, listed in a manifest with sizes and
   SHA-256 hashes; the app MUST download a map's pack on its first ride there, check it, keep it, and replace it only
   when the manifest names another one. The manifest's address MUST be a setting.

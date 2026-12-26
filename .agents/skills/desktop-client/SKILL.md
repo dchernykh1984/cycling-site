@@ -84,6 +84,8 @@ worked out anew every 40 m.
   brackets, W, S, V and P go by their letter, and by their place where a layout types another alphabet's
   letter there (`keyLetter` in `js/events.js`): a sign is never taken by its place. A new key in
   `js/events.js` gets its hint there too: a test holds each written key to its handler.
+- The menu is in sight on Windows and Linux, as a Mac's is, but in a full screen (the maintainer, 2026-12-26; `open` in
+  `main.js`): hidden behind Alt, what is in it -- the accounts, the language, an update put off -- was found by nobody.
 - A double click where the page has no control -- the scene, the loading screen, the menu outside its sections -- turns
   the window full screen or back, as a video player's (the maintainer, 2026-12-16): `desktop/page/app.js` asks the main
   process (`desktop:toggle-full-screen`), whose full screen is the View menu's item's. A control, a section, a window
