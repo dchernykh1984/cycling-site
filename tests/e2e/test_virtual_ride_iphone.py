@@ -13,6 +13,7 @@ from playwright.sync_api import Frame, Page, Route, expect
 from tests.e2e.test_virtual_ride import (
     _FRAMES,
     _SIDEWAYS,
+    _ride_alone,
     _trainer_in_its_menu,
     came_to_its_menu,
     trainer_page,
@@ -21,14 +22,14 @@ from tests.e2e.test_virtual_ride import (
 # Bluefy: its own script runs before the page's, and a name declared there may not be declared again (TAKEN: as a var or
 # a function takes one). It answers as riders and other sites' makers met it on real iPhones and iPads
 # (specs/site/site-shell.md): a service or a point named by anything but its full string is refused, as is whatever else
-# it cannot do, with a bare 2 and no error; and whatever a frame asks is never answered. A smart trainer is in reach:
-# pedals(watts, rpm) has it say so, told is what the page has written to it
+# it cannot do, with a bare 2 and no error; and never answered are a subscription, though its readings come, and what a
+# frame asks. A smart trainer is in reach: pedals(watts, rpm) has it say so, told is what the page has written to it
 _BLUEFY = """(() => {
     for (const name of TAKEN)
         Object.defineProperty(window, name, { value() {}, writable: true, enumerable: true, configurable: false });
     const no = () => { throw 2; }, never = () => new Promise(() => {});
     const named = uuid => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(uuid) ? parseInt(uuid, 16) : no();
-    const point = () => ({ fns: [], addEventListener(name, fn) { this.fns.push(fn); }, async startNotifications() {},
+    const point = () => ({ fns: [], addEventListener(name, fn) { this.fns.push(fn); }, startNotifications: never,
         say(...bytes) { const value = new DataView(new Uint8Array(bytes).buffer);
             this.fns.forEach(fn => fn({ target: { value } })); } });
     const told = window.told = [], bike = point(), control = point();
@@ -136,6 +137,51 @@ def test_a_refusal_without_a_word_says_what_to_check(page: Page, live_server, re
     page.click("#btnConnect")
     expect(page.locator("#btHint")).to_have_text(re.compile("^No device chosen.*turn Bluetooth on"))
     expect(page.locator("#btHint")).not_to_have_class(re.compile(r"\bwarn\b"))
+
+
+def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
+    """Bluefy never answers a subscription, nor a write that asks for no answer (other sites' makers, 2026-12-26), and
+    may be as silent of what the device lacks: waited for, each kept a device "connecting" for ever, a calibration under
+    way or the road half told."""
+    errors = _ride_alone(page)
+    page.evaluate(_browser(_BROWSERS["bluefy"][0]))
+    page.evaluate("() => { window.later = setTimeout; setTimeout = (fn, ms) => later(fn, ms / 50); }")
+    for name in ("js/i18n.js", "js/bluetooth.js"):
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
+    met = page.evaluate(
+        """() => Promise.race([(async () => {
+            Object.assign(globalThis, { settings: {}, toast() {}, updateModeUI() {}, saveSettings() {} });
+            const never = () => new Promise(() => {}), told = [];
+            const point = more => ({ fns: [], addEventListener(name, fn) { this.fns.push(fn); },
+                say(...bytes) { const value = new DataView(new Uint8Array(bytes).buffer);
+                    setTimeout(() => this.fns.forEach(fn => fn({ target: { value } }))); },
+                removeEventListener() {}, startNotifications: never, readValue: never, ...more });
+            // a device by its services' numbers, their points by theirs; of any other it says nothing
+            const found = (all, uuid) => all[parseInt(uuid, 16)] || never();
+            const connected = async (name, services) => {
+                const of = points => ({ getCharacteristic: async uuid => found(points, uuid) });
+                const server = { getPrimaryService: async uuid => {
+                    const points = await found(services, uuid); return of(points); } };
+                const device = new BLEDev({ name, addEventListener() {}, gatt: { connect: async () => server } });
+                await device.connect(); return device;
+            };
+            const zero = point({ async writeValue() { zero.say(0x20, 0x0C, 1, 0x63, 0x03); } }); // done, its offset 867
+            const meter = await connected('meter', { [0x1818]: { [0x2A63]: point(), [0x2A66]: zero } });
+            const { offset } = await meter.setZero();
+            const control = point({ async writeValue(bytes) { control.say(0x80, bytes[0], 1); } });
+            const kickr = await connected('KICKR', { [0x1826]: { [0x2AD2]: point(), [0x2AD9]: control } });
+            const speed = await connected('speed', { [0x1816]: { [0x2A5B]: point(), [0x2A5C]: point() } });
+            const quiet = point({ properties: { writeWithoutResponse: true },
+                writeValueWithoutResponse(bytes) { told.push(bytes[4]); return never(); } });
+            const tacx = await connected('Tacx', { [0x1818]: { [0x2A63]: point() },
+                [0x6E40FEC1]: { [0x6E40FEC2]: point(), [0x6E40FEC3]: quiet } });
+            const road = [5, { kg: 80, bike: 9, cw: .4, crr: .004, wind: 0 }];
+            return { online: [meter, kickr, speed, tacx].map(device => device.status), offset,
+                driven: [await kickr.setGrade(...road), await tacx.setGrade(...road)], told };
+        })(), new Promise((_, no) => later(() => no(new Error('still waiting')), 30000))])"""
+    )
+    assert met == {"online": ["online"] * 4, "offset": 867, "driven": [True] * 2, "told": [0x37, 0x32, 0x33]}
+    assert errors == [], errors
 
 
 # a browser as the page sees it: its user agent, the fingers its screen takes, whether it gives a site Bluetooth
