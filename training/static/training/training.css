@@ -17,5 +17,7 @@
 .training-row { display: flex; flex-wrap: wrap; gap: 0 .5rem; align-items: flex-end; }
 .training-row > label, .training-row > div { flex: 1 1 7rem; min-width: 7rem; }
 .training-editor fieldset fieldset { margin-left: 0; }
+/* the steps held while the assistant is answering look held; an answer that comes at once dims nothing */
+.training-editor [inert] { opacity: .5; transition: opacity .2s .3s; }
 /* a list of choices takes its row whole, so its longest choice shows; numbers pair up beside each other */
 .training-row > label:has(select) { flex-basis: 100%; }
