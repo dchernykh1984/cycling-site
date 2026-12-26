@@ -59,6 +59,8 @@ const TEXT_EN = {
     "body.height": "Your height, cm",
     "body.mass": "Your weight, kg",
     "body.hrmax": "Maximum heart rate",
+    "body.hrmaxHint": "The ride's heart rate zones are worked out from it. While it is empty, they are worked out from {n}.",
+    "body.hrmaxAsk": "A heart rate monitor is connected. Enter your own maximum heart rate below: until then the zones are worked out from {n}.",
     "body.hint": "From your height and weight: frontal area ≈ {a} m², drag area CdA ≈ {cda} m², weight with the bike {total} kg ({bike} {kg} kg). This affects your speed on the flat and on climbs.",
     "body.check": " Check that your height and weight are entered correctly.",
     "view.label": "View while riding",

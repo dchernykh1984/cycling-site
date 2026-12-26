@@ -4468,7 +4468,7 @@ def test_a_browser_another_member_used_never_sends_their_settings_into_this_one_
     # member who never rode here starts from the defaults: the maximum pulse, bike, wind and start were left on
     expect(page.locator("#height")).to_have_value("191" if own_copy else "178")
     expect(page.locator("#mass")).to_have_value("82" if own_copy else "75")
-    expect(page.locator("#hrmax")).to_have_value("185")
+    expect(page.locator("#hrmax")).to_have_value("")  # nobody's own: the page rides from its placeholder's
     expect(page.locator("#bikeKg")).not_to_have_value("12")
     assert page.evaluate("[settings.wind.on, settings.start === undefined]") == [False, True]
     if own_copy:

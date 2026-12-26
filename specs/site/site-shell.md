@@ -280,6 +280,9 @@ with the box on, a strap that has sent its pulse 20 s without one is said to sen
 5 s of silence, when its pulse is let go), in a box on the warning colour
 under "Write HRV" while it lasts and once in a ride, 15 s in (`tests/test_virtual_ride_hrv.py`,
 `tests/e2e/test_virtual_ride_hrv.py`).
+The zones of the pulse are shares of the rider's maximum heart rate. Its field stands empty until they give their own,
+185 in it as a placeholder and the words under it saying that the zones are worked out from that; while a strap is on
+and none is given, a box on the warning colour under the devices asks for it (the maintainer, 2026-12-26).
 A smart trainer is sent one command at a time, each once it has answered the one
 before, as FTMS requires; a trainer that never answers is given two seconds a command and driven all
 the same. A trainer that no longer grants control is asked for it once more and, if it still says no,

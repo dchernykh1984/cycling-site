@@ -50,8 +50,9 @@ function renderBodyHint() {
 let paused = false, demoP = 150;
 let routeSel = store.get('route', null);
 if (!ROUTES.some(r => r.id === routeSel)) routeSel = ROUTES[0].id; // the first visit, or a route no map has any more
+const HRMAX_ASSUMED = 185; // the maximum heart rate the zones are worked out from until the rider gives their own
 // what a member who has never ridden starts from, and a guest after a member signed out (the maintainer, 2026-11-29)
-const settingsDefaults = () => ({ circ: 2105, trainer: 'fluid', ring: 50, mass: 75, bots: 6, level: 'mid', look: 'bodycam', difficulty: 50, hrmax: 185, view: 'chase', char: 'me', wind: { on: false, from: 0, ms: 5 }, segments: { on: false, fields: {} }, hrv: false });
+const settingsDefaults = () => ({ circ: 2105, trainer: 'fluid', ring: 50, mass: 75, bots: 6, level: 'mid', look: 'bodycam', difficulty: 50, hrmax: HRMAX_ASSUMED, view: 'chase', char: 'me', wind: { on: false, from: 0, ms: 5 }, segments: { on: false, fields: {} }, hrv: false });
 const settings = Object.assign(settingsDefaults(), store.get('settings', {}));
 // the route chosen, kept with the settings and so with the account (the maintainer, 2026-11-29): every device opens on
 // it, its start where the member chose -- "where you finished" takes the ride on from there (start-at.js)

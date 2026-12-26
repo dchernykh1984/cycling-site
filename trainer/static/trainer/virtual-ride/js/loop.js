@@ -63,7 +63,7 @@ function rideStep(now) {
   if (phase !== 'race' && Sensors.takeRR) Sensors.takeRR();
   showNoRR();
   // на странице настроек 3D-сцену не рисуем; a smart trainer is let go back to a flat road, not left holding a workout's power
-  if (phase === 'menu') { Trainer.update(clockT, 0, me, null); return { dt, menu: true }; }
+  if (phase === 'menu') { askHrMax(); Trainer.update(clockT, 0, me, null); return { dt, menu: true }; }
   if (!world) return null;
   if (stood) standStill(gap);
   if (phase === 'race' && frozen) pausedT += gap; // a pause: out of the ride's own time, in its track's
