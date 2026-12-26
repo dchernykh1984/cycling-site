@@ -226,6 +226,7 @@ async function update(why) {
       }).then(() => win.close());
       loading(0);
       await dropLeft();
+      stop.signal.throwIfAborted(); // cancelled meanwhile: another may be under way by now
       const root = await mkdtemp(path.join(PLACE.beside, BROUGHT)); // a folder the app may not write in is known before the download
       prefs.set('computer', 'updateLeft', root);
       prefs.set('computer', 'toldVersion', null); // wanted: told of anew at the next start, should it not come to it in this one
