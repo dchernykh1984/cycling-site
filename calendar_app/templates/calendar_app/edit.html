@@ -180,12 +180,7 @@
       {% include "calendar_app/_repeat_box.html" with copy_of_another=competition.repeated_from_id %}
 
       {% if is_organizer_plus %}
-      <div class="form-check mb-4">
-        {{ form.invite_only }}
-        <label class="form-check-label fw-semibold" for="{{ form.invite_only.id_for_label }}">{% trans "Invite-only event" %}</label>
-        <div class="form-text">{% trans "Only the people who may edit it, and everyone who opens its invitation link while signed in, will see it. The link appears on the event page once it is saved." %}</div>
-      </div>
-
+      {% include "calendar_app/_invite_only_box.html" with ride=competition.page_ride %}
       {% endif %}
 
       {% include "calendar_app/_registration.html" %}

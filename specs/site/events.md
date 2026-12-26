@@ -258,7 +258,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
 
 1. **Given** an organizer marks an event invite-only, **Then** a key is issued and only the people
    who may edit it, those who opened its invitation link while signed in, and its registered
-   riders see it -- in lists, the grid, the map, search and on its page, which says so right under its dates.
+   riders see it -- in lists, the grid, the map, search and on its page, which says so right under its dates. The
+   virtual ride it is held in is theirs alone too, and the box says so then (the maintainer, 2026-12-26).
 2. **Given** the invitation link, **Then** a visitor not signed in -- a person, or a messenger
    previewing the pasted link -- sees the event's name, preview line and picture, unindexed, with a
    sign-in that comes back to the link (issue #351); signing in lets the reader in and drops the key
