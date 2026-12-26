@@ -1128,3 +1128,36 @@ def test_without_the_model_s_key_there_is_no_such_field(page: Page, live_server,
     page.get_by_role("button", name="New workout").click()
     expect(page.locator(".training-editor")).to_be_visible()
     expect(page.locator(".training-ask")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_press_in_the_steps_editor_leaves_the_page_where_it_is(page: Page, live_server, member, width):
+    """The steps were taken out one by one before they were drawn anew, and as the pressed button went Chromium moved
+    the page by the height of those already out: "Up" on the fifth step threw the reader to the first (2026-12-26)."""
+    steps = [{"kind": "power", "min": 5, "w": 100 + 10 * k} for k in range(5)]
+    block = {"kind": "repeat", "times": 3, "steps": steps[:4]}
+    Workout.objects.create(owner=member, name="Long one", steps=[*steps, block, {"kind": "free", "min": 5}])
+    _open(page, live_server, member)
+    page.set_viewport_size({"width": width, "height": 640})
+    page.get_by_role("button", name="Edit").first.click()
+    editor = page.locator(".training-editor")
+    cards = editor.locator("> div > fieldset")
+    expect(cards).to_have_count(7)
+    inside = cards.nth(5).locator("fieldset")
+    for where, name in (
+        (cards.nth(4), "Up"),
+        (cards.nth(3), "Down"),
+        (inside.nth(3), "Up"),
+        (inside.nth(3), "Remove"),
+        (cards.nth(4), "Remove"),
+        (editor, "Add a step"),
+    ):
+        button = where.get_by_role("button", name=name, exact=True).last
+        button.evaluate("b => b.scrollIntoView({block: 'center', behavior: 'instant'})")
+        was = page.evaluate("scrollY")
+        button.click()
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        now = page.evaluate("scrollY")
+        assert was > 1000 and abs(now - was) < 2, f"{name}: {was} -> {now}"
+    expect(cards).to_have_count(7)
