@@ -2753,7 +2753,8 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
     # the first crags on the way up to Ushkonyr stood "apart from the mountains", a hollow behind them, and the river
     # "goes right into them" (the maintainer, 2026-12-26), and so did a track into the rock at 8.36 km: where the slope
     # behind a face comes up to its crest within two and a half of its heights the face's top runs on to it, nowhere
-    # folded under itself, and what runs by passes it by
+    # folded under itself, nor in the air at the face's end -- a dark wedge beside the road at 12 places on Polis
+    # (review, 2026-12-27) --, and what runs by passes it by
     faults = _faults(
         page,
         live_server,
@@ -2775,9 +2776,9 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           }
           return false;
         };
-        let run = 0, all = 0; const hollow = [];
+        let run = 0, all = 0; const hollow = [], ends = new Set();
         for (let i = 0, was = -1; i < index.count; i += QUADS) {
-          const a = index.getX(i), b = index.getX(i + 1); if (a !== was) run++; was = b;
+          const a = index.getX(i), b = index.getX(i + 1); if (a !== was) { run++; ends.add(was).add(a); } was = b;
           const foot = at(b), crest = at(b + ROWS - 2), back = at(b + ROWS - 1), before = at(a + ROWS - 1);
           tops.push({ run, ring: [at(a), foot, back, before].map(p => [p.x, p.z]),
             turned: [up(at(a + ROWS - 2), crest, before), up(before, crest, back)] });
@@ -2785,6 +2786,17 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           all++; if (back.y < crest.y - Math.max(1.5, H * .2)) hollow.push(near(foot.x, foot.z));
         }
         if (hollow.length > all * .05) out.push(`${r.id}: a hollow by ${hollow.length} of ${all}, from ${hollow[0]}`);
+        // a face's end, seen from its side: its top from the crest back lies on the land or a road's bank, not in air
+        ends.add(index.getX(index.count - QUADS + 1)); ends.delete(-1);
+        const banks = kids.filter(m => m.name === 'fills').map(m => m.geometry)
+          .map(g => surfaceOf(g.attributes.position.array, g.index.array));
+        const lies = p => Math.max(ground(p.x, p.z), ...banks.map(b => b(p.x, p.z) ?? -1e9));
+        const hang = [...ends].map(i => {
+          const crest = at(i + ROWS - 2), back = at(i + ROWS - 1), foot = at(i);
+          const gaps = [.2, .35, .5, .65, .8, .95].map(f => crest.clone().lerp(back, f)).map(p => p.y - lies(p));
+          return [Math.max(...gaps).toFixed(1), near(foot.x, foot.z)];
+        }).filter(([gap]) => gap > .8);
+        if (hang.length) out.push(`${r.id}: a face's top in the air at its end, ${hang.slice(0, 6).join('; ')}`);
         for (let k = 1; k <= run; k++) {
           const areas = tops.filter(t => t.run === k).flatMap(t => t.turned);
           const way = Math.sign(areas.reduce((a, b) => a + b, 0));

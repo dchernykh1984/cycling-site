@@ -230,7 +230,8 @@ const CUT_LONG = 3;
 // between, the top runs on to it and each end of the face turns back into it, over CUT_END_M or CUT_TURN of the way there:
 // laid down to the ground behind it and ending in a point, the first crags on the way up to Ushkonyr stood before their
 // mountain like a wall (the maintainer, 2026-12-26). By a valley the top goes down behind it and the ends down to the ground:
-// cut off there, its hollow back showed as a black flap. No top goes farther back than the one beside it by CUT_SPREAD of
+// cut off there, its hollow back showed as a black flap, and as long there as behind the face the top hung in the air over
+// the land beside it (review, 2026-12-27). No top goes farther back than the one beside it by CUT_SPREAD of
 // the way between them: past that it hung over the hollow its neighbour went down in
 const CUT_BACK = 3.5, CUT_END_M = 18, CUT_TURN = .7, CUT_SPREAD = 3;
 const CUT_LEAN = .42, cutCrest = (H, e) => H * (e.lean || CUT_LEAN) + 1.2; // so many metres back for one up
@@ -251,7 +252,7 @@ function cutFace(T, e, run) {
   });
   const tops = run.map((p, i) => {
     const { H, d } = slope[i], end = from(p) < to(p) ? first : last, k = smooth(end.way(p) / end.over), foot = end.back && d != null ? d * (1 - k) : 0, h = end.back ? H : H * k;
-    return { foot, H: h, top: Math.max(h * 1.3, d == null ? 0 : d - foot - cutCrest(h, e)) };
+    return { foot, H: h, top: Math.max(h * 1.3, d == null ? 0 : (d - foot - cutCrest(h, e)) * (end.back ? 1 : k)) };
   });
   const within = (i, j) => { tops[i].top = Math.min(tops[i].top, tops[j].top + CUT_SPREAD * Math.abs(run[i].s - run[j].s)); };
   for (let i = 1; i < tops.length; i++) within(i, i - 1);
