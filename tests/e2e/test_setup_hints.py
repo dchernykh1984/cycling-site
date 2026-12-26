@@ -23,6 +23,19 @@ def test_a_visitor_is_asked_to_sign_in_and_cannot_wave_it_away(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_two_ways_in_stay_side_by_side(page: Page, live_server, lang: str):
+    """ "Create account" alone went under the words, "Log in" left at their end (Kazakh, 1280 px, 2026-12-26)."""
+    page.goto(f"{live_server.url}/{lang}/virtual-ride/")
+    for width in (768, 1024, 1200, 1280, 1440):
+        page.set_viewport_size({"width": width, "height": 800})
+        boxes = page.evaluate("[...document.querySelectorAll('#setup-hint .btn')].map(b => b.getBoundingClientRect())")
+        assert len(boxes) == 2, boxes
+        middles = [box["top"] + box["bottom"] for box in boxes]
+        assert abs(middles[0] - middles[1]) <= 2, (width, boxes)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_member_turns_one_reminder_off_and_meets_the_next(page: Page, live_server):
     member = User.objects.create_user(
         username="e2e_rider", email="e2e_rider@test.local", password="testpass123!", role=User.Role.PARTICIPANT

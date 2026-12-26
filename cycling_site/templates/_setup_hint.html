@@ -18,6 +18,8 @@ which a crawler sees on every page, out of search results.{% endcomment %}
         {% elif setup_hint.key == "strava" %}{% trans "Add your Strava profile link: races that ask for it will take it from your entry." %}
         {% endif %}
     </span>
+    {# one group, going to the next line whole: its second button alone went under the words #}
+    <div class="d-flex flex-wrap align-items-center gap-2">
     {% if setup_hint.key == "sign_in" %}
     <a href="{{ setup_hint.login_url }}" class="btn btn-sm btn-primary">{% trans "Log in" %}</a>
     <a href="{{ setup_hint.signup_url }}" class="btn btn-sm btn-outline-primary">{% trans "Create account" %}</a>
@@ -35,5 +37,6 @@ which a crawler sees on every page, out of search results.{% endcomment %}
     </form>
     {% endif %}
     {% endif %}
+    </div>
 </div>
 {% endif %}
