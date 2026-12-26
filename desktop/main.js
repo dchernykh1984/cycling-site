@@ -727,10 +727,9 @@ function open(owner) {
     webPreferences: { partition, preload: path.join(here, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   owners.set(win.webContents, owner);
-  // the menu in sight on Windows and Linux, as a Mac's is -- behind Alt nobody learnt of the language, the accounts or an
-  // update put off (the maintainer, 2026-12-26) --, but in a full screen, which is the ride's
-  win.on('enter-full-screen', () => win.setMenuBarVisibility(false));
-  win.on('leave-full-screen', () => win.setMenuBarVisibility(true));
+  // the menu in sight on Windows and Linux, as a Mac's is: behind Alt nobody learnt of the language, the accounts or an
+  // update put off (the maintainer, 2026-12-26). Electron hides it in a full screen and brings it back by itself: hidden
+  // by the app too, it stayed hidden after the first one (review)
   win.once('ready-to-show', () => win.show());
   // a Bluetooth device the page asks for: the app's chooser (T070); asked again as more are found, the list grows
   win.webContents.on('select-bluetooth-device', (event, list, callback) => { event.preventDefault(); if (!searchedQuietly(win.webContents, list, callback)) chooseDevice(win, list, callback); });
