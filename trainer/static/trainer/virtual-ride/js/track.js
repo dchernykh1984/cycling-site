@@ -490,6 +490,13 @@ function routeGap(T, x, z) {
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of T.grid.get((cx + a) + ',' + (cz + b)) || []) best = Math.min(best, Math.hypot(T.X[i] - x, T.Z[i] - z));
   return best <= ROUTE_CELL ? best : Math.min(best, nearest(T, x, z).d);
 }
+// the route's samples in the cells round (x, z): every one within ROUTE_CELL of it, and some a little farther
+function nearSamples(T, x, z) {
+  if (!T.grid) routeGap(T, x, z);
+  const cx = Math.floor(x / ROUTE_CELL), cz = Math.floor(z / ROUTE_CELL), out = [];
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) out.push(...T.grid.get((cx + a) + ',' + (cz + b)) || []);
+  return out;
+}
 // the route's nearest point to (x, z) as routeGap finds it: { d: how far, y: its height, s: where along the route }
 function routeNearest(T, x, z) {
   if (!T.grid) routeGap(T, x, z);
