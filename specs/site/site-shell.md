@@ -1099,7 +1099,8 @@ same on both (the maintainer, 2026-12-26; `scripts/virtual_ride/same_places.py`,
 `tests/e2e/test_virtual_ride_same_places.py`). A house right by the road is drawn unless it stands on the road or well
 onto its shoulder, as wide as they are there (`tests/e2e/test_virtual_ride_roadside.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
-near turn; `scripts/virtual_ride/narrow.py`), its edges easing from one width to the next, its middle line straight. The
+near turn; `scripts/virtual_ride/narrow.py`), its edges easing from one width to the next, its middle line straight, and is
+as wide when it is ridden again: a group keeps to its asphalt both ways (`tests/e2e/test_virtual_ride_surroundings.py`). The
 road a route turns back on at its top goes on past the turn as the
 route's own: Medeu's serpentine on to Shymbulak. Every route is a loop,
 ridden round or out and back along its road (the maintainer, 2026-12-05): no route from one place to another is added,

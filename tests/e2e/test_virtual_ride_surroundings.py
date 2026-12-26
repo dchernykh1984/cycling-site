@@ -2679,6 +2679,38 @@ def test_the_nearest_point_of_a_route_is_the_one_a_look_at_every_point_finds(pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_group_rides_on_the_asphalt_both_ways_and_clear_of_a_wall_in_its_middle(page: Page, live_server):
+    # the way back from the Cosmostation was told as wide as the route all along: a group's outer riders went off its
+    # 5.5 m; the innermost rode into the wall between the two openings of the dam at 6.5 km (review, 2026-12-27)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.half) return;
+        out.push('seen:' + r.id);
+        const road = kids.filter(m => ['road', 'onward'].includes(m.name)).map(m => m.geometry)
+          .map(g => surfaceOf(g.attributes.position.array, g.index.array)), o = {}, off = [], in_ = [];
+        const at = (s, lane) => { // a rider drawn on that lane
+          riderPos({ lane: onTheRoad(T, s, lane) }, o, s);
+          return { a: Math.abs((o.px - o.x) * o.rx + (o.pz - o.z) * o.rz), x: o.px, z: o.pz };
+        };
+        for (let s = 0; s < T.L; s += 20) {
+          const p = at(s, 99); if (!road.some(f => f(p.x, p.z) != null)) off.push(Math.round(s));
+        }
+        (T.walls || []).forEach(w => {
+          for (let s = 0; s < T.L; s += 2) {
+            const p = at(s, 0); if (Math.hypot(o.x - w.x, o.z - w.z) < w.reach - 12 && p.a < w.half + .4) in_.push(s);
+          }
+        });
+        // a few places where the route turns, or turns off a road
+        if (off.length > 5) out.push(`${r.id}: off the asphalt ${off.length} times, at ${off.slice(0, 6)} m`);
+        if (in_.length) out.push(`${r.id}: in the wall at ${in_.slice(0, 6)} m`);
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_into_it(page: Page, live_server):
     # the first crags on the way up to Ushkonyr stood "apart from the mountains", a hollow behind them, and the river
     # "goes right into them" (the maintainer, 2026-12-26), and so did a track into the rock at 8.36 km: where the slope
