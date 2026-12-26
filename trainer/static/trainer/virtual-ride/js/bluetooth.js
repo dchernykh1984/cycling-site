@@ -546,7 +546,7 @@ const Sensors = {
       if (e && e.name === 'NotFoundError') return; // окно выбора закрыто
       // Bluefy refuses with a bare number, the same for a list the rider closed as for one it did not open: a rider read
       // "Could not open the device picker: undefined" (2026-12-26)
-      if (!e || !(e.name || e.message)) { btSay(t('bt.notChosen')); return; }
+      if (!e || !(e.name || e.message)) { btSay(t('bt.notChosen'), false, 8); return; }
       btSay(e.name === 'SecurityError' ? (window.desktop ? t('bt.blockedApp') : t('bt.blocked')) : t('bt.pickFailed', { msg: e.message }), true); return;
     } finally { this.picking = false; }
     this.chooseAgain.delete(dev.id);
@@ -889,12 +889,12 @@ function btHint(t, warn) { const h = $('#btHint'); h.textContent = t; h.classLis
 // button or the pause -- said on the screen too, the menu hidden then: on the pause in its card, which covers the
 // ride's own words (review, 2026-12-04) -- red there for a warning only; on the screen, a failure and why for as long
 // as it takes to read them
-function btSay(words, warn) {
+function btSay(words, warn, seconds = warn ? 8 : 4) {
   btHint(words, warn);
   const pause = $('#pauseM'), said = $('#pauseFindWhat');
   if (pause && said && !pause.classList.contains('hidden')) {
     said.textContent = words; said.classList.toggle('warn', !!warn); pauseNewsUntil = performance.now() + PAUSE_NEWS_MS;
-  } else if (phase === 'race' || phase === 'countdown') toast(words, warn ? 8 : 4);
+  } else if (phase === 'race' || phase === 'countdown') toast(words, seconds);
 }
 // a device's news on the pause, read before the names of the devices still out take its place again
 let pauseNewsUntil = 0;

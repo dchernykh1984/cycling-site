@@ -154,6 +154,12 @@ def test_a_refusal_without_a_word_says_what_to_check(page: Page, live_server, re
     page.click("#btnConnect")
     expect(page.locator("#btHint")).to_have_text(re.compile("^No device chosen.*wake the device, turn Bluetooth on"))
     expect(page.locator("#btHint")).not_to_have_class(re.compile(r"\bwarn\b"))
+    # in a ride it stays as long as the list's other refusals: gone in four seconds, it was half read (review)
+    stays = page.evaluate(
+        """async () => { let stays; toast = (words, seconds) => { stays = seconds; };
+            phase = 'race'; await Sensors.add(); return stays; }"""
+    )
+    assert stays == 8
 
 
 def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
