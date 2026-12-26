@@ -7,7 +7,7 @@ The save's request names an upload as ``<field>__upload`` -- ``file_route__uploa
 ``attach`` puts each into the request's files under its field, as though it had been sent with the form, so every
 check the form makes holds for it as for a file sent directly; ``consume_on_commit`` lets the uploads go once the
 save is committed (the event keeps its own copies). An upload named but no longer there -- another member's, too
-old, gone -- refuses the save, so a file is never dropped unseen.
+old, gone -- refuses the save, so a file is never dropped unseen; but not one of a material the save takes out.
 """
 
 from datetime import timedelta
