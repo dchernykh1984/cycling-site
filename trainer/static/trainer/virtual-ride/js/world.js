@@ -288,6 +288,7 @@ function riverProfile(T, w, drawn) {
 // channel of its own between walls, the land over it left out (holesOf, addChannels). Its profile goes to addWater
 // (T.rivers), a river under no bridge on its land as before
 const RIVER_CHANNEL_M = .5, RIVER_SHOWN_M = .04; // the water drawn that much over its profile (addWater)
+const CHANNEL_ON = 4, CHANNEL_ON_M = .1; // points past a gorge's channel looked at, and a bank over its water there
 function channelRivers(T, water, drawn) {
   T.rivers = new Map(); T.channels = [];
   water.forEach(w => {
@@ -303,16 +304,23 @@ function channelRivers(T, water, drawn) {
 function channelsOf(T, w, profile, drawn, gorge = false) {
   let run = [];
   // the land left out over it: up to its highest across the channel, a slope's by one wall over the river's middle
-  const landOver = (p, i) => {
-    const a = run[i - 1] || p, b = run[i + 1] || p, L = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (a.z - b.z) / L * w.w / 2, dz = (b.x - a.x) / L * w.w / 2;
+  const landOver = (p, i, line) => {
+    const a = line[i - 1] || p, b = line[i + 1] || p, L = Math.hypot(b.x - a.x, b.z - a.z) || 1, dx = (a.z - b.z) / L * w.w / 2, dz = (b.x - a.x) / L * w.w / 2;
     return Math.max(...[-1, 0, 1].map(k => drawn(p.x + dx * k, p.z + dz * k)));
   };
   const flush = end => {
     const bridge = run.some(p => p.byBridge);
     if (bridge && run.length > 1 && run.some(p => p.y < drawn(p.x, p.z) - RIVER_CHANNEL_M)) {
       // a gorge's from its last point on the land to its next there: coming down steeply, it went under the land between
-      // two of them, by wedges of grass across the water over the Cosmostation's bridge at 19.44 km (review, 2026-12-27)
-      if (gorge) run = profile.slice(Math.max(0, end - run.length - 1), end + 1);
+      // two of them, by wedges of grass across the water over the Cosmostation's bridge at 19.44 km (review, 2026-12-27).
+      // And on to where no bank stands CHANNEL_ON_M over it, looked for CHANNEL_ON points past those: its middle on the
+      // land, the higher bank still lay over a third of it below that bridge (review)
+      if (gorge) {
+        let from = end - run.length - 1, to = end;
+        for (let i = Math.max(0, from - CHANNEL_ON); i < Math.min(profile.length, end + CHANNEL_ON); i++)
+          if (landOver(profile[i], i, profile) > profile[i].y + CHANNEL_ON_M) { from = Math.min(from, i - 1); to = Math.max(to, i + 1); }
+        run = profile.slice(Math.max(0, from), to + 1);
+      }
       T.channels.push({ pts: run, half: w.w / 2, land: run.map(landOver) });
     } else if (bridge || !gorge) run.forEach(p => { p.y = drawn(p.x, p.z); }); // away from its bridges a gorge's river lies as carved
     run = [];
