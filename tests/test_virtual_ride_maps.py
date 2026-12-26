@@ -527,21 +527,24 @@ class MapsTests(SimpleTestCase):
         far = [math.hypot((q[1] - lon) * kx, (q[0] - lat) * 111195) for q in onward[0]["pts"]]
         self.assertGreater(min(far), 1000)
 
-    def test_the_yard_by_the_way_to_the_cosmostation_lies_level_with_its_road(self):
-        # its relief had the height of the spruces' tops there: a bank 12 m high stood by the junction at 16.4 km, where
-        # the maintainer's film has a level yard and wooden houses round it (review, 2026-12-27)
+    def test_level_places_by_the_way_to_the_cosmostation_lie_level_with_its_road(self):
+        # its relief had the height of the trees' tops there: where the maintainer's films have the visitor centre's car
+        # park (13.1 km) and a yard with wooden houses round it (16.4 km) stood a mound 4 m high and a bank of 12
+        # (review, 2026-12-27)
         route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
-        grid, lat, lon = route["relief"]["detail"][1], 43.0831, 76.9736
-        kx = 111320 * math.cos(math.radians(lat))
-        over = []
-        for row, column, *steps in grid["spans"]:
-            for k, height in enumerate(itertools.accumulate(steps)):
-                at = grid["lat"][0] + row * grid["lat"][1], grid["lon"][0] + (column + k) * grid["lon"][1]
-                if math.hypot((at[1] - lon) * kx, (at[0] - lat) * 111195) < 40:
-                    road = min(route["pts"], key=lambda p: math.hypot((p[1] - at[1]) * kx, (p[0] - at[0]) * 111195))
-                    over.append(height - road[2])
-        self.assertGreater(len(over), 1)
-        self.assertLess(max(over), 6, over)  # 13 and 17 before
+        grid, pts = route["relief"]["detail"][1], route["pts"]
+        kx = 111320 * math.cos(math.radians(pts[0][0]))
+        for lat, lon in ((43.10205, 76.94442), (43.0831, 76.9736)):
+            over = []
+            for row, column, *steps in grid["spans"]:
+                for k, height in enumerate(itertools.accumulate(steps)):
+                    at = grid["lat"][0] + row * grid["lat"][1], grid["lon"][0] + (column + k) * grid["lon"][1]
+                    if math.hypot((at[1] - lon) * kx, (at[0] - lat) * 111195) < 41:
+                        road = min(pts, key=lambda p: math.hypot((p[1] - at[1]) * kx, (p[0] - at[0]) * 111195))
+                        over.append(height - road[2])
+            with self.subTest(at=(lat, lon)):
+                self.assertGreater(len(over), 1)
+                self.assertLess(max(over), 6, over)  # 9 by the car park and 17 in the yard before
 
     def test_granfondo_s_al_farabi_goes_on_ahead_past_its_turns(self):
         # past its far turn, across the median, the avenue went on as pieces of grey road: the turn read as a loop
