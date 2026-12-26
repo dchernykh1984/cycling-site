@@ -109,7 +109,7 @@ export function startRocks() {
     // by the road its banks and cuttings lie over the land (js/world.js addFills): a stone stands on whichever is on top
     const ground = drawnGround(T);
     const next = rng(Math.round(T.L) * 31 + 7), o = {}, seen = new Set();
-    const roads = roadsNear(T, T.roadsDrawn || T.route.roads), wet = wetAt(T);
+    const roads = roadsNear(T, T.route.roads), wet = wetAt(T);
     const parts = new Map(); // a stretch of the road's stones and drifts, STRETCH_M of it, by its number
     const part = s0 => { const k = Math.floor(s0 / STRETCH_M); if (!parts.has(k)) parts.set(k, { small: [], big: [], domes: [] }); return parts.get(k); };
     const half = (T.route.width || 8) / 2, [beside, beyond] = PER_SPOT[quality()] || PER_SPOT.medium, per = beside + beyond;

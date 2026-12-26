@@ -522,7 +522,7 @@ function buildWorld(route, seed) {
   const byOnward = alongOnward(T, onward), drawn = (route.roads || []).filter(x => x.onward || !byOnward(x))
     .flatMap(outOfCuttings(T, T.underCuts)) // not along an underpass's cutting
     .map(x => reachRoute(T, x, !gorge && !steppe ? 5 : 2.5)); // on to the route's road where they stop in its pavement
-  T.roadsDrawn = drawn; // the app keeps its grass, lamps and stones off these: grass stood through a slip road's asphalt (review, 2026-12-26)
+  T.roadsDrawn = drawn; // the app keeps its grass off these: it stood through a slip road's asphalt (review, 2026-12-26)
   const room = roomBeside(T, W), onRoad = roadsNear(T, drawn), o2 = {};
   cutBeside(T, cuttingLines(T), room); // the pavement short of every cutting's wall beside the route
   const wides = route.sides ? shouldersOf(T) : null, dual = otherOf(T); // as wide as each stretch says (js/roadside.js); a dual road's left: its median
