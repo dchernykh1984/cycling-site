@@ -228,6 +228,9 @@ def test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_sa
         // the street going on begins on its asphalt, no land between the two
         gap: Math.min(...street.filter(p => p.z < -243).map(p => -p.z)) - Math.max(...road.map(p => -p.z)),
         across: crossing(street), deck: crossing(deck), median: high(by('median')),
+        // the tops of its walls under that street, 7 m wide, and beside it
+        walls: [[0, 3.4], [4.5, 10]].map(([a, b]) => high(drawnOf('cuttings').map(over)
+          .filter(p => Math.abs(p.z + 190) >= a && Math.abs(p.z + 190) < b))[1]),
         shoulders: [-1, 1].map(k => by('shoulders').filter(p => p.side === k).length),
       };
     }""")
@@ -239,6 +242,7 @@ def test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_sa
     assert found["gap"] <= 0, found["gap"]
     assert found["across"] == [_near(0.1, 0.2)] * 2, found["across"]  # the street over it on the land, on a deck
     assert found["deck"] == [_near(-0.6, 0.25), _near(1.1, 0.25)], found["deck"]  # and between parapets
+    assert found["walls"] == [_near(-0.3, 0.1), _near(0.9, 0.1)], found["walls"]  # none stands across its asphalt
     # what runs along the route up there goes on over both
     assert all(found["shoulders"]) and found["median"] == [_near(0.02, 0.01)] * 2, found
 
