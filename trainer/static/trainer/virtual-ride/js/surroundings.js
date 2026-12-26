@@ -145,7 +145,8 @@ function holesOf(T, W) {
   // sky. Each pixel of the land is tried against every box, and a shader's arrays are bounded (a phone's 224 vectors,
   // two a box): halved at every bend Granfondo's would be 105, at a metre 87 (tests/e2e: 90 at most). Under the land a
   // cutting was a pair of walls on the grass, its road hidden, and Zharokov seemed to cross Al-Farabi on its level (the
-  // maintainer, 2026-12-21). One sunk under a flyover is looked down on from over it: its boxes keep inside its walls
+  // maintainer, 2026-12-21). One sunk under a flyover is looked down on from over it: its boxes keep inside its walls,
+  // and so do a mountain river's, by which the sky showed through the grass (review, 2026-12-27)
   const CUT_BOX_BEND_M = 1, SUNK_BOX_BEND_M = .1;
   const cutBox = (q, land, k, i1, half, kind, most = CUT_BOX_BEND_M) => {
     const h0 = land[k], h1 = land[i1], p0 = q[k], p1 = q[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
@@ -163,7 +164,7 @@ function holesOf(T, W) {
     out.push([new THREE.Vector4((p0.x + p1.x) / 2 + ux * mid, (p0.z + p1.z) / 2 + uz * mid, ux, uz), new THREE.Vector4(L / 2 + (e0 + e1) / 2, half + bend, h0, h1), kind]);
   };
   (T.underCuts || []).forEach(c => { for (let k = 0; k + 1 < c.deep.length; k += 40) cutBox(c.deep, c.top, k, Math.min(c.deep.length - 1, k + 40), c.u.w / 2 + .35, 'under', c.own ? SUNK_BOX_BEND_M : CUT_BOX_BEND_M); });
-  (T.channels || []).forEach(c => { for (let k = 0; k + 1 < c.pts.length; k += 20) cutBox(c.pts, c.land, k, Math.min(c.pts.length - 1, k + 20), c.half + .35, 'channel'); });
+  (T.channels || []).forEach(c => { for (let k = 0; k + 1 < c.pts.length; k += 20) cutBox(c.pts, c.land, k, Math.min(c.pts.length - 1, k + 20), c.half + .35, 'channel', T.route.scenery === 'gorge' ? SUNK_BOX_BEND_M : CUT_BOX_BEND_M); });
   tunnelZones(T).forEach(z => {
     const n = Math.max(1, Math.ceil((z.s1 - z.s0) / 50));
     for (let k = 0; k < n; k++) {
