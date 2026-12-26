@@ -676,7 +676,7 @@ def test_a_step_whose_kind_is_changed_keeps_its_length_part_and_name(page: Page,
 
 # -- the steps from the member's own words (FR-712-018)
 
-_ASKED = [
+_ASKED: list[dict] = [
     {"kind": "power", "min": 10, "w": 140, "role": "warmup"},
     {
         "kind": "repeat",
@@ -755,6 +755,9 @@ def test_a_saved_workout_is_changed_by_words_and_the_steps_are_put_back(page: Pa
     expect(minutes).to_have_value("30")
     assert '"w": 250' in model.asked[0]  # the workout they have goes with the words
     expect(page.get_by_label("Name", exact=True)).to_have_value("Tempo")  # its name is theirs
+    ask.locator("textarea").fill("no, as it was")  # the model has not what was: the workout comes back unchanged
+    page.get_by_role("button", name="Fill the steps in").click()
+    expect(ask.get_by_role("status")).to_contain_text("look them over")
     page.get_by_role("button", name="Put the steps back").click()
     expect(minutes).to_have_value("20")
     expect(ask.get_by_role("status")).to_have_text("The steps are as they were.")
@@ -766,7 +769,7 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     """Save pressed meanwhile kept the editor's own step, and the answer wrote over the name or pushed it from under the
     finger; a second answer came over the steps just put back, and threw the page from the steps to its button
     (review)."""
-    model.answers = [*model.answers * 2, {"no": "other"}]
+    model.answers = [*model.answers * 2, {"no": "other"}, {"no": "other"}, *model.answers]
     model.may_answer.clear()
     _open(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 640})
@@ -803,14 +806,22 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     expect(held).to_have_count(0)
     back.click()
     expect(name).to_have_value("Tuesday with Aliya")  # theirs, not the assistant's to take away
-    model.may_answer.clear()
-    fill.click()
-    name.click()
-    stood = name.bounding_box()
-    model.may_answer.set()
-    expect(ask.get_by_role("alert")).to_contain_text("no description of a workout")
-    stands = name.bounding_box()
-    assert stood and stands and abs(stands["y"] - stood["y"]) < 2
+    minutes, cancel = page.get_by_role("spinbutton", name="Minutes").first, page.get_by_role("button", name="Cancel")
+    into_sight = "field => field.scrollIntoView({block: 'start', behavior: 'instant'})"
+    for at, go, said in (  # the name is typed in, the steps are read, or the one button left to them is in hand
+        (name, name.click, "no description"),
+        (minutes, lambda: minutes.evaluate(into_sight), "no description"),
+        (cancel, cancel.focus, "look them over"),
+    ):
+        model.may_answer.clear()
+        fill.click()
+        go()
+        stood = at.bounding_box()
+        model.may_answer.set()
+        expect(ask.locator(".alert")).to_contain_text(said)
+        expect(fill).to_be_enabled()
+        stands = at.bounding_box()
+        assert stood and stands and abs(stands["y"] - stood["y"]) < 2, said
 
 
 @pytest.mark.django_db(transaction=True)
@@ -840,12 +851,14 @@ def test_the_former_steps_stay_a_press_away_after_a_press_that_brought_none(page
 
 @pytest.mark.django_db(transaction=True)
 def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(page: Page, live_server, member, model):
-    """The rest left free came back as asked for once the warm-up was changed, its mark gone; of two blocks alike the
-    one with no note got the other's; and the first answer's name stayed over the third one's steps (review)."""
+    """The rest left free came back as asked for once the warm-up was changed, its mark gone, and so with a length in
+    hundredths of a minute; of two blocks alike the one with no note got the other's; and the first answer's name stayed
+    over the third one's steps (review)."""
     some = {"kind": "repeat", "steps": [{"kind": "power", "min": 3, "w": 400}]}
     sprint = {"kind": "power", "sec": 40, "w": 500}
     model.answers = [
         {"name": "warm up", "steps": [{"kind": "power", "w": 140}, _ASKED[1], sprint, some, {**some, "times": 2}]},
+        {"name": "the intervals", "steps": []},
         {"name": "the intervals", "steps": []},
     ]
     _open(page, live_server, member)
@@ -859,27 +872,33 @@ def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(
     fill.click()
     said = [re.compile(start) for start in ("The length is not", "The power is not", *["Check this step"] * 2)]
     expect(notes).to_have_text(said)
-    expect(page.get_by_role("spinbutton", name="Minutes").nth(2)).to_have_value("0.67")  # no 0.6666666666666666
-    now = [
+    minutes = page.get_by_role("spinbutton", name="Minutes")
+    expect(minutes.nth(2)).to_have_value("0.67")  # no 0.6666666666666666
+    minutes.nth(1).fill("1.67")  # the free rest's: the site keeps whole seconds
+    interval, rest = _ASKED[1]["steps"]
+    twice = {"steps": some["steps"], "times": 2, "kind": "repeat"}
+    now: list[dict] = [
         {"open": True, "w": 140, "kind": "power"},
-        {"steps": [{**_ASKED[1]["steps"][0], "w": 310}, {"kind": "free", **_ASKED[1]["steps"][1]}], "times": 5}  # type: ignore[index]
-        | {"kind": "repeat"},
+        {"steps": [{**interval, "w": 310}, {"kind": "free", **rest, "min": 1.67}], "times": 5, "kind": "repeat"},
         {"w": 500, "min": 40 / 60, "kind": "power"},  # its 40 seconds are whole
-        *[{"steps": some["steps"], "times": 2, "kind": "repeat"}] * 2,
+        *[twice] * 2,
     ]
-    model.answers[1]["steps"] = now
-    ask.locator("textarea").fill("the intervals at 310 W")
+    model.answers[1]["steps"] = [{"kind": "power", "min": 5, "w": 100}, *now]
+    ask.locator("textarea").fill("first 5 min at 100 W, the intervals at 310 W")
     fill.click()
-    expect(page.get_by_label("Watts", exact=True).nth(1)).to_have_value("310")
+    expect(page.get_by_label("Watts", exact=True).nth(2)).to_have_value("310")
     expect(notes).to_have_text(said)
-    now[1]["steps"][0]["w"] = 300  # type: ignore[index]
+    now[1]["steps"][0]["w"] = 300
     assert json.loads(re.search(r"\[.*\]", model.asked[1])[0]) == now  # type: ignore[index]
     name = page.get_by_label("Name", exact=True)
     expect(name).to_have_value("the intervals")
     page.get_by_role("button", name="Put the steps back").click()
     expect(name).to_have_value("warm up")
+    model.answers[2]["steps"] = [*now[:3], {**twice, "times": 5}, twice]
+    ask.locator("textarea").fill("the first of the 3 min intervals 5 times")
     fill.click()
     expect(name).to_have_value("the intervals")  # the former one was the assistant's too
+    expect(notes).to_have_text(said[:3])  # the other two were said as they stand
 
 
 @pytest.mark.django_db(transaction=True)
