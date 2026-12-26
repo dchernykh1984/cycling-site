@@ -9183,8 +9183,8 @@ msgstr ""
 "10 мин 140 Вт, 5 рет 4 мин 300 Вт, арасында 4 мин 150 Вт, 10 мин 120 Вт"
 
 #: training/words.py
-msgid "Filling the steps in: a few seconds."
-msgstr "Қадамдар толтырылуда: бірнеше секунд."
+msgid "Filling the steps in: usually a few seconds, half a minute at most."
+msgstr "Қадамдар толтырылуда: әдетте бірнеше секунд, ең көбі жарты минут."
 
 #: training/words.py
 #, python-format
