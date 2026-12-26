@@ -223,6 +223,12 @@ def test_no_sight_of_cyprus_stands_over_the_asphalt_and_no_two_are_told_together
     turning circle's at its end too, and no two told of closer than 250 m to each other along the road."""
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
+    page.evaluate(
+        """() => {
+          if (scene) return; // a browser that draws no 3D builds the sights as well
+          scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+        }"""
+    )
     found = page.evaluate(
         """() => ROUTES.filter(r => r.city === 'cyprus').map(r => {
           const { T, lms } = buildCourse(r), first = lms.filter(l => !l.of), over = [], o = {};
