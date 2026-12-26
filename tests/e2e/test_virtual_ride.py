@@ -1230,7 +1230,17 @@ def test_a_browser_too_old_for_three_js_is_told_so_and_one_that_lost_it_to_check
 def test_a_page_that_could_not_start_names_the_script_that_did_not_run(page: Page, live_server, why):
     """A script the browser would not run, or did not get, leaves its names missing: the screen said which of them
     another script missed first, "Can't find variable: AVG_CHOICES", and a rider's letter told nothing more
-    (2026-12-26)."""
+    (2026-12-26). Another site's script broken before it, of which a page is told nothing, is not the one it names."""
+
+    def with_theirs(route) -> None:
+        came = route.fetch()
+        theirs = '<script src="https://elsewhere.test/theirs.js"></script><script type="module"'
+        route.fulfill(response=came, body=came.text().replace('<script type="module"', theirs, 1))
+
+    page.route("**/virtual-ride.html*", with_theirs)
+    page.route(
+        "https://elsewhere.test/**", lambda route: route.fulfill(body="nothing.here", content_type="text/javascript")
+    )
     if why == "taken":  # a name of the script's, as a browser's own script declares one
         page.add_init_script(
             "Object.defineProperty(window, 'boardAvg', { value: 1, writable: true, enumerable: true })"
