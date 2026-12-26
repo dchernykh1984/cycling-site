@@ -1361,10 +1361,11 @@ function addWater(G, T, water, ground) {
     // under the route's own bridge it runs on, below the road
     const clear = p => (routeGap(T, p.x, p.z) > T.route.width / 2 + 1 || underBridge(T, p.x, p.z))
       && (profile || !overHole(T, p.x, p.z, false)); // a stream on the ground ends at the wall of the channel it runs into
-    const pts = along(profile || w.pts.map(p => xzOf(T, p)), WATER_STEP_M).filter(p => routeGap(T, p.x, p.z) < LINE_REACH && clear(p));
-    // a river under the route's road is cut where it passes under it: each run of points on its own. A gorge's runs
-    // along its bed, but never over the land at its edge: a bank lower than the bed beside it left the water's edge in
-    // the air, and its dark underside to be seen (the maintainer, 2026-12-03, at Medeu)
+    // a river under the route's road is cut where it passes under it, each run of points on its own, however narrow the
+    // road: cut by gaps of 12 m and more alone, streams went on under the Cosmostation's, and the app's stones of their
+    // beds stood out of the asphalt (review, 2026-12-27). A gorge's runs along its bed, but never over the land at its
+    // edge: a bank lower than the bed beside it left the water's edge in the air, and its dark underside to be seen
+    // (the maintainer, 2026-12-03, at Medeu)
     let run = [];
     const flush = () => {
       if (run.length > 1) {
@@ -1384,7 +1385,7 @@ function addWater(G, T, water, ground) {
       }
       run = [];
     };
-    pts.forEach((p, i) => { if (i && Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) > 12) flush(); run.push(p); });
+    along(profile || w.pts.map(p => xzOf(T, p)), WATER_STEP_M).forEach(p => { if (routeGap(T, p.x, p.z) < LINE_REACH && clear(p)) run.push(p); else flush(); });
     flush();
   });
   // the rivers' runs and where their triangles are in the mesh: the desktop app draws a river itself, in their place
