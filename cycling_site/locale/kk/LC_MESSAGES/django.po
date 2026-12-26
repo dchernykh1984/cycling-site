@@ -9298,7 +9298,7 @@ msgid "An organizer can also take registrations on this site, make the event inv
 msgstr "Ұйымдастырушыға сайттағы тіркелу, шақыру бойынша іс-шара және трек бойынша хронометраж да қолжетімді."
 
 #: ratings/templates/ratings/_needs.html
-msgid "the race counts in it once it has"
+msgid "a race counts in it once it has"
 msgstr "жарыс оған мыналар болғанда кіреді"
 
 #: ratings/templates/ratings/_needs.html
