@@ -40,7 +40,8 @@ def _words() -> dict[str, re.Pattern]:
         if colon and not line.startswith("#"):
             each = [word.strip() for word in words.split("|")]
             ends = [re.escape(word.rstrip("*")) + ("" if word.endswith("*") else r"(?!\w)") for word in each]
-            starts = r"(?<!\w)" if kind.isdigit() else ""
+            # "90 a minute", "30 km an hour" in Russian, with "v", are no lengths
+            starts = r"(?<!\w)(?<! \u0432 )" if kind.isdigit() else ""
             starts += r"(?<!\d )" if kind == "3600" else ""  # the "hours" of "2 hours" are no length of their own
             patterns[kind] = re.compile(f"{starts}(?:{'|'.join(sorted(ends, key=len, reverse=True))})")
     return patterns
@@ -131,7 +132,7 @@ class Figures:
         """Whether the words name anything to ride by, as their units or the answer read them."""
         return any(kind in RIDDEN_BY for kind, _value in self._units | self.held)
 
-    def follow(self, answer: list) -> Figures:
+    def follow(self, answer: dict | list) -> Figures:
         said = [(kind, value, item) for item in _objects(answer) for kind, value in _own(item)]
         for kind, value, item in sorted(said, key=lambda one: one[0] in POWERS):  # a power takes what the rest leave
             if (kind, value) in self._now or self._says(kind, value, item):

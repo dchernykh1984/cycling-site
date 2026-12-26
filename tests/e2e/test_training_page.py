@@ -836,7 +836,7 @@ def test_the_former_steps_stay_a_press_away_after_a_press_that_brought_none(page
     fill.click()
     expect(ask.get_by_role("status")).to_contain_text("look them over")
     fill.click()
-    expect(ask.get_by_role("alert")).to_contain_text("no description of a workout")
+    expect(ask.get_by_role("alert")).to_contain_text("what to change")
     name = page.get_by_label("Name", exact=True)
     expect(name).to_have_value("5 x 4 min at 300 W")
     page.locator(".training-editor > div > fieldset").first.get_by_label("Watts", exact=True).fill("145")
