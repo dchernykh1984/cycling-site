@@ -9343,3 +9343,7 @@ msgstr "есть"
 msgctxt "what the rating needs of a race"
 msgid "missing"
 msgstr "нет"
+
+#: accounts/templates/accounts/profile.html
+msgid "Better graphics, the real sky, nights with a headlight, rides with no internet"
+msgstr "Лучше графика, настоящее небо, ночь с фарой, заезды без интернета"

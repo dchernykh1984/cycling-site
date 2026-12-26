@@ -300,6 +300,7 @@ class CabinetTests(TestCase):
         page = self.client.get(reverse("account_profile"))
         self.assertContains(page, "Virtual Ride, darwin")
         self.assertContains(page, reverse("virtual_ride_app_revoke", args=[self.row.pk]))
+        self.assertContains(page, 'class="app-gives')  # and what it gives over the page (the maintainer, 2026-12-26)
         # in a tab of its own: the cabinet stays where it was; the reader's own system is named under it
         self.assertContains(page, 'href="https://github.com/dchernykh1984/cycling-site/releases" target="_blank"')
         self.assertContains(page, "trainer/app-platform.js")

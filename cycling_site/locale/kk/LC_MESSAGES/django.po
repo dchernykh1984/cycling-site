@@ -9326,3 +9326,7 @@ msgstr "бар"
 msgctxt "what the rating needs of a race"
 msgid "missing"
 msgstr "жоқ"
+
+#: accounts/templates/accounts/profile.html
+msgid "Better graphics, the real sky, nights with a headlight, rides with no internet"
+msgstr "Жақсырақ графика, шынайы аспан, фарамен түнгі заезд, интернетсіз заездтер"
