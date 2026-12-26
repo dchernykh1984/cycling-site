@@ -72,7 +72,7 @@ const gableWall = n => Math.abs(n[1]) < .05;
 // Все здания маршрута — одна геометрия: стены, крыша, цвет фасада в вершинах
 // ground(x, z): the land as drawn (js/world.js groundOf); a building goes down to the lowest of it under its walls,
 // every BUILDING_FOOT_STEP metres along them, its roof as high over the land at its middle as it was
-const BUILDING_FOOT_STEP = 10, HOUSE_OVER_PAVED_M = 1.2; // the last: a wall may stand so far in over a pavement's edge, as wide as a guess
+const BUILDING_FOOT_STEP = 10, HOUSE_WALL_STEP = 2, HOUSE_OVER_PAVED_M = 1.2; // the last: a wall may stand so far in over a pavement's edge, as wide as a guess
 function footOf(ring, ground) {
   let low = Infinity;
   for (let i = 0; i < ring.length; i++) {
@@ -85,16 +85,24 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
   // a house goes by its road and the shoulder beside it as wide as they are there, both halves of a dual one: by the route's
   // widest road and 5.5 m beside it the shops right at the small ring's pavement went, and fifty houses along the
   // Cosmostation's lanes, whose route says nothing of its shoulders
-  const paved = besideRoad(T), onPaved = (x, z) => {
+  const paved = besideRoad(T), onPaved = (x, z, more = 0) => {
     const n = routeNearest(T, x, z), i = sampleOf(T, n.s), k = (x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
-    return n.d < edgeOn(T, k, i) + paved[k][i] - HOUSE_OVER_PAVED_M;
+    return n.d < edgeOn(T, k, i) + Math.max(0, paved[k][i] - HOUSE_OVER_PAVED_M) + more || (!more && inRoad(T, x, z) > 0);
   };
+  // never on the road itself, by a shoulder of half a metre, nor across it between two corners of its own: every
+  // HOUSE_WALL_STEP metres of its walls, of the houses near enough (review, 2026-12-26). One may stand on a tunnel's roof
+  const roofed = (x, z) => T.route.tunnels && cutGround(T, routeNearest(T, x, z).s) != null;
+  const onWay = ({ cx, cz, r, ring }) => onPaved(cx, cz, r + HOUSE_WALL_STEP) && ring.some((p, i) => {
+    const q = ring[(i + 1) % ring.length], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / HOUSE_WALL_STEP) || 1;
+    const at = k => [p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n];
+    return Array.from({ length: n }, (_, k) => at(k)).some(([x, z], k) => onPaved(x, z) && !(k && roofed(x, z)));
+  });
   const pal = [0xd8cfbf, 0xc9c2b5, 0xe2dccd, 0xb9b5ad, 0xd6c4a8, 0xc7cdd1, 0xe8e3d8, 0xb7a993, 0xcfc1a9], glass = 0x7f97ab;
   const P = [], N = [], C = [], c = new THREE.Color(), roofs = { P: [], N: [], C: [] }; let kept = 0;
   const push = (x, y, z, nx, ny, nz) => { P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b); };
   osmB.list.forEach(b => {
     if (lms.some(l => Math.hypot(l.x - b.cx, l.z - b.cz) < l.r + b.r * .5)) return;   // на месте наших достопримечательностей
-    if (b.ring.some(p => onPaved(p[0], p[1]))) return; // ничего на проезжей части и тротуаре
+    if (onWay(b)) return; // ничего на проезжей части и тротуаре
     const mid = ground ? ground(b.cx, b.cz) : terrainH(T, b.cx, b.cz), top = mid + b.h;
     const base = Math.min(mid, ground ? footOf(b.ring, ground) : mid) - 1.5; // where the drawn land dips under it
     let area = 0; const R0 = b.ring; for (let i = 0; i < R0.length; i++) { const p = R0[i], q = R0[(i + 1) % R0.length]; area += p[0] * q[1] - q[0] * p[1]; }
