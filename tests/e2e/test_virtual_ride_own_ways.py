@@ -193,20 +193,22 @@ def test_the_browsers_chooser_is_asked_for_the_makers_service_too(page: Page):
     assert errors == [], errors
 
 
+@pytest.mark.parametrize("added", [False, True], ids=["connect", "add"])
 @pytest.mark.parametrize("asleep", [False, True], ids=["awake", "asleep"])
 @pytest.mark.parametrize(
     ("kind", "again", "driven"), [("tacx", 1, True), ("both", 1, True), ("meter", 1, False), ("ftms", 0, False)]
 )
 def test_a_trainer_remembered_from_before_its_way_was_asked_for_is_to_be_chosen_again(
-    page: Page, kind: str, again: int, driven: bool, asleep: bool
+    page: Page, kind: str, again: int, driven: bool, asleep: bool, added: bool
 ):
     """Chrome opens a remembered device to the services asked for when it was chosen: a Tacx or a ThinkRider, whose own
     was not among them, came in by itself as a power meter, a ThinkRider with FTMS beside it as a trainer that does not
     change its resistance, and nothing was said (review, 2026-12-26) -- nor of one asleep as the page opened. A power
-    meter says the same, once a visit; a trainer that rides by the standard is left alone."""
+    meter says the same, once a visit; a trainer that rides by the standard is left alone. Chosen by "Add a device"
+    while it stood there as a meter, it was "already connected" and stayed one (review, 2026-12-26)."""
     errors = _with_trainer(page, kind)
     said = page.evaluate(
-        """async asleep => {
+        """async ([asleep, added]) => {
             const OWN = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e', out = [], listed = [], name = trainer.dev.name;
             let allowed = false, sleeps = asleep;
             btSay = words => out.push(words); phase = 'menu';
@@ -230,10 +232,13 @@ def test_a_trainer_remembered_from_before_its_way_was_asked_for_is_to_be_chosen_
             const seen = [await state()];
             Sensors.devs[0].onDisc(); Sensors.devs[0].wakeUp(); seen.push(await state()); // its link gone and back
             for (let i = 0; i < 2; i++) { // chosen again, and by itself from then on
-                Sensors.devs = []; await Sensors.reopen({ id: 'neo', name }); seen.push(await state()); }
+                if (added && !i) await Sensors.add();
+                else { Sensors.devs = []; await Sensors.reopen({ id: 'neo', name }); }
+                seen.push(await state()); }
             return seen;
         }""",
-        asleep,
+        [asleep, added],
     )
-    assert said == [[again, 0, False], [again, 0, False], [again, again, driven], [again, again, driven]], said
+    chosen = 1 if added else again
+    assert said == [[again, 0, False], [again, 0, False], [again, chosen, driven], [again, chosen, driven]], said
     assert errors == [], errors
