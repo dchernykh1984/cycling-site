@@ -720,7 +720,7 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward) {
 }
 const SHOULDER_LEAST_M = .25;
 // the route's sample nearest a place of those its road is drawn by there: on the way back over it, none is
-function drawnAt(T, { x, z }) {
+function drawnSampleAt(T, { x, z }) {
   let best = 0, d = Infinity;
   for (let i = 0; i < T.N; i++) { const e = T.again[i] ? Infinity : Math.hypot(T.X[i] - x, T.Z[i] - z); if (e < d) { d = e; best = i; } }
   return best;
@@ -746,7 +746,7 @@ function addOnwardRoads(G, T, W, roads, ground, roadMat) {
       flush();
     }
     // its dashes on from the route's: its road painted by the metres of the route it goes on from
-    const base = P.length / 3, s0 = T.D[drawnAt(T, q[0])], at = sampleAt(T, s0, {}), way = (q[1].x - q[0].x) * at.tx + (q[1].z - q[0].z) * at.tz < 0 ? -1 : 1;
+    const base = P.length / 3, s0 = T.D[drawnSampleAt(T, q[0])], at = sampleAt(T, s0, {}), way = (q[1].x - q[0].x) * at.tx + (q[1].z - q[0].z) * at.tz < 0 ? -1 : 1;
     q.forEach((p, i) => {
       const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L;
       P.push(p.x - rx * r.w / 2, ys[i] + .05, p.z - rz * r.w / 2, p.x + rx * r.w / 2, ys[i] + .05, p.z + rz * r.w / 2);

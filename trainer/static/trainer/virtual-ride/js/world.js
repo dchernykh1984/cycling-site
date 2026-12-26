@@ -641,7 +641,7 @@ function buildWorld(route, seed) {
   const decks = route.over ? overDecks(T, W, route.over) : [];
   const crossings = route.roads ? addRoads(grp, T, W, drawn.filter(r => !r.onward), ground, decks) : [];
   // marked as the route is where it goes on from
-  if (route.marks) onward.forEach(r => { const i = drawnAt(T, xzOf(T, r.pts[0])); addOnwardRoads(grp, T, W, [r], ground, marked.find(m => m.on(i)).mat); });
+  if (route.marks) onward.forEach(r => { const i = drawnSampleAt(T, xzOf(T, r.pts[0])); addOnwardRoads(grp, T, W, [r], ground, marked.find(m => m.on(i)).mat); });
   else if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
   const cityBridges = decks.filter(({ b }) => b.kind), plainDecks = decks.filter(({ b }) => !b.kind);
   if (plainDecks.length) addOverpasses(grp, T, W, plainDecks, ground, others);
