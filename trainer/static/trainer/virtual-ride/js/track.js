@@ -77,9 +77,9 @@ function buildTrack(r) {
   return T;
 }
 // Where a route comes back onto road it rode before -- out and back along one road, a loop round a turn: again[i]
-// is 1 where point i lies on the road of a stretch ridden earlier (its own lane apart), first[i] the point there of the
-// earliest such stretch, over[i] how many earlier
-// stretches its road overlaps. A stretch is earlier when it is more than two road widths behind along the route.
+// is 1 where point i lies on the road of a stretch ridden earlier (its own lane apart), first[i] the nearest point there
+// of the earliest such stretch, over[i] how many earlier stretches its road overlaps. A stretch is earlier when it is
+// more than two road widths behind along the route.
 function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, f = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
   return Math.hypot(px - ax - dx * f, pz - az - dz * f);
@@ -96,8 +96,11 @@ function ridden(X, Z, D, L, W) {
       }
     }
     near.sort((a, b) => D[a] - D[b]);
-    const on = near.find(j => j + 1 < N && segDist(X[i], Z[i], X[j], Z[j], X[j + 1], Z[j + 1]) < 1.5); // points 4 m apart
-    if (on != null) { again[i] = 1; first[i] = on; }
+    const on = near.filter(j => j + 1 < N && segDist(X[i], Z[i], X[j], Z[j], X[j + 1], Z[j + 1]) < 1.5); // points 4 m apart
+    if (on.length) {
+      const far = j => Math.hypot(X[i] - X[j], Z[i] - Z[j]);
+      again[i] = 1; first[i] = on.reduce((a, j) => (D[j] - D[on[0]] < gap && far(j) < far(a) ? j : a));
+    }
     for (let k = 0; k < near.length; k++) if (!k || D[near[k]] - D[near[k - 1]] > gap) over[i]++;
     const c = key(X[i], Z[i]); if (!cell.has(c)) cell.set(c, []); cell.get(c).push(i);
   }
@@ -359,7 +362,7 @@ const RIDE_EASE = 5, RIDE_REACH = 10, RIDE_PASSES = 4, BOUND_EASE = 2;
 // the road's half width where a rider is
 function halfAt(T, s) {
   if (!T.half) return T.route.width / 2;
-  return T.half[sampleOf(T, s)];
+  return T.asphalt[sampleOf(T, s)];
 }
 // what stands beside the road keeps off this much of it: half the route's width, or more where a stretch is wider
 const wideHalf = (T, s) => Math.max(T.route.width / 2, halfAt(T, s));
