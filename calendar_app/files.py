@@ -113,10 +113,9 @@ def _kept_after(comp, cleaned, formset) -> int:
         if upload is False:  # taken away
             continue
         total += upload.size if upload else size(getattr(comp, field).name) if comp else 0
-    if comp is None:
-        return total
     if formset is None or not formset.is_bound:
-        return total + sum(size(name) for name in comp.materials.exclude(file="").values_list("file", flat=True))
+        kept = comp.materials.exclude(file="").values_list("file", flat=True) if comp else ()
+        return total + sum(size(name) for name in kept)
     for form in formset.forms:
         if form in formset.deleted_forms or not form.cleaned_data:
             continue

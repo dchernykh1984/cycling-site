@@ -2188,7 +2188,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         user = self.request.user
         return roles.at_least(user, roles.PUBLISH_EVENTS) and (source is None or repeat.as_own(user, source))
 
-    def _error_context(self, request, form, reg_form, is_organizer: bool, schedule_formset, source=None) -> dict:
+    def _error_context(
+        self, request, form, reg_form, is_organizer: bool, schedule_formset, material_formset, source=None
+    ) -> dict:
         """The page as the organizer left it, when their submission did not go through.
 
         The categories go back as they were posted: they live in a hidden field the JavaScript
@@ -2199,6 +2201,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             "form": form,
             "reg_form": reg_form,
             "schedule_formset": schedule_formset,
+            "material_formset": material_formset,
             "is_organizer_plus": is_organizer,
             "publishes": self._publishes(source),
             "repeat_existing": getattr(self, "repeat_existing", None),
@@ -2272,6 +2275,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 "schedule_formset": _schedule_formset(
                     request, None, form, initial=copied, rides=_schedule_rides(draft=draft), draft=draft
                 ),
+                "material_formset": _material_formset(request, None),
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
                 "publishes": self._publishes(source),
                 "categories_json": categories_json,
@@ -2295,13 +2299,15 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         )
         reg_form = RegistrationSettingsForm(request.POST)
         schedule_formset = _schedule_formset(request, None, form, rides=_schedule_rides(draft=posted), draft=posted)
+        material_formset = _material_formset(request, None)
         is_organizer = roles.at_least(request.user, roles.PUBLISH_EVENTS)
         if (
             form.is_valid()
             and (not is_organizer or reg_form.is_valid())
             and _schedule_is_valid(schedule_formset)
+            and _materials_are_valid(material_formset)
             and _uploads_found(form, missing)
-            and _within_files_cap(form, request.user, None, None)
+            and _within_files_cap(form, request.user, None, material_formset)
             and _schedule_fits(schedule_formset, form.cleaned_data)
         ):
             cd = form.cleaned_data
@@ -2309,7 +2315,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 return render(
                     request,
                     self.template_name,
-                    self._error_context(request, form, reg_form, is_organizer, schedule_formset, source),
+                    self._error_context(
+                        request, form, reg_form, is_organizer, schedule_formset, material_formset, source
+                    ),
                 )
             # a ride has one event at most: one made for the draft's ride meanwhile, in another tab, opens instead
             if (held := drafts.event_of(posted.get("virtual_ride"))) is not None:
@@ -2364,6 +2372,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                         _save_tracking(comp, reg_form)
                     # its own rows before its ride: following the ride, its days reach a row past the ride's day
                     changes.save_rows(comp, None, _rows_given(schedule_formset, comp))
+                    _save_materials(material_formset, comp)
                     not_held = _apply_draft(_posted_draft(request), comp, request.user, is_organizer)
                     # The event assistant's conversation that filled the form goes on from the
                     # event's edit page (issue #353).
@@ -2384,7 +2393,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         return render(
             request,
             self.template_name,
-            self._error_context(request, form, reg_form, is_organizer, schedule_formset, source),
+            self._error_context(request, form, reg_form, is_organizer, schedule_formset, material_formset, source),
         )
 
 

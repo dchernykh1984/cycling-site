@@ -1,0 +1,17 @@
+{% comment %}The rows of _materials.html: added, taken out and brought back (_editable_rows_js.html), a file dragged onto a row
+taken as one picked by its button (_file_drop_js.html).{% endcomment %}
+<script>
+document.querySelectorAll('#materials-container input[type="file"]').forEach(function (input) {
+  window.fileDropInto(input, input.closest('.material-row'));
+});
+window.editableRows({
+  container: 'materials-container', template: 'material-empty-form', add: 'add-material-btn',
+  total: 'id_{{ material_formset.prefix }}-TOTAL_FORMS', row: '.material-row', remove: '.clear-material-btn',
+  undo: '.material-undo', gone: 'material-gone',
+  added: function (row) {
+    var file = row.querySelector('input[type="file"]');
+    if (file && window.fileDropInto) window.fileDropInto(file, row);
+  },
+  changed: function (btn) { if (btn.form && btn.form.roomChanged) btn.form.roomChanged(); }
+});
+</script>

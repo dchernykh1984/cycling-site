@@ -202,10 +202,11 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
 1. **Given** the author or a manager, **Then** they may edit the event (fields prefilled, the
    registration deadline as the wall-clock at the event's place, issue #344), delete it -- once it is over, an admin
    alone (FR-EVT-003) --, and manage its
-   materials (named links or files in order -- a file of up to `EVENT_FILE_MAX_MB` (100) of the documents' kinds or a
+   materials, which a new event's form takes too (the maintainer, 2026-12-26; `_materials.html`): named links or
+   files in order -- a file of up to `EVENT_FILE_MAX_MB` (100) of the documents' kinds or a
    track's, uploaded in place of the row's link, and deleted from the disk once its row is removed or
    given another file or a link; rows half filled are refused without losing the rest of the edit;
-   script URLs refused). A file kept from before -- the announcement's, the route's, the regulations', the
+   script URLs refused. A file kept from before -- the announcement's, the route's, the regulations', the
    results' and a material's -- is said under its field as an upload is, "Uploaded: its name (linked), its
    size", with the same "Remove"; the save drops it (`<field>-clear`, `forms.RemovableFileInput`, `_kept_file.html`)
    and until then "Undo" brings it back, a file picked for the field takes its place, and a material's file removed

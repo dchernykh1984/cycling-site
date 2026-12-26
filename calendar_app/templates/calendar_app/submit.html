@@ -127,6 +127,8 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
         {% if form.file_results.errors %}<div class="text-danger small mt-1">{% for e in form.file_results.errors %}{{ e }}{% endfor %}</div>{% endif %}
       </div>
 
+      {% include "calendar_app/_materials.html" %}
+
       {% if "is_top" in form.fields %}
       <div class="form-check mb-4">
         {{ form.is_top }}
@@ -172,4 +174,5 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
 {% include "includes/rich_text_editor.html" %}
 {% include "calendar_app/_editable_rows_js.html" %}
 {% include "calendar_app/_schedule_js.html" %}
+{% include "calendar_app/_materials_js.html" %}
 {% endblock %}
