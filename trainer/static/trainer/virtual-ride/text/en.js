@@ -204,6 +204,7 @@ const TEXT_EN = {
     "bt.blocked": "The browser blocked Bluetooth in this window. Open the page in a separate browser tab, or serve the file from your own site over https.",
     "bt.blockedApp": "Bluetooth is not available to the app. Allow it for the app in the system settings and start the app again.",
     "bt.pickFailed": "Could not open the device picker: {msg}",
+    "bt.notChosen": "No device chosen. If the list did not open or was empty, turn Bluetooth on and allow it for the browser in the settings.",
     "bt.already": "This device is already connected.",
     "bt.auto": "Connect automatically",
     "bt.hrv": "Write HRV",
