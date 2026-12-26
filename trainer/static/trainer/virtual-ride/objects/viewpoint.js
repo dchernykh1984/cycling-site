@@ -1,12 +1,12 @@
 'use strict';
-/* A viewpoint by the road: its car park of earth as OpenStreetMap outlines it (lm.parking, [[latitude, longitude],
+/* A viewpoint by the road: its car park of gravel as OpenStreetMap outlines it (lm.parking, [[latitude, longitude],
    ...]) laid on the land, a path down from it to a gazebo (lm.gazebo, [latitude, longitude]) -- six posts under a
    pointed roof, a bench round its inside. */
 const GAZEBO_R = 2.2, GAZEBO_POSTS = 6, VIEW_PATH_W = 1.2;
 addObject('viewpoint', (G, lm, T, { land }) => {
   G.userData.spread = true; G.position.set(lm.x, 0, lm.z);
   const xz = p => { const q = proj(p[0], p[1], T.origin); return { x: q.x - lm.x, z: q.z - lm.z }; };
-  const earth = new THREE.MeshLambertMaterial({ color: 0x9a8b70, side: THREE.DoubleSide });
+  const earth = new THREE.MeshLambertMaterial({ color: 0x8f8f88, side: THREE.DoubleSide }); // grey gravel, as in the maintainer's film
   const at = (x, z, lift) => land(lm.x + x, lm.z + z) + lift;
   // the car park: a sheet over the land, a hand's breadth above it, on a grid fine enough to follow it
   const ring = lm.parking.map(xz), xs = ring.map(p => p.x), zs = ring.map(p => p.z), inside = (x, z) => insideRing(ring.map(p => [p.x, p.z]), x, z);

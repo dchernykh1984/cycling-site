@@ -1072,6 +1072,7 @@ def test_the_shoulder_lies_over_the_shelf_under_it(page: Page, live_server):
         for (const [a, b] of [[29436, 29456], [31236, 31252]]) for (let s = a; s <= b; s++) {
           sampleAt(T, s, o); const h = halfAt(T, s);
           for (const k of [-1, 1]) for (const d of [h + .6, h + 1.1, h + 1.6]) {
+            if (d > h + shoulderAt(T, s, k) - .1) continue; // past its edge the bank is what one sees
             from.set(o.x + o.rx * d * k, o.y + 5, o.z + o.rz * d * k); ray.set(from, down); ray.far = 10;
             const hit = ray.intersectObjects(meshes, false)[0];
             if (!hit) continue;
@@ -1135,12 +1136,20 @@ def test_a_rider_turning_round_at_kyrbaltabay_s_start_rides_on_asphalt(page: Pag
 
 
 # The Cosmostation built alone, and a check of (r, T, W, kids) on it
-_COSMOSTATION = """(check) => {
+_COSMOSTATION = """async (check) => {
   if (!scene) {
     scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
   }
-  const r = ROUTES.find(x => x.id === 'kosmostantsiya'), w = buildWorld(r);
-  return new Function('r', 'T', 'W', 'kids', check)(r, w.T, r.width, scenery.children);
+  const r = ROUTES.find(x => x.id === 'kosmostantsiya'); await surroundingsOf(r); const w = buildWorld(r);
+  // the spruces' trunks, each as its place: a long route's stand in cells
+  const trunks = [], m = new THREE.Matrix4();
+  scenery.traverse(o => {
+    if (o.name !== 'trunks') return;
+    for (let k = 0; k < o.count; k++) {
+      o.getMatrixAt(k, m); trunks.push(new THREE.Vector3().setFromMatrixPosition(m));
+    }
+  });
+  return new Function('r', 'T', 'W', 'kids', 'trunks', check)(r, w.T, r.width, scenery.children, trunks);
 }"""
 
 
@@ -1182,10 +1191,11 @@ def test_a_serpentine_s_upper_bank_keeps_off_the_road_and_shoulder_below(page: P
           }
           return best;
         };
-        const o = {}; let over = 0;
+        const o = {}, wide = shouldersOf(T); let over = 0;
         for (let i = 0; i < T.N; i++) {
           sampleAt(T, T.D[i], o);
-          for (let off = -(W / 2 + 2.5); off <= W / 2 + 2.5; off += .5)
+          const [left, right] = [0, 1].map(k => edgeOn(T, k, i) + wide[k][i]); // each side's shoulder as wide as it is
+          for (let off = -left; off <= right; off += .5)
             if (top(o.x + o.rx * off, o.z + o.rz * off) > o.y + .15) over++;
         }
         return over;
@@ -2170,8 +2180,8 @@ def test_water_and_a_bank_seen_from_under_are_lit_as_from_above(page: Page, live
     and on the banks inside the bends of the climb."""
     _trainer_in_its_menu(page, live_server)
     above, under = page.evaluate(
-        """ground => {
-            buildWorld(ROUTES.find(r => r.id === 'kosmostantsiya'));
+        """async ground => {
+            const r = ROUTES.find(r => r.id === 'kosmostantsiya'); await surroundingsOf(r); buildWorld(r);
             const mat = scenery.children.find(o => o.name === ground).material;
             const alone = new THREE.Scene(), rt = new THREE.WebGLRenderTarget(32, 32), px = new Uint8Array(4);
             const flat = new THREE.PlaneGeometry(4, 4).rotateX(-Math.PI / 2);
@@ -2272,13 +2282,7 @@ def test_the_woods_by_the_road_take_their_trees_first(page: Page, live_server):
         page,
         live_server,
         """
-        const trunks = kids.find(m => m.name === 'trunks'), m = new THREE.Matrix4(), v = new THREE.Vector3();
-        let near = 0;
-        for (let k = 0; k < trunks.count; k++) {
-          trunks.getMatrixAt(k, m); v.setFromMatrixPosition(m);
-          if (routeGap(T, v.x, v.z) < 150) near++;
-        }
-        return [near, trunks.count];
+        return [trunks.filter(v => routeGap(T, v.x, v.z) < 150).length, trunks.length];
         """,
     )
     assert near >= 0.4 * everyone, (near, everyone)
@@ -2294,15 +2298,11 @@ def test_the_cosmostation_climbs_through_a_spruce_forest_from_its_steep_start_to
         page,
         live_server,
         """
-        const trunks = kids.find(m => m.name === 'trunks'), m = new THREE.Matrix4(), v = new THREE.Vector3();
-        let near = 0;
-        for (let k = 0; k < trunks.count; k++) {
-          trunks.getMatrixAt(k, m); v.setFromMatrixPosition(m);
+        return trunks.filter(v => {
           const n = routeNearest(T, v.x, v.z), up = n.s > 19800 && n.s < 20900;
           const down = n.s > T.L - 20900 && n.s < T.L - 19800;
-          if (n.d < 60 && (up || down)) near++;
-        }
-        return near;
+          return n.d < 60 && (up || down);
+        }).length;
         """,
     )
     assert near >= 600, near
@@ -2440,11 +2440,11 @@ def test_a_checkpoint_built_from_its_way_back_keeps_its_booth_on_its_side(page: 
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     gap = page.evaluate(
-        """() => {
+        """async () => {
         if (!scene) {
           scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
         }
-        const w = buildWorld(ROUTES.find(r => r.id === 'kosmostantsiya'));
+        const r = ROUTES.find(r => r.id === 'kosmostantsiya'); await surroundingsOf(r); const w = buildWorld(r);
         const [first, back] = w.lms.filter(l => l.type === 'gate'), at = lm => {
           const G = addLandmark(new THREE.Group(), lm, w.T, null, null), b = G.children[0].position;
           return [G.position.x + b.x, G.position.z + b.z];
