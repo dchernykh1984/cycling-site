@@ -7,7 +7,7 @@ import re
 from typing import Literal
 
 import pytest
-from playwright.sync_api import Page, ViewportSize, expect
+from playwright.sync_api import Frame, Locator, Page, ViewportSize, expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from accounts.models import User
@@ -2074,13 +2074,23 @@ def _surroundings(page: Page) -> None:
     page.evaluate("() => Promise.all(ROUTES.map(surroundingsOf))")
 
 
+def came_to_its_menu(trainer: Page | Frame | Locator) -> None:
+    """The trainer's page started. A browser that draws no 3D, as a headless Firefox on CI, is let off; in any other the
+    test fails with the words the page left on the screen: let off too, a page that started nowhere passed every test
+    of it unseen (review of a rider's Bluefy, 2026-12-26)."""
+    if trainer.evaluate("() => typeof phase !== 'undefined' && phase === 'menu'"):
+        return
+    if not trainer.evaluate("() => !!document.createElement('canvas').getContext('webgl2')"):
+        pytest.skip("this browser cannot draw 3D, so no ride starts in it")
+    pytest.fail("the ride did not start: " + trainer.evaluate("() => document.getElementById('loading').textContent"))
+
+
 def _trainer_in_its_menu(page: Page, live_server, lang: str = "en", query: str = "") -> None:
     page.add_init_script(_FRAMES)
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang={lang}{query}")
     # the page's clock is the test's: the real one runs on through the test's own waits, no sleep of the system
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")
-    if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
-        pytest.skip("this browser cannot draw 3D, so no ride starts in it")
+    came_to_its_menu(page)
     # the lobby's own start over -- the site asked who rides, the lobby set by it (mpInit) --: a test setting the lobby
     # itself first had it set again under its press, which then pressed nothing (CI, webkit on a phone, 2026-12-08)
     try:
@@ -2972,8 +2982,7 @@ def _add_event_tomorrow(page: Page, live_server, member: User, mode: str):
     page.goto(f"{live_server.url}/en/virtual-ride/")
     frame = page.frame_locator("iframe.virtual-ride-frame")
     page.wait_for_load_state("networkidle")
-    if not frame.locator("html").evaluate("() => typeof phase !== 'undefined' && phase === 'menu'"):
-        pytest.skip("this browser cannot draw 3D, so the trainer stops before its menu")
+    came_to_its_menu(frame.locator("html"))
     expect(frame.locator("#mpCreate")).to_be_enabled()  # the lobby answered: the member rides together
     frame.locator(f"#modeSeg [data-mode='{mode}']").click()
     frame.locator("#mpDelay").select_option("at")
@@ -3597,8 +3606,7 @@ def test_a_cadence_plan_s_time_to_the_end_is_not_cut_off_on_a_phone_held_sideway
     page.add_init_script(_FRAMES)
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=kk")  # the longest words
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")  # the page's clock is the test's
-    if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
-        pytest.skip("this browser cannot draw 3D, so no ride starts in it")
+    came_to_its_menu(page)
     _ride_plan(page)
     page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)

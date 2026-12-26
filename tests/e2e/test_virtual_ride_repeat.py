@@ -19,6 +19,7 @@ from calendar_app.models import Competition
 from locations.models import Location, timezone_of
 from registrations.models import RegistrationCategory
 from tests.e2e.conftest import inject_session
+from tests.e2e.test_virtual_ride import came_to_its_menu
 from tests.language_urls import in_language
 from trainer.models import GroupRide, TrainerSettings
 
@@ -82,8 +83,8 @@ def _open_repeat(page: Page, live_server, member: User, event: Competition) -> F
     page.goto(live_server.url + in_language(reverse("competition_repeat", args=[event.pk]), "en"))
     assert f"/en/virtual-ride/?repeat={event.pk}&" in page.url, page.url
     trainer = page.frame(url=re.compile(r"virtual-ride\.html"))
-    if trainer is None or not trainer.evaluate("() => typeof phase !== 'undefined' && phase === 'menu'"):
-        pytest.skip("this browser cannot draw 3D, so the trainer stops before its menu")
+    assert trainer is not None
+    came_to_its_menu(trainer)
     return trainer
 
 
@@ -242,8 +243,8 @@ def _open_gather(page: Page, live_server, member: User, typed: dict) -> Frame:
     inject_session(page, live_server, member)
     page.goto(live_server.url + in_language(reverse("virtual_ride"), "en") + "?gather=" + quote(json.dumps(typed)))
     trainer = page.frame(url=re.compile(r"virtual-ride\.html"))
-    if trainer is None or not trainer.evaluate("() => typeof phase !== 'undefined' && phase === 'menu'"):
-        pytest.skip("this browser cannot draw 3D, so the trainer stops before its menu")
+    assert trainer is not None
+    came_to_its_menu(trainer)
     return trainer
 
 
