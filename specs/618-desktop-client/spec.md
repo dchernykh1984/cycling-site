@@ -543,9 +543,10 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-061**: The app MUST tell a member a newer release exists and, at their word, MUST update itself (the
   maintainer, 2026-12-26: every release had to be downloaded by hand). It looks only at the app's own releases (their
   tag), not the packs'.
-  - A small window names the version once and stays reachable from the menu. "Update" downloads the release's zip for
-    this computer into a folder beside the app, showing the share that has come, with Cancel; a ride goes on meanwhile.
-    The file MUST match the size and the SHA-256 GitHub lists for it.
+  - A small window names the version once and stays reachable from the Account menu, in it and not beside it: a Mac's
+    menu bar takes submenus alone. "Update" downloads the release's zip for this computer into a folder beside the app,
+    showing the share that has come, with Cancel; a ride goes on meanwhile. The file MUST match the size and the SHA-256
+    GitHub lists for it.
   - Nothing of the app is touched before the member's second word, "Restart"; a ride under way is asked about first.
     The new version is started from where it was unpacked and says it runs on this computer; only then does the old one
     go, and the new one takes its place and opens there; the app opened by hand meanwhile closes at once and leaves it
