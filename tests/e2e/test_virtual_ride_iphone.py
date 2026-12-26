@@ -152,7 +152,7 @@ def test_a_refusal_without_a_word_says_what_to_check(page: Page, live_server, re
     _trainer_in_its_menu(page, live_server)
     page.evaluate(f"() => {{ navigator.bluetooth.requestDevice = () => Promise.reject({refusal}); }}")
     page.click("#btnConnect")
-    expect(page.locator("#btHint")).to_have_text(re.compile("^No device chosen.*turn Bluetooth on"))
+    expect(page.locator("#btHint")).to_have_text(re.compile("^No device chosen.*wake the device, turn Bluetooth on"))
     expect(page.locator("#btHint")).not_to_have_class(re.compile(r"\bwarn\b"))
 
 
