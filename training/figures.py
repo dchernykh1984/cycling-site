@@ -95,9 +95,10 @@ class Figures:
     answer, which of its figures are theirs (``held``) and which follow from theirs (``reckoned``)."""
 
     def __init__(self, text: str, now: list | None = None):
-        # "90 w/ 10 easy" is with and no watts, "300 \u0447/\u0437 4" -- through -- no hours
-        words = re.sub(r" w/(?!kg|min)|\u0447[/-]\u0437(?!\w)", " ", " ".join(text.casefold().split()))
-        self._now = figures_of(now or [])
+        # "90 w/ 10 easy" is with and no watts -- "20 W/min" are --, "300 \u0447/\u0437 4" -- through -- no hours
+        words = " ".join(text.casefold().split())
+        words = re.sub(r" w/(?!kg|min|\u043a\u0433|\u043c\u0438\u043d)|\u0447[/-]\u0437(?!\w)", " ", words)
+        self._now = Counter(one for item in _objects(now or []) for one in _own(item))
         self._units: Counter[tuple[str, float]] = Counter()  # the numbers with a unit, and how often each is said
         self._bare: Counter[float] = Counter()  # those with none
         for one in _NUMBER.finditer(words):
@@ -137,15 +138,25 @@ class Figures:
         for kind, value, item in sorted(said, key=lambda one: one[0] in POWERS):  # a power takes what the rest leave
             if (kind, value) in self._now or self._says(kind, value, item):
                 self.held.add((kind, value))
-        bare = {one for one, often in self._bare.items() if often > len(self._taken[one])}
+        # "100 W harder" where the rest is at 100 W: what the workout they change has already is not of the words
+        used = Counter((kind, value) for kind, value, _item in said) - self._now
         for kind in RIDDEN_BY:
-            have = {value for of, value in self.held | self._now | self._units.keys() if of == kind}
+            have = {value for of, value in self.held | self._now.keys() | self._units.keys() if of == kind}
             asked = {value for of, value, _item in said if of == kind} - have
             have |= {100} if kind == "pct" else set()  # "5% above FTP"
-            # "start at 50 W, +50 W", "100 W harder" where a rest is at 100 W: the amount is theirs besides the figure
-            spare = bare | {value for of, value in self._units - Counter(self.held - self._now) if of in (kind, "pct")}
-            self.reckoned |= {(kind, value) for value in self._reckon(have, asked, spare - {0})}
+            self.reckoned |= {(kind, value) for value in self._reckon(have, asked, self._spare(kind, used))}
         return self
+
+    def _spare(self, kind: str, used: Counter[tuple[str, float]]) -> set[float]:
+        """The numbers to work figures of ``kind`` out with: those the words say more often, with its unit or with none,
+        than the answer has them for a figure -- "start at 50 W, +50 W" --, and percents as well."""
+        numbers = {*self._bare, *(value for of, value in self._units if of == kind)}
+        left = {
+            one
+            for one in numbers
+            if self._bare[one] + self._units[kind, one] > len(self._taken[one] - {kind}) + used[kind, one]
+        }
+        return left | {value for of, value in self._units - used if of == "pct"}
 
     def _says(self, kind: str, value: float, item: dict) -> bool:
         """Whether the words hold the figure in one of its ways: every number of it with its unit, or with none and not
