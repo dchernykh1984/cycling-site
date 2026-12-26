@@ -101,13 +101,15 @@ class WordsIn(Schema):
 
 class UnsaidOut(Schema):
     step: list[int]  # which step, from 0; two numbers for one inside a block: the block, then the step in it
-    what: Literal["power", "length", "times"]
+    # no power named: left free; no length: until the rider goes on; no number of repeats: as few as a block may have;
+    # another figure of the assistant's answer left out, for the words do not name it or a step cannot hold it
+    what: Literal["power", "length", "times", "figure"]
 
 
 class FilledOut(Schema):
     name: str  # empty when the words give none
     steps: list[dict[str, Any]]
-    missing: list[UnsaidOut]  # what the words do not name: such a step is left free, or open, for the member to fill in
+    missing: list[UnsaidOut]  # what the words do not name, for the member to set
 
 
 class ReadyIn(Schema):

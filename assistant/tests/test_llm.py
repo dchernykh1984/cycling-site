@@ -121,6 +121,26 @@ class CompleteTests(SimpleTestCase):
                     llm.complete([])
                 self.assertEqual(caught.exception.reason, llm.UnavailableError.BAD_ANSWER)
 
+    def test_a_failure_says_whether_an_answer_may_have_been_written(self):
+        """What a request turned down cost is nothing, and Training's limits do not count it (#762)."""
+        cases: list[tuple[dict, bool]] = [
+            ({"side_effect": _http_error(400)}, False),
+            ({"side_effect": urllib.error.URLError("refused")}, False),
+            ({"side_effect": TimeoutError()}, True),
+            ({"return_value": _reply("not json")}, True),
+            ({"return_value": _reply("{}", finish_reason="length")}, True),
+        ]
+        for reply, spent in cases:
+            with self.subTest(reply=str(reply)[:60]), mock.patch("urllib.request.urlopen", **reply):
+                with self.assertRaises(llm.UnavailableError) as caught:
+                    llm.complete([])
+                self.assertIs(caught.exception.spent, spent)
+
+    def test_an_answer_may_be_held_shorter(self):
+        with mock.patch("urllib.request.urlopen", return_value=_reply("{}")) as urlopen:
+            llm.complete([], max_tokens=300)
+        self.assertEqual(json.loads(urlopen.call_args.args[0].data)["max_tokens"], 300)
+
     def test_a_failure_never_carries_the_key(self):
         with mock.patch("urllib.request.urlopen", side_effect=_http_error(401)):
             with self.assertRaises(llm.UnavailableError) as caught:
