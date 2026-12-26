@@ -631,12 +631,10 @@ class ResendEmailConfirmationView(LoginRequiredMixin, View):
             or addresses.get_new(user)
             or addresses.create(user=user, email=user.email, primary=True)
         )
-        try:
-            email_address.send_confirmation(request, signup=False)
-        except Exception:
+        email_address.send_confirmation(request, signup=False)
+        if getattr(request, "letter_failed", False):  # accounts.adapters
             # Release the reserved slot so a transient mail failure does not lock the guest
             # out of resending for the whole cooldown window.
-            logger.exception("Failed to resend confirmation email for user %s", user.pk)
             User.objects.filter(pk=user.pk, last_mail_action_at=now).update(last_mail_action_at=previous_sent_at)
             user.last_mail_action_at = previous_sent_at
         return redirect("account_profile")
