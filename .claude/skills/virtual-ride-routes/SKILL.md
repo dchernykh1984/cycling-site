@@ -469,7 +469,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     hollow behind (Ushkonyr's first crags; the maintainer, 2026-12-26): where the slope comes up to its crest within 3.5
     of its heights the page runs its top on to the slope and turns its ends into it (`cutFace`). What the data owes it: a
     face begins and ends where the satellite's picture shows the scar -- not across the river that runs before it (give it
-    `pts` of its own beyond the water), not over a track that comes down there, and not in the crook of a bend.
+    `pts` of its own beyond the water), not over a track that comes down there, and not in the crook of a bend. The
+    road's level ground goes on under the foot of one by the road (`CUT_BENCH_M`), not out to one far off (`CUT_BY_M`):
+    ended before it, the slope came out through the rock in teeth of grass by 15 places of the Cosmostation's road.
   - *The start line of a ring.* Its last point is joined to its first by a stretch no point of the data lies on: there the
     road swelled to the route's widest, a jog in both its edges before the arch. Look at the line from straight above.
   - *One lap's GPS is no apex line.* The rider's line at corners is the laps' mean; one lap strays as far as a lane is
