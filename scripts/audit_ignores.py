@@ -1,9 +1,10 @@
 """The advisories the site's pip-audit passes over while their package has no fixed release, and the check that ends it.
 
-pip-audit can pass over an advisory, but not only until its fix appears, so CI does it in two steps
-(.github/workflows/ci.yml): ``flags`` prints the ``--ignore-vuln`` options for pip-audit, and ``check`` fails the
-audit job as soon as OSV names a fixed release for one of them -- then the package is bumped and its line dropped
-here, in one pull request. Nobody has to remember to come back to an advisory passed over.
+pip-audit can pass over an advisory, but not only until its fix appears, so both audits -- CI's
+(.github/workflows/ci.yml) and the weekly one (.github/workflows/audit.yml) -- do it in two steps: ``flags`` prints the
+``--ignore-vuln`` options for pip-audit, and ``check`` fails the audit job as soon as OSV names a fixed release for one
+of them -- then the package is bumped and its line dropped here, in one pull request, which ends it in both audits.
+Nobody has to remember to come back to an advisory passed over.
 """
 
 import json
@@ -45,7 +46,10 @@ def check(read: Callable[[str], dict] = fetch) -> list[str]:
         fixed = fixed_versions(read(advisory_id))
         if fixed:
             releases = ", ".join(fixed)
-            found.append(f"{advisory_id} is fixed in {releases}: bump the package, drop the advisory here ({__file__})")
+            found.append(
+                f"{advisory_id} is fixed in {releases}: bump the package and drop the advisory here ({__file__}): "
+                "this ends its passing over in both audits, ci.yml's and the weekly audit.yml's"
+            )
     return found
 
 
