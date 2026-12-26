@@ -62,10 +62,11 @@ missing may be the one that says it (`js/start.js`, `tests/e2e/test_virtual_ride
 scope with whatever the browser itself puts into a page: Bluefy, an iPhone's browser with a Bluetooth of its own, ran
 none of `js/bluetooth.js`, most likely for one of its names taken already, and a rider read "Can't find variable:
 AVG_CHOICES" (2026-12-26); so that file keeps its names in a block and hands the other files, at its end, only what they
-use (`tests/e2e/test_virtual_ride_iphone.py`: the ride starts, and a trainer drives it, with every one of them taken).
-The ride is stepped apart from its drawing: the physics (`js/physics.js` -- the speed from power or gear, the riders'
-drag, the bots, what a smart trainer is set to) and the ride's state and step (`js/ride.js` -- the countdown, the rider,
-the bots, laps, sights, the finish, a plan's steps)
+use (`tests/e2e/test_virtual_ride_iphone.py`: the ride starts, and a trainer drives it, with every one of them taken --
+one it keeps, however a script may take it; one it hands out, by a `var` or a function: over a `let` nothing can be
+handed). The ride is stepped apart from its drawing: the physics (`js/physics.js` -- the speed from power or gear, the
+riders' drag, the bots, what a smart trainer is set to) and the ride's state and step (`js/ride.js` -- the countdown,
+the rider, the bots, laps, sights, the finish, a plan's steps)
 neither read the page nor draw, and nothing else steps the physics. Each frame the ride takes its step, the trainer is
 told the grade -- scaled by the setup page's difficulty, which the page says the legs feel and the speed never does:
 that comes from the route's own grade and the power -- and the rider's own drag (the rolling resistance of their bike

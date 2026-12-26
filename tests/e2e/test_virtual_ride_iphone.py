@@ -8,15 +8,15 @@ import re
 from urllib.parse import quote
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 from tests.e2e.test_virtual_ride import _SIDEWAYS, _trainer_in_its_menu, came_to_its_menu, trainer_page
 
-# Bluefy: its own script runs before the page's, and a name declared there may not be declared again; its Bluetooth has
-# the chooser alone, no list of the devices the site knows, and one way to write. A smart trainer is in reach:
-# pedals(watts, rpm) has it say so, told is what the page has written to it
+# Bluefy: its own script runs before the page's, and a name declared there may not be declared again (TAKEN: as a var or
+# a function takes one); its Bluetooth has the chooser alone, no list of the devices the site knows, and one way to
+# write. A smart trainer is in reach: pedals(watts, rpm) has it say so, told is what the page has written to it
 _BLUEFY = """(() => {
-    for (const name of NAMES)
+    for (const name of TAKEN)
         Object.defineProperty(window, name, { value() {}, writable: true, enumerable: true, configurable: false });
     const point = () => ({ fns: [], addEventListener(name, fn) { this.fns.push(fn); }, async startNotifications() {},
         say(...bytes) { const value = new DataView(new Uint8Array(bytes).buffer);
@@ -34,22 +34,35 @@ _BLUEFY = """(() => {
 })()"""
 
 
-def _declared() -> set[str]:
-    """Every name js/bluetooth.js declares, its own and those it hands the page's other files."""
+def _declared() -> tuple[set[str], set[str]]:
+    """Every name js/bluetooth.js declares, and those of them it hands the page's other files."""
     code = (trainer_page.PAGE.parent / "virtual-ride" / "js" / "bluetooth.js").read_text(encoding="utf-8")
     lines = re.findall(r"^(?:const|let) .*", code, re.MULTILINE)
     names = set(re.findall(r"^(?:class|function) (\w+)", code, re.MULTILINE))
-    return names.union(*(re.findall(r"(?:^\w+|,) ([A-Za-z_]\w*)(?= = )", line) for line in lines))
+    given = re.findall(r"^Object\.assign\(window, \{(.*?)\}\);", code, re.MULTILINE | re.DOTALL)
+    return (
+        names.union(*(re.findall(r"(?:^\w+|,) ([A-Za-z_]\w*)(?= = )", line) for line in lines)),
+        set(re.findall(r"\w+", given[0])),
+    )
 
 
 @pytest.mark.django_db(transaction=True)
 def test_the_ride_starts_and_a_trainer_drives_it_in_a_browser_that_has_taken_the_page_s_names(page: Page, live_server):
     """A rider in Bluefy read "Can't find variable: AVG_CHOICES" and no ride came: a browser that has taken one name of
-    the Bluetooth file runs none of it. Whichever are taken, the page starts, the trainer connects, its power moves the
-    rider and the road reaches it."""
-    names = _declared()
-    assert {"UUID", "SERVICES", "AVG_CHOICES", "AVG_KEEP_MS", "BLEDev", "Sensors", "btHint"} <= names
-    page.add_init_script(_BLUEFY.replace("NAMES", json.dumps(sorted(names))))
+    the Bluetooth file runs none of it. With each of them taken the page starts, the trainer connects, its power moves
+    the rider and the road reaches it: a name the file keeps, however a script may take it; one it hands the other
+    files, as a var or a function does. Over a let none can be handed: isIOS, a likely one, is not asked for there."""
+    names, given = _declared()
+    assert {"UUID", "SERVICES", "AVG_KEEP_MS"} <= names - given
+    assert {"AVG_CHOICES", "Sensors", "isIOS"} <= given <= names
+    by_let = f"<head><script>let {', '.join(sorted(names - given | {'isIOS'}))};</script>"
+
+    def serve(route: Route) -> None:
+        came = route.fetch()
+        route.fulfill(response=came, body=came.text().replace("<head>", by_let, 1))
+
+    page.route("**/virtual-ride.html*", serve)
+    page.add_init_script(_BLUEFY.replace("TAKEN", json.dumps(sorted(given - {"isIOS"}))))
     _trainer_in_its_menu(page, live_server)
     page.wait_for_function("Sensors.known", polling=100)
     page.click("#btnConnect")
