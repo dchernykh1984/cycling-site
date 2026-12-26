@@ -1754,6 +1754,47 @@ def test_a_road_going_on_past_a_turn_has_no_hole_at_the_mouth_of_a_road_meeting_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_street_comes_out_onto_a_road_going_on_with_no_pavement_or_bank_over_its_mouth(page: Page, live_server):
+    # left on the land, 1.2 m under the avenue it comes out onto, a side street of the Central loop lay half under that
+    # avenue's bank and pavement; so did ten by the Eastern Bypass (review, 2026-12-26). Every metre of its first 14
+    # past the avenue's edge, within 60 m of the route; nor does its own asphalt lie over either road's
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const tops = names => {
+          const all = kids.filter(m => names.includes(m.name))
+            .map(m => surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array));
+          return (x, z) => Math.max(...all.map(f => f(x, z) ?? -Infinity));
+        };
+        if (!T.onwardLines.length) return;
+        const over = tops(['onward shoulders', 'fills']), street = tops(['roads']), under = tops(['road', 'onward']);
+        for (const x of (r.roads || []).filter(x => !x.onward)) {
+          const q = along(x.pts.map(p => xzOf(T, p)), 1);
+          for (const line of [q, [...q].reverse()]) for (const l of T.onwardLines) {
+            const n = nearestOn(l.q, line[0].x, line[0].z), h = l.r.w / 2;
+            if (!n || n.d > h + 3 || l.cut[n.j] || routeGap(T, line[0].x, line[0].z) > 60) continue;
+            let hidden = 0, laid = 0;
+            for (let k = 0; k < Math.min(line.length - 1, 14); k++) for (const side of [-.35, 0, .35]) {
+              const a = line[k], b = line[k + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+              const px = a.x - (b.z - a.z) / L * x.w * side, pz = a.z + (b.x - a.x) / L * x.w * side;
+              const y = street(px, pz), m = nearestOn(l.q, px, pz);
+              if (y === -Infinity || !m) continue;
+              if (m.d < h - .3 && y > under(px, pz)) laid++;
+              if (m.d > h + .5 && m.d < h + 8 && inRoad(T, px, pz) < -.5 && over(px, pz) > y + .05) hidden++;
+            }
+            out.push('seen:' + r.id);
+            const at = r.id + ': at ' + (routeNearest(T, line[0].x, line[0].z).s | 0) + ' m a street ';
+            if (hidden > 2) out.push(at + 'lies under the bank of the road it comes out onto');
+            if (laid) out.push(at + 'lies over the road it comes out onto');
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_road_runs_along_a_road_going_on_past_a_turn_beside_its_edge(page: Page, live_server):
     # the road going on past Kyrbaltabay's start, straightened under its turn, left its street's own OpenStreetMap piece
     # beside it for 50 m, 1-2.3 m out and 10 cm lower, its shoulder dropped for it (review, 2026-12-04). Over its first
