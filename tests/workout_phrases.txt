@@ -100,10 +100,12 @@ some 4 min intervals at 300 W | 6x[4m 300w] | 6x[4m 300w] !check
 20 min at 95 rpm | 20m 210w 95r | 20m 95r !check
 20 min at 200 W | 20m 200-240w | 20m 200w !check
 10 min warm-up from 100 W, 20 min at 250 W | 10m 100>180w; 20m 250w | 10m !power; 20m 250w
+10 min building up to 200 W, then 20 min at 250 W | 10m 100>200w; 20m 250w | 10m !power; 20m 250w
 FTP 250, 5 по 4 минуты на пороге, отдых 2 минуты | 5x[4m 250w; 2m 125w] | 5x[4m 250w; 2m !power]
 1. 10 min 55% 2. 20 min threshold 3. 10 min 50% | 10m 55%; 20m 100%; 10m 50% | 10m 55%; 20m !power; 10m 50%
 12:00 at 140 W, 6 sprints at 800 W, 2:00 easy between | 12m 140w; 6x[15s 800w; 2m] | 12m 140w; 6x[0.25m 800w !check; 2m !power]
 5 x 4 min at 300 W, 4 min easy between | 5x[4m 300w; 4m 55%] | 5x[4m 300w; 4m !power]
+10 x a minute at 400 W, a minute easy | 10x[1m 400w; 1m 60%] | 10x[1m 400w; 1m !power]
 10 min at 50%, 5 x 4 min at 105% with 4 min easy between, 10 min at 50% | 10m 50%; 5x[4m 105%; 4m 55%]; 10m 50% | 10m 50%; 5x[4m 105%; 4m !power]; 10m 50%
 10 мин 200 ватт, 5 по 4 мин на 300, отдых 3 мин легко, 10 мин на 200 | 10m 200w; 5x[4m 300w; 3m 100w]; 10m 200w | 10m 200w; 5x[4m 300w; 3m !power]; 10m 200w
 3 x 10 min sweet spot at 90 rpm | 3x[10m 90% 90r] | 3x[10m 90r !check]
@@ -148,7 +150,8 @@ intervals 50 W harder | 10m 50w; 5x[4m 350w; 4m 120w]; 10m 50w | 10m 50w; 5x[4m 
 всё на 50 ватт легче | 10m 50w; 5x[4m 250w; 4m 100w]; 10m 70w | 10m 50w; 5x[4m 250w !check; 4m 100w]; 10m 70w !check
 
 = 10m 50%; 5x[4m 120%; 4m 50%]
-add 20 min at 60%, then 5 min easy | 10m 50%; 5x[4m 120%; 4m 50%]; 20m 60%; 5m 40% | 10m 50%; 5x[4m 120%; 4m 50%]; 20m 60%; 5m !power
+intervals at 95%, then 5 min easy | 10m 50%; 5x[4m 95%; 4m 50%]; 5m 45% | 10m 50%; 5x[4m 95%; 4m 50%]; 5m !power
+warm-up 15 min, add 20 min at 60%, then 5 min easy | 15m 50%; 5x[4m 120%; 4m 50%]; 20m 60%; 5m 40% | 15m 50%; 5x[4m 120%; 4m 50%]; 20m 60%; 5m !power
 
 = 20m free
 make it 30 minutes | 30m free | 30m !power
