@@ -12,6 +12,7 @@ warm-up 10 min 140 W, 3 x 12 min at 90%, 5' easy | 10m 140w; 3x[12m 90%]; 5m | 1
 10x30/30 at 130% | 10x[30s 130%; 30s] | 10x[0.5m 130%; 0.5m !power]
 10x30s 400w/30s 150w | 10x[30s 400w; 30s 150w] | 10x[0.5m 400w; 0.5m 150w]
 1 hr 200 w, 45 min at 140 hr | 1h 200w; 45m 140b | 60m 200w; 45m 140b
+1 h at 60 | 60m 60%
 half an hour at 200 watts, an hour and a half at 150 | 30m 200w; 90m 150w
 3 x 10 min sweet spot at 90 rpm | 3x[10m 90r]
 20 min at 95 rpm, 10 min at a heart rate of 140-150 | 20m 95r; 10m 140-150b
