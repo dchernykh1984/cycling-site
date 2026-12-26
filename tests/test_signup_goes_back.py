@@ -4,6 +4,7 @@ is confirmed, and the letter's link opened the home page (audit, 2026-12-24)."""
 import html
 import re
 from datetime import timedelta
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from allauth.account.models import EmailAddress
@@ -111,6 +112,19 @@ class SignUpThroughAServiceTests(TestCase):
         phone = Client()
         self.assertRedirects(phone.post(urlsplit(_link()).path, {"next": RACE}), RACE, fetch_redirect_response=False)
         self.assertEqual(User.objects.get(email="new@example.com").role, User.Role.PARTICIPANT)
+
+    def test_a_letter_that_cannot_be_sent_does_not_stop_the_sign_up(self):
+        """(#770 review) The account was made, and its member met an error page, not signed in."""
+        down = patch("django.core.mail.backends.locmem.EmailBackend.send_messages", side_effect=OSError("no mail"))
+        with down, self.assertLogs("accounts.adapters", "ERROR"):
+            self._sign_up("strava")
+        user = User.objects.get(email="new@example.com")
+        page = self.client.get(in_language(reverse("account_profile"), "en"))
+        self.assertEqual(page.wsgi_request.user, user)
+        self.assertNotContains(page, "Confirmation email sent to")
+        self.assertIsNone(user.last_mail_action_at)  # the profile's button sends it at once
+        self.client.post(reverse("account_resend_confirmation"))
+        self.assertEqual(parse_qs(urlsplit(_link()).query), {"next": [RACE]})
 
     def test_an_address_the_service_vouches_for_gets_none(self):
         self._sign_up("google", EmailAddress(email="new@example.com", verified=True, primary=True))
