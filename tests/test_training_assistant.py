@@ -196,6 +196,23 @@ def test_what_the_answer_says_beside_its_steps_is_read(beside, made):
     assert filled.steps == _site(steps) and filled.missing == marks
 
 
+@pytest.mark.parametrize(
+    ("words", "lasts", "watts", "second"),
+    [
+        ("20 min at 300, at 5 minutes say stand up", 20, 300, 300),
+        ("20 min at 300, at 5 say stand up", 20, 300, 300),
+        ("5 min at 90, at 1:30 say stand up", 5, 90, 90),
+        ("90 min at 150 W, after an hour say stand up", 90, 150, 3600),
+    ],
+)
+def test_a_cue_s_time_is_read_as_a_length_is(words, lasts, watts, second):
+    """A cue at the fifth minute, 300 seconds, took the 300 of "at 300", and the workout was refused (review)."""
+    step = {"kind": "power", "min": lasts, "w": watts, "cues": [{"at_s": second, "text": "stand up"}]}
+    with mock.patch.object(assistant, "_ask", return_value={"steps": [step]}):
+        filled = assistant.fill(None, words)
+    assert filled.steps == [step] and filled.missing == []
+
+
 def test_a_field_left_empty_in_the_editor_is_told_of():
     """A step sent without its minutes came back to be ridden until the rider goes on, in silence (review)."""
     now = [

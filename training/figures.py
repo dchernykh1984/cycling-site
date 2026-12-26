@@ -22,6 +22,8 @@ RIDDEN_BY = (*POWERS, "cad", "hr", "f", "r")
 #: the other figures of a step or a block; its length is one more, ``s``
 _OTHERS = ("dist_m", "times", "at_s")
 _LASTS = {"h": 3600, "min": 60, "sec": 1}
+#: how long a step lasts, and when in it a cue is shown
+_TIMES = ("s", "at_s")
 #: a decimal has one or two digits: "87,5" is one number, "150,200,250" are three
 _NUMBER = re.compile(r"\d+(?:[.,]\d{1,2}(?!\d))?")
 
@@ -80,12 +82,12 @@ def figures_of(value: Any) -> set[tuple[str, float]]:
 def _ways(kind: str, value: float, item: dict) -> list[list[tuple[str, float]]]:
     """The ways a figure of ``item`` may be said, each by its numbers with their units: 90 s as it is given, as "1.5
     min", "90 s" or "1:30"; 1500 m as "1.5 km"; 90% as "0.9 FTP"."""
-    if kind == "s":
+    if kind in _TIMES:
         given = [(key, item[key]) for key in _LASTS if is_number(item.get(key))]
         clocks = [[("min", value // 60), ("sec", value % 60)], [("h", value // 3600), ("min", value % 3600 / 60)]]
-        ways = [given, *([(unit, value / of)] for unit, of in _LASTS.items()), *clocks]
+        ways = [given, *clocks, *([(unit, value / of)] for unit, of in _LASTS.items())]
     else:
-        units = {"dist_m": {"m": 1, "km": 1000}, "at_s": {"sec": 1, "min": 60}, "pct": {"pct": 1, "ftp": 100}}
+        units = {"dist_m": {"m": 1, "km": 1000}, "pct": {"pct": 1, "ftp": 100}}
         ways = [[(unit, value / of)] for unit, of in units.get(kind, {kind: 1}).items()]
     return [[(unit, round(number, 2)) for unit, number in way if number] for way in ways]
 
@@ -162,11 +164,11 @@ class Figures:
     def _says(self, kind: str, value: float, item: dict) -> bool:
         """Whether the words hold the figure in one of its ways: every number of it with its unit, or with none and not
         taken for a figure of another kind -- it is then this one's."""
-        if kind == "s" and value in self._lengths:
+        if kind in _TIMES and value in self._lengths:
             return True
-        for way in _ways(kind, value, item):
-            bare = [number for unit, number in way if (unit, number) not in self._units]
-            if way and all(self._bare[one] > len(self._taken[one] - {kind}) for one in bare):
+        ways = [[one[1] for one in way if one not in self._units] for way in _ways(kind, value, item) if way]
+        for bare in sorted(ways, key=bool):  # with its units first: a cue "at 5 minutes" is not the 300 of "at 300"
+            if all(self._bare[one] > len(self._taken[one] - {kind}) for one in bare):
                 for one in bare:
                     self._taken[one].add(kind)
                 return True
