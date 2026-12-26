@@ -42,6 +42,11 @@ class CompleteTests(SimpleTestCase):
         self.assertEqual(payload["response_format"], {"type": "json_object"})
         self.assertEqual(payload["messages"], [{"role": "user", "content": "Hello"}])
 
+    def test_the_model_thinks_first_when_asked_to(self):
+        with mock.patch("urllib.request.urlopen", return_value=_reply('{"reply": "Hi"}')) as urlopen:
+            llm.complete([], think=True)
+        self.assertEqual(json.loads(urlopen.call_args.args[0].data)["thinking"], {"type": "enabled"})
+
     @override_settings(ASSISTANT_LLM_API_KEY="")
     def test_without_a_key_nothing_is_sent(self):
         with mock.patch("urllib.request.urlopen") as urlopen:

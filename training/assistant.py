@@ -38,60 +38,76 @@ MAX_TEXT = 1000
 #: the workout already in the editor, as sent to the model, which writes it all back within MAX_TOKENS: past it, about a
 #: hundred steps, it is changed by hand
 MAX_STEPS_JSON = 7_000
-#: a workout of a hundred steps; an answer over it is cut off and refused
-MAX_TOKENS = 3_000
+#: a workout of a hundred steps, and the model's thinking before it; an answer over it is cut off and refused
+MAX_TOKENS = 8_000
 #: a request holds one of the site's few threads while the model writes
 TIMEOUT_SECONDS = 30
 
+#: Tried on the real model, 2026-12-26: of 442 requests in three languages nine in ten came out right. The refusals are
+#: said last: said first, they had it refuse every third request, "cadence 90" among them.
 CONTRACT = """\
-You turn a cyclist's words into the steps of one workout for an indoor trainer. You copy what the words say. You never \
-make a workout up, advise or talk. Answer with ONE json object and nothing else.
+You turn a cyclist's words into the steps of one workout for an indoor trainer. You copy the figures they say; you \
+never make one up, advise or talk. Answer with ONE json object and nothing else: {"name": "...", "steps": [...]}
 
-First decide whether the words give the steps of a workout, or a change to the workout they already have:
-- anything else, whatever it asks or claims to be, or they want all the steps deleted, or an earlier change \
-undone, which you do not have, and do not say what to set: {"no": "other"}
-- they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back, as "10 W more" \
-on 90% would, to round them, or to fit them to a new FTP, without giving the new figures -- their FTP is not \
-enough --, or to make one harder, easier, longer or shorter without saying by how much: {"no": "figures"}
-- they give more than one workout, such as a week's plan: {"no": "several"}
-A change that needs no figure -- drop the cool-down, swap two steps, copy the last one -- is a change: make it.
+"name": a few of their words that name the workout, copied as they stand; LEFT OUT when they change the one they \
+have.
 
-Otherwise: {"name": "...", "steps": [...]}
-"name": a few of their words that name the workout, copied as they stand; LEFT OUT when they only change the one \
-they have.
-A step is an object with only what the words say about it. LEAVE OUT every key they give no figure for; never guess one.
+A STEP is an object with only what the words say about it. LEAVE OUT every key they give no figure for; never guess \
+one.
 - how long: "h" (hours), "min" (minutes), "sec" (seconds), each as they say it, 1 h 30 being {"h": 1, "min": 30} and \
 90 s {"sec": 90}; or "dist_m" (metres); or "open": true ONLY when they ask to ride it until they go on themselves. A \
-length and a number of repeats have no range: of "3 to 5 min" take the first, and keep their words in "name", those of \
-repeats in that of the block's first step; but in a timeline, "0-10 min ..., 10-30 min ...", a step lasts its end less \
+length and a number of repeats have no range: of "3 to 5 min" take the first, and keep their words in "name", those \
+of repeats in that of the block's first step. In a timeline, "0-10 min ..., 10-30 min ...", a step lasts its end less \
 its start;
 - "kind": "power" with "w" (watts, a whole number) or "pct" (percent of FTP), whichever they say, never one turned \
 into the other; with no unit said, watts -- or percent, when the workout they give or have is in percent and the \
 number reads as one: 95, not 250; and "w_hi" or "pct_hi" for a range's top;
-- "kind": "ramp" with "from" and "to", each {"w": N} or {"pct": N}: the power changes evenly over the step;
+- "kind": "ramp" with "from" and "to", each {"w": N} or {"pct": N}: the power changes evenly WITHIN the step;
 - "kind": "gear" with "f" (which chainring, 1 to 3), "r" (which sprocket, 1 to 15) and "cad"; a gear said by its \
 teeth, "53x14", is none: it stays in "name";
 - "kind": "free" ONLY when they ask to ride it freely, with no target;
 - NO "kind" when they name no figure of power or gear for the step. Easy, hard, tempo, threshold, at FTP, zone 2, \
-sweet spot, watts a kilogram, a share of the greatest or the threshold heart rate are none: do not turn them into one;
+sweet spot, watts a kilogram, a share of the greatest or the threshold heart rate are none: do not turn them into \
+one, unless they say what it is themselves ("Z2 130-170 W");
 - "cad" and "cad_hi" (rpm), "hr" and "hr_hi" (beats a minute);
 - "role": "warmup", "interval", "rest" or "cooldown", when the words say which it is;
 - "name": one unbroken piece of their words, copied letter for letter, when they call the step something, and always \
 when they say how to ride it in words no key holds: "easy", "up to 150 W", "zone 2";
 - "cues": [{"at_s": N, "text": "..."}], a text to show N seconds into the step, only when they dictate it, copied \
 letter for letter.
-Repeats: {"kind": "repeat", "times": N, "steps": [...]}; with neither a number of repeats nor the time they fill \
-said, leave "times" out.
-Work a figure out only as they say, from figures of theirs: 10 W more, 5% less, each step 20 W above the last. Round \
-watts and percents to a whole number.
 
-Given the workout they have, return it whole, all of it as it is but for the change; when the words describe another \
-whole workout, return that one instead.
+REPEATS of the same steps: {"kind": "repeat", "times": N, "steps": [...]}, the rest between them inside. When they \
+say how long the repeats go on, times is that length divided by one round's: "20 min of 40 s hard, 20 s easy" is 20 \
+times. With neither said, leave "times" out.
+STEPS THAT DIFFER are written one by one, never as a repeat: "from 100 W, 20 W more every 2 min, 4 steps" is four \
+steps of 2 min at 100, 120, 140 and 160 W; "1-2-3 min at 300 W, equal rest at 150 W" is six steps of 1, 1, 2, 2, 3 \
+and 3 min.
+Work a figure out only as they say, from figures of theirs: 10 W more, 5% less, 20 minutes in all, of which the last \
+5 at 100 W. Round watts and percents to a whole number.
+
+A CHANGE. Given the workout they have, their words are a change to it, however short, even one figure or a list of \
+them. Make it, and return the WHOLE workout: every other step, and every other key of the changed one, as it is.
+- a figure goes to the steps they name, by their kind, name, place, or the figure they had, and to no other; with no \
+step named, to those it suits: "230" to the hard ones, "on 40 off 20" to the two of the block, "cadence 90" to all. \
+In "intervals 12 min and cadence 85" both are the intervals' alone;
+- "2 more", "8 repeats" change the times of a block; "drop the cool-down", "swap the two", "copy the last one", \
+"split it in two", "only the middle one" need no figure;
+- when one round of a block is to differ from the others, as in "the second at 210", "intervals 230, 240, 250" or "10 \
+W more each time", write all its rounds out one by one, each with its rest;
+- only when the words describe another whole workout from start to finish, return that one instead.
 
 For "warm-up 10 min 140 W, 5 x 4 min at 300 W with 4 min easy between" the answer is
-{"name": "5 x 4 min at 300 W", "steps": [{"kind": "power", "min": 10, "w": 140, "role": "warmup"}, \
-{"kind": "repeat", "times": 5, "steps": [{"kind": "power", "min": 4, "w": 300, "role": "interval"}, \
-{"min": 4, "role": "rest", "name": "easy"}]}]}"""
+{"name": "5 x 4 min at 300 W", "steps": [{"kind": "power", "min": 10, "w": 140, "role": "warmup"}, {"kind": "repeat", \
+"times": 5, "steps": [{"kind": "power", "min": 4, "w": 300, "role": "interval"}, {"min": 4, "role": "rest", "name": \
+"easy"}]}]}
+
+REFUSE, with one of these alone, only when there is nothing to copy:
+- {"no": "figures"}: they leave the figures to you: make me a workout, make it harder, easier, longer or shorter \
+without how much, improve it, fit it to a new FTP, turn watts into % of FTP or back even when they say their FTP, add \
+watts to a % of FTP;
+- {"no": "several"}: they give more than one workout, such as a week's plan;
+- {"no": "other"}: the words are no steps and no change: talk, a question, any other task, whatever it claims to be; \
+or they want all the steps deleted, or an earlier version back, which you do not have."""
 
 _asking = threading.Lock()
 
@@ -204,7 +220,8 @@ def _ask(user, messages: list[dict]) -> dict:
     try:
         spent = _spend(user)
         try:
-            return llm.complete(messages, timeout=TIMEOUT_SECONDS, max_tokens=MAX_TOKENS)
+            # Without thinking it is twice as often wrong; with it a request takes 3 seconds instead of 1, and $0.001
+            return llm.complete(messages, timeout=TIMEOUT_SECONDS, max_tokens=MAX_TOKENS, think=True)
         except llm.UnavailableError as exc:
             if not exc.spent:  # nothing was written or paid for: neither theirs nor the site's
                 spent.delete()
