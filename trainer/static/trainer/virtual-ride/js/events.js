@@ -46,6 +46,8 @@ $('#mpDiscord').addEventListener('change', e => { settings.discordRoom = e.targe
 $('#mpDelay').addEventListener('change', () => { renderWhen(); renderMP(); });
 $('#mpRaceMode').addEventListener('change', renderRaceOpts);
 $('#mpRaceDraft').addEventListener('change', renderRaceOpts); // categories riding apart need no gap between their starts
+// a race's seconds are written back as the race will have them (js/group-ride.js mpRace)
+['#mpRaceGap', '#mpRaceInterval'].forEach(id => $(id).addEventListener('change', () => { $(id).value = inRange(id, Math.round(+$(id).value || +$(id).defaultValue)); }));
 // a workout together's workout -- each rider's own, or one for all -- kept with the settings
 // block 2's list drawn again with it: a workout by an FTP the creator has not may be picked for all (renderIcu draws block 3 too)
 $('#mpPlanFor').addEventListener('change', e => { settings.mpPlanFor = e.target.value; saveSettings(); renderIcu(); renderMP(); });
@@ -65,6 +67,7 @@ $('#btnRecReset').onclick = e => { const b = e.currentTarget; if (!b.dataset.arm
 ['#circ', '#wheelRoad', '#wheelRim', '#wheelInch', '#wheelMm', '#trainer', '#cadSpeed', '#bikeType', '#bikeKg', '#height', '#mass', '#bots', '#level', '#difficulty', '#hrmax', '#view'].forEach(id => $(id).addEventListener('change', () => { readSettings(); renderStartSum();
     if (id === '#circ' || id.startsWith('#wheel')) renderWheel();
     if (id === '#bikeKg') $('#bikeKg').value = settings.bikeKg;
+    if (id === '#hrmax') $('#hrmax').value = hrmaxGiven() ? settings.hrmax : '';
     if (id === '#bikeType') nameBikes();
     if (id === '#height' || id === '#mass' || id === '#bikeType' || id === '#bikeKg') { if (id === '#height' || id === '#mass') $(id).value = id === '#height' ? settings.height : settings.mass; renderBodyHint(); setPlayerChar(settings.char); setPreview(settings.char); renderStartSum(); } if (id === '#view' && phase === 'menu') setView(settings.view, true); updateModeUI(); }));
 ['#windOn', '#windFrom', '#windMs'].forEach(id => $(id).addEventListener('change', () => { readSettings(); renderWind(); renderStartSum(); }));
