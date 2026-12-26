@@ -2808,7 +2808,8 @@ def test_the_pavement_of_a_road_going_on_begins_as_wide_as_the_route_s(page: Pag
     # begun at its whole width, it stood out of Medeu's half a metre wide one as a square step 2.1 m deep with a black
     # end, and short of the small ring's wider one (review, 2026-12-26). On a route that says how wide its shoulders
     # are; none where a street comes in there. It goes on from the end of the route's own, no strip of its bank by the
-    # asphalt between the two, and has its kerb's face along its inner edge: Ryskulov's had none past the small ring
+    # asphalt between the two, and has its kerb's face along its inner edge: Ryskulov's had none past the small ring.
+    # Nor does it lie on the asphalt: 9.7 m2 of it stood before the rider at Granfondo's far U-turn
     faults = _faults(
         page,
         live_server,
@@ -2853,6 +2854,21 @@ def test_the_pavement_of_a_road_going_on_begins_as_wide_as_the_route_s(page: Pag
             }
             if (strip > 1) out.push(`${r.id}: ${strip / 2} m of bank by the asphalt where it begins, ${n.s | 0}`);
           });
+        }
+        const asphalt = tops(['onward']);
+        for (const m of kids.filter(m => m.name === 'onward shoulders')) {
+          const P = m.geometry.attributes.position, I = m.geometry.index.array;
+          for (let t = 0; t < I.length; t += 3) {
+            const [a, b, c] = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(P, I[t + k]));
+            const n = routeNearest(T, a.x, a.z); if (n.d > 40) continue;  // by the route, not down the avenue
+            let on = 0;
+            for (let i = 1; i < 6; i++) for (let j = 1; i + j < 7; j++) {
+              const p = a.clone().addScaledVector(b.clone().sub(a), i / 7).addScaledVector(c.clone().sub(a), j / 7);
+              if (Math.abs(asphalt(p.x, p.z) - p.y) < .5) on++;
+            }
+            const lies = on / 15 * b.sub(a).cross(c.sub(a)).length() / 2;
+            if (lies > .2) out.push(`${r.id}: ${lies.toFixed(1)} m2 of pavement on the asphalt at ${n.s | 0}`);
+          }
         }
         """,
     )

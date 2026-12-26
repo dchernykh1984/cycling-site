@@ -633,8 +633,9 @@ function inRoad(T, x, z) {
 }
 // One toward the road's other half going on beside it is their median: to its middle, of the colour the road says
 // ("median", js/maps.js). kerb: the colour of the face at its inner edge, on a route whose pavements have one -- without
-// it grass showed between Ryskulov's asphalt and its pavement past the Small Ring's turn (review, 2026-12-26)
-function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward, kerb) {
+// it grass showed between Ryskulov's asphalt and its pavement past the Small Ring's turn (review, 2026-12-26). ownSides:
+// whether the route's own shoulder on each side is drawn from a sample to the next
+function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward, kerb, ownSides) {
   const verges = { P: [], I: [] }, medians = new Map(), kerbs = { P: [], I: [] }; let P, I;
   const face = (a, b) => { // under the edge from one of its points to the next
     const n = kerbs.P.length / 3;
@@ -709,12 +710,16 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward, ke
         // where it comes off the route's road between this point and the one before, or goes onto it: ended along the
         // road's edge, each of its edges where it leaves the road, found by halves -- the points 4 m apart, the median's
         // nose between the roads going on ahead from Granfondo's far U-turn began short of the road, a hole to the land
-        const j = at0 + (ahead ? -1 : 1), begins = !prev && !skip && own > 0 && j >= 0 && j < T.N;
-        if (begins) { // on from the end of the route's own, along the route's asphalt up to where its own begins, wider or
-          // aside: narrowed to a point there, it left a notch and a strip of bank by the road (review, 2026-12-26)
-          const r = ahead ? side : -side, u = P.length / 3, o = {};
-          const at = (i, d) => { sampleAt(T, T.D[i], o); d += edgeOn(T, r > 0 ? 1 : 0, i); P.push(o.x + o.rx * d * r, o.y + lift + .01, o.z + o.rz * d * r); };
-          at(j, 0); at(j, own); at(at0, 0); P.push(...P.slice(v * 3 + 3, v * 3 + 6));
+        const j = at0 + (ahead ? -1 : 1), begins = !prev && !skip && own > 0 && j > 0 && j + 1 < T.N;
+        if (begins) { // on from the end of the route's own -- from nothing where none is drawn there --, along the route's
+          // asphalt up to straight across from where its own begins, wider or aside: narrowed to a point there, it left
+          // a notch and a strip of bank by the road, and by the route's edge where that turns off, it lay on the road
+          // going on (Granfondo's far U-turn; review, 2026-12-26)
+          const own1 = ownSides[ahead ? k : 1 - k](ahead ? j - 1 : j) ? own : 0, r = ahead ? side : -side, u = P.length / 3, o = {}; sampleAt(T, T.D[j], o);
+          for (const d of [0, own1]) { const e = (edgeOn(T, r > 0 ? 1 : 0, j) + d) * r; P.push(o.x + o.rx * e, o.y + lift + .01, o.z + o.rz * e); }
+          let lo = 0, hi = h + c.from;
+          for (let t = 0; t < 8; t++) { const m = (lo + hi) / 2; if (inRoad(T, p.x + rx * m, p.z + rz * m) > 0) lo = m; else hi = m; }
+          P.push(p.x + rx * lo, y, p.z + rz * lo, ...P.slice(v * 3 + 3, v * 3 + 6));
           join(u, u + 2);
         } else if (prev && prev.skip !== skip && !cut && !prev.cut && (skip ? c.gone && !c.other : prev.c.gone && !prev.c.other)) {
           const d = skip ? prev : p, g = skip ? p : prev;
