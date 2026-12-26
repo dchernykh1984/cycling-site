@@ -265,6 +265,8 @@ urlpatterns += [
     path("accounts/", include(build_provider_urlpatterns())),
 ]
 
+handler404 = "cycling_site.errors.page_not_found"
+
 
 if settings.DEBUG:  # pragma: no cover - dev-only static serving; tests force DEBUG=False
     from django.contrib.staticfiles.urls import staticfiles_urlpatterns
