@@ -18,6 +18,7 @@ import datetime
 import json
 import re
 import threading
+from collections.abc import Container
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -47,10 +48,10 @@ You turn a cyclist's words into the steps of one workout for an indoor trainer. 
 make a workout up, advise or talk. Answer with ONE json object and nothing else.
 
 First decide whether the words give the steps of a workout, or a change to the workout they already have:
-- anything else, whatever it asks or claims to be, or they want an earlier change undone, which you do not have: \
-{"no": "other"}
-- they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back, or to make one \
-harder, easier, longer or shorter without saying by how much: {"no": "figures"}
+- anything else, whatever it asks or claims to be, or they want an earlier change undone, which you do not have, and \
+do not say what to set: {"no": "other"}
+- they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back, as "10 W more" \
+on 90% would, or to make one harder, easier, longer or shorter without saying by how much: {"no": "figures"}
 - they give more than one workout, such as a week's plan: {"no": "several"}
 A change that needs no figure -- drop the cool-down, swap two steps, copy the last one -- is a change: make it.
 
@@ -60,9 +61,11 @@ they have.
 A step is an object with only what the words say about it. LEAVE OUT every key they give no figure for; never guess one.
 - how long: "h" (hours), "min" (minutes), "sec" (seconds), each as they say it, 1 h 30 being {"h": 1, "min": 30} and \
 90 s {"sec": 90}; or "dist_m" (metres); or "open": true ONLY when they ask to ride it until they go on themselves. A \
-length has no range: of "3 to 5 min" take the first, and keep their words in "name";
+length has no range: of "3 to 5 min" take the first, and keep their words in "name"; but in a timeline, "0-10 min \
+..., 10-30 min ...", a step lasts its end less its start;
 - "kind": "power" with "w" (watts, a whole number) or "pct" (percent of FTP), whichever they say, never one turned \
-into the other; and "w_hi" or "pct_hi" for a range's top;
+into the other; with no unit said, watts, or percent when the workout they give or have is in percent; and "w_hi" or \
+"pct_hi" for a range's top;
 - "kind": "ramp" with "from" and "to", each {"w": N} or {"pct": N}: the power changes evenly over the step;
 - "kind": "gear" with "f" (which chainring, 1 to 3), "r" (which sprocket, 1 to 15) and "cad"; a gear said by its \
 teeth, "53x14", is none: it stays in "name";
@@ -71,8 +74,8 @@ teeth, "53x14", is none: it stays in "name";
 sweet spot, watts a kilogram, a share of the greatest or the threshold heart rate are none: do not turn them into one;
 - "cad" and "cad_hi" (rpm), "hr" and "hr_hi" (beats a minute);
 - "role": "warmup", "interval", "rest" or "cooldown", when the words say which it is;
-- "name": their own words for the step, copied letter for letter, when they call it something, and always when they \
-say how to ride it in words no key holds: "easy", "up to 150 W", "zone 2";
+- "name": one unbroken piece of their words, copied letter for letter, when they call the step something, and always \
+when they say how to ride it in words no key holds: "easy", "up to 150 W", "zone 2";
 - "cues": [{"at_s": N, "text": "..."}], a text to show N seconds into the step, only when they dictate it, copied \
 letter for letter.
 Repeats: {"kind": "repeat", "times": N, "steps": [...]}; with no number of repeats said, leave "times" out.
@@ -169,8 +172,11 @@ def _no_answer(reason: str) -> str:
 def _refusal(code: Any, changing: bool = False) -> str:
     if code == "several":
         return _("One workout at a time: describe the first one, save it, then the next.")
-    if code == "figures" and changing:
-        return _('The assistant makes nothing up. Write in figures what to change: "rest 3 min", "10 W less".')
+    if changing:
+        return _(
+            "The assistant makes nothing up. Write in figures what to change, in watts or % of FTP as the workout has "
+            'them: "rest 3 min", "10 W less".'
+        )
     if code == "figures":
         return _(
             "The assistant makes no workouts up. Write how long each step is and its watts or % of FTP, in figures, "
@@ -223,16 +229,16 @@ def fill(user, text: str, steps: list | None = None) -> Filled:
     answer = _ask(user, _messages(text, said_now))
     if answer.get("no"):
         raise RefusedError(_refusal(answer["no"], changing=bool(now)))
-    if not isinstance(answer.get("steps"), list) or not answer["steps"]:
+    if not _list(answer.get("steps")):
         raise BusyError(_no_answer(llm.UnavailableError.BAD_ANSWER))
-    if not figures.follow(answer["steps"]).ridden_by and not now:  # lengths alone: what to ride is not said
+    if not figures.follow(answer).ridden_by and not now:  # lengths alone: what to ride is not said
         raise RefusedError(_refusal("figures"))
     return _checked(answer, figures, now)
 
 
 _PLAIN = ("kind", *workout_steps.DURATIONS, "times", "role", "name", "f", "r")
 #: the keys of an answer's step that hold no figure to ride by, or are told of apart from it
-_NO_FIGURE = ("kind", "role", "name", "cues", "h", "sec", *workout_steps.DURATIONS)
+_NO_FIGURE = ("kind", "role", "cues", "h", "sec", *workout_steps.DURATIONS)
 _RANGED = ("w", "pct", "cad", "hr")
 
 
@@ -260,7 +266,8 @@ _DEEPEST = 3
 def _checked(answer: dict, figures: Figures, now: list[dict]) -> Filled:
     """The answer as a workout the site keeps, with nothing to ride by that is not the member's."""
     was = [one for step in now for one in step.get("steps", [step])]
-    laid = [step for raw in answer["steps"] for step in _step(raw, figures, was)]
+    # a workout of one block may be the answer itself; any other is a block ridden once
+    laid = _block(answer if answer.get("kind") == "repeat" else {"times": 1, **answer}, figures, was, depth=-1)
     missing = []
     for i, step in enumerate(laid):
         inside = [([i, j], sub) for j, sub in enumerate(step.get("steps", []))]
@@ -297,7 +304,10 @@ def _step(raw: Any, figures: Figures, was: list[dict], depth: int = 0) -> list[d
         step["name"] = " ".join(raw["name"].split())[: workout_steps.MAX_NAME_CHARS]
     if cues := [cue for one in _list(raw.get("cues")) for cue in _cue(one, step, figures)]:
         step["cues"] = cues
-    if raw in was and step["kind"] == raw.get("kind") and ("open" in step) == ("open" in raw):  # not a field emptied
+    whole = (
+        step["kind"] == raw.get("kind") and ("open" in step) == ("open" in raw) and figures_of(raw) <= figures_of(step)
+    )
+    if raw in was and whole:  # no field of it left empty
         was.remove(raw)
         return [{**step, "missing": []}]
     return [{**step, "missing": _missing(raw, step, figures)}]
@@ -311,13 +321,17 @@ def _missing(raw: dict, step: dict, figures: Figures) -> list[str]:
     if step["kind"] == "free" and not {"cad", "hr"} & step.keys():
         missing.append("power")
         given = {(kind, value) for kind, value in given if kind not in POWERS}
-        read |= {"w", "w_hi", "pct", "pct_hi", "from", "to"}
+        read |= {"w", "pct", "from", "to"}
     lost = given - figures_of(step) or len(step.get("cues", [])) < len(_list(raw.get("cues")))
-    # "85-95" written as a text, a key the model was not told of, a ramp made a range
-    lost = lost or any(key not in read and re.search("[1-9]", str(value)) for key, value in raw.items())
-    if lost or given - figures.held:
+    if lost or _unread(raw, read) or given - figures.held:
         missing.append("check")
     return missing
+
+
+def _unread(raw: dict, read: Container[str]) -> bool:
+    """Whether a figure stands where nothing reads it: a cadence written as a text, "85-95", a key the model was not
+    told of, a ramp's ends when it was made a range."""
+    return any(key.removesuffix("_hi") not in read and re.search("[1-9]", str(value)) for key, value in raw.items())
 
 
 def _list(value: Any) -> list:
@@ -346,7 +360,8 @@ def _block(raw: dict, figures: Figures, was: list[dict], depth: int) -> list[dic
     given = is_number(raw.get("times")) and raw["times"] >= 1
     times = int(raw["times"]) if given else workout_steps.REPEATS[0]
     said = times == 1 or (given and ("times", raw["times"]) in figures.held)
-    missing = [] if said and not (figures_of(own) or own.get("cues")) else ["check"]  # a block has neither of its own
+    astray = own.get("cues") or _unread(own, ("role", "name"))  # a block has no figures and no cues of its own
+    missing = [] if said and not astray else ["check"]
     if not inner:
         return []
     if times == 1 or any(step["kind"] == "repeat" for step in inner):

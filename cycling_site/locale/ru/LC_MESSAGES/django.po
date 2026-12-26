@@ -9234,11 +9234,11 @@ msgstr ""
 
 #: training/assistant.py
 msgid ""
-"The assistant makes nothing up. Write in figures what to change: \"rest 3 "
-"min\", \"10 W less\"."
+"The assistant makes nothing up. Write in figures what to change, in watts or "
+"% of FTP as the workout has them: \"rest 3 min\", \"10 W less\"."
 msgstr ""
-"Ассистент ничего не придумывает. Напишите цифрами, что изменить: «отдых 3 "
-"минуты», «на 10 Вт меньше»."
+"Ассистент ничего не придумывает. Напишите цифрами, что изменить, в ваттах или"
+" % от FTP, как в самой тренировке: «отдых 3 минуты», «на 10 Вт меньше»."
 
 #: home/templates/home/privacy_page.html
 msgid ""

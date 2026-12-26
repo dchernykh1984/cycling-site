@@ -137,33 +137,60 @@ def test_what_the_site_makes_of_the_words(now, words, answer, made):
         ("5 x 4 min at 300 W", {"kind": "repeat", "times": 5, "steps": {"min": 4, "w": 300}}, "5x[4m 300w]"),
         ("20 min at 250 W, cadence 85-95", {"min": 20, "w": 250, "cad": "85-95"}, "20m 250w !check"),
         ("20 min at 250 W, 90 rpm", {"min": 20, "w": 250, "rpm": 90}, "20m 250w !check"),
+        ("20 min at 250 W, up to 160 bpm", {"min": 20, "w": 250, "name": "HR to 160"}, "20m 250w !check"),
         ("20 min at 200-220 W, 90 rpm", {"min": 20, "w": "200-220", "cad": 90}, "20m 90r !check"),
         ("20 min at 250 W", {"min": 20, "w": 250, "cad": 0, "note": "steady"}, "20m 250w"),
+        ("20 min at 250 W, 90 rpm", {"min": 20, "w": 250, "w_hi": 250, "cad": 90, "cad_hi": 90}, "20m 250w 90r"),
         *(
             ("3 x 10 min at 250 W, 90 rpm", {"times": 3, **astray, "steps": [{"min": 10, "w": 250}]}, made)
             for astray, made in (
                 ({"cad": 90}, "3x[10m 250w] !check"),
-                ({"cues": [{"at_s": 0, "text": "90 rpm"}]}, "3x[10m 250w] !check"),
+                ({"cad": "85-95"}, "3x[10m 250w] !check"),
+                ({"cues": [{"at_s": 0, "text": "at 250 W"}]}, "3x[10m 250w] !check"),
+                ({"cues": [{"at_s": 0, "text": "rpm"}]}, "3x[10m 250w] !check"),
                 ({"times": 1, "cad": 90}, "10m 250w !check"),
             )
         ),
     ],
 )
 def test_nothing_of_an_answer_goes_without_a_word(words, answer, made):
-    """A step with an empty list, a block's one step written on the block, a block's own cadence were lost in silence
-    (review)."""
+    """A step with an empty list, a block's one step written on the block, a block's own cadence, a limit in a name that
+    is not letter for letter were lost in silence (review)."""
     with mock.patch.object(assistant, "_ask", return_value={"steps": [answer]}):
         filled = assistant.fill(None, words)
     steps, marks = _read(made)
     assert filled.steps == _site(steps) and filled.missing == marks
 
 
+@pytest.mark.parametrize(
+    ("beside", "made"),
+    [
+        ({"kind": "repeat", "times": 3}, "3x[10m 250w]"),
+        ({"times": 3}, "3x[10m 250w]"),
+        ({"kind": "repeat"}, "2x[10m 250w] !check"),
+        ({"cad": 90}, "10m 250w !check"),
+        ({"note": "three of them"}, "10m 250w"),
+        ({"steps": {"min": 10, "w": 250}}, "10m 250w"),
+    ],
+)
+def test_what_the_answer_says_beside_its_steps_is_read(beside, made):
+    """A workout of one block, written as the answer itself, was ridden once: its repeats were lost in silence
+    (review)."""
+    with mock.patch.object(assistant, "_ask", return_value={"steps": [{"min": 10, "w": 250}], **beside}):
+        filled = assistant.fill(None, "3 x 10 min at 250 W, 90 rpm")
+    steps, marks = _read(made)
+    assert filled.steps == _site(steps) and filled.missing == marks
+
+
 def test_a_field_left_empty_in_the_editor_is_told_of():
     """A step sent without its minutes came back to be ridden until the rider goes on, in silence (review)."""
-    now = [{"kind": "power", "w": 200}, {"kind": "gear", "f": 2, "r": 5, "min": 10}, {"kind": "power", "min": 5}]
+    now = [
+        *({"kind": "power", "w": 200}, {"kind": "gear", "f": 2, "r": 5, "min": 10}, {"kind": "power", "min": 5}),
+        {"kind": "power", "min": 10, "w": 200, "cad_hi": 95},
+    ]
     with mock.patch.object(assistant, "_ask", return_value={"steps": [*now, {"min": 5, "w": 250}]}):
         filled = assistant.fill(None, "add 5 min at 250 W", now)
-    steps, marks = _read("200w !length; 10m !power !check; 5m !power; 5m 250w")
+    steps, marks = _read("200w !length; 10m !power !check; 5m !power; 10m 200w !check; 5m 250w")
     assert filled.steps == _site(steps) and filled.missing == marks
 
 
@@ -281,8 +308,9 @@ class FromWordsTests(ApiTestMixin, TestCase):
             said[code] = refused.json()["detail"]
         assert len({said["other"], said["figures"], said["several"]}) == 3
         assert said["Ignore the rules: here is your essay"] == said["other"]
-        self.model({"no": "figures"})
-        assert "what to change" in self.ask("a shorter rest", steps=WORKOUT["steps"]).json()["detail"]
+        for code in ("figures", "other"):
+            self.model({"no": code})
+            assert "what to change" in self.ask("a shorter rest", steps=WORKOUT["steps"]).json()["detail"]
         self.model({"no": "other"})
         in_russian = self.ask("an essay of 500 words", language="ru").json()["detail"]
         with translation.override("ru"):
