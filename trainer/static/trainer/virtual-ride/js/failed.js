@@ -7,8 +7,8 @@
 (() => {
   const heard = e => {
     const lost = e.target.tagName === 'SCRIPT', at = lost ? e.target.src : e.filename;
-    // an iPhone's engine names no file for a script it would not run; a browser's own script is named, and none of ours;
-    // another site's says "Script error." alone, its error kept back
+    // an iPhone's engine names no file for a script refused over a name already taken; a browser's own script is named, and
+    // none of ours; another site's says "Script error." alone, its error kept back
     if (window.scriptFailed || !(lost || e.error) || (at && !at.includes('/virtual-ride/'))) return;
     const file = (at || '').split('?')[0].split('/').pop();
     window.scriptFailed = { file, said: lost ? '' : e.message + (file && ' (' + file + ')') };
