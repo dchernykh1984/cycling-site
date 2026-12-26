@@ -20,7 +20,7 @@ from PIL import Image
 
 from accounts.models import User
 from calendar_app import uploads
-from calendar_app.models import Competition, EventUpload, PendingUpload
+from calendar_app.models import Competition, CompetitionMaterial, EventUpload, PendingUpload
 
 MEDIA = tempfile.mkdtemp()
 PART = 600_000
@@ -234,6 +234,22 @@ class SaveTests(UploadTestCase):
         # said in its own row, and the row after it, whose file is there, is asked for nothing
         rows = response.context["material_formset"].forms
         self.assertEqual([dict(row.errors) for row in rows], [{"file": [missing]}, {}])
+
+    def test_a_material_taken_out_is_not_asked_for_its_file_that_is_gone(self):
+        """(#770 review) The save was refused for a file nobody wanted any more."""
+        row = CompetitionMaterial.objects.create(competition=self.comp, title="Results", url="https://example.com/")
+        response = self._edit(
+            **{
+                "materials-TOTAL_FORMS": "1",
+                "materials-INITIAL_FORMS": "1",
+                "materials-0-id": str(row.pk),
+                "materials-0-title": "Results",
+                "materials-0-DELETE": "1",
+                "materials-0-file__upload": "0",
+            }
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(self.comp.materials.exists())
 
     def test_a_file_that_is_gone_is_said_beside_the_form_s_other_mistakes(self):
         # unsaid, it left the page with them: the next save, the mistakes put right, went without the file

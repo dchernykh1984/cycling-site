@@ -67,7 +67,8 @@ def attach(request) -> tuple[list[PendingUpload], str | None]:
             continue
         upload = picked(request.user, key)
         if upload is None:
-            missing = _(GONE)
+            if not request.POST.get(f"{field.rpartition('-')[0]}-DELETE"):  # a material taken out needs no file
+                missing = _(GONE)
             continue
         request.FILES.setlist(field, [as_file(upload)])
         attached.append(upload)
