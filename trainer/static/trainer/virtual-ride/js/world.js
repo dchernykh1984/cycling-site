@@ -472,7 +472,7 @@ function buildWorld(route, seed) {
   // in place of the rules for road ridden again and `skip`: a lane split off is drawn over the road the earlier way drew
   const ribbon = (off0, off1, dy, mat, uvScale, skip, own, paint) => {
     // paint: a colour for each sample's two vertices (a kids' map's shoulders, each its biome's verge), or none
-    const N = T.N, P = new Float32Array(N * 6), U = new Float32Array(N * 4), I = [], C = paint ? new Float32Array(N * 6) : null;
+    const N = T.N, P = new Float32Array(N * 6), U = new Float32Array(N * 4), I = [], drawn = [], C = paint ? new Float32Array(N * 6) : null;
     const o = {}, a0 = typeof off0 === 'function' ? off0 : () => off0, a1 = typeof off1 === 'function' ? off1 : () => off1;
     for (let i = 0; i < N; i++) {
       sampleAt(T, T.D[i], o);
@@ -481,9 +481,23 @@ function buildWorld(route, seed) {
       P.set([o.x + o.rx * f0, y0, o.z + o.rz * f0, o.x + o.rx * f1, y1, o.z + o.rz * f1], i * 6);
       U.set([0, T.D[i] / uvScale, 1, T.D[i] / uvScale], i * 4);
       if (C) { const c = paint(i); C.set([c.r, c.g, c.b, c.r, c.g, c.b], i * 6); }
-      if (i < N - 1 && (own ? own(i) : !(T.again[i] && T.again[i + 1]) && !(skip && (skip(i) || skip(i + 1))))) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      if (i < N - 1 && (own ? own(i) : !(T.again[i] && T.again[i + 1]) && !(skip && (skip(i) || skip(i + 1))))) drawn.push(i);
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    // two triangles from a sample to the next; where a painted road's width changes between them, four, with a point on
+    // its middle at each: the line down the middle broke at the side the two share, a zigzag where the road widens
+    // before the Cosmostation's checkpoint (review, 2026-12-26)
+    const wide = i => Math.hypot(P[i * 6 + 3] - P[i * 6], P[i * 6 + 5] - P[i * 6 + 2]), mids = new Map(), midP = [], midU = [];
+    const mid = i => {
+      if (!mids.has(i)) { mids.set(i, N * 2 + mids.size); [0, 1, 2].forEach(k => midP.push((P[i * 6 + k] + P[i * 6 + 3 + k]) / 2)); midU.push(.5, U[i * 4 + 1]); }
+      return mids.get(i);
+    };
+    drawn.forEach(i => {
+      const a = i * 2;
+      if (!mat.map || C || Math.abs(wide(i + 1) - wide(i)) < .02) I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      else { const m = mid(i), n = mid(i + 1); I.push(a, m, a + 2, m, n, a + 2, m, a + 1, n, a + 1, a + 3, n); }
+    });
+    const joined = (all, more) => { const out = new Float32Array(all.length + more.length); out.set(all); out.set(more, all.length); return out; };
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(joined(P, midP), 3)); g.setAttribute('uv', new THREE.BufferAttribute(joined(U, midU), 2)); g.setIndex(I); g.computeVertexNormals();
     if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     const m = new THREE.Mesh(g, mat); grp.add(m); return m;
   };

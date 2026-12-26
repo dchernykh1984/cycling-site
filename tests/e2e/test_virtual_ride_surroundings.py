@@ -965,6 +965,50 @@ def test_a_stretch_on_a_road_of_another_width_is_drawn_as_wide_as_that_road(page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_road_whose_width_changes_eases_its_edges_and_keeps_its_middle_line_straight(page: Page, live_server):
+    # by the Cosmostation's lower dam a wider stretch followed a narrower one, and its edge stepped 1.25 m; and between
+    # two samples of unlike widths the centre line, painted as the road's picture, ran up to a metre aside and back, a
+    # zigzag, there and on Granfondo and the Central loop (review, 2026-12-26)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!r.narrow) return;
+        out.push('seen:' + r.id);
+        // no edge moves faster than the eases there let it: by a smoothstep's steepest, 1.5 times its mean
+        const wide = r.narrow.filter(n => n[3] !== 1)
+          .map(([a, b, w]) => [routeAt(T, a), routeAt(T, b), Math.abs(w - r.width) / 2]);
+        const split = i => T.lane && [i - 2, i - 1, i, i + 1, i + 2].some(j => T.lane[j]);
+        const steps = [], bent = [], changed = new Set();
+        for (let i = 1; i < T.N; i++) {
+          const step = Math.abs(T.half[i] - T.half[i - 1]), run = T.D[i] - T.D[i - 1];
+          if (step > .1) [i - 2, i - 1, i, i + 1].forEach(j => changed.add(j));
+          const by = wide.filter(([a, b]) => T.D[i] > a - NARROW_EASE_M && T.D[i - 1] < b + NARROW_EASE_M);
+          const all = by.reduce((sum, x) => sum + x[2], 0);
+          if (!split(i) && step > run * 1.5 / NARROW_EASE_M * all + .01) steps.push(T.D[i] | 0);
+        }
+        for (const m of kids.filter(k => k.name === 'road' && k.material.map)) {
+          const P = m.geometry.attributes.position, U = m.geometry.attributes.uv, I = m.geometry.index.array;
+          for (let t = 0; t < I.length; t++) {
+            const a = I[t], b = I[t % 3 === 2 ? t - 2 : t + 1], ua = U.getX(a), ub = U.getX(b);
+            if ((ua - .5) * (ub - .5) > 0 || ua === ub) continue;
+            const f = (.5 - ua) / (ub - ua);
+            const x = P.getX(a) + (P.getX(b) - P.getX(a)) * f, z = P.getZ(a) + (P.getZ(b) - P.getZ(a)) * f;
+            const i = sampleOf(T, routeNearest(T, x, z).s);
+            if (!changed.has(i) || split(i) || Math.abs(edgeOn(T, 0, i) - edgeOn(T, 1, i)) > .01) continue;
+            const off = Math.min(...[i - 1, i].filter(j => j >= 0 && j + 1 < T.N)
+              .map(j => segDist(x, z, T.X[j], T.Z[j], T.X[j + 1], T.Z[j + 1])));
+            if (off > .15 && off < T.half[i] / 2) bent.push(T.D[i] | 0);  // further off, a dual road's other half
+          }
+        }
+        if (steps.length) out.push(r.id + ': its edge steps at ' + steps.slice(0, 8).join());
+        if (bent.length) out.push(r.id + ': its middle line bends at ' + [...new Set(bent)].slice(0, 8).join());
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_power_lines_stand_off_the_road_and_hang_high_over_it(page: Page, live_server):
     faults = _faults(
         page,
