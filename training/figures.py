@@ -141,15 +141,16 @@ class Figures:
             if (kind, value) in self._now or self._says(kind, value, item):
                 self.held.add((kind, value))
         # "100 W harder" where the rest is at 100 W: what the workout they change has already is not of the words
-        used = Counter((kind, value) for kind, value, _item in said) - self._now
+        answered = Counter((kind, value) for kind, value, _item in said)
+        used, changed = answered - self._now, {kind for kind, _value in self._now - answered}
         for kind in RIDDEN_BY:
             have = {value for of, value in self.held | self._now.keys() | self._units.keys() if of == kind}
             asked = {value for of, value, _item in said if of == kind} - have
             have |= {100} if kind == "pct" else set()  # "5% above FTP"
-            self.reckoned |= {(kind, value) for value in self._reckon(have, asked, self._spare(kind, used))}
+            self.reckoned |= {(kind, value) for value in self._reckon(have, asked, self._spare(kind, used, changed))}
         return self
 
-    def _spare(self, kind: str, used: Counter[tuple[str, float]]) -> set[float]:
+    def _spare(self, kind: str, used: Counter[tuple[str, float]], changed: set[str]) -> set[float]:
         """The numbers to work figures of ``kind`` out with: those the words say more often, with its unit or with none,
         than the answer has them for a figure -- "start at 50 W, +50 W" --, and percents as well."""
         numbers = {*self._bare, *(value for of, value in self._units if of == kind)}
@@ -157,7 +158,8 @@ class Figures:
             one
             for one in numbers
             if self._bare[one] + self._units[kind, one] > len(self._taken[one] - {kind}) + used[kind, one]
-            or self._now[kind, 2 * one]  # "all 50 W easier" where a step is at 100 W: 50 W is what comes of it, too
+            # "all 50 W easier" where a step is at 100 W: 50 W is what comes of it, too
+            or (kind in changed and self._now[kind, 2 * one])
         }
         return left | {value for of, value in self._units - used if of == "pct"}
 
