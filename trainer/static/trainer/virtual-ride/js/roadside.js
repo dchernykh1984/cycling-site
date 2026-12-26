@@ -610,6 +610,11 @@ function plantGroves(T, route, tooClose, ground, trees) {
   });
 }
 
+// a boulder lies on no bank steeper than this, a metre up to a metre along: on one, it hung on the wall by Ushkonyr's road
+// like a ball on a string (2026-12-26)
+const ROCK_LIES = 1;
+const lies = (t, ground) => t.k !== 'rock' || Math.hypot(ground(t.x + 1, t.z) - ground(t.x - 1, t.z), ground(t.x, t.z + 1) - ground(t.x, t.z - 1)) < 2 * ROCK_LIES;
+
 /* ---------------- A long route's scenery in cells ---------------- */
 // A route of 87 km has its trees in cells CELL_M across, each drawn only while it is in view and within CELL_SEEN_M of the
 // camera: all of them in one mesh were drawn wherever the rider looked. What has no trunk -- a bush, a vine, a rock -- is

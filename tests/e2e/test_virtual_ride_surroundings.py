@@ -2615,3 +2615,27 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_boulder_hangs_on_a_wall_by_the_road(page: Page, live_server):
+    # the boulders strewn by Ushkonyr's road stuck to its steep banks like balls on strings (2026-12-26)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const rocks = kids.flatMap(m => [m, ...m.children]).filter(m => m.userData.grows === 'rock');
+        if (!rocks.length) return;
+        out.push('seen:' + r.id);
+        const ground = drawnLand(kids), m = new THREE.Matrix4(), v = new THREE.Vector3(), up = [];
+        rocks.forEach(im => {
+          for (let i = 0; i < im.count; i++) {
+            im.getMatrixAt(i, m); const { x, z } = v.setFromMatrixPosition(m);
+            const rise = Math.hypot(ground(x + 1, z) - ground(x - 1, z), ground(x, z + 1) - ground(x, z - 1)) / 2;
+            if (rise > 1.3) up.push(Math.round(routeNearest(T, x, z).s));
+          }
+        });
+        if (up.length) out.push(`${r.id}: ${up.length} boulders on a wall, the first at ${up[0]}`);
+        """,
+    )
+    assert not faults, faults

@@ -738,7 +738,7 @@ function buildWorld(route, seed) {
   if (route.sides) offShoulders(T, trees, ground, noTree);
   trees.forEach(t => { const y = bankTop(t.x, t.z); if (y != null && y - ROOT_M > t.y) t.y = y - ROOT_M; });
   const plant = (g, list) => { addTrees(g, list.filter(t => !GROWS[t.k]), !!route.fine); addGrown(g, list); };
-  if (route.fine) inCells(grp, trees, plant); else plant(grp, trees);
+  const planted = trees.filter(t => lies(t, ground)); if (route.fine) inCells(grp, planted, plant); else plant(grp, planted);
   if (route.barriers) {
     // open where a road comes out onto the track, as a mountain road's rails are: one with an end inside the barrier
     // runs through it, one that only runs along it does not (Sokol's service road)
