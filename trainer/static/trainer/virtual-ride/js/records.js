@@ -96,7 +96,7 @@ const Records = {
     if (!window.desktop && me.user_id !== this.me.user_id) return;
     const planned = icuOn(); this.me = me;
     renderStravaNote(); renderIntervalsNote(); renderSegState(); renderBoardBehind();
-    if ($('#resConnect').offsetParent) connectHint({}); // on screen: without what is connected now
+    connectHint(); // without what is connected now
     if (icuOn() !== planned) loadPlanLists(); // intervals.icu's workouts come with it
   },
   async connect() {
@@ -165,7 +165,7 @@ const Records = {
   // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
   push(ride, powerLog) {
     rideFileOffer(ride); // its file, for anyone: a guest's ride goes nowhere else (js/strava.js)
-    connectHint();
+    connectHint(null);
     // the desktop app keeps a guest's ride too, for the member who may send it later (FR-DSK-021)
     if (!this.synced && !window.desktop) return;
     const peaks = bestPeaks(powerLog || []), num = (v, lo, hi) => (v == null || isNaN(v)) ? null : Math.round(clamp(v, lo, hi));
@@ -209,7 +209,7 @@ const Records = {
   // the results' word on a ride the site did not take: kept on this computer (the app), kept in this browser or not
   // and why, with "Send again" (the web page), or the site's own reason
   notSaved(e) {
-    const box = $('#resRec');
+    const box = $('#resRec'); connectHint(false);
     if (e.unsent) {
       box.innerHTML = '<b>' + t('rec.notOnSite') + '</b><p>' + escapeHTML(e.message) + ' ' + (e.kept ? t('rec.keptHere') : t('rec.notKept')) + '</p>'
         + '<p><button class="btn" type="button" id="btnSendAgain">' + t('rec.sendAgain') + '</button></p>';

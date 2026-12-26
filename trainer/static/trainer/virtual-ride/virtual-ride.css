@@ -430,6 +430,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 /* a service offered in a ride's results: its button and what else it gives; putting the offer away, quieter, under it */
 .svc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0 0}
 .svc-row .hint{flex:1 1 130px;margin:0}
+#resConnect.held{visibility:hidden}
 #connectSaid{margin:0}#connectSaid ~ .hint{margin-top:12px}
 
 /* the box and its words take the tap, 44 px high as every control a finger reaches, and no more: a row across the

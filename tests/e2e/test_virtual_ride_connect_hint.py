@@ -29,6 +29,12 @@ _SITE = """([strava, intervals]) => {
 }"""
 
 
+# the page looked at again, after a service's tab: what it asks the site from then on is kept in `asked`
+_BACK = """() => { const get = Site.get; window.asked = [];
+    Site.get = path => { window.asked.push(path); return get(path); };
+    document.dispatchEvent(new Event('visibilitychange')); }"""
+
+
 def _ridden(page: Page, mode: str = "power") -> None:
     """A free ride of ten seconds at 36 km/h, its power measured or a demo's, ended: its results on the screen."""
     page.evaluate(
@@ -81,22 +87,44 @@ def test_the_one_service_left_is_offered_till_it_is_connected_on_its_own_tab(
     expect(said).to_have_text(page.evaluate("name => t('connect.more', { name })", left))
     expect(page.locator("#connectStrava")).to_be_visible(visible=left == "Strava")
     expect(page.locator("#connectIcu")).to_be_visible(visible=left == "intervals.icu")
-    back = """async () => { window.asked = 0; const get = Site.get;
-        Site.get = path => { window.asked += path === '/me'; return get(path); };
-        document.dispatchEvent(new Event('visibilitychange')); }"""
     # another member signed in there meanwhile: these results stay their own rider's
     connected_all = (
         "() => { Object.assign(window.me5, { user_id: 6, strava_connected: true, intervals_connected: true }); }"
     )
     page.evaluate(connected_all)
-    page.evaluate(back)
-    page.wait_for_function("window.asked === 1", polling=50)
+    page.evaluate(_BACK)
+    page.wait_for_function("window.asked.includes('/me')", polling=50)
     expect(said).to_be_visible()
     assert page.evaluate("Records.me.user_id") == 5
     # its own rider back with it connected: nothing left to offer
     page.evaluate("() => { window.me5.user_id = 5; }")
-    page.evaluate(back)
+    page.evaluate(_BACK)
     expect(page.locator("#resConnect")).to_be_hidden()
+
+
+@pytest.mark.parametrize("width, height", [(390, 504), (1280, 800)])  # a phone's frame in the site's page, a computer
+@pytest.mark.django_db(transaction=True)
+def test_nothing_in_the_results_moves_as_the_site_takes_the_ride(page: Page, live_server, width: int, height: int):
+    """The offer came with the site's answer, 250 px high: "Do not show again" stood under a finger on its way to
+    "Again", "Connect with Strava" under a mouse over "Save to a file" (review)."""
+    page.set_viewport_size({"width": width, "height": height})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_SITE, [False, False])
+    page.evaluate(
+        """() => { const post = Site.post, gate = new Promise(open => { window.answerNow = open; });
+            Site.post = async (url, body) => { if (url === '/rides') await gate; return post(url, body); }; }"""
+    )
+    _ridden(page)
+    page.evaluate("() => $('#resRec').classList.add('hidden')")  # no records' news, which the site's take the place of
+    where = """() => [...document.querySelectorAll('#resM .card a, #resM .card button, #resStats .stat')]
+        .filter(e => e.offsetParent).map(e => [e.textContent, Math.round(e.getBoundingClientRect().top)])"""
+    before = page.evaluate(where)
+    page.evaluate(_BACK)  # looked at again meanwhile
+    page.wait_for_function("window.asked.includes('/me')", polling=50)
+    expect(page.locator("#resConnect")).to_be_hidden()  # its room held, empty: the site has not the ride yet
+    page.evaluate("() => window.answerNow()")
+    expect(page.locator("#resConnect")).to_be_visible()
+    assert page.evaluate(where) == before
 
 
 @pytest.mark.django_db(transaction=True)
@@ -110,7 +138,8 @@ def test_a_ride_no_service_takes_is_offered_none_and_one_kept_here_once_the_site
     page.evaluate("() => { window.answer = 502; }")
     _ridden(page)
     expect(page.locator("#btnSendAgain")).to_be_visible()
-    expect(hint).to_be_hidden()  # not on the site yet: nothing goes on from there
+    # not on the site yet: nothing goes on from there, and no empty room is left for it
+    page.wait_for_function("!$('#resConnect').offsetParent", polling=50)
     page.evaluate("() => { window.answer = 'ok'; }")
     page.click("#btnSendAgain")
     expect(hint).to_be_visible()
@@ -141,7 +170,7 @@ def test_the_offer_fits_a_phone_and_its_controls_take_a_finger(page: Page, live_
     _trainer_in_its_menu(page, live_server, lang)
     page.evaluate(_SITE, [False, False])
     page.evaluate("() => { rideFile = {}; connectHint({}); $('#resM').classList.remove('hidden'); }")
-    for who in ("member", "guest"):
+    for who, controls in (("member", 3), ("guest", 2)):
         for width in (320, 360, 1280):
             page.set_viewport_size({"width": width, "height": 740})
             seen = page.evaluate(
@@ -156,6 +185,5 @@ def test_the_offer_fits_a_phone_and_its_controls_take_a_finger(page: Page, live_
                         low: all.filter(e => e.matches('a, button') && e.getBoundingClientRect().height < 44)
                             .map(e => e.textContent) }; }"""
             )
-            controls = 3 if who == "member" else 2  # the services, or signing in, and putting it away
             assert seen == {"wide": 0, "controls": controls, "out": [], "low": []}, (who, width, seen)
         page.evaluate("() => { Records.me = { authenticated: false }; connectHint(); }")
