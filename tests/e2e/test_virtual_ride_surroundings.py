@@ -1972,7 +1972,8 @@ def test_the_faces_of_a_wall_and_of_a_bank_are_turned_out_and_a_wall_is_closed_a
         out.push('seen:' + r.id);
         const Q = fills.geometry.attributes.position.array, J = fills.geometry.index.array;
         let down = 0;
-        for (let t = 0; t < J.length; t += 3) if (normal(Q, J, t).n.y < -1e-3) down++;
+        // one a metre long and under a centimetre wide is no face: three corners all but in a row
+        for (let t = 0; t < J.length; t += 3) if (normal(Q, J, t).n.y < -.01) down++;
         if (down) out.push(r.id + ': ' + down + ' triangles of its banks face down');
         """,
     )
