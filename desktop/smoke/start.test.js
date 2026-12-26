@@ -928,7 +928,7 @@ describe('a newer version of the app', () => {
     await win.click('#buttons button');
     await says(win, words.updateFailed);
     const failed = await shown(win);
-    assert.equal(failed.text, words.updateByHand.replace('{why}', 'the file is not the one the release names'));
+    assert.equal(failed.text, words.updateByHand.replace('{why}', words.whyNot.file));
     assert.deepEqual([failed.buttons, failed.done], [[words.download, words.later], undefined]);
     const closed = win.waitForEvent('close');
     await win.click('#buttons button'); await closed;
@@ -946,7 +946,7 @@ describe('a newer version of the app', () => {
     await win.click('#buttons button');
     await says(win, words.updateFailed);
     const { text, buttons } = await shown(win);
-    assert.deepEqual([text, buttons], [words.updateByHand.replace('{why}', 'it does not start on this computer'), [words.download, words.later]]);
+    assert.deepEqual([text, buttons], [words.updateByHand.replace('{why}', words.whyNot.start), [words.download, words.later]]);
     assert.ok(await until(() => !kept().updateLeft));
     assert.deepEqual([running.exitCode, readdirSync(place)], [null, [PROGRAM[process.platform].split('/')[0]]]);
   });
