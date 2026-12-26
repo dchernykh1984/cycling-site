@@ -284,7 +284,10 @@ def test_a_reading_one_device_gives_shows_its_figure_alone(page: Page, live_serv
 @pytest.mark.django_db(transaction=True)
 def test_a_device_is_named_by_as_few_words_as_tell_it_from_the_others(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
-    named = "names => shortNames(names)"
+    # as a plate names them, each a device that gives its reading
+    named = """names => { const { ranked, own } = Sensors; Sensors.ranked = () => names.map(name => ({ name }));
+        Sensors.own = () => null; const rows = sourcesOf('hr'); Object.assign(Sensors, { ranked, own });
+        return rows.map(([name]) => name); }"""
     assert page.evaluate(named, ["Polar H10 8A1B", "Polar Verity Sense", "HRM-Pro:123456"]) == [
         "Polar H10",
         "Polar Verity",

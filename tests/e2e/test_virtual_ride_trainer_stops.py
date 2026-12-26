@@ -12,7 +12,7 @@ from tests.e2e.test_virtual_ride import _ride_alone, trainer_page
 # "fails", it answers a grade or a power with Operation Failed till started. ride(watts, seconds) sends its data for
 # that long, by a clock of the test's own; told(grade, wait, watts) has the page tell it the road's grade, or the power.
 _TRAINER = """async kind => {
-    Object.assign(globalThis, { settings: { difficulty: 100 }, toast() {}, renderDevs() {}, updateModeUI() {},
+    Object.assign(globalThis, { settings: { difficulty: 100 }, toast() {}, updateModeUI() {},
         saveSettings() {} });
     let ahead = 0, t = 10; const clock = performance.now.bind(performance); performance.now = () => clock() + ahead;
     const value = bytes => ({ target: { value: new DataView(new Uint8Array(bytes).buffer) } });

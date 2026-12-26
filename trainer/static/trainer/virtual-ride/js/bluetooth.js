@@ -1,5 +1,9 @@
 'use strict';
 /* ---------------- Устройства Bluetooth: датчики CSC, пульсометры, измерители мощности, умные станки FTMS ---------------- */
+// All of it in one block, so that the file's names stay its own: a browser that brings its own Bluetooth into a page, as
+// Bluefy on an iPhone does, may have declared one of them already, and then none of the file was run -- "Can't find
+// variable: AVG_CHOICES", no ride at all (a rider, 2026-12-26). What the page's other files use is handed out at its end
+{
 const UUID = { csc: 0x1816, hr: 0x180D, cp: 0x1818, ftms: 0x1826, cscMeas: 0x2A5B, cscFeat: 0x2A5C, hrMeas: 0x2A37, cpMeas: 0x2A63, ibd: 0x2AD2, ftmsCP: 0x2AD9, ftmsStatus: 0x2ADA, ftmsFeat: 0x2ACC, powerRange: 0x2AD8, cpPoint: 0x2A66 };
 // A power meter's zero (Bluetooth's Cycling Power Control Point): asked to set it -- op code 0x0C, Start Offset
 // Compensation -- the meter measures itself with its cranks still and unloaded and answers 0x20, the op code and how
@@ -1190,7 +1194,7 @@ function renderPauseZero() {
   box.classList.toggle('hidden', !due.length);
 }
 function renderDevs() {
-  const ul = $('#devList'); ul.innerHTML = '';
+  const ul = $('#devList'); if (!ul) return; ul.innerHTML = '';
   Sensors.devs.forEach(d => {
     const li = document.createElement('li'); li.className = 'dev';
     const tags = ROLE_NAMES.filter(r => d.roles.has(r[0])).map(r => '<span class="tag on">' + r[1] + '</span>').join('') + (d.ergRange ? '<span class="tag on">ERG</span>' : '') + (d.roles.has('trainer') && !d.ctrl && d.status === 'online' ? '<span class="tag">' + t('dev.noCtrlTag') + '</span>' : '') || '<span class="tag">' + t('dev.detecting') + '</span>';
@@ -1238,4 +1242,10 @@ function renderDevs() {
   renderSources();
   // a browser without Bluetooth or USB for sites has nothing to connect, by hand or on its own: no box to tick
   const auto = $('#btAuto'); if (auto) { auto.checked = Sensors.auto; auto.closest('label').classList.toggle('hidden', !Sensors.supported() && !Ant.supported()); }
+}
+// set, not declared: a name the browser has taken is no error so
+Object.assign(window, {
+  AVG_CHOICES, BLEDev, Calib, ErgMatch, METRICS, READING_UNIT, RR_QUEUE, Sensors, Shown, Trainer, ZERO_WAIT_MS, aPulse, btHint,
+  btSay, errWords, isIOS, pauseFind, readingText, renderDevs, renderPauseZero, renderSources, showNoRR, showReadings, sourcesOf, whyWords
+});
 }
