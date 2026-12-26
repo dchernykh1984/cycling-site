@@ -1098,7 +1098,8 @@ ridden round or out and back along its road (the maintainer, 2026-12-05): no rou
 and the page knows no other kind (`tests/test_virtual_ride_maps.py`). The maintainer's own roads (issue #741,
 2026-12-25) are built to look as the place does: in the Almaty region the climb to Ushkonyr, its own road alone from past
 the crossroads up to a dacha's checkpoint -- a gate, a guard's booth and a devil by it -- and back; in Almaty the ring
-through Shirokaya Shchel, on to Al-Farabi as cars are led and not under its bridge, and the Small Ring round the city,
+through Shirokaya Shchel, past the restaurant on its ridge -- a blank wall with its name at the bend, a glazed floor and a
+balcony over it --, on to Al-Farabi as cars are led and not under its bridge, and the Small Ring round the city,
 on one half of its dual roads, past the filling station where cyclists meet; on a map of its own, Cyprus, the
 climb to Olympus and back, and the ring from Polis, closed along its own road. Such a route keeps its heavy
 surroundings -- buildings, roads, woods, water, a relief of its own with the ground along its road every few tens of
