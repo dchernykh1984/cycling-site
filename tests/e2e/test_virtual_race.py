@@ -1447,12 +1447,12 @@ def test_the_host_is_asked_before_a_cancel_deletes_the_event_and_a_no_leaves_it(
 
     page.once("dialog", answer_no)
     page.locator(".mp-group .act").click()
-    page.wait_for_function("window.cancels.length === 1 && !MP.acting")
+    page.wait_for_function("window.cancels.length === 1 && !MP.acting", polling=100)
     assert asked == [said]
     assert page.evaluate("window.cancels") == ["/groups/5/cancel"]
     page.once("dialog", lambda dialog: dialog.accept())
     page.locator(".mp-group .act").click()
-    page.wait_for_function("window.cancels.length === 3")
+    page.wait_for_function("window.cancels.length === 3", polling=100)
     assert page.evaluate("window.cancels")[1:] == ["/groups/5/cancel", "/groups/5/cancel?delete_event=true"]
     # started, it is not cancelled: its host, riding in it, has the rider's button
     page.evaluate("() => { MP.groups[0].start_at = new Date(Date.now() - 60e3).toISOString(); renderMP(); }")
