@@ -395,7 +395,9 @@
         cues.appendChild(el('div', { class: 'small fw-semibold', text: say('cues') }));
         step.cues.forEach(function (cue, k) {
           cues.appendChild(el('div', { class: 'training-row' }, [field(say('second'), input(cue, 'at_s', { type: 'number', min: 0, step: 'any', required: true })), words(cue, 'text', say('words'), languages),
-            button(say('remove'), function () { step.cues.splice(k, 1); drawCues(); }, 'btn-outline-danger')]));
+            button(say('remove'), function () { // as a field typed in: the step's note may have been of this cue
+              step.cues.splice(k, 1); drawCues(); cues.dispatchEvent(new Event('input', { bubbles: true }));
+            }, 'btn-outline-danger')]));
         });
         cues.appendChild(button(say('add_cue'), function () { step.cues.push({ at_s: 0 }); drawCues(); }));
       }());
