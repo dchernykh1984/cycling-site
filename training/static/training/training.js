@@ -79,7 +79,8 @@
       box.firstElementChild.scrollIntoView({ block: 'nearest' });  // under the window's edge the press seemed to do nothing
     } else main.insertBefore(box, main.firstChild);
   }
-  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); return node; }
+  // all at once: one by one, Chromium moved the page by the height of those already out as the pressed button went
+  function clear(node) { node.textContent = ''; return node; }
   function button(text, onClick, look) {
     return el('button', { type: 'button', class: 'btn btn-sm ' + (look || 'btn-outline-secondary'), on: { click: onClick }, text: text });
   }
