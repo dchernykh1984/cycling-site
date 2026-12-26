@@ -22,8 +22,9 @@ from tests.e2e.test_virtual_ride import (
 # Bluefy: its own script runs before the page's, and a name declared there may not be declared again (TAKEN: as a var or
 # a function takes one). It answers as riders and other sites' makers met it on real iPhones and iPads
 # (specs/site/site-shell.md): a service or a point named by anything but its full string is refused, as is whatever else
-# it cannot do, with a bare 2 and no error; and never answered are a subscription, though its readings come, and what a
-# frame asks. A smart trainer is in reach: pedals(watts, rpm) has it say so, told is what the page has written to it
+# it cannot do, with a bare 2 and no error; a device not chosen in its list on this visit does not connect; and never
+# answered are a subscription, though its readings come, and whatever a frame asks. A smart trainer is in reach:
+# pedals(watts, rpm) has it say so, told is what the page has written to it
 _BLUEFY = """(() => {
     for (const name of TAKEN)
         Object.defineProperty(window, name, { value() {}, writable: true, enumerable: true, configurable: false });
@@ -38,13 +39,14 @@ _BLUEFY = """(() => {
     const trainer = { [0x2AD2]: bike, [0x2AD9]: control };
     const service = { getCharacteristic: async uuid => trainer[named(uuid)] || no() };
     const server = { getPrimaryService: async uuid => named(uuid) === 0x1826 ? service : no() };
-    const gatt = { connect: async () => server, disconnect() {} };
+    let chosen = false;
+    const gatt = { connect: async () => chosen ? server : no(), disconnect() {} };
     const device = { id: 'A1', name: 'KICKR', addEventListener() {}, gatt };
     const requestDevice = async ({ filters, optionalServices }) => {
         [...filters.flatMap(filter => filter.services || []), ...optionalServices].forEach(named);
-        return device;
+        chosen = true; return device;
     };
-    const value = { requestDevice: window === top ? requestDevice : never };
+    const value = { getDevices: async () => [device], requestDevice: window === top ? requestDevice : never };
     Object.defineProperty(navigator, 'bluetooth', { value, configurable: true });
 })()"""
 
@@ -124,6 +126,16 @@ def test_a_trainer_drives_the_ride_in_the_site_s_page_in_bluefy(page: Page, live
     came_to_its_menu(ride)
     ride.wait_for_function("MP.status !== 'connecting'", polling=100)
     _a_trainer_drives(ride)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_remembered_device_is_chosen_in_bluefy_s_list_again(page: Page, live_server):
+    _in_bluefy(page)
+    page.add_init_script("localStorage.setItem('virtual-ride:devices', JSON.stringify([{ id: 'A1', name: 'KICKR' }]))")
+    _trainer_in_its_menu(page, live_server)
+    page.wait_for_function("Sensors.known", polling=100)
+    page.get_by_role("button", name="Connect: Bluetooth: KICKR", exact=True).click()
+    expect(page.locator("#devList li small")).to_have_text("connected")
 
 
 @pytest.mark.django_db(transaction=True)
