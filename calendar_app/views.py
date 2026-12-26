@@ -1392,7 +1392,9 @@ def _materials_are_valid(formset) -> bool:
 
 
 def _uploads_found(form, missing: str | None) -> bool:
-    """A file uploaded as it was picked and named by the save must be there: else the save says so (uploads)."""
+    """A file uploaded as it was picked and named by the save must be there: else the save says so (uploads). Asked
+    before the rest: sent back with another mistake alone, the page no longer names the file, and the next save goes
+    without it."""
     if missing:
         form.add_error(None, missing)
     return missing is None
@@ -2302,11 +2304,11 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         material_formset = _material_formset(request, None)
         is_organizer = roles.at_least(request.user, roles.PUBLISH_EVENTS)
         if (
-            form.is_valid()
+            _uploads_found(form, missing)
+            and form.is_valid()
             and (not is_organizer or reg_form.is_valid())
             and _schedule_is_valid(schedule_formset)
             and _materials_are_valid(material_formset)
-            and _uploads_found(form, missing)
             and _within_files_cap(form, request.user, None, material_formset)
             and _schedule_fits(schedule_formset, form.cleaned_data)
         ):
@@ -2477,11 +2479,11 @@ class EditCompetitionView(LoginRequiredMixin, View):
         material_formset = _material_formset(request, comp)
         schedule_formset = _schedule_formset(request, comp, form, rides=_schedule_rides(comp))
         if (
-            form.is_valid()
+            _uploads_found(form, missing)
+            and form.is_valid()
             and reg_form.is_valid()
             and _materials_are_valid(material_formset)
             and _schedule_is_valid(schedule_formset)
-            and _uploads_found(form, missing)
             and _within_files_cap(form, request.user, comp, material_formset)
             and _schedule_fits(schedule_formset, form.cleaned_data)
         ):

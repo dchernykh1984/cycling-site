@@ -24,7 +24,7 @@ from locations.models import (
 )
 from registrations.models import RegistrationCategory
 
-from . import repeat, tracks
+from . import repeat, tracks, uploads
 from .files import sent_with
 from .models import (
     SCHEDULE_MAX_DAYS,
@@ -590,6 +590,8 @@ class CompetitionMaterialForm(forms.ModelForm):
     def clean_file(self):
         upload = self.files.get(self.add_prefix("file"))
         if not upload:
+            if self.data.get(self.add_prefix("file") + uploads.SUFFIX):  # picked, and gone before the save (uploads)
+                raise forms.ValidationError(_(uploads.GONE))
             return self.cleaned_data.get("file")
         validate_document(upload, also=tracks.EXTENSIONS)
         # an event takes any number of materials, and the disk is the one every upload shares: they never

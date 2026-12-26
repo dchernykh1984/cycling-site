@@ -216,6 +216,35 @@ class SaveTests(UploadTestCase):
             [gettext("A file you picked is no longer kept on the site: pick it again.")],
         )
 
+    def test_a_material_s_upload_that_is_gone_is_called_gone(self):
+        """(#766 review) Its row asked for "a link or a file", as though none had been picked."""
+        gone, kept = self._kept(), self._kept()
+        PendingUpload.objects.filter(pk=gone.pk).update(created_at=timezone.now() - datetime.timedelta(hours=25))
+        response = self._edit(
+            **{
+                "materials-TOTAL_FORMS": "2",
+                "materials-0-title": "Results",
+                "materials-0-file__upload": str(gone.pk),
+                "materials-1-title": "Photos",
+                "materials-1-file__upload": str(kept.pk),
+            }
+        )
+        missing = gettext("A file you picked is no longer kept on the site: pick it again.")
+        self.assertEqual(response.context["form"].non_field_errors(), [missing])
+        # said in its own row, and the row after it, whose file is there, is asked for nothing
+        rows = response.context["material_formset"].forms
+        self.assertEqual([dict(row.errors) for row in rows], [{"file": [missing]}, {}])
+
+    def test_a_file_that_is_gone_is_said_beside_the_form_s_other_mistakes(self):
+        # unsaid, it left the page with them: the next save, the mistakes put right, went without the file
+        gone = self._kept()
+        PendingUpload.objects.filter(pk=gone.pk).update(created_at=timezone.now() - datetime.timedelta(hours=25))
+        form = self._edit(title_ru="", file_regulations__upload=str(gone.pk)).context["form"]
+        self.assertIn("title_ru", form.errors)
+        self.assertEqual(
+            form.non_field_errors(), [gettext("A file you picked is no longer kept on the site: pick it again.")]
+        )
+
     def test_a_form_sent_back_with_a_mistake_keeps_the_upload_for_the_page(self):
         kept = self._kept()
         response = self._edit(title_ru="", file_regulations__upload=str(kept.pk))
