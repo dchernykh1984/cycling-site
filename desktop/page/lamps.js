@@ -10,7 +10,7 @@ export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0
 // pool: half a street lamp's pool of light across, metres -- wide enough for the lamps of a lit street, 25 m apart
 // side to side, to light its whole road with no dark stretch between them. rim: a post past the wall of a cutting; over:
 // its head over the land there, at the least
-const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 14, near: 6, light: 26, every: 1000, side: 1.5, apart: 0.8, parapet: 0.3, rim: 0.8, over: 4, past: 20, pastStep: 2 };
+const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 14, near: 6, light: 26, every: 1000, side: 1.5, apart: 0.8, parapet: 0.3, rim: 0.8, over: 4, past: 20, pastStep: 2, meet: 8 };
 const LANTERN = { step: 45, side: 2.5, pool: 5.4 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
 // what a pool of light lies on besides the land: by the meshes' names (lamplight.js lights them where it falls) -- looked
@@ -153,10 +153,12 @@ export function lampPlaces(w) {
       out.push({ x: at.x, z: at.z, y: o.y, base, tx: -o.rx * at.k, tz: -o.rz * at.k, kid: false, ...(at.past ? { past: at.past } : null), ...(tall > LAMP.pole ? { tall } : null) });
     }
     // and along the road going on past where the route turns off it, as far as that is lit (js/surroundings.js): on its
-    // "side", or side to side
+    // "side", or side to side; none within LAMP.meet of the route's own, where the two rows meet (two posts stood 3 m
+    // apart on the small ring and the Central loop: review, 2026-12-26)
+    const own = out.slice(), alone = p => !own.some(l => Math.hypot(l.x - p.x, l.z - p.z) < LAMP.meet);
     for (const l of T.onwardLines || []) for (const { every, side, off = LAMP.side, from = 0, to } of l.r.lit || []) {
       for (const [k, first] of side ? [[side, 0]] : [[1, 0], [-1, every]]) for (const p of alongRoadOn(l, k, off, side ? every : 2 * every, from + first, to)) {
-        if (free(p.x, p.z)) out.push({ x: p.x, z: p.z, y: p.y, base: p.y, tx: -p.rx, tz: -p.rz, kid: false });
+        if (free(p.x, p.z) && alone(p)) out.push({ x: p.x, z: p.z, y: p.y, base: p.y, tx: -p.rx, tz: -p.rz, kid: false });
       }
     }
     return out;
