@@ -81,15 +81,15 @@ def figures_of(value: Any) -> set[tuple[str, float]]:
 
 def _ways(kind: str, value: float, item: dict) -> list[list[tuple[str, float]]]:
     """The ways a figure of ``item`` may be said, each by its numbers with their units: 90 s as it is given, as "1.5
-    min", "90 s" or "1:30"; 1500 m as "1.5 km"; 90% as "0.9 FTP"."""
+    min", "90 s" or "1:30"; 1500 m as "1.5 km"; 90% as "0.9 FTP" -- but the "1." of a list is no 1.0 FTP."""
     if kind in _TIMES:
         given = [(key, item[key]) for key in _LASTS if is_number(item.get(key))]
         clocks = [[("min", value // 60), ("sec", value % 60)], [("h", value // 3600), ("min", value % 3600 / 60)]]
         ways = [given, *clocks, *([(unit, value / of)] for unit, of in _LASTS.items())]
     else:
-        units = {"dist_m": {"m": 1, "km": 1000}, "pct": {"pct": 1, "ftp": 100}}
+        units = {"dist_m": {"m": 1, "km": 1000}, "pct": {"pct": 1, "ftp": 100} if value % 100 else {"pct": 1}}
         ways = [[(unit, value / of)] for unit, of in units.get(kind, {kind: 1}).items()]
-    return [[(unit, round(number, 2)) for unit, number in way if number] for way in ways]
+    return [[(unit, round(number, 2)) for unit, number in way if round(number, 2)] for way in ways]
 
 
 class Figures:
