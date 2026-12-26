@@ -378,17 +378,23 @@ def test_a_profile_naming_no_team_is_told_to_fill_it_in_on_a_bot_s_kit_alone(pag
     expect(page.locator("#kitTeamHint")).to_be_hidden()
 
 
+@pytest.mark.parametrize("results_first", [False, True])
 @pytest.mark.django_db(transaction=True)
-def test_the_team_written_in_the_profile_goes_on_the_back_as_the_member_comes_back(page: Page, live_server):
+def test_the_team_written_in_the_profile_goes_on_the_back_as_the_member_comes_back(
+    page: Page, live_server, results_first: bool
+):
     _trainer_in_its_menu(page, live_server, lang="ru")
     page.evaluate(_WITH_TEAM, "")
     page.evaluate("pickKit('aybar', 'male')")
     expect(page.locator("#kitTeamHint")).to_be_visible()
-    # the profile filled in in the other tab, and this one shown again
+    # the profile filled in in the other tab, and this one shown again: on a ride's results, whose offer of the services
+    # reads the member anew, and then in the menu, or in the menu at once
     page.evaluate(
-        """() => { const get = Site.get;
+        """async resultsFirst => { const get = Site.get;
             Site.get = async path => path === '/me' ? Object.assign({}, Records.me, { team: 'Sundaybike' }) : get(path);
-            document.dispatchEvent(new Event('visibilitychange')); }"""
+            if (resultsFirst) await Records.refreshMe();
+            document.dispatchEvent(new Event('visibilitychange')); }""",
+        results_first,
     )
     expect(page.locator("#kitTeamHint")).to_be_hidden()
     assert "Sundaybike" in page.evaluate(_PAINTED)
