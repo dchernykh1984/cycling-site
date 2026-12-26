@@ -402,10 +402,15 @@ function pastRoad(T, x, z, n) {
   const i = sampleOf(T, n.s);
   return n.d - ((x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? wideHalf(T, n.s) : wholeEdge(T, 0, i));
 }
-// whether (x, z) lies on the other half, m metres to spare, by: or on its far shoulder; its median is no part of it
+// whether (x, z) lies on the other half, m metres to spare, by: or on its far shoulder; its median is no part of it. As
+// it is drawn, between two samples that both have it, and up to OTHER_ENDS_M short of its ends where m asks to be well on
+// it: past its last one its road going on stood off for it, a hole (the Central loop's)
+const OTHER_ENDS_M = .5;
 function onOther(T, x, z, m = 0, by = false) {
   const O = otherOf(T); if (!O) return false;
-  const i = sampleOf(T, routeNearest(T, x, z).s), left = (x - T.X[i]) * T.TZ[i] - (z - T.Z[i]) * T.TX[i] - edgeOn(T, 0, i);
+  const i = sampleOf(T, routeNearest(T, x, z).s), along = (x - T.X[i]) * T.TX[i] + (z - T.Z[i]) * T.TZ[i];
+  if ([-1, 1].some(k => !O.w[i + k] && along * k > (m < 0 ? -OTHER_ENDS_M : 0))) return false;
+  const left = (x - T.X[i]) * T.TZ[i] - (z - T.Z[i]) * T.TX[i] - edgeOn(T, 0, i);
   return O.w[i] > 0 && left > O.gap[i] - m && left < O.gap[i] + O.w[i] + (by ? Math.max(m, O.by[i]) : m);
 }
 // on a dual road's median, by its middle, where it is wide enough for a bridge's pier
@@ -420,11 +425,14 @@ function inMedian(T, x, z, n) {
 // bridge it hung over the street below, past the parapet
 function addOther(T, ribbon, across, lift, sideMat, verge, kerb) {
   const O = otherOf(T), on = i => O.look[i] >= 0, own = i => on(i) && on(i + 1), edge = i => -edgeOn(T, 0, i), near = i => edge(i) - O.gap[i], far = i => near(i) - O.w[i];
+  const onWay = roadsNear(T, T.onwardLines.map(l => ({ w: l.r.w, q: l.q })));
   const colours = O.looks.map(l => new THREE.Color(l.c || 0xa7a59c)), street = new Uint8Array(T.N), into = new Uint8Array(T.N), o = {};
   for (let i = 0; i < T.N; i++) if (on(i) && !overStreets(T, T.D[i])) {
     sampleAt(T, T.D[i], o);
     const at = off => across(o.x + o.rx * off, o.z + o.rz * off);
-    street[i] = at(edge(i) - O.gap[i] / 2) ? 1 : 0; into[i] = at(far(i) - Math.max(.6, O.by[i] / 2)) ? 1 : 0;
+    street[i] = at(edge(i) - O.gap[i] / 2) ? 1 : 0;
+    // nor where its own road going on lies half a metre and more further out than it, over the metres they share
+    into[i] = at(far(i) - Math.max(.6, O.by[i] / 2)) || onWay(o.x + o.rx * (far(i) - .5), o.z + o.rz * (far(i) - .5), 0) ? 1 : 0;
     // and half way to the next: a channel aslant ran between two samples
     for (const s of [T.D[i], (T.D[i] + T.D[Math.min(i + 1, T.N - 1)]) / 2]) {
       sampleAt(T, s, o); if ([0, .5, 1].some(f => overHole(T, o.x + o.rx * (far(i) - O.by[i] * f), o.z + o.rz * (far(i) - O.by[i] * f)))) into[i] = 1;
