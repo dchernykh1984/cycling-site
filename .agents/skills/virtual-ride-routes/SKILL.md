@@ -248,6 +248,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 - **A tunnel that is a dam's gallery.** OpenStreetMap's tunnel under a mudflow dam got the 6.5 m dip of a tunnel cut
   under the ground: the road through a dam keeps its barometer's level and the dam stands over it as a sight
   (`surroundings.py` skips a tunnel inside a `waterway=dam`; `objects/checkdam.js`).
+- **Under a wood SRTM has the trees' tops.** Of a level yard under spruces it made a bank 12 m high by the road (the
+  Cosmostation, 16.4 km; review, 2026-12-27): where a film or a photo has level ground, those points of the relief's
+  detail go down to the road's height, and a test holds them there.
 - **A dam SRTM does not know, or knows.** SRTM is from 2000: a dam built since (Ayusai's, 2023) is missing from the
   land -- draw its body, tapered at its ends onto the old valley (`taper`), its face kept off the route's road where
   the road climbs it (`road`); an older one (Big Almaty Lake's) is in SRTM, smoothed: its crest goes a few metres
@@ -364,7 +367,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   must look the same on both"). A house's colour and front go by its place, never by its number in a list; a sight by a
   shared street names both routes in its `routes`; the rest is `same_places.py`'s. What stands by the road -- a wall, a
   stop, an arch, traffic lights -- is put by the road's real width there (`wideHalf`), not the route's nominal one: a
-  street of 14 m given to a route told as 9 had its traffic lights on the asphalt.
+  street of 14 m given to a route told as 9 had its traffic lights on the asphalt. Nor on a side street's: a light steps
+  aside of one that comes in at its place.
 - **A house missing by a narrow road.** A house within half the route's own width and two metres of its line was left out
   by `surroundings.py`, and by the page any within 5.5 m of the road on a route that tells no `sides`: a restaurant right
   on a bend, 59 houses by Shirokaya Shchel's lanes, 30 in Olympus' villages, 51 along the Cosmostation's (the maintainer,
