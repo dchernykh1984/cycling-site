@@ -173,12 +173,14 @@ function surfaceOf(P, I) {
 // tens of metres apart, the ground is a plane, and one leaning on a gorge's wall rose over the road (Medeu's, by up to
 // 4 m). Where it does, its three vertices go down together as far as it rose; a tunnel's cutting is left as it is.
 // the land under a road going on past a turn, and its shoulders, sunk as under the route's own (sinkUnderRoad)
+// a metre at a step from a to b, and b itself: on a road 7.5 m wide the steps ended half a metre short of its right side
+const across = (a, b) => [...Array.from({ length: Math.ceil(b - a) }, (_, k) => a + k), b];
 function sinkUnderOnward(lines, pos, x0, z0, x1, z1, nx, nz, side) {
   const w = nx + 1, drawn = groundOf(pos, x0, z0, x1, z1, nx, nz);
   for (const l of lines) l.q.forEach((p, i) => {
     if (l.cut[i]) return; // down its own cutting, between its walls
     const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L;
-    for (let off = -(l.r.w / 2 + side); off <= l.r.w / 2 + side + 1e-6; off += 1) {
+    for (const off of across(-l.r.w / 2 - side, l.r.w / 2 + side)) {
       const x = p.x + rx * off, z = p.z + rz * off, over = drawn(x, z) - (l.ys[i] - .1);
       if (over <= 0) continue;
       const fx = clamp((x - x0) / (x1 - x0) * nx, 0, nx - 1e-6), fz = clamp((z - z0) / (z1 - z0) * nz, 0, nz - 1e-6);
@@ -193,7 +195,7 @@ function sinkUnderRoad(T, pos, x0, z0, x1, z1, nx, nz, side) {
     if (T.route.tunnels && cutGround(T, s) != null) continue;
     sampleAt(T, s, o);
     const half = Math.max(T.route.width / 2, halfAt(T, s)) + side;
-    for (let off = -half - otherOut(T, sampleOf(T, s)); off <= half + 1e-6; off += 1) {
+    for (const off of across(-half - otherOut(T, sampleOf(T, s)), half)) {
       const x = o.x + o.rx * off, z = o.z + o.rz * off, over = drawn(x, z) - (o.y - .1);
       if (over <= 0) continue;
       const fx = clamp((x - x0) / (x1 - x0) * nx, 0, nx - 1e-6), fz = clamp((z - z0) / (z1 - z0) * nz, 0, nz - 1e-6);
