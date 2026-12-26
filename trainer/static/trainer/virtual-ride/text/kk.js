@@ -198,7 +198,7 @@ const TEXT_KK = {
     "bt.iosAdd": "iPhone мен iPad-тағы Safari мен Chrome сайттарға Bluetooth бермейді. Бетті Bluefy браузерінде ашыңыз немесе Android не компьютердегі Chrome-ды пайдаланыңыз.",
     "bt.noneAdd": "Бұл браузер Web Bluetooth-ты қолдамайды. Бетті компьютерде не Android-та Chrome немесе Edge арқылы ашыңыз.",
     "bt.iosBoot": "iPhone мен iPad-та Safari де, Chrome да сайттарға Bluetooth бермейді: датчиктер мен станокты қосу үшін бетті Bluefy браузерінде ашыңыз. Демо режим онсыз да жұмыс істейді.",
-    "bt.openBluefy": "Bluefy-де ашу",
+    "bt.openBluefy": "Bluefy браузерінде ашу",
     "bt.getBluefy": "Bluefy орнату",
     "bt.noneBoot": "Бұл браузер Web Bluetooth-ты қолдамайды. Датчиктер үшін Chrome немесе Edge пайдаланыңыз. Демо режим онсыз да жұмыс істейді.",
     "bt.blocked": "Браузер бұл терезеде Bluetooth-ты бұғаттады. Бетті браузердің бөлек қойындысында ашыңыз немесе файлды өз сайтыңыздан https арқылы іске қосыңыз.",
