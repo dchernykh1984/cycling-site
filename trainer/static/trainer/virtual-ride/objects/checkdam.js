@@ -7,16 +7,17 @@
    its edges, the dam over it, and the middle buttress as a wall between the lanes, through under the dam, with the blue
    sign that sends each rider to their side. On the crest a white railing and floodlights. */
 const GALLERY_M = 5, GALLERY_SIDE_M = 1.5, CHECKDAM_STEP = 1.5, CHECKDAM_SLOPE = .35; // the slope: metres out for one down
+const WALL_AHEAD_M = 15; // so far before the middle wall a rider moves out from it
 const BUTTRESS = { every: 4, thick: 1.4, out: .48, cap: 1.8, brow: .35 }; // each so many steps of the crest; out: for one down
 addObject('checkdam', (G, lm, T, { land }) => {
   G.userData.spread = true; G.position.set(lm.x, 0, lm.z); // it stands each part on the land itself
-  const W = T.route.width, thick = lm.thick || 8, line = lm.crest.map(p => { const q = proj(p[0], p[1], T.origin); return { x: q.x, z: q.z }; });
+  const thick = lm.thick || 8, line = lm.crest.map(p => { const q = proj(p[0], p[1], T.origin); return { x: q.x, z: q.z }; });
   // where the road passes under it: the crest's point nearest the route, the road's height there
   let at = null;
   const pts = along(line, CHECKDAM_STEP);
   pts.forEach((p, i) => { const n = routeNearest(T, p.x, p.z); if (!at || n.d < at.d) at = { d: n.d, y: n.y, s: n.s, i }; });
-  const top = at.y + (lm.h || 15), floor = at.y + GALLERY_M, under = top - BUTTRESS.cap, way = sampleAt(T, at.s, {});
-  const onRoad = (...ps) => ps.some(v => routeGap(T, v.x, v.z) < W / 2 + GALLERY_SIDE_M);
+  const top = at.y + (lm.h || 15), floor = at.y + GALLERY_M, under = top - BUTTRESS.cap, way = sampleAt(T, at.s, {}), half = halfAt(T, at.s);
+  const onRoad = (...ps) => ps.some(v => routeGap(T, v.x, v.z) < half + GALLERY_SIDE_M);
   // each step along the crest: its two corners across (downstream, upstream), each down to the ground, the first one's face
   // sloping out (ox, oz: metres for one down); a step whose corners come over the road, or whose sloping face does at the road's level, is the opening; one whose ground
   // rises over the top is in the valley's side
@@ -82,6 +83,7 @@ addObject('checkdam', (G, lm, T, { land }) => {
   const before = -thick / 2 - (top - floor) * CHECKDAM_SLOPE, past = thick / 2 + (under - at.y) * BUTTRESS.out, rows = [];
   for (let d = before; d <= past; d += Math.min(CHECKDAM_STEP, Math.max(.1, past - d))) { const o = sampleAt(T, at.s + d, {}); rows.push({ x: o.x, z: o.z, sx: o.rx, sz: o.rz, turn: Math.atan2(o.tx, o.tz), y0: o.y - .3, y1: d < thick / 2 ? floor + .1 : Math.max(o.y + .1, under - (d - thick / 2) / BUTTRESS.out) }); if (d >= past) break; }
   slab(rows);
+  (T.walls = T.walls || []).push({ x: way.x, z: way.z, half: BUTTRESS.thick / 2, reach: Math.max(-before, past) + WALL_AHEAD_M }); // riders keep clear of it (js/pack.js)
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
   const body = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: lm.c || 0x8d9093, side: THREE.DoubleSide })); body.name = 'dam'; G.add(body);
   const o = rows[rows.length - 1], sign = new THREE.Group(); sign.name = 'keepRight'; sign.position.set(o.x - lm.x, o.y0 + .3, o.z - lm.z); sign.rotation.y = o.turn;

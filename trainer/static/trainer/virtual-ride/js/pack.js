@@ -61,12 +61,14 @@ function packRiders(riders, lanes) {
 // lane, a bridge -- holds its riders within its own edges, clear of its middle on a two-way road. The packing's lanes
 // are the riders' own, which laneOf moves by their line's shift from the right lane: the road's edges are taken back by
 // that shift -- held where the road itself has them, the riders on a lane apart were drawn 1.35 m left of their line,
-// on the island's side, all in one another (review, 2026-12-04)
+// on the island's side, all in one another (review, 2026-12-04). By a wall in the road's middle (T.walls: a dam's, between
+// its two openings) they keep off it as off the road's edge: the innermost rode into it (review, 2026-12-27)
 const _packAt = {};
 function onTheRoad(T, s, lane) {
   const { lo, hi, lane: own } = roadSpan(T, s), line = T.line ? sampleAt(T, s, _packAt).line : null;
   const shift = line == null ? 0 : line - keepLane(T.route.width), a = lo - shift, b = hi - shift;
-  const inner = T.route.oneway || own ? a + PACK.edge : Math.min(PACK.centre, b - PACK.edge);
+  const p = T.walls && sampleAt(T, s, _packAt), wall = T.walls && T.walls.find(w => Math.hypot(p.x - w.x, p.z - w.z) < w.reach);
+  const inner = T.route.oneway || own ? a + PACK.edge : Math.min(wall ? wall.half + PACK.edge : PACK.centre, b - PACK.edge);
   return clamp(lane, inner, Math.max(inner, b - PACK.edge));
 }
 // Each frame: the riders' drawn places eased towards where the packing puts them -- at once before the start, while

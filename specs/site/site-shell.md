@@ -1128,7 +1128,7 @@ beside the route may have a colour of its own, two ruts and no lines, as those o
 trees may have the leaves of its season (`leaves`). The
 way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
 in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, houses and trees by stretches, the lower
-mudflow dam the road goes through by two openings, a lane to each, the new dam, the lake under its mountains; past the
+mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains; past the
 border guards' checkpoint, where no film goes, by the map, the relief and its white top. No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
 on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
 `lit` stretches say where they do. A sight may be drawn and told nobody of, `quiet`: a billboard, a bridge by a greater

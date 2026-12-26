@@ -360,14 +360,17 @@ def test_a_place_s_sign_is_read_each_time_the_road_goes_by_it(page: Page, live_s
 @pytest.mark.django_db(transaction=True)
 def test_the_lower_mudflow_dam_lets_a_lane_through_on_either_side_of_its_middle_wall(page: Page, live_server):
     """(the maintainer's film of the way down from the Big Almaty Lake, 2026-12-26) The road goes through the dam by two
-    openings, a lane to each: over either nothing hangs lower than a lorry is high, the wall between them stands clear
-    of a rider's line, and the sign on its foot faces those who come down."""
+    openings, a lane to each: over either nothing hangs lower than a lorry is high, each is as wide as the film shows
+    it -- the road was one opening's width for both --, the wall between them stands clear of a rider's line, and the
+    sign on its foot faces those who come down."""
     check = """
     const HALF = .9, low = lowOver(T, G, HALF), wall = lowOver(T, G), at = new THREE.Vector3(), o = {};
     if (low) out.push('over a lane: ' + low);
     if (!wall) out.push('no wall between the lanes');
     const rider = keepLane(T.route.width) - HALF;
     if (rider < .8) out.push('a rider ' + rider.toFixed(2) + ' m from the wall');
+    const [mid] = T.walls, opening = halfAt(T, routeNearest(T, mid.x, mid.z).s) - mid.half;
+    if (Math.abs(opening - 6) > .5) out.push('an opening ' + opening.toFixed(1) + ' m wide');
     const sign = G.getObjectByName('keepRight'); sign.getWorldPosition(at);
     sampleAt(T, routeNearest(T, at.x, at.z).s, o);
     const face = new THREE.Vector3(0, 0, 1).applyQuaternion(sign.getWorldQuaternion(new THREE.Quaternion()));
