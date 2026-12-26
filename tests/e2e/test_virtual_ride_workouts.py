@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests import trainer_page
-from tests.e2e.test_virtual_ride import _FRAMES, _ride_alone, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _FRAMES, _ride_alone, _trainer_in_its_menu, came_to_its_menu
 
 _FILES = trainer_page.PAGE.parent / "virtual-ride"
 
@@ -579,8 +579,7 @@ def _menu_in_kazakh(page: Page, live_server, size) -> None:
     # the page's own reads of its workout lists answered first: one answering late redrew the plan this sets (review)
     page.wait_for_load_state("networkidle")
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")  # the page's clock is the test's
-    if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
-        pytest.skip("this browser cannot draw 3D, so the page does not start in it")
+    came_to_its_menu(page)
     page.evaluate(
         """() => {
             Records.me = { authenticated: true, intervals_connected: true };

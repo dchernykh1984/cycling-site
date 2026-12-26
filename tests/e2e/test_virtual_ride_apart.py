@@ -6,6 +6,8 @@ import re
 import pytest
 from playwright.sync_api import Page
 
+from tests.e2e.test_virtual_ride import came_to_its_menu
+
 FILE = re.compile(r"/virtual-ride/maps/almaty/apart-test\.js$")
 # a short loop of its own on Almaty's map, whose houses its own file brings
 ROUTE = """() => {
@@ -22,8 +24,7 @@ RIDING = "() => phase === 'countdown' && world && world.route.id === 'apart-test
 def _opened(page: Page, live_server) -> None:
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof startRace === 'function'")
-    if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
-        pytest.skip("this browser cannot draw 3D, so no ride starts in it")
+    came_to_its_menu(page)
     page.evaluate(ROUTE)
 
 
