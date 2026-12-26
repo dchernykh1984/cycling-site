@@ -9315,7 +9315,7 @@ msgid "An organizer can also take registrations on this site, make the event inv
 msgstr "Организатору доступны ещё регистрация на сайте, мероприятие по приглашениям и хронометраж по трекам."
 
 #: ratings/templates/ratings/_needs.html
-msgid "the race counts in it once it has"
+msgid "a race counts in it once it has"
 msgstr "гонка войдёт в него, когда у неё будут"
 
 #: ratings/templates/ratings/_needs.html

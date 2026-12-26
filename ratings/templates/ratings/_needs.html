@@ -4,7 +4,7 @@ for whoever may edit it (the maintainer, 2026-12-26): each with its mark in word
 <div class="small mt-2" id="rating-needs">
   <a href="{% url 'ratings:participants' %}">{% trans "Participants' rating" %}</a>:
   {% if rating_lacks %}
-  {% trans "the race counts in it once it has" %}
+  {% trans "a race counts in it once it has" %}
   <ul class="list-unstyled mb-0">
     <li>{% include "ratings/_need_mark.html" with has=rating_needs.start_list %} {% trans "its riders' bibs from a start list on the site" %}</li>
     <li>{% include "ratings/_need_mark.html" with has=rating_needs.protocol %} {% trans "a final protocol with a table of places that the site draws itself: an HTML file does not count" %}</li>
