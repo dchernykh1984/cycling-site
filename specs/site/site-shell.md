@@ -940,7 +940,7 @@ either side of them, so its rider rides on asphalt; a road
 ridden out and back keeps its shoulders (`tests/e2e/test_virtual_ride_surroundings.py`); a tree planted where a bank lies
 over the land stands on the bank, as trees grow on a fill -- on the land under it, it was buried in it, up to 26 m on
 the Cosmostation's serpentines (the maintainer, 2026-12-03; `tests/e2e/test_virtual_ride.py`) --, one by the road's rock
-on the rock's top, and none on its face (`tests/e2e/test_virtual_ride_surroundings.py`). A rider stands on the road as
+on the rock's top, and none inside it (`tests/e2e/test_virtual_ride_surroundings.py`). A rider stands on the road as
 drawn, 6 cm over the route's heights and a centimetre more over each stretch under it: on the route's line their tyres
 sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road round it. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
 3200 m. A route may say where its own snow begins and where it lies whole (`land.snow`): whole on a gentle slope there,
@@ -1124,7 +1124,8 @@ a pipe beside the road or over it, a bend's chevrons, a path, and pines, black p
 bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). A rock face is part of the slope it is
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
 them): where the slope behind comes up as high its top runs on to it and its ends turn into it, by a valley both ends go
-down to the ground, and no river or road runs under it (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
+down to the ground, and no river or road runs under it; below the next stretch of the road it keeps to the room before that one's
+shoulder, no higher than it (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
 beside the route may have a colour of its own, two ruts and no lines, as those on the way to the Cosmostation do; its
 trees may have the leaves of its season (`leaves`). The
 way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
@@ -1182,7 +1183,8 @@ beside the road no lower than the road's own bank goes, so that its water shows
 (`test_a_gorge_s_river_beside_the_road_is_seen_over_its_land`), its edges never over the land beside it, a point every
 2 m (no underside of its water to be seen: `test_no_river_s_edge_hangs_over_its_land`), and by the route's bridge,
 where the land kept for the road would hide it, in a channel between walls as a city's
-(`test_a_river_under_the_route_s_bridge_is_seen_beside_it`); a river the map cuts in pieces runs as one
+(`test_a_river_under_the_route_s_bridge_is_seen_beside_it`), in a pipe under it up to the road on both sides; a river
+the map cuts in pieces runs as one
 (`test_a_river_in_pieces_on_the_map_runs_as_one`), and a river's
 water that falls down a slope is drawn by its line, not as a flat sheet --; canals and ponds; trees in rows, woods,
 parks and alone.
