@@ -703,6 +703,7 @@
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('peaks') }));
       main.appendChild(r.peaks.length ? table([say('effort'), say('w')], r.peaks.map(function (x) { return [seconds(x.seconds), String(x.watts)]; })) : nothing('empty_powers'));
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('curves') }));
+      r.years = r.years.filter(function (y) { return y.peaks.length; }); // rides without power draw no curve (review)
       if (!r.years.length) { main.appendChild(nothing('empty_powers')); return; }
       var lengths = Array.from(new Set([].concat.apply([], r.years.map(function (y) { return y.peaks.map(function (p) { return p.seconds; }); })))).sort(function (a, b) { return a - b; });
       function watts(year, s) { var hit = year.peaks.filter(function (p) { return p.seconds === s; })[0]; return hit ? hit.watts : null; }
