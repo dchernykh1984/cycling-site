@@ -11,6 +11,7 @@ one said once with none is one thing: "60 min easy" is no hour at 60%.
 from __future__ import annotations
 
 import functools
+import itertools
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
@@ -80,16 +81,17 @@ def figures_of(value: Any) -> set[tuple[str, float]]:
 
 
 def _ways(kind: str, value: float, item: dict) -> list[list[tuple[str, float]]]:
-    """The ways a figure of ``item`` may be said, each by its numbers with their units: 90 s as it is given, as "1.5
-    min", "90 s" or "1:30"; 1500 m as "1.5 km"; 90% as "0.9 FTP" -- but the "1." of a list is no 1.0 FTP."""
+    """The ways a figure of ``item`` may be said, each by its numbers with their units: 90 s as "1:30", as it is given,
+    as "1.5 min" or "90 s"; 1500 m as "1.5 km"; 90% as "0.9 FTP" -- but the "1." of a list is no 1.0 FTP."""
     if kind in _TIMES:
         given = [(key, item[key]) for key in _LASTS if is_number(item.get(key))]
-        clocks = [[("min", value // 60), ("sec", value % 60)], [("h", value // 3600), ("min", value % 3600 / 60)]]
-        ways = [given, *clocks, *([(unit, value / of)] for unit, of in _LASTS.items())]
+        clocks = [[("h", value // 3600), ("min", value % 3600 / 60)], [("min", value // 60), ("sec", value % 60)]]
+        ways = [*clocks, given, *([(unit, value / of)] for unit, of in _LASTS.items())]
     else:
         units = {"dist_m": {"m": 1, "km": 1000}, "pct": {"pct": 1, "ftp": 100} if value % 100 else {"pct": 1}}
         ways = [[(unit, value / of)] for unit, of in units.get(kind, {kind: 1}).items()]
-    return [[(unit, round(number, 2)) for unit, number in way if round(number, 2)] for way in ways]
+    rounded = [[(unit, round(number, 2)) for unit, number in way] for way in ways]
+    return [way for way in rounded if any(number for _unit, number in way)]
 
 
 class Figures:
@@ -114,6 +116,7 @@ class Figures:
                 whole = {float(one[0].replace(",", ".")), last}
                 self._units.update((unit, number) for number in whole if unit)
                 self._bare.update(first if unit else {*first, *whole})
+        self._beside = {*itertools.pairwise(map(float, re.findall(r"\d+", words)))}  # as the two of "1:30" or "1 h 30"
         self._lengths: set[int] = set()  # those said with no number
         for kind, said in _words().items():
             if kind.isdigit():
@@ -137,9 +140,11 @@ class Figures:
 
     def follow(self, answer: dict | list) -> Figures:
         said = [(kind, value, item) for item in _objects(answer) for kind, value in _own(item)]
-        for kind, value, item in sorted(said, key=lambda one: one[0] in POWERS):  # a power takes what the rest leave
-            if (kind, value) in self._now or self._says(kind, value, item):
-                self.held.add((kind, value))
+        said.sort(key=lambda one: one[0] in POWERS)  # a power takes what the rest leave
+        for turned in (False, True):  # "five minutes at 300" says 300 W: only a number left over is its 300 seconds
+            for kind, value, item in said:
+                if (kind, value) in self._now or self._says(kind, value, item, turned):
+                    self.held.add((kind, value))
         # "100 W harder" where the rest is at 100 W: what the workout they change has already is not of the words
         answered = Counter((kind, value) for kind, value, _item in said)
         used, changed = answered - self._now, {kind for kind, _value in self._now - answered}
@@ -163,12 +168,18 @@ class Figures:
         }
         return left | {value for of, value in self._units - used if of == "pct"}
 
-    def _says(self, kind: str, value: float, item: dict) -> bool:
+    def _says(self, kind: str, value: float, item: dict, turned: bool) -> bool:
         """Whether the words hold the figure in one of its ways: every number of it with its unit, or with none and not
-        taken for a figure of another kind -- it is then this one's."""
+        taken for a figure of another kind -- it is then this one's. A time in one number with no unit is said as the
+        answer gives it; in another unit only when ``turned``."""
         if kind in _TIMES and value in self._lengths:
             return True
-        ways = [[one[1] for one in way if one not in self._units] for way in _ways(kind, value, item) if way]
+        ways = []
+        for way in _ways(kind, value, item):
+            bare = [number for unit, number in way if (unit, number) not in self._units]
+            own = turned or not bare or len(way) > 1 or kind not in _TIMES or way[0] in item.items()
+            if own and self._beside.issuperset(itertools.pairwise(number for _unit, number in way)):
+                ways.append(bare)
         for bare in sorted(ways, key=bool):  # with its units first: a cue "at 5 minutes" is not the 300 of "at 300"
             if all(self._bare[one] > len(self._taken[one] - {kind}) for one in bare):
                 for one in bare:

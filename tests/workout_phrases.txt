@@ -8,10 +8,13 @@
 warm-up 10 min 140 W, 5 x 4 min at 300 W with 4 min at 150 W between | 10m 140w; 5x[4m 300w; 4m 150w]
 warm-up 10 min 140 W, 3 x 12 min at 90%, 5' easy | 10m 140w; 3x[12m 90%]; 5m | 10m 140w; 3x[12m 90%]; 5m !power
 1h30 at 60%, then 2m30s at 110% | 1h 30m 60%; 2m 30s 110% | 90m 60%; 2.5m 110%
+1 h 5 min 30 s at 200 W | 1h 5m 30s 200w | 65.5m 200w
 1min30s at 350 W, 1 min 30 s at 150 W | 1m 30s 350w; 1m 30s 150w | 1.5m 350w; 1.5m 150w
 10x30/30 at 130% | 10x[30s 130%; 30s] | 10x[0.5m 130%; 0.5m !power]
 10x30s 400w/30s 150w | 10x[30s 400w; 30s 150w] | 10x[0.5m 400w; 0.5m 150w]
 1 hr 200 w, 45 min at 140 hr | 1h 200w; 45m 140b | 60m 200w; 45m 140b
+1 hour at 200 w, 5 x 1:30 at 300 W, cadence 90 | 60m 200w; 5x[90s 300w 90r] | 60m 200w; 5x[1.5m 300w 90r]
+10 x 2:00 at 120, 1:00 at 200 | 10x[120s 120w; 60s 200w] | 10x[2m 120w; 1m 200w]
 1 h at 60 | 60m 60%
 half an hour at 200 watts, an hour and a half at 150 | 30m 200w; 90m 150w
 3 x 10 min sweet spot at 90 rpm | 3x[10m 90r]
@@ -42,6 +45,8 @@ first 5 min 270 second 285 | 5m 270w; 285w | 5m 270w; 285w !length
 1 ч на 60 | 1h 60% | 60m 60%
 1 ч 200 вт, потом 0,5 ч 150 вт | 1h 200w; 0.5h 150w | 60m 200w; 30m 150w
 1 час 30 минут 65%, потом 2 мин 30 сек 110% | 90m 65%; 150s 110% | 90m 65%; 2.5m 110%
+1 час 30 минут на 65%, каденс 90 | 90m 65% 90r
+1 час 30 минут каденс 90, 0:30 на 500 вт | 1h 30m 90r; 30s 500w | 90m 90r; 0.5m 500w
 1:30 на 120%, отдых 2:30 на 87,5% | 1m 30s 120%; 150s 87.5% | 1.5m 120%; 2.5m 87.5%
 1,5 часа 60%, полчаса 65% | 90m 60%; 30m 65%
 полтора часа 65% | 1h 30m 65% | 90m 65%
@@ -80,10 +85,15 @@ start at 50 W, +50 W every 3 min, 4 steps | 3m 50w; 3m 100w; 3m 150w; 3m 200w | 
 ступени по 3 минуты от 150 ватт, каждая на 25 больше, до 225 | 3m 150w; 3m 175w; 3m 200w; 3m 225w | 3m 150w; 3m 175w !check; 3m 200w !check; 3m 225w
 20 мин 250 ватт, потом 10 мин на 60% от этого | 20m 250w; 10m 150w | 20m 250w; 10m 150w !check
 три раза по десять минут 250 ватт | 3x[10m 250w] | 3x[10m 250w !check] !check
+five minutes at 300, two minutes at 120, 5 times | 5x[5m 300w; 2m 120w] | 5x[5m 300w !check; 2m 120w !check]
+0-10 min @ 110, 10-13 min @ 180, 13-18 min @ 300 | 10m 110w; 3m 180w; 5m 300w | 10m 110w; 3m 180w !check; 5m 300w !check
+час 30 мин 150 вт, каденс 90 | 1h 30m 150w 90r | 90m 150w 90r !check
 5 miles at 200w | 8.04672km 200w | 8.047km 200w !check
 
 # ---- made up, or taken for something else
 60 min easy | 1h 60% | refused
+1. 10:00 warm-up 2. 60 easy | 10m; 60m 60% | refused
+10 min at 140 W, 10 x 400 hard | 10m 140w; 10x[0.4km 400w] | 10m 140w; 10x[0.4km !power]
 warm up at 140 W, then 20 min at 250 W | 10m 140w; 20m 250w | 10m 140w !check; 20m 250w
 some 4 min intervals at 300 W | 6x[4m 300w] | 6x[4m 300w] !check
 20 min at 95 rpm | 20m 210w 95r | 20m 95r !check

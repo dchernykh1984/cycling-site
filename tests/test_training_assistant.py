@@ -213,6 +213,13 @@ def test_a_cue_s_time_is_read_as_a_length_is(words, lasts, watts, second):
     assert filled.steps == [step] and filled.missing == []
 
 
+def test_a_cue_s_time_in_words_is_not_the_number_of_a_power():
+    step = {"kind": "power", "min": 20, "w": 300, "cues": [{"at_s": 300, "text": "stand up"}]}
+    with mock.patch.object(assistant, "_ask", return_value={"steps": [step]}):
+        filled = assistant.fill(None, "20 min at 300, on the fifth minute say stand up")
+    assert filled.steps == [step] and filled.missing == [{"step": [0], "what": "check"}]
+
+
 def test_a_field_left_empty_in_the_editor_is_told_of():
     """A step sent without its minutes came back to be ridden until the rider goes on, in silence (review)."""
     now = [
