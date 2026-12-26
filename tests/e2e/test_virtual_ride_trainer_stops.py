@@ -28,8 +28,10 @@ _TRAINER = """async kind => {
         if (kind !== 'mute') setTimeout(() => point.say([0x80, op, failed ? 4 : 1]), 5);
     };
     const chars = { 0x2AD9: point, 0x2AD2: data, 0x2ADA: status };
-    const ftms = { async getCharacteristic(uuid) { if (chars[uuid]) return chars[uuid]; throw new Error('none'); } };
-    const server = { async getPrimaryService(uuid) { if (uuid === 0x1826) return ftms; throw new Error('none'); } };
+    const ftms = { async getCharacteristic(uuid) {
+        const found = chars[parseInt(uuid, 16)]; if (found) return found; throw new Error('none'); } };
+    const server = { async getPrimaryService(uuid) {
+        if (parseInt(uuid, 16) === 0x1826) return ftms; throw new Error('none'); } };
     const gatt = { async connect() { return server; } };
     const trainer = new BLEDev({ name: 'trainer', addEventListener() {}, gatt });
     Sensors.devs.push(trainer); await trainer.connect();

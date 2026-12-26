@@ -84,9 +84,9 @@ def test_the_trainer_says_whether_it_holds_a_power_and_between_which_watts(page:
             const quiet = { addEventListener() {}, async startNotifications() {} };
             const characteristics = { 0x2ACC: { async readValue() { return feature; } },
                                       0x2AD8: { async readValue() { return range; } }, 0x2AD9: point };
-            const ftms = { async getCharacteristic(uuid) { return characteristics[uuid] || quiet; } };
+            const ftms = { async getCharacteristic(uuid) { return characteristics[parseInt(uuid, 16)] || quiet; } };
             const server = { async getPrimaryService(uuid) {
-                if (uuid === 0x1826) return ftms; throw new Error('-'); } };
+                if (parseInt(uuid, 16) === 0x1826) return ftms; throw new Error('-'); } };
             const gatt = { async connect() { return server; } };
             const trainer = new BLEDev({ name: 'trainer', addEventListener() {}, gatt });
             trainer.command = async () => 1; // control granted at once

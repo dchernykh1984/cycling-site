@@ -1646,9 +1646,10 @@ def test_a_smart_trainer_that_answers_each_command_is_given_the_grade(page: Page
                     }, 50);
                 } };
             const bikeData = { addEventListener() {}, async startNotifications() {} };
-            const ftms = { async getCharacteristic(uuid) { return uuid === 0x2AD9 ? point : bikeData; } };
+            const ftms = { async getCharacteristic(uuid) { return parseInt(uuid, 16) === 0x2AD9 ? point : bikeData; } };
             const server = {
-                async getPrimaryService(uuid) { if (uuid === 0x1826) return ftms; throw new Error('none'); }
+                async getPrimaryService(uuid) {
+                    if (parseInt(uuid, 16) === 0x1826) return ftms; throw new Error('none'); }
             };
             const gatt = { async connect() { return server; } };
             const trainer = new BLEDev({ name: 'trainer', addEventListener() {}, gatt });
@@ -1708,9 +1709,9 @@ def test_a_smart_trainer_that_never_answers_is_driven_all_the_same(page: Page):
             const written = [], point = { addEventListener() {}, async startNotifications() {},
                 async writeValueWithResponse(data) { written.push(data[0]); } };
             const bikeData = { addEventListener() {}, async startNotifications() {} };
-            const ftms = { async getCharacteristic(uuid) { return uuid === 0x2AD9 ? point : bikeData; } };
+            const ftms = { async getCharacteristic(uuid) { return parseInt(uuid, 16) === 0x2AD9 ? point : bikeData; } };
             const server = {
-                async getPrimaryService(uuid) { if (uuid === 0x1826) return ftms; throw new Error('-'); }
+                async getPrimaryService(uuid) { if (parseInt(uuid, 16) === 0x1826) return ftms; throw new Error('-'); }
             };
             const gatt = { async connect() { return server; } };
             const trainer = new BLEDev({ name: 'trainer', addEventListener() {}, gatt });
@@ -1774,9 +1775,11 @@ def test_a_bike_that_only_sends_its_data_is_not_said_to_be_off_the_route(page: P
             // FTMS bike data and no control point: a spin bike whose resistance is a knob
             const bikeData = { addEventListener() {}, async startNotifications() {} };
             const ftms = {
-                async getCharacteristic(uuid) { if (uuid === 0x2AD2) return bikeData; throw new Error('-'); } };
+                async getCharacteristic(uuid) {
+                    if (parseInt(uuid, 16) === 0x2AD2) return bikeData; throw new Error('-'); } };
             const server = {
-                async getPrimaryService(uuid) { if (uuid === 0x1826) return ftms; throw new Error('-'); } };
+                async getPrimaryService(uuid) {
+                    if (parseInt(uuid, 16) === 0x1826) return ftms; throw new Error('-'); } };
             const gatt = { async connect() { return server; } };
             const bike = new BLEDev({ name: 'bike', addEventListener() {}, gatt });
             Sensors.devs.push(bike); await bike.connect();
@@ -1807,10 +1810,11 @@ def test_a_trainer_whose_control_point_is_missed_on_a_reconnect_is_still_warned(
                 } };
             const bikeData = { addEventListener() {}, async startNotifications() {} };
             const ftms = { async getCharacteristic(uuid) {
-                if (uuid === 0x2AD9 && found) return point;
-                if (uuid === 0x2AD2) return bikeData; throw new Error('-'); } };
+                if (parseInt(uuid, 16) === 0x2AD9 && found) return point;
+                if (parseInt(uuid, 16) === 0x2AD2) return bikeData; throw new Error('-'); } };
             const server = {
-                async getPrimaryService(uuid) { if (uuid === 0x1826) return ftms; throw new Error('-'); } };
+                async getPrimaryService(uuid) {
+                    if (parseInt(uuid, 16) === 0x1826) return ftms; throw new Error('-'); } };
             const gatt = { async connect() { return server; } };
             const trainer = new BLEDev({ name: 'trainer', addEventListener() {}, gatt });
             Sensors.devs.push(trainer); await trainer.connect();
@@ -1844,9 +1848,11 @@ def test_a_refusal_is_the_connection_s_that_made_it(page: Page):
                     } };
                 const bikeData = { addEventListener() {}, async startNotifications() {} };
                 const ftms = { async getCharacteristic(uuid) {
-                    if (uuid === 0x2AD9) return point; if (uuid === 0x2AD2) return bikeData; throw new Error('-'); } };
+                    if (parseInt(uuid, 16) === 0x2AD9) return point;
+                    if (parseInt(uuid, 16) === 0x2AD2) return bikeData; throw new Error('-'); } };
                 const server = {
-                    async getPrimaryService(uuid) { if (uuid === 0x1826) return ftms; throw new Error('-'); } };
+                    async getPrimaryService(uuid) {
+                        if (parseInt(uuid, 16) === 0x1826) return ftms; throw new Error('-'); } };
                 const gatt = { async connect() { return server; } };
                 return new BLEDev({ name: 'trainer', addEventListener() {}, gatt });
             };
@@ -2027,9 +2033,9 @@ def test_a_grade_sent_before_the_trainer_reconnected_is_not_counted_as_on_it(pag
                     setTimeout(() => this.listeners.forEach(fn => fn({ target: { value } })), 10);
                 } };
             const bikeData = { addEventListener() {}, async startNotifications() {} };
-            const ftms = { async getCharacteristic(uuid) { return uuid === 0x2AD9 ? point : bikeData; } };
+            const ftms = { async getCharacteristic(uuid) { return parseInt(uuid, 16) === 0x2AD9 ? point : bikeData; } };
             const server = {
-                async getPrimaryService(uuid) { if (uuid === 0x1826) return ftms; throw new Error('-'); }
+                async getPrimaryService(uuid) { if (parseInt(uuid, 16) === 0x1826) return ftms; throw new Error('-'); }
             };
             const gatt = { async connect() { return server; } };
             const trainer = new BLEDev({ name: 'trainer', addEventListener() {}, gatt });
@@ -3696,7 +3702,7 @@ def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True, re
         """(() => {
         const characteristic = { addEventListener() {}, startNotifications: async () => {} };
         const server = { getPrimaryService: async uuid => {
-            if (REFUSES === 'services' || uuid !== 0x180D)
+            if (REFUSES === 'services' || parseInt(uuid, 16) !== 0x180D)
                 throw new DOMException('No Services matching UUID ' + uuid + ' found in Device.', 'NotFoundError');
             return { getCharacteristic: async () => characteristic };
         } };
@@ -4243,7 +4249,7 @@ def test_a_device_that_would_not_connect_says_what_the_browser_answered(page: Pa
     said = (
         "NetworkError: Connection attempt failed."
         if refuses == "link"
-        else f"NotFoundError: No Services matching UUID {0x1826} found in Device."
+        else "NotFoundError: No Services matching UUID 00001826-0000-1000-8000-00805f9b34fb found in Device."
     )
     expect(page.locator("#btHint")).to_have_text(page.evaluate("t('bt.failed')") + " The browser said: " + said)
     expect(page.locator("#devList li")).to_have_count(0)
