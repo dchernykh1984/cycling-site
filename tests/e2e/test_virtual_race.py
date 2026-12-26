@@ -280,7 +280,11 @@ def test_block_three_gathers_what_the_mode_rides_together(page: Page, live_serve
     page.evaluate("Records.me = Object.assign({}, Records.me, { authenticated: true }); renderRaceOpts()")
     expect(role).to_be_visible()
     expect(role.locator("a")).to_have_attribute("href", re.compile(r"/accounts/profile/#role$|^#role$"))
-    page.evaluate("Records.me = Object.assign({}, Records.me, { organizes: true }); renderRaceOpts()")
+    # the role is given on the site meanwhile: read with the member as the app's window comes back to the front (review)
+    page.evaluate(
+        """async () => { const get = Site.get; Site.get = async () => ({ ...Records.me, organizes: true });
+             Records.synced = true; await Records.refreshMe(); Records.synced = false; Site.get = get; }"""
+    )
     expect(page.locator("#mpEventL")).to_be_visible()
     expect(role).to_be_hidden()
     # a free ride gathers a ride together: no race's settings, and anyone adds its event
