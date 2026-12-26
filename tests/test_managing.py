@@ -319,6 +319,12 @@ class ProfileSectionTests(TestCase):
         response = self.client.get(self.profile)
         self.assertNotContains(response, 'id="managed-members"')
 
+    def test_one_nobody_manages_is_told_that_the_link_comes_from_their_mentor(self):
+        """(the maintainer, 2026-12-26) nothing said it: the card offers a member a link of their own to send."""
+        self.assertContains(self.client.get(self.profile), "open the link they send you")
+        managing.ask(self.coach, managing.issue_invite(self.anna).key)  # they opened one: they know
+        self.assertNotContains(self.client.get(self.profile), "open the link they send you")
+
     def test_who_manages_the_member_is_a_card_of_its_own_after_theirs_between_the_rides_and_the_services(self):
         """The maintainer, 2026-12-06: the reverse list is a small card of its own, after the card of the people the
         member handles, and only while there is anybody in it."""
@@ -521,5 +527,11 @@ class ProfileSectionTests(TestCase):
                     translation.pgettext("a person from a list", "Remove"),
                 ):
                     self.assertContains(page, text)
-                for heading in ("Managing registrations, photos and training", "With an account", "Without an account"):
+                for heading in (
+                    "Managing registrations, photos and training",
+                    "With an account",
+                    "Without an account",
+                    "For your coach or another mentor to manage your registrations, photos and training, open "
+                    "the link they send you.",
+                ):
                     self.assertNotEqual(gettext(heading), heading)

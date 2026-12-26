@@ -296,7 +296,8 @@ their consent. Not a role: a link between two accounts (issue #315; the decision
    to, a small card "Who may manage my registrations, photos and training" (Training, issue #712: a mentor plans the
    member's workouts and sees their progress and records; the mentors from before Training are named once, beside
    them and on Training, until closed in either place); nothing names a role. The card's two
-   buttons are the two ways in: "Create link" and "Add a person".
+   buttons are the two ways in: "Create link" and "Add a person". While nobody manages the member the card says that
+   the link for it comes from their mentor (the maintainer, 2026-12-26).
 2. **Given** "Create link", **Then** the member (the manager) gets a link with a key, valid for 30
    days, with the site's share button; "New link" makes the old one stop working and "Delete link"
    removes it; neither, nor its running out, rejects a request waiting. A link run out says when.
