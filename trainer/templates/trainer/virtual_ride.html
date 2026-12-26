@@ -21,6 +21,12 @@ language named in its address.{% endcomment %}
       <a id="virtual-ride-fullscreen" href="{% static 'trainer/virtual-ride.html' %}?{{ trainer_query }}" target="_blank" rel="noopener">{% trans "Open full screen" %}</a>
     </span>
     {% include "trainer/_app_platform.html" %}
+    {% comment %}The app has none for an iPhone or an iPad, and said over the ride that read as the ride's own, which works
+    there (riders' letters, 2026-12-26). At once, for the line's room to be gone before the page is drawn.{% endcomment %}
+    <script>
+      if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+        document.querySelector(".virtual-ride").classList.add("no-app-line");
+    </script>
   </div>
   <iframe class="virtual-ride-frame" src="{% static 'trainer/virtual-ride.html' %}?{{ trainer_query }}" title="{% trans 'Virtual ride' %}"
           allow="bluetooth; usb; screen-wake-lock; fullscreen; clipboard-write; web-share" allowfullscreen></iframe>
@@ -34,7 +40,9 @@ language named in its address.{% endcomment %}
   /* --app-line: the line under the links that names the reader's system, two of them on a narrower screen */
   .virtual-ride { --app-line: 1.5rem; }
   @media (max-width: 1199.98px) { .virtual-ride { --app-line: 3rem; } }
+  .virtual-ride.no-app-line { --app-line: 0rem; }
   .virtual-ride .app-platform { flex: 1 1 100%; min-height: var(--app-line); }
+  .virtual-ride.no-app-line .app-platform { display: none; }
   @media (min-width: 768px) { .virtual-ride .app-platform { justify-content: flex-start; text-align: end; } }
   .virtual-ride-frame { display: block; width: 100%; height: calc(100dvh - 10rem - var(--app-line)); min-height: 28rem; border: 0; border-radius: .5rem; }
   .virtual-ride-frame:fullscreen { border-radius: 0; }
