@@ -86,8 +86,13 @@ function flyGround(T, s) {
   for (const z of flyZones(T)) if (s >= z.s0 && s <= z.s1) return z.y0 + (z.y1 - z.y0) * (s - z.s0) / (z.s1 - z.s0 || 1);
   return null;
 }
-// whether the route at s is up on a flyover's deck: a street under it, or its cutting, breaks nothing that runs along it
-const onDeck = (T, s) => flyGround(T, s) != null && onBridge(T, s);
+// whether the route at s is up on a flyover, clear of the streets on the land: one under it, or its cutting, breaks nothing
+// that runs along it -- before its bridge begins too, where a driveway goes through its bank (review, 2026-12-26)
+const FLY_OVER_M = 1;
+function overStreets(T, s) {
+  const y = flyGround(T, s), o = {};
+  return y != null && sampleAt(T, s, o).y - y > FLY_OVER_M;
+}
 // How far the land beside a tunnel's zone at s has come up to its ground line, 0 to 1: over the tunnel itself whole --
 // the streets crossing it lie on its roof at that line, and stood 1.2 m over the land beside it, a step where they left
 // it and edges to look under (the maintainer, 2026-12-21: Granfondo's streets over its two tunnels) --, and down its

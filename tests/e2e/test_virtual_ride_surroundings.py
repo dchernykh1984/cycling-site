@@ -600,7 +600,7 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
     # OpenStreetMap marks no bridge lay on a ribbon over it, nothing under its edges and no parapet; and taken from the
     # cutting's middle line, a wide one's bridge was short of it by up to 6 m (review, 2026-12-21). Wherever the land
     # under its road's middle or edges is left out, the route is on a bridge, in a tunnel, or over a cutting it bridges,
-    # that bridge drawn; and no pavement lies over land left out but up on a flyover's deck
+    # that bridge drawn; and no pavement lies over land left out but up on a flyover
     faults = _faults(
         page,
         live_server,
@@ -658,7 +658,7 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
             const ux = q.getX(v[1]) - q.getX(v[0]), uz = q.getZ(v[1]) - q.getZ(v[0]), wx = q.getX(v[2]) - q.getX(v[0]);
             if (Math.abs(ux * (q.getZ(v[2]) - q.getZ(v[0])) - uz * wx) < 1e-3) continue; // no area
             // a tunnel's walls stand on the land left out up to them; a flyover's shoulders lie on its deck
-            if (cutGround(T, at, 2) == null && !onDeck(T, at) && gone(x, z)) {
+            if (cutGround(T, at, 2) == null && !overStreets(T, at) && gone(x, z)) {
               out.push(r.id + ': a pavement over land left out by ' + Math.round(at) + ' m'); return;
             }
           }
