@@ -147,3 +147,18 @@ def test_the_room_line_counts_the_files_a_form_sent_back_shows_again(page: Page,
     expect(page.locator("#files-room")).to_have_text(
         "You can add 1 MB more to this event (of 3 MB) and upload 1 MB more now (3 MB a day)."
     )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_material_taken_out_takes_its_new_file_off_the_room_line(page: Page, live_server, event, settings):
+    """(#771 review) The line kept counting the file picked for it, which the save drops with it."""
+    settings.EVENT_FILES_PARTICIPANT_MAX_MB = 3
+    settings.EVENT_FILES_PARTICIPANT_DAILY_MB = 3
+    CompetitionMaterial.objects.create(competition=event, title="Results", url="https://example.com/results")
+    _open(page, live_server, event)
+    page.set_input_files("#id_materials-0-file", _pdf("results.pdf"))
+    expect(upload_line(page, "materials-0-file")).to_contain_text("Uploaded: results.pdf")
+    room = page.locator("#files-room")
+    expect(room).to_have_text("You can add 1 MB more to this event (of 3 MB) and upload 2 MB more now (3 MB a day).")
+    page.locator(".clear-material-btn").first.click()
+    expect(room).to_have_text("You can add 2 MB more to this event (of 3 MB) and upload 2 MB more now (3 MB a day).")
