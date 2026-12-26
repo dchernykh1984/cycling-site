@@ -571,7 +571,7 @@ function roadPlants(T, route, tooClose, ground, trees, room) {
 // stood in the rider's own lane on Shirokaya Shchel (review, 2026-12-26). One that comes to a house or a street is left
 // out, and one whose leaves hang low over any other stretch near it, a serpentine's next leg above it or below
 function offShoulders(T, trees, ground, noTree) {
-  const O = otherOf(T), sides = shouldersOf(T), ridden = medianOf(T), most = T.route.width / 2 + SHOULDER_MOST_M;
+  const O = otherOf(T), sides = shouldersOf(T), ridden = medianOf(T);
   // the road's side at sample i a tree stands on, d off its middle: its asphalt's edge and its shoulder; null on a median
   const sideOf = (t, i, d) => {
     const k = (t.x - T.X[i]) * -T.TZ[i] + (t.z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
@@ -595,7 +595,7 @@ function offShoulders(T, trees, ground, noTree) {
       if (gap && to !== d) out(to);
       return false;
     }
-    if (d <= most && d < at.edge + at.by + .3) out(at.edge + at.by + .3 + hash2(t.x, t.z));
+    if (d < at.edge + at.by + .3) out(at.edge + at.by + .3 + hash2(t.x, t.z));
     // the farther down the slope, the wider its leaves hang at that height: asked again where it came to
     for (let again = 3; again-- && d < clear(t, i, at.edge);) out(clear(t, i, at.edge));
     return (moved && noTree(t.x, t.z, 0)) || (d < 2 * ROUTE_CELL && hangs(t));
