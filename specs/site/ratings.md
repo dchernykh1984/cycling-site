@@ -115,10 +115,10 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    none when that discipline rates nowhere; one the event has dropped since decides nothing -- else in the group of
    its event's disciplines when those that rate are all in one; else it is not rated.
    Whoever may edit the event reads under its timing token what the race has and lacks for it, each with its mark
-   in words -- its riders' bibs from a start list, a final protocol the site draws, and, where its disciplines rate
-   apart, a discipline for each section -- or one line that it has them all; nothing on an event that no rating
-   takes, or a hidden or unapproved one (the maintainer, 2026-12-26; `ratings.results.needs`,
-   `ratings/_needs.html`; `rating_needs` of `GET /api/v1/competitions/{id}`).
+   in words -- its riders' bibs from a start list, a final protocol with a table of places the site draws, and, where
+   its disciplines rate apart, a discipline for each section, those there are before any protocol -- or one line that
+   it has them all; nothing on an event that no rating takes, or a hidden or unapproved one (the maintainer,
+   2026-12-26; `ratings.results.needs`, `ratings/_needs.html`; `rating_needs` of `GET /api/v1/competitions/{id}`).
 4. **Given** the races of a group, **Then** each scores every finisher against its field: the level and spread of
    the ratings of the finishers who raced elsewhere too (three at least; else of the whole field), and the
    place's normal score read against where those finishers stood (the IOF's MP + SP * (MT - RT) / ST, the place

@@ -328,7 +328,8 @@ class RatingNeedsOut(Schema):
 
     # its entries' bibs, from a start list sent to the site
     start_list: bool
-    # a final protocol with a structured document, which the site draws: neither HTML alone nor a cup's standings
+    # a final protocol with a structured document that has a table of places: neither HTML, nor heats alone, nor a
+    # cup's standings
     protocol: bool
     # a discipline chosen for each section with such a protocol; null where the event's disciplines rate together
     disciplines: bool | None = None

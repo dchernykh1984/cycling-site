@@ -9306,8 +9306,8 @@ msgid "its riders' bibs from a start list on the site"
 msgstr "сайттағы старт хаттамасынан алынған қатысушы нөмірлері"
 
 #: ratings/templates/ratings/_needs.html
-msgid "a final protocol the site draws itself: an HTML file does not count"
-msgstr "сайттың өзі салатын қорытынды хаттама: HTML-файл есептелмейді"
+msgid "a final protocol with a table of places that the site draws itself: an HTML file does not count"
+msgstr "сайттың өзі салатын, орындар кестесі бар қорытынды хаттама: HTML-файл есептелмейді"
 
 #: ratings/templates/ratings/_needs.html
 msgid "a discipline for each protocol section: the event's disciplines are in different ratings"

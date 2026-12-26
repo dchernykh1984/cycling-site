@@ -7,7 +7,7 @@ for whoever may edit it (the maintainer, 2026-12-26): each with its mark in word
   {% trans "the race counts in it once it has" %}
   <ul class="list-unstyled mb-0">
     <li>{% include "ratings/_need_mark.html" with has=rating_needs.start_list %} {% trans "its riders' bibs from a start list on the site" %}</li>
-    <li>{% include "ratings/_need_mark.html" with has=rating_needs.protocol %} {% trans "a final protocol the site draws itself: an HTML file does not count" %}</li>
+    <li>{% include "ratings/_need_mark.html" with has=rating_needs.protocol %} {% trans "a final protocol with a table of places that the site draws itself: an HTML file does not count" %}</li>
     {% if rating_needs.disciplines is not None %}
     <li>{% include "ratings/_need_mark.html" with has=rating_needs.disciplines %} {% trans "a discipline for each protocol section: the event's disciplines are in different ratings" %} (<a href="{% url 'protocol_sections' competition.pk %}">{% trans "Protocol sections" %}</a>)</li>
     {% endif %}
