@@ -9287,8 +9287,8 @@ msgid "Appears after a hard virtual ride: 20 minutes at 90% of the FTP or more, 
 msgstr "Появится после тяжёлого виртуального заезда: 20 минут на 90% FTP или выше, с измерителем мощности или умным станком и с пульсометром."
 
 #: training/words.py
-msgid "Log a weight above, and it is drawn here."
-msgstr "Запишите вес выше, и здесь появится график."
+msgid "Log a weight above: its chart appears from the second entry on."
+msgstr "Запишите вес выше: график появится со второй записи."
 
 #: training/words.py
 msgid "Appears after a virtual ride, not in demo mode, or with rides from intervals.icu."

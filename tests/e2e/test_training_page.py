@@ -641,7 +641,7 @@ def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     progress = [
         "Appears with an FTP estimated from rides or accepted, and a weight",
         "Appears after a hard virtual ride: 20 minutes at 90% of the FTP",
-        "Log a weight above, and it is drawn here.",
+        "Log a weight above: its chart appears from the second entry on.",
         ridden,
     ]
     _open(page, live_server, member, "progress/")

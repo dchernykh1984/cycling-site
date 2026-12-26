@@ -168,7 +168,7 @@ def words() -> dict[str, str]:
             "Appears after a hard virtual ride: 20 minutes at 90% of the FTP or more, with a power meter or a "
             "smart trainer and with a heart rate monitor."
         ),
-        "empty_weight": _("Log a weight above, and it is drawn here."),
+        "empty_weight": _("Log a weight above: its chart appears from the second entry on."),
         "empty_volume": _("Appears after a virtual ride, not in demo mode, or with rides from intervals.icu."),
         # Records
         "empty_routes": _("Appears once a route of the virtual ride is ridden whole from its start, not in demo mode."),
