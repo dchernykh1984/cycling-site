@@ -546,6 +546,19 @@ class MapsTests(SimpleTestCase):
                 self.assertGreater(len(over), 1)
                 self.assertLess(max(over), 6, over)  # 9 by the car park and 17 in the yard before
 
+    def test_no_house_stands_for_the_pipeline_s_tower_by_the_lake_s_dam(self):
+        # the water pipeline's tower at 23.7 km, a grey box on a narrower shaft in the maintainer's films, stood as a
+        # block of flats with windows (review, 2026-12-27)
+        route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
+        tower = next(s for s in trainer_page.maps()["almaty"]["landmarks"] if s["type"] == "watertower")
+        self.assertTrue(tower["square"])
+        self.assertTrue(route["buildings"])
+        self.assertFalse(self._within(20, tower, (p for b in route["buildings"] if b["h"] > 10 for p in b["pts"])))
+
+    def _within(self, reach, at, places):
+        kx = 111320 * math.cos(math.radians(at["lat"]))
+        return [p for p in places if math.hypot((p[1] - at["lon"]) * kx, (p[0] - at["lat"]) * 111195) < reach]
+
     def test_granfondo_s_al_farabi_goes_on_ahead_past_its_turns(self):
         # past its far turn, across the median, the avenue went on as pieces of grey road: the turn read as a loop
         route = next(r for r in _routes() if r["id"] == "granfondo")
