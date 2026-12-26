@@ -889,8 +889,9 @@ spruces, broadleaved or mixed, the others spruces in the spruce belt -- all as O
 river or a lake, those within 150 m of the route planted first, up to 60 % of them; and the Cosmostation's spruce
 forest from where its steep climb begins past the small descent, 19.75 km on, up to the Alpen Rose, as the maintainer
 knows it), its traffic
-lights (always green for its riders), a mountain road's guardrails from one place to another (black and white, over
-the drops, none across a road meeting it) with chevrons at its hairpins, signs 1.34.1 and 1.34.2 as GOST R
+lights (always green for its riders), a mountain road's guardrails from one place to another (black and white, where
+the land falls 5 m within 20 m of the road, none across a road meeting it) with chevrons at its hairpins, signs 1.34.1
+and 1.34.2 as GOST R
 52289-2019 places them (5.2.36, 5.1.5, 5.1.7; the maintainer, 2026-12-03): for the riders coming each way, on the
 half of the curve's outside their lane runs on into, at least four, at most 20 m apart, 1.5 to 2.0 m up, their
 nearest edge 0.5 to 2.5 m off the road, their fronts to those riders and their arrows the way they turn -- two on one
@@ -918,7 +919,9 @@ ending clear of its road and shoulder and steeper where it must, never ending in
 road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; the
 road going on past a turn has the route's own shoulders, no wider than half the strip to another road going on and cut
 back to the route's road's edge, and its banks from their edge, or the asphalt's where none is drawn, and a turning circle a bank under its edge (the
-Cosmostation's top); at a road's mouth, where a road meets the route, no shelf and no shoulder: the bank starts at the
+Cosmostation's top), and its pavement a kerb where the route's has one, on from the end of the route's own; a street
+comes up onto it as onto the route's own road, no pavement or bank over its mouth; at a road's mouth, where a road meets
+the route, no shelf and no shoulder: the bank starts at the
 road's edge, under the road meeting it -- the shelf hid the first metres of every such road, gaps in Medeu's shoulders
 (the maintainer, 2026-12-04); a road round the route keeps the slope across it, raised only where a fold of the land rises
 over it; nothing beside the road lies on it -- a shoulder, a bank, a median, or a road meeting it, which lies under it by
@@ -1096,7 +1099,8 @@ same on both (the maintainer, 2026-12-26; `scripts/virtual_ride/same_places.py`,
 `tests/e2e/test_virtual_ride_same_places.py`). A house right by the road is drawn unless it stands on the road or well
 onto its shoulder, as wide as they are there (`tests/e2e/test_virtual_ride_roadside.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
-near turn; `scripts/virtual_ride/narrow.py`). The road a route turns back on at its top goes on past the turn as the
+near turn; `scripts/virtual_ride/narrow.py`), its edges easing from one width to the next, its middle line straight. The
+road a route turns back on at its top goes on past the turn as the
 route's own: Medeu's serpentine on to Shymbulak. Every route is a loop,
 ridden round or out and back along its road (the maintainer, 2026-12-05): no route from one place to another is added,
 and the page knows no other kind (`tests/test_virtual_ride_maps.py`). The maintainer's own roads (issue #741,
@@ -1119,7 +1123,8 @@ bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
 them): where the slope behind comes up as high its top runs on to it and its ends turn into it, by a valley both ends go
 down to the ground, and no river or road runs under it (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
-beside the route has its own colour, two ruts and no lines; its trees may have the leaves of its season (`leaves`). The
+beside the route may have a colour of its own, two ruts and no lines, as those on the way to the Cosmostation do; its
+trees may have the leaves of its season (`leaves`). The
 way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
 in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, houses and trees by stretches, the lower
 mudflow dam the road goes through by two openings, a lane to each, the new dam, the lake under its mountains; past the

@@ -521,6 +521,12 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     over the asphalt's edge: measure what clears the road there, not at the top.
   - *A row of junipers as a wall.* A hedge is a trimmed box; a loose row is little trees (`plants`, kind `s`, very dark).
   - *Snow by height alone.* It lay in soft waves: on steep ground it lies in the gullies, the ribs bare (`land.snow`).
+  - *What a finer land takes away.* Once the land by the road is drawn finer (`fine`), it is level beside it for some
+    10 m and falls past that: a rail put where the land drops 2.5 m within 6 m of the edge went from 3.3 km to 150 m,
+    unseen by every test, and boulders laid by the ground under their middles hung over the road. Count rails,
+    fences and boulders before and after such a change, and look at the drops first.
+  - *A width that changes.* Where one stretch of `narrow` follows another the edges must ease, not step, and the
+    painted middle line stay straight: look along the road at every change of width.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
     page (`shouldersOf`, `edgeOn`), and walk the whole scene.
 
