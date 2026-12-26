@@ -214,6 +214,15 @@ Bluefy brings one of its own. In a browser without it the setup page opens with 
 links: the page the ride stands in, opened in Bluefy (`bluefy://open?url=`), and Bluefy in the App Store; the demo rides
 there as anywhere (riders' letters, 2026-12-26: Chrome found no trainer, and the page said why at its devices alone, a
 dozen screens down; `js/start.js`, `tests/e2e/test_virtual_ride_iphone.py`).
+Bluefy's Bluetooth is not Chrome's, and the page goes by what riders and other sites' makers met on real iPhones and
+iPads (2026-12-26). Services and their points are asked for by their names in full: a number was refused with a bare
+`2`, no list opened and nothing could be connected. A refusal without a word -- that browser's only one, for a list
+the rider closed too -- says that no device was chosen and what to check. In the site's page the ride stands in a
+frame, where that browser answered nothing, so on an iPhone it asks through the page around it. There a subscription
+and a write that asks for no answer are waited for a moment only, for that browser answers neither, and whatever the
+device may lack or not tell for six seconds; and a remembered device is chosen in the browser's list again, by its
+name. The tests' stand-in for Bluefy refuses, and keeps silent, as much (`js/bluetooth.js`,
+`tests/e2e/test_virtual_ride_iphone.py`).
 
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, listened to, nothing
 sent to them but a power meter's calibration; a smart trainer is driven over Bluetooth alone -- come through a USB ANT+
