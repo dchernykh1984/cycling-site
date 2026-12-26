@@ -300,7 +300,7 @@
     var kinds = step.kind === 'ramp' ? [['min', say('minutes')]] : [['min', say('minutes')], ['dist_m', say('metres')], ['open', say('open')]];
     var chooser = el('select', { class: 'form-select form-select-sm', on: { change: function (event) {
       delete step.min; delete step.dist_m; delete step.open;
-      settle(step, 'length');
+      settle(step, ['length']);
       if (event.target.value === 'open') step.open = true; else step[event.target.value] = event.target.value === 'min' ? 5 : 1000;
       redraw();
     } } }, kinds.map(function (k) { return el('option', { value: k[0], selected: k[0] === how, text: k[1] }); }));
@@ -322,8 +322,11 @@
       ranged ? field(say('up_to'), above(low, input(holder, unit + '_hi', grid))) : null]);
   }
   // what a step's words did not name (FR-712-018), by step, until the member sets it: said at the top of its card
-  var unsaid = new Map();
-  function settle(step, what) { unsaid.set(step, (unsaid.get(step) || []).filter(function (one) { return one !== what; })); }
+  var unsaid = new Map(), recount = function () {}; // the field's own line counts the steps still marked
+  function settle(step, whats) {
+    unsaid.set(step, (unsaid.get(step) || []).filter(function (one) { return whats.indexOf(one) < 0; }));
+    recount();
+  }
   function stepCard(steps, index, redraw, languages, inBlock) {
     var step = steps[index];
     var kinds = ['power', 'ramp', 'free', 'gear'].concat(inBlock ? [] : ['repeat']);
@@ -335,10 +338,10 @@
         // its length, part, name, cadence and the rest stay: a step left free gets its power, not another step
         var length = ['min', 'dist_m', 'open'].filter(function (key) { return key in was && (kind !== 'ramp' || key === 'min'); })[0];
         if (length) { delete step.min; step[length] = was[length]; }
+        if ('f' in was && was.cad === fresh('gear').cad) delete was.cad; // the gear's own cadence, which nobody set
         Object.keys(was).forEach(function (key) { if (/^(cad|hr)(_hi)?$|^role$|^name|^cues$/.test(key)) step[key] = was[key]; });
       }
-      settle(step, 'power');
-      if (kind === 'ramp' || kind === 'repeat') settle(step, 'length');
+      settle(step, ['power', 'times', 'figure'].concat(kind === 'ramp' || kind === 'repeat' ? ['length'] : []));
       redraw();
     });
     var body = [el('div', { class: 'training-row' }, [field(say('kind'), kindSelect)]),
@@ -346,11 +349,15 @@
         button(say('up'), function () { if (index) { steps.splice(index - 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
         button(say('down'), function () { if (index + 1 < steps.length) { steps.splice(index + 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
         button(say('remove'), function () { steps.splice(index, 1); redraw(); }, 'btn-outline-danger')])];
-    var notes = (unsaid.get(step) || []).map(function (what) { return el('div', { class: 'alert alert-warning small py-1 px-2 mb-2', text: say('unsaid_' + what) }); });
-    body = notes.concat(body);
+    var notes = el('div', {}), times = null;
+    function drawNotes() {
+      clear(notes);
+      (unsaid.get(step) || []).forEach(function (what) { notes.appendChild(el('div', { class: 'alert alert-warning small py-1 px-2 mb-2', text: say('unsaid_' + what) })); });
+    }
+    drawNotes();
+    body.unshift(notes);
     if (step.kind === 'repeat') {
-      var times = input(step, 'times', { type: 'number', min: 2, max: 100, required: true });
-      times.addEventListener('input', function () { unsaid.delete(step); notes.forEach(function (note) { note.remove(); }); });
+      times = input(step, 'times', { type: 'number', min: 2, max: 100, required: true });
       body.push(field(say('times'), times));
       var inner = el('div', { class: 'ms-3' });
       (function drawInner() {
@@ -381,7 +388,13 @@
       }());
       body.push(cues);
     }
-    return el('fieldset', { class: 'border rounded p-2 mb-2' }, body);
+    var card = el('fieldset', { class: 'border rounded p-2 mb-2' }, body);
+    card.addEventListener('input', function (event) { // a field of this step's own: the member has looked it over
+      if (event.target.closest('fieldset') !== card || !(unsaid.get(step) || []).length) return;
+      settle(step, event.target === times ? ['figure', 'times'] : ['figure']);
+      drawNotes();
+    });
+    return card;
   }
   function fresh(kind) {
     return { power: { kind: 'power', min: 5, w: 150 }, ramp: { kind: 'ramp', min: 10, from: { pct: 50 }, to: { pct: 75 } },
@@ -399,53 +412,92 @@
       return out;
     });
   }
-  // the field that fills the steps in from the member's words (FR-712-018): they land in the editor, nothing is saved
-  function askBox(draft, workout, name, stepsBox, drawSteps) {
+  // the steps as the model is given them: what the member's words never named goes unnamed, or it would come back as
+  // asked for and lose its mark (review)
+  function toAsk(steps) {
+    return tidy(steps).map(function (step, k) {
+      (unsaid.get(steps[k]) || []).forEach(function (what) { delete step[{ power: 'kind', length: 'open', times: 'times' }[what]]; });
+      if (step.steps) step.steps = toAsk(steps[k].steps);
+      return step;
+    });
+  }
+  // the field that fills the steps in from the member's words (FR-712-018): they land in the editor, nothing is saved.
+  // ``hold`` keeps the steps and the save as they are while the answer is awaited
+  function askBox(draft, workout, name, drawSteps, hold) {
     var untouched = JSON.stringify(tidy([fresh('power')])); // a new workout's first step is the editor's, not theirs
-    var text = el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: C.words_max, placeholder: say(workout ? 'ask_change_example' : 'ask_example') });
-    var answer = el('div', {});
-    function tell(look, message, more) {
-      clear(answer).appendChild(el('div', { class: 'alert alert-' + look + ' py-2 px-3 mt-2 mb-0', role: look === 'danger' ? 'alert' : 'status' }, [message, more]));
+    var sent = '', given = '', done = false;
+    var text = el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: C.words_max, placeholder: say(workout ? 'ask_change_example' : 'ask_example'), 'aria-describedby': 'training-ask-hint training-ask-answer' });
+    var answer = el('div', { id: 'training-ask-answer' }), undo = el('div', {});
+    function tell(look, message) {
+      done = false;
+      clear(answer).appendChild(el('div', { class: 'alert alert-' + look + ' py-2 px-3 mt-2 mb-0', role: look === 'danger' ? 'alert' : 'status', text: message }));
+    }
+    function setName(value) { name.value = draft.name = value; }
+    function marked() {
+      return draft.steps.reduce(function (all, step) { return all.concat(step, step.steps || []); }, []).filter(function (step) { return (unsaid.get(step) || []).length; }).length;
+    }
+    function filled() {
+      var left = marked();
+      tell(left ? 'warning' : 'success', say('ask_done') + (left ? ' ' + say('ask_unsaid', { n: left }) : ''));
+      done = true;
+    }
+    recount = function () { if (done) filled(); };
+    // the former steps stay a press away until the next answer, whatever is said of the presses between (review)
+    function offerUndo(before) {
+      var as = JSON.stringify(tidy(draft.steps));
+      clear(undo).appendChild(el('div', { class: 'mt-2' }, button(say('ask_undo'), function () {
+        if (JSON.stringify(tidy(draft.steps)) !== as && !window.confirm(say('ask_undo_sure'))) return;
+        draft.steps = before.steps;
+        if (given && draft.name === given) setName(before.name);
+        given = '';
+        drawSteps();
+        clear(undo);
+        tell('success', say('ask_undone'));
+        ask.focus();
+      })));
     }
     var ask = button(say('ask_fill'), function () {
       if (!text.value.trim()) { tell('danger', say('ask_empty')); text.focus(); return; }
-      var mine = tidy(draft.steps), before = { steps: draft.steps, name: draft.name || '' };
-      if (!workout && JSON.stringify(mine) === untouched) mine = [];
-      ask.disabled = stepsBox.inert = true; // an answer replaces the steps: none are changed meanwhile
-      ask.textContent = say('ask_filling');
-      clear(answer);
-      api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: text.value, steps: mine } }).then(function (made) {
+      var mine = !workout && JSON.stringify(tidy(draft.steps)) === untouched ? [] : toAsk(draft.steps);
+      sent = text.value;
+      hold(ask.disabled = true);
+      tell('info', say('ask_filling')); // the button alone does not show it: a disabled one is hardly seen in some skins
+      api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: sent, steps: mine } }).then(function (made) {
+        var before = { steps: draft.steps, name: draft.name || '' };
         draft.steps = made.steps;
         made.missing.forEach(function (one) {
           var step = made.steps[one.step[0]];
           if (one.step.length > 1) step = step.steps[one.step[1]];
           unsaid.set(step, (unsaid.get(step) || []).concat(one.what));
         });
-        if (!before.name.trim() && made.name) name.value = draft.name = made.name;
+        // the name is the member's as soon as they type one, while the answer is awaited too
+        if (made.name && (!before.name.trim() || before.name === given)) setName(given = made.name);
         drawSteps();
-        var marked = made.missing.length ? ' ' + say('ask_unsaid', { n: made.missing.map(function (one) { return one.step.join(); }).filter(function (at, k, all) { return all.indexOf(at) === k; }).length }) : '';
-        tell(marked ? 'warning' : 'success', say('ask_done') + marked, el('div', { class: 'mt-2' }, button(say('ask_undo'), function () {
-          draft.steps = before.steps;
-          name.value = draft.name = before.name;
-          drawSteps();
-          tell('success', say('ask_undone'));
-        })));
+        filled();
+        offerUndo(before);
       }).catch(function (error) {
         // a refusal is the site's own whole sentence; a connection lost, a sign-in gone are said as everywhere here
         var whole = [422, 429, 503].indexOf(error.status) >= 0 && error.message !== String(error.status);
         tell('danger', whole ? error.message : say('failed', { why: error.message }));
       }).then(function () {
-        ask.disabled = stepsBox.inert = false;
-        ask.textContent = say('ask_fill');
+        hold(ask.disabled = false);
+        if (document.activeElement === document.body) ask.focus(); // a disabled button drops the focus
       });
     });
-    return el('div', { class: 'training-ask border rounded p-2 mb-3' }, [
-      field(say('ask_label'), text), el('div', { class: 'form-text mt-0 mb-2', text: say('ask_hint') }), ask, answer]);
+    text.addEventListener('input', function () { // a paste is cut at the field's length without a word
+      if (text.value.length >= C.words_max) tell('warning', say('ask_full', { n: C.words_max }));
+    });
+    return {
+      box: el('div', { class: 'training-ask border rounded p-2 mb-3' }, [field(say('ask_label'), text),
+        el('div', { id: 'training-ask-hint', class: 'form-text mt-0 mb-2', text: say('ask_hint') }), ask, answer, undo]),
+      unsent: function () { return text.value.trim() && text.value !== sent; }
+    };
   }
   // a member's workout, or -- ready -- one of the site's ready workouts (the owner's)
   function editor(workout, ready) {
     var draft = workout ? JSON.parse(JSON.stringify(workout)) : (ready ? { group: C.groups[0][0], name: { ru: '', kk: '', en: '' }, description: { ru: '', kk: '', en: '' }, steps: [fresh('power')], test_rule: '' } : { name: '', description: '', date: '', steps: [fresh('power')] });
-    var stepsBox = el('div', {});
+    recount = function () {};
+    var stepsBox = el('div', { 'aria-live': 'off' }); // drawn anew at every change: the page's live region would read it all
     function drawSteps() {
       clear(stepsBox);
       draft.steps.forEach(function (_s, k) { stepsBox.appendChild(stepCard(draft.steps, k, drawSteps, ready, false)); });
@@ -463,14 +515,17 @@
       field(say('date'), input(draft, 'date', { type: 'date' })),
       field(say('description'), el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: 5000, on: { input: function (e) { draft.description = e.target.value; } } }, draft.description || ''))
     ];
+    var save = el('button', { type: 'submit', class: 'btn btn-primary', text: say('save') });
+    var ask = ready || !C.words_max ? null : askBox(draft, workout, name, drawSteps, function (on) { stepsBox.inert = save.disabled = on; });
     var form = el('form', { class: 'card card-body mb-3 training-editor', on: { submit: function (event) {
       event.preventDefault();
+      if (ask && ask.unsent() && !window.confirm(say('ask_unsent'))) return;
       var body = ready ? { group: draft.group, name: draft.name, description: draft.description, steps: tidy(draft.steps), test_rule: draft.test_rule || '', order: draft.order || 0 }
         : { name: draft.name, description: draft.description || '', date: draft.date || null, steps: tidy(draft.steps) };
       var path = ready ? '/ready' + (workout ? '/' + workout.id : '') : '/workouts' + (workout ? '/' + workout.id : '');
       api(path, { method: workout ? 'PUT' : 'POST', body: body, own: !!ready }).then(plan).catch(failed);
-    } } }, (ready || !C.words_max ? [] : [askBox(draft, workout, name, stepsBox, drawSteps)]).concat(head, [el('h2', { class: 'h6 mt-2', text: say('steps') }), stepsBox,
-      el('div', { class: 'd-flex gap-2 mt-2' }, [el('button', { type: 'submit', class: 'btn btn-primary', text: say('save') }), button(say('cancel'), plan)])]));
+    } } }, [ask && ask.box].concat(head, [el('h2', { class: 'h6 mt-2', text: say('steps') }), stepsBox,
+      el('div', { class: 'd-flex gap-2 mt-2' }, [save, button(say('cancel'), plan)])]));
     clear(main).appendChild(form);
     form.scrollIntoView({ block: 'start' });
   }
