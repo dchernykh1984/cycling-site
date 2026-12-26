@@ -467,7 +467,7 @@ def test_a_house_goes_only_where_it_stands_on_the_road_or_its_pavement_as_wide_a
     # past its pavement of 3 m, though not 5.5 m off; one on it goes, and one on the other half
     assert page.evaluate(ask) == [100, 400, 500]
     _ring(page, live_server, more.replace(f"other: [[0, 2, 12, {LOOK}]],", "sides: undefined,"))
-    assert page.evaluate(ask) == [300, 400, 500]  # a road that says nothing of its shoulders has 5.5 m
+    assert page.evaluate(ask) == [100, 300, 400, 500]  # a road that says nothing of its shoulders has 2.5 m
 
 
 @pytest.mark.django_db(transaction=True)
