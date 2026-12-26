@@ -139,6 +139,13 @@ def test_what_the_site_makes_of_the_words(now, words, answer, made):
         ("20 min at 250 W, 90 rpm", {"min": 20, "w": 250, "rpm": 90}, "20m 250w !check"),
         ("20 min at 250 W, up to 160 bpm", {"min": 20, "w": 250, "name": "HR to 160"}, "20m 250w !check"),
         ("20 min at 200-220 W, 90 rpm", {"min": 20, "w": "200-220", "cad": 90}, "20m 90r !check"),
+        ("20 min at 200-220 W", {"min": 20, "w": 200, "w_hi": "220"}, "20m 200w !check"),
+        ("3 to 5 min at 250 W", {"min": 3, "min_hi": 5, "w": 250}, "3m 250w !check"),
+        (
+            "40 km at 200 W, at 30 km say drink",
+            {"dist_m": 40000, "w": 200, "cues": [{"at_s": 30000, "text": "drink"}]},
+            "40km 200w !check",
+        ),
         ("20 min at 250 W", {"min": 20, "w": 250, "cad": 0, "note": "steady"}, "20m 250w"),
         ("20 min at 250 W, 90 rpm", {"min": 20, "w": 250, "w_hi": 250, "cad": 90, "cad_hi": 90}, "20m 250w 90r"),
         ("40 km in 70 min at 200 W", {"min": 70, "dist_m": 40000, "w": 200}, "70m 200w !check"),
@@ -172,6 +179,7 @@ def test_nothing_of_an_answer_goes_without_a_word(words, answer, made):
         ({"cad": 90}, "10m 250w !check"),
         ({"note": "three of them"}, "10m 250w"),
         ({"steps": {"min": 10, "w": 250}}, "10m 250w"),
+        ({"times": None}, "10m 250w"),
     ],
 )
 def test_what_the_answer_says_beside_its_steps_is_read(beside, made):

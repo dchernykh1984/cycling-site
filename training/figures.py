@@ -96,10 +96,10 @@ class Figures:
 
     def __init__(self, text: str, now: list | None = None):
         # "90 w/ 10 easy" is with and no watts, "300 \u0447/\u0437 4" -- through -- no hours
-        words = re.sub(r" w/(?!kg)|\u0447[/-]\u0437(?!\w)", " ", " ".join(text.casefold().split()))
+        words = re.sub(r" w/(?!kg|min)|\u0447[/-]\u0437(?!\w)", " ", " ".join(text.casefold().split()))
         self._now = figures_of(now or [])
-        self._units: set[tuple[str, float]] = set()  # the numbers with a unit
-        self._bare: Counter[float] = Counter()  # those with none, and how often each is said
+        self._units: Counter[tuple[str, float]] = Counter()  # the numbers with a unit, and how often each is said
+        self._bare: Counter[float] = Counter()  # those with none
         for one in _NUMBER.finditer(words):
             if len(one[0]) < 10:  # "999...9" is no figure
                 after = words[one.end() : one.end() + 20].lstrip()
@@ -109,7 +109,7 @@ class Figures:
                 # "300,4 min" may be 300 and 4 minutes: a decimal's parts are said, too, the first with no unit
                 *first, last = map(float, re.split("[.,]", one[0]))
                 whole = {float(one[0].replace(",", ".")), last}
-                self._units |= {(unit, number) for number in whole} if unit else set()
+                self._units.update((unit, number) for number in whole if unit)
                 self._bare.update(first if unit else {*first, *whole})
         self._lengths: set[int] = set()  # those said with no number
         for kind, said in _words().items():
@@ -130,7 +130,7 @@ class Figures:
     @property
     def ridden_by(self) -> bool:
         """Whether the words name anything to ride by, as their units or the answer read them."""
-        return any(kind in RIDDEN_BY for kind, _value in self._units | self.held)
+        return any(kind in RIDDEN_BY for kind, _value in self._units.keys() | self.held)
 
     def follow(self, answer: dict | list) -> Figures:
         said = [(kind, value, item) for item in _objects(answer) for kind, value in _own(item)]
@@ -139,10 +139,11 @@ class Figures:
                 self.held.add((kind, value))
         bare = {one for one, often in self._bare.items() if often > len(self._taken[one])}
         for kind in RIDDEN_BY:
-            have = {value for of, value in self.held | self._now | self._units if of == kind}
-            have |= {100} if kind == "pct" else set()  # "5% above FTP"
-            spare = bare | {value for of, value in self._units - self.held if of in (kind, "pct")}
+            have = {value for of, value in self.held | self._now | self._units.keys() if of == kind}
             asked = {value for of, value, _item in said if of == kind} - have
+            have |= {100} if kind == "pct" else set()  # "5% above FTP"
+            # "start at 50 W, +50 W", "100 W harder" where a rest is at 100 W: the amount is theirs besides the figure
+            spare = bare | {value for of, value in self._units - Counter(self.held - self._now) if of in (kind, "pct")}
             self.reckoned |= {(kind, value) for value in self._reckon(have, asked, spare - {0})}
         return self
 

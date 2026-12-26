@@ -67,6 +67,9 @@ cool down from 200 to 100 W | 200>100w | 100-200w !length !check
 20 мин на половину от 250 ватт | 20m 125w | 20m !power
 20 min at 5% above FTP | 20m 105% | 20m 105% !check
 20 min at 10 W above 250 W | 20m 260w | 20m 260w !check
+start at 50 W, +50 W every 3 min, 4 steps | 3m 50w; 3m 100w; 3m 150w; 3m 200w | 3m 50w; 3m 100w !check; 3m 150w !check; 3m 200w !check
+5 min steps from 80%, each 10% more, up to 110% | 5m 80%; 5m 90%; 5m 100%; 5m 110% | 5m 80%; 5m 90% !check; 5m 100% !check; 5m 110%
+1 min steps from 100 W, 20 W/min up to 160 W | 1m 100w; 1m 120w; 1m 140w; 1m 160w | 1m 100w; 1m 120w !check; 1m 140w !check; 1m 160w
 20 min at 10 W below 250 | 20m 240w | 20m 240w !check
 ступени по 3 минуты от 150 ватт, каждая на 25 больше, до 225 | 3m 150w; 3m 175w; 3m 200w; 3m 225w | 3m 150w; 3m 175w !check; 3m 200w !check; 3m 225w
 20 мин 250 ватт, потом 10 мин на 60% от этого | 20m 250w; 10m 150w | 20m 250w; 10m 150w !check
@@ -82,6 +85,7 @@ FTP 250, 5 по 4 минуты на пороге, отдых 2 минуты | 5x
 5 x 4 min at 300 W, 4 min easy between | 5x[4m 300w; 4m 55%] | 5x[4m 300w; 4m !power]
 3 x 10 min sweet spot at 90 rpm | 3x[10m 90% 90r] | 3x[10m 90r !check]
 3 x 10 min sweet spot, cadence 90 | 3x[10m 90% 90r] | 3x[10m 90r !check]
+5 min at 200 W, 3 x 10 min sweet spot | 5m 200w; 3x[10m 88-93%] | 5m 200w; 3x[10m !power]
 10 min at 90% | 10m 90% 90r | 10m 90% !check
 5 по 4 на 300 ватт, отдых 4 | 5x[4m 300w; 4m 285w] | 5x[4m 300w; 4m !power]
 4 мин 300 ватт, 4 мин 50%, 5 мин легко | 4m 300w; 4m 50%; 5m 150w | 4m 300w; 4m 50%; 5m !power
@@ -102,6 +106,7 @@ FTP 250, 20 мин на 90% | 20m 225w | 20m !power
 сократи отдых на минуту | 10m 140w; 5x[4m 300w; 3m 150w]; 10m 120w; 3m free; open 250w
 сделай интервалы легче на 10 ватт | 10m 140w; 5x[4m 290w; 4m 150w] | 10m 140w; 5x[4m 290w !check; 4m 150w]
 интервалы -10 | 10m 140w; 5x[4m 290w; 4m 150w] | 10m 140w; 5x[4m 290w !check; 4m 150w]
+интервалы на 150 ватт тяжелее | 10m 140w; 5x[4m 450w; 4m 150w] | 10m 140w; 5x[4m 450w !check; 4m 150w]
 на 5% легче | 10m 133w; 5x[4m 285w; 4m 143w] | 10m 133w !check; 5x[4m 285w !check; 4m 143w !check]
 каждый следующий интервал на 10 ватт больше | 4m 300w; 4m 310w; 4m 320w | 4m 300w; 4m 310w !check; 4m 320w !check
 добавь ещё 2 повтора | 7x[4m 300w; 4m 150w] | 7x[4m 300w; 4m 150w] !check
