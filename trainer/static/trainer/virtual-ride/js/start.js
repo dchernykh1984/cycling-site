@@ -16,5 +16,10 @@ const tooOld = () => !(window.HTMLScriptElement && HTMLScriptElement.supports &&
     try { indexedDB.deleteDatabase('alatau'); } catch (e) {}
     startMenu(); showLoading(false); Records.connect().then(mpInit); requestAnimationFrame(t => { last = t; frame(t); });
     if (window.desktop) window.desktop.onFocus(() => Records.refreshMe());
-  } catch (e) { console.error(e); $('#loading').textContent = webgl2() ? t('boot.failed', { msg: e.message }) : t('boot.noWebGL2'); }
+  } catch (e) {
+    console.error(e);
+    const first = window.scriptFailed; // what broke before this, and so broke it (js/boot.js)
+    $('#loading').textContent = !webgl2() ? t('boot.noWebGL2') : first && !first.said ? t('boot.noFile', { file: first.file })
+      : t('boot.failed', { msg: (first ? first.said + '; ' : '') + e.message });
+  }
 })();

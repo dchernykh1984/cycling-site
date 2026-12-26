@@ -1226,6 +1226,33 @@ def test_a_browser_too_old_for_three_js_is_told_so_and_one_that_lost_it_to_check
     expect(page.locator("#loading")).to_have_text(page.evaluate(told))
 
 
+@pytest.mark.parametrize("why", ["taken", "lost"])
+def test_a_page_that_could_not_start_names_the_script_that_did_not_run(page: Page, live_server, why):
+    """A script the browser would not run, or did not get, leaves its names missing: the screen said which of them
+    another script missed first, "Can't find variable: AVG_CHOICES", and a rider's letter told nothing more
+    (2026-12-26)."""
+    if why == "taken":  # a name of the script's, as a browser's own script declares one
+        page.add_init_script(
+            "Object.defineProperty(window, 'boardAvg', { value: 1, writable: true, enumerable: true })"
+        )
+    else:
+        page.route("**/js/board*.js", lambda route: route.abort())
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    if not page.evaluate("webgl2()"):
+        pytest.skip("this browser cannot draw 3D, and the page says that")
+    if why == "taken":
+        expect(page.locator("#loading")).to_have_text(re.compile("^Could not start 3D: .*boardAvg.*; "))
+    else:
+        expect(page.locator("#loading")).to_have_text(page.evaluate("t('boot.noFile', { file: 'board.js' })"))
+
+
+def test_a_page_whose_last_script_did_not_come_does_not_load_for_ever(page: Page, live_server):
+    # the one that starts the page and says why it could not: what is missing stands on the screen without it
+    page.route("**/js/start*.js", lambda route: route.abort())
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    expect(page.locator("#loading")).to_have_text("start-at.js: not loaded")
+
+
 # a guest's page asks who rides and the ready workouts (Training, issue #712); a member's, theirs too
 _A_GUEST_ASKS = {"GET /api/v1/virtual-ride/me", "GET /api/v1/virtual-ride/training/ready"}
 _A_MEMBER_ASKS = {
