@@ -21,7 +21,8 @@ from tracking.models import Audience, EventTracking, Gate, GateKind, LinePoint, 
 def browser_context_args(browser_context_args):
     """Every reader here at noon of their own clock. Within twenty minutes of their midnight the riders' newest place
     falls on the next day, the slider stands there, and a moment a test slides it to is out of its reach (CI)."""
-    east = 12 - datetime.datetime.now(datetime.UTC).hour
+    # at noon in UTC they are at one o'clock: Firefox knows no zone named "Etc/GMT+0"
+    east = (12 - datetime.datetime.now(datetime.UTC).hour) or 1
     return {**browser_context_args, "timezone_id": f"Etc/GMT{-east:+d}"}  # Etc/GMT's sign runs the other way
 
 
