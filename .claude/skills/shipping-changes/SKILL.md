@@ -201,8 +201,11 @@ after the behaviour, not the function.
 A bug a user meets in a browser or a system the suite does not run brings a basic test of the page as
 it is there -- it opens, and does the main thing (the maintainer, 2026-12-26). Where the browser itself
 cannot run in CI, as those of the App Store, what sets it apart is stood in for in the engine it is
-built on (`tests/e2e/test_virtual_ride_iphone.py`). And a test lets a browser off only for the one
-thing it lacks: "the page did not start" skipped every test of the ride where the page was broken.
+built on (`tests/e2e/test_virtual_ride_iphone.py`). The stand-in refuses what the real one refuses:
+look first for what others met on real devices. Bluefy's took a service named by a number, which the
+real one does not, and the test passed while no rider could connect a trainer (2026-12-26). And a test
+lets a browser off only for the one thing it lacks: "the page did not start" skipped every test of the
+ride where the page was broken.
 
 A test checks the answer of every call that sets its scene, not only of the one it is about: a
 setup refused unseen (a start past the field's limit answering 422) leaves the test passing for a
