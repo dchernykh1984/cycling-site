@@ -338,7 +338,8 @@ clear of the step's box (`js/lock.js`, `tests/e2e/test_virtual_ride_lock.py`).
 Back on the setup page a trainer is set to a flat road, not left holding a power. The plan screen lists (Training,
 issue #712, `specs/712-training`) the member's own workouts of the site -- the dated ones in their own eight days and the
 undated ones --, once they connected intervals.icu the cycling workouts planned there for today and the next seven days
-that are not the site's own sent there or brought from there (issue #471), and "Ready workouts", in their groups; a
+that are not the site's own sent there or brought from there (issue #471) -- until they do, a line that such workouts can
+be here, with a link to connect it (the maintainer, 2026-12-26) --, and "Ready workouts", in their groups; a
 guest sees the ready ones alone. A workout by FTP with no FTP to ride it comes greyed, saying why: take an FTP test, or,
 for a guest, sign in. The own plan by gears and cadence left the ride with its editor: a member's kept plan became their
 workout "My plan" on Training (FR-712-033); the bike's chainrings and cassette stay with the bike's settings. A picked

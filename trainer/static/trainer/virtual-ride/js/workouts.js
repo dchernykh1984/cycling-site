@@ -106,6 +106,10 @@ function renderIcu() {
   if (icuOn()) {
     heading(box, Icu.list == null ? t('icu.loading') : Icu.failed ? t('icu.failed', { msg: Icu.failed }) : icuListed().length ? t('icu.list') : t('icu.none'));
     icuListed().forEach(w => option(box, 'icu', w, w.name || '—', fmtDay(w.date) + (w.duration_s ? ' · ' + fmtTime(w.duration_s) : '')));
+  } else if (member && Records.me.intervals_available) {
+    // where a plan is looked for: that one planned there can be ridden here (the maintainer, 2026-12-26)
+    const a = document.createElement('a'); a.target = '_top'; a.href = Records.accountUrl + '#service-intervals'; a.textContent = t('connect.icuLink');
+    heading(box, t('plan.fromIcu') + ' '); box.lastChild.append(a);
   }
   // the ready ones, behind their button, in their groups -- a guest's, the only ones there are, always open under a
   // heading: a button that folded nothing pressed nothing (review)
