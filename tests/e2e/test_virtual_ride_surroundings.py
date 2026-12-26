@@ -2419,7 +2419,8 @@ def test_a_channel_s_wall_stays_under_the_route_s_road(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_a_bridge_s_sides_stand_once_and_the_land_is_left_out_no_further_than_by_its_channel(page: Page, live_server):
     # the channels under the bridges drew the sides of seven once more on the way back, some centimetres higher, a dark
-    # line along their top, and at a channel's bends the land was left out up to 3.3 m past its wall (audit, 2026-12-24)
+    # line along their top, and at a channel's bends the land was left out up to 3.3 m past its wall (audit,
+    # 2026-12-24); a mountain river's keeps to its walls: the sky showed through the grass by one (review, 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2450,13 +2451,14 @@ def test_a_bridge_s_sides_stand_once_and_the_land_is_left_out_no_further_than_by
           for (let i = 0; i + 1 < q.length; i++) d = Math.min(d, segDist(x, z, q[i].x, q[i].z, q[i + 1].x, q[i + 1].z));
           return d - half;
         }));
-        let far = 0;
-        holesOf(T, W).filter(b => b[2] === 'channel' || b[2] === 'under').forEach(([a, b]) => {
+        const far = { channel: 0, under: 0 };
+        holesOf(T, W).filter(b => b[2] in far).forEach(([a, b, kind]) => {
           for (let u = -b.x; u <= b.x; u += .5) for (let q = -b.y; q <= b.y; q += .5) {
-            far = Math.max(far, past(a.x + a.z * u - a.w * q, a.y + a.w * u + a.z * q));
+            far[kind] = Math.max(far[kind], past(a.x + a.z * u - a.w * q, a.y + a.w * u + a.z * q));
           }
         });
-        if (far > 2.5) out.push(r.id + ': the land left out ' + far.toFixed(1) + ' m past a wall');
+        for (const [kind, most] of [['channel', r.scenery === 'gorge' ? 1 : 2.5], ['under', 2.5]])
+          if (far[kind] > most) out.push(r.id + ': the land left out ' + far[kind].toFixed(1) + ' m past a wall');
         """,
     )
     assert not faults, faults
