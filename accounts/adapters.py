@@ -308,6 +308,10 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         user.save(update_fields=["privacy_consent_pending"])
         if sociallogin.account.provider == StravaProvider.id:
             _keep_strava(user, sociallogin)
+        # the letter to an address typed here leads back too (get_email_confirmation_url): a service keeps the page the
+        # sign-up was begun from in its own state
+        if back := sociallogin.get_redirect_url(request):
+            request.session[SIGNED_UP_FROM] = back
         return user
 
 

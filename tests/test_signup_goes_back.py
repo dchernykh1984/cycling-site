@@ -7,15 +7,25 @@ from datetime import timedelta
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from allauth.account.models import EmailAddress
+from allauth.socialaccount.models import SocialAccount, SocialLogin
+from django.conf import settings
 from django.core import mail
-from django.test import Client, TestCase
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.adapters import SocialAccountAdapter
 from accounts.models import User
 from tests.language_urls import in_language
 
 RACE = "/en/calendar/12/register/"
+APP = {"client_id": "1", "secret": "x"}
+SERVICES = {name: {**settings.SOCIALACCOUNT_PROVIDERS[name], "APP": APP} for name in ("google", "strava")}
+
+
+def _link() -> str:
+    found = re.findall(r"https?://[^/\s]+(/\S+/confirm-email/\S+)", str(mail.outbox[-1].body))
+    return found[0]
 
 
 class SignUpGoesBackTests(TestCase):
@@ -26,13 +36,9 @@ class SignUpGoesBackTests(TestCase):
         self.assertEqual(response.status_code, 302)
         return User.objects.get(email="new@example.com")
 
-    def _link(self) -> str:
-        found = re.findall(r"https?://[^/\s]+(/\S+/confirm-email/\S+)", str(mail.outbox[-1].body))
-        return found[0]
-
     def test_the_letter_leads_back_to_the_race_on_any_device(self):
         user = self._sign_up(next=RACE)
-        link = self._link()
+        link = _link()
         self.assertEqual(parse_qs(urlsplit(link).query), {"next": [RACE]})
         phone = Client()  # the letter is read elsewhere, where nobody is signed in
         page = phone.get(link)
@@ -64,11 +70,11 @@ class SignUpGoesBackTests(TestCase):
         User.objects.filter(pk=user.pk).update(last_mail_action_at=timezone.now() - timedelta(hours=1))
         self.client.post(reverse("account_resend_confirmation"))
         self.assertEqual(len(mail.outbox), 2)
-        self.assertEqual(parse_qs(urlsplit(self._link()).query), {"next": [RACE]})
+        self.assertEqual(parse_qs(urlsplit(_link()).query), {"next": [RACE]})
 
     def test_another_site_is_not_led_to(self):
         self._sign_up(next="https://example.net/ride/")
-        self.assertEqual(urlsplit(self._link()).query, "")
+        self.assertEqual(urlsplit(_link()).query, "")
 
     def test_a_member_s_new_address_has_nothing_to_go_back_to(self):
         user = self._sign_up(next=RACE)
@@ -76,4 +82,37 @@ class SignUpGoesBackTests(TestCase):
         User.objects.filter(pk=user.pk).update(role=User.Role.PARTICIPANT)
         self.client.post(reverse("account_email"), {"action_add": "", "email": "newer@example.com"})
         self.assertEqual(mail.outbox[-1].to, ["newer@example.com"])
-        self.assertEqual(urlsplit(self._link()).query, "")
+        self.assertEqual(urlsplit(_link()).query, "")
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=SERVICES)
+class SignUpThroughAServiceTests(TestCase):
+    def _sign_up(self, service: str, *addresses: EmailAddress) -> None:
+        """Back from the service on the way to the race, the form asking for what the service did not give."""
+        login = SocialLogin(
+            user=User(),
+            account=SocialAccount(provider=service, uid="42"),
+            email_addresses=list(addresses),
+            provider=SocialAccountAdapter().get_provider(RequestFactory().get("/"), service),
+        )
+        login.state = {"process": "login", "next": RACE}
+        session = self.client.session
+        session["socialaccount_sociallogin"] = login.serialize()
+        session.save()
+        form = {"email": "new@example.com", "privacy": "on"}
+        response = self.client.post(in_language(reverse("socialaccount_signup"), "en"), form)
+        self.assertRedirects(response, RACE, fetch_redirect_response=False)
+
+    def test_an_address_typed_after_strava_gets_the_letter_and_it_leads_back(self):
+        """(#766 review) Strava gives no address: every page sent such a guest to a letter that had never been sent."""
+        self._sign_up("strava")
+        self.assertEqual([letter.to for letter in mail.outbox], [["new@example.com"]])
+        self.assertEqual(parse_qs(urlsplit(_link()).query), {"next": [RACE]})
+        phone = Client()
+        self.assertRedirects(phone.post(urlsplit(_link()).path, {"next": RACE}), RACE, fetch_redirect_response=False)
+        self.assertEqual(User.objects.get(email="new@example.com").role, User.Role.PARTICIPANT)
+
+    def test_an_address_the_service_vouches_for_gets_none(self):
+        self._sign_up("google", EmailAddress(email="new@example.com", verified=True, primary=True))
+        self.assertEqual(mail.outbox, [])
+        self.assertEqual(User.objects.get(email="new@example.com").role, User.Role.PARTICIPANT)
