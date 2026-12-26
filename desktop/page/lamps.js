@@ -102,7 +102,7 @@ export function litAlong(route, length) {
 // street lamp's: on a cutting's wall) } -- a kids' route's lanterns; a lit route's lamps (its "lit") at its road's
 // edge; else the map's own lamps beside the ridden route (the page's sampleAt, sampleOf, edgeOn, nearest, onRoadOf,
 // roadsNear, cutGround, terrainH, mapOf, proj; of a dual road's onOther, of a flyover's flyGround, of a cutting's walls
-// tunnelZones and wallAt)
+// tunnelZones and wallAt; of a road going on past a turn alongRoadOn)
 export function lampPlaces(w) {
   const T = w.T, o = {}, out = [];
   if (w.fair) {
@@ -151,6 +151,13 @@ export function lampPlaces(w) {
       along.push(s);
       const base = deck ? o.y : terrainH(T, at.x, at.z), tall = cut ? Math.max(LAMP.pole, base - o.y + LAMP.over) : LAMP.pole;
       out.push({ x: at.x, z: at.z, y: o.y, base, tx: -o.rx * at.k, tz: -o.rz * at.k, kid: false, ...(at.past ? { past: at.past } : null), ...(tall > LAMP.pole ? { tall } : null) });
+    }
+    // and along the road going on past where the route turns off it, as far as that is lit (js/surroundings.js): on its
+    // "side", or side to side
+    for (const l of T.onwardLines || []) for (const { every, side, off = LAMP.side, from = 0, to } of l.r.lit || []) {
+      for (const [k, first] of side ? [[side, 0]] : [[1, 0], [-1, every]]) for (const p of alongRoadOn(l, k, off, side ? every : 2 * every, from + first, to)) {
+        if (free(p.x, p.z)) out.push({ x: p.x, z: p.z, y: p.y, base: p.y, tx: -p.rx, tz: -p.rz, kid: false });
+      }
     }
     return out;
   }

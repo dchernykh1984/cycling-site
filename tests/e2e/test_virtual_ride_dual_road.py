@@ -585,3 +585,50 @@ def test_nothing_that_stands_by_the_small_ring_stands_on_either_half_of_it(page:
       return { on: Object.fromEntries(Object.entries(on).map(([k, all]) => [k, all.slice(0, 5)])), seen };
     }""")
     assert found["seen"] > 40 and found["on"] == {}, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_dual_road_goes_on_past_where_its_route_turns_off_it_level_with_its_median_rail_and_trees(
+    page: Page, live_server
+):
+    # the Eastern Bypass ended in the grass at Shirokaya Shchel's turn up to the mountains (the maintainer, 2026-12-26).
+    # Its halves go straight on where the ring bends away, the far one on land 0.9 m lower
+    grow = "{ side: 1, from: 200, to: 500, grow: [['cypress', 10, 4, 9]] }"
+    rail = "{ k: 'rail', side: -1, off: .35, c: '#b4b9bd' }"
+    ahead = "lanes: 4, onward: true, ahead: true, median: '#667744'"
+    more = f"""line => ({{
+      other: [[0, 4, 12, {LOOK}], [36, null]],
+      roads: [
+        {{ w: 14, pts: line([760, -150], [1100, -150], [1500, -150]), {ahead}, edges: [{rail}], plants: [{grow}] }},
+        {{ w: 12, pts: line([720, -167], [1100, -167], [1500, -167]), {ahead} }},
+      ],
+    }})"""
+    _ring(page, live_server, more)
+    found = page.evaluate("""() => {
+      const [own, far] = T.onwardLines, ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), o = {};
+      const hit = (x, z, names) => {
+        ray.set(new THREE.Vector3(x, 1500, z), down);
+        const at = ray.intersectObjects(names.flatMap(named))[0]; return at ? at.point.y : null;
+      };
+      const roads = ['road', 'onward'], xs = [840, 1000, 1200, 1400], land = named('land')[0];
+      const metal = named('rails').flatMap(corners).filter(p => p[0] > 900), road = x => hit(x, -150, roads);
+      return {
+        apart: xs.map(x => hit(x, -167, roads) - road(x)),
+        median: xs.map(x => hit(x, -159, ['onward shoulders']) - road(x)),
+        rail: [Math.max(...metal.map(p => p[0])), ...range(metal.map(p => ({ z: p[2] })), 'z'),
+          ...range(metal.map(p => ({ up: p[1] - road(p[0]) })), 'up')],
+        trees: named('grown').flatMap(corners).map(p => [p[0], p[2] + 143]),
+        dashes: [named('onward')[0].geometry.attributes.uv.getY(0) * 9, routeNearest(T, own.q[0].x, own.q[0].z).s],
+        holes: Array.from({ length: 90 }, (_, k) => 720 + k)
+          .filter(s => { sampleAt(T, s, o); return hit(o.x, o.z, roads) == null; }),
+      };
+    }""")
+    assert found["apart"] == [_near(0, 0.03)] * 4, found
+    assert found["median"] == [_near(0.02, 0.05)] * 4, found
+    assert found["rail"][0] > 1480 and found["rail"][1:3] == [_near(-157.4, 0.3)] * 2, found
+    assert found["rail"][3] > -0.7 and _near(0.75, 0.3) == found["rail"][4], found
+    trees = found["trees"]  # thirty of them, from 200 m of it on to 500, four to nine metres off its right edge
+    assert len(trees) == pytest.approx(30, abs=3), trees
+    assert all(955 < x < 1265 and 3.4 < off < 9.6 for x, off in trees), trees
+    assert found["dashes"][0] == _near(found["dashes"][1], 0.05), found  # its dashes go on in step
+    assert found["holes"] == [], found

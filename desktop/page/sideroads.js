@@ -77,7 +77,7 @@ export function startSideRoads() {
 
   function dress(roads, ground, toneAt, walled) {
     const g = roads.geometry, p = g.attributes.position, uv = new Float32Array(p.count * 2), lane = new Float32Array(p.count * 3);
-    const P = [], C = [], I = [], ends = [], W = (world.T.route.width || 8) / 2;
+    const P = [], C = [], I = [], ends = [];
     for (const strip of roads.userData.strips) {
       let along = 0;
       const total = (() => { let sum = 0; for (let i = 1; i < strip.n; i++) sum += mid(p, strip.at + 2 * i).distanceTo(mid(p, strip.at + 2 * i - 2)); return sum; })();
@@ -94,7 +94,7 @@ export function startSideRoads() {
         // edge lies on the route's own road
         for (const [e, o] of [[l, r], [r, l]]) {
           const edge = { x: p.getX(e), y: p.getY(e), z: p.getZ(e) }, out = [(edge.x - p.getX(o)) / (wide || 1), (edge.z - p.getZ(o)) / (wide || 1)];
-          const plain = (walled && strip.ramp) || routeNearest(world.T, edge.x, edge.z).d < W + 0.3;
+          const own = routeNearest(world.T, edge.x, edge.z), plain = (walled && strip.ramp) || own.d < wideHalf(world.T, own.s) + 0.3;
           const { verge, foot } = plain ? { verge: edge, foot: edge } : bankOf(edge, out, ground, (x, z) => overHole(world.T, x, z));
           // the verge gravel; the bank earth under it, turning into the land's own colour by its foot
           const tone = toneAt(foot.x, foot.z) || EARTH, top = tone.map((v, k) => v * (1 - EARTHY) + EARTH[k] * EARTHY);

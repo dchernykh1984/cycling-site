@@ -118,6 +118,15 @@ test('where a lit road\'s lamps thin out none is left out for standing near the 
   assert.deepEqual(litAlong(route, 2000).map(l => l.s), [12.5, 37.5, 62.5, 87.5, 225, 475, 725, 975]);
 });
 
+// (the maintainer, 2026-12-26: the Eastern Bypass goes on past where the route turns off it, and is lit)
+test('the road going on past where a lit route turns off it has its lamps on the side it names, else side to side, none on another road', () => {
+  globalThis.roadsNear = () => (x, z) => x >= 1055 && x <= 1065 && z > 0; // a road meets it on its right
+  globalThis.alongRoadOn = (l, side, off, step, from, to) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => ({ x: 1000 + from + i * step, z: side * (5 + off), y: 7, rx: 0, rz: side }));
+  const on = lit => lampPlaces({ T: { L: 10, onwardLines: [{ r: { lit } }, { r: {} }], route: { lit: [] } } }).map(l => [l.x, l.z, l.base, l.tz]);
+  assert.deepEqual(on([{ every: 30, side: 1, off: .4, from: 0, to: 90 }]), [[1000, 5.4, 7, -1], [1030, 5.4, 7, -1], [1090, 5.4, 7, -1]]);
+  assert.deepEqual(on([{ every: 20, off: 1, from: 0, to: 70 }]).sort((a, b) => a[0] - b[0]).map(l => l.slice(0, 2)), [[1000, 6], [1020, -6], [1040, 6], [1060, -6]]);
+});
+
 test('the lamps glow by the night on auto, fully when on at noon too, and not at all when off', () => {
   assert.deepEqual([lampGlow('auto', 0), lampGlow('auto', 0.7), lampGlow('on', 0), lampGlow('off', 1)], [0, 0.7, 1, 0]);
 });

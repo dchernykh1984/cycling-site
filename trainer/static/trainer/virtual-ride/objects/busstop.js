@@ -12,7 +12,7 @@ function busstopRoads(T) {
 }
 // whether a stop's middle at (x, z) keeps `room` metres -- its half depth and BUSSTOP_OFF_M -- off every road's edge
 function busstopClear(T, x, z, room) {
-  if (routeGap(T, x, z) < T.route.width / 2 + room - .01) return false;
+  if (routeGap(T, x, z) < wideHalf(T, routeNearest(T, x, z).s) + room - .01) return false;
   return busstopRoads(T).every(r => r.p.every((a, i) => {
     const b = r.p[i + 1]; if (!b) return true;
     const dx = b.x - a.x, dz = b.z - a.z, f = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
@@ -47,7 +47,7 @@ function busstopParts() {
 }
 addObject('busstop', (G, lm, T, { land }) => {
   G.userData.spread = true; G.position.set(lm.x, 0, lm.z); // it stands each platform on the land itself
-  const W = T.route.width, kit = busstopParts(), parts = {}, P = new THREE.Matrix4(), L = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY(Math.PI), S = new THREE.Vector3();
+  const kit = busstopParts(), parts = {}, P = new THREE.Matrix4(), L = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY(Math.PI), S = new THREE.Vector3();
   const put = (kind, x, y, z, back, tall = 1) => {
     L.makeTranslation(x, y, z); if (back) L.multiply(turn); if (tall !== 1) L.scale(S.set(1, tall, 1));
     (parts[kind] = parts[kind] || []).push(P.clone().multiply(L));
@@ -58,9 +58,9 @@ addObject('busstop', (G, lm, T, { land }) => {
     // off the road -- both its ways -- and the roads round it, its edge BUSSTOP_OFF_M away: where the platform stands
     // too near, the nearest place clear of them out across the road, either side, further out where the other way or
     // another road lies there (two of the Forestry's, between the carriageways, came onto the road)
-    const room = BUSSTOP_OFF_M + (shelter ? BUSSTOP_D / 2 : 0), keep = W / 2 + room;
+    const room = BUSSTOP_OFF_M + (shelter ? BUSSTOP_D / 2 : 0);
     if (!busstopClear(T, x, z, room)) {
-      const o = sampleAt(T, routeNearest(T, x, z).s, {});
+      const { s } = routeNearest(T, x, z), o = sampleAt(T, s, {}), keep = wideHalf(T, s) + room;
       let best = null;
       for (let k = 0; k < 8 && !best; k++) for (const side of [1, -1]) {
         const out = (keep + k * 3) * side, cx = o.x - o.tz * out, cz = o.z + o.tx * out;
