@@ -12,7 +12,8 @@
     if (window.scriptFailed || !(lost || e.error) || (at && !at.includes('/virtual-ride/'))) return;
     const file = (at || '').split('?')[0].split('/').pop();
     window.scriptFailed = { file, said: lost ? '' : e.message + (file && ' (' + file + ')') };
-    document.getElementById('loading').textContent = window.scriptFailed.said || file + ': not loaded';
+    const line = document.getElementById('loading'); delete line.dataset.t; // or js/i18n.js writes the page's own words over it
+    line.textContent = window.scriptFailed.said || file + ': not loaded';
   };
   addEventListener('error', heard, true);
   addEventListener('DOMContentLoaded', () => removeEventListener('error', heard, true));

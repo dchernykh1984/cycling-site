@@ -1256,11 +1256,14 @@ def test_a_page_that_could_not_start_names_the_script_that_did_not_run(page: Pag
         expect(page.locator("#loading")).to_have_text(page.evaluate("t('boot.noFile', { file: 'board.js' })"))
 
 
-def test_a_page_whose_last_script_did_not_come_does_not_load_for_ever(page: Page, live_server):
-    # the one that starts the page and says why it could not: what is missing stands on the screen without it
-    page.route("**/js/start*.js", lambda route: route.abort())
+@pytest.mark.parametrize("lost", [["**/js/start*.js"], ["**/js/start*.js", "**/vendor/three/**"]], ids=["it", "both"])
+def test_a_page_whose_last_script_did_not_come_does_not_load_for_ever(page: Page, live_server, lost: list[str]):
+    # the one that starts the page and says why it could not: what is missing stands on the screen without it, told
+    # before the page's own words are written there too, as the first script lost is, and in Firefox any
+    for files in lost:
+        page.route(files, lambda route: route.abort())
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
-    expect(page.locator("#loading")).to_have_text("start-at.js: not loaded")
+    expect(page.locator("#loading")).to_have_text(re.compile(r"^(boot|start-at)\.js: not loaded$"))
 
 
 # a guest's page asks who rides and the ready workouts (Training, issue #712); a member's, theirs too
