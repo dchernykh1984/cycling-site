@@ -9256,3 +9256,7 @@ msgstr ""
 #: cycling_site/templates/_setup_hint.html
 msgid "Sign in: your rides are kept on the site, and your plan, progress and records are in Training."
 msgstr "Кіріңіз: заездтеріңіз сайтта сақталады, ал жоспарыңыз, прогресіңіз бен рекордтарыңыз «Жаттығулар» бөлімінде болады."
+
+#: cycling_site/templates/_setup_hint.html
+msgid "Connect intervals.icu: bring the workouts planned there into your plan, and your rides there, except those it got from Strava, count in your progress."
+msgstr "intervals.icu-ды қосыңыз: онда жоспарланған жаттығуларды өз жоспарыңызға көшіре аласыз, ал ондағы заездтер, Strava-дан келгендерінен басқасы, прогресіңізде есептеледі."
