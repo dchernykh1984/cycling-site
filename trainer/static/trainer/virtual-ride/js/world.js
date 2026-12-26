@@ -360,7 +360,7 @@ function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
   T.rivers.forEach((profile, w) => { if (profile.under) channelsOf(T, w, profile, drawn, true); });
 }
 // how deep a trunk goes into the ground: a slope under it leaves no gap at its foot
-const ROOT_M = .3, LAND_POINTS = 200000;
+const ROOT_M = .3, LAND_POINTS = 200000, ROAD_STRIPS = 16;
 let world_osmKept = 0;
 // A map's sky drawn for another day, the world under it kept (js/race.js): rebuilt whole, a new day cost a page left
 // open the land, the buildings and the trees of a whole route again -- seconds on a phone, taken from a ride
@@ -487,18 +487,25 @@ function buildWorld(route, seed) {
       if (C) { const c = paint(i); C.set([c.r, c.g, c.b, c.r, c.g, c.b], i * 6); }
       if (i < N - 1 && (own ? own(i) : !(T.again[i] && T.again[i + 1]) && !(skip && (skip(i) || skip(i + 1))))) drawn.push(i);
     }
-    // two triangles from a sample to the next; where a painted road's width changes between them, four, with a point on
-    // its middle at each: the line down the middle broke at the side the two share, a zigzag where the road widens
-    // before the Cosmostation's checkpoint (review, 2026-12-26)
-    const wide = i => Math.hypot(P[i * 6 + 3] - P[i * 6], P[i * 6 + 5] - P[i * 6 + 2]), mids = new Map(), midP = [], midU = [];
-    const mid = i => {
-      if (!mids.has(i)) { mids.set(i, N * 2 + mids.size); [0, 1, 2].forEach(k => midP.push((P[i * 6 + k] + P[i * 6 + 3 + k]) / 2)); midU.push(.5, U[i * 4 + 1]); }
-      return mids.get(i);
+    // two triangles from a sample to the next; where a painted road's width changes between them, ROAD_STRIPS pairs side by side: every
+    // line along the road broke at the side the two share, a zigzag where the road widens before the Cosmostation's
+    // checkpoint (review, 2026-12-26) and by the end of the Central loop's shared street (2026-12-27). The stretch before and
+    // the one after take the same points across, so that no crack shows between
+    const wide = i => Math.hypot(P[i * 6 + 3] - P[i * 6], P[i * 6 + 5] - P[i * 6 + 2]), eases = i => !!mat.map && !C && Math.abs(wide(i + 1) - wide(i)) >= .02;
+    const split = new Set(drawn.filter(eases).flatMap(i => [i, i + 1])), rows = new Map(), midP = [], midU = [];
+    const row = i => { // a sample's points, from its left edge to its right
+      if (!split.has(i)) return [i * 2, i * 2 + 1];
+      if (!rows.has(i)) {
+        const own = [];
+        for (let k = 1; k < ROAD_STRIPS; k++) { own.push(N * 2 + midU.length / 2); [0, 1, 2].forEach(c => midP.push(P[i * 6 + c] + (P[i * 6 + 3 + c] - P[i * 6 + c]) * k / ROAD_STRIPS)); midU.push(k / ROAD_STRIPS, U[i * 4 + 1]); }
+        rows.set(i, [i * 2, ...own, i * 2 + 1]);
+      }
+      return rows.get(i);
     };
     drawn.forEach(i => {
-      const a = i * 2;
-      if (!mat.map || C || Math.abs(wide(i + 1) - wide(i)) < .02) I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-      else { const m = mid(i), n = mid(i + 1); I.push(a, m, a + 2, m, n, a + 2, m, a + 1, n, a + 1, a + 3, n); }
+      const a = row(i), b = row(i + 1);
+      if (eases(i)) for (let k = 0; k < ROAD_STRIPS; k++) I.push(a[k], a[k + 1], b[k], a[k + 1], b[k + 1], b[k]);
+      else { a.slice(1).forEach((q, k) => I.push(a[k], q, b[0])); b.slice(1).forEach((q, k) => I.push(a[a.length - 1], q, b[k])); }
     });
     const joined = (all, more) => { const out = new Float32Array(all.length + more.length); out.set(all); out.set(more, all.length); return out; };
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(joined(P, midP), 3)); g.setAttribute('uv', new THREE.BufferAttribute(joined(U, midU), 2)); g.setIndex(I); g.computeVertexNormals();
