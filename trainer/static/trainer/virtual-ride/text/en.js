@@ -122,7 +122,7 @@ const TEXT_EN = {
     "you": "You",
     "youLower": "you",
     "signIn": "Sign in",
-    "mail.confirm": "Confirm your email address: the link is in the letter, which your profile can send again.",
+    "mail.confirm": "Confirm your email address: the link is in the letter, which your profile can send.",
     "openProfile": "Open your profile",
     "close": "Close",
     "start": "Start",
