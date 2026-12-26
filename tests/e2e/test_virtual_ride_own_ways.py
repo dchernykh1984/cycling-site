@@ -247,17 +247,19 @@ def test_a_trainer_remembered_from_before_its_way_was_asked_for_is_to_be_chosen_
 @pytest.mark.django_db(transaction=True)
 def test_the_word_that_a_trainer_is_to_be_chosen_again_stays_as_the_next_device_comes_in(page: Page):
     """The menu has one line for them all: a heart strap that came in half a second after the trainer wiped it off, and
-    it is said once a visit (review, 2026-12-26)."""
+    it is said once a visit. It names those still left: a trainer chosen again is named no more (review, 2026-12-26)."""
     errors = _with_trainer(page, "tacx")
     said = page.evaluate("""() => {
-        const out = [], device = (id, role, unasked) =>
+        const out = [], again = names => t('bt.chooseAgain', { name: names }), device = (id, role, unasked) =>
             ({ name: id, status: 'online', dev: { id }, roles: new Set([role]), way: null, unasked });
-        const neo = device('Neo', 'power', true), strap = device('Strap', 'hr', false);
-        btSay = words => out.push(words); phase = 'menu'; Sensors.devs = [neo, strap];
-        Sensors.cameIn(neo, 'Neo is in'); Sensors.cameIn(strap, 'Strap is in');
+        const neo = device('Neo', 'power', true), meter = device('Meter', 'power', true);
+        const strap = device('Strap', 'hr', false);
+        btSay = btHint = words => out.push(words); phase = 'menu'; Sensors.devs = [neo, meter, strap];
+        for (const d of [neo, strap, meter]) Sensors.cameIn(d, d.name + ' is in');
         Sensors.chooseAgain.delete('Neo'); neo.unasked = false; // chosen again
-        Sensors.cameIn(neo, 'Neo is in'); Sensors.cameIn(strap, 'Strap is in');
-        return [out, t('bt.chooseAgain', { name: 'Neo' })];
+        for (const d of [neo, strap]) Sensors.cameIn(d, d.name + ' is in');
+        meter.status = 'offline'; Sensors.cameIn(strap, 'Strap is in');
+        return [out, [again('Neo'), again('Neo'), again('Neo, Meter'), again('Meter'), again('Meter'), 'Strap is in']];
     }""")
-    assert said[0] == [said[1], "Neo is in", "Strap is in"], said
+    assert said[0] == said[1], said
     assert errors == [], errors
