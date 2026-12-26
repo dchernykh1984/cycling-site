@@ -1,6 +1,9 @@
 // The app starts and the trainer reaches its menu as a guest with no site, and keeps to its own page and the site's
 // API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
@@ -10,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import { _electron as electron } from 'playwright-core';
 
+import { BROUGHT, PROGRAM, placeOf, unpackedIn } from '../lib/updates.js';
 import { TEXT } from '../text.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -805,4 +809,140 @@ describe('the app on a computer where nobody has signed in', () => {
       assert.equal(await app.evaluate(() => globalThis.askedBefore), false);
     } finally { await app.close(); }
   });
+});
+
+// (the maintainer, 2026-12-26) every release had to be downloaded by hand. A shell script stands for the other version
+describe('a newer version of the app', () => {
+  const until = async (what, ms = 30000) => { for (const end = Date.now() + ms; !what() && Date.now() < end;) await new Promise(on => { setTimeout(on, 50); }); return what(); };
+  // a version laid as the build lays it, its program a script
+  const version = (at, script) => {
+    const program = path.join(at, PROGRAM[process.platform]);
+    mkdirSync(path.dirname(program), { recursive: true });
+    writeFileSync(program, `#!/bin/sh\n${script}\n`); chmodSync(program, 0o755);
+    if (process.platform === 'darwin') {
+      writeFileSync(path.join(at, 'VirtualRide.app', 'Contents', 'Info.plist'), '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>VirtualRide</string><key>CFBundleIdentifier</key><string>test.virtual-ride.update</string><key>LSUIElement</key><true/></dict></plist>');
+    }
+    return program;
+  };
+  const shown = win => win.evaluate(() => ({
+    title: document.getElementById('title').textContent, text: document.getElementById('text').textContent,
+    done: document.getElementById('bar').hidden ? undefined : document.getElementById('bar').getAttribute('value'),
+    buttons: [...document.querySelectorAll('#buttons button')].map(b => b.textContent), focused: document.activeElement.textContent,
+  }));
+  const says = (win, title) => win.waitForFunction(words => document.getElementById('title').textContent === words, title, { timeout: 30000 });
+  // the app as Guest, version 99.0.0 of it out, its zip `bytes` sent as far as `wait` lets it
+  async function start(bytes, sha256, wait = Promise.resolve()) {
+    const place = mkdtempSync(path.join(tmpdir(), 'virtual-ride-place-')), data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-'));
+    const name = `virtual-ride-99.0.0-${{ darwin: 'mac', linux: 'linux' }[process.platform]}-${process.arch}.zip`;
+    const site = http.createServer(async (request, answer) => {
+      if (request.url === '/a.zip') { answer.write(bytes.subarray(0, bytes.length / 2)); await wait; answer.end(bytes.subarray(bytes.length / 2)); return; }
+      const assets = [{ name, size: bytes.length, digest: `sha256:${sha256}`, browser_download_url: `http://${request.headers.host}/a.zip` }];
+      answer.end(JSON.stringify([{ tag_name: 'desktop-v99.0.0', html_url: 'https://example.com/99', draft: false, prerelease: false, assets }]));
+    });
+    site.listen(0, '127.0.0.1'); await once(site, 'listening');
+    const app = await electron.launch({
+      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      env: {
+        ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '',
+        VIRTUAL_RIDE_RELEASES: `http://127.0.0.1:${site.address().port}/`, VIRTUAL_RIDE_PROGRAM: version(place, 'true'),
+      },
+    });
+    const list = await app.firstWindow();
+    await list.click('#list li:first-child button');
+    const window = async () => { let win; await until(() => (win = app.windows().find(page => /update\.html$/.test(page.url())))); await win.waitForSelector('#buttons button'); return win; };
+    const win = await window();
+    const { title } = await shown(win), words = Object.values(TEXT).find(said => said.updateAsk.replace('{v}', '99.0.0') === title); // in the computer's language
+    return { app, win, window, words, place, kept: () => JSON.parse(readFileSync(path.join(data, 'prefs.json'), 'utf8')).computer, stop: () => site.close() };
+  }
+
+  test('is brought at the member\'s word while the app runs, checked, and started to take its place once it says it runs here', async () => {
+    const made = mkdtempSync(path.join(tmpdir(), 'virtual-ride-made-')), said = path.join(made, 'said.txt');
+    // what a newer version does first: it says it runs, by the file the older one waits for
+    version(path.join(made, 'version'), `[ "$1" = --no-sandbox ] && shift; printf '%s\\n' "$@" > '${said}'; : > "$2/up"`);
+    writeFileSync(path.join(made, 'version', 'filler'), randomBytes(4 * 1024 * 1024));
+    execFileSync('zip', ['-qry', path.join(made, 'a.zip'), '.'], { cwd: path.join(made, 'version') });
+    const bytes = readFileSync(path.join(made, 'a.zip'));
+    let go; const { app, win, window, words, place, kept, stop } = await start(bytes, createHash('sha256').update(bytes).digest('hex'), new Promise(done => { go = done; }));
+    const pid = app.process().pid, gone = app.waitForEvent('close');
+    try {
+      const ask = await shown(win);
+      assert.deepEqual([ask.buttons, ask.focused, ask.done], [[words.updateGo, words.later], words.updateGo, undefined]);
+      assert.match(ask.text, /4 /);
+      assert.equal(kept().toldVersion, '99.0.0'); // told once, and only the menu names it from then on
+      await win.dblclick('#buttons button'); // pressed twice as once: the second press never lands on Cancel
+      const half = words.updateDone.replace('{done}', 2).replace('{all}', 4);
+      await win.waitForFunction(text => document.getElementById('text').textContent === text, half, { timeout: 30000 });
+      const loading = await shown(win);
+      assert.deepEqual([loading.title, loading.buttons], [words.updateLoading.replace('{v}', '99.0.0'), [words.chooser.cancel]]);
+      assert.ok(loading.done > 0.3 && loading.done < 0.6, loading.done);
+      go();
+      await says(win, words.updateReady.replace('{v}', '99.0.0'));
+      assert.deepEqual((await shown(win)).buttons, [words.restart, words.later]);
+      assert.equal(existsSync(said), false); // not before the member's word
+      const root = kept().updateLeft;
+      assert.deepEqual([path.dirname(root), path.basename(root).startsWith(BROUGHT), kept().toldVersion], [placeOf(path.join(place, PROGRAM[process.platform])).beside, true, null]); // wanted, it is told of anew if this start does not see it through
+      // the page holds a ride not yet kept: the app stays, and the version started for its place is not waited for twice
+      const page = app.windows().find(one => /virtual-ride\.html/.test(one.url())), closed = win.waitForEvent('close');
+      await page.waitForFunction(() => typeof Records !== 'undefined', null, { timeout: 60000 });
+      page.on('dialog', () => {}); // the app answers the page's own question itself: nothing here for Playwright to dismiss
+      await page.evaluate(() => { Records.unkept.push({ client_id: 'a' }); });
+      await win.click('#buttons button'); await closed;
+      const first = readFileSync(said, 'utf8').split('\n')[1];
+      assert.ok(existsSync(path.join(first, 'up')) && existsSync(root));
+      await page.evaluate(() => { Records.unkept = []; });
+      await app.evaluate(({ Menu }, label) => { Menu.getApplicationMenu().items.find(item => item.label === label).click(); }, words.update.replace('{v}', '99.0.0'));
+      const again = await window();
+      assert.equal((await shown(again)).title, words.updateReady.replace('{v}', '99.0.0')); // no second download
+      await again.click('#buttons button');
+      await gone;
+      assert.equal(existsSync(path.join(first, 'up')), false);
+      const [word, profile, waited, app_, lang] = readFileSync(said, 'utf8').split('\n');
+      assert.notEqual(profile, first);
+      assert.deepEqual([word, path.dirname(profile), Number(waited), app_], ['--finish-update', root, pid, placeOf(path.join(place, PROGRAM[process.platform])).app]);
+      assert.equal(TEXT[lang], words);
+    } finally { stop(); await app.close().catch(() => {}); }
+  });
+
+  test('is not put in place when it is not the file the release names: the version there stays, and the page is offered', async () => {
+    const { app, win, words, place, kept, stop } = await start(randomBytes(4096), 'a'.repeat(64));
+    try {
+      await app.evaluate(({ shell }) => { shell.openExternal = async url => { globalThis.opened = url; }; });
+      await win.click('#buttons button');
+      await says(win, words.updateFailed);
+      const failed = await shown(win);
+      assert.equal(failed.text, words.updateByHand.replace('{why}', 'the file is not the one the release names'));
+      assert.deepEqual([failed.buttons, failed.done], [[words.download, words.later], undefined]);
+      const closed = win.waitForEvent('close');
+      await win.click('#buttons button'); await closed;
+      assert.equal(await app.evaluate(() => globalThis.opened), 'https://example.com/99');
+      assert.ok(await until(() => !kept().updateLeft)); // what came of it is gone from beside the app
+      assert.deepEqual(readdirSync(place), [PROGRAM[process.platform].split('/')[0]]);
+    } finally { stop(); await app.close(); }
+  });
+
+  // the newer version's own part: this app started as an older one starts it, `refused` where it may not write
+  for (const refused of [false, true]) {
+    test(refused ? 'that may not take the older one\'s place puts all back, and opens that one with the reason' : 'waits for the older one to go, takes its place and opens there', async () => {
+      const beside = mkdtempSync(path.join(tmpdir(), 'virtual-ride-place-')), place = placeOf(path.join(beside, PROGRAM[process.platform])).app, ran = path.join(tmpdir(), `${path.basename(beside)}.txt`);
+      const tells = which => `printf '%s\\n' ${which} "$@" > '${ran}.part'; mv '${ran}.part' '${ran}'`;
+      version(beside, tells('older'));
+      const root = mkdtempSync(path.join(beside, BROUGHT)), profile = path.join(root, 'profile-1');
+      mkdirSync(profile); version(path.join(root, 'new'), tells('newer'));
+      assert.ok(existsSync(unpackedIn(root)));
+      const older = spawn('sleep', ['60']);
+      const app = await electron.launch({ args: [path.resolve(here, '..'), '--finish-update', profile, String(older.pid), place, 'kk'] }), gone = app.waitForEvent('close');
+      try {
+        const win = await app.firstWindow();
+        await says(win, TEXT.kk.updatePuts.replace('{v}', await app.evaluate(({ app: main }) => main.getVersion())));
+        assert.ok(await until(() => existsSync(path.join(profile, 'up'))));
+        assert.match(readFileSync(path.join(beside, PROGRAM[process.platform]), 'utf8'), /older/); // nothing is touched while the older one runs
+        if (refused) chmodSync(beside, 0o500);
+        older.kill();
+        await gone;
+        assert.ok(await until(() => existsSync(ran)));
+        const [which, word, why] = readFileSync(ran, 'utf8').split('\n');
+        if (refused) { assert.deepEqual([which, word], ['older', '--update-failed']); assert.match(why, /^E(ACCES|PERM): /); } else assert.deepEqual([which, word], ['newer', '']);
+      } finally { chmodSync(beside, 0o700); older.kill(); await app.close().catch(() => {}); }
+    });
+  }
 });

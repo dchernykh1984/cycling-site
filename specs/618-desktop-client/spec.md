@@ -64,8 +64,9 @@ The questions and every answer are kept outside the repository with the working 
   - Built on every merge that touches the app or the shared code.
   - Versions by release-please, as for the referee apps; zip archives for the referee apps' five platforms -- Linux
     x64 and arm64, Windows x64 and arm64, macOS arm64 -- and for Intel Macs, macOS x64 (the maintainer, 2026-12-25).
-  - No code signing: on macOS `xattr -dr com.apple.quarantine` in the instructions, on Windows "Run anyway". The app
-    checks for a newer version itself, since macOS lets an unsigned app not update itself.
+  - No code signing: on macOS `xattr -dr com.apple.quarantine` in the instructions, on Windows "Run anyway" -- once:
+    the app brings every newer version itself (the maintainer, 2026-12-26), and what an app downloads carries no
+    browser's mark for the system to ask about.
   - The member's cabinet (virtual rides section) links to the releases, and the virtual ride page says, in one modest
     line, that the app exists.
 - **Map packs.** The detailed models of a map are a pack downloaded on the first ride on that map and kept. Packs
@@ -200,9 +201,13 @@ opens on a list of the three and Guest, and each picks their own.
 
 **Acceptance Scenarios**:
 1. **Given** a merge touching the app or the shared code, **Then** a release with every platform's zip follows.
-2. **Given** a newer release, **When** the app starts with a connection, **Then** it says a new version exists, with
-   the link; it never replaces itself.
-3. **Given** a member's cabinet, **Then** its virtual rides section has the download link and the list of the
+2. **Given** a newer release, **When** the app starts with a connection, **Then** it says a new version exists and
+   offers to update; pressed, it downloads it while the member rides on, showing how much has come, and, told to
+   restart, opens again as the new version.
+3. **Given** an update that cannot be done -- a folder the app may not write in, another file than the release's, a
+   version that does not start on this computer --, **Then** the version there stays as it was, and the reason and the
+   release's page are shown.
+4. **Given** a member's cabinet, **Then** its virtual rides section has the download link and the list of the
    member's app tokens, each with "Revoke"; the virtual ride page says in one line that the app exists.
 
 ### Edge Cases
@@ -535,8 +540,20 @@ opens on a list of the three and Guest, and each picks their own.
   the three languages which file is whose. The version is worked out from the conventional commits since the app's last
   tag; a merge with only refactor, chore or build commits makes a patch release (default; release-please's PR flow if
   the maintainer chooses it).
-- **FR-DSK-061**: The app MUST tell a member a newer release exists, with its link, and MUST NOT update itself. It
-  looks only at the app's own releases (their tag), not the packs'.
+- **FR-DSK-061**: The app MUST tell a member a newer release exists and, at their word, MUST update itself (the
+  maintainer, 2026-12-26: every release had to be downloaded by hand). It looks only at the app's own releases (their
+  tag), not the packs'.
+  - A small window names the version once and stays reachable from the menu. "Update" downloads the release's zip for
+    this computer into a folder beside the app, showing the share that has come, with Cancel; a ride goes on meanwhile.
+    The file MUST match the size and the SHA-256 GitHub lists for it.
+  - Nothing of the app is touched before the member's second word, "Restart"; a ride under way is asked about first.
+    The new version is started from where it was unpacked and says it runs on this computer; only then does the old one
+    go, and the new one takes its place and opens there. Whatever is refused is put back, and the old one opens again,
+    saying why.
+  - Only what a release brings is replaced: on Windows and Linux the person's own files in the app's folder stay, and a
+    Mac's app keeps the name it was given.
+  - Where it cannot be done -- also for an app macOS runs from a hidden read-only copy, never moved from where the
+    browser put it -- the window says why and offers the release's page.
 - **FR-DSK-078**: The setup page's last line MUST name the app's version, in the app alone, the same on every system:
   a Mac's menu names it, nothing in the app did on Windows and Linux (the maintainer, 2026-12-25).
 - **FR-DSK-062**: Map packs MUST be published apart from the app's releases, listed in a manifest with sizes and

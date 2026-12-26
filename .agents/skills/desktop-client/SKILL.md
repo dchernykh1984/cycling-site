@@ -105,6 +105,13 @@ worked out anew every 40 m.
   no site). By hand against a running site of the branch: `smoke/signin-round.mjs`, `smoke/rides-round.mjs`.
 - A zip for this computer: `npx electron-builder --mac zip --arm64 --publish never` (output in `desktop/dist/`).
 - CI's `desktop` job runs lint, tests and the smoke test on Linux under xvfb; the release workflow builds every zip.
+- The app updates itself (the maintainer, 2026-12-26; FR-DSK-061): the rules in `lib/updates.js`, the order in `main.js`
+  (`update`, `handOver`, `finishUpdate`), the window `update.html`. The zip is unpacked into `.virtual-ride-*` beside the
+  app; the new version, started from there, waits for the old one to go and takes its place. What the two say to each
+  other -- `--finish-update` with its words in their order, `--update-failed`, the file `up`, the folders `new` and
+  `old` -- is a protocol with versions already out: only add to it. Not Electron's own updater: on a Mac it takes only an
+  app signed with Apple's certificate, on Windows only an installed one. To try one with no release: a listing as
+  GitHub's at `VIRTUAL_RIDE_RELEASES`; `VIRTUAL_RIDE_PROGRAM` names the program whose place is taken in a working tree.
 - Looking at it by eye -- a look the maintainer complains of (a blot, a bar, a size) is checked on screenshots before
   and after, at the same spot (2026-12-14): a scratch script with `playwright-core`'s `_electron` (in
   `desktop/node_modules`, as `smoke/start.test.js` starts it) launches the app with `VIRTUAL_RIDE_SITE` at a closed
@@ -309,6 +316,8 @@ worked out anew every 40 m.
   laid along the slope at its middle, on land that bends its rim stood off the slope -- up to 9 m on the Cosmostation's
   descent -- and the dome, drawn from outside alone, was seen through from under it (review, 2026-12-18). A spot that
   bends so that it would sink past most of its height gets no drift.
+- Electron's own `fs` takes an `app.asar` for a folder: what moves, copies or deletes a whole app goes through
+  `original-fs` (`lib/updates.js`).
 - The page, its files and the keys it keeps in the browser are named for the ride, `virtual-ride`, no place's (the
   maintainer, 2026-12-15): it was `alatau` until then. What a member kept under `alatau:` -- settings, devices,
   records, a ride to resume -- moves to `virtual-ride:` once (`js/helpers.js`); `main.js` reads Guest's settings
