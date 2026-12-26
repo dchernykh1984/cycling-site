@@ -303,6 +303,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 - **A sight passed twice.** Told at its nearest point, Flow Park came on the wrong side: on a road ridden both ways
   it is told at its first pass, and a sight beside a road ridden out and back on two carriageways can be told as on
   the mountains' side (`"told": "mountains"`).
+- **A sign read one way only.** Turned as the video down the road showed it, the kumis board had its back to those
+  riding up to Ushkonyr; so had the picture boards there, the Alpen Rose, the Cosmostation's sign, the pine's signpost,
+  and Kato Platres' welcome read in a mirror (the maintainer, 2026-12-26: "it should stand along the road, then it is
+  read on the way there and on the way back"). A place's sign has its words on both faces, its posts under it and off
+  them; a small board stands along the road, its face to it. Only the ride's own, a U-turn's, is one-faced.
 - **One road up and down where traffic splits.** Medeu went down its way up reversed: where OpenStreetMap draws the
   road as two one-way carriageways (below the mosaic, below the cable car, round the island at the rink) its riders
   went down the way up, and it turned round on a 9 m road at 3.9 m -- the road's inner edge folded over itself, the
@@ -359,11 +364,6 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   shared street names both routes in its `routes`; the rest is `same_places.py`'s. What stands by the road -- a wall, a
   stop, an arch, traffic lights -- is put by the road's real width there (`wideHalf`), not the route's nominal one: a
   street of 14 m given to a route told as 9 had its traffic lights on the asphalt.
-- **A lane count mapped wrong.** OpenStreetMap gives Seifullin's two underpasses 7 lanes between streets of 2: 24 m
-  wide, their walls ran across the road beside them. `surroundings.py` takes the lanes of the ways such a one goes on as.
-- **A road's mouth under the route's bank.** The bank's shelf beside the route's road, at its shoulder's height, hid
-  the first metres of every road meeting the route -- 157 of the Central loop's 163 -- and showed as gaps in Medeu's
-  shoulders with no road in them (the maintainer, 2026-12-04). At a road's mouth, from where the road leaves the
 - **A house missing by a narrow road.** A house within half the route's own width and two metres of its line was left out
   by `surroundings.py`, and by the page any within 5.5 m of the road on a route that tells no `sides`: a restaurant right
   on a bend, 59 houses by Shirokaya Shchel's lanes, 30 in Olympus' villages, 51 along the Cosmostation's (the maintainer,
@@ -371,6 +371,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   out what stands on the road as wide as it is there (`js/osm.js`). A building a place is known by gets a model of its
   own: its plan and roof from the picture from above, its walls and lettering from a photo off the road; where the line
   cuts its corner, the corner is drawn back, never the route's points, whose records are ridden.
+- **A lane count mapped wrong.** OpenStreetMap gives Seifullin's two underpasses 7 lanes between streets of 2: 24 m
+  wide, their walls ran across the road beside them. `surroundings.py` takes the lanes of the ways such a one goes on as.
+- **A road's mouth under the route's bank.** The bank's shelf beside the route's road, at its shoulder's height, hid
+  the first metres of every road meeting the route -- 157 of the Central loop's 163 -- and showed as gaps in Medeu's
+  shoulders with no road in them (the maintainer, 2026-12-04). At a road's mouth, from where the road leaves the
   route's own, the shelf is left out and the bank starts at the road's edge, under the road meeting it, the shoulder
   left out there and a sample either side (`mouthsOf`, `addFills`); a road round the route keeps the
   slope across it, raised only where a fold of the land rises over it (`addRoads`).
