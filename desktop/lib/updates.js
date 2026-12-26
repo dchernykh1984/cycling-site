@@ -112,9 +112,11 @@ export async function drop(root, tries = TRIES) {
 // Puts the version unpacked in `root` in the app's place, whatever a Mac's app has been renamed to; elsewhere thing by
 // thing, the person's own files in the app's folder left where they are. The old one is moved aside first, and back
 // again if anything is refused, the error thrown. Windows moves no file of a running program, and the new version does
-// this itself from where it was unpacked: there it is copied.
+// this itself from where it was unpacked: there it is copied, whole before the old one is touched -- the seconds that
+// takes, the computer may be shut down and the app still stands.
 export async function putInPlace(root, app, { platform = process.platform, tries = platform === 'win32' ? TRIES : 1 } = {}) {
-  const fresh = unpackedIn(root, platform), aside = path.join(root, 'old'), undo = [];
+  const unpacked = unpackedIn(root, platform), fresh = platform === 'win32' ? path.join(root, 'copy') : unpacked, aside = path.join(root, 'old'), undo = [];
+  if (fresh !== unpacked) await patiently(() => copy(unpacked, fresh), tries);
   const pairs = platform === 'darwin' ? [[fresh, app, aside]] : (await readdir(fresh)).map(name => [path.join(fresh, name), path.join(app, name), path.join(aside, name)]);
   if (platform !== 'darwin') await mkdir(aside, { recursive: true });
   try {
@@ -125,7 +127,7 @@ export async function putInPlace(root, app, { platform = process.platform, tries
     }
     for (const [from, to] of pairs) {
       undo.unshift(() => remove(to));
-      await patiently(() => (platform === 'win32' ? copy(from, to) : rename(from, to)), tries);
+      await patiently(() => rename(from, to), tries);
     }
   } catch (error) {
     for (const back of undo) await patiently(back, tries).catch(() => {});

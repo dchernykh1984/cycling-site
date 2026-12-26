@@ -108,13 +108,22 @@ test('a Mac\'s app is replaced whole, by the name its member gave it', async () 
 });
 
 test('an update refused half way leaves the old version whole', { skip: process.getuid && process.getuid() === 0 }, async () => {
-  const app = folder('half'), at = mkdtempSync(path.join(app, BROUGHT)), old = { a: 'old', b: { c: 'old' }, z: 'old', mine: 'mine' };
-  lay(app, old); lay(unpackedIn(at, 'win32'), { a: 'new', added: 'new', b: { c: 'new', d: 'new' }, z: 'new' });
-  chmodSync(path.join(at, 'new', 'z'), 0); // one that cannot be read, the last to be put in place
-  await assert.rejects(putInPlace(at, app, { platform: 'win32', tries: 2 }), { code: 'EACCES' });
-  chmodSync(path.join(at, 'new', 'z'), 0o600);
+  const app = folder('half'), at = mkdtempSync(path.join(app, BROUGHT)), old = { a: 'old', b: { c: 'old' }, z: { e: 'old' }, mine: 'mine' };
+  lay(app, old); lay(unpackedIn(at, 'linux'), { a: 'new', added: 'new', b: { c: 'new', d: 'new' }, z: { e: 'new' } });
+  chmodSync(path.join(at, 'new', 'z'), 0o500); // a folder that may not be moved, the last to be put in place
+  await assert.rejects(putInPlace(at, app, { platform: 'linux', tries: 2 }), { code: 'EACCES' });
+  chmodSync(path.join(at, 'new', 'z'), 0o700);
   const { [path.basename(at)]: left, ...now } = seen(app);
   assert.deepEqual([now, left.old], [old, {}]);
+});
+
+test('on Windows the new version is copied whole before anything of the old one is touched', { skip: process.getuid && process.getuid() === 0 }, async () => {
+  const app = folder('copied'), at = mkdtempSync(path.join(app, BROUGHT));
+  lay(app, { a: 'old' }); lay(unpackedIn(at, 'win32'), { a: 'new', z: 'new' });
+  chmodSync(path.join(at, 'new', 'z'), 0); // one that cannot be read: the copying ends there
+  await assert.rejects(putInPlace(at, app, { platform: 'win32', tries: 2 }), { code: 'EACCES' });
+  assert.equal(readFileSync(path.join(app, 'a'), 'utf8'), 'old');
+  assert.ok(!existsSync(path.join(at, 'old')), 'nothing was moved aside before the copy was whole');
 });
 
 test('what an update left is dropped, links not followed, and no other folder ever is', async () => {
