@@ -171,7 +171,15 @@ def test_a_footbridge_of_every_kind_goes_over_the_road_and_leaves_it_free(page: 
         for (const kind of Object.keys(FOOTBRIDGES)) {
           r.over = plain.map(b => ({ ...b, kind, mast: beside(b) }));
           const { T } = buildWorld(r);
-          const own = []; scenery.traverse(o => { if (o.name === 'footbridge') own.push(o); });
+          // the route's own: not a sight's off it, as the cable-stayed one over Al-Farabi where Granfondo has left it
+          const middle = b => {
+            const [p, q] = b.pts.map(p => xzOf(T, p)); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
+          };
+          const own = []; scenery.traverse(o => {
+            if (o.name !== 'footbridge') return;
+            const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+            if (r.over.map(middle).some(m => Math.hypot(m.x - c.x, m.z - c.z) < 20)) own.push(o);
+          });
           own.forEach(o => check(T, o, kind + ", the route's"));
           r.over.forEach(b => {
             const { x, z } = xzOf(T, b.pts[0]), sight = { ...b, type: 'footbridge', x, z };

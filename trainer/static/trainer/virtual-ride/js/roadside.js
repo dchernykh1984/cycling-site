@@ -48,7 +48,12 @@ const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall
 // where the line would come nearer another stretch of the road than its own, inside a hairpin
 function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
   if (e.pts) return [lineRun(T, e.pts, ground, step)];
-  const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), n = Math.max(1, Math.round((s1 - s0) / step)), runs = [], o = {}; let run = null;
+  const runs = []; let run = null;
+  if (e.by) { // a road's going on past a turn: broken where the route's own comes off it
+    alongRoadOn(e.by, e.side, e.off, step, e.from, e.to).forEach(p => { if (inRoad(T, p.x, p.z) > -.2) run = null; else { if (!run) runs.push(run = []); run.push(p); } });
+    return runs.filter(r => r.length > 1);
+  }
+  const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to), n = Math.max(1, Math.round((s1 - s0) / step)), o = {};
   for (let k = 0; k <= n; k++) {
     const s = s0 + (s1 - s0) * k / n; sampleAt(T, s, o);
     const i = sampleOf(T, s), O = e.side < 0 && otherOf(T), out = O && O.w[i] ? (e.past ? otherOut(T, i) : e.off < 0 ? O.gap[i] : 0) : 0;
@@ -306,8 +311,9 @@ function bothWays(T, out) {
   }
   return out;
 }
-/* "sides": [[from, left, right], ...]: how wide the road's shoulders are from each place on, metres, SHOULDER_MOST_M at most,
-   easing from one width to the next over SHOULDER_EASE_M */
+/* "sides": [[from, left, right, c], ...]: how wide the road's shoulders are from each place on, metres, SHOULDER_MOST_M at most,
+   easing from one width to the next over SHOULDER_EASE_M; c: the left one's colour where it is no pavement -- the median of a
+   dual road ridden on both its halves, which either lays up to its middle */
 const SHOULDER_MOST_M = 8, SHOULDER_EASE_M = 8;
 const shoulderAt = (T, s, side) => (T.route.sides ? shouldersOf(T)[side > 0 ? 1 : 0][sampleOf(T, s)] : 2.5);
 function shouldersOf(T) {
@@ -320,6 +326,13 @@ function shouldersOf(T) {
     [0, 1].forEach(j => { out[j][i] = Math.min(SHOULDER_MOST_M, f < 1 ? route.sides[k - 1][j + 1] * (1 - f) + route.sides[k][j + 1] * f : route.sides[k][j + 1]); });
   }
   return T.shoulders = bothWays(T, out);
+}
+// the left shoulder's own colour at each sample ("sides"), null for a route with none
+function medianOf(T) {
+  const rows = T.route.sides; if (!rows || !rows.some(r => r[3])) return null;
+  const from = rows.map(([i]) => routeAt(T, i)), colours = rows.map(r => r[3] && new THREE.Color(r[3])), out = new Array(T.N);
+  for (let i = 0, k = 0; i < T.N; i++) { while (k + 1 < from.length && T.D[i] >= from[k + 1]) k++; out[i] = colours[k]; }
+  return out;
 }
 
 /* "other": [[at, gap, w, look, up] | [at, null], ...]: the other half of a dual road, on the left of a one-way route: at each
@@ -348,9 +361,9 @@ const otherOut = (T, i) => { const O = otherOf(T); return O && O.w[i] ? O.gap[i]
 const wholeEdge = (T, k, i) => edgeOn(T, k, i) + (k ? 0 : otherOut(T, i));
 // metres from (x, z) to the whole road's edge on its side, below nought on it: s along the route of its nearest point, d from it
 function pastRoad(T, x, z, n) {
-  if (!otherOf(T)) return n.d - T.route.width / 2;
+  if (!otherOf(T)) return n.d - wideHalf(T, n.s);
   const i = sampleOf(T, n.s);
-  return n.d - ((x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? T.route.width / 2 : wholeEdge(T, 0, i));
+  return n.d - ((x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? wideHalf(T, n.s) : wholeEdge(T, 0, i));
 }
 // whether (x, z) lies on the other half, m metres to spare, by: or on its far shoulder; its median is no part of it
 function onOther(T, x, z, m = 0, by = false) {
@@ -470,27 +483,42 @@ function addGrown(grp, list) {
 }
 /* "plants": [{ from, to, side, grow: [[kind, how many to 100 m of a side, nearest and farthest metres off the road's edge, times
    its size, in a row, its colour], ...] }, ...]: what stands along a stretch of the road, on one side of it or (no side) on
-   both -- of a dual road, the left past its other half; "median": true: on its median, so far off its middle */
+   both -- of a dual road, the left past its other half; "median": true: on its median, so far off its middle. A road going on
+   past where the route turns off it has "plants" of its own, from and to metres of it */
 const MEDIAN_TREE_M = 1.6; // no tree on a median narrower
-function roadPlants(T, route, tooClose, ground, trees) {
-  const rr = rng(route.id.length * 977 + 4217), o = {};
-  route.plants.forEach(p => {
+// a tree so near the asphalt on a median: its crown no wider than that, nor its leaves, as wide as the app draws them, half a metre over it
+function medianSize(k, size, near, head) {
+  const s = Math.min(size, near / CROWNS[k].across);
+  return leavesTo(k, s, head) > near + .4 ? Math.min(s, (near + .4) / CROWNS[k].across / CROWN_LEANS) : s;
+}
+function roadPlants(T, route, tooClose, ground, trees, room) {
+  const rr = rng(route.id.length * 977 + 4217), o = {}, ridden = medianOf(T);
+  // the median's width at a sample: up to the dual road's other half, or up to the route's own way back where it rides both
+  const median = i => { const O = otherOf(T); return O ? (O.w[i] ? O.gap[i] : 0) : !ridden || !ridden[i] ? 0 : room[0][i] < Infinity ? room[0][i] : 2 * shouldersOf(T)[0][i]; };
+  (route.plants || []).forEach(p => {
     const s0 = routeAt(T, p.from), s1 = routeAt(T, p.to);
     const O = otherOf(T);
     for (const side of p.median ? [-1] : p.side ? [p.side] : [-1, 1]) for (const [k, n, near, far, size = 1, row, c] of p.grow) {
       const want = Math.max(1, Math.round((s1 - s0) / 100 * n));
       for (let i = 0; i < want; i++) {
         const s = s0 + (s1 - s0) * (row ? (i + .5) / want : rr()); sampleAt(T, s, o);
-        const half = halfAt(T, s), j = side < 0 && O ? sampleOf(T, s) : -1, out = j < 0 ? 0 : p.median ? O.gap[j] / 2 : otherOut(T, j);
+        const half = halfAt(T, s), j = side < 0 ? sampleOf(T, s) : -1, gap = p.median ? median(j) : 0, out = p.median ? gap / 2 : j < 0 || !O ? 0 : otherOut(T, j);
         const stands = near + rr() * (far - near), any = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
-        const sz = p.median ? Math.min(any, O.gap[j] / 2 / CROWNS[k].across) : any; // its crown no wider than the median
-        const reach = !p.median && GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * sz : 0; // a bush's leaves end where the asphalt does, however near its middle may stand
+        const reach = !p.median && GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * any : 0; // a bush's leaves end where the asphalt does, however near its middle may stand
         const off = (half + out + Math.max(stands, reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;
-        if (p.median ? !O.w[j] || O.gap[j] < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.max(Math.min(near, 3), reach) - .4)) continue;
-        trees.push({ x, z, y: ground(x, z) - ROOT_M, k, s: sz, c });
+        if (p.median ? gap < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.max(Math.min(near, 3), reach) - .4)) continue;
+        const y = ground(x, z) - ROOT_M;
+        trees.push({ x, z, y, k, s: p.median ? medianSize(k, any, gap / 2 - stands, HEAD_ROOM_M + o.y - y) : any, c });
       }
     }
   });
+  for (const l of T.onwardLines) for (const p of l.r.plants || []) for (const [k, n, near, far, size = 1, row, c] of p.grow) {
+    const want = Math.round((p.to - p.from) / 100 * n);
+    for (let i = 0; i < want; i++) {
+      const [{ x, z }] = alongRoadOn(l, p.side, near + rr() * (far - near), 1, p.from + (p.to - p.from) * (row ? (i + .5) / want : rr()));
+      if (!tooClose(x, z, 0) && inRoad(T, x, z) < -Math.min(near, 3)) trees.push({ x, z, y: ground(x, z) - ROOT_M, k, s: size * (.75 + rr() * .5), c });
+    }
+  }
 }
 // A tree set down on the road's shoulder -- by its place in the data a metre or two off, or by a stretch's nearest metres
 // where the shoulder is wider -- moved out to its far edge and up to a metre on; of a dual road, off either half's. And
@@ -498,10 +526,11 @@ function roadPlants(T, route, tooClose, ground, trees) {
 // stood in the rider's own lane on Shirokaya Shchel (review, 2026-12-26). One that comes to a house or a street is left
 // out, and one whose leaves hang low over any other stretch near it, a serpentine's next leg above it or below
 function offShoulders(T, trees, ground, noTree) {
-  const O = otherOf(T), sides = shouldersOf(T), most = T.route.width / 2 + SHOULDER_MOST_M;
+  const O = otherOf(T), sides = shouldersOf(T), ridden = medianOf(T), most = T.route.width / 2 + SHOULDER_MOST_M;
   // the road's side at sample i a tree stands on, d off its middle: its asphalt's edge and its shoulder; null on a median
   const sideOf = (t, i, d) => {
     const k = (t.x - T.X[i]) * -T.TZ[i] + (t.z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
+    if (!k && ridden && ridden[i]) return null;
     if (k || !O || !(O.w[i] > 0)) return { edge: edgeOn(T, k, i), by: sides[k][i] };
     return d < edgeOn(T, 0, i) + O.gap[i] ? null : { edge: wholeEdge(T, 0, i), by: O.by[i] };
   };

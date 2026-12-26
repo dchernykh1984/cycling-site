@@ -21,7 +21,11 @@
 // always green for its riders), a mountain road's guardrails and chevrons (rails: { from, to }: [latitude, longitude]
 // each, on its first pass; posts: their colour, the desktop app's on high) and
 // what stands round it (js/surroundings.js) -- each where OpenStreetMap maps it:
-//   roads   [{ w: metres, pts, lanes }]   the roads it meets and passes, on the ground, rising onto its own
+//   roads   [{ w: metres, pts, lanes }]   the roads it meets and passes, on the ground, rising onto its own; "onward":
+//                                         its own road going on past where it turns back or off ("ahead":
+//                                         scripts/virtual_ride/roads_ahead.py), marked as it is there; along it, by metres
+//                                         of it, edges, plants and "lit": [{ every, side, off, from, to }], and between
+//                                         a dual road's halves both going on "median", its colour
 //   over    [{ w, pts, foot, kind }]      bridges over it, a footbridge's (foot) or a road's: the deck's line; a
 //                                         footbridge of a kind of the city's as objects/footbridge.js draws them, plain
 //                                         without one
@@ -55,17 +59,22 @@
 // details of its own; and its land's cells by the road as many metres across as "fine" says, in the land's own colours
 // ("land": { tones: [[metres over the sea, colour], ...], by: [[metres from the start line where a stretch begins, its
 // ground's, its bare rock's and its shoulders' colour], ...], woods: { a kind of its trees' rings: the ground's colour
-// under them, ... }, fields: [[a colour, a ring of ground that has it], ...] }) (js/land.js).
+// under them, ... }, fields: [[a colour, a ring of ground that has it], ...] }) (js/land.js). A land with no tones has
+// colours of its own by the road alone, and its map's past a stretch of "by" that names none ([metres, null]).
 // By a sea such a route's relief goes on under it (relief.py's "coast"), and "sea": { deep, shallow }, its water's colours,
 // lays the sea at nought over it, out to the horizon (js/land.js addSea).
 // A route whose surroundings weigh much -- its buildings, roads, trees, water, relief -- keeps them out of its map's
 // file: "apart": true, and maps/<map>/<route>.js beside it calls addSurroundings with them. The page carries every
 // route and is opened by everyone; these are fetched as a ride on the route starts (race.js).
+// A street two routes of a map ride is one street: scripts/virtual_ride/same_places.py gives the one's road, trees,
+// lamps, ground and houses there to the other, and is run again after either is built anew.
 // What runs along such a route's road, and grows by it, goes by stretches too, a place on it a point's number, 12.5 half
 // way from its 13th point to the next, on the first pass of a road ridden out and back (js/roadside.js has each key whole):
+//   narrow  [[from, to, w, lanes], ...]   stretches narrower than the route's own width, or wider
 //   marks   [[from, { lanes, oneway, edge, strip, centre, road }], ...]   how it is marked from there on, and its asphalt's
 //                                         colour
-//   sides   [[from, left, right], ...]    how wide its shoulders are, metres
+//   sides   [[from, left, right, c], ...] how wide its shoulders are, metres; c: the left one's colour where it is the
+//                                         median of a dual road ridden on both its halves, each laying it to its middle
 //   other   [[at, gap, w, look, up] | [at, null], ...]   the other half of a dual road, on the left of a one-way route: the
 //           median's width and its own, going evenly from place to place, its marks, and how high over the route's it
 //           stands on a flyover of its own; null: it runs apart from there on. Tunnels and bridges are then as wide as both

@@ -102,8 +102,9 @@ function ridden(X, Z, D, L, W) {
   return { again, over };
 }
 // A stretch on a narrower road than the route's (narrow.py's "narrow", [[point, point, width, lanes]] -- Granfondo
-// 2026's frontage roads and their crossing over Al-Farabi at its near turn): the road's half width at each sample,
-// eased over NARROW_EASE_M at each end, and its lanes (T.halfLanes); null for a route with none.
+// 2026's frontage roads and their crossing over Al-Farabi at its near turn) or on a wider one -- Medeu's first
+// kilometres, a street of four lanes --: the road's half width at each sample, eased over NARROW_EASE_M at each end,
+// and its lanes (T.halfLanes); null for a route with none.
 // A stretch of one lane is a lane of the road split off onto a carriageway of its own -- Medeu's below the cable car
 // and round the island at the rink, one lane each way (the maintainer, 2026-12-04): its road is that lane (T.lane),
 // T.mid metres right of its line -- beside the other way's lane while the two run within a lane of each other, on the
@@ -125,8 +126,9 @@ function narrowHalves(T, r) {
     T.mid = new Float32Array(T.N); T.lane = new Uint8Array(T.N);
     T.laneMid = new Float32Array(T.N).fill(NaN); T.laneW = new Float32Array(T.N); T.laneSeam = new Float32Array(T.N);
   }
+  const at = i => { const k = Math.floor(i), a = T.ptS[k]; return a + ((k + 1 < T.ptS.length ? T.ptS[k + 1] : T.L) - a) * (i - k); };
   r.narrow.forEach(([i0, i1, w, lanes]) => {
-    const s0 = T.ptS[i0], s1 = i1 === T.ptS.length - 1 ? T.L : T.ptS[i1]; // one to the last point goes on to the line itself
+    const s0 = at(i0), s1 = i1 === T.ptS.length - 1 ? T.L : at(i1); // one to the last point goes on to the line itself
     if (lanes === 1) {
       const zone = [];
       for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1) zone.push(i);
@@ -141,7 +143,7 @@ function narrowHalves(T, r) {
     }
     for (let i = 0; i < T.N; i++) {
       const s = T.D[i], k = s < s0 ? (s0 - s) / NARROW_EASE_M : s > s1 ? (s - s1) / NARROW_EASE_M : 0, h = w / 2 + (r.width - w) / 2 * k * k * (3 - 2 * k);
-      if (k < 1 && h < out[i]) { out[i] = h; T.halfLanes[i] = lanes; }
+      if (k < 1 && (w > r.width ? h > out[i] : h < out[i])) { out[i] = h; T.halfLanes[i] = lanes; }
     }
   });
   // the lanes' places: the earlier way's first, then the later's against them
@@ -349,6 +351,8 @@ function halfAt(T, s) {
   if (!T.half) return T.route.width / 2;
   return T.half[sampleOf(T, s)];
 }
+// what stands beside the road keeps off this much of it: half the route's width, or more where a stretch is wider
+const wideHalf = (T, s) => Math.max(T.route.width / 2, halfAt(T, s));
 // the samples either side of s and how far between them: found along the route's ground (T.D), as sampleAt finds them
 // -- the samples lie evenly along the curve up and down its slopes, not along the ground, and taken as even a sample
 // came up to 1.5 samples off on Medeu, its rider jumping 22 cm sideways where a lane parts
@@ -518,10 +522,10 @@ const keepLane = W => Math.min(3.2, W / 2 - 1.5);
 // the right lane, all within the road's edges. A rider's lane and that line are metres into their own half of the road:
 // where traffic keeps left (T.hand) they lie left of the middle, below nought here
 function laneOf(R, o, s = R.s) {
-  const hand = world.T.hand;
-  if (o.line == null) return hand * R.lane;
-  const W = world.T.route.width, sp = roadSpan(world.T, s || 0); // the road where o is, not where the rider is
-  return clamp(hand * (o.line + R.lane - keepLane(W)), sp.lo + .6, sp.hi - .6);
+  const { hand, half, route } = world.T;
+  if (o.line == null && !half) return hand * R.lane;
+  const sp = roadSpan(world.T, s || 0); // the road where o is, not where the rider is
+  return clamp(hand * (o.line == null ? R.lane : o.line + R.lane - keepLane(route.width)), sp.lo + .6, sp.hi - .6);
 }
 // The road is drawn ROAD_LIFT_M over the route's own heights, and a stretch over road drawn before a centimetre more for
 // each one under it (world.js's ribbons): a rider stands on the road as drawn -- on the route's own line their tyres
@@ -532,7 +536,8 @@ function roadLiftAt(T, s) {
   s = ((s % T.L) + T.L) % T.L;
   let lo = 0, hi = T.N - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
-  return ROAD_LIFT_M + .01 * Math.max(T.over[lo], T.over[hi]);
+  const f = clamp((s - T.D[lo]) / (T.D[hi] - T.D[lo] || 1), 0, 1), onto = T.onto ? T.onto[lo] + (T.onto[hi] - T.onto[lo]) * f : 0; // on a road going on past a turn (ontoOnward)
+  return ROAD_LIFT_M + .01 * Math.max(T.over[lo], T.over[hi]) + onto;
 }
 // where a rider is on the map: py the height of the road they stand on, y the route's own (their track's)
 function riderPos(R, out, s = R.s) { const o = sampleAt(world.T, s, out), lane = laneOf(R, o, s); o.px = o.x + o.rx * lane; o.pz = o.z + o.rz * lane; o.py = o.y + roadLiftAt(world.T, s); return o; }

@@ -165,11 +165,15 @@ function groundPatches(T, land) {
   };
 }
 // A route's land in its own colours ("land", js/maps.js): by height over the sea ("tones", the far relief's too), by the
-// road the stretch's own ("by"), and bare rock where it is steep; null for a route without
+// road the stretch's own ("by"), and bare rock where it is steep; null for a route without. One with no tones has colours
+// of its own by its road alone, on the stretches of "by" that name them (own.on), and its map's elsewhere: a street
+// another route of the map rides too, looking there as it does on that one
 function landColour(T, land) {
   if (!land) return null;
-  const col = c => new THREE.Color(c), tones = land.tones.map(([h, c]) => [h, col(c)]);
-  const by = land.by.map(([m, ground, rock, side]) => ({ m, ground: col(ground), rock: col(rock), side: col(side) }));
+  const col = c => new THREE.Color(c), tones = land.tones && land.tones.map(([h, c]) => [h, col(c)]);
+  // a stretch with no colours takes its neighbour's, on is nought there
+  const named = land.by.filter(b => b[1]), at0 = m => named.reduce((a, b) => (Math.abs(b[0] - m) < Math.abs(a[0] - m) ? b : a));
+  const by = land.by.map(b => { const [, ground, rock, side] = b[1] ? b : at0(b[0]); return { m: b[0], on: new THREE.Vector3(b[1] ? 1 : 0), ground: col(ground), rock: col(rock), side: col(side) }; });
   // between two entries of a list at v, each from its own value on: fade metres either side of where one gives way
   const mix = (list, v, key, get, fade, out) => {
     let i = 0; while (i + 1 < list.length && key(list[i + 1]) <= v) i++;
@@ -182,11 +186,19 @@ function landColour(T, land) {
     return out;
   };
   const near = new THREE.Color(), rock = new THREE.Color(), FADE = 250, patches = (land.woods || land.fields) && groundPatches(T, land);
+  const part = new THREE.Vector3(), share = s => mix(by, s, b => b.m, b => b.on, FADE, part).x;
   return {
-    tone: (h, out) => mix(tones, h, t => t[0], t => t[1], 0, out),
-    side: s => mix(by, s, b => b.m, b => b.side, FADE, new THREE.Color()),
+    on: tones ? () => 1 : share,
+    tone: tones ? (h, out) => mix(tones, h, t => t[0], t => t[1], 0, out) : null,
+    side: (s, plain) => { const c = mix(by, s, b => b.m, b => b.side, FADE, new THREE.Color()); return tones ? c : new THREE.Color(plain).lerp(c, share(s)); },
     at: (x, z, h, n, steep, out) => {
       const spots = fbm(x * .02, z * .02, 3) - .44, fields = fbm(x * .0021 + 7, z * .0021, 2) - .38; // both about nought
+      if (!tones) { // over its map's colour, in out
+        const own = share(n.s) * (1 - smooth((n.d - 90) / 420)); if (own <= 0) return;
+        mix(by, n.s, b => b.m, b => b.ground, FADE, near).multiplyScalar(1 + spots * .42 + fields * .2);
+        out.lerp(near.lerp(mix(by, n.s, b => b.m, b => b.rock, FADE, rock).multiplyScalar(1 + spots * .7), clamp((steep - .85 + spots * .6) / .4, 0, 1)), own);
+        return;
+      }
       mix(tones, h + fields * 260, t => t[0], t => t[1], 0, out);
       const road = 1 - smooth((n.d - 90) / 420);
       if (road > 0) out.lerp(mix(by, n.s, b => b.m, b => b.ground, FADE, near), road);

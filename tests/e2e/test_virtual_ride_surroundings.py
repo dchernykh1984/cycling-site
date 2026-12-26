@@ -146,7 +146,7 @@ def test_a_rider_rides_the_route_s_line_through_its_corners_and_stays_on_its_roa
           if (lined && Math.abs(laneOf({ lane: keep }, o, s) - line) > 1e-6) {
             out.push(r.id + ': off its line at ' + Math.round(s) + ' m'); return;
           }
-          if (!lined && laneOf({ lane: keep }, o, s) !== T.hand * keep) {
+          if (!lined && laneOf({ lane: keep }, o, s) !== clamp(T.hand * keep, lo + .6, hi - .6)) {
             out.push(r.id + ': a lane moved without a line'); return;
           }
         }
@@ -947,15 +947,21 @@ def test_a_road_going_on_ahead_goes_down_only_where_the_route_crosses_over_it(pa
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_stretch_on_a_narrower_road_is_drawn_as_wide_as_that_road(page: Page, live_server):
-    # Granfondo's frontage roads, two lanes, were drawn as wide as Al-Farabi's three
+def test_a_stretch_on_a_road_of_another_width_is_drawn_as_wide_as_that_road(page: Page, live_server):
+    # Granfondo's frontage roads, two lanes, were drawn as wide as Al-Farabi's three; and Medeu's 14 m of Dostyk avenue
+    # as wide as the 9 m of the mountain road it goes on as
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildTrack === 'function'")
     halves = page.evaluate(
-        """() => { const r = ROUTES.find(x => x.id === 'granfondo'), T = buildTrack(r), [i0, i1] = r.narrow[0];
-          return [Math.min(...T.half), T.half[0], halfAt(T, (T.ptS[i0] + T.ptS[i1]) / 2)]; }"""
+        """() => {
+          const of = id => { const r = ROUTES.find(x => x.id === id); return [r, buildTrack(r)]; };
+          const [r, T] = of('granfondo'), [i0, i1] = r.narrow.find(n => n[2] === 7.5), [m, M] = of('medeu');
+          const at = T => i => routeAt(T, i);
+          const narrow = halfAt(T, (at(T)(i0) + at(T)(i1)) / 2);
+          return [Math.min(...T.half), narrow, halfAt(M, 1000), halfAt(M, 6000), m.width];
+        }"""
     )
-    assert halves == [3.75, 5.75, 3.75], halves
+    assert halves == [3.75, 3.75, 7, 4.5, 9], halves
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1249,8 +1255,9 @@ def test_no_crown_hangs_in_the_rider_s_lane(page: Page, live_server):
         page,
         live_server,
         """
-        if (!window.stood) { // the trees as each next route has them, kept
+        if (!window.stood) { // the trees as each route has them, kept: the first one's are planted again for it
           const real = offShoulders; window.stood = []; offShoulders = (...a) => { real(...a); window.stood = a[1]; };
+          buildWorld(r);
         }
         if (!r.sides) return; // the older routes stand as they stood
         const M = new THREE.Matrix4(), v = new THREE.Vector3(), c = [0, 1, 2].map(() => new THREE.Vector3()), over = [];
@@ -1484,16 +1491,16 @@ def test_a_rider_round_a_turn_on_the_road_rides_on_its_road(page: Page, live_ser
 def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page: Page, live_server):
     # the route's shoulders and banks ended square at a turn on the road, and the road going on lay bare beside the
     # land: Medeu's start stood on a pedestal (the maintainer, 2026-12-04). Over its first 200 m, every 8 m, a shoulder
-    # either side but where another road meets it, as the route's own road has (nine of Dostyk's 56 points), or where
-    # the route's own road is drawn (Granfondo's frontage road beside Al-Farabi going on); by another road going on,
-    # wherever the strip between the two is wider than half a metre
+    # either side but where another road meets it, as the route's own road has (nine of Dostyk's 56 points), where the
+    # route's own road is drawn (Granfondo's frontage road beside Al-Farabi going on) or on its deck over a road under
+    # it, a parapet there; by another road going on, wherever the strip between the two is wider than half a metre
     faults = _faults(
         page,
         live_server,
         """
         if (!T.onwardLines || !T.onwardLines.length) return;
         out.push('seen:' + r.id);
-        const side = kids.filter(m => m.name === 'onward shoulders' || m.name === 'shoulders');
+        const side = kids.filter(m => ['onward shoulders', 'shoulders', 'median'].includes(m.name));
         const ray = new THREE.Raycaster(), onward = (r.roads || []).filter(x => x.onward);
         const byOnward = alongOnward(T, onward);
         const other = roadsNear(T, (r.roads || []).filter(x => !x.onward && !byOnward(x)));
@@ -1502,7 +1509,7 @@ def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page:
           let all = 0, bare = 0;
           const by = roadsNear(T, T.onwardLines.filter(m => m !== l).map(m => ({ w: m.r.w, q: m.q })));
           for (let i = 1; i + 1 < l.q.length && l.cum[i] < 200; i += 2) {
-            if (l.cut[i]) continue;
+            if (l.cut[i] || l.deck[i]) continue;
             const a = l.q[i - 1], b = l.q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
             const rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L;
             for (const k of [-1, 1]) {
@@ -1511,7 +1518,7 @@ def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page:
               // another road meeting it, or the route's own road where that is drawn
               const met = d => {
                 const [x, z] = at(d), n = routeNearest(T, x, z);
-                return other(x, z, 0) || (n.d < W / 2 && !T.onwardOn[sampleOf(T, n.s)]);
+                return other(x, z, 0) || (n.d < W / 2 && T.onwardOn[sampleOf(T, n.s)] !== ON_ONWARD);
               };
               if (met(.2) || met(most / 2)) continue;
               const [x, z] = at(.2); // its shoulder at the asphalt's edge
@@ -1584,7 +1591,8 @@ def test_a_road_going_on_past_a_turn_lays_its_shoulder_over_no_other_one(page: P
 def test_a_road_going_on_past_a_turn_has_no_gap_between_its_edge_and_its_bank(page: Page, live_server):
     # where its shoulder was left out, for a road meeting it or another road going on, its bank still began a shoulder
     # out, and a dark gap showed between it and the asphalt (review, 2026-12-04). Over the first 400 m, a quarter of a
-    # metre past either edge: its shoulder, its bank or a road, not the land under the road; one in fifty at most
+    # metre past either edge: its shoulder, its bank or a road, not the land under the road; one in fifty at most. Not
+    # on its deck over a road under it, a parapet there
     faults = _faults(
         page,
         live_server,
@@ -1597,7 +1605,7 @@ def test_a_road_going_on_past_a_turn_has_no_gap_between_its_edge_and_its_bank(pa
         for (const l of T.onwardLines) {
           let all = 0, gap = 0;
           for (let i = 1; i + 1 < l.q.length && l.cum[i] < 400; i++) {
-            if (l.cut[i]) continue;
+            if (l.cut[i] || l.deck[i]) continue;
             const a = l.q[i - 1], b = l.q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
             for (const k of [-1, 1]) {
               const off = k * (l.r.w / 2 + .25);
@@ -1619,14 +1627,15 @@ def test_a_road_going_on_past_a_turn_has_no_gap_between_its_edge_and_its_bank(pa
 def test_a_road_going_on_past_a_turn_has_no_hole_at_the_mouth_of_a_road_meeting_it(page: Page, live_server):
     # its shoulder ended square a point before the mouth, a slab in the air over the hole between it and the bank
     # running in to the asphalt (Medeu, Kyrbaltabay), and where it began past a mouth its bank stood open to the rider
-    # coming up to it (Granfondo; audit, 2026-12-24). Every metre of it and the four before it, past either edge
+    # coming up to it (Granfondo; audit, 2026-12-24). Every metre of it and the four before it, past either edge, but
+    # over a road under it, on its deck: a parapet there
     faults = _faults(
         page,
         live_server,
         """
         if (!T.onwardLines || !T.onwardLines.length) return;
         out.push('seen:' + r.id);
-        const names = ['onward shoulders', 'shoulders', 'fills', 'roads', 'road', 'onward'];
+        const names = ['onward shoulders', 'shoulders', 'median', 'fills', 'roads', 'road', 'onward'];
         const ground = drawnLand(kids);
         const tops = kids.filter(m => names.includes(m.name))
           .map(m => surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array));
@@ -1634,7 +1643,7 @@ def test_a_road_going_on_past_a_turn_has_no_hole_at_the_mouth_of_a_road_meeting_
           const holes = new Set();
           for (let s = -4, i = 0; s < Math.min(400, l.cum[l.cum.length - 1]); s++) {
             while (i + 2 < l.q.length && l.cum[i + 1] <= s) i++;
-            if (l.cut[i] || l.cut[i + 1]) continue;
+            if (l.cut[i] || l.cut[i + 1] || l.deck[i] || l.deck[i + 1]) continue;
             const a = l.q[i], b = l.q[i + 1], L = l.cum[i + 1] - l.cum[i], f = (s - l.cum[i]) / L;
             const y = l.ys[i] + (l.ys[i + 1] - l.ys[i]) * f, dx = (b.x - a.x) / L, dz = (b.z - a.z) / L;
             for (const side of [-1, 1]) for (const past of [.25, .75, 1.5]) {
@@ -1654,8 +1663,8 @@ def test_a_road_going_on_past_a_turn_has_no_hole_at_the_mouth_of_a_road_meeting_
 def test_no_road_runs_along_a_road_going_on_past_a_turn_beside_its_edge(page: Page, live_server):
     # the road going on past Kyrbaltabay's start, straightened under its turn, left its street's own OpenStreetMap piece
     # beside it for 50 m, 1-2.3 m out and 10 cm lower, its shoulder dropped for it (review, 2026-12-04). Over its first
-    # 200 m, every 4 m, half a metre past either edge: another road there for 20 m at most, as where one meets it at a
-    # slant (one of Dostyk's, 7 m wide, for 12 m)
+    # 200 m, every 4 m, half a metre past either edge: another road there for 20 m at most, but one forking from it or
+    # meeting it at a slant, two metres and more nearer its middle over that way (a slip road off Ryskulov, for 50 m)
     faults = _faults(
         page,
         live_server,
@@ -1664,6 +1673,12 @@ def test_no_road_runs_along_a_road_going_on_past_a_turn_beside_its_edge(page: Pa
         out.push('seen:' + r.id);
         const roads = kids.filter(m => m.name === 'roads');
         const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        const drawnByIt = alongOnward(T, (r.roads || []).filter(x => x.onward));
+        const streets = (r.roads || []).filter(x => !x.onward && !drawnByIt(x)).map(x => x.pts.map(p => xzOf(T, p)));
+        const apart = (q, p) => Math.min(...q.slice(1).map((b, j) => segDist(p.x, p.z, q[j].x, q[j].z, b.x, b.z)));
+        const beside = (...ends) => streets.some(q => {
+          const [a, b] = ends.map(p => apart(q, p)); return Math.max(a, b) < 15 && Math.abs(a - b) < 2;
+        });
         for (const l of T.onwardLines) for (const k of [-1, 1]) {
           let run = 0;
           for (let i = 2; i + 1 < l.q.length && l.cum[i] < 200; i++) {
@@ -1672,7 +1687,9 @@ def test_no_road_runs_along_a_road_going_on_past_a_turn_beside_its_edge(page: Pa
             const x = l.q[i].x - (b.z - a.z) / L * off, z = l.q[i].z + (b.x - a.x) / L * off;
             ray.set(new THREE.Vector3(x, l.ys[i] + 30, z), down);
             run = ray.intersectObjects(roads).length ? run + 1 : 0;
-            if (run > 5) { out.push(r.id + ': a road along one going on, at ' + Math.round(l.cum[i]) + ' m'); break; }
+            if (run > 5 && beside(l.q[i - 5], l.q[i])) {
+              out.push(r.id + ': a road along one going on, at ' + Math.round(l.cum[i]) + ' m'); break;
+            }
           }
         }
         """,
