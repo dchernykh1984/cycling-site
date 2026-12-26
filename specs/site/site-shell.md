@@ -1218,7 +1218,8 @@ level under the water before and its 40 m cells cut the shore into squares (the 
 
 1. **Given** a signed-out reader, **Then** every page except the account pages (sign-in, sign-up,
    the "continue with a service" steps), the pages that hand over to an app (2) and a missing page asks them to
-   sign in and brings them back afterwards; it cannot be closed and is not quoted by search engines.
+   sign in and brings them back afterwards; it cannot be closed and is not quoted by search engines. On the virtual
+   ride's page it speaks of the rides kept and of Training, elsewhere of the calendar (the maintainer, 2026-12-26).
 2. **Given** a member, **Then** one hint at a time names the next thing to set up, in this order: an
    unconfirmed e-mail first (cannot be closed), then an entry an organizer refused (no setup but news, 4;
    [registrations](registrations.md)), then calendar preferences (only on the calendar,

@@ -10,6 +10,7 @@ import datetime
 from allauth.socialaccount.models import SocialAccount
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.translation import gettext, override
 
 from accounts.models import User
 from calendar_app.models import DisciplineCategory
@@ -76,6 +77,14 @@ class SignedOutTests(TestCase):
                 response = self.client.get(reverse(f"{pid}_login"))
                 self.assertEqual(response.status_code, 200)
                 self.assertNotContains(response, 'id="setup-hint"')
+
+    def test_on_the_virtual_ride_it_speaks_of_the_rides_not_of_the_calendar(self):
+        ride, calendar = self.client.get(reverse("virtual_ride")), self.client.get(LIST)
+        rides, sports = TranslationTests.MSGIDS[1], TranslationTests.MSGIDS[0]
+        for page, said, unsaid in ((ride, rides, sports), (calendar, sports, rides)):
+            with self.subTest(page=page.request["PATH_INFO"]):
+                self.assertContains(page, gettext(said), count=1)
+                self.assertNotContains(page, gettext(unsaid))
 
     def test_the_next_address_survives_filters(self):
         response = self.client.get(f"{LIST}?date_from=2026-01-01&discipline=3")
@@ -234,6 +243,7 @@ class TranslationTests(TestCase):
     MSGIDS = (
         "Sign in, and the calendar fits you: only your sports and your city, favourites, and entering races "
         "in one click.",
+        "Sign in: your rides are kept on the site, and your plan, progress and records are in Training.",
         "Choose your sports, event types and places in your profile or straight from the calendar filter, and the "
         "calendar, list and map will open with them.",
         "Add your name, gender and date of birth to your profile: race entries will be filled in for you.",
@@ -250,8 +260,6 @@ class TranslationTests(TestCase):
     )
 
     def test_every_hint_is_translated(self):
-        from django.utils.translation import gettext, override
-
         for msgid in self.MSGIDS:
             for lang in ("ru", "kk"):
                 with self.subTest(msgid=msgid[:30], lang=lang), override(lang):

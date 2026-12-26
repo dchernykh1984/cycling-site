@@ -146,6 +146,8 @@ def current_hint(request) -> dict | None:
     if not user.is_authenticated:
         return {
             "key": "sign_in",
+            # On the virtual ride signing in is about the rides, not the calendar (the maintainer, 2026-12-26).
+            "ride": _url_name(request) == "virtual_ride",
             # Back to the page they were reading, filters and all.
             "login_url": sign_in_url(request),
             "signup_url": sign_up_url(request),
