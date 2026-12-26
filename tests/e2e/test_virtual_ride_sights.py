@@ -144,6 +144,30 @@ def test_the_station_the_cyclists_meet_at_leaves_the_road_free_and_its_canopy_is
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_restaurant_on_a_bend_leaves_the_road_free_and_shows_it_its_name(page: Page, live_server):
+    """Its walls stand right at the road's edge, level with it; its name is on the wall the riders see, its balcony
+    over that wall and its roof over the balcony."""
+    check = """
+    const low = lowOver(T, G); if (low) out.push(low);
+    G.updateMatrixWorld(true);
+    let name = null; G.traverse(o => { if (o.isMesh && o.material.userData.printed) name = o; });
+    if (!name) { out.push('no name on it'); return true; }
+    const at = name.getWorldPosition(new THREE.Vector3()), q = routeNearest(T, at.x, at.z), o = sampleAt(T, q.s, {});
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(name.getWorldQuaternion(new THREE.Quaternion()));
+    if ((face.x * (o.x - at.x) + face.z * (o.z - at.z)) / q.d < .8) out.push('its name looks away from the road');
+    if (at.y < o.y + 1 || at.y > o.y + lm.h) out.push('its name ' + (at.y - o.y).toFixed(1) + ' m over the road');
+    // seen from the road: a wall, over it the balcony's rails, over them the roof's edge
+    const ray = new THREE.Raycaster(), seen = up => {
+      ray.set(new THREE.Vector3(o.x, o.y + up, o.z), new THREE.Vector3(at.x - o.x, 0, at.z - o.z).normalize());
+      const hit = ray.intersectObject(G, true)[0]; return hit ? hit.distance : Infinity;
+    };
+    const wall = seen(lm.h / 2), rail = seen(lm.h + .22 + 1), roof = seen(lm.h + .22 + lm.floor.h + .5);
+    if (Math.abs(wall - rail) > .5 || roof > wall) out.push(`wall ${wall}, rail ${rail}, roof ${roof} m off`);
+    """
+    _check(page, live_server, "restaurant", check)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_footbridge_that_is_a_sight_leaves_the_road_free(page: Page, live_server):
     _check(page, live_server, "footbridge", "const low = lowOver(T, G); if (low) out.push(low);")
 
