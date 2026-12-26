@@ -2914,7 +2914,8 @@ def test_no_boulder_hangs_on_a_wall_by_the_road(page: Page, live_server):
 def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_server):
     # both lights of Dostyk at Al-Farabi stood in the middle of it before Medeu's finish, put across from the little
     # turn the route makes there and not by the road going on; a house by a shoulder of half a metre came 0.45 m in over
-    # the road's edge on Olympus (review, 2026-12-26). Each light's post, each house's wall every half a metre of it
+    # the road's edge on Olympus (review, 2026-12-26); a light of Medeu's stood in the middle of the street that
+    # comes in there (review, 2026-12-27). Each light's post, each house's wall every half a metre of it
     faults = _faults(
         page,
         live_server,
@@ -2925,6 +2926,9 @@ def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_serv
         const roofed = (x, z) => r.tunnels && cutGround(T, routeNearest(T, x, z).s) != null;  // a tunnel's roof
         const lies = (x, z) => inRoad(T, x, z) > .05;
         if (lights.some(p => lies(p.x, p.z) || onWay(p.x, p.z))) out.push(r.id + ': a traffic light on the road');
+        const streets = (r.roads || []).filter(x => !x.onward).map(x => [x.w / 2, x.pts.map(q => xzOf(T, q))]);
+        lights.filter(p => streets.some(([half, q]) => nearestOn(q, p.x, p.z)?.d < half)).forEach(p =>
+          out.push(r.id + ': a traffic light on a street at ' + Math.round(routeNearest(T, p.x, p.z).s) + ' m'));
         const walls = kids.filter(m => m.isMesh && m.material === osmMat);
         if (lights.length || walls.length) out.push('seen:' + r.id);
         for (const m of walls) {

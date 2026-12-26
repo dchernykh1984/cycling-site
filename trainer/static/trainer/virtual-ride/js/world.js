@@ -777,7 +777,7 @@ function buildWorld(route, seed) {
     const through = roadsNear(T, drawn.filter(r => inside(r.pts[0]) || inside(r.pts[r.pts.length - 1])));
     addBarriers(grp, T, W, route.barriers.gap, ground, (x, z) => (!!osmB && osmB.near(x, z, 2)) || through(x, z, 0));
   }
-  if (route.signals) addSignals(grp, T, W, route.signals, ground);
+  if (route.signals) addSignals(grp, T, W, route.signals, ground, (x, z) => onRoad(x, z, .5) || inRoad(T, x, z) > -.5);
   if (route.rails) addRails(grp, T, W, route.rails, ground, (x, z) => onRoad(x, z, 0));
 
   // --- the land beyond the scenery: the map's relief as it is, else a range to the south where a route or map has one ---
@@ -1198,9 +1198,10 @@ function addRails(grp, T, W, rails, ground, onRoad) {
   }
 }
 // Traffic lights where the route's road has them: a pole each side beyond the edge, its lights turned to the riders
-// coming on that side -- a ride's lights always green
-const SIGNAL_POLE_M = 4.2;
-function addSignals(grp, T, W, list, ground) {
+// coming on that side -- a ride's lights always green. Where a street comes in there (onRoad) one stands before it as
+// they come, or else past it: on Medeu one stood in the middle of its street (review, 2026-12-27)
+const SIGNAL_POLE_M = 4.2, SIGNAL_ASIDE_M = 20;
+function addSignals(grp, T, W, list, ground, onRoad) {
   const pole = new THREE.MeshLambertMaterial({ color: 0x55595e }), dark = new THREE.MeshLambertMaterial({ color: 0x24272a });
   const lens = [0x3a1512, 0x3a3112, null].map(c => c == null ? new THREE.MeshBasicMaterial({ color: 0x3dff6e }) : new THREE.MeshLambertMaterial({ color: c }));
   const o = {};
@@ -1209,12 +1210,20 @@ function addSignals(grp, T, W, list, ground) {
     // on the route's road going on past its turn, by that road's edges: by the turn's, both of Dostyk's at Al-Farabi stood
     // in the middle of it before Medeu's finish (review, 2026-12-26)
     const by = (T.onwardLines || []).map(l => ({ l, n: nearestOn(l.q, q.x, q.z) })).find(x => x.n && x.n.d < n.d - 1);
-    if (by) {
-      const a = by.l.q[by.n.j], b = by.l.q[by.n.j + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
-      o.tx = (b.x - a.x) / L; o.tz = (b.z - a.z) / L; o.rx = -o.tz; o.rz = o.tx; o.x = a.x + (b.x - a.x) * by.n.f; o.z = a.z + (b.z - a.z) * by.n.f;
-    } else sampleAt(T, n.s, o);
+    // m metres on along the road from there, its edge on that side
+    const at = (m, side) => {
+      if (by) {
+        const a = by.l.q[by.n.j], b = by.l.q[by.n.j + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
+        o.tx = (b.x - a.x) / L; o.tz = (b.z - a.z) / L; o.rx = -o.tz; o.rz = o.tx; o.x = a.x + (b.x - a.x) * by.n.f + o.tx * m; o.z = a.z + (b.z - a.z) * by.n.f + o.tz * m;
+      } else sampleAt(T, n.s + m, o);
+      const off = ((by ? by.l.r.w / 2 : wallAt(T, side > 0 ? 1 : 0, n.s + m)) + 1.2) * side; // a dual road's left one past its other half
+      return { x: o.x + o.rx * off, z: o.z + o.rz * off };
+    };
     [-1, 1].forEach(side => {
-      const g = new THREE.Group(), off = ((by ? by.l.r.w / 2 : wallAt(T, side > 0 ? 1 : 0, n.s)) + 1.2) * side, x = o.x + o.rx * off, z = o.z + o.rz * off, y = ground(x, z); // a dual road's left one past its other half
+      const on = side * T.hand, free = m => { const p = at(m, side); return !onRoad(p.x, p.z); };
+      let m = 0; while (m > -SIGNAL_ASIDE_M && !free(m * on)) m--;
+      if (!free(m * on)) { m = 0; while (m < SIGNAL_ASIDE_M && !free(m * on)) m++; }
+      const g = new THREE.Group(), { x, z } = at(m * on, side), y = ground(x, z);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, SIGNAL_POLE_M + .5, 8), pole); post.position.y = (SIGNAL_POLE_M - .5) / 2; g.add(post);
       const head = new THREE.Mesh(new THREE.BoxGeometry(.4, 1.1, .3), dark); head.position.y = SIGNAL_POLE_M - .1; g.add(head);
       lens.forEach((m, k) => { const l = new THREE.Mesh(new THREE.CircleGeometry(.12, 12), m); l.position.set(0, SIGNAL_POLE_M + .25 - k * .35, .16); g.add(l); });
