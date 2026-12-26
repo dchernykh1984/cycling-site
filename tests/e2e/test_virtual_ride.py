@@ -2959,7 +2959,7 @@ def test_the_view_chosen_last_in_a_ride_is_the_one_the_setup_page_and_the_next_r
     assert page.evaluate(kept) == ["near", "near", "near"]
     page.reload()
     page.evaluate("drawFrame(16)")
-    page.wait_for_function("typeof phase !== 'undefined' && phase === 'menu'")
+    page.wait_for_function("typeof phase !== 'undefined' && phase === 'menu'", polling=100)
     expect(page.locator("#view")).to_have_value("near")
     page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
@@ -4302,7 +4302,7 @@ def test_forget_drops_a_remembered_device_here_and_in_the_browser(page: Page, li
     page.locator("#devList li").get_by_role("button", name="Forget: Bluetooth: HRM Pro", exact=True).click()
     expect(page.locator("#devList li")).to_have_count(0)
     assert page.evaluate("localStorage.getItem('virtual-ride:devices')") == "[]"
-    page.wait_for_function("hrm.forgotten === true")
+    page.wait_for_function("hrm.forgotten === true", polling=100)
 
 
 def _browser_keeps(page: Page, stored: dict) -> None:
