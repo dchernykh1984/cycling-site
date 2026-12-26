@@ -80,7 +80,8 @@ sweet spot, watts a kilogram, a share of the greatest or the threshold heart rat
 when they say how to ride it in words no key holds: "easy", "up to 150 W", "zone 2";
 - "cues": [{"at_s": N, "text": "..."}], a text to show N seconds into the step, only when they dictate it, copied \
 letter for letter.
-Repeats: {"kind": "repeat", "times": N, "steps": [...]}; with no number of repeats said, leave "times" out.
+Repeats: {"kind": "repeat", "times": N, "steps": [...]}; with neither a number of repeats nor the time they fill \
+said, leave "times" out.
 Work a figure out only as they say, from figures of theirs: 10 W more, 5% less, each step 20 W above the last. Round \
 watts and percents to a whole number.
 
