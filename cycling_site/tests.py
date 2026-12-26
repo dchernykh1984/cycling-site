@@ -10,7 +10,7 @@ from pathlib import Path
 from django.core import mail
 from django.db import connection
 from django.http import Http404, HttpResponse
-from django.test import LiveServerTestCase, RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test import Client, LiveServerTestCase, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.utils import translation
 
 from cycling_site.logconfig import build_logging_config
@@ -79,6 +79,20 @@ class Custom404IntegrationTests(TestCase):
         response = self.client.get("/bulbul/", HTTP_ACCEPT_LANGUAGE="kk")
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response["Location"], "/kk/bulbul/")
+
+    @override_settings(DEBUG=False, ADMINS=["admin@example.com"])
+    def test_a_form_that_cannot_be_read_sent_where_no_page_is_is_no_server_error(self):
+        # scanners post compressed bodies called a form to any address; the 404 page read it for its token and for where
+        # signing in leads back to, and each such post was a 500 and a letter to the admins (2026-12-26)
+        broken, foreign = "multipart/form-data; boundary=x", "application/x-www-form-urlencoded; charset=koi8-r"
+        for kind, cookies in ((broken, {}), (broken, {"csrftoken": "a" * 32}), (foreign, {})):
+            for path, status in (("/", 302), ("/wp-login.php", 404)):
+                with self.subTest(path=path, kind=kind, cookies=cookies):
+                    client = Client(enforce_csrf_checks=True, raise_request_exception=False)
+                    client.cookies.load(cookies)
+                    response = client.generic("POST", path, b"\x1f\x8b" + b"\x00" * 2000, content_type=kind)
+                    self.assertEqual(response.status_code, status)
+                    self.assertEqual(mail.outbox, [])
 
 
 class LoggingConfigTests(SimpleTestCase):
