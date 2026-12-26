@@ -85,6 +85,7 @@ start at 50 W, +50 W every 3 min, 4 steps | 3m 50w; 3m 100w; 3m 150w; 3m 200w | 
 ступени по 3 минуты от 150 ватт, каждая на 25 больше, до 225 | 3m 150w; 3m 175w; 3m 200w; 3m 225w | 3m 150w; 3m 175w !check; 3m 200w !check; 3m 225w
 20 мин 250 ватт, потом 10 мин на 60% от этого | 20m 250w; 10m 150w | 20m 250w; 10m 150w !check
 три раза по десять минут 250 ватт | 3x[10m 250w] | 3x[10m 250w !check] !check
+10 минут 30/30 на 350/150 | 10x[30s 350w; 30s 150w] | 10x[0.5m 350w; 0.5m 150w] !check
 five minutes at 300, two minutes at 120, 5 times | 5x[5m 300w; 2m 120w] | 5x[5m 300w !check; 2m 120w !check]
 0-10 min @ 110, 10-13 min @ 180, 13-18 min @ 300 | 10m 110w; 3m 180w; 5m 300w | 10m 110w; 3m 180w !check; 5m 300w !check
 час 30 мин 150 вт, каденс 90 | 1h 30m 150w 90r | 90m 150w 90r !check
