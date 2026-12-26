@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { buildingsOf } from '../page/windows.js';
 
 // a wall as the page packs it: two points at its foot, its top, its foot again, its top twice
-const wall = (foot, top) => [[0, foot, 0], [5, foot, 0], [5, top, 0], [0, foot, 0], [5, top, 0], [0, top, 0]];
-const roof = top => [[0, top, 0], [5, top, 0], [5, top, 5]];
+const wall = (foot, top, x = 0) => [[x, foot, 0], [x + 5, foot, 0], [x + 5, top, 0], [x, foot, 0], [x + 5, top, 0], [x, top, 0]];
+const roof = (top, x = 0) => [[x, top, 0], [x + 5, top, 0], [x + 5, top, 5]];
 const packed = parts => {
   const position = [], normal = [];
   parts.forEach(([points, up]) => points.forEach(p => { position.push(...p); normal.push(up ? 0 : 1, up ? 1 : 0, 0); }));
@@ -13,7 +13,7 @@ const packed = parts => {
 };
 
 test('every point of a map\'s buildings knows its building\'s foot, its roof\'s edge and a number of its own', () => {
-  const [position, normal] = packed([[wall(98, 110), false], [wall(98, 110), false], [roof(110), true], [wall(40, 95), false], [roof(95), true]]);
+  const [position, normal] = packed([[wall(98, 110), false], [wall(98, 110), false], [roof(110), true], [wall(40, 95, 60), false], [roof(95, 60), true]]);
   const b = buildingsOf(position, normal), at = i => Array.from(b.subarray(i * 3, i * 3 + 3));
   for (let i = 0; i < 12; i++) assert.deepEqual(at(i).slice(0, 2), [98, 110], `wall point ${i}`);
   for (let i = 12; i < 15; i++) assert.deepEqual(at(i).slice(0, 2), [110, 110], `roof point ${i}`);
@@ -24,6 +24,14 @@ test('every point of a map\'s buildings knows its building\'s foot, its roof\'s 
   for (let i = 15; i < 24; i++) assert.equal(at(i)[2], second);
   assert.notEqual(first, second);
   assert.ok(first >= 1 && first < 2 && second >= 1 && second < 2);
+});
+
+// (the maintainer, 2026-12-26: one place looks the same on every route that passes it)
+test('a building\'s number is its place\'s, whatever stands before it in the list', () => {
+  const house = x => [[wall(98, 110, x), false], [roof(110, x), true]], numbers = parts => buildingsOf(...packed(parts)).filter((v, i) => i % 27 === 2);
+  const [a, b, c] = numbers([...house(0), ...house(60), ...house(130)]);
+  assert.deepEqual(Array.from(numbers([...house(130), ...house(0)])), [c, a]);
+  assert.equal(new Set([a, b, c]).size, 3);
 });
 
 test('points that are no building of the page\'s are left unknown', () => {
