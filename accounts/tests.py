@@ -846,6 +846,7 @@ class SocialAccountAdapterTests(TestCase):
         request = RequestFactory().get("/")
         sociallogin = MagicMock()
         sociallogin.is_existing = True
+        sociallogin.state = {}
         sociallogin.user = user
         if has_email:
             ea = MagicMock()

@@ -18,7 +18,7 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import redirect
 from django.urls import reverse, translate_url
 from django.utils import timezone
-from django.utils.translation import get_language, get_language_from_path, override
+from django.utils.translation import activate, get_language, get_language_from_path, override
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.debug import sensitive_variables
 
@@ -296,6 +296,10 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
             )
 
     def pre_social_login(self, request, sociallogin):
+        # a service's way back names no language: the form for an address, the letter and the words that follow take the
+        # one of the page they lead back to
+        if language := get_language_from_path(sociallogin.state.get("next") or ""):
+            activate(language)
         if sociallogin.account.provider == StravaProvider.id:
             _strava_grant(request, sociallogin)
         # save_user() is only called for new signups; upgrade existing guests here
