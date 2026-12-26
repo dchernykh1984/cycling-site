@@ -1289,25 +1289,33 @@ def test_the_rail_above_the_lake_stands_wherever_the_land_falls_away(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
-def test_no_tree_stands_in_a_river_or_a_lake(page: Page, live_server):
-    # a wood drawn round a valley takes in its river: the Cosmostation's spruces up to the Alpen Rose did
+def test_no_tree_and_no_pole_stands_in_a_river_or_a_lake(page: Page, live_server):
+    # a wood drawn round a valley takes in its river: the Cosmostation's spruces up to the Alpen Rose did, and a pole of
+    # a line along the road stood in the middle of a stream there and by Ushkonyr's start (review, 2026-12-27)
     faults = _faults(
         page,
         live_server,
         """
-        const water = r.water || [], trunks = kids.find(m => m.name === 'trunks');
-        if (!water.length || !trunks) return;
+        const water = r.water || [], things = [];
+        kids.forEach(k => k.traverse(o => { // a long route's trees stand in cells
+          const tree = o.name === 'trunks' || o.name === 'grown' && !['bush', 'rock'].includes(o.userData.grows);
+          if (tree || o.name === 'edgePosts') things.push(o);
+        }));
+        if (!water.length || !things.length) return;
         out.push('seen:' + r.id);
         const at = q => proj(q[0], q[1], T.origin);
         const rivers = water.filter(w => w.pts).map(w => ({ w: w.w, q: w.pts.map(at) }));
         const lakes = water.filter(w => w.area).map(w => w.area.map(at).map(q => [q.x, q.z]));
-        const m = new THREE.Matrix4(), v = new THREE.Vector3();
-        for (let k = 0; k < trunks.count; k++) {
-          trunks.getMatrixAt(k, m); v.setFromMatrixPosition(m);
+        const m = new THREE.Matrix4(), v = new THREE.Vector3(), size = new THREE.Vector3();
+        for (const of of things) for (let k = 0; k < of.count; k++) {
+          of.getMatrixAt(k, m); v.setFromMatrixPosition(m);
+          // a pole 5 m high or more, on the ground beside the road, not up on its bridge
+          if (of.name === 'edgePosts' && (size.setFromMatrixScale(m).y < 5
+            || v.y > routeNearest(T, v.x, v.z).y - .65)) continue;
           const inRiver = rivers.some(({ w, q }) =>
             q.some((a, i) => i && segDist(v.x, v.z, q[i - 1].x, q[i - 1].z, a.x, a.z) < w / 2));
           if (inRiver || lakes.some(ring => insideRing(ring, v.x, v.z))) {
-            out.push(r.id + ': a tree in the water at ' + Math.round(routeNearest(T, v.x, v.z).s) + ' m'); return;
+            out.push(`${r.id}: ${of.name} in the water at ${Math.round(routeNearest(T, v.x, v.z).s)} m`); return;
           }
         }
         """,
