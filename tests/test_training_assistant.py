@@ -280,8 +280,9 @@ class FromWordsTests(ApiTestMixin, TestCase):
     def model(self, *answers):
         """Stands in for the model, answering in turn; what it was asked is in ``self.asked``."""
 
-        def complete(messages, timeout, max_tokens):
-            assert timeout <= 30 and max_tokens <= 3000  # one of the site's four threads waits for it
+        def complete(messages, timeout, max_tokens, think):
+            assert timeout <= 30 and max_tokens <= 8000  # one of the site's four threads waits for it
+            assert think  # without it the real model was wrong twice as often
             self.asked.append(messages)
             answer = answers[min(len(self.asked), len(answers)) - 1]
             if isinstance(answer, Exception):

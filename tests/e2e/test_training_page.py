@@ -701,7 +701,7 @@ def model(settings, monkeypatch):
             self.may_answer = threading.Event()  # cleared, the answer is awaited until it is set
             self.may_answer.set()
 
-        def complete(self, messages, timeout, max_tokens):
+        def complete(self, messages, **_limits):
             self.asked.append(messages[-1]["content"])
             assert self.may_answer.wait(20)
             answer = self.answers[min(len(self.asked), len(self.answers)) - 1]

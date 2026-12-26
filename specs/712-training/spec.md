@@ -254,15 +254,15 @@ gone from the ride; the bike's gears stay in its settings.
     workout's name is made of their words, or each is left out. What is no workout, or asks for one to be made up, is
     refused in the site's words: a new workout without a single number in it before the model is asked, any other by
     the model, or after it when a new workout's words name nothing to ride by, or the workout is past the site's limits.
-- **FR-712-019**: What that may cost is bounded. The words are 1000 characters at most, the workout sent with them about
-  a hundred steps, the model's answer 3000 tokens and 30 seconds. One request at a time on the whole site, the next one
-  told to press again: the server has four threads and a request holds one. A participant asks the model 10 times in any
-  24 hours, a refusal counted (`WORKOUT_ASSISTANT_PARTICIPANT_DAILY`; an organizer and above have no such limit), all
-  members together 300 (`WORKOUT_ASSISTANT_SITE_DAILY`): one balance at the provider pays for this, the event assistant
-  and the import agents. A request the provider turned down, or was not reached by, is nobody's; one that timed out
-  counts, for it may be paid. The words and the steps in the editor go to the provider, nothing about the member with
-  them; the site keeps who made a request and when, until the first request a day later, and neither the words nor the
-  answer.
+- **FR-712-019**: What that may cost is bounded. The words are 1000 characters at most, the workout sent with them
+  about a hundred steps, the model's answer 8000 tokens, its thinking among them, and 30 seconds. One request at a
+  time on the whole site, the next one told to press again: the server has four threads and a request holds one. A
+  participant asks the model 10 times in any 24 hours, a refusal counted (`WORKOUT_ASSISTANT_PARTICIPANT_DAILY`; an
+  organizer and above have no such limit), all members together 300 (`WORKOUT_ASSISTANT_SITE_DAILY`): one balance at
+  the provider pays for this, the event assistant and the import agents. A request the provider turned down, or was
+  not reached by, is nobody's; one that timed out counts, for it may be paid. The words and the steps in the editor go
+  to the provider, nothing about the member with them; the site keeps who made a request and when, until the first
+  request a day later, and neither the words nor the answer.
 
 ### Ready workouts
 
