@@ -284,8 +284,8 @@ under "Write HRV" while it lasts and once in a ride, 15 s in (`tests/test_virtua
 The zones of the pulse are shares of the rider's maximum heart rate. Its field stands empty until they give their own,
 185 in it as a placeholder and the words under it saying that the zones are worked out from that; while a strap is on
 and none is given, a box on the warning colour under the devices asks for it (the maintainer, 2026-12-26). A number past
-the field's bounds, 120 to 230, is written back as the nearest of them, which the zones go by, as the page's other
-numbers are.
+the field's bounds, 120 to 230, is written back as the nearest of them, which the zones go by, as the rider's height
+and mass are.
 A smart trainer is sent one command at a time, each once it has answered the one
 before, as FTMS requires; a trainer that never answers is given two seconds a command and driven all
 the same. A trainer that no longer grants control is asked for it once more and, if it still says no,
