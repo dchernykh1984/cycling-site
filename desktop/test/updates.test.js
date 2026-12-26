@@ -127,4 +127,5 @@ test('a program is waited for until it goes, for so long, and no longer than it 
   const wait = gone(one.pid, 60000);
   one.kill(); await once(one, 'exit');
   assert.equal(await wait, true);
+  assert.equal(await gone(one.pid, 60000, () => false), false); // gone, but by then nobody wanted it
 });

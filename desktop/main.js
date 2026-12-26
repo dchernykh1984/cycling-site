@@ -253,8 +253,10 @@ async function update(why) {
 // and the new one takes its place: a version that does not start here never replaces one that does, and Windows moves
 // no file of a running program. It says so with a file; that file taken away, it goes as it came
 const STARTS_MS = 2 * 60 * 1000;
-let up = null;
-async function handOver(root) {
+let up = null, handing = null;
+// one at a time: asked for again from its window opened anew, it is the same one going on
+const handOver = root => (handing ??= startNewer(root).finally(() => { handing = null; }));
+async function startNewer(root) {
   if (up) rmSync(up, { force: true }); // asked before, and this one did not go: that new version is no longer waited for
   const profile = await mkdtemp(path.join(root, 'profile-')), until = Date.now() + STARTS_MS;
   up = path.join(profile, 'up');

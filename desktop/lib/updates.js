@@ -136,7 +136,8 @@ export async function putInPlace(root, app, { platform = process.platform, tries
 // true once a program has gone; false if it is still there after `ms`, or is no longer waited for
 export async function gone(pid, ms, waited = () => true) {
   for (const until = Date.now() + ms; ; await pause(200)) {
+    if (!waited()) return false;
     try { process.kill(pid, 0); } catch (error) { if (error.code === 'ESRCH') return true; }
-    if (Date.now() > until || !waited()) return false;
+    if (Date.now() > until) return false;
   }
 }
