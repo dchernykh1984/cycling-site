@@ -514,11 +514,12 @@ and 30 s after the save -- each question spends the read limit that signing in a
 maintainer, 2026-12-05) -- then says to look in Strava later; and a ride a service's limits hold back says when it goes
 there (`tests/e2e/test_virtual_ride.py`). What waits for a service -- a ride saved before the member connected it,
 one it refused, one its limits held back -- the site sends itself ([accounts](accounts.md), story 6). So after every
-ride a service could take the results offer the services the member has not connected, once the site has the ride, each
-with what else it gives -- the segments on the route from Strava, the planned workouts from intervals.icu --, and ask a
-guest to sign in first; a service opens in a tab of its own, the results stay, and lose what the rider comes back with
-connected. "Do not show again" puts the offer away for good, the guest's and the member's each kept with the page's
-settings (the maintainer, 2026-12-26; `js/strava.js` connectHint, `tests/e2e/test_virtual_ride_connect_hint.py`).
+ride a service could take the results offer, under the ride's figures, the services the member has not connected, each
+with what else it gives -- the segments on the route from Strava, the planned workouts from intervals.icu --, its
+room held empty until the site has the ride, so nothing moves under a finger; a guest is asked to sign in first. A
+service opens in a tab of its own: the results stay, and lose what the rider comes back with connected. "Do not show
+again" puts the offer away, a guest's and a member's each kept with their settings (the maintainer, 2026-12-26;
+`js/strava.js` connectHint, `tests/e2e/test_virtual_ride_connect_hint.py`).
 A ride sent to Strava or intervals.icu goes under the name of
 the event it was ridden in -- the one its race holds the timing of, else one made from its ride or race on the
 page, a coffee ride say; a published one the rider may see, whatever their role: never a deleted or unpublished

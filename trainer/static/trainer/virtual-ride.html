@@ -492,7 +492,11 @@
     <div class="newrec hidden" id="resRec"></div>
     <p class="hint hidden" id="resStrava" role="status"></p>
     <p class="hint hidden" id="resIntervals" role="status"></p>
-    <!-- the services not connected yet, or signing in to a guest (js/strava.js connectHint) -->
+    <div class="stats" id="resStats"></div>
+    <ol class="res" id="resList"></ol>
+    <p class="hint hidden" id="resEvent"></p>
+    <!-- the services not connected yet, or signing in to a guest (js/strava.js connectHint): under the
+         ride's figures, its room held till the site takes the ride, so nothing moves under a finger (review) -->
     <div class="sub hidden" id="resConnect">
       <p class="hint" id="connectSaid" role="status"></p>
       <p class="svc-row" id="connectStrava"><a class="strava-btn" target="_blank" rel="noopener"></a><span class="hint" data-t="connect.strava"></span></p>
@@ -500,9 +504,6 @@
       <p class="svc-row" id="connectSignIn"><a class="btn" target="_top" data-t="signIn"></a></p>
       <p class="hint"><button class="btn" id="btnConnectOff" type="button" data-t="connect.off"></button></p>
     </div>
-    <div class="stats" id="resStats"></div>
-    <ol class="res" id="resList"></ol>
-    <p class="hint hidden" id="resEvent"></p>
     <div class="row2"><button class="btn" id="btnAgain" type="button" data-t="res.again"></button><button class="btn" id="btnMenu" type="button" data-t="res.menu"></button></div>
   </div>
 </div>

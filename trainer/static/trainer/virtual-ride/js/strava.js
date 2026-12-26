@@ -83,16 +83,19 @@ function intervalsShow(rideId, s) {
 }
 
 /* ---------------- a ride's results: the services not connected yet ---------------- */
-// Offered beside the services' words after every ride a service could take (rideFile: none in demo mode nor without a
-// track), a guest asked to sign in first, until connected or "Do not show again" -- the guest's and the member's each
-// kept with the settings (the maintainer, 2026-12-26). `sent`: the site's answer taking the ride, none before it comes.
+// Offered in its results after every ride a service could take (rideFile: none in demo mode nor without a track), a
+// guest asked to sign in first, until connected or "Do not show again" -- the guest's and the member's each kept with
+// the settings (the maintainer, 2026-12-26). `sent`: the site's answer taking the ride; null till it comes, the offer's
+// room held empty; false: not taken, nothing offered. Left out: as it was last.
 // A service opens in a tab of its own: the results, with the snapshots and the file, stay.
-function connectHint(sent) {
-  const who = Records.me, guest = !!who && !who.authenticated, member = !!who && who.authenticated && !!sent;
-  const onStrava = member && (who.strava_connected || !!sent.strava), onIcu = member && (who.intervals_connected || !!sent.intervals);
+let hintSent = null;
+function connectHint(sent = hintSent) {
+  hintSent = sent;
+  const who = Records.me, guest = !!who && !who.authenticated, member = !!who && who.authenticated, went = sent || {};
+  const onStrava = member && (who.strava_connected || !!went.strava), onIcu = member && (who.intervals_connected || !!went.intervals);
   const strava = member && who.strava_available && !onStrava, icu = member && who.intervals_available && !onIcu;
-  const on = !!rideFile && (guest ? !settings.signInHintOff : (strava || icu) && !settings.servicesHintOff);
-  $('#resConnect').classList.toggle('hidden', !on); if (!on) return;
+  const on = !!rideFile && (guest ? !settings.signInHintOff : sent !== false && (strava || icu) && !settings.servicesHintOff);
+  $('#resConnect').classList.toggle('hidden', !on); $('#resConnect').classList.toggle('held', !guest && !sent); if (!on) return;
   $('#connectSaid').textContent = guest ? t('connect.guest') : onStrava || onIcu ? t('connect.more', { name: strava ? 'Strava' : 'intervals.icu' }) : t('connect.none');
   $('#connectStrava').classList.toggle('hidden', !strava); $('#connectIcu').classList.toggle('hidden', !icu); $('#connectSignIn').classList.toggle('hidden', !guest);
   if (guest) { $('#connectSignIn a').href = Site.loginHref(); return; }
