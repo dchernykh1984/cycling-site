@@ -10,7 +10,7 @@ const tooOld = () => !(window.HTMLScriptElement && HTMLScriptElement.supports &&
   try {
     setDemo(demoPos(demoP));
     Records.load(); initGL(); makeMaterials(); fillSettings(); renderMenu(); initPreview(); renderChars(); setPreview(settings.char); renderPlanEditor();
-    if (!Sensors.supported()) btHint(isIOS() ? t('bt.iosBoot') : t('bt.noneBoot'), true);
+    btFirstHint();
     $('#iosHint').classList.toggle('hidden', Sensors.supported() || !isIOS());
     $('#iosOpen').href = 'bluefy://open?url=' + encodeURIComponent(location.origin + topPath()); // Bluefy's own scheme
     renderDevs(); // the devices come once the site says whose they are (Records.known)
