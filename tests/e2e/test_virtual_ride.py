@@ -2146,9 +2146,9 @@ def test_a_kazakh_word_stands_in_one_face_whole(page: Page, live_server):
     narrower than the rest of their word. Kazakh words stand in the text's face, the arches' over the road too; the
     figures keep the face they have in the other languages."""
     page.add_init_script(
-        """window.painted = []; const fill = CanvasRenderingContext2D.prototype.fillText;
+        """window.drawnWords = []; const fill = CanvasRenderingContext2D.prototype.fillText;
         CanvasRenderingContext2D.prototype.fillText = function (text, ...at) {
-            painted.push([String(text), this.font]); return fill.call(this, text, ...at); };"""
+            drawnWords.push([String(text), this.font]); return fill.call(this, text, ...at); };"""
     )
     _trainer_in_its_menu(page, live_server, lang="kk")
     seen = page.evaluate(
@@ -2158,7 +2158,7 @@ def test_a_kazakh_word_stands_in_one_face_whole(page: Page, live_server):
             const said = [...document.querySelectorAll('body *')].filter(e => !['SCRIPT', 'STYLE'].includes(e.tagName)
                 && [...e.childNodes].some(n => n.nodeType === 3 && only.test(n.data)));
             buildWorld(ROUTES[0]);
-            const arches = painted.filter(([text]) => only.test(text));
+            const arches = drawnWords.filter(([text]) => only.test(text));
             const mixed = said.filter(e => face(e) === 'Unbounded').map(e => e.textContent.trim());
             return { words: said.length, mixed, arches: arches.length,
                      mixedArches: arches.filter(([, font]) => font.includes('Unbounded')),
