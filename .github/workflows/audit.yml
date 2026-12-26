@@ -18,8 +18,12 @@ jobs:
           python-version: "3.13"
       - name: Export dependencies
         run: uv export --locked --no-hashes --no-annotate --no-default-groups --no-emit-project -o requirements.txt
+      # The same list as CI's (ci.yml): an advisory is passed over only until its fix is released, and once it is
+      # dropped from scripts/audit_ignores.py this audit passes it over no more either: there is nothing to undo here
+      - name: Check the advisories passed over still have no fixed release
+        run: python3 scripts/audit_ignores.py check
       - name: Run pip-audit
-        run: uvx pip-audit -r requirements.txt
+        run: uvx pip-audit -r requirements.txt $(python3 scripts/audit_ignores.py flags)
       # The agents' packages run beside production secrets: their known vulnerabilities count too
       - name: Run pip-audit on the agents' packages
         run: |

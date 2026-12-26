@@ -179,7 +179,8 @@ A red `audit` job usually means a new CVE in a dependency rather than anything y
 patch release (`uv lock --upgrade-package "django==6.0.8"`), re-export requirements, run the suite.
 When the package has no fixed release yet, say so to the maintainer; on their word the advisory is passed over in
 `scripts/audit_ignores.py`, with why the site is safe meanwhile. The job then fails by itself once a fix is released:
-bump the package and drop the advisory there in one pull request.
+bump the package and drop the advisory there in one pull request. CI and the weekly `audit.yml` read this one list, so
+that ends it in both.
 
 ## Migrations
 
