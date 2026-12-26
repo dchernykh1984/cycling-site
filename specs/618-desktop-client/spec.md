@@ -548,8 +548,8 @@ opens on a list of the three and Guest, and each picks their own.
     The file MUST match the size and the SHA-256 GitHub lists for it.
   - Nothing of the app is touched before the member's second word, "Restart"; a ride under way is asked about first.
     The new version is started from where it was unpacked and says it runs on this computer; only then does the old one
-    go, and the new one takes its place and opens there. Whatever is refused is put back, and the old one opens again,
-    saying why.
+    go, and the new one takes its place and opens there; the app opened by hand meanwhile closes at once and leaves it
+    to that. Whatever is refused is put back, and the old one opens again, saying why.
   - Only what a release brings is replaced: on Windows and Linux the person's own files in the app's folder stay, and a
     Mac's app keeps the name it was given.
   - Where it cannot be done -- also for an app macOS runs from a hidden read-only copy, never moved from where the

@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 
-import { BROUGHT, PROGRAM, bring, drop, gone, newest, placeOf, putInPlace, starting, unpackedIn, zipFor } from '../lib/updates.js';
+import { BROUGHT, PROGRAM, atWork, bring, drop, gone, newest, placeOf, putInPlace, starting, unpackedIn, zipFor } from '../lib/updates.js';
 
 const { build } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const scratch = mkdtempSync(path.join(tmpdir(), 'virtual-ride-updates-'));
@@ -143,4 +143,14 @@ test('a program is waited for until it goes, for so long, and no longer than it 
   one.kill(); await once(one, 'exit');
   assert.equal(await wait, true);
   assert.equal(await gone(one.pid, 60000, () => false), false); // gone, but by then nobody wanted it
+});
+
+test('a newer version is at work while the process it names is there, and no longer than such work takes', async () => {
+  const beside = folder('work'), one = spawn('sleep', ['30']), up = path.join(mkdtempSync(path.join(beside, BROUGHT)), 'profile-1', 'up');
+  assert.equal(atWork(path.join(beside, 'nowhere')), false);
+  mkdirSync(path.dirname(up)); assert.equal(atWork(beside), false);
+  writeFileSync(up, ''); assert.equal(atWork(beside), false);
+  writeFileSync(up, String(one.pid)); assert.equal(atWork(beside), true);
+  utimesSync(up, new Date(), new Date(Date.now() - 3600 * 1000)); assert.equal(atWork(beside), false, 'the number is another\'s by now');
+  writeFileSync(up, String(one.pid)); one.kill(); await once(one, 'exit'); assert.equal(atWork(beside), false);
 });

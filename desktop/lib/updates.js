@@ -143,3 +143,20 @@ export async function gone(pid, ms, waited = () => true) {
     if (Date.now() > until) return false;
   }
 }
+
+// Whether a newer version is taking the app's place right now: while it does, the file `up` in the folder it was brought
+// into holds its process's number. An older `up` is one a computer was shut down in the middle of, the number another's by now
+const AT_WORK_MS = 5 * 60 * 1000;
+export function atWork(beside) {
+  const inside = at => { try { return fs.readdirSync(at); } catch { return []; } };
+  for (const root of inside(beside).filter(name => name.startsWith(BROUGHT))) {
+    for (const name of inside(path.join(beside, root))) {
+      const up = path.join(beside, root, name, 'up');
+      try {
+        const pid = Number(fs.readFileSync(up, 'utf8'));
+        if (pid > 0 && Date.now() - fs.statSync(up).mtimeMs < AT_WORK_MS && process.kill(pid, 0)) return true;
+      } catch { /* none there, or its process gone */ }
+    }
+  }
+  return false;
+}
