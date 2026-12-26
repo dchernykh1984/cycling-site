@@ -9288,3 +9288,7 @@ msgstr "Демо режимде емес виртуалды заездтен к�
 #: accounts/templates/accounts/_managing.html
 msgid "For your coach or another mentor to manage your registrations, photos and training, open the link they send you."
 msgstr "Жаттықтырушыңыз не басқа тәлімгер тіркелулеріңізді, фотоларыңызды және жаттығуларыңызды басқаруы үшін ол жіберген сілтемені ашыңыз."
+
+#: training/templates/training/training.html
+msgid "The plans of those you coach can be here too: a person with an account on the site opens your link and allows it, and you accept them."
+msgstr "Мұнда өзіңіз жаттықтыратын адамдардың жоспарларын да жүргізуге болады: сайтта тіркелгісі бар адам сілтемеңізді ашып, рұқсат береді, ал сіз оны қабылдайсыз."

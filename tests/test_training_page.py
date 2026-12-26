@@ -1,6 +1,7 @@
 """The Training page (FR-712-001..004, decision 18): signed-in members only, three parts each its own address, a
 member's own or one their reader mentors, the mentor notice once."""
 
+import datetime
 import uuid
 
 from allauth.account.models import EmailAddress
@@ -8,7 +9,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import ManagedMember, User
+from accounts import managing
+from accounts.models import ManagedMember, User, VirtualMember
 from training.models import OwnPlanMoved
 
 
@@ -48,6 +50,24 @@ class TrainingPageTests(TestCase):
         stranger = _user("stranger")
         self.client.force_login(stranger)
         assert self.client.get(reverse("training_plan") + f"?member={self.member.pk}").status_code == 404
+
+    def test_one_who_may_coach_is_told_how_their_people_come_here_until_somebody_did(self):
+        coach = _user("coach")
+        self.client.force_login(coach)
+        told = lambda url: 'id="training-offer-people"' in self.client.get(url).content.decode()  # noqa: E731
+        plan = reverse("training_plan")
+        assert not told(plan)  # neither people nor a link: nothing shows that they coach
+        managing.issue_invite(coach)
+        assert told(plan) and not told(reverse("training_progress"))
+        managing.delete_invite(coach)
+        VirtualMember.objects.create(
+            owner=coach, last_name="Kim", first_name="Oleg", gender="M", birth_date=datetime.date(2012, 5, 1)
+        )
+        assert told(plan)
+        ManagedMember.objects.create(manager=coach, member=self.member)
+        assert told(plan)  # asked and not accepted yet
+        ManagedMember.objects.filter(manager=coach).update(accepted_at=timezone.now())
+        assert not told(plan) and not told(f"{plan}?member={self.member.pk}")
 
     def test_the_notice_shows_to_the_member_until_closed_and_never_to_the_mentor(self):
         ManagedMember.objects.update(training_told=False)

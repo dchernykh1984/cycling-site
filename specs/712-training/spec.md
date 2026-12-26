@@ -182,6 +182,8 @@ gone from the ride; the bike's gears stay in its settings.
   -- until the member closes the notice (one press, in either place, closes both; `POST /api/v1/training/notice/seen`
   too). A mentorship begun after the release says so in its own consent and needs no notice. The texts that describe
   the mentorship say "registrations, photos and training".
+- **FR-712-005**: A member who added people without accounts or made a link and mentors nobody yet is told on their own
+  Plan how the people they coach come there, with a link to theirs; nobody else is (the maintainer, 2026-12-26).
 
 ### Workouts
 
