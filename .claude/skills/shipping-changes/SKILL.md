@@ -138,6 +138,9 @@ For a new field a person fills in, also ask who reads it before readers do (a mo
 sees it cannot reject it), and what each locale shows when only one was filled; then check that
 the form's hint text says what the tests pin.
 
+For a feature that works only once the person does something first, also ask whether the site tells them
+so: "A feature a person has to switch on says so", below.
+
 After a set of cycles, report them as a table, to the maintainer and in the pull request's body:
 one row per cycle with how many findings it fixed, how many of each severity and the most notable
 one, and a last row that adds them up. A cycle that found nothing is a row of zeros, not a missing
@@ -266,6 +269,25 @@ A change that alters behaviour described in `specs/site/` updates that file in t
 a feature with its own issue carries its `specs/<issue>-<name>/` folder. Review cycles check both,
 and check that nothing local or sport-specific was written into the code (constitution, principle
 VI). See the `specs` skill.
+
+## A feature a person has to switch on says so
+
+Some features do nothing until the person does something: signs in, connects a service, fills a field,
+ticks a box, adds people, asks for a role, installs an app, puts a sensor on. One who is never told takes
+the feature for missing: a ride's results said nothing of Strava and intervals.icu to a member who had
+connected neither (#765). So every review asks of each feature the change adds or touches (the
+maintainer, 2026-12-26): what must a person do before it works, and what does the site say to one who
+has not done it yet? It should say what the feature gives and how to switch it on, where they would look
+for it.
+
+- **It says nothing, and the place is plain** -- the page the feature lives on, an empty list, the line
+  under a field, a setup hint (below): the author adds it in the same pull request, with its
+  translations and a test.
+- **It says nothing, and the place is not plain** -- several would do, or it would stand in the way of
+  those it is not for: the author asks the maintainer where, offering places of their own with the
+  advised one named, and adds nothing until they answer.
+- A reviewer edits no code: such a silence is a finding like any other, with the place, or the places to
+  choose from, that they would offer.
 
 ## Setup hints stay current
 
