@@ -300,9 +300,8 @@
     var kinds = step.kind === 'ramp' ? [['min', say('minutes')]] : [['min', say('minutes')], ['dist_m', say('metres')], ['open', say('open')]];
     var chooser = el('select', { class: 'form-select form-select-sm', on: { change: function (event) {
       delete step.min; delete step.dist_m; delete step.open;
-      settle(step, ['length']);
       if (event.target.value === 'open') step.open = true; else step[event.target.value] = event.target.value === 'min' ? 5 : 1000;
-      redraw();
+      settle(step, ['length', 'check'], event.target, redraw);
     } } }, kinds.map(function (k) { return el('option', { value: k[0], selected: k[0] === how, text: k[1] }); }));
     return el('div', { class: 'training-row' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, how === 'min' ? { type: 'number', min: 0.02, max: 360, step: 'any', required: true } : { type: 'number', min: 10, max: 200000, required: true }))]);
   }
@@ -321,11 +320,20 @@
     return el('div', { class: 'training-row' }, [field(say('unit'), chooser), field(label, low),
       ranged ? field(say('up_to'), above(low, input(holder, unit + '_hi', grid))) : null]);
   }
-  // what a step's words did not name (FR-712-018), by step, until the member sets it: said at the top of its card
-  var unsaid = new Map(), recount = function () {}; // the field's own line counts the steps still marked
-  function settle(step, whats) {
-    unsaid.set(step, (unsaid.get(step) || []).filter(function (one) { return whats.indexOf(one) < 0; }));
+  // what the member is to set or look over in a step the words made (FR-712-018), by step: said at the top of its card
+  var marks = new Map(), recount = function () {}; // the field's own line counts the steps still marked
+  function marksOf(step) { return marks.get(step) || []; }
+  function mark(step, what) { if (marksOf(step).indexOf(what) < 0) marks.set(step, marksOf(step).concat(what)); }
+  function flat(steps) { return steps.reduce(function (all, step) { return all.concat(step, step.steps || []); }, []); }
+  // the member has set it, at ``control``. Its line goes from above the finger, so the page is moved by as much: the
+  // control, or the one drawn in its place, stays where it was
+  function settle(step, whats, control, redraw) {
+    var same = main.getElementsByTagName(control.tagName), place = [].indexOf.call(same, control);
+    var top = control.getBoundingClientRect().top;
+    marks.set(step, marksOf(step).filter(function (one) { return whats.indexOf(one) < 0; }));
     recount();
+    redraw();
+    window.scrollBy({ top: same[place].getBoundingClientRect().top - top, behavior: 'instant' });
   }
   function stepCard(steps, index, redraw, languages, inBlock) {
     var step = steps[index];
@@ -338,27 +346,25 @@
         // its length, part, name, cadence and the rest stay: a step left free gets its power, not another step
         var length = ['min', 'dist_m', 'open'].filter(function (key) { return key in was && (kind !== 'ramp' || key === 'min'); })[0];
         if (length) { delete step.min; step[length] = was[length]; }
-        if ('f' in was && was.cad === fresh('gear').cad) delete was.cad; // the gear's own cadence, which nobody set
+        if ('f' in was && was.cad === fresh('gear').cad && !('cad_hi' in was)) delete was.cad; // the gear's own, which nobody set
         Object.keys(was).forEach(function (key) { if (/^(cad|hr)(_hi)?$|^role$|^name|^cues$/.test(key)) step[key] = was[key]; });
       }
-      settle(step, ['power', 'times', 'figure'].concat(kind === 'ramp' || kind === 'repeat' ? ['length'] : []));
-      redraw();
+      settle(step, ['power', 'check'].concat(kind === 'ramp' || kind === 'repeat' ? ['length'] : []), kindSelect, redraw);
     });
     var body = [el('div', { class: 'training-row' }, [field(say('kind'), kindSelect)]),
       el('div', { class: 'd-flex flex-wrap gap-2 mb-2' }, [
         button(say('up'), function () { if (index) { steps.splice(index - 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
         button(say('down'), function () { if (index + 1 < steps.length) { steps.splice(index + 1, 0, steps.splice(index, 1)[0]); redraw(); } }),
-        button(say('remove'), function () { steps.splice(index, 1); redraw(); }, 'btn-outline-danger')])];
-    var notes = el('div', {}), times = null;
+        button(say('remove'), function () { steps.splice(index, 1); recount(); redraw(); }, 'btn-outline-danger')])];
+    var notes = el('div', {});
     function drawNotes() {
       clear(notes);
-      (unsaid.get(step) || []).forEach(function (what) { notes.appendChild(el('div', { class: 'alert alert-warning small py-1 px-2 mb-2', text: say('unsaid_' + what) })); });
+      marksOf(step).forEach(function (what) { notes.appendChild(el('div', { class: 'alert alert-warning small py-1 px-2 mb-2', text: say('unsaid_' + what) })); });
     }
     drawNotes();
     body.unshift(notes);
     if (step.kind === 'repeat') {
-      times = input(step, 'times', { type: 'number', min: 2, max: 100, required: true });
-      body.push(field(say('times'), times));
+      body.push(field(say('times'), input(step, 'times', { type: 'number', min: 2, max: 100, required: true })));
       var inner = el('div', { class: 'ms-3' });
       (function drawInner() {
         clear(inner);
@@ -390,9 +396,7 @@
     }
     var card = el('fieldset', { class: 'border rounded p-2 mb-2' }, body);
     card.addEventListener('input', function (event) { // a field of this step's own: the member has looked it over
-      if (event.target.closest('fieldset') !== card || !(unsaid.get(step) || []).length) return;
-      settle(step, event.target === times ? ['figure', 'times'] : ['figure']);
-      drawNotes();
+      if (event.target.closest('fieldset') === card && marksOf(step).indexOf('check') >= 0) settle(step, ['check'], event.target, drawNotes);
     });
     return card;
   }
@@ -412,36 +416,29 @@
       return out;
     });
   }
-  // the steps as the model is given them: what the member's words never named goes unnamed, or it would come back as
-  // asked for and lose its mark (review)
-  function toAsk(steps) {
-    return tidy(steps).map(function (step, k) {
-      (unsaid.get(steps[k]) || []).forEach(function (what) { delete step[{ power: 'kind', length: 'open', times: 'times' }[what]]; });
-      if (step.steps) step.steps = toAsk(steps[k].steps);
-      return step;
-    });
+  // a step's own figures and words, in whatever order they came; a block's, without the steps in it
+  function own(step) {
+    return JSON.stringify(Object.keys(step).sort().map(function (key) { return key === 'steps' ? key : [key, step[key]]; }));
   }
   // the field that fills the steps in from the member's words (FR-712-018): they land in the editor, nothing is saved.
   // ``hold`` keeps the steps and the save as they are while the answer is awaited
   function askBox(draft, workout, name, drawSteps, hold) {
     var untouched = JSON.stringify(tidy([fresh('power')])); // a new workout's first step is the editor's, not theirs
-    var sent = '', given = '', done = false;
+    var sent = '', given = '', left = null; // how many steps the line under the field says are marked; null: it says something else
     var text = el('textarea', { class: 'form-control form-control-sm', rows: 3, maxlength: C.words_max, placeholder: say(workout ? 'ask_change_example' : 'ask_example'), 'aria-describedby': 'training-ask-hint training-ask-answer' });
     var answer = el('div', { id: 'training-ask-answer' }), undo = el('div', {});
     function tell(look, message) {
-      done = false;
+      left = null;
       clear(answer).appendChild(el('div', { class: 'alert alert-' + look + ' py-2 px-3 mt-2 mb-0', role: look === 'danger' ? 'alert' : 'status', text: message }));
     }
     function setName(value) { name.value = draft.name = value; }
-    function marked() {
-      return draft.steps.reduce(function (all, step) { return all.concat(step, step.steps || []); }, []).filter(function (step) { return (unsaid.get(step) || []).length; }).length;
-    }
     function filled() {
-      var left = marked();
-      tell(left ? 'warning' : 'success', say('ask_done') + (left ? ' ' + say('ask_unsaid', { n: left }) : ''));
-      done = true;
+      var now = flat(draft.steps).filter(function (step) { return marksOf(step).length; }).length;
+      if (now === left) return; // a screen reader reads the line out each time it is drawn
+      tell(now ? 'warning' : 'success', say('ask_done') + (now ? ' ' + say('ask_marked', { n: now }) : ''));
+      left = now;
     }
-    recount = function () { if (done) filled(); };
+    recount = function () { if (left !== null) filled(); };
     // the former steps stay a press away until the next answer, whatever is said of the presses between (review)
     function offerUndo(before) {
       var as = JSON.stringify(tidy(draft.steps));
@@ -458,17 +455,21 @@
     }
     var ask = button(say('ask_fill'), function () {
       if (!text.value.trim()) { tell('danger', say('ask_empty')); text.focus(); return; }
-      var mine = !workout && JSON.stringify(tidy(draft.steps)) === untouched ? [] : toAsk(draft.steps);
-      sent = text.value;
-      hold(ask.disabled = true);
+      var mine = tidy(draft.steps), words = text.value;
+      if (!workout && JSON.stringify(mine) === untouched) mine = [];
+      hold(undo.inert = ask.disabled = true);
       tell('info', say('ask_filling')); // the button alone does not show it: a disabled one is hardly seen in some skins
-      api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: sent, steps: mine } }).then(function (made) {
-        var before = { steps: draft.steps, name: draft.name || '' };
+      api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: words, steps: mine } }).then(function (made) {
+        var before = { steps: draft.steps, name: draft.name || '' }, asked = flat(mine).map(own);
+        sent = words;
+        flat(made.steps).forEach(function (step) { // one that came back as it was is as little set or looked over as before
+          var is = own(step);
+          flat(before.steps).forEach(function (was, k) { if (asked[k] === is) marksOf(was).forEach(function (what) { mark(step, what); }); });
+        });
         draft.steps = made.steps;
         made.missing.forEach(function (one) {
           var step = made.steps[one.step[0]];
-          if (one.step.length > 1) step = step.steps[one.step[1]];
-          unsaid.set(step, (unsaid.get(step) || []).concat(one.what));
+          mark(one.step.length > 1 ? step.steps[one.step[1]] : step, one.what);
         });
         // the name is the member's as soon as they type one, while the answer is awaited too
         if (made.name && (!before.name.trim() || before.name === given)) setName(given = made.name);
@@ -480,8 +481,9 @@
         var whole = [422, 429, 503].indexOf(error.status) >= 0 && error.message !== String(error.status);
         tell('danger', whole ? error.message : say('failed', { why: error.message }));
       }).then(function () {
-        hold(ask.disabled = false);
-        if (document.activeElement === document.body) ask.focus(); // a disabled button drops the focus
+        hold(undo.inert = ask.disabled = false);
+        // a disabled button drops the focus; the member may be far below by now, among the steps
+        if (document.activeElement === document.body) ask.focus({ preventScroll: true });
       });
     });
     text.addEventListener('input', function () { // a paste is cut at the field's length without a word

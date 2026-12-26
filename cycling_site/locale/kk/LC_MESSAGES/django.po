@@ -9183,10 +9183,6 @@ msgstr ""
 "10 мин 140 Вт, 5 рет 4 мин 300 Вт, арасында 4 мин 150 Вт, 10 мин 120 Вт"
 
 #: training/words.py
-msgid "In figures: minutes, watts or % of FTP."
-msgstr "Санмен: минут, ватт немесе FTP пайызы."
-
-#: training/words.py
 msgid "Filling the steps in: a few seconds."
 msgstr "Қадамдар толтырылуда: бірнеше секунд."
 
@@ -9202,22 +9198,8 @@ msgstr ""
 "пе?"
 
 #: training/words.py
-#, python-format
-msgid "Steps marked as lacking a figure: %(n)s."
-msgstr "Сандық мәні жоқ деп белгіленген қадамдар: %(n)s."
-
-#: training/words.py
 msgid "The steps have changed since. Put the former ones back all the same?"
 msgstr "Содан бері қадамдар өзгерді. Сонда да бұрынғысын қайтару керек пе?"
-
-#: training/words.py
-msgid ""
-"The number of repeats is not named in figures: it is 2 until you set it."
-msgstr "Қайталау саны санмен аталмаған: әзірге 2, өзіңіз қойыңыз."
-
-#: training/words.py
-msgid "One of the figures is not in this step: look it over."
-msgstr "Сандардың бірі бұл қадамға кірмеді: тексеріңіз."
 
 #: training/assistant.py
 msgid ""
@@ -9244,3 +9226,19 @@ msgstr ""
 "электрондық поштасын да, салмағын да, FTP-сын да. Сайт сөздерді де, жауапты "
 "да сақтамайды: күндік сұрауларды санау үшін тек сұрауды кім және қашан "
 "жасағанын сақтайды."
+
+#: training/words.py
+msgid "In figures: minutes, watts or % of FTP."
+msgstr "Санмен: минут, ватт, FTP пайызы."
+
+#: training/words.py
+#, python-format
+msgid "Steps with a note: %(n)s."
+msgstr "Ескертпесі бар қадамдар: %(n)s."
+
+#: training/words.py
+msgid ""
+"Check this step against your words: the assistant may have misread them."
+msgstr ""
+"Бұл қадамды өз сөздеріңізбен салыстырыңыз: көмекші оларды қате түсінуі "
+"мүмкін."
