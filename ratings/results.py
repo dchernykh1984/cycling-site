@@ -352,18 +352,22 @@ def needs(competition: Competition) -> dict[str, bool | None] | None:
         .values_list("section", "document")
         if (document.get("generator") or {}).get("name") != CUP_GENERATOR and _tables(document)
     }
-    rated = {  # of those with a protocol, else of all there are: a discipline is chosen ahead of the race too
+    # shortcut: a table of places is taken for a race as it stands, its bibs and finishers not matched with the entries;
+    # read the races themselves (_read) once an organizer is told "all it needs" of one the rating leaves out
+    rated = {
         section
-        for section in drawn or {FIRST, *named}
+        for section in drawn | {FIRST, *named}
         if section not in chosen or _group_of(competition, chosen[section], by_type, by_discipline) is not None
     }
     if not rated:
         return None
+    read = rated & drawn
     apart = not rates_by_type and len(rates_in) > 1
     return {
         "start_list": IssuedBib.objects.filter(competition=competition, state=IssuedBib.State.ACTIVE).exists(),
-        "protocol": bool(drawn),
-        "disciplines": rated <= chosen.keys() if apart else None,
+        "protocol": bool(read),
+        # of the sections it is read from, else of all there are: a discipline is chosen ahead of the race too
+        "disciplines": (read or rated) <= chosen.keys() if apart else None,
     }
 
 
