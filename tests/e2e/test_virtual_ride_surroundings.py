@@ -798,8 +798,9 @@ def test_a_barrier_between_a_dual_carriageway_s_halves_stands_off_both(page: Pag
 @pytest.mark.django_db(transaction=True)
 def test_a_route_s_own_land_knows_all_of_its_road_through_its_bends(page: Page, live_server):
     # the desktop app's grass keeps off the road by what the land says of a place: measured by a coarse line of the
-    # road, 3-4 m off in a bend, it let tufts and flowers onto the asphalt (review, 2026-12-26). It begins a quarter
-    # of a metre past the shoulder (desktop/page/grass.js OWN_CLEAR_M)
+    # road, 3-4 m off in a bend, it let tufts and flowers onto the asphalt (review, 2026-12-26), and onto the shoulder
+    # of a stretch wider than its route that is ridden back too, whose way back was told narrower (review, 2026-12-27).
+    # It begins a quarter of a metre past the shoulder (desktop/page/grass.js OWN_CLEAR_M)
     faults = _faults(
         page,
         live_server,
@@ -807,12 +808,15 @@ def test_a_route_s_own_land_knows_all_of_its_road_through_its_bends(page: Page, 
         const land = kids.find(m => m.name === 'land').userData, o = {}; let worst = 0, at = 0;
         if (!land.past) return;
         out.push('seen:' + r.id);
-        for (let s = 0; s < T.L; s += 4) for (const side of [-1, 1]) {
-          const a = (halfAt(T, s) - .3) * side; sampleAt(T, s, o);
+        // on the asphalt and on its shoulder: metres past the edge, and how far off the road the land may say that
+        // is -- it goes by the road's nearest sample, a couple of metres along
+        for (let s = 0; s < T.L; s += 4) for (const side of [-1, 1]) for (const [by, most] of [[-.3, .25], [.7, .8]]) {
+          if (by > shoulderAt(T, s, side)) continue;
+          const a = (halfAt(T, s) + by) * side; sampleAt(T, s, o);
           const past = land.past(o.x + o.rx * a, o.z + o.rz * a);
-          if (past > worst) { worst = past; at = s; }
+          if (past > Math.max(worst, most)) { worst = past; at = s; }
         }
-        if (worst > .25) out.push(r.id + ' km ' + (at / 1000).toFixed(2) + ': asphalt ' + worst.toFixed(1) + ' m off');
+        if (worst) out.push(r.id + ' km ' + (at / 1000).toFixed(2) + ': its road ' + worst.toFixed(1) + ' m off');
         """,
     )
     assert not faults, faults
