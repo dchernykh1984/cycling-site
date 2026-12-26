@@ -1530,3 +1530,20 @@ def test_a_page_refused_while_another_member_signed_in_rides_as_no_one(page: Pag
     )
     page.wait_for_timeout(1500)  # some thirty rounds of the shortened half minute
     assert page.evaluate("[window.calls, MP.status]") == [1, "guest"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_s_seconds_past_their_bounds_show_those_it_will_have(page: Page, live_server):
+    """(#766 review) The field kept what was typed, and the race got the bound."""
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='race']")
+    for mode, field, sent, numbers in (
+        ("group", "#mpRaceGap", "group_gap_s", (("9999", "3600"), ("-5", "0"), ("60", "60"), ("", "0"))),
+        ("itt", "#mpRaceInterval", "itt_interval_s", (("9999", "600"), ("2", "5"), ("45", "45"), ("", "30"))),
+    ):
+        page.select_option("#mpRaceMode", mode)
+        for typed, held in numbers:
+            page.locator(field).fill(typed)
+            page.locator(field).dispatch_event("change")
+            expect(page.locator(field)).to_have_value(held)
+            assert page.evaluate("name => String(mpRace({ start_in_s: 60 })[name])", sent) == held
