@@ -182,8 +182,9 @@ def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
                 say(...bytes) { const value = new DataView(new Uint8Array(bytes).buffer);
                     setTimeout(() => this.fns.forEach(fn => fn({ target: { value } }))); },
                 removeEventListener() {}, startNotifications: never, readValue: never, ...more });
-            // a device by its services' numbers, their points by theirs; of any other it says nothing
-            const found = (all, uuid) => all[parseInt(uuid, 16)] || never();
+            // a device by its services' numbers, their points by theirs, in 1.5 s; of any other nothing
+            const found = async (all, uuid) => {
+                await new Promise(done => later(done, 1500 / 50)); return all[parseInt(uuid, 16)] || never(); };
             const connected = async (name, services) => {
                 const of = points => ({ getCharacteristic: async uuid => found(points, uuid) });
                 const server = { getPrimaryService: async uuid => {
@@ -203,7 +204,7 @@ def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
                 [0x6E40FEC1]: { [0x6E40FEC2]: point(), [0x6E40FEC3]: quiet } });
             const road = [5, { kg: 80, bike: 9, cw: .4, crr: .004, wind: 0 }];
             waits = 0; const strap = await connected('strap', { [0x180D]: { [0x2A37]: point() } });
-            return { soon: waits <= 15000, offset,
+            return { soon: waits <= 20000, offset,
                 online: [meter, kickr, speed, tacx, strap].map(device => device.status),
                 driven: [await kickr.setGrade(...road), await tacx.setGrade(...road)], told };
         })(), new Promise((_, no) => later(() => no(new Error('still waiting')), 30000))])"""
