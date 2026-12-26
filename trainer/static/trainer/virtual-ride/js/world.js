@@ -590,7 +590,9 @@ function buildWorld(route, seed) {
     if (inside || first < 2 * sideWide) while (w > .25 && onRoadOf(T, px + nx * w, pz + nz * w)) w -= .25;
     return Math.min(first, 2 * w);
   }));
+  // none up on a flyover: its shoulder runs on over a driveway through its bank (mouth), and its shelf under it
   const mouthNear = mouthsOf(T, W, drawn), o3 = {}, atMouth = [0, 1].map(k => Uint8Array.from({ length: T.N }, (_, i) => {
+    if (overStreets(T, T.D[i])) return 0;
     sampleAt(T, T.D[i], o3);
     const e = edge(k, i), w = sideOf(k, sideWide)(i), side = k ? 1 : -1;
     for (let d = 0; d < w + 1; d++) { const a = e + Math.min(d, w); if (mouthNear(o3.x + o3.rx * a * side, o3.z + o3.rz * a * side, MOUTH_NEAR_M)) return 1; }
