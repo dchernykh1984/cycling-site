@@ -25,7 +25,7 @@ function markedRoad(T, route) {
    past its asphalt's edge -- on a dual road's left below nought: so far short of its other half, "past": true: beyond it --
    or, with pts ([[lat, lon], ...]) in place of side, from and to, along a line of its own:
      rail    a guardrail on posts: c its colour, or two it is painted by turns; post its posts' (grey)
-     cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour, top the ground's on it;
+     cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour -- on it, its land's own;
              lean: so many metres back for one up (CUT_LEAN), an earth bank's more than a rock's
      blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
@@ -277,7 +277,7 @@ function cutFace(T, e, run) {
   return tops;
 }
 function edgeCut(bins, T, e, runs) {
-  const bin = edgeBin(bins, 'cut', () => edgeMat()), rock = new THREE.Color(e.c || '#8b857a'), grass = new THREE.Color(e.top || (T.route.land ? '#6f7748' : '#7c8a58')), c = new THREE.Color(), rows = [0, .12, .3, .5, .72, .9, 1];
+  const bin = edgeBin(bins, 'cut', () => edgeMat()), rock = new THREE.Color(e.c || '#8b857a'), grass = new THREE.Color('#7c8a58'), green = new THREE.Color(), c = new THREE.Color(), rows = [0, .12, .3, .5, .72, .9, 1];
   runs.filter(run => run[run.length - 1].s - run[0].s >= CUT_LONG * e.h).forEach(run => {
     const start = bin.P.length / 3, n = rows.length + 2, face = cutFace(T, e, run), was = []; let along = 0;
     run.forEach((p, i) => {
@@ -285,14 +285,18 @@ function edgeCut(bins, T, e, runs) {
       // row j's corner, a metres back of the foot: on the inside of a bend the lines back meet, and none goes back past
       // the one before -- the face folded under itself there
       const at = (j, a) => { const x = p.x + p.rx * (foot + a), z = p.z + p.rz * (foot + a), b = was[j]; return was[j] = b && (x - b[0]) * tx + (z - b[1]) * tz < 0 ? b : [x, z]; };
+      // the ground on it, the land's own there: a colour given for a whole face stood out of its slope as a slab, on the way
+      // to the Cosmostation and on Ushkonyr's first crags (review, 2026-12-27)
+      const turf = ([x, z], y) => { green.copy(grass); if (e.turf) e.turf(x, z, y, green); return green; };
       const put = ([x, z], y, col) => { bin.P.push(x, y, z); bin.C.push(col.r, col.g, col.b); bin.U.push(along / 2, (y - p.y) / 2); }, [x, z] = at(0, 0);
       if (before) along += Math.hypot(x - before[0], z - before[1]);
       rows.forEach((v, j) => {
         const out = H * v * lean + (j ? (vnoise(x * .5 + j * 5.3, z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
-        put(at(j, out), p.y - .5 + (H + .5) * v, c.copy(rock).multiplyScalar(.72 + .5 * vnoise(x * .8 + j * 2.7, z * .8 + j * 1.9)).lerp(grass, v > .85 ? .55 : 0));
+        const spot = at(j, out), y = p.y - .5 + (H + .5) * v; c.copy(rock).multiplyScalar(.72 + .5 * vnoise(x * .8 + j * 2.7, z * .8 + j * 1.9));
+        put(spot, y, v > .85 ? c.lerp(turf(spot, y), .55) : c);
       });
-      put(at(n - 2, crest), p.y + H + .15 * Math.min(1, H), c.copy(grass));
-      const back = at(n - 1, crest + top); put(back, e.floor(...back) - .4, c.copy(grass));
+      const edge = at(n - 2, crest), h = p.y + H + .15 * Math.min(1, H), back = at(n - 1, crest + top), low = e.floor(...back) - .4;
+      put(edge, h, turf(edge, h)); put(back, low, turf(back, low));
       if (i) for (let j = 0; j + 1 < n; j++) { const b = start + i * n + j, a = b - n; bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
     });
   });
@@ -323,10 +327,10 @@ function edgeBlocks(bins, T, e, runs) {
   const c = [].concat(e.c || '#c9c9c4'), bin = edgeBin(bins, 'blocks ' + c.join(), null);
   bin.shape = c; bin.at = (bin.at || []).concat(runs.flatMap(run => run.slice(1).map((q, i) => [run[i], q]))); // the runs' step is a block's
 }
-function addEdges(grp, T, edges, ground, onRoad) {
+function addEdges(grp, T, edges, ground, onRoad, turf) {
   const bins = new Map(), M = new THREE.Matrix4(), box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
   box.setIndex([...box.index.array].filter((_, i) => i < 18 || i > 23)); // a post without its lower end, in the ground
-  edges.forEach(e => EDGES[e.k](bins, T, e.k === 'cut' ? { ...e, floor: ground, onRoad } : e, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
+  edges.forEach(e => EDGES[e.k](bins, T, e.k === 'cut' ? { ...e, floor: ground, onRoad, turf } : e, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
   bins.forEach((b, name) => {
     if (b.I.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
