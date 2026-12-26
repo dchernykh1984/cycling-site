@@ -239,7 +239,8 @@ gone from the ride; the bike's gears stay in its settings.
     of FTP, a cadence, a heart rate, a gear -- is kept when its number stands in the words or in the workout being
     changed, or follows from one that does by a number of the words used for nothing else ("10 W more", "5% less",
     "each 20 W above the last"); any other is left out. A number with its unit is of that unit alone ("90 rpm" is no 90%
-    of FTP), one with none is one thing at a time. Easy, tempo, at FTP, zone 2, watts a kilogram, "up to 150 W" are no
+    of FTP), one with none is one thing at a time: the 300 of "five minutes at 300" is the answer's watts and not the
+    five minutes' seconds. Easy, tempo, at FTP, zone 2, watts a kilogram, "up to 150 W" are no
     figures: the model is told to leave them as the step's name. Beyond the units (`training/number_words.txt`) the site
     reads no language: a figure said of one step passes for another, a length said with its unit once and once without
     ("10 min at 60%, 3 x 10 at 90%") for an amount as well, and is the member's to look over.
