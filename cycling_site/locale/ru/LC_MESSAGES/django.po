@@ -9206,10 +9206,6 @@ msgstr ""
 "10 мин 140 Вт, 5 по 4 мин 300 Вт, между ними 4 мин 150 Вт, 10 мин 120 Вт"
 
 #: training/words.py
-msgid "In figures: minutes, watts or % of FTP."
-msgstr "Цифрами: минуты, ватты или % от FTP."
-
-#: training/words.py
 msgid "Filling the steps in: a few seconds."
 msgstr "Заполняю шаги: это несколько секунд."
 
@@ -9223,22 +9219,8 @@ msgid "The words over the steps are not filled in yet. Save without them?"
 msgstr "Слова над шагами ещё не превращены в шаги. Сохранить без них?"
 
 #: training/words.py
-#, python-format
-msgid "Steps marked as lacking a figure: %(n)s."
-msgstr "Отмечено шагов, где не хватает цифр: %(n)s."
-
-#: training/words.py
 msgid "The steps have changed since. Put the former ones back all the same?"
 msgstr "С тех пор шаги менялись. Всё равно вернуть прежние?"
-
-#: training/words.py
-msgid ""
-"The number of repeats is not named in figures: it is 2 until you set it."
-msgstr "Число повторов цифрами не названо: пока 2, поставьте своё."
-
-#: training/words.py
-msgid "One of the figures is not in this step: look it over."
-msgstr "Одна из цифр в этот шаг не вошла: проверьте его."
 
 #: training/assistant.py
 msgid ""
@@ -9264,3 +9246,17 @@ msgstr ""
 "тренировки; о самом участнике сайт к ним ничего не добавляет — ни имени, ни "
 "почты, ни веса, ни FTP. Ни слов, ни ответа сайт не хранит: только кто и "
 "когда сделал запрос, чтобы считать запросы за день."
+
+#: training/words.py
+msgid "In figures: minutes, watts or % of FTP."
+msgstr "Цифрами: минуты, ватты, % от FTP."
+
+#: training/words.py
+#, python-format
+msgid "Steps with a note: %(n)s."
+msgstr "Шагов с пометкой: %(n)s."
+
+#: training/words.py
+msgid ""
+"Check this step against your words: the assistant may have misread them."
+msgstr "Сверьте этот шаг со своими словами: ассистент мог понять их неверно."
