@@ -73,8 +73,9 @@ def _wait_no_longer_than(response, seconds: float) -> None:
         connection.settimeout(max(seconds, 0.1))
 
 
-def complete(messages: list[dict], timeout: float = TIMEOUT_SECONDS) -> dict:
-    """The model's answer to ``messages``, a JSON object, waited for ``timeout`` seconds; raises UnavailableError."""
+def complete(messages: list[dict], timeout: float = TIMEOUT_SECONDS, max_tokens: int = MAX_TOKENS) -> dict:
+    """The model's answer to ``messages``, a JSON object of ``max_tokens`` at most, waited for ``timeout`` seconds;
+    raises UnavailableError."""
     key = settings.ASSISTANT_LLM_API_KEY
     if not key:
         raise UnavailableError(UnavailableError.NO_KEY)
@@ -85,7 +86,7 @@ def complete(messages: list[dict], timeout: float = TIMEOUT_SECONDS) -> dict:
         # The provider thinks by default. A turn is a question and a few fields, and thinking would
         # multiply its tokens and its wait.
         "thinking": {"type": "disabled"},
-        "max_tokens": MAX_TOKENS,
+        "max_tokens": max_tokens,
         "temperature": 0.3,
         "stream": False,
     }

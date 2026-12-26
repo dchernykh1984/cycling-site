@@ -255,3 +255,16 @@ class OwnPlanMoved(models.Model):
 
     def __str__(self) -> str:
         return f"own plan moved for u{self.user_id}"
+
+
+class AssistantRequest(models.Model):
+    """One request of the workout assistant (FR-712-019), refused or answered: what a day's limits count, and all that
+    is kept of it -- not the words, nor the answer. Deleted once a day old, by the next request."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    at = models.DateTimeField(default=timezone.now, db_index=True)
+    # the model gave no answer: not one of the member's, though the site's day counts it
+    failed = models.BooleanField(default=False, db_default=False)
+
+    def __str__(self) -> str:
+        return f"asked by u{self.user_id}"

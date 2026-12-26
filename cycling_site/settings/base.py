@@ -572,6 +572,11 @@ GALLERY_MAX_BATCH_MB = env.int("GALLERY_MAX_BATCH_MB", default=90)
 # it the chat is not offered. Any OpenAI-compatible chat API will do; the model is named in code.
 ASSISTANT_LLM_API_KEY = env("ASSISTANT_LLM_API_KEY", default="")
 ASSISTANT_LLM_BASE_URL = env("ASSISTANT_LLM_BASE_URL", default="https://api.deepseek.com")
+# The same key fills in a workout's steps from a member's words (training.assistant; the maintainer, 2026-12-26): how
+# many times a participant may ask in any 24 hours, refusals counted -- an organizer has no such cap --, and how many
+# times all members together, for one balance pays for this, for the event assistant and for the import agents.
+WORKOUT_ASSISTANT_PARTICIPANT_DAILY = env.int("WORKOUT_ASSISTANT_PARTICIPANT_DAILY", default=10)
+WORKOUT_ASSISTANT_SITE_DAILY = env.int("WORKOUT_ASSISTANT_SITE_DAILY", default=300)
 
 # Event photos in external folders (issue #349). The site reads a Dropbox folder shared "anyone with
 # the link" with its own app's key and secret -- never an organizer's token.
