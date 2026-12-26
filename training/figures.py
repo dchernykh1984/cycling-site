@@ -100,7 +100,7 @@ class Figures:
 
     def __init__(self, text: str, now: list | None = None):
         # "90 w/ 10 easy" is with and no watts -- "20 W/min" are --, "300 \u0447/\u0437 4" -- through -- no hours
-        words = " ".join(text.casefold().split())
+        words = re.sub(r"(?<![\w.])\.(?=\d)", "0.", " ".join(text.casefold().split()))  # ".9 FTP"
         words = re.sub(r" w/(?!kg|min|\u043a\u0433|\u043c\u0438\u043d)|\u0447[/-]\u0437(?!\w)", " ", words)
         self._now = Counter(one for item in _objects(now or []) for one in _own(item))
         self._units: Counter[tuple[str, float]] = Counter()  # the numbers with a unit, and how often each is said
