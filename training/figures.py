@@ -155,6 +155,7 @@ class Figures:
             one
             for one in numbers
             if self._bare[one] + self._units[kind, one] > len(self._taken[one] - {kind}) + used[kind, one]
+            or self._now[kind, 2 * one]  # "all 50 W easier" where a step is at 100 W: 50 W is what comes of it, too
         }
         return left | {value for of, value in self._units - used if of == "pct"}
 
