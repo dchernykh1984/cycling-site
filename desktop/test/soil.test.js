@@ -36,7 +36,8 @@ test('the grain has its place in three\'s own Lambert shader, by the ground\'s m
 });
 
 test('only a route with a land in its own colours is dressed: its ground, its banks and its cuttings, each material once', async () => {
-  const { soil } = start('high'), ground = lambert(), cut = lambert(), road = lambert();
+  const { soil } = start('high'), ground = lambert(), cut = lambert(), road = lambert(), stone = lambert(), bank = lambert();
+  soil.rock(stone); soil.ground(bank); // a rock that stands on the land and a side road's bank, dressed whatever the route: their own parts give them
   await new Promise(done => setImmediate(() => setImmediate(done)));
   const meshes = [['land', ground], ['land near', ground], ['cut', cut], ['road', road]].map(([name, material]) => ({ isMesh: true, name, material }));
   globalThis.scenery = { traverse: f => meshes.forEach(f) };
@@ -47,6 +48,7 @@ test('only a route with a land in its own colours is dressed: its ground, its ba
   appHooks.frame.forEach(f => f());
   assert.ok(soil.on() && ground.onBeforeCompile && cut.onBeforeCompile && !road.onBeforeCompile);
   assert.notEqual(ground.customProgramCacheKey(), cut.customProgramCacheKey(), 'a cutting is rock whichever way it faces');
+  assert.deepEqual([stone, bank].map(m => m.customProgramCacheKey()), [cut, ground].map(m => m.customProgramCacheKey()));
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
   ground.onBeforeCompile(shader);
   assert.ok(shader.uniforms.soilGrass && shader.uniforms.soilRock && shader.fragmentShader.includes('soilRock'));

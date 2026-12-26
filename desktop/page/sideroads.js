@@ -73,7 +73,10 @@ export function startSideRoads() {
         '\tdiffuseColor.rgb *= vLane.y < 0.0 ? 0.86 + 0.18 * (1.0 - smoothstep(0.2, 0.5, abs(abs(vLane.x) - ' + RUT_M.toFixed(2) + '))) : 0.94 + 0.1 * (1.0 - smoothstep(0.0, 1.0, abs(vLane.x) / max(vLane.y * 0.5, 0.5)));',
       ].join('\n'));
   };
-  const earth = litFromAbove(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); // js/world.js
+  // on a land in its route's own colours a bank has the ground's grain (soil.js) as the land beside it: a flat tone stood
+  // out by the way to the Cosmostation (review, 2026-12-27)
+  const [earth, grained] = [0, 1].map(() => litFromAbove(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))); // js/world.js
+  window.appSoil.ground(grained);
   const GRAVEL = [0.56, 0.54, 0.49], EARTH = [0.36, 0.32, 0.25];
   const EARTHY = 0.5; // a bank's top is half bare earth, half the land's own colour, which its foot is
 
@@ -115,7 +118,7 @@ export function startSideRoads() {
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     faceUp(P, I); shape.setIndex([...I, ...ends]); shape.computeVertexNormals(); // js/world.js
-    banks = new THREE.Mesh(shape, earth); banks.name = 'roadBanks'; banks.receiveShadow = true;
+    banks = new THREE.Mesh(shape, world.T.route.land ? grained : earth); banks.name = 'roadBanks'; banks.receiveShadow = true;
     roads.parent.add(banks);
     drawn = roads.userData.strips.length;
   }
