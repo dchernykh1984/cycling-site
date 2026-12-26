@@ -110,7 +110,7 @@ three.js no longer ships a classic-script build.
   - the Bluetooth chooser (`select-bluetooth-device`) and USB permission handlers;
   - the accounts and the site client;
   - the packs;
-  - the update check;
+  - the update check, and the update itself;
   - the driver installers.
 - **The token never leaves for another host.**
   - The bridge takes only a path matching `^/api/v1/virtual-ride/`, with no `.` or `..` segment in any encoding,

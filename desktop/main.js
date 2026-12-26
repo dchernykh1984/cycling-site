@@ -1,7 +1,10 @@
 // The virtual ride as a desktop app (issue #618): the web trainer's own files, served over app://, in a window.
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, session, shell } from 'electron';
@@ -12,7 +15,7 @@ import { Copies } from './lib/copies.js';
 import { QuietSearch, chosenAtOnce, searchNames, stickAtOnce } from './lib/devices.js';
 import { Rides } from './lib/rides.js';
 import { numbered, shotsToSave } from './lib/shots.js';
-import { newest } from './lib/updates.js';
+import { BROUGHT, bring, drop, gone, newest, placeOf, putInPlace, starting, unpackedIn, zipFor } from './lib/updates.js';
 import { refresh as refreshPacks } from './lib/packs.js';
 import { signIn } from './lib/signin.js';
 import { siteCaller } from './lib/site.js';
@@ -68,6 +71,12 @@ app.setName('Virtual Ride');
 const ICON = path.join(here, 'icons', 'icon.png');
 // a folder of its own for a test's run: its choices and its pages' storage start empty and stay apart
 if (process.env.VIRTUAL_RIDE_USER_DATA) app.setPath('userData', process.env.VIRTUAL_RIDE_USER_DATA);
+// what one version of the app says to another as it starts it, an update being put in place (FR-DSK-061): every later
+// version understands it, for an older one says it. The newer one keeps out of the members' data, in a folder of its own
+const FINISH = '--finish-update', FAILED = '--update-failed';
+const told = name => (process.argv.includes(name) ? process.argv.slice(process.argv.indexOf(name) + 1) : null);
+const finishing = told(FINISH);
+if (finishing) app.setPath('userData', finishing[0]);
 
 // a standard, secure scheme: the page's localStorage and IndexedDB work as on a site, and its modules load
 protocol.registerSchemesAsPrivileged([
@@ -101,7 +110,7 @@ function prepare(partition) {
     event.preventDefault();
     const at = stickAtOnce(details.deviceList);
     if (at) callback(at);
-    else chooseDevice(BrowserWindow.getAllWindows()[0], details.deviceList.map(d => ({ deviceId: d.deviceId, deviceName: d.productName })), id => callback(id || undefined));
+    else chooseDevice(riders()[0], details.deviceList.map(d => ({ deviceId: d.deviceId, deviceName: d.productName })), id => callback(id || undefined));
   });
 }
 
@@ -162,22 +171,128 @@ function chooseDevice(parent, list, callback) {
   chooser.on('closed', () => { chooser = null; expecting = null; if (pending) { const cb = pending; pending = null; cb(''); } });
   chooser.loadFile(path.join(here, 'chooser.html'));
 }
-// A newer release (FR-DSK-061): the app's own releases looked at a little after the start and then daily; named once in
-// a dialog and kept in the menu, its page opened in the browser -- the app never updates itself
-const RELEASES = process.env.VIRTUAL_RIDE_RELEASES || 'dchernykh1984/cycling-site';
-let newer = null;
+// A newer release (FR-DSK-061): the app's own releases looked at a little after the start and then daily; named once in a
+// window of the app's own, then kept in the menu. At the member's word it is brought beside the app while a ride goes
+// on, and at their next one it takes the app's place.
+const RELEASES = process.env.VIRTUAL_RIDE_RELEASES || 'https://api.github.com/repos/dchernykh1984/cycling-site/releases?per_page=30';
+// the app's own place, none in a working tree; a test names a program of its own
+const PLACE = process.env.VIRTUAL_RIDE_PROGRAM || app.isPackaged ? placeOf(process.env.VIRTUAL_RIDE_PROGRAM || process.execPath) : null;
+let newer = null, updating = null, brought = null, failed = (told(FAILED) || [])[0];
 async function lookForNewer() {
   try {
-    const answer = await net.fetch(`https://api.github.com/repos/${RELEASES}/releases?per_page=30`, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' });
+    const answer = await net.fetch(RELEASES, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' });
     newer = answer.ok ? newest(await answer.json(), app.getVersion()) : newer;
   } catch { return; }
   if (!newer) return;
   setMenu();
-  if (prefs.get('computer', 'toldVersion') === newer.version) return;
+  if (updating || prefs.get('computer', 'toldVersion') === newer.version) return;
   prefs.set('computer', 'toldVersion', newer.version);
-  const words = TEXT[language()];
-  const { response } = await dialog.showMessageBox({ type: 'info', message: words.updateAsk.replace('{v}', newer.version), buttons: [words.download, words.later], defaultId: 0, cancelId: 1 });
-  if (response === 0) shell.openExternal(newer.url);
+  update(failed);
+  failed = '';
+}
+// The update's window: say() what it shows, and hear which of its buttons is pressed
+function updateWindow() {
+  const win = new BrowserWindow({
+    width: 420, height: 230, useContentSize: true, resizable: false, maximizable: false, fullscreenable: false, backgroundColor: '#10161f', show: false, icon: ICON,
+    webPreferences: { preload: path.join(here, 'update.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  let said = {}, heard = () => {};
+  const send = () => { if (!win.isDestroyed()) win.webContents.send('update:said', said); };
+  win.setMenuBarVisibility(false);
+  win.once('ready-to-show', () => win.show());
+  win.webContents.on('did-finish-load', send);
+  // one of the buttons shown now alone: the second of two quick presses is another state's
+  win.webContents.ipc.on('update:pressed', (_event, name) => { if (said.buttons && Object.hasOwn(said.buttons, name)) heard(name); });
+  win.loadFile(path.join(here, 'update.html'));
+  return { win, say: what => new Promise(done => { said = what; heard = done; send(); }) };
+}
+async function update(why) {
+  if (updating) { updating.restore(); updating.show(); return; }
+  const release = newer, words = TEXT[language()], stop = new AbortController(), { win, say } = updateWindow();
+  const named = text => text.replace('{v}', release.version), mb = bytes => Math.round(bytes / 1024 / 1024);
+  updating = win;
+  win.once('closed', () => { updating = null; stop.abort(); });
+  try {
+    if (why) throw new Error(why);
+    if (!brought || brought.version !== release.version) {
+      const zip = PLACE && zipFor(release);
+      const text = zip ? words.updateWhat.replace('{now}', app.getVersion()).replace('{mb}', mb(zip.size)) : app.isPackaged && !PLACE ? words.updateMove : '';
+      const answer = await say({ title: named(words.updateAsk), text, buttons: { ...(zip ? { update: words.updateGo } : { page: words.download }), later: words.later } });
+      if (answer === 'page') shell.openExternal(release.url);
+      if (answer !== 'update') return win.close();
+      const loading = done => say({
+        title: named(words.updateLoading), text: done === null ? words.updateCheck : words.updateDone.replace('{done}', mb(done)).replace('{all}', mb(zip.size)),
+        done: done === null ? null : done / zip.size, buttons: { cancel: words.chooser.cancel },
+      }).then(() => win.close());
+      loading(0);
+      await dropLeft();
+      const root = await mkdtemp(path.join(PLACE.beside, BROUGHT)); // a folder the app may not write in is known before the download
+      prefs.set('computer', 'updateLeft', root);
+      prefs.set('computer', 'toldVersion', null); // wanted: told of anew at the next start, should it not come to it in this one
+      let shown = 0;
+      await bring(root, zip, {
+        signal: stop.signal, fetch: (url, options) => net.fetch(url, { ...options, credentials: 'omit' }),
+        progress: done => { if (done === null || mb(done) !== shown) { shown = mb(done); loading(done); } },
+      });
+      brought = { version: release.version, root };
+    }
+    do {
+      if (await say({ title: named(words.updateReady), text: words.updateRestart, buttons: { restart: words.restart, later: words.later } }) !== 'restart') return win.close();
+    } while (!(await rideMayStop()));
+    say({ title: named(words.updateReady), text: words.updateStarts, done: null });
+    await handOver(brought.root);
+    if (!win.isDestroyed()) win.close(); // the app not gone: its page holds a ride not yet kept
+  } catch (error) {
+    brought = null; dropLeft();
+    if (win.isDestroyed()) return; // cancelled
+    if (await say({ title: words.updateFailed, text: words.updateByHand.replace('{why}', error.message), buttons: { page: words.download, later: words.later } }) === 'page') shell.openExternal(release.url);
+    win.close();
+  }
+}
+// The new version is started from where it was unpacked and says it runs on this computer; only then does this one go,
+// and the new one takes its place: a version that does not start here never replaces one that does, and Windows moves
+// no file of a running program. It says so with a file; that file taken away, it goes as it came
+const STARTS_MS = 2 * 60 * 1000;
+let up = null;
+async function handOver(root) {
+  if (up) rmSync(up, { force: true }); // asked before, and this one did not go: that new version is no longer waited for
+  const profile = await mkdtemp(path.join(root, 'profile-')), until = Date.now() + STARTS_MS;
+  up = path.join(profile, 'up');
+  // Ubuntu's AppArmor lets a sandbox run in the app's own folder alone (FR-DSK-065): none for this moment, with the app's
+  // own window and nothing from outside in it
+  const alone = process.platform === 'linux' ? ['--no-sandbox'] : [];
+  const [program, args] = starting(unpackedIn(root), [...alone, FINISH, profile, String(process.pid), PLACE.app, language()]);
+  const child = spawn(program, args, { detached: true, stdio: 'ignore', cwd: root });
+  await once(child, 'spawn');
+  child.unref();
+  while (!existsSync(up)) {
+    if (child.exitCode || child.signalCode || Date.now() > until) { child.kill(); throw new Error('it does not start on this computer'); }
+    await pause(200);
+  }
+  app.quit();
+}
+async function finishUpdate([profile, pid, place, lang]) {
+  const words = TEXT[LANGUAGES.includes(lang) ? lang : 'en'], root = path.dirname(profile), running = path.join(profile, 'up');
+  app.on('window-all-closed', () => {}); // its window closed, the work goes on: half a version in place is none
+  await app.whenReady();
+  updateWindow().say({ title: words.updatePuts.replace('{v}', app.getVersion()), text: words.updateSoon, done: null });
+  writeFileSync(running, '');
+  if (await gone(Number(pid), STARTS_MS, () => existsSync(running))) {
+    let said = [];
+    try { await putInPlace(root, place); } catch (error) { said = [FAILED, error.message]; }
+    const [program, args] = starting(place, said);
+    await once(spawn(program, args, { detached: true, stdio: 'ignore', cwd: path.dirname(root) }), 'spawn');
+  }
+}
+// What an update left beside the app -- the older version, a download broken off --, noted before it was begun: dropped
+// at the next start, or the one after if something still holds it
+let dropping = Promise.resolve();
+function dropLeft() {
+  dropping = dropping.then(async () => {
+    const left = prefs.get('computer', 'updateLeft');
+    if (left && await drop(left)) prefs.set('computer', 'updateLeft', null);
+  }).catch(() => {});
+  return dropping;
 }
 
 ipcMain.on('chooser:words', event => { event.returnValue = asking && event.sender === asking.webContents ? { title: TEXT[language()].whoRides } : TEXT[language()].chooser; });
@@ -209,6 +324,7 @@ function signInAgain(owner) {
 }
 // whose each window is, as it was opened: its calls, rides and copies are that account's, whatever is current later
 const owners = new WeakMap();
+const riders = () => BrowserWindow.getAllWindows().filter(win => owners.has(win.webContents)); // the windows ridden in, none of the app's small ones
 const ownerOf = event => (isOwn(event.senderFrame && event.senderFrame.url) ? owners.get(event.sender) : undefined);
 ipcMain.handle('desktop:site', (event, request) => {
   const owner = ownerOf(event);
@@ -327,7 +443,7 @@ function setMenu() {
     // a member's choice is their account's too: told now, or as soon as the site answers
     if (who() !== GUEST) { prefs.set(who(), 'langToSite', code); languageSaid.set(who(), Date.now()); sendLanguage(accounts.current); }
     setMenu();
-    for (const win of BrowserWindow.getAllWindows()) win.loadURL(pageAddress());
+    for (const win of riders()) win.loadURL(pageAddress());
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }, { role: 'editMenu' }] : []),
@@ -339,7 +455,7 @@ function setMenu() {
       { label: words.signIn, click: () => startSignIn() },
       { label: words.signOut, enabled: accounts.current !== GUEST, click: async () => { if (await rideMayStop()) signOut(accounts.current); } },
     ] },
-    ...(newer ? [{ label: words.update.replace('{v}', newer.version), click: () => shell.openExternal(newer.url) }] : []),
+    ...(newer ? [{ label: words.update.replace('{v}', newer.version), click: () => update() }] : []),
     { label: words.language, submenu: LANGUAGES.map(code => ({ label: LANGUAGE_NAMES[code], type: 'radio', checked: code === language(), click: choose(code) })) },
     { label: words.view, submenu: [
       { label: words.reload, role: 'reload' }, { label: words.fullscreen, role: 'togglefullscreen' },
@@ -354,7 +470,7 @@ function setMenu() {
 // one closed, not destroyed, so its page keeps where a ride ended and sends its settings as it goes
 function switchTo(id) {
   accounts.use(id);
-  const old = BrowserWindow.getAllWindows();
+  const old = riders();
   open(accounts.current);
   old.forEach(win => win.close());
   setMenu();
@@ -363,7 +479,7 @@ function switchTo(id) {
 // language, signing out, a sign-in finished in the browser meanwhile. A page that does not answer within a second
 // rides nothing.
 async function rideMayStop() {
-  for (const win of BrowserWindow.getAllWindows()) {
+  for (const win of riders()) {
     const asked = win.webContents.executeJavaScript("typeof phase === 'undefined' ? '' : phase").catch(() => '');
     const now = await Promise.race([asked, new Promise(done => setTimeout(() => done(''), 1000))]);
     if (now === 'countdown' || now === 'race') {
@@ -615,10 +731,11 @@ function open(owner) {
   return win;
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+if (finishing) finishUpdate(finishing).catch(error => console.error(error)).finally(() => app.exit());
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
-    const win = BrowserWindow.getAllWindows()[0];
+    const win = riders()[0] || BrowserWindow.getAllWindows()[0];
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
   });
   app.on('window-all-closed', () => app.quit());
@@ -633,6 +750,7 @@ else {
     }, SITE);
     rides = new Rides(app.getPath('userData'), SITE);
     copies = new Copies(app.getPath('userData'), SITE);
+    dropLeft();
     pickAtStart(add => {
       setMenu();
       const rider = open(accounts.current);
@@ -642,7 +760,9 @@ else {
       if (add) rider.once('ready-to-show', startSignIn);
       // a newer release is looked for once a rider's window is up: its word would open over the list of who rides,
       // and its menu would offer riders past the list's own way on (review, 2026-12-13)
-      if (!process.env.VIRTUAL_RIDE_USER_DATA) { setTimeout(lookForNewer, 10 * 1000); setInterval(lookForNewer, 24 * 3600 * 1000); }
+      // -- none in a test, unless it names releases of its own
+      const own = process.env.VIRTUAL_RIDE_RELEASES;
+      if (own || !process.env.VIRTUAL_RIDE_USER_DATA) { setTimeout(lookForNewer, own ? 0 : 10 * 1000); setInterval(lookForNewer, 24 * 3600 * 1000); }
     });
   });
 }

@@ -1,6 +1,6 @@
 ## Virtual Ride для компьютера
 
-Виртуальный заезд сайта с настоящим небом, ночным светом и ездой без сети. Скачайте zip для своей системы (ниже, в разделе Assets), распакуйте и запустите. Приложение не подписано Apple и Microsoft, поэтому система один раз спросит, доверять ли ему.
+Виртуальный заезд сайта с настоящим небом, ночным светом и ездой без сети. Скачайте zip для своей системы (ниже, в разделе Assets), распакуйте и запустите. Приложение не подписано Apple и Microsoft, поэтому система один раз спросит, доверять ли ему. Дальше приложение обновляется само: о новой версии оно скажет и поставит её по кнопке «Обновить».
 
 - **macOS 13 и новее.** Файл `mac-arm64` для Mac с чипом Apple (M1 и новее), `mac-x64` для Mac с процессором Intel; какой у вас, написано в меню Apple > «Об этом Mac». Перенесите «VirtualRide.app» в «Программы» и один раз выполните в «Терминале»:
   ```
@@ -20,7 +20,7 @@
 
 ## Компьютерге арналған Virtual Ride
 
-Сайттың виртуалды заезі – нақты аспанмен, түнгі жарықпен және желісіз жүрумен. Төменнен (Assets бөлімінен) жүйеңізге арналған zip жүктеп алыңыз, ашыңыз да қосымшаны іске қосыңыз. Оған Apple не Microsoft қол қоймаған, сондықтан жүйе бір рет оған сенуді сұрайды.
+Сайттың виртуалды заезі – нақты аспанмен, түнгі жарықпен және желісіз жүрумен. Төменнен (Assets бөлімінен) жүйеңізге арналған zip жүктеп алыңыз, ашыңыз да қосымшаны іске қосыңыз. Оған Apple не Microsoft қол қоймаған, сондықтан жүйе бір рет оған сенуді сұрайды. Одан әрі қосымша өзі жаңарады: жаңа нұсқа туралы айтып, оны «Жаңарту» түймесімен орнатады.
 
 - **macOS 13 және жаңасы.** `mac-arm64` файлы Apple чипі бар Mac үшін (M1 және жаңасы), `mac-x64` файлы Intel процессоры бар Mac үшін; сізде қайсысы екені Apple мәзірі > «Осы Mac туралы» (About This Mac) терезесінде жазылған. «VirtualRide.app» бағдарламасын «Бағдарламалар» қалтасына жылжытып, «Терминалда» бір рет орындаңыз:
   ```
@@ -40,7 +40,7 @@
 
 ## Virtual Ride for your computer
 
-The site's virtual ride, with its real sky, night lights and offline riding. Download the zip for your system (below, under Assets), unpack it and start the app. It is not signed by Apple or Microsoft, so the system asks once whether to trust it.
+The site's virtual ride, with its real sky, night lights and offline riding. Download the zip for your system (below, under Assets), unpack it and start the app. It is not signed by Apple or Microsoft, so the system asks once whether to trust it. From then on the app updates itself: it tells you of a newer version and installs it when you press Update.
 
 - **macOS 13 or newer.** The `mac-arm64` file is for a Mac with an Apple chip (M1 or newer), `mac-x64` for a Mac with an Intel processor; the Apple menu > About This Mac says which you have. Move "VirtualRide.app" to Applications and run once in Terminal:
   ```
