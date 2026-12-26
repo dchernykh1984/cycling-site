@@ -349,9 +349,9 @@ and protocols with the event's upload token. The API has no language prefix.
    mentor; any other caller 404, whatever their role -- lists, reads, makes, changes and deletes workouts
    (`/training/workouts`), downloads one as .zwo or .fit (`.../file.zwo`, `.../file.fit`), takes in a
    training_plan_generator plan file (`POST /training/workouts/import`: all of it or none), has a workout's steps made
-   or changed from words (`POST /training/workouts/from-words`: nothing is saved, `missing` lists what the words do not
-   name; 422 with why for words that are no workout, 429 past the day's requests, 503 while another is answered or the
-   model gives none), gives a dated copy of their
+   or changed from words (`POST /training/workouts/from-words`: nothing is saved, `missing` lists the steps with
+   something to set or look over; 422 with why for words that are no workout, 429 past the day's requests, 503 while
+   another is answered or the model gives none), gives a dated copy of their
    own to a member they mentor (`POST /training/workouts/{id}/copy-to/{member}`), brings one from intervals.icu
    (`GET /training/intervals/workouts`, `POST /training/intervals/fetch/{event}`) -- sending one there,
    `POST /training/workouts/{id}/intervals`, is the member's alone, a mentor's 403 --, reads rides from there (`POST /training/sync/week`, `.../sync/year/{y}`:

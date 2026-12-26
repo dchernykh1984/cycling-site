@@ -236,17 +236,22 @@ gone from the ride; the bike's gears stay in its settings.
   words say; the member edits them by hand and saves as always, and one press puts the former steps back (the
   maintainer, 2026-12-26). It is for every member with a confirmed address, for themself and those they mentor, where
   the site has the model's key; the owner's ready workouts have no such field. One workout at a time.
-  - **Nothing is made up**, whatever the model answers (`training/figures.py`). A power, a share of FTP, a cadence, a
-    heart rate, a gear, a length is kept only when the words name it in figures and in its own unit or none ("90 rpm" is
-    no 90% of FTP), or the workout being changed holds it, or it follows from those as the words themselves say ("add
-    20 W", "5% more", "50% of it"). Easy, tempo, at FTP, zone 2, watts a kilogram, "up to 150 W" are no figures of a
-    step: they stay as its name. Known limit: a figure said of one step passes for another.
-  - **What is not named is marked at its step** until the member sets it, over a second request too: with no power it is
-    left free, with no length it lasts until the rider goes on, a block with no number of repeats has two; and a step
-    says when another figure was left out of it. A free or an open step is unmarked only when the words ask for one.
-  - **No word of the model's is shown**: a step's name and a cue are the member's own words, letter for letter, a cue's
-    second is one they name, the workout's name is made of their words, or each is left out. What is no workout, or asks
-    for one to be made up, is refused in the site's words: with no figure to ride by at all, before the model is asked.
+  - **Nothing is made up**, whatever the model answers (`training/figures.py`). A figure to ride by -- a power, a share
+    of FTP, a cadence, a heart rate, a gear -- is kept when its number stands in the words or in the workout being
+    changed, or follows from one that does by a number of the words used for nothing else ("10 W more", "5% less",
+    "each 20 W above the last"); any other is left out. A number with its unit is of that unit alone ("90 rpm" is no 90%
+    of FTP), one with none is one thing at a time. Easy, tempo, at FTP, zone 2, watts a kilogram, "up to 150 W" are no
+    figures: the model is told to leave them as the step's name. Beyond the units (`training/number_words.txt`) the site
+    reads no language: a figure said of one step passes for another, and is the member's to look over.
+  - **What is not the member's as it stands has a note at its step** until they set it, over a second request too. With
+    nothing named to ride it by the step is free, with no length it lasts until the rider goes on; both are said even
+    where the words ask for just that. A step is to be checked against the words where a figure of it was worked out,
+    said in words ("three times"), not said at all -- a length, a number of repeats, two when none is given -- or left
+    out. A step of the workout being changed that comes back as it was has no note but those it had.
+  - **No word of the model's is shown**: a step's name and a cue are the member's own words, letter for letter, the
+    workout's name is made of their words, or each is left out. What is no workout, or asks for one to be made up, is
+    refused in the site's words: a new workout without a single number in it before the model is asked, any other by
+    the model, or after it when the words name nothing to ride by.
 - **FR-712-019**: What that may cost is bounded. The words are 1000 characters at most, the model's answer 3000 tokens
   and 30 seconds. One request at a time on the whole site, the next one told to press again: the server has four threads
   and a request holds one. A participant asks the model 10 times in any 24 hours, a refusal counted
