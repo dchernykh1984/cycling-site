@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.utils import get_next_redirect_url
+from allauth.core import ratelimit
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.providers.base import AuthError, AuthProcess
@@ -132,6 +133,8 @@ class AccountAdapter(DefaultAccountAdapter):
             # the account, or its new address, is kept by now: the page goes on, and the letter can be asked for again
             logger.exception("Failed to send the confirmation email to user %s", user.pk)
             request.letter_failed = True
+            # allauth lets one letter in 3 minutes go to an address, and has counted this one
+            ratelimit.clear(request, action="confirm_email", key=emailconfirmation.email_address.email.lower())
             messages.error(
                 request, _("Sorry, we could not send the confirmation email right now. Please try again later.")
             )
