@@ -369,6 +369,17 @@ describe('the app with no site', () => {
     assert.deepEqual(said, [null, 'updateApp', 'siteBehind', null]);
   });
 
+  test('the menu is in sight on every system, and out of a full screen\'s way', async () => {
+    // (the maintainer, 2026-12-26: on Windows and Linux it was behind Alt, and nobody learnt of it) the full screen stood
+    // in for by its events; a Mac's menu is the system's own, no window's
+    const seen = await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows()[0], shown = [win.isMenuBarVisible()];
+      for (const turned of ['enter-full-screen', 'leave-full-screen']) { win.emit(turned); shown.push(win.isMenuBarVisible()); }
+      return shown;
+    });
+    assert.deepEqual(seen, process.platform === 'darwin' ? [true, true, true] : [true, false, true]);
+  });
+
   test('a double click where the page has no control turns the window full screen and back, as a video player\'s', async () => {
     // (the maintainer, 2026-12-16) the window's own full screen, the View menu's item's -- stood in for here: a Mac's
     // would take a space of its own
