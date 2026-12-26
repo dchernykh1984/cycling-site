@@ -633,21 +633,29 @@ def test_the_plan_says_where_its_workouts_are_ridden(page: Page, live_server, me
 
 @pytest.mark.django_db(transaction=True)
 def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
-    """(audit, 2026-12-24) Progress and Records drew an empty frame over a table's head with no rows."""
+    """(audit, 2026-12-24) Progress and Records drew an empty frame over a table's head with no rows; the words say
+    what will fill each part (the maintainer, 2026-12-26)."""
     empty = page.locator("#training-main table:not(:has(tbody tr)), #training-main canvas")
-    said = page.get_by_text("Nothing here yet.")
+    said = page.locator("#training-main p", has_text=re.compile("^(Appears|Log a weight above)"))
+    ridden = "Appears after a virtual ride, not in demo mode, or with"
+    progress = [
+        "Appears with an FTP and a weight",
+        "Appears after a hard virtual ride: 20 minutes at 90% of the FTP",
+        "Log a weight above, and it is drawn here.",
+        ridden,
+    ]
     _open(page, live_server, member, "progress/")
-    expect(said).to_have_count(4)  # watts per kilogram, threshold, weight, volume; the FTP has words of its own
+    expect(said).to_contain_text(progress)  # the FTP has words of its own
     expect(empty).to_have_count(0)
     for ago in (9, 2):  # an FTP and no weight: watts per kilogram have nothing to draw still
         FtpValue.objects.create(
             user=member, day=timezone.localdate() - datetime.timedelta(days=ago), watts=250, kind="estimate"
         )
     _open(page, live_server, member, "progress/")
-    expect(said).to_have_count(4)
+    expect(said).to_contain_text(progress)
     expect(empty).to_have_count(1)  # the FTP's own chart
     _open(page, live_server, member, "records/")
-    expect(said).to_have_count(3)
+    expect(said).to_contain_text(["Appears once a route of the virtual ride", ridden, ridden])
     expect(empty).to_have_count(0)
 
 

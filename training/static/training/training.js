@@ -574,11 +574,12 @@
   // ------------------------------------------------------------- Progress
   function skin(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
   if (window.Chart) Chart.defaults.color = skin('--bs-body-color'); // its own grey is lost on a dark skin
-  function nothing() { return el('p', { class: 'text-body-secondary', text: say('none_yet') }); }
-  function chart(points, names, options) {
+  // a part with nothing in it yet says what will fill it (FR-712-073)
+  function nothing(empty) { return el('p', { class: 'text-body-secondary', text: say(empty) }); }
+  function chart(points, names, empty) {
     // a chart and the same numbers as a table beside it (FR-712-072), as the owner's dashboard draws them; with no
     // number at all -- watts per kilogram without a weight --, words, not an empty frame over a head without rows
-    if (!points.some(function (p) { return p.slice(1).some(function (v) { return v !== null && v !== undefined; }); })) return nothing();
+    if (!points.some(function (p) { return p.slice(1).some(function (v) { return v !== null && v !== undefined; }); })) return nothing(empty);
     points = points.map(function (p) { return [inFigures(p[0])].concat(p.slice(1)); });
     var holder = el('div', {});
     if (points.length > 1 && window.Chart) {
@@ -588,7 +589,7 @@
       var looks = [[skin('--bs-link-color'), []], [skin('--bs-secondary-color'), [6, 4]], [skin('--bs-secondary-color'), [2, 3]]];
       new Chart(canvas, { type: 'line', data: { labels: points.map(function (p) { return p[0]; }), datasets: names.map(function (name, k) {
         return { label: name, data: points.map(function (p) { return p[k + 1]; }), borderColor: looks[k % 3][0], borderDash: looks[k % 3][1], backgroundColor: 'transparent', borderWidth: 2, pointRadius: 2, spanGaps: true };
-      }) }, options: Object.assign({ maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: names.length > 1 } } }, options || {}) });
+      }) }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: names.length > 1 } } } });
     }
     holder.appendChild(el('details', { class: 'mb-3' }, [el('summary', { text: say('as_table') }), table([say('day')].concat(names), points.map(function (p) { return p.map(function (v) { return v === null || v === undefined ? '' : String(v); }); }))]));
     return holder;
@@ -624,7 +625,7 @@
         var withServices = services.length ? [say('kind_service') + ', ' + say('w')] : [];
         if (days.length) main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'watts'), on(accepted, d, 'watts')].concat(services.length ? [on(services, d, 'watts')] : []); }), [say('kind_estimate') + ', ' + say('w'), say('kind_accepted') + ', ' + say('w')].concat(withServices)));
         main.appendChild(el('h3', { class: 'h6', text: say('w_per_kg') }));
-        main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'w_per_kg'), on(accepted, d, 'w_per_kg')]; }), [say('kind_estimate'), say('kind_accepted')]));
+        main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'w_per_kg'), on(accepted, d, 'w_per_kg')]; }), [say('kind_estimate'), say('kind_accepted')], 'empty_w_per_kg'));
         // threshold heart rate and its zones
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('threshold') }));
         if (hr.length) {
@@ -633,7 +634,7 @@
           // a zone runs from its start to below the next one's: no beat in two zones (review)
           main.appendChild(table([say('zones'), say('bpm')], last.zones.map(function (z, k) { return [say('zone', { n: k + 1 }), z[0] === null ? '<' + z[1] : z[1] === null ? z[0] + '+' : z[0] + '\u2013' + (z[1] - 1)]; })));
           main.appendChild(chart(hr.map(function (v) { return [v.day, v.bpm]; }), [say('threshold')]));
-        } else main.appendChild(nothing());
+        } else main.appendChild(nothing('empty_threshold'));
         // weight: the member types it, or their mentor
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('weight') }));
         // nothing logged yet: the ride's kept weight, for one press of the member's (FR-712-051); with none kept, typed
@@ -647,7 +648,7 @@
           event.preventDefault();
           api('/weight', { method: 'POST', body: { kg: Number(kg.value), day: day.value } }).then(progress).catch(failed);
         } } }, [field(say('weight') + ', ' + say('kg'), kg), field(say('day'), day), el('button', { type: 'submit', class: 'btn btn-sm btn-primary mb-1', text: say('add') })]));
-        main.appendChild(chart(p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')]));
+        main.appendChild(chart(p.weight.map(function (v) { return [v.day, v.value]; }), [say('weight') + ', ' + say('kg')], 'empty_weight'));
         // a delete asks first, as a workout's does, and the list stays open for the next one (review)
         if (entries.length) main.appendChild(el('details', { class: 'mb-3', open: entriesOpen }, [el('summary', { text: say('weight_entries') }),
           table([say('day'), say('weight') + ', ' + say('kg'), ''], entries.slice().sort(function (a, b) { return a.day < b.day ? 1 : -1; }).map(function (entry) {
@@ -661,7 +662,7 @@
         // the weekly volume
         main.appendChild(el('h2', { class: 'h5 mt-3', text: say('volume') }));
         // hours alone on the chart: kilometres on the same axis flattened them; every sum is in the table
-        main.appendChild(chart(p.weeks.map(function (w) { return [w.week, w.hours]; }), [say('hours')]));
+        main.appendChild(chart(p.weeks.map(function (w) { return [w.week, w.hours]; }), [say('hours')], 'empty_volume'));
         if (p.weeks.length) main.appendChild(table([say('week'), say('rides'), say('hours'), say('km'), say('climb'), say('kcal')], p.weeks.slice().reverse().map(function (w) {
           return [inFigures(w.week), String(w.rides), String(w.hours), String(w.km), String(w.climb_m), w.kcal + (w.estimate ? ' (' + say('estimate') + ')' : '')];
         })));
@@ -698,11 +699,11 @@
       main.appendChild(el('h2', { class: 'h5', text: say('route_records') }));
       main.appendChild(r.routes.length ? table([say('route'), say('time'), say('attempts'), say('best_power')], r.routes.map(function (x) {
         return [x.route_name, clock(x.duration_s), String(x.attempts), x.best_avg_power_w === null ? '' : String(x.best_avg_power_w)];
-      })) : nothing());
+      })) : nothing('empty_routes'));
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('peaks') }));
-      main.appendChild(r.peaks.length ? table([say('effort'), say('w')], r.peaks.map(function (x) { return [seconds(x.seconds), String(x.watts)]; })) : nothing());
+      main.appendChild(r.peaks.length ? table([say('effort'), say('w')], r.peaks.map(function (x) { return [seconds(x.seconds), String(x.watts)]; })) : nothing('empty_powers'));
       main.appendChild(el('h2', { class: 'h5 mt-3', text: say('curves') }));
-      if (!r.years.length) { main.appendChild(nothing()); return; }
+      if (!r.years.length) { main.appendChild(nothing('empty_powers')); return; }
       var lengths = Array.from(new Set([].concat.apply([], r.years.map(function (y) { return y.peaks.map(function (p) { return p.seconds; }); })))).sort(function (a, b) { return a - b; });
       function watts(year, s) { var hit = year.peaks.filter(function (p) { return p.seconds === s; })[0]; return hit ? hit.watts : null; }
       var flat = el('div', {});

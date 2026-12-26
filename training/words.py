@@ -159,7 +159,21 @@ def words() -> dict[str, str]:
         "history_year": _("%(year)s: %(came)s new, %(already)s already here"),
         "history_done": _("The whole history is here."),
         "week_read": _("From intervals.icu: %(came)s new rides."),
+        # what fills a part with nothing in it yet (FR-712-073): read by the member and by their mentor alike
+        "empty_w_per_kg": _(
+            "Appears with an FTP and a weight logged for its day or earlier. The weight is logged below."
+        ),
+        "empty_threshold": _(
+            "Appears after a hard virtual ride: 20 minutes at 90% of the FTP or more, with a power meter or a "
+            "smart trainer and with a heart rate monitor."
+        ),
+        "empty_weight": _("Log a weight above, and it is drawn here."),
+        "empty_volume": _("Appears after a virtual ride, not in demo mode, or with rides from intervals.icu."),
         # Records
+        "empty_routes": _("Appears once a route of the virtual ride is ridden whole from its start, not in demo mode."),
+        "empty_powers": _(
+            "Appears after a virtual ride, not in demo mode, or with rides with power from intervals.icu."
+        ),
         "route_records": _("Route records"),
         "route": _("Route"),
         "time": _("Time"),

@@ -419,6 +419,11 @@ gone from the ride; the bike's gears stay in its settings.
   marked as an estimate; else none.
 - **FR-712-072**: Every chart has the same numbers as a table beside it, as the owner's dashboard does (constitution
   XII).
+- **FR-712-073**: A part of Progress or Records with nothing in it yet says what fills it, in words that suit the member
+  and their mentor alike (the maintainer, 2026-12-26): watts per kilogram an FTP and a weight of its day or earlier; the
+  threshold heart rate a hard virtual ride with measured power and a heart rate monitor (FR-712-043); the weight its
+  field; the weekly volume, the peak powers and the curves a virtual ride not in demo mode or rides from intervals.icu;
+  a route's record the route ridden whole from its start.
 
 ### Records
 
