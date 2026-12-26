@@ -199,6 +199,48 @@ def test_under_a_flyover_of_the_route_s_own_the_land_and_its_streets_go_on_as_th
     assert plain["shoulders"] == [0, 0], plain  # which meets its road there
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_says(page: Page, live_server):
+    """As Zhansugurov by the small ring: the route 6 m up, a street on the land under it, another sunk under both."""
+    more = f"""line => ({{
+      other: [[0, 2, 12, {LOOK}]], bridges: [[12, 24]], flyovers: [[8, 28]],
+      under: [{{ w: 22, pts: line([360, -34], [360, -58], [360.7, -120], [360.7, -180], [360, -242], [360, -266])
+        .map((p, i) => [...p, [0, 0, 5.6, 5.6, 0, 0][i]]) }}],
+      roads: [{{ w: 22, pts: line([360, -242], [360, -330]) }}, {{ w: 7, pts: line([300, -190], [420, -190]) }}],
+    }})"""
+    _ring(page, live_server, more, UP)
+    found = page.evaluate("""() => {
+      const { ground } = named('land')[0].userData, over = ([x, y, z]) => ({ x, z, up: y - ground(x, z) });
+      const [road, street, deck] = ['underpasses', 'roads', 'ramps'].map(name => drawnOf(name).map(over));
+      const high = all => range(all, 'up');
+      const crossing = all => high(all.filter(p => Math.hypot(p.x - 360, p.z + 190) < 11));
+      const { deep } = T.underCuts[0], by = name => between(drawnOf(name), 350, 370);
+      const off = ([x, z]) => Math.min(...deep.slice(1).map((p, i) => segDist(x, z, deep[i].x, deep[i].z, p.x, p.z)));
+      // the sides of the boxes the land leaves out: their two ends and the middle between them
+      const sides = holesOf(T, T.route.width).filter(h => h[2] === 'under').flatMap(([a, b]) => [-1, 0, 1].flatMap(u =>
+        [-1, 1].map(v => [a.x + a.z * u * b.x - a.w * v * b.y, a.y + a.w * u * b.x + a.z * v * b.y])));
+      return {
+        depths: [-89, -120, -150, -180, -250].map(z => high(road.filter(p => Math.abs(p.z - z) < 1.6))),
+        open: [0, -10.8, 10.8, 13].map(x => overHole(T, 360.5 + x, -150)), past: Math.max(...sides.map(off)) - 11,
+        wide: Math.max(...road.filter(p => Math.abs(p.z + 150) < 1.6).map(p => Math.abs(p.x - 360.7))),
+        // the street going on begins on its asphalt, no land between the two
+        gap: Math.min(...street.filter(p => p.z < -243).map(p => -p.z)) - Math.max(...road.map(p => -p.z)),
+        across: crossing(street), deck: crossing(deck), median: high(by('median')),
+        shoulders: [-1, 1].map(k => by('shoulders').filter(p => p.side === k).length),
+      };
+    }""")
+    half, *foot, end = found["depths"]
+    assert half == [_near(-2.8, 0.4)] * 2 and foot == [[_near(-5.6, 0.25)] * 2] * 3, found["depths"]
+    assert end == [_near(0.04)] * 2, found["depths"]  # up on the land again
+    assert found["open"] == [True, True, True, False] and found["past"] < 0.475, found  # up to its walls' outer faces
+    assert found["wide"] == _near(11.3), found["wide"]  # and its asphalt under their feet: no slit along them
+    assert found["gap"] <= 0, found["gap"]
+    assert found["across"] == [_near(0.1, 0.2)] * 2, found["across"]  # the street over it on the land, on a deck
+    assert found["deck"] == [_near(-0.6, 0.25), _near(1.1, 0.25)], found["deck"]  # and between parapets
+    # what runs along the route up there goes on over both
+    assert all(found["shoulders"]) and found["median"] == [_near(0.02, 0.01)] * 2, found
+
+
 DOWN = "i => -6.5 * Math.max(0, Math.min(1, Math.min(i - 6, 30 - i) / 5))"  # from point 6 down to 11, up from 25 to 30
 
 

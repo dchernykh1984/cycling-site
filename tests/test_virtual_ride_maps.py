@@ -228,8 +228,13 @@ class MapsTests(SimpleTestCase):
                 self.assertGreaterEqual(len(line), 2, route["id"])
                 self.assertTrue(0 < wide <= 60, route["id"])
                 for point in line:
-                    self.assertEqual(len(point), 2, route["id"])
                     self.assertLess(_km(near, point), 50, route["id"])
+            # a road under it may say at each of its points how many metres under the land it lies there
+            sunk = [road["pts"] for road in route.get("under", []) if len(road["pts"][0]) == 3]
+            for line in sunk:
+                self.assertTrue(all(len(point) == 3 and 0 <= point[2] <= 10 for point in line), route["id"])
+                self.assertEqual((line[0][2], line[-1][2]), (0, 0), route["id"])
+            self.assertEqual({len(point) for line, _ in lines if line not in sunk for point in line}, {2}, route["id"])
             self.assertLessEqual(
                 {item["k"] for item in route.get("lines", [])}, {"power", "minor", "rail"}, route["id"]
             )
@@ -548,7 +553,7 @@ class MapsTests(SimpleTestCase):
         self.assertEqual(len([r for r in route["roads"] if r.get("ahead")]), 4)
 
     def test_the_small_ring_s_flyover_over_zhansugurov_is_as_the_maintainer_s_photos_show_it(self):
-        # its road had no line by its right edge (the maintainer, 2026-12-26)
+        # the street under it lay on the land and its road had no line by its right edge (the maintainer, 2026-12-26)
         route = next(r for r in _routes() if r["id"] == "small-ring")
         cum = [0.0]
         for a, b in itertools.pairwise(route["pts"]):
@@ -559,6 +564,23 @@ class MapsTests(SimpleTestCase):
             wide = next(row[2] for row in route["narrow"] if row[0] <= i <= row[1])
             self.assertRegex(look["edge"], COLOUR)
             self.assertTrue(1.5 < look["strip"] * wide < 2, (km, look))  # metres from the kerb to its edge line
+        # the street lies between walls 5-6 m under the roundabout on the land, whose two bridges cross it there
+        (sunk,) = [road["pts"] for road in route["under"] if len(road["pts"][0]) == 3]
+        foot = [point for point in sunk if point[2] == max(p[2] for p in sunk)]
+        self.assertTrue(5 < foot[0][2] < 6, foot)
+        over = next(k for k, along in enumerate(cum) if along > 37.36)
+        middle = {"lat": foot[1][0], "lon": foot[1][1]}
+        self.assertLess(min(_km(middle, point) for point in route["pts"][over - 1 : over + 3]), 0.03)
+
+        def side(a, b, p):
+            return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0
+
+        def crosses(road):
+            a, b = foot[0], foot[-1]
+            pairs = itertools.pairwise(road["pts"])
+            return any(side(a, b, p) != side(a, b, q) and side(p, q, a) != side(p, q, b) for p, q in pairs)
+
+        self.assertEqual(len([road for road in route["roads"] if crosses(road)]), 2)
 
     def test_medeu_turns_round_on_the_two_lane_road_where_its_carriageways_come_together(self):
         # (the maintainer, 2026-12-04) at the top, where Medeu's carriageways come together at the island's tip, the
