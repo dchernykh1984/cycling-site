@@ -632,9 +632,15 @@ function inRoad(T, x, z) {
   return edgeOn(T, k, j) + (edgeOn(T, k, j + 1) - edgeOn(T, k, j)) * f - d;
 }
 // One toward the road's other half going on beside it is their median: to its middle, of the colour the road says
-// ("median", js/maps.js)
-function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward) {
-  const verges = { P: [], I: [] }, medians = new Map(); let P, I;
+// ("median", js/maps.js). kerb: the colour of the face at its inner edge, on a route whose pavements have one -- without
+// it grass showed between Ryskulov's asphalt and its pavement past the Small Ring's turn (review, 2026-12-26)
+function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward, kerb) {
+  const verges = { P: [], I: [] }, medians = new Map(), kerbs = { P: [], I: [] }; let P, I;
+  const face = (a, b) => { // under the edge from one of its points to the next
+    const n = kerbs.P.length / 3;
+    for (const j of [a, b]) { const [x, y, z] = P.slice(j * 3, j * 3 + 3); kerbs.P.push(x, y, z, x, y - lift - .05, z); }
+    kerbs.I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+  };
   // on the route's road as wide as it is there (inRoad): by the route's whole width, the shoulder of Al-Farabi going
   // on stopped 2 m short of Granfondo's narrower frontage road, a strip of bank between it and the route's own. Ten
   // centimetres in at least: round a tight turn the road's edge runs straight between its samples, short of the edge
@@ -683,7 +689,7 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward) {
         P.push(px + rx * (h + c.from), y, pz + rz * (h + c.from), px + rx * (h + c.to), y, pz + rz * (h + c.to));
         return v;
       };
-      const join = (u, v) => I.push(...(side > 0 ? [u, u + 1, v, u + 1, v + 1, v] : [u + 1, u, v + 1, u, v, v + 1]));
+      const join = (u, v) => { I.push(...(side > 0 ? [u, u + 1, v, u + 1, v + 1, v] : [u + 1, u, v + 1, u, v, v + 1])); face(u, v); };
       // the points it is laid by, and every half metre where the route's road comes off it between two of them: that road
       // bends there, and by the points alone up to half a metre of land lay bare between the two (Ryskulov's slip road)
       const by = [], keys = ['x', 'z', 'rx', 'rz', 'low'];
@@ -703,7 +709,14 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward) {
         // where it comes off the route's road between this point and the one before, or goes onto it: ended along the
         // road's edge, each of its edges where it leaves the road, found by halves -- the points 4 m apart, the median's
         // nose between the roads going on ahead from Granfondo's far U-turn began short of the road, a hole to the land
-        if (prev && prev.skip !== skip && !cut && !prev.cut && (skip ? c.gone && !c.other : prev.c.gone && !prev.c.other)) {
+        const j = at0 + (ahead ? -1 : 1), begins = !prev && !skip && own > 0 && j >= 0 && j < T.N;
+        if (begins) { // on from the end of the route's own, along the route's asphalt up to where its own begins, wider or
+          // aside: narrowed to a point there, it left a notch and a strip of bank by the road (review, 2026-12-26)
+          const r = ahead ? side : -side, u = P.length / 3, o = {};
+          const at = (i, d) => { sampleAt(T, T.D[i], o); d += edgeOn(T, r > 0 ? 1 : 0, i); P.push(o.x + o.rx * d * r, o.y + lift + .01, o.z + o.rz * d * r); };
+          at(j, 0); at(j, own); at(at0, 0); P.push(...P.slice(v * 3 + 3, v * 3 + 6));
+          join(u, u + 2);
+        } else if (prev && prev.skip !== skip && !cut && !prev.cut && (skip ? c.gone && !c.other : prev.c.gone && !prev.c.other)) {
           const d = skip ? prev : p, g = skip ? p : prev;
           // each end at the height of the road going on there, between its two points: laid level, it stood off it by
           // as much as the road climbs over 4 m (review, 2026-12-21)
@@ -728,7 +741,7 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward) {
           if (!overRoute(x, z)) {
             const u = P.length / 3, w = skip ? prev.v : v;
             P.push(x, (skip || !prev ? p : prev).low + .05, z);
-            I.push(...((side > 0) === skip ? [w, w + 1, u] : [w + 1, w, u]));
+            I.push(...((side > 0) === skip ? [w, w + 1, u] : [w + 1, w, u])); face(w, u);
           }
         }
         if (prev && !skip && !prev.skip) join(prev.v, v);
@@ -739,6 +752,7 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward) {
   });
   meshOf(G, verges.P, verges.I, mat, 'onward shoulders');
   medians.forEach((m, c) => meshOf(G, m.P, m.I, new THREE.MeshLambertMaterial({ color: c }), 'onward shoulders'));
+  if (kerb) meshOf(G, kerbs.P, kerbs.I, kerb, 'kerbs');
 }
 const SHOULDER_LEAST_M = .25;
 // the route's sample nearest a place of those its road is drawn by there: on the way back over it, none is

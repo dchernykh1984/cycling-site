@@ -2807,15 +2807,35 @@ def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_serv
 def test_the_pavement_of_a_road_going_on_begins_as_wide_as_the_route_s(page: Page, live_server):
     # begun at its whole width, it stood out of Medeu's half a metre wide one as a square step 2.1 m deep with a black
     # end, and short of the small ring's wider one (review, 2026-12-26). On a route that says how wide its shoulders
-    # are; none where a street comes in there
+    # are; none where a street comes in there. It goes on from the end of the route's own, no strip of its bank by the
+    # asphalt between the two, and has its kerb's face along its inner edge: Ryskulov's had none past the small ring
     faults = _faults(
         page,
         live_server,
         """
         if (!r.sides || !T.onwardLines.length) return;
         out.push('seen:' + r.id);
-        const O = shouldersOf(T), o = {};
+        const O = shouldersOf(T), o = {}, tops = names => {
+          const all = kids.filter(m => names.includes(m.name))
+            .map(m => surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array));
+          return (x, z) => Math.max(...all.map(f => f(x, z) ?? -Infinity));
+        };
+        const paved = tops(['road', 'onward', 'shoulders', 'onward shoulders']);
+        const faces = kids.filter(m => m.name === 'kerbs').map(m => m.geometry.attributes.position);
+        const kerbBy = (x, z) => faces.some(P => {
+          for (let v = 0; v < P.count; v++) if (Math.hypot(P.getX(v) - x, P.getZ(v) - z) < .3) return true;
+          return false;
+        });
         for (const l of T.onwardLines) {
+          if (r.kerb) [-1, 1].forEach((side, k) => {
+            let bare = 0, all = 0;
+            for (let i = 1; i + 1 < l.q.length; i += 3) {
+              if (![i - 1, i, i + 1].every(j => l.sides[k][j] > 1)) continue;
+              const c = l.q[i - 1], d = l.q[i + 1], L = Math.hypot(d.x - c.x, d.z - c.z), h = l.r.w / 2 * side;
+              all++; if (!kerbBy(l.q[i].x - (d.z - c.z) / L * h, l.q[i].z + (d.x - c.x) / L * h)) bare++;
+            }
+            if (bare > all / 5) out.push(`${r.id}: no kerb by ${bare} of ${all} points of a road going on`);
+          });
           const [a, b] = l.q, n = routeNearest(T, a.x, a.z), i = sampleOf(T, n.s);
           if (n.d >= l.r.w / 2) continue;  // a dual road's other half going on: by that half's own shoulder
           sampleAt(T, n.s, o);
@@ -2823,6 +2843,15 @@ def test_the_pavement_of_a_road_going_on_begins_as_wide_as_the_route_s(page: Pag
           [0, 1].forEach(k => {
             const had = O[ahead ? k : 1 - k][i], has = l.sides[k][0];
             if (has && Math.abs(has - had) > .3) out.push(`${r.id}: ${has.toFixed(1)} m from ${had} at ${n.s | 0}`);
+            let strip = 0;
+            for (let d = 0; has && had && d <= 5; d += .5) {  // back from there, along the route's own
+              const s = n.s + (ahead ? -d : d), side = ahead === (k === 1) ? 1 : -1; sampleAt(T, s, o);
+              const [by, out1] = [.15, .15 + had / 2].map(m => {
+                const off = (halfAt(T, s) + m) * side; return paved(o.x + o.rx * off, o.z + o.rz * off) > -Infinity;
+              });
+              if (!by && out1) strip++;
+            }
+            if (strip > 1) out.push(`${r.id}: ${strip / 2} m of bank by the asphalt where it begins, ${n.s | 0}`);
           });
         }
         """,

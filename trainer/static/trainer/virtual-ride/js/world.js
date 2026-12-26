@@ -633,8 +633,8 @@ function buildWorld(route, seed) {
   // the roads drawn round it: Dostyk's own pieces under the avenue going on took its shoulders
   const others = roadsNear(T, drawn.filter(x => !x.onward));
   // a road going on in a route's own colours: its shoulder's where the route turns off it
-  if (own) T.onwardLines.forEach(l => { const s = nearest(T, l.q[0].x, l.q[0].z).s; addOnwardShoulders(grp, T, [l], Math.min(sideWide, 2.5), sideLift, new THREE.MeshLambertMaterial({ color: own.side(s, paving) }), others, onOnward); });
-  else addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, others, onOnward);
+  if (own) T.onwardLines.forEach(l => { const s = nearest(T, l.q[0].x, l.q[0].z).s; addOnwardShoulders(grp, T, [l], Math.min(sideWide, 2.5), sideLift, new THREE.MeshLambertMaterial({ color: own.side(s, paving) }), others, onOnward, kerb); });
+  else addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, others, onOnward, kerb);
   addMedianBarriers(grp, T, W, room);
   // a turning circle where the road ends: its asphalt over the road ridden round it, which there crosses itself
   turningCircles(T, route).forEach(c => {
