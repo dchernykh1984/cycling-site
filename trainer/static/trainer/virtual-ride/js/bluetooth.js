@@ -4,7 +4,10 @@
 // Bluefy on an iPhone does, may have declared one of them already, and then none of the file was run -- "Can't find
 // variable: AVG_CHOICES", no ride at all (a rider, 2026-12-26). What the page's other files use is handed out at its end
 {
-const UUID = { csc: 0x1816, hr: 0x180D, cp: 0x1818, ftms: 0x1826, cscMeas: 0x2A5B, cscFeat: 0x2A5C, hrMeas: 0x2A37, cpMeas: 0x2A63, ibd: 0x2AD2, ftmsCP: 0x2AD9, ftmsStatus: 0x2ADA, ftmsFeat: 0x2ACC, powerRange: 0x2AD8, cpPoint: 0x2A66 };
+// The standard's services and their points, each by its name in full: a browser takes the number too, but Bluefy refuses
+// it with a bare "2" and opens no list, so nothing could be connected on an iPhone (a rider, 2026-12-26)
+const UUID = Object.fromEntries(Object.entries({ csc: 0x1816, hr: 0x180D, cp: 0x1818, ftms: 0x1826, cscMeas: 0x2A5B, cscFeat: 0x2A5C, hrMeas: 0x2A37, cpMeas: 0x2A63, ibd: 0x2AD2, ftmsCP: 0x2AD9, ftmsStatus: 0x2ADA, ftmsFeat: 0x2ACC, powerRange: 0x2AD8, cpPoint: 0x2A66 })
+  .map(([name, n]) => [name, n.toString(16).padStart(8, '0') + '-0000-1000-8000-00805f9b34fb']));
 // A power meter's zero (Bluetooth's Cycling Power Control Point): asked to set it -- op code 0x0C, Start Offset
 // Compensation -- the meter measures itself with its cranks still and unloaded and answers 0x20, the op code and how
 // it went (1: done, with the offset it found; 2: it knows no such command). ZERO_WAIT_MS: how long it may take.

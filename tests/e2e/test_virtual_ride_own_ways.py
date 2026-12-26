@@ -36,7 +36,8 @@ _TRAINER = """async kind => {
         ...(['tacx', 'quiet', 'both', 'flux'].includes(kind) ? { '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e': tacx } : {}),
         ...(['ftms', 'both', 'flux'].includes(kind) ? { [0x1826]: { [0x2AD2]: data, [0x2AD9]: standard } } : {})
     };
-    const find = (from, uuid) => { if (from[uuid]) return from[uuid]; throw new Error('none'); };
+    const find = (from, uuid) => { const found = from[uuid] || from[parseInt(uuid, 16)];
+        if (found) return found; throw new Error('none'); };
     const server = { async getPrimaryService(uuid) {
         const chars = find(services, uuid); return { async getCharacteristic(uuid) { return find(chars, uuid); } }; } };
     const trainer = window.trainer = new BLEDev({ name: kind === 'both' ? 'THINK X5' : 'trainer', addEventListener() {},
@@ -196,9 +197,8 @@ def test_the_browsers_chooser_is_asked_for_the_makers_service_too(page: Page):
             Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice } });
             await Sensors.add(); return asked; }"""
     )
-    assert [s for s in asked["optionalServices"] if isinstance(s, str)] == [service]
+    assert service in asked["optionalServices"] and len(asked["optionalServices"]) == 5
     assert any(service in f["services"] for f in asked["filters"])
-    assert len(asked["optionalServices"]) == 5
     assert errors == [], errors
 
 

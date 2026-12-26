@@ -8,30 +8,67 @@ import re
 from urllib.parse import quote
 
 import pytest
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Frame, Page, Route, expect
 
-from tests.e2e.test_virtual_ride import _SIDEWAYS, _trainer_in_its_menu, came_to_its_menu, trainer_page
+from tests.e2e.test_virtual_ride import (
+    _SIDEWAYS,
+    _trainer_in_its_menu,
+    came_to_its_menu,
+    trainer_page,
+)
 
 # Bluefy: its own script runs before the page's, and a name declared there may not be declared again (TAKEN: as a var or
-# a function takes one); its Bluetooth has the chooser alone, no list of the devices the site knows, and one way to
-# write. A smart trainer is in reach: pedals(watts, rpm) has it say so, told is what the page has written to it
+# a function takes one). It answers as riders and other sites' makers met it on real iPhones and iPads
+# (specs/site/site-shell.md): a service or a point named by anything but its full string is refused, as is whatever else
+# it cannot do, with a bare 2 and no error. A smart trainer is in reach: pedals(watts, rpm) has it say so, told is what
+# the page has written to it
 _BLUEFY = """(() => {
     for (const name of TAKEN)
         Object.defineProperty(window, name, { value() {}, writable: true, enumerable: true, configurable: false });
+    const no = () => { throw 2; };
+    const named = uuid => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(uuid) ? parseInt(uuid, 16) : no();
     const point = () => ({ fns: [], addEventListener(name, fn) { this.fns.push(fn); }, async startNotifications() {},
         say(...bytes) { const value = new DataView(new Uint8Array(bytes).buffer);
             this.fns.forEach(fn => fn({ target: { value } })); } });
     const told = window.told = [], bike = point(), control = point();
     control.writeValue = async bytes => { told.push([...bytes]); setTimeout(() => control.say(0x80, bytes[0], 1), 1); };
     window.pedals = (watts, rpm) => bike.say(0x44, 0, 0, 0, rpm * 2, 0, watts, 0);
-    const none = () => { throw new DOMException('Not found.', 'NotFoundError'); };
     const trainer = { [0x2AD2]: bike, [0x2AD9]: control };
-    const service = { getCharacteristic: async uuid => trainer[uuid] || none() };
-    const server = { getPrimaryService: async uuid => uuid === 0x1826 ? service : none() };
+    const service = { getCharacteristic: async uuid => trainer[named(uuid)] || no() };
+    const server = { getPrimaryService: async uuid => named(uuid) === 0x1826 ? service : no() };
     const gatt = { connect: async () => server, disconnect() {} };
     const device = { id: 'A1', name: 'KICKR', addEventListener() {}, gatt };
-    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device }, configurable: true });
+    const requestDevice = async ({ filters, optionalServices }) => {
+        [...filters.flatMap(filter => filter.services || []), ...optionalServices].forEach(named);
+        return device;
+    };
+    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice }, configurable: true });
 })()"""
+
+
+def _in_bluefy(page: Page, taken: set[str] | None = None) -> None:
+    bluefy = _BLUEFY.replace("TAKEN", json.dumps(sorted(taken or ())))
+    page.add_init_script(_browser(_BROWSERS["bluefy"][0]) + ";" + bluefy)
+
+
+def _a_trainer_drives(ride: Frame) -> None:
+    """The trainer chosen in the browser's list connects, its power moves the rider and the road reaches it."""
+    ride.wait_for_function("Sensors.known", polling=100)
+    ride.click("#btnConnect")
+    expect(ride.locator("#devList li small")).to_have_text("connected")
+    ride.click("#modeSeg [data-mode='free']")
+    ride.click("#btnStart")
+    ride.wait_for_function("phase === 'countdown'", polling=100)
+    ridden = ride.evaluate(
+        """async () => {
+            const from = me.s; phase = 'race'; cdT = -1; top.told.length = 0;
+            for (let i = 0; i < 12; i++) {
+                top.pedals(200, 85); drawFrame(250); await new Promise(done => setTimeout(done, 10)); }
+            return { metres: me.s - from, power: $('#vPower').textContent, told: top.told.map(bytes => bytes[0]) };
+        }"""
+    )
+    assert ridden["metres"] > 5 and ridden["power"] == "200", ridden
+    assert 0x11 in ridden["told"], ridden  # the road, by the standard's "simulation"
 
 
 def _declared() -> tuple[set[str], set[str]]:
@@ -62,24 +99,9 @@ def test_the_ride_starts_and_a_trainer_drives_it_in_a_browser_that_has_taken_the
         route.fulfill(response=came, body=came.text().replace("<head>", by_let, 1))
 
     page.route("**/virtual-ride.html*", serve)
-    page.add_init_script(_BLUEFY.replace("TAKEN", json.dumps(sorted(given - {"isIOS"}))))
+    _in_bluefy(page, given - {"isIOS"})
     _trainer_in_its_menu(page, live_server)
-    page.wait_for_function("Sensors.known", polling=100)
-    page.click("#btnConnect")
-    expect(page.locator("#devList li small")).to_have_text("connected")
-    page.click("#modeSeg [data-mode='free']")
-    page.click("#btnStart")
-    page.wait_for_function("phase === 'countdown'", polling=100)
-    ridden = page.evaluate(
-        """async () => {
-            const from = me.s; phase = 'race'; cdT = -1; told.length = 0;
-            for (let i = 0; i < 12; i++) {
-                pedals(200, 85); drawFrame(250); await new Promise(done => setTimeout(done, 10)); }
-            return { metres: me.s - from, power: $('#vPower').textContent, told: told.map(bytes => bytes[0]) };
-        }"""
-    )
-    assert ridden["metres"] > 5 and ridden["power"] == "200", ridden
-    assert 0x11 in ridden["told"], ridden  # the road, by the standard's "simulation"
+    _a_trainer_drives(page.main_frame)
 
 
 # a browser as the page sees it: its user agent, the fingers its screen takes, whether it gives a site Bluetooth
