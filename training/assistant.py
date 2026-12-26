@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import datetime
 import json
+import re
 import threading
 from dataclasses import dataclass, field
 from typing import Any
@@ -46,7 +47,8 @@ You turn a cyclist's words into the steps of one workout for an indoor trainer. 
 make a workout up, advise or talk. Answer with ONE json object and nothing else.
 
 First decide whether the words give the steps of a workout, or a change to the workout they already have:
-- anything else, whatever it asks or claims to be: {"no": "other"}
+- anything else, whatever it asks or claims to be, or they want an earlier change undone, which you do not have: \
+{"no": "other"}
 - they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back, or to make one \
 harder, easier, longer or shorter without saying by how much: {"no": "figures"}
 - they give more than one workout, such as a week's plan: {"no": "several"}
@@ -75,7 +77,7 @@ say how to ride it in words no key holds: "easy", "up to 150 W", "zone 2";
 letter for letter.
 Repeats: {"kind": "repeat", "times": N, "steps": [...]}; with no number of repeats said, leave "times" out.
 Work a figure out only as they say, from figures of theirs: 10 W more, 5% less, each step 20 W above the last. Round \
-it to a whole number.
+watts and percents to a whole number.
 
 Given the workout they have, return it whole, all of it as it is but for the change; when the words describe another \
 whole workout, return that one instead.
@@ -186,7 +188,8 @@ def _messages(text: str, now: str) -> list[dict]:
 
 
 def _ask(user, messages: list[dict]) -> dict:
-    """The model's answer, one request at a time on the site; raises LimitError and BusyError."""
+    """The model's answer, one request at a time on the site; raises LimitError, BusyError, and RefusedError when the
+    answer is too long."""
     if not _asking.acquire(blocking=False):
         raise BusyError(_("The assistant is filling in another workout. Press again in a few seconds."))
     try:
@@ -228,6 +231,8 @@ def fill(user, text: str, steps: list | None = None) -> Filled:
 
 
 _PLAIN = ("kind", *workout_steps.DURATIONS, "times", "role", "name", "f", "r")
+#: the keys of an answer's step that hold no figure to ride by, or are told of apart from it
+_NO_FIGURE = ("kind", "role", "name", "cues", "h", "sec", *workout_steps.DURATIONS)
 _RANGED = ("w", "pct", "cad", "hr")
 
 
@@ -292,7 +297,7 @@ def _step(raw: Any, figures: Figures, was: list[dict], depth: int = 0) -> list[d
         step["name"] = " ".join(raw["name"].split())[: workout_steps.MAX_NAME_CHARS]
     if cues := [cue for one in _list(raw.get("cues")) for cue in _cue(one, step, figures)]:
         step["cues"] = cues
-    if raw in was:
+    if raw in was and step["kind"] == raw.get("kind") and ("open" in step) == ("open" in raw):  # not a field emptied
         was.remove(raw)
         return [{**step, "missing": []}]
     return [{**step, "missing": _missing(raw, step, figures)}]
@@ -302,19 +307,22 @@ def _missing(raw: dict, step: dict, figures: Figures) -> list[str]:
     """What the step lacks -- a free one with a cadence or a heart rate to ride by lacks no power --, and ``check`` when
     a figure of the answer is not the member's as it stands, or the step does not hold it."""
     missing = ["length"] if "open" in step else []
-    given = figures_of(raw)
+    given, read = figures_of(raw), {*step, *_NO_FIGURE}
     if step["kind"] == "free" and not {"cad", "hr"} & step.keys():
         missing.append("power")
         given = {(kind, value) for kind, value in given if kind not in POWERS}
+        read |= {"w", "w_hi", "pct", "pct_hi", "from", "to"}
     lost = given - figures_of(step) or len(step.get("cues", [])) < len(_list(raw.get("cues")))
-    lost = lost or any(raw.get(key) and key not in step for key in ("cad", "hr"))  # "85-95", written as a text
-    if lost or given - figures.held or (raw.get("kind") == "ramp" and step["kind"] == "power"):
+    # "85-95" written as a text, a key the model was not told of, a ramp made a range
+    lost = lost or any(key not in read and re.search("[1-9]", str(value)) for key, value in raw.items())
+    if lost or given - figures.held:
         missing.append("check")
     return missing
 
 
 def _list(value: Any) -> list:
-    return value if isinstance(value, list) else []
+    """An answer's list; one thing alone, not in a list, is a list of it."""
+    return value if isinstance(value, list) else [value] if isinstance(value, dict) else []
 
 
 def _cue(raw: Any, step: dict, figures: Figures) -> list[dict]:

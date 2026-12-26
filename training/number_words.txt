@@ -2,14 +2,15 @@
 # Parted by |; a word ending in * is the beginning of one.
 
 # a unit right after its number. A number with none of these is bound to nothing, so what is no unit for certain is left
-# out: "5 m", "140 hr", "200 s kadensom", "na 200 chas", and what comes before its number, "200 kadens 90"
+# out: "5 m", "140 hr", "200 s kadensom", "na 200 chas", "na 400 minutu na 150", "270 second 285", and what comes before
+# its number, "200 kadens 90"
 w: вт | ват* | w | watt*
 pct: % | процент* | пайыз* | percent*
 cad: об | оборот* | айн | rpm
 hr: уд | удар* | соққы* | bpm
 h: ч | часа | часов | сағат* | h | hours
-min: мин | минут* | min | mins | minute*
-sec: сек | секунд* | sec | secs | second | seconds
+min: мин | минут | минуты | минутт* | минутқ* | min | mins | minutes
+sec: сек | секунд | секунды | секундт* | секундқ* | sec | secs | seconds
 km: км | километр* | шақырым* | km | kilomet*
 m: метр* | metre* | meter*
 
