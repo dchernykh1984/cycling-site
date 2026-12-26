@@ -1059,7 +1059,8 @@ metres -- in a file beside its map's, fetched as a ride on it starts; where the 
 goes on without them, and the next start asks again (`tests/e2e/test_virtual_ride_apart.py`). Its land takes the place's
 own colours by stretches, under its woods and on its fields, bare rock where it is steep, and goes down under a sea with
 surf along the shore (`tests/e2e/test_virtual_ride_land.py`). What runs along its road and grows there goes by stretches
-too: how the road is marked and what colour its asphalt is, how wide its shoulders are, rails, rock cut for the road,
+too: how the road is marked -- its right edge line in from the kerb where it stands so, 1.8 m on the Small Ring's
+flyover (the maintainer's photo, 2026-12-26) -- and what colour its asphalt is, how wide its shoulders are, rails, rock cut for the road,
 walls, fences, hedges, posts, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
 bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
 on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
@@ -1099,7 +1100,9 @@ a fold of it between their points -- and rising onto its road where they meet it
 the valley drawn on past a finish), under it where they cross; footbridges and road bridges over it, clear of its road on
 piers beside it and every 30 m along a deck over land, the roads onto a road bridge climbing onto its deck up ramps
 between retaining walls, however far from the route the bridge ends: none ends in the air; roads
-under it down a cutting between walls; parapets along its own bridges; its tunnels, the road
+under it down a cutting between walls, a street sunk below a flyover as deep as its points say, those on the land
+crossing it on decks and the flyover's shoulders whole over both (Zhansugurov by the Small Ring;
+`test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_says`); parapets along its own bridges; its tunnels, the road
 down a ramp between walls under a roof the crossing street runs over, closed at each portal by its face and the
 street's parapet, the land at the ground line up to the walls and
 none inside them; power lines on towers or poles, their wires sagging high over the road, and railways and rivers,
