@@ -140,16 +140,16 @@ function holesOf(T, W) {
   // sky. Each pixel of the land is tried against every box, and a shader's arrays are bounded (a phone's 224 vectors,
   // two a box): halved at every bend Granfondo's would be 105, at a metre 87 (tests/e2e: 90 at most). Under the land a
   // cutting was a pair of walls on the grass, its road hidden, and Zharokov seemed to cross Al-Farabi on its level (the
-  // maintainer, 2026-12-21)
-  const CUT_BOX_BEND_M = 1;
-  const cutBox = (q, land, k, i1, half, kind) => {
+  // maintainer, 2026-12-21). One sunk under a flyover is looked down on from over it: its boxes keep inside its walls
+  const CUT_BOX_BEND_M = 1, SUNK_BOX_BEND_M = .1;
+  const cutBox = (q, land, k, i1, half, kind, most = CUT_BOX_BEND_M) => {
     const h0 = land[k], h1 = land[i1], p0 = q[k], p1 = q[i1], L = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1, ux = (p1.x - p0.x) / L, uz = (p1.z - p0.z) / L;
     let over = 0, bend = 0;
     for (let i = k; i <= i1; i++) {
       over = Math.max(over, land[i] - h0 - (h1 - h0) * (i - k) / (i1 - k));
       bend = Math.max(bend, Math.abs((q[i].z - p0.z) * ux - (q[i].x - p0.x) * uz));
     }
-    if ((over > 1 || bend > CUT_BOX_BEND_M) && i1 - k > 1) { const m = (k + i1) >> 1; cutBox(q, land, k, m, half, kind); cutBox(q, land, m, i1, half, kind); return; }
+    if ((over > 1 || bend > most) && i1 - k > 1) { const m = (k + i1) >> 1; cutBox(q, land, k, m, half, kind, most); cutBox(q, land, m, i1, half, kind, most); return; }
     // on past its ends: into the next box by the cutting's half, the outer side of a bend between them left out too;
     // at the cutting's own ends by as much as a wall stands off the box's line, its first stretch slanting to it
     const slant = (i, j) => { const dx = q[j].x - q[i].x, dz = q[j].z - q[i].z; return Math.abs(dx * uz - dz * ux) / (Math.hypot(dx, dz) || 1); };
@@ -157,7 +157,7 @@ function holesOf(T, W) {
     const e0 = .5 + half * (k > 0 ? turn(k - 1, k) : slant(k, k + 1)), e1 = .5 + half * (i1 < q.length - 1 ? turn(i1, i1 + 1) : slant(i1 - 1, i1)), mid = (e1 - e0) / 2;
     out.push([new THREE.Vector4((p0.x + p1.x) / 2 + ux * mid, (p0.z + p1.z) / 2 + uz * mid, ux, uz), new THREE.Vector4(L / 2 + (e0 + e1) / 2, half + bend, h0, h1), kind]);
   };
-  (T.underCuts || []).forEach(c => { for (let k = 0; k + 1 < c.deep.length; k += 40) cutBox(c.deep, c.top, k, Math.min(c.deep.length - 1, k + 40), c.u.w / 2 + .35, 'under'); });
+  (T.underCuts || []).forEach(c => { for (let k = 0; k + 1 < c.deep.length; k += 40) cutBox(c.deep, c.top, k, Math.min(c.deep.length - 1, k + 40), c.u.w / 2 + .35, 'under', c.own ? SUNK_BOX_BEND_M : CUT_BOX_BEND_M); });
   (T.channels || []).forEach(c => { for (let k = 0; k + 1 < c.pts.length; k += 20) cutBox(c.pts, c.land, k, Math.min(c.pts.length - 1, k + 20), c.half + .35, 'channel'); });
   tunnelZones(T).forEach(z => {
     const n = Math.max(1, Math.ceil((z.s1 - z.s0) / 50));
@@ -935,32 +935,35 @@ const UNDER_DEPTH_M = 6.5, UNDER_GRADE = .06, UNDER_RUN_M = 110, UNDER_SIDE_M = 
 // each road going under the route (but one down a road going on's own cutting): its line on UNDER_RUN_M past either
 // end the way it leaves it -- on its first and last stretches, not from end to end: a curved one's cutting went off
 // across the land where no road goes --, where a 6% ramp comes up from under the route's road; the part of it below the
-// land (deep) and its floor there
+// land (deep) and its floor there. One with depths of its own ("pts" with a third number) lies so far under the land along
+// its line and no further: a street sunk under a roundabout, the route on its flyover 8 m over both
 function underCuts(T, W, route, ground) {
   const byOnward = alongOnward(T, (route.roads || []).filter(r => r.onward)), out = [];
   const on = (p, q) => { const L = Math.hypot(p.x - q.x, p.z - q.z) || 1; return { x: p.x + (p.x - q.x) / L * UNDER_RUN_M, z: p.z + (p.z - q.z) / L * UNDER_RUN_M }; };
   (route.under || []).filter(u => !byOnward(u)).forEach(u => {
-    const q0 = u.pts.map(p => xzOf(T, p)), n = q0.length;
-    const q = along([on(q0[0], q0[1]), ...q0, on(q0[n - 1], q0[n - 2])], 3);
+    const own = u.pts[0].length > 2, q0 = u.pts.map(p => own ? { ...xzOf(T, p), y: p[2] } : xzOf(T, p)), n = q0.length;
+    const q = along(own ? q0 : [on(q0[0], q0[1]), ...q0, on(q0[n - 1], q0[n - 2])], 3);
     let cross = null;
     q.forEach(p => { const n = routeNearest(T, p.x, p.z); if (!cross || n.d < cross.d) cross = { d: n.d, y: n.y, x: p.x, z: p.z }; });
     if (!cross || cross.d > W) return;
     const wide = Math.max(W / 2, wallAt(T, 0, routeNearest(T, cross.x, cross.z).s));
-    const floor = p => Math.min(ground(p.x, p.z) + .02, cross.y - UNDER_DEPTH_M + Math.max(0, Math.hypot(p.x - cross.x, p.z - cross.z) - u.w / 2 - wide - 4) * UNDER_GRADE);
+    const by = p => q.reduce((a, b) => Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a); // its line's point nearest p
+    const floor = own ? p => ground(p.x, p.z) - by(p).y : p => Math.min(ground(p.x, p.z) + .02, cross.y - UNDER_DEPTH_M + Math.max(0, Math.hypot(p.x - cross.x, p.z - cross.z) - u.w / 2 - wide - 4) * UNDER_GRADE);
     const deep = q.filter(p => floor(p) < ground(p.x, p.z) - .3);
     if (deep.length < 2) return;
     const xs = deep.map(p => p.x), zs = deep.map(p => p.z), half = u.w / 2 + .3;
     // its asphalt goes on past either end of the cutting, up on the ground from its last point, to where the street going on
     // begins: that one is left out round the cutting's end (outOfCuttings), and up to 7 m of grass lay between the two
-    const i0 = q.indexOf(deep[0]), i1 = q.indexOf(deep[deep.length - 1]), up = p => ({ x: p.x, z: p.z, up: true });
-    const road = T.route.fine ? [...q.slice(Math.max(0, i0 - UNDER_ON), i0 + 1).map(up), ...deep.slice(1, -1), ...q.slice(i1, i1 + 1 + UNDER_ON).map(up)] : deep;
+    // -- as far out as the cutting is half wide
+    const i0 = q.indexOf(deep[0]), i1 = q.indexOf(deep[deep.length - 1]), up = p => ({ x: p.x, z: p.z, up: true }), more = Math.max(UNDER_ON, Math.ceil(half / 3) + 1);
+    const road = T.route.fine ? [...q.slice(Math.max(0, i0 - more), i0 + 1).map(up), ...deep.slice(1, -1), ...q.slice(i1, i1 + 1 + more).map(up)] : deep;
     // the land over it, along its middle; and as high as it comes at either wall: along a slope the land stood 0.4 m over
     // the box that leaves it out, a lid over the cutting's upper side (Al-Farabi's slip road under Shirokaya Shchel's start)
     const land = deep.map(p => ground(p.x, p.z)), top = land.map((y, i) => {
       const p = deep[i], a = deep[Math.max(0, i - 1)], b = deep[Math.min(deep.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       return Math.max(y, ...[-half, half].map(off => ground(p.x - (b.z - a.z) / L * off, p.z + (b.x - a.x) / L * off)));
     });
-    out.push({ u, deep, road, floor, half, land, top, x0: Math.min(...xs) - half, x1: Math.max(...xs) + half, z0: Math.min(...zs) - half, z1: Math.max(...zs) + half });
+    out.push({ u, own, deep, road, floor, half, land, top, x0: Math.min(...xs) - half, x1: Math.max(...xs) + half, z0: Math.min(...zs) - half, z1: Math.max(...zs) + half });
   });
   return out;
 }
@@ -1024,7 +1027,8 @@ function outOfCuttings(T, cuts) {
 function addUnderpasses(G, T, cuts, ground) {
   const P = [], I = [], W2 = [], WI = [];
   cuts.forEach(({ u, deep, road, floor }) => {
-    band(P, I, road, u.w / 2, (e, i) => (road[i].up ? ground(e.x, e.z) + .04 : floor(e)));
+    // its asphalt on under the walls' feet: from over it the land's far side showed as a pale line along each
+    band(P, I, road, u.w / 2 + .3, (e, i) => (road[i].up ? ground(e.x, e.z) + .04 : floor(e)));
     for (const k of [-1, 1]) {
       const pts = deep.map((p, i) => {
         const c0 = deep[Math.max(0, i - 1)], c1 = deep[Math.min(deep.length - 1, i + 1)], LL = Math.hypot(c1.x - c0.x, c1.z - c0.z) || 1;

@@ -25,7 +25,8 @@
 //   over    [{ w, pts, foot, kind }]      bridges over it, a footbridge's (foot) or a road's: the deck's line; a
 //                                         footbridge of a kind of the city's as objects/footbridge.js draws them, plain
 //                                         without one
-//   under   [{ w, pts }]                  roads that go under it, down a cutting
+//   under   [{ w, pts }]                  roads that go under it, down a cutting; a point's third number says how many
+//                                         metres under the land the road lies there, a street sunk below a flyover
 //   bridges [[i0, i1]]                    stretches of it on a bridge, as indexes of its points: parapets, "parapet"
 //                                         metres high (1.05)
 //   flyovers [[r0, r1]]                   up from r0, over a bridge of its own within and down to r1: the land under it, and
