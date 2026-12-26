@@ -139,6 +139,7 @@ FTP 250, 20 мин на 90% | 20m 225w | 20m !power
 добавь ещё 2 повтора | 7x[4m 300w; 4m 150w] | 7x[4m 300w; 4m 150w] !check
 интервалдарға 10 ватт қос | 5x[4m 310w; 4m 150w] | 5x[4m 310w !check; 4m 150w]
 5 percent more power | 10m 147w; 5x[4m 315w; 4m 157.5w] | 10m 147w !check; 5x[4m 315w !check; 4m 158w !check]
+add a finish at 300 | 5x[4m 300w; 4m 150w]; 5m 300w | 5x[4m 300w; 4m 150w]; 5m 300w !check
 make the rest easier | 5x[4m 300w; 4m 100w] | 5x[4m 300w; 4m !power]
 the last one 20 minutes, then 5 easy | 20m 250w; 5m | 20m 250w; 5m !power
 the third step 5 minutes | 10m 140w; 5x[4m 300w; 4m 150w]; 5m 120w; 3m free; 250w | 10m 140w; 5x[4m 300w; 4m 150w]; 5m 120w; 3m; 250w !length
