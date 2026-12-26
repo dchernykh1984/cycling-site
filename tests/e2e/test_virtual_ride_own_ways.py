@@ -220,7 +220,7 @@ def test_a_trainer_remembered_from_before_its_way_was_asked_for_is_to_be_chosen_
         """async ([asleep, added]) => {
             const OWN = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e', out = [], listed = [], name = trainer.dev.name;
             let allowed = false, sleeps = asleep;
-            saidTo(words => { if (words !== out.at(-1)) out.push(words); }); phase = 'menu';
+            saidTo(() => {}); toast = words => out.push(words); phase = 'countdown'; // said on the screen, each once
             const server = await trainer.dev.gatt.connect(), service = server.getPrimaryService;
             server.getPrimaryService = async uuid => { if (uuid === OWN && !allowed)
                 throw new DOMException('Origin is not allowed to access the service.', 'SecurityError');
