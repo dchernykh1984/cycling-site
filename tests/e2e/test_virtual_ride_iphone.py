@@ -21,10 +21,10 @@ from tests.e2e.test_virtual_ride import (
 
 # Bluefy: its own script runs before the page's, and a name declared there may not be declared again (TAKEN: as a var or
 # a function takes one). It answers as riders and other sites' makers met it on real iPhones and iPads
-# (specs/site/site-shell.md): a service or a point named by anything but its full string is refused, as is whatever else
-# it cannot do, with a bare 2 and no error; a device not chosen in its list on this visit does not connect; and never
-# answered are a subscription, though its readings come, and whatever a frame asks. A smart trainer is in reach:
-# pedals(watts, rpm) has it say so, told is what the page has written to it
+# (specs/site/site-shell.md): a service named by its number is refused with a bare 2 and no error; a device not chosen
+# in its list on this visit does not connect; and never answered are a subscription, though its readings come, and
+# whatever a frame asks. Supposed, not met: a point named by its number, and what the device lacks, are refused the same
+# way. A smart trainer is in reach: pedals(watts, rpm) has it say so, told is what the page has written to it
 _BLUEFY = """(() => {
     for (const name of TAKEN)
         Object.defineProperty(window, name, { value() {}, writable: true, enumerable: true, configurable: false });
