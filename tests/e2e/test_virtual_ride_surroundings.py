@@ -2778,24 +2778,31 @@ def test_a_group_rides_on_the_asphalt_both_ways_and_clear_of_a_wall_in_its_middl
 @pytest.mark.django_db(transaction=True)
 def test_no_plant_stands_in_a_cutting_s_rock(page: Page, live_server):
     # 1326 trees and bushes by the way to the Cosmostation stood on the slope as it was before the rock by the road was
-    # cut: crowns came out of the stone (review, 2026-12-27)
+    # cut: crowns came out of the stone; and stones were stuck in the foot of its faces (review, 2026-12-27)
     faults = _faults(
         page,
         live_server,
         """
         const cut = kids.find(m => m.name === 'cut'); if (!cut) return;
         out.push('seen:' + r.id);
-        const rock = surfaceOf(cut.geometry.attributes.position.array, cut.geometry.index.array), at = [];
-        const m = new THREE.Matrix4(), v = new THREE.Vector3();
+        const top = mesh => surfaceOf(mesh.geometry.attributes.position.array, mesh.geometry.index.array);
+        const rock = top(cut), lower = [drawnLand(kids), ...kids.filter(m => m.name === 'fills').map(top)];
+        const m = new THREE.Matrix4(), v = new THREE.Vector3(), round = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        const at = [], stuck = [];
         scenery.traverse(of => {
-          // a boulder lies partly in the ground
-          if (!['trunks', 'grown'].includes(of.name) || of.userData.grows === 'rock') return;
+          if (!['trunks', 'grown'].includes(of.name)) return;
           for (let k = 0; k < of.count; k++) {
             of.getMatrixAt(k, m); v.setFromMatrixPosition(m);
-            if (rock(v.x, v.z) > v.y + 1) at.push(Math.round(routeNearest(T, v.x, v.z).s));
+            const y = rock(v.x, v.z), s = () => Math.round(routeNearest(T, v.x, v.z).s);
+            // a boulder lies partly in the ground
+            if (of.userData.grows !== 'rock' && y > v.y + 1) at.push(s());
+            // on the rock, not on a bank or land as high as it, and the rock a metre higher a metre away
+            if (round.some(([i, j]) => rock(v.x + i, v.z + j) > y + 1.01) && lower.every(f => y > f(v.x, v.z) + .05))
+              stuck.push(s());
           }
         });
         if (at.length) out.push(`${r.id}: ${at.length} plants in the rock, at ${at.slice(0, 5)} m`);
+        if (stuck.length) out.push(`${r.id}: ${stuck.length} things in the foot of a face, at ${stuck.slice(0, 5)} m`);
         """,
     )
     assert not faults, faults
