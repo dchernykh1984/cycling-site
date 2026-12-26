@@ -588,7 +588,7 @@ const TEXT_EN = {
     "intervals.queued": "The ride waits to go to intervals.icu: the site sends it shortly.",
     "connect.none": "This ride is only on the site so far. Connect a service, and it goes there by itself, as do all your next rides.",
     "connect.more": "Connect {name} too: this ride goes there by itself, as do all your next ones.",
-    "connect.strava": "Also shows your segments on the route.",
+    "connect.strava": "Can also show your segments on the route.",
     "connect.icu": "Also brings your training plan here.",
     "connect.icuLink": "Connect intervals.icu",
     "connect.guest": "Sign in, and your next rides are kept in your profile, from where they can go to Strava and intervals.icu by themselves.",
