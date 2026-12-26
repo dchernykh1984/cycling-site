@@ -9,11 +9,13 @@ import datetime
 
 from django.test import TestCase
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.translation import gettext
 
 from accounts.models import User
 from calendar_app.models import Competition
+from calendar_app.views import EVENT_DRAFT
+from trainer.models import GroupRide
 
 
 class _EventFormPages(TestCase):
@@ -51,6 +53,23 @@ class FormFieldsDrawnOnceTests(_EventFormPages):
         for name, html in self._pages():
             with self.subTest(page=name):
                 self.assertEqual(html.count('name="invite_only"'), 1)
+
+    def test_the_invite_only_box_says_that_the_events_virtual_ride_closes_with_it(self):
+        """(the maintainer, 2026-12-26) and says nothing of one to an event that has none."""
+        words = "Its virtual ride is seen by them alone too."
+        with translation.override("en"):
+            for name, html in self._pages():
+                with self.subTest(page=name):
+                    self.assertNotIn(words, html)
+            ride = GroupRide.objects.create(
+                route="oldtown", host=self.organizer, start_at=timezone.now() + datetime.timedelta(days=5)
+            )
+            Competition.objects.filter(pk=self.event.pk).update(virtual_ride=ride.pk)
+            self.assertIn(words, dict(self._pages())["edit"])
+            session = self.client.session
+            session[EVENT_DRAFT] = {"title_ru": "Ride", "virtual_ride": ride.pk}
+            session.save()
+            self.assertContains(self.client.get(reverse("calendar_submit") + "?draft=1"), words)
 
 
 class LanguageTabsTests(_EventFormPages):

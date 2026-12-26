@@ -1,0 +1,8 @@
+{% load i18n %}
+{% comment %}Whether the event is open to the invited alone, in both its forms. `ride`: the id of the virtual ride it is
+ridden in, or none -- it closes with the event, which nothing here said (the maintainer, 2026-12-26).{% endcomment %}
+<div class="form-check mb-4">
+  {{ form.invite_only }}
+  <label class="form-check-label fw-semibold" for="{{ form.invite_only.id_for_label }}">{% trans "Invite-only event" %}</label>
+  <div class="form-text">{% trans "Only the people who may edit it, and everyone who opens its invitation link while signed in, will see it. The link appears on the event page once it is saved." %}{% if ride %} {% trans "Its virtual ride is seen by them alone too." %}{% endif %}</div>
+</div>

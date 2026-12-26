@@ -9330,3 +9330,7 @@ msgstr "жоқ"
 #: accounts/templates/accounts/profile.html
 msgid "Better graphics, the real sky, nights with a headlight, rides with no internet"
 msgstr "Жақсырақ графика, шынайы аспан, фарамен түнгі заезд, интернетсіз заездтер"
+
+#: calendar_app/templates/calendar_app/_invite_only_box.html
+msgid "Its virtual ride is seen by them alone too."
+msgstr "Оның виртуалды заездін де тек солар көреді."
