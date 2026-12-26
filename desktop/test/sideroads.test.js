@@ -66,9 +66,9 @@ test('an unpaved road keeps its own colour and gets no lines: its width is told 
   }
   const roads = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(P, 3)), new THREE.MeshLambertMaterial());
   const land = new THREE.Mesh(new THREE.PlaneGeometry(200, 200, 4, 4).rotateX(-Math.PI / 2)); land.name = 'land'; land.userData.ground = () => 0;
-  roads.name = 'roads'; roads.userData.strips = strips;
+  roads.name = 'roads'; roads.userData.strips = strips; const grained = [];
   Object.assign(globalThis, {
-    window: { THREE: { ...THREE, TextureLoader: class { load(url, done) { setImmediate(done); return new THREE.Texture(); } } } },
+    window: { THREE: { ...THREE, TextureLoader: class { load(url, done) { setImmediate(done); return new THREE.Texture(); } } }, appSoil: { ground: m => grained.push(m) } },
     quality: () => 'high', appHooks: { frame: [] }, litFromAbove: m => m, faceUp: () => {}, overHole: () => false, wideHalf: () => 3.5, routeNearest: () => ({ d: 100, s: 0 }),
     roadColours: new Function('THREE', `${js.match(/^const roadColours = .*$/m)[0]} return roadColours;`)(THREE),
     scenery: new THREE.Group().add(land, roads), world: { T: { route: { scenery: 'gorge' } } },
@@ -78,4 +78,10 @@ test('an unpaved road keeps its own colour and gets no lines: its width is told 
   appHooks.frame.forEach(f => f());
   const { lane, color } = roads.geometry.attributes, at = i => new THREE.Color().fromBufferAttribute(color, i).getHexString();
   assert.deepEqual([0, 6].map(i => [Number(lane.getY(i).toFixed(2)), at(i)]), [[-3.5, '75684f'], [6, '5c5e61']]);
+  // its banks have the ground's grain (soil.js) on a land in its route's own colours alone
+  const banks = () => scenery.children.filter(m => m.name === 'roadBanks').at(-1).material;
+  assert.notEqual(banks(), grained[0]);
+  roads.geometry.deleteAttribute('lane'); globalThis.world = { T: { route: { scenery: 'gorge', land: {} } } };
+  appHooks.frame.forEach(f => f());
+  assert.equal(banks(), grained[0]);
 });

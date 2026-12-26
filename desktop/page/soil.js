@@ -68,7 +68,7 @@ export function withSoil(vertex, fragment, rock, land) {
 
 export function startSoil() {
   const THREE = window.THREE;
-  if (quality() === 'low') return { on: () => false, rock: () => {} };
+  if (quality() === 'low') return { on: () => false, rock: () => {}, ground: () => {} };
   let waiting = Object.keys(PICTURES).length, built = null, on = false;
   const maps = Object.fromEntries(Object.entries(PICTURES).map(([key, { file }]) => {
     const t = new THREE.TextureLoader().load(new URL(`./textures/${file}`, import.meta.url).href, () => { waiting--; });
@@ -90,15 +90,15 @@ export function startSoil() {
     material.customProgramCacheKey = () => `${key}-soil-${rock}-${land && land.snow ? land.snow.join() : ''}`;
     material.needsUpdate = true;
   };
-  const rocks = []; // materials of rocks that stand on the land (trees.js), their grain given once the photos have come
+  const given = []; // materials of rocks that stand on the land (trees.js) and of the side roads' banks (sideroads.js), their grain given once the photos have come
   appHooks.frame.push(() => {
     if (waiting) return;
-    rocks.splice(0).forEach(material => dress(material, true));
+    given.splice(0).forEach(([material, rock]) => dress(material, rock));
     if (built === world) return;
     built = world; on = false;
     if (!world || !world.T || !world.T.route.land || !scenery) return;
     const land = world.T.route.land;
     scenery.traverse(o => { if (o.isMesh && (GROUNDS.has(o.name) || (land.snow && o.name === 'relief')) && o.material.isMeshLambertMaterial) { dress(o.material, o.name === 'cut', land); on = true; } });
   });
-  return { on: () => on, rock: material => { rocks.push(material); } };
+  return { on: () => on, rock: material => { given.push([material, true]); }, ground: material => { given.push([material, false]); } };
 }
