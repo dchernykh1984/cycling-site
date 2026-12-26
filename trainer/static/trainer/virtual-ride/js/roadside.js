@@ -218,24 +218,61 @@ function edgeRail(bins, T, e, runs) {
   });
 }
 // a face of broken rock: its foot under the shoulder, stepping back as it climbs, each corner pushed in and out by the
-// place it stands at; its crest uneven, down to the ground at the cutting's ends -- cut off there, its hollow back showed
-// as a black flap --, and from it the ground back down behind it. A piece left between two side roads' mouths shorter
-// than CUT_LONG of its heights is left out: Olympus had one 4 m long and 7 m high, a spike of rock alone by the road
+// place it stands at; its crest uneven, and its top back from it to the slope it is cut from. A piece left between two side
+// roads' mouths shorter than CUT_LONG of its heights is left out: Olympus had one 4 m long and 7 m high, a spike of rock
+// alone by the road
 const CUT_LONG = 3;
+// The face at each point of its run: how far back its foot stands (foot, metres), how high it is over the run (H), and how
+// far back of its crest its top goes (top). Where the slope behind stands as high within CUT_BACK of its heights, no road in
+// between, the top runs on to it and each end of the face turns back into it, over CUT_END_M or CUT_TURN of the way there:
+// laid down to the ground behind it and ending in a point, the first crags on the way up to Ushkonyr stood before their
+// mountain like a wall (the maintainer, 2026-12-26). By a valley the top goes down behind it and the ends down to the ground:
+// cut off there, its hollow back showed as a black flap. No top goes farther back than the one beside it by CUT_SPREAD of
+// the way between them: past that it hung over the hollow its neighbour went down in
+const CUT_BACK = 3.5, CUT_END_M = 18, CUT_TURN = .7, CUT_SPREAD = 3;
+const cutCrest = H => H * .42 + 1.2;
+function cutFace(T, e, run) {
+  const len = run[run.length - 1].s - run[0].s, slope = run.map(p => { // where the slope behind stands as high as the face
+    const H = e.h * (.72 + .56 * vnoise(p.x * .06, p.z * .06));
+    for (let d = cutCrest(H); d < cutCrest(H) + H * CUT_BACK; d += 2) {
+      const x = p.x + p.rx * d, z = p.z + p.rz * d;
+      if (routeGap(T, x, z) < 8 || e.onRoad(x, z)) break;
+      if (e.floor(x, z) > p.y + H) return { H, d };
+    }
+    return { H, d: null };
+  });
+  const from = p => p.s - run[0].s, to = p => len - from(p);
+  const [first, last] = [from, to].map(way => { // each end: over how many metres, and whether it turns back into the slope
+    const near = slope.filter((_, i) => way(run[i]) <= CUT_END_M), back = near.every(({ d }) => d != null);
+    return { way, back, over: Math.min(back ? Math.max(CUT_END_M, near[0].d * CUT_TURN) : CUT_END_M, len / 2 || 1) };
+  });
+  const tops = run.map((p, i) => {
+    const { H, d } = slope[i], end = from(p) < to(p) ? first : last, k = smooth(end.way(p) / end.over), foot = end.back && d != null ? d * (1 - k) : 0, h = end.back ? H : H * k;
+    return { foot, H: h, top: Math.max(h * 1.3, d == null ? 0 : d - foot - cutCrest(h)) };
+  });
+  const within = (i, j) => { tops[i].top = Math.min(tops[i].top, tops[j].top + CUT_SPREAD * Math.abs(run[i].s - run[j].s)); };
+  for (let i = 1; i < tops.length; i++) within(i, i - 1);
+  for (let i = tops.length - 2; i >= 0; i--) within(i, i + 1);
+  return tops;
+}
 function edgeCut(bins, T, e, runs) {
   const bin = edgeBin(bins, 'cut', () => edgeMat()), rock = new THREE.Color(e.c || '#8b857a'), grass = new THREE.Color(e.top || (T.route.land ? '#6f7748' : '#7c8a58')), c = new THREE.Color(), rows = [0, .12, .3, .5, .72, .9, 1];
   runs.filter(run => run[run.length - 1].s - run[0].s >= CUT_LONG * e.h).forEach(run => {
-    const first = bin.P.length / 3, n = rows.length + 2, len = run[run.length - 1].s - run[0].s;
+    const start = bin.P.length / 3, n = rows.length + 2, face = cutFace(T, e, run), was = []; let along = 0;
     run.forEach((p, i) => {
-      const end = Math.min(1, Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / Math.min(18, len / 2 || 1)), H = e.h * smooth(end) * (.72 + .56 * vnoise(p.x * .06, p.z * .06));
-      const put = (a, y, col) => { const x = p.x + p.rx * a, z = p.z + p.rz * a; bin.P.push(x, y, z); bin.C.push(col.r, col.g, col.b); bin.U.push(p.s / 2, (y - p.y) / 2); return [x, z]; };
+      const { foot, H, top } = face[i], crest = cutCrest(H), tx = p.rz * (e.side || 1), tz = -p.rx * (e.side || 1), before = was[0];
+      // row j's corner, a metres back of the foot: on the inside of a bend the lines back meet, and none goes back past
+      // the one before -- the face folded under itself there
+      const at = (j, a) => { const x = p.x + p.rx * (foot + a), z = p.z + p.rz * (foot + a), b = was[j]; return was[j] = b && (x - b[0]) * tx + (z - b[1]) * tz < 0 ? b : [x, z]; };
+      const put = ([x, z], y, col) => { bin.P.push(x, y, z); bin.C.push(col.r, col.g, col.b); bin.U.push(along / 2, (y - p.y) / 2); }, [x, z] = at(0, 0);
+      if (before) along += Math.hypot(x - before[0], z - before[1]);
       rows.forEach((v, j) => {
-        const out = H * v * .42 + (j ? (vnoise(p.x * .5 + j * 5.3, p.z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
-        put(out, p.y - .5 + (H + .5) * v, c.copy(rock).multiplyScalar(.72 + .5 * vnoise(p.x * .8 + j * 2.7, p.z * .8 + j * 1.9)).lerp(grass, v > .85 ? .55 : 0));
+        const out = H * v * .42 + (j ? (vnoise(x * .5 + j * 5.3, z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
+        put(at(j, out), p.y - .5 + (H + .5) * v, c.copy(rock).multiplyScalar(.72 + .5 * vnoise(x * .8 + j * 2.7, z * .8 + j * 1.9)).lerp(grass, v > .85 ? .55 : 0));
       });
-      const crest = H * .42 + 1.2; put(crest, p.y + H + .15 * Math.min(1, H), c.copy(grass));
-      const far = crest + H * 1.3, x = p.x + p.rx * far, z = p.z + p.rz * far; put(far, e.floor(x, z) - .4, c.copy(grass));
-      if (i) for (let j = 0; j + 1 < n; j++) { const b = first + i * n + j, a = b - n; bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
+      put(at(n - 2, crest), p.y + H + .15 * Math.min(1, H), c.copy(grass));
+      const back = at(n - 1, crest + top); put(back, e.floor(...back) - .4, c.copy(grass));
+      if (i) for (let j = 0; j + 1 < n; j++) { const b = start + i * n + j, a = b - n; bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
     });
   });
 }
@@ -268,7 +305,7 @@ function edgeBlocks(bins, T, e, runs) {
 function addEdges(grp, T, edges, ground, onRoad) {
   const bins = new Map(), M = new THREE.Matrix4(), box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
   box.setIndex([...box.index.array].filter((_, i) => i < 18 || i > 23)); // a post without its lower end, in the ground
-  edges.forEach(e => EDGES[e.k](bins, T, e.k === 'cut' ? { ...e, floor: ground } : e, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
+  edges.forEach(e => EDGES[e.k](bins, T, e.k === 'cut' ? { ...e, floor: ground, onRoad } : e, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
   bins.forEach((b, name) => {
     if (b.I.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
