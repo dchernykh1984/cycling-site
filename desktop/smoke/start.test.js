@@ -870,9 +870,9 @@ describe('a newer version of the app', () => {
   }
 
   test('is brought at the member\'s word while the app runs, checked, and started to take its place once it says it runs here', async t => {
-    const made = mkdtempSync(path.join(tmpdir(), 'virtual-ride-made-')), said = path.join(made, 'said.txt');
-    // what a newer version does first: it says it runs, by the file the older one waits for -- a slow start of it here
-    version(path.join(made, 'version'), `[ "$1" = --no-sandbox ] && shift; printf '%s\\n' "$@" >> '${said}'; sleep 1; : > "$2/up"`);
+    const made = mkdtempSync(path.join(tmpdir(), 'virtual-ride-made-')), said = path.join(made, 'said.txt'), up = path.join(made, 'up');
+    // what a newer version does first: it says it runs, by the file the older one waits for -- once the test lets it, a minute at most
+    version(path.join(made, 'version'), `[ "$1" = --no-sandbox ] && shift; printf '%s\\n' "$@" >> '${said}'; n=0; until [ -e '${up}' ] || [ $((n += 1)) -gt 600 ]; do sleep 0.1; done; : > "$2/up"`);
     const starts = () => readFileSync(said, 'utf8').split('--finish-update\n').slice(1).map(one => one.split('\n'));
     writeFileSync(path.join(made, 'version', 'filler'), randomBytes(4 * 1024 * 1024));
     let go; const { app, running, win, asked, words, place, kept } = await start(t, ...zipOf(path.join(made, 'version')), { wait: new Promise(done => { go = done; }) });
@@ -908,7 +908,9 @@ describe('a newer version of the app', () => {
     await win.click('#buttons button'); await until(() => existsSync(said));
     await win.close();
     const second = await reopen(), closed = second.waitForEvent('close');
-    await second.click('#buttons button'); await closed;
+    await second.click('#buttons button');
+    await second.waitForFunction(text => document.getElementById('text').textContent === text, words.updateStarts);
+    writeFileSync(up, ''); await closed;
     assert.equal(starts().length, 1);
     const [held] = starts()[0];
     assert.ok(existsSync(path.join(held, 'up')) && existsSync(root));
