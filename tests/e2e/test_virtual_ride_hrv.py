@@ -5,7 +5,7 @@ import json
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its_menu, came_to_its_menu
 
 
 @pytest.mark.django_db(transaction=True)
@@ -157,3 +157,45 @@ def test_a_bluetooth_strap_s_pulse_no_heart_beats_at_is_not_taken_nor_its_rr_int
             return [first, glitch, off, aPulse(24), aPulse(25)]; }"""
     )
     assert read == [[140, 1], [140, 1], 0, False, True], read
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["en", "kk"])
+def test_one_who_never_gave_their_maximum_heart_rate_is_asked_for_it_while_a_strap_is_on(page: Page, live_server, lang):
+    """(the maintainer, 2026-12-26) the zones were worked out from 185, and nobody was told."""
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang=lang)
+    field, ask = page.locator("#hrmax"), page.locator("#hrmaxAsk")
+    assumed = page.evaluate("String(HRMAX_ASSUMED)")
+    expect(field).to_have_value("")
+    expect(field).to_have_attribute("placeholder", assumed)
+    expect(page.locator("#hrmaxHint")).to_contain_text(assumed)
+    expect(ask).to_be_hidden()  # no strap: the field's own words are enough
+    page.evaluate(_STRAP, True)
+    page.evaluate(_BEATS, 1)
+    expect(ask).to_be_visible()
+    expect(ask).to_contain_text(assumed)
+    wide, room, sticking_out = page.evaluate(_SIDEWAYS)
+    assert wide <= room and not sticking_out, (wide, room, sticking_out)
+    # one whose maximum is the very number assumed gives it as anyone does, and is asked no more, the next visit too
+    field.fill(assumed)
+    field.dispatch_event("change")
+    page.evaluate(_BEATS, 1)
+    expect(ask).to_be_hidden()
+    page.reload()
+    came_to_its_menu(page)
+    expect(field).to_have_value(assumed)
+    page.evaluate(_STRAP, True)
+    page.evaluate(_BEATS, 1)
+    expect(ask).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_maximum_heart_rate_given_before_the_page_asked_is_kept_as_given(page: Page, live_server):
+    page.add_init_script("localStorage.setItem('virtual-ride:settings', JSON.stringify({ hrmax: 172 }))")
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#hrmax")).to_have_value("172")
+    page.evaluate(_STRAP, True)
+    page.evaluate(_BEATS, 1)
+    expect(page.locator("#hrmaxAsk")).to_be_hidden()
+    assert page.evaluate("hrZone(172 * .85)") == 4
