@@ -886,6 +886,8 @@ function showNoRR() {
   if (missing && phase === 'race' && me && !me.noRRSaid && raceT >= NO_RR_SAY_S) { me.noRRSaid = true; toast(t('bt.noRRRide'), 6); }
 }
 function btHint(t, warn) { const h = $('#btHint'); h.textContent = t; h.classList.toggle('warn', !!warn); }
+// the hint as the page opens with it
+function btFirstHint() { if (Sensors.supported()) btHint(t('bt.default')); else btHint(isIOS() ? t('bt.iosBoot') : t('bt.noneBoot'), true); }
 // a device's news where the member is: the devices' hint in the menu, and in a ride -- its search from the ride's
 // button or the pause -- said on the screen too, the menu hidden then: on the pause in its card, which covers the
 // ride's own words (review, 2026-12-04) -- red there for a warning only; on the screen, a failure and why for as long
@@ -1270,7 +1272,7 @@ function renderDevs() {
 }
 // set, not declared: a name the browser has taken is no error so
 Object.assign(window, {
-  AVG_CHOICES, BLEDev, Calib, ErgMatch, METRICS, READING_UNIT, RR_QUEUE, Sensors, Shown, Trainer, ZERO_WAIT_MS, aPulse, btHint,
-  btSay, errWords, isIOS, pauseFind, readingText, renderDevs, renderPauseZero, renderSources, showNoRR, showReadings, sourcesOf, whyWords
+  AVG_CHOICES, BLEDev, Calib, ErgMatch, METRICS, READING_UNIT, RR_QUEUE, Sensors, Shown, Trainer, ZERO_WAIT_MS, aPulse, btFirstHint,
+  btHint, btSay, errWords, isIOS, pauseFind, readingText, renderDevs, renderPauseZero, renderSources, showNoRR, showReadings, sourcesOf, whyWords
 });
 }

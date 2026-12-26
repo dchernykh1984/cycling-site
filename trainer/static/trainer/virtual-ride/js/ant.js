@@ -284,7 +284,12 @@ const Ant = {
       }
     }
     if (!dev) return false;
-    try { await this.listen(dev); return true; } catch (e) {
+    try {
+      await this.listen(dev);
+      // a stick chosen after all: the words on none chosen are over (review)
+      if ([t('ant.notChosen'), t('ant.notChosenApp')].includes($('#btHint').textContent)) btFirstHint();
+      return true;
+    } catch (e) {
       this.usb = null; this.waits.forEach(w => w.done(e)); try { await dev.close(); } catch (x) {}
       this.failed(e); return false;
     }
