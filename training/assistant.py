@@ -50,8 +50,9 @@ make a workout up, advise or talk. Answer with ONE json object and nothing else.
 First decide whether the words give the steps of a workout, or a change to the workout they already have:
 - anything else, whatever it asks or claims to be, or they want an earlier change undone, which you do not have, and \
 do not say what to set: {"no": "other"}
-- they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back, as "10 W more" \
-on 90% would, or to make one harder, easier, longer or shorter without saying by how much: {"no": "figures"}
+- they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back with no new \
+figures given, as "10 W more" on 90% would, or to make one harder, easier, longer or shorter without saying by how \
+much: {"no": "figures"}
 - they give more than one workout, such as a week's plan: {"no": "several"}
 A change that needs no figure -- drop the cool-down, swap two steps, copy the last one -- is a change: make it.
 
@@ -64,8 +65,8 @@ A step is an object with only what the words say about it. LEAVE OUT every key t
 length has no range: of "3 to 5 min" take the first, and keep their words in "name"; but in a timeline, "0-10 min \
 ..., 10-30 min ...", a step lasts its end less its start;
 - "kind": "power" with "w" (watts, a whole number) or "pct" (percent of FTP), whichever they say, never one turned \
-into the other; with no unit said, watts, or percent when the workout they give or have is in percent; and "w_hi" or \
-"pct_hi" for a range's top;
+into the other; with no unit said, watts -- or percent, when the workout they give or have is in percent and the \
+number reads as one: 95, not 250; and "w_hi" or "pct_hi" for a range's top;
 - "kind": "ramp" with "from" and "to", each {"w": N} or {"pct": N}: the power changes evenly over the step;
 - "kind": "gear" with "f" (which chainring, 1 to 3), "r" (which sprocket, 1 to 15) and "cad"; a gear said by its \
 teeth, "53x14", is none: it stays in "name";
@@ -267,7 +268,8 @@ def _checked(answer: dict, figures: Figures, now: list[dict]) -> Filled:
     """The answer as a workout the site keeps, with nothing to ride by that is not the member's."""
     was = [one for step in now for one in step.get("steps", [step])]
     # a workout of one block may be the answer itself; any other is a block ridden once
-    laid = _block(answer if answer.get("kind") == "repeat" else {"times": 1, **answer}, figures, was, depth=-1)
+    whole = answer if answer.get("kind") == "repeat" else {**answer, "times": answer.get("times") or 1}
+    laid = _block(whole, figures, was, depth=-1)
     missing = []
     for i, step in enumerate(laid):
         inside = [([i, j], sub) for j, sub in enumerate(step.get("steps", []))]
@@ -317,11 +319,11 @@ def _missing(raw: dict, step: dict, figures: Figures) -> list[str]:
     """What the step lacks -- a free one with a cadence or a heart rate to ride by lacks no power --, and ``check`` when
     a figure of the answer is not the member's as it stands, or the step does not hold it."""
     missing = ["length"] if "open" in step else []
-    given, read = figures_of(raw), {*step, *_NO_FIGURE}
+    given, read = figures_of(raw), {*step, *_NO_FIGURE, *(f"{key}_hi" for key in _RANGED if key in step)}
     if step["kind"] == "free" and not {"cad", "hr"} & step.keys():
         missing.append("power")
         given = {(kind, value) for kind, value in given if kind not in POWERS}
-        read |= {"w", "pct", "from", "to"}
+        read |= {"w", "w_hi", "pct", "pct_hi", "from", "to"}
     lost = given - figures_of(step) or len(step.get("cues", [])) < len(_list(raw.get("cues")))
     if lost or _unread(raw, read) or given - figures.held:
         missing.append("check")
@@ -329,9 +331,12 @@ def _missing(raw: dict, step: dict, figures: Figures) -> list[str]:
 
 
 def _unread(raw: dict, read: Container[str]) -> bool:
-    """Whether a figure stands where nothing reads it: a cadence written as a text, "85-95", a key the model was not
-    told of, a ramp's ends when it was made a range."""
-    return any(key.removesuffix("_hi") not in read and re.search("[1-9]", str(value)) for key, value in raw.items())
+    """Whether a figure stands where nothing reads it: in a text, a cadence of "85-95", under a key the model was not
+    told of, in a ramp's ends when it was made a range."""
+    return any(
+        (key not in read or (isinstance(value, str) and key != "name")) and re.search("[1-9]", str(value))
+        for key, value in raw.items()
+    )
 
 
 def _list(value: Any) -> list:
@@ -343,7 +348,7 @@ def _cue(raw: Any, step: dict, figures: Figures) -> list[dict]:
     """A cue in the member's words, within its step."""
     if not isinstance(raw, dict) or not is_number(raw.get("at_s")) or not figures.quotes(raw.get("text")):
         return []
-    if raw["at_s"] > step.get("min", workout_steps.MAX_SECONDS) * 60:
+    if raw["at_s"] > step.get("min", workout_steps.MAX_SECONDS / 60) * 60:
         return []
     return [{"at_s": raw["at_s"], "text": raw["text"].strip()[: workout_steps.MAX_CUE_CHARS]}]
 
