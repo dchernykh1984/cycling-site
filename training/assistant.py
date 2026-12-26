@@ -2,10 +2,10 @@
 then 5 x 4 min at 300 W..." typed over the editor becomes its steps, which the member then edits and saves as always.
 
 The model copies what the words say and makes nothing up: the site cannot honestly compose a workout for a member. Its
-obedience is not relied on -- every figure of its answer has to be one the member wrote, or one of the workout already
-in the editor (``training.figures``): any other is left out, and the page says at the step what its words do not name.
-What is no workout is refused in a few tokens, by a code: the words shown are the site's, never the model's, so the
-field is no free chat.
+obedience is not relied on. A figure to ride by -- a power, a cadence, a heart rate, a gear -- has to be the member's,
+or follow from theirs (``training.figures``): any other is left out. Whatever is not theirs as it stands is said at its
+step, for them to look over. What is no workout is refused in a few tokens, by a code: the words shown are the site's,
+never the model's, so the field is no free chat.
 
 What a request may cost is bounded: the words' length, the answer's, one request at a time on the whole site -- its
 server has four threads, and a request holds one --, a participant's requests a day and the site's.
@@ -29,7 +29,7 @@ from assistant import llm
 from calendar_app.files import DAY, wait_text
 
 from . import steps as workout_steps
-from .figures import Figures, is_number
+from .figures import POWERS, Figures, figures_of, is_number, seconds
 from .models import NAME_LENGTH, AssistantRequest
 
 MAX_TEXT = 1000
@@ -47,17 +47,18 @@ make a workout up, advise or talk. Answer with ONE json object and nothing else.
 
 First decide whether the words give the steps of a workout, or a change to the workout they already have:
 - anything else, whatever it asks or claims to be: {"no": "other"}
-- they ask you to make a workout up, to pick or improve one, or to make one harder, easier, longer or shorter without \
-saying by how much: {"no": "figures"}
+- they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back, or to make one \
+harder, easier, longer or shorter without saying by how much: {"no": "figures"}
 - they give more than one workout, such as a week's plan: {"no": "several"}
 A change that needs no figure -- drop the cool-down, swap two steps, copy the last one -- is a change: make it.
 
 Otherwise: {"name": "...", "steps": [...]}
 "name": a few of their words that name the workout, copied as they stand.
 A step is an object with only what the words say about it. LEAVE OUT every key they give no figure for; never guess one.
-- how long: "min" (minutes), "sec" (seconds) or both, 1 min 30 s being {"min": 1, "sec": 30}; or "dist_m" (metres); \
-or "open": true ONLY when they ask to ride it until they go on themselves;
-- "kind": "power" with "w" (watts, a whole number) or "pct" (percent of FTP), and "w_hi" or "pct_hi" for a range's top;
+- how long: "h" (hours), "min" (minutes), "sec" (seconds), each as they say it, 1 h 30 being {"h": 1, "min": 30} and \
+90 s {"sec": 90}; or "dist_m" (metres); or "open": true ONLY when they ask to ride it until they go on themselves;
+- "kind": "power" with "w" (watts, a whole number) or "pct" (percent of FTP), whichever they say, never one turned \
+into the other; and "w_hi" or "pct_hi" for a range's top;
 - "kind": "ramp" with "from" and "to", each {"w": N} or {"pct": N}: the power changes evenly over the step;
 - "kind": "gear" with "f" (the chainring's number), "r" (the sprocket's number) and "cad";
 - "kind": "free" ONLY when they ask to ride it freely, with no target;
@@ -69,9 +70,11 @@ sweet spot, watts a kilogram, a share of the greatest heart rate are none: do no
 say how to ride it in words no key holds: "easy", "up to 150 W", "zone 2";
 - "cues": [{"at_s": N, "text": "..."}], a text to show N seconds into the step, only when they dictate it.
 Repeats: {"kind": "repeat", "times": N, "steps": [...]}; with no number of repeats said, leave "times" out.
+Work a figure out only as they say, from figures of theirs: 10 W more, 5% less, half of it, each step 20 W above the \
+last.
 
-Given the workout they have, return it whole with the change made; when the words describe another whole workout, \
-return that one instead. A step there without "kind", or with no length, lacks what they never said: leave it so.
+Given the workout they have, return it whole, all of it as it is but for the change; when the words describe another \
+whole workout, return that one instead.
 
 For "warm-up 10 min 140 W, 5 x 4 min at 300 W with 4 min easy between" the answer is
 {"name": "5 x 4 min at 300 W", "steps": [{"kind": "power", "min": 10, "w": 140, "role": "warmup"}, \
@@ -95,10 +98,10 @@ class BusyError(Exception):
 
 @dataclass
 class Filled:
-    """What the words made: the steps, the workout's name (empty when they give none) and what they leave unsaid --
-    ``{"step": [2, 1], "what": "power"}``: the second step of the third one, a block, has no power named and is left
-    free. ``length``: it lasts until the rider goes on; ``times``: a block's repeats, as few as a block may have;
-    ``figure``: another figure was left out of the step, to be looked over."""
+    """What the words made: the steps, the workout's name (empty when they give none) and what the member is to set or
+    look over -- ``{"step": [2, 1], "what": "power"}``: the second step of the third one, a block, has no power and is
+    free. ``length``: it lasts until the rider goes on; ``check``: a figure of it does not stand in the words, the
+    model having worked it out, or is left out."""
 
     name: str
     steps: list[dict]
@@ -206,14 +209,16 @@ def fill(user, text: str, steps: list | None = None) -> Filled:
     if len(said_now) > MAX_STEPS_JSON:
         raise RefusedError(_no_answer(llm.UnavailableError.TOO_LONG))
     figures = Figures(text, now)
-    if not now and not figures.ridden_by:  # not one figure to ride by, whatever it asks: refused at no cost at all
+    if not now and not figures.numbers:  # no workout is said without one, whatever it asks: refused at no cost at all
         raise RefusedError(_refusal("figures"))
     answer = _ask(user, _messages(text, said_now))
     if answer.get("no"):
         raise RefusedError(_refusal(answer["no"]))
     if not isinstance(answer.get("steps"), list) or not answer["steps"]:
         raise BusyError(_no_answer(llm.UnavailableError.BAD_ANSWER))
-    return _checked(answer, figures.follow(answer["steps"]))
+    if not figures.follow(answer["steps"]).ridden_by and not now:  # lengths alone: what to ride is not said
+        raise RefusedError(_refusal("figures"))
+    return _checked(answer, figures, now)
 
 
 _PLAIN = ("kind", *workout_steps.DURATIONS, "times", "role", "name", "f", "r")
@@ -239,13 +244,12 @@ def _known(step: dict, block: bool = True) -> dict:
 
 #: "3 sets of 10 x 30/30" is a block in a block; an answer deeper than this is no workout
 _DEEPEST = 3
-_POWERS = ("w", "w_hi", "pct", "pct_hi")
-_FIGURES = (*_POWERS, "cad", "cad_hi", "hr", "hr_hi", "f", "r")
 
 
-def _checked(answer: dict, figures: Figures) -> Filled:
-    """The answer as a workout the site keeps, holding no figure the words do not."""
-    laid = [step for raw in answer["steps"] for step in _step(raw, figures)]
+def _checked(answer: dict, figures: Figures, now: list[dict]) -> Filled:
+    """The answer as a workout the site keeps, with nothing to ride by that is not the member's."""
+    was = [one for step in now for one in step.get("steps", [step])]
+    laid = [step for raw in answer["steps"] for step in _step(raw, figures, was)]
     missing = []
     for i, step in enumerate(laid):
         inside = [([i, j], sub) for j, sub in enumerate(step.get("steps", []))]
@@ -267,36 +271,38 @@ def _checked(answer: dict, figures: Figures) -> Filled:
     return Filled(name=name, steps=laid, missing=missing)
 
 
-def _step(raw: Any, figures: Figures, depth: int = 0) -> list[dict]:
-    """One step of the answer's, or a block, as the site's: only the keys it knows, only the figures the words name,
-    and under ``missing`` what they do not."""
+def _step(raw: Any, figures: Figures, was: list[dict], depth: int = 0) -> list[dict]:
+    """One step of the answer's, or a block, as the site's: only the keys it knows, and under ``missing`` what the
+    member is to set or look over -- nothing in a step of the workout they change that comes back as it ``was``."""
     if not isinstance(raw, dict):
         return []
     if raw.get("kind") == "repeat" or isinstance(raw.get("steps"), list):
-        return _block(raw, figures, depth)
-    length, effort = _length(raw, figures), _effort(raw, figures)
-    step = {**effort, **(length or {"open": True})}
+        return _block(raw, figures, was, depth)
+    length = _length(raw, figures)
+    step = {**_effort(raw, length, figures), **(length or {"open": True})}
     if raw.get("role") in workout_steps.ROLES:
         step["role"] = raw["role"]
     if figures.quotes(raw.get("name")):
         step["name"] = " ".join(raw["name"].split())[: workout_steps.MAX_NAME_CHARS]
     if cues := [cue for one in _list(raw.get("cues")) for cue in _cue(one, step, figures)]:
         step["cues"] = cues
-    return [{**step, "missing": _missing(raw, step, bool(length), figures)}]
+    if raw in was:
+        was.remove(raw)
+        return [{**step, "missing": []}]
+    return [{**step, "missing": _missing(raw, step, figures)}]
 
 
-def _missing(raw: dict, step: dict, lasts: bool, figures: Figures) -> list[str]:
-    """What the step lacks: its length, its power, or another figure the answer gave it and it does not hold."""
-    missing = [] if lasts else ["length"]
-    given = {key for key in _FIGURES if is_number(raw.get(key))}
-    free = step["kind"] == "free"
-    if free and not (raw.get("kind") == "free" and figures.free):
-        # with a cadence or a heart rate to ride by it lacks no power, unless the answer had one the words do not
-        if raw.get("kind") in ("power", "ramp") or given & set(_POWERS) or not ({"cad", "hr"} & step.keys()):
-            missing.append("power")
-            given -= {*_POWERS, "f", "r"}
-    if given - step.keys() or (raw.get("kind") == "ramp" and step["kind"] == "power" and lasts):
-        missing.append("figure")
+def _missing(raw: dict, step: dict, figures: Figures) -> list[str]:
+    """What the step lacks -- a free one with a cadence or a heart rate to ride by lacks no power --, and ``check`` when
+    a figure of the answer is not the member's as it stands, or the step does not hold it."""
+    missing = ["length"] if "open" in step else []
+    given = figures_of(raw)
+    if step["kind"] == "free" and not {"cad", "hr"} & step.keys():
+        missing.append("power")
+        given = {(kind, value) for kind, value in given if kind not in (*POWERS, "f", "r")}
+    lost = given - figures_of(step) or len(step.get("cues", [])) < len(_list(raw.get("cues")))
+    if lost or given - figures.held or (raw.get("kind") == "ramp" and step["kind"] == "power"):
+        missing.append("check")
     return missing
 
 
@@ -305,78 +311,76 @@ def _list(value: Any) -> list:
 
 
 def _cue(raw: Any, step: dict, figures: Figures) -> list[dict]:
-    """A cue in the member's words at a second they name -- the step's start needs no naming -- and within the step."""
+    """A cue in the member's words, within its step."""
     if not isinstance(raw, dict) or not is_number(raw.get("at_s")) or not figures.quotes(raw.get("text")):
         return []
-    at = raw["at_s"]
-    if (at and not figures.names_seconds(at)) or at > step.get("min", workout_steps.MAX_SECONDS) * 60:
+    if raw["at_s"] > step.get("min", workout_steps.MAX_SECONDS) * 60:
         return []
-    return [{"at_s": at, "text": raw["text"].strip()[: workout_steps.MAX_CUE_CHARS]}]
+    return [{"at_s": raw["at_s"], "text": raw["text"].strip()[: workout_steps.MAX_CUE_CHARS]}]
 
 
-def _block(raw: dict, figures: Figures, depth: int) -> list[dict]:
+def _block(raw: dict, figures: Figures, was: list[dict], depth: int) -> list[dict]:
     """A block with its steps -- laid out when it is ridden once, or holds a block of its own: the site's hold none.
-    With no number of repeats named it has the fewest a block may, marked."""
+    With no number of repeats given it has the fewest a block may."""
     if depth > _DEEPEST:
         return []
-    inner = [step for one in _list(raw.get("steps")) for step in _step(one, figures, depth + 1)]
-    said = is_number(raw.get("times")) and figures.names_times(raw["times"])
-    times = int(raw["times"]) if said else workout_steps.REPEATS[0]
-    if not inner or times <= 1:
+    inner = [step for one in _list(raw.get("steps")) for step in _step(one, figures, was, depth + 1)]
+    given = is_number(raw.get("times")) and raw["times"] >= 1
+    times = int(raw["times"]) if given else workout_steps.REPEATS[0]
+    missing = [] if given and ("times", raw["times"]) in figures.held else ["check"]
+    if not inner or times == 1:
         return inner
     if any(step["kind"] == "repeat" for step in inner):
         # no more than the site's own limit is laid out: past it the check refuses the workout, as it would the rest
         rounds = min(times, workout_steps.MAX_STEPS // len(inner) + 1)
         laid = [copy.deepcopy(step) for _round in range(rounds) for step in inner]
-        laid[0]["missing"] += [] if said else ["times"]
+        laid[0]["missing"] = [*dict.fromkeys(laid[0]["missing"] + missing)]
         return laid
-    return [{"kind": "repeat", "times": times, "steps": inner, "missing": [] if said else ["times"]}]
+    return [{"kind": "repeat", "times": times, "steps": inner, "missing": missing}]
 
 
 def _length(raw: dict, figures: Figures) -> dict:
-    """How long the step is, as the words say it; nothing when they do not."""
-    if is_number(raw.get("dist_m")) and figures.names_metres(raw["dist_m"]):
-        return {"dist_m": round(raw["dist_m"])}
-    given = [raw[key] * seconds for key, seconds in (("min", 60), ("sec", 1)) if is_number(raw.get(key))]
-    if given and sum(given) and figures.names_seconds(sum(given)):
-        return {"min": sum(given) / 60}
-    return {"open": True} if raw.get("open") is True and not given and figures.open else {}
+    """How long the step is; of a time and a distance, the one that is the member's. Nothing when neither is given."""
+    lasts, metres = seconds(raw), raw.get("dist_m")
+    timed = {"min": lasts / 60} if lasts else {}
+    if is_number(metres) and metres and (not timed or ("s", lasts) not in figures.held):
+        return {"dist_m": round(metres)}
+    return timed
 
 
-def _named(raw: Any, keys: tuple[str, ...], figures: Figures) -> dict:
-    """The first of ``keys`` whose figure the words name, up to the top of its range if they name that too."""
-    for key in keys if isinstance(raw, dict) else ():
-        low, high = figures.kept(key, raw.get(key)), figures.kept(f"{key}_hi", raw.get(f"{key}_hi"))
+def _named(raw: Any, kinds: tuple[str, ...], figures: Figures) -> dict:
+    """The figure of the first of ``kinds`` that is the member's or follows from theirs, up to the top of its range if
+    that does, too."""
+    given = raw if isinstance(raw, dict) else {}
+    for kind in kinds:
+        low, high = figures.kept(kind, given.get(kind)), figures.kept(kind, given.get(f"{kind}_hi"))
         if low is not None:
-            return {key: low, **({f"{key}_hi": high} if high is not None and high > low else {})}
+            return {kind: low, **({f"{kind}_hi": high} if high is not None and high > low else {})}
     return {}
 
 
-def _effort(raw: dict, figures: Figures) -> dict:
-    """What the step is ridden by, as the words name it: its power, ramp or gear, else free; its cadence and heart rate
-    besides."""
+def _effort(raw: dict, length: dict, figures: Figures) -> dict:
+    """What the step is ridden by: its power, ramp or gear, else free; its cadence and heart rate besides."""
     beside = {**_named(raw, ("cad",), figures), **_named(raw, ("hr",), figures)}
-    if raw.get("kind") == "ramp":
-        return {**(_ramp(raw, figures) or {"kind": "free"}), **beside}
     if raw.get("kind") == "gear":
         gear = {key: figures.kept(key, raw.get(key)) for key in ("f", "r")}
         whole = None not in gear.values() and "cad" in beside  # the ride takes no gear without its cadence
         return {"kind": "gear", **gear, **beside} if whole else {"kind": "free", **beside}
-    power = _named(raw, ("w", "pct"), figures)
+    power = _ramp(raw, length, figures) if raw.get("kind") == "ramp" else _named(raw, POWERS, figures)
     return {"kind": "power" if power else "free", **power, **beside}
 
 
-def _ramp(raw: dict, figures: Figures) -> dict:
-    """A ramp whose both ends the words name; over no minutes, which a ramp needs, the range it runs through."""
+def _ramp(raw: dict, length: dict, figures: Figures) -> dict:
+    """A ramp by both its ends; over no minutes, which a ramp needs, the range it runs through."""
     start, end = (
-        {key: value for key, value in _named(raw.get(which), ("w", "pct"), figures).items() if not key.endswith("_hi")}
+        {key: value for key, value in _named(raw.get(which), POWERS, figures).items() if key in POWERS}
         for which in ("from", "to")
     )
     if not start or not end:
         return {}
-    if "min" in _length(raw, figures):
+    if "min" in length:
         return {"kind": "ramp", "from": start, "to": end}
     if start.keys() != end.keys():
         return {}
     key, (low, high) = next(iter(start)), sorted((*start.values(), *end.values()))
-    return {"kind": "power", key: low, **({f"{key}_hi": high} if high > low else {})}
+    return {key: low, **({f"{key}_hi": high} if high > low else {})}

@@ -3,9 +3,12 @@ whatever the model answers, refuses in its own words, and asks the model no more
 
 import datetime
 import json
+import re
 import time
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 import pytest
@@ -38,11 +41,6 @@ WORKOUT = {
         {"kind": "power", "min": 10, "w": 120, "role": "cooldown"},
     ],
 }
-PHRASES = [
-    [part.strip() for part in line.split("|")]
-    for line in Path(__file__).with_name("workout_phrases.txt").read_text(encoding="utf-8").splitlines()
-    if line.strip() and not line.startswith("#")
-]
 
 
 def _user(name: str, role: str = User.Role.PARTICIPANT) -> User:
@@ -51,65 +49,107 @@ def _user(name: str, role: str = User.Role.PARTICIPANT) -> User:
     )
 
 
-KEYS = {"W": "w", "%": "pct", "R": "cad", "H": "hr"}
+# -- workout_phrases.txt: what the site makes of an answer, whatever the model does with the words
+
+UNITS = {"w": "w", "%": "pct", "r": "cad", "b": "hr", "h": "h", "m": "min", "s": "sec", "km": "dist_m"}
 
 
-@pytest.mark.parametrize("phrase", PHRASES, ids=lambda phrase: phrase[0][:30].encode("ascii", "replace").decode())
-def test_a_figure_is_named_only_where_the_words_name_it(phrase):
-    text, named, unnamed, minutes, no_minutes, times, no_times = phrase
+def _read(text: str) -> tuple[list[dict], list[dict]]:
+    """The steps of a line of workout_phrases.txt, and the marks at them."""
+    steps: list[dict] = []
+    marks = []
+    for part in re.findall(r"(?:\[.*?\]|[^;])+", text):
+        times, inside, tokens = re.fullmatch(r"\s*(?:(\d*)x\[(.*)\])?(.*)", part).groups()  # type: ignore[union-attr]
+        step: dict = {}
+        if inside:
+            inner, inner_marks = _read(inside)
+            step = {"kind": "repeat", **({"times": int(times)} if times else {}), "steps": inner}
+            marks += [{"step": [len(steps), *one["step"]], "what": one["what"]} for one in inner_marks]
+        for token in tokens.split():
+            number, unit = re.fullmatch(r"([\d.>-]*)(.+)", token).groups()  # type: ignore[union-attr]
+            values = [float(one) for one in re.split("[>-]", number) if one]
+            if unit[0] == "!":
+                marks.append({"step": [len(steps)], "what": unit[1:]})
+            elif unit[0] == "g":
+                step |= {"kind": "gear", **dict(zip("fr", map(int, unit[1:].split("-")), strict=True))}
+            elif unit in ("free", "open"):
+                step |= {"kind": "free"} if unit == "free" else {"open": True}
+            elif ">" in number:
+                step |= {
+                    "kind": "ramp",
+                    **{end: {UNITS[unit]: one} for end, one in zip(("from", "to"), values, strict=True)},
+                }
+            else:
+                key = UNITS[unit]
+                step |= {
+                    end: round(one * (1000 if unit == "km" else 1), 2)
+                    for end, one in zip((key, f"{key}_hi"), values, strict=False)
+                }
+                step |= {"kind": "power"} if key in ("w", "pct") else {}
+        steps.append(step)
+    return steps, marks
 
-    def told(part: str) -> list[tuple[str, float]]:
-        return [(KEYS[figure[-1]], float(figure[:-1])) for figure in part.split()]
 
-    asked = told(named) + told(unnamed)
-    figures = Figures(text).follow([{key: value} for key, value in asked])
-    assert [one for one in asked if figures.kept(*one) is not None] == told(named)
-    lengths = [float(n) for n in (minutes + " " + no_minutes).split()]
-    assert [n for n in lengths if figures.names_seconds(n * 60)] == [float(n) for n in minutes.split()]
-    counts = [int(n) for n in (times + " " + no_times).split()]
-    assert [n for n in counts if figures.names_times(n)] == [int(n) for n in times.split()]
-
-
-def test_a_change_reckons_from_the_workout_s_own_figures_only_as_the_words_say():
-    now = [{"kind": "repeat", "times": 3, "steps": [{"kind": "power", "min": 4, "w": 245}, {"min": 5, "pct": 50}]}]
-
-    def kept(text: str, *watts: float) -> list[float | None]:
-        figures = Figures(text, now).follow([{"w": n} for n in watts])
-        return [figures.kept("w", n) for n in watts]
-
-    assert kept("add 20 W to the intervals", 265, 245, 280) == [265, 245, None]
-    assert kept("5% more power", 257.25, 257, 270) == [
-        257,
-        257,
-        None,
-    ]  # watts are whole: 257.25 is no reason to lose it
-    assert kept("make it harder", 245, 260) == [245, None]  # no figure said: only what it holds already
-    assert kept("a cadence of 90 in the rest", 245, 335, 155) == [245, None, None]  # 90 is no difference of powers
-    figures = Figures("the rest a minute longer, 6 repeats", now)
-    assert figures.names_seconds(6 * 60) and figures.names_seconds(4 * 60) and not figures.names_seconds(8 * 60)
-    assert figures.names_times(6) and figures.names_times(3) and not figures.names_times(4)
-    assert not Figures("the rest easier", now).names_seconds(6 * 60)
+def _site(steps: list[dict]) -> list[dict]:
+    """The same steps as the site keeps them: one with no target is free, one with no length open."""
+    for step in steps:
+        _site(step.get("steps", []))
+        step.setdefault("kind", "free")
+        if not step.keys() & {"steps", "min", "dist_m"}:
+            step["open"] = True
+    return steps
 
 
-def test_a_climb_is_named_by_its_ends_and_its_step():
-    climb = [{"w": n} for n in range(150, 301, 25)]
-    figures = Figures("2 min each, from 150 W up by 25 to 300").follow([*climb, {"w": 160}])
-    assert [figures.kept("w", one["w"]) for one in climb] == [one["w"] for one in climb]
-    assert figures.kept("w", 160) is None
-    figures = Figures("2 min each, 150 W, 25 min, 300 W").follow(climb)  # 25 is no step of theirs here
-    assert [n for n in range(150, 301, 25) if figures.kept("w", n)] == [150, 300]
+def _phrases() -> Iterator[Any]:
+    now: str = ""
+    for line in Path(__file__).with_name("workout_phrases.txt").read_text(encoding="utf-8").splitlines():
+        if line.startswith("="):
+            now = line[1:]
+        elif line.strip() and not line.startswith("#"):
+            words, answer, *made = (part.strip() for part in line.split("|"))
+            name = f"{words[:40]} -> {answer}".encode("ascii", "replace").decode()
+            yield pytest.param(_site(_read(now)[0]), words, _read(answer)[0], (made or [answer])[0], id=name)
+
+
+@pytest.mark.parametrize(("now", "words", "answer", "made"), _phrases())
+def test_what_the_site_makes_of_the_words(now, words, answer, made):
+    with mock.patch.object(assistant, "_ask", return_value={"steps": answer}):
+        if made == "refused":
+            with pytest.raises(assistant.RefusedError):
+                assistant.fill(None, words, now)
+            return
+        filled = assistant.fill(None, words, now)
+    steps, marks = _read(made)
+    assert filled.steps == _site(steps)
+
+    def in_order(marks: list[dict]) -> list[tuple]:
+        return sorted((one["step"], one["what"]) for one in marks)
+
+    assert in_order(filled.missing) == in_order(marks)
+
+
+def test_a_ramp_between_watts_and_a_share_of_ftp_needs_its_minutes():
+    ramp = {"kind": "ramp", "from": {"w": 100}, "to": {"pct": 80}}
+    with mock.patch.object(assistant, "_ask", return_value={"steps": [{**ramp, "min": 10}, ramp]}):
+        filled = assistant.fill(None, "10 min from 100 W to 80%, and once more")
+    assert filled.steps == [{**ramp, "min": 10}, {"kind": "free", "open": True}]  # no range has two units
 
 
 @pytest.mark.parametrize(
     "text",
-    ["9" * 1000, "9" * 310 + ":30 at 300 W", "1-" * 500, "+1 " * 333, "1:23" * 250, "", "' " * 500, "+1% " * 250],
+    [
+        *("9" * 1000, "9" * 310 + ":30 at 300 W", "1-" * 500, "1:23" * 250, "", "' " * 500, "+1% " * 250),
+        *(" ".join(str(n) for n in range(low, low + 200)) for low in (1, 1000)),
+    ],
 )
 def test_the_check_takes_any_words_and_quickly(text):
-    now = [{"kind": "power", "min": n % 60 + 1, "w": 100 + n} for n in range(100)]
+    now = [{"kind": "power", "min": n % 60 + 1, "w": 100 + n, "cad": 60 + n, "hr": 100 + n} for n in range(100)]
+    climb = [{"w": n, "cad": n % 180 + 20, "hr": n % 230 + 20, "min": 10**6} for n in range(1, 900, 2)]
     began = time.perf_counter()
-    figures = Figures(text, now).follow([{"w": n} for n in range(1, 600, 2)])
-    assert not figures.names_seconds(999_999)
-    assert time.perf_counter() - began < 2  # about ten milliseconds
+    figures = Figures(text, now).follow([*climb, {"w": float("nan"), "min": float("inf"), "cad": True, "hr": 10**400}])
+    assert not figures.holds("s", 60 * 10**6) and figures.kept("w", float("nan")) is None
+    assert figures.kept("cad", True) is None and figures.kept("hr", 10**400) is None
+    assert time.perf_counter() - began < 5  # half a second at the worst
 
 
 @override_settings(ASSISTANT_LLM_API_KEY="sk-test")
@@ -162,94 +202,20 @@ class FromWordsTests(ApiTestMixin, TestCase):
         assert body["steps"][0]["steps"][1] == {"kind": "free", "min": 4, "role": "rest", "name": "easy"}
         assert body["missing"] == [{"step": [0, 1], "what": "power"}]
 
-    def test_a_cadence_is_no_power_and_a_power_no_cadence(self):
-        """3 x 10 min "sweet spot at 90 rpm" kept 90% of FTP, and 20 min at 90% a cadence of 90 (review)."""
-        self.model({"steps": [{"kind": "power", "min": 10, "pct": 90, "cad": 90}]})
-        body = self.ask("10 min sweet spot at 90 rpm").json()
-        assert body["steps"] == [{"kind": "free", "min": 10, "cad": 90}]
-        assert body["missing"] == [{"step": [0], "what": "power"}]
-        body = self.ask("10 min at 90%").json()
-        assert body["steps"] == [{"kind": "power", "min": 10, "pct": 90}]
-        assert body["missing"] == [{"step": [0], "what": "figure"}]
-
-    def test_minutes_and_seconds_go_together(self):
-        self.model({"steps": [{"kind": "power", "min": 1, "sec": 30, "w": 350}]})
-        for text in ("1 min 30 s at 350 W", "1:30 at 350 W", "1min30s at 350 W"):
-            body = self.ask(text).json()
-            assert body["steps"] == [{"kind": "power", "min": 1.5, "w": 350}] and body["missing"] == [], text
-
     def test_a_limit_alone_is_no_target_and_stays_in_the_member_s_words(self):
         """An hour "up to 140 bpm" was refused as made up (review)."""
         self.model({"steps": [{"min": 60, "hr_hi": 140, "name": "up to 140 bpm"}]})
         body = self.ask("60 min at up to 140 bpm").json()
         assert body["steps"] == [{"kind": "free", "min": 60, "name": "up to 140 bpm"}]
-        assert {one["what"] for one in body["missing"]} == {"power", "figure"}
+        assert {one["what"] for one in body["missing"]} == {"power", "check"}
 
-    def test_a_free_or_an_open_step_nobody_asked_for_is_marked(self):
-        free = {"kind": "free", "min": 4, "name": "easy"}
-        self.model({"steps": [{"kind": "power", "w": 140, "open": True}, {"kind": "power", "min": 4, "w": 300}, free]})
-        body = self.ask("warm up at 140 W, then 4 min at 300 W and 4 min easy").json()
-        assert body["missing"] == [{"step": [0], "what": "length"}, {"step": [2], "what": "power"}]
-        self.model({"steps": [{"kind": "power", "w": 140, "open": True}, {"kind": "free", "min": 4}]})
-        body = self.ask("140 W until I press the button, then 4 min ridden freely").json()
-        assert body["missing"] == []
-
-    def test_a_power_made_up_beside_a_named_cadence_is_marked_and_a_cadence_alone_is_enough(self):
-        self.model({"steps": [{"kind": "power", "min": 20, "w": 210, "cad": 95}]})
-        body = self.ask("20 min at 95 rpm").json()
-        assert body["steps"] == [{"kind": "free", "min": 20, "cad": 95}]
-        assert body["missing"] == [{"step": [0], "what": "power"}]
-        self.model({"steps": [{"min": 20, "cad": 95}, {"min": 10, "hr": 140, "hr_hi": 150}]})
-        body = self.ask("20 min at 95 rpm, 10 min at a heart rate of 140-150").json()
-        assert body["steps"][1] == {"kind": "free", "min": 10, "hr": 140, "hr_hi": 150} and body["missing"] == []
-
-    def test_a_gear_is_taken_whole_or_not_at_all(self):
-        self.model(
-            {
-                "steps": [
-                    {"kind": "gear", "f": 2, "r": 5, "cad": 90, "min": 10},
-                    {"kind": "gear", "f": 2, "r": 5, "min": 3},
-                ]
-            }
-        )
-        body = self.ask("10 min in gear 2-5 at 90 rpm, then 3 min in it").json()
-        assert body["steps"] == [{"kind": "gear", "f": 2, "r": 5, "cad": 90, "min": 10}, {"kind": "free", "min": 3}]
-        assert body["missing"] == [{"step": [1], "what": "power"}]  # a gear is not ridden without its cadence
-        self.model({"steps": [{"kind": "ramp", "from": {"w": 100}, "to": {"w": 200}, "dist_m": 5000}]})
-        body = self.ask("5 km from 100 to 200 W").json()  # a ramp runs over minutes: which way it ran is lost
-        assert body["steps"] == [{"kind": "power", "w": 100, "w_hi": 200, "dist_m": 5000}]
-        assert body["missing"] == [{"step": [0], "what": "figure"}]
-
-    def test_a_length_the_words_do_not_name_leaves_the_step_open_and_says_so(self):
-        self.model({"steps": [{"kind": "power", "min": 10, "w": 140}, {"kind": "power", "min": 20, "w": 250}]})
-        body = self.ask("warm up at 140 W, then 20 min at 250 W").json()
-        assert body["steps"] == [{"kind": "power", "w": 140, "open": True}, {"kind": "power", "w": 250, "min": 20}]
-        assert body["missing"] == [{"step": [0], "what": "length"}]
-        assert body["name"] == ""
-
-    def test_a_ramp_with_no_length_named_is_the_range_it_runs_through(self):
-        self.model({"steps": [{"kind": "ramp", "from": {"w": 200}, "to": {"w": 100}}]})
-        body = self.ask("cool down from 200 to 100 W").json()
-        assert body["steps"] == [{"kind": "power", "w": 100, "w_hi": 200, "open": True}]
-        assert body["missing"] == [{"step": [0], "what": "length"}]
-
-    def test_repeats_the_words_do_not_count_are_as_few_as_a_block_has_and_marked(self):
-        steps = [{"kind": "power", "min": 4, "w": 300}]
-        for block in ({"kind": "repeat", "times": 6, "steps": steps}, {"kind": "repeat", "steps": steps}):
-            self.model({"steps": [block]})
-            body = self.ask("some 4 min intervals at 300 W").json()
-            assert body["steps"] == [{"kind": "repeat", "times": 2, "steps": steps}]
-            assert body["missing"] == [{"step": [0], "what": "times"}]
-
-    def test_words_with_no_figure_to_ride_by_are_refused_and_the_model_is_not_asked(self):
+    def test_a_new_workout_without_a_single_number_is_refused_and_the_model_is_not_asked(self):
         """What is refused so costs nothing and is none of the day's requests."""
         self.model(WORKOUT)
-        for text in ("write me an essay about Paris", "an easy hour to build my FTP", "60 min easy", "3 times a week"):
+        for text in ("write me an essay about Paris", "an easy hour to build my FTP"):
             refused = self.ask(text)
             assert refused.status_code == 422 and "makes no workouts up" in refused.json()["detail"], text
         assert not self.asked and not AssistantRequest.objects.exists()
-        self.model({"steps": [{"kind": "free", "min": 60}]})
-        assert self.ask("ride freely for 60 minutes").json()["missing"] == []  # asked for as it is
         self.model({"steps": WORKOUT["steps"][:1]})
         assert self.ask("drop the cool-down", steps=WORKOUT["steps"]).status_code == 200  # a change needs no figure
 
@@ -268,14 +234,17 @@ class FromWordsTests(ApiTestMixin, TestCase):
             assert in_russian == gettext(said["other"]) != said["other"]
 
     def test_the_workout_in_the_editor_is_changed_as_the_words_say(self):
-        now = [*WORKOUT["steps"], {"kind": "free", "min": 3, "foo": "bar", "name": "Roll"}]
-        changed = json.loads(json.dumps(WORKOUT["steps"]))
-        changed[1]["steps"][1]["min"] = 3
-        self.model({"name": "Changed", "steps": [*changed, {"kind": "free", "min": 3, "name": "Roll"}]})
-        body = self.ask("make the rest 3 minutes", steps=now).json()
-        assert body["steps"][1]["steps"][1] == {"kind": "power", "min": 3, "w": 150, "role": "rest"}
-        assert body["steps"][3]["name"] == "Roll" and body["missing"] == []
-        assert "foo" not in json.dumps(self.asked)  # only what a step holds goes to the model
+        cues = [{"at_s": 45, "text": "Stand up"}, {"at_s": 100, "text": "Sit down"}]
+        ramp = {"kind": "ramp", "min": 3, "from": {"pct": 60}, "to": {"pct": 40}, "name": "Roll", "cues": cues}
+        now = [*WORKOUT["steps"], ramp]
+        changed = json.loads(json.dumps(now))
+        changed[1]["steps"][1]["min"], changed[3]["to"] = 3, {"pct": 45}
+        self.model({"name": "Changed", "steps": changed})
+        asked = [{**step, "foo": "bar"} for step in now]
+        body = self.ask("make the rest 3 minutes and roll out to 45%", steps=asked).json()
+        assert body["steps"] == changed and body["missing"] == []
+        # all that a step holds goes to the model, and nothing else
+        assert json.loads(re.search(r"\[.*\]", self.asked[0][1]["content"])[0]) == now  # type: ignore[index]
 
     def test_a_block_in_a_block_is_laid_out(self):
         inner = {
@@ -289,17 +258,29 @@ class FromWordsTests(ApiTestMixin, TestCase):
         body = self.ask("3 sets of 10x30/30 at 130%, 5 min at 50% after each").json()
         assert [step["kind"] for step in body["steps"]] == ["repeat", "power"] * 3
         assert body["steps"][0]["steps"][0] == {"kind": "power", "pct": 130, "min": 0.5}
+        self.model({"steps": [{"kind": "repeat", "steps": [inner]}]})
+        body = self.ask("sets of 10x30/30 at 130%").json()
+        assert [step["times"] for step in body["steps"]] == [10, 10]  # how many sets is not said
+        assert {"step": [0], "what": "check"} in body["missing"]
 
     def test_keys_no_step_has_and_words_the_member_did_not_say_are_left_out(self):
-        cues = [("Stand up", 5), ("Buy now", 5), ("stand up", 777)]
-        step = {
-            **{"kind": "power", "min": 20, "w": 250, "name": "VO2max secret", "role": "boss", "essay": "Once upon"},
-            "cues": [{"at_s": second, "text": text} for text, second in cues],
-        }
-        self.model({"name": "Paris is the capital of France", "steps": [step]})
+        step = {"kind": "power", "min": 20, "w": 250}
+        more = {"name": "VO2max secret", "role": "boss", "essay": "Once upon a time"}
+        cues = [{"at_s": 5, "text": "Stand up"}, {"at_s": 5, "text": "Buy now"}]
+        self.model({"name": "Paris is the capital of France", "steps": [{**step, **more, "cues": cues}]})
         body = self.ask("20 min at 250 W, stand up at the 5th second").json()
-        assert body["steps"] == [{"kind": "power", "w": 250, "min": 20, "cues": [{"at_s": 5, "text": "Stand up"}]}]
+        assert body["steps"] == [{**step, "cues": cues[:1]}]
         assert body["name"] == ""  # the model's own words are never shown
+        assert body["missing"] == [{"step": [0], "what": "check"}]
+
+    def test_a_cue_is_shown_within_its_step_and_at_its_start_without_a_number(self):
+        step = {"kind": "power", "min": 20, "w": 250}
+        for second, kept, marked in ((0, True, False), (600, True, True), (7777, False, True)):
+            cue = {"at_s": second, "text": "stand up"}
+            self.model({"steps": [{**step, "cues": [cue]}]})
+            body = self.ask("20 min at 250 W, stand up at the start").json()
+            assert body["steps"] == [{**step, "cues": [cue]} if kept else step], second
+            assert body["missing"] == ([{"step": [0], "what": "check"}] if marked else []), second
 
     def test_a_workout_past_the_site_s_limits_is_refused_in_words_and_not_by_a_field(self):
         self.model({"steps": [{"kind": "power", "min": 420, "w": 150}]})
@@ -361,6 +342,7 @@ class LimitsTests(ApiTestMixin, TestCase):
     def test_a_participant_asks_so_many_times_a_day_refusals_counted(self):
         assert [self.ask(self.member, answer) for answer in (WORKOUT, {"no": "other"}, WORKOUT)] == [200, 422, 200]
         assert self.ask(self.member) == 429 and not self.model_asked
+        assert self.ask(_user("other")) == 200  # the others have a day of their own
         AssistantRequest.objects.update(at=timezone.now() - datetime.timedelta(hours=24, seconds=1))
         assert self.ask(self.member) == 200
         assert AssistantRequest.objects.count() == 1  # what no limit counts any more is not kept
@@ -392,8 +374,11 @@ class LimitsTests(ApiTestMixin, TestCase):
         assert self.ask(self.member) == 429
 
     def test_one_request_at_a_time_and_the_next_one_waits_for_no_count(self):
-        with assistant._asking:
+        assert assistant._asking.acquire(timeout=5)
+        try:
             assert self.ask(self.member) == 503 and not self.model_asked
+        finally:
+            assistant._asking.release()
         assert not AssistantRequest.objects.exists()
         with pytest.raises(ValueError, match="broken"):
             self.ask(self.member, ValueError("broken"))

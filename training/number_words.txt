@@ -1,44 +1,24 @@
-# The words that say what a number is, in ru, kk and en: "min" in "10 min", "watts" in "140 watts".
-# Read by training/figures.py. A word ending in * is the beginning of one ("мин*" is мин, минут, минуты); words are
-# parted by spaces, or by | where one of them holds a space.
+# The few words training/figures.py reads beside the numbers of a member's text, in ru, kk and en.
+# Parted by |; a word ending in * is the beginning of one.
 
-# right after a number: what it is
-length: мин* min* сек* sec* s час часа часов ч h hr hrs hour* сағ* км km м m метр* meter* metre*
-count: по раз раза рет times повтор* интервал* серии серий подход* сет* круг* қайтал* repeat* rep reps set sets
-w: вт ват* w watt*
-pct: % процент* пайыз* percent*
-cad: об rpm айн* каденс* cadence*
-hr: уд удар* bpm соғ* соқ* beat*
-# right after a number with no space between: "30с", while "200 с каденсом 90" is 200 with a cadence
-glued: с м
-# right after a number: figures no step holds -- watts a kilogram, a share of the greatest heart rate, a weight, an age
-other: вт/кг | ватт/кг | ватт на кг | w/kg | watts/kg | watts per kg | кг* | kg | лет | год* | жас* | year* | % от макс* | % макс* | % of max* | % max* | % чсс | % от чсс | % hr* | % of hr*
+# a unit right after its number. A number with none of these is bound to nothing, so what is no unit for certain is left
+# out: "5 m", "140 hr", "200 s kadensom", "na 200 chas", and what comes before its number, "200 kadens 90"
+w: вт | ват* | w | watt*
+pct: % | процент* | пайыз* | percent*
+cad: об | оборот* | айн | rpm
+hr: уд | удар* | соққы* | bpm
+h: ч | часа | часов | сағат* | h | hours
+min: мин | минут* | min | mins | minute*
+sec: сек | секунд* | sec | secs | second | seconds
+km: км | километр* | шақырым* | km | kilomet*
+m: метр* | metre* | meter*
 
-# between the number before and this one: what this one is, when nothing after it says so
-before cad: каденс* cadence* айналым*
-before hr: пульс* чсс heart* hr жүрек* тамыр*
-before other: ftp фтп вес* weight* салмақ* возраст* age
-# "0.9 FTP" is 90% of it
-ftp: ftp фтп
-
-# how much more or less, not a figure of its own: "add 20 W", "steps of 25 W", "+5%", "5% more"
-change before: + | прибав* | добав* | увелич* | подним* | подня* | повыс* | сниз* | пониз* | убав* | уменьш* | шаг* | ступен* | add* | rais* | increas* | reduc* | decreas* | lower | up by | down by | step* | қос* | арттыр* | көтер* | азайт* | төмендет* | сатыл*
-change after: больше | меньше | выше | ниже | more | less | higher | lower | көп* | аз* | артық | кем | жоғары | төмен
-# a share of a power said before: "50% of it"
-share after: от этого | от этой | от них | от неё | от нее | of it | of that | of them | оның | содан | одан
-# a length changed with no number: "a minute longer"
-longer: дольше | длиннее | короче | longer | shorter | ұзақ* | қысқа*
-
-# asked to ride freely, or until they go on
-free: свобод* free* еркін*
-open: до кнопки | до нажатия | пока не | сколько хо* | open* | until | lap | батырма* | басқанша
-
-# lengths said with no number, in seconds
-30: полминуты | пол минуты | жарты минут | half a minute | half minute
-60: минуту | минута | a minute | one minute | бір минут
-90: полторы минуты | бір жарым минут | a minute and a half
+# a length said with no number, in seconds; what a line finds, those below it do not: "полтора часа" is no hour
+30: полминуты | пол минуты | жарты минут* | half a minute | half minute
+90: полторы минуты | бір жарым минут* | a minute and a half | one and a half minutes
+60: минуту | минута | минуте | минутку | минутке | бір минут* | a minute | one minute | every minute
 900: четверть часа | quarter of an hour | quarter hour
-1800: полчаса | пол часа | пол-часа | жарты сағат | half an hour | half hour | half-hour
-3600: час | часок | сағат | an hour | one hour
-5400: полтора часа | бір жарым сағат | hour and a half | one and a half hours
-7200: два часа | екі сағат | two hours
+1800: полчаса | пол часа | пол-часа | жарты сағат* | half an hour | half hour | half-hour
+5400: полтора часа | бір жарым сағат* | сағат жарым | an hour and a half | one and a half hours
+7200: два часа | екі сағат* | two hours
+3600: час | часа | часу | часок | сағат | an hour | one hour | hour
