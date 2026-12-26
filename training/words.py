@@ -101,6 +101,23 @@ def words() -> dict[str, str]:
         "chainring": _("Chainring"),
         "sprocket": _("Sprocket"),
         "in_language": _("In %(language)s"),
+        # the field that fills the steps in from words (FR-712-018)
+        "ask_label": _("Describe the workout: an AI assistant fills the steps in"),
+        "ask_example": _(
+            "Warm-up 10 min 140 W, then 5 x 4 min at 300 W with 4 min at 150 W between, cool-down 10 min 120 W"
+        ),
+        "ask_change_example": _("Make the rest 3 minutes and the intervals 310 W"),
+        "ask_hint": _("Minutes, watts or % of FTP in figures: nothing is made up."),
+        "ask_fill": _("Fill the steps in"),
+        "ask_filling": _("Filling in..."),
+        "ask_empty": _("Describe the workout first."),
+        "ask_done": _("The steps are filled in below: look them over, then save."),
+        "ask_unsaid": _("Steps marked as lacking a figure: %(n)s."),
+        "ask_undo": _("Put the steps back"),
+        "ask_undone": _("The steps are as they were."),
+        "unsaid_power": _("The power is not named in figures: the step is left free."),
+        "unsaid_length": _("The length is not named in figures: the step lasts until the rider goes on."),
+        "unsaid_times": _("The number of repeats is not named in figures: check it."),
         # Progress
         "ftp": _("FTP"),
         "ftp_now": _("FTP now: %(w)s W"),

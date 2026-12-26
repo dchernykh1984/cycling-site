@@ -19,7 +19,7 @@ from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from calendar_app.views import calendar_date_words
 from trainer.models import IntervalsConnection
 
-from . import access, ftp, own_plan
+from . import access, assistant, ftp, own_plan
 from .models import FtpTestRule, OwnPlanMoved, ReadyWorkout
 from .words import words
 
@@ -61,6 +61,8 @@ def training(request, part: str = "plan"):
             "me": request.user.pk,
             "date_words": calendar_date_words(),
             "edits_ready": at_least(request.user, EDIT_READY_WORKOUTS),
+            # the field that fills a workout's steps in from words (FR-712-018): the longest text it takes, or nothing
+            "words_max": assistant.MAX_TEXT if assistant.offered(request.user) else None,
             "intervals": IntervalsConnection.objects.filter(user=member).exists(),
             "ride": reverse("virtual_ride"),
             "mentees": [{"id": m.pk, "name": m.public_display_name} for m in access.mentees(request.user)],

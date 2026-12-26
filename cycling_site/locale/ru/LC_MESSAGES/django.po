@@ -9100,3 +9100,148 @@ msgstr "Ваша система: {system}. Файл для неё: {file}, а е
 #: trainer/templates/trainer/_app_platform.html
 msgid "Your system: {system}. The app does not support it yet."
 msgstr "Ваша система: {system}. На данный момент она не поддерживается."
+
+#: training/words.py
+msgid "Describe the workout: an AI assistant fills the steps in"
+msgstr "Опишите тренировку словами: ИИ-ассистент заполнит шаги"
+
+#: training/words.py
+msgid ""
+"Warm-up 10 min 140 W, then 5 x 4 min at 300 W with 4 min at 150 W between, "
+"cool-down 10 min 120 W"
+msgstr ""
+"Разминка 10 минут 140 ватт, потом 5 по 4 минуты на 300 ватт с отдыхом 4 "
+"минуты на 150 ватт, заминка 10 минут 120 ватт"
+
+#: training/words.py
+msgid "Fill the steps in"
+msgstr "Заполнить шаги"
+
+#: training/words.py
+msgid "Filling in..."
+msgstr "Заполняю..."
+
+#: training/words.py
+msgid "Describe the workout first."
+msgstr "Сначала опишите тренировку."
+
+#: training/words.py
+msgid "The steps are filled in below: look them over, then save."
+msgstr "Шаги заполнены ниже: проверьте их и сохраните."
+
+#: training/words.py
+msgid "Put the steps back"
+msgstr "Вернуть прежние шаги"
+
+#: training/words.py
+msgid "The steps are as they were."
+msgstr "Шаги снова прежние."
+
+#: training/words.py
+msgid "The power is not named in figures: the step is left free."
+msgstr "Мощность цифрами не названа: шаг оставлен свободным."
+
+#: training/words.py
+msgid ""
+"The length is not named in figures: the step lasts until the rider goes on."
+msgstr ""
+"Длительность цифрами не названа: шаг длится, пока не перейдёте дальше."
+
+#: training/words.py
+msgid "The number of repeats is not named in figures: check it."
+msgstr "Число повторов цифрами не названо: проверьте его."
+
+#: training/assistant.py
+#, python-format
+msgid ""
+"You can ask the assistant %(limit)s times in 24 hours. You can ask again in "
+"%(wait)s."
+msgstr ""
+"Ассистента можно просить %(limit)s раз за 24 часа. Следующий раз — через "
+"%(wait)s."
+
+#: training/assistant.py
+msgid ""
+"The assistant has answered all it can for today: fill the steps in by hand, "
+"or ask tomorrow."
+msgstr ""
+"На сегодня ассистент ответил всем, кому мог: заполните шаги руками или "
+"попросите завтра."
+
+#: training/assistant.py
+msgid "The assistant's answer could not be read. Press again."
+msgstr "Ответ ассистента не удалось прочитать. Нажмите ещё раз."
+
+#: training/assistant.py
+msgid ""
+"The workout is too long for the assistant: name its repeats once, or fill "
+"the steps in by hand."
+msgstr ""
+"Тренировка слишком длинная для ассистента: назовите повторы один раз или "
+"заполните шаги руками."
+
+#: training/assistant.py
+msgid "The assistant did not answer. Press again in a minute."
+msgstr "Ассистент не ответил. Нажмите ещё раз через минуту."
+
+#: training/assistant.py
+msgid "One workout at a time: describe the first one, save it, then the next."
+msgstr ""
+"Одна тренировка за раз: опишите первую, сохраните её, потом следующую."
+
+#: training/assistant.py
+msgid ""
+"The assistant makes no workouts up. Write how long each step is and its "
+"watts or % of FTP, in figures, or take a ready workout."
+msgstr ""
+"Ассистент не придумывает тренировки. Напишите цифрами, сколько длится каждый"
+" шаг и сколько в нём ватт или % от FTP, или возьмите готовую тренировку."
+
+#: training/assistant.py
+msgid ""
+"This is no description of a workout. Write its steps: how long each is and "
+"its watts or % of FTP."
+msgstr ""
+"Это не описание тренировки. Напишите её шаги: сколько длится каждый и "
+"сколько в нём ватт или % от FTP."
+
+#: training/assistant.py
+msgid ""
+"The assistant is filling in another workout. Press again in a few seconds."
+msgstr ""
+"Ассистент заполняет другую тренировку. Нажмите ещё раз через несколько "
+"секунд."
+
+#: training/assistant.py
+#, python-format
+msgid "The words did not make a workout: %(why)s"
+msgstr "Из этих слов тренировка не получилась: %(why)s"
+
+#: home/templates/home/privacy_page.html
+msgid ""
+"<strong>The workout assistant.</strong> In Training a member may describe a "
+"workout in their own words. Those words, and the steps then in the editor, "
+"go to a language-model provider, which turns them into a workout's steps; "
+"the site adds nothing about the member to them -- not the name, the e-mail, "
+"the weight or the FTP. The site keeps neither the words nor the answer: only"
+" when a request was made, for a day, to count the day's requests."
+msgstr ""
+"<strong>Ассистент тренировок.</strong> В «Тренировках» участник может "
+"описать тренировку своими словами. Эти слова и шаги, которые стоят в "
+"редакторе, уходят поставщику языковой модели, и она превращает их в шаги "
+"тренировки; о самом участнике сайт к ним ничего не добавляет — ни имени, ни "
+"почты, ни веса, ни FTP. Ни слов, ни ответа сайт не хранит: только время "
+"запроса, сутки, чтобы считать запросы за день."
+
+#: training/words.py
+msgid "Minutes, watts or % of FTP in figures: nothing is made up."
+msgstr "Минуты, ватты или % от FTP — цифрами: от себя ничего не добавит."
+
+#: training/words.py
+msgid "Make the rest 3 minutes and the intervals 310 W"
+msgstr "Сделай отдых 3 минуты, а интервалы 310 ватт"
+
+#: training/words.py
+#, python-format
+msgid "Steps marked as lacking a figure: %(n)s."
+msgstr "Отмечено шагов, где не хватает цифр: %(n)s."
