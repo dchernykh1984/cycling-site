@@ -1053,22 +1053,24 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   for (const r of onward) {
     const line = (T.onwardLines || []).find(l => l.r === r), { q, floor, ys } = line || onwardProfile(T, W, r, ground);
     for (const [k, side] of [[0, -1], [1, 1]]) {
-      const wideAt = i => line && line.sides ? line.sides[k][i] : sideWide || 0;
+      // by the points its shoulder is laid by (addOnwardShoulders): by its own alone, 4 m apart, a hole lay between the two
+      // at a side street's mouth (review, 2026-12-26). None down its own cutting, between its walls, or on a deck
+      const pts = line && line.sides ? line.sides[k] : q.map((p, i) => {
+        const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const none = floor[i] < ground(p.x, p.z) - .3 || (line && onwardDeck(T, line)[i]);
+        return { x: p.x, z: p.z, rx: -(b.z - a.z) / L * side, rz: (b.x - a.x) / L * side, low: ys[i], wide: sideWide || 0, none };
+      });
       // from its shoulder's outer edge, with no shelf under the shoulder: at SHELF_UNDER_M a slit would open under it
-      const edge = (i, wide) => {
-        const p = q[i], a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, out = r.w / 2 + wide;
-        const nx = -(b.z - a.z) / L * side, nz = (b.x - a.x) / L * side;
-        return { x: p.x + nx * out, z: p.z + nz * out, top: ys[i] + (wide ? lift : .05) - BANK_UNDER_M, nx, nz };
-      };
+      const edge = ({ x, z, rx, rz, low }, wide) => ({ x: x + rx * (r.w / 2 + wide), z: z + rz * (r.w / 2 + wide), top: low + (wide ? lift : .05) - BANK_UNDER_M, nx: rx, nz: rz });
       const bank = ({ x, z, top, nx, nz }) => ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz) : null;
-      const none = i => floor[i] < ground(q[i].x, q[i].z) - .3 || (line && onwardDeck(T, line)[i]); // down its own cutting, between its walls, or on a deck
-      const over = i => { const e = edge(i, wideAt(i)); return overRoute(e.x, e.z); }; // the route's own road where that is drawn, which has its own banks there
-      const lines = q.flatMap((p, i) => {
-        if (none(i)) return [null];
-        const on = over(i), here = on ? null : bank(edge(i, wideAt(i)));
-        if (!i || none(i - 1) || over(i - 1) === on) return [here];
+      const over = p => { const e = edge(p, p.wide); return overRoute(e.x, e.z); }; // the route's own road where that is drawn, which has its own banks there
+      const lines = pts.flatMap((p, i) => {
+        if (p.none) return [null];
+        const was = pts[i - 1], on = over(p), here = on ? null : bank(edge(p, p.wide));
+        if (!was || was.none || over(was) === on) return [here];
         // up to that road's edge, between the two points: ended at a point, 4 m short of a slip road's mouth, the land lay bare there
-        const [a, b] = [edge(i - 1, wideAt(on ? i - 1 : i)), edge(i, wideAt(on ? i - 1 : i))], mix = f => Object.fromEntries(Object.keys(a).map(key => [key, a[key] + (b[key] - a[key]) * f]));
+        // -- but by another road's, where the shoulder itself narrows to the asphalt's edge
+        const { wide } = on ? was : p, [a, b] = [was, p].map(x => edge(x, was.mouth || p.mouth ? x.wide : wide)), mix = f => Object.fromEntries(Object.keys(a).map(key => [key, a[key] + (b[key] - a[key]) * f]));
         let off = on ? 0 : 1, up = 1 - off;
         for (let n = 0; n < 6; n++) { const f = (off + up) / 2, m = mix(f); if (overRoute(m.x, m.z)) up = f; else off = f; }
         return [bank(mix(off)), here];
@@ -1076,7 +1078,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       runs(lines);
       // where the road going on begins past a side road's mouth, no shoulder of the route's before it: open, its bank and
       // shoulder were a black hollow to the rider coming up to the turn (audit, 2026-12-24)
-      if (lines[0]) cap(lines[0], (line && line.sides ? line.sides[k][0] : sideWide || 0) / 2); // the inner half is over the route's own bank
+      if (lines[0]) cap(lines[0], pts[0].wide / 2); // the inner half is over the route's own bank
     }
   }
   for (const c of circles) {

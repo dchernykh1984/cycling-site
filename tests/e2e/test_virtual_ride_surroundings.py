@@ -2821,19 +2821,22 @@ def test_the_pavement_of_a_road_going_on_begins_as_wide_as_the_route_s(page: Pag
             .map(m => surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array));
           return (x, z) => Math.max(...all.map(f => f(x, z) ?? -Infinity));
         };
-        const paved = tops(['road', 'onward', 'shoulders', 'onward shoulders']);
+        const paved = tops(['road', 'onward', 'shoulders', 'onward shoulders']), laid = tops(['onward shoulders']);
         const faces = kids.filter(m => m.name === 'kerbs').map(m => m.geometry.attributes.position);
         const kerbBy = (x, z) => faces.some(P => {
           for (let v = 0; v < P.count; v++) if (Math.hypot(P.getX(v) - x, P.getZ(v) - z) < .3) return true;
           return false;
         });
         for (const l of T.onwardLines) {
-          if (r.kerb) [-1, 1].forEach((side, k) => {
+          if (r.kerb) [-1, 1].forEach(side => {
+            const at = (i, m) => {
+              const c = l.q[i - 1], d = l.q[i + 1], L = Math.hypot(d.x - c.x, d.z - c.z), h = (l.r.w / 2 + m) * side;
+              return [l.q[i].x - (d.z - c.z) / L * h, l.q[i].z + (d.x - c.x) / L * h];
+            };
             let bare = 0, all = 0;
-            for (let i = 1; i + 1 < l.q.length; i += 3) {
-              if (![i - 1, i, i + 1].every(j => l.sides[k][j] > 1)) continue;
-              const c = l.q[i - 1], d = l.q[i + 1], L = Math.hypot(d.x - c.x, d.z - c.z), h = l.r.w / 2 * side;
-              all++; if (!kerbBy(l.q[i].x - (d.z - c.z) / L * h, l.q[i].z + (d.x - c.x) / L * h)) bare++;
+            for (let i = 2; i + 2 < l.q.length; i += 3) {
+              if (![i - 1, i, i + 1].every(j => laid(...at(j, .8)) > -Infinity)) continue;
+              all++; if (!kerbBy(...at(i, 0))) bare++;
             }
             if (bare > all / 5) out.push(`${r.id}: no kerb by ${bare} of ${all} points of a road going on`);
           });
@@ -2842,7 +2845,7 @@ def test_the_pavement_of_a_road_going_on_begins_as_wide_as_the_route_s(page: Pag
           sampleAt(T, n.s, o);
           const ahead = (b.x - a.x) * o.tx + (b.z - a.z) * o.tz > 0;
           [0, 1].forEach(k => {
-            const had = O[ahead ? k : 1 - k][i], has = l.sides[k][0];
+            const had = O[ahead ? k : 1 - k][i], has = l.sides[k][0].wide;
             if (has && Math.abs(has - had) > .3) out.push(`${r.id}: ${has.toFixed(1)} m from ${had} at ${n.s | 0}`);
             let strip = 0;
             for (let d = 0; has && had && d <= 5; d += .5) {  // back from there, along the route's own
