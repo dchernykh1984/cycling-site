@@ -104,7 +104,9 @@ function ridden(X, Z, D, L, W) {
 // A stretch on a narrower road than the route's (narrow.py's "narrow", [[point, point, width, lanes]] -- Granfondo
 // 2026's frontage roads and their crossing over Al-Farabi at its near turn) or on a wider one -- Medeu's first
 // kilometres, a street of four lanes --: the road's half width at each sample, eased over NARROW_EASE_M at each end,
-// and its lanes (T.halfLanes); null for a route with none.
+// and its lanes (T.halfLanes); null for a route with none. What the wider ones add and the narrower ones take are eased
+// apart: where one followed the other, the later's ease cut the earlier's width short, a step of 1.25 m in the road's
+// edge by the Cosmostation's lower dam (review, 2026-12-26).
 // A stretch of one lane is a lane of the road split off onto a carriageway of its own -- Medeu's below the cable car
 // and round the island at the rink, one lane each way (the maintainer, 2026-12-04): its road is that lane (T.lane),
 // T.mid metres right of its line -- beside the other way's lane while the two run within a lane of each other, on the
@@ -117,7 +119,7 @@ const NARROW_EASE_M = 20, LANE_ON_M = 8;
 const LANE_SEAM_M = .15;
 function narrowHalves(T, r) {
   if (!r.narrow) return null;
-  const out = new Float32Array(T.N).fill(r.width / 2), zones = [];
+  const more = new Float32Array(T.N), less = new Float32Array(T.N), zones = [];
   T.halfLanes = new Uint8Array(T.N).fill(r.lanes);
   // a route with a lane split off: its lanes (T.lane), where each lies (T.mid), and, at each of its samples and the one
   // either side of it, where its ribbon begins and ends and how far its inner edge runs over the other way's lane --
@@ -137,15 +139,18 @@ function narrowHalves(T, r) {
       const first = zone[0], last = zone[zone.length - 1];
       for (let i = first - 1; i >= 0 && T.again[i] && T.D[i] >= s0 - LANE_ON_M; i--) zone.push(i);
       for (let i = last + 1; i < T.N && T.again[i] && T.D[i] <= s1 + LANE_ON_M; i++) zone.push(i);
-      zone.forEach(i => { out[i] = w / 2; T.halfLanes[i] = 1; T.lane[i] = 1; });
+      zone.forEach(i => { T.halfLanes[i] = 1; T.lane[i] = 1; });
       zones.push([zone, w]);
       return;
     }
     for (let i = 0; i < T.N; i++) {
-      const s = T.D[i], k = s < s0 ? (s0 - s) / NARROW_EASE_M : s > s1 ? (s - s1) / NARROW_EASE_M : 0, h = w / 2 + (r.width - w) / 2 * k * k * (3 - 2 * k);
-      if (k < 1 && (w > r.width ? h > out[i] : h < out[i])) { out[i] = h; T.halfLanes[i] = lanes; }
+      const s = T.D[i], k = s < s0 ? (s0 - s) / NARROW_EASE_M : s > s1 ? (s - s1) / NARROW_EASE_M : 0;
+      const d = (w - r.width) / 2 * (1 - k * k * (3 - 2 * k)), kept = d > 0 ? more : less;
+      if (k < 1 && Math.abs(d) > Math.abs(kept[i])) { kept[i] = d; T.halfLanes[i] = lanes; }
     }
   });
+  const out = new Float32Array(T.N).map((_, i) => r.width / 2 + more[i] + less[i]);
+  zones.forEach(([zone, w]) => zone.forEach(i => { out[i] = w / 2; }));
   // the lanes' places: the earlier way's first, then the later's against them
   const todo = new Map();
   zones.forEach(([zone, w]) => zone.forEach(i => [i - 1, i, i + 1].forEach(j => { if (j >= 0 && j < T.N && !todo.has(j)) todo.set(j, w); })));
