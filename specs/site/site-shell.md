@@ -637,7 +637,9 @@ file of their own; the ride's picture for a chat's card, 1200 by 630 -- the rout
 title, the route's length and climb and the start's day and time at the event's place, in the page's language and
 that skin's type -- shown on the form and attached as the event's link preview image unless the member chose one, and
 drawn again from the lines kept with the event (`picture_lines`) whenever the start moves (`calendar_app/ride_picture.py`; a
-route without a view, or a skin without a logo and fonts, has none); and for a race -- an organizer's only, as only an organizer's form registers riders --
+route without a view, or a skin without a logo and fonts, has none); and for a race -- an organizer's only, as only an
+organizer's form registers riders; a member who is none reads so once a date and time are chosen, with a link to the
+request for the role, a guest does not (the maintainer, 2026-12-26) --
 registration on the site with the categories Men (bibs 100-999) and Women (1-99), born from 1900 on, three
 laps each on a loop, each as many riders as its bibs and the race 999, a Strava link asked of each and listed, and the race itself, which
 the event holds once saved. The form takes its draft's extras only with the key the draft gave it, so a draft left

@@ -446,6 +446,11 @@ function renderWhen() {
   // hint saying so
   const may = at && (mpKind() === 'ride' || mpKind() === 'plan' || (mpKind() === 'race' && mpOrganizes())), offered = may && !siteBehind('gather');
   $('#mpWhen').classList.toggle('hidden', !at); $('#mpEventL').classList.toggle('hidden', !offered); $('#mpEventHint').classList.toggle('hidden', !may);
+  // a race's event is an organizer's: a member who is none is told so, with the way to ask for the role, where a repeat's
+  // line does not say it already; a guest has nothing to ask with (the maintainer, 2026-12-26)
+  const me = Records.me || {};
+  $('#mpRoleHint').classList.toggle('hidden', !(at && mpKind() === 'race' && me.authenticated && !me.organizes && !REPEAT));
+  $('#mpRoleHint a').href = Records.accountUrl + '#role';
   if (at && !$('#mpDate').value) { const d = new Date(Date.now() + 2 * MP_HOUR); $('#mpDate').value = day(d); $('#mpTime').value = pad(d.getHours()) + ':00'; }
   $('#mpDate').min = day(new Date()); $('#mpDate').max = day(new Date(Date.now() + 365 * 864e5));
 }
