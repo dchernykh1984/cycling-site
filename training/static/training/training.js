@@ -325,13 +325,14 @@
   function marksOf(step) { return marks.get(step) || []; }
   function mark(step, what) { if (marksOf(step).indexOf(what) < 0) marks.set(step, marksOf(step).concat(what)); }
   function flat(steps) { return steps.reduce(function (all, step) { return all.concat(step, step.steps || []); }, []); }
-  // a line that comes or goes above ``control`` as ``draw`` runs moves the page by as much: the control, or the one
-  // drawn in its place, stays where it was
+  // what comes or goes above ``control`` as ``draw`` runs moves the page by as much: the control, or the one drawn in its
+  // place, stays where it was
   function steady(control, draw) {
     var same = main.getElementsByTagName(control.tagName), place = [].indexOf.call(same, control);
     var top = control.getBoundingClientRect().top;
     draw();
-    if (place >= 0) window.scrollBy({ top: same[place].getBoundingClientRect().top - top, behavior: 'instant' });
+    var now = control.isConnected ? control : same[place];
+    if (now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: 'instant' });
   }
   // the member has set it, at ``control``: its line goes
   function settle(step, whats, control, redraw) {
@@ -422,9 +423,15 @@
       return out;
     });
   }
-  // a step's own figures and words, in whatever order they came; a block's, without the steps in it
+  // a step's own figures and words, in whatever order they came, its length in whole seconds as the site keeps it; a
+  // block's, without the steps in it
   function own(step) {
-    return JSON.stringify(Object.keys(step).sort().map(function (key) { return key === 'steps' ? key : [key, step[key]]; }));
+    return JSON.stringify(Object.keys(step).sort().map(function (key) { return key === 'steps' ? key : [key, key === 'min' ? Math.round(step.min * 60) : step[key]]; }));
+  }
+  function same(one, other) { // whatever the order of their keys: a list of keys is the order they are written in
+    var keys = [];
+    JSON.stringify([one, other], function (key, value) { keys.push(key); return value; });
+    return JSON.stringify(one, keys) === JSON.stringify(other, keys);
   }
   // the field that fills the steps in from the member's words (FR-712-018): they land in the editor, nothing is saved.
   // ``hold`` keeps the steps and the save as they are while the answer is awaited
@@ -438,6 +445,9 @@
       clear(answer).appendChild(el('div', { class: 'alert alert-' + look + ' py-2 px-3 mt-2 mb-0', role: look === 'danger' ? 'alert' : 'status', text: message }));
     }
     function setName(value) { name.value = draft.name = value; }
+    // what must not move as the line under the field comes: what the member is at, or, with the line out of sight above
+    // and nothing in hand, all that is below it (WebKit does not hold it by itself)
+    function held() { return document.activeElement === document.body && answer.getBoundingClientRect().bottom < 0 ? name : document.activeElement; }
     function filled() {
       var now = flat(draft.steps).filter(function (step) { return marksOf(step).length; }).length;
       if (now === left) return; // a screen reader reads the line out each time it is drawn
@@ -468,10 +478,10 @@
       api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: words, steps: mine } }).then(function (made) {
         var before = { steps: draft.steps, name: draft.name || '', given: given }, was = flat(draft.steps), asked = flat(mine).map(own);
         sent = words;
-        flat(made.steps).forEach(function (step) { // one that came back as it was is as little set or looked over as before
-          var k = asked.indexOf(own(step));
+        flat(made.steps).forEach(function (step, i, all) { // one that came back as it was is as little set or looked over as before
+          var is = own(step), k = all.length === asked.length && asked[i] === is ? i : asked.indexOf(is);
           if (k < 0) return;
-          asked[k] = null; // of two alike each has its own notes
+          asked[k] = null; // of two alike each has its own notes, the one in the same place first
           marksOf(was[k]).forEach(function (what) { mark(step, what); });
         });
         draft.steps = made.steps;
@@ -481,15 +491,15 @@
         });
         // the name is the member's as soon as they type one, while the answer is awaited too
         if (made.name && (!before.name.trim() || before.name === given)) setName(given = made.name);
-        steady(document.activeElement, function () { // the name, say, being typed meanwhile
+        steady(held(), function () {
           drawSteps();
           filled();
-          offerUndo(before);
+          if (!same(mine, tidy(made.steps))) offerUndo(before); // "put it back", say: the former steps stay a press away
         });
       }).catch(function (error) {
         // a refusal is the site's own whole sentence; a connection lost, a sign-in gone are said as everywhere here
         var whole = [422, 429, 503].indexOf(error.status) >= 0 && error.message !== String(error.status);
-        steady(document.activeElement, function () { tell('danger', whole ? error.message : say('failed', { why: error.message })); });
+        steady(held(), function () { tell('danger', whole ? error.message : say('failed', { why: error.message })); });
       }).then(function () {
         hold(undo.inert = ask.disabled = false);
         // a disabled button drops the focus; the member may be far below by now, among the steps
