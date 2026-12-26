@@ -631,10 +631,10 @@ function buildWorld(route, seed) {
   if (kerb) [0, 1].forEach(k => { const on = shoulder(k), at = i => (k ? 1 : -1) * edge(k, i); ribbon(at, at, [ROAD_LIFT_M - .1, sideLift], kerb, 1, null, i => sideOf(k, sideWide)(i) > 0 && on(i)).name = 'kerbs'; });
   if (dual) addOther(T, ribbon, (x, z) => onRoad(x, z, 0), sideLift, sideMat, verge, kerb);
   // the roads drawn round it: Dostyk's own pieces under the avenue going on took its shoulders
-  const others = roadsNear(T, drawn.filter(x => !x.onward));
+  const others = roadsNear(T, drawn.filter(x => !x.onward)), ownSides = [shoulder(0), shoulder(1)];
   // a road going on in a route's own colours: its shoulder's where the route turns off it
-  if (own) T.onwardLines.forEach(l => { const s = nearest(T, l.q[0].x, l.q[0].z).s; addOnwardShoulders(grp, T, [l], Math.min(sideWide, 2.5), sideLift, new THREE.MeshLambertMaterial({ color: own.side(s, paving) }), others, onOnward, kerb); });
-  else addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, others, onOnward, kerb);
+  if (own) T.onwardLines.forEach(l => { const s = nearest(T, l.q[0].x, l.q[0].z).s; addOnwardShoulders(grp, T, [l], Math.min(sideWide, 2.5), sideLift, new THREE.MeshLambertMaterial({ color: own.side(s, paving) }), others, onOnward, kerb, ownSides); });
+  else addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, others, onOnward, kerb, ownSides);
   addMedianBarriers(grp, T, W, room);
   // a turning circle where the road ends: its asphalt over the road ridden round it, which there crosses itself
   turningCircles(T, route).forEach(c => {
