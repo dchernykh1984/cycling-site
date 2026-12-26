@@ -82,6 +82,29 @@ function intervalsShow(rideId, s) {
   el.append(t('intervals.failed', { msg: s.error }) + ' ', b);
 }
 
+/* ---------------- a ride's results: the services not connected yet ---------------- */
+// Offered beside the services' words after every ride a service could take (rideFile: none in demo mode nor without a
+// track), a guest asked to sign in first, until connected or "Do not show again" -- the guest's and the member's each
+// kept with the settings (the maintainer, 2026-12-26). `sent`: the site's answer taking the ride, none before it comes.
+// A service opens in a tab of its own: the results, with the snapshots and the file, stay.
+function connectHint(sent) {
+  const who = Records.me, guest = !!who && !who.authenticated, member = !!who && who.authenticated && !!sent;
+  const onStrava = member && (who.strava_connected || !!sent.strava), onIcu = member && (who.intervals_connected || !!sent.intervals);
+  const strava = member && who.strava_available && !onStrava, icu = member && who.intervals_available && !onIcu;
+  const on = !!rideFile && (guest ? !settings.signInHintOff : (strava || icu) && !settings.servicesHintOff);
+  $('#resConnect').classList.toggle('hidden', !on); if (!on) return;
+  $('#connectSaid').textContent = guest ? t('connect.guest') : onStrava || onIcu ? t('connect.more', { name: strava ? 'Strava' : 'intervals.icu' }) : t('connect.none');
+  $('#connectStrava').classList.toggle('hidden', !strava); $('#connectIcu').classList.toggle('hidden', !icu); $('#connectSignIn').classList.toggle('hidden', !guest);
+  if (guest) { $('#connectSignIn a').href = Site.loginHref(); return; }
+  const a = $('#connectStrava a'); a.innerHTML = STRAVA_LOGO + '<span>Connect with Strava</span>';
+  a.href = langPath(who.strava_connect_url); // and back to its row on the profile's card
+  $('#connectIcu a').href = Records.accountUrl + '#service-intervals';
+}
+$('#btnConnectOff').onclick = () => {
+  settings[Records.me.authenticated ? 'servicesHintOff' : 'signInHintOff'] = true; saveSettings();
+  $('#resConnect').classList.add('hidden');
+};
+
 /* ---------------- the ride as a file: for anyone, a guest too, whose ride goes nowhere else ---------------- */
 // (the maintainer, 2026-12-14) "Save to a file" beside the services' words in a ride's results. The page builds the
 // file itself from the ride's track -- a TCX, as the site builds one for the services (trainer/strava.py tcx: a lap of

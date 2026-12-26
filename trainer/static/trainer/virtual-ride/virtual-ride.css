@@ -427,6 +427,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 .strava-btn{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:6px;background:#FC4C02;color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}
 .strava-btn svg{width:20px;height:20px}
 .strava-link{color:#FC5200;font-weight:600}
+/* a service offered in a ride's results: its button and what else it gives; putting the offer away, quieter, under it */
+.svc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0 0}
+.svc-row .hint{flex:1 1 130px;margin:0}
+#connectSaid{margin:0}#connectSaid ~ .hint{margin-top:12px}
 
 /* the box and its words take the tap, 44 px high as every control a finger reaches, and no more: a row across the
    page turned the wind on from a click far from its words */
