@@ -230,7 +230,6 @@ gone from the ride; the bike's gears stay in its settings.
 - **FR-712-017**: A workout shows its planned training stress (TSS) when it can be measured: from its timed power and
   ramp steps against the member's FTP (shares need none), 100 an hour at FTP; free, gear, distance and open steps are
   the rider's own and count nothing.
-
 - **FR-712-018**: Over the editor of a member's workout, a field takes the workout in words -- "10 min at 140 W, then
   5 x 4 min at 300 W..." -- and a language model turns them into the steps below it, or changes the steps there as the
   words say; the member edits them by hand and saves as always, and one press puts the former steps back (the
@@ -243,23 +242,25 @@ gone from the ride; the bike's gears stay in its settings.
     of FTP), one with none is one thing at a time. Easy, tempo, at FTP, zone 2, watts a kilogram, "up to 150 W" are no
     figures: the model is told to leave them as the step's name. Beyond the units (`training/number_words.txt`) the site
     reads no language: a figure said of one step passes for another, and is the member's to look over.
-  - **What is not the member's as it stands has a note at its step** until they set it, over a second request too. With
-    nothing named to ride it by the step is free, with no length it lasts until the rider goes on; both are said even
-    where the words ask for just that. A step is to be checked against the words where a figure of it was worked out,
-    said in words ("three times"), not said at all -- a length, a number of repeats, two when none is given -- or left
-    out. A step of the workout being changed that comes back as it was has no note but those it had.
+  - **What is not the member's as it stands has a note at its step** until they set it -- over a second request too, for
+    as long as the step comes back as it was. With nothing named to ride it by the step is free, with no length it lasts
+    until the rider goes on; both are said even where the words ask for just that. A step is to be checked against the
+    words where a figure of it was worked out, said in words ("three times"), not said at all -- a length, a number of
+    repeats, two when none is given -- or left out: a gear is when it has no cadence, or is said by its teeth ("53x14").
+    A step of the workout being changed that comes back as it was has no note but those it had.
   - **No word of the model's is shown**: a step's name and a cue are the member's own words, letter for letter, the
     workout's name is made of their words, or each is left out. What is no workout, or asks for one to be made up, is
     refused in the site's words: a new workout without a single number in it before the model is asked, any other by
-    the model, or after it when the words name nothing to ride by.
-- **FR-712-019**: What that may cost is bounded. The words are 1000 characters at most, the model's answer 3000 tokens
-  and 30 seconds. One request at a time on the whole site, the next one told to press again: the server has four threads
-  and a request holds one. A participant asks the model 10 times in any 24 hours, a refusal counted
-  (`WORKOUT_ASSISTANT_PARTICIPANT_DAILY`; an organizer and above have no such limit), all members together 300
-  (`WORKOUT_ASSISTANT_SITE_DAILY`): one balance at the provider pays for this, the event assistant and the import agents.
-  A request the provider turned down, or was not reached by, is nobody's; one that timed out counts, for it may be paid.
-  The words and the steps in the editor go to the provider, nothing about the member with them; the site keeps who made
-  a request and when, until the first request a day later, and neither the words nor the answer.
+    the model, or after it when the words name nothing to ride by, or the workout is past the site's limits.
+- **FR-712-019**: What that may cost is bounded. The words are 1000 characters at most, the workout sent with them about
+  a hundred steps, the model's answer 3000 tokens and 30 seconds. One request at a time on the whole site, the next one
+  told to press again: the server has four threads and a request holds one. A participant asks the model 10 times in any
+  24 hours, a refusal counted (`WORKOUT_ASSISTANT_PARTICIPANT_DAILY`; an organizer and above have no such limit), all
+  members together 300 (`WORKOUT_ASSISTANT_SITE_DAILY`): one balance at the provider pays for this, the event assistant
+  and the import agents. A request the provider turned down, or was not reached by, is nobody's; one that timed out
+  counts, for it may be paid. The words and the steps in the editor go to the provider, nothing about the member with
+  them; the site keeps who made a request and when, until the first request a day later, and neither the words nor the
+  answer.
 
 ### Ready workouts
 
