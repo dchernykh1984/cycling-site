@@ -9279,8 +9279,8 @@ msgid "Connect intervals.icu: bring the workouts planned there into your plan, a
 msgstr "Подключите intervals.icu: запланированные там тренировки можно переносить в ваш план, а заезды оттуда, кроме пришедших из Strava, учитываются в прогрессе."
 
 #: training/words.py
-msgid "Appears with an FTP and a weight logged for its day or earlier. The weight is logged below."
-msgstr "Появится, когда есть FTP и вес, записанный на его день или раньше. Вес записывают ниже."
+msgid "Appears with an FTP estimated from rides or accepted, and a weight logged for its day or earlier. The weight is logged below."
+msgstr "Появится, когда есть FTP, оценённый по заездам или принятый, и вес, записанный на его день или раньше. Вес записывают ниже."
 
 #: training/words.py
 msgid "Appears after a hard virtual ride: 20 minutes at 90% of the FTP or more, with a power meter or a smart trainer and with a heart rate monitor."

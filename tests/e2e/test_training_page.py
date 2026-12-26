@@ -639,7 +639,7 @@ def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     said = page.locator("#training-main p", has_text=re.compile("^(Appears|Log a weight above)"))
     ridden = "Appears after a virtual ride, not in demo mode, or with"
     progress = [
-        "Appears with an FTP and a weight",
+        "Appears with an FTP estimated from rides or accepted, and a weight",
         "Appears after a hard virtual ride: 20 minutes at 90% of the FTP",
         "Log a weight above, and it is drawn here.",
         ridden,

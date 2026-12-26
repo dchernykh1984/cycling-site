@@ -161,7 +161,8 @@ def words() -> dict[str, str]:
         "week_read": _("From intervals.icu: %(came)s new rides."),
         # what fills a part with nothing in it yet (FR-712-073): read by the member and by their mentor alike
         "empty_w_per_kg": _(
-            "Appears with an FTP and a weight logged for its day or earlier. The weight is logged below."
+            "Appears with an FTP estimated from rides or accepted, and a weight logged for its day or earlier. "
+            "The weight is logged below."
         ),
         "empty_threshold": _(
             "Appears after a hard virtual ride: 20 minutes at 90% of the FTP or more, with a power meter or a "
