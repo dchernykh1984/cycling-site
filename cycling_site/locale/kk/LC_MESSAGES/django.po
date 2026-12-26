@@ -9080,24 +9080,8 @@ msgid "Your system: {system}. The app does not support it yet."
 msgstr "Сіздің жүйеңіз: {system}. Әзірге оған қолдау көрсетілмейді."
 
 #: training/words.py
-msgid "Describe the workout: an AI assistant fills the steps in"
-msgstr "Жаттығуды сөзбен сипаттаңыз: ЖИ-көмекші қадамдарын толтырады"
-
-#: training/words.py
-msgid ""
-"Warm-up 10 min 140 W, then 5 x 4 min at 300 W with 4 min at 150 W between, "
-"cool-down 10 min 120 W"
-msgstr ""
-"Қыздыру 10 минут 140 ватт, содан кейін 5 рет 4 минуттан 300 ватт, арасында 4"
-" минут 150 ватт демалыс, салқындату 10 минут 120 ватт"
-
-#: training/words.py
 msgid "Fill the steps in"
 msgstr "Қадамдарды толтыру"
-
-#: training/words.py
-msgid "Filling in..."
-msgstr "Толтырылуда..."
 
 #: training/words.py
 msgid "Describe the workout first."
@@ -9123,10 +9107,6 @@ msgstr "Қуат санмен аталмаған: қадам еркін қалд
 msgid ""
 "The length is not named in figures: the step lasts until the rider goes on."
 msgstr "Ұзақтығы санмен аталмаған: қадам келесіге өткенше созылады."
-
-#: training/words.py
-msgid "The number of repeats is not named in figures: check it."
-msgstr "Қайталау саны санмен аталмаған: тексеріңіз."
 
 #: training/assistant.py
 #, python-format
@@ -9189,10 +9169,64 @@ msgstr ""
 "Көмекші басқа жаттығуды толтырып жатыр. Бірнеше секундтан кейін қайта "
 "басыңыз."
 
-#: training/assistant.py
+#: training/words.py
+msgid "Make the rest 3 minutes and the intervals 310 W"
+msgstr "Демалысты 3 минут, интервалдарды 310 ватт қыл"
+
+#: training/words.py
+msgid "Describe the workout: an AI assistant fills the steps in"
+msgstr "Жаттығуды сөзбен сипаттаңыз: ЖИ көмекшісі қадамдарын толтырады"
+
+#: training/words.py
+msgid "10 min 140 W, 5 x 4 min 300 W with 4 min 150 W between, 10 min 120 W"
+msgstr ""
+"10 мин 140 Вт, 5 рет 4 мин 300 Вт, арасында 4 мин 150 Вт, 10 мин 120 Вт"
+
+#: training/words.py
+msgid "In figures: minutes, watts or % of FTP."
+msgstr "Санмен: минут, ватт немесе FTP пайызы."
+
+#: training/words.py
+msgid "Filling the steps in: a few seconds."
+msgstr "Қадамдар толтырылуда: бірнеше секунд."
+
+#: training/words.py
 #, python-format
-msgid "The words did not make a workout: %(why)s"
-msgstr "Бұл сөздерден жаттығу шықпады: %(why)s"
+msgid "The field takes %(n)s characters: what came after them is not in it."
+msgstr "Өріске %(n)s таңба сыяды: одан кейінгісі кірмеді."
+
+#: training/words.py
+msgid "The words over the steps are not filled in yet. Save without them?"
+msgstr ""
+"Қадамдардың үстіндегі сөздер әлі қадамға айналмаған. Оларсыз сақтау керек "
+"пе?"
+
+#: training/words.py
+#, python-format
+msgid "Steps marked as lacking a figure: %(n)s."
+msgstr "Сандық мәні жоқ деп белгіленген қадамдар: %(n)s."
+
+#: training/words.py
+msgid "The steps have changed since. Put the former ones back all the same?"
+msgstr "Содан бері қадамдар өзгерді. Сонда да бұрынғысын қайтару керек пе?"
+
+#: training/words.py
+msgid ""
+"The number of repeats is not named in figures: it is 2 until you set it."
+msgstr "Қайталау саны санмен аталмаған: әзірге 2, өзіңіз қойыңыз."
+
+#: training/words.py
+msgid "One of the figures is not in this step: look it over."
+msgstr "Сандардың бірі бұл қадамға кірмеді: тексеріңіз."
+
+#: training/assistant.py
+msgid ""
+"The site keeps no such workout: at most 6 hours and 500 steps, each of 1 to "
+"3000 W or 1 to 300% of FTP, 20 to 200 rpm and 20 to 250 bpm."
+msgstr ""
+"Сайт мұндай жаттығуды сақтамайды: ең көбі 6 сағат және 500 қадам, қадамда "
+"1-ден 3000 Вт-қа дейін немесе FTP-ның 1-ден 300%-ына дейін, 20-дан 200 "
+"айн/мин-ға және 20-дан 250 соқ/мин-ға дейін."
 
 #: home/templates/home/privacy_page.html
 msgid ""
@@ -9201,24 +9235,12 @@ msgid ""
 "go to a language-model provider, which turns them into a workout's steps; "
 "the site adds nothing about the member to them -- not the name, the e-mail, "
 "the weight or the FTP. The site keeps neither the words nor the answer: only"
-" when a request was made, for a day, to count the day's requests."
+" who made a request and when, to count the day's requests."
 msgstr ""
 "<strong>Жаттығу көмекшісі.</strong> «Жаттығулар» бөлімінде қатысушы "
 "жаттығуды өз сөзімен сипаттай алады. Сол сөздер мен редактордағы қадамдар "
-"тіл моделінің жеткізушісіне жіберіледі, ол оларды жаттығу қадамдарына "
-"айналдырады; сайт қатысушы туралы ештеңе қоспайды — аты-жөнін де, поштасын "
-"да, салмағын да, FTP-сын да. Сайт сөздерді де, жауапты да сақтамайды: тек "
-"күндік сұрауларды санау үшін сұрау уақытын бір тәулік сақтайды."
-
-#: training/words.py
-msgid "Minutes, watts or % of FTP in figures: nothing is made up."
-msgstr "Минут, ватт немесе FTP пайызы — санмен: өздігінен ештеңе қоспайды."
-
-#: training/words.py
-msgid "Make the rest 3 minutes and the intervals 310 W"
-msgstr "Демалысты 3 минут, интервалдарды 310 ватт қыл"
-
-#: training/words.py
-#, python-format
-msgid "Steps marked as lacking a figure: %(n)s."
-msgstr "Саны жетіспейтін белгіленген қадамдар: %(n)s."
+"тілдік модель жеткізушісіне жіберіледі, модель оларды жаттығу қадамдарына "
+"айналдырады; сайт қатысушы туралы оларға ештеңе қоспайды — атын да, "
+"электрондық поштасын да, салмағын да, FTP-сын да. Сайт сөздерді де, жауапты "
+"да сақтамайды: күндік сұрауларды санау үшін тек сұрауды кім және қашан "
+"жасағанын сақтайды."
