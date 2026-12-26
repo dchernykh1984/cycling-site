@@ -18,6 +18,7 @@ const tooOld = () => !(window.HTMLScriptElement && HTMLScriptElement.supports &&
     try { indexedDB.deleteDatabase('alatau'); } catch (e) {}
     startMenu(); showLoading(false); Records.connect().then(mpInit); requestAnimationFrame(t => { last = t; frame(t); });
     if (window.desktop) window.desktop.onFocus(() => Records.refreshMe());
+    else document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#resConnect').offsetParent) Records.refreshMe(); });
   } catch (e) {
     console.error(e);
     const first = window.scriptFailed; // what broke before this, and so broke it (js/failed.js)

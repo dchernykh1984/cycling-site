@@ -87,12 +87,17 @@ const Records = {
     const d = store.get('records', null); this.data = d ? Object.assign(this.empty(), d) : this.empty();
     ROUTES.forEach(r => { const pb = store.get('pb:' + r.id, null); if (pb && !this.data.routes[r.id]) this.data.routes[r.id] = { time: pb, date: null, attempts: 1 }; });
   },
-  // In the desktop app: the member, back from a page of the site in the browser (Strava connected, the profile
-  // changed), is read anew when the app's window regains focus
+  // The member back from a page of the site (Strava connected, the profile changed) is read anew: in the desktop app
+  // when its window regains focus, on the web when the results that offered a service are looked at again (js/start.js)
   async refreshMe() {
     if (!this.synced) return;
-    try { this.me = await Site.get('/me'); } catch (e) { return; }
+    let me; try { me = await Site.get('/me'); } catch (e) { return; }
+    // on the web the session may be another's by now: the page stays its own member's (stillMe)
+    if (!window.desktop && me.user_id !== this.me.user_id) return;
+    const planned = icuOn(); this.me = me;
     renderStravaNote(); renderIntervalsNote(); renderSegState(); renderBoardBehind();
+    if ($('#resConnect').offsetParent) connectHint({}); // on screen: without what is connected now
+    if (icuOn() !== planned) loadPlanLists(); // intervals.icu's workouts come with it
   },
   async connect() {
     let me;
@@ -160,6 +165,7 @@ const Records = {
   // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
   push(ride, powerLog) {
     rideFileOffer(ride); // its file, for anyone: a guest's ride goes nowhere else (js/strava.js)
+    connectHint();
     // the desktop app keeps a guest's ride too, for the member who may send it later (FR-DSK-021)
     if (!this.synced && !window.desktop) return;
     const peaks = bestPeaks(powerLog || []), num = (v, lo, hi) => (v == null || isNaN(v)) ? null : Math.round(clamp(v, lo, hi));
@@ -198,7 +204,7 @@ const Records = {
   },
   // the ride's results once the site took it: the records it set, its FTP test, its way to Strava and intervals.icu
   shown(res, ride, peaks) {
-    if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); showFtpTest(res.ftp_test); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); }
+    if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); showFtpTest(res.ftp_test); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); connectHint(res); }
   },
   // the results' word on a ride the site did not take: kept on this computer (the app), kept in this browser or not
   // and why, with "Send again" (the web page), or the site's own reason

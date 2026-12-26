@@ -492,6 +492,14 @@
     <div class="newrec hidden" id="resRec"></div>
     <p class="hint hidden" id="resStrava" role="status"></p>
     <p class="hint hidden" id="resIntervals" role="status"></p>
+    <!-- the services not connected yet, or signing in to a guest (js/strava.js connectHint) -->
+    <div class="sub hidden" id="resConnect">
+      <p class="hint" id="connectSaid" role="status"></p>
+      <p class="svc-row" id="connectStrava"><a class="strava-btn" target="_blank" rel="noopener"></a><span class="hint" data-t="connect.strava"></span></p>
+      <p class="svc-row" id="connectIcu"><a class="btn" target="_blank" rel="noopener" data-t="connect.icuLink"></a><span class="hint" data-t="connect.icu"></span></p>
+      <p class="svc-row" id="connectSignIn"><a class="btn" target="_top" data-t="signIn"></a></p>
+      <p class="hint"><button class="btn" id="btnConnectOff" type="button" data-t="connect.off"></button></p>
+    </div>
     <div class="stats" id="resStats"></div>
     <ol class="res" id="resList"></ol>
     <p class="hint hidden" id="resEvent"></p>
