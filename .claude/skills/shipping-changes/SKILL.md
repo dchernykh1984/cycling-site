@@ -289,6 +289,16 @@ for it.
 - A reviewer edits no code: such a silence is a finding like any other, with the place, or the places to
   choose from, that they would offer.
 
+Before offering a hint (the maintainer, 2026-12-26, answering the first review made by this rule):
+
+- **First put the thing itself where people look for it** -- the field on the form they fill in, the button, a menu
+  kept in sight. A hint is for where that cannot be done.
+- **None for what the page shows anyway** (a volume slider), **nor for what is plain to whoever has the device** (the
+  size of their own wheel).
+- **None that crowds a page busy with something else** (a race's entry form), and none for a minor feature.
+- **Each reader is told what is true of them**: a guest to sign in, a member whose address is not confirmed to
+  confirm it, one without the role a feature takes how to ask for it. One text for them all misleads some.
+
 ## Setup hints stay current
 
 The line under the menu that tells a reader what to set up (`cycling_site/setup_hints.py`, issue
