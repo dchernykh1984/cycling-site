@@ -277,6 +277,8 @@ function roadLine(T, r) {
   return q.flatMap((p, i) => (i && (by[i] || by[i - 1]) ? [{ x: (p.x + q[i - 1].x) / 2, z: (p.z + q[i - 1].z) / 2 }, p] : [p]));
 }
 const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1;
+// the colour of every point of the roads' bands: an unpaved road's own, else the asphalt's
+const roadColours = (strips, asphalt) => strips.flatMap(s => Array(2 * s.n).fill(new THREE.Color(s.c || asphalt).toArray()).flat());
 // --- the roads round the route: on the ground, rising onto the route's own road where they meet it
 // -- giving the outline of each one's asphalt where it crosses a cutting on a deck: that cutting's walls stand under it
 function addRoads(G, T, W, roads, ground, decks = []) {
@@ -349,7 +351,7 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       return [-1, 1].some(k => { const x = p.x - (b.z - a.z) / L * w * k, z = p.z + (b.x - a.x) / L * w * k, n = routeNearest(T, x, z); return pastRoad(T, x, z, n) < 0 && flyGround(T, n.s) == null; });
     });
     const byRoute = i => [i - 1, i, i + 1].some(j => onRoute[j]);
-    strips.push({ at: P.length / 3, n: q.length, w: r.w, ramp: !!up }); // where its band's points are, kept for the app (desktop/page/sideroads.js)
+    strips.push({ at: P.length / 3, n: q.length, w: r.w, c: r.c, ramp: !!up }); // where its band's points are, kept for the app (desktop/page/sideroads.js)
     band(P, I, q, half, height);
     for (const i of [0, q.length - 1]) {
       const deck = up && atDeck(q[i]), v = 3 * (strips[strips.length - 1].at + 2 * i);
@@ -396,8 +398,8 @@ function addRoads(G, T, W, roads, ground, decks = []) {
     }
   });
   meshOf(G, WP, WI, concreteOf(T, 0xb9b6ae), 'ramps');
-  const mesh = meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0x55575b, side: THREE.DoubleSide }), 'roads');
-  if (mesh) mesh.userData.strips = strips;
+  const mesh = meshOf(G, P, I, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'roads');
+  if (mesh) { mesh.userData.strips = strips; mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(roadColours(strips, 0x55575b), 3)); }
   return crossings;
   return mesh;
 }

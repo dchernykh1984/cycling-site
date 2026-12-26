@@ -11,6 +11,7 @@ const TILE_M = 3; // the asphalt photo's side on the road, metres -- as the rout
 export const VERGE_M = 0.45, VERGE_DROP_M = 0.04, BANK_SLOPE = 1.6, BANK_MIN_M = 0.3, BANK_MAX_M = 14, BANK_UNDER_M = 0.25;
 // markings by the road's width, metres: none on a lane, edge lines from EDGES_FROM_M, a centre line from CENTRE_FROM_M
 export const EDGES_FROM_M = 5.5, CENTRE_FROM_M = 6.5;
+const ASPHALT = 0x5c5e61, RUT_M = 0.75; // a rut's middle from an unpaved road's own
 
 // A bank from a road's edge down to the land: the verge's outer point, level with the edge but for a hand's breadth,
 // then the bank's foot -- as far out as the verge stands over the land there times BANK_SLOPE, found in a few steps
@@ -52,7 +53,8 @@ export function startSideRoads() {
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping; normals.colorSpace = THREE.NoColorSpace; normals.anisotropy = 8;
   // the road: the web's grey a little worn, the asphalt's grain, its lines painted by where a point is across and
   // along it -- no lines over a road's first and last metres, where it runs into another
-  const asphalt = new THREE.MeshLambertMaterial({ color: 0x5c5e61, side: THREE.DoubleSide, normalMap: normals });
+  // -- an unpaved one of its own colour, its width told below nought: no lines, two ruts worn along it
+  const asphalt = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, normalMap: normals });
   asphalt.normalScale.set(0.7, 0.7);
   asphalt.customProgramCacheKey = () => 'side-road';
   asphalt.onBeforeCompile = shader => {
@@ -61,14 +63,14 @@ export function startSideRoads() {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLane = lane;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLane;')
-      // vLane: metres from the road's middle, its width there, metres to its nearer end
+      // vLane: metres from the road's middle, its width there (an unpaved one's below nought), metres to its nearer end
       .replace('#include <map_fragment>', [
         '#include <map_fragment>',
         '\tfloat sideLine = step(' + EDGES_FROM_M.toFixed(1) + ', vLane.y) * (1.0 - smoothstep(0.05, 0.085, abs(abs(vLane.x) - (vLane.y * 0.5 - 0.3))));',
         '\tfloat midLine = step(' + CENTRE_FROM_M.toFixed(1) + ', vLane.y) * (1.0 - smoothstep(0.05, 0.085, abs(vLane.x))) * step(0.5, fract(vNormalMapUv.y * ' + (TILE_M / 9).toFixed(4) + '));',
         '\tdiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.84, 0.82), max(sideLine, midLine) * smoothstep(8.0, 14.0, vLane.z) * 0.85);',
         // worn lighter along its middle, darker at its edges: not one flat tone from kerb to kerb
-        '\tdiffuseColor.rgb *= 0.94 + 0.1 * (1.0 - smoothstep(0.0, 1.0, abs(vLane.x) / max(vLane.y * 0.5, 0.5)));',
+        '\tdiffuseColor.rgb *= vLane.y < 0.0 ? 0.86 + 0.18 * (1.0 - smoothstep(0.2, 0.5, abs(abs(vLane.x) - ' + RUT_M.toFixed(2) + '))) : 0.94 + 0.1 * (1.0 - smoothstep(0.0, 1.0, abs(vLane.x) / max(vLane.y * 0.5, 0.5)));',
       ].join('\n'));
   };
   const earth = litFromAbove(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); // js/world.js
@@ -89,7 +91,8 @@ export function startSideRoads() {
         before = m;
         const wide = Math.hypot(p.getX(r) - p.getX(l), p.getZ(r) - p.getZ(l)), ends = Math.min(along, total - along);
         uv.set([0, along / TILE_M], 2 * l); uv.set([wide / TILE_M, along / TILE_M], 2 * r);
-        lane.set([-wide / 2, wide, ends], 3 * l); lane.set([wide / 2, wide, ends], 3 * r);
+        const told = strip.c ? -wide : wide;
+        lane.set([-wide / 2, told, ends], 3 * l); lane.set([wide / 2, told, ends], 3 * r);
         // its banks, either side: none on a town's ramp up to a bridge, which stands between walls, nor where the
         // edge lies on the route's own road
         for (const [e, o] of [[l, r], [r, l]]) {
@@ -107,6 +110,7 @@ export function startSideRoads() {
       ends.push(...endsOf(P, C, first, P.length / 3 - 8));
     }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('lane', new THREE.BufferAttribute(lane, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(roadColours(roads.userData.strips, ASPHALT), 3)); // js/surroundings.js
     roads.material.dispose(); roads.material = asphalt;
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
