@@ -864,7 +864,7 @@ describe('a newer version of the app', () => {
     execFileSync('zip', ['-qry', path.join(made, 'a.zip'), '.'], { cwd: path.join(made, 'version') });
     const bytes = readFileSync(path.join(made, 'a.zip'));
     let go; const { app, win, window, words, place, kept, stop } = await start(bytes, createHash('sha256').update(bytes).digest('hex'), new Promise(done => { go = done; }));
-    const running = app.process(), gone = app.waitForEvent('close');
+    const running = app.process(), gone = app.waitForEvent('close', { timeout: 120000 }); // from here to the test's end
     try {
       const ask = await shown(win);
       assert.deepEqual([ask.buttons, ask.focused, ask.done], [[words.updateGo, words.later], words.updateGo, undefined]);
@@ -876,6 +876,11 @@ describe('a newer version of the app', () => {
       const loading = await shown(win);
       assert.deepEqual([loading.title, loading.buttons], [words.updateLoading.replace('{v}', '99.0.0'), [words.chooser.cancel]]);
       assert.ok(loading.done > 0.3 && loading.done < 0.6, loading.done);
+      // the ride's window closed meanwhile and the app opened again: there is one to ride in, beside the update's
+      const ridden = () => app.windows().find(one => /virtual-ride\.html/.test(one.url()));
+      await until(ridden); await ridden().close(); assert.equal(ridden(), undefined);
+      await app.evaluate(({ app: main }, event) => { main.emit(event); }, process.platform === 'darwin' ? 'activate' : 'second-instance');
+      assert.ok(await until(ridden));
       go();
       await says(win, words.updateReady.replace('{v}', '99.0.0'));
       assert.deepEqual((await shown(win)).buttons, [words.restart, words.later]);
@@ -884,7 +889,7 @@ describe('a newer version of the app', () => {
       assert.deepEqual([path.dirname(root), path.basename(root).startsWith(BROUGHT), kept().toldVersion], [placeOf(path.join(place, PROGRAM[process.platform])).beside, true, null]); // wanted, it is told of anew if this start does not see it through
       // the page holds a ride not yet kept, so the app stays. Its small window closed while the new version starts, and
       // Restart pressed again in one opened from the menu, it is the same version still: two would both take the place
-      const page = app.windows().find(one => /virtual-ride\.html/.test(one.url())), ready = words.updateReady.replace('{v}', '99.0.0');
+      const page = ridden(), ready = words.updateReady.replace('{v}', '99.0.0');
       const reopen = async () => {
         await app.evaluate(({ Menu }, label) => { Menu.getApplicationMenu().items.find(item => item.label === label).click(); }, words.update.replace('{v}', '99.0.0'));
         const next = await window(); assert.equal((await shown(next)).title, ready); return next; // no second download
