@@ -1249,6 +1249,20 @@ def test_a_serpentine_s_upper_bank_keeps_off_the_road_and_shoulder_below(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_rail_above_the_lake_stands_wherever_the_land_falls_away(page: Page, live_server):
+    # once the land by the road was drawn finer, level beside it, a rule that looked 6 m off the road's edge left 150 m
+    # of the 3.3 km of black and white rail above Big Almaty Lake (review, 2026-12-26)
+    rail = _cosmostation(
+        page,
+        live_server,
+        """
+        return kids.find(m => m.name === 'railPosts').count * RAIL_POST_M;
+        """,
+    )
+    assert rail > 2500, rail
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_tree_stands_in_a_river_or_a_lake(page: Page, live_server):
     # a wood drawn round a valley takes in its river: the Cosmostation's spruces up to the Alpen Rose did
     faults = _faults(

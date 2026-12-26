@@ -1093,14 +1093,16 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   return m ? surfaceOf(P, I) : () => null; // the banks' top, for what stands on them
 }
 // A mountain road's guardrail from rails.from to rails.to (each [latitude, longitude], on the route's first pass), on
-// a side whose land falls away RAIL_DROP_M within RAIL_LOOK_M of its edge: a beam in black and white on posts on the
+// a side whose land falls away RAIL_DROP_M within RAIL_LOOK_M of its edge -- past the shelf the road lies on, about 10 m
+// wide on a land drawn finer by the road (js/land.js): 2.5 m in 6 left 150 m of the 3.3 km of rail above the lake
+// (review, 2026-12-26) --: a beam in black and white on posts on the
 // shoulder; and at a turn tighter than RAIL_TURN_DEG in 40 m, red and white chevrons -- signs 1.34.1 and 1.34.2,
 // "direction of the turn" -- the road from Big Almaty Lake up to the Cosmostation, as the maintainer's photograph has it.
 // Placed as GOST R 52289-2019, 5.2.36 has them (the maintainer, 2026-12-03): on the curve's outside, where the lane
 // leading into it runs on straight, at least four over the curve, at most 20 m apart, 1.5 to 2.0 m up; their fronts to
 // the riders coming (5.1.5), their nearest edge 0.5 to 2.5 m off the carriageway (5.1.7). Two on one post, each turned
 // to its riders, stood as a cross. The board's size is a guess: the standard's table was not to be had.
-const RAIL_DROP_M = 2.5, RAIL_LOOK_M = 6, RAIL_OFF_M = .7, RAIL_POST_M = 4, RAIL_TURN_DEG = 100;
+const RAIL_DROP_M = 5, RAIL_LOOK_M = 20, RAIL_MOUTH_M = 6, RAIL_OFF_M = .7, RAIL_POST_M = 4, RAIL_TURN_DEG = 100;
 // the curve: where the road turns tighter than CHEVRON_ARC_R_M within CHEVRON_REACH_M of its tightest point; the signs
 // CHEVRON_APART_M apart along the road's middle (further apart at the outside's edge, under 20 m there), their foot
 // CHEVRON_FOOT_M up, the middle of the range on a slope, and their middle CHEVRON_OFF_M beyond the edge -- a board
@@ -1116,9 +1118,9 @@ function addRails(grp, T, W, rails, ground, onRoad) {
     let prev = null;
     for (let s = s0, k = 0; s <= s1; s += 2, k++) {
       sampleAt(T, s, o);
-      const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), q = at(W / 2 + RAIL_LOOK_M), e = at(W / 2 + RAIL_OFF_M);
+      const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), q = at(W / 2 + RAIL_LOOK_M), e = at(W / 2 + RAIL_OFF_M), m = at(W / 2 + RAIL_MOUTH_M);
       // none across a road meeting the route there: the Panorama's car park was railed off
-      const steep = ground(q.x, q.z) < o.y - RAIL_DROP_M && !onRoad(e.x, e.z) && !onRoad(q.x, q.z);
+      const steep = ground(q.x, q.z) < o.y - RAIL_DROP_M && !onRoad(e.x, e.z) && !onRoad(m.x, m.z);
       if (!steep) { prev = null; continue; }
       const cur = [e.x, o.y, e.z, s];
       if (prev) {
