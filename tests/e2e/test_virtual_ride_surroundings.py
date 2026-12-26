@@ -2156,7 +2156,9 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
     # the Cosmostation's and the Medeu road's bridges stood with their parapets in a meadow (audit, 2026-12-24). Of the
     # 45 m of the river on either side of a bridge, out to 40 m from the road, its water shows but for a step at its
     # channel's ends. Asked of the bridge's own points: of a road ridden there and back the nearest pass may be the way
-    # back's, on no bridge by the map, and two stood in their meadow still (review)
+    # back's, on no bridge by the map, and two stood in their meadow still (review). In a pipe under the road a stream
+    # comes up to it on both sides -- the map leaves its piece in the pipe out, and the Cosmostation's ended in the
+    # grass and began again across the road --, and no run of its water goes on under it (review, 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2165,6 +2167,19 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
         if (!water) return;
         const wet = surfaceOf(water.geometry.attributes.position.array, water.geometry.index.array);
         const rivers = r.water.filter(w => w.pts).map(w => along(w.pts.map(q => xzOf(T, q)), 1));
+        const km = p => (routeNearest(T, p.x, p.z).s / 1000).toFixed(2) + ' km';
+        const between = (p, q) => along([p, q], 2), far = (p, q) => Math.hypot(q.x - p.x, q.z - p.z);
+        wholeRivers(r.water).filter(w => w.pts).map(w => [w.w, xzOf(T, w.pts[0]), xzOf(T, w.pts[w.pts.length - 1])])
+          .forEach(([wide, , p], i, all) => all.forEach(([w, q], j) => {
+            if (i === j || w !== wide || far(p, q) > 40) return;
+            const over = between(p, q);
+            if (over.some(m => routeGap(T, m.x, m.z) < 1.5) && !over.some(m => underBridge(T, m.x, m.z)))
+              out.push(r.id + ': a stream ends by the road at ' + km(p) + ' and begins again across it');
+          }));
+        water.userData.streams.forEach(({ pts }) => pts.forEach((p, i) => {
+          if (i && Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) > 2 * WATER_STEP_M)
+            out.push(r.id + ': water goes on under the road at ' + km(p));
+        }));
         for (const [a, b] of bridgeSpans(T)) {
           const at = Math.round((a + b) / 2), deck = [];
           for (let s = a; s <= b; s += 1) deck.push(sampleAt(T, s, {}));
