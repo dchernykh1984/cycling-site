@@ -2675,3 +2675,30 @@ def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_serv
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_pavement_of_a_road_going_on_begins_as_wide_as_the_route_s(page: Page, live_server):
+    # begun at its whole width, it stood out of Medeu's half a metre wide one as a square step 2.1 m deep with a black
+    # end, and short of the small ring's wider one (review, 2026-12-26). On a route that says how wide its shoulders
+    # are; none where a street comes in there
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!r.sides || !T.onwardLines.length) return;
+        out.push('seen:' + r.id);
+        const O = shouldersOf(T), o = {};
+        for (const l of T.onwardLines) {
+          const [a, b] = l.q, n = routeNearest(T, a.x, a.z), i = sampleOf(T, n.s);
+          if (n.d >= l.r.w / 2) continue;  // a dual road's other half going on: by that half's own shoulder
+          sampleAt(T, n.s, o);
+          const ahead = (b.x - a.x) * o.tx + (b.z - a.z) * o.tz > 0;
+          [0, 1].forEach(k => {
+            const had = O[ahead ? k : 1 - k][i], has = l.sides[k][0];
+            if (has && Math.abs(has - had) > .3) out.push(`${r.id}: ${has.toFixed(1)} m from ${had} at ${n.s | 0}`);
+          });
+        }
+        """,
+    )
+    assert not faults, faults
