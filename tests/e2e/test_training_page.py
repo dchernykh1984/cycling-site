@@ -635,7 +635,7 @@ def test_the_plan_says_where_its_workouts_are_ridden(page: Page, live_server, me
 def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     """(audit, 2026-12-24) Progress and Records drew an empty frame over a table's head with no rows; the words say
     what will fill each part (the maintainer, 2026-12-26)."""
-    empty = page.locator("#training-main table:not(:has(tbody tr)), #training-main canvas")
+    empty = page.locator("#training-main table:not(:has(tbody tr)), #training-main canvas, #training-main p:empty")
     said = page.locator("#training-main p", has_text=re.compile("^(Appears|Log a weight above)"))
     ridden = "Appears after a virtual ride, not in demo mode, or with"
     progress = [
@@ -647,10 +647,15 @@ def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     _open(page, live_server, member, "progress/")
     expect(said).to_contain_text(progress)  # the FTP has words of its own
     expect(empty).to_have_count(0)
+    today = timezone.localdate()
+    # a test's FTP not accepted yet is on no chart: an empty line stood for one (review)
+    FtpValue.objects.create(user=member, day=today, watts=240, kind="test", proposed=True)
+    _open(page, live_server, member, "progress/")
+    expect(page.locator("#training-main")).to_contain_text("Proposed: 240 W")
+    expect(said).to_contain_text(progress)
+    expect(empty).to_have_count(0)
     for ago in (9, 2):  # an FTP and no weight: watts per kilogram have nothing to draw still
-        FtpValue.objects.create(
-            user=member, day=timezone.localdate() - datetime.timedelta(days=ago), watts=250, kind="estimate"
-        )
+        FtpValue.objects.create(user=member, day=today - datetime.timedelta(days=ago), watts=250, kind="estimate")
     _open(page, live_server, member, "progress/")
     expect(said).to_contain_text(progress)
     expect(empty).to_have_count(1)  # the FTP's own chart
