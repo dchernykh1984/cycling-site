@@ -1,0 +1,17 @@
+# The words that say what a number is, in ru, kk and en: what stands after "10" in "10 min" or "140 W".
+# Read by training/figures.py. A word ending in * is the beginning of one ("мин*" is мин, минут, минуты).
+
+# after a length or a count: no watts, share of FTP, cadence or heart rate
+length: мин* min* сек* sec* s час часа часов ч h hour* сағ* км km м m метр* meter* metre*
+count: раз раза рет times повтор* интервал* серии серий подход* сет* қайтал* repeat* rep reps set sets
+
+# after a power, a share, a cadence or a heart rate: no length
+effort: вт ват* w watt* % процент* пайыз* percent* об rpm айн* уд удар* bpm соғ* соқ*
+
+# lengths said with no number, in seconds
+60: минуту | минута | a minute | one minute | бір минут
+900: четверть часа | quarter of an hour | quarter hour
+1800: полчаса | пол часа | пол-часа | жарты сағат | half an hour | half hour | half-hour
+3600: час | часок | сағат | an hour | one hour
+5400: полтора часа | бір жарым сағат | hour and a half | one and a half hours
+7200: два часа | екі сағат | two hours

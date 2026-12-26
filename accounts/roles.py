@@ -74,6 +74,10 @@ MANAGE_RATINGS = Role.ADMIN  # the participants' rating: its groups of disciplin
 # Training (issue #712): the site's ready workouts -- the owner adds, edits and hides them; a member's own training is
 # theirs and their mentor's alone, by no role (training.access)
 EDIT_READY_WORKOUTS = Role.OWNER
+# a workout's steps filled in from their words (training.assistant): it spends the site's key, so a participant has
+# settings.WORKOUT_ASSISTANT_PARTICIPANT_DAILY requests a day (the maintainer, 2026-12-26)
+WORKOUT_ASSISTANT = Role.PARTICIPANT
+WORKOUT_ASSISTANT_UNCAPPED = Role.ORGANIZER
 EDIT_HOME_PAGE = Role.OWNER
 MANAGE_PARTNERS = Role.OWNER  # the partners' logos at the foot of every page
 

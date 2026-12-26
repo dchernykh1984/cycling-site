@@ -9,12 +9,13 @@ from __future__ import annotations
 import datetime
 import functools
 from http import HTTPStatus
-from typing import Any
+from typing import Any, Literal
 
 from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone, translation
+from django.utils.translation import gettext as _
 from ninja import Body, Field, Path, Router, Schema, Status
 from ninja.errors import HttpError
 
@@ -23,7 +24,7 @@ from accounts.roles import EDIT_READY_WORKOUTS, at_least
 from api.auth import member_auth
 from api.schemas import LocalizedStr, asked_language, localize_field
 from trainer import intervals
-from training import access, ftp, own_plan, plan_file, progress, sync, weight, workouts
+from training import access, assistant, ftp, own_plan, plan_file, progress, sync, weight, workouts
 from training import steps as workout_steps
 from training.estimates import hr_zones
 from training.fit_out import FitRefusedError, fit
@@ -91,6 +92,22 @@ class TrainingWorkoutOut(Schema):
     tss: int | None  # the plan's training stress with the owner's FTP (training.steps.tss)
     status: str | None  # planned, done, done_early, done_late, missed; none for an undated workout
     rides: int
+
+
+class WordsIn(Schema):
+    text: str = Field(..., max_length=assistant.MAX_TEXT)
+    steps: list[dict[str, Any]] = Field(default_factory=list, max_length=500)  # the workout the words change, if any
+
+
+class UnsaidOut(Schema):
+    step: list[int]  # which step, from 0; two numbers for one inside a block: the block, then the step in it
+    what: Literal["power", "length", "times"]
+
+
+class FilledOut(Schema):
+    name: str  # empty when the words give none
+    steps: list[dict[str, Any]]
+    missing: list[UnsaidOut]  # what the words do not name: such a step is left free, or open, for the member to fill in
 
 
 class ReadyIn(Schema):
@@ -221,6 +238,30 @@ def import_plan(request, payload: Body[list[dict[str, Any]] | dict[str, Any]], m
         raise _refused(exc) from None
     found, owner_ftp = workouts.statuses(kept, timezone.localdate()), ftp.reference(owner)
     return Status(HTTPStatus.CREATED, [_workout_out(w, found[w.pk], owner_ftp) for w in kept])
+
+
+@router.post(
+    "/workouts/from-words",
+    response=FilledOut,
+    auth=member_auth,
+    summary="A workout's steps from a member's own words, by a language model; nothing is saved",
+)
+def workout_from_words(request, payload: WordsIn):
+    """The steps the words describe, or -- with ``steps`` -- that workout changed as they say. Every figure is one the
+    words name: what they leave unsaid is under ``missing``. 422 with why when they are no workout's; 429 when the
+    day's requests are used up; 503 while another request is answered or the model gives none."""
+    if not assistant.offered(request.auth):
+        if not settings.ASSISTANT_LLM_API_KEY:
+            raise HttpError(HTTPStatus.SERVICE_UNAVAILABLE, _("The assistant is not set up on this site."))
+        raise HttpError(HTTPStatus.FORBIDDEN, "A confirmed address is required")
+    try:
+        return assistant.fill(request.auth, payload.text, payload.steps)
+    except assistant.RefusedError as exc:
+        raise _refused(exc) from None
+    except assistant.LimitError as exc:
+        raise HttpError(HTTPStatus.TOO_MANY_REQUESTS, str(exc)) from None
+    except assistant.BusyError as exc:
+        raise HttpError(HTTPStatus.SERVICE_UNAVAILABLE, str(exc)) from None
 
 
 @router.get("/workouts/{workout_id}", response=TrainingWorkoutOut, auth=member_auth, summary="One workout")

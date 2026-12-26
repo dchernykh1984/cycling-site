@@ -149,6 +149,7 @@ REFUSED = {
     "POST /virtual-ride/groups/{group_id}/enter": 409,  # the site's own drawing of the route
     "POST /virtual-ride/services/intervals": 422,  # another site's answer
     "POST /assistant/conversations/{conversation_id}/messages": 503,
+    "POST /training/workouts/from-words": 503,  # no model here: its bad bodies are in test_training_assistant.py
 }
 
 

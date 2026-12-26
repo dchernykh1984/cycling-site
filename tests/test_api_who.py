@@ -185,6 +185,7 @@ WHO = {
         GET /training/workouts
         POST /training/workouts
         POST /training/workouts/import
+        POST /training/workouts/from-words
         GET /training/workouts/{workout_id}
         PUT /training/workouts/{workout_id}
         DELETE /training/workouts/{workout_id}
