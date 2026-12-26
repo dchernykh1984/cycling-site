@@ -530,7 +530,8 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
     # under the land a cutting was two walls on the grass, its road hidden, and the street going on from it lay on
     # the land to rise onto the route: Zharokov seemed to cross Al-Farabi on its level (the maintainer, 2026-12-21).
     # Each point of its road, from wall to wall, in a box the land as drawn leaves out, at most 90 boxes to a map; no
-    # run of more than four of a street's points over its floor -- a street crossing it at a slant is a few
+    # run of more than four of a street's points over its floor -- a street crossing it at a slant is a few --, nor of a
+    # third of its width in metres where that is more: Zhansugurov's two halves are 22 m under the bridges over them
     faults = _faults(
         page,
         live_server,
@@ -581,8 +582,9 @@ def test_a_road_under_the_route_is_seen_down_its_cutting_with_no_street_lying_ov
           for (let i = 0; i < st.n; i++) {
             const v = st.at + 2 * i, x = (pos.getX(v) + pos.getX(v + 1)) / 2, z = (pos.getZ(v) + pos.getZ(v + 1)) / 2;
             const y = (pos.getY(v) + pos.getY(v + 1)) / 2;
-            run = cuts.some(c => gap(c, x, z) < c.u.w / 2 - .5 && y > c.floor({ x, z }) + 1) ? run + 1 : 0;
-            if (run > 4) {
+            const c = cuts.find(c => gap(c, x, z) < c.u.w / 2 - .5 && y > c.floor({ x, z }) + 1);
+            run = c ? run + 1 : 0;
+            if (c && run > Math.max(4, c.u.w / 3)) {
               out.push(r.id + ': a street over a cutting by ' + Math.round(routeNearest(T, x, z).s) + ' m'); return;
             }
           }
@@ -598,7 +600,7 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
     # OpenStreetMap marks no bridge lay on a ribbon over it, nothing under its edges and no parapet; and taken from the
     # cutting's middle line, a wide one's bridge was short of it by up to 6 m (review, 2026-12-21). Wherever the land
     # under its road's middle or edges is left out, the route is on a bridge, in a tunnel, or over a cutting it bridges,
-    # that bridge drawn; and no pavement lies over land left out
+    # that bridge drawn; and no pavement lies over land left out but up on a flyover's deck
     faults = _faults(
         page,
         live_server,
@@ -655,8 +657,8 @@ def test_the_route_s_road_lies_over_land_left_out_only_on_a_bridge_or_in_a_tunne
             const z = v.reduce((t, j) => t + q.getZ(j), 0) / 3, at = routeNearest(T, x, z).s;
             const ux = q.getX(v[1]) - q.getX(v[0]), uz = q.getZ(v[1]) - q.getZ(v[0]), wx = q.getX(v[2]) - q.getX(v[0]);
             if (Math.abs(ux * (q.getZ(v[2]) - q.getZ(v[0])) - uz * wx) < 1e-3) continue; // no area
-            // a tunnel's walls stand on the land left out up to them
-            if (cutGround(T, at, 2) == null && gone(x, z)) {
+            // a tunnel's walls stand on the land left out up to them; a flyover's shoulders lie on its deck
+            if (cutGround(T, at, 2) == null && !onDeck(T, at) && gone(x, z)) {
               out.push(r.id + ': a pavement over land left out by ' + Math.round(at) + ' m'); return;
             }
           }
