@@ -27,6 +27,7 @@ PENDING_HOURS = 24
 #: The suffix of the field a save names an upload in: ``<file field>__upload``.
 SUFFIX = "__upload"
 NO_TRACK = gettext_noop("No track was found in this file: the map will draw none.")
+GONE = gettext_noop("A file you picked is no longer kept on the site: pick it again.")
 
 
 def _fresh(user):
@@ -57,17 +58,20 @@ def picked(user, key: str) -> PendingUpload | None:
 
 def attach(request) -> tuple[list[PendingUpload], str | None]:
     """Put the uploads the request names into its files; a file sent directly for a field wins over an upload.
-    Returns the uploads attached, and why the save cannot go on when one named is not there."""
+    Returns the uploads attached, and why the save cannot go on when one named is not there -- the others attached all
+    the same, or their materials would be told they have no file."""
     attached: list[PendingUpload] = []
+    missing = None
     for field, key in named(request).items():
         if field in request.FILES:
             continue
         upload = picked(request.user, key)
         if upload is None:
-            return attached, _("A file you picked is no longer kept on the site: pick it again.")
+            missing = _(GONE)
+            continue
         request.FILES.setlist(field, [as_file(upload)])
         attached.append(upload)
-    return attached, None
+    return attached, missing
 
 
 def note(upload: PendingUpload) -> str:
