@@ -92,9 +92,9 @@ test('on high the baked trees stand to 1200 m, twice the 600 m a tree was seen c
 });
 
 // the web's own kinds (js/roadside.js GROWS), read from its file as the page reads it
-const { GROWS, VINE_M } = await (async () => {
+const { GROWS, VINE_M, CROWN_LEANS } = await (async () => {
   const { runInNewContext } = await import('node:vm'), { readFileSync } = await import('node:fs');
-  return runInNewContext(readFileSync(new URL('../../trainer/static/trainer/virtual-ride/js/roadside.js', import.meta.url), 'utf8') + '\n;({ GROWS, VINE_M })');
+  return runInNewContext(readFileSync(new URL('../../trainer/static/trainer/virtual-ride/js/roadside.js', import.meta.url), 'utf8') + '\n;({ GROWS, VINE_M, CROWN_LEANS })');
 })();
 const ys = position => position.filter((_, i) => i % 3 === 1);
 
@@ -120,6 +120,20 @@ test('a planted tree stands from the ground to its kind\'s top, no wider than fi
       assert.ok(kind === 'bush' || cuts === 1, `${file}: its trunk would stand there twice`);
       // each square of an uncut one goes through the trunk, which stands at nought
       if (cuts === 1) for (let k = 0; k < s.position.length; k += 12) assert.ok(Math.abs(s.position[k] + s.position[k + 3]) < 1e-9 && Math.abs(s.position[k + 2] + s.position[k + 5]) < 1e-9, file);
+    }
+  }
+  delete globalThis.GROWS;
+});
+
+// js/roadside.js offShoulders keeps the leaves at the riders' heads so far off the asphalt: one on a serpentine's slope,
+// its trunk at its crown's side, hid the rider for twenty metres (review, 2026-12-26)
+test('no crown is drawn farther out from its stem than the web keeps it off the road', async () => {
+  const { GROWN, SLICED, slabs } = await import('../page/trees.js');
+  globalThis.GROWS = GROWS;
+  for (const [kind, list] of Object.entries({ ...SLICED, ...GROWN })) {
+    for (const { file, reach, cuts, trunk } of list.filter(t => t.reach)) {
+      const { position: p } = slabs(kind, reach, 0, cuts, trunk), out = p.map((x, i) => i % 3 ? 0 : Math.abs(x)).concat(p.map((z, i) => i % 3 === 2 ? Math.abs(z) : 0));
+      assert.ok(Math.max(...out) <= CROWN_LEANS, `${file}: ${Math.max(...out)}`);
     }
   }
   delete globalThis.GROWS;

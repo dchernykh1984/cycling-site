@@ -724,7 +724,7 @@ function buildWorld(route, seed) {
   // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03)
   if (route.plants) roadPlants(T, route, noTree, ground, trees);
   if (route.groves || route.lone) plantGroves(T, route, tooClose, ground, trees);
-  if (route.sides) offShoulders(T, trees, ground);
+  if (route.sides) offShoulders(T, trees, ground, noTree);
   trees.forEach(t => { const y = bankTop(t.x, t.z); if (y != null && y - ROOT_M > t.y) t.y = y - ROOT_M; });
   const plant = (g, list) => { addTrees(g, list.filter(t => !GROWS[t.k]), !!route.fine); addGrown(g, list); };
   if (route.fine) inCells(grp, trees, plant); else plant(grp, trees);

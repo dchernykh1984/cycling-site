@@ -1239,6 +1239,42 @@ def test_no_tree_grows_through_a_road_s_bridge_over_the_route(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_crown_hangs_in_the_rider_s_lane(page: Page, live_server):
+    # a tree down a slope beside the road has its crown at the riders' heads: two of them hung in the lane of Shirokaya
+    # Shchel, and stood there still when only the ground they were moved from was asked, 2 m higher; those on the Small
+    # Ring's median were wider than it (review, 2026-12-26)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!r.sides) return; // the older routes stand as they stood
+        const M = new THREE.Matrix4(), v = new THREE.Vector3(), c = [0, 1, 2].map(() => new THREE.Vector3()), over = [];
+        for (let a = 0; a <= 4; a++) for (let b = 0; a + b <= 4; b++) over.push([a / 4, b / 4]); // places over a face
+        const crowns = kids.flatMap(m => [m, ...m.children]).filter(m => m.isInstancedMesh && !m.name
+          && ['IcosahedronGeometry', 'ConeGeometry', 'SphereGeometry'].includes(m.geometry.type));
+        let near = 0;
+        for (const m of crowns) for (let n = 0; n < m.count; n++) {
+          m.getMatrixAt(n, M); v.setFromMatrixPosition(M);
+          if (routeGap(T, v.x, v.z) > 11) continue;
+          near++;
+          const p = m.geometry.attributes.position, ix = m.geometry.index;
+          for (let k = 0; k < (ix || p).count; k += 3) {
+            c.forEach((q, j) => q.fromBufferAttribute(p, ix ? ix.getX(k + j) : k + j).applyMatrix4(M));
+            for (const [a, b] of over) {
+              v.set(0, 0, 0).addScaledVector(c[0], a).addScaledVector(c[1], b).addScaledVector(c[2], 1 - a - b);
+              const at = routeNearest(T, v.x, v.z);
+              if (at.d > halfAt(T, at.s) - .3 || v.y - at.y > 2.5) continue;
+              out.push(r.id + ': leaves in the lane at ' + Math.round(at.s) + ' m'); n = m.count; k = 1e9; break;
+            }
+          }
+        }
+        if (near) out.push('seen:' + r.id);
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_flyover_s_railing_runs_on_over_a_street_under_it(page: Page, live_server):
     # a railing opens for a street that meets the road; it opened for one 7 to 10 m below as well, fourteen times on the
     # Small Ring's flyovers (review, 2026-12-26). Wherever one is told of, 4 m and more over the land, it is there
