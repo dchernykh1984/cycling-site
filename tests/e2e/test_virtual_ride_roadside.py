@@ -107,6 +107,18 @@ def test_an_edge_line_stands_in_from_the_kerb_by_the_strip_its_stretch_says(page
     assert found[1] == [[_near(0.02), _near(0.79)], [_near(0.26), _near(0.53)]], found  # its lanes left of the line
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("sides", ["", "sides: [[0, 2.5, 2.5]],"], ids=["shoulders not told", "shoulders told"])
+def test_a_house_right_by_the_road_is_drawn_and_one_on_it_is_not(page: Page, live_server, sides):
+    # by the route's width and 5.5 m beside it, fifty houses along the Cosmostation's lanes were not (2026-12-26)
+    house = """([x, off]) => {
+      const z = 30 * Math.sin(x / 240) + off;
+      return { h: 6, pts: line([x, z], [x + 5, z], [x + 5, z + 5], [x, z + 5]) };
+    }"""
+    _road(page, live_server, f"line => ({{ {sides} buildings: [[300, 5.5], [420, 3], [540, 20]].map({house}) }})")
+    assert page.evaluate("world_osmKept") == 2
+
+
 EDGES = """() => ({ sides: [[0, 1.5, 1.5]], edges: [
   { k: 'rail', side: 1, from: 1, to: 2, off: .6 },
   { k: 'rail', side: -1, from: 1, to: 2, off: .6, c: ['#fff', '#222'] },

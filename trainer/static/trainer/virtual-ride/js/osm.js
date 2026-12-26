@@ -81,13 +81,11 @@ function footOf(ring, ground) {
   }
   return low;
 }
-function addOSMBuildings(grp, T, W, lms, osmB, ground) {
-  const cell = 30, rg = new Map();
-  for (let i = 0; i < T.N; i += 2) { const k = Math.floor(T.X[i] / cell) + ',' + Math.floor(T.Z[i] / cell); (rg.get(k) || rg.set(k, []).get(k)).push(i); }
-  const roadD = (x, z) => { let b = 1e9; const ci = Math.floor(x / cell), cj = Math.floor(z / cell); for (let a = -1; a <= 1; a++) for (let d = -1; d <= 1; d++) { const L = rg.get((ci + a) + ',' + (cj + d)); if (L) for (const i of L) { const v = Math.hypot(T.X[i] - x, T.Z[i] - z); if (v < b) b = v; } } return b; };
-  // a route that says how wide its shoulders are ("sides"): a house goes by its road and them there, both halves of a dual one --
-  // by the widest road and 5.5 m beside it the shops right at the small ring's pavement went
-  const paved = T.route.sides ? besideRoad(T) : null, onPaved = (x, z) => {
+function addOSMBuildings(grp, T, lms, osmB, ground) {
+  // a house goes by its road and the shoulder beside it as wide as they are there, both halves of a dual one: by the route's
+  // widest road and 5.5 m beside it the shops right at the small ring's pavement went, and fifty houses along the
+  // Cosmostation's lanes, whose route says nothing of its shoulders
+  const paved = besideRoad(T), onPaved = (x, z) => {
     const n = routeNearest(T, x, z), i = sampleOf(T, n.s), k = (x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
     return n.d < edgeOn(T, k, i) + paved[k][i] - HOUSE_OVER_PAVED_M;
   };
@@ -96,7 +94,7 @@ function addOSMBuildings(grp, T, W, lms, osmB, ground) {
   const push = (x, y, z, nx, ny, nz) => { P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b); };
   osmB.list.forEach(b => {
     if (lms.some(l => Math.hypot(l.x - b.cx, l.z - b.cz) < l.r + b.r * .5)) return;   // на месте наших достопримечательностей
-    if (b.ring.some(p => paved ? onPaved(p[0], p[1]) : roadD(p[0], p[1]) < W / 2 + 5.5)) return; // ничего на проезжей части и тротуаре
+    if (b.ring.some(p => onPaved(p[0], p[1]))) return; // ничего на проезжей части и тротуаре
     const mid = ground ? ground(b.cx, b.cz) : terrainH(T, b.cx, b.cz), top = mid + b.h;
     const base = Math.min(mid, ground ? footOf(b.ring, ground) : mid) - 1.5; // where the drawn land dips under it
     let area = 0; const R0 = b.ring; for (let i = 0; i < R0.length; i++) { const p = R0[i], q = R0[(i + 1) % R0.length]; area += p[0] * q[1] - q[0] * p[1]; }

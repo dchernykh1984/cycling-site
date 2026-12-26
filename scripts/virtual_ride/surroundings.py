@@ -273,6 +273,7 @@ def colour(t):
     return KIND_C.get(t.get("building", "yes"))
 
 
+ON_ROAD_M = 2.5  # half a lane's road and a hand's breadth
 for e in ways:
     t = e["tags"]
     if "building" not in t or not closed(e) or t.get("building") in ("no", "construction", "ruins", "roof"):
@@ -284,7 +285,10 @@ for e in ways:
     tall = height(t) >= 30
     if gap(c) > (NEAR["buildings"] * 2 if tall else NEAR["buildings"]) or area(ring) < 8:
         continue
-    if min(gap(p) for p in ring) < W / 2 + 2:  # on the road: OSM's or the ride's line a metre off
+    # On the road itself. By the route's own width a village's houses went wherever its road is narrower than that
+    # ("narrow", told later): a restaurant right on a bend, fifty dachas by a lane. The page leaves out what stands on
+    # the road as wide as it is there (js/osm.js).
+    if min(gap(p) for p in ring) < ON_ROAD_M:
         continue
     ring = simplify([*ring, ring[0]], 0.5)[:-1]
     if len(ring) < 3:
