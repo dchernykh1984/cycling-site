@@ -401,6 +401,8 @@ class FromWordsTests(ApiTestMixin, TestCase):
             self.asked.clear()
             self.model({"name": 5, "steps": steps})
             assert self.ask(user=organizer).status_code in (200, 422, 503), str(steps)[:80]
+        self.model({"name": "250 W"})  # no steps at all: theirs are left in the editor
+        assert self.ask("make it 250 W", user=organizer, steps=WORKOUT["steps"]).status_code == 503
 
     def test_any_steps_the_page_sends_are_taken(self):
         self.model(WORKOUT)

@@ -17,6 +17,7 @@ half an hour at 200 watts, an hour and a half at 150 | 30m 200w; 90m 150w
 20 min at 95 rpm, 10 min at a heart rate of 140-150 | 20m 95r; 10m 140-150b
 10 min in gear 2-5 at 90 rpm, then 3 min in it | 10m g2-5 90r; 3m g2-5 | 10m g2-5 90r; 3m !power !check
 1 x 20 min at 250 W | 1x[20m 250w] | 20m 250w
+20 min at 250 W, 5 min free riding, then as long as I like | 20m 250w; 5m free; free open | 20m 250w; 5m !power; open !power !length
 2 x 20 @ 90 w/ 10 easy | 2x[20m 90%; 10m] | 2x[20m 90%; 10m !power]
 8 times 3 minutes at 280 minute off then 10 minutes at 100 | 8x[3m 280w; 1m]; 10m 100w | 8x[3m 280w; 1m !power !check]; 10m 100w
 first 5 min 270 second 285 | 5m 270w; 285w | 5m 270w; 285w !length
@@ -116,6 +117,12 @@ make the rest easier | 5x[4m 300w; 4m 100w] | 5x[4m 300w; 4m !power]
 the last one 20 minutes, then 5 easy | 20m 250w; 5m | 20m 250w; 5m !power
 the third step 5 minutes | 10m 140w; 5x[4m 300w; 4m 150w]; 5m 120w; 3m free; 250w | 10m 140w; 5x[4m 300w; 4m 150w]; 5m 120w; 3m; 250w !length
 make it harder | 10m 160w; 5x[4m 330w; 4m 150w] | 10m !power; 5x[4m !power; 4m 150w]
+
+= 20m free
+make it 30 minutes | 30m free | 30m !power
+
+= 10m 200w 90r
+5 rpm more | 10m 200w 95r | 10m 200w 95r !check
 
 = 10m 50>75%; 3x[12m 95%; 4m]
 на 5% легче | 10m 47.5>71.25%; 3x[12m 90.25%; 4m free] | 10m 47.5>71.25% !check; 3x[12m 90.25% !check; 4m]
