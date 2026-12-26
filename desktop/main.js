@@ -277,6 +277,8 @@ async function finishUpdate([profile, pid, place, lang]) {
   const words = TEXT[LANGUAGES.includes(lang) ? lang : 'en'], root = path.dirname(profile), running = path.join(profile, 'up');
   app.on('window-all-closed', () => {}); // its window closed, the work goes on: half a version in place is none
   await app.whenReady();
+  // the older one gone by itself, closed by its member: nobody waits for this one, and its folder may be being dropped
+  if (await gone(Number(pid), 0)) return;
   updateWindow().say({ title: words.updatePuts.replace('{v}', app.getVersion()), text: words.updateSoon, done: null });
   writeFileSync(running, '');
   if (await gone(Number(pid), STARTS_MS, () => existsSync(running))) {

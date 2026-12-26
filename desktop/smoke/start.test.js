@@ -928,17 +928,31 @@ describe('a newer version of the app', () => {
     } finally { stop(); await app.close(); }
   });
 
-  // the newer version's own part: this app started as an older one starts it, `refused` where it may not write
+  // the newer version's own part: this app started as an older one starts it, the program `older`; `ran` says which of the
+  // two was started in the end
+  async function starts(older) {
+    const beside = mkdtempSync(path.join(tmpdir(), 'virtual-ride-place-')), place = placeOf(path.join(beside, PROGRAM[process.platform])).app, ran = path.join(tmpdir(), `${path.basename(beside)}.txt`);
+    const tells = which => `printf '%s\\n' ${which} "$@" > '${ran}.part'; mv '${ran}.part' '${ran}'`;
+    version(beside, tells('older'));
+    const root = mkdtempSync(path.join(beside, BROUGHT)), profile = path.join(root, 'profile-1');
+    mkdirSync(profile); version(path.join(root, 'new'), tells('newer'));
+    assert.ok(existsSync(unpackedIn(root)));
+    const app = await electron.launch({ args: [path.resolve(here, '..'), '--finish-update', profile, String(older.pid), place, 'kk'] });
+    return { app, beside, ran, root, profile, running: app.process() };
+  }
+
+  test('that nobody waits for any more, the older one closed meanwhile, touches nothing', async () => {
+    const older = spawn('true'); await once(older, 'exit');
+    const { beside, ran, root, profile, running } = await starts(older);
+    assert.ok(await until(() => running.exitCode !== null));
+    assert.deepEqual([existsSync(path.join(profile, 'up')), readdirSync(root).sort(), existsSync(ran)], [false, ['new', 'profile-1'], false]);
+    assert.match(readFileSync(path.join(beside, PROGRAM[process.platform]), 'utf8'), /older/);
+  });
+
+  // `refused` where it may not write
   for (const refused of [false, true]) {
     test(refused ? 'that may not take the older one\'s place puts all back, and opens that one with the reason' : 'waits for the older one to go, takes its place and opens there', async () => {
-      const beside = mkdtempSync(path.join(tmpdir(), 'virtual-ride-place-')), place = placeOf(path.join(beside, PROGRAM[process.platform])).app, ran = path.join(tmpdir(), `${path.basename(beside)}.txt`);
-      const tells = which => `printf '%s\\n' ${which} "$@" > '${ran}.part'; mv '${ran}.part' '${ran}'`;
-      version(beside, tells('older'));
-      const root = mkdtempSync(path.join(beside, BROUGHT)), profile = path.join(root, 'profile-1');
-      mkdirSync(profile); version(path.join(root, 'new'), tells('newer'));
-      assert.ok(existsSync(unpackedIn(root)));
-      const older = spawn('sleep', ['60']);
-      const app = await electron.launch({ args: [path.resolve(here, '..'), '--finish-update', profile, String(older.pid), place, 'kk'] }), gone = app.waitForEvent('close');
+      const older = spawn('sleep', ['60']), { app, beside, ran, profile } = await starts(older), gone = app.waitForEvent('close');
       try {
         const win = await app.firstWindow();
         await says(win, TEXT.kk.updatePuts.replace('{v}', await app.evaluate(({ app: main }) => main.getVersion())));
