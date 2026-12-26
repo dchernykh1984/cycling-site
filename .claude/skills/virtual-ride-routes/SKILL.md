@@ -83,8 +83,8 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   photos in a row. A cutting's stand on its walls' tops (`rim`).
 - **Sights the rider would name.** Monuments, stadiums, towers -- a map's `landmarks`, built from
   `objects/<type>.js`, each looked at beside a picture of the real one, from the road at the distance it is seen
-  from. Two told of within 250 m along the road talk over each other: the lesser is `"quiet"`, drawn and no
-  more, told nobody of and no point -- on the routes it names (`[ids]`) or everywhere (`true`). A new object that
+  from. Of two within 250 m along the road the second is told of late, after the first: the lesser may be `"quiet"`,
+  drawn and no more, told nobody of and no point -- on the routes it names (`[ids]`) or everywhere (`true`). A new object that
   spreads over the land is put together with `sightParts` (`js/landmarks.js`), each part as deep as its ground asks.
 - **Footbridges as the city builds them.** One in a route's `over` is a plain deck; with a `kind` it is the city's
   own by its picture -- truss, arch, bow or cable (`objects/footbridge.js`).
