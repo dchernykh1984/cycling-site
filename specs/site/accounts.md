@@ -131,7 +131,8 @@ once; confirming the address unlocks everything that writes.
    two of one provider too, either of which may go while the other stays. The card says so in words
    in place of the button.
 3. **Given** a provider callback, **Then** the address sent to and received from the provider has
-   no language prefix, whatever language the sign-in started from.
+   no language prefix, whatever language the sign-in started from; what follows it -- the form that asks for an
+   address, the mail, the messages -- is in the language of the page it leads back to (2026-12-27).
 4. **Given** a member signs in on a page in one language without a page to return to,
    **Then** they land on the home page in that language, not in the one their browser asks for;
    a reader who chose a language -- in their profile or with the language buttons -- lands in that
