@@ -494,23 +494,34 @@ function roadPlants(T, route, tooClose, ground, trees) {
 // A tree set down on the road's shoulder -- by its place in the data a metre or two off, or by a stretch's nearest metres
 // where the shoulder is wider -- moved out to its far edge and up to a metre on; of a dual road, off either half's. And
 // one whose leaves would hang low over the asphalt, its stem down a slope beside it, out until they do not: two crowns
-// stood in the rider's own lane on Shirokaya Shchel (review, 2026-12-26). One that comes to a house or a street is left out
+// stood in the rider's own lane on Shirokaya Shchel (review, 2026-12-26). One that comes to a house or a street is left
+// out, and one whose leaves hang low over any other stretch near it, a serpentine's next leg above it or below
 function offShoulders(T, trees, ground, noTree) {
-  const O = otherOf(T), sides = shouldersOf(T), most = T.route.width / 2 + SHOULDER_MOST_M, moved = new Set();
-  trees.forEach(t => {
-    if (GROWS[t.k] && !GROWS[t.k].trunk) return;
-    const n = routeNearest(T, t.x, t.z), i = sampleOf(T, n.s), k = (t.x - T.X[i]) * -T.TZ[i] + (t.z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0, dual = !k && O && O.w[i] > 0;
-    if (!n.d || (dual ? n.d < edgeOn(T, 0, i) + O.gap[i] : n.d > most)) return; // on a median, or far off
-    const edge = dual ? wholeEdge(T, 0, i) : edgeOn(T, k, i), least = edge + (dual ? O.by[i] : sides[k][i]) + .3; let d = n.d;
+  const O = otherOf(T), sides = shouldersOf(T), most = T.route.width / 2 + SHOULDER_MOST_M;
+  // the road's side at sample i a tree stands on, d off its middle: its asphalt's edge and its shoulder; null on a median
+  const sideOf = (t, i, d) => {
+    const k = (t.x - T.X[i]) * -T.TZ[i] + (t.z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
+    if (k || !O || !(O.w[i] > 0)) return { edge: edgeOn(T, k, i), by: sides[k][i] };
+    return d < edgeOn(T, 0, i) + O.gap[i] ? null : { edge: wholeEdge(T, 0, i), by: O.by[i] };
+  };
+  const clear = (t, i, edge) => edge + leavesTo(t.k, t.s, HEAD_ROOM_M + T.Y[i] - t.y); // so far off, none hangs low there
+  const hangs = t => nearSamples(T, t.x, t.z).some(i => {
+    const d = Math.hypot(T.X[i] - t.x, T.Z[i] - t.z), at = sideOf(t, i, d); return at && d < clear(t, i, at.edge) - .3;
+  });
+  const gone = new Set(trees.filter(t => {
+    if (GROWS[t.k] && !GROWS[t.k].trunk) return false;
+    const n = routeNearest(T, t.x, t.z), i = sampleOf(T, n.s), at = n.d && sideOf(t, i, n.d); let d = n.d, moved = false;
+    if (!at) return false;
     const out = to => {
       const x = T.X[i] + (t.x - T.X[i]) * to / d, z = T.Z[i] + (t.z - T.Z[i]) * to / d;
-      t.y += ground(x, z) - ground(t.x, t.z); t.x = x; t.z = z; d = to; moved.add(t);
+      t.y += ground(x, z) - ground(t.x, t.z); t.x = x; t.z = z; d = to; moved = true;
     };
-    if (d < least) out(least + hash2(t.x, t.z));
+    if (d <= most && d < at.edge + at.by + .3) out(at.edge + at.by + .3 + hash2(t.x, t.z));
     // the farther down the slope, the wider its leaves hang at that height: asked again where it came to
-    for (let again = 3; again-- && d < edge + leavesTo(t.k, t.s, HEAD_ROOM_M + n.y - t.y);) out(edge + leavesTo(t.k, t.s, HEAD_ROOM_M + n.y - t.y));
-  });
-  for (let j = trees.length; j--;) if (moved.has(trees[j]) && noTree(trees[j].x, trees[j].z, 0)) trees.splice(j, 1);
+    for (let again = 3; again-- && d < clear(t, i, at.edge);) out(clear(t, i, at.edge));
+    return (moved && noTree(t.x, t.z, 0)) || (d < 2 * ROUTE_CELL && hangs(t));
+  }));
+  for (let j = trees.length; j--;) if (gone.has(trees[j])) trees.splice(j, 1);
 }
 /* "groves": [{ k, pts, rows, each, way, c, s }, ...]: an orchard or a vineyard planted in rows: its ring, metres between its rows and
    between two trees of one, its rows' bearing; "lone": [[lat, lon, kind, size, colour], ...]: trees standing alone where they do */

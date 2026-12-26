@@ -1242,13 +1242,25 @@ def test_no_tree_grows_through_a_road_s_bridge_over_the_route(page: Page, live_s
 def test_no_crown_hangs_in_the_rider_s_lane(page: Page, live_server):
     # a tree down a slope beside the road has its crown at the riders' heads: two of them hung in the lane of Shirokaya
     # Shchel, and stood there still when only the ground they were moved from was asked, 2 m higher; those on the Small
-    # Ring's median were wider than it (review, 2026-12-26)
+    # Ring's median were wider than it; one moved off a serpentine's leg came to hang over the next (review, 2026-12-26)
     faults = _faults(
         page,
         live_server,
         """
+        if (!window.stood) { // the trees as each next route has them, kept
+          const real = offShoulders; window.stood = []; offShoulders = (...a) => { real(...a); window.stood = a[1]; };
+        }
         if (!r.sides) return; // the older routes stand as they stood
         const M = new THREE.Matrix4(), v = new THREE.Vector3(), c = [0, 1, 2].map(() => new THREE.Vector3()), over = [];
+        // as wide as the app draws a crown, over every stretch near it of a road that is one
+        const O = otherOf(T), high = stood.filter(t => !GROWS[t.k] || GROWS[t.k].trunk);
+        const hangs = t => nearSamples(T, t.x, t.z).find(i => {
+          const right = (t.x - T.X[i]) * -T.TZ[i] + (t.z - T.Z[i]) * T.TX[i] >= 0 ? 1 : 0;
+          const leaves = leavesTo(t.k, t.s, HEAD_ROOM_M + T.Y[i] - t.y), d = Math.hypot(T.X[i] - t.x, T.Z[i] - t.z);
+          return !(O && O.w[i] > 0) && d < edgeOn(T, right, i) + leaves - .5;
+        });
+        const low = high.map(hangs).filter(i => i != null).map(i => Math.round(T.D[i]));
+        if (!high.length || low.length) out.push(r.id + ': of ' + high.length + ' trees hang low ' + low.join(', '));
         for (let a = 0; a <= 4; a++) for (let b = 0; a + b <= 4; b++) over.push([a / 4, b / 4]); // places over a face
         const crowns = kids.flatMap(m => [m, ...m.children]).filter(m => m.isInstancedMesh && !m.name
           && ['IcosahedronGeometry', 'ConeGeometry', 'SphereGeometry'].includes(m.geometry.type));
