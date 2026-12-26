@@ -77,6 +77,12 @@ test('a zip is brought, checked and unpacked; one cut short, changed, missing or
     assert.ok(!existsSync(path.join(at, 'new')));
   }
   await assert.rejects(bring(root('brought'), zip, { fetch: async () => new Response('', { status: 404 }), progress }), /HTTP 404/);
+  if (process.getuid && process.getuid() !== 0) { // the zip held by another program, as a scanner holds it: it stays, and the version is brought all the same
+    const held = root('brought'), hold = () => (existsSync(path.join(held, 'new')) ? chmodSync(held, 0o500) : setImmediate(hold));
+    await bring(held, zip, { fetch: async () => chunks(bytes), progress: done => { if (done === null) hold(); } });
+    chmodSync(held, 0o700);
+    assert.deepEqual([readdirSync(held).sort(), readFileSync(path.join(held, 'new', 'a file'), 'utf8')], [['new', 'new.zip'], 'whole']);
+  }
   const stop = new AbortController();
   await assert.rejects(bring(root('brought'), zip, { fetch: async () => chunks(bytes), signal: stop.signal, progress: () => stop.abort() }), { name: 'AbortError' });
 });

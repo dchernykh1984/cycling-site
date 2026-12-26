@@ -80,7 +80,7 @@ export async function bring(root, zip, { fetch, progress, signal }) {
   await mkdir(path.join(root, 'new'));
   const [tool, args] = UNPACK[process.platform];
   await promisify(execFile)(tool, args, { cwd: root, signal, windowsHide: true });
-  await unlink(file);
+  await unlink(file).catch(() => {}); // still held by a scanner, it goes with the folder
 }
 
 // Windows holds a program's files a moment after it has gone, and those being scanned: asked again for a while, 20 s
