@@ -20,6 +20,11 @@ const fits = (dv, o, n) => o + n <= dv.byteLength;
 const asked = () => { try { if (isIOS() && top.navigator.bluetooth) return top; } catch (e) {} return window; };
 const octets = bytes => new (asked().Uint8Array)(bytes);
 const CONTROL_ANSWER_MS = 2000; // how long a trainer may take to answer a command
+// On an iPhone what is asked of a device may never be answered: Bluefy so leaves a subscription whose readings come, and
+// a write that asks for no answer (other sites' makers, on real iPhones and iPads, 2026-12-26); whether it answers of
+// what the device lacks is not known. A device would stay "connecting" for ever, so there the page goes on after `ms`
+const IOS_BEGUN_MS = 1000, IOS_WRITTEN_MS = 100, IOS_FOUND_MS = 6000;
+const within = (ms, what) => isIOS() ? Promise.race([what, new Promise(goOn => setTimeout(goOn, ms))]) : what;
 // A trainer may stop or pause its session by itself while the pedals stand -- down a long descent -- and then takes the
 // next climb's grade and holds none of it until it is started again (FTMS Start or Resume, 0x07; a rider's complaint,
 // 2026-12-25: the speed fell on the climb after a descent, the resistance stayed). Its Fitness Machine Status says so
@@ -132,11 +137,13 @@ class BLEDev {
   // a strap with ANT+ too is listed both ways (the maintainer, 2026-12-06: "Bluetooth: ..." and "ANT+: ...")
   label() { return 'Bluetooth: ' + this.name; }
   // a service the device lacks is null; the first refusal is kept, the reason a device with none of them did not connect
-  async svc(server, u) { try { return await server.getPrimaryService(u); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
+  async svc(server, u) { try { return await within(IOS_FOUND_MS, server.getPrimaryService(u)); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
+  // a service's point; one it lacks is an error, the browser's or, with no answer at all, the page's own
+  async point(svc, uuid) { const ch = await within(IOS_FOUND_MS, svc.getCharacteristic(uuid)); if (!ch) throw new Error('no answer'); return ch; }
   async sub(svc, uuid, fn) {
-    const ch = await svc.getCharacteristic(uuid);
+    const ch = await this.point(svc, uuid);
     if (!this.ls.has(ch)) { this.ls.add(ch); ch.addEventListener('characteristicvaluechanged', e => { try { fn(e.target.value); } catch (err) {} }); }
-    await ch.startNotifications(); return ch;
+    await within(IOS_BEGUN_MS, ch.startNotifications()); return ch;
   }
   async connect() {
     this.link = (this.link || 0) + 1; // each connection is told apart, so an answer from the last one is not taken for this one's
@@ -152,19 +159,19 @@ class BLEDev {
     if (!await this.findOwnWay(server, !!ftms) && ftms) {
       try { await this.sub(ftms, UUID.ftmsStatus, dv => { if (dv.getUint8(0) === FTMS_STOPPED) this.halted = true; }); } catch (e) {}
       try {
-        this.cpt = await ftms.getCharacteristic(UUID.ftmsCP);
+        this.cpt = await this.point(ftms, UUID.ftmsCP);
         if (!this.ls.has(this.cpt)) { this.ls.add(this.cpt); this.cpt.addEventListener('characteristicvaluechanged', e => this.onCtrl(e.target.value)); }
-        await this.cpt.startNotifications();
+        await within(IOS_BEGUN_MS, this.cpt.startNotifications());
         this.ctrl = await this.takeControl();
       } catch (e) { this.ctrl = false; }
     }
     if (cp && !ftms) { try { await this.sub(cp, UUID.cpMeas, dv => this.onCP(dv)); this.roles.add('power'); } catch (e) {} }
     // a power meter with a control point may be asked to set its zero (setZero); a trainer calibrates its own way
     this.zero = null;
-    if (cp && !ftms && !this.way) { try { this.zero = await cp.getCharacteristic(UUID.cpPoint); } catch (e) {} }
+    if (cp && !ftms && !this.way) { try { this.zero = await this.point(cp, UUID.cpPoint); } catch (e) {} }
     if (this.zero) this.zeroable = true; // its card's calibration line and box stay while it sleeps (renderDevs)
     if (csc) {
-      try { const f = await csc.getCharacteristic(UUID.cscFeat); const b = (await f.readValue()).getUint16(0, true); if (b & 1) this.roles.add('speed'); if (b & 2) this.roles.add('cadence'); } catch (e) {}
+      try { const f = await this.point(csc, UUID.cscFeat); const b = (await within(IOS_FOUND_MS, f.readValue())).getUint16(0, true); if (b & 1) this.roles.add('speed'); if (b & 2) this.roles.add('cadence'); } catch (e) {}
       try { await this.sub(csc, UUID.cscMeas, dv => this.onCSC(dv)); } catch (e) {}
     }
     if (hr) { try { await this.sub(hr, UUID.hrMeas, dv => this.onHR(dv)); this.roles.add('hr'); } catch (e) {} }
@@ -182,8 +189,8 @@ class BLEDev {
   async findOwnWay(server, ftms) {
     this.way = null; this.told = []; this.unasked = false;
     for (const way of OWN_WAYS.filter(w => !ftms || (w.first && w.first.test(this.dev.name)))) {
-      let of = null; try { of = await server.getPrimaryService(way.service); this.cpt = await of.getCharacteristic(way.point); } catch (e) { if (e.name === 'SecurityError') this.unasked = true; continue; }
-      try { await (way.hears ? await of.getCharacteristic(way.hears) : this.cpt).startNotifications(); } catch (e) {}
+      let of = null; try { of = await within(IOS_FOUND_MS, server.getPrimaryService(way.service)); this.cpt = await this.point(of, way.point); } catch (e) { if (e.name === 'SecurityError') this.unasked = true; continue; }
+      try { await within(IOS_BEGUN_MS, (way.hears ? await this.point(of, way.hears) : this.cpt).startNotifications()); } catch (e) {}
       this.way = way; this.roles.add('trainer'); this.ergRange = this.ergRange || OWN_ERG_W; this.ctrl = true;
       if (way.wake) this.ctrl = await this.tell([way.wake]);
       return true;
@@ -209,16 +216,16 @@ class BLEDev {
   async readTargets(ftms) {
     this.ergRange = null;
     try {
-      const f = await (await ftms.getCharacteristic(UUID.ftmsFeat)).readValue();
+      const f = await within(IOS_FOUND_MS, (await this.point(ftms, UUID.ftmsFeat)).readValue());
       if (f.byteLength < 8 || !(f.getUint32(4, true) & 8)) return;
       this.ergRange = [0, 2000];
-      const r = await (await ftms.getCharacteristic(UUID.powerRange)).readValue();
+      const r = await within(IOS_FOUND_MS, (await this.point(ftms, UUID.powerRange)).readValue());
       if (r.byteLength >= 4 && r.getInt16(2, true) > r.getInt16(0, true)) this.ergRange = [Math.max(0, r.getInt16(0, true)), r.getInt16(2, true)];
     } catch (e) {}
   }
   async write(bytes) {
     const data = octets(bytes), point = this.cpt, takes = point.properties;
-    if (takes && !takes.write && takes.writeWithoutResponse) await point.writeValueWithoutResponse(data); // a maker's own may take it so alone
+    if (takes && !takes.write && takes.writeWithoutResponse) await within(IOS_WRITTEN_MS, point.writeValueWithoutResponse(data)); // a maker's own may take it so alone
     else if (point.writeValueWithResponse) await point.writeValueWithResponse(data); else await point.writeValue(data);
   }
   // A command to the FTMS control point is answered by an indication [0x80, opcode, result]; until it is,
@@ -339,7 +346,7 @@ class BLEDev {
     point.addEventListener('characteristicvaluechanged', heard);
     let timer;
     try {
-      await point.startNotifications();
+      await within(IOS_BEGUN_MS, point.startNotifications());
       const ask = octets([CP_ZERO]);
       if (point.writeValueWithResponse) await point.writeValueWithResponse(ask); else await point.writeValue(ask);
       const v = await Promise.race([answer, gone, new Promise(resolve => { timer = setTimeout(() => resolve(null), wait); })]);
