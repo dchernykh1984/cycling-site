@@ -11,7 +11,8 @@ from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from django.core import mail
-from django.test import TestCase
+from django.core.cache import cache
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.translation import gettext
 
@@ -19,6 +20,8 @@ from accounts.models import User
 from tests.language_urls import in_language
 
 PASSWORD = "Strong-pass-2026"
+# allauth counts the letters to an address in the cache, which the tests' settings leave out
+COUNTED = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "letters"}}
 
 
 class ChangeEmailTests(TestCase):
@@ -140,7 +143,9 @@ class ChangeEmailTests(TestCase):
         with down, self.assertLogs("accounts.adapters", "ERROR"):
             return act()
 
-    def test_a_letter_that_cannot_be_sent_is_said_not_to_have_gone(self):
+    @override_settings(CACHES=COUNTED)
+    def test_a_letter_that_cannot_be_sent_is_said_not_to_have_gone_and_goes_when_asked_for_again(self):
+        cache.clear()
         page = in_language(reverse("account_email"), "en")
         for asked in ("action_add", "action_send"):  # another address, and its letter again
             with self.subTest(asked):
@@ -151,6 +156,8 @@ class ChangeEmailTests(TestCase):
                 )
                 self.assertNotContains(answer, "Confirmation email sent to")
                 self.assertIn(("new@example.com", False, False), self._addresses(self.member))
+        self.client.post(page, {"action_send": "", "email": "new@example.com"})  # the mail server is back
+        self.assertEqual([letter.to for letter in mail.outbox], [["new@example.com"]])
 
     def test_a_notice_that_cannot_be_sent_does_not_stop_the_change(self):
         self._ask_for("new@example.com")
