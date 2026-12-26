@@ -617,15 +617,17 @@ const Sensors = {
     // Bluetooth's warning, unless the member has ANT+ sensors and no Bluetooth device: those connect by themselves
     // anyway, and the warning read as if nothing would (review, 2026-12-05)
     const btOnly = this.saved.length > 0 || !Ant.saved.length;
-    if (on && this.supported() && !this.canReopen() && !window.desktop) { if (btOnly) btHint(t('bt.autoBlocked'), true); } else if (on) this.autoConnect();
+    if (on && this.supported() && !this.canReopen() && !window.desktop) { if (btOnly) this.saysWhy(); } else if (on) this.autoConnect();
     if (on) Ant.autoConnect();
   },
+  // no device opens by itself here: which flag lets it, or on an iPhone, where none does, how it is connected
+  saysWhy() { btHint(isIOS() ? t('bt.autoIos') : t('bt.autoBlocked'), true); },
   // with the page: every remembered device the browser still lets the site open, each one tried until it wakes
   async autoConnect() {
     if (!this.auto || !this.saved.length || !this.supported()) return;
     // the desktop app has no browser's list of devices a site may open: it searches for them itself (appSearch)
     if (window.desktop) return this.appSearch();
-    if (!this.canReopen()) { btHint(t('bt.autoBlocked'), true); return; }
+    if (!this.canReopen()) { this.saysWhy(); return; }
     let permitted = [];
     try { permitted = await navigator.bluetooth.getDevices(); } catch (e) { return; }
     for (const entry of this.saved) {

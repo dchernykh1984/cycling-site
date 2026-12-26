@@ -130,10 +130,15 @@ def test_a_trainer_drives_the_ride_in_the_site_s_page_in_bluefy(page: Page, live
 
 @pytest.mark.django_db(transaction=True)
 def test_a_remembered_device_is_chosen_in_bluefy_s_list_again(page: Page, live_server):
+    """Asked to connect it by itself, the page says how a device is connected there, and of no flag of Chrome's: on an
+    iPhone no flag does it (review, 2026-12-26)."""
     _in_bluefy(page)
-    page.add_init_script("localStorage.setItem('virtual-ride:devices', JSON.stringify([{ id: 'A1', name: 'KICKR' }]))")
+    kept = {"devices": [{"id": "A1", "name": "KICKR"}], "btAuto": True}
+    page.add_init_script(
+        "".join(f"localStorage.setItem('virtual-ride:{k}', {json.dumps(json.dumps(v))});" for k, v in kept.items())
+    )
     _trainer_in_its_menu(page, live_server)
-    page.wait_for_function("Sensors.known", polling=100)
+    expect(page.locator("#btHint")).to_have_text(re.compile("^On iPhone and iPad.*press Connect beside the device.$"))
     page.get_by_role("button", name="Connect: Bluetooth: KICKR", exact=True).click()
     expect(page.locator("#devList li small")).to_have_text("connected")
 
