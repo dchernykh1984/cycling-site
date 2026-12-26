@@ -164,7 +164,8 @@ UP = "i => 6 * Math.max(0, Math.min(1, Math.min(i - 8, 28 - i) / 6))"  # from po
 
 @pytest.mark.django_db(transaction=True)
 def test_under_a_flyover_of_the_route_s_own_the_land_and_its_streets_go_on_as_they_were(page: Page, live_server):
-    street = "roads: [{ w: 8, lanes: 2, pts: line([360, -60], [360, -260]) }]"
+    # the second goes through its bank, 3 m under the road before the bridge begins
+    street = "roads: [360, 225].map(x => ({ w: 8, lanes: 2, pts: line([x, -60], [x, -260]) }))"
     more = f"line => ({{ other: [[0, 2, 12, {LOOK}]], bridges: [[12, 24]], FLY {street} }})"
     ask = """() => {
       const { ground } = named('land')[0].userData, beside = (s, off) => {
@@ -177,9 +178,10 @@ def test_under_a_flyover_of_the_route_s_own_the_land_and_its_streets_go_on_as_th
         // the street where it goes under both halves
         street: range(between(drawnOf('roads'), 300, 420).filter(p => (p.side < 0 ? p.off < 14 : p.off < 0)), 'up'),
         columns: columns.length && [range(columns, 's'), [...new Set(columns.map(p => p.side))].sort()],
-        // over the street, 8 m wide
-        shoulders: [-1, 1].map(k => between(drawnOf('shoulders'), 357, 363).filter(p => p.side === k).length),
-        median: range(between(drawnOf('median'), 357, 363), 'up'),
+        // over the streets, 8 m wide
+        shoulders: [360, 225].flatMap(s => [-1, 1].map(k =>
+          between(drawnOf('shoulders'), s - 3, s + 3).filter(p => p.side === k).length)),
+        median: [360, 225].map(s => range(between(drawnOf('median'), s - 3, s + 3), 'up')),
       };
     }"""
     _ring(page, live_server, more.replace("FLY", "flyovers: [[8, 28]],"), UP)
@@ -190,13 +192,13 @@ def test_under_a_flyover_of_the_route_s_own_the_land_and_its_streets_go_on_as_th
     assert found["street"][1] < -5, found["street"]  # on the land it lay on, not up onto the bridge
     (s0, s1), sides = found["columns"]
     assert 240 < s0 < s1 < 480 and sides == [-1, 1], found["columns"]
-    # what runs along it up there goes on over the street, its shoulders and its median broken at none
-    assert all(found["shoulders"]) and found["median"] == [_near(0.02, 0.01)] * 2, found
+    # what runs along it up there goes on over both streets, its shoulders and its median broken at none
+    assert all(found["shoulders"]) and found["median"] == [[_near(0.02, 0.01)] * 2] * 2, found
     # a bridge alone has the land and the street up at its road, as every route's before had
     _ring(page, live_server, more.replace("FLY", ""), UP)
     plain = page.evaluate(ask)
     assert plain["land"][1] > -2 and plain["street"][1] > -1 and plain["columns"] == 0, plain
-    assert plain["shoulders"] == [0, 0], plain  # which meets its road there
+    assert plain["shoulders"] == [0] * 4, plain  # which meet its road there
 
 
 @pytest.mark.django_db(transaction=True)
