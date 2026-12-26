@@ -198,6 +198,12 @@ A bug fix gets a regression test that fails without the fix: a Django unit test 
 behaviour, a Playwright test in `tests/e2e/` for anything a person sees in a browser. Name tests
 after the behaviour, not the function.
 
+A bug a user meets in a browser or a system the suite does not run brings a basic test of the page as
+it is there -- it opens, and does the main thing (the maintainer, 2026-12-26). Where the browser itself
+cannot run in CI, as those of the App Store, what sets it apart is stood in for in the engine it is
+built on (`tests/e2e/test_virtual_ride_iphone.py`). And a test lets a browser off only for the one
+thing it lacks: "the page did not start" skipped every test of the ride where the page was broken.
+
 A test checks the answer of every call that sets its scene, not only of the one it is about: a
 setup refused unseen (a start past the field's limit answering 422) leaves the test passing for a
 reason nobody meant, until a change elsewhere shows it (2026-12-22). A rule that makes a state
