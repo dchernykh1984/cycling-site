@@ -340,6 +340,9 @@ worked out anew every 40 m.
 - `r128`'s look: colour management off, linear output, lights times `LEGACY_LIGHT`; `farHaze` uses `vFogDepth`. A
   glTF's colours are linear light: shown as the page's are only after `pow(1 / 2.2)` (`props.js` shown), and its
   pictures need `NoColorSpace`.
+- A mesh with a colour of its own at every point takes it in three.js's `color_fragment`: what the app's part of a shader
+  paints over it goes after that chunk, not after `map_fragment`. Every side road lost its white lines in the app once
+  the web gave the roads such colours for the unpaved ones (review, 2026-12-27).
 - A part of the page's own that starts after the page's scripts: a test waits for `window.appReady`, not for the menu.
 - A text the page asks for with `t('...')` must be written literally: `t(cond ? 'a' : 'b')` fails the test that every
   text is used; write `cond ? t('a') : t('b')`.

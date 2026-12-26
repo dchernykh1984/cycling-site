@@ -1125,7 +1125,7 @@ bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
 them): where the slope behind comes up as high its top runs on to it and its ends turn into it, by a valley both ends go
 down to the ground, and no river or road runs under it; below the next stretch of the road it keeps a metre and a half off that
-one's asphalt, no higher than it (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
+one's asphalt, no higher than it; nothing grows and no stone lies in its foot (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
 beside the route may have a colour of its own, two ruts and no lines, as those on the way to the Cosmostation do; its
 trees may have the leaves of its season (`leaves`). The
 way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it

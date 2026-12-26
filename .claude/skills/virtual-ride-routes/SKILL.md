@@ -375,7 +375,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   2026-12-26: "the building itself is not there"). The maker keeps all but what the line itself runs by, the page leaves
   out what stands on the road as wide as it is there (`js/osm.js`). A building a place is known by gets a model of its
   own: its plan and roof from the picture from above, its walls and lettering from a photo off the road; where the line
-  cuts its corner, the corner is drawn back, never the route's points, whose records are ridden.
+  cuts its corner, the corner is drawn back, never the route's points, whose records are ridden. A tower or a tank mapped
+  as a building gets windows and floors: it is a quiet sight instead (`watertower`), out of the route's `buildings`.
 - **A lane count mapped wrong.** OpenStreetMap gives Seifullin's two underpasses 7 lanes between streets of 2: 24 m
   wide, their walls ran across the road beside them. `surroundings.py` takes the lanes of the ways such a one goes on as.
 - **A road's mouth under the route's bank.** The bank's shelf beside the route's road, at its shoulder's height, hid
