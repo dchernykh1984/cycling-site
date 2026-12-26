@@ -781,7 +781,9 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     save, fill = page.get_by_role("button", name="Save"), page.get_by_role("button", name="Fill the steps in")
     ask.locator("textarea").fill(_WORDS)
     fill.click()
-    expect(ask.get_by_role("status")).to_have_text("Filling the steps in: a few seconds.")
+    expect(ask.get_by_role("status")).to_have_text(
+        "Filling the steps in: usually a few seconds, half a minute at most."
+    )
     name.fill("Tuesday with Aliya")
     expect(save).to_be_disabled()
     held = page.locator(".training-editor [inert]")
@@ -800,7 +802,9 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     expect(back).to_be_visible()
     model.may_answer.clear()
     fill.click()
-    expect(ask.get_by_role("status")).to_have_text("Filling the steps in: a few seconds.")
+    expect(ask.get_by_role("status")).to_have_text(
+        "Filling the steps in: usually a few seconds, half a minute at most."
+    )
     expect(held.filter(has=back)).to_have_count(1)
     page.evaluate("window.scrollTo({top: 1200, behavior: 'instant'})")
     model.may_answer.set()

@@ -107,7 +107,7 @@ def words() -> dict[str, str]:
         "ask_change_example": _("Make the rest 3 minutes and the intervals 310 W"),
         "ask_hint": _("In figures: minutes, watts or % of FTP."),
         "ask_fill": _("Fill the steps in"),
-        "ask_filling": _("Filling the steps in: a few seconds."),
+        "ask_filling": _("Filling the steps in: usually a few seconds, half a minute at most."),
         "ask_full": _("The field takes %(n)s characters: what came after them is not in it."),
         "ask_unsent": _("The words over the steps are not filled in yet. Save without them?"),
         "ask_empty": _("Describe the workout first."),
