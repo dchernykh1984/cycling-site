@@ -34,7 +34,9 @@ Whoever writes saves either with the form's own button.
 What the assistant is told is in skills: Markdown files in Russian under `assistant/skills/event/`
 and `assistant/skills/news/`, which the maintainer edits as experience shows what is missing. Each
 kind of event has a folder of its own under `event/`, beside the shared `general.md`, so that a
-change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_KEY`, serves both.
+change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_KEY`, serves both, and
+the field that fills a workout's steps in on Training (`training/assistant.py`, FR-712-018 and
+FR-712-019 in `specs/712-training/spec.md`), which is every member's, has limits of its own and no chat.
 
 ## User Scenarios
 
