@@ -2833,7 +2833,8 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
     # (review, 2026-12-27) --, and what runs by passes it by. Nor does it lie on the route's road: a face's green crest
     # lay in the middle of the next stretch over it, in the Cosmostation's hairpin at 17.85 km (2026-12-27). A face
     # that lies under its slope but for a piece of it is none: at 18.27 km such a piece was a dark panel on the grass
-    # with a hole behind its top; and laid down to the ground, an end goes under it, not open like a pipe's (review)
+    # with a hole behind its top; and laid down to the ground, an end goes under it, not open like a pipe's (review).
+    # The ground on a face is its land's own colour: one given for the whole face lay on Ushkonyr's slope as a slab
     faults = _faults(
         page,
         live_server,
@@ -2859,6 +2860,7 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           }
           return false;
         };
+        const own = landColour(T, r.land), green = new THREE.Color(), dyed = [], paint = cut.geometry.attributes.color;
         let run = 0, all = 0; const hollow = [], ends = new Set();
         for (let i = 0, was = -1; i < index.count; i += QUADS) {
           const a = index.getX(i), b = index.getX(i + 1); if (a !== was) { run++; ends.add(was).add(a); } was = b;
@@ -2866,9 +2868,13 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           tops.push({ run, shown: shows(b), s: near(foot.x, foot.z),
             ring: [at(a), foot, back, before].map(p => [p.x, p.z]),
             turned: [up(at(a + ROWS - 2), crest, before), up(before, crest, back)] });
+          const top = b + ROWS - 2; own.at(crest.x, crest.z, crest.y, routeNearest(T, crest.x, crest.z), 0, green);
+          const off = Math.abs(green.r - paint.getX(top)) + Math.abs(green.g - paint.getY(top));
+          if (off > .02) dyed.push(near(foot.x, foot.z));
           const H = crest.y - foot.y; if (!slopeBehind(crest, back, H)) continue;
           all++; if (back.y < crest.y - Math.max(1.5, H * .2)) hollow.push(near(foot.x, foot.z));
         }
+        if (dyed.length) out.push(`${r.id}: ${dyed.length} tops of a face not in their land's colour, from ${dyed[0]}`);
         if (hollow.length > all * .05) out.push(`${r.id}: a hollow by ${hollow.length} of ${all}, from ${hollow[0]}`);
         // a face's end, seen from its side: its top from the crest back lies on the land or a road's bank, not in air
         ends.add(index.getX(index.count - QUADS + 1)); ends.delete(-1);
