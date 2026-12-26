@@ -865,8 +865,8 @@ describe('a newer version of the app', () => {
     const window = async () => { let win; await until(() => (win = app.windows().find(page => /update\.html$/.test(page.url())))); await win.waitForFunction(() => document.getElementById('title').textContent); return win; };
     const win = await window();
     const { title } = await shown(win), words = Object.values(TEXT).find(said => [said.updateAsk.replace('{v}', '99.0.0'), said.updateFailed].includes(title)); // in the computer's language
-    const asked = async () => { // by the menu
-      await app.evaluate(({ Menu }, label) => { Menu.getApplicationMenu().items.find(item => item.label === label).click(); }, words.update.replace('{v}', '99.0.0'));
+    const asked = async () => { // by the menu, in one of its lists: a Mac's bar itself takes submenus alone
+      await app.evaluate(({ Menu }, label) => { Menu.getApplicationMenu().items.flatMap(item => item.submenu ? item.submenu.items : []).find(item => item.label === label).click(); }, words.update.replace('{v}', '99.0.0'));
       return window();
     };
     return { app, running, win, asked, words, place, kept: () => JSON.parse(readFileSync(path.join(data, 'prefs.json'), 'utf8')).computer };

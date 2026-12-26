@@ -461,8 +461,9 @@ function setMenu() {
       { type: 'separator' },
       { label: words.signIn, click: () => startSignIn() },
       { label: words.signOut, enabled: accounts.current !== GUEST, click: async () => { if (await rideMayStop()) signOut(accounts.current); } },
+      // here, not in the bar itself, where a Mac takes submenus alone (Electron's own words on its menu)
+      ...(newer ? [{ type: 'separator' }, { label: words.update.replace('{v}', newer.version), click: () => update() }] : []),
     ] },
-    ...(newer ? [{ label: words.update.replace('{v}', newer.version), click: () => update() }] : []),
     { label: words.language, submenu: LANGUAGES.map(code => ({ label: LANGUAGE_NAMES[code], type: 'radio', checked: code === language(), click: choose(code) })) },
     { label: words.view, submenu: [
       { label: words.reload, role: 'reload' }, { label: words.fullscreen, role: 'togglefullscreen' },
