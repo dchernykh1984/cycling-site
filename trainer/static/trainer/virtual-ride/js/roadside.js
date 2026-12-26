@@ -522,7 +522,7 @@ function addGrown(grp, list) {
    its size, in a row, its colour], ...] }, ...]: what stands along a stretch of the road, on one side of it or (no side) on
    both -- of a dual road, the left past its other half; "median": true: on its median, so far off its middle. A road going on
    past where the route turns off it has "plants" of its own, from and to metres of it */
-const MEDIAN_TREE_M = 1.6; // no tree on a median narrower
+const MEDIAN_TREE_M = 1.6, MEDIAN_ROOM_M = .5; // no tree on a median narrower, nor nearer than that to either road
 // a tree so near the asphalt on a median: its crown no wider than that, nor its leaves, as wide as the app draws them, half a metre over it
 function medianSize(k, size, near, head) {
   const s = Math.min(size, near / CROWNS[k].across);
@@ -540,7 +540,7 @@ function roadPlants(T, route, tooClose, ground, trees, room) {
       for (let i = 0; i < want; i++) {
         const s = s0 + (s1 - s0) * (row ? (i + .5) / want : rr()); sampleAt(T, s, o);
         const half = halfAt(T, s), j = side < 0 ? sampleOf(T, s) : -1, gap = p.median ? median(j) : 0, out = p.median ? gap / 2 : j < 0 || !O ? 0 : otherOut(T, j);
-        const stands = near + rr() * (far - near), any = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
+        const stands = Math.min(near + rr() * (far - near), p.median ? gap / 2 - MEDIAN_ROOM_M : Infinity), any = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
         const reach = !p.median && GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * any : 0; // a bush's leaves end where the asphalt does, however near its middle may stand
         const off = (half + out + Math.max(stands, reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;
         if (p.median ? gap < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.max(Math.min(near, 3), reach) - .4)) continue;
@@ -578,11 +578,15 @@ function offShoulders(T, trees, ground, noTree) {
   const gone = new Set(trees.filter(t => {
     if (GROWS[t.k] && !GROWS[t.k].trunk) return false;
     const n = routeNearest(T, t.x, t.z), i = sampleOf(T, n.s), at = n.d && sideOf(t, i, n.d); let d = n.d, moved = false;
-    if (!at) return false;
     const out = to => {
       const x = T.X[i] + (t.x - T.X[i]) * to / d, z = T.Z[i] + (t.z - T.Z[i]) * to / d;
       t.y += ground(x, z) - ground(t.x, t.z); t.x = x; t.z = z; d = to; moved = true;
     };
+    if (!at) { // on a dual road's median: off both its roads, in the middle of one too narrow for that
+      const gap = n.d && O && O.w[i] ? O.gap[i] : 0, room = Math.min(gap / 2, MEDIAN_ROOM_M), to = clamp(d, edgeOn(T, 0, i) + room, edgeOn(T, 0, i) + gap - room);
+      if (gap && to !== d) out(to);
+      return false;
+    }
     if (d <= most && d < at.edge + at.by + .3) out(at.edge + at.by + .3 + hash2(t.x, t.z));
     // the farther down the slope, the wider its leaves hang at that height: asked again where it came to
     for (let again = 3; again-- && d < clear(t, i, at.edge);) out(clear(t, i, at.edge));
