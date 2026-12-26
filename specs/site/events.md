@@ -490,7 +490,7 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   picked counts when it is picked, once (`calendar_app.EventUpload`, kept two days). The refusals speak to the participant ("You can keep...", "You can upload...") and the day's
   says when these files would fit (as the oldest uploads stop counting, "in 3 h 20 min"). Above the documents a
   participant sees what the event may still keep and what may be uploaded now, said again as files are picked,
-  uploaded and removed, and the page checks both caps
+  uploaded and removed -- with their material's unsaved row, too --, and the page checks both caps
   before sending, counted as the server counts them (`calendar_app/_files_room.html`, `_files_together.html`;
   the maintainer, 2026-12-02). An organizer's and above have neither cap
   (`roles.EVENT_FILES_UNCAPPED`, the maintainer, 2026-12-02).

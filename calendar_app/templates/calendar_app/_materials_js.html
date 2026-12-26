@@ -12,6 +12,9 @@ window.editableRows({
     var file = row.querySelector('input[type="file"]');
     if (file && window.fileDropInto) window.fileDropInto(file, row);
   },
-  changed: function (btn) { if (btn.form && btn.form.roomChanged) btn.form.roomChanged(); }
+  changed: function () {  // the form found by its rows: the "x" of a row already taken out is in no form
+    var form = document.getElementById('materials-container').closest('form');
+    if (form && form.roomChanged) form.roomChanged();
+  }
 });
 </script>
