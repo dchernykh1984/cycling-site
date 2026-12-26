@@ -108,10 +108,11 @@ worked out anew every 40 m.
 - The app updates itself (the maintainer, 2026-12-26; FR-DSK-061): the rules in `lib/updates.js`, the order in `main.js`
   (`update`, `handOver`, `finishUpdate`), the window `update.html`. The zip is unpacked into `.virtual-ride-*` beside the
   app; the new version, started from there, waits for the old one to go and takes its place. What the two say to each
-  other -- `--finish-update` with its words in their order, `--update-failed`, the file `up`, the folders `new` and
-  `old` -- is a protocol with versions already out: only add to it. Not Electron's own updater: on a Mac it takes only an
-  app signed with Apple's certificate, on Windows only an installed one. To try one with no release: a listing as
-  GitHub's at `VIRTUAL_RIDE_RELEASES`; `VIRTUAL_RIDE_PROGRAM` names the program whose place is taken in a working tree.
+  other -- `--finish-update` with its words in their order, `--update-failed`, the file `up` (there, with the new
+  version's process number, while that is at work), the folder `new` -- is a protocol with versions already out: only
+  add to it. Not Electron's own updater: on a Mac it takes only an app signed with Apple's certificate, on Windows only
+  an installed one. To try one with no release: a listing as GitHub's at `VIRTUAL_RIDE_RELEASES`;
+  `VIRTUAL_RIDE_PROGRAM` names the program whose place is taken in a working tree.
 - Looking at it by eye -- a look the maintainer complains of (a blot, a bar, a size) is checked on screenshots before
   and after, at the same spot (2026-12-14): a scratch script with `playwright-core`'s `_electron` (in
   `desktop/node_modules`, as `smoke/start.test.js` starts it) launches the app with `VIRTUAL_RIDE_SITE` at a closed

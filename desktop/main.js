@@ -15,7 +15,7 @@ import { Copies } from './lib/copies.js';
 import { QuietSearch, chosenAtOnce, searchNames, stickAtOnce } from './lib/devices.js';
 import { Rides } from './lib/rides.js';
 import { numbered, shotsToSave } from './lib/shots.js';
-import { BROUGHT, bring, drop, gone, newest, placeOf, putInPlace, starting, unpackedIn, zipFor } from './lib/updates.js';
+import { BROUGHT, atWork, bring, drop, gone, newest, placeOf, putInPlace, starting, unpackedIn, zipFor } from './lib/updates.js';
 import { refresh as refreshPacks } from './lib/packs.js';
 import { signIn } from './lib/signin.js';
 import { siteCaller } from './lib/site.js';
@@ -282,10 +282,11 @@ async function finishUpdate([profile, pid, place, lang]) {
   // the older one gone by itself, closed by its member: nobody waits for this one, and its folder may be being dropped
   if (await gone(Number(pid), 0)) return;
   updateWindow().say({ title: words.updatePuts.replace('{v}', app.getVersion()), text: words.updateSoon, done: null });
-  writeFileSync(running, '');
+  writeFileSync(running, String(process.pid));
   if (await gone(Number(pid), STARTS_MS, () => existsSync(running))) {
     let said = [];
     try { await putInPlace(root, place); } catch (error) { said = [FAILED, error.message]; }
+    try { rmSync(running); } catch { /* held for a moment: this process is gone before the app looks */ }
     const [program, args] = starting(place, said);
     await once(spawn(program, args, { detached: true, stdio: 'ignore', cwd: path.dirname(root) }), 'spawn');
   }
@@ -738,7 +739,9 @@ function open(owner) {
 }
 
 if (finishing) finishUpdate(finishing).catch(error => console.error(error)).finally(() => app.exit());
-else if (!app.requestSingleInstanceLock()) app.quit();
+// opened by its member while a newer version takes its place, its files are in that one's way: it goes, and that one
+// opens the app once it is done
+else if ((PLACE && atWork(PLACE.beside)) || !app.requestSingleInstanceLock()) app.quit();
 else {
   // the app opened again with the update's window alone on the screen: one to ride in is opened beside it
   const rideAgain = () => (updating && !riders().length ? open(accounts.current) : null);

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import ELECTRON from 'electron';
 import { _electron as electron } from 'playwright-core';
 
 import { BROUGHT, PROGRAM, placeOf, unpackedIn } from '../lib/updates.js';
@@ -975,6 +976,19 @@ describe('a newer version of the app', () => {
     assert.deepEqual([title, text, buttons], [words.updateFailed, words.updateByHand.replace('{why}', why), [words.download, words.later]]);
   });
 
+  test('is left to it by the app its member opens meanwhile: that one goes at once, and drops nothing', async t => {
+    const other = spawn('sleep', ['60']); t.after(() => other.kill());
+    const older = version(mkdtempSync(path.join(tmpdir(), 'virtual-ride-place-')), 'true'), data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-'));
+    const root = mkdtempSync(path.join(placeOf(older).beside, BROUGHT)), up = path.join(root, 'profile-1', 'up');
+    mkdirSync(path.dirname(up)); writeFileSync(up, String(other.pid));
+    writeFileSync(path.join(data, 'prefs.json'), JSON.stringify({ computer: { updateLeft: root } }));
+    // not by Playwright: it is gone before that has a word with it
+    const app = spawn(ELECTRON, [...(process.platform === 'linux' ? ['--no-sandbox'] : []), path.resolve(here, '..')], { env: { ...process.env, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_PROGRAM: older }, stdio: 'ignore' });
+    t.after(() => app.kill('SIGKILL'));
+    assert.ok(await until(() => app.exitCode !== null, 10000));
+    assert.deepEqual([app.exitCode, existsSync(up)], [0, true]);
+  });
+
   // the newer version's own part: this app started as an older one starts it, the program `older`; `ran` says which of the
   // two was started in the end
   async function starts(older) {
@@ -1010,6 +1024,7 @@ describe('a newer version of the app', () => {
         await gone;
         assert.ok(await until(() => existsSync(ran)));
         const [which, word, why] = readFileSync(ran, 'utf8').split('\n');
+        assert.ok(!existsSync(path.join(profile, 'up'))); // its work done, the app it opens is not turned away
         if (refused) { assert.deepEqual([which, word], ['older', '--update-failed']); assert.match(why, /^E(ACCES|PERM): /); } else assert.deepEqual([which, word], ['newer', '']);
       } finally { chmodSync(beside, 0o700); older.kill(); await app.close().catch(() => {}); }
     });
