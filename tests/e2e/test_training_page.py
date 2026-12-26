@@ -659,9 +659,18 @@ def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     _open(page, live_server, member, "progress/")
     expect(said).to_contain_text(progress)
     expect(empty).to_have_count(1)  # the FTP's own chart
+    records = ["Appears once a route of the virtual ride", ridden, ridden]
     _open(page, live_server, member, "records/")
-    expect(said).to_contain_text(["Appears once a route of the virtual ride", ridden, ridden])
+    expect(said).to_contain_text(records)
     expect(empty).to_have_count(0)
+    # a year of rides without power has no curve: a frame, its 3D button and a head without rows stood there (review)
+    VirtualRide.objects.create(
+        user=member, route="center", duration_s=3600, distance_m=30000, finished_at=timezone.now(), ridden_on=today
+    )
+    _open(page, live_server, member, "records/")
+    expect(said).to_contain_text(records)
+    expect(empty).to_have_count(0)
+    expect(page.get_by_role("button", name="3D")).to_have_count(0)
 
 
 @pytest.mark.django_db(transaction=True)
