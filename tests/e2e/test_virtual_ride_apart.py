@@ -19,6 +19,14 @@ START = "() => { routeSel = 'apart-test'; startRace(); }"
 RIDING = "() => phase === 'countdown' && world && world.route.id === 'apart-test'"
 
 
+def _opened(page: Page, live_server) -> None:
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof startRace === 'function'")
+    if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
+        pytest.skip("this browser cannot draw 3D, so no ride starts in it")
+    page.evaluate(ROUTE)
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_route_s_surroundings_come_as_its_ride_starts_and_once(page: Page, live_server):
     asked = []
@@ -31,9 +39,7 @@ def test_a_route_s_surroundings_come_as_its_ride_starts_and_once(page: Page, liv
             route.fulfill(body=HOUSES, content_type="text/javascript")
 
     page.route(FILE, serve)
-    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
-    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof startRace === 'function' && scene")
-    page.evaluate(ROUTE)
+    _opened(page, live_server)
     assert not asked  # opening the page fetches none of it
     page.evaluate(START)
     page.wait_for_function(RIDING)
@@ -55,9 +61,7 @@ def test_a_start_that_waits_for_its_surroundings_is_called_off_by_a_later_one(pa
     back on the first route's line (review)."""
     held = []
     page.route(FILE, lambda route: held.append(route))
-    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
-    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof startRace === 'function' && scene")
-    page.evaluate(ROUTE)
+    _opened(page, live_server)
     page.evaluate(START)
     while not held:
         page.wait_for_timeout(50)
