@@ -527,7 +527,9 @@ const Sensors = {
     if (more || JSON.stringify(this.saved) !== was) this.changed();
   },
   supported() { const bt = asked().navigator.bluetooth; return !!(bt && bt.requestDevice); },
-  canReopen() { return !!(navigator.bluetooth && navigator.bluetooth.getDevices); },
+  // Bluefy on an iPhone lists the site's devices and still refuses one not chosen on this visit, as another site's maker
+  // met it: there a remembered device is chosen in the list again, by its name
+  canReopen() { return !isIOS() && !!(navigator.bluetooth && navigator.bluetooth.getDevices); },
   async add() {
     if (!this.supported()) { btHint(isIOS() ? t('bt.iosAdd') : t('bt.noneAdd'), true); return; }
     await this.pick(ANY_SENSOR);
