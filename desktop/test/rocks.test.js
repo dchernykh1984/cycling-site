@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { RIM_UNDER_M, STONE_OUT, bands, driftHeight, fieldAt, keepOff, rimDrop, sharesAt, stoneShape } from '../page/rocks.js';
+import { RIM_UNDER_M, STONE_OUT, bands, driftHeight, driftLies, fieldAt, keepOff, rimDrop, sharesAt, stoneShape } from '../page/rocks.js';
 
 const limits = { rockFrom: 2600, rockWhole: 2800, snowFrom: 3000, snowWhole: 3200 };
 
@@ -74,4 +74,11 @@ test('outcrops up a mountain road stand on past the band of the web, a third as 
   assert.deepEqual(bands(2, 1 / 3), { far: 960, past: 0 }); // medium: none past 480 m -- its stones as the web's scale
   assert.deepEqual(bands(4, 1 / 3), { far: 1500, past: 1 }); // high: to the land's edge, one more past 480 m
   assert.deepEqual(bands(4, 1), { far: 1500, past: 3 }); // as thick, three
+});
+
+test('where a route\'s slopes carry their own snow a drift lies by the road on level land alone', () => {
+  assert.ok(driftLies(0.7, true, false) && driftLies(0.7, false, false), 'on any other route as before');
+  assert.ok(driftLies(0.99, false, true), 'by the road, level');
+  assert.ok(!driftLies(0.9, false, true), 'by the road, on a slope of 26 degrees');
+  assert.ok(!driftLies(0.99, true, true), 'far up the slope, however level');
 });

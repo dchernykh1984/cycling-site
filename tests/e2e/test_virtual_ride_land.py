@@ -161,27 +161,39 @@ def test_a_wood_and_a_field_lie_on_ground_of_their_own_colours_and_a_wood_of_lea
     assert found["kinds"] and all(kind == "IcosahedronGeometry" for kind, _ in found["kinds"]), found
 
 
-# The same loop by a sea: its hill falls to the west, its foot under the water
-SHORE = """() => {
-  const w = (lat, lon) => (lon - 76.7845 - .0006 * Math.sin((lat - 43.29) * 2500)) * 4050;
-  const at = k => {
-    const a = k / 40 * Math.PI, lat = 43.29 + .006 * Math.sin(a), lon = 76.794 + .006 * Math.cos(a);
-    return [lat, lon, Math.max(w(lat, lon), 3) + 2];
-  };
-  const pts = Array.from({ length: 80 }, (_, k) => at(k));
-  const lat = [43.34, -.0018, 57], lon = [76.73, .0025, 50];
-  const node = k => w(lat[0] + Math.floor(k / 50) * lat[1], lon[0] + k % 50 * lon[1]);
-  const relief = { lat, lon, h: Array.from({ length: 57 * 50 }, (_, k) => node(k)) };
-  ROUTES.push({
-    id: 'sea-test', city: 'almaty', name: 'sea', names: { en: 'sea' }, desc: '', loop: true, width: 7, lanes: 2,
-    scenery: 'gorge', origin: { lat: 43.0, lon: 76.79 }, pts, trees: { firs: [] }, relief, fine: 6,
-    sea: { deep: '#1c5a85', shallow: '#3fa3b0' },
-    land: { tones: [[0, '#b9a77f'], [300, '#8d8a55']], by: [[0, '#ab9c66', '#b8a07c', '#b6a888']] },
-  });
-  if (!scene) {
-    scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
-  }
-}"""
+@pytest.mark.django_db(transaction=True)
+def test_snow_lies_by_height_whole_on_a_gentle_slope_and_broken_by_ribs_on_a_steep_one(page: Page, live_server):
+    """The Cosmostation's mountains stood bare to their tops, their snow on the map's own far range alone (the
+    maintainer's films, 2026-12-26)."""
+    _page(page, live_server)
+    page.evaluate(HILL)
+    found = page.evaluate("""() => {
+      const r = ROUTES.find(x => x.id === 'hill-test'), snow = new THREE.Color('#eef2f5');
+      const T = buildWorld(r).T, white = c => 1 - Math.hypot(c.r - snow.r, c.g - snow.g, c.b - snow.b);
+      const own = landColour(T, { ...r.land, snow: [2700, 3200, '#eef2f5'] });
+      // the share of its places with more snow on them than stone, as a slope's height and its steepness go
+      const share = (h, steep) => {
+        let n = 0; const c = new THREE.Color();
+        for (let k = 0; k < 400; k++) {
+          own.snowy(k % 20 * 90, Math.floor(k / 20) * 90, h, steep, c.set('#57534e')); n += white(c) > .46;
+        }
+        return n / 400;
+      };
+      const high = h => { // the far range's corners over h metres, and how white they are
+        const o = scenery.children.find(m => m.name === 'relief').geometry.attributes, c = new THREE.Color(), out = [];
+        for (let i = 0; i < o.position.count; i++) {
+          if (o.position.getY(i) > h) out.push(white(c.fromBufferAttribute(o.color, i)));
+        }
+        return out.reduce((a, b) => a + b, 0) / out.length;
+      };
+      const bare = high(1100); r.land = { ...r.land, snow: [900, 1000, '#eef2f5'] }; buildWorld(r);
+      return { gentle: [2690, 2950, 3200].map(h => share(h, .2)), steep: [2690, 3200, 3600].map(h => share(h, .7)),
+               wall: share(3600, 1.5), far: [bare, high(1100)] };
+    }""")
+    assert found["gentle"][0] == 0 and found["gentle"][2] == 1, found
+    assert found["steep"][0] == 0 and 0.1 < found["steep"][1] < 0.9 and found["steep"][1] == found["steep"][2], found
+    assert found["wall"] < 0.1, found
+    assert found["far"][1] > found["far"][0] + 0.3, found
 
 
 @pytest.mark.django_db(transaction=True)

@@ -7,12 +7,41 @@ import { DETAIL_MEAN } from './surfaces.js';
 
 const PICTURES = { soilGrass: { file: 'soil_grass.jpg' }, soilRock: { file: 'soil_rock.jpg' } };
 export const GROUNDS = new Set(['land', 'land near', 'fills', 'cut']);
+// A route that says where its snow lies (js/maps.js "snow") has its mountains seen from afar as they stand over Big Almaty
+// Lake in the maintainer's films: ribs and gullies -- the rock's photo laid hundreds of metres across, as light and as
+// height --, the snow down the gullies with a sharp edge, lower on the sides that look north. The web paints it corner by
+// corner, a hundred metres apart, and it lay in soft waves
+const CRAGS = [[900, 0.6], [330, 0.4]], CRAG_HIGH = 0.16, CRAG_LONG = 0.4; // metres across and its share; metres up for one across by its share; longer down the slope
+// nothing finer than so many metres, nor than so much of the way to it: the photo's own grain stood on near slopes as scales
+const CRAG_FINE_M = 14, CRAG_FINE_FAR = 0.004, PHOTO_PX = 1024;
+const CRAG_FROM_M = 500; // the ribs begin so far under the snow
+function crags(fragment, [from, whole, colour], bare) {
+  const main = 'void main() {', n = '#include <normal_fragment_begin>', f = v => v.toFixed(4);
+  const rgb = c => `vec3(${[16, 8, 0].map(b => f((parseInt(c.slice(1), 16) >> b & 255) / 255)).join(', ')})`;
+  const photo = size => ['zy', 'xy'].map((plane, i) => `textureLod(soilRock, p.${plane} * vec2(1.0, ${CRAG_LONG}) / ${f(size)}, log2(fine * ${f(PHOTO_PX / size)})).r * facing.${'xy'[i]}`).join(' + ');
+  return fragment.replace(main, [
+    'vec3 cragTilt = vec3(0.0);',
+    'vec2 cragAt(vec3 p, vec2 facing, float fine) {', // the photo there: lighter or darker than its mean, and as metres up
+    `  return ${CRAGS.map(([size, share]) => `((${photo(size)}) / ${f(DETAIL_MEAN)} - 1.0) * vec2(${f(share)}, ${f(size * share * CRAG_HIGH)})`).join('\n    + ')};`,
+    '}', main].join('\n')).replace('    diffuseColor.rgb *= grain;\n  }', [
+    '    diffuseColor.rgb *= grain;',
+    `    float high = clamp((vSoilAt.y - ${f(from)}) / ${f(whole - from)}, 0.0, 1.0), cragFar = smoothstep(200.0, 900.0, soilFar) * smoothstep(${f(from - CRAG_FROM_M)}, ${f(from)}, vSoilAt.y);`,
+    '    if (high + cragFar > 0.0) {',
+    `      float fine = max(${f(CRAG_FINE_M)}, soilFar * ${CRAG_FINE_FAR}); vec3 over = vec3(fine, fine / ${CRAG_LONG}, 0.0);`,
+    '      vec2 facing = (side.xz + 0.001) / (side.x + side.z + 0.002), crag = cragAt(vSoilAt, facing, fine);',
+    '      cragTilt = (vec3(cragAt(vSoilAt + over.xzz, facing, fine).y, cragAt(vSoilAt + over.zyz, facing, fine).y, cragAt(vSoilAt + over.zzx, facing, fine).y) - crag.y) / over.xyx * cragFar;',
+    `      vec3 stone = mix(diffuseColor.rgb, ${rgb(bare)} * grain, smoothstep(0.0, 0.15, high)) * (1.0 + crag.x * 1.3 * cragFar);`,
+    '      float lies = high * 1.7 - soilUp.z * 0.9 - clamp((length(soilUp.xz) / max(soilUp.y, 0.1) - 0.3) / 0.5, 0.0, 1.0) * 0.8 - crag.x * 2.4 - (grain - 1.0) * 1.6 * (1.0 - cragFar);', // its edge broken by the ground's own grain near by
+    `      diffuseColor.rgb = mix(stone, ${rgb(colour)}, smoothstep(0.38, 0.58, lies) * step(0.0001, high));`,
+    '    }',
+    '  }'].join('\n')).replace(n, `${n}\n  cragTilt = (viewMatrix * vec4(cragTilt, 0.0)).xyz; normal = normalize(normal - cragTilt + normal * dot(normal, cragTilt));`);
+}
 // a shader's source with the ground's grain, or null where three's shader has no place for it: the land then keeps the
 // web's colour rather than the frame failing. rock: a face of rock whichever way it stands
-export function withSoil(vertex, fragment, rock) {
+export function withSoil(vertex, fragment, rock, land) {
   const v = '#include <begin_vertex>', f = '#include <color_fragment>';
   if (!vertex.includes(v) || !fragment.includes(f)) return null;
-  return {
+  const soil = {
     vertex: 'varying vec3 vSoilAt;\nvarying vec3 vSoilUp;\n' + vertex.replace(v, [
       `${v}\n  vSoilAt = (modelMatrix * vec4(transformed, 1.0)).xyz;\n  vSoilUp = mat3(modelMatrix) * vec3(normal);`,
       '  #ifdef USE_INSTANCING', // a planted rock, one of many (trees.js)
@@ -33,6 +62,8 @@ export function withSoil(vertex, fragment, rock) {
       '    diffuseColor.rgb *= grain;',
       '  }'].join('\n')),
   };
+  if (land && land.snow && !rock) soil.fragment = crags(soil.fragment, land.snow, land.tones[land.tones.length - 1][1]);
+  return soil;
 }
 
 export function startSoil() {
@@ -45,18 +76,18 @@ export function startSoil() {
     return [key, t];
   }));
   const dressed = new WeakSet();
-  const dress = (material, rock) => {
+  const dress = (material, rock, land) => {
     if (dressed.has(material)) return;
     dressed.add(material);
     const before = material.onBeforeCompile, key = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
     material.onBeforeCompile = (shader, gl) => {
       if (before) before.call(material, shader, gl);
-      const soil = withSoil(shader.vertexShader, shader.fragmentShader, rock);
+      const soil = withSoil(shader.vertexShader, shader.fragmentShader, rock, land);
       if (!soil) return;
       for (const [name, map] of Object.entries(maps)) shader.uniforms[name] = { value: map };
       shader.vertexShader = soil.vertex; shader.fragmentShader = soil.fragment;
     };
-    material.customProgramCacheKey = () => `${key}-soil-${rock}`;
+    material.customProgramCacheKey = () => `${key}-soil-${rock}-${land && land.snow ? land.snow.join() : ''}`;
     material.needsUpdate = true;
   };
   const rocks = []; // materials of rocks that stand on the land (trees.js), their grain given once the photos have come
@@ -66,7 +97,8 @@ export function startSoil() {
     if (built === world) return;
     built = world; on = false;
     if (!world || !world.T || !world.T.route.land || !scenery) return;
-    scenery.traverse(o => { if (o.isMesh && GROUNDS.has(o.name) && o.material.isMeshLambertMaterial) { dress(o.material, o.name === 'cut'); on = true; } });
+    const land = world.T.route.land;
+    scenery.traverse(o => { if (o.isMesh && (GROUNDS.has(o.name) || (land.snow && o.name === 'relief')) && o.material.isMeshLambertMaterial) { dress(o.material, o.name === 'cut', land); on = true; } });
   });
   return { on: () => on, rock: material => { rocks.push(material); } };
 }

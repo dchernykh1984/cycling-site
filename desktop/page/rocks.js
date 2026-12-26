@@ -82,6 +82,11 @@ export function rimDrop(rim, high) {
   const drop = Math.max(0, Math.max(...rim) + RIM_UNDER_M);
   return drop > high * 0.6 ? null : drop;
 }
+// A route that says where its snow lies has it drawn on its slopes (soil.js, land.snow): there a drift lies by the road
+// alone and where the land is all but level -- on a steep slope, and far up one, each stood out as a white oval.
+// up: how far the land there faces up, 1 where it is level
+const LEVEL = 0.95;
+export const driftLies = (up, far, drawn) => !drawn || (!far && up > LEVEL);
 // stones lie in fields, not evenly: how thick here, 0.1 to 1, the same for every rider
 export const fieldAt = (x, z) => 0.1 + 0.9 * (0.5 + 0.5 * Math.sin(x / 41 + 1.3) * Math.cos(z / 57 - 0.4)) * (0.6 + 0.4 * Math.sin((x + z) / 19));
 
@@ -112,6 +117,7 @@ export function startRocks() {
     const roads = roadsNear(T, T.route.roads), wet = wetAt(T);
     const parts = new Map(); // a stretch of the road's stones and drifts, STRETCH_M of it, by its number
     const part = s0 => { const k = Math.floor(s0 / STRETCH_M); if (!parts.has(k)) parts.set(k, { small: [], big: [], domes: [] }); return parts.get(k); };
+    const drawn = !!(T.route.land && T.route.land.snow);
     const half = (T.route.width || 8) / 2, [beside, beyond] = PER_SPOT[quality()] || PER_SPOT.medium, per = beside + beyond;
     const { far: farM, past } = bands(appHooks.wide || 1);
     for (let s = 0; s < T.L; s += STEP_M) {
@@ -146,7 +152,8 @@ export function startRocks() {
             if (pick >= share.rock * (far ? 0.7 : fieldAt(x, z))) continue;
             (r < 0.6 ? small : big).push({ x, y, z, r, turn, tint });
           } else if (pick < share.drift * (share.drift > 0.97 ? 0.25 : 1)) {
-            domes.push({ x, y, z, r, turn, n: slopeOf(ground, x, z) });
+            const n = slopeOf(ground, x, z);
+            if (driftLies(n.y, far, drawn)) domes.push({ x, y, z, r, turn, n });
           }
         }
       }

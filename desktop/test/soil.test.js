@@ -57,3 +57,21 @@ test('the pictures\' makers are credited in the app', () => {
   const credits = readFileSync(new URL('../CREDITS.txt', import.meta.url), 'utf8');
   for (const source of ['https://polyhaven.com/a/withered_grass', 'https://polyhaven.com/a/rock_face_03']) assert.ok(credits.includes(source), source);
 });
+
+test('mountains with snow get ribs, gullies and snow of their own, the far ones too; a land without snow stays as it was', async () => {
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert, land = { tones: [[900, '#6c6a43'], [3400, '#4b4e53']], snow: [2750, 3200, '#eef2f5'] };
+  const high = withSoil(vertexShader, fragmentShader, false, land).fragment;
+  assert.ok(high.includes('cragAt(') && high.includes('(vSoilAt.y - 2750.0000) / 450.0000'), 'its snow begins and lies whole where the land says');
+  assert.ok(high.indexOf('vec2 cragAt(') < high.indexOf('void main() {'), 'a function is made outside the shader\'s own');
+  for (const plain of [{ tones: land.tones }, undefined]) assert.ok(!withSoil(vertexShader, fragmentShader, false, plain).fragment.includes('cragAt('));
+  assert.ok(!withSoil(vertexShader, fragmentShader, true, land).fragment.includes('cragAt('), 'a cutting by the road has its own rock');
+  const { soil } = start('high'), far = [lambert(), lambert()], on = [];
+  await new Promise(done => setImmediate(() => setImmediate(done)));
+  for (const [k, own] of [land, { tones: land.tones }].entries()) {
+    globalThis.scenery = { traverse: f => [{ isMesh: true, name: 'relief', material: far[k] }].forEach(f) };
+    globalThis.world = { T: { route: { land: own } } };
+    appHooks.frame.forEach(f => f());
+    on.push(soil.on());
+  }
+  assert.deepEqual([on, !!far[0].onBeforeCompile, !!far[1].onBeforeCompile], [[true, false], true, false]);
+});
