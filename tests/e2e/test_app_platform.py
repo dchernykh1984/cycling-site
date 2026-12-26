@@ -25,6 +25,7 @@ AS = """([ua, touch, platform, told]) => {
 }"""
 
 CHROME = "Mozilla/5.0 (X; Y) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36"
+CHROME_ANDROID = CHROME.replace("X; Y", "Linux; Android 10; K")
 FIREFOX = "Mozilla/5.0 (%s; rv:151.0) Gecko/20100101 Firefox/151.0"
 SAFARI = "Mozilla/5.0 (%s) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15"
 
@@ -47,7 +48,7 @@ CASES = {
     "mac-apple": ((CHROME, 0, "macOS", _chip("arm")), "macOS, Apple (ARM64)", "mac-arm64"),
     "mac-intel": ((CHROME, 0, "macOS", _chip("x86")), "macOS, Intel", "mac-x64"),
     "linux-x64": ((CHROME, 0, "Linux", _chip("x86")), "Linux, x64", "linux-x64"),
-    "android": ((CHROME, 5, "Android", _chip("")), "Android", None),
+    "android": ((CHROME_ANDROID, 5, "Android", _chip("")), "Android", None),
     "chromeos": ((CHROME, 0, "Chrome OS", _chip("x86")), "ChromeOS", None),
     "firefox-linux": ((FIREFOX % "X11; Linux x86_64", 0, None, None), "Linux, x64", "linux-x64"),
     "firefox-linux-arm": ((FIREFOX % "X11; Linux aarch64", 0, None, None), "Linux, ARM64", "linux-arm64"),
@@ -141,17 +142,17 @@ def test_the_ride_s_page_has_the_hint_by_its_link_and_nothing_moves_as_it_comes(
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("case", ["iphone", "ipad", "android"])
-def test_over_the_ride_an_iphone_is_not_said_to_be_unsupported(page: Page, live_server, case: str):
-    """The app has none for it, and over the ride that read as the ride's own, which works there (riders' letters,
-    2026-12-26): no line, nor its room, from the first; the member's page still says it."""
+@pytest.mark.parametrize("case", ["iphone", "ipad", "android", "firefox-android", "windows-x64"])
+def test_over_the_ride_a_phone_is_not_said_to_be_unsupported(page: Page, live_server, case: str):
+    """The app has none for a phone, and over the ride that read as the ride's own, which works there (riders' letters,
+    2026-12-26): no line, nor its room, from the first. A computer has it, and the member's page says it to all."""
     page.set_viewport_size({"width": 390, "height": 800})
     page.add_init_script(f"({AS})({json.dumps(CASES[case][0])})")
     page.route("**/virtual-ride.html*", lambda route: route.fulfill(body=""))
     page.goto(f"{live_server.url}/en/virtual-ride/")
     line = page.locator(".virtual-ride .app-platform")
-    if case == "android":
-        expect(line).to_have_text("Your system: Android. The app does not support it yet.")
+    if case == "windows-x64":
+        expect(line).to_contain_text("Your system: Windows, x64.")
         return
     expect(line).to_be_hidden()
     gap = """() => document.querySelector('.virtual-ride-frame').getBoundingClientRect().top

@@ -227,7 +227,7 @@ once; confirming the address unlocks everything that writes.
    release's file for them named under the link, as under the virtual ride page's own (the maintainer, 2026-12-25: most
    people do not know which processor they have; `static/trainer/app-platform.js`, `tests/e2e/test_app_platform.py`):
    what the browser tells -- where it keeps the processor to itself, the file for each --, a system the app has no file
-   for, as a phone's, said not to be supported yet -- an iPhone's and an iPad's on this card alone: over the ride,
+   for, as a phone's, said not to be supported yet -- a phone's and a tablet's on this card alone: over the ride,
    which works there, it read as the ride's own (riders' letters, 2026-12-26) --, one the browser does not name left out
    -- its room kept until its words come, on either page: nothing under it moves; the API lists
    and revokes them as well
