@@ -82,8 +82,8 @@ def test_the_one_service_left_is_offered_till_it_is_connected_on_its_own_tab(
 ):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_SITE, [connected == "Strava", connected == "intervals.icu"])
-    if connected == "Strava":  # connected in another tab since the page opened: the site's answer alone knows
-        page.evaluate("() => { Records.me.strava_connected = false; }")
+    # connected in another tab since the page opened: the site's answer alone knows
+    page.evaluate("() => { Object.assign(Records.me, { strava_connected: false, intervals_connected: false }); }")
     _ridden(page)
     said = page.locator("#connectSaid")
     expect(said).to_have_text(page.evaluate("name => t('connect.more', { name })", left))
@@ -174,7 +174,14 @@ def test_the_offer_fits_a_phone_and_its_controls_take_a_finger(page: Page, live_
     _trainer_in_its_menu(page, live_server, lang)
     page.evaluate(_SITE, [False, False])
     page.evaluate("() => { rideFile = {}; connectHint({}); $('#resM').classList.remove('hidden'); }")
-    for who, controls in (("member", 3), ("member of a site with no intervals.icu", 2), ("guest", 2)):
+    both = {"strava_available": True, "intervals_available": True}
+    for who, me, controls in (
+        ("a member", both, 3),
+        ("a site with no intervals.icu", both | {"intervals_available": False}, 2),
+        ("a site with no Strava", both | {"strava_available": False}, 2),
+        ("a guest", {"authenticated": False}, 2),
+    ):
+        page.evaluate("me => { Object.assign(Records.me, me); connectHint(); }", me)
         for width in (320, 360, 1280):
             page.set_viewport_size({"width": width, "height": 740})
             seen = page.evaluate(
@@ -190,7 +197,3 @@ def test_the_offer_fits_a_phone_and_its_controls_take_a_finger(page: Page, live_
                             .map(e => e.textContent) }; }"""
             )
             assert seen == {"wide": 0, "controls": controls, "out": [], "low": []}, (who, width, seen)
-        if who == "member":
-            page.evaluate("() => { Records.me.intervals_available = false; connectHint(); }")
-        else:
-            page.evaluate("() => { Records.me = { authenticated: false }; connectHint(); }")
