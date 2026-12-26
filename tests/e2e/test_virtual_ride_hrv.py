@@ -206,7 +206,7 @@ def test_a_maximum_heart_rate_past_its_bounds_shows_the_one_the_zones_go_by(page
     """(#766 review) The field kept 300 while the zones were worked out from 230."""
     _trainer_in_its_menu(page, live_server)
     field = page.locator("#hrmax")
-    for typed, held in (("300", "230"), ("50", "120"), ("172", "172"), ("", "")):
+    for typed, held in (("300", "230"), ("50", "120"), ("0", "120"), ("172", "172"), ("", "")):
         field.fill(typed)
         field.dispatch_event("change")
         expect(field).to_have_value(held)

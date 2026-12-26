@@ -86,7 +86,7 @@ function takeSettings(kept, savedAt) {
 const inRange = (id, v) => clamp(v, +$(id).min, +$(id).max);
 function readSettings() {
   readWheel(); settings.trainer = $('#trainer').value;
-  settings.mass = inRange('#mass', +$('#mass').value || 75); settings.height = inRange('#height', Math.round(+$('#height').value || 178)); settings.bikeType = BIKE_TYPES[$('#bikeType').value] ? $('#bikeType').value : 'road'; settings.bikeKg = Math.round(clamp(+$('#bikeKg').value || bikeType().kg, 5, 30) * 10) / 10; settings.bots = +$('#bots').value; settings.level = $('#level').value; settings.difficulty = +$('#difficulty').value; settings.hrmaxGiven = $('#hrmax').value !== ''; settings.hrmax = clamp(+$('#hrmax').value || HRMAX_ASSUMED, 120, 230); settings.view = $('#view').value; settings.cadSpeed = $('#cadSpeed').value;
+  settings.mass = inRange('#mass', +$('#mass').value || 75); settings.height = inRange('#height', Math.round(+$('#height').value || 178)); settings.bikeType = BIKE_TYPES[$('#bikeType').value] ? $('#bikeType').value : 'road'; settings.bikeKg = Math.round(clamp(+$('#bikeKg').value || bikeType().kg, 5, 30) * 10) / 10; settings.bots = +$('#bots').value; settings.level = $('#level').value; settings.difficulty = +$('#difficulty').value; settings.hrmaxGiven = $('#hrmax').value !== ''; settings.hrmax = clamp(settings.hrmaxGiven ? +$('#hrmax').value : HRMAX_ASSUMED, 120, 230); settings.view = $('#view').value; settings.cadSpeed = $('#cadSpeed').value;
   settings.wind = { on: $('#windOn').checked, from: +$('#windFrom').value || 0, ms: Math.round(clamp(+$('#windMs').value || 5, 1, +$('#windMs').max)) };
   readSegments();
   readBoardFields();
