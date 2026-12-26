@@ -117,7 +117,10 @@ export function lampPlaces(w) {
   // 2026-12-13: a post stood in the middle of the Central loop's road at its start -- a boulevard's own, mapped
   // between its two ways) -- nor on a dual road's other half: where a street met the small ring on its right, 37 posts
   // stood across it in the oncoming lanes
-  const beside = roadsNear(T, [...(T.route.roads || []), ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5) && !(T.route.other && onOther(T, x, z, 0.3));
+  // a slip road as it is drawn, led on to the route, on the routes whose land came with its roads' widths and shoulders:
+  // 24 posts of the small ring stood in slip roads. The older routes' lamps stand where they did
+  const drawn = (T.route.sides && T.roadsDrawn) || [];
+  const beside = roadsNear(T, [...(T.route.roads || []), ...drawn, ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5) && !(T.route.other && onOther(T, x, z, 0.3));
   if (T.route.lit) {
     const spans = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - 6, T.ptS[b] + 6]), along = [];
     for (const { s, side, step, off: past0 = LAMP.side, rim } of litAlong(T.route, T.L)) {

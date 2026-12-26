@@ -84,6 +84,13 @@ test('a dual road\'s lamp stands on its median or beyond its other half, never o
   assert.deepEqual(lampPlaces({ T: { L: 400, ptS: [], route: rim } }).map(l => l.tall).filter(Boolean), [14, 14, 14], 'its head clears the wall\'s top');
 });
 
+test('a lamp keeps off a slip road as it is drawn, led on to the route, where the route\'s land has its shoulders; an older route\'s lamps go by its data alone', () => {
+  const asked = [], T = { L: 50, ptS: [], roadsDrawn: ['drawn'], route: { lit: [{ every: 25 }], roads: ['told'], sides: [[0, 1, 1]] } };
+  globalThis.roadsNear = (T, roads) => { asked.push(roads); return () => false; };
+  lampPlaces({ T }); lampPlaces({ T: { ...T, route: { ...T.route, sides: undefined } } });
+  assert.deepEqual(asked, [['told', 'drawn'], ['told']]);
+});
+
 test('where roads lie against both edges of a lit road, its lamp stands past the nearer of them, not left out; at a crossroads there is none', () => {
   globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
   globalThis.sampleOf = (T, s) => Math.round(s);
