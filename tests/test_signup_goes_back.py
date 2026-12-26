@@ -122,6 +122,7 @@ class SignUpThroughAServiceTests(TestCase):
         page = self.client.get(in_language(reverse("account_profile"), "en"))
         self.assertEqual(page.wsgi_request.user, user)
         self.assertNotContains(page, "Confirmation email sent to")
+        self.assertContains(page, "Sorry, we could not send the confirmation email right now. Please try again later.")
         self.assertIsNone(user.last_mail_action_at)  # the profile's button sends it at once
         self.client.post(reverse("account_resend_confirmation"))
         self.assertEqual(parse_qs(urlsplit(_link()).query), {"next": [RACE]})

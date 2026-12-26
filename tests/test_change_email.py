@@ -7,6 +7,7 @@ dropped as soon as another is asked for: nothing showed it was theirs.
 """
 
 import re
+from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from django.core import mail
@@ -15,6 +16,7 @@ from django.urls import reverse
 from django.utils.translation import gettext
 
 from accounts.models import User
+from tests.language_urls import in_language
 
 PASSWORD = "Strong-pass-2026"
 
@@ -131,6 +133,35 @@ class ChangeEmailTests(TestCase):
         owner.refresh_from_db()
         self.assertEqual(owner.email, "new@example.com")
         self.assertEqual(self._addresses(owner), [("new@example.com", True, True)])
+
+    def _with_no_mail(self, act):
+        """(#770 review) With the mail server down each step of a change answered with an error page."""
+        down = patch("django.core.mail.backends.locmem.EmailBackend.send_messages", side_effect=OSError("no mail"))
+        with down, self.assertLogs("accounts.adapters", "ERROR"):
+            return act()
+
+    def test_a_letter_that_cannot_be_sent_is_said_not_to_have_gone(self):
+        page = in_language(reverse("account_email"), "en")
+        for asked in ("action_add", "action_send"):  # another address, and its letter again
+            with self.subTest(asked):
+                form = {asked: "", "email": "new@example.com"}
+                answer = self._with_no_mail(lambda form=form: self.client.post(page, form, follow=True))
+                self.assertContains(
+                    answer, "Sorry, we could not send the confirmation email right now. Please try again later."
+                )
+                self.assertNotContains(answer, "Confirmation email sent to")
+                self.assertIn(("new@example.com", False, False), self._addresses(self.member))
+
+    def test_a_notice_that_cannot_be_sent_does_not_stop_the_change(self):
+        self._ask_for("new@example.com")
+        self._with_no_mail(self._open_the_link)
+        self.assertEqual(self._addresses(self.member), [("new@example.com", True, True)])
+
+    def test_nor_does_it_stop_a_change_being_cancelled(self):
+        self._ask_for("new@example.com")
+        cancel = {"action_remove": "", "email": "new@example.com"}
+        self._with_no_mail(lambda: self.client.post(reverse("account_email"), cancel))
+        self.assertEqual(self._addresses(self.member), [("old@example.com", True, True)])
 
     def test_an_address_another_account_confirmed_is_not_taken_over(self):
         other = self._member("owner-of-it", "taken@example.com", verified=True, role=User.Role.PARTICIPANT)

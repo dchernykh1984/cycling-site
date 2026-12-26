@@ -70,8 +70,8 @@ once; confirming the address unlocks everything that writes.
    once; an unverified or missing e-mail leaves them a guest, and the address -- typed on the form that asks for it
    when the provider gives none, as Strava -- gets the confirmation mail of 1, leading back as in 3 (2026-12-26).
 5. **Given** a guest asks for the confirmation again, **Then** one mail goes out at most once a
-   minute, to the address the profile shows even if a provider gave several (2026-12-27); a failed send frees the slot again. A first mail that cannot be sent does not stop the sign-up: the member is
-   signed in, told of no mail sent, and the profile sends it at once (2026-12-27).
+   minute, to the address the profile shows even if a provider gave several (2026-12-27); a failed send frees the slot again. A mail that cannot be sent stops neither the sign-up nor a change of the
+   address (Story 3.6): the page says it did not go, and it can be asked for again (2026-12-27).
 6. **Given** a visitor signs up with an e-mail (issue #438), **Then** the form asks last "I agree
    with the privacy policy", the policy opening in a tab of its own, and says under the box that
    without the yes there is no signing up; without the tick no account is made, and with it the
@@ -156,8 +156,8 @@ once; confirming the address unlocks everything that writes.
    again, unless it had been taken back by hand. A password changed by a member who knows it leaves them.
    **Given** a password is changed, set or reset, or an address changed or removed, **Then** the member
    is told by mail -- of an address change, at the old address -- with the visitor's address, browser and
-   time. A service connected or disconnected is not mailed: the member did it on their own profile (the
-   maintainer, 2026-12-05).
+   time; a notice that cannot be sent does not stop the change (2026-12-27). A service connected or disconnected
+   is not mailed: the member did it on their own profile (the maintainer, 2026-12-05).
 8. **Given** the site mails a member about the account they are signed in as, or have just signed up,
    **Then** the mail is in the language of their profile, else of the page. **Given** a mail anybody
    could cause about anybody's address -- a reset asked for without signing in and its notice, a

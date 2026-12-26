@@ -6282,6 +6282,10 @@ msgid "Strava was not connected: your rides stay on this site."
 msgstr "Strava қосылмады: заездтеріңіз осы сайтта қалады."
 
 #: accounts/adapters.py
+msgid "Sorry, we could not send the confirmation email right now. Please try again later."
+msgstr "Кешіріңіз, қазір растау хатын жіберу мүмкін болмады. Кейінірек қайталап көріңіз."
+
+#: accounts/adapters.py
 msgid "Strava could not be reached. Try connecting again later."
 msgstr "Strava-мен байланысу мүмкін болмады. Кейінірек қайта қосып көріңіз."
 

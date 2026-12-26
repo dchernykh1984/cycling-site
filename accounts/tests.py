@@ -1101,15 +1101,15 @@ class ResendEmailConfirmationTests(TestCase):
     def test_send_failure_releases_resend_slot(self):
         self.client.force_login(self.user)
         with (
-            patch.object(EmailAddress, "send_confirmation", side_effect=Exception("smtp down")),
-            self.assertLogs("accounts.views", level="ERROR") as cm,
+            patch("django.core.mail.backends.locmem.EmailBackend.send_messages", side_effect=OSError("smtp down")),
+            self.assertLogs("accounts.adapters", level="ERROR") as cm,
         ):
             resp = self.client.post(self.url)
         self.assertRedirects(resp, reverse("account_profile"))
         self.user.refresh_from_db()
         self.assertIsNone(self.user.last_mail_action_at)  # slot released so the guest can retry
         self.assertEqual(len(mail.outbox), 0)
-        self.assertTrue(any("Failed to resend confirmation email" in line for line in cm.output))
+        self.assertTrue(any("Failed to send the confirmation email" in line for line in cm.output))
 
 
 class _DjangoAdminRoleEnforcementExtraTests(TestCase):

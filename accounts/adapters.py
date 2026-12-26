@@ -129,18 +129,22 @@ class AccountAdapter(DefaultAccountAdapter):
         try:
             super().send_confirmation_mail(request, emailconfirmation, signup)
         except Exception:
-            if not signup:  # asked for again: the view that asks answers for it
-                raise
-            # the account is made by now: the sign-up goes on, and the profile sends the letter again
-            logger.exception("Failed to send the confirmation email of a sign-up to user %s", user.pk)
+            # the account, or its new address, is kept by now: the page goes on, and the letter can be asked for again
+            logger.exception("Failed to send the confirmation email to user %s", user.pk)
             request.letter_failed = True
+            messages.error(
+                request, _("Sorry, we could not send the confirmation email right now. Please try again later.")
+            )
             return
         user.last_mail_action_at = timezone.now()
         user.save(update_fields=["last_mail_action_at"])
 
     def send_notification_mail(self, template_prefix, user, context=None, email=None):
         # allauth leaves the account out of a notice's context, and render_mail chooses its language by it
-        super().send_notification_mail(template_prefix, user, {"user": user, **(context or {})}, email)
+        try:
+            super().send_notification_mail(template_prefix, user, {"user": user, **(context or {})}, email)
+        except Exception:  # what it tells of is done by now, and the page says so
+            logger.exception("Failed to send the notice %s to user %s", template_prefix, user.pk)
 
     def render_mail(self, template_prefix, email, context, headers=None):
         """A mail in the language of the member it is for, or in every language of the site.
