@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -824,6 +824,12 @@ describe('a newer version of the app', () => {
     }
     return program;
   };
+  // its zip, and the hash a release would name for it
+  const zipOf = at => {
+    execFileSync('zip', ['-qry', `${at}.zip`, '.'], { cwd: at });
+    const bytes = readFileSync(`${at}.zip`);
+    return [bytes, createHash('sha256').update(bytes).digest('hex')];
+  };
   const shown = win => win.evaluate(() => ({
     title: document.getElementById('title').textContent, text: document.getElementById('text').textContent,
     done: document.getElementById('bar').hidden ? undefined : document.getElementById('bar').getAttribute('value'),
@@ -865,9 +871,7 @@ describe('a newer version of the app', () => {
     version(path.join(made, 'version'), `[ "$1" = --no-sandbox ] && shift; printf '%s\\n' "$@" >> '${said}'; sleep 1; : > "$2/up"`);
     const starts = () => readFileSync(said, 'utf8').split('--finish-update\n').slice(1).map(one => one.split('\n'));
     writeFileSync(path.join(made, 'version', 'filler'), randomBytes(4 * 1024 * 1024));
-    execFileSync('zip', ['-qry', path.join(made, 'a.zip'), '.'], { cwd: path.join(made, 'version') });
-    const bytes = readFileSync(path.join(made, 'a.zip'));
-    let go; const { app, running, win, window, words, place, kept } = await start(t, bytes, createHash('sha256').update(bytes).digest('hex'), { wait: new Promise(done => { go = done; }) });
+    let go; const { app, running, win, window, words, place, kept } = await start(t, ...zipOf(path.join(made, 'version')), { wait: new Promise(done => { go = done; }) });
     const gone = app.waitForEvent('close', { timeout: 120000 }); // from here to the test's end
     const ask = await shown(win);
     assert.deepEqual([ask.buttons, ask.focused, ask.done], [[words.updateGo, words.later], words.updateGo, undefined]);
@@ -931,6 +935,20 @@ describe('a newer version of the app', () => {
     assert.equal(await app.evaluate(() => globalThis.opened), 'https://example.com/99');
     assert.ok(await until(() => !kept().updateLeft)); // what came of it is gone from beside the app
     assert.deepEqual(readdirSync(place), [PROGRAM[process.platform].split('/')[0]]);
+  });
+
+  test('that does not start on this computer is not put in place: the version there goes on, and the page is offered', async t => {
+    const made = path.join(mkdtempSync(path.join(tmpdir(), 'virtual-ride-made-')), 'version'), program = version(made, 'exit 1');
+    if (process.platform === 'darwin') rmSync(program); // a Mac's `open` says at once that a program is missing, never that one has gone
+    const { running, win, words, place, kept } = await start(t, ...zipOf(made));
+    await win.click('#buttons button');
+    await says(win, words.updateReady.replace('{v}', '99.0.0'));
+    await win.click('#buttons button');
+    await says(win, words.updateFailed);
+    const { text, buttons } = await shown(win);
+    assert.deepEqual([text, buttons], [words.updateByHand.replace('{why}', 'it does not start on this computer'), [words.download, words.later]]);
+    assert.ok(await until(() => !kept().updateLeft));
+    assert.deepEqual([running.exitCode, readdirSync(place)], [null, [PROGRAM[process.platform].split('/')[0]]]);
   });
 
   test('that did not take the older one\'s place is explained once that one is up again, told of before or not', async t => {
