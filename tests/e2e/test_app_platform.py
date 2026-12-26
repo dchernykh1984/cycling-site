@@ -150,11 +150,13 @@ def test_over_the_ride_a_phone_is_not_said_to_be_unsupported(page: Page, live_se
     page.add_init_script(f"({AS})({json.dumps(CASES[case][0])})")
     page.route("**/virtual-ride.html*", lambda route: route.fulfill(body=""))
     page.goto(f"{live_server.url}/en/virtual-ride/")
-    line = page.locator(".virtual-ride .app-platform")
+    line, gives = page.locator(".virtual-ride .app-platform"), page.locator(".virtual-ride .app-gives")
     if case == "windows-x64":
         expect(line).to_contain_text("Your system: Windows, x64.")
+        expect(gives).to_contain_text("rides with no internet")
         return
     expect(line).to_be_hidden()
+    expect(gives).to_be_hidden()
     gap = """() => document.querySelector('.virtual-ride-frame').getBoundingClientRect().top
       - document.querySelector('#virtual-ride-fullscreen').getBoundingClientRect().bottom"""
     assert page.evaluate(gap) < 16  # the row's own margin; the line's room is 48 px

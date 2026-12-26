@@ -20,6 +20,7 @@ language named in its address.{% endcomment %}
       <a id="virtual-ride-app" href="{{ releases_url }}" target="_blank" rel="noopener">{% trans "Desktop app" %}</a>
       <a id="virtual-ride-fullscreen" href="{% static 'trainer/virtual-ride.html' %}?{{ trainer_query }}" target="_blank" rel="noopener">{% trans "Open full screen" %}</a>
     </span>
+    <p class="app-gives small text-muted mb-0">{% trans "Better graphics, the real sky, nights with a headlight, rides with no internet" %}</p>
     {% include "trainer/_app_platform.html" %}
     {% comment %}The app has none for a phone or a tablet, and said over the ride that read as the ride's own, which works
     there (riders' letters, 2026-12-26). At once, for the line's room to be gone before the page is drawn.{% endcomment %}
@@ -37,14 +38,16 @@ language named in its address.{% endcomment %}
 
 {% block extra_css %}
 <style>
-  /* --app-line: the line under the links that names the reader's system, two of them on a narrower screen */
-  .virtual-ride { --app-line: 1.5rem; }
+  /* --app-line: the line under the links that names the reader's system, two of them on a narrower screen;
+     --app-gives: the one before it, what the app gives over the page */
+  .virtual-ride { --app-line: 1.5rem; --app-gives: 1.75rem; }
   @media (max-width: 1199.98px) { .virtual-ride { --app-line: 3rem; } }
-  .virtual-ride.no-app-line { --app-line: 0rem; }
-  .virtual-ride .app-platform { flex: 1 1 100%; min-height: var(--app-line); }
-  .virtual-ride.no-app-line .app-platform { display: none; }
-  @media (min-width: 768px) { .virtual-ride .app-platform { justify-content: flex-start; text-align: end; } }
-  .virtual-ride-frame { display: block; width: 100%; height: calc(100dvh - 10rem - var(--app-line)); min-height: 28rem; border: 0; border-radius: .5rem; }
+  .virtual-ride.no-app-line { --app-line: 0rem; --app-gives: 0rem; }
+  .virtual-ride .app-gives, .virtual-ride .app-platform { flex: 1 1 100%; }
+  .virtual-ride .app-platform { min-height: var(--app-line); }
+  .virtual-ride.no-app-line :is(.app-gives, .app-platform) { display: none; }
+  @media (min-width: 768px) { .virtual-ride :is(.app-gives, .app-platform) { justify-content: flex-start; text-align: end; } }
+  .virtual-ride-frame { display: block; width: 100%; height: calc(100dvh - 10rem - var(--app-line) - var(--app-gives)); min-height: 28rem; border: 0; border-radius: .5rem; }
   .virtual-ride-frame:fullscreen { border-radius: 0; }
 </style>
 {% endblock %}
