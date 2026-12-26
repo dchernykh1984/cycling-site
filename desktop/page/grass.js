@@ -71,13 +71,13 @@ export function gapNear(grid, cell, X, Z, x, z) {
 }
 // the route's asphalt beside its own road, where grass came up through it (review, 2026-12-26): the circles a road ridden
 // there and back turns on, as places, and a dual road's other half (O: js/roadside.js otherOf, edge(i) its own half's
-// edge there), as roads a few of the track's points long -- with the roads that meet it as they are drawn and the sights'
-// grounds, all that grass keeps off
+// edge there), as roads a few of the track's points long -- with the roads that meet it, by their data and as they are
+// drawn, led on to it or cut by a tunnel's walls, and the sights' grounds, all that grass keeps off
 const PIECE = 4;
 export function asphaltOf(T, circles, O, edge, sights) {
   const mid = i => { const off = edge(i) + O.gap[i] + O.w[i] / 2; return { x: T.X[i] + T.TZ[i] * off, z: T.Z[i] - T.TX[i] * off }; }, roads = [];
   for (let i = 0; O && i + PIECE < T.N; i += PIECE) if (O.w[i] && O.w[i + PIECE]) roads.push({ w: Math.max(O.w[i], O.w[i + PIECE]), q: [mid(i), mid(i + PIECE)] });
-  return { roads: (T.roadsDrawn || []).concat(roads), places: sights.concat(circles.map(({ x, z, r }) => ({ x, z, r: r + OWN_CLEAR_M }))) };
+  return { roads: (T.route.roads || []).concat(T.roadsDrawn || [], roads), places: sights.concat(circles.map(({ x, z, r }) => ({ x, z, r: r + OWN_CLEAR_M }))) };
 }
 // what grows on a land of this colour: { grow: how thick, 0 to 1; tint: the tufts' colour; tall: [least, most] metres;
 // flowers: the share of tufts with a flower by them } -- or null where nothing does.
