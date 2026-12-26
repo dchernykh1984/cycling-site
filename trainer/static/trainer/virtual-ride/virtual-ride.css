@@ -86,7 +86,7 @@ button{cursor:pointer}
 /* the sky's chosen moment: its time under its date, not across the label's column (the desktop app's) */
 #skyAtField #skyTime{grid-column:2}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 14px;font-weight:500;min-height:44px} /* a finger's tap on a phone */
-a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none} /* a link drawn as a button: a race's Discord room */
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;color:inherit;text-decoration:none} /* a link drawn as a button: a race's Discord room */
 .btn.primary{background:var(--apple);color:var(--apple-ink);border-color:var(--apple);font-family:var(--display);font-weight:500;font-size:17px;padding:14px 18px;width:100%;margin-top:22px}
 .devlist{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;container-type:inline-size}
 /* a device's name -- a model and a serial in one word -- breaks rather than pushes its buttons off a phone */
@@ -151,7 +151,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .hint.warn{color:var(--warn-ink)} /* a warning's words: the apple red, lighter on the dark panel to be read (4.5:1) */
 /* what a service has not allowed, where the member asks for it: a box on the warning colour, dark ink on it */
 .hint.alert{background:var(--amber);color:var(--amber-ink);font-weight:600;padding:8px 10px;border-radius:10px}
-.hint.alert a{color:inherit}
+.hint.alert a{color:inherit}.hint.alert a.btn{color:var(--ink)}
+#iosHint{margin:0 0 16px}#iosHint .row2{margin-top:8px}
 .attr{color:var(--muted);font-size:12px;margin-top:20px;line-height:1.5}
 .attr a{color:inherit}
 @media (max-width:760px){

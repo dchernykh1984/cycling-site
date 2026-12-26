@@ -208,6 +208,12 @@ pedals -- is on its card as well, with its number and time: a meter tells every 
 for some seconds, and those are one calibration (the maintainer, 2026-12-24). Seen with a stick made up for the tests
 alone: no real meter has answered it yet (`tests/e2e/test_virtual_ride_ant.py`).
 
+On an iPhone and an iPad Safari gives a site no Bluetooth, and neither does Chrome, which runs on Safari's engine there;
+Bluefy brings one of its own. In a browser without it the setup page opens with that, over its first words, and with two
+links: the page the ride stands in, opened in Bluefy (`bluefy://open?url=`), and Bluefy in the App Store; the demo rides
+there as anywhere (riders' letters, 2026-12-26: Chrome found no trainer, and the page said why at its devices alone, a
+dozen screens down; `js/start.js`, `tests/e2e/test_virtual_ride_iphone.py`).
+
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, listened to, nothing
 sent to them but a power meter's calibration; a smart trainer is driven over Bluetooth alone -- come through a USB ANT+
 stick (Dynastream's USB2 or USB-m, or a clone that names itself as one, as the maintainer's Magene does) where the
