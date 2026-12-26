@@ -239,7 +239,7 @@ const Records = {
     } finally { this.inFlight = null; }
   },
   // Whether the site still takes the page's calls for its member: false once they signed out on another page or
-  // another member signed in there -- the session is the browser's, the page's member its own, never read again on
+  // another member signed in there -- the session is the browser's, the page's member its own, never another's on
   // the web -- null when it cannot be told (the site away, or not answering in STILL_ME_MS). Their kept rides never go
   // as another, nor the page's calls on (review, cycle 1)
   async stillMe() {
