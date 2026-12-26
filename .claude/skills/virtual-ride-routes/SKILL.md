@@ -97,6 +97,10 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
 
 ## Sources, and saying which is which
 
+- The maintainer's own photos of a route are held against the drawing at the same metre before it is called done, and
+  every reviewer is given their folder: the Small Ring was merged with no right edge line on its flyover -- it stands
+  1.8 m from the kerb there, a mark's `strip` -- and the street under it on the land, both plain on two of
+  their photos (2026-12-26).
 - Prefer, in order: the maintainer's own tracks (GPX, FIT) and photos; OpenStreetMap; SRTM through
   OpenTopoData; public articles and photos for heights and looks; satellite imagery only to check
   where things are.
@@ -200,6 +204,10 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *What crosses under* -- a river's walls, a street's -- keeps under both halves, not the route's own alone.
   - *Roofs over ramps and painted gores* are on the satellite picture alone, the map has neither.
   - *A street photo taken from the other half* shows that half's right side, the rider's far left: note its heading.
+  - *A street sunk below a flyover.* OpenStreetMap's `tunnel` ways under a roundabout that itself lies under the route's
+    flyover (Zhansugurov) are an open cutting between walls, the roundabout's bridges over it: drawn on the land, they
+    crossed the roundabout at its level. It is an `under` whose points carry a third number, metres under the land
+    (`underCuts`), its two halves one street as wide as both; the ways of it left out of `roads`, those crossing it kept.
 - **Turning back.** A loop round twice the road's width was drawn as a ring where the road goes straight on
   (Kyrbaltabay): riders turn on the road itself, from edge to edge, and the road goes on past the turn as OSM has it
   (`turn_on_road.py`, `"onward"` roads). A loop turned at its start finishes a race on its way back past its line.
