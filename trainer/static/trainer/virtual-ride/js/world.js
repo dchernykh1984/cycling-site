@@ -616,7 +616,7 @@ function buildWorld(route, seed) {
   if (dual) addOther(T, ribbon, (x, z) => onRoad(x, z, 0), sideLift, sideMat, verge, kerb);
   // the roads drawn round it: Dostyk's own pieces under the avenue going on took its shoulders
   const others = roadsNear(T, drawn.filter(x => !x.onward));
-  // a road going on in a route's own colours: its shoulder's where the route turns off it, no wider than the route's there
+  // a road going on in a route's own colours: its shoulder's where the route turns off it
   if (own) T.onwardLines.forEach(l => { const s = nearest(T, l.q[0].x, l.q[0].z).s; addOnwardShoulders(grp, T, [l], Math.min(sideWide, 2.5), sideLift, new THREE.MeshLambertMaterial({ color: own.side(s, paving) }), others, onOnward); });
   else addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, others, onOnward);
   addMedianBarriers(grp, T, W, room);
@@ -1167,14 +1167,20 @@ function addSignals(grp, T, W, list, ground) {
   const o = {};
   list.forEach(p => {
     const q = proj(p[0], p[1], T.origin), n = routeNearest(T, q.x, q.z);
-    sampleAt(T, n.s, o);
+    // on the route's road going on past its turn, by that road's edges: by the turn's, both of Dostyk's at Al-Farabi stood
+    // in the middle of it before Medeu's finish (review, 2026-12-26)
+    const by = (T.onwardLines || []).map(l => ({ l, n: nearestOn(l.q, q.x, q.z) })).find(x => x.n && x.n.d < n.d - 1);
+    if (by) {
+      const a = by.l.q[by.n.j], b = by.l.q[by.n.j + 1], L = Math.hypot(b.x - a.x, b.z - a.z);
+      o.tx = (b.x - a.x) / L; o.tz = (b.z - a.z) / L; o.rx = -o.tz; o.rz = o.tx; o.x = a.x + (b.x - a.x) * by.n.f; o.z = a.z + (b.z - a.z) * by.n.f;
+    } else sampleAt(T, n.s, o);
     [-1, 1].forEach(side => {
-      const g = new THREE.Group(), off = (wallAt(T, side > 0 ? 1 : 0, n.s) + 1.2) * side, x = o.x + o.rx * off, z = o.z + o.rz * off, y = ground(x, z); // a dual road's left one past its other half
+      const g = new THREE.Group(), off = ((by ? by.l.r.w / 2 : wallAt(T, side > 0 ? 1 : 0, n.s)) + 1.2) * side, x = o.x + o.rx * off, z = o.z + o.rz * off, y = ground(x, z); // a dual road's left one past its other half
       const post = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, SIGNAL_POLE_M + .5, 8), pole); post.position.y = (SIGNAL_POLE_M - .5) / 2; g.add(post);
       const head = new THREE.Mesh(new THREE.BoxGeometry(.4, 1.1, .3), dark); head.position.y = SIGNAL_POLE_M - .1; g.add(head);
       lens.forEach((m, k) => { const l = new THREE.Mesh(new THREE.CircleGeometry(.12, 12), m); l.position.set(0, SIGNAL_POLE_M + .25 - k * .35, .16); g.add(l); });
       // the riders on their own side of the road come along it, those on the other against it: the lights face them
-      g.position.set(x, y, z); g.rotation.y = Math.atan2(-o.tx * side * T.hand, -o.tz * side * T.hand); grp.add(g);
+      g.position.set(x, y, z); g.rotation.y = Math.atan2(-o.tx * side * T.hand, -o.tz * side * T.hand); g.name = 'signal'; grp.add(g);
     });
   });
 }

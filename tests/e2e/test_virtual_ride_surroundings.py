@@ -2639,3 +2639,39 @@ def test_no_boulder_hangs_on_a_wall_by_the_road(page: Page, live_server):
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_server):
+    # both lights of Dostyk at Al-Farabi stood in the middle of it before Medeu's finish, put across from the little
+    # turn the route makes there and not by the road going on; a house by a shoulder of half a metre came 0.45 m in over
+    # the road's edge on Olympus (review, 2026-12-26). Each light's post, each house's wall every half a metre of it
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const lights = kids.filter(m => m.name === 'signal').map(g => g.position);
+        const by = (l, x, z) => { const n = nearestOn(l.q, x, z); return n && n.d < l.r.w / 2; };
+        const onWay = (x, z) => T.onwardLines.some(l => by(l, x, z));
+        const roofed = (x, z) => r.tunnels && cutGround(T, routeNearest(T, x, z).s) != null;  // a tunnel's roof
+        const lies = (x, z) => inRoad(T, x, z) > .05;
+        if (lights.some(p => lies(p.x, p.z) || onWay(p.x, p.z))) out.push(r.id + ': a traffic light on the road');
+        const walls = kids.filter(m => m.isMesh && m.material === osmMat);
+        if (lights.length || walls.length) out.push('seen:' + r.id);
+        for (const m of walls) {
+          const p = m.geometry.attributes.position, n = m.geometry.attributes.normal;
+          for (let i = 0; i + 1 < p.count; i += 3) {
+            const a = [p.getX(i), p.getZ(i)], b = [p.getX(i + 1), p.getZ(i + 1)];
+            if (n.getY(i) !== 0 || routeGap(T, a[0], a[1]) > 60) continue;
+            const k = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2));
+            for (let j = 0; j <= k; j++) {
+              const x = a[0] + (b[0] - a[0]) * j / k, z = a[1] + (b[1] - a[1]) * j / k;
+              if (!lies(x, z) || roofed(x, z)) continue;
+              out.push(r.id + ': a house on the road at ' + Math.round(routeNearest(T, x, z).s) + ' m');
+              return;
+            }
+          }
+        }
+        """,
+    )
+    assert not faults, faults
