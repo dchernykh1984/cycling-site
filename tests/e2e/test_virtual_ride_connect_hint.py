@@ -65,6 +65,13 @@ def test_the_results_offer_the_services_not_connected_until_told_not_to(page: Pa
     for link in (strava, icu):  # in a tab of its own: the results stay, with the snapshots and the file
         expect(link).to_have_attribute("target", "_blank")
     expect(page.locator("#connectSignIn")).to_be_hidden()
+    # pressed as the offer is drawn again, the site's answer to a member come back: the service opens all the same
+    page.evaluate("() => { $('#connectStrava a').onclick = e => { e.preventDefault(); window.pressed = true; }; }")
+    strava.hover()
+    page.mouse.down()
+    page.evaluate("() => connectHint()")
+    page.mouse.up()
+    assert page.evaluate("window.pressed") is True
     page.wait_for_function("window.kept", polling=100)  # the start's own save gone: the next one is the button's
     page.evaluate("() => { window.kept = null; }")
     page.click("#btnConnectOff")
