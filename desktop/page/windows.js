@@ -10,21 +10,21 @@ const SHARE_LIT = 0.3, WARM = 'vec3(1.0, 0.78, 0.45)', GLOW = 0.95;
 // 2 m into the land), metres; a tower: taller than this, its walls glass
 export const CAP_M = 1.1, PLINTH_M = 2.7, TOWER_M = 47;
 // What each point of the page's buildings knows of its building, for the shader: [foot, roof's edge, 1 + a number of
-// its own under 1] -- 0 for a point of none. The page packs a map's buildings in one mesh (js/osm.js addOSMBuildings):
+// its own under 1, by its place: one house has one front on every route that passes it] -- 0 for a point of none. The page packs a map's buildings in one mesh (js/osm.js addOSMBuildings):
 // a wall is six points (two at its foot, then its top), a roof's are three with their normals up; a building's walls
 // come before its roof, so a wall after a roof begins the next building.
 export function buildingsOf(position, normal) {
-  const n = position.length / 3, out = new Float32Array(n * 3), own = k => 1 + (Math.abs(Math.sin(k * 12.9898 + 4.1) * 43758.5453) % 1) * 0.999;
-  let building = 0, roofed = false;
+  const n = position.length / 3, out = new Float32Array(n * 3), own = i => 1 + (Math.abs(Math.sin(Math.round(position[i * 3]) * 12.9898 + Math.round(position[i * 3 + 2]) * 78.233 + 4.1) * 43758.5453) % 1) * 0.999;
+  let building = 1, roofed = true;
   for (let i = 0; i < n;) {
     const wall = i + 5 < n && [0, 1, 2, 3, 4, 5].every(k => normal[(i + k) * 3 + 1] === 0) && position[i * 3 + 1] === position[(i + 1) * 3 + 1] && position[(i + 2) * 3 + 1] > position[i * 3 + 1];
     if (wall) {
-      if (roofed) { building++; roofed = false; }
-      for (let k = 0; k < 6; k++) out.set([position[i * 3 + 1], position[(i + 2) * 3 + 1], own(building)], (i + k) * 3);
+      if (roofed) { building = own(i); roofed = false; }
+      for (let k = 0; k < 6; k++) out.set([position[i * 3 + 1], position[(i + 2) * 3 + 1], building], (i + k) * 3);
       i += 6;
     } else if (i + 2 < n && normal[i * 3 + 1] > 0.5) {
       roofed = true;
-      for (let k = 0; k < 3; k++) out.set([position[i * 3 + 1], position[i * 3 + 1], own(building)], (i + k) * 3);
+      for (let k = 0; k < 3; k++) out.set([position[i * 3 + 1], position[i * 3 + 1], building], (i + k) * 3);
       i += 3;
     } else i++; // not the page's building: left unknown, drawn as before
   }
