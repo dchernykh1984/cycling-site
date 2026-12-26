@@ -245,6 +245,17 @@ class SaveTests(UploadTestCase):
             form.non_field_errors(), [gettext("A file you picked is no longer kept on the site: pick it again.")]
         )
 
+    def test_the_mistakes_at_the_top_of_the_form_do_not_run_together(self):
+        """(#770 review) A file that is gone is said right after another mistake, and no space parted the two."""
+        wrong = {"title_ru": "Race", "date_start": "2026-12-20", "date_end": "2026-12-19"}
+        wrong["file_regulations__upload"] = "0"
+        gone = gettext("A file you picked is no longer kept on the site: pick it again.")
+        for page in (reverse("competition_edit", args=[self.comp.pk]), reverse("calendar_submit")):
+            with self.subTest(page):
+                self.assertContains(
+                    self.client.post(page, wrong), f"{gettext('End date cannot be before start date.')} {gone}"
+                )
+
     def test_a_form_sent_back_with_a_mistake_keeps_the_upload_for_the_page(self):
         kept = self._kept()
         response = self._edit(title_ru="", file_regulations__upload=str(kept.pk))
