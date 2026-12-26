@@ -32,7 +32,7 @@ material or a kept file brought back with "Undo" after a pick takes room back. T
   function pickedTotal() {
     var sum = 0;
     form.querySelectorAll('input[type="hidden"][name$="__upload"]').forEach(function (hidden) {
-      if (hidden.value) sum += Number(hidden.dataset.size || 0);
+      if (hidden.value && !hidden.closest('.material-gone')) sum += Number(hidden.dataset.size || 0);
     });
     return sum;
   }
