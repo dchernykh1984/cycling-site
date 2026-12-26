@@ -26,7 +26,7 @@ window.editableRows = window.editableRows || function (o) {
     var btn = ev.target.closest(o.remove + ', ' + o.undo);
     if (!btn) return;
     var row = btn.closest(o.row), gone = row.querySelector('input[name$="-DELETE"]');
-    if (!gone) { row.remove(); return; }
+    if (!gone) { row.remove(); if (o.changed) o.changed(btn); return; }
     var removing = btn.matches(o.remove);
     gone.value = removing ? 'on' : '';
     row.classList.toggle(o.gone, removing);

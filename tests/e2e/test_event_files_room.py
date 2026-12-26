@@ -117,3 +117,11 @@ def test_the_room_line_keeps_true_as_files_are_uploaded_and_removed(page: Page, 
     upload_line(page, "file_regulations").get_by_role("button", name="Remove").click()
     # the event has its room back; the day counted the upload, as the server did
     expect(room).to_have_text("You can add 2 MB more to this event (of 3 MB) and upload 1 MB more now (3 MB a day).")
+    # a material's row not saved yet, taken out by its "x" with the file it had
+    page.locator("#add-material-btn").click()
+    row = page.locator(".material-row").last
+    row.locator("input[type=file]").set_input_files(_pdf("photos.pdf"))
+    expect(row.locator(".upload-line")).to_contain_text("Uploaded: photos.pdf")
+    expect(room).to_have_text("You can add 1 MB more to this event (of 3 MB) and upload 1 MB more now (3 MB a day).")
+    row.get_by_role("button", name="Remove", exact=True).last.click()
+    expect(room).to_have_text("You can add 2 MB more to this event (of 3 MB) and upload 1 MB more now (3 MB a day).")
