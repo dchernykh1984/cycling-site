@@ -98,7 +98,7 @@ const Records = {
     }
     const planned = icuOn(); this.me = me;
     renderStravaNote(); renderIntervalsNote(); renderSegState(); renderBoardBehind();
-    connectHint(); // without what is connected now
+    connectHint(); renderRaceOpts(); // without what is connected now, and with a role given meanwhile
     if (icuOn() !== planned) loadPlanLists(); // intervals.icu's workouts come with it
   },
   async connect() {
