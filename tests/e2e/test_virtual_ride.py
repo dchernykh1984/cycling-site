@@ -747,12 +747,13 @@ def test_a_road_ridden_out_and_back_is_drawn_once_and_finishes_at_its_start(page
           return ROUTES.map(r => {
             const w = buildWorld(r), T = w.T, kids = scenery.children;
             const road = kids.filter(m => m.isMesh && m.geometry.type === 'BufferGeometry' && m.material.map);
-            let twice = 0;
-            for (let s = 50; s < T.L; s += 100) {
+            const atOne = s => { // two of them at one height there
               sampleAt(T, s, o); ray.set(new THREE.Vector3(o.x, o.y + 50, o.z), down);
               const ys = ray.intersectObjects(road, false).map(h => h.point.y).sort((a, b) => a - b);
-              if (ys.some((y, i) => i && y - ys[i - 1] < .005)) twice++;
-            }
+              return ys.some((y, i) => i && y - ys[i - 1] < .005);
+            };
+            // where the route's road comes out from under an avenue it joins the two cross, and ten metres on are apart
+            let twice = 0; for (let s = 50; s < T.L; s += 100) if (atOne(s) && atOne(s + 10)) twice++;
             const arches = kids.filter(g => g.isGroup && g.children.some(c => c.material && c.material.length)).length;
             return { id: r.id, twice, back: w.back, finish: w.FIN, end: T.L - w.S0, arches };
           });
