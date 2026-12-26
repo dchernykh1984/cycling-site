@@ -60,6 +60,10 @@ ROAD = """more => {
 }"""
 
 
+def _near(value):
+    return pytest.approx(value, abs=0.012)
+
+
 def _road(page: Page, live_server, more: str) -> None:
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
@@ -86,6 +90,21 @@ def test_a_road_is_marked_by_its_stretches_and_none_of_it_twice(page: Page, live
     drawn = sorted(dashed + solid)
     twice = [a for a, b in itertools.pairwise(drawn) if a == b]
     assert twice == [] and max(b - a for a, b in itertools.pairwise(drawn)) <= 5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_edge_line_stands_in_from_the_kerb_by_the_strip_its_stretch_says(page: Page, live_server):
+    _road(page, live_server, "() => ({})")
+    found = page.evaluate("""() => [{}, { strip: .2 }].map(more => {
+      const pic = roadTexture(3, true, null, { edge: '#ff0000', road: '#101010', ...more }).image, w = pic.width;
+      const row = pic.getContext('2d').getImageData(0, 5, w, 1).data, at = [[], []]; // its edge lines, its dashes
+      for (let x = 0; x < w; x++) {
+        const [r, g] = row.slice(4 * x, 4 * x + 2); if (r > 200) at[g > 200 ? 1 : 0].push(x / w);
+      }
+      return at.map(all => all.filter((x, i) => !i || x - all[i - 1] > .02));
+    })""")
+    assert found[0] == [[_near(0.02), _near(0.97)], [_near(0.33), _near(0.66)]], found
+    assert found[1] == [[_near(0.02), _near(0.79)], [_near(0.26), _near(0.53)]], found  # its lanes left of the line
 
 
 EDGES = """() => ({ sides: [[0, 1.5, 1.5]], edges: [

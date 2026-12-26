@@ -269,7 +269,9 @@ class MapsTests(SimpleTestCase):
                 self.assertEqual(starts, sorted(set(starts)), (route["id"], key))
                 self.assertTrue(not rows or (starts[0] == 0 and starts[-1] < len(route["pts"])), (route["id"], key))
             for _, look in route.get("marks", []):
-                self.assertLessEqual(set(look), {"lanes", "oneway", "edge", "centre", "road"}, route["id"])
+                self.assertLessEqual(set(look), {"lanes", "oneway", "edge", "strip", "centre", "road"}, route["id"])
+                one_way = look.get("oneway", route.get("oneway"))
+                self.assertTrue("strip" not in look or (one_way and 0 < look["strip"] < 0.5), route["id"])
                 self.assertIn(look.get("centre"), (None, "dash", "line", "double"), route["id"])
             for row in route.get("sides", []):
                 self.assertTrue(all(0 <= wide <= 8 for wide in row[1:]), (route["id"], row))
@@ -544,6 +546,19 @@ class MapsTests(SimpleTestCase):
         self.assertEqual((width, lanes), (7.5, 2))
         self.assertTrue(all(p[3] <= width / 2 - 1.5 for p in route["pts"][i0 : i1 + 1]))
         self.assertEqual(len([r for r in route["roads"] if r.get("ahead")]), 4)
+
+    def test_the_small_ring_s_flyover_over_zhansugurov_is_as_the_maintainer_s_photos_show_it(self):
+        # its road had no line by its right edge (the maintainer, 2026-12-26)
+        route = next(r for r in _routes() if r["id"] == "small-ring")
+        cum = [0.0]
+        for a, b in itertools.pairwise(route["pts"]):
+            cum.append(cum[-1] + _km({"lat": a[0], "lon": a[1]}, b))
+        for km in (37.1, 37.25, 37.4, 37.9):
+            i = next(k for k, along in enumerate(cum) if along > km)
+            look = [look for start, look in route["marks"] if start < i][-1]
+            wide = next(row[2] for row in route["narrow"] if row[0] <= i <= row[1])
+            self.assertRegex(look["edge"], COLOUR)
+            self.assertTrue(1.5 < look["strip"] * wide < 2, (km, look))  # metres from the kerb to its edge line
 
     def test_medeu_turns_round_on_the_two_lane_road_where_its_carriageways_come_together(self):
         # (the maintainer, 2026-12-04) at the top, where Medeu's carriageways come together at the island's tip, the
