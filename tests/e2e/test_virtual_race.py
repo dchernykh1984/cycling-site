@@ -272,16 +272,24 @@ def test_block_three_gathers_what_the_mode_rides_together(page: Page, live_serve
         box = page.locator(control).bounding_box()
         assert box and box["height"] >= tall - 0.5, (control, box)
     # a race's event, with its registration on the site, is an organizer's to add: the calendar box
+    role = page.locator("#mpRoleHint")  # who may, and where to ask for the role (the maintainer, 2026-12-26)
+    expect(role).to_be_hidden()  # no date asked for yet
     page.select_option("#mpDelay", "at")
     expect(page.locator("#mpEventL")).to_be_hidden()
+    expect(role).to_be_hidden()  # a guest signs in first
+    page.evaluate("Records.me = Object.assign({}, Records.me, { authenticated: true }); renderRaceOpts()")
+    expect(role).to_be_visible()
+    expect(role.locator("a")).to_have_attribute("href", re.compile(r"/accounts/profile/#role$|^#role$"))
     page.evaluate("Records.me = Object.assign({}, Records.me, { organizes: true }); renderRaceOpts()")
     expect(page.locator("#mpEventL")).to_be_visible()
+    expect(role).to_be_hidden()
     # a free ride gathers a ride together: no race's settings, and anyone adds its event
     page.evaluate("Records.me = Object.assign({}, Records.me, { organizes: false })")
     page.click("#modeSeg [data-mode='free']")
     expect(page.locator("#mpCreate")).to_have_text(page.evaluate("t('mp.createRide')"))
     expect(page.locator("#mpRaceOpts")).to_be_hidden()
     expect(page.locator("#mpEventL")).to_be_visible()
+    expect(role).to_be_hidden()
     asked = page.evaluate("mpRace({ start_in_s: 120 })")
     assert asked["kind"] == "ride" and "mode" not in asked, asked
     # a workout gathers a workout together, each rider on their own workout (specs/723-group-workouts): no race's

@@ -694,6 +694,8 @@ const TEXT_EN = {
     "ev.discord": "Voice room on Discord",
     "mp.badTime": "Choose the start's date and time: a minute from now at the soonest, a year at the latest.",
     "mp.eventHint": "With “Add it to the calendar as an event” ticked, “Gather a race” opens the event form filled from the route in three languages, with its track and registration on the site — the categories Men and Women: check it and save it. Unticked, only the race is gathered.",
+    "mp.raceRole": "Only an organizer adds a race to the calendar.",
+    "mp.askRole": "Request a role",
     "mp.eventHintRide": "With “Add it to the calendar as an event” ticked, “Gather a ride” opens the event form filled from the route in three languages, with its track: check it and send it — an organizer's is published at once, anyone else's after review. Unticked, only the ride is gathered.",
     "mp.eventHintPlan": "With “Add it to the calendar as an event” ticked, “Gather a workout” opens the event form filled from the route in three languages, with its track: check it and send it — an organizer's is published at once, anyone else's after review. Unticked, only the workout is gathered.",
     "ev.rideTitle": "Virtual ride: {name}",
