@@ -1251,15 +1251,28 @@ def test_a_serpentine_s_upper_bank_keeps_off_the_road_and_shoulder_below(page: P
 @pytest.mark.django_db(transaction=True)
 def test_the_rail_above_the_lake_stands_wherever_the_land_falls_away(page: Page, live_server):
     # once the land by the road was drawn finer, level beside it, a rule that looked 6 m off the road's edge left 150 m
-    # of the 3.3 km of black and white rail above Big Almaty Lake (review, 2026-12-26)
-    rail = _cosmostation(
+    # of the 3.3 km of black and white rail above Big Almaty Lake (review, 2026-12-26); and the ground under a fence of
+    # boards 5 m off the road went up and down like a saw's teeth
+    rail, uneven = _cosmostation(
         page,
         live_server,
         """
-        return kids.find(m => m.name === 'railPosts').count * RAIL_POST_M;
+        const o = {}, land = kids.find(m => m.name === 'land'), ground = land.userData.ground;
+        const uneven = [];
+        for (const e of r.edges.filter(e => e.k === 'fence' && e.side && e.of !== 'bars')) {
+          const s0 = routeAt(T, e.from), s1 = routeAt(T, e.to); let was = null, sum = 0, n = 0;
+          for (let s = s0; s <= s1; s += 2, n++) {
+            sampleAt(T, s, o);
+            const d = (halfAt(T, s) + e.off) * e.side, y = ground(o.x + o.rx * d, o.z + o.rz * d) - o.y;
+            sum += was == null ? 0 : Math.abs(y - was); was = y;
+          }
+          if (sum / n > .1) uneven.push([s0 | 0, +(sum / n).toFixed(2)]);
+        }
+        return [kids.find(m => m.name === 'railPosts').count * RAIL_POST_M, uneven];
         """,
     )
     assert rail > 2500, rail
+    assert not uneven, uneven
 
 
 @pytest.mark.django_db(transaction=True)
