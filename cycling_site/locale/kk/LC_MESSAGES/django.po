@@ -9203,12 +9203,21 @@ msgstr "Содан бері қадамдар өзгерді. Сонда да б�
 
 #: training/assistant.py
 msgid ""
-"The site keeps no such workout: at most 6 hours and 500 steps, each of 1 to "
-"3000 W or 1 to 300% of FTP, 20 to 200 rpm and 20 to 250 bpm."
+"The site keeps no such workout: at most 6 hours, 500 steps, 100 repeats of a"
+" block and 200 km in a step, at 1 to 3000 W or 1 to 300% of FTP, 20 to 200 "
+"rpm and 20 to 250 bpm."
 msgstr ""
-"Сайт мұндай жаттығуды сақтамайды: ең көбі 6 сағат және 500 қадам, қадамда "
-"1-ден 3000 Вт-қа дейін немесе FTP-ның 1-ден 300%-ына дейін, 20-дан 200 "
-"айн/мин-ға және 20-дан 250 соқ/мин-ға дейін."
+"Сайт мұндай жаттығуды сақтамайды: ең көбі 6 сағат, 500 қадам, блоктың 100 "
+"қайталауы және қадамда 200 км, 1-ден 3000 Вт-қа дейін немесе FTP-ның 1-ден "
+"300%-ына дейін, 20-дан 200 айн/мин-ға және 20-дан 250 соқ/мин-ға дейін."
+
+#: training/assistant.py
+msgid ""
+"The assistant makes nothing up. Write in figures what to change: \"rest 3 "
+"min\", \"10 W less\"."
+msgstr ""
+"Көмекші ештеңені ойдан қоспайды. Нені өзгерту керегін санмен жазыңыз: "
+"«демалыс 3 минут», «10 Вт-қа азайту»."
 
 #: home/templates/home/privacy_page.html
 msgid ""

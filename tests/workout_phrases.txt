@@ -15,7 +15,9 @@ warm-up 10 min 140 W, 3 x 12 min at 90%, 5' easy | 10m 140w; 3x[12m 90%]; 5m | 1
 half an hour at 200 watts, an hour and a half at 150 | 30m 200w; 90m 150w
 3 x 10 min sweet spot at 90 rpm | 3x[10m 90r]
 20 min at 95 rpm, 10 min at a heart rate of 140-150 | 20m 95r; 10m 140-150b
-10 min in gear 2-5 at 90 rpm, then 3 min in it | 10m g2-5 90r; 3m g2-5 | 10m g2-5 90r; 3m !power
+10 min in gear 2-5 at 90 rpm, then 3 min in it | 10m g2-5 90r; 3m g2-5 | 10m g2-5 90r; 3m !power !check
+1 x 20 min at 250 W | 1x[20m 250w] | 20m 250w
+2 x 20 @ 90 w/ 10 easy | 2x[20m 90%; 10m] | 2x[20m 90%; 10m !power]
 40 km at 200 W, 90 rpm | 40km 200w 90r
 5х4 мин 300вт, отдых 4 мин 150вт | 5x[4m 300w; 4m 150w]
 5 по 4 по 300, отдых 4 по 150 | 5x[4m 300w; 4m 150w]
@@ -25,13 +27,15 @@ half an hour at 200 watts, an hour and a half at 150 | 30m 200w; 90m 150w
 10 раз по минуте на 400 ватт, через минуту на 150 | 10x[1m 400w; 1m 150w]
 5 раз по 4 мин на 105%, между ними 3 минуты на 55% | 5x[4m 105%; 3m 55%]
 3 х 10 мин 60/70/80% | 3x[10m 60%; 10m 70%; 10m 80%]
+3х10 мин 260,5 мин 130, потом 5 х 1:30 мин 400 | 3x[10m 260w; 5m 130w]; 5x[1m 30s 400w] | 3x[10m 260w; 5m 130w]; 5x[1.5m 400w]
 пирамида 1,2,3,2,1 мин по 300 ватт | 1m 300w; 2m 300w; 3m 300w; 2m 300w; 1m 300w
 весь час 200 ватт | 1h 200w | 60m 200w
 1 ч на 60 | 1h 60% | 60m 60%
 1 ч 200 вт, потом 0,5 ч 150 вт | 1h 200w; 0.5h 150w | 60m 200w; 30m 150w
 1 час 30 минут 65%, потом 2 мин 30 сек 110% | 90m 65%; 150s 110% | 90m 65%; 2.5m 110%
 1:30 на 120%, отдых 2:30 на 87,5% | 1m 30s 120%; 150s 87.5% | 1.5m 120%; 2.5m 87.5%
-1,5 часа 60%, полтора часа 65% | 90m 60%; 1h 30m 65% | 90m 60%; 90m 65%
+1,5 часа 60%, полчаса 65% | 90m 60%; 30m 65%
+полтора часа 65% | 1h 30m 65% | 90m 65%
 полторы минуты на 120%, полминуты на 50 | 90s 120%; 30s 50% | 1.5m 120%; 0.5m 50%
 полчаса 200-220 ватт с каденсом 85-95 | 30m 200-220w 85-95r
 10 мин 200 каденс 90, 5 мин низкий каденс 280 вт | 10m 200w 90r; 5m 280w
@@ -55,10 +59,12 @@ cool down from 200 to 100 W | 200>100w | 100-200w !length !check
 20 min at 3.2 W/kg | 20m | 20m !power
 20 мин на половину от 250 ватт | 20m 125w | 20m !power
 20 min at 5% above FTP | 20m 105% | 20m 105% !check
+20 min at 10 W above 250 W | 20m 260w | 20m 260w !check
+20 min at 10 W below 250 | 20m 240w | 20m 240w !check
 ступени по 3 минуты от 150 ватт, каждая на 25 больше, до 225 | 3m 150w; 3m 175w; 3m 200w; 3m 225w | 3m 150w; 3m 175w !check; 3m 200w !check; 3m 225w
 20 мин 250 ватт, потом 10 мин на 60% от этого | 20m 250w; 10m 150w | 20m 250w; 10m 150w !check
 три раза по десять минут 250 ватт | 3x[10m 250w] | 3x[10m 250w !check] !check
-5 miles at 200w | 8.047km 200w | 8.047km 200w !check
+5 miles at 200w | 8.04672km 200w | 8.047km 200w !check
 
 # ---- made up, or taken for something else
 60 min easy | 1h 60% | refused
@@ -76,6 +82,7 @@ FTP 250, 5 по 4 минуты на пороге, отдых 2 минуты | 5x
 20 min at 250 W | 20m 250w 140b; 250w 0.25km | 20m 250w !check; 0.25km 250w !check
 20 min at 250 W | 10m 125w; 3x[20m 250w] | 10m !power !check; 3x[20m 250w] !check
 5 min at 90 rpm | 5m g3-12 90r | 5m 90r !check
+60 мин на 53х14, каденс 90 | 60m g53-14 90r | 60m 90r !check
 2 часа 65%, 40 км на 250 вт | 2m 65%; 40m 250w | 2m 65% !check; 40m 250w !check
 2 часа 65%, полтора часа 55% | 1h 65%; 1h 55% | 60m 65% !check; 60m 55% !check
 FTP 250, 20 мин на 90% | 20m 225w | 20m !power
@@ -97,3 +104,7 @@ make the rest easier | 5x[4m 300w; 4m 100w] | 5x[4m 300w; 4m !power]
 the last one 20 minutes, then 5 easy | 20m 250w; 5m | 20m 250w; 5m !power
 the third step 5 minutes | 10m 140w; 5x[4m 300w; 4m 150w]; 5m 120w; 3m free; 250w | 10m 140w; 5x[4m 300w; 4m 150w]; 5m 120w; 3m; 250w !length
 make it harder | 10m 160w; 5x[4m 330w; 4m 150w] | 10m !power; 5x[4m !power; 4m 150w]
+
+= 10m 50>75%; 3x[12m 95%; 4m]
+на 5% легче | 10m 47.5>71.25%; 3x[12m 90.25%; 4m free] | 10m 47.5>71.25% !check; 3x[12m 90.25% !check; 4m]
+bump everything up 5 percent | 10m 52.5>78.8%; 3x[12m 99.7%; 4m free] | 10m 52.5>78.8% !check; 3x[12m 99.7% !check; 4m]

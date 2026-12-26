@@ -11,7 +11,6 @@ one said once with none is one thing: "60 min easy" is no hour at 60%.
 from __future__ import annotations
 
 import functools
-import math
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
@@ -94,20 +93,21 @@ class Figures:
     answer, which of its figures are theirs (``held``) and which follow from theirs (``reckoned``)."""
 
     def __init__(self, text: str, now: list | None = None):
-        words = " ".join(text.casefold().split())
+        words = re.sub(" w/(?!kg)", " ", " ".join(text.casefold().split()))  # "90 w/ 10 easy": with, no watts
         self._now = figures_of(now or [])
         self._units: set[tuple[str, float]] = set()  # the numbers with a unit
         self._bare: Counter[float] = Counter()  # those with none, and how often each is said
         for one in _NUMBER.finditer(words):
             if len(one[0]) < 10:  # "999...9" is no figure
                 after = words[one.end() : one.end() + 20].lstrip()
-                unit = next((kind for kind, said in _words().items() if kind.isalpha() and said.match(after)), None)
-                # "10,20,30" is no 10.2: a decimal's parts are said, too
-                for number in {float(one[0].replace(",", ".")), *map(float, re.split("[.,]", one[0]))}:
-                    if unit:
-                        self._units.add((unit, number))
-                    else:
-                        self._bare[number] += 1
+                clock = re.search(r"\d:$", words[: one.start()])  # "1:30 min": the 30 is no minutes
+                units = (kind for kind, said in _words().items() if kind.isalpha() and said.match(after))
+                unit = None if clock else next(units, None)
+                # "300,4 min" may be 300 and 4 minutes: a decimal's parts are said, too, the first with no unit
+                *first, last = map(float, re.split("[.,]", one[0]))
+                whole = {float(one[0].replace(",", ".")), last}
+                self._units |= {(unit, number) for number in whole} if unit else set()
+                self._bare.update(first if unit else {*first, *whole})
         self._lengths: set[int] = set()  # those said with no number
         for kind, said in _words().items():
             if kind.isdigit():
@@ -160,13 +160,18 @@ class Figures:
     def _reckon(have: set[float], asked: set[float], spare: set[float]) -> set[float]:
         """Those of ``asked`` a spare number makes of a figure they have: so much or so many percent more or less, that
         share of it -- and so on from each to the next, as a climb goes."""
+        near: dict[int, set[float]] = defaultdict(set)  # those asked, by the whole numbers beside each
+        for one in asked:
+            for whole in range(int(one) - 1, int(one) + 2):
+                near[whole].add(one)
         found: set[float] = set()
         waiting = [*have] if asked and spare else []
         while waiting:
             one = waiting.pop()
             for by in spare:
-                for made in (one + by, one - by, one * (1 + by / 100), one * (1 - by / 100), one * by / 100):
-                    new = ({math.floor(made), math.ceil(made), round(made, 1)} & asked) - found
+                for made in (one + by, abs(one - by), one * (1 + by / 100), one * (1 - by / 100), one * by / 100):
+                    # rounded either way, as they come: 55% less 5% is 52.25, 52.2, 52.3, 52 or 53
+                    new = {it for it in near.get(int(made), ()) if abs(it - made) < (0.1 if it % 1 else 1)} - found
                     found |= new
                     waiting += new
         return found

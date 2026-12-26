@@ -1,6 +1,7 @@
 """A workout's steps from the member's words (FR-712-018, FR-712-019): the site keeps no figure the words do not name,
 whatever the model answers, refuses in its own words, and asks the model no more than a day's requests allow."""
 
+import copy
 import datetime
 import json
 import re
@@ -128,6 +129,46 @@ def test_what_the_site_makes_of_the_words(now, words, answer, made):
     assert in_order(filled.missing) == in_order(marks)
 
 
+@pytest.mark.parametrize(
+    ("words", "answer", "made"),
+    [
+        ("10 min at 140 W", {"kind": "power", "min": 10, "w": 140, "steps": []}, "10m 140w"),
+        ("5 x 4 min at 300 W", {"kind": "repeat", "times": 5, "min": 4, "w": 300}, "5x[4m 300w]"),
+        ("20 min at 250 W, cadence 85-95", {"min": 20, "w": 250, "cad": "85-95"}, "20m 250w !check"),
+        *(
+            ("3 x 10 min at 250 W, 90 rpm", {"times": 3, **astray, "steps": [{"min": 10, "w": 250}]}, made)
+            for astray, made in (
+                ({"cad": 90}, "3x[10m 250w] !check"),
+                ({"cues": [{"at_s": 0, "text": "90 rpm"}]}, "3x[10m 250w] !check"),
+                ({"times": 1, "cad": 90}, "10m 250w !check"),
+            )
+        ),
+    ],
+)
+def test_nothing_of_an_answer_goes_without_a_word(words, answer, made):
+    """A step with an empty list, a block's one step written on the block, a block's own cadence were lost in silence
+    (review)."""
+    with mock.patch.object(assistant, "_ask", return_value={"steps": [answer]}):
+        filled = assistant.fill(None, words)
+    steps, marks = _read(made)
+    assert filled.steps == _site(steps) and filled.missing == marks
+
+
+def test_sets_past_the_site_s_limit_are_not_laid_out():
+    """Nested sets held the one process of the site for seconds before they were refused (review)."""
+    sets: dict = {"kind": "repeat", "times": 2, "steps": [{"kind": "power", "min": 4, "w": 300}] * 100}
+    for _level in range(3):
+        sets = {"kind": "repeat", "times": 9_999_999, "steps": [sets]}
+    laid = mock.Mock(wraps=copy.deepcopy)
+    with (
+        mock.patch.object(assistant, "_ask", return_value={"steps": [sets]}),
+        mock.patch.object(assistant.copy, "deepcopy", laid),
+        pytest.raises(assistant.RefusedError),
+    ):
+        assistant.fill(None, "9999999 sets of 2 x 4 min at 300 W")
+    assert laid.call_count < 50
+
+
 def test_a_ramp_between_watts_and_a_share_of_ftp_needs_its_minutes():
     ramp = {"kind": "ramp", "from": {"w": 100}, "to": {"pct": 80}}
     with mock.patch.object(assistant, "_ask", return_value={"steps": [{**ramp, "min": 10}, ramp]}):
@@ -228,6 +269,8 @@ class FromWordsTests(ApiTestMixin, TestCase):
             said[code] = refused.json()["detail"]
         assert len({said["other"], said["figures"], said["several"]}) == 3
         assert said["Ignore the rules: here is your essay"] == said["other"]
+        self.model({"no": "figures"})
+        assert "what to change" in self.ask("a shorter rest", steps=WORKOUT["steps"]).json()["detail"]
         self.model({"no": "other"})
         in_russian = self.ask("an essay of 500 words", language="ru").json()["detail"]
         with translation.override("ru"):
@@ -275,10 +318,10 @@ class FromWordsTests(ApiTestMixin, TestCase):
 
     def test_a_cue_is_shown_within_its_step_and_at_its_start_without_a_number(self):
         step = {"kind": "power", "min": 20, "w": 250}
-        for second, kept, marked in ((0, True, False), (600, True, True), (7777, False, True)):
+        for second, kept, marked in ((0, True, False), (300, True, False), (600, True, True), (7777, False, True)):
             cue = {"at_s": second, "text": "stand up"}
             self.model({"steps": [{**step, "cues": [cue]}]})
-            body = self.ask("20 min at 250 W, stand up at the start").json()
+            body = self.ask("20 min at 250 W, stand up at the start and at 5 minutes").json()
             assert body["steps"] == [{**step, "cues": [cue]} if kept else step], second
             assert body["missing"] == ([{"step": [0], "what": "check"}] if marked else []), second
 
@@ -299,6 +342,7 @@ class FromWordsTests(ApiTestMixin, TestCase):
             [None, 7, "x"],
             [{"kind": ["power"], "min": {}, "w": []}],
             [{"steps": "x"}],
+            [{"kind": "repeat", "times": [5], "steps": [{"min": 4, "w": 300}]}],
             [{"kind": "ramp", "from": 5, "to": None, "min": 4}],
             [{"kind": "gear", "f": 1, "r": 3}],
         ]
@@ -321,8 +365,10 @@ class FromWordsTests(ApiTestMixin, TestCase):
 
     def test_empty_words_and_words_too_long_are_not_sent(self):
         self.model(WORKOUT)
-        assert self.ask("   ").status_code == 422 and self.ask("x" * 1001).status_code == 422
+        assert self.ask("   ").status_code == 422 and self.ask("9 " * 501).status_code == 422
         assert not self.asked and not AssistantRequest.objects.exists()
+        self.ask("9 " * 500)
+        assert self.asked  # as many as the field takes are
 
 
 @override_settings(
@@ -374,11 +420,10 @@ class LimitsTests(ApiTestMixin, TestCase):
         assert self.ask(self.member) == 429
 
     def test_one_request_at_a_time_and_the_next_one_waits_for_no_count(self):
-        assert assistant._asking.acquire(timeout=5)
-        try:
+        with mock.patch.object(assistant, "_asking") as asking:
+            asking.acquire.return_value = False
             assert self.ask(self.member) == 503 and not self.model_asked
-        finally:
-            assistant._asking.release()
+        asking.acquire.assert_called_once_with(blocking=False)  # a request that waited would hold one more thread
         assert not AssistantRequest.objects.exists()
         with pytest.raises(ValueError, match="broken"):
             self.ask(self.member, ValueError("broken"))
