@@ -262,7 +262,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   a sign read on the way up gives its turn (`rot`).
 - **What the maintainer remembers of the colours.** In the Big Almaty gorge grass gives way to stone from 2600 to
   2800 m and snow lies from 3000 m, white from 3200 m; woods follow OpenStreetMap's `leaf_type` (spruces, broadleaved,
-  mixed), not one kind at random.
+  mixed), not one kind at random. A route's own films may tell it nearer: in early October snow lies in the gullies over
+  Big Almaty Lake from 2750 m and whole from 3200 (`land.snow`).
 - **A road hanging over its slope.** On the Cosmostation's serpentines the road hung up to 30 m over the land: a
   gorge's road lies on an earth fill down to it (`addFills`), and where its own way back made the room beside it read
   as none (`roomBeside`), no fill was built -- the same road ridden back is not a neighbour. A road a sight shapes
@@ -503,6 +504,25 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     tree keeps off a road's bridge over the route as it does off the road.
   - *A side road cut short.* `surroundings.py` cuts a way within half the route's `width` and a metre of its line: on a
     lane narrower than that, a track and a junction's legs ended metres from the road. Look at each short piece near it.
+- **A road drawn from films of a ride along it** (the Cosmostation, 2026-12-26; the maintainer's two films, up to the lake
+  and down from it):
+  - *Tie the film to the route first.* By what both have -- a bridge, a dam, a hairpin, the height on the overlay --, a
+    place every kilometre or two, the way back by the road's own metres (there and back together, 65 m less than the
+    route's length there). Leave out where the rider left the route. Then write down facts by stretches, each with its
+    kilometre and frame, and only then draw: barriers, shoulders, lines, rock, trees, houses.
+  - *Compare at the film's own season and hour.* The same place in the app on High and in the film side by side; one
+    season for a route (`leaves`, the ground's colours): two films of two seasons are not to be mixed.
+  - *A cutting as steep as it is.* Every face stood as Ushkonyr's rock does; there they lie back at 40 to 65 degrees: tell
+    its `lean`. A face lets a stream through, 13 m clear either way -- counted in metres, the route's points stand 4 to
+    19 m apart.
+  - *Every track of asphalt.* OpenStreetMap's `surface` and `highway=track` say which are not: tell their colour (`c`). A
+    service road's zigzag becomes a ramp straight up the smoothed relief: cut it where it is steeper than a road can be.
+  - *A slope's foot.* A dam's sloping face comes nearer the road at the road's level than its crest does, and stood 0.7 m
+    over the asphalt's edge: measure what clears the road there, not at the top.
+  - *A row of junipers as a wall.* A hedge is a trimmed box; a loose row is little trees (`plants`, kind `s`, very dark).
+  - *Snow by height alone.* It lay in soft waves: on steep ground it lies in the gullies, the ribs bare (`land.snow`).
+  - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
+    page (`shouldersOf`, `edgeOn`), and walk the whole scene.
 
 ## Checks before calling a route done
 
