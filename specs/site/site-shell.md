@@ -939,7 +939,10 @@ over the land stands on the bank, as trees grow on a fill -- on the land under i
 the Cosmostation's serpentines (the maintainer, 2026-12-03; `tests/e2e/test_virtual_ride.py`). A rider stands on the road as
 drawn, 6 cm over the route's heights and a centimetre more over each stretch under it: on the route's line their tyres
 sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road round it. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
-3200 m.
+3200 m. A route may say where its own snow begins and where it lies whole (`land.snow`): whole on a gentle slope there,
+down the gullies first on a steep one, its ribs bare, lower on the sides that look north; the app draws the far
+mountains so too (the maintainer's films of the Big Almaty Lake, 2026-12-26; `tests/e2e/test_virtual_ride_land.py`,
+`desktop/test/soil.test.js`).
 **The kids' map.** (the maintainer, 2026-12-06) Fairyland, a tab of its own after the region's, carries five routes for
 children -- Dragon Volcano, Flowers and Kitties and Thumbelina, as they were asked for, and two of the site's own,
 (Around the World in twelve lands, the Candy Kingdom in nine, a new one every 1 to 1.4 km)
@@ -1109,12 +1112,18 @@ goes on without them, and the next start asks again (`tests/e2e/test_virtual_rid
 own colours by stretches, under its woods and on its fields, bare rock where it is steep, and goes down under a sea with
 surf along the shore (`tests/e2e/test_virtual_ride_land.py`). What runs along its road and grows there goes by stretches
 too: how the road is marked -- its right edge line in from the kerb where it stands so, 1.8 m on the Small Ring's
-flyover (the maintainer's photo, 2026-12-26) -- and what colour its asphalt is, how wide its shoulders are, rails, rock cut for the road,
-walls, fences, hedges, posts, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
+flyover (the maintainer's photo, 2026-12-26), each edge line of its own colour or none -- and what colour its asphalt is,
+how wide its shoulders are, rails, rock cut for the road and leaning back as it does there, walls, fences, hedges, posts,
+a pipe beside the road or over it, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
 bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). A rock face is part of the slope it is
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
 them): where the slope behind comes up as high its top runs on to it and its ends turn into it, by a valley both ends go
-down to the ground, and no river or road runs under it (`tests/e2e/test_virtual_ride_surroundings.py`). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
+down to the ground, and no river or road runs under it (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
+beside the route has its own colour, two ruts and no lines; its trees may have the leaves of its season (`leaves`). The
+way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
+in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, houses and trees by stretches, the lower
+mudflow dam the road goes through by two openings, a lane to each, the new dam, the lake under its mountains; past the
+border guards' checkpoint, where no film goes, by the map, the relief and its white top. No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
 on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
 `lit` stretches say where they do. A sight may be drawn and told nobody of, `quiet`: a billboard, a bridge by a greater
 sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). What moves in life
