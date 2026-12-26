@@ -647,8 +647,14 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward) {
       while (to > from && at(to - .02)) to -= .05;
       return { from, to, room, gone: to - from < SHOULDER_LEAST_M, other: onStreet(px + rx * (h + w / 2), pz + rz * (h + w / 2), 0) };
     };
+    // from as wide as the route's own is where it turns off (its "sides"), easing as they do: begun at its whole width, a
+    // pavement stood out of Medeu's as a square step with a black end (review, 2026-12-26)
+    const n0 = routeNearest(T, l.q[0].x, l.q[0].z), at0 = sampleOf(T, n0.s), along0 = {}; sampleAt(T, T.D[at0], along0);
+    const ahead = (l.q[1].x - l.q[0].x) * along0.tx + (l.q[1].z - l.q[0].z) * along0.tz > 0;
     [-1, 1].forEach((side, k) => {
       let prev = null;
+      const own = T.route.sides && n0.d < h ? shouldersOf(T)[ahead ? k : 1 - k][at0] : null; // not a dual road's other half's
+      const wideAt = (i, most) => own == null ? most : own + (most - own) * Math.min(1, l.cum[i] / SHOULDER_EASE_M);
       const across = (i, most) => {
         const p = l.q[i], a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         return section(p.x, p.z, -(b.z - a.z) / L * side, (b.x - a.x) / L * side, most);
@@ -668,10 +674,10 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward) {
       l.q.forEach((p, i) => {
         const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, was = by[by.length - 1];
         const st = { i, x: p.x, z: p.z, rx: -(b.z - a.z) / L * side, rz: (b.x - a.x) / L * side, low: l.ys[i], cut: !!l.cut[i], deck: deck[i] };
-        st.c = section(st.x, st.z, st.rx, st.rz, most); st.partly = !st.c.gone && (st.c.from > 0 || st.c.to < Math.min(most, st.c.room / 2));
+        const wideHere = wideAt(i, most); st.c = section(st.x, st.z, st.rx, st.rz, wideHere); st.partly = !st.c.gone && (st.c.from > 0 || st.c.to < Math.min(wideHere, st.c.room / 2));
         if (was && (st.partly || was.partly || st.c.gone !== was.c.gone)) for (let f = 1; f < 8; f++) {
           const m = { cut: was.cut || st.cut, deck: was.deck || st.deck }; keys.forEach(key => { m[key] = was[key] + (st[key] - was[key]) * f / 8; });
-          by.push({ ...m, c: section(m.x, m.z, m.rx, m.rz, most) });
+          by.push({ ...m, c: section(m.x, m.z, m.rx, m.rz, wideAt(i - 1, most) + (wideHere - wideAt(i - 1, most)) * f / 8) });
         }
         by.push(st);
       });
