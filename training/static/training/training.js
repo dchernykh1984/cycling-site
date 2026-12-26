@@ -620,7 +620,7 @@
         var accepted = p.ftp.filter(function (v) { return v.kind === 'accepted'; });
         // another service's FTP, as a point beside them where the site shows it (FR-712-042)
         var services = p.ftp.filter(function (v) { return v.kind === 'service'; });
-        var days = Array.from(new Set(p.ftp.map(function (v) { return v.day; }))).sort();
+        var days = Array.from(new Set(estimates.concat(accepted, services).map(function (v) { return v.day; }))).sort();
         function on(list, day, key) { var hit = list.filter(function (v) { return v.day === day; }).pop(); return hit ? hit[key] : null; }
         var withServices = services.length ? [say('kind_service') + ', ' + say('w')] : [];
         if (days.length) main.appendChild(chart(days.map(function (d) { return [d, on(estimates, d, 'watts'), on(accepted, d, 'watts')].concat(services.length ? [on(services, d, 'watts')] : []); }), [say('kind_estimate') + ', ' + say('w'), say('kind_accepted') + ', ' + say('w')].concat(withServices)));
