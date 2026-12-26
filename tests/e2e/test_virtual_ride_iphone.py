@@ -165,7 +165,8 @@ def test_a_refusal_without_a_word_says_what_to_check(page: Page, live_server, re
 def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
     """Bluefy never answers a subscription, nor a write that asks for no answer (other sites' makers, 2026-12-26), and
     may be as silent of what the device lacks: waited for, each kept a device "connecting" for ever, a calibration under
-    way or the road half told; six seconds for each thing it lacks, a heart strap half a minute (review, 2026-12-26)."""
+    way or the road half told; six seconds for each thing it lacks, a heart strap half a minute; a refusal that brings
+    nothing at all stopped it (review, 2026-12-26)."""
     errors = _ride_alone(page)
     page.evaluate(_browser(_BROWSERS["bluefy"][0]))
     page.evaluate(
@@ -183,12 +184,12 @@ def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
                     setTimeout(() => this.fns.forEach(fn => fn({ target: { value } }))); },
                 removeEventListener() {}, startNotifications: never, readValue: never, ...more });
             // a device by its services' numbers, their points by theirs, in 1.5 s; of any other nothing
-            const found = async (all, uuid) => {
-                await new Promise(done => later(done, 1500 / 50)); return all[parseInt(uuid, 16)] || never(); };
-            const connected = async (name, services) => {
-                const of = points => ({ getCharacteristic: async uuid => found(points, uuid) });
+            const found = async (all, uuid, lacks) => {
+                await new Promise(done => later(done, 1500 / 50)); return all[parseInt(uuid, 16)] || lacks(); };
+            const connected = async (name, services, lacks = never) => {
+                const of = points => ({ getCharacteristic: async uuid => found(points, uuid, lacks) });
                 const server = { getPrimaryService: async uuid => {
-                    const points = await found(services, uuid); return of(points); } };
+                    const points = await found(services, uuid, lacks); return of(points); } };
                 const device = new BLEDev({ name, addEventListener() {}, gatt: { connect: async () => server } });
                 await device.connect(); return device;
             };
@@ -203,15 +204,16 @@ def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
             const tacx = await connected('Tacx', { [0x1818]: { [0x2A63]: point() },
                 [0x6E40FEC1]: { [0x6E40FEC2]: point(), [0x6E40FEC3]: quiet } });
             const road = [5, { kg: 80, bike: 9, cw: .4, crr: .004, wind: 0 }];
-            waits = 0; const strap = await connected('strap', { [0x180D]: { [0x2A37]: point() } });
-            return { soon: waits <= 20000, offset,
-                online: [meter, kickr, speed, tacx, strap].map(device => device.status),
+            const pulse = { [0x180D]: { [0x2A37]: point() } }, refused = () => Promise.reject();
+            waits = 0; const strap = await connected('strap', pulse), soon = waits <= 20000;
+            const other = await connected('other strap', pulse, refused);
+            return { soon, offset, online: [meter, kickr, speed, tacx, strap, other].map(device => device.status),
                 driven: [await kickr.setGrade(...road), await tacx.setGrade(...road)], told };
         })(), new Promise((_, no) => later(() => no(new Error('still waiting')), 30000))])"""
     )
     assert met == {
         "soon": True,
-        "online": ["online"] * 5,
+        "online": ["online"] * 6,
         "offset": 867,
         "driven": [True] * 2,
         "told": [0x37, 0x32, 0x33],

@@ -191,7 +191,7 @@ class BLEDev {
   async findOwnWay(server, ftms) {
     this.way = null; this.told = []; this.unasked = false;
     for (const way of OWN_WAYS.filter(w => !ftms || (w.first && w.first.test(this.dev.name)))) {
-      let of = null; try { of = await this.has(server.getPrimaryService(way.service)); this.cpt = await this.point(of, way.point); } catch (e) { if (e.name === 'SecurityError') this.unasked = true; continue; }
+      let of = null; try { of = await this.has(server.getPrimaryService(way.service)); this.cpt = await this.point(of, way.point); } catch (e) { if (e && e.name === 'SecurityError') this.unasked = true; continue; }
       try { await within(IOS_BEGUN_MS, (way.hears ? await this.point(of, way.hears) : this.cpt).startNotifications()); } catch (e) {}
       this.way = way; this.roles.add('trainer'); this.ergRange = this.ergRange || OWN_ERG_W; this.ctrl = true;
       if (way.wake) this.ctrl = await this.tell([way.wake]);
