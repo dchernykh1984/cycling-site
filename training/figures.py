@@ -1,43 +1,30 @@
-"""Whether a figure of the assistant's answer is one the member wrote (FR-712-018): "nothing made up" held by the
-site, whatever the model does.
+"""Which figures of the assistant's answer are the member's (FR-712-018): "nothing made up" is held by the site,
+whatever the model does.
 
-Each number of the words is read with its unit -- watts, a share of FTP, a cadence, a heart rate, a length, a count, or
-none said -- from the words about it (``number_words.txt``, in the site's three languages). A figure of a step holds
-when its number stands there under that unit or none, or in the workout being changed. It may follow from those only as
-the words themselves say: "add 20 W", "5% more", "50% of it".
-
-shortcut: a figure said of one step holds for any other -- "4 min rest" given the warm-up's 140 W passes: whose each
-number is takes the reading the model is asked for. The member looks the steps over before saving them.
+A figure is theirs when its number stands in their words, or it is in the workout they are changing. One the model has
+worked out -- 10 W more, 5% less, each step 20 W above the last -- follows from theirs when the words hold a number for
+it: one the answer uses for nothing else. What the words mean is the model's reading, and theirs to look over: the site
+reads no language, for the ways to say a change are without end. But a number with its unit is of that unit alone, and
+one said once with none is one thing: "60 min easy" is no hour at 60%.
 """
 
 from __future__ import annotations
 
 import functools
-import itertools
+import math
 import re
-from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
+from collections import Counter, defaultdict
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-#: what each figure of a step is said in; a gear's numbers have no unit of their own
-_UNITS = {
-    **{f"{key}{end}": key for key in ("w", "pct", "cad", "hr") for end in ("", "_hi")},
-    "f": "gear",
-    "r": "gear",
-}
+POWERS = ("w", "pct")
+RIDDEN_BY = (*POWERS, "cad", "hr", "f", "r")
+#: the other figures of a step or a block; its length is one more, ``s``
+_OTHERS = ("dist_m", "times", "at_s")
+_LASTS = {"h": 3600, "min": 60, "sec": 1}
 #: a decimal has one or two digits: "87,5" is one number, "150,200,250" are three
 _NUMBER = re.compile(r"\d+(?:[.,]\d{1,2}(?!\d))?")
-#: what joins the numbers of one figure: "200-220 W", "60/70/80%", "1:30"
-_JOINED = re.compile(r"\s*[-\u2013\u2014/:]\s*")
-#: "5x4", "5 * 4": the x of a count -- the Latin letter, the Cyrillic one that looks like it, the sign
-_TIMES = re.compile(r"\s*[x\u0445\u00d7*]\s*")
-#: "5 x 4 min": a bigger number before an x or "times" is what is ridden, not how many times
-_BIGGEST_COUNT = 100
-#: "30/30" are seconds with no word for it; "300" alone is watts, not five minutes
-_BIGGEST_BARE_SECONDS = 120
-#: "0.9 FTP" is 90%; "250 FTP" is no share
-_BIGGEST_SHARE = 3
 
 
 def is_number(value: Any) -> bool:
@@ -47,194 +34,152 @@ def is_number(value: Any) -> bool:
 
 @functools.cache
 def _words() -> dict[str, re.Pattern]:
-    """Each line of ``number_words.txt`` as a pattern of its words."""
+    """Each line of ``number_words.txt`` as a pattern of its words, whole or beginnings."""
     patterns = {}
     for line in Path(__file__).with_name("number_words.txt").read_text(encoding="utf-8").splitlines():
         kind, colon, words = line.partition(":")
         if colon and not line.startswith("#"):
-            each = [word.strip() for word in (words.split("|") if "|" in words else words.split())]
-            ends = (re.escape(word.rstrip("*")) + ("" if word.endswith("*") else r"(?!\w)") for word in each)
-            patterns[kind] = re.compile("|".join(sorted(ends, key=len, reverse=True)))
+            each = [word.strip() for word in words.split("|")]
+            ends = [re.escape(word.rstrip("*")) + ("" if word.endswith("*") else r"(?!\w)") for word in each]
+            starts = r"(?<!\w)(?<!\d )" if kind.isdigit() else ""  # the "hours" of "2 hours" are no length of their own
+            patterns[kind] = re.compile(f"{starts}(?:{'|'.join(sorted(ends, key=len, reverse=True))})")
     return patterns
 
 
-def _says(kind: str, words: str) -> bool:
-    """Whether ``words`` hold a word of ``kind``, as a word of its own or the beginning of one."""
-    return any(not words[: found.start()][-1:].isalnum() for found in _words()[kind].finditer(words))
-
-
-@dataclass(frozen=True)
-class _Said:
-    """A number of the words: its unit, or "" when none is said, and whether it is how much more or less, or what
-    share of a power said before."""
-
-    value: float
-    unit: str
-    change: bool = False
-    share: bool = False
-
-
-def _after(value: float, after: str) -> str:
-    """The unit the words right after a number say."""
-    glued = _words()["glued"].match(after)
-    if glued:
-        return "length"
-    told = after.lstrip(" '\"\u2032\u2033")
-    for unit in ("other", "length", "w", "pct", "cad", "hr", "count"):
-        if _words()[unit].match(told):
-            return "" if unit == "count" and value > _BIGGEST_COUNT else unit
-    if _TIMES.fullmatch(after) and value <= _BIGGEST_COUNT:
-        return "count"
-    return "share" if value <= _BIGGEST_SHARE and _words()["ftp"].match(told) else ""
-
-
-def _read(text: str) -> list[_Said]:
-    """Every number of the text, each with what the words around it say of it."""
-    found = [one for one in _NUMBER.finditer(text) if len(one[0]) < 10]  # "999...9" is no figure
-    if not found:
-        return []
-    values = [float(one[0].replace(",", ".")) for one in found]
-    ends = [*(one.start() for one in found[1:]), len(text)]
-    gaps = [text[one.end() : end] for one, end in zip(found, ends, strict=True)]  # the words after each
-    before = [text[: found[0].start()], *gaps]
-    units = [_after(value, gap) for value, gap in zip(values, gaps, strict=True)]
-    joined = [bool(_JOINED.fullmatch(gap)) for gap in gaps[:-1]]
-    for i in reversed(range(len(joined))):  # "60/70/80%": the unit is said once, after the last
-        if joined[i] and not units[i]:
-            units[i] = "length" if ":" in gaps[i] else units[i + 1]
-    for i, unit in enumerate(units):
-        if unit in ("", "w"):
-            told = ("cad", "hr", *(() if "%" in before[i] else ("other",)))  # "95% of FTP, 300 W": the watts are said
-            units[i] = next((kind for kind in told if _says(f"before {kind}", before[i])), unit)
-        # "a cadence of 85-95", "1:30"; and "1h30", where the hour's letter joins them
-        if i and not units[i] and (joined[i - 1] or (units[i - 1] == "length" and before[i].isalpha())):
-            units[i] = units[i - 1]
-    for i, one in enumerate(joined):
-        if (
-            one
-            and "/" in gaps[i]
-            and not units[i]
-            and not units[i + 1]
-            and max(values[i : i + 2]) <= _BIGGEST_BARE_SECONDS
-        ):
-            units[i] = units[i + 1] = "length"
-    return [
-        _Said(
-            value=round(value * 100, 2) if unit == "share" else value,
-            unit="pct" if unit == "share" else unit,
-            change=_says("change before", before[i])
-            or bool(re.match(rf"\W*(?:[^\W\d]+\W+)?(?:{_words()['change after'].pattern})", gaps[i])),
-            share=unit == "pct" and _says("share after", gaps[i]),
-        )
-        for i, (value, unit) in enumerate(zip(values, units, strict=True))
-    ]
-
-
-def _under(value: Any, keys: Iterable[str]) -> Iterator[float]:
-    """Every number ``value`` holds under one of ``keys``, at any depth."""
-    for key, one in _items(value):
-        if key in keys and is_number(one):
-            yield one
-
-
-def _items(value: Any) -> Iterator[tuple[str, Any]]:
-    """Every key of ``value`` with what stands under it, at any depth."""
+def _objects(value: Any) -> Iterator[dict]:
+    """Every object of an answer or a workout, at any depth: its steps, a ramp's ends, a step's cues."""
     waiting = [value]
     while waiting:
         item = waiting.pop()
         if isinstance(item, dict):
-            yield from item.items()
-            waiting += [inner for inner in item.values() if isinstance(inner, dict | list)]
-        elif isinstance(item, list):
-            waiting += item
+            yield item
+        if isinstance(item, dict | list):
+            waiting += item.values() if isinstance(item, dict) else item
+
+
+def seconds(step: dict) -> int:
+    """How long a step says it lasts, its hours, minutes and seconds together; 0 when it says nothing."""
+    return round(sum(step[key] * of for key, of in _LASTS.items() if is_number(step.get(key))))
+
+
+def _own(item: dict) -> Iterator[tuple[str, float]]:
+    """An object's own figures with their kinds: a range's top is of the kind of its bottom, and nought is no figure."""
+    if lasts := seconds(item):
+        yield "s", lasts
+    for key, one in item.items():
+        if (kind := key.removesuffix("_hi")) in (*RIDDEN_BY, *_OTHERS) and is_number(one) and one:
+            yield kind, one
+
+
+def figures_of(value: Any) -> set[tuple[str, float]]:
+    """Every figure of a step, a workout or an answer, with its kind."""
+    return {one for item in _objects(value) for one in _own(item)}
+
+
+def _ways(kind: str, value: float, item: dict) -> list[list[tuple[str, float]]]:
+    """The ways a figure of ``item`` may be said, each by its numbers with their units: 90 s as it is given, as "1.5
+    min", "90 s" or "1:30"; 1500 m as "1.5 km"; 90% as "0.9 FTP"."""
+    if kind == "s":
+        given = [(key, item[key]) for key in _LASTS if is_number(item.get(key))]
+        clocks = [[("min", value // 60), ("sec", value % 60)], [("h", value // 3600), ("min", value % 3600 / 60)]]
+        ways = [given, *([(unit, value / of)] for unit, of in _LASTS.items()), *clocks]
+    else:
+        units = {"dist_m": {"m": 1, "km": 1000}, "at_s": {"sec": 1, "min": 60}, "pct": {"pct": 1, "ftp": 100}}
+        ways = [[(unit, value / of)] for unit, of in units.get(kind, {kind: 1}).items()]
+    return [[(unit, round(number, 2)) for unit, number in way if number] for way in ways]
 
 
 class Figures:
-    """The figures of a member's words and of ``now``, the workout they change."""
+    """The figures of a member's words and of ``now``, the workout they change; and, once ``follow`` has read an
+    answer, which of its figures are theirs (``held``) and which follow from theirs (``reckoned``)."""
 
     def __init__(self, text: str, now: list | None = None):
-        self._text = " ".join(text.casefold().split())
-        self._now = now or []
-        self._said = _read(self._text)
-        names = (one for key, one in _items(self._now) if key in ("name", "text") and isinstance(one, str))
-        self._theirs = [self._text, *(" ".join(name.casefold().split()) for name in names)]
-        self._seconds = self._lengths()
-        self._held: dict[str, set[float]] = {}
+        words = " ".join(text.casefold().split())
+        self._now = figures_of(now or [])
+        self._units: set[tuple[str, float]] = set()  # the numbers with a unit
+        self._bare: Counter[float] = Counter()  # those with none, and how often each is said
+        for one in _NUMBER.finditer(words):
+            if len(one[0]) < 10:  # "999...9" is no figure
+                after = words[one.end() : one.end() + 20].lstrip()
+                unit = next((kind for kind, said in _words().items() if kind.isalpha() and said.match(after)), None)
+                # "10,20,30" is no 10.2: a decimal's parts are said, too
+                for number in {float(one[0].replace(",", ".")), *map(float, re.split("[.,]", one[0]))}:
+                    if unit:
+                        self._units.add((unit, number))
+                    else:
+                        self._bare[number] += 1
+        self._lengths: set[int] = set()  # those said with no number
+        for kind, said in _words().items():
+            if kind.isdigit():
+                words, often = said.subn(" ", words)  # found once: "half an hour" is no hour
+                self._lengths |= {int(kind)} if often else set()
+        told = (text, *(one for item in _objects(now or []) for one in (item.get("name"), item.get("text"))))
+        self._theirs = [" ".join(one.casefold().split()) for one in told if isinstance(one, str)]
+        self._taken: dict[float, set[str]] = defaultdict(set)  # what each bare number is, once an answer is read
+        self.held: set[tuple[str, float]] = set()
+        self.reckoned: set[tuple[str, float]] = set()
+
+    @property
+    def numbers(self) -> bool:
+        """Whether the words hold a number at all."""
+        return bool(self._bare or self._units)
 
     @property
     def ridden_by(self) -> bool:
-        """Whether the words name anything to ride by: a power, a cadence, a heart rate, or a free ride."""
-        return _says("free", self._text) or any(one.unit in ("w", "pct", "cad", "hr", "") for one in self._said)
-
-    @property
-    def free(self) -> bool:
-        """Whether a step with nothing to ride by is asked for: in the words, or in the workout they change."""
-        return _says("free", self._text) or any(key == "kind" and one == "free" for key, one in _items(self._now))
-
-    @property
-    def open(self) -> bool:
-        return _says("open", self._text) or any(key == "open" and one is True for key, one in _items(self._now))
+        """Whether the words name anything to ride by, as their units or the answer read them."""
+        return any(kind in RIDDEN_BY for kind, _value in self._units | self.held)
 
     def follow(self, answer: list) -> Figures:
-        """Reckons which figures of ``answer`` follow from the said ones as the words say; asked before ``kept``."""
-        for unit in ("w", "pct", "cad", "hr", "gear"):
-            keys = [key for key, of in _UNITS.items() if of == unit]
-            said = {one.value for one in self._said if one.unit in (unit, "")} | set(_under(self._now, keys))
-            self._held[unit] = said | self._reckoned(unit, said, set(_under(answer, keys)))
+        said = [(kind, value, item) for item in _objects(answer) for kind, value in _own(item)]
+        for kind, value, item in sorted(said, key=lambda one: one[0] in POWERS):  # a power takes what the rest leave
+            if (kind, value) in self._now or self._says(kind, value, item):
+                self.held.add((kind, value))
+        bare = {one for one, often in self._bare.items() if often > len(self._taken[one])}
+        for kind in RIDDEN_BY:
+            have = {value for of, value in self.held | self._now | self._units if of == kind}
+            have |= {100} if kind == "pct" else set()  # "5% above FTP"
+            spare = bare | {value for of, value in self._units - self.held if of in (kind, "pct")}
+            asked = {value for of, value, _item in said if of == kind} - have
+            self.reckoned |= {(kind, value) for value in self._reckon(have, asked, spare - {0})}
         return self
 
-    def _reckoned(self, unit: str, said: set[float], asked: set[float]) -> set[float]:
-        """Those of ``asked`` a said change or share makes of a said one -- and, for a climb, of one another."""
-        changes = [one for one in self._said if one.change]
-        by = {one.value for one in changes if one.unit in (unit, "")}
-        shares = {1 + sign * one.value / 100 for one in changes if one.unit in ("pct", "") for sign in (1, -1)}
-        shares |= {one.value / 100 for one in self._said if one.share}
-        made = {s * share for s in said for share in shares}
-        held = {v for v in asked if any(abs(v - one) <= 0.5 for one in made)}
-        waiting = [*said, *held] if by else []
-        near = {round(v): v for v in asked - said}
+    def _says(self, kind: str, value: float, item: dict) -> bool:
+        """Whether the words hold the figure in one of its ways: every number of it with its unit, or with none and not
+        taken for a figure of another kind -- it is then this one's."""
+        if kind == "s" and value in self._lengths:
+            return True
+        for way in _ways(kind, value, item):
+            bare = [number for unit, number in way if (unit, number) not in self._units]
+            if way and all(self._bare[one] > len(self._taken[one] - {kind}) for one in bare):
+                for one in bare:
+                    self._taken[one].add(kind)
+                return True
+        return False
+
+    @staticmethod
+    def _reckon(have: set[float], asked: set[float], spare: set[float]) -> set[float]:
+        """Those of ``asked`` a spare number makes of a figure they have: so much or so many percent more or less, that
+        share of it -- and so on from each to the next, as a climb goes."""
+        found: set[float] = set()
+        waiting = [*have] if asked and spare else []
         while waiting:
-            value = waiting.pop()
-            for further in {round(value + sign * one) for one in by for sign in (1, -1)}:
-                if further in near and near[further] not in held:
-                    held.add(near[further])
-                    waiting.append(near[further])
-        return held
+            one = waiting.pop()
+            for by in spare:
+                for made in (one + by, one - by, one * (1 + by / 100), one * (1 - by / 100), one * by / 100):
+                    new = ({math.floor(made), math.ceil(made), round(made, 1)} & asked) - found
+                    found |= new
+                    waiting += new
+        return found
 
-    def kept(self, key: str, value: Any) -> float | None:
-        """The figure under ``key`` when the member's words hold it: whole, but for a share of FTP said with a part."""
-        held = self._held[_UNITS[key]]
-        if not is_number(value) or value not in held:
+    def holds(self, kind: str, value: Any) -> bool:
+        """Whether a figure of the answer is theirs as it stands."""
+        return is_number(value) and (kind, value) in self.held
+
+    def kept(self, kind: str, value: Any) -> float | None:
+        """A figure to ride by when it is theirs or follows from theirs: whole, but for a share of FTP."""
+        if not self.holds(kind, value) and not (is_number(value) and (kind, value) in self.reckoned):
             return None
-        return value if key.startswith("pct") else int(value + 0.5)
-
-    def _lengths(self) -> set[int]:
-        """Every length the words can be read as, in seconds: a number of minutes, of seconds or of hours, "1:30" and
-        "1 min 30" both ways, one said in words, and the workout's own, longer or shorter by a said one."""
-        lengths = [one if one.unit in ("length", "") else None for one in self._said]
-        read = {one.value * unit for one in lengths if one for unit in (60, 3600)}
-        read |= {one.value for one in lengths if one and (one.unit or one.value <= _BIGGEST_BARE_SECONDS)}
-        for a, b in itertools.pairwise(lengths):
-            if a and b and b.value < 60:
-                read |= {a.value * 60 + b.value, a.value * 3600 + b.value * 60}
-        read |= {float(kind) for kind in _words() if kind.isdigit() and _says(kind, self._text)}
-        now = {minutes * 60 for minutes in _under(self._now, {"min"})}
-        if _says("longer", self._text) or any(one.change for one in self._said):
-            shares = {one.value / 100 for one in self._said if one.unit == "pct"}
-            changes = {(length, more) for length in now for more in (*read, *(length * p for p in shares))}
-            now |= {length + sign * more for length, more in changes for sign in (1, -1)}
-        return {round(seconds) for seconds in read | now if is_number(seconds)}
-
-    def names_seconds(self, seconds: float) -> bool:
-        return any(round(seconds) + off in self._seconds for off in (0, 1, -1))  # 0.33 of a minute is 20 s or 19.8
-
-    def names_metres(self, metres: float) -> bool:
-        said = {round(one.value * of) for one in self._said if one.unit in ("length", "") for of in (1, 1000)}
-        return round(metres) in said or metres in _under(self._now, {"dist_m"})
-
-    def names_times(self, times: float) -> bool:
-        said = {one.value for one in self._said if one.unit in ("count", "")}
-        return times in said or times in _under(self._now, {"times"})
+        return value if kind == "pct" else int(value + 0.5)
 
     def quotes(self, words: Any) -> bool:
         """Whether ``words`` are the member's own, or stand in the workout already."""

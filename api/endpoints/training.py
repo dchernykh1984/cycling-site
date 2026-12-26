@@ -101,15 +101,15 @@ class WordsIn(Schema):
 
 class UnsaidOut(Schema):
     step: list[int]  # which step, from 0; two numbers for one inside a block: the block, then the step in it
-    # no power named: left free; no length: until the rider goes on; no number of repeats: as few as a block may have;
-    # another figure of the assistant's answer left out, for the words do not name it or a step cannot hold it
-    what: Literal["power", "length", "times", "figure"]
+    # no power named: the step is free; no length: it lasts until the rider goes on; check: a figure of it does not
+    # stand in the words, the assistant having worked it out, or is left out
+    what: Literal["power", "length", "check"]
 
 
 class FilledOut(Schema):
     name: str  # empty when the words give none
     steps: list[dict[str, Any]]
-    missing: list[UnsaidOut]  # what the words do not name, for the member to set
+    missing: list[UnsaidOut]  # what the member is to set or look over
 
 
 class ReadyIn(Schema):
@@ -249,9 +249,10 @@ def import_plan(request, payload: Body[list[dict[str, Any]] | dict[str, Any]], m
     summary="A workout's steps from a member's own words, by a language model; nothing is saved",
 )
 def workout_from_words(request, payload: WordsIn):
-    """The steps the words describe, or -- with ``steps`` -- that workout changed as they say. Every figure is one the
-    words name: what they leave unsaid is under ``missing``. 422 with why when they are no workout's; 429 when the
-    day's requests are used up; 503 while another request is answered or the model gives none."""
+    """The steps the words describe, or -- with ``steps`` -- that workout changed as they say. No power, cadence, heart
+    rate or gear is made up: what the words leave unsaid, or the assistant worked out, is under ``missing``. 422 with
+    why when they are no workout's; 429 when the day's requests are used up; 503 while another request is answered or
+    the model gives none."""
     if not assistant.offered(request.auth):
         if not settings.ASSISTANT_LLM_API_KEY:
             raise HttpError(HTTPStatus.SERVICE_UNAVAILABLE, _("The assistant is not set up on this site."))
