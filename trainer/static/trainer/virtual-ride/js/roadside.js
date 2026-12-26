@@ -234,16 +234,30 @@ const CUT_LONG = 3;
 // the land beside it (review, 2026-12-27). No top goes farther back than the one beside it by CUT_SPREAD of
 // the way between them: past that it hung over the hollow its neighbour went down in
 const CUT_BACK = 3.5, CUT_END_M = 18, CUT_TURN = .7, CUT_SPREAD = 3;
-const CUT_LEAN = .42, cutCrest = (H, e) => H * (e.lean || CUT_LEAN) + 1.2; // so many metres back for one up
+const CUT_LEAN = .42, cutCrest = (H, lean) => H * lean + 1.2; // lean: so many metres back for one up
+// Under another stretch of the road a face has the room left before it, CUT_CLEAR_M off its asphalt, and stands no higher than
+// it: leaning back as far as it would, a face's green crest lay on the middle of the road above, in the Cosmostation's hairpin
+// at 17.85 km (2026-12-27). Its height at p, how it leans and the room behind its foot
+const CUT_TOP = 1.3, CUT_CLEAR_M = 1.5; // its top as far back as so many of its heights
+function cutRoom(T, e, p) {
+  const H = e.h * (.72 + .56 * vnoise(p.x * .06, p.z * .06)), lean = e.lean || CUT_LEAN;
+  for (let d = 2; d < cutCrest(H, lean) + H * CUT_TOP; d += .5) {
+    const x = p.x + p.rx * d, z = p.z + p.rz * d;
+    if (inRoad(T, x, z) < -CUT_CLEAR_M) continue;
+    const h = clamp(routeNearest(T, x, z).y - p.y, .5, H);
+    return { H: h, lean: Math.min(lean, Math.max(0, d - 1.2) / h), room: d };
+  }
+  return { H, lean, room: Infinity };
+}
 function cutFace(T, e, run) {
   const len = run[run.length - 1].s - run[0].s, slope = run.map(p => { // where the slope behind stands as high as the face
-    const H = e.h * (.72 + .56 * vnoise(p.x * .06, p.z * .06));
-    for (let d = cutCrest(H, e); d < cutCrest(H, e) + H * CUT_BACK; d += 2) {
+    const face = cutRoom(T, e, p), { H, lean } = face;
+    for (let d = cutCrest(H, lean); d < cutCrest(H, lean) + H * CUT_BACK; d += 2) {
       const x = p.x + p.rx * d, z = p.z + p.rz * d;
       if (routeGap(T, x, z) < 8 || e.onRoad(x, z)) break;
-      if (e.floor(x, z) > p.y + H) return { H, d };
+      if (e.floor(x, z) > p.y + H) return { ...face, d };
     }
-    return { H, d: null };
+    return { ...face, d: null };
   });
   const from = p => p.s - run[0].s, to = p => len - from(p);
   const [first, last] = [from, to].map(way => { // each end: over how many metres, and whether it turns back into the slope
@@ -251,8 +265,9 @@ function cutFace(T, e, run) {
     return { way, back, over: Math.min(back ? Math.max(CUT_END_M, near[0].d * CUT_TURN) : CUT_END_M, len / 2 || 1) };
   });
   const tops = run.map((p, i) => {
-    const { H, d } = slope[i], end = from(p) < to(p) ? first : last, k = smooth(end.way(p) / end.over), foot = end.back && d != null ? d * (1 - k) : 0, h = end.back ? H : H * k;
-    return { foot, H: h, top: Math.max(h * 1.3, d == null ? 0 : (d - foot - cutCrest(h, e)) * (end.back ? 1 : k)) };
+    const { H, lean, room, d } = slope[i], end = from(p) < to(p) ? first : last, k = smooth(end.way(p) / end.over), foot = end.back && d != null ? d * (1 - k) : 0, h = end.back ? H : H * k;
+    const crest = foot + cutCrest(h, lean), top = Math.max(h * CUT_TOP, d == null ? 0 : (d - crest) * (end.back ? 1 : k));
+    return { foot, H: h, lean, top: Math.min(top, Math.max(0, room - crest)) };
   });
   const within = (i, j) => { tops[i].top = Math.min(tops[i].top, tops[j].top + CUT_SPREAD * Math.abs(run[i].s - run[j].s)); };
   for (let i = 1; i < tops.length; i++) within(i, i - 1);
@@ -264,14 +279,14 @@ function edgeCut(bins, T, e, runs) {
   runs.filter(run => run[run.length - 1].s - run[0].s >= CUT_LONG * e.h).forEach(run => {
     const start = bin.P.length / 3, n = rows.length + 2, face = cutFace(T, e, run), was = []; let along = 0;
     run.forEach((p, i) => {
-      const { foot, H, top } = face[i], crest = cutCrest(H, e), tx = p.rz * (e.side || 1), tz = -p.rx * (e.side || 1), before = was[0];
+      const { foot, H, lean, top } = face[i], crest = cutCrest(H, lean), tx = p.rz * (e.side || 1), tz = -p.rx * (e.side || 1), before = was[0];
       // row j's corner, a metres back of the foot: on the inside of a bend the lines back meet, and none goes back past
       // the one before -- the face folded under itself there
       const at = (j, a) => { const x = p.x + p.rx * (foot + a), z = p.z + p.rz * (foot + a), b = was[j]; return was[j] = b && (x - b[0]) * tx + (z - b[1]) * tz < 0 ? b : [x, z]; };
       const put = ([x, z], y, col) => { bin.P.push(x, y, z); bin.C.push(col.r, col.g, col.b); bin.U.push(along / 2, (y - p.y) / 2); }, [x, z] = at(0, 0);
       if (before) along += Math.hypot(x - before[0], z - before[1]);
       rows.forEach((v, j) => {
-        const out = H * v * (e.lean || CUT_LEAN) + (j ? (vnoise(x * .5 + j * 5.3, z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
+        const out = H * v * lean + (j ? (vnoise(x * .5 + j * 5.3, z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
         put(at(j, out), p.y - .5 + (H + .5) * v, c.copy(rock).multiplyScalar(.72 + .5 * vnoise(x * .8 + j * 2.7, z * .8 + j * 1.9)).lerp(grass, v > .85 ? .55 : 0));
       });
       put(at(n - 2, crest), p.y + H + .15 * Math.min(1, H), c.copy(grass));

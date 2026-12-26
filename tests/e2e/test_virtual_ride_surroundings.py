@@ -2754,7 +2754,8 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
     # "goes right into them" (the maintainer, 2026-12-26), and so did a track into the rock at 8.36 km: where the slope
     # behind a face comes up to its crest within two and a half of its heights the face's top runs on to it, nowhere
     # folded under itself, nor in the air at the face's end -- a dark wedge beside the road at 12 places on Polis
-    # (review, 2026-12-27) --, and what runs by passes it by
+    # (review, 2026-12-27) --, and what runs by passes it by. Nor does it lie on the route's road: a face's green crest
+    # lay in the middle of the next stretch over it, in the Cosmostation's hairpin at 17.85 km (2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2820,6 +2821,15 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         };
         (r.water || []).filter(w => w.pts).forEach(w => under('river', w.pts, -1e9));
         (r.roads || []).filter(w => w.pts).forEach(w => under('road', w.pts, 1)); // a face's top may end by one
+        const rock = surfaceOf(position.array, index.array), o = {}, over = [];
+        for (let s = 0; s < T.L; s += 2) {
+          const { lo, hi } = roadSpan(T, s); sampleAt(T, s, o);
+          for (let off = lo; off <= hi; off += .5) {
+            const y = rock(o.x + o.rx * off, o.z + o.rz * off);
+            if (y != null && y > o.y - .3 && y < o.y + 8) { over.push(s); break; }
+          }
+        }
+        if (over.length) out.push(`${r.id}: a rock face on the road at ${over.slice(0, 8).join()} m`);
         """,
     )
     assert not faults, faults
