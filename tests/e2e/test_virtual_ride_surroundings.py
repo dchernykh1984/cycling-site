@@ -2197,9 +2197,10 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
     # channel's ends. Asked of the bridge's own points: of a road ridden there and back the nearest pass may be the way
     # back's, on no bridge by the map, and two stood in their meadow still (review). In a pipe under the road a stream
     # comes up to it on both sides -- the map leaves its piece in the pipe out, and the Cosmostation's ended in the
-    # grass and began again across the road --, and no run of its water goes on under it (review, 2026-12-27). A gorge's
-    # comes down to its bridge with no land across it: between its last point on the land and its channel's first,
-    # grass lay up to 2.4 m over it, in wedges, by four of the Cosmostation's bridges (review, 2026-12-27)
+    # grass and began again across the road --, right up to its shoulder, not to a square end in the grass some metres
+    # short of it, and no run of its water goes on under it (review, 2026-12-27). A gorge's comes down to its bridge
+    # with no land across it: between its last point on the land and its channel's first, grass lay up to 2.4 m over it,
+    # in wedges, by four of the Cosmostation's bridges (review, 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2220,6 +2221,12 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
         water.userData.streams.forEach(({ pts }) => pts.forEach((p, i) => {
           if (i && Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) > 2 * WATER_STEP_M)
             out.push(r.id + ': water goes on under the road at ' + km(p));
+        }));
+        const piped = rivers.flat().filter(q => inRoad(T, q.x, q.z) > 0 && !underBridge(T, q.x, q.z));
+        water.userData.streams.forEach(({ pts }) => [pts[0], pts[pts.length - 1]].forEach(p => {
+          const short = -inRoad(T, p.x, p.z);
+          if (short > .7 && piped.some(q => far(p, q) < 8))
+            out.push(r.id + ': a stream breaks off ' + short.toFixed(1) + ' m short of the road at ' + km(p));
         }));
         for (const [a, b] of bridgeSpans(T)) {
           const at = Math.round((a + b) / 2), deck = [];

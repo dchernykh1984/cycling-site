@@ -1339,8 +1339,9 @@ function addLines(G, T, lines, ground) {
 
 // --- water: rivers and canals as bands at the ground, lakes and ponds flat at the lowest ground round them
 // A river's band has a point every WATER_STEP_M, each edge's on the land under it: 6 m apart, the land dipped between
-// two by up to 1.5 m, and the water's edge hung over it there (the Cosmostation's)
-const RIVER_AREA_FALL_M = 3, WATER_STEP_M = 2;
+// two by up to 1.5 m, and the water's edge hung over it there (the Cosmostation's). In a pipe under the road it goes
+// PIPE_FROM_ROAD_M from the asphalt, under its shoulder
+const RIVER_AREA_FALL_M = 3, WATER_STEP_M = 2, PIPE_FROM_ROAD_M = .5;
 function addWater(G, T, water, ground) {
   const P = [], I = [], mat = litFromAbove(new THREE.MeshLambertMaterial({ color: 0x5d7c8c, side: THREE.DoubleSide })), streams = [];
   const lines = water.filter(w => w.pts).flatMap(w => along(w.pts.map(p => xzOf(T, p)), 6));
@@ -1360,8 +1361,8 @@ function addWater(G, T, water, ground) {
     // a gorge's river along its profile, running down (carveRivers), else on the ground
     const profile = T.rivers && T.rivers.get(w);
     // under the route's own bridge it runs on, below the road
-    const clear = p => (routeGap(T, p.x, p.z) > T.route.width / 2 + 1 || underBridge(T, p.x, p.z))
-      && (profile || !overHole(T, p.x, p.z, false)); // a stream on the ground ends at the wall of the channel it runs into
+    const piped = p => inRoad(T, p.x, p.z) > -PIPE_FROM_ROAD_M && !underBridge(T, p.x, p.z);
+    const clear = p => !piped(p) && (profile || !overHole(T, p.x, p.z, false)); // a stream on the ground ends at the wall of the channel it runs into
     // a river under the route's road is cut where it passes under it, each run of points on its own, however narrow the
     // road: cut by gaps of 12 m and more alone, streams went on under the Cosmostation's, and the app's stones of their
     // beds stood out of the asphalt (review, 2026-12-27). A gorge's runs along its bed, but never over the land at its
@@ -1386,7 +1387,18 @@ function addWater(G, T, water, ground) {
       }
       run = [];
     };
-    along(profile || w.pts.map(p => xzOf(T, p)), WATER_STEP_M).forEach(p => { if (routeGap(T, p.x, p.z) < LINE_REACH && clear(p)) run.push(p); else flush(); });
+    // it runs right up to its pipe, not to its last point before: the Cosmostation's at 23.28 km broke off square in the
+    // grass, up to 3.4 m from the asphalt (review, 2026-12-27). A step of a hand's breadth alone adds no point
+    const mouth = (on, off) => {
+      let a = 0, b = 1; const at = f => ({ x: on.x + (off.x - on.x) * f, y: on.y + (off.y - on.y) * f, z: on.z + (off.z - on.z) * f });
+      for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if (piped(at(m))) b = m; else a = m; }
+      return a > .05 ? [at(a)] : [];
+    };
+    let last = null;
+    along(profile || w.pts.map(p => xzOf(T, p)), WATER_STEP_M).forEach(p => {
+      if (routeGap(T, p.x, p.z) < LINE_REACH && clear(p)) { if (last && !run.length && piped(last)) run.push(...mouth(p, last)); run.push(p); } else { if (run.length && piped(p)) run.push(...mouth(last, p)); flush(); }
+      last = p;
+    });
     flush();
   });
   // the rivers' runs and where their triangles are in the mesh: the desktop app draws a river itself, in their place
