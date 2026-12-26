@@ -2550,3 +2550,68 @@ def test_the_nearest_point_of_a_route_is_the_one_a_look_at_every_point_finds(pag
       return out;
     })""")
     assert not wrong, wrong[:5]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_into_it(page: Page, live_server):
+    # the first crags on the way up to Ushkonyr stood "apart from the mountains", a hollow behind them, and the river
+    # "goes right into them" (the maintainer, 2026-12-26), and so did a track into the rock at 8.36 km: where the slope
+    # behind a face comes up to its crest within two and a half of its heights the face's top runs on to it, nowhere
+    # folded under itself, and what runs by passes it by
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const cut = kids.find(m => m.name === 'cut'); if (!cut) return;
+        out.push('seen:' + r.id);
+        const { index, attributes: { position } } = cut.geometry, ROWS = 9, QUADS = (ROWS - 1) * 6;
+        const at = i => new THREE.Vector3().fromBufferAttribute(position, i), ground = drawnLand(kids), tops = [];
+        const near = (x, z) => Math.round(routeNearest(T, x, z).s);
+        // twice a triangle's area seen from above, its sign the way round it goes
+        const up = (a, b, c) => (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
+        // a spot behind the crest, on the face's own line back, where the slope stands as high
+        const slopeBehind = (crest, back, H) => {
+          const dx = back.x - crest.x, dz = back.z - crest.z, L = Math.hypot(dx, dz) || 1;
+          for (let d = 0; d < 2.5 * H; d++) {
+            const x = crest.x + dx / L * d, z = crest.z + dz / L * d;
+            if (routeNearest(T, x, z).d < 8) return false;
+            if (ground(x, z) > crest.y) return true;
+          }
+          return false;
+        };
+        let run = 0, all = 0; const hollow = [];
+        for (let i = 0, was = -1; i < index.count; i += QUADS) {
+          const a = index.getX(i), b = index.getX(i + 1); if (a !== was) run++; was = b;
+          const foot = at(b), crest = at(b + ROWS - 2), back = at(b + ROWS - 1), before = at(a + ROWS - 1);
+          tops.push({ run, ring: [at(a), foot, back, before].map(p => [p.x, p.z]),
+            turned: [up(at(a + ROWS - 2), crest, before), up(before, crest, back)] });
+          const H = crest.y - foot.y; if (!slopeBehind(crest, back, H)) continue;
+          all++; if (back.y < crest.y - Math.max(1.5, H * .2)) hollow.push(near(foot.x, foot.z));
+        }
+        if (hollow.length > all * .05) out.push(`${r.id}: a hollow by ${hollow.length} of ${all}, from ${hollow[0]}`);
+        for (let k = 1; k <= run; k++) {
+          const areas = tops.filter(t => t.run === k).flatMap(t => t.turned);
+          const way = Math.sign(areas.reduce((a, b) => a + b, 0));
+          const folded = areas.filter(a => a * way < -6).length; // three square metres, no more, in a hairpin's crook
+          if (folded) out.push(`${r.id}: the top of face ${k} of ${run} folded under itself, ${folded} times`);
+        }
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        cut.updateMatrixWorld(); cut.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+        const high = (x, z) => { // how high a face stands over the land there, null where none does
+          if (!tops.some(t => insideRing(t.ring, x, z))) return null;
+          ray.set(new THREE.Vector3(x, 5000, z), down); const hit = ray.intersectObject(cut)[0];
+          return hit ? hit.point.y - ground(x, z) : null;
+        };
+        const under = (what, line, over) => {
+          const q = line.map(p => proj(p[0], p[1], T.origin));
+          for (let i = 1; i < q.length; i++) for (let f = 0; f < 1; f += .1) {
+            const x = q[i - 1].x + (q[i].x - q[i - 1].x) * f, z = q[i - 1].z + (q[i].z - q[i - 1].z) * f;
+            const h = high(x, z); if (h == null || h < over) continue;
+            out.push(`${r.id}: a ${what} under a rock face at ${near(x, z)}`); return;
+          }
+        };
+        (r.water || []).filter(w => w.pts).forEach(w => under('river', w.pts, -1e9));
+        (r.roads || []).filter(w => w.pts).forEach(w => under('road', w.pts, 1)); // a face's top may end by one
+        """,
+    )
+    assert not faults, faults

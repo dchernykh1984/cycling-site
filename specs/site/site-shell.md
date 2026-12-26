@@ -1111,7 +1111,10 @@ surf along the shore (`tests/e2e/test_virtual_ride_land.py`). What runs along it
 too: how the road is marked -- its right edge line in from the kerb where it stands so, 1.8 m on the Small Ring's
 flyover (the maintainer's photo, 2026-12-26) -- and what colour its asphalt is, how wide its shoulders are, rails, rock cut for the road,
 walls, fences, hedges, posts, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
-bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
+bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). A rock face is part of the slope it is
+cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
+them): where the slope behind comes up as high its top runs on to it and its ends turn into it, by a valley both ends go
+down to the ground, and no river or road runs under it (`tests/e2e/test_virtual_ride_surroundings.py`). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
 on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
 `lit` stretches say where they do. A sight may be drawn and told nobody of, `quiet`: a billboard, a bridge by a greater
 sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). What moves in life

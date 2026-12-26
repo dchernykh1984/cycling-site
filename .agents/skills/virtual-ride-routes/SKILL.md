@@ -458,7 +458,12 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A lake's arms under the land.* An arm narrower than the land's cells drowned in it: look at a lake from above
     against the satellite's picture, its arms as well as its middle.
   - *A rock face with an open end.* A cutting's face (`edges`, `cut`) broken off at a quarter of its height showed its
-    hollow back as a black flap: it comes down to the ground at both ends.
+    hollow back as a black flap: by a valley it comes down to the ground at both ends.
+  - *Crags apart from their mountain.* Such a face, by a slope as high as itself, stood before it like a wall with a
+    hollow behind (Ushkonyr's first crags; the maintainer, 2026-12-26): where the slope comes up to its crest within 3.5
+    of its heights the page runs its top on to the slope and turns its ends into it (`cutFace`). What the data owes it: a
+    face begins and ends where the satellite's picture shows the scar -- not across the river that runs before it (give it
+    `pts` of its own beyond the water), not over a track that comes down there, and not in the crook of a bend.
   - *The start line of a ring.* Its last point is joined to its first by a stretch no point of the data lies on: there the
     road swelled to the route's widest, a jog in both its edges before the arch. Look at the line from straight above.
   - *One lap's GPS is no apex line.* The rider's line at corners is the laps' mean; one lap strays as far as a lane is
