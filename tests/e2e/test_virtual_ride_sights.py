@@ -7,14 +7,14 @@ from playwright.sync_api import Page
 
 from tests.e2e.test_virtual_ride import _STILL, _trainer_in_its_menu
 
-# lowOver(T, o): what of o hangs over the route's road under the 4.5 m a lorry takes, or stands within half a metre of
-# its edge
+# lowOver(T, o, mid): what of o hangs over the route's road under the 4.5 m a lorry takes, or stands within half a metre
+# of its edge, but for `mid` metres either side of its middle
 OPENED = """() => {
   if (!scene) { // a browser without 3D still builds the scene
     scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
   }
-  window.lowOver = (T, o) => {
-    const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(); let low = null;
+  window.lowOver = (T, o, mid = 0) => {
+    const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), o1 = {}; let low = null;
     o.updateMatrixWorld(true);
     o.traverse(m => {
       const g = m.geometry, p = g && g.attributes.position, count = p ? (g.index || p).count : 0;
@@ -25,7 +25,9 @@ OPENED = """() => {
         for (let j = 0, steps = Math.ceil(a.distanceTo(b)); !low && j < steps; j++) {
           v.lerpVectors(a, b, j / steps);
           const n = routeNearest(T, v.x, v.z), up = v.y - n.y;
-          if (n.d < halfAt(T, n.s) + .5 && up < 4.5) low = up.toFixed(1) + ' m up, ' + n.d.toFixed(1) + ' m aside';
+          if (n.d >= halfAt(T, n.s) + .5 || up >= 4.5) continue;
+          sampleAt(T, n.s, o1); if (Math.abs((v.x - o1.x) * o1.rx + (v.z - o1.z) * o1.rz) < mid) continue;
+          low = up.toFixed(1) + ' m up, ' + n.d.toFixed(1) + ' m aside';
         }
       }
     });
@@ -353,3 +355,24 @@ def test_a_place_s_sign_is_read_each_time_the_road_goes_by_it(page: Page, live_s
       if (!(seen > .3)) out.push('its words are turned away at km ' + (s / 1000).toFixed(2));
     });"""
     _check(page, live_server, type_, check)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_lower_mudflow_dam_lets_a_lane_through_on_either_side_of_its_middle_wall(page: Page, live_server):
+    """(the maintainer's film of the way down from the Big Almaty Lake, 2026-12-26) The road goes through the dam by two
+    openings, a lane to each: over either nothing hangs lower than a lorry is high, the wall between them stands clear
+    of a rider's line, and the sign on its foot faces those who come down."""
+    check = """
+    const HALF = .9, low = lowOver(T, G, HALF), wall = lowOver(T, G), at = new THREE.Vector3(), o = {};
+    if (low) out.push('over a lane: ' + low);
+    if (!wall) out.push('no wall between the lanes');
+    const rider = keepLane(T.route.width) - HALF;
+    if (rider < .8) out.push('a rider ' + rider.toFixed(2) + ' m from the wall');
+    const sign = G.getObjectByName('keepRight'); sign.getWorldPosition(at);
+    sampleAt(T, routeNearest(T, at.x, at.z).s, o);
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(sign.getWorldQuaternion(new THREE.Quaternion()));
+    if (Math.abs(face.x * o.tx + face.z * o.tz) < .95) out.push('the sign stands edgeways');
+    const dam = G.getObjectByName('dam'), box = new THREE.Box3().setFromObject(dam);
+    if (box.max.y - o.y < 13) out.push('its crest ' + (box.max.y - o.y).toFixed(1) + ' m over the road');
+    """
+    _check(page, live_server, "checkdam", check)
