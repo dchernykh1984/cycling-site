@@ -268,7 +268,7 @@ function reachRoute(T, r, wide) {
   return pts === r.pts ? r : { ...r, pts };
 }
 // a road's line, a row every ROAD_STEP_M; on a land cut fine twice as often where it comes to the route's own road: a row by
-// that road lies under it whole (addRoads byRoute), and with the next one 5 m off its edge a corner lay 1.5 m in the bank
+// that road lies under it whole (addRoads onRoute), and with the next one 5 m off its edge a corner lay 1.5 m in the bank
 const ROAD_STEP_M = 5, ROAD_MEET_M = 12;
 function roadLine(T, r) {
   const q = along(r.pts.map(p => xzOf(T, p)), ROAD_STEP_M);
@@ -317,7 +317,16 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       return own + over;
     };
     const roofed = q.map(p => !!T.route.tunnels && overTunnel(T, routeNearest(T, p.x, p.z).s) != null);
+    // onto a road going on past a turn it ends on it comes up as onto the route's own: left on the land, 1.2 m under
+    // that road, its mouth lay under that road's bank (review, 2026-12-26)
+    const onto = [q[0], q[q.length - 1]].map(p => (T.onwardLines || []).find(l => { const n = nearestOn(l.q, p.x, p.z); return n && !l.cut[n.j] && n.d < l.r.w / 2 + 3; }));
     const height = (p, i) => {
+      const y = heightBy(p, i), l = onto[0] && cum[i] < 30 ? onto[0] : cum[cum.length - 1] - cum[i] < 30 ? onto[1] : null, n = l && nearestOn(l.q, p.x, p.z);
+      if (!n || by(onRoute, i)) return y; // under the route's own road where it lies on that
+      const top = l.ys[n.j] + (l.ys[n.j + 1] - l.ys[n.j]) * n.f, past = n.d - l.r.w / 2;
+      return past < .3 || by(onIt, i) ? top - .05 : Math.max(top + (y - top) * clamp(past / 22, 0, 1), past > ROAD_JOIN_M ? y : -Infinity);
+    };
+    const heightBy = (p, i) => {
       const n = routeNearest(T, p.x, p.z), land = onLand(p, i) + lift, g = Math.max(land, up ? up[i] : -Infinity), past = pastRoad(T, p.x, p.z, n);
       // what it meets is the route itself: not the valley drawn on past its finish, nor -- beside it -- its road down a
       // tunnel's ramp between walls, which a street beside keeps the ground over; on the route's road, under it
@@ -333,7 +342,7 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       // the route's height across from it, between its samples: the nearest sample's, 4 m apart, stood up to 28 cm off
       // on Medeu's 14% at 13.2 km, and a road meeting it came up through its asphalt as a grey wedge (2026-12-21)
       const y = routeAcross(T, p.x, p.z, n).y;
-      if (past < .3 || byRoute(i)) return y - .05;
+      if (past < .3 || by(onRoute, i)) return y - .05;
       return Math.max(y + (g - y) * clamp(past / 22, 0, 1), past > ROAD_JOIN_M ? land : -Infinity);
     };
     // beside a tunnel's ramp a street runs up to its wall, never over its cutting: narrower where its edge would be
@@ -346,11 +355,13 @@ function addRoads(G, T, W, roads, ground, decks = []) {
     // a quad of its band with a corner on the route's road lies under that road whole, its other corners too: laid by
     // its corners alone, one up the slope beside the road lifted the quad over the route's asphalt -- a grey wedge
     // across Medeu's road at 13.2 km (2026-12-21). Each point's corners, as band lays them
-    const onRoute = q.map((p, i) => {
+    const cornerOn = on => q.map((p, i) => {
       const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, w = half(p);
-      return [-1, 1].some(k => { const x = p.x - (b.z - a.z) / L * w * k, z = p.z + (b.x - a.x) / L * w * k, n = routeNearest(T, x, z); return pastRoad(T, x, z, n) < 0 && flyGround(T, n.s) == null; });
+      return [-1, 1].some(k => on(p.x - (b.z - a.z) / L * w * k, p.z + (b.x - a.x) / L * w * k));
     });
-    const byRoute = i => [i - 1, i, i + 1].some(j => onRoute[j]);
+    const onRoute = cornerOn((x, z) => { const n = routeNearest(T, x, z); return pastRoad(T, x, z, n) < 0 && flyGround(T, n.s) == null; });
+    const onIt = cornerOn((x, z) => onto.some(l => { const n = l && nearestOn(l.q, x, z); return n && n.d < l.r.w / 2; }));
+    const by = (on, i) => [i - 1, i, i + 1].some(j => on[j]);
     strips.push({ at: P.length / 3, n: q.length, w: r.w, c: r.c, ramp: !!up }); // where its band's points are, kept for the app (desktop/page/sideroads.js)
     band(P, I, q, half, height);
     for (const i of [0, q.length - 1]) {
@@ -647,7 +658,10 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward) {
       let from = 0, to = w;
       while (from < to && at(from + .02)) from += .05;
       while (to > from && at(to - .02)) to -= .05;
-      return { from, to, room, gone: to - from < SHOULDER_LEAST_M, other: onStreet(px + rx * (h + w / 2), pz + rz * (h + w / 2), 0) };
+      // another road's mouth, by its inner edge and half a step either way along too: by its middle at its points alone,
+      // 4 m apart, it lay over half a side street of the Central loop's (review, 2026-12-26)
+      const other = [-2, 0, 2].some(d => [0, w / 2].some(e => onStreet(px + rx * (h + e) + rz * d, pz + rz * (h + e) - rx * d, 0)));
+      return { from, to, room, gone: to - from < SHOULDER_LEAST_M, other };
     };
     // from as wide as the route's own is where it turns off (its "sides"), easing as they do: begun at its whole width, a
     // pavement stood out of Medeu's as a square step with a black end (review, 2026-12-26)
