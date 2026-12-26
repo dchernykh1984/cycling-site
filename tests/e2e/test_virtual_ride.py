@@ -671,25 +671,43 @@ def test_no_tree_is_buried_in_a_road_s_bank(page: Page, live_server):
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     _surroundings(page)
     buried = page.evaluate(
-        """() => {
+        """async () => {
           if (!scene) { // a browser without 3D still builds the scene
             scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
           }
-          const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), m = new THREE.Matrix4();
-          const p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3();
-          return ['kosmostantsiya', 'center'].flatMap(id => {
-            buildWorld(ROUTES.find(r => r.id === id));
-            const kids = scenery.children, fills = kids.find(o => o.name === 'fills');
-            const trunks = kids.find(o => o.isInstancedMesh && o.name === 'trunks'), out = [];
-            for (let i = 0; i < trunks.count; i++) {
-              trunks.getMatrixAt(i, m); m.decompose(p, q, k);
+          const ray = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0)), m = new THREE.Matrix4();
+          const p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3(), at = new THREE.Vector3();
+          const buried = [], CELL = 8, cell = v => Math.floor(v / CELL);
+          // a mesh's triangles by the cells they lie in: a ray through all of a bank's for every tree took minutes
+          const inCells = ({ geometry: { index, attributes: { position } } }) => {
+            const cells = new Map();
+            for (let i = 0; i < index.count; i += 3) {
+              const t = [0, 1, 2].map(j => new THREE.Vector3().fromBufferAttribute(position, index.getX(i + j)));
+              const box = new THREE.Box3().setFromPoints(t);
+              for (let x = cell(box.min.x); x <= cell(box.max.x); x++) {
+                for (let z = cell(box.min.z); z <= cell(box.max.z); z++) {
+                  const key = x + ',' + z; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(t);
+                }
+              }
+            }
+            return cells;
+          };
+          for (const id of ['kosmostantsiya', 'center']) {
+            const r = ROUTES.find(r => r.id === id); await surroundingsOf(r); buildWorld(r);
+            const banks = inCells(scenery.children.find(o => o.name === 'fills')), trunks = [], out = [];
+            scenery.traverse(o => { if (o.name === 'trunks') trunks.push(o); }); // a long route's stand in cells
+            for (const mesh of trunks) for (let i = 0; i < mesh.count; i++) {
+              mesh.getMatrixAt(i, m); m.decompose(p, q, k);
               if (routeGap(world.T, p.x, p.z) > world.T.route.width / 2 + 90) continue; // past any bank
-              ray.set(new THREE.Vector3(p.x, 1e5, p.z), down);
-              const hit = ray.intersectObject(fills, false)[0], deep = hit ? hit.point.y - p.y - ROOT_M : 0;
+              ray.origin.set(p.x, 1e5, p.z); let deep = 0;
+              for (const t of banks.get(cell(p.x) + ',' + cell(p.z)) || []) {
+                if (ray.intersectTriangle(...t, false, at)) deep = Math.max(deep, at.y - p.y - ROOT_M);
+              }
               if (deep > .01) out.push(id + ': ' + deep.toFixed(2) + ' m into a bank');
             }
-            return out;
-          });
+            buried.push(...out);
+          }
+          return buried;
         }"""
     )
     assert not buried, buried

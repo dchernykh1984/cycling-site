@@ -10,9 +10,9 @@ from playwright.sync_api import Page
 from tests.e2e.test_virtual_ride_fairyland import _page
 
 # a world built with the scenery `wide` times as far: its plants and trunks where they stand, its animals, its stars
-_BUILT = """([id, seed, wide]) => {
-    appHooks.wide = wide;
-    const w = buildWorld(ROUTES.find(x => x.id === id), seed), M = new THREE.Matrix4(), at = [], near = [];
+_BUILT = """async ([id, seed, wide]) => {
+    const r = ROUTES.find(x => x.id === id); await surroundingsOf(r); appHooks.wide = wide;
+    const w = buildWorld(r, seed), M = new THREE.Matrix4(), at = [], near = [];
     scenery.traverse(o => {
       if (!o.isInstancedMesh || !['plants', 'trunks'].includes(o.name)) return;
       for (let i = 0; i < o.count; i++) {
