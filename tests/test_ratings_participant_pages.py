@@ -1,6 +1,7 @@
 """The participants' rating's pages (issue #436): the Ratings tab's two parts, the list, a person's card, and the
 cabinet's "My ratings"."""
 
+import re
 from http import HTTPStatus
 
 from django.utils import translation
@@ -30,6 +31,32 @@ class PagesTest(_World):
             self.assertIn('<noscript><div class="col-12"><button type="submit"', page)
             self.assertEqual(page.count(gettext("Show") + "</button>"), 1)
             self.assertIn("who is stronger, not who races more", page)
+
+    def test_an_event_tells_whoever_may_edit_it_what_it_lacks_to_count(self):
+        """(the maintainer, 2026-12-26) beside its timing token, each with its mark in words."""
+        author = make_user("author")
+        event = self._event(self.road, self.mtb, submitted_by=author)
+        self._enter(event, self._rider("Ann Bell"), "1")
+        url = _url("competition_detail", event.pk)
+
+        def told():
+            page = " ".join(self.client.get(url).content.decode().split())
+            if 'id="rating-needs"' not in page:
+                return None
+            block = page.split('id="rating-needs"')[1]
+            return [mark.split("</span>")[0] for mark in re.split(r'<span class="badge[^>]*>', block)[1:4]], block
+
+        self.assertIsNone(told())  # a visitor
+        self.client.force_login(self.riders["Ann Bell"])
+        self.assertIsNone(told())
+        self.client.force_login(author)
+        with translation.override("en"):
+            marks, block = told()
+            self.assertEqual(marks, ["done", "missing", "missing"])
+            self.assertIn(f'href="{_url("protocol_sections", event.pk)}"', block)
+            event.disciplines.set([self.road])
+            self._protocol(event, [("1", 1, None)])
+            self.assertIn("the race has all it needs to count in it.", told()[1])
 
     def test_a_bare_visit_opens_the_group_of_a_preferred_discipline_and_a_link_what_it_names(self):
         self._race(["Ann Bell", "Bob Card", "Cid Dale"])

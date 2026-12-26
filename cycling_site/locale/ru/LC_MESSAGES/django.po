@@ -9313,3 +9313,33 @@ msgstr "Здесь можно вести и планы тех, кого вы т�
 #: calendar_app/templates/calendar_app/_registration.html
 msgid "An organizer can also take registrations on this site, make the event invite-only and time it by the riders' tracks."
 msgstr "Организатору доступны ещё регистрация на сайте, мероприятие по приглашениям и хронометраж по трекам."
+
+#: ratings/templates/ratings/_needs.html
+msgid "the race counts in it once it has"
+msgstr "гонка войдёт в него, когда у неё будут"
+
+#: ratings/templates/ratings/_needs.html
+msgid "its riders' bibs from a start list on the site"
+msgstr "номера участников из стартового протокола на сайте"
+
+#: ratings/templates/ratings/_needs.html
+msgid "a final protocol the site draws itself: an HTML file does not count"
+msgstr "итоговый протокол, который сайт рисует сам: HTML-файл не считается"
+
+#: ratings/templates/ratings/_needs.html
+msgid "a discipline for each protocol section: the event's disciplines are in different ratings"
+msgstr "дисциплина у каждой секции протоколов: дисциплины мероприятия входят в разные рейтинги"
+
+#: ratings/templates/ratings/_needs.html
+msgid "the race has all it needs to count in it."
+msgstr "у гонки есть всё, чтобы войти в него."
+
+#: ratings/templates/ratings/_need_mark.html
+msgctxt "what the rating needs of a race"
+msgid "done"
+msgstr "есть"
+
+#: ratings/templates/ratings/_need_mark.html
+msgctxt "what the rating needs of a race"
+msgid "missing"
+msgstr "нет"

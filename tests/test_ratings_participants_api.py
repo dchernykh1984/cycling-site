@@ -30,6 +30,17 @@ class ApiTest(_World):
         self.assertEqual(card["standings"][0]["races"][0]["place"], 1)
         self.assertEqual(self.client.get("/api/v1/ratings/participants/u0").status_code, HTTPStatus.NOT_FOUND)
 
+    def test_an_event_tells_whoever_may_edit_it_what_it_lacks_to_count(self):
+        author = make_user("author")
+        event = self._event(submitted_by=author)
+        self._enter(event, self._rider("Ann Bell"), "1")
+        url = f"/api/v1/competitions/{event.pk}"
+        needs = {"start_list": True, "protocol": False, "disciplines": None}
+        for reader, told in ((_bearer(author), needs), (_bearer(self._admin()), needs)):
+            self.assertEqual(self.client.get(url, **reader).json()["rating_needs"], told)
+        for reader in ({}, _bearer(self.riders["Ann Bell"])):
+            self.assertIsNone(self.client.get(url, **reader).json()["rating_needs"])
+
     def test_a_card_and_the_list_give_a_closed_event_s_id_only_to_whom_it_is_open(self):
         # specs/716-invite-only-virtual-rides, FR-008: it counts, its id null to a reader the event is not open to
         event = self._race(["Ann Bell", "Bob Card"], invite_only=True)

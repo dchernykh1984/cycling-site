@@ -9296,3 +9296,33 @@ msgstr "Мұнда өзіңіз жаттықтыратын адамдардың 
 #: calendar_app/templates/calendar_app/_registration.html
 msgid "An organizer can also take registrations on this site, make the event invite-only and time it by the riders' tracks."
 msgstr "Ұйымдастырушыға сайттағы тіркелу, шақыру бойынша іс-шара және трек бойынша хронометраж да қолжетімді."
+
+#: ratings/templates/ratings/_needs.html
+msgid "the race counts in it once it has"
+msgstr "жарыс оған мыналар болғанда кіреді"
+
+#: ratings/templates/ratings/_needs.html
+msgid "its riders' bibs from a start list on the site"
+msgstr "сайттағы старт хаттамасынан алынған қатысушы нөмірлері"
+
+#: ratings/templates/ratings/_needs.html
+msgid "a final protocol the site draws itself: an HTML file does not count"
+msgstr "сайттың өзі салатын қорытынды хаттама: HTML-файл есептелмейді"
+
+#: ratings/templates/ratings/_needs.html
+msgid "a discipline for each protocol section: the event's disciplines are in different ratings"
+msgstr "әр хаттама бөлімінің пәні: іс-шараның пәндері әртүрлі рейтингке кіреді"
+
+#: ratings/templates/ratings/_needs.html
+msgid "the race has all it needs to count in it."
+msgstr "жарыста оған кіру үшін қажеттінің бәрі бар."
+
+#: ratings/templates/ratings/_need_mark.html
+msgctxt "what the rating needs of a race"
+msgid "done"
+msgstr "бар"
+
+#: ratings/templates/ratings/_need_mark.html
+msgctxt "what the rating needs of a race"
+msgid "missing"
+msgstr "жоқ"
