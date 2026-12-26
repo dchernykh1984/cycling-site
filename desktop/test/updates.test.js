@@ -146,11 +146,11 @@ test('a program is waited for until it goes, for so long, and no longer than it 
 });
 
 test('a newer version is at work while the process it names is there, and no longer than such work takes', async () => {
-  const beside = folder('work'), one = spawn('sleep', ['30']), up = path.join(mkdtempSync(path.join(beside, BROUGHT)), 'profile-1', 'up');
-  assert.equal(atWork(path.join(beside, 'nowhere')), false);
-  mkdirSync(path.dirname(up)); assert.equal(atWork(beside), false);
-  writeFileSync(up, ''); assert.equal(atWork(beside), false);
-  writeFileSync(up, String(one.pid)); assert.equal(atWork(beside), true);
-  utimesSync(up, new Date(), new Date(Date.now() - 3600 * 1000)); assert.equal(atWork(beside), false, 'the number is another\'s by now');
-  writeFileSync(up, String(one.pid)); one.kill(); await once(one, 'exit'); assert.equal(atWork(beside), false);
+  const at = root('work'), one = spawn('sleep', ['30']), up = path.join(at, 'profile-1', 'up');
+  assert.deepEqual([undefined, null, path.join(at, 'nowhere'), at].map(atWork), [false, false, false, false]);
+  mkdirSync(path.dirname(up)); assert.equal(atWork(at), false);
+  writeFileSync(up, ''); assert.equal(atWork(at), false);
+  writeFileSync(up, String(one.pid)); assert.equal(atWork(at), true);
+  utimesSync(up, new Date(), new Date(Date.now() - 3600 * 1000)); assert.equal(atWork(at), false, 'the number is another\'s by now');
+  writeFileSync(up, String(one.pid)); one.kill(); await once(one, 'exit'); assert.equal(atWork(at), false);
 });
