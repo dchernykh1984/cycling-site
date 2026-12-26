@@ -324,9 +324,15 @@
     var step = steps[index];
     var kinds = ['power', 'ramp', 'free', 'gear'].concat(inBlock ? [] : ['repeat']);
     var kindSelect = select(step, 'kind', kinds.map(function (k) { return [k, say('kind_' + k)]; }), function () {
-      var kind = step.kind;
+      var kind = step.kind, was = Object.assign({}, step);
       Object.keys(step).forEach(function (key) { delete step[key]; });
       Object.assign(step, fresh(kind));
+      if (kind !== 'repeat' && !was.steps) {
+        // its length, part, name, cadence and the rest stay: a step left free gets its power, not another step
+        var length = ['min', 'dist_m', 'open'].filter(function (key) { return key in was && (kind !== 'ramp' || key === 'min'); })[0];
+        if (length) { delete step.min; step[length] = was[length]; }
+        Object.keys(was).forEach(function (key) { if (/^(cad|hr)(_hi)?$|^role$|^name|^cues$/.test(key)) step[key] = was[key]; });
+      }
       redraw();
     });
     var body = [el('div', { class: 'training-row' }, [field(say('kind'), kindSelect)]),
