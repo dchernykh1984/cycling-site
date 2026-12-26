@@ -9224,12 +9224,21 @@ msgstr "С тех пор шаги менялись. Всё равно верну
 
 #: training/assistant.py
 msgid ""
-"The site keeps no such workout: at most 6 hours and 500 steps, each of 1 to "
-"3000 W or 1 to 300% of FTP, 20 to 200 rpm and 20 to 250 bpm."
+"The site keeps no such workout: at most 6 hours, 500 steps, 100 repeats of a"
+" block and 200 km in a step, at 1 to 3000 W or 1 to 300% of FTP, 20 to 200 "
+"rpm and 20 to 250 bpm."
 msgstr ""
-"Такую тренировку сайт не хранит: не больше 6 часов и 500 шагов, в шаге от 1 "
-"до 3000 Вт или от 1 до 300% от FTP, от 20 до 200 об/мин и от 20 до 250 "
-"уд/мин."
+"Такую тренировку сайт не хранит: не больше 6 часов, 500 шагов, 100 повторов "
+"блока и 200 км в шаге, от 1 до 3000 Вт или от 1 до 300% от FTP, от 20 до 200"
+" об/мин и от 20 до 250 уд/мин."
+
+#: training/assistant.py
+msgid ""
+"The assistant makes nothing up. Write in figures what to change: \"rest 3 "
+"min\", \"10 W less\"."
+msgstr ""
+"Ассистент ничего не придумывает. Напишите цифрами, что изменить: «отдых 3 "
+"минуты», «на 10 Вт меньше»."
 
 #: home/templates/home/privacy_page.html
 msgid ""

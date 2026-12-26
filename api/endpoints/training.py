@@ -251,8 +251,9 @@ def import_plan(request, payload: Body[list[dict[str, Any]] | dict[str, Any]], m
 def workout_from_words(request, payload: WordsIn):
     """The steps the words describe, or -- with ``steps`` -- that workout changed as they say. No power, cadence, heart
     rate or gear is made up: what the words leave unsaid, or the assistant worked out, is under ``missing``. 422 with
-    why when they are no workout's; 429 when the day's requests are used up; 503 while another request is answered or
-    the model gives none."""
+    why when they are no workout's, or it is too long for the assistant or past the site's limits; 403 without a
+    confirmed address; 429 when the day's requests are used up; 503 while another request is answered or the model
+    gives none."""
     if not assistant.offered(request.auth):
         if not settings.ASSISTANT_LLM_API_KEY:
             raise HttpError(HTTPStatus.SERVICE_UNAVAILABLE, _("The assistant is not set up on this site."))
