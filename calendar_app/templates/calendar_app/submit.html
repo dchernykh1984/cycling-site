@@ -75,7 +75,7 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
 
       {% include "calendar_app/_disciplines_field.html" %}
       {% if form.non_field_errors %}
-      <div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }}{% endfor %}{% if repeat_existing %} <a href="{% url 'competition_detail' repeat_existing.pk %}">{% trans "Open it" %}</a>{% endif %}</div>
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}{% if repeat_existing %} <a href="{% url 'competition_detail' repeat_existing.pk %}">{% trans "Open it" %}</a>{% endif %}</div>
       {% endif %}
 
       <hr class="my-4">

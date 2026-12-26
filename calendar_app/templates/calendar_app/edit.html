@@ -65,7 +65,7 @@
       {% include "calendar_app/_disciplines_field.html" %}
 
       {% if form.non_field_errors %}
-      <div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+      <div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>
       {% endif %}
 
       <hr class="my-4">
