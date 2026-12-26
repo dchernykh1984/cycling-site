@@ -208,7 +208,8 @@ def test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_sa
       other: [[0, 2, 12, {LOOK}]], bridges: [[12, 24]], flyovers: [[8, 28]],
       under: [{{ w: 22, pts: line([360, -34], [360, -58], [360.7, -120], [360.7, -180], [360, -242], [360, -266])
         .map((p, i) => [...p, [0, 0, 5.6, 5.6, 0, 0][i]]) }}],
-      roads: [{{ w: 22, pts: line([360, -242], [360, -330]) }}, {{ w: 7, pts: line([300, -190], [420, -190]) }}],
+      roads: [{{ w: 22, pts: line([360, -242], [360, -330]) }}, {{ w: 7, pts: line([300, -190], [420, -190]) }},
+        {{ w: 7, pts: line([420, -130], [372.2, -130]) }}], // the last ends by its wall
     }})"""
     _ring(page, live_server, more, UP)
     found = page.evaluate("""() => {
@@ -231,6 +232,7 @@ def test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_sa
         // the tops of its walls under that street, 7 m wide, and beside it
         walls: [[0, 3.4], [4.5, 10]].map(([a, b]) => high(drawnOf('cuttings').map(over)
           .filter(p => Math.abs(p.z + 190) >= a && Math.abs(p.z + 190) < b))[1]),
+        end: high(drawnOf('cuttings').map(over).filter(p => p.x > 366 && Math.abs(p.z + 130) < 4 && p.up > -3)),
         shoulders: [-1, 1].map(k => by('shoulders').filter(p => p.side === k).length),
       };
     }""")
@@ -243,6 +245,7 @@ def test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_sa
     assert found["across"] == [_near(0.1, 0.2)] * 2, found["across"]  # the street over it on the land, on a deck
     assert found["deck"] == [_near(-0.6, 0.25), _near(1.1, 0.25)], found["deck"]  # and between parapets
     assert found["walls"] == [_near(-0.3, 0.1), _near(0.9, 0.1)], found["walls"]  # none stands across its asphalt
+    assert found["end"] == [_near(0.9, 0.1)] * 2, found["end"]  # nor is one let down where a street only ends by it
     # what runs along the route up there goes on over both
     assert all(found["shoulders"]) and found["median"] == [_near(0.02, 0.01)] * 2, found
 

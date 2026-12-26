@@ -632,14 +632,14 @@ function buildWorld(route, seed) {
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
-  if (route.roads) addRoads(grp, T, W, drawn.filter(r => !r.onward), ground, decks);
+  const crossings = route.roads ? addRoads(grp, T, W, drawn.filter(r => !r.onward), ground, decks) : [];
   // marked as the route is where it goes on from
   if (route.marks) onward.forEach(r => { const q = proj(r.pts[0][0], r.pts[0][1], T.origin), i = sampleOf(T, nearest(T, q.x, q.z).s); addOnwardRoads(grp, T, W, [r], ground, marked.find(m => m.on(i)).mat); });
   else if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
   const cityBridges = decks.filter(({ b }) => b.kind), plainDecks = decks.filter(({ b }) => !b.kind);
   if (plainDecks.length) addOverpasses(grp, T, W, plainDecks, ground, others);
   if (cityBridges.length) addFootbridges(grp, T, W, cityBridges, ground); // footbridges of the city's kinds
-  if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground, onRoad);
+  if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground, crossings);
   if (route.bridges || route.tunnels || dual || (T.onwardLines && T.onwardLines.length) || T.underCuts.length) addRouteStructures(grp, T, W, ground);
   if (route.lines) addLines(grp, T, route.lines, ground);
   if (water) { addWater(grp, T, water, ground); addChannels(grp, T, ground); }
