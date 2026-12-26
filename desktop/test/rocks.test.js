@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { RIM_UNDER_M, STONE_OUT, bands, driftHeight, driftLies, fieldAt, keepOff, rimDrop, sharesAt, stoneShape } from '../page/rocks.js';
+import { RIM_UNDER_M, STONE_OUT, bands, driftHeight, driftLies, fieldAt, keepOff, rimDrop, sharesAt, stoneShape, sunkBy } from '../page/rocks.js';
 
 const limits = { rockFrom: 2600, rockWhole: 2800, snowFrom: 3000, snowWhole: 3200 };
 
@@ -81,4 +81,17 @@ test('where a route\'s slopes carry their own snow a drift lies by the road on l
   assert.ok(driftLies(0.99, false, true), 'by the road, level');
   assert.ok(!driftLies(0.9, false, true), 'by the road, on a slope of 26 degrees');
   assert.ok(!driftLies(0.99, true, true), 'far up the slope, however level');
+});
+
+test('a boulder on a slope is sunk to the ground under its lower side, and lies on no steep one', () => {
+  // above Big Almaty Lake they hung in the air over the road, laid by the ground under their middles (review, 2026-12-26)
+  const slope = k => x => k * x; // falling k metres a metre toward -x
+  assert.equal(sunkBy(slope(0), 10, 0, 0, 2), 0);                              // on the level as deep as before
+  for (const k of [.3, .6, .9]) for (const r of [.7, 2, 8]) {
+    const sunk = sunkBy(slope(k), 10, k * 10, 0, r);
+    // its lower side, .7 of it out, no higher over the ground there than a stone's on the level, a third of it sunk
+    assert.ok(k * .7 * r - sunk <= .35 * r + 1e-9, `${k}, ${r}: ${sunk}`);
+  }
+  assert.equal(sunkBy(slope(1.2), 10, 12, 0, 8), null);                        // steeper than 45 degrees: none
+  assert.ok(sunkBy(slope(1.2), 10, 12, 0, .3) > 0);                            // a pebble lies there, sunk
 });
