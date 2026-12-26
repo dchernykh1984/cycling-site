@@ -317,3 +317,39 @@ def test_a_ride_s_frames_move_the_lift_s_cabins(page: Page, live_server):
     page.evaluate("() => drawFrame(16)")
     then = page.evaluate(where)
     assert sum((a - b) ** 2 for a, b in zip(first, then, strict=True)) ** 0.5 > 1, (first, then)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("type_", ["sign", "memorial"])
+def test_a_place_s_sign_is_read_each_time_the_road_goes_by_it(page: Page, live_server, type_):
+    """(the maintainer, 2026-12-26) the kumis board on the way up to Ushkonyr showed its back: "it should stand along
+    the road, then it is read on the way there and on the way back". A place's sign by the road has its words turned to
+    the rider 12 m before it on every pass, not as in a mirror; a U-turn's, the ride's own, is read coming to it."""
+    check = """
+    if (lm.told === 'ahead' || (lm.type === 'memorial' && !lm.board)) return false;
+    const passes = []; let near = 0;
+    for (let i = 0; i < T.N; i++) {
+      const d = Math.hypot(T.X[i] - lm.x, T.Z[i] - lm.z); if (d > 15) continue;
+      const last = passes[passes.length - 1];
+      if (!last || T.D[i] - last.to > 200) passes.push({ s: T.D[i], d, to: T.D[i] });
+      else { last.to = T.D[i]; if (d < last.d) { last.d = d; last.s = T.D[i]; } }
+    }
+    if (!passes.length) return false; // told from afar
+    const faces = [], corners = [0, 1, 2].map(() => new THREE.Vector3()), [a, b, c] = corners;
+    G.traverse(m => {
+      if (!m.isMesh) return;
+      const many = Array.isArray(m.material), { index, attributes: { position }, groups } = m.geometry;
+      (many ? groups : [{ start: 0, materialIndex: 0 }]).forEach(({ start, materialIndex }) => {
+        const mat = many ? m.material[materialIndex] : m.material;
+        if (!mat.map || !mat.userData.printed) return;
+        const corner = k => index ? index.getX(start + k) : start + k;
+        corners.forEach((v, k) => v.fromBufferAttribute(position, corner(k)).applyMatrix4(m.matrixWorld));
+        faces.push({ at: a.clone(), way: b.clone().sub(a).cross(c.clone().sub(a)).normalize() });
+      });
+    });
+    passes.forEach(({ s }) => {
+      const o = sampleAt(T, s - 12, {}), eyes = new THREE.Vector3(o.x, o.y + 1.5, o.z);
+      const seen = Math.max(...faces.map(f => eyes.clone().sub(f.at).normalize().dot(f.way)));
+      if (!(seen > .3)) out.push('its words are turned away at km ' + (s / 1000).toFixed(2));
+    });"""
+    _check(page, live_server, type_, check)

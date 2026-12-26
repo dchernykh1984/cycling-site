@@ -2,8 +2,8 @@
 /* A sign by the road: lm.text as the place writes it -- or { ru, kk, en } in the page's language, a sign of the ride's
    own such as a U-turn's -- lm.ink on a board of lm.c, lm.w metres wide (from the text when not given), on two posts
    with its lower edge lm.up metres over the ground (2.2 unless given) -- its face turned by lm.rot, else to the route
-   SIGN_FACE_M before its nearest point: on a road ridden out and back that point may be on the way back, so a sign the
-   riders read on their way up gives its turn. Words of several lines ("\n") stand one under another, with no frame, the
+   SIGN_FACE_M before its nearest point. A place's sign gives its turn and has its words on both faces: a road ridden out
+   and back passes it twice. The ride's own, a U-turn's, is for those coming to it alone. Words of several lines ("\n") stand one under another, with no frame, the
    lines after the first in lm.inks by turns; and a billboard has a landscape for words, lm.picture: { sky, far, near, water:
    the colours of its sky, its two rows of hills and the lake under them, strip: a band along its foot, if any }. */
 const SIGN_FACE_M = 30, SIGN_BOARD_H = 1.3;
@@ -35,11 +35,11 @@ addObject('sign', (G, lm, T, { lam, box, cyl }) => {
     c.fillText(text, cw / 2, ch / 2 + size * .04);
   });
   const edge = lam(lm.c || 0x1f4e8c), face = printed(new THREE.MeshBasicMaterial({ map: tex }));
-  const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, .12), [edge, edge, edge, edge, face, edge]);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, .12), [edge, edge, edge, edge, face, lm.rot != null ? face : edge]);
   board.position.y = up + h / 2; G.add(board);
-  // a billboard's posts stand off its back, one in its middle where it is small enough (lm.posts)
-  if (lm.posts === 1) cyl(.12, .14, up + h * .8, 0x8d9296, 0, 0, -.2, 8);
-  else [-1, 1].forEach(k => cyl(.07, .07, up + h, 0x8d9296, k * (w / 2 - .25), 0, -.1, 8));
+  // its posts end under it, off both its faces, one in its middle where it is small enough (lm.posts)
+  if (lm.posts === 1) cyl(.12, .14, up, 0x8d9296, 0, 0, 0, 8);
+  else [-1, 1].forEach(k => cyl(.07, .07, up, 0x8d9296, k * (w / 2 - .25), 0, 0, 8));
   // turned to the riders coming to it: its face towards the route SIGN_FACE_M back along the way there
   if (lm.rot != null) return;
   const o = sampleAt(T, Math.max(0, lm.s - SIGN_FACE_M), {});

@@ -31,5 +31,7 @@ addObject('memorial', (G, lm, T, { stone, figure, sink }) => {
     g.fillStyle = c; g.fillRect(0, 0, cw, ch); g.strokeStyle = g.fillStyle = ink; g.lineWidth = ch * .05; g.beginPath(); g.ellipse(cw / 2, ch / 2, cw * .46, ch * .43, 0, 0, Math.PI * 2); g.stroke();
     g.font = '700 ' + Math.round(ch * .36) + 'px Golos Text, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, cw / 2, ch * .52, cw * .78);
   });
-  const oval = new THREE.Mesh(new THREE.CircleGeometry(.5, 24).scale(w, h, 1), printed(new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }))); oval.position.set(x, y, z); G.add(oval);
+  // the greeting on both its faces, neither read in a mirror
+  const face = printed(new THREE.MeshBasicMaterial({ map: tex })), oval = new THREE.CircleGeometry(.5, 24).scale(w, h, 1);
+  [0, Math.PI].forEach(turn => { const side = new THREE.Mesh(oval, face); side.position.set(x, y, z); side.rotation.y = turn; G.add(side); });
 });
