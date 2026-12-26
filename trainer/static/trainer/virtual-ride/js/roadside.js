@@ -241,9 +241,10 @@ const CUT_LEAN = .42, cutCrest = (H, lean) => H * lean + 1.2; // lean: so many m
 const CUT_TOP = 1.3, CUT_CLEAR_M = 1.5; // its top as far back as so many of its heights
 function cutRoom(T, e, p) {
   const H = e.h * (.72 + .56 * vnoise(p.x * .06, p.z * .06)), lean = e.lean || CUT_LEAN;
-  for (let d = 2; d < cutCrest(H, lean) + H * CUT_TOP; d += .5) {
+  for (let d = 2, past; d < cutCrest(H, lean) + H * CUT_TOP; d += Math.max(.5, past - CUT_CLEAR_M)) { // as far on as no road can be
     const x = p.x + p.rx * d, z = p.z + p.rz * d;
-    if (inRoad(T, x, z) < -CUT_CLEAR_M) continue;
+    past = -inRoad(T, x, z);
+    if (past > CUT_CLEAR_M) continue;
     const h = clamp(routeNearest(T, x, z).y - p.y, .5, H);
     return { H: h, lean: Math.min(lean, Math.max(0, d - 1.2) / h), room: d };
   }
