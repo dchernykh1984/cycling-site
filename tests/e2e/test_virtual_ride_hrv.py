@@ -22,7 +22,8 @@ def test_the_hrv_box_is_kept_and_the_strap_s_rr_intervals_go_with_the_ride(page:
             [0x10, 72, 0x00, 0x04, 0x33, 0x03],
             [0x19, 72, 0, 5, 0, 0x00, 0x04],
             [0x00, 72],
-        ].map(bytes => parseRR(new DataView(new Uint8Array(bytes).buffer)))"""
+        ].map(bytes => { const strap = new BLEDev({ name: 'strap' });
+            strap.onHR(new DataView(new Uint8Array(bytes).buffer)); return strap.rrQ; })"""
     )
     assert parsed == [[1000, 800], [1000], []], parsed
     # the ride keeps those a heart beats in, only with the box on

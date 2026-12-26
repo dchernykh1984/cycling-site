@@ -13,7 +13,7 @@ from tests.e2e.test_virtual_ride import _ride_alone, trainer_page
 # "ftms", one with the standard; "both", a ThinkRider with the standard and Tacx's way; "flux", a Tacx with the two.
 # told(grade, watts) has the page tell it the road, a second on
 _TRAINER = """async kind => {
-    Object.assign(globalThis, { settings: { difficulty: 100 }, toast() {}, renderDevs() {}, updateModeUI() {},
+    Object.assign(globalThis, { settings: { difficulty: 100 }, toast() {}, updateModeUI() {},
         saveSettings() {} });
     const held = window.held = { written: [], lost: false }; let t = 10;
     const take = bytes => { if (held.lost) throw new Error('GATT operation failed'); held.written.push([...bytes]); };
@@ -45,6 +45,9 @@ _TRAINER = """async kind => {
     held.woken = held.written.splice(0);
     // 80 kg on a bike of 9, 0.4 kg/m against 10 m/s of wind
     const rider = window.rider = { mass: 80, bike: 9, Crr: .004, CdA: .4, rho: 1, draft: 0, tail: -10 };
+    // the devices' line under the list, each of its words handed over
+    window.saidTo = hear => { const line = document.body.appendChild(document.createElement('p')); line.id = 'btHint';
+        Object.defineProperty(line, 'textContent', { set: hear }); };
     window.told = async (grade, watts) => { held.written = []; Trainer.update(t += 1.01, grade, rider, watts);
         await new Promise(done => setTimeout(done, 40)); return held.written; };
 }"""
@@ -187,9 +190,15 @@ def test_a_trainer_still_coming_in_is_told_nothing(page: Page):
 def test_the_browsers_chooser_is_asked_for_the_makers_service_too(page: Page):
     errors = _with_trainer(page, "meter")
     service = "6e40fec1-b5a3-f393-e0a9-e50e24dcca9e"
-    assert page.evaluate("ANY_SENSOR.optionalServices.filter(s => typeof s === 'string')") == [service]
-    assert page.evaluate("s => ANY_SENSOR.filters.some(f => f.services.includes(s))", service)
-    assert page.evaluate("ANY_SENSOR.optionalServices.length") == 5
+    asked = page.evaluate(
+        """async () => { let asked; const requestDevice = async options => {
+                asked = options; throw new DOMException('closed', 'NotFoundError'); };
+            Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice } });
+            await Sensors.add(); return asked; }"""
+    )
+    assert [s for s in asked["optionalServices"] if isinstance(s, str)] == [service]
+    assert any(service in f["services"] for f in asked["filters"])
+    assert len(asked["optionalServices"]) == 5
     assert errors == [], errors
 
 
@@ -211,7 +220,7 @@ def test_a_trainer_remembered_from_before_its_way_was_asked_for_is_to_be_chosen_
         """async ([asleep, added]) => {
             const OWN = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e', out = [], listed = [], name = trainer.dev.name;
             let allowed = false, sleeps = asleep;
-            btSay = words => out.push(words); phase = 'menu';
+            saidTo(words => { if (words !== out.at(-1)) out.push(words); }); phase = 'menu';
             const server = await trainer.dev.gatt.connect(), service = server.getPrimaryService;
             server.getPrimaryService = async uuid => { if (uuid === OWN && !allowed)
                 throw new DOMException('Origin is not allowed to access the service.', 'SecurityError');
@@ -254,7 +263,7 @@ def test_the_word_that_a_trainer_is_to_be_chosen_again_stays_as_the_next_device_
             ({ name: id, status: 'online', dev: { id }, roles: new Set([role]), way: null, unasked });
         const neo = device('Neo', 'power', true), meter = device('Meter', 'power', true);
         const strap = device('Strap', 'hr', false);
-        btSay = btHint = words => out.push(words); phase = 'menu'; Sensors.devs = [neo, meter, strap];
+        saidTo(words => out.push(words)); phase = 'menu'; Sensors.devs = [neo, meter, strap];
         for (const d of [neo, strap, meter]) Sensors.cameIn(d, d.name + ' is in');
         Sensors.chooseAgain.delete('Neo'); neo.unasked = false; // chosen again
         for (const d of [neo, strap]) Sensors.cameIn(d, d.name + ' is in');
