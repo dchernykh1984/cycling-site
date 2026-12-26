@@ -271,6 +271,58 @@ class WhatCountsTest(_World):
         groups = {item.meta.competition_id: item.group_id for item in results.collect(TODAY)[0]}
         self.assertNotIn(alike.pk, groups)
 
+    def test_what_a_race_lacks_is_told_as_the_rating_reads_it(self):
+        """(the maintainer, 2026-12-26) an organizer was told nowhere why a race is not in the rating."""
+
+        def told(event):
+            return results.needs(Competition.objects.get(pk=event.pk))
+
+        def raced(event):
+            return event.pk in {item.meta.competition_id for item in results.collect(TODAY)[0]}
+
+        event = self._event(self.road, self.mtb)
+        self.assertEqual(told(event), {"start_list": False, "protocol": False, "disciplines": False})
+        self._enter(event, self._rider("Ann Bell"), "1")
+        protocol = self._protocol(event, [("1", 1, None)], is_live=True)
+        self.assertEqual(told(event), {"start_list": True, "protocol": False, "disciplines": False})
+        Protocol.objects.filter(pk=protocol.pk).update(is_live=False)
+        self.assertEqual(told(event), {"start_list": True, "protocol": True, "disciplines": False})
+        self.assertFalse(raced(event))
+        sections.set_discipline(event, sections.FIRST, self.mtb.pk)
+        self.assertEqual(told(event), {"start_list": True, "protocol": True, "disciplines": True})
+        self.assertTrue(raced(event))
+        # another section with a protocol and no discipline: its results are out
+        self._protocol(event, [("1", 1, None)], section=2)
+        self.assertEqual(told(event), {"start_list": True, "protocol": True, "disciplines": False})
+
+        # one rating, or a kind of event that rates on its own: no discipline to choose
+        for discipline, kind in ((self.road, self.race), (self.mtb, self.virtual)):
+            event = self._event(discipline, self.hike, types=[kind])
+            self._enter(event, self.riders["Ann Bell"], "1")
+            html = self._protocol(event, [], document=None)
+            self.assertEqual(told(event), {"start_list": True, "protocol": False, "disciplines": None})
+            html.delete()
+            cup = self._protocol(event, [("1", 1, None)], document_extra={"generator": {"name": results.CUP_GENERATOR}})
+            self.assertEqual(told(event), {"start_list": True, "protocol": False, "disciplines": None})
+            cup.delete()
+            self._protocol(event, [("1", 1, None)])
+            self.assertEqual(told(event), {"start_list": True, "protocol": True, "disciplines": None})
+            self.assertTrue(raced(event))
+
+        # counts for nothing whatever it has: no rating takes it, its section is out by its organizer's word, hidden
+        event = self._event(self.road, self.hike)
+        self._enter(event, self.riders["Ann Bell"], "1")
+        self._protocol(event, [("1", 1, None)])
+        sections.set_discipline(event, sections.FIRST, self.hike.pk)
+        for out in (
+            self._event(self.hike),
+            event,
+            self._event(is_hidden=True),
+            self._event(status=Competition.Status.PENDING_APPROVAL),
+        ):
+            self.assertIsNone(told(out))
+            self.assertFalse(raced(out))
+
     def test_categories_riding_different_laps_are_different_races(self):
         event = self._event()
         short = RegistrationCategory.objects.create(competition=event, name="Short", male=True, female=True, laps=2)

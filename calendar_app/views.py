@@ -59,6 +59,7 @@ from locations.models import (
 from protocols import fpg
 from protocols import sections as protocol_sections
 from protocols.access import shows_protocols
+from ratings.results import needs as rating_needs
 from registrations import registering
 from registrations.models import counts, taken_places
 from trainer import discord
@@ -1115,6 +1116,9 @@ class CompetitionDetailView(View):
             # (specs/716-invite-only-virtual-rides, FR-007)
             "discord_room_public": bool(room) and can_edit and (competition.invite_only or competition.is_hidden),
             "show_upload_token": can_edit,
+            # what the race still lacks to count in the participants' rating (the maintainer, 2026-12-26)
+            "rating_needs": (needed := rating_needs(competition) if can_edit else None),
+            "rating_lacks": needed is not None and False in needed.values(),
             "fpg_config": (fpg_config := fpg.may_download(request.user, competition) and fpg.offered(competition)),
             # a virtual race's config reads its data from the site, another event's from the referee's disk
             "fpg_reads_site": fpg_config and fpg.races(competition).exists(),

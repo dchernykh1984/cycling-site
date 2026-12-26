@@ -22,7 +22,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-from django.db.models import F, Q
+from django.db.models import F, Q, prefetch_related_objects
 
 from calendar_app.models import Competition
 from event_photos.index import normalize_bib
@@ -322,6 +322,48 @@ def _protocols(today: datetime.date) -> dict[tuple[int, int], Protocol]:
         if key not in chosen or protocol.protocol_type == Protocol.ProtocolType.ABSOLUTE:
             chosen[key] = protocol
     return chosen
+
+
+def needs(competition: Competition) -> dict[str, bool | None] | None:
+    """What the rating needs of a race and whether the race has it, for whoever may edit the event (the maintainer,
+    2026-12-26): its entries' bibs from a start list, a final protocol the site draws and, where its disciplines rate
+    apart (None where they do not), a discipline for each section with one. None at all where the event counts for
+    nothing whatever it has: no rating group takes it, its organizer gave every section a discipline that rates
+    nowhere, or it is hidden, deleted or not approved."""
+    if competition.status != Competition.Status.APPROVED or competition.is_deleted or competition.is_hidden:
+        return None
+    prefetch_related_objects([competition], "event_types", "disciplines")
+    groups = list(RatingGroup.objects.prefetch_related("disciplines", "event_types"))
+    by_type, by_discipline = _first_of(groups, "event_types"), _first_of(groups, "disciplines")
+    rates_by_type = any(kind.pk in by_type for kind in competition.event_types.all())
+    rates_in = {by_discipline[d.pk].pk for d in competition.disciplines.all() if d.pk in by_discipline}
+    if not (rates_by_type or rates_in):
+        return None
+    chosen = dict(
+        ProtocolSection.objects.filter(
+            competition=competition, is_deleted=False, discipline__in=competition.disciplines.all()
+        ).values_list("number", "discipline")
+    )
+    drawn = {
+        section
+        for section, generator in counted(competition.date_start)
+        .filter(competition=competition)
+        .values_list("section", "document__generator__name")
+        if generator != CUP_GENERATOR
+    }
+    raced = {
+        section
+        for section in drawn
+        if section not in chosen or _group_of(competition, chosen[section], by_type, by_discipline) is not None
+    }
+    if drawn and not raced:
+        return None
+    apart = not rates_by_type and len(rates_in) > 1
+    return {
+        "start_list": IssuedBib.objects.filter(competition=competition, state=IssuedBib.State.ACTIVE).exists(),
+        "protocol": bool(raced),
+        "disciplines": (bool(raced) and raced <= chosen.keys()) if apart else None,
+    }
 
 
 def _entries(competitions: set[int]) -> dict[int, dict[str, Any]]:

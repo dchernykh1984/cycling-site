@@ -400,6 +400,7 @@
         <a href="{% url 'tracking_settings' competition.pk %}">{% trans "Timing by tracks" %}</a>:
         {% if competition.tracking.enabled %}{% trans "on" context "timing by tracks" %}{% else %}{% trans "off" context "timing by tracks" %}{% endif %}
       </div>
+      {% if rating_needs %}{% include "ratings/_needs.html" %}{% endif %}
     </div>
     {% endif %}
 

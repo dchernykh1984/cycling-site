@@ -53,6 +53,7 @@ from locations.models import (
     lock_competition_location,
 )
 from protocols import fpg
+from ratings.results import needs as rating_needs
 from trainer import discord
 
 auth = ApiTokenAuth()
@@ -322,6 +323,17 @@ class ChangeOut(Schema):
     rejection_reason: str = ""
 
 
+class RatingNeedsOut(Schema):
+    """What the participants' rating needs of a race, true where the race has it."""
+
+    # its entries' bibs, from a start list sent to the site
+    start_list: bool
+    # a final protocol with a structured document, which the site draws: neither HTML alone nor a cup's standings
+    protocol: bool
+    # a discipline chosen for each section with such a protocol; null where the event's disciplines rate together
+    disciplines: bool | None = None
+
+
 class CompetitionDetailOut(CompetitionOut):
     competition_token: str | None = None
     # Who approved the event and when, and its whole way through review -- admins only, as on the
@@ -336,6 +348,13 @@ class CompetitionDetailOut(CompetitionOut):
     discord_room_url: str = ""
     # what its participant author changed and no moderator has approved yet -- for whoever may edit or review it
     change: ChangeOut | None = None
+    # what the race has and lacks to count in the participants' rating, as its page tells whoever may edit it; null for
+    # everyone else and for an event that rates nowhere
+    rating_needs: RatingNeedsOut | None = None
+
+    @staticmethod
+    def resolve_rating_needs(obj: Competition) -> dict | None:
+        return getattr(obj, "_rating_needs", None)
 
     @staticmethod
     def resolve_change(obj: Competition) -> dict | None:
@@ -678,6 +697,7 @@ def _to_detail(competition: Competition, user=None) -> Competition:
     can_see = user is not None and can_manage_or_own(user, competition)
     # upload_token is nullable (a manager can delete it); don't serialize a null as "None".
     competition._api_token = str(competition.upload_token) if can_see and competition.upload_token else None
+    competition._rating_needs = rating_needs(competition) if can_see else None
     competition._approval_visible = user is not None and roles.at_least(user, roles.MANAGE_ALL_EVENTS)
     competition._api_change = _change_out(competition, user) if user is not None else None
     # A visitor comes as AnonymousUser, not None.
