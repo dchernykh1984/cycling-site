@@ -548,7 +548,10 @@ const Sensors = {
   cameIn(d, words) {
     const again = d.unasked && !d.way && d.roles.has('power') && !this.chooseAgain.has(d.dev.id);
     if (again) this.chooseAgain.add(d.dev.id);
-    btSay(again ? t('bt.chooseAgain', { name: d.name }) : words);
+    // the menu's one line goes on saying it as the strap or a meter comes in after: it was wiped off at once (review, 2026-12-26)
+    const left = this.devs.filter(x => x.status === 'online' && this.chooseAgain.has(x.dev.id)).map(x => x.name);
+    if (!again && left.length && phase === 'menu') return;
+    btSay(again ? t('bt.chooseAgain', { name: left.join(', ') }) : words, again);
   },
   // the newest first; one entry a device, matched by its id or, where the browser gave it a new id, its name
   remember(d) { this.keep({ id: d.dev.id, name: d.dev.name || '' }); },

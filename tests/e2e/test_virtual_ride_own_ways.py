@@ -242,3 +242,22 @@ def test_a_trainer_remembered_from_before_its_way_was_asked_for_is_to_be_chosen_
     chosen = 1 if added else again
     assert said == [[again, 0, False], [again, 0, False], [again, chosen, driven], [again, chosen, driven]], said
     assert errors == [], errors
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_word_that_a_trainer_is_to_be_chosen_again_stays_as_the_next_device_comes_in(page: Page):
+    """The menu has one line for them all: a heart strap that came in half a second after the trainer wiped it off, and
+    it is said once a visit (review, 2026-12-26)."""
+    errors = _with_trainer(page, "tacx")
+    said = page.evaluate("""() => {
+        const out = [], device = (id, role, unasked) =>
+            ({ name: id, status: 'online', dev: { id }, roles: new Set([role]), way: null, unasked });
+        const neo = device('Neo', 'power', true), strap = device('Strap', 'hr', false);
+        btSay = words => out.push(words); phase = 'menu'; Sensors.devs = [neo, strap];
+        Sensors.cameIn(neo, 'Neo is in'); Sensors.cameIn(strap, 'Strap is in');
+        Sensors.chooseAgain.delete('Neo'); neo.unasked = false; // chosen again
+        Sensors.cameIn(neo, 'Neo is in'); Sensors.cameIn(strap, 'Strap is in');
+        return [out, t('bt.chooseAgain', { name: 'Neo' })];
+    }""")
+    assert said[0] == [said[1], "Neo is in", "Strap is in"], said
+    assert errors == [], errors
