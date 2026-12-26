@@ -527,6 +527,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     fences and boulders before and after such a change, and look at the drops first.
   - *A width that changes.* Where one stretch of `narrow` follows another the edges must ease, not step, and the
     painted middle line stay straight: look along the road at every change of width.
+  - *One opening's width for both.* The film's note told how wide one of a dam's two openings is, and the road through it
+    was drawn that wide for both ways: a width is the whole road's, the wall between the openings with it.
+  - *What stood there before the rock.* A cutting's face is laid over the land after the trees are planted: they stood
+    inside it, 1300 there and hundreds on Ushkonyr and Olympus. They go up onto its top, none on its face. So does a row of
+    poles every 45 m put one in the middle of a stream: begin the row a little further on.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
     page (`shouldersOf`, `edgeOn`), and walk the whole scene.
 
