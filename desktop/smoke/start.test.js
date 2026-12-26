@@ -859,7 +859,7 @@ describe('a newer version of the app', () => {
     t.after(() => { site.close(); running.kill('SIGKILL'); }); // not closed: a page left holding its ride would keep the app
     const list = await app.firstWindow();
     await list.click('#list li:first-child button');
-    const window = async () => { let win; await until(() => (win = app.windows().find(page => /update\.html$/.test(page.url())))); await win.waitForSelector('#buttons button'); return win; };
+    const window = async () => { let win; await until(() => (win = app.windows().find(page => /update\.html$/.test(page.url())))); await win.waitForFunction(() => document.getElementById('title').textContent); return win; };
     const win = await window();
     const { title } = await shown(win), words = Object.values(TEXT).find(said => [said.updateAsk.replace('{v}', '99.0.0'), said.updateFailed].includes(title)); // in the computer's language
     const asked = async () => { // by the menu
@@ -898,25 +898,25 @@ describe('a newer version of the app', () => {
     assert.equal(existsSync(said), false); // not before the member's word
     const root = kept().updateLeft;
     assert.deepEqual([path.dirname(root), path.basename(root).startsWith(BROUGHT), kept().toldVersion], [placeOf(path.join(place, PROGRAM[process.platform])).beside, true, null]); // wanted, it is told of anew if this start does not see it through
-    // the page holds a ride not yet kept, so the app stays. Its small window closed while the new version starts, and
-    // Restart pressed again in one opened from the menu, it is the same version still: two would both take the place
+    // the page holds a ride not yet kept, so the app stays. Its small window closed while the new version starts and
+    // opened again from the menu, it shows that one going on: two of them would both take the place
     const page = ridden();
-    const reopen = async () => { const next = await asked(); assert.equal((await shown(next)).title, words.updateReady.replace('{v}', '99.0.0')); return next; }; // no second download
     await page.waitForFunction(() => typeof Records !== 'undefined', null, { timeout: 60000 });
     page.on('dialog', () => {}); // the app answers the page's own question itself: nothing here for Playwright to dismiss
     await page.evaluate(() => { Records.unkept.push({ client_id: 'a' }); });
     await win.click('#buttons button'); await until(() => existsSync(said));
     await win.close();
-    const second = await reopen(), closed = second.waitForEvent('close');
-    await second.click('#buttons button');
-    await second.waitForFunction(text => document.getElementById('text').textContent === text, words.updateStarts);
+    const second = await asked(), closed = second.waitForEvent('close'), going = await shown(second);
+    assert.deepEqual([going.text, going.done, going.buttons], [words.updateStarts, null, []]);
     writeFileSync(up, ''); await closed;
     assert.equal(starts().length, 1);
     const [held] = starts()[0];
     assert.ok(existsSync(path.join(held, 'up')) && existsSync(root));
     // the ride kept, the app may go: the version that waited in vain is called off, and a new one takes the place
     await page.evaluate(() => { Records.unkept = []; });
-    await (await reopen()).click('#buttons button');
+    const third = await asked();
+    assert.equal((await shown(third)).title, words.updateReady.replace('{v}', '99.0.0')); // no second download
+    await third.click('#buttons button');
     await gone;
     assert.deepEqual([starts().length, existsSync(path.join(held, 'up'))], [2, false]);
     const [profile, waited, app_, lang] = starts()[1];

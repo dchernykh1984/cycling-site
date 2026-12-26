@@ -237,9 +237,10 @@ async function update(why) {
       });
       brought = { version: release.version, root };
     }
-    do {
+    while (!handing) { // opened anew while the new version is being started, it shows that one going on
       if (await say({ title: named(words.updateReady), text: words.updateRestart, buttons: { restart: words.restart, later: words.later } }) !== 'restart') return win.close();
-    } while (!(await rideMayStop()));
+      if (await rideMayStop()) break;
+    }
     say({ title: named(words.updateReady), text: words.updateStarts, done: null });
     await handOver(brought.root);
     if (!win.isDestroyed()) win.close(); // the app not gone: its page holds a ride not yet kept
