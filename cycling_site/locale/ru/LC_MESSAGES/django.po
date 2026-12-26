@@ -9269,3 +9269,7 @@ msgstr "Шагов с пометкой: %(n)s."
 msgid ""
 "Check this step against your words: the assistant may have misread them."
 msgstr "Сверьте этот шаг со своими словами: ассистент мог понять их неверно."
+
+#: cycling_site/templates/_setup_hint.html
+msgid "Sign in: your rides are kept on the site, and your plan, progress and records are in Training."
+msgstr "Войдите: ваши заезды будут сохраняться на сайте, а план, прогресс и рекорды — в «Тренировках»."

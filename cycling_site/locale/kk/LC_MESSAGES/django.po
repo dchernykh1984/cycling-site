@@ -9252,3 +9252,7 @@ msgid ""
 msgstr ""
 "Бұл қадамды өз сөздеріңізбен салыстырыңыз: көмекші оларды қате түсінуі "
 "мүмкін."
+
+#: cycling_site/templates/_setup_hint.html
+msgid "Sign in: your rides are kept on the site, and your plan, progress and records are in Training."
+msgstr "Кіріңіз: заездтеріңіз сайтта сақталады, ал жоспарыңыз, прогресіңіз бен рекордтарыңыз «Жаттығулар» бөлімінде болады."
