@@ -28,6 +28,7 @@ from calendar_app.models import Competition
 from event_photos.index import normalize_bib
 from event_photos.models import IssuedBib
 from protocols.models import Protocol, ProtocolSection
+from protocols.sections import FIRST
 from ratings import strength
 from ratings.models import RatingGroup
 from trainer.models import GroupRideMember, VirtualRide
@@ -339,11 +340,11 @@ def needs(competition: Competition) -> dict[str, bool | None] | None:
     rates_in = {by_discipline[d.pk].pk for d in competition.disciplines.all() if d.pk in by_discipline}
     if not (rates_by_type or rates_in):
         return None
-    chosen = dict(
-        ProtocolSection.objects.filter(
-            competition=competition, is_deleted=False, discipline__in=competition.disciplines.all()
-        ).values_list("number", "discipline")
+    named = dict(
+        ProtocolSection.objects.filter(competition=competition, is_deleted=False).values_list("number", "discipline")
     )
+    own = {d.pk for d in competition.disciplines.all()}
+    chosen = {number: discipline for number, discipline in named.items() if discipline in own}
     drawn = {
         section
         for section, generator in counted(competition.date_start)
@@ -351,18 +352,18 @@ def needs(competition: Competition) -> dict[str, bool | None] | None:
         .values_list("section", "document__generator__name")
         if generator != CUP_GENERATOR
     }
-    raced = {
+    rated = {  # of those with a protocol, else of all there are: a discipline is chosen ahead of the race too
         section
-        for section in drawn
+        for section in drawn or {FIRST, *named}
         if section not in chosen or _group_of(competition, chosen[section], by_type, by_discipline) is not None
     }
-    if drawn and not raced:
+    if not rated:
         return None
     apart = not rates_by_type and len(rates_in) > 1
     return {
         "start_list": IssuedBib.objects.filter(competition=competition, state=IssuedBib.State.ACTIVE).exists(),
-        "protocol": bool(raced),
-        "disciplines": (bool(raced) and raced <= chosen.keys()) if apart else None,
+        "protocol": bool(drawn),
+        "disciplines": rated <= chosen.keys() if apart else None,
     }
 
 

@@ -282,6 +282,13 @@ class WhatCountsTest(_World):
 
         event = self._event(self.road, self.mtb)
         self.assertEqual(told(event), {"start_list": False, "protocol": False, "disciplines": False})
+        # chosen ahead of the race, for every section there is (#766 review: "missing" until a protocol came)
+        sections.set_discipline(event, sections.FIRST, self.mtb.pk)
+        self.assertEqual(told(event), {"start_list": False, "protocol": False, "disciplines": True})
+        second = sections.add(event, {"ru": "Kids", "kk": "Kids", "en": "Kids"})
+        self.assertEqual(told(event), {"start_list": False, "protocol": False, "disciplines": False})
+        sections.delete(event, second.number)
+        sections.set_discipline(event, sections.FIRST, None)
         self._enter(event, self._rider("Ann Bell"), "1")
         protocol = self._protocol(event, [("1", 1, None)], is_live=True)
         self.assertEqual(told(event), {"start_list": True, "protocol": False, "disciplines": False})
