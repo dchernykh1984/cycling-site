@@ -13,6 +13,12 @@ const UUID = Object.fromEntries(Object.entries({ csc: 0x1816, hr: 0x180D, cp: 0x
 // it went (1: done, with the offset it found; 2: it knows no such command). ZERO_WAIT_MS: how long it may take.
 const CP_ZERO = 0x0C, CP_ANSWER = 0x20, CP_DONE = 1, CP_UNKNOWN = 2, CP_NO_OFFSET = 0xFFFF, ZERO_WAIT_MS = 30000;
 const fits = (dv, o, n) => o + n <= dv.byteLength;
+// The window whose Bluetooth is asked. On an iPhone a browser that brings its own answers the page alone: in the site's
+// page the ride stands in a frame, and there the press on "Connect over Bluetooth" came to nothing (a rider in Bluefy,
+// 2026-12-26), so a frame asks through the site's page around it -- another site's lets no frame look (the catch). Bytes
+// to write are made in that window too: such a browser's script may check their type, and a type is its window's own
+const asked = () => { try { if (isIOS() && top.navigator.bluetooth) return top; } catch (e) {} return window; };
+const octets = bytes => new (asked().Uint8Array)(bytes);
 const CONTROL_ANSWER_MS = 2000; // how long a trainer may take to answer a command
 // A trainer may stop or pause its session by itself while the pedals stand -- down a long descent -- and then takes the
 // next climb's grade and holds none of it until it is started again (FTMS Start or Resume, 0x07; a rider's complaint,
@@ -211,7 +217,7 @@ class BLEDev {
     } catch (e) {}
   }
   async write(bytes) {
-    const data = new Uint8Array(bytes), point = this.cpt, takes = point.properties;
+    const data = octets(bytes), point = this.cpt, takes = point.properties;
     if (takes && !takes.write && takes.writeWithoutResponse) await point.writeValueWithoutResponse(data); // a maker's own may take it so alone
     else if (point.writeValueWithResponse) await point.writeValueWithResponse(data); else await point.writeValue(data);
   }
@@ -334,7 +340,7 @@ class BLEDev {
     let timer;
     try {
       await point.startNotifications();
-      const ask = new Uint8Array([CP_ZERO]);
+      const ask = octets([CP_ZERO]);
       if (point.writeValueWithResponse) await point.writeValueWithResponse(ask); else await point.writeValue(ask);
       const v = await Promise.race([answer, gone, new Promise(resolve => { timer = setTimeout(() => resolve(null), wait); })]);
       if (!v) return { why: v === null ? 'silent' : 'gone' };
@@ -513,7 +519,7 @@ const Sensors = {
     if (JSON.stringify(this.saved) !== was) store.set(this.key('devices'), this.saved);
     if (more || JSON.stringify(this.saved) !== was) this.changed();
   },
-  supported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
+  supported() { const bt = asked().navigator.bluetooth; return !!(bt && bt.requestDevice); },
   canReopen() { return !!(navigator.bluetooth && navigator.bluetooth.getDevices); },
   async add() {
     if (!this.supported()) { btHint(isIOS() ? t('bt.iosAdd') : t('bt.noneAdd'), true); return; }
@@ -525,7 +531,7 @@ const Sensors = {
     this.picking = true;
     try {
       if (this.searching && window.desktop && window.desktop.stopSearch) await window.desktop.stopSearch().catch(() => {});
-      dev = await navigator.bluetooth.requestDevice(options);
+      dev = await asked().navigator.bluetooth.requestDevice(options);
     } catch (e) {
       if (e && e.name === 'NotFoundError') return; // окно выбора закрыто
       // Bluefy refuses with a bare number, the same for a list the rider closed as for one it did not open: a rider read

@@ -11,6 +11,7 @@ import pytest
 from playwright.sync_api import Frame, Page, Route, expect
 
 from tests.e2e.test_virtual_ride import (
+    _FRAMES,
     _SIDEWAYS,
     _trainer_in_its_menu,
     came_to_its_menu,
@@ -20,12 +21,12 @@ from tests.e2e.test_virtual_ride import (
 # Bluefy: its own script runs before the page's, and a name declared there may not be declared again (TAKEN: as a var or
 # a function takes one). It answers as riders and other sites' makers met it on real iPhones and iPads
 # (specs/site/site-shell.md): a service or a point named by anything but its full string is refused, as is whatever else
-# it cannot do, with a bare 2 and no error. A smart trainer is in reach: pedals(watts, rpm) has it say so, told is what
-# the page has written to it
+# it cannot do, with a bare 2 and no error; and whatever a frame asks is never answered. A smart trainer is in reach:
+# pedals(watts, rpm) has it say so, told is what the page has written to it
 _BLUEFY = """(() => {
     for (const name of TAKEN)
         Object.defineProperty(window, name, { value() {}, writable: true, enumerable: true, configurable: false });
-    const no = () => { throw 2; };
+    const no = () => { throw 2; }, never = () => new Promise(() => {});
     const named = uuid => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(uuid) ? parseInt(uuid, 16) : no();
     const point = () => ({ fns: [], addEventListener(name, fn) { this.fns.push(fn); }, async startNotifications() {},
         say(...bytes) { const value = new DataView(new Uint8Array(bytes).buffer);
@@ -42,7 +43,8 @@ _BLUEFY = """(() => {
         [...filters.flatMap(filter => filter.services || []), ...optionalServices].forEach(named);
         return device;
     };
-    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice }, configurable: true });
+    const value = { requestDevice: window === top ? requestDevice : never };
+    Object.defineProperty(navigator, 'bluetooth', { value, configurable: true });
 })()"""
 
 
@@ -102,6 +104,25 @@ def test_the_ride_starts_and_a_trainer_drives_it_in_a_browser_that_has_taken_the
     _in_bluefy(page, given - {"isIOS"})
     _trainer_in_its_menu(page, live_server)
     _a_trainer_drives(page.main_frame)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.site_pages
+def test_a_trainer_drives_the_ride_in_the_site_s_page_in_bluefy(page: Page, live_server):
+    """There the ride stands in a frame, which that browser answers nothing: a rider's press on "Connect over Bluetooth"
+    came to nothing (2026-12-26)."""
+    _in_bluefy(page)
+    page.add_init_script(_FRAMES)
+    page.goto(f"{live_server.url}/en/virtual-ride/")
+    page.locator("iframe.virtual-ride-frame").evaluate(
+        "frame => frame.scrollIntoView({ block: 'end' })"
+    )  # to its Start
+    ride = page.frame(url=re.compile(r"/virtual-ride\.html"))
+    assert ride is not None
+    ride.evaluate("() => { asleepS = Infinity; drawFrame(16); }")
+    came_to_its_menu(ride)
+    ride.wait_for_function("MP.status !== 'connecting'", polling=100)
+    _a_trainer_drives(ride)
 
 
 @pytest.mark.django_db(transaction=True)
