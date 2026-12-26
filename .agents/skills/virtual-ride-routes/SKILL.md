@@ -449,8 +449,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A thing along the road in a turning circle.* A wall, a fence or a rail told up to the route's end follows its line
     round the circle and stands in the circle's middle: end it where the circle begins.
   - *A crown in the lane.* A tree down the slope beside the road has its crown at the riders' heads, and the app draws a
-    leaning one nearly twice as wide as the web: it stands that much farther out (`offShoulders`, `js/roadside.js`), asked
-    of the road it stands nearest to -- on a serpentine another than the one it was planted by.
+    leaning one nearly twice as wide as the web: it stands that much farther out (`offShoulders`, `js/roadside.js`), and
+    one whose leaves would hang low over any other stretch near it, a serpentine's next leg, is left out.
   - *A flyover open to the air.* A rail breaks where a street meets the road, not over one that passes metres below; a
     tree keeps off a road's bridge over the route as it does off the road.
   - *A side road cut short.* `surroundings.py` cuts a way within half the route's `width` and a metre of its line: on a
