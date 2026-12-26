@@ -322,6 +322,18 @@ class WhatCountsTest(_World):
             self.assertEqual(told(event), {"start_list": True, "protocol": True, "disciplines": None})
             self.assertTrue(raced(event))
 
+        # the protocol of a section that rates nowhere, in first, hid what the other one still lacks (review)
+        event = self._event(self.road, self.hike)
+        second = sections.add(event, {"ru": "Hike", "kk": "Hike", "en": "Hike"})
+        sections.set_discipline(event, second.number, self.hike.pk)
+        self._enter(event, self.riders["Ann Bell"], "1")
+        self._protocol(event, [("1", 1, None)], section=second.number)
+        self.assertEqual(told(event), {"start_list": True, "protocol": False, "disciplines": None})
+        self.assertFalse(raced(event))
+        self._protocol(event, [("1", 1, None)])
+        self.assertEqual(told(event), {"start_list": True, "protocol": True, "disciplines": None})
+        self.assertTrue(raced(event))
+
         # counts for nothing whatever it has: no rating takes it, its section is out by its organizer's word, hidden
         event = self._event(self.road, self.hike)
         self._enter(event, self.riders["Ann Bell"], "1")
