@@ -535,9 +535,9 @@ function buildWorld(route, seed) {
     // (review, 2026-12-21) --, but by a tunnel and its ramps, whose walls stand on the land left out up to them
     const across = t => { const d = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * t); return overHole(T, o2.x + o2.rx * d, o2.z + o2.rz * d); };
     // nor from an edge that lies on the road itself (free 0, below)
-    return onOnward(i) || room[k][i] < 1 || free[k][i] === 0 || onRoad(x, z, 0) || onRoadOf(T, x, z) || overCut(T, T.D[i])
+    return onOnward(i) || room[k][i] < 1 || free[k][i] === 0 || onRoadOf(T, x, z) || (!onDeck(T, T.D[i]) && (onRoad(x, z, 0) || overCut(T, T.D[i])
       || [i - 1, i, i + 1].some(j => atMouth[k][j] === 1)
-      || (cutGround(T, T.D[i], 2) == null && [0, .5, 1].some(across));
+      || (cutGround(T, T.D[i], 2) == null && [0, .5, 1].some(across))));
   };
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
   const town = !gorge && !steppe, sideWide = route.sides ? Math.max(...route.sides.flatMap(([, l, w]) => [l, w])) : town ? 5 : 2.5, sideLift = town ? .18 : .02;

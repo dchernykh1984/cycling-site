@@ -177,6 +177,9 @@ def test_under_a_flyover_of_the_route_s_own_the_land_and_its_streets_go_on_as_th
         // the street where it goes under both halves
         street: range(between(drawnOf('roads'), 300, 420).filter(p => (p.side < 0 ? p.off < 14 : p.off < 0)), 'up'),
         columns: columns.length && [range(columns, 's'), [...new Set(columns.map(p => p.side))].sort()],
+        // over the street, 8 m wide
+        shoulders: [-1, 1].map(k => between(drawnOf('shoulders'), 357, 363).filter(p => p.side === k).length),
+        median: range(between(drawnOf('median'), 357, 363), 'up'),
       };
     }"""
     _ring(page, live_server, more.replace("FLY", "flyovers: [[8, 28]],"), UP)
@@ -187,10 +190,13 @@ def test_under_a_flyover_of_the_route_s_own_the_land_and_its_streets_go_on_as_th
     assert found["street"][1] < -5, found["street"]  # on the land it lay on, not up onto the bridge
     (s0, s1), sides = found["columns"]
     assert 240 < s0 < s1 < 480 and sides == [-1, 1], found["columns"]
+    # what runs along it up there goes on over the street, its shoulders and its median broken at none
+    assert all(found["shoulders"]) and found["median"] == [_near(0.02, 0.01)] * 2, found
     # a bridge alone has the land and the street up at its road, as every route's before had
     _ring(page, live_server, more.replace("FLY", ""), UP)
     plain = page.evaluate(ask)
     assert plain["land"][1] > -2 and plain["street"][1] > -1 and plain["columns"] == 0, plain
+    assert plain["shoulders"] == [0, 0], plain  # which meets its road there
 
 
 DOWN = "i => -6.5 * Math.max(0, Math.min(1, Math.min(i - 6, 30 - i) / 5))"  # from point 6 down to 11, up from 25 to 30
