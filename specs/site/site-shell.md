@@ -221,7 +221,7 @@ iPads (2026-12-26). Services and their points are asked for by their names in fu
 the rider closed too -- says that no device was chosen and what to check. In the site's page the ride stands in a
 frame, where that browser answered nothing, so on an iPhone it asks through the page around it. There a subscription
 and a write that asks for no answer are waited for a moment only, for that browser answers neither, and whatever the
-device may lack or not tell for six seconds, after one such silence for a second each; and a remembered device is
+device may lack or not tell for six seconds, after one such silence for two each; and a remembered device is
 chosen in the browser's list again, by its name. The tests' stand-in for Bluefy refuses, and keeps silent, as much
 (`js/bluetooth.js`, `tests/e2e/test_virtual_ride_iphone.py`).
 

@@ -135,8 +135,9 @@ class BLEDev {
   // a strap with ANT+ too is listed both ways (the maintainer, 2026-12-06: "Bluetooth: ..." and "ANT+: ...")
   label() { return 'Bluetooth: ' + this.name; }
   // What the device has -- a service, its point, a reading of it -- or nothing where an iPhone's browser stays silent:
-  // after one silence the next are waited for a second each, or a strap was "connecting" for half a minute (review)
-  async has(what) { const it = await within(this.mute ? IOS_BEGUN_MS : IOS_FOUND_MS, what); if (!it) this.mute = true; return it; }
+  // after one silence the next are waited for two seconds each, or a strap was "connecting" for half a minute; in one, a
+  // device slow to answer was not found at all (review)
+  async has(what) { const it = await within(this.mute ? IOS_FOUND_MS / 3 : IOS_FOUND_MS, what); if (!it) this.mute = true; return it; }
   // a service the device lacks is null; the first refusal is kept, the reason a device with none of them did not connect
   async svc(server, u) { try { return await this.has(server.getPrimaryService(u)); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
   // a service's point; one it lacks is an error, the browser's or, with no answer at all, the page's own
