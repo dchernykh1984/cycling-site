@@ -71,7 +71,10 @@ cool down from 200 to 100 W | 200>100w | 100-200w !length !check
 start at 50 W, +50 W every 3 min, 4 steps | 3m 50w; 3m 100w; 3m 150w; 3m 200w | 3m 50w; 3m 100w !check; 3m 150w !check; 3m 200w !check
 5 min steps from 80%, each 10% more, up to 110% | 5m 80%; 5m 90%; 5m 100%; 5m 110% | 5m 80%; 5m 90% !check; 5m 100% !check; 5m 110%
 1 min steps from 100 W, 20 W/min up to 160 W | 1m 100w; 1m 120w; 1m 140w; 1m 160w | 1m 100w; 1m 120w !check; 1m 140w !check; 1m 160w
+ступени по 1 мин от 100 W, +20 W/мин до 160 | 1m 100w; 1m 120w; 1m 140w; 1m 160w | 1m 100w; 1m 120w !check; 1m 140w !check; 1m 160w
 20 min at 10 W below 250 | 20m 240w | 20m 240w !check
+начать с 50, каждые 3 минуты ещё 50, до 200 | 3m 50w; 3m 100w; 3m 150w; 3m 200w | 3m 50w; 3m 100w !check; 3m 150w !check; 3m 200w
+3 по 10 на 200, каждый на 10 больше | 10m 200w; 10m 210w; 10m 220w | 10m 200w; 10m 210w !check; 10m 220w !check
 ступени по 3 минуты от 150 ватт, каждая на 25 больше, до 225 | 3m 150w; 3m 175w; 3m 200w; 3m 225w | 3m 150w; 3m 175w !check; 3m 200w !check; 3m 225w
 20 мин 250 ватт, потом 10 мин на 60% от этого | 20m 250w; 10m 150w | 20m 250w; 10m 150w !check
 три раза по десять минут 250 ватт | 3x[10m 250w] | 3x[10m 250w !check] !check
@@ -84,6 +87,8 @@ some 4 min intervals at 300 W | 6x[4m 300w] | 6x[4m 300w] !check
 20 min at 95 rpm | 20m 210w 95r | 20m 95r !check
 FTP 250, 5 по 4 минуты на пороге, отдых 2 минуты | 5x[4m 250w; 2m 125w] | 5x[4m 250w; 2m !power]
 5 x 4 min at 300 W, 4 min easy between | 5x[4m 300w; 4m 55%] | 5x[4m 300w; 4m !power]
+10 min at 50%, 5 x 4 min at 105% with 4 min easy between, 10 min at 50% | 10m 50%; 5x[4m 105%; 4m 55%]; 10m 50% | 10m 50%; 5x[4m 105%; 4m !power]; 10m 50%
+10 мин 200 ватт, 5 по 4 мин на 300, отдых 3 мин легко, 10 мин на 200 | 10m 200w; 5x[4m 300w; 3m 100w]; 10m 200w | 10m 200w; 5x[4m 300w; 3m !power]; 10m 200w
 3 x 10 min sweet spot at 90 rpm | 3x[10m 90% 90r] | 3x[10m 90r !check]
 3 x 10 min sweet spot, cadence 90 | 3x[10m 90% 90r] | 3x[10m 90r !check]
 5 min at 200 W, 3 x 10 min sweet spot | 5m 200w; 3x[10m 88-93%] | 5m 200w; 3x[10m !power]
@@ -127,3 +132,4 @@ make it 30 minutes | 30m free | 30m !power
 = 10m 50>75%; 3x[12m 95%; 4m]
 на 5% легче | 10m 47.5>71.25%; 3x[12m 90.25%; 4m free] | 10m 47.5>71.25% !check; 3x[12m 90.25% !check; 4m]
 bump everything up 5 percent | 10m 52.5>78.8%; 3x[12m 99.7%; 4m free] | 10m 52.5>78.8% !check; 3x[12m 99.7% !check; 4m]
+add 2 x 5 min at 95% with 3 min easy between | 10m 50>75%; 3x[12m 95%; 4m free]; 2x[5m 95%; 3m 45%] | 10m 50>75%; 3x[12m 95%; 4m]; 2x[5m 95%; 3m !power]
