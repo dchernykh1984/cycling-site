@@ -134,6 +134,7 @@ def test_what_the_site_makes_of_the_words(now, words, answer, made):
     [
         ("10 min at 140 W", {"kind": "power", "min": 10, "w": 140, "steps": []}, "10m 140w"),
         ("5 x 4 min at 300 W", {"kind": "repeat", "times": 5, "min": 4, "w": 300}, "5x[4m 300w]"),
+        ("5 x 4 min at 300 W", {"kind": "repeat", "times": 5, "steps": {"min": 4, "w": 300}}, "5x[4m 300w]"),
         ("20 min at 250 W, cadence 85-95", {"min": 20, "w": 250, "cad": "85-95"}, "20m 250w !check"),
         *(
             ("3 x 10 min at 250 W, 90 rpm", {"times": 3, **astray, "steps": [{"min": 10, "w": 250}]}, made)
@@ -151,6 +152,15 @@ def test_nothing_of_an_answer_goes_without_a_word(words, answer, made):
     with mock.patch.object(assistant, "_ask", return_value={"steps": [answer]}):
         filled = assistant.fill(None, words)
     steps, marks = _read(made)
+    assert filled.steps == _site(steps) and filled.missing == marks
+
+
+def test_a_field_left_empty_in_the_editor_is_told_of():
+    """A step sent without its minutes came back to be ridden until the rider goes on, in silence (review)."""
+    now = [{"kind": "power", "w": 200}, {"kind": "gear", "f": 2, "r": 5, "min": 10}, {"kind": "power", "min": 5}]
+    with mock.patch.object(assistant, "_ask", return_value={"steps": [*now, {"min": 5, "w": 250}]}):
+        filled = assistant.fill(None, "add 5 min at 250 W", now)
+    steps, marks = _read("200w !length; 10m !power !check; 5m !power; 5m 250w")
     assert filled.steps == _site(steps) and filled.missing == marks
 
 

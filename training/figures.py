@@ -40,7 +40,8 @@ def _words() -> dict[str, re.Pattern]:
         if colon and not line.startswith("#"):
             each = [word.strip() for word in words.split("|")]
             ends = [re.escape(word.rstrip("*")) + ("" if word.endswith("*") else r"(?!\w)") for word in each]
-            starts = r"(?<!\w)(?<!\d )" if kind.isdigit() else ""  # the "hours" of "2 hours" are no length of their own
+            starts = r"(?<!\w)" if kind.isdigit() else ""
+            starts += r"(?<!\d )" if kind == "3600" else ""  # the "hours" of "2 hours" are no length of their own
             patterns[kind] = re.compile(f"{starts}(?:{'|'.join(sorted(ends, key=len, reverse=True))})")
     return patterns
 
@@ -93,7 +94,8 @@ class Figures:
     answer, which of its figures are theirs (``held``) and which follow from theirs (``reckoned``)."""
 
     def __init__(self, text: str, now: list | None = None):
-        words = re.sub(" w/(?!kg)", " ", " ".join(text.casefold().split()))  # "90 w/ 10 easy": with, no watts
+        # "90 w/ 10 easy" is with and no watts, "300 \u0447/\u0437 4" -- through -- no hours
+        words = re.sub(r" w/(?!kg)|\u0447[/-]\u0437(?!\w)", " ", " ".join(text.casefold().split()))
         self._now = figures_of(now or [])
         self._units: set[tuple[str, float]] = set()  # the numbers with a unit
         self._bare: Counter[float] = Counter()  # those with none, and how often each is said
