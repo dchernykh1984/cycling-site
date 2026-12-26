@@ -12,7 +12,8 @@ python -I same_places.py maps/almaty/map.js
   has no half of its own on that side, the other half too; elsewhere it keeps what it had, and so do its points: its
   records are ridden on the same line
 - a taker that rides the whole of the giver's street, both halves of it (WHOLE of its length), takes its land's
-  tones as well; any other has the land's colours of its own on the shared stretches alone (js/land.js landColour)
+  tones as well; any other has the land's colours of its own on the shared stretches alone (js/land.js landColour).
+  So with the kerb's, concrete's and parapet's, one for a whole route: any other takes those it has none of
 - both routes get the houses, streets, trees, bridges, footbridges and traffic lights either has within ROUND_M of the
   shared road, a house both have with the giver's roof, colour and height; and round a road going on past where one
   turns off it (roads_ahead.py) that the other rides or draws on too, SEEN_M of it
@@ -672,10 +673,9 @@ def take_land(taker, ways, whole, given):
         spans += had
     land = {**({"tones": theirs["tones"]} if whole else {k: v for k, v in (mine or {}).items() if k != "by"})}
     m.set(rid, "land", {**land, "by": [[round(a), *v] for a, _, v in together(spans)]})
-    if whole:
-        for key in ("parapet", "concrete", "kerb"):
-            if m.get(giver.rid, key) is not None:
-                m.set(rid, key, m.get(giver.rid, key))
+    for key in ("parapet", "concrete", "kerb"):
+        if m.get(giver.rid, key) is not None and (whole or m.get(rid, key) is None):
+            m.set(rid, key, m.get(giver.rid, key))
 
 
 class Near:
