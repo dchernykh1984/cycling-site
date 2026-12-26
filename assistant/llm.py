@@ -30,7 +30,8 @@ TIMEOUT_SECONDS = 90
 
 
 class UnavailableError(Exception):
-    """The model gave no usable answer; ``reason`` is one of the constants below."""
+    """The model gave no usable answer; ``reason`` is one of the constants below. ``spent``: it may have written one all
+    the same, and that is paid for -- not when the provider turned the request down or was not reached."""
 
     NO_KEY = "no_key"
     NO_BALANCE = "no_balance"
@@ -39,9 +40,10 @@ class UnavailableError(Exception):
     BAD_ANSWER = "bad_answer"
     TOO_LONG = "too_long"
 
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, spent: bool = False):
         super().__init__(reason)
         self.reason = reason
+        self.spent = spent
 
 
 _REASONS: dict[int, str] = {
@@ -102,8 +104,8 @@ def complete(messages: list[dict], timeout: float = TIMEOUT_SECONDS, max_tokens:
             body = json.loads(_whole(response, until).decode())
     except urllib.error.HTTPError as exc:
         raise UnavailableError(_REASONS.get(exc.code, UnavailableError.BUSY)) from None
-    except (OSError, http.client.HTTPException, ValueError):
-        raise UnavailableError(UnavailableError.BUSY) from None
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        raise UnavailableError(UnavailableError.BUSY, spent=not isinstance(exc, urllib.error.URLError)) from None
     usage = body.get("usage") or {}
     logger.info(
         "assistant: %s tokens in, %s of them cached, %s out",
@@ -114,10 +116,10 @@ def complete(messages: list[dict], timeout: float = TIMEOUT_SECONDS, max_tokens:
     try:
         choice = body["choices"][0]
         if choice.get("finish_reason") == "length":
-            raise UnavailableError(UnavailableError.TOO_LONG)
+            raise UnavailableError(UnavailableError.TOO_LONG, spent=True)
         answer = json.loads(choice["message"]["content"])
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
-        raise UnavailableError(UnavailableError.BAD_ANSWER) from None
+        raise UnavailableError(UnavailableError.BAD_ANSWER, spent=True) from None
     if not isinstance(answer, dict):
-        raise UnavailableError(UnavailableError.BAD_ANSWER)
+        raise UnavailableError(UnavailableError.BAD_ANSWER, spent=True)
     return answer
