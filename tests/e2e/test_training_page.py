@@ -647,3 +647,20 @@ def test_a_part_with_nothing_in_it_yet_says_so(page: Page, live_server, member):
     _open(page, live_server, member, "records/")
     expect(said).to_have_count(3)
     expect(empty).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_step_whose_kind_is_changed_keeps_its_length_part_and_name(page: Page, live_server, member):
+    """A step left free got its power and lost its four minutes, its part and its name (2026-12-26)."""
+    rest = {"kind": "free", "min": 4, "role": "rest", "name": "Easy", "cad": 85}
+    workouts.create(member, member, name="Tempo", steps=[rest, {"kind": "power", "dist_m": 5000, "w": 200}])
+    _open(page, live_server, member)
+    page.locator(".list-group-item").get_by_role("button", name="Edit").click()
+    cards = page.locator(".training-editor fieldset")
+    cards.nth(0).get_by_label("Kind").select_option("power")
+    cards.nth(1).get_by_label("Kind").select_option("ramp")  # over minutes alone: its five kilometres go
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator(".list-group-item")).to_contain_text("Tempo")
+    power, ramp = Workout.objects.get(owner=member).steps
+    assert power == {**rest, "kind": "power", "w": 150}
+    assert ramp["kind"] == "ramp" and ramp["min"] == 10 and "dist_m" not in ramp
