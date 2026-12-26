@@ -229,6 +229,16 @@ class MaterialsOfANewEventTests(TestCase):
             self.assertContains(response, 'value="https://photos.example/album"')
             self.assertFalse(Competition.objects.exists())
 
+    def test_a_form_sent_back_names_no_upload_of_its_own_as_a_file_kept_from_before(self):
+        """(#766 review) "Uploaded: results.pdf, 0.0 MB" came up as the upload was removed, its link leading nowhere."""
+        results = {"title": "Results", "url": "", "file": _pdf()}
+        late = (datetime.date.today() + datetime.timedelta(days=40)).isoformat()
+        for fields in ({"title_ru": ""}, {"registration_enabled": "on", "registration_deadline": f"{late}T10:00"}):
+            response = self._post(results, **fields)
+            self.assertContains(response, 'value="Results"')
+            self.assertNotContains(response, 'data-field="materials-0-file"')
+            self.assertFalse(Competition.objects.exists())
+
 
 class MaterialInAdminTests(TestCase):
     def test_the_admin_refuses_a_material_without_a_link_or_a_file(self):

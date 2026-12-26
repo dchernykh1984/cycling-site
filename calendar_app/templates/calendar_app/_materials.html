@@ -24,7 +24,8 @@ and taken out by _materials_js.html.{% endcomment %}
       {{ material_form.url }}
       {% if material_form.url.errors %}<div class="text-danger small mt-1">{% for e in material_form.url.errors %}{{ e }}{% endfor %}</div>{% endif %}
       {{ material_form.file }}
-      {% include "calendar_app/_kept_file.html" with field=material_form.file file=material_form.instance.file %}
+      {% comment %}Of a saved row alone: a form sent back holds the upload itself there, on no disk yet (review).{% endcomment %}
+      {% if material_form.instance.pk %}{% include "calendar_app/_kept_file.html" with field=material_form.file file=material_form.instance.file %}{% endif %}
       {% if material_form.file.errors %}<div class="text-danger small mt-1">{% for e in material_form.file.errors %}{{ e }}{% endfor %}</div>{% endif %}
     </div>
     <div class="col-md-2 material-field">
