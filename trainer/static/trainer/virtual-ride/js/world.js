@@ -1031,11 +1031,15 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       prev = fill;
     }
   }
-  // a slope from (x, z) at top, out along (ux, uz) down to the land: [x, top, z, x', y', z']
+  // a slope from (x, z) at top, out along (ux, uz) down to the land: [x, top, z, x', y', z']. Up to the route's own road
+  // at most, as its own banks end by another stretch's: from the Eastern Bypass's median the grass lay over the edge line
+  // of the road turning off it (Shirokaya Shchel at 4.64 km, review, 2026-12-27)
   const slopeOut = (x, z, top, ux, uz) => {
     for (let d = .5; ; d += .5) {
-      const qx = x + ux * d, qz = z + uz * d, y = top - d / FILL_SLOPE, g = ground(qx, qz);
-      if (g >= y || d >= FILL_MAX_M) return [x, top, z, qx, g, qz];
+      const y = top - d / FILL_SLOPE, met = overRoute(x + ux * d, z + uz * d);
+      if (!met && ground(x + ux * d, z + uz * d) < y && d < FILL_MAX_M) continue;
+      while (d > 0 && overRoute(x + ux * d, z + uz * d)) d -= .1;
+      return [x, top, z, x + ux * d, ground(x + ux * d, z + uz * d), z + uz * d];
     }
   };
   const strip = lines => lines.forEach((cur, j) => {
@@ -1049,9 +1053,12 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   // shoulders, it showed as a step where the route's ended at the turn (the maintainer, 2026-12-04). Where no shoulder
   // is drawn, from the asphalt's edge: a bank a shoulder out left a dark gap beside the road (review, 2026-12-04)
   const runs = lines => { let cur = []; lines.forEach(l => { if (l) cur.push(l); else { strip(cur); cur = []; } }); strip(cur); };
-  // across a bank's end and the shoulder over it, `wide` metres, from their top down to the land
+  // across a bank's end and the shoulder over it, `wide` metres, from their top down to the land: up to the route's asphalt,
+  // where it stood across the edge line (Granfondo at 1.85 km, review, 2026-12-27)
   const cap = ([x, top, z, fx, g, fz], wide) => {
-    const v = P.length / 3, D = Math.hypot(fx - x, fz - z) || 1, ix = x - (fx - x) / D * wide, iz = z - (fz - z) / D * wide;
+    const v = P.length / 3, D = Math.hypot(fx - x, fz - z) || 1, inner = w => [x - (fx - x) / D * w, z - (fz - z) / D * w];
+    while (wide > 0 && inRoad(T, ...inner(wide)) > 0) wide -= .1;
+    const [ix, iz] = inner(Math.max(0, wide));
     P.push(ix, top, iz, x, top, z, fx, g, fz, ix, g, iz); I.push(v, v + 1, v + 2, v, v + 2, v + 3);
     [[top, 1], [top, 1], [g, 0], [g, 0]].forEach(([y, e]) => C.push(...fillColour(y, e, null, x, z)));
   };

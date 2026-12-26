@@ -1698,7 +1698,9 @@ def test_a_road_going_on_past_a_turn_has_no_gap_between_its_edge_and_its_bank(pa
     # where its shoulder was left out, for a road meeting it or another road going on, its bank still began a shoulder
     # out, and a dark gap showed between it and the asphalt (review, 2026-12-04). Over the first 400 m, a quarter of a
     # metre past either edge: its shoulder, its bank or a road, not the land under the road; one in fifty at most. Not
-    # on its deck over a road under it, a parapet there
+    # on its deck over a road under it, a parapet there. Nor does its bank come out onto the route's asphalt, along it
+    # (the Eastern Bypass's median, Shirokaya Shchel at 4.64 km) or by its upright end (Granfondo at 1.85 km; review,
+    # 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -1724,6 +1726,34 @@ def test_a_road_going_on_past_a_turn_has_no_gap_between_its_edge_and_its_bank(pa
           }
           if (gap > all / 50) out.push(r.id + ': a gap beside a road going on at ' + gap + ' of ' + all + ' points');
         }
+        const tops = name => kids.filter(m => m.name === name).map(m => m.geometry)
+          .map(g => surfaceOf(g.attributes.position.array, g.index.array));
+        const roads = tops('road'), [bank] = tops('fills'), covered = [], o = {};
+        const highest = (x, z) => Math.max(...roads.map(top => top(x, z) ?? -1e9));
+        const road = (x, z) => highest(x, z) > -1e9 ? highest(x, z) : null;
+        const near = T.onwardLines.flatMap(l => l.q).filter(p => routeGap(T, p.x, p.z) < 40);
+        for (const s of new Set(near.map(p => Math.round(routeNearest(T, p.x, p.z).s)))) {
+          const { lo, hi } = roadSpan(T, s);
+          sampleAt(T, s, o);
+          for (const off of [lo + .2, lo + .5, hi - .5, hi - .2]) {
+            const x = o.x + o.rx * off, z = o.z + o.rz * off;
+            if (road(x, z) != null && (bank(x, z) ?? -1e9) > road(x, z) + .01) { covered.push(s); break; }
+          }
+        }
+        if (covered.length > 1) out.push(r.id + ': a bank on the asphalt at ' + covered.join() + ' m');
+        const { attributes: { position: at }, index: { array: tri } } = kids.find(m => m.name === 'fills').geometry;
+        const v = k => new THREE.Vector3().fromBufferAttribute(at, tri[k]), upright = new Set();
+        const inside = [[.1, 0], [-.1, 0], [0, .1], [0, -.1]]; // a tenth of a metre in from the asphalt's edge at least
+        for (let t = 0; t < tri.length; t += 3) {
+          const [a, b, c] = [v(t), v(t + 1), v(t + 2)], face = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+          if (Math.abs(face.y) > .02 || !(routeGap(T, a.x, a.z) < 40)) continue;
+          for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+            const over = along([p, q], .05)
+              .find(m => inside.every(([x, z]) => m.y > (road(m.x + x, m.z + z) ?? 1e9) + .01));
+            if (over) upright.add(Math.round(routeNearest(T, over.x, over.z).s));
+          }
+        }
+        if (upright.size) out.push(r.id + ': a bank ends upright on the asphalt at ' + [...upright].join() + ' m');
         """,
     )
     assert not faults, faults
