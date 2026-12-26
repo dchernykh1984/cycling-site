@@ -76,7 +76,7 @@ export async function bring(root, zip, { fetch, progress, signal }) {
     for await (const chunk of chunks) { hash.update(chunk); progress(done += chunk.length); yield chunk; }
   }, fs.createWriteStream(file), { signal });
   progress(null);
-  if (done !== zip.size || hash.digest('hex') !== zip.sha256) throw new Error('the file is not the one the release names');
+  if (done !== zip.size || hash.digest('hex') !== zip.sha256) throw new Error('file'); // text.js whyNot words it
   await mkdir(path.join(root, 'new'));
   const [tool, args] = UNPACK[process.platform];
   await promisify(execFile)(tool, args, { cwd: root, signal, windowsHide: true });

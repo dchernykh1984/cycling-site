@@ -245,7 +245,7 @@ async function update(why) {
   } catch (error) {
     brought = null; dropLeft();
     if (win.isDestroyed()) return; // cancelled
-    if (await say({ title: words.updateFailed, text: words.updateByHand.replace('{why}', error.message), buttons: { page: words.download, later: words.later } }) === 'page') shell.openExternal(release.url);
+    if (await say({ title: words.updateFailed, text: words.updateByHand.replace('{why}', words.whyNot[error.message] || error.message), buttons: { page: words.download, later: words.later } }) === 'page') shell.openExternal(release.url);
     win.close();
   }
 }
@@ -268,7 +268,7 @@ async function startNewer(root) {
   await once(child, 'spawn');
   child.unref();
   while (!existsSync(up)) {
-    if (child.exitCode || child.signalCode || Date.now() > until) { child.kill(); throw new Error('it does not start on this computer'); }
+    if (child.exitCode || child.signalCode || Date.now() > until) { child.kill(); throw new Error('start'); }
     await pause(200);
   }
   app.quit();

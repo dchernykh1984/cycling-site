@@ -73,7 +73,7 @@ test('a zip is brought, checked and unpacked; one cut short, changed, missing or
   const progress = () => {}, changed = Buffer.from(bytes); changed[200] ^= 1;
   for (const body of [bytes.subarray(0, 150), changed]) {
     const at = root('brought');
-    await assert.rejects(bring(at, zip, { fetch: async () => chunks(body), progress }), /not the one the release names/);
+    await assert.rejects(bring(at, zip, { fetch: async () => chunks(body), progress }), /^Error: file$/);
     assert.ok(!existsSync(path.join(at, 'new')));
   }
   await assert.rejects(bring(root('brought'), zip, { fetch: async () => new Response('', { status: 404 }), progress }), /HTTP 404/);
