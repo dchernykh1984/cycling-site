@@ -4,9 +4,10 @@
 // 13th point to the next, on the first pass of a road ridden out and back. All of it is drawn once, for both ways.
 const routeAt = (T, i) => { const k = Math.min(Math.floor(i), T.ptS.length - 1), a = T.ptS[k], b = k + 1 < T.ptS.length ? T.ptS[k + 1] : T.L; return a + (b - a) * (i - k); };
 
-/* "marks": [[from, { lanes, oneway, edge, centre }], ...]: how the road is marked from each place on. lanes and oneway are the
-   route's own where it says neither; edge: its edge lines' colour, null for none; centre: "dash", "line", "double", null for
-   none; road: its asphalt's colour, an old road's paler than a new one's */
+/* "marks": [[from, { lanes, oneway, edge, strip, centre }], ...]: how the road is marked from each place on. lanes and oneway
+   are the route's own where it says neither; edge: its edge lines' colour, null for none; strip: the share of a one-way road's
+   width that goes on past its right edge line, its lanes left of it; centre: "dash", "line", "double", null for none; road: its
+   asphalt's colour, an old road's paler than a new one's */
 const MARK_WHITE = '#e9e9e2';
 // each kind of marking on the route once: its texture and which samples it is on
 function markedRoad(T, route) {

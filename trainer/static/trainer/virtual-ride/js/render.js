@@ -85,10 +85,11 @@ function roadTexture(lanes, oneway, look, marks = {}) {
     asphalt(g, w, h, marks.road);
     g.fillStyle = marks.road ? 'rgba(0,0,0,.05)' : 'rgba(0,0,0,.18)'; g.fillRect(w * .18, 0, w * .1, h); g.fillRect(w * .72, 0, w * .1, h);
     // a stretch's own marks (js/roadside.js): its edge lines' colour or none, its centre line
-    if (marks.edge !== null) { g.fillStyle = marks.edge || '#e9e9e2'; g.fillRect(4, 0, 4, h); g.fillRect(w - 8, 0, 4, h); }
+    const right = w * (1 - (marks.strip || 0)); // its lanes end there
+    if (marks.edge !== null) { g.fillStyle = marks.edge || '#e9e9e2'; g.fillRect(4, 0, 4, h); g.fillRect(right - (marks.strip ? 2 : 8), 0, 4, h); }
     g.fillStyle = '#e9e9e2';
     if (marks.centre !== undefined && !oneway) { centreLine(g, w, h, marks.centre); if (lanes < 4) return; }
-    else if (oneway) { for (let k = 1; k < lanes; k++) g.fillRect(w * k / lanes - 2, 0, 4, h * .4); return; }
+    else if (oneway) { for (let k = 1; k < lanes; k++) g.fillRect(right * k / lanes - 2, 0, 4, h * .4); return; }
     else if (lanes >= 4) { g.fillRect(w / 2 - 5, 0, 3, h); g.fillRect(w / 2 + 2, 0, 3, h); } else if (lanes > 1) { g.fillRect(w / 2 - 2, 0, 4, h * .45); } // one lane, a racetrack's: no centre line
     const per = lanes / 2;
     for (let k = 1; k < per; k++) { const x1 = w / 2 * k / per, x2 = w - x1; g.fillRect(x1 - 2, 0, 4, h * .4); g.fillRect(x2 - 2, 0, 4, h * .4); }

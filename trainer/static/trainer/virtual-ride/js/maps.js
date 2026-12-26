@@ -62,7 +62,8 @@
 // route and is opened by everyone; these are fetched as a ride on the route starts (race.js).
 // What runs along such a route's road, and grows by it, goes by stretches too, a place on it a point's number, 12.5 half
 // way from its 13th point to the next, on the first pass of a road ridden out and back (js/roadside.js has each key whole):
-//   marks   [[from, { lanes, oneway, edge, centre, road }], ...]   how it is marked from there on, and its asphalt's colour
+//   marks   [[from, { lanes, oneway, edge, strip, centre, road }], ...]   how it is marked from there on, and its asphalt's
+//                                         colour
 //   sides   [[from, left, right], ...]    how wide its shoulders are, metres
 //   other   [[at, gap, w, look, up] | [at, null], ...]   the other half of a dual road, on the left of a one-way route: the
 //           median's width and its own, going evenly from place to place, its marks, and how high over the route's it
