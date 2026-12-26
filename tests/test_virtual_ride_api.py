@@ -185,7 +185,12 @@ class SavedRidesTests(MemberClientMixin, TestCase):
     def test_an_unconfirmed_account_rides_as_a_guest(self):
         # Until the address is confirmed the site's rule holds: no API, no name in the lobby.
         client = self.member(_user("nina", role=User.Role.GUEST))
-        self.assertFalse(client.get(f"{API}/me").json()["authenticated"])
+        me = client.get(f"{API}/me").json()
+        self.assertFalse(me["authenticated"])
+        # told apart from one who is not signed in, and where to confirm it (the maintainer, 2026-12-26)
+        self.assertEqual((me["unconfirmed"], me["profile_url"]), (True, reverse("account_profile")))
+        nobody, member = self.client.get(f"{API}/me").json(), self.client_a.get(f"{API}/me").json()
+        self.assertEqual((nobody["unconfirmed"], nobody["profile_url"], member["unconfirmed"]), (False, "", False))
         self.assertEqual(self.post(client, "/rides", _ride()).status_code, 401)
         self.assertEqual(self.post(client, "/groups", {"route": "center"}).status_code, 401)
         self.assertEqual(self.post(client, "/presence").status_code, 401)

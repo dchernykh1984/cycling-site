@@ -43,6 +43,7 @@ def test_a_route_record_keeps_its_date_and_demo_label(page: Page, demo: bool):
             const $ = s => document.querySelector(s);
             const ROUTES = [{id: 'center', name: 'Center'}], PEAKS = [];
             const fmtDate = () => 'DATE', fmtTime = String, fmt1 = String, routeName = String;
+            const Site = {guestWords: words => words};
             const Records = {synced: false, data: {
                 routes: {center: {time: 120, date: 1, attempts: 2, demo}},
                 peaks: {}, totals: {rides: 2, dist: 4, gain: 1, time: 240}, history: []

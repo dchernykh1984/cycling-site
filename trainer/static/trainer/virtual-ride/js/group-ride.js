@@ -843,7 +843,7 @@ function renderMP() {
   online.innerHTML = '';
   if (MP.status !== 'on') {
     create.disabled = true; box.innerHTML = '';
-    if (MP.status === 'guest') { st.innerHTML = escapeHTML(LINKED ? t('mp.guestLinked') : t('mp.guest')) + ' <a href="' + escapeHTML(Site.loginHref()) + '" target="_top">' + escapeHTML(t('signIn')) + '</a>'; }
+    if (MP.status === 'guest') st.replaceChildren(Site.guestWords(LINKED ? t('mp.guestLinked') : t('mp.guest')) + ' ', Site.guestLink(document.createElement('a')));
     else st.textContent = MP.status === 'connecting' ? t('mp.connecting') : MP.status === 'updateApp' ? t('mp.updateApp') : MP.status === 'siteBehind' ? t('mp.siteBehind') : t('mp.offSite');
     inPlace(renderStartSum); return;
   }

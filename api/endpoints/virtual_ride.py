@@ -140,6 +140,8 @@ class LiveStatus(StrEnum):
 
 class MeOut(Schema):
     authenticated: bool
+    # signed in, but the address is not confirmed: a guest here until it is, sent to confirm it rather than to sign in
+    unconfirmed: bool = False
     user_id: int | None = None
     name: str = ""
     # the language the account speaks, "" while it follows the page's: the desktop app speaks it too (issue #618)
@@ -1182,6 +1184,8 @@ def me(request):
     if not user.is_authenticated or needs_email_confirmation(user):
         return MeOut(
             authenticated=False,
+            unconfirmed=user.is_authenticated,
+            profile_url=reverse("account_profile") if user.is_authenticated else "",
             login_url=reverse("account_login"),
             page_url=reverse("virtual_ride"),
             features=list(protocol.APP_FEATURES),

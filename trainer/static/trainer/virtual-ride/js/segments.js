@@ -409,7 +409,7 @@ function renderSegState() {
   const el = $('#segState'); el.textContent = ''; el.classList.remove('alert');
   if (!segOn()) return;
   const who = Records.me, link = (href, words) => { const a = document.createElement('a'); a.href = href; a.target = '_top'; a.textContent = words; return a; };
-  if (!who || !who.authenticated) { el.append(t('seg.signIn') + ' ', link(Site.loginHref(), t('seg.signInLink'))); return; }
+  if (!who || !who.authenticated) { el.append(Site.guestWords(t('seg.signIn')) + ' ', Site.guestLink(document.createElement('a'))); return; }
   if (!who.strava_available) { el.textContent = t('seg.unavailable'); return; }
   if (!who.strava_segments) {
     // the moment the member asks for the segments: what Strava has not allowed, in a box that stands out, and the

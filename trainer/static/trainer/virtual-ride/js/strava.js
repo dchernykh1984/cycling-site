@@ -96,9 +96,9 @@ function connectHint(sent = hintSent) {
   const strava = member && who.strava_available && !onStrava, icu = member && who.intervals_available && !onIcu;
   const on = !!rideFile && (guest ? !settings.signInHintOff : sent !== false && (strava || icu) && !settings.servicesHintOff);
   $('#resConnect').classList.toggle('hidden', !on); $('#resConnect').classList.toggle('held', !guest && !sent); if (!on) return;
-  $('#connectSaid').textContent = guest ? t('connect.guest') : onStrava || onIcu ? t('connect.more', { name: strava ? 'Strava' : 'intervals.icu' }) : t('connect.none');
+  $('#connectSaid').textContent = guest ? Site.guestWords(t('connect.guest')) : onStrava || onIcu ? t('connect.more', { name: strava ? 'Strava' : 'intervals.icu' }) : t('connect.none');
   $('#connectStrava').classList.toggle('hidden', !strava); $('#connectIcu').classList.toggle('hidden', !icu); $('#connectSignIn').classList.toggle('hidden', !guest);
-  if (guest) { $('#connectSignIn a').href = Site.loginHref(); return; }
+  if (guest) { Site.guestLink($('#connectSignIn a')); return; }
   $('#connectStrava a').href = langPath(who.strava_connect_url); // and back to its row on the profile's card
   $('#connectIcu a').href = Records.accountUrl + '#service-intervals';
 }
