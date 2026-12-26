@@ -180,6 +180,8 @@ const TEXT_EN = {
     "ant.kindCadence": "Cadence sensor",
     "ant.kindShift": "Electronic shifting",
     "ant.stickFailed": "Could not open the ANT+ stick. If another app (Garmin Express, say) is using it, close that app and try again.",
+    "ant.notChosen": "No stick chosen. It takes a USB ANT+ stick: a browser cannot reach the one built into a phone.",
+    "ant.notChosenApp": "No stick chosen. Plug a USB ANT+ stick in and try again.",
     "ant.stickGone": "The ANT+ stick was unplugged. Plug it in again and the sensors will connect by themselves.",
     "role.speed": "speed",
     "role.cadence": "cadence",

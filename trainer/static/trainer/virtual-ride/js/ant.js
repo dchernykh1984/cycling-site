@@ -276,7 +276,10 @@ const Ant = {
     try { dev = (await navigator.usb.getDevices()).find(isAntStick) || null; } catch (e) {}
     if (!dev && ask) {
       try { dev = await navigator.usb.requestDevice({ filters: ANT_STICKS }); } catch (e) {
-        if (e.name !== 'NotFoundError') this.failed(e); // NotFoundError: the chooser closed with no stick chosen
+        // the chooser closed with no stick chosen, empty where there is none: what it takes is said then (the maintainer,
+        // 2026-12-26: a phone may have ANT+ of its own, which no page reaches)
+        if (e.name === 'NotFoundError') btSay(window.desktop ? t('ant.notChosenApp') : t('ant.notChosen'), false, 8);
+        else this.failed(e);
         return false;
       }
     }
