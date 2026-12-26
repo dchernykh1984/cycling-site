@@ -529,7 +529,9 @@ const Sensors = {
   // quiet: opened with the page, so a device still asleep is tried again until it wakes, not given up on
   async open(dev, quiet) {
     const known = this.devs.find(d => d.dev.id === dev.id);
-    if (known) { if (known.status !== 'online') known.wakeUp(); else if (!quiet) btSay(t('bt.already')); return; }
+    // chosen in the browser's list by "Add a device", one that came in before its maker's way could be asked for is opened anew
+    if (known && !quiet && known.status === 'online' && known.unasked && !known.way) this.remove(known);
+    else if (known) { if (known.status !== 'online') known.wakeUp(); else if (!quiet) btSay(t('bt.already')); return; }
     const d = new BLEDev(dev); this.devs.push(d); this.changed();
     try {
       await d.connect(); this.remember(d);
