@@ -143,7 +143,8 @@ class Figures:
         said.sort(key=lambda one: one[0] in POWERS)  # a power takes what the rest leave
         for turned in (False, True):  # "five minutes at 300" says 300 W: only a number left over is its 300 seconds
             for kind, value, item in said:
-                if (kind, value) in self._now or self._says(kind, value, item, turned):
+                theirs = (kind, value) in self._now  # a power of theirs still takes its number: "a finish at 300"
+                if (theirs and kind not in POWERS) or self._says(kind, value, item, turned) or theirs:
                     self.held.add((kind, value))
         # "100 W harder" where the rest is at 100 W: what the workout they change has already is not of the words
         answered = Counter((kind, value) for kind, value, _item in said)
