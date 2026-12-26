@@ -356,7 +356,7 @@ class FromWordsTests(ApiTestMixin, TestCase):
 
     def test_the_workout_in_the_editor_is_changed_as_the_words_say(self):
         cues = [{"at_s": 45, "text": "Stand up"}, {"at_s": 100, "text": "Sit down"}]
-        ramp = {"kind": "ramp", "min": 3, "from": {"pct": 60}, "to": {"pct": 40}, "name": "Roll", "cues": cues}
+        ramp = {"kind": "ramp", "min": 3, "from": {"w": 150}, "to": {"pct": 40}, "name": "Roll", "cues": cues}
         gear = {"kind": "gear", "dist_m": 5000, "f": 2, "r": 5, "cad": 85, "cad_hi": 95, "hr": 140}
         now = [*WORKOUT["steps"], ramp, gear]
         changed = json.loads(json.dumps(now))
