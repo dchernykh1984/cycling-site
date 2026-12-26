@@ -464,7 +464,7 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A lake's arms under the land.* An arm narrower than the land's cells drowned in it: look at a lake from above
     against the satellite's picture, its arms as well as its middle.
   - *A rock face with an open end.* A cutting's face (`edges`, `cut`) broken off at a quarter of its height showed its
-    hollow back as a black flap: by a valley it comes down to the ground at both ends.
+    hollow back as a black flap: by a valley it goes down under the ground at both ends.
   - *Crags apart from their mountain.* Such a face, by a slope as high as itself, stood before it like a wall with a
     hollow behind (Ushkonyr's first crags; the maintainer, 2026-12-26): where the slope comes up to its crest within 3.5
     of its heights the page runs its top on to the slope and turns its ends into it (`cutFace`). What the data owes it: a
@@ -541,6 +541,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *What stood there before the rock.* A cutting's face is laid over the land after the trees are planted: they stood
     inside it, 1300 there and hundreds on Ushkonyr and Olympus. They go up onto its top or its ledges. So does a row of
     poles every 45 m put one in the middle of a stream: begin the row a little further on.
+  - *A bank of rock told in short pieces.* A film's rocky bank written down piece by piece, some of 20 to 40 m, left loose
+    teeth of rock in grass slopes that rise as steeply themselves: such a face is under its slope but for a corner or a
+    dark panel. Tell a face where the film shows bare rock, let a long one run through, and look at each short one.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
     page (`shouldersOf`, `edgeOn`), and walk the whole scene.
 
