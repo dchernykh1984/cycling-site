@@ -125,3 +125,25 @@ def test_the_room_line_keeps_true_as_files_are_uploaded_and_removed(page: Page, 
     expect(room).to_have_text("You can add 1 MB more to this event (of 3 MB) and upload 1 MB more now (3 MB a day).")
     row.get_by_role("button", name="Remove", exact=True).last.click()
     expect(room).to_have_text("You can add 2 MB more to this event (of 3 MB) and upload 1 MB more now (3 MB a day).")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_room_line_counts_the_files_a_form_sent_back_shows_again(page: Page, live_server, event, settings):
+    """(#770 review) It left them out until another file was picked."""
+    settings.EVENT_FILES_PARTICIPANT_MAX_MB = 3
+    settings.EVENT_FILES_PARTICIPANT_DAILY_MB = 3
+    _open(page, live_server, event)
+    page.set_input_files(
+        "#id_file_regulations",
+        {"name": "rules.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 " + b"0" * (2 * PART - 9)},
+    )
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
+    page.get_by_role("tab", name="RU", exact=True).click()
+    page.fill("#id_title_ru", "")
+    page.evaluate("window.sentFrom = true")
+    _save(page)
+    page.wait_for_function("!window.sentFrom && document.readyState === 'complete'")  # the form came back
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
+    expect(page.locator("#files-room")).to_have_text(
+        "You can add 1 MB more to this event (of 3 MB) and upload 1 MB more now (3 MB a day)."
+    )
