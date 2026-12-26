@@ -739,6 +739,8 @@ function buildWorld(route, seed) {
   if (route.groves || route.lone) plantGroves(T, route, tooClose, ground, trees);
   if (route.sides) offShoulders(T, trees, ground, noTree);
   trees.forEach(t => { const y = bankTop(t.x, t.z); if (y != null && y - ROOT_M > t.y) t.y = y - ROOT_M; });
+  // a route's own leaves ("leaves", js/maps.js): each tree with no colour of its own in one of its kind's, by its place
+  if (route.leaves) trees.forEach(t => { const of = !t.c && route.leaves[t.k]; if (of) t.c = of[Math.floor(hash2(t.x, t.z) * of.length)]; });
   const plant = (g, list) => { addTrees(g, list.filter(t => !GROWS[t.k]), !!route.fine); addGrown(g, list); };
   const planted = trees.filter(t => lies(t, ground)); if (route.fine) inCells(grp, planted, plant); else plant(grp, planted);
   if (route.barriers) {
