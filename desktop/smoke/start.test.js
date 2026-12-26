@@ -830,8 +830,9 @@ describe('a newer version of the app', () => {
     buttons: [...document.querySelectorAll('#buttons button')].map(b => b.textContent), focused: document.activeElement.textContent,
   }));
   const says = (win, title) => win.waitForFunction(words => document.getElementById('title').textContent === words, title, { timeout: 30000 });
-  // the app as Guest, version 99.0.0 of it out, its zip `bytes` sent as far as `wait` lets it
-  async function start(bytes, sha256, wait = Promise.resolve()) {
+  // the app as Guest, version 99.0.0 of it out, its zip `bytes` sent as far as `wait` lets it; it goes with its
+  // test `t`, whatever came of that
+  async function start(t, bytes, sha256, { wait = Promise.resolve() } = {}) {
     const place = mkdtempSync(path.join(tmpdir(), 'virtual-ride-place-')), data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-'));
     const name = `virtual-ride-99.0.0-${{ darwin: 'mac', linux: 'linux' }[process.platform]}-${process.arch}.zip`;
     const site = http.createServer(async (request, answer) => {
@@ -847,15 +848,17 @@ describe('a newer version of the app', () => {
         VIRTUAL_RIDE_RELEASES: `http://127.0.0.1:${site.address().port}/`, VIRTUAL_RIDE_PROGRAM: version(place, 'true'),
       },
     });
+    const running = app.process();
+    t.after(() => { site.close(); running.kill('SIGKILL'); }); // not closed: a page left holding its ride would keep the app
     const list = await app.firstWindow();
     await list.click('#list li:first-child button');
     const window = async () => { let win; await until(() => (win = app.windows().find(page => /update\.html$/.test(page.url())))); await win.waitForSelector('#buttons button'); return win; };
     const win = await window();
     const { title } = await shown(win), words = Object.values(TEXT).find(said => said.updateAsk.replace('{v}', '99.0.0') === title); // in the computer's language
-    return { app, win, window, words, place, kept: () => JSON.parse(readFileSync(path.join(data, 'prefs.json'), 'utf8')).computer, stop: () => site.close() };
+    return { app, running, win, window, words, place, kept: () => JSON.parse(readFileSync(path.join(data, 'prefs.json'), 'utf8')).computer };
   }
 
-  test('is brought at the member\'s word while the app runs, checked, and started to take its place once it says it runs here', async () => {
+  test('is brought at the member\'s word while the app runs, checked, and started to take its place once it says it runs here', async t => {
     const made = mkdtempSync(path.join(tmpdir(), 'virtual-ride-made-')), said = path.join(made, 'said.txt');
     // what a newer version does first: it says it runs, by the file the older one waits for -- a slow start of it here
     version(path.join(made, 'version'), `[ "$1" = --no-sandbox ] && shift; printf '%s\\n' "$@" >> '${said}'; sleep 1; : > "$2/up"`);
@@ -863,74 +866,70 @@ describe('a newer version of the app', () => {
     writeFileSync(path.join(made, 'version', 'filler'), randomBytes(4 * 1024 * 1024));
     execFileSync('zip', ['-qry', path.join(made, 'a.zip'), '.'], { cwd: path.join(made, 'version') });
     const bytes = readFileSync(path.join(made, 'a.zip'));
-    let go; const { app, win, window, words, place, kept, stop } = await start(bytes, createHash('sha256').update(bytes).digest('hex'), new Promise(done => { go = done; }));
-    const running = app.process(), gone = app.waitForEvent('close', { timeout: 120000 }); // from here to the test's end
-    try {
-      const ask = await shown(win);
-      assert.deepEqual([ask.buttons, ask.focused, ask.done], [[words.updateGo, words.later], words.updateGo, undefined]);
-      assert.match(ask.text, /4 /);
-      assert.equal(kept().toldVersion, '99.0.0'); // told once, and only the menu names it from then on
-      await win.dblclick('#buttons button'); // pressed twice as once: the second press never lands on Cancel
-      const half = words.updateDone.replace('{done}', 2).replace('{all}', 4);
-      await win.waitForFunction(text => document.getElementById('text').textContent === text, half, { timeout: 30000 });
-      const loading = await shown(win);
-      assert.deepEqual([loading.title, loading.buttons], [words.updateLoading.replace('{v}', '99.0.0'), [words.chooser.cancel]]);
-      assert.ok(loading.done > 0.3 && loading.done < 0.6, loading.done);
-      // the ride's window closed meanwhile and the app opened again: there is one to ride in, beside the update's
-      const ridden = () => app.windows().find(one => /virtual-ride\.html/.test(one.url()));
-      await until(ridden); await ridden().close(); assert.equal(ridden(), undefined);
-      await app.evaluate(({ app: main }, event) => { main.emit(event); }, process.platform === 'darwin' ? 'activate' : 'second-instance');
-      assert.ok(await until(ridden));
-      go();
-      await says(win, words.updateReady.replace('{v}', '99.0.0'));
-      assert.deepEqual((await shown(win)).buttons, [words.restart, words.later]);
-      assert.equal(existsSync(said), false); // not before the member's word
-      const root = kept().updateLeft;
-      assert.deepEqual([path.dirname(root), path.basename(root).startsWith(BROUGHT), kept().toldVersion], [placeOf(path.join(place, PROGRAM[process.platform])).beside, true, null]); // wanted, it is told of anew if this start does not see it through
-      // the page holds a ride not yet kept, so the app stays. Its small window closed while the new version starts, and
-      // Restart pressed again in one opened from the menu, it is the same version still: two would both take the place
-      const page = ridden(), ready = words.updateReady.replace('{v}', '99.0.0');
-      const reopen = async () => {
-        await app.evaluate(({ Menu }, label) => { Menu.getApplicationMenu().items.find(item => item.label === label).click(); }, words.update.replace('{v}', '99.0.0'));
-        const next = await window(); assert.equal((await shown(next)).title, ready); return next; // no second download
-      };
-      await page.waitForFunction(() => typeof Records !== 'undefined', null, { timeout: 60000 });
-      page.on('dialog', () => {}); // the app answers the page's own question itself: nothing here for Playwright to dismiss
-      await page.evaluate(() => { Records.unkept.push({ client_id: 'a' }); });
-      await win.click('#buttons button'); await until(() => existsSync(said));
-      await win.close();
-      const second = await reopen(), closed = second.waitForEvent('close');
-      await second.click('#buttons button'); await closed;
-      assert.equal(starts().length, 1);
-      const [held] = starts()[0];
-      assert.ok(existsSync(path.join(held, 'up')) && existsSync(root));
-      // the ride kept, the app may go: the version that waited in vain is called off, and a new one takes the place
-      await page.evaluate(() => { Records.unkept = []; });
-      await (await reopen()).click('#buttons button');
-      await gone;
-      assert.deepEqual([starts().length, existsSync(path.join(held, 'up'))], [2, false]);
-      const [profile, waited, app_, lang] = starts()[1];
-      assert.notEqual(profile, held);
-      assert.deepEqual([path.dirname(profile), Number(waited), app_], [root, running.pid, placeOf(path.join(place, PROGRAM[process.platform])).app]);
-      assert.equal(TEXT[lang], words);
-    } finally { stop(); running.kill('SIGKILL'); } // not closed: a page left holding its ride would keep the app
+    let go; const { app, running, win, window, words, place, kept } = await start(t, bytes, createHash('sha256').update(bytes).digest('hex'), { wait: new Promise(done => { go = done; }) });
+    const gone = app.waitForEvent('close', { timeout: 120000 }); // from here to the test's end
+    const ask = await shown(win);
+    assert.deepEqual([ask.buttons, ask.focused, ask.done], [[words.updateGo, words.later], words.updateGo, undefined]);
+    assert.match(ask.text, /4 /);
+    assert.equal(kept().toldVersion, '99.0.0'); // told once, and only the menu names it from then on
+    await win.dblclick('#buttons button'); // pressed twice as once: the second press never lands on Cancel
+    const half = words.updateDone.replace('{done}', 2).replace('{all}', 4);
+    await win.waitForFunction(text => document.getElementById('text').textContent === text, half, { timeout: 30000 });
+    const loading = await shown(win);
+    assert.deepEqual([loading.title, loading.buttons], [words.updateLoading.replace('{v}', '99.0.0'), [words.chooser.cancel]]);
+    assert.ok(loading.done > 0.3 && loading.done < 0.6, loading.done);
+    // the ride's window closed meanwhile and the app opened again: there is one to ride in, beside the update's
+    const ridden = () => app.windows().find(one => /virtual-ride\.html/.test(one.url()));
+    await until(ridden); await ridden().close(); assert.equal(ridden(), undefined);
+    await app.evaluate(({ app: main }, event) => { main.emit(event); }, process.platform === 'darwin' ? 'activate' : 'second-instance');
+    assert.ok(await until(ridden));
+    go();
+    await says(win, words.updateReady.replace('{v}', '99.0.0'));
+    assert.deepEqual((await shown(win)).buttons, [words.restart, words.later]);
+    assert.equal(existsSync(said), false); // not before the member's word
+    const root = kept().updateLeft;
+    assert.deepEqual([path.dirname(root), path.basename(root).startsWith(BROUGHT), kept().toldVersion], [placeOf(path.join(place, PROGRAM[process.platform])).beside, true, null]); // wanted, it is told of anew if this start does not see it through
+    // the page holds a ride not yet kept, so the app stays. Its small window closed while the new version starts, and
+    // Restart pressed again in one opened from the menu, it is the same version still: two would both take the place
+    const page = ridden(), ready = words.updateReady.replace('{v}', '99.0.0');
+    const reopen = async () => {
+      await app.evaluate(({ Menu }, label) => { Menu.getApplicationMenu().items.find(item => item.label === label).click(); }, words.update.replace('{v}', '99.0.0'));
+      const next = await window(); assert.equal((await shown(next)).title, ready); return next; // no second download
+    };
+    await page.waitForFunction(() => typeof Records !== 'undefined', null, { timeout: 60000 });
+    page.on('dialog', () => {}); // the app answers the page's own question itself: nothing here for Playwright to dismiss
+    await page.evaluate(() => { Records.unkept.push({ client_id: 'a' }); });
+    await win.click('#buttons button'); await until(() => existsSync(said));
+    await win.close();
+    const second = await reopen(), closed = second.waitForEvent('close');
+    await second.click('#buttons button'); await closed;
+    assert.equal(starts().length, 1);
+    const [held] = starts()[0];
+    assert.ok(existsSync(path.join(held, 'up')) && existsSync(root));
+    // the ride kept, the app may go: the version that waited in vain is called off, and a new one takes the place
+    await page.evaluate(() => { Records.unkept = []; });
+    await (await reopen()).click('#buttons button');
+    await gone;
+    assert.deepEqual([starts().length, existsSync(path.join(held, 'up'))], [2, false]);
+    const [profile, waited, app_, lang] = starts()[1];
+    assert.notEqual(profile, held);
+    assert.deepEqual([path.dirname(profile), Number(waited), app_], [root, running.pid, placeOf(path.join(place, PROGRAM[process.platform])).app]);
+    assert.equal(TEXT[lang], words);
   });
 
-  test('is not put in place when it is not the file the release names: the version there stays, and the page is offered', async () => {
-    const { app, win, words, place, kept, stop } = await start(randomBytes(4096), 'a'.repeat(64));
-    try {
-      await app.evaluate(({ shell }) => { shell.openExternal = async url => { globalThis.opened = url; }; });
-      await win.click('#buttons button');
-      await says(win, words.updateFailed);
-      const failed = await shown(win);
-      assert.equal(failed.text, words.updateByHand.replace('{why}', 'the file is not the one the release names'));
-      assert.deepEqual([failed.buttons, failed.done], [[words.download, words.later], undefined]);
-      const closed = win.waitForEvent('close');
-      await win.click('#buttons button'); await closed;
-      assert.equal(await app.evaluate(() => globalThis.opened), 'https://example.com/99');
-      assert.ok(await until(() => !kept().updateLeft)); // what came of it is gone from beside the app
-      assert.deepEqual(readdirSync(place), [PROGRAM[process.platform].split('/')[0]]);
-    } finally { stop(); await app.close(); }
+  test('is not put in place when it is not the file the release names: the version there stays, and the page is offered', async t => {
+    const { app, win, words, place, kept } = await start(t, randomBytes(4096), 'a'.repeat(64));
+    await app.evaluate(({ shell }) => { shell.openExternal = async url => { globalThis.opened = url; }; });
+    await win.click('#buttons button');
+    await says(win, words.updateFailed);
+    const failed = await shown(win);
+    assert.equal(failed.text, words.updateByHand.replace('{why}', 'the file is not the one the release names'));
+    assert.deepEqual([failed.buttons, failed.done], [[words.download, words.later], undefined]);
+    const closed = win.waitForEvent('close');
+    await win.click('#buttons button'); await closed;
+    assert.equal(await app.evaluate(() => globalThis.opened), 'https://example.com/99');
+    assert.ok(await until(() => !kept().updateLeft)); // what came of it is gone from beside the app
+    assert.deepEqual(readdirSync(place), [PROGRAM[process.platform].split('/')[0]]);
   });
 
   // the newer version's own part: this app started as an older one starts it, the program `older`; `ran` says which of the
