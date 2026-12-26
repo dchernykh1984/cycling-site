@@ -613,8 +613,8 @@ function onwardLand(T, x, z, h, n) {
 // going on lay bare beside the land -- Medeu's start stood on a pedestal (the maintainer, 2026-12-04). None down its
 // own cutting, over another road (onStreet), nor over the route's road where that is drawn (not given way at the turn);
 // by another road going on, half the strip between the two at most -- Granfondo's carriageways of Al-Farabi, 3 m
-// apart, each had its 5 m laid over the other's lane (review, 2026-12-04). Each side's width at each point, 0 where
-// none is drawn, goes to l.sides (its banks start there, addFills)
+// apart, each had its 5 m laid over the other's lane (review, 2026-12-04). The points it is laid by on each side, with
+// its width at each, 0 where none is drawn, go to l.sides: its banks start there (addFills)
 // How far (x, z) lies inside the route's road, below 0 outside it: across from its line between two samples, against
 // that side's edge there, as wide as the road is between them -- by its nearest sample (onRoadOf) a point between two
 // samples 4 m apart stood up to half a metre further off than it is (review, 2026-12-21)
@@ -650,7 +650,7 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward, ke
   const overRoute = (x, z) => (inRoad(T, x, z) > .1 && !onOnward(sampleOf(T, routeNearest(T, x, z).s))) || onOther(T, x, z, -.1);
   lines.forEach(l => {
     const others = roadsNear(T, T.onwardLines.filter(m => m !== l).map(m => ({ w: m.r.w, q: m.q })));
-    l.sides = [new Float32Array(l.q.length), new Float32Array(l.q.length)]; const deck = onwardDeck(T, l);
+    l.sides = [[], []]; const deck = onwardDeck(T, l);
     const h = l.r.w / 2;
     // its shoulder across from (px, pz) out along (rx, rz): half the room to another road going on at most, and off
     // the route's road from edge to edge, not by its middle alone -- where the route leaves a road going on for
@@ -665,10 +665,10 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward, ke
       let from = 0, to = w;
       while (from < to && at(from + .02)) from += .05;
       while (to > from && at(to - .02)) to -= .05;
-      // another road's mouth, by its inner edge and half a step either way along too: by its middle at its points alone,
-      // 4 m apart, it lay over half a side street of the Central loop's (review, 2026-12-26)
-      const other = [-2, 0, 2].some(d => [0, w / 2].some(e => onStreet(px + rx * (h + e) + rz * d, pz + rz * (h + e) - rx * d, 0)));
-      return { from, to, room, gone: to - from < SHOULDER_LEAST_M, other };
+      // another road's mouth, here or within half a step along: by its middle at its points alone, 4 m apart, it lay
+      // over half a side street of the Central loop's (review, 2026-12-26)
+      const mouth = d => [0, w / 2].some(e => onStreet(px + rx * (h + e) + rz * d, pz + rz * (h + e) - rx * d, 0));
+      return { from, to, room, gone: to - from < SHOULDER_LEAST_M, other: mouth(0), near: mouth(-2) || mouth(2) };
     };
     // from as wide as the route's own is where it turns off (its "sides"), easing as they do: begun at its whole width, a
     // pavement stood out of Medeu's as a square step with a black end (review, 2026-12-26)
@@ -691,21 +691,22 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward, ke
         return v;
       };
       const join = (u, v) => { I.push(...(side > 0 ? [u, u + 1, v, u + 1, v + 1, v] : [u + 1, u, v + 1, u, v, v + 1])); face(u, v); };
-      // the points it is laid by, and every half metre where the route's road comes off it between two of them: that road
-      // bends there, and by the points alone up to half a metre of land lay bare between the two (Ryskulov's slip road)
+      // the points it is laid by, and every half metre where the route's road comes off it between two of them or another
+      // road's mouth begins: that road bends there, and by the points alone up to half a metre of land lay bare between
+      // the two (Ryskulov's slip road)
       const by = [], keys = ['x', 'z', 'rx', 'rz', 'low'];
       l.q.forEach((p, i) => {
         const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, was = by[by.length - 1];
         const st = { i, x: p.x, z: p.z, rx: -(b.z - a.z) / L * side, rz: (b.x - a.x) / L * side, low: l.ys[i], cut: !!l.cut[i], deck: deck[i] };
         const wideHere = wideAt(i, most); st.c = section(st.x, st.z, st.rx, st.rz, wideHere); st.partly = !st.c.gone && (st.c.from > 0 || st.c.to < Math.min(wideHere, st.c.room / 2));
-        if (was && (st.partly || was.partly || st.c.gone !== was.c.gone)) for (let f = 1; f < 8; f++) {
+        if (was && (st.partly || was.partly || st.c.near || was.c.near || ['gone', 'other'].some(key => st.c[key] !== was.c[key]))) for (let f = 1; f < 8; f++) {
           const m = { cut: was.cut || st.cut, deck: was.deck || st.deck }; keys.forEach(key => { m[key] = was[key] + (st[key] - was[key]) * f / 8; });
           by.push({ ...m, c: section(m.x, m.z, m.rx, m.rz, wideAt(i - 1, most) + (wideHere - wideAt(i - 1, most)) * f / 8) });
         }
         by.push(st);
       });
       by.forEach(p => {
-        const { i, rx, rz, c, cut } = p, skip = c.gone || cut || c.other || p.deck, y = p.low + lift + .01; // a centimetre over the route's own where the two meet
+        const { rx, rz, c, cut } = p, skip = c.gone || cut || c.other || p.deck, y = p.low + lift + .01; // a centimetre over the route's own where the two meet
         const v = put(p.x, p.z, rx, rz, c, y);
         // where it comes off the route's road between this point and the one before, or goes onto it: ended along the
         // road's edge, each of its edges where it leaves the road, found by halves -- the points 4 m apart, the median's
@@ -750,7 +751,7 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward, ke
           }
         }
         if (prev && !skip && !prev.skip) join(prev.v, v);
-        if (i != null) l.sides[k][i] = skip ? 0 : c.to;
+        l.sides[k].push({ x: p.x, z: p.z, rx, rz, low: p.low, wide: skip ? 0 : c.to, mouth: c.other, none: cut || p.deck });
         prev = { ...p, v, skip, y };
       });
     });
