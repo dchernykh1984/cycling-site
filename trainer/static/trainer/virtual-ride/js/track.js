@@ -153,12 +153,9 @@ function narrowHalves(T, r) {
   });
   const out = new Float32Array(T.N).map((_, i) => r.width / 2 + more[i] + less[i]);
   zones.forEach(([zone, w]) => zone.forEach(i => { out[i] = w / 2; }));
-  // one road ridden again is as wide as it was: with the way up's widths alone the Cosmostation's way back was told as
-  // 7 m wide all along, and a group's outer riders went off a road of 5.5 (review, 2026-12-27)
-  for (let i = 0; i < T.N; i++) {
-    const j = T.first[i]; if (!T.again[i] || more[i] || less[i] || (T.lane && (T.lane[i] || T.lane[j]))) continue;
-    out[i] = out[j]; T.halfLanes[i] = T.halfLanes[j];
-  }
+  // where a road is ridden again its riders have the asphalt its first pass drew: by the way up's widths alone the way back
+  // from the Cosmostation was told as 7 m wide all along, and a group's outer riders went off a road of 5.5 (review, 2026-12-27)
+  T.asphalt = out.map((h, i) => (!T.again[i] || more[i] || less[i] || (T.lane && (T.lane[i] || T.lane[T.first[i]])) ? h : out[T.first[i]]));
   // the lanes' places: the earlier way's first, then the later's against them
   const todo = new Map();
   zones.forEach(([zone, w]) => zone.forEach(i => [i - 1, i, i + 1].forEach(j => { if (j >= 0 && j < T.N && !todo.has(j)) todo.set(j, w); })));
@@ -379,11 +376,11 @@ function sampleBetween(T, s) {
 function sampleOf(T, s) { const b = sampleBetween(T, s); return b.f < .5 ? b.lo : b.hi; }
 // where the road is at s, metres right of the route's line: its left edge (lo) and its right (hi) -- both right of the
 // line on a lane split off beside the other way's, on the road they share -- and whether it is such a lane (above);
-// between two samples, the road between theirs
+// between two samples, the road between theirs; on a road ridden again, as wide as it is drawn (T.asphalt)
 function roadSpan(T, s) {
   if (!T.half) return { lo: -T.route.width / 2, hi: T.route.width / 2, lane: false };
   const { lo, hi, f } = sampleBetween(T, s), at = A => A ? A[lo] + (A[hi] - A[lo]) * f : 0;
-  const m = at(T.mid), h = at(T.half);
+  const m = at(T.mid), h = at(T.asphalt || T.half);
   return { lo: m - h, hi: m + h, lane: !!T.lane && T.lane[f < .5 ? lo : hi] === 1 };
 }
 // how far from the route's line the road's edge is on side k (0 its left, 1 its right) at sample i
