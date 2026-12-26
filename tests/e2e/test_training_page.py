@@ -763,8 +763,10 @@ def test_a_saved_workout_is_changed_by_words_and_the_steps_are_put_back(page: Pa
 
 @pytest.mark.django_db(transaction=True)
 def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(page: Page, live_server, member, model):
-    """Save pressed meanwhile kept the editor's own step, and the answer wrote over the name; a second answer came over
-    the steps just put back, and threw the page from the steps to its button (review)."""
+    """Save pressed meanwhile kept the editor's own step, and the answer wrote over the name or pushed it from under the
+    finger; a second answer came over the steps just put back, and threw the page from the steps to its button
+    (review)."""
+    model.answers = [*model.answers * 2, {"no": "other"}]
     model.may_answer.clear()
     _open(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 640})
@@ -779,8 +781,11 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     held = page.locator(".training-editor [inert]")
     expect(held.filter(has=page.get_by_role("button", name="Add a step"))).to_have_count(1)
     name.press("Enter")
+    stood = name.bounding_box()
     model.may_answer.set()
     expect(ask.get_by_role("status")).to_contain_text("look them over")
+    stands = name.bounding_box()
+    assert stood and stands and abs(stands["y"] - stood["y"]) < 2
     expect(name).to_have_value("Tuesday with Aliya")
     expect(save).to_be_enabled()
     assert not Workout.objects.exists() and len(model.asked) == 1
@@ -798,6 +803,14 @@ def test_while_the_answer_is_awaited_nothing_is_saved_and_a_name_typed_stays(pag
     expect(held).to_have_count(0)
     back.click()
     expect(name).to_have_value("Tuesday with Aliya")  # theirs, not the assistant's to take away
+    model.may_answer.clear()
+    fill.click()
+    name.click()
+    stood = name.bounding_box()
+    model.may_answer.set()
+    expect(ask.get_by_role("alert")).to_contain_text("no description of a workout")
+    stands = name.bounding_box()
+    assert stood and stands and abs(stands["y"] - stood["y"]) < 2
 
 
 @pytest.mark.django_db(transaction=True)
@@ -827,24 +840,32 @@ def test_the_former_steps_stay_a_press_away_after_a_press_that_brought_none(page
 
 @pytest.mark.django_db(transaction=True)
 def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(page: Page, live_server, member, model):
-    """The rest left free came back as asked for once the warm-up was changed, its mark gone (review)."""
+    """The rest left free came back as asked for once the warm-up was changed, its mark gone; of two blocks alike the
+    one with no note got the other's; and the first answer's name stayed over the third one's steps (review)."""
+    some = {"kind": "repeat", "steps": [{"kind": "power", "min": 3, "w": 400}]}
+    sprint = {"kind": "power", "sec": 40, "w": 500}
     model.answers = [
-        {"name": "", "steps": [{"kind": "power", "w": 140}, _ASKED[1], {"kind": "power", "min": 10, "w": 120}]},
-        {"name": "", "steps": []},
+        {"name": "warm up", "steps": [{"kind": "power", "w": 140}, _ASKED[1], sprint, some, {**some, "times": 2}]},
+        {"name": "the intervals", "steps": []},
     ]
     _open(page, live_server, member)
     page.get_by_role("button", name="New workout").click()
     ask, fill = page.locator(".training-ask"), page.get_by_role("button", name="Fill the steps in")
     notes = page.locator(".training-editor fieldset .alert-warning")
-    ask.locator("textarea").fill("warm up at 140 W, 5 x 4 min at 300 W with 4 min easy between, cool down at 120 W")
+    ask.locator("textarea").fill(
+        "warm up at 140 W, 5 x 4 min at 300 W, 4 min easy between, sprint at 500 W, some 3 min at 400 W, "
+        "2 x 3 min at 400 W"
+    )
     fill.click()
-    said = [re.compile(start) for start in ("The length is not", "The power is not", "Check this step")]
+    said = [re.compile(start) for start in ("The length is not", "The power is not", *["Check this step"] * 2)]
     expect(notes).to_have_text(said)
+    expect(page.get_by_role("spinbutton", name="Minutes").nth(2)).to_have_value("0.67")  # no 0.6666666666666666
     now = [
         {"open": True, "w": 140, "kind": "power"},
         {"steps": [{**_ASKED[1]["steps"][0], "w": 310}, {"kind": "free", **_ASKED[1]["steps"][1]}], "times": 5}  # type: ignore[index]
         | {"kind": "repeat"},
-        {"w": 120, "min": 10, "kind": "power"},
+        {"w": 500, "min": 40 / 60, "kind": "power"},  # its 40 seconds are whole
+        *[{"steps": some["steps"], "times": 2, "kind": "repeat"}] * 2,
     ]
     model.answers[1]["steps"] = now
     ask.locator("textarea").fill("the intervals at 310 W")
@@ -853,6 +874,12 @@ def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(
     expect(notes).to_have_text(said)
     now[1]["steps"][0]["w"] = 300  # type: ignore[index]
     assert json.loads(re.search(r"\[.*\]", model.asked[1])[0]) == now  # type: ignore[index]
+    name = page.get_by_label("Name", exact=True)
+    expect(name).to_have_value("the intervals")
+    page.get_by_role("button", name="Put the steps back").click()
+    expect(name).to_have_value("warm up")
+    fill.click()
+    expect(name).to_have_value("the intervals")  # the former one was the assistant's too
 
 
 @pytest.mark.django_db(transaction=True)
