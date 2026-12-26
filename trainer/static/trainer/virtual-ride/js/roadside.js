@@ -5,7 +5,7 @@
 const routeAt = (T, i) => { const k = Math.min(Math.floor(i), T.ptS.length - 1), a = T.ptS[k], b = k + 1 < T.ptS.length ? T.ptS[k + 1] : T.L; return a + (b - a) * (i - k); };
 
 /* "marks": [[from, { lanes, oneway, edge, strip, centre }], ...]: how the road is marked from each place on. lanes and oneway
-   are the route's own where it says neither; edge: its edge lines' colour, null for none; strip: the share of a one-way road's
+   are the route's own where it says neither; edge: its edge lines' colour, null for none, or [the left one's, the right one's]; strip: the share of a one-way road's
    width that goes on past its right edge line, its lanes left of it; centre: "dash", "line", "double", null for none; road: its
    asphalt's colour, an old road's paler than a new one's */
 const MARK_WHITE = '#e9e9e2';
@@ -25,14 +25,16 @@ function markedRoad(T, route) {
    past its asphalt's edge -- on a dual road's left below nought: so far short of its other half, "past": true: beyond it --
    or, with pts ([[lat, lon], ...]) in place of side, from and to, along a line of its own:
      rail    a guardrail on posts: c its colour, or two it is painted by turns; post its posts' (grey)
-     cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour, top the ground's on it
+     cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour, top the ground's on it;
+             lean: so many metres back for one up (CUT_LEAN), an earth bank's more than a rock's
      blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
              rows; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
              ends
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards"
      hedge   h metres high: c
-     pipe    a pipe d thick at h metres on posts: c, or two colours it is painted by turns
+     pipe    a pipe d thick at h metres on posts w across: c, or two colours it is painted by turns; "arch": true: level over the
+             road along its pts, a post at either end alone
      screen  a noise screen h metres high on posts: c its panels, its upper third clear, leaning over the road
      vault   a half-round roof of ribbed sheet w metres wide and h high over a way beside the road, a tunnel's ramp: c;
              dark inside, seen into at its ends
@@ -157,8 +159,9 @@ function edgePipe(bins, T, e, runs) {
   const bin = edgeBin(bins, 'pipe', () => edgeMat()), [c, by = c] = [].concat(e.c).map(x => new THREE.Color(x)), R = (e.d || .1) / 2, h = e.h || 2.2;
   const faces = R * 2 < PIPE_THIN_M ? 4 : 6, round = Array.from({ length: faces + 1 }, (_, k) => { const a = 2 * Math.PI * k / faces; return [R * Math.cos(a), h + R * Math.sin(a)]; });
   runs.forEach(run => {
-    edgeBand(bin, run, round, by === c ? c : (p, i) => i % 3 ? c : by);
-    bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 3 === 0).map(p => ({ ...p, h, w: e.w || .08, c: by === c ? c : by })));
+    const last = run.length - 1, top = e.arch ? Math.max(run[0].y, run[last].y) : null; // over the road it goes level
+    edgeBand(bin, e.arch ? run.map(p => ({ ...p, y: top })) : run, round, by === c ? c : (p, i) => i % 3 ? c : by);
+    bin.posts = (bin.posts || []).concat(run.filter((_, i) => e.arch ? i === 0 || i === last : i % 3 === 0).map(p => ({ ...p, h: e.arch ? h + top - p.y : h, w: e.w || .08, c: by === c ? c : by })));
   });
 }
 // its panels upright to SCREEN_SOLID of its height, the clear sheet over them leaning in over the road by SCREEN_LEAN of what is left
@@ -230,11 +233,11 @@ const CUT_LONG = 3;
 // cut off there, its hollow back showed as a black flap. No top goes farther back than the one beside it by CUT_SPREAD of
 // the way between them: past that it hung over the hollow its neighbour went down in
 const CUT_BACK = 3.5, CUT_END_M = 18, CUT_TURN = .7, CUT_SPREAD = 3;
-const cutCrest = H => H * .42 + 1.2;
+const CUT_LEAN = .42, cutCrest = (H, e) => H * (e.lean || CUT_LEAN) + 1.2; // so many metres back for one up
 function cutFace(T, e, run) {
   const len = run[run.length - 1].s - run[0].s, slope = run.map(p => { // where the slope behind stands as high as the face
     const H = e.h * (.72 + .56 * vnoise(p.x * .06, p.z * .06));
-    for (let d = cutCrest(H); d < cutCrest(H) + H * CUT_BACK; d += 2) {
+    for (let d = cutCrest(H, e); d < cutCrest(H, e) + H * CUT_BACK; d += 2) {
       const x = p.x + p.rx * d, z = p.z + p.rz * d;
       if (routeGap(T, x, z) < 8 || e.onRoad(x, z)) break;
       if (e.floor(x, z) > p.y + H) return { H, d };
@@ -248,7 +251,7 @@ function cutFace(T, e, run) {
   });
   const tops = run.map((p, i) => {
     const { H, d } = slope[i], end = from(p) < to(p) ? first : last, k = smooth(end.way(p) / end.over), foot = end.back && d != null ? d * (1 - k) : 0, h = end.back ? H : H * k;
-    return { foot, H: h, top: Math.max(h * 1.3, d == null ? 0 : d - foot - cutCrest(h)) };
+    return { foot, H: h, top: Math.max(h * 1.3, d == null ? 0 : d - foot - cutCrest(h, e)) };
   });
   const within = (i, j) => { tops[i].top = Math.min(tops[i].top, tops[j].top + CUT_SPREAD * Math.abs(run[i].s - run[j].s)); };
   for (let i = 1; i < tops.length; i++) within(i, i - 1);
@@ -260,14 +263,14 @@ function edgeCut(bins, T, e, runs) {
   runs.filter(run => run[run.length - 1].s - run[0].s >= CUT_LONG * e.h).forEach(run => {
     const start = bin.P.length / 3, n = rows.length + 2, face = cutFace(T, e, run), was = []; let along = 0;
     run.forEach((p, i) => {
-      const { foot, H, top } = face[i], crest = cutCrest(H), tx = p.rz * (e.side || 1), tz = -p.rx * (e.side || 1), before = was[0];
+      const { foot, H, top } = face[i], crest = cutCrest(H, e), tx = p.rz * (e.side || 1), tz = -p.rx * (e.side || 1), before = was[0];
       // row j's corner, a metres back of the foot: on the inside of a bend the lines back meet, and none goes back past
       // the one before -- the face folded under itself there
       const at = (j, a) => { const x = p.x + p.rx * (foot + a), z = p.z + p.rz * (foot + a), b = was[j]; return was[j] = b && (x - b[0]) * tx + (z - b[1]) * tz < 0 ? b : [x, z]; };
       const put = ([x, z], y, col) => { bin.P.push(x, y, z); bin.C.push(col.r, col.g, col.b); bin.U.push(along / 2, (y - p.y) / 2); }, [x, z] = at(0, 0);
       if (before) along += Math.hypot(x - before[0], z - before[1]);
       rows.forEach((v, j) => {
-        const out = H * v * .42 + (j ? (vnoise(x * .5 + j * 5.3, z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
+        const out = H * v * (e.lean || CUT_LEAN) + (j ? (vnoise(x * .5 + j * 5.3, z * .5 - j * 3.1) - .5) * Math.min(2.2, H * .3) : 0);
         put(at(j, out), p.y - .5 + (H + .5) * v, c.copy(rock).multiplyScalar(.72 + .5 * vnoise(x * .8 + j * 2.7, z * .8 + j * 1.9)).lerp(grass, v > .85 ? .55 : 0));
       });
       put(at(n - 2, crest), p.y + H + .15 * Math.min(1, H), c.copy(grass));
