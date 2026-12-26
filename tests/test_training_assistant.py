@@ -203,6 +203,7 @@ def test_what_the_answer_says_beside_its_steps_is_read(beside, made):
         ("20 min at 300, at 5 say stand up", 20, 300, 300),
         ("5 min at 90, at 1:30 say stand up", 5, 90, 90),
         ("90 min at 150 W, after an hour say stand up", 90, 150, 3600),
+        ("20 min at 300 W, at 45 seconds say stand up", 20, 300, 45),
     ],
 )
 def test_a_cue_s_time_is_read_as_a_length_is(words, lasts, watts, second):

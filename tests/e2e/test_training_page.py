@@ -1063,20 +1063,21 @@ def test_a_note_goes_once_its_step_is_set_and_nothing_moves_under_the_finger(pag
 @pytest.mark.django_db(transaction=True)
 def test_a_note_goes_with_the_cue_it_was_of(page: Page, live_server, member, model):
     """A cue whose second was to be checked was taken out, and the step kept its note until a field was typed in."""
-    step = {"kind": "power", "min": 20, "w": 300, "cues": [{"at_s": 600, "text": "stand up"}]}
-    model.answers = [{"name": "", "steps": [step]}]
+    steps = [{"min": 20, "cues": [{"at_s": 600, "text": "stand up"}]}, {"min": 5, "w": 300}]
+    model.answers = [{"name": "", "steps": steps}]
     _open(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 640})
     page.get_by_role("button", name="New workout").click()
-    page.locator(".training-ask textarea").fill("20 min at 300 W, halfway say stand up")
+    page.locator(".training-ask textarea").fill("20 min easy, halfway say stand up, then 5 min at 300 W")
     page.get_by_role("button", name="Fill the steps in").click()
-    card = page.locator(".training-editor > div > fieldset")
-    expect(card.locator(".alert-warning")).to_have_text(re.compile("Check this step"))
-    cues = card.get_by_text("Cues", exact=True)
-    cues.evaluate("words => words.scrollIntoView({block: 'center', behavior: 'instant'})")
+    card = page.locator(".training-editor > div > fieldset").first
+    notes, power = card.locator(".alert-warning"), re.compile("The power is not named")
+    expect(notes).to_have_text([power, re.compile("Check this step")])
+    cues, remove = card.get_by_text("Cues", exact=True), card.get_by_role("button", name="Remove").last
+    remove.evaluate("button => button.scrollIntoView({block: 'center', behavior: 'instant'})")  # as a driver may itself
     stood = cues.bounding_box()
-    card.get_by_role("button", name="Remove").last.click()
-    expect(card.locator(".alert-warning")).to_have_count(0)
+    remove.click()
+    expect(notes).to_have_text([power])  # that one is not the cue's
     expect(page.locator(".training-ask").get_by_role("status")).to_have_text(
         re.compile("^The steps are filled in below")
     )
