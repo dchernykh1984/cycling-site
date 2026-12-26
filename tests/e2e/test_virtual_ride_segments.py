@@ -1139,5 +1139,7 @@ def test_the_window_stands_over_the_map_card_whatever_the_card_shows(page: Page,
     expect(page.locator("#hudWind")).to_be_visible()
     # the window's place follows the card's height a frame later (a ResizeObserver)
     page.wait_for_function(
-        "() => $('#segBox').getBoundingClientRect().bottom <= $('#hudTR').getBoundingClientRect().top", timeout=5000
+        "() => $('#segBox').getBoundingClientRect().bottom <= $('#hudTR').getBoundingClientRect().top",
+        polling=100,
+        timeout=5000,
     )

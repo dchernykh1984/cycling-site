@@ -917,7 +917,9 @@ def test_on_an_upright_tablet_the_step_s_plate_keeps_to_its_column_clear_of_the_
 def test_a_finished_workout_is_named_with_where_it_is_from(page: Page, live_server, picked: str, where: str):
     """(audit, 2026-12-24) The results said every workout was from intervals.icu, the site's own too."""
     _trainer_in_its_menu(page, live_server)
-    page.wait_for_function("Train.ready !== null")  # the page's own list, come later, took the test's place
+    page.wait_for_function(
+        "Train.ready !== null", polling=100
+    )  # the page's own list, come later, took the test's place
     page.evaluate(
         """picked => {
             const steps = [{ min: 1, w: null, w2: null, cad: null }];
