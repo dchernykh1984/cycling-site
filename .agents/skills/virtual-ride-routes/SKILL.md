@@ -364,6 +364,13 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 - **A road's mouth under the route's bank.** The bank's shelf beside the route's road, at its shoulder's height, hid
   the first metres of every road meeting the route -- 157 of the Central loop's 163 -- and showed as gaps in Medeu's
   shoulders with no road in them (the maintainer, 2026-12-04). At a road's mouth, from where the road leaves the
+- **A house missing by a narrow road.** A house within half the route's own width and two metres of its line was left out
+  by `surroundings.py`, and by the page any within 5.5 m of the road on a route that tells no `sides`: a restaurant right
+  on a bend, 59 houses by Shirokaya Shchel's lanes, 30 in Olympus' villages, 51 along the Cosmostation's (the maintainer,
+  2026-12-26: "the building itself is not there"). The maker keeps all but what the line itself runs by, the page leaves
+  out what stands on the road as wide as it is there (`js/osm.js`). A building a place is known by gets a model of its
+  own: its plan and roof from the picture from above, its walls and lettering from a photo off the road; where the line
+  cuts its corner, the corner is drawn back, never the route's points, whose records are ridden.
   route's own, the shelf is left out and the bank starts at the road's edge, under the road meeting it, the shoulder
   left out there and a sample either side (`mouthsOf`, `addFills`); a road round the route keeps the
   slope across it, raised only where a fold of the land rises over it (`addRoads`).

@@ -1090,7 +1090,8 @@ Eastern Bypass at Shirokaya Shchel's turn up to the mountains, Al-Farabi where t
 into the distance, with its median, rails, trees and lamps, on a deck between parapets over a cutting it crosses (the
 maintainer, 2026-12-26). A street two routes of a map ride is one street, its road, houses, trees, ground and sights the
 same on both (the maintainer, 2026-12-26; `scripts/virtual_ride/same_places.py`, `tests/test_virtual_ride_same_places.py`,
-`tests/e2e/test_virtual_ride_same_places.py`); a stretch of the route on a narrower road
+`tests/e2e/test_virtual_ride_same_places.py`). A house right by the road is drawn unless it stands on the road or well
+onto its shoulder, as wide as they are there (`tests/e2e/test_virtual_ride_roadside.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
 near turn; `scripts/virtual_ride/narrow.py`). The road a route turns back on at its top goes on past the turn as the
 route's own: Medeu's serpentine on to Shymbulak. Every route is a loop,

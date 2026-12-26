@@ -663,7 +663,7 @@ function buildWorld(route, seed) {
   const noTree = (x, z, rad) => taken(x, z, rad, (a, b) => !!osmB && osmB.hit(a, b) && osmB.near(a, b, 1.5));
   // «окна» в застройке, чтобы достопримечательности было видно с дороги
   const inView = (s, side) => lms.some(l => { if (l.dist > 700 || (l.side === 'right' ? 1 : -1) !== side) return false; const a = Math.abs(s - l.s), d = Math.min(a, T.L - a); return d < l.r + 60 + l.dist * .25; });
-  if (osmB) { world_osmKept = addOSMBuildings(grp, T, W, lms, osmB, ground); }
+  if (osmB) { world_osmKept = addOSMBuildings(grp, T, lms, osmB, ground); }
   else if (steppe) { /* the steppe has no houses */ }
   else if (!gorge) {
     for (const side of [-1, 1]) for (const row of [0, 1]) {
