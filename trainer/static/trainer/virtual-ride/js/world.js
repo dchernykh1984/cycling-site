@@ -747,16 +747,25 @@ function buildWorld(route, seed) {
     const band = Math.min(650 * (appHooks.wide || 1), 1490), past = Math.round(5200 * OUTER_THICK * (band - 650) / 650), rr = rng((route.id.length * 977 + 13) ^ 0x5bd1e995);
     for (let i = 0; i < past; i++) spruce(rr, q => 650 + q() * (band - 650), true);
   }
+  // what runs along the route's road, and along it going on past a turn
+  const edges = [...(route.edges || []), ...T.onwardLines.flatMap(l => (l.r.edges || []).map(e => ({ ...e, by: l })))];
+  if (edges.length) addEdges(grp, T, edges, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, (x, z) => onRoad(x, z, 0));
   // one planted where a road's bank lies over the land stands on the bank, as trees grow on a fill: on the land, it was
-  // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03)
+  // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03). So does one on the top of a
+  // cutting's face of rock; on the face itself none grows: crowns came out of the stone (review, 2026-12-27)
   roadPlants(T, route, noTree, ground, trees, room);
   if (route.groves || route.lone) plantGroves(T, route, tooClose, ground, trees);
   if (route.sides) offShoulders(T, trees, ground, noTree);
-  trees.forEach(t => { const y = bankTop(t.x, t.z); if (y != null && y - ROOT_M > t.y) t.y = y - ROOT_M; });
+  const cut = grp.children.find(m => m.name === 'cut'), rock = cut ? surfaceOf(cut.geometry.attributes.position.array, cut.geometry.index.array) : () => null, bare = new Set();
+  const steep = (x, z, y) => Math.hypot(y - (rock(x + 1, z) ?? y), y - (rock(x, z + 1) ?? y)) > 1; // more than one up for one along
+  trees.forEach(t => {
+    const y = Math.max(bankTop(t.x, t.z) ?? -Infinity, rock(t.x, t.z) ?? -Infinity); if (y - ROOT_M <= t.y) return;
+    if (y === rock(t.x, t.z) && steep(t.x, t.z, y)) bare.add(t); else t.y = y - ROOT_M;
+  });
   // a route's own leaves ("leaves", js/maps.js): each tree with no colour of its own in one of its kind's, by its place
   if (route.leaves) trees.forEach(t => { const of = !t.c && route.leaves[t.k]; if (of) t.c = of[Math.floor(hash2(t.x, t.z) * of.length)]; });
   const plant = (g, list) => { addTrees(g, list.filter(t => !GROWS[t.k]), !!route.fine); addGrown(g, list); };
-  const planted = trees.filter(t => lies(t, ground)); if (route.fine) inCells(grp, planted, plant); else plant(grp, planted);
+  const planted = trees.filter(t => lies(t, ground) && !bare.has(t)); if (route.fine) inCells(grp, planted, plant); else plant(grp, planted);
   if (route.barriers) {
     // open where a road comes out onto the track, as a mountain road's rails are: one with an end inside the barrier
     // runs through it, one that only runs along it does not (Sokol's service road)
@@ -766,9 +775,6 @@ function buildWorld(route, seed) {
   }
   if (route.signals) addSignals(grp, T, W, route.signals, ground);
   if (route.rails) addRails(grp, T, W, route.rails, ground, (x, z) => onRoad(x, z, 0));
-  // what runs along the route's road, and along it going on past a turn
-  const edges = [...(route.edges || []), ...T.onwardLines.flatMap(l => (l.r.edges || []).map(e => ({ ...e, by: l })))];
-  if (edges.length) addEdges(grp, T, edges, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, (x, z) => onRoad(x, z, 0));
 
   // --- the land beyond the scenery: the map's relief as it is, else a range to the south where a route or map has one ---
   const range = route.mountains || mapOf(route).mountains;

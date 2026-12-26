@@ -939,7 +939,8 @@ inside a turn that a road on past it still leaves uncovered keep the route's own
 either side of them, so its rider rides on asphalt; a road
 ridden out and back keeps its shoulders (`tests/e2e/test_virtual_ride_surroundings.py`); a tree planted where a bank lies
 over the land stands on the bank, as trees grow on a fill -- on the land under it, it was buried in it, up to 26 m on
-the Cosmostation's serpentines (the maintainer, 2026-12-03; `tests/e2e/test_virtual_ride.py`). A rider stands on the road as
+the Cosmostation's serpentines (the maintainer, 2026-12-03; `tests/e2e/test_virtual_ride.py`) --, one by the road's rock
+on the rock's top, and none on its face (`tests/e2e/test_virtual_ride_surroundings.py`). A rider stands on the road as
 drawn, 6 cm over the route's heights and a centimetre more over each stretch under it: on the route's line their tyres
 sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road round it. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
 3200 m. A route may say where its own snow begins and where it lies whole (`land.snow`): whole on a gentle slope there,

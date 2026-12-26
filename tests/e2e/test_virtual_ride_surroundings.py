@@ -2719,6 +2719,32 @@ def test_a_group_rides_on_the_asphalt_both_ways_and_clear_of_a_wall_in_its_middl
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_plant_stands_in_a_cutting_s_rock(page: Page, live_server):
+    # 1326 trees and bushes by the way to the Cosmostation stood on the slope as it was before the rock by the road was
+    # cut: crowns came out of the stone (review, 2026-12-27)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const cut = kids.find(m => m.name === 'cut'); if (!cut) return;
+        out.push('seen:' + r.id);
+        const rock = surfaceOf(cut.geometry.attributes.position.array, cut.geometry.index.array), at = [];
+        const m = new THREE.Matrix4(), v = new THREE.Vector3();
+        scenery.traverse(of => {
+          // a boulder lies partly in the ground
+          if (!['trunks', 'grown'].includes(of.name) || of.userData.grows === 'rock') return;
+          for (let k = 0; k < of.count; k++) {
+            of.getMatrixAt(k, m); v.setFromMatrixPosition(m);
+            if (rock(v.x, v.z) > v.y + 1) at.push(Math.round(routeNearest(T, v.x, v.z).s));
+          }
+        });
+        if (at.length) out.push(`${r.id}: ${at.length} plants in the rock, at ${at.slice(0, 5)} m`);
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_into_it(page: Page, live_server):
     # the first crags on the way up to Ushkonyr stood "apart from the mountains", a hollow behind them, and the river
     # "goes right into them" (the maintainer, 2026-12-26), and so did a track into the rock at 8.36 km: where the slope
