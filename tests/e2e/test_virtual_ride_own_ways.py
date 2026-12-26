@@ -6,7 +6,7 @@ descriptions."""
 import pytest
 from playwright.sync_api import Page
 
-from tests.e2e.test_virtual_ride import _ride_alone, trainer_page
+from tests.e2e.test_virtual_ride import _ON_A_COMPUTER, _ride_alone, trainer_page
 
 # A trainer as Bluetooth shows it, with no FTMS: its power, and its maker's point that writes down what it is told.
 # kind: "tacx"; "quiet", one that takes writes without an answer alone; "wahoo"; "meter", a power meter, no such point;
@@ -216,6 +216,7 @@ def test_a_trainer_remembered_from_before_its_way_was_asked_for_is_to_be_chosen_
     meter says the same, once a visit; a trainer that rides by the standard is left alone. Chosen by "Add a device"
     while it stood there as a meter, it was "already connected" and stayed one (review, 2026-12-26)."""
     errors = _with_trainer(page, kind)
+    page.evaluate("() => { " + _ON_A_COMPUTER + " }")
     said = page.evaluate(
         """async ([asleep, added]) => {
             const OWN = '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e', out = [], listed = [], name = trainer.dev.name;

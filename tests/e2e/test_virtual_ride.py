@@ -3689,8 +3689,13 @@ def test_the_cadence_against_the_target_reads_over_a_light_sky(page: Page, live_
     assert (lighter + 0.05) / (darker + 0.05) >= 3, colour
 
 
+# Chrome on a computer, whatever the suite runs as: on an iPhone ("webkit, iPhone 15") no device opens by itself
+_ON_A_COMPUTER = """for (const [name, value] of [['userAgent', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/149.0.0.0'],
+        ['maxTouchPoints', 0]]) Object.defineProperty(navigator, name, { value, configurable: true });"""
+
+
 def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True, refuses: str = "") -> str:
-    """A browser's Bluetooth with one heart rate monitor in reach; `reopens` gives it getDevices(), as Chrome
+    """A computer's Bluetooth with one heart rate monitor in reach; `reopens` gives it getDevices(), as Chrome
     has behind its permissions flag. What the chooser was asked is in `chooserAsked`. Not `found`, the browser has
     not searched since it started, as Chrome on a Mac: the monitor is out of its reach until the chooser searches,
     and the rider closes the chooser. `refuses` "link": the monitor never takes a connection; "services": it takes
@@ -3723,8 +3728,10 @@ def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True, re
         } };
         if (REOPENS) bluetooth.getDevices = async () => [hrm];
         Object.defineProperty(navigator, 'bluetooth', { value: bluetooth, configurable: true });
+        ON_A_COMPUTER
         if (!sessionStorage.getItem('preset')) { sessionStorage.setItem('preset', '1'); PRESET }
     })()""".replace("REOPENS", str(reopens).lower())
+        .replace("ON_A_COMPUTER", _ON_A_COMPUTER)
         .replace("PRESET", preset)
         .replace("FOUND", str(found).lower())
         .replace("REFUSES", json.dumps(refuses))
