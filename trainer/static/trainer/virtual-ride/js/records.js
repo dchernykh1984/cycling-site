@@ -92,8 +92,10 @@ const Records = {
   async refreshMe() {
     if (!this.synced) return;
     let me; try { me = await Site.get('/me'); } catch (e) { return; }
-    // on the web the session may be another's by now: the page stays its own member's (stillMe)
-    if (!window.desktop && me.user_id !== this.me.user_id) return;
+    if (!window.desktop) {
+      if (me.user_id !== this.me.user_id) return; // the session may be another's by now: the page stays its own member's (stillMe)
+      me.team = this.me.team; // a team written meanwhile js/kits.js takes itself, and draws it (review)
+    }
     const planned = icuOn(); this.me = me;
     renderStravaNote(); renderIntervalsNote(); renderSegState(); renderBoardBehind();
     connectHint(); // without what is connected now
