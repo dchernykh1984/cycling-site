@@ -65,6 +65,7 @@ warm up at 140 W, then 20 min at 250 W | 140w; 20m 250w | 140w !length; 20m 250w
 cool down from 200 to 100 W | 200>100w | 100-200w !length !check
 несколько интервалов по 5 минут на 300 ватт | x[5m 300w] | 2x[5m 300w] !check
 20 min at 3.2 W/kg | 20m | 20m !power
+20 мин на 3,2 W/кг | 20m | 20m !power
 20 мин на половину от 250 ватт | 20m 125w | 20m !power
 20 min at 5% above FTP | 20m 105% | 20m 105% !check
 20 min at 10 W above 250 W | 20m 260w | 20m 260w !check
@@ -125,6 +126,9 @@ make the rest easier | 5x[4m 300w; 4m 100w] | 5x[4m 300w; 4m !power]
 the last one 20 minutes, then 5 easy | 20m 250w; 5m | 20m 250w; 5m !power
 the third step 5 minutes | 10m 140w; 5x[4m 300w; 4m 150w]; 5m 120w; 3m free; 250w | 10m 140w; 5x[4m 300w; 4m 150w]; 5m 120w; 3m; 250w !length
 make it harder | 10m 160w; 5x[4m 330w; 4m 150w] | 10m !power; 5x[4m !power; 4m 150w]
+
+= 10m 50w; 5x[4m 300w; 4m 120w]; 10m 50w
+intervals 50 W harder | 10m 50w; 5x[4m 350w; 4m 120w]; 10m 50w | 10m 50w; 5x[4m 350w !check; 4m 120w]; 10m 50w
 
 = 20m free
 make it 30 minutes | 30m free | 30m !power
