@@ -231,9 +231,10 @@ const CUT_LONG = 3;
 // laid down to the ground behind it and ending in a point, the first crags on the way up to Ushkonyr stood before their
 // mountain like a wall (the maintainer, 2026-12-26). By a valley the top goes down behind it and the ends down to the ground:
 // cut off there, its hollow back showed as a black flap, and as long there as behind the face the top hung in the air over
-// the land beside it (review, 2026-12-27). No top goes farther back than the one beside it by CUT_SPREAD of
+// the land beside it -- CUT_SINK_M under the road's height, for the land falls away beside it: laid at that height, an end
+// stood open like a pipe's (review, 2026-12-27). No top goes farther back than the one beside it by CUT_SPREAD of
 // the way between them: past that it hung over the hollow its neighbour went down in
-const CUT_BACK = 3.5, CUT_END_M = 18, CUT_TURN = .7, CUT_SPREAD = 3;
+const CUT_BACK = 3.5, CUT_END_M = 18, CUT_TURN = .7, CUT_SPREAD = 3, CUT_SINK_M = 1;
 const CUT_LEAN = .42, cutCrest = (H, lean) => H * lean + 1.2; // lean: so many metres back for one up
 // Under another stretch of the road a face has the room left before it, CUT_CLEAR_M off its asphalt, and stands no higher than
 // it: leaning back as far as it would, a face's green crest lay on the middle of the road above, in the Cosmostation's hairpin
@@ -266,7 +267,7 @@ function cutFace(T, e, run) {
     return { way, back, over: Math.min(back ? Math.max(CUT_END_M, near[0].d * CUT_TURN) : CUT_END_M, len / 2 || 1) };
   });
   const tops = run.map((p, i) => {
-    const { H, lean, room, d } = slope[i], end = from(p) < to(p) ? first : last, k = smooth(end.way(p) / end.over), foot = end.back && d != null ? d * (1 - k) : 0, h = end.back ? H : H * k;
+    const { H, lean, room, d } = slope[i], end = from(p) < to(p) ? first : last, k = smooth(end.way(p) / end.over), foot = end.back && d != null ? d * (1 - k) : 0, h = end.back ? H : (H + CUT_SINK_M) * k - CUT_SINK_M;
     const crest = foot + cutCrest(h, lean), top = Math.max(h * CUT_TOP, d == null ? 0 : (d - crest) * (end.back ? 1 : k));
     return { foot, H: h, lean, top: Math.min(top, Math.max(0, room - crest)) };
   });
