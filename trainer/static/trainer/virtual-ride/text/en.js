@@ -328,6 +328,7 @@ const TEXT_EN = {
     "res.ftpNoResult": "The FTP test gave no result: not enough of it was ridden.",
     "plan.yours": "Your workouts on the site",
     "plan.noneYours": "No workouts for these days: they are made on the site's Training.",
+    "plan.fromIcu": "Workouts planned in intervals.icu can be here too.",
     "plan.siteBehind": "The app is newer than the site: the site's workouts come after its next update.",
     "plan.noDate": "no date",
     "plan.readyOpen": "Ready workouts",

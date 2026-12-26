@@ -407,6 +407,27 @@ def test_the_plan_screen_lists_the_member_s_workouts_intervals_icu_s_and_the_rea
     assert errors == [], errors
 
 
+@pytest.mark.parametrize(
+    "who, offered", [("not connected", 1), ("connected", 0), ("not on this site", 0), ("guest", 0)]
+)
+def test_the_plan_screen_offers_intervals_icu_to_a_member_who_has_not_connected_it(page: Page, who: str, offered: int):
+    """Its workouts showed only once it was connected: a member looking for their plan here never learnt of it (the
+    maintainer, 2026-12-26)."""
+    errors = _plan_screen(page, member=who != "guest", connected=who == "connected")
+    page.evaluate(
+        "on => { Records.accountUrl = '/kk/accounts/profile/'; Records.me.intervals_available = on; renderIcu(); }",
+        who != "not on this site",
+    )
+    link = page.locator("#plIcuList a")
+    expect(link).to_have_count(offered)
+    if offered:
+        expect(link).to_have_attribute("href", "/kk/accounts/profile/#service-intervals")
+        expect(page.locator("#plIcuList p", has=page.locator("a"))).to_have_text(
+            page.evaluate("t('plan.fromIcu') + ' ' + t('connect.icuLink')")
+        )
+    assert errors == [], errors
+
+
 def test_a_workout_that_did_not_load_says_why_and_holds_the_start(page: Page):
     errors = _plan_screen(page, workout_fails=True)
     page.locator("#plIcuList button.route", has_text="Sweet spot").click()
