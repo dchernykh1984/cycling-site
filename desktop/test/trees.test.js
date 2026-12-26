@@ -58,6 +58,9 @@ test('a baked tree stands in the web\'s frame of its crown: on the ground under 
   const dark = leaning([0.1, 0.2, 0.12]), grey = leaning([0.3, 0.3, 0.3]);
   assert.ok(dark[1] > dark[0] && dark[0] > 0.6 * dark[1]);
   assert.ok(grey[0] === grey[1] && grey[1] === grey[2]);
+  // but one darker than the web's own spruces, a route's own leaves' (the Cosmostation's), darkens the picture as much
+  const night = leaning([0.05, 0.1, 0.06]);
+  assert.ok(Math.abs(night[1] / dark[1] - 0.5) < 1e-9 && leaning([0.1, 0.23, 0.1])[1] === grey[1]);
 });
 
 test('a leaning tree stands by its trunk, however it is turned: its pictures moved all one way, lit as before', async () => {

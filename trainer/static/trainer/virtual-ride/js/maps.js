@@ -86,6 +86,7 @@
 //           "median": true: on a dual road's median, metres off its middle
 //   groves  [{ k, pts, rows, each, way }]  an orchard or a vineyard in rows; lone [[lat, lon, kind, size, colour], ...] trees
 //           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
+//   leaves  { a tree's kind: [colours], ... }   the colours of its trees that carry none of their own: an autumn's
 //           rings (trees) go by GROWS's names too
 // and a house of its own may have a pitched roof's colour ("roof", js/osm.js), h then its walls' height.
 // A sight is { type, name, lat, lon, r } and what its object reads (objects/<type>.js): a sight is shown on a route

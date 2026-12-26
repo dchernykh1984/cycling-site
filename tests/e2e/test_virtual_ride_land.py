@@ -185,6 +185,55 @@ SHORE = """() => {
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_route_s_leaves_colour_the_trees_that_have_no_colour_of_their_own(page: Page, live_server):
+    _page(page, live_server)
+    page.evaluate(HILL)
+    crowns = page.evaluate("""() => {
+      const r = ROUTES.find(x => x.id === 'hill-test'), kinds = { ConeGeometry: 's', IcosahedronGeometry: 'd' };
+      const box = [[43.2945, 76.788], [43.2945, 76.792], [43.297, 76.792], [43.297, 76.788]];
+      r.trees = { firs: [box] }; r.leaves = { s: ['#141f1a', '#1a2822'], d: ['#8f8a35'] };
+      r.lone = [[43.2905, 76.79, 'd', 1, null], [43.2895, 76.79, 'd', 1, '#3b4a33']];
+      const T = buildWorld(r).T, own = new THREE.Color(), out = [];
+      const at = (lat, lon) => proj(lat, lon, T.origin), [mine] = [at(43.2895, 76.79)];
+      const m = new THREE.Matrix4(), p = new THREE.Vector3();
+      scenery.traverse(o => {
+        const k = o.isInstancedMesh && kinds[o.geometry.type]; if (!k || !o.instanceColor) return;
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, m); p.setFromMatrixPosition(m); o.getColorAt(i, own);
+          out.push([k, '#' + own.getHexString(), Math.hypot(p.x - mine.x, p.z - mine.z) < 1]);
+        }
+      });
+      return out;
+    }""")
+    seen = {(kind, colour) for kind, colour, mine in crowns if not mine}
+    assert {("s", "#141f1a"), ("s", "#1a2822"), ("d", "#8f8a35")} == seen, seen
+    assert [colour for _, colour, mine in crowns if mine] == ["#3b4a33"], crowns[:9]
+
+
+# The same loop by a sea: its hill falls to the west, its foot under the water
+SHORE = """() => {
+  const w = (lat, lon) => (lon - 76.7845 - .0006 * Math.sin((lat - 43.29) * 2500)) * 4050;
+  const at = k => {
+    const a = k / 40 * Math.PI, lat = 43.29 + .006 * Math.sin(a), lon = 76.794 + .006 * Math.cos(a);
+    return [lat, lon, Math.max(w(lat, lon), 3) + 2];
+  };
+  const pts = Array.from({ length: 80 }, (_, k) => at(k));
+  const lat = [43.34, -.0018, 57], lon = [76.73, .0025, 50];
+  const node = k => w(lat[0] + Math.floor(k / 50) * lat[1], lon[0] + k % 50 * lon[1]);
+  const relief = { lat, lon, h: Array.from({ length: 57 * 50 }, (_, k) => node(k)) };
+  ROUTES.push({
+    id: 'sea-test', city: 'almaty', name: 'sea', names: { en: 'sea' }, desc: '', loop: true, width: 7, lanes: 2,
+    scenery: 'gorge', origin: { lat: 43.0, lon: 76.79 }, pts, trees: { firs: [] }, relief, fine: 6,
+    sea: { deep: '#1c5a85', shallow: '#3fa3b0' },
+    land: { tones: [[0, '#b9a77f'], [300, '#8d8a55']], by: [[0, '#ab9c66', '#b8a07c', '#b6a888']] },
+  });
+  if (!scene) {
+    scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+  }
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_sea_covers_what_lies_under_it_and_nothing_else_with_its_surf_along_the_shore(page: Page, live_server):
     _page(page, live_server)
     page.evaluate(SHORE)
