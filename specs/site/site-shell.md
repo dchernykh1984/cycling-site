@@ -56,14 +56,16 @@ rest). three.js 0.187.0 comes from the site itself (`trainer/static/trainer/vend
 (`js/boot.js` makes it the global `THREE`) the page's other files run after, deferred; it draws as r128 did -- no colour
 management, linear output, lights times pi (issue #618). It needs WebGL2 and a browser from 2023 on (Safari 16.4): an
 older one is told it is too old, one without WebGL2 what it lacks, and only one whose three.js did not come to check its
-network (`js/start.js`, `tests/e2e/test_virtual_ride.py`). The page's files share one global scope with whatever the
-browser itself puts into a page: Bluefy, an iPhone's browser with a Bluetooth of its own, ran none of `js/bluetooth.js`,
-most likely for one of its names taken already, and a rider read "Can't find variable: AVG_CHOICES" (2026-12-26); so
-that file keeps its names in a block and hands the other files, at its end, only what they use
-(`tests/e2e/test_virtual_ride_iphone.py`: the ride starts, and a trainer drives it, with every one of them taken). The
-ride is stepped apart from its drawing: the physics (`js/physics.js` -- the speed from power or gear, the riders' drag,
-the bots, what a smart trainer is set to) and the ride's state and step (`js/ride.js` -- the countdown, the rider, the
-bots, laps, sights, the finish, a plan's steps)
+network. A page that cannot start names what broke first: the script that did not come, or that the browser would not
+run, with its words, before the error it led to -- on the loading screen at once, by `js/boot.js`, for the script
+missing may be the one that says it (`js/start.js`, `tests/e2e/test_virtual_ride.py`). The page's files share one global
+scope with whatever the browser itself puts into a page: Bluefy, an iPhone's browser with a Bluetooth of its own, ran
+none of `js/bluetooth.js`, most likely for one of its names taken already, and a rider read "Can't find variable:
+AVG_CHOICES" (2026-12-26); so that file keeps its names in a block and hands the other files, at its end, only what they
+use (`tests/e2e/test_virtual_ride_iphone.py`: the ride starts, and a trainer drives it, with every one of them taken).
+The ride is stepped apart from its drawing: the physics (`js/physics.js` -- the speed from power or gear, the riders'
+drag, the bots, what a smart trainer is set to) and the ride's state and step (`js/ride.js` -- the countdown, the rider,
+the bots, laps, sights, the finish, a plan's steps)
 neither read the page nor draw, and nothing else steps the physics. Each frame the ride takes its step, the trainer is
 told the grade -- scaled by the setup page's difficulty, which the page says the legs feel and the speed never does:
 that comes from the route's own grade and the power -- and the rider's own drag (the rolling resistance of their bike
