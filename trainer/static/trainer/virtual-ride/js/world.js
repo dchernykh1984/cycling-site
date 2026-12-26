@@ -761,7 +761,8 @@ function buildWorld(route, seed) {
   if (route.groves || route.lone) plantGroves(T, route, tooClose, ground, trees);
   if (route.sides) offShoulders(T, trees, ground, noTree);
   const cut = grp.children.find(m => m.name === 'cut'), rock = cut ? surfaceOf(cut.geometry.attributes.position.array, cut.geometry.index.array) : () => null, bare = new Set();
-  const steep = (x, z, y) => Math.hypot(y - (rock(x + 1, z) ?? y), y - (rock(x, z + 1) ?? y)) > 1; // more than one up for one along
+  const rise = (x, z, y, i, j) => Math.max(...[-1, 1].map(k => Math.abs(y - (rock(x + k * i, z + k * j) ?? y))));
+  const steep = (x, z, y) => Math.hypot(rise(x, z, y, 1, 0), rise(x, z, y, 0, 1)) > 1; // more than one up for one along, either way: a stone stuck in the foot of a face (review, 2026-12-27)
   trees.forEach(t => {
     const y = Math.max(bankTop(t.x, t.z) ?? -Infinity, rock(t.x, t.z) ?? -Infinity); if (y - ROOT_M <= t.y) return;
     if (y === rock(t.x, t.z) && steep(t.x, t.z, y)) bare.add(t); else t.y = y - ROOT_M;
