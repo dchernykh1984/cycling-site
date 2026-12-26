@@ -144,7 +144,8 @@ without the chooser where the browser lists the site's devices (`navigator.bluet
 `chrome://flags/#enable-web-bluetooth-new-permissions-backend`), and
 elsewhere opens the chooser with that device alone in it. With "Connect automatically" on, the page opens every
 remembered device it may as it starts and tries each until it wakes; where the browser does not allow it, the box says
-which flag turns it on. A remembered device not connected -- one the page keeps trying and cannot reach, one it waits
+which flag turns it on, and on an iPhone, where none does, to press Connect beside the device. A remembered device not
+connected -- one the page keeps trying and cannot reach, one it waits
 for, but none the member disconnected on this visit -- is searched for with "Find devices", wherever the member is (the
 maintainer, 2026-12-04: the trainer came in as the page opened, the strap put on and the pedals turned afterwards never
 did):

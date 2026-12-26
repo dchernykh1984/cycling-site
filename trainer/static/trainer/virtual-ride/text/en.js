@@ -212,6 +212,7 @@ const TEXT_EN = {
     "bt.noRR": "Your heart rate strap sends the pulse but no RR intervals: no HRV will be written. Not every strap sends them over Bluetooth.",
     "bt.noRRRide": "No HRV is written: the heart rate strap sends no RR intervals.",
     "bt.autoBlocked": "This browser does not yet let sites connect to devices without the chooser. In Chrome the flag chrome://flags/#enable-web-bluetooth-new-permissions-backend turns it on; without it, press Connect beside the device.",
+    "bt.autoIos": "On iPhone and iPad a device connects only from the browser's list: press Connect beside the device.",
     "bt.trainerCtrl": "The trainer is connected and will set the resistance from the gradient of the route.",
     "bt.trainerNoCtrl": "The trainer sends power but did not hand over resistance control. Close the other apps and connect again.",
     "bt.hrOk": "Heart rate monitor connected.",
