@@ -1119,12 +1119,13 @@ own colours by stretches, under its woods and on its fields, bare rock where it 
 surf along the shore (`tests/e2e/test_virtual_ride_land.py`). What runs along its road and grows there goes by stretches
 too: how the road is marked -- its right edge line in from the kerb where it stands so, 1.8 m on the Small Ring's
 flyover (the maintainer's photo, 2026-12-26), each edge line of its own colour or none -- and what colour its asphalt is,
-how wide its shoulders are, rails, rock cut for the road and leaning back as it does there, walls, fences, hedges, posts,
+how wide its shoulders are, rails, rock cut for the road and leaning back as it does there, walls and hedges closed at their ends, fences, posts,
 a pipe beside the road or over it, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
 bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). A rock face is part of the slope it is
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
 them): where the slope behind comes up as high its top runs on to it, turned the colour its land has there, and its ends turn into it, by a
-valley both ends go down under the ground, and no river or road runs under it; below the next stretch of the road it keeps a metre and a half off that
+valley both ends go down under the ground, the road's level ground goes on under its foot, so that no slope comes out through it, and no
+river or road runs under it; below the next stretch of the road it keeps a metre and a half off that
 one's asphalt, no higher than it; nothing grows and no stone lies in its foot (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
 beside the route may have a colour of its own, two ruts and no lines, as those on the way to the Cosmostation do; its
 trees may have the leaves of its season (`leaves`). The
