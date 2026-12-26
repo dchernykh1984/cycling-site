@@ -67,7 +67,8 @@ test('a zip is brought, checked and unpacked; one cut short, changed, missing or
   assert.deepEqual(readdirSync(good), ['new'], 'the zip itself is no longer needed');
   assert.equal(readFileSync(path.join(good, 'new', 'link'), 'utf8'), 'whole');
   assert.equal(execFileSync(path.join(good, 'new', 'deep', 'program')).length, 0, 'a program may still be run');
-  assert.deepEqual([told[0], told.at(-2), told.at(-1)], [100, bytes.length, null]);
+  assert.deepEqual(told.slice(-2), [bytes.length, null]);
+  assert.ok(told.slice(0, -1).every((done, k, all) => !k || done > all[k - 1]), told); // in pieces of any size: Node joins them
 
   const progress = () => {}, changed = Buffer.from(bytes); changed[200] ^= 1;
   for (const body of [bytes.subarray(0, 150), changed]) {
