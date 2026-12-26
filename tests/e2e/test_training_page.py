@@ -664,3 +664,121 @@ def test_a_step_whose_kind_is_changed_keeps_its_length_part_and_name(page: Page,
     power, ramp = Workout.objects.get(owner=member).steps
     assert power == {**rest, "kind": "power", "w": 150}
     assert ramp["kind"] == "ramp" and ramp["min"] == 10 and "dist_m" not in ramp
+
+
+# -- the steps from the member's own words (FR-712-018)
+
+_ASKED = [
+    {"kind": "power", "min": 10, "w": 140, "role": "warmup"},
+    {
+        "kind": "repeat",
+        "times": 5,
+        "steps": [
+            {"kind": "power", "min": 4, "w": 300, "role": "interval"},
+            {"min": 4, "role": "rest", "name": "easy"},
+        ],
+    },
+]
+_WORDS = "warm-up 10 min 140 W, 5 x 4 min at 300 W with 4 min easy between"
+
+
+@pytest.fixture
+def model(settings, monkeypatch):
+    """Stands in for the model: ``model.answers`` is what it says, in turn, ``model.asked`` what it was asked."""
+
+    class Model:
+        def __init__(self):
+            self.answers: list = [{"name": "5 x 4 min at 300 W", "steps": _ASKED}]
+            self.asked: list[str] = []
+
+        def complete(self, messages, timeout, max_tokens):
+            self.asked.append(messages[-1]["content"])
+            return json.loads(json.dumps(self.answers[min(len(self.asked), len(self.answers)) - 1]))
+
+    settings.ASSISTANT_LLM_API_KEY = "sk-test"
+    stand_in = Model()
+    monkeypatch.setattr("assistant.llm.complete", stand_in.complete)
+    return stand_in
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_words_fill_the_steps_and_what_they_do_not_name_is_set_by_hand(page: Page, live_server, member, model):
+    _open(page, live_server, member)
+    page.get_by_role("button", name="New workout").click()
+    ask, fill = page.locator(".training-ask"), page.get_by_role("button", name="Fill the steps in")
+    fill.click()
+    expect(ask.get_by_role("alert")).to_have_text("Describe the workout first.")  # a press is never left unanswered
+    ask.locator("textarea").fill(_WORDS)
+    fill.click()
+    expect(ask.get_by_role("status")).to_contain_text("look them over, then save")
+    expect(ask.get_by_role("status")).to_contain_text("lacking a figure: 1.")
+    assert "workout they have now" not in model.asked[0]  # the editor's own first step is nobody's workout
+    expect(page.get_by_label("Name", exact=True)).to_have_value("5 x 4 min at 300 W")
+    marked = page.locator(".training-editor fieldset fieldset", has=page.locator(".alert-warning"))
+    expect(marked.locator(".alert-warning")).to_have_text("The power is not named in figures: the step is left free.")
+    assert not Workout.objects.exists()  # nothing is saved until they save it
+    _nothing_off_the_edge(page)
+    # the power is given by hand: the step keeps its length, its part and its name
+    marked.get_by_label("Kind").select_option("power")
+    expect(page.locator(".training-editor .alert-warning")).to_have_count(1)  # the field's own line alone
+    page.locator(".training-editor fieldset fieldset").nth(1).get_by_label("Watts", exact=True).fill("150")
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator(".list-group-item")).to_contain_text("5 x 4 min at 300 W")
+    rest = Workout.objects.get(owner=member).steps[1]["steps"][1]
+    assert rest == {"kind": "power", "min": 4, "w": 150, "role": "rest", "name": "easy"}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_saved_workout_is_changed_by_words_and_the_steps_are_put_back(page: Page, live_server, member, model):
+    steps = [{"kind": "power", "min": 20, "w": 250}]
+    workouts.create(member, member, name="Tempo", steps=steps)
+    model.answers = [{"name": "Longer", "steps": [{"kind": "power", "min": 30, "w": 250}]}]
+    _open(page, live_server, member)
+    page.locator(".list-group-item").get_by_role("button", name="Edit").click()
+    ask, minutes = page.locator(".training-ask"), page.get_by_role("spinbutton", name="Minutes")
+    ask.locator("textarea").fill("make it 30 minutes")
+    page.get_by_role("button", name="Fill the steps in").click()
+    expect(minutes).to_have_value("30")
+    assert '"w": 250' in model.asked[0]  # the workout they have goes with the words
+    expect(page.get_by_label("Name", exact=True)).to_have_value("Tempo")  # its name is theirs
+    page.get_by_role("button", name="Put the steps back").click()
+    expect(minutes).to_have_value("20")
+    expect(ask.get_by_role("status")).to_have_text("The steps are as they were.")
+    assert Workout.objects.get(owner=member).steps == steps
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+@pytest.mark.parametrize("width", [320, 360])
+def test_a_refusal_stands_by_the_field_and_the_steps_stay(
+    page: Page, live_server, member, model, settings, lang: str, width: int
+):
+    settings.WORKOUT_ASSISTANT_PARTICIPANT_DAILY = 1
+    model.answers = [{"no": "figures"}]
+    _open(page, live_server, member)
+    page.set_viewport_size({"width": width, "height": 640})
+    page.goto(f"{live_server.url}/{lang}/training/")
+    page.locator("#training-main .btn-primary").first.click()
+    ask = page.locator(".training-ask")
+    ask.locator("textarea").fill("an easy hour")
+    with translation.override(lang):
+        refused = gettext(
+            "The assistant makes no workouts up. Write how long each step is and its watts or % of FTP, in figures, or "
+            "take a ready workout."
+        )
+        used_up = gettext("You can ask the assistant %(limit)s times in 24 hours. You can ask again in %(wait)s.")
+        for said in (refused, (used_up % {"limit": 1, "wait": "|"}).split("|")[0]):
+            ask.locator("button").first.click()
+            expect(ask.get_by_role("alert")).to_contain_text(said)
+            expect(ask.locator("button").first).to_be_enabled()
+    assert len(model.asked) == 1  # the second one was over the day's
+    expect(page.locator(".training-editor > fieldset, .training-editor > div > fieldset")).to_have_count(1)
+    _nothing_off_the_edge(page)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_without_the_model_s_key_there_is_no_such_field(page: Page, live_server, member):
+    _open(page, live_server, member)
+    page.get_by_role("button", name="New workout").click()
+    expect(page.locator(".training-editor")).to_be_visible()
+    expect(page.locator(".training-ask")).to_have_count(0)
