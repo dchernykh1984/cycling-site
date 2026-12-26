@@ -1,0 +1,54 @@
+{% load i18n %}
+{% comment %}The event's additional materials in both its forms (material_formset): named links or files, a row each, added
+and taken out by _materials_js.html.{% endcomment %}
+<hr class="my-4">
+<h2 class="mb-1 h5">{% trans "Additional materials" %}</h2>
+<p class="form-text mt-0 mb-3">{% blocktrans with size=form.max_file_mb %}A name and a link or a file up to {{ size }} MB.{% endblocktrans %}</p>
+{{ material_formset.management_form }}
+{% if material_formset.non_form_errors %}
+<div class="alert alert-danger">{% for e in material_formset.non_form_errors %}{{ e }}{% endfor %}</div>
+{% endif %}
+<div id="materials-container">
+  {% for material_form in material_formset %}
+  {% comment %}A saved row goes as a row added on the page does, with its "x" (the maintainer, 2026-12-03): the
+  button sets its hidden DELETE, which the server acts on, and the row says so with an "Undo" until the save; a
+  row only on this page is dropped outright (can_delete_extra=False).{% endcomment %}
+  <div class="row g-2 align-items-start mb-2 material-row{% if material_form.DELETE.value %} material-gone{% endif %}">
+    {{ material_form.id }}
+    {% if material_form.instance.pk %}{{ material_form.DELETE }}{% endif %}
+    <div class="col-md-4 material-field">
+      {{ material_form.title }}
+      {% if material_form.title.errors %}<div class="text-danger small mt-1">{% for e in material_form.title.errors %}{{ e }}{% endfor %}</div>{% endif %}
+    </div>
+    <div class="col-md-6 material-field">
+      {{ material_form.url }}
+      {% if material_form.url.errors %}<div class="text-danger small mt-1">{% for e in material_form.url.errors %}{{ e }}{% endfor %}</div>{% endif %}
+      {{ material_form.file }}
+      {% include "calendar_app/_kept_file.html" with field=material_form.file file=material_form.instance.file %}
+      {% if material_form.file.errors %}<div class="text-danger small mt-1">{% for e in material_form.file.errors %}{{ e }}{% endfor %}</div>{% endif %}
+    </div>
+    <div class="col-md-2 material-field">
+      <button type="button" class="btn btn-outline-danger btn-sm clear-material-btn"
+              title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}">&times;</button>
+    </div>
+    {% if material_form.instance.pk %}
+    <div class="col-12 small upload-line material-goes" aria-live="polite">
+      {% blocktrans with name=material_form.instance.title %}"{{ name }}" will be removed when you save.{% endblocktrans %}
+      <button type="button" class="btn btn-link btn-sm p-0 material-undo">{% trans "Undo" %}<span class="visually-hidden"> {{ material_form.instance.title }}</span></button>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+<template id="material-empty-form">
+  <div class="row g-2 align-items-start mb-2 material-row">
+    {{ material_formset.empty_form.id }}
+    <div class="col-md-4">{{ material_formset.empty_form.title }}</div>
+    <div class="col-md-6">{{ material_formset.empty_form.url }}{{ material_formset.empty_form.file }}</div>
+    <div class="col-md-2">
+      <button type="button" class="btn btn-outline-danger btn-sm clear-material-btn"
+              title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}">&times;</button>
+    </div>
+  </div>
+</template>
+<button type="button" class="btn btn-sm btn-outline-primary mb-4" id="add-material-btn">+ {% trans "Add material" %}</button>

@@ -184,6 +184,52 @@ class MaterialFileTests(TestCase):
         self.assertFalse(path.exists())
 
 
+@override_settings(MEDIA_ROOT=MEDIA)
+class MaterialsOfANewEventTests(TestCase):
+    """(the maintainer, 2026-12-26) added on the edit page alone, and the new event's form did not say so."""
+
+    def setUp(self):
+        self.author = User.objects.create_user(
+            username="mat-new", email="mat-new@example.com", password="pw", role=User.Role.PARTICIPANT
+        )
+        self.client.force_login(self.author)
+
+    def _post(self, *rows, **fields):
+        payload = {
+            "title_ru": "New race",
+            "date_start": (datetime.date.today() + datetime.timedelta(days=30)).isoformat(),
+            "materials-TOTAL_FORMS": str(len(rows)),
+            "materials-INITIAL_FORMS": "0",
+            "materials-MIN_NUM_FORMS": "0",
+            "materials-MAX_NUM_FORMS": "1000",
+            **fields,
+        }
+        for index, row in enumerate(rows):
+            payload |= {f"materials-{index}-{field}": value for field, value in row.items()}
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(reverse("calendar_submit"), payload)
+
+    def test_the_new_events_form_saves_them_in_their_order(self):
+        link = {"title": "Photos", "url": "https://photos.example/album"}
+        self._post(link, {"title": "", "url": ""}, {"title": "Results", "url": "", "file": _pdf()})
+        event = Competition.objects.get(title_ru="New race")
+        photos, results = event.materials.order_by("order")
+        self.assertEqual((photos.title, photos.url, results.title), ("Photos", link["url"], "Results"))
+        self.assertTrue(Path(results.file.path).exists())
+        self.assertContains(self.client.get(event.get_absolute_url()), "https://photos.example/album")
+
+    def test_a_form_sent_back_holds_its_rows_and_saves_nothing(self):
+        photos = {"title": "Photos of the race", "url": "https://photos.example/album"}
+        for rows, fields in (
+            ((photos, {"title": "Nameless in part", "url": ""}), {}),  # a row half filled
+            ((photos,), {"title_ru": ""}),  # another field's mistake
+        ):
+            response = self._post(*rows, **fields)
+            self.assertContains(response, 'value="Photos of the race"')
+            self.assertContains(response, 'value="https://photos.example/album"')
+            self.assertFalse(Competition.objects.exists())
+
+
 class MaterialInAdminTests(TestCase):
     def test_the_admin_refuses_a_material_without_a_link_or_a_file(self):
         from calendar_app.admin import CompetitionMaterialInline

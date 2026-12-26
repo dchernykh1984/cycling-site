@@ -232,6 +232,13 @@ class ParticipantCapTests(EventFilesTestCase):
         response = self.client.post(reverse("calendar_submit"), payload)
         self.assertEqual(response.context["form"].non_field_errors(), [self._refusal(2)])
         self.assertFalse(Competition.objects.filter(title_ru="Another race").exists())
+        # its materials are files of the event's too
+        del payload["file_regulations"]
+        payload |= {"materials-TOTAL_FORMS": "1", "materials-INITIAL_FORMS": "0"}
+        payload |= {"materials-0-title": "Map", "materials-0-file": _pdf("c.pdf"), "file_announcement": _pdf("a.pdf")}
+        response = self.client.post(reverse("calendar_submit"), payload)
+        self.assertEqual(response.context["form"].non_field_errors(), [self._refusal(2)])
+        self.assertFalse(Competition.objects.filter(title_ru="Another race").exists())
 
 
 class DailyCapTests(EventFilesTestCase):
