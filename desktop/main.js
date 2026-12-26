@@ -185,7 +185,7 @@ async function lookForNewer() {
   } catch { return; }
   if (!newer) return;
   setMenu();
-  if (updating || prefs.get('computer', 'toldVersion') === newer.version) return;
+  if (updating || (!failed && prefs.get('computer', 'toldVersion') === newer.version)) return;
   prefs.set('computer', 'toldVersion', newer.version);
   update(failed);
   failed = '';

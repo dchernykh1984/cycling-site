@@ -830,9 +830,9 @@ describe('a newer version of the app', () => {
     buttons: [...document.querySelectorAll('#buttons button')].map(b => b.textContent), focused: document.activeElement.textContent,
   }));
   const says = (win, title) => win.waitForFunction(words => document.getElementById('title').textContent === words, title, { timeout: 30000 });
-  // the app as Guest, version 99.0.0 of it out, its zip `bytes` sent as far as `wait` lets it; it goes with its
-  // test `t`, whatever came of that
-  async function start(t, bytes, sha256, { wait = Promise.resolve() } = {}) {
+  // the app as Guest, version 99.0.0 of it out, its zip `bytes` sent as far as `wait` lets it; `args` it is started with,
+  // `told` the version its member was told of before; it goes with its test `t`, whatever came of that
+  async function start(t, bytes, sha256, { wait = Promise.resolve(), args = [], told = null } = {}) {
     const place = mkdtempSync(path.join(tmpdir(), 'virtual-ride-place-')), data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-'));
     const name = `virtual-ride-99.0.0-${{ darwin: 'mac', linux: 'linux' }[process.platform]}-${process.arch}.zip`;
     const site = http.createServer(async (request, answer) => {
@@ -841,8 +841,9 @@ describe('a newer version of the app', () => {
       answer.end(JSON.stringify([{ tag_name: 'desktop-v99.0.0', html_url: 'https://example.com/99', draft: false, prerelease: false, assets }]));
     });
     site.listen(0, '127.0.0.1'); await once(site, 'listening');
+    if (told) writeFileSync(path.join(data, 'prefs.json'), JSON.stringify({ computer: { toldVersion: told } }));
     const app = await electron.launch({
-      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : []), ...args],
       env: {
         ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '',
         VIRTUAL_RIDE_RELEASES: `http://127.0.0.1:${site.address().port}/`, VIRTUAL_RIDE_PROGRAM: version(place, 'true'),
@@ -854,7 +855,7 @@ describe('a newer version of the app', () => {
     await list.click('#list li:first-child button');
     const window = async () => { let win; await until(() => (win = app.windows().find(page => /update\.html$/.test(page.url())))); await win.waitForSelector('#buttons button'); return win; };
     const win = await window();
-    const { title } = await shown(win), words = Object.values(TEXT).find(said => said.updateAsk.replace('{v}', '99.0.0') === title); // in the computer's language
+    const { title } = await shown(win), words = Object.values(TEXT).find(said => [said.updateAsk.replace('{v}', '99.0.0'), said.updateFailed].includes(title)); // in the computer's language
     return { app, running, win, window, words, place, kept: () => JSON.parse(readFileSync(path.join(data, 'prefs.json'), 'utf8')).computer };
   }
 
@@ -930,6 +931,12 @@ describe('a newer version of the app', () => {
     assert.equal(await app.evaluate(() => globalThis.opened), 'https://example.com/99');
     assert.ok(await until(() => !kept().updateLeft)); // what came of it is gone from beside the app
     assert.deepEqual(readdirSync(place), [PROGRAM[process.platform].split('/')[0]]);
+  });
+
+  test('that did not take the older one\'s place is explained once that one is up again, told of before or not', async t => {
+    const why = 'EPERM: operation not permitted', { win, words } = await start(t, randomBytes(64), 'a'.repeat(64), { args: ['--update-failed', why], told: '99.0.0' });
+    const { title, text, buttons } = await shown(win);
+    assert.deepEqual([title, text, buttons], [words.updateFailed, words.updateByHand.replace('{why}', why), [words.download, words.later]]);
   });
 
   // the newer version's own part: this app started as an older one starts it, the program `older`; `ran` says which of the
