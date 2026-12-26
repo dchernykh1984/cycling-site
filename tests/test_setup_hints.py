@@ -1,19 +1,23 @@
 """The setup hint at the top of the page (issue #319).
 
 One line, never two: sign in when signed out, then -- for a member -- calendar preferences on the
-calendar pages, the data a race entry needs, a second way to sign in, a Strava link. Each member's
-reminder can be turned off for good, one at a time; the sign-in one cannot be closed.
+calendar pages, intervals.icu on their own plan and progress, the data a race entry needs, a second
+way to sign in, a Strava link. Each member's reminder can be turned off for good, one at a time; the
+sign-in one cannot be closed.
 """
 
 import datetime
 
 from allauth.socialaccount.models import SocialAccount
-from django.test import TestCase
+from cryptography.fernet import Fernet
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext, override
 
-from accounts.models import User
+from accounts.models import ManagedMember, User
 from calendar_app.models import DisciplineCategory
+from trainer.models import IntervalsConnection
 
 LIST = reverse("calendar_list")
 NEWS = reverse("news_index")
@@ -106,6 +110,26 @@ class MemberOrderTests(TestCase):
     def test_preferences_are_not_asked_for_elsewhere(self):
         user = _complete(_member(), preferences=False)
         self.assertIsNone(self._hint(user, NEWS))
+
+    @override_settings(INTEGRATIONS_ENCRYPTION_KEY=Fernet.generate_key().decode())
+    def test_intervals_icu_is_offered_on_ones_own_plan_and_progress_until_connected(self):
+        user = _complete(_member())
+        coached = _member(username="anna", email="anna@example.com")
+        ManagedMember.objects.create(manager=user, member=coached, accepted_at=timezone.now())
+        plan, progress, records = (reverse(f"training_{part}") for part in ("plan", "progress", "records"))
+        for url, key in (
+            (plan, "intervals"), (progress, "intervals"), (f"{plan}?member={user.pk}", "intervals"),
+            (f"{progress}?member={coached.pk}", None), (records, None), (LIST, None),
+        ):  # fmt: skip
+            with self.subTest(url=url):
+                self.assertEqual(self._hint(user, url), key)
+        self.assertContains(self.client.get(plan), f'href="{reverse("account_profile")}#service-intervals"')
+        IntervalsConnection.objects.create(user=user, athlete_id="i1")
+        self.assertIsNone(self._hint(user, plan))
+
+    @override_settings(INTEGRATIONS_ENCRYPTION_KEY="")
+    def test_intervals_icu_is_not_offered_where_the_site_cannot_keep_its_key(self):
+        self.assertIsNone(self._hint(_complete(_member()), reverse("training_plan")))
 
     def test_then_the_data_a_race_entry_needs(self):
         user = _complete(_member(), data=False)
@@ -244,6 +268,8 @@ class TranslationTests(TestCase):
         "Sign in, and the calendar fits you: only your sports and your city, favourites, and entering races "
         "in one click.",
         "Sign in: your rides are kept on the site, and your plan, progress and records are in Training.",
+        "Connect intervals.icu: bring the workouts planned there into your plan, and your rides there, except those it "
+        "got from Strava, count in your progress.",
         "Choose your sports, event types and places in your profile or straight from the calendar filter, and the "
         "calendar, list and map will open with them.",
         "Add your name, gender and date of birth to your profile: race entries will be filled in for you.",

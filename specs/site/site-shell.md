@@ -1223,7 +1223,9 @@ level under the water before and its 40 m cells cut the shore into squares (the 
 2. **Given** a member, **Then** one hint at a time names the next thing to set up, in this order: an
    unconfirmed e-mail first (cannot be closed), then an entry an organizer refused (no setup but news, 4;
    [registrations](registrations.md)), then calendar preferences (only on the calendar,
-   list and map), then the data a race entry needs, then a second way to sign in, then Strava;
+   list and map), then intervals.icu where it is not connected (only on their own Plan and Progress in Training: the
+   workouts planned there can be brought into the plan and the rides there count in the progress; the maintainer,
+   2026-12-26), then the data a race entry needs, then a second way to sign in, then Strava;
    nothing once everything is set; members get none on the account pages (profile, sign-in methods
    and the like), on the race entry form, which says itself what is missing, or on a page that hands
    them over to an app of the site (the tracker's sign-in and its link's page, the desktop app's "Allow").

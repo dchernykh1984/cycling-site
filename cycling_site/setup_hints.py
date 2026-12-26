@@ -9,6 +9,8 @@ so, once, in a single line under the menu:
   this one cannot be closed either;
 * an entry an organizer refused -- no reminder but news, told until "Got it" (the maintainer, 2026-12-24);
 * no calendar preferences -- only on the calendar, list and map, where they change what is shown;
+* intervals.icu not connected -- only on one's own plan and progress in Training, which it fills (the maintainer,
+  2026-12-26);
 * no name, gender or date of birth -- what a race entry needs;
 * only one way to sign in -- losing it locks the member out;
 * no Strava link -- races that collect one take it from the entry.
@@ -34,14 +36,17 @@ from accounts.cabinet import Section
 
 REFUSED_ENTRY = "refused_entry"
 PREFERENCES = "preferences"
+INTERVALS = "intervals"
 REGISTRATION_DATA = "registration_data"
 SIGNIN_METHODS = "signin_methods"
 STRAVA = "strava"
 #: Hints a member may turn off, in the order they are offered.
-DISMISSIBLE = (PREFERENCES, REGISTRATION_DATA, SIGNIN_METHODS, STRAVA)
+DISMISSIBLE = (PREFERENCES, INTERVALS, REGISTRATION_DATA, SIGNIN_METHODS, STRAVA)
 
 # Where calendar preferences change what is shown.
 _CALENDAR_PAGES = {"calendar", "calendar_list", "calendar_map"}
+# Where the workouts and the rides intervals.icu gives are used.
+_INTERVALS_PAGES = {"training_plan", "training_progress"}
 # Where the site hands the reader over to one of its apps.
 _APP_PAGES = {"tracking_ride", "tracker_sign_in", "tracker_open", "virtual_ride_app_allow", "virtual_ride_app_open"}
 
@@ -107,6 +112,20 @@ def _has_preferences(user) -> bool:
     )
 
 
+def _intervals_would_fill(request) -> bool:
+    """Whether the page is the member's own plan or progress and intervals.icu, which feeds both, is not connected."""
+    from trainer import intervals
+    from trainer.models import IntervalsConnection
+
+    user = request.user
+    return (
+        _url_name(request) in _INTERVALS_PAGES
+        and request.GET.get("member", "") in ("", str(user.pk))  # a mentor reads another's training there
+        and intervals.available()
+        and not IntervalsConnection.objects.filter(user=user).exists()
+    )
+
+
 def _has_registration_data(user) -> bool:
     return bool(user.first_name and user.last_name and user.gender and user.birth_date)
 
@@ -164,6 +183,11 @@ def current_hint(request) -> dict | None:
             PREFERENCES,
             lambda: _url_name(request) not in _CALENDAR_PAGES or _has_preferences(user),
             f"{reverse('account_profile_edit')}#calendar-defaults",
+        ),
+        (
+            INTERVALS,
+            lambda: not _intervals_would_fill(request),
+            f"{reverse('account_profile')}#service-intervals",
         ),
         (REGISTRATION_DATA, lambda: _has_registration_data(user), reverse("account_profile_edit")),
         (SIGNIN_METHODS, lambda: _has_a_second_way_in(user), f"{reverse('account_profile')}#{Section.SERVICES.value}"),

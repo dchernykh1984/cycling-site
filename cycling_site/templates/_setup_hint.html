@@ -12,6 +12,7 @@ which a crawler sees on every page, out of search results.{% endcomment %}
         {% elif setup_hint.key == "sign_in" %}{% trans "Sign in, and the calendar fits you: only your sports and your city, favourites, and entering races in one click." %}
         {% elif setup_hint.key == "confirm_email" %}{% trans "Confirm your email address: until then you cannot enter races, add events or comment. Look for the letter in your inbox, or send it again from your profile." %}
         {% elif setup_hint.key == "preferences" %}{% trans "Choose your sports, event types and places in your profile or straight from the calendar filter, and the calendar, list and map will open with them." %}
+        {% elif setup_hint.key == "intervals" %}{% trans "Connect intervals.icu: bring the workouts planned there into your plan, and your rides there, except those it got from Strava, count in your progress." %}
         {% elif setup_hint.key == "registration_data" %}{% trans "Add your name, gender and date of birth to your profile: race entries will be filled in for you." %}
         {% elif setup_hint.key == "signin_methods" %}{% trans "Your account has only one way to sign in. Add a second one, so losing it does not lock you out." %}
         {% elif setup_hint.key == "strava" %}{% trans "Add your Strava profile link: races that ask for it will take it from your entry." %}
@@ -22,7 +23,7 @@ which a crawler sees on every page, out of search results.{% endcomment %}
     <a href="{{ setup_hint.signup_url }}" class="btn btn-sm btn-outline-primary">{% trans "Create account" %}</a>
     {% else %}
     <a href="{{ setup_hint.url }}" class="btn btn-sm btn-primary">
-        {% if setup_hint.key == "confirm_email" %}{% trans "Confirm" %}{% elif setup_hint.key == "preferences" %}{% trans "Choose" %}{% elif setup_hint.key == "registration_data" %}{% trans "Fill in" %}{% else %}{% trans "Add" %}{% endif %}
+        {% if setup_hint.key == "confirm_email" %}{% trans "Confirm" %}{% elif setup_hint.key == "preferences" %}{% trans "Choose" %}{% elif setup_hint.key == "intervals" %}{% trans "Connect" %}{% elif setup_hint.key == "registration_data" %}{% trans "Fill in" %}{% else %}{% trans "Add" %}{% endif %}
     </a>
     {% if setup_hint.dismissible %}
     {% trans "Stop this reminder for good? You can still change it in your profile at any time." as stop_confirm %}
