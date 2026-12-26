@@ -2,10 +2,10 @@
 /* A pipeline on the land, as OpenStreetMap draws it (lm.line, [[latitude, longitude], ...]): a steel tube lm.d metres
    across (1 unless given) on low supports every PIPE_SUPPORT_M, PIPE_LIFT_M over the ground under it. Where the route's
    road crosses it the tube runs on unbroken under a bridge, as the BAO pipe does at each of its crossings: down under
-   the deck within PIPE_RAMP_M of the road, the bridge's faces along the road's edges from below the tube up to their
-   parapets -- on a bridge of the route's own (js/surroundings.js), which has its sides, up to its deck alone: a metre
-   high, they stood as a concrete box on the asphalt's edge before its rail (review, 2026-12-26). */
-const PIPE_STEP_M = 3, PIPE_SUPPORT_M = 12, PIPE_LIFT_M = .5, PIPE_DECK_M = .8, PIPE_RAMP_M = 4, PIPE_BRIDGE_M = 1.5;
+   the deck within PIPE_RAMP_M of the road, the bridge's faces along the road's edges from below the tube up to a kerb
+   the road's rail stands over -- on a bridge of the route's own (js/surroundings.js), which has its sides, up to its deck
+   alone: a metre high, they stood as concrete boxes on the asphalt's edge before the rail (review, 2026-12-26). */
+const PIPE_KERB_M = .2, PIPE_STEP_M = 3, PIPE_SUPPORT_M = 12, PIPE_LIFT_M = .5, PIPE_DECK_M = .8, PIPE_RAMP_M = 4, PIPE_BRIDGE_M = 1.5;
 addObject('pipe', (G, lm, T, { land }) => {
   G.userData.spread = true; G.position.set(lm.x, 0, lm.z);
   const R = (lm.d || 1) / 2, W = T.route.width, clear = W / 2 + R + 1;
@@ -38,7 +38,7 @@ addObject('pipe', (G, lm, T, { land }) => {
       for (let s = s0; s <= s1 + 1e-6; s += 1) {
         sampleAt(T, s, o);
         const out = (halfAt(T, s) + .3) * k;
-        face.push({ x: o.x + o.rx * out - lm.x, z: o.z + o.rz * out - lm.z, y0: o.y - PIPE_DECK_M - 2 * R - .3, y1: o.y + (own ? -.6 : 1.05) });
+        face.push({ x: o.x + o.rx * out - lm.x, z: o.z + o.rz * out - lm.z, y0: o.y - PIPE_DECK_M - 2 * R - .3, y1: o.y + (own ? -.6 : PIPE_KERB_M) });
       }
       wallOf(P, I, face, .35);
     }
