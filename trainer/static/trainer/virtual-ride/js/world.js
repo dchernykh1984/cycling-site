@@ -1305,11 +1305,15 @@ function addRelief(grp, T, rel, plain, holes, own) {
   const [la0, dla, nr] = rel.lat, [lo0, dlo, nc] = rel.lon, H = rel.h, O = T.origin;
   const P = new Float32Array(nr * nc * 3), cols = new Float32Array(nr * nc * 3), I = [];
   const c = new THREE.Color(), low = new THREE.Color(plain), forest = new THREE.Color(0x40563a), rock = new THREE.Color(0x7d766c), snow = new THREE.Color(0xf3f6f8);
+  const o0 = proj(la0, lo0, O), o1 = proj(la0 + dla, lo0 + dlo, O), dx = 2 * (o1.x - o0.x), dz = 2 * (o1.z - o0.z); // two cells across, and along
   for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) {
     const k = i * nc + j, q = proj(la0 + i * dla, lo0 + j * dlo, O), m = H[k];
     const h = m - curveDrop(T, q.x, q.z); // over the scenery's own ground it is not drawn at all
     const n = fbm(q.x * .0004, q.z * .0004, 3);
-    if (own) own.tone(m + (n - .44) * 500, c); // a route's own colours by height (js/land.js)
+    if (own) { // a route's own colours by height (js/land.js)
+      own.tone(m + (n - .44) * 500, c);
+      if (i && j && i + 1 < nr && j + 1 < nc) own.snowy(q.x, q.z, m, Math.hypot((H[k + nc] - H[k - nc]) / dz, (H[k + 1] - H[k - 1]) / dx), c);
+    }
     else {
       c.copy(low).lerp(forest, clamp((m - 1100) / 500, 0, 1)).lerp(rock, clamp((m - 2300 - n * 300) / 500, 0, 1));
       if (m > 3300 + n * 400) c.copy(snow);

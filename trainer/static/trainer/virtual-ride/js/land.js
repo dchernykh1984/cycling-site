@@ -168,6 +168,7 @@ function groundPatches(T, land) {
 // road the stretch's own ("by"), and bare rock where it is steep; null for a route without. One with no tones has colours
 // of its own by its road alone, on the stretches of "by" that name them (own.on), and its map's elsewhere: a street
 // another route of the map rides too, looking there as it does on that one
+const SNOW_LIES = .3; // on a slope no steeper than this, a metre up to a metre along, snow lies whole; steeper, ribs of rock stand through it
 function landColour(T, land) {
   if (!land) return null;
   const col = c => new THREE.Color(c), tones = land.tones && land.tones.map(([h, c]) => [h, col(c)]);
@@ -187,9 +188,17 @@ function landColour(T, land) {
   };
   const near = new THREE.Color(), rock = new THREE.Color(), FADE = 250, patches = (land.woods || land.fields) && groundPatches(T, land);
   const part = new THREE.Vector3(), share = s => mix(by, s, b => b.m, b => b.on, FADE, part).x;
+  // "snow": over the stone in patches from its first height on, whole from its second, but none where it is too steep for
+  // it: a range's ribs stand dark through it up to the tops
+  const snow = land.snow && { from: land.snow[0], whole: land.snow[1], c: col(land.snow[2]) };
+  const snowy = snow ? (x, z, h, steep, out) => {
+    const k = clamp((h - snow.from) / (snow.whole - snow.from), 0, 1), ribs = 1 - Math.abs(2 * fbm(x * .006, z * .006, 4) - 1);
+    if (k) out.lerp(snow.c, clamp(k * 1.7 - clamp((steep - SNOW_LIES) / .5, 0, 1) * (.45 + ribs * 1.35), 0, 1));
+  } : () => {};
   return {
     on: tones ? () => 1 : share,
     tone: tones ? (h, out) => mix(tones, h, t => t[0], t => t[1], 0, out) : null,
+    snowy,
     side: (s, plain) => { const c = mix(by, s, b => b.m, b => b.side, FADE, new THREE.Color()); return tones ? c : new THREE.Color(plain).lerp(c, share(s)); },
     at: (x, z, h, n, steep, out) => {
       const spots = fbm(x * .02, z * .02, 3) - .44, fields = fbm(x * .0021 + 7, z * .0021, 2) - .38; // both about nought
@@ -206,6 +215,7 @@ function landColour(T, land) {
       out.multiplyScalar(1 + spots * .42 + fields * .2);
       const bare = clamp((steep - .85 + spots * .6) / .4, 0, 1); // steeper than a bank or a grassed slope
       if (bare > 0) out.lerp(mix(by, n.s, b => b.m, b => b.rock, FADE, rock).multiplyScalar(1 + spots * .7), bare);
+      snowy(x, z, h, steep, out);
     },
   };
 }
