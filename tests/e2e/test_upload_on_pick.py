@@ -183,6 +183,26 @@ def test_a_form_sent_back_with_a_mistake_keeps_the_upload(page: Page, live_serve
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_words_on_a_material_s_file_that_is_gone_go_as_it_is_picked_again(page: Page, live_server, event):
+    """(#770 review) "Pick it again" stayed in red under the file picked again, until the save."""
+    _open(page, live_server, event)
+    page.fill("#id_materials-0-title", "Results")
+    page.set_input_files("#id_materials-0-file", _pdf("results.pdf"))
+    expect(upload_line(page, "materials-0-file")).to_contain_text("Uploaded: results.pdf")
+    PendingUpload.objects.all().delete()
+    _save(page)
+    gone = page.locator(".material-row").get_by_text("is no longer kept on the site: pick it again")
+    expect(gone).to_be_visible()
+    page.set_input_files("#id_materials-0-file", _pdf("results.pdf"))
+    expect(upload_line(page, "materials-0-file")).to_contain_text("Uploaded: results.pdf")
+    expect(gone).to_have_count(0)
+    page.eval_on_selector("form:has(#id_file_announcement)", "form => { form.noValidate = true; }")
+    _save(page)
+    page.wait_for_url(f"{live_server.url}/en/calendar/{event.pk}/")
+    assert event.materials.get().file
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_track_s_file_with_no_track_in_it_is_taken_and_said_so_under_its_field(page: Page, live_server, event):
     # a broken export: "Uploaded", and the event's map drew nothing, with no word to the organizer (audit, 2026-12-24)
     said = "No track was found in this file: the map will draw none."

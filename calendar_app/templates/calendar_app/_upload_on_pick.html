@@ -130,6 +130,9 @@ before. Included inside the form, before _files_together.html, whose checks it r
     input.uploading = null;
     if (previous) previous.abort();
     forget(input);
+    // what the site said of the file before this one goes with it
+    var said = input.parentNode.querySelector('input[type="file"] ~ .text-danger:not(.upload-line)');
+    if (said) said.remove();
     // a file the event cannot keep, or one past a participant's cap, is not sent at all (_files_together.html)
     var say = form.uploadRefusal ? form.uploadRefusal() : '';
     if (say) refuse(input, say);
