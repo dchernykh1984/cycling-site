@@ -370,7 +370,7 @@ function inMedian(T, x, z, n) {
 function addOther(T, ribbon, across, lift, sideMat, verge, kerb) {
   const O = otherOf(T), on = i => O.look[i] >= 0, own = i => on(i) && on(i + 1), edge = i => -edgeOn(T, 0, i), near = i => edge(i) - O.gap[i], far = i => near(i) - O.w[i];
   const colours = O.looks.map(l => new THREE.Color(l.c || 0xa7a59c)), street = new Uint8Array(T.N), into = new Uint8Array(T.N), o = {};
-  for (let i = 0; i < T.N; i++) if (on(i)) {
+  for (let i = 0; i < T.N; i++) if (on(i) && !onDeck(T, T.D[i])) {
     sampleAt(T, T.D[i], o);
     const at = off => across(o.x + o.rx * off, o.z + o.rz * off);
     street[i] = at(edge(i) - O.gap[i] / 2) ? 1 : 0; into[i] = at(far(i) - Math.max(.6, O.by[i] / 2)) ? 1 : 0;
