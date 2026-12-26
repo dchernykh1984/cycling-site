@@ -12,8 +12,8 @@ const FINE_REACH_M = 110, FINE_FULL_M = 55;
 // teeth, which cut into the shoulder where it began at its edge
 const MEET_M = [90, 320], BENCH_UNDER_M = .25, CUT_SLOPE = 2.4;
 const SHORE_LEAST_M = .3, SHORE_FALL = .7; // a sea road's ground: no lower than this over the sea; down to the sea steeper than a bank, by a wall or rocks
-// how far the bench reaches on the side of the road (x, z) is on, s along it: past the shoulder there, or a path or a fence
-// beside it -- on the saw's teeth past the bench a fence of boards 5 m off went up and down by a metre (review, 2026-12-26)
+// how far the bench reaches on the side of the road (x, z) is on, s along it: past the shoulder there, or a path, a fence or a
+// rock face's foot beside it -- on the saw's teeth past the bench a fence of boards 5 m off went up and down by a metre (review, 2026-12-26)
 const benchEdge = (T, x, z, s) => halfAt(T, s) + Math.max(2.5, besideAt(T, x, z, s, true) + .6) + T.route.fine;
 // how wide the shoulder is there, or a path beside it (js/roadside.js); fences: or how far off a fence stands
 function besideAt(T, x, z, s, fences) {

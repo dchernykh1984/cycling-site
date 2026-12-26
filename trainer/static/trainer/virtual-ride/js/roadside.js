@@ -361,13 +361,15 @@ function addEdges(grp, T, edges, ground, onRoad, turf) {
 }
 // how far past the road's edge its shoulder and a path beside it reach at each sample, on its left [0] and its right [1]:
 // the land's bench goes on under both (js/land.js), and grass grows from there (desktop/page/grass.js); fences: out to a
-// fence as well, for the bench alone
+// fence as well, for the bench alone, and CUT_BENCH_M on under a rock face's foot: the slope behind came out through the face
+// in teeth of grass up to 5 m high, by 15 places on the way to the Cosmostation (2026-12-27). Not under Ushkonyr's crags, 34 m off
+const CUT_BENCH_M = 2.5, CUT_BY_M = 8;
 function besideRoad(T, fences) {
-  const paths = (T.route.edges || []).filter(e => e.k === 'path' || (fences && e.k === 'fence' && e.side)), out = shouldersOf(T).map(a => a.slice()), O = otherOf(T);
+  const paths = (T.route.edges || []).filter(e => e.k === 'path' || (fences && (e.k === 'fence' || (e.k === 'cut' && e.off < CUT_BY_M)) && e.side)), out = shouldersOf(T).map(a => a.slice()), O = otherOf(T);
   if (O) for (let i = 0; i < T.N; i++) if (O.w[i]) out[0][i] = otherOut(T, i) + O.by[i];
   paths.forEach(e => {
     const s0 = routeAt(T, e.from) - 8, s1 = routeAt(T, e.to) + 8;
-    for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1 && !T.again[i]) { const k = e.side > 0 ? 1 : 0; out[k][i] = Math.max(out[k][i], e.off + (e.k === 'path' ? e.w || 3 : 0)); }
+    for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1 && !T.again[i]) { const k = e.side > 0 ? 1 : 0; out[k][i] = Math.max(out[k][i], e.off + (e.k === 'path' ? e.w || 3 : e.k === 'cut' ? CUT_BENCH_M : 0)); }
   });
   return paths.length ? bothWays(T, out) : out;
 }

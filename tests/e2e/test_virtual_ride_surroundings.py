@@ -2849,7 +2849,9 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
     # lay in the middle of the next stretch over it, in the Cosmostation's hairpin at 17.85 km (2026-12-27). A face
     # that lies under its slope but for a piece of it is none: at 18.27 km such a piece was a dark panel on the grass
     # with a hole behind its top; and laid down to the ground, an end goes under it, not open like a pipe's (review).
-    # The ground on a face is its land's own colour: one given for the whole face lay on Ushkonyr's slope as a slab
+    # The ground on a face is its land's own colour: one given for the whole face lay on Ushkonyr's slope as a slab. Nor
+    # does the land come out through a face's foot: teeth of grass, up to 5 m high, stood before the rock by 15 places
+    # on the way to the Cosmostation (2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2880,7 +2882,10 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         for (let i = 0, was = -1; i < index.count; i += QUADS) {
           const a = index.getX(i), b = index.getX(i + 1); if (a !== was) { run++; ends.add(was).add(a); } was = b;
           const foot = at(b), crest = at(b + ROWS - 2), back = at(b + ROWS - 1), before = at(a + ROWS - 1);
-          tops.push({ run, shown: shows(b), s: near(foot.x, foot.z),
+          const under = [1, 2, 3, 4].map(j => at(b + j)).some(p => {
+            const y = ground(p.x, p.z); return y > p.y + .25 && y > foot.y + 1.5;
+          });
+          tops.push({ run, under, shown: shows(b), s: near(foot.x, foot.z), by: routeNearest(T, foot.x, foot.z).d,
             ring: [at(a), foot, back, before].map(p => [p.x, p.z]),
             turned: [up(at(a + ROWS - 2), crest, before), up(before, crest, back)] });
           const top = b + ROWS - 2; own.at(crest.x, crest.z, crest.y, routeNearest(T, crest.x, crest.z), 0, green);
@@ -2909,6 +2914,10 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         });
         if (open.length)
           out.push(`${r.id}: a face's end open, at ${open.slice(0, 6).map(i => near(at(i).x, at(i).z))}`);
+        // along the road, not by its ends, which go back into the slope
+        const whole = (t, k) => t.by < 12 && [-8, 8].every(d => tops[k + d] && tops[k + d].run === t.run);
+        const teeth = tops.filter((t, k) => t.under && whole(t, k)).map(t => t.s);
+        if (teeth.length) out.push(`${r.id}: land through a rock face, ${teeth.length} spots, ${teeth.slice(0, 6)}`);
         for (let k = 1; k <= run; k++) {
           const rows = tops.filter(t => t.run === k), shown = rows.filter(t => t.shown).length / rows.length;
           if (shown < .35) out.push(`${r.id}: a face under its slope but for a piece, at ${rows[0].s} m`);
