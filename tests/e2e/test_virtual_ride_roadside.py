@@ -241,6 +241,17 @@ def test_a_rock_face_leans_back_as_its_stretch_says(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_road_s_level_ground_goes_on_under_a_rock_face_by_it_and_not_out_to_one_far_off(page: Page, live_server):
+    """Ending before the foot it let the slope out through the rock in teeth of grass (2026-12-27); out to Ushkonyr's
+    crags, 34 m off, it would cut the slope between them and the road down to the road, 12 m deep."""
+    cut = "k: 'cut', side: 1, h: 6, c: '#876'"
+    more = f"() => ({{ edges: [{{ {cut}, off: 4, from: 3, to: 5 }}, {{ {cut}, off: 34, from: 11, to: 13 }}] }})"
+    _road(page, live_server, more)
+    by, far = page.evaluate("() => [240, 720].map(s => T.fenced[1][sampleOf(T, s)])")
+    assert 5 < by < 8 and far < 3, (by, far)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_pipe_over_the_road_lies_level_on_a_post_at_either_side(page: Page, live_server):
     """The gas pipe by the way to the Big Almaty Lake goes over the road on two posts eight times (the maintainer's
     films of it, 2026-12-26): a lorry passes under it, and nothing of it stands on the asphalt."""
