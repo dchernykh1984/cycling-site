@@ -363,7 +363,7 @@ class FromWordsTests(ApiTestMixin, TestCase):
 
     def test_keys_no_step_has_and_words_the_member_did_not_say_are_left_out(self):
         step = {"kind": "power", "min": 20, "w": 250}
-        more = {"name": "VO2max secret", "role": "boss", "essay": "Once upon a time"}
+        more = {"name": "Top secret", "role": "boss", "essay": "Once upon a time"}
         cues = [{"at_s": 5, "text": "Stand up"}, {"at_s": 5, "text": "Buy now"}]
         self.model({"name": "Paris is the capital of France", "steps": [{**step, **more, "cues": cues}]})
         body = self.ask("20 min at 250 W, stand up at the 5th second").json()
