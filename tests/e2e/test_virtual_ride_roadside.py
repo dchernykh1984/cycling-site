@@ -403,6 +403,28 @@ def test_a_bush_s_leaves_end_at_the_asphalt_s_edge(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("off", [2.2, 5])
+def test_no_bush_grows_through_a_fence_of_boards(page: Page, live_server, off: float):
+    """Leaves stuck out of the middle of a blue board fence on the way to the Cosmostation: the bushes of its stretch
+    stand where the fence does (review, 2026-12-27). Behind it where the road leaves them no room before it."""
+    fence = f"{{ k: 'fence', of: 'boards', side: 1, from: 5, to: 12, off: {off}, h: 1.7, c: '#33498f' }}"
+    plants = "{ from: 2, to: 18, side: 1, grow: [['bush', 60, .5, 8, 1.4]] }"
+    _road(page, live_server, f"() => ({{ edges: [{fence}], plants: [{plants}] }})")
+    bushes = page.evaluate("""() => {
+        const from = routeAt(T, 5), to = routeAt(T, 12);
+        return named('grown').filter(m => m.userData.grows === 'bush').flatMap(m => {
+          const M = new THREE.Matrix4(), S = new THREE.Vector3(), all = corners(m).map(by);
+          const leaves = i => { m.getMatrixAt(i, M); return S.setFromMatrixScale(M).x; };
+          return all.map((p, i) => [p.off, leaves(i), p.s > from && p.s < to]);
+        });
+    }""")
+    by_it = [(at, leaves) for at, leaves, fenced in bushes if fenced]
+    assert len(by_it) > 50 and all(abs(at - off) > leaves - 0.1 for at, leaves in by_it), sorted(by_it)
+    assert any(at < off for at, _ in by_it) == (off == 5), sorted(by_it)  # before it too, where there is room
+    assert any(abs(at - off) < leaves - 0.1 for at, leaves, fenced in bushes if not fenced)  # past it as it was
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_tree_s_leaves_hang_low_over_the_asphalt(page: Page, live_server):
     """Two crowns hung in the rider's own lane on Shirokaya Shchel, from 1.8 m up: their stems stood down the slope
     beside it, as near the road as their stretch lets them (review, 2026-12-26)."""

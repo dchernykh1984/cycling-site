@@ -561,6 +561,13 @@ function roadPlants(T, route, tooClose, ground, trees, room) {
   const rr = rng(route.id.length * 977 + 4217), o = {}, ridden = medianOf(T);
   // the median's width at a sample: up to the dual road's other half, or up to the route's own way back where it rides both
   const median = i => { const O = otherOf(T); return O ? (O.w[i] ? O.gap[i] : 0) : !ridden || !ridden[i] ? 0 : room[0][i] < Infinity ? room[0][i] : 2 * shouldersOf(T)[0][i]; };
+  // no leaves come through a fence of boards or of sheets: a bush by one stands clear of it, on its own side where there is
+  // room, else behind it (review, 2026-12-27)
+  const solid = (route.edges || []).filter(e => e.k === 'fence' && e.side && (e.of === 'boards' || e.of === 'sheet')).map(e => ({ side: e.side, from: routeAt(T, e.from), to: routeAt(T, e.to), off: e.off }));
+  const clearOf = (s, side, off, reach) => {
+    const f = solid.find(f => f.side === side && s > f.from - reach && s < f.to + reach && Math.abs(off - f.off) < reach);
+    return !f ? off : off < f.off && f.off > 2 * reach ? f.off - reach : f.off + reach;
+  };
   (route.plants || []).forEach(p => {
     const s0 = routeAt(T, p.from), s1 = routeAt(T, p.to);
     const O = otherOf(T);
@@ -571,7 +578,7 @@ function roadPlants(T, route, tooClose, ground, trees, room) {
         const half = halfAt(T, s), j = side < 0 ? sampleOf(T, s) : -1, gap = p.median ? median(j) : 0, out = p.median ? gap / 2 : j < 0 || !O ? 0 : otherOut(T, j);
         const stands = Math.min(near + rr() * (far - near), p.median ? gap / 2 - MEDIAN_ROOM_M : Infinity), any = size * (row ? .92 + rr() * .16 : .75 + rr() * .5);
         const reach = !p.median && GROWS[k] && !GROWS[k].trunk ? GROWS[k].across * any : 0; // a bush's leaves end where the asphalt does, however near its middle may stand
-        const off = (half + out + Math.max(stands, reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;
+        const off = (half + out + clearOf(s, side, Math.max(stands, reach), reach)) * side, x = o.x + o.rx * off, z = o.z + o.rz * off;
         if (p.median ? gap < MEDIAN_TREE_M || onRoadOf(T, x, z) || overHole(T, x, z) : tooClose(x, z, half + Math.max(Math.min(near, 3), reach) - .4)) continue;
         const y = ground(x, z) - ROOT_M;
         trees.push({ x, z, y, k, s: p.median ? medianSize(k, any, gap / 2 - stands, HEAD_ROOM_M + o.y - y) : any, c });
