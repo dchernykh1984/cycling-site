@@ -427,8 +427,13 @@
   // spaces ("Spin " of a phone's keyboard) as the site keeps them; a block's, without the steps in it; ``withSteps``,
   // with them
   function own(step) {
-    return JSON.stringify(Object.keys(step).sort().map(function (key) { return key === 'steps' ? key : [key, key === 'min' ? Math.round(step.min * 60) : step[key]]; }),
-      function (key, value) { return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value; });
+    return JSON.stringify(step, function (key, value) {
+      if (key === 'steps') return key;
+      if (key === 'min') return Math.round(value * 60);
+      if (typeof value === 'string') return value.trim().replace(/\s+/g, ' ');
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+      return Object.keys(value).sort().reduce(function (out, one) { out[one] = value[one]; return out; }, {});
+    });
   }
   function withSteps(step) { return [own(step)].concat((step.steps || []).map(own)).join(); }
   // the field that fills the steps in from the member's words (FR-712-018): they land in the editor, nothing is saved.
@@ -478,16 +483,21 @@
       tell('info', say('ask_filling')); // the button alone does not show it: a disabled one is hardly seen in some skins
       api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: words, steps: mine } }).then(function (made) {
         var before = { steps: draft.steps, name: draft.name || '', given: given }, was = flat(draft.steps), asked = flat(mine);
-        var all = flat(made.steps), rest = all, changed = mine.map(withSteps).join() !== made.steps.map(withSteps).join();
+        var at = [], changed = mine.map(withSteps).join() !== made.steps.map(withSteps).join(); // where each step was
         sent = words;
         // one that came back as it was is as little set or looked over as before
-        [withSteps, own].forEach(function (as) { // every block with the steps it had first, then one of as many repeats
-          rest = rest.filter(function (step) { // of two alike each has its own notes, the one in the same place first
+        [withSteps, own].forEach(function (as) { // a block with the steps it had brings their notes, too; then each by itself
+          flat(made.steps).forEach(function (step, i, all) {
+            if (at[i] >= 0 || as === withSteps && !step.steps) return;
             function is(one) { return one && as(one) === as(step); }
-            var i = all.indexOf(step), k = all.length === asked.length && is(asked[i]) ? i : asked.findIndex(is);
-            if (k < 0) return true;
-            asked[k] = null;
-            marksOf(was[k]).forEach(function (what) { mark(step, what); });
+            var next = i ? at[i - 1] + 1 : 0; // of two alike, the one after the last found, or in the same place, comes first
+            var k = is(asked[next]) ? next : all.length === asked.length && is(asked[i]) ? i : asked.findIndex(is);
+            if (k < 0) { if (as === own) at[i] = next; return; }
+            for (var j = as === own ? 0 : step.steps.length; j >= 0; j--) {
+              marksOf(was[k + j]).forEach(mark.bind(null, all[i + j]));
+              at[i + j] = k + j;
+              asked[k + j] = null;
+            }
           });
         });
         draft.steps = made.steps;

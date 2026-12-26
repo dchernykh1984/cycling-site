@@ -890,13 +890,18 @@ def test_a_step_that_comes_back_as_it_was_keeps_its_note_after_a_second_request(
     minutes = page.get_by_role("spinbutton", name="Minutes")
     expect(minutes.nth(2)).to_have_value("0.67")  # no 0.6666666666666666
     minutes.nth(1).fill("1.67")  # the free rest's: the site keeps whole seconds
-    page.locator(".training-editor fieldset fieldset").nth(1).get_by_label("Name").fill("Spin ")  # and no spare space
+    easy = page.locator(".training-editor fieldset fieldset").nth(1)
+    easy.get_by_label("Name").fill("Spin ")  # and no spare space
+    easy.get_by_role("button", name="Add a cue").click()
+    easy.get_by_label("Words").fill("Drink")
+    for second in ("", "30"):  # emptied and typed anew, it stands after the words
+        easy.get_by_label("Second").fill(second)
     interval, rest = _ASKED[1]["steps"]
-    twice = {"steps": some["steps"], "times": 2, "kind": "repeat"}
+    twice, cues = {"steps": some["steps"], "times": 2, "kind": "repeat"}, [{"at_s": 30, "text": "Drink"}]
     now: list[dict] = [
         {"open": True, "w": 140, "kind": "power"},
         {
-            "steps": [{**interval, "w": 310}, {"kind": "free", **rest, "min": 1.67, "name": "Spin "}],
+            "steps": [{**interval, "w": 310}, {"kind": "free", **rest, "min": 1.67, "name": "Spin ", "cues": cues}],
             "times": 5,
             "kind": "repeat",
         },
@@ -945,6 +950,41 @@ def test_a_note_goes_with_its_block(page: Page, live_server, member, model):
         expect(page.get_by_label("Watts", exact=True).nth(noted.index(1))).to_have_value(watts)
         for block, notes in enumerate(noted):
             expect(blocks.nth(block).locator(".alert-warning")).to_have_count(notes)
+    page.get_by_role("button", name="Put the steps back").click()  # offered for a change inside a block, too
+    expect(page.get_by_label("Watts", exact=True).first).to_have_value("300")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_of_two_steps_alike_each_keeps_its_own_note(page: Page, live_server, member, model):
+    """Two sets with the same rest, one rest looked over: the sets swapped or one of them gone, the note went to the
+    other's (review)."""
+    rest = {"kind": "power", "min": 3, "w": 150}
+
+    def reps(times: int, watts: int, **more: int) -> dict:
+        return {"kind": "repeat", "times": times, "steps": [{**rest, "min": 4, "w": watts}, {**rest, **more}]}
+
+    both = "2 x 4 min at 300 W, 3 x 4 min at 300 W, 3 min at 150 W after each"
+    turns = (
+        (both, [reps(2, 300, rpm=1), reps(3, 300, rpm=1)], (0, 1, 0, 1)),
+        ("the first ones at 310 W", [reps(2, 310), reps(3, 300)], (0, 0, 0, 1)),
+        ("3 min at 150 W before them", [rest, reps(2, 310), reps(3, 300)], (0, 0, 0, 0, 1)),
+        ("swap the sets, those 3 min after them", [reps(3, 300), reps(2, 310), rest], (0, 1, 0, 0, 0)),
+        ("only the last set, at 320 W", [reps(2, 320)], (0, 0)),
+    )
+    model.answers = [{"steps": steps} for _words, steps, _noted in turns]
+    _open(page, live_server, member)
+    page.get_by_role("button", name="New workout").click()
+    cards = page.locator(".training-editor fieldset:not(:has(fieldset))")
+    for words, steps, noted in turns:
+        page.locator(".training-ask textarea").fill(words)
+        page.get_by_role("button", name="Fill the steps in").click()
+        watts = steps[0].get("steps", steps)[0]["w"]
+        expect(cards.first.get_by_label("Watts", exact=True)).to_have_value(str(watts))
+        for card, notes in enumerate(noted):
+            expect(cards.nth(card).locator(".alert-warning")).to_have_count(notes)
+        if noted == (0, 1, 0, 1):
+            cards.nth(1).get_by_label("Watts", exact=True).fill("150")  # looked over
+            expect(cards.nth(1).locator(".alert-warning")).to_have_count(0)
 
 
 @pytest.mark.django_db(transaction=True)
