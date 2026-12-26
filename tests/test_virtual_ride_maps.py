@@ -555,6 +555,13 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(route["buildings"])
         self.assertFalse(self._within(20, tower, (p for b in route["buildings"] if b["h"] > 10 for p in b["pts"])))
 
+    def test_no_track_the_films_do_not_show_ends_on_the_bank_by_the_mudflow_dam_s_road(self):
+        # the way down to the dam's bowl from the road of before the dam ended in the bank by the hairpin at 12.26 km:
+        # the end of its fill stood out of the grass, a brown patch
+        route = next(r for r in _routes() if r["id"] == "kosmostantsiya")
+        bend = {"lat": 43.10115, "lon": 76.93451}
+        self.assertFalse(self._within(30, bend, (p for r in route["roads"] for p in r["pts"])))
+
     def _within(self, reach, at, places):
         kx = 111320 * math.cos(math.radians(at["lat"]))
         return [p for p in places if math.hypot((p[1] - at["lon"]) * kx, (p[0] - at["lat"]) * 111195) < reach]
