@@ -969,10 +969,11 @@ def test_a_stretch_on_a_road_of_another_width_is_drawn_as_wide_as_that_road(page
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_road_whose_width_changes_eases_its_edges_and_keeps_its_middle_line_straight(page: Page, live_server):
+def test_a_road_whose_width_changes_eases_its_edges_and_keeps_its_lines_straight(page: Page, live_server):
     # by the Cosmostation's lower dam a wider stretch followed a narrower one, and its edge stepped 1.25 m; and between
     # two samples of unlike widths the centre line, painted as the road's picture, ran up to a metre aside and back, a
-    # zigzag, there and on Granfondo and the Central loop (review, 2026-12-26)
+    # zigzag, there and on Granfondo and the Central loop (review, 2026-12-26); then the lines of its lanes and edges,
+    # by the end of the Central loop's shared street (2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -984,6 +985,10 @@ def test_a_road_whose_width_changes_eases_its_edges_and_keeps_its_middle_line_st
           .map(([a, b, w]) => [routeAt(T, a), routeAt(T, b), Math.abs(w - r.width) / 2]);
         const split = i => T.lane && [i - 2, i - 1, i, i + 1, i + 2].some(j => T.lane[j]);
         const steps = [], bent = [], changed = new Set();
+        const lineAt = (u, i) => {
+          const o = sampleAt(T, T.D[i], {}), by = (2 * u - 1) * T.half[i];
+          return [o.x + o.rx * by, o.z + o.rz * by];
+        };
         for (let i = 1; i < T.N; i++) {
           const step = Math.abs(T.half[i] - T.half[i - 1]), run = T.D[i] - T.D[i - 1];
           if (step > .1) [i - 2, i - 1, i, i + 1].forEach(j => changed.add(j));
@@ -995,18 +1000,22 @@ def test_a_road_whose_width_changes_eases_its_edges_and_keeps_its_middle_line_st
           const P = m.geometry.attributes.position, U = m.geometry.attributes.uv, I = m.geometry.index.array;
           for (let t = 0; t < I.length; t++) {
             const a = I[t], b = I[t % 3 === 2 ? t - 2 : t + 1], ua = U.getX(a), ub = U.getX(b);
-            if ((ua - .5) * (ub - .5) > 0 || ua === ub) continue;
-            const f = (.5 - ua) / (ub - ua);
-            const x = P.getX(a) + (P.getX(b) - P.getX(a)) * f, z = P.getZ(a) + (P.getZ(b) - P.getZ(a)) * f;
-            const i = sampleOf(T, routeNearest(T, x, z).s);
-            if (!changed.has(i) || split(i) || Math.abs(edgeOn(T, 0, i) - edgeOn(T, 1, i)) > .01) continue;
-            const off = Math.min(...[i - 1, i].filter(j => j >= 0 && j + 1 < T.N)
-              .map(j => segDist(x, z, T.X[j], T.Z[j], T.X[j + 1], T.Z[j + 1])));
-            if (off > .15 && off < T.half[i] / 2) bent.push(T.D[i] | 0);  // further off, a dual road's other half
+            for (const u of [.25, .5, .75]) {  // so far across the road from its left edge
+              if ((ua - u) * (ub - u) > 0 || ua === ub) continue;
+              const f = (u - ua) / (ub - ua);
+              const x = P.getX(a) + (P.getX(b) - P.getX(a)) * f, z = P.getZ(a) + (P.getZ(b) - P.getZ(a)) * f;
+              const i = sampleOf(T, routeNearest(T, x, z).s);
+              if (!changed.has(i) || split(i) || Math.abs(edgeOn(T, 0, i) - edgeOn(T, 1, i)) > .01) continue;
+              // from where the line runs from a sample to the next; ridden the other way, it is the other side's
+              const off = Math.min(...[i - 1, i].filter(j => j >= 0 && j + 1 < T.N)
+                .flatMap(j => [u, 1 - u].map(v => segDist(x, z, ...lineAt(v, j), ...lineAt(v, j + 1)))));
+              // a lane's line a little aside in the corner of a U-turn; further off, a dual road's other half
+              if (off > (u === .5 ? .15 : .25) && off < T.half[i] / 2) bent.push(T.D[i] | 0);
+            }
           }
         }
         if (steps.length) out.push(r.id + ': its edge steps at ' + steps.slice(0, 8).join());
-        if (bent.length) out.push(r.id + ': its middle line bends at ' + [...new Set(bent)].slice(0, 8).join());
+        if (bent.length) out.push(r.id + ': its lines bend at ' + [...new Set(bent)].slice(0, 8).join());
         """,
     )
     assert not faults, faults
