@@ -836,6 +836,8 @@ describe('a newer version of the app', () => {
     done: document.getElementById('bar').hidden ? undefined : document.getElementById('bar').getAttribute('value'),
     buttons: [...document.querySelectorAll('#buttons button')].map(b => b.textContent), focused: document.activeElement.textContent,
   }));
+  // a press that closes the window it is made in: the window may be gone before Playwright hears that the click was made
+  const pressAway = (win, closed = win.waitForEvent('close')) => Promise.all([win.click('#buttons button').catch(() => {}), closed]);
   const says = (win, title) => win.waitForFunction(words => document.getElementById('title').textContent === words, title, { timeout: 30000 });
   // the app as Guest, version 99.0.0 of it out, its zip `bytes` sent as far as `wait` lets it; `args` it is started with,
   // `before` what it noted then; it goes with its test `t`, whatever came of that
@@ -917,8 +919,7 @@ describe('a newer version of the app', () => {
     await page.evaluate(() => { Records.unkept = []; });
     const third = await asked();
     assert.equal((await shown(third)).title, words.updateReady.replace('{v}', '99.0.0')); // no second download
-    await third.click('#buttons button');
-    await gone;
+    await pressAway(third, gone);
     assert.deepEqual([starts().length, existsSync(path.join(held, 'up'))], [2, false]);
     const [profile, waited, app_, lang] = starts()[1];
     assert.notEqual(profile, held);
@@ -934,8 +935,7 @@ describe('a newer version of the app', () => {
     const failed = await shown(win);
     assert.equal(failed.text, words.updateByHand.replace('{why}', words.whyNot.file));
     assert.deepEqual([failed.buttons, failed.done], [[words.download, words.later], undefined]);
-    const closed = win.waitForEvent('close');
-    await win.click('#buttons button'); await closed;
+    await pressAway(win);
     assert.equal(await app.evaluate(() => globalThis.opened), 'https://example.com/99');
     assert.ok(await until(() => !kept().updateLeft)); // what came of it is gone from beside the app
     assert.deepEqual(readdirSync(place), [PROGRAM[process.platform].split('/')[0]]);
@@ -960,8 +960,7 @@ describe('a newer version of the app', () => {
     const left = mkdtempSync(path.join(tmpdir(), BROUGHT)); writeFileSync(path.join(left, 'held'), ''); chmodSync(left, 0o500); // held by another program for now
     const { win, asked, words, place, kept } = await start(t, ...zipOf(made), { before: { updateLeft: left } });
     await win.click('#buttons button'); await says(win, words.updateLoading.replace('{v}', '99.0.0'));
-    const closed = win.waitForEvent('close');
-    await win.click('#buttons button'); await closed; // Cancel
+    await pressAway(win); // Cancel
     const again = await asked();
     await again.click('#buttons button'); await says(again, words.updateLoading.replace('{v}', '99.0.0'));
     chmodSync(left, 0o700);
