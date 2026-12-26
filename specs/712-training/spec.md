@@ -231,6 +231,25 @@ gone from the ride; the bike's gears stay in its settings.
   ramp steps against the member's FTP (shares need none), 100 an hour at FTP; free, gear, distance and open steps are
   the rider's own and count nothing.
 
+- **FR-712-018**: Over the editor of a member's workout, a field takes the workout in words -- "10 min at 140 W, then
+  5 x 4 min at 300 W..." -- and a language model turns them into the steps below it, or changes the steps there as the
+  words say; the member edits them by hand and saves as always, and one press puts the former steps back (the
+  maintainer, 2026-12-26). It is for every member with a confirmed address, for themself and those they mentor, where
+  the site has the model's key; the owner's ready workouts have no such field. **Nothing is made up**, whatever the
+  model answers (`training/figures.py`): a power, a share of FTP, a cadence, a heart rate, a length is kept only when
+  the words name it in figures, or the workout being changed holds it, or it follows from those by what the words say
+  ("up by 25", "5% more", "50% of it"). A step whose power is not named stays free, one whose length is not lasts until
+  the rider goes on, and the page marks each. Easy, tempo, zone 2 are no figures: they stay as the step's name. A step's
+  name and a cue are the member's own words. One workout at a time. What is no workout, or asks for one to be made up,
+  is refused in the site's own words -- the model answers with a code, and none of its talk is ever shown.
+- **FR-712-019**: What that may cost is bounded. The words are 1000 characters at most, the model's answer 3000 tokens
+  and 30 seconds. One request at a time on the whole site, the next one told to press again: the server has four threads
+  and a request holds one. A participant asks 10 times in any 24 hours, a refusal counted and an unanswered request not
+  (`WORKOUT_ASSISTANT_PARTICIPANT_DAILY`; an organizer and above have no such limit), all members together 300, every
+  request counted (`WORKOUT_ASSISTANT_SITE_DAILY`): one balance at the provider pays for this, the event assistant and
+  the import agents. The words and the steps in the editor go to the provider, nothing about the member with them; the
+  site keeps when a request was made, for a day, and neither the words nor the answer.
+
 ### Ready workouts
 
 - **FR-712-020**: A ready workout has a group (FTP test, base, by cadence and gears), a name and a description in
@@ -398,7 +417,7 @@ gone from the ride; the bike's gears stay in its settings.
 ### API
 
 - **FR-712-090**: Everything a member or a coach reads or changes on Training is in `/api/v1/training/`: workouts (list,
-  read, create, change, delete, copy to a member with a date, files, a plan file taken in), ready workouts (list, read, take; the owner
+  read, create, change, delete, copy to a member with a date, files, a plan file taken in, steps from words), ready workouts (list, read, take; the owner
   creates, changes, deletes, shows a deleted one again), FTP (history, proposals, accept), threshold heart rate, weight (log, add, delete), rides from services (sync the
   week, sync a year; the member's intervals.icu workouts to fetch, fetch one, send one), progress and records (read), the
   mentor notice (closed) -- with the site's rules (constitution VII).

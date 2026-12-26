@@ -169,6 +169,8 @@ Configuration comes from environment variables set in the Render dashboard:
   `2gis,yandex,google,apple,osm`; a key the catalogue lacks is reported by `manage.py check`)
 - `GOOGLE_`/`GITHUB_`/`STRAVA_` `CLIENT_ID` and `CLIENT_SECRET` - social login; the Strava pair also
   sends members' virtual rides to Strava once they connect it on their profile
+- `WORKOUT_ASSISTANT_PARTICIPANT_DAILY`, `WORKOUT_ASSISTANT_SITE_DAILY` - how many times a participant (10) and all
+  members together (300) may have a workout's steps filled in from words in any 24 hours, with the key below.
 - `ASSISTANT_LLM_API_KEY` - the event assistant's key at its model provider; without it the chat is
   not offered. `ASSISTANT_LLM_BASE_URL` names another OpenAI-compatible provider (default
   `https://api.deepseek.com`)

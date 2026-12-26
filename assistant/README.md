@@ -67,3 +67,10 @@ The system part stays the same between turns, so the provider's cache serves it 
   Without it the chat is not offered.
 - **The address**: `ASSISTANT_LLM_BASE_URL` points at another OpenAI-compatible provider.
 - **Tests** replace `assistant.llm.complete` and never reach the provider.
+
+## The workout assistant
+
+Training's field that turns a member's words into a workout's steps asks the same model with the same key, and shares
+only `llm.py` with the chat: `training/assistant.py` holds what the model is told and the limits, `training/figures.py`
+the check that every figure of the answer is one the member wrote. The words that tell a length from a power, in ru, kk
+and en, are in `training/number_words.txt`: add there what members write and the check does not know.
