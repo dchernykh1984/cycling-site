@@ -527,7 +527,10 @@ const Sensors = {
       if (this.searching && window.desktop && window.desktop.stopSearch) await window.desktop.stopSearch().catch(() => {});
       dev = await navigator.bluetooth.requestDevice(options);
     } catch (e) {
-      if (e.name === 'NotFoundError') return; // окно выбора закрыто
+      if (e && e.name === 'NotFoundError') return; // окно выбора закрыто
+      // Bluefy refuses with a bare number, the same for a list the rider closed as for one it did not open: a rider read
+      // "Could not open the device picker: undefined" (2026-12-26)
+      if (!e || !(e.name || e.message)) { btSay(t('bt.notChosen')); return; }
       btSay(e.name === 'SecurityError' ? (window.desktop ? t('bt.blockedApp') : t('bt.blocked')) : t('bt.pickFailed', { msg: e.message }), true); return;
     } finally { this.picking = false; }
     this.chooseAgain.delete(dev.id);

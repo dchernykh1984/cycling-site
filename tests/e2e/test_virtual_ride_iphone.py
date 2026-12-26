@@ -104,6 +104,19 @@ def test_the_ride_starts_and_a_trainer_drives_it_in_a_browser_that_has_taken_the
     _a_trainer_drives(page.main_frame)
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("refusal", ["2", "undefined"])
+def test_a_refusal_without_a_word_says_what_to_check(page: Page, live_server, refusal: str):
+    """A rider in Bluefy read "Could not open the device picker: undefined" (2026-12-26): that browser refuses with a
+    bare number, a list the rider closed as well as one it did not open."""
+    _in_bluefy(page)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"() => {{ navigator.bluetooth.requestDevice = () => Promise.reject({refusal}); }}")
+    page.click("#btnConnect")
+    expect(page.locator("#btHint")).to_have_text(re.compile("^No device chosen.*turn Bluetooth on"))
+    expect(page.locator("#btHint")).not_to_have_class(re.compile(r"\bwarn\b"))
+
+
 # a browser as the page sees it: its user agent, the fingers its screen takes, whether it gives a site Bluetooth
 _AS = """(([ua, touch, bluetooth]) => {
     const is = (name, value) => Object.defineProperty(navigator, name, { value, configurable: true });
