@@ -159,10 +159,13 @@ def test_a_refusal_without_a_word_says_what_to_check(page: Page, live_server, re
 def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
     """Bluefy never answers a subscription, nor a write that asks for no answer (other sites' makers, 2026-12-26), and
     may be as silent of what the device lacks: waited for, each kept a device "connecting" for ever, a calibration under
-    way or the road half told."""
+    way or the road half told; six seconds for each thing it lacks, a heart strap half a minute (review, 2026-12-26)."""
     errors = _ride_alone(page)
     page.evaluate(_browser(_BROWSERS["bluefy"][0]))
-    page.evaluate("() => { window.later = setTimeout; setTimeout = (fn, ms) => later(fn, ms / 50); }")
+    page.evaluate(
+        """() => { window.later = setTimeout; window.waits = 0;
+            setTimeout = (fn, ms = 0) => { waits += ms; return later(fn, ms / 50); }; }"""
+    )
     for name in ("js/i18n.js", "js/bluetooth.js"):
         page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     met = page.evaluate(
@@ -193,11 +196,19 @@ def test_what_an_iphone_s_bluetooth_never_answers_holds_nothing_up(page: Page):
             const tacx = await connected('Tacx', { [0x1818]: { [0x2A63]: point() },
                 [0x6E40FEC1]: { [0x6E40FEC2]: point(), [0x6E40FEC3]: quiet } });
             const road = [5, { kg: 80, bike: 9, cw: .4, crr: .004, wind: 0 }];
-            return { online: [meter, kickr, speed, tacx].map(device => device.status), offset,
+            waits = 0; const strap = await connected('strap', { [0x180D]: { [0x2A37]: point() } });
+            return { soon: waits <= 15000, offset,
+                online: [meter, kickr, speed, tacx, strap].map(device => device.status),
                 driven: [await kickr.setGrade(...road), await tacx.setGrade(...road)], told };
         })(), new Promise((_, no) => later(() => no(new Error('still waiting')), 30000))])"""
     )
-    assert met == {"online": ["online"] * 4, "offset": 867, "driven": [True] * 2, "told": [0x37, 0x32, 0x33]}
+    assert met == {
+        "soon": True,
+        "online": ["online"] * 5,
+        "offset": 867,
+        "driven": [True] * 2,
+        "told": [0x37, 0x32, 0x33],
+    }
     assert errors == [], errors
 
 
