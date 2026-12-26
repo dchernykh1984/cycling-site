@@ -738,8 +738,11 @@ function open(owner) {
 if (finishing) finishUpdate(finishing).catch(error => console.error(error)).finally(() => app.exit());
 else if (!app.requestSingleInstanceLock()) app.quit();
 else {
+  // the app opened again with the update's window alone on the screen: one to ride in is opened beside it
+  const rideAgain = () => (updating && !riders().length ? open(accounts.current) : null);
+  app.on('activate', rideAgain); // a Mac's word for it
   app.on('second-instance', () => {
-    const win = riders()[0] || BrowserWindow.getAllWindows()[0];
+    const win = riders()[0] || rideAgain() || BrowserWindow.getAllWindows()[0];
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
   });
   app.on('window-all-closed', () => app.quit());
