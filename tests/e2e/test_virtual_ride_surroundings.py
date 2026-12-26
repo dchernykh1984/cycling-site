@@ -1252,8 +1252,9 @@ def test_a_serpentine_s_upper_bank_keeps_off_the_road_and_shoulder_below(page: P
 def test_the_rail_above_the_lake_stands_wherever_the_land_falls_away(page: Page, live_server):
     # once the land by the road was drawn finer, level beside it, a rule that looked 6 m off the road's edge left 150 m
     # of the 3.3 km of black and white rail above Big Almaty Lake (review, 2026-12-26); and the ground under a fence of
-    # boards 5 m off the road went up and down like a saw's teeth
-    rail, uneven = _cosmostation(
+    # boards 5 m off the road went up and down like a saw's teeth, and an old pipe under one of the road's own bridges
+    # stood as a concrete box on the asphalt's edge
+    rail, uneven, boxes = _cosmostation(
         page,
         live_server,
         """
@@ -1268,11 +1269,23 @@ def test_the_rail_above_the_lake_stands_wherever_the_land_falls_away(page: Page,
           }
           if (sum / n > .1) uneven.push([s0 | 0, +(sum / n).toFixed(2)]);
         }
-        return [kids.find(m => m.name === 'railPosts').count * RAIL_POST_M, uneven];
+        const boxes = [], v = new THREE.Vector3(); scenery.updateMatrixWorld(true);
+        scenery.traverse(m => {
+          if (m.name !== 'pipe bridges') return;
+          const P = m.geometry.attributes.position;
+          for (let k = 0; k < P.count; k++) {
+            v.fromBufferAttribute(P, k).applyMatrix4(m.matrixWorld);
+            const n = routeNearest(T, v.x, v.z); sampleAt(T, n.s, o);
+            const own = (r.bridges || []).some(([a, b]) => n.s >= T.ptS[a] && n.s <= T.ptS[b]);
+            if (own && v.y > o.y - .1) boxes.push(n.s | 0);
+          }
+        });
+        return [kids.find(m => m.name === 'railPosts').count * RAIL_POST_M, uneven, [...new Set(boxes)]];
         """,
     )
     assert rail > 2500, rail
     assert not uneven, uneven
+    assert not boxes, boxes
 
 
 @pytest.mark.django_db(transaction=True)
