@@ -99,10 +99,10 @@ function connectHint(sent = hintSent) {
   $('#connectSaid').textContent = guest ? t('connect.guest') : onStrava || onIcu ? t('connect.more', { name: strava ? 'Strava' : 'intervals.icu' }) : t('connect.none');
   $('#connectStrava').classList.toggle('hidden', !strava); $('#connectIcu').classList.toggle('hidden', !icu); $('#connectSignIn').classList.toggle('hidden', !guest);
   if (guest) { $('#connectSignIn a').href = Site.loginHref(); return; }
-  const a = $('#connectStrava a'); a.innerHTML = STRAVA_LOGO + '<span>Connect with Strava</span>';
-  a.href = langPath(who.strava_connect_url); // and back to its row on the profile's card
+  $('#connectStrava a').href = langPath(who.strava_connect_url); // and back to its row on the profile's card
   $('#connectIcu a').href = Records.accountUrl + '#service-intervals';
 }
+$('#connectStrava a').innerHTML = STRAVA_LOGO + '<span>Connect with Strava</span>'; // once: filled anew between a press and its release, it lost the click (review)
 $('#btnConnectOff').onclick = () => {
   settings[Records.me.authenticated ? 'servicesHintOff' : 'signInHintOff'] = true; saveSettings();
   $('#resConnect').classList.add('hidden');
