@@ -107,6 +107,8 @@ ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 # The sign-up form's own question: the privacy policy (issue #438)
 ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.SignupForm"
+# Optional for a sign-up through a service too (allauth's default for them is this one): an address the service vouches
+# for, Google's or GitHub's, is confirmed already; one typed after Strava, which gives none, gets the letter
 ACCOUNT_EMAIL_VERIFICATION = "optional"
 # One sign-in address per member: a new one replaces the old only once confirmed through the link
 # sent to it, so a typo never locks anybody out and nobody takes an address they cannot read.
@@ -138,7 +140,6 @@ ACCOUNT_LOGOUT_REDIRECT_URL = "/"
 # hardcoded "/accounts/login/" would send someone through an extra redirect to reach it.
 LOGIN_URL = "account_login"
 
-SOCIALACCOUNT_EMAIL_VERIFICATION = "none"
 SOCIALACCOUNT_QUERY_EMAIL = True
 # EMAIL_AUTHENTICATION enabled only for providers that guarantee verified emails.
 # Google and GitHub both verify email ownership before providing it in the OAuth response.

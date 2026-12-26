@@ -67,7 +67,8 @@ once; confirming the address unlocks everything that writes.
    app waiting to be allowed --, on whatever device it is opened and in a mail asked for again too (maintainer, 2026-12-24);
    with no such page, home. The menu's and the hint's "Create account" keep the page they are pressed on, as "Log in" does.
 4. **Given** a provider returns a verified e-mail, **Then** the member becomes a participant at
-   once; an unverified or missing e-mail leaves them a guest.
+   once; an unverified or missing e-mail leaves them a guest, and the address -- typed on the form that asks for it
+   when the provider gives none, as Strava -- gets the confirmation mail of 1, leading back as in 3 (2026-12-26).
 5. **Given** a guest asks for the confirmation again, **Then** one mail goes out at most once a
    minute; a failed send frees the slot again.
 6. **Given** a visitor signs up with an e-mail (issue #438), **Then** the form asks last "I agree
