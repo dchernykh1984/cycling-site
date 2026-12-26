@@ -799,6 +799,7 @@ class SocialLoginButtonTests(TestCase):
 class SocialAccountAdapterTests(TestCase):
     def _make_sociallogin(self, verified=True, has_email=True):
         sociallogin = MagicMock()
+        sociallogin.get_redirect_url.return_value = None  # begun from no page
         if has_email:
             ea = MagicMock()
             ea.verified = verified
