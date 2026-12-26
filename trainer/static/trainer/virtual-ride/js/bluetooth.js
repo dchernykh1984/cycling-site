@@ -15,10 +15,8 @@ const CP_ZERO = 0x0C, CP_ANSWER = 0x20, CP_DONE = 1, CP_UNKNOWN = 2, CP_NO_OFFSE
 const fits = (dv, o, n) => o + n <= dv.byteLength;
 // The window whose Bluetooth is asked. On an iPhone a browser that brings its own answers the page alone: in the site's
 // page the ride stands in a frame, and there the press on "Connect over Bluetooth" came to nothing (a rider in Bluefy,
-// 2026-12-26), so a frame asks through the site's page around it -- another site's lets no frame look (the catch). Bytes
-// to write are made in that window too: such a browser's script may check their type, and a type is its window's own
+// 2026-12-26), so a frame asks through the site's page around it -- another site's lets no frame look (the catch)
 const asked = () => { try { if (isIOS() && top.navigator.bluetooth) return top; } catch (e) {} return window; };
-const octets = bytes => new (asked().Uint8Array)(bytes);
 const CONTROL_ANSWER_MS = 2000; // how long a trainer may take to answer a command
 // On an iPhone what is asked of a device may never be answered: Bluefy so leaves a subscription whose readings come, and
 // a write that asks for no answer (other sites' makers, on real iPhones and iPads, 2026-12-26); whether it answers of
@@ -227,7 +225,7 @@ class BLEDev {
     } catch (e) {}
   }
   async write(bytes) {
-    const data = octets(bytes), point = this.cpt, takes = point.properties;
+    const data = new Uint8Array(bytes), point = this.cpt, takes = point.properties;
     if (takes && !takes.write && takes.writeWithoutResponse) await within(IOS_WRITTEN_MS, point.writeValueWithoutResponse(data)); // a maker's own may take it so alone
     else if (point.writeValueWithResponse) await point.writeValueWithResponse(data); else await point.writeValue(data);
   }
@@ -350,7 +348,7 @@ class BLEDev {
     let timer;
     try {
       await within(IOS_BEGUN_MS, point.startNotifications());
-      const ask = octets([CP_ZERO]);
+      const ask = new Uint8Array([CP_ZERO]);
       if (point.writeValueWithResponse) await point.writeValueWithResponse(ask); else await point.writeValue(ask);
       const v = await Promise.race([answer, gone, new Promise(resolve => { timer = setTimeout(() => resolve(null), wait); })]);
       if (!v) return { why: v === null ? 'silent' : 'gone' };
