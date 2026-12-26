@@ -246,12 +246,12 @@ gone from the ride; the bike's gears stay in its settings.
     as long as the step comes back as it was. With nothing named to ride it by the step is free, with no length it lasts
     until the rider goes on; both are said even where the words ask for just that. A step is to be checked against the
     words where a figure of it was worked out, said in words ("three times"), not said at all -- a length, a number of
-    repeats, two when none is given -- or left out: a gear is when it has no cadence, or is said by its teeth ("53x14").
-    A step of the workout being changed that comes back as it was has no note but those it had.
+    repeats, two when none is given -- or left out, as a gear with no cadence is; one said by its teeth ("53x14") stays
+    in the step's name. A step of the workout being changed that comes back as it was has no note but those it had.
   - **No word of the model's is shown**: a step's name and a cue are the member's own words, letter for letter, the
     workout's name is made of their words, or each is left out. What is no workout, or asks for one to be made up, is
     refused in the site's words: a new workout without a single number in it before the model is asked, any other by
-    the model, or after it when the words name nothing to ride by, or the workout is past the site's limits.
+    the model, or after it when a new workout's words name nothing to ride by, or the workout is past the site's limits.
 - **FR-712-019**: What that may cost is bounded. The words are 1000 characters at most, the workout sent with them about
   a hundred steps, the model's answer 3000 tokens and 30 seconds. One request at a time on the whole site, the next one
   told to press again: the server has four threads and a request holds one. A participant asks the model 10 times in any
