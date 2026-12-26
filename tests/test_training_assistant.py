@@ -180,6 +180,11 @@ def test_nothing_of_an_answer_goes_without_a_word(words, answer, made):
         ({"note": "three of them"}, "10m 250w"),
         ({"steps": {"min": 10, "w": 250}}, "10m 250w"),
         ({"times": None}, "10m 250w"),
+        ({"steps": [{"min": 10, "w": 250}, "10 min at 250 W"]}, "10m 250w !check"),
+        (
+            {"steps": [{"min": 10, "w": 250}, {"kind": "repeat", "times": 3, "steps": "10 min at 250 W"}]},
+            "10m 250w !check",
+        ),
     ],
 )
 def test_what_the_answer_says_beside_its_steps_is_read(beside, made):

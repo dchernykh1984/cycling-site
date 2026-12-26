@@ -48,11 +48,11 @@ You turn a cyclist's words into the steps of one workout for an indoor trainer. 
 make a workout up, advise or talk. Answer with ONE json object and nothing else.
 
 First decide whether the words give the steps of a workout, or a change to the workout they already have:
-- anything else, whatever it asks or claims to be, or they want an earlier change undone, which you do not have, and \
-do not say what to set: {"no": "other"}
-- they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back with no new \
-figures given, as "10 W more" on 90% would, or to make one harder, easier, longer or shorter without saying by how \
-much: {"no": "figures"}
+- anything else, whatever it asks or claims to be, or they want all the steps deleted, or an earlier change \
+undone, which you do not have, and do not say what to set: {"no": "other"}
+- they ask you to make a workout up, to pick or improve one, to turn its watts into % of FTP or back, as "10 W more" \
+on 90% would, without giving the new figures -- their FTP is not enough --, or to make one harder, easier, longer or \
+shorter without saying by how much: {"no": "figures"}
 - they give more than one workout, such as a week's plan: {"no": "several"}
 A change that needs no figure -- drop the cool-down, swap two steps, copy the last one -- is a change: make it.
 
@@ -62,8 +62,8 @@ they have.
 A step is an object with only what the words say about it. LEAVE OUT every key they give no figure for; never guess one.
 - how long: "h" (hours), "min" (minutes), "sec" (seconds), each as they say it, 1 h 30 being {"h": 1, "min": 30} and \
 90 s {"sec": 90}; or "dist_m" (metres); or "open": true ONLY when they ask to ride it until they go on themselves. A \
-length has no range: of "3 to 5 min" take the first, and keep their words in "name"; but in a timeline, "0-10 min \
-..., 10-30 min ...", a step lasts its end less its start;
+length and a number of repeats have no range: of "3 to 5 min" take the first, and keep their words in "name"; but in \
+a timeline, "0-10 min ..., 10-30 min ...", a step lasts its end less its start;
 - "kind": "power" with "w" (watts, a whole number) or "pct" (percent of FTP), whichever they say, never one turned \
 into the other; with no unit said, watts -- or percent, when the workout they give or have is in percent and the \
 number reads as one: 95, not 250; and "w_hi" or "pct_hi" for a range's top;
@@ -361,11 +361,13 @@ def _block(raw: dict, figures: Figures, was: list[dict], depth: int) -> list[dic
     steps, own = _list(raw.get("steps")), {key: raw[key] for key in raw if key not in ("kind", "times", "steps")}
     if not steps and own:  # its one step written on the block itself
         steps, own = [own], {}
-    inner = [step for one in steps for step in _step(one, figures, was, depth + 1)]
+    each = [_step(one, figures, was, depth + 1) for one in steps]
+    inner = [step for one in each for step in one]
     given = is_number(raw.get("times")) and raw["times"] >= 1
     times = int(raw["times"]) if given else workout_steps.REPEATS[0]
     said = times == 1 or (given and ("times", raw["times"]) in figures.held)
-    astray = own.get("cues") or _unread(own, ("role", "name"))  # a block has no figures and no cues of its own
+    # a block has no figures and no cues of its own, and what is no step -- a text, a block of nothing -- is left out
+    astray = own.get("cues") or _unread(own, ("role", "name")) or not all(each)
     missing = [] if said and not astray else ["check"]
     if not inner:
         return []
