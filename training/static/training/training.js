@@ -303,7 +303,7 @@
       if (event.target.value === 'open') step.open = true; else step[event.target.value] = event.target.value === 'min' ? 5 : 1000;
       settle(step, ['length', 'check'], event.target, redraw);
     } } }, kinds.map(function (k) { return el('option', { value: k[0], selected: k[0] === how, text: k[1] }); }));
-    return el('div', { class: 'training-row' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, how === 'min' ? { type: 'number', min: 0.02, max: 360, step: 'any', required: true } : { type: 'number', min: 10, max: 200000, required: true }))]);
+    return el('div', { class: 'training-row' }, [field(say('length'), chooser), how === 'open' ? null : field(how === 'min' ? say('minutes') : say('metres'), input(step, how, how === 'min' ? { type: 'number', value: Math.round(step.min * 100) / 100, min: 0.02, max: 360, step: 'any', required: true } : { type: 'number', min: 10, max: 200000, required: true }))]);
   }
   function target(holder, redraw, ranged) {
     var unit = 'pct' in holder ? 'pct' : 'w';
@@ -325,15 +325,21 @@
   function marksOf(step) { return marks.get(step) || []; }
   function mark(step, what) { if (marksOf(step).indexOf(what) < 0) marks.set(step, marksOf(step).concat(what)); }
   function flat(steps) { return steps.reduce(function (all, step) { return all.concat(step, step.steps || []); }, []); }
-  // the member has set it, at ``control``. Its line goes from above the finger, so the page is moved by as much: the
-  // control, or the one drawn in its place, stays where it was
-  function settle(step, whats, control, redraw) {
+  // a line that comes or goes above ``control`` as ``draw`` runs moves the page by as much: the control, or the one
+  // drawn in its place, stays where it was
+  function steady(control, draw) {
     var same = main.getElementsByTagName(control.tagName), place = [].indexOf.call(same, control);
     var top = control.getBoundingClientRect().top;
-    marks.set(step, marksOf(step).filter(function (one) { return whats.indexOf(one) < 0; }));
-    recount();
-    redraw();
-    window.scrollBy({ top: same[place].getBoundingClientRect().top - top, behavior: 'instant' });
+    draw();
+    if (place >= 0) window.scrollBy({ top: same[place].getBoundingClientRect().top - top, behavior: 'instant' });
+  }
+  // the member has set it, at ``control``: its line goes
+  function settle(step, whats, control, redraw) {
+    steady(control, function () {
+      marks.set(step, marksOf(step).filter(function (one) { return whats.indexOf(one) < 0; }));
+      recount();
+      redraw();
+    });
   }
   function stepCard(steps, index, redraw, languages, inBlock) {
     var step = steps[index];
@@ -446,7 +452,7 @@
         if (JSON.stringify(tidy(draft.steps)) !== as && !window.confirm(say('ask_undo_sure'))) return;
         draft.steps = before.steps;
         if (given && draft.name === given) setName(before.name);
-        given = '';
+        given = before.given;
         drawSteps();
         clear(undo);
         tell('success', say('ask_undone'));
@@ -460,11 +466,13 @@
       hold(undo.inert = ask.disabled = true);
       tell('info', say('ask_filling')); // the button alone does not show it: a disabled one is hardly seen in some skins
       api('/workouts/from-words', { method: 'POST', own: true, read: true, body: { text: words, steps: mine } }).then(function (made) {
-        var before = { steps: draft.steps, name: draft.name || '' }, asked = flat(mine).map(own);
+        var before = { steps: draft.steps, name: draft.name || '', given: given }, was = flat(draft.steps), asked = flat(mine).map(own);
         sent = words;
         flat(made.steps).forEach(function (step) { // one that came back as it was is as little set or looked over as before
-          var is = own(step);
-          flat(before.steps).forEach(function (was, k) { if (asked[k] === is) marksOf(was).forEach(function (what) { mark(step, what); }); });
+          var k = asked.indexOf(own(step));
+          if (k < 0) return;
+          asked[k] = null; // of two alike each has its own notes
+          marksOf(was[k]).forEach(function (what) { mark(step, what); });
         });
         draft.steps = made.steps;
         made.missing.forEach(function (one) {
@@ -473,13 +481,15 @@
         });
         // the name is the member's as soon as they type one, while the answer is awaited too
         if (made.name && (!before.name.trim() || before.name === given)) setName(given = made.name);
-        drawSteps();
-        filled();
-        offerUndo(before);
+        steady(document.activeElement, function () { // the name, say, being typed meanwhile
+          drawSteps();
+          filled();
+          offerUndo(before);
+        });
       }).catch(function (error) {
         // a refusal is the site's own whole sentence; a connection lost, a sign-in gone are said as everywhere here
         var whole = [422, 429, 503].indexOf(error.status) >= 0 && error.message !== String(error.status);
-        tell('danger', whole ? error.message : say('failed', { why: error.message }));
+        steady(document.activeElement, function () { tell('danger', whole ? error.message : say('failed', { why: error.message })); });
       }).then(function () {
         hold(undo.inert = ask.disabled = false);
         // a disabled button drops the focus; the member may be far below by now, among the steps
