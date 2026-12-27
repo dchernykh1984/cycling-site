@@ -272,6 +272,12 @@ const SOUND_TABLE = {
     "kosmostantsiya": {"back": true, "zones": [
       [0, "town"], [7460, "leafy-gorge"], [13100, "spruce-river"], [17450, "spruces"], [19250, "spruce-river"], [19950, "spruces"],
       [21650, "spruce-river"], [23100, "spruces"], [24250, "open-height"], [27000, "snow-height"]]},
+    "medeu": {"back": true, "zones": [
+      [0, "avenue"], [2500, "avenue-river"], [3320, "avenue"], [3620, "leafy-gorge"], [10860, "spruce-river"]]},
+    "institute": {"zones": [
+      [0, "wood-edge"], [346, "industrial-road"], [697, "dry-fields"], [2590, "hamlet"], [3157, "industrial-road"], [4353, "wood-edge"],
+      [5570, "hamlet"], [5900, "wood-edge"]]},
+    "sokol": {"zones": [[0, "steppe"]]},
     "thumbelina": {"scale": 0.5, "animals": {"butterfly": {"flap": "flap-light", "range": 18, "ref": 2, "gain": 0.7}, "snail": {"loop": "squelch", "range": 8, "ref": 1, "gain": 0.6}, "bee": {"loop": "buzz-big", "range": 28, "ref": 3, "gain": 1}}},
     "ushkonyr": {"back": true, "zones": [
       [0, "hamlet"], [310, "foothills"], [820, "spring"], [1010, "foothills"], [3050, "streamside"], [3500, "foothills"], [4050, "streamside"],
