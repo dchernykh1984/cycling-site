@@ -1028,7 +1028,14 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
           let end = null, last = null, step = null;
           // back from d to that other stretch's edge: half a metre out the bank lay on its asphalt (Granfondo by its
           // start, one of Al-Farabi's halves on the land, the other down a tunnel's ramp beside it)
-          const clear = d => { while (d > from && onRoadOf(T, at(d).x, at(d).z)) d -= .1; return Math.max(d, from); };
+          // nor into another stretch's cutting: through its wall the bank stood green along its foot (Al-Farabi's underpass at
+          // 0.75 km of Granfondo, 2026-12-28)
+          const cut = n => tunnelZones(T).some(z => n.s > z.s0 && n.s < z.s1);
+          const walled = p => {
+            const n = routeNearest(T, p.x, p.z); if (!cut(n)) return false;
+            sampleAt(T, n.s, o2); return Math.abs((p.x - o2.x) * o2.rx + (p.z - o2.z) * o2.rz) < wallAt(T, 1, n.s) + CUT_WALL_M + .05;
+          };
+          const clear = d => { while (d > from && (onRoadOf(T, at(d).x, at(d).z) || walled(at(d)))) d -= .1; return Math.max(d, from); };
           // out to the land; past the middle to another stretch, down to its bank -- a road ridden out and back is its
           // own neighbour, which roomBeside counts: not here
           for (let d = from + .5; d <= from + FILL_MAX_M && !end; d += d < from + 4 ? .5 : 1) {
@@ -1037,7 +1044,8 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
             else if (gap < d - 1) {
               // another stretch's, not this one's own on the inside of its bend, nearer than straight out
               const n = routeNearest(T, q.x, q.z), along = Math.abs(n.s - s), own = Math.min(along, T.L - along) < 2 * d + W;
-              if (!own) {
+              if (!own && cut(n)) { if (walled(q)) end = { ...at(clear(d)), y: top }; } // level up to its wall
+              else if (!own) {
                 // that stretch's road and shoulder kept clear: its shelf runs out to `keep`, its bank down from there. A
                 // fill reaching them still over that bank ends at the last step clear of them, at the bank's height
                 // there, steeper than FILL_SLOPE -- it lay over the shoulder and the road of the stretch below on the

@@ -288,6 +288,88 @@ def test_a_cutting_goes_under_several_roofs_open_between_them_and_as_wide_as_bot
     assert found["bench"] == [_near(0)] * 2, found["bench"]
 
 
+# out 700 m east, a half circle and back along the other half, `apart` metres north of it: a dual road ridden on both
+# its halves, 12 m wide each; `up` metres over the land's slope at each point
+BOTH = """line => {
+  const apart = %(apart)s, pts = [], R = apart / 2;
+  for (let x = 0; x < 700; x += 20) pts.push([x, 0]);
+  for (let k = 0; k < 8; k++) {
+    const a = Math.PI / 2 - Math.PI * k / 8; pts.push([700 + R * Math.cos(a), R * Math.sin(a) - R]);
+  }
+  for (let x = 700; x >= 0; x -= 20) pts.push([x, -apart]);
+  pts.push([-300, -apart], [-300, -300], [-600, -300], [-600, 0], [-300, 0]);
+  // down from 200 to 260 m, 6 m deep to 340 and up by 400
+  const deep = x => -6 * Math.min(1, Math.max(0, Math.min((x - 200) / 60, (400 - x) / 60)));
+  const up = %(up)s, where = line(...pts);
+  return {
+    oneway: true, width: 12, lanes: 3, sides: [[0, .5, 2]], tunnels: %(tunnels)s,
+    pts: pts.map(([x, z], i) => [...where[i], 901 + x * .02 + z * .05 + up(i)]),
+  };
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("way", ["back along its other half", "one half, the other told"])
+def test_two_halves_go_down_one_cutting_with_piers_between_them_and_no_wall(page: Page, live_server, way):
+    # Al-Farabi's underpass at Dostyk by the race's film (2026-12-28): a wall stood between its halves up to the street
+    if way.startswith("back"):
+        up = "i => deep((i < 43 ? i : 78 - i) * 20)"
+        _road(page, live_server, BOTH % {"apart": 16, "up": up, "tunnels": "[[10, 13, 17, 20], [58, 61, 65, 68]]"})
+        at = {"roof": 300, "open": [230, 370]}
+    else:
+        _ring(page, live_server, f"() => ({{ other: [[0, 4, 12, {LOOK}]], tunnels: [[6, 13, 17, 30]] }})", DOWN)
+        at = {"roof": 300, "open": [240, 370]}
+    found = page.evaluate(
+        """({ roof, open }) => {
+      const eye = new THREE.Raycaster(), all = named('structures');
+      // what a rider meets looking across the median, so high over their road, towards the other half
+      const seen = (s, up) => {
+        const o = sampleAt(T, s, {});
+        eye.set(new THREE.Vector3(o.x, o.y + up, o.z), new THREE.Vector3(-o.rx, 0, -o.rz));
+        eye.far = halfAt(T, s) + 4;
+        return eye.intersectObjects(all).length > 0;
+      };
+      const share = (s0, s1, up) => {
+        const at = Array.from({ length: (s1 - s0) * 2 }, (_, k) => seen(s0 + k / 2, up));
+        return at.filter(Boolean).length / at.length;
+      };
+      const right = open.map(s => {
+        const o = sampleAt(T, s, {}); eye.far = 12;
+        eye.set(new THREE.Vector3(o.x, o.y + 1, o.z), new THREE.Vector3(o.rx, 0, o.rz));
+        return eye.intersectObjects(all).length > 0;
+      });
+      return { roof: share(roof - 24, roof + 24, 2), open: open.map(s => share(s - 5, s + 5, 2)), right };
+    }""",
+        at,
+    )
+    assert found["open"] == [0, 0] and found["right"] == [True, True], found  # a wall on the outer side alone
+    assert 0.2 < found["roof"] < 0.5, found  # piers 4 m long, twice as far apart
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_bank_runs_down_through_a_cutting_s_wall_from_the_half_beside_it(page: Page, live_server):
+    # Granfondo at 0.75 km: one half down in the underpass, the other up on the street already, the bank between them
+    # stood green along the wall's foot, inside the cutting (2026-12-28)
+    up = "i => i > 20 ? 0 : deep(i * 20)"
+    _road(page, live_server, BOTH % {"apart": 13.4, "up": up, "tunnels": "[[10, 13, 17, 20]]"})
+    found = page.evaluate("""() => {
+      const eye = new THREE.Raycaster(), inside = [], level = [];
+      for (let s = 205; s < 396; s += 3) {
+        const o = sampleAt(T, s, {}), deep = cutGround(T, s) - o.y;
+        if (deep < 1 || overTunnel(T, s) != null) continue;
+        const over = off => {
+          eye.set(new THREE.Vector3(o.x - o.rx * off, o.y + 9, o.z - o.rz * off), new THREE.Vector3(0, -1, 0));
+          return eye.intersectObjects(named('fills')).map(h => h.point.y - o.y);
+        };
+        for (const more of [.05, .2]) if (over(wideHalf(T, s) + more).some(y => y > .3)) inside.push(s);
+        level.push(over(wideHalf(T, s) + .6).some(y => y > deep - 1.2));
+      }
+      return { inside, level: level.filter(Boolean).length / level.length };
+    }""")
+    assert found["inside"] == [], found
+    assert found["level"] > 0.9, found  # the other half's shelf goes on level up to the wall
+
+
 @pytest.mark.django_db(transaction=True)
 def test_the_ground_stands_over_a_road_that_goes_on_level_into_a_cutting(page: Page, live_server):
     wall = "{ k: 'wall', side: 1, from: 13, to: 24, off: .1, h: 'rim', of: 'ashlar', c: '#8f8a72' }"
