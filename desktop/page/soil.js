@@ -34,7 +34,7 @@ function crags(fragment, [from, whole, colour, road = from], bare) {
     '      vec2 facing = (side.xz + 0.001) / (side.x + side.z + 0.002), crag = cragAt(vSoilAt, facing, fine);',
     '      cragTilt = (vec3(cragAt(vSoilAt + over.xzz, facing, fine).y, cragAt(vSoilAt + over.zyz, facing, fine).y, cragAt(vSoilAt + over.zzx, facing, fine).y) - crag.y) / over.xyx * cragFar;',
     `      vec3 stone = mix(diffuseColor.rgb, ${rgb(bare)} * grain, smoothstep(0.0, 0.15, high) * (1.0 - vSnowed.x)) * (1.0 + crag.x * 1.3 * cragFar);`,
-    '      float lies = high * mix(1.7, 1.0, vSnowed.x) - soilUp.z * 0.9 - clamp((length(soilUp.xz) / max(soilUp.y, 0.1) - 0.3) / 0.5, 0.0, 1.0) * 0.8 - crag.x * 2.4 - (grain - 1.0) * 1.6 * (1.0 - cragFar);', // its edge broken by the ground's own grain near by
+    '      float lies = high * mix(1.7, 1.0, vSnowed.x * (1.0 - high * high)) - soilUp.z * 0.9 - clamp((length(soilUp.xz) / max(soilUp.y, 0.1) - 0.3) / 0.5, 0.0, 1.0) * 0.8 - crag.x * 2.4 - (grain - 1.0) * 1.6 * (1.0 - cragFar);', // its edge broken by the ground's own grain near by
     `      diffuseColor.rgb = mix(stone, ${rgb(colour)}, smoothstep(0.38, 0.58, lies) * step(0.0001, high));`,
     '    }',
     '  }'].join('\n')).replace(n, `${n}\n  cragTilt = (viewMatrix * vec4(cragTilt, 0.0)).xyz; normal = normalize(normal - cragTilt + normal * dot(normal, cragTilt));`);

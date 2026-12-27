@@ -223,7 +223,10 @@ def test_snow_begins_higher_by_the_road_than_up_the_slopes_where_the_route_says_
       });
       // how white a gentle slope is by the road and away from it, a hundredth of the way up to whole at a time
       const laid = by => [1390, 1410, 1450, 1500].map(h => +colour.snowy(0, 0, h, .1, c.set('#57534e'), by).toFixed(2));
-      return { ...out, laid: [laid(1), laid(0)] };
+      // and at its whole height, on slopes ever steeper
+      const whole = [.1, .4, .6, .9].map(steep =>
+        [1, 0].map(by => colour.snowy(400, 300, 1500, steep, c.set('#57534e'), by)));
+      return { ...out, laid: [laid(1), laid(0)], whole };
     }""")
     ground = [found[name] for name in ("land", "land near", "fills")]
     assert all(part["told"] and part["by"] == 0 for part in ground), found
@@ -231,6 +234,8 @@ def test_snow_begins_higher_by_the_road_than_up_the_slopes_where_the_route_says_
     by_road, on_slope = found["laid"]
     assert by_road[0] == 0 and 0 < by_road[1] < 0.2 and by_road[2] < 0.6 and by_road[3] == 1, found
     assert on_slope == [1, 1, 1, 1], found
+    # whole by the road too: over it the Cosmostation's top showed bare ground on its southern slopes
+    assert all(by == away for by, away in found["whole"]) and found["whole"][-1][0] < 1, found
 
 
 @pytest.mark.django_db(transaction=True)
