@@ -2876,7 +2876,8 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
     # with a hole behind its top; and laid down to the ground, an end goes under it, not open like a pipe's (review).
     # The ground on a face is its land's own colour: one given for the whole face lay on Ushkonyr's slope as a slab. Nor
     # does the land come out through a face's foot: teeth of grass, up to 5 m high, stood before the rock by 15 places
-    # on the way to the Cosmostation (2026-12-27)
+    # on the way to the Cosmostation (2026-12-27). Nor does a top run back faster than the road runs on: its side stood
+    # as a dark wall between three of Olympus's rocks and the slope behind them (review, 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2907,7 +2908,8 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         const { x0, z0, x1, z1 } = T.box, m = Math.max(40, Math.sqrt((x1 - x0) * (z1 - z0) / LAND_POINTS));
         const rises = (x, z, i, j) => ground(x + i * m, z + j * m) - ground(x - i * m, z - j * m);
         const steep = (x, z) => Math.hypot(rises(x, z, 1, 0), rises(x, z, 0, 1)) / 2 / m;
-        let run = 0, all = 0; const hollow = [], ends = new Set();
+        let run = 0, all = 0, straight = 0; const hollow = [], ends = new Set(), walls = [];
+        const across = (p, q) => new THREE.Vector2(q.x - p.x, q.z - p.z);
         for (let i = 0, was = -1; i < index.count; i += QUADS) {
           const a = index.getX(i), b = index.getX(i + 1); if (a !== was) { run++; ends.add(was).add(a); } was = b;
           const foot = at(b), crest = at(b + ROWS - 2), back = at(b + ROWS - 1), before = at(a + ROWS - 1);
@@ -2921,11 +2923,18 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           own.at(crest.x, crest.z, crest.y, routeNearest(T, crest.x, crest.z), slope, green);
           const off = Math.abs(green.r - paint.getX(top)) + Math.abs(green.g - paint.getY(top));
           if (off > .02 && slope < 5) dyed.push(near(foot.x, foot.z)); // 5: over a hole in the land
+          const last = at(a + ROWS - 2), step = across(last, crest).length();
+          const [u, v] = [across(last, before), across(crest, back)], [U, V] = [u.length(), v.length()];
+          if (step > 1.5 && U > .3 && V > .3 && u.dot(v) > .995 * U * V) { // not in a bend, where the lines back meet
+            straight++; if (Math.abs(V - U) > 1.1 * step) walls.push(near(foot.x, foot.z));
+          }
           const H = crest.y - foot.y; if (!slopeBehind(crest, back, H)) continue;
           all++; if (back.y < crest.y - Math.max(1.5, H * .2)) hollow.push(near(foot.x, foot.z));
         }
         if (dyed.length) out.push(`${r.id}: ${dyed.length} tops of a face not in their land's colour, from ${dyed[0]}`);
         if (hollow.length > all * .05) out.push(`${r.id}: a hollow by ${hollow.length} of ${all}, from ${hollow[0]}`);
+        if (walls.length > straight * .005)
+          out.push(`${r.id}: a wall by a face's top, ${walls.length} of ${straight}, from ${walls[0]}`);
         // a face's end, seen from its side: its top from the crest back lies on the land or a road's bank, not in air
         ends.add(index.getX(index.count - QUADS + 1)); ends.delete(-1);
         const hang = [...ends].map(i => {
