@@ -10,14 +10,36 @@ function busstopRoads(T) {
   if (!T.busstopRoads) T.busstopRoads = (T.route.roads || []).map(r => ({ h: (r.w || 6) / 2, p: r.pts.map(q => proj(q[0], q[1], T.origin)) }));
   return T.busstopRoads;
 }
-// whether a stop's middle at (x, z) keeps `room` metres -- its half depth and BUSSTOP_OFF_M -- off every road's edge
+// whether a stop's middle at (x, z) keeps `room` metres -- its half depth and BUSSTOP_OFF_M -- off every road's edge, a dual
+// road's other half's too: Al-Farabi's and Abay's stops across the median stood on it (2026-12-27)
 function busstopClear(T, x, z, room) {
-  if (routeGap(T, x, z) < wideHalf(T, routeNearest(T, x, z).s) + room - .01) return false;
+  if (routeGap(T, x, z) < wideHalf(T, routeNearest(T, x, z).s) + room - .01 || onOther(T, x, z, room - .01)) return false;
   return busstopRoads(T).every(r => r.p.every((a, i) => {
     const b = r.p[i + 1]; if (!b) return true;
     const dx = b.x - a.x, dz = b.z - a.z, f = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
     return Math.hypot(a.x + dx * f - x, a.z + dz * f - z) >= r.h + room - .01;
   }));
+}
+// where each of a sight's platforms stands: [[x, z, shelter], ...], worked out once: trees keep off them too (js/world.js)
+function busstopPlaces(T, lm) {
+  if (!lm.places) lm.places = lm.stops.map(([la, lo, shelter]) => {
+    let { x, z } = proj(la, lo, T.origin);
+    // off the road -- both its ways -- and the roads round it, its edge BUSSTOP_OFF_M away: where the platform stands
+    // too near, the nearest place clear of them out across the road, either side, further out where the other way or
+    // another road lies there (two of the Forestry's, between the carriageways, came onto the road)
+    const room = BUSSTOP_OFF_M + (shelter ? BUSSTOP_D / 2 : 0);
+    if (!busstopClear(T, x, z, room)) {
+      const { s } = routeNearest(T, x, z), o = sampleAt(T, s, {}), keep = wideHalf(T, s) + room;
+      let best = null;
+      for (let k = 0; k < 8 && !best; k++) for (const side of [1, -1]) {
+        const out = (keep + k * 3) * side, cx = o.x - o.tz * out, cz = o.z + o.tx * out;
+        if (busstopClear(T, cx, cz, room)) { const dd = Math.hypot(cx - x, cz - z); if (!best || dd < best.dd) best = { x: cx, z: cz, dd }; }
+      }
+      if (best) { x = best.x; z = best.z; }
+    }
+    return [x, z, shelter];
+  });
+  return lm.places;
 }
 // the parts every stop shares, made once, each kind drawn for a stop as one instanced mesh: one mesh a part, the Medeu
 // road's stops were 176 draws, 42 of them see-through panes sorted every frame (review, 2026-12-08)
@@ -53,21 +75,7 @@ addObject('busstop', (G, lm, T, { land }) => {
     (parts[kind] = parts[kind] || []).push(P.clone().multiply(L));
   };
   G.userData.platforms = []; // where each stands, as built: { x, z, rot }
-  lm.stops.forEach(([la, lo, shelter]) => {
-    let { x, z } = proj(la, lo, T.origin);
-    // off the road -- both its ways -- and the roads round it, its edge BUSSTOP_OFF_M away: where the platform stands
-    // too near, the nearest place clear of them out across the road, either side, further out where the other way or
-    // another road lies there (two of the Forestry's, between the carriageways, came onto the road)
-    const room = BUSSTOP_OFF_M + (shelter ? BUSSTOP_D / 2 : 0);
-    if (!busstopClear(T, x, z, room)) {
-      const { s } = routeNearest(T, x, z), o = sampleAt(T, s, {}), keep = wideHalf(T, s) + room;
-      let best = null;
-      for (let k = 0; k < 8 && !best; k++) for (const side of [1, -1]) {
-        const out = (keep + k * 3) * side, cx = o.x - o.tz * out, cz = o.z + o.tx * out;
-        if (busstopClear(T, cx, cz, room)) { const dd = Math.hypot(cx - x, cz - z); if (!best || dd < best.dd) best = { x: cx, z: cz, dd }; }
-      }
-      if (best) { x = best.x; z = best.z; }
-    }
+  busstopPlaces(T, lm).forEach(([x, z, shelter]) => {
     // its open side to the road nearest it
     const o = sampleAt(T, routeNearest(T, x, z).s, {});
     let nx = x - o.x, nz = z - o.z; const d = Math.hypot(nx, nz) || 1; nx /= d; nz /= d;

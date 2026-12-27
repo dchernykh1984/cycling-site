@@ -1458,6 +1458,31 @@ def test_no_tree_grows_through_a_road_s_bridge_over_the_route(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_tree_grows_through_a_bus_stop(page: Page, live_server):
+    # a street's stops are one sight, and the trees kept off that sight's middle alone: the elms of Almaty's avenues
+    # came up through their shelters (2026-12-27)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const stops = []; scenery.traverse(m => { if (m.userData.platforms) stops.push(...m.userData.platforms); });
+        const M = new THREE.Matrix4(), v = new THREE.Vector3(), near = [];
+        kids.forEach(k => k.traverse(m => {
+          if (m.name !== 'trunks' && !(m.name === 'grown' && GROWS[m.userData.grows].trunk)) return;
+          for (let i = 0; i < m.count; i++) {
+            m.getMatrixAt(i, M); v.setFromMatrixPosition(M);
+            if (!stops.some(p => Math.hypot(p.x - v.x, p.z - v.z) < BUSSTOP_W / 2)) continue;
+            near.push(routeNearest(T, v.x, v.z).s);
+          }
+        }));
+        if (stops.length > 5) out.push('seen:' + r.id);
+        if (near.length) out.push(r.id + ': trees in a stop at ' + near.map(Math.round).slice(0, 9).join(', ') + ' m');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_crown_hangs_in_the_rider_s_lane(page: Page, live_server):
     # a tree down a slope beside the road has its crown at the riders' heads: two of them hung in the lane of Shirokaya
     # Shchel, and stood there still when only the ground they were moved from was asked, 2 m higher; those on the Small
