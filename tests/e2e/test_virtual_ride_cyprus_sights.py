@@ -173,7 +173,6 @@ def test_a_village_s_house_and_mosque_have_roofs_of_tiles(page: Page, live_serve
           return {
             house: [flat.over(0, 0), gable.over(0, 0), gable.over(6.2, 0)], tones: [...tones].sort(),
             walls: free(flat), band: free(band), small: [small.over(0, 0), small.over(6, 0)],
-            great: sight(ring => ({ type: 'mosque', outline: ring(20, 20) })).over(0, 0),
           };
         }"""
     )
@@ -182,7 +181,36 @@ def test_a_village_s_house_and_mosque_have_roofs_of_tiles(page: Page, live_serve
     assert found["tones"] == ["roof aa4433", "wall cccccc"], found  # a gable's end is the wall's, not of tiles
     assert found["walls"] == [False, False] and found["band"] == [True, False], found  # the air under a band
     assert found["small"][0] == ridge and 13 < found["small"][1] < 15, found  # its minaret where the map has it
-    assert found["great"] > 15, found  # its drum and its dome as ever where it has no roof of tiles
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_great_mosque_is_whole_from_every_side(page: Page, live_server):
+    # its drum hung over a notch of its plan and its dome over the drum: one looked up into it from the road up to the
+    # Cosmostation (the maintainer, 2026-12-27)
+    _sights(page, live_server)
+    found = page.evaluate(
+        """() => {
+          const { lat, lon, rot, ...own } = LANDMARKS.find(l => l.id === 'bakytkeldy-mosque'), { G } = sight(own);
+          const all = meshes(G), foot = G.position.y, mid = new THREE.Vector3();
+          new THREE.Box3().setFromObject(G).getCenter(mid);
+          const ray = new THREE.Raycaster(), n = new THREE.Vector3(), out = { hits: 0, inside: [] };
+          all.forEach(m => { m.material.side = THREE.DoubleSide; });
+          for (let a = 0; a < 16; a++) for (const far of [32, 60]) {
+            const c = Math.cos(a * Math.PI / 8), s = Math.sin(a * Math.PI / 8);
+            const eye = new THREE.Vector3(mid.x + far * c, foot + 1.7, mid.z + far * s);
+            for (let u = -24; u <= 24; u += 1.7) for (let y = .5; y < 29; y += .75) {
+              ray.set(eye, new THREE.Vector3(mid.x - s * u, foot + y, mid.z + c * u).sub(eye).normalize());
+              const hit = ray.intersectObjects(all)[0]; if (!hit) continue;
+              out.hits++; // a face's back met first: one looks inside
+              n.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+              if (n.dot(ray.ray.direction) > .01) out.inside.push([a, far, u, y]);
+            }
+          }
+          return out;
+        }"""
+    )
+    # a ray along an edge may slip in between two faces
+    assert found["hits"] > 5000 and len(found["inside"]) < found["hits"] / 1000, (found["hits"], found["inside"][:9])
 
 
 @pytest.mark.django_db(transaction=True)
