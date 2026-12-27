@@ -123,6 +123,21 @@ class ChangeEmailTests(TestCase):
                 self.client.post(reverse("account_resend_confirmation"))
                 self.assertEqual([letter.to for letter in mail.outbox[-2:]], [["third@example.com"]] * 2)
 
+    def test_of_two_addresses_asked_for_at_once_the_later_one_waits(self):
+        """(#773 review) Each request dropped the other's address, and none was left."""
+        guest = self._member("twice", "typo@exampel.com", verified=False)
+        self.client.force_login(guest)
+        send = EmailAddress.send_confirmation
+
+        def meanwhile(address, *args, **kwargs):
+            with patch.object(EmailAddress, "send_confirmation", send):
+                self._ask_for("later@example.com")  # as the first one's letter goes
+            return send(address, *args, **kwargs)
+
+        with patch.object(EmailAddress, "send_confirmation", meanwhile):
+            self._ask_for("new@example.com")
+        self.assertEqual(self._addresses(guest), [("later@example.com", False, False)])
+
     def test_a_guest_with_no_address_is_asked_for_one_where_a_letter_would_be_sent_again(self):
         """(#771 review) The button sent nothing, said nothing and left an empty address on file."""
         guest = User.objects.create_user(username="strava-7", role=User.Role.GUEST)
