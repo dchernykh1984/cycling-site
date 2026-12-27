@@ -181,11 +181,10 @@ def test_a_real_route_is_heard_by_its_land_and_a_town_rises_with_its_buildings(p
     # 2026-12-21)
     centre = page.evaluate(_ZONES, ["center", list(range(0, 6000, 250))])
     assert all(place == {"town": 1} for place in centre), centre
-    # Cosmostation: a town through the city to the eco-post, there and back, its blocks too far from the road to be
-    # counted (its table's word); the mountains' above, a town rising here and there with the buildings by the road
-    up = page.evaluate(_ZONES, ["kosmostantsiya", [0, 100, 3000, 14000, -100, *range(7800, 11500, 250)]])
-    assert [place.get("town", 0) for place in up[:5]] == [1, 1, 1, 0, 1], up
-    assert any(0.05 < place.get("town", 0) < 0.95 for place in up[5:]), up[5:]
+    # Medeu's gorge: the mountains', a town rising here and there with the buildings by the road
+    up = page.evaluate(_ZONES, ["medeu", list(range(0, 12000, 250))])
+    assert any(0.05 < place.get("town", 0) < 0.95 for place in up), up
+    assert any(place == {"mountain": 1} for place in up), up
     steppe = page.evaluate(_ZONES, ["kyrbaltabay-tuganbay", [0, 3000, 9000]])
     assert all("steppe" in place for place in steppe), steppe
 
@@ -208,6 +207,21 @@ def test_a_real_route_s_own_zones_are_heard_by_its_metres_and_on_the_way_back_th
         {"plateau": 1},
     ]
     assert page.evaluate(_ZONES, ["ushkonyr", [-m for m in places]]) == heard
+    # Cosmostation's: a town through the city to the eco-post, its blocks too far from the road to be counted (the
+    # maintainer, 2026-12-21), then its river, its spruces, the wind over the lake and the cold one by the snow
+    gorge = page.evaluate(_ZONES, ["kosmostantsiya", [100, 7000, 10000, 15000, 18500, 25500, 32000, -7000, -15000]])
+    names = [
+        "town",
+        "town",
+        "leafy-gorge",
+        "spruce-river",
+        "spruces",
+        "open-height",
+        "snow-height",
+        "town",
+        "spruce-river",
+    ]
+    assert gorge == [{name: 1} for name in names]
     polis = page.evaluate(_ZONES, ["polis", [2000, 18500, 40000, -500]])
     assert polis == [{"shore": 1}, {"seaside": 0.5, "cicada-hills": 0.5}, {"high-pines": 1}, {"shore": 1}]
 

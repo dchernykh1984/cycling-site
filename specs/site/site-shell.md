@@ -478,8 +478,7 @@ the ride its keys. A ride music volume kept from
 before (`rideMusicVol`) goes as the settings load, the menu's kept as the one.
 A ride's world is heard (the maintainer, 2026-12-19, tmp/tasks.txt task 25). Each stretch of a route is a zone -- a
 kids' map's biome by its name, a real map's land by its scenery (a city's town -- a street's traffic, recorded: a
-park's birds there were heard as a jungle, the maintainer, 2026-12-21 --, a gorge's mountain, the steppe), a route's
-own stretch a town where its zones say (the Cosmostation's through the city to the eco-post, there and back), a
+park's birds there were heard as a jungle, the maintainer, 2026-12-21 --, a gorge's mountain, the steppe), a
 town's sounds rising as the buildings within 150 m of the road do -- with its beds, real stereo, looped (each round
 overlapping the next by 3 s, faded at equal power, so that no seam is heard), faded into the next zone's over 150 m
 either side of where it begins, the one falling as the other rises, and its calls now and then, left or right. What is
@@ -498,7 +497,9 @@ of every route has its zone: a route is added with its sounds, and a route may b
 Thumbelina's, whose rider is a thumb tall, its zones' beds and calls an octave lower and twice as slow (`audio/zones.js`
 "routes"). A real route may have zones of its own by its metres from the start line (issue 741, 2026-12-25: a village, a
 stream, a pine wood, the sea beside the road): it is heard by them alone, not by its scenery nor its buildings, and on
-a road ridden out and back the same both ways.
+a road ridden out and back the same both ways. The Cosmostation is a town through the city to the eco-post (the
+maintainer, 2026-12-21), then an autumn gorge: its leaves and river, the river among the spruces, the wind over the lake
+and, by the snow, a cold one.
 The page's credits line names the sounds' kinds and links their authors (`audio/CREDITS.txt`). The files are MP3, one format, made by `scripts/virtual_ride/sounds.py` from public domain, CC0 and CC BY
 recordings and the site's own synthesis (`scripts/virtual_ride/sound_synth.py`), each credited in `audio/CREDITS.txt`
 (`tests/e2e/test_virtual_ride_sounds.py`, `tests/test_virtual_ride_sounds.py`). The pause's three buttons keep one row

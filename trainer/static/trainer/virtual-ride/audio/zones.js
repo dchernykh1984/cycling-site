@@ -20,12 +20,9 @@
    routes: a route heard at a scale of its own (the maintainer, 2026-12-19: on Thumbelina's the rider is a thumb tall):
      its zones, animals and things "scale" times as high and as fast -- an octave lower at 0.5 --, its things heard
      as many times as far, and "animals" of its own that sound there alone -- a butterfly's wings as something big's,
-     a snail, a bumblebee droning past as something heavy does; or "town", a point of a real route: a town from its
-     start to that point on its way there and from it on its way back to its end, whatever its buildings near the road
-     -- Cosmostation's way through the city to the eco-post, its blocks too far from the road to be counted, began in
-     the mountains (the maintainer, 2026-12-21); or "zones", a real route's own from its start line to its end, by what
-     stands there -- [[metres where one begins, zone], ...], each to the next, no "land" and no "built" beside them --,
-     "back" where its road is ridden out and back: the zones of the way there, heard on the way back from the last to
+     a snail, a bumblebee droning past as something heavy does; or "zones", a real route's own from its start line to
+     its end, by what stands there -- [[metres where one begins, zone], ...], each to the next, no "land" and no
+     "built" beside them --, "back" where its road is ridden out and back: the zones of the way there, heard on the way back from the last to
      the first (issue 741, 2026-12-25).
    animals: what a kids' map's animal says where it is (the desktop app's), by its kind; one missing is silent, as a
      butterfly is: "loop" a sound all the while, "calls" now and then, "every" [s, s], "range" metres it is heard
@@ -253,7 +250,11 @@ const SOUND_TABLE = {
     "harbour": {"day": [["shingle", 0.5], ["wind", 0.4], ["village-birds", 0.2]], "night": [["shingle", 0.4], ["crickets", 0.5]], "spots": {"every": [8, 20], "day": ["gull"]}},
     "cicada-hills": {"day": [["wind", 0.45], ["cicadas", 0.35]], "night": [["crickets", 1]], "spots": {"every": [18, 44], "day": ["crow", "magpie"], "night": ["scops-owl"]}},
     "forest-station": {"day": [["wind", 0.4], ["village-birds", 0.35], ["leaves", 0.3]], "night": [["crickets", 0.8], ["wind", 0.3]], "spots": {"every": [16, 40], "day": ["eurasian-jay", "crow"], "night": ["scops-owl"]}},
-    "dry-fields": {"day": [["wind", 0.5], ["grasshoppers", 0.5], ["village-birds", 0.2]], "night": [["crickets", 1]], "spots": {"every": [16, 40], "day": ["crow", "magpie"], "night": ["scops-owl"]}}
+    "dry-fields": {"day": [["wind", 0.5], ["grasshoppers", 0.5], ["village-birds", 0.2]], "night": [["crickets", 1]], "spots": {"every": [16, 40], "day": ["crow", "magpie"], "night": ["scops-owl"]}},
+    "leafy-gorge": {"day": [["creek", 0.55], ["leaves", 0.5], ["wind", 0.2]], "night": [["creek", 0.5], ["leaves", 0.35], ["crickets", 0.25]], "spots": {"every": [14, 36], "day": ["magpie", "great-tit", "crow"], "night": ["owl"]}},
+    "spruce-river": {"day": [["creek", 0.85], ["wind", 0.3]], "night": [["creek", 0.8], ["wind", 0.3]], "spots": {"every": [14, 36], "day": ["nutcracker", "great-tit", "raven"], "night": ["owl"]}},
+    "spruces": {"day": [["wind", 0.6], ["creek", 0.25], ["leaves", 0.2]], "night": [["wind", 0.55], ["creek", 0.25]], "spots": {"every": [14, 36], "day": ["nutcracker", "great-tit", "raven"], "night": ["owl"]}},
+    "snow-height": {"day": [["wind-cold", 0.8], ["wind", 0.35]], "night": [["wind-cold", 0.8], ["wind", 0.35]], "spots": {"every": [20, 48], "day": ["raven", "pebbles"], "night": ["pebbles"]}}
   },
   "biomes": {
     "knights-meadow": "meadow", "dark-forest": "forest-dark", "stony-valley": "stony", "fire-fields": "fire", "dragon-s-lair": "lair",
@@ -266,7 +267,9 @@ const SOUND_TABLE = {
   },
   "land": {"city": "town", "gorge": "mountain", "steppe": "steppe", "racetrack": "steppe", "built": "town"},
   "routes": {
-    "kosmostantsiya": {"town": "alma-arasan-eco-post"},
+    "kosmostantsiya": {"back": true, "zones": [
+      [0, "town"], [7460, "leafy-gorge"], [13100, "spruce-river"], [17450, "spruces"], [19250, "spruce-river"], [19950, "spruces"],
+      [21650, "spruce-river"], [23100, "spruces"], [24250, "open-height"], [27000, "snow-height"]]},
     "thumbelina": {"scale": 0.5, "animals": {"butterfly": {"flap": "flap-light", "range": 18, "ref": 2, "gain": 0.7}, "snail": {"loop": "squelch", "range": 8, "ref": 1, "gain": 0.6}, "bee": {"loop": "buzz-big", "range": 28, "ref": 3, "gain": 1}}},
     "ushkonyr": {"back": true, "zones": [
       [0, "hamlet"], [310, "foothills"], [820, "spring"], [1010, "foothills"], [3050, "streamside"], [3500, "foothills"], [4050, "streamside"],
