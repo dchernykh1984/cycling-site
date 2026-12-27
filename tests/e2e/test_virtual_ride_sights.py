@@ -259,6 +259,21 @@ def test_a_quiet_sight_is_drawn_and_told_nobody_of(page: Page, live_server):
     assert seen["there"] == seen["plain"], seen
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_house_round_a_fountain_or_at_a_named_place_stands(page: Page, live_server):
+    """A sight clears the house on its spot, which it is drawn for. A place draws nothing and a fountain plays between
+    houses: a block of flats round a yard's fountain was gone, and the cafe and the substation told of by name."""
+    _trainer_in_its_menu(page, live_server)
+    kept = page.evaluate(
+        """() => { const T = buildTrack(ROUTES[0]), x = T.maxX + 2000, z = T.maxZ + 2000; // far from any road
+            const ring = [[-20, -20], [20, -20], [20, 20], [-20, 20]].map(([a, b]) => [x + a, z + b]);
+            const house = { cx: x, cz: z, r: 28, h: 9, ring };
+            return ['building', 'place', 'fountain'].map(type =>
+                addOSMBuildings(new THREE.Group(), T, [{ type, x, z, r: 3 }], { list: [house] }, () => 0)); }"""
+    )
+    assert kept == [0, 1, 1]
+
+
 # the Central loop, its cable car and its wheel, and where each cabin of theirs is t seconds on, in metres
 MOVING = """() => {
   const { T, lms, ticks } = buildWorld(ROUTES.find(r => r.id === 'center')), M = new THREE.Matrix4();

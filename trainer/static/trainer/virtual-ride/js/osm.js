@@ -116,6 +116,9 @@ function footOf(ring, ground) {
   }
   return low;
 }
+// a sight stands in for the house on its spot; a place draws nothing and a fountain plays between houses, so theirs stay: the
+// houses round a yard's fountain went on five routes, and the cafe and the substation riders know (review, 2026-12-27)
+const HOUSES_STAY = ['place', 'fountain'];
 function addOSMBuildings(grp, T, lms, osmB, ground) {
   // a house goes by its road and the shoulder beside it as wide as they are there, both halves of a dual one: by the route's
   // widest road and 5.5 m beside it the shops right at the small ring's pavement went, and fifty houses along the
@@ -142,7 +145,7 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
     P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b);
   };
   osmB.list.forEach(b => {
-    if (lms.some(l => Math.hypot(l.x - b.cx, l.z - b.cz) < l.r + b.r * .5)) return;   // на месте наших достопримечательностей
+    if (lms.some(l => !HOUSES_STAY.includes(l.type) && Math.hypot(l.x - b.cx, l.z - b.cz) < l.r + b.r * .5)) return;   // на месте наших достопримечательностей
     if (onWay(b)) return; // ничего на проезжей части и тротуаре
     const mid = ground ? ground(b.cx, b.cz) : terrainH(T, b.cx, b.cz), top = mid + b.h;
     const base = Math.min(mid, ground ? footOf(b.ring, ground) : mid) - 1.5; // where the drawn land dips under it
