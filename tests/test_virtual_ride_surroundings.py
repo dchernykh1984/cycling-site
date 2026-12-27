@@ -58,6 +58,11 @@ class SurroundingsTests(SimpleTestCase):
         made = _made([({"highway": "secondary", "lanes": n}, [(400, a), (400, b)]) for n, a, b in street])
         self.assertIn(13.7, {road["w"] for road in made["roads"]})
 
+    def test_a_short_way_between_two_roads_is_kept(self):
+        # Ushkonyr's side road at 0.86 km broke off by the junction it comes from, its link of 8 m left out (2026-12-27)
+        lines = [[(400, 100), (400, 40)], [(400, 40), (405, 36)], [(405, 36), (500, 36)]]
+        self.assertEqual(len(_made([({"highway": "unclassified"}, line) for line in lines])["roads"]), 3)
+
     def test_an_unpaved_road_has_a_colour_of_its_own_and_a_paved_track_none(self):
         # every track by Polis and Olympus was drawn as asphalt, their edge lines and all (the maintainer, 2026-12-27)
         kinds = [
