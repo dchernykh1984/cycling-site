@@ -451,9 +451,10 @@ function buildWorld(route, seed) {
   const ground = fine ? fine.ground : groundOf(pos, x0, z0, x1, z1, nx, nz);
   if (!gorge && !fair && water) channelRivers(T, water, ground);
   if (route.hills) fairyShade(pos, cols, nx, nz, (x1 - x0) / nx, (z1 - z0) / nz); // its slopes a shade darker (js/fairy.js)
+  const steepAt = (x, z) => Math.hypot(ground(x + cell, z) - ground(x - cell, z), ground(x, z + cell) - ground(x, z - cell)) / 2 / cell;
   if (own) for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i), steep = Math.hypot(ground(x + cell, z) - ground(x - cell, z), ground(x, z + cell) - ground(x, z - cell)) / 2 / cell;
-    own.at(x, z, pos.getY(i), { d: off.d[i], s: off.s[i] }, steep, tmp.fromArray(cols, i * 3));
+    const x = pos.getX(i), z = pos.getZ(i);
+    own.at(x, z, pos.getY(i), { d: off.d[i], s: off.s[i] }, steepAt(x, z), tmp.fromArray(cols, i * 3));
     cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b;
   }
   tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
@@ -768,7 +769,7 @@ function buildWorld(route, seed) {
   }
   // what runs along the route's road, and along it going on past a turn
   const edges = [...(route.edges || []), ...T.onwardLines.flatMap(l => (l.r.edges || []).map(e => ({ ...e, by: l })))];
-  if (edges.length) addEdges(grp, T, edges, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, (x, z) => onRoad(x, z, 0), own && ((x, z, y, c) => own.at(x, z, y, routeNearest(T, x, z), 0, c)));
+  if (edges.length) addEdges(grp, T, edges, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, (x, z) => onRoad(x, z, 0), own && ((x, z, y, c) => own.at(x, z, y, routeNearest(T, x, z), steepAt(x, z), c)));
   // one planted where a road's bank lies over the land stands on the bank, as trees grow on a fill: on the land, it was
   // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03). So does one on the top of a
   // cutting's face of rock and on its ledges; on the steep of the face none grows: crowns came out of the stone (review, 2026-12-27)

@@ -2903,6 +2903,10 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           return false;
         };
         const own = landColour(T, r.land), green = new THREE.Color(), dyed = [], paint = cut.geometry.attributes.color;
+        // how steep the land is there, as the land's own colours take it (js/world.js): bare rock is no grass on a face
+        const { x0, z0, x1, z1 } = T.box, m = Math.max(40, Math.sqrt((x1 - x0) * (z1 - z0) / LAND_POINTS));
+        const rises = (x, z, i, j) => ground(x + i * m, z + j * m) - ground(x - i * m, z - j * m);
+        const steep = (x, z) => Math.hypot(rises(x, z, 1, 0), rises(x, z, 0, 1)) / 2 / m;
         let run = 0, all = 0; const hollow = [], ends = new Set();
         for (let i = 0, was = -1; i < index.count; i += QUADS) {
           const a = index.getX(i), b = index.getX(i + 1); if (a !== was) { run++; ends.add(was).add(a); } was = b;
@@ -2913,9 +2917,10 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           tops.push({ run, under, shown: shows(b), s: near(foot.x, foot.z), by: routeNearest(T, foot.x, foot.z).d,
             ring: [at(a), foot, back, before].map(p => [p.x, p.z]),
             turned: [up(at(a + ROWS - 2), crest, before), up(before, crest, back)] });
-          const top = b + ROWS - 2; own.at(crest.x, crest.z, crest.y, routeNearest(T, crest.x, crest.z), 0, green);
+          const top = b + ROWS - 2, slope = steep(crest.x, crest.z);
+          own.at(crest.x, crest.z, crest.y, routeNearest(T, crest.x, crest.z), slope, green);
           const off = Math.abs(green.r - paint.getX(top)) + Math.abs(green.g - paint.getY(top));
-          if (off > .02) dyed.push(near(foot.x, foot.z));
+          if (off > .02 && slope < 5) dyed.push(near(foot.x, foot.z)); // 5: over a hole in the land
           const H = crest.y - foot.y; if (!slopeBehind(crest, back, H)) continue;
           all++; if (back.y < crest.y - Math.max(1.5, H * .2)) hollow.push(near(foot.x, foot.z));
         }
