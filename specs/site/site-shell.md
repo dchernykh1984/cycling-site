@@ -1136,7 +1136,12 @@ in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, hous
 mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains; past the
 border guards' checkpoint, where no film goes, by the map, the relief and its white top. No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
 on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
-`lit` stretches say where they do. A sight may be drawn and told nobody of, `quiet`: a billboard, a bridge by a greater
+`lit` stretches say where they do. A building is whole from every side (the maintainer, 2026-12-27: one looked up under the
+roof of a mosque on the way up to the Cosmostation): a sight's domes stand within its walls
+(`test_a_mosque_s_domes_stand_within_its_walls`, `test_a_great_mosque_is_whole_from_every_side`), and a house's pitched
+roof lies over its own footprint, not over the rectangle round it, its walls -- a gable's, a notch's -- going up to it
+(`test_a_pitched_roof_lies_over_its_house_s_walls_alone_and_they_go_up_to_it`).
+A sight may be drawn and told nobody of, `quiet`: a billboard, a bridge by a greater
 sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). What moves in life
 moves (the maintainer, 2026-12-26): a cable car's cabins go round its two cables at the lift's own speed and turn inside
 its stations, a Ferris wheel turns with its cabins upright, by the site's time, so that every rider sees them in the

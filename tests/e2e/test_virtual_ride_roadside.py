@@ -637,3 +637,50 @@ def test_a_house_with_a_roof_s_colour_has_it_pitched_and_one_with_wings_keeps_it
     assert found["z"] == pytest.approx([59.55, 68.45], abs=0.1)
     assert found["up"][0] == pytest.approx(3, abs=0.9) and 4.3 < found["up"][1] < 6.2, found
     assert found["least"] > -0.01, found  # no face of it looks down
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_pitched_roof_lies_over_its_house_s_walls_alone_and_they_go_up_to_it(page: Page, live_server):
+    # over the whole rectangle round a house with a notch it hung metres out over that, and one looked up under it
+    # (the maintainer, 2026-12-27, of a mosque's dome)
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof pitchedRoof === 'function'")
+    found = page.evaluate("""() => {
+      const plans = {
+        gable: [[0, 0], [16, 0], [16, 10], [9, 10], [9, 6], [0, 6]], whole: [[0, 0], [16, 0], [16, 10], [0, 10]],
+        hipped: [[0, 0], [11, 0], [11, 10], [6, 10], [6, 7], [0, 7]], turned: [[0, 0], [8, 6], [2, 14], [-6, 8]],
+      };
+      const ray = new THREE.Raycaster(), hit = (m, from, way, far) => {
+        ray.set(new THREE.Vector3(...from), new THREE.Vector3(...way)); ray.far = far; return ray.intersectObject(m)[0];
+      };
+      return Object.entries(plans).map(([name, ring]) => {
+        const pos = [], out = [], open = [], next = i => ring[(i + 1) % ring.length]; let area = 0, walls = 0;
+        ring.forEach((p, i) => { area += p[0] * next(i)[1] - next(i)[0] * p[1]; });
+        // whichever way round it is given
+        pitchedRoof(name === 'whole' ? ring.slice().reverse() : ring, area / 2, 3, p => pos.push(...p));
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), up = [];
+        for (let i = 0; i < pos.length; i += 3) {
+          up.push(pos[i + 1]);
+          if (!insideRing(ring, pos[i], pos[i + 2])) out.push(ringGap(ring, pos[i], pos[i + 2]));
+        }
+        ring.forEach((p, i) => { // up each wall from its top to the roof over it: no way in between
+          const q = next(i), L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          const nx = (q[1] - p[1]) / L * .02, nz = (p[0] - q[0]) / L * .02;
+          for (let k = .3; k < L; k += .3) {
+            const x = p[0] + (q[0] - p[0]) * k / L, z = p[1] + (q[1] - p[1]) * k / L;
+            const roof = hit(m, [x - nx, 50, z - nz], [0, -1, 0], 99), to = roof ? roof.point.y - .12 : 9;
+            for (let y = 3.02; y < to; y += .1) {
+              walls++; if (!hit(m, [x + nx, y, z + nz], [-nx * 50, 0, -nz * 50], .04)) open.push([x, y, z]);
+            }
+          }
+        });
+        const notch = !!hit(m, [3, 50, 8.5], [0, -1, 0], 99);
+        return { name, out: Math.max(...out), notch, walls, open: open.slice(0, 4), up: Math.max(...up) };
+      });
+    }""")
+    for roof in found:
+        assert 0.4 < roof["out"] < 0.65 and roof["open"] == [], roof  # its eaves, no further, and no way in under them
+        assert 4.9 < roof["up"] < 5.9, roof
+    assert [roof["name"] for roof in found if roof["walls"]] == ["gable", "whole", "hipped"], found
+    assert [roof["name"] for roof in found if roof["notch"]] == ["whole", "turned"], found

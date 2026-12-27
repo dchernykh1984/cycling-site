@@ -379,6 +379,14 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   own: its plan and roof from the picture from above, its walls and lettering from a photo off the road; where the line
   cuts its corner, the corner is drawn back, never the route's points, whose records are ridden. A tower or a tank mapped
   as a building gets windows and floors: it is a quiet sight instead (`watertower`), out of the route's `buildings`.
+- **A roof over nothing.** The Bakytkeldy mosque's drum and dome stood by the middle of its OpenStreetMap outline, which joins
+  the mosque and a house beside it into one Z: they hung over its notch, and from the road one looked up under them (the
+  maintainer, 2026-12-27: "make the building look whole from every side"). Two hundred houses by the roads of five routes
+  had the same, a pitched roof over the whole rectangle round a footprint with a notch: it lies over the footprint now
+  (`pitchedRoof`, `js/osm.js`). An outline is looked at on the picture from above before a sight is built of it: one of
+  two buildings is parted, and what stands on a roof stands within its walls. A sight is looked at from eight sides and
+  from the road both ways, not from its front alone; where a ray from the rider's eyes meets a face's back first, one
+  looks inside it (`test_a_great_mosque_is_whole_from_every_side`).
 - **A lane count mapped wrong.** OpenStreetMap gives Seifullin's two underpasses 7 lanes between streets of 2: 24 m
   wide, their walls ran across the road beside them. `surroundings.py` takes the lanes of the ways such a one goes on as.
 - **A road's mouth under the route's bank.** The bank's shelf beside the route's road, at its shoulder's height, hid

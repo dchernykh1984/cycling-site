@@ -36,12 +36,14 @@ function ringGap(ring, x, z) {
 function routeBuildings(route, T) {
   return prepOSM(route.buildings.map(b => [b.h * 10, 0].concat(...b.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x * 10, q.z * 10]; }))), route.buildings.map(b => b.c), route.buildings.map(b => b.roof));
 }
-// A house's pitched roof ("roof": its colour, js/maps.js): over the smallest rectangle round its footprint, its ridge along the
-// longer side, hipped where the house is near square, its eaves ROOF_EAVES_M out over the walls; b.h is the walls' height.
+// A house's pitched roof ("roof": its colour, js/maps.js): the slopes of the smallest rectangle round its footprint, the
+// ridge along the longer side, hipped where the house is near square, over the footprint alone: its eaves ROOF_EAVES_M out
+// over the walls, and the walls -- a gable, a notch's -- up to it. Laid over the whole rectangle it hung metres out over a
+// notch in two hundred houses beside the roads, and one looked up under it (the maintainer, 2026-12-27, of a mosque's dome).
 // None for a footprint that fills under ROOF_FILL of that rectangle: a house with wings keeps its flat top, in that colour.
 // It rises ROOF_RISE_M at the most, a wide shed's the flatter: as steep as a house's, one 40 m across stood by the
-// Eastern Bypass as a grey pyramid over its 3 m walls (2026-12-26)
-const ROOF_RISE_M = 3.5, ROOF_PITCH = .48, ROOF_EAVES_M = .45, ROOF_FILL = .72, HIP_UNDER = 1.35;
+// Eastern Bypass as a grey pyramid over its 3 m walls (2026-12-26). b.h is the walls' height
+const ROOF_RISE_M = 3.5, ROOF_PITCH = .48, ROOF_LIFT_M = .03, ROOF_EAVES_M = .45, ROOF_FILL = .72, HIP_UNDER = 1.35;
 function boxRound(ring) {
   let best = null;
   ring.forEach((p, i) => {
@@ -57,17 +59,38 @@ function pitchedRoof(ring, area, top, push) {
   // u along the longer side, v across it, from the middle
   const long = r.a1 - r.a0 >= r.b1 - r.b0, hu = (long ? r.a1 - r.a0 : r.b1 - r.b0) / 2 + ROOF_EAVES_M, hv = (long ? r.b1 - r.b0 : r.a1 - r.a0) / 2 + ROOF_EAVES_M;
   const ca = (r.a0 + r.a1) / 2, cb = (r.b0 + r.b1) / 2, cx = ca * r.ux - cb * r.uz, cz = ca * r.uz + cb * r.ux, U = long ? [r.ux, r.uz] : [-r.uz, r.ux], V = [-U[1], U[0]];
-  const low = top - ROOF_EAVES_M * ROOF_PITCH, high = low + Math.min(hv * ROOF_PITCH, ROOF_RISE_M), ridge = hu / hv < HIP_UNDER ? Math.max(.1, hu - hv * .8) : hu;
-  const at = (u, v, y) => [cx + U[0] * u + V[0] * v, y, cz + U[1] * u + V[1] * v];
-  const face = (...q) => { // turned outwards and up, whatever way it was given round
-    const [a, b, c] = q, n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
-    const l = Math.hypot(...n) || 1, out = (a[0] + b[0] + c[0]) / 3 - cx, outZ = (a[2] + b[2] + c[2]) / 3 - cz, k = n[1] / l > .05 ? 1 : n[1] / l < -.05 ? -1 : n[0] * out + n[2] * outZ >= 0 ? 1 : -1;
-    for (let i = 1; i + 1 < q.length; i++) (k > 0 ? [q[0], q[i], q[i + 1]] : [q[0], q[i + 1], q[i]]).forEach(p => push(p, n.map(v => v / l * k)));
-  };
-  for (const s of [-1, 1]) { face(at(-hu, s * hv, low), at(hu, s * hv, low), at(ridge, 0, high), at(-ridge, 0, high)); face(at(s * hu, -hv, low), at(s * hu, hv, low), at(s * ridge, 0, high)); }
+  // its slopes, each a height over u and v, [a, b, c] for a u + b v + c -- a hipped one's two ends too: the roof is the
+  // lowest of them, ROOF_LIFT_M over the longer walls' top, which showed through it as a dotted line
+  const rise = Math.min(hv * ROOF_PITCH, ROOF_RISE_M), k = rise / hv, high = top + ROOF_LIFT_M + rise - ROOF_EAVES_M * k, slopes = [[0, k, high], [0, -k, high]];
+  if (hu / hv < HIP_UNDER) for (const e of [-k / .8, k / .8]) slopes.push([e, 0, high - rise + hu * k / .8]);
+  const on = (f, p) => f[0] * p[0] + f[1] * p[1] + f[2], roofAt = p => Math.min(...slopes.map(f => on(f, p)));
+  const lay = (p, y, n) => push([cx + U[0] * p[0] + V[0] * p[1], y, cz + U[1] * p[0] + V[1] * p[1]], [U[0] * n[0] + V[0] * n[2], n[1], U[1] * n[0] + V[1] * n[2]]);
+  const between = (p, q, f) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const foot = ring.map(p => [(p[0] - cx) * U[0] + (p[1] - cz) * U[1], (p[0] - cx) * V[0] + (p[1] - cz) * V[1]]).filter((p, i, a) => { const q = a[(i + 1) % a.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) > .05; });
+  const next = (a, i) => a[(i + 1) % a.length], way = foot.reduce((a, p, i) => a + p[0] * next(foot, i)[1] - next(foot, i)[0] * p[1], 0) > 0 ? 1 : -1;
+  const out = foot.map((p, i) => { const q = next(foot, i), L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[1] - p[1]) / L * way, (p[0] - q[0]) / L * way]; }); // each wall's way out
+  const eaves = foot.map((p, i) => { const a = out[(i || foot.length) - 1], b = out[i], f = ROOF_EAVES_M / Math.max(.3, 1 + a[0] * b[0] + a[1] * b[1]); return [p[0] + (a[0] + b[0]) * f, p[1] + (a[1] + b[1]) * f]; });
+  slopes.forEach(f => { // the part of the eaves' outline where this slope is the lowest
+    const part = slopes.reduce((ps, g) => g === f ? ps : ps.flatMap((p, i) => {
+      const q = next(ps, i), a = on(g, p) - on(f, p), b = on(g, q) - on(f, q);
+      return [...(a >= 0 ? [p] : []), ...((a >= 0) !== (b >= 0) ? [between(p, q, a / (a - b))] : [])];
+    }), eaves), l = Math.hypot(f[0], 1, f[1]), n = [-f[0] / l, 1 / l, -f[1] / l];
+    if (part.length > 2) THREE.ShapeUtils.triangulateShape(part.map(p => new THREE.Vector2(p[0], p[1])), []).forEach(t => {
+      const [a, b, c] = t.map(i => part[i]); (cross(a, b, c) > 0 ? [a, c, b] : [a, b, c]).forEach(p => lay(p, on(f, p), n));
+    });
+  });
+  foot.forEach((p, i) => { // each wall up to it, in pieces where one slope meets another over the wall
+    const q = next(foot, i), cuts = [0, 1];
+    slopes.forEach((f, a) => slopes.slice(a + 1).forEach(g => { const d = on(f, p) - on(g, p), e = d / (d - on(f, q) + on(g, q)); if (e > 0 && e < 1 && on(f, between(p, q, e)) < roofAt(between(p, q, e)) + 1e-6) cuts.push(e); }));
+    const at = cuts.sort((a, b) => a - b).map(e => between(p, q, e)), n = [out[i][0], 0, out[i][1]];
+    for (let j = 1; j < at.length; j++) {
+      const [a, b] = way < 0 ? [at[j - 1], at[j]] : [at[j], at[j - 1]], ya = Math.max(top, roofAt(a)), yb = Math.max(top, roofAt(b)); if (Math.max(ya, yb) < top + .1) continue;
+      [...(yb > top ? [[a, top], [b, top], [b, yb]] : []), ...(ya > top ? [[a, top], [b, yb], [a, ya]] : [])].forEach(([w, y]) => lay(w, y, n));
+    }
+  });
   return true;
 }
-// whether a face of it is a gable's wall, by its normal: a sight's is of its walls' colour (objects/building.js)
+// whether a face of it is a wall's under it, by its normal: it is of the walls' colour, not of tiles
 const gableWall = n => Math.abs(n[1]) < .05;
 // Все здания маршрута — одна геометрия: стены, крыша, цвет фасада в вершинах
 // ground(x, z): the land as drawn (js/world.js groundOf); a building goes down to the lowest of it under its walls,
@@ -115,7 +138,7 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
       push(p[0], base, p[1], nx, 0, nz); push(q[0], base, q[1], nx, 0, nz); push(q[0], top, q[1], nx, 0, nz);
       push(p[0], base, p[1], nx, 0, nz); push(q[0], top, q[1], nx, 0, nz); push(p[0], top, p[1], nx, 0, nz);
     }
-    if (b.roof) { c.set(b.roof); pitchedRoof(R, Math.abs(area) / 2, top, (p, n) => { roofs.P.push(...p); roofs.N.push(...n); roofs.C.push(c.r, c.g, c.b); }); }
+    if (b.roof) { const wall = c.clone(); c.set(b.roof); pitchedRoof(R, Math.abs(area) / 2, top, (p, n) => { roofs.P.push(...p); roofs.N.push(...n); roofs.C.push(...(gableWall(n) ? wall : c)); }); }
     let tris = []; try { tris = THREE.ShapeUtils.triangulateShape(R.map(p => new THREE.Vector2(p[0], p[1])), []); } catch (e) {}
     tris.forEach(t => {
       let [a, b2, d] = t; const A = R[a], B = R[b2], D = R[d];
