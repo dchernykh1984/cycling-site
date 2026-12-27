@@ -51,6 +51,42 @@ function planOf(o) {
   const mid = k => (o[0][k] + o[1][k] + o[2][k] + o[3][k]) / 4, x = mid('x'), z = mid('z');
   return { x, z, y: Math.max(...o.map(p => p.y)), L: Math.hypot(o[1].x - o[0].x, o[1].z - o[0].z), W: Math.hypot(o[2].x - o[1].x, o[2].z - o[1].z), turn: Math.atan2((o[0].x + o[1].x) / 2 - x, (o[0].z + o[1].z) / 2 - z) };
 }
+// What moves over and over in life moves in the ride (the maintainer, 2026-12-26 and 2026-12-27): a sight says how in
+// G.userData.tick, a function of the site's time in seconds, the same for every rider (js/loop.js) -- with a `near` of its own,
+// only while the camera is so many metres from it. Two such things that many sights have, each added to a group and
+// answering its tick:
+// a flag w by h metres, its hoist's foot at x, y, z of its pole and turned `turn` about it, painted by paint(context,
+// width, height): it hangs a little from the hoist and waves
+const FLAG = { folds: 8, px: 128, hang: .16, wave: .1, waves: 6, rate: 5 };
+function sightFlag(G, w, h, x, y, z, turn, paint) {
+  const cloth = new THREE.PlaneGeometry(w, h, FLAG.folds, 1).translate(w / 2, h / 2, 0), p = cloth.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - h * FLAG.hang * p.getX(i) / w);
+  const m = new THREE.Mesh(cloth, new THREE.MeshLambertMaterial({ map: canvasTex(FLAG.px, Math.round(FLAG.px * h / w), paint), side: THREE.DoubleSide }));
+  m.name = 'flag'; m.position.set(x, y, z); m.rotation.y = turn; G.add(m);
+  return t => {
+    for (let i = 0; i < p.count; i++) { const f = p.getX(i) / w; p.setZ(i, w * FLAG.wave * f * Math.sin(FLAG.waves * f - FLAG.rate * t + x)); }
+    p.needsUpdate = true; cloth.computeVertexNormals();
+  };
+}
+// water in jets, { x, y, z, up, out: [x, z], to, wide } each: drops one after another out of its mouth, `up` metres a
+// second and `out` to the side, each drop up to `wide` more a way of its own, till it has come down to the height `to` -- a
+// fountain's, a spring's from its pipe. The stream itself, whole near its mouth, is the sight's own
+const JET = { drops: 16, size: .028, streak: .05, apart: 2.4 };
+function sightJets(G, jets, c) {
+  const n = JET.drops, M = new THREE.Matrix4(), lasts = jets.map(j => (j.up + Math.sqrt(j.up * j.up + 2 * PHYS.g * (j.y - j.to))) / PHYS.g);
+  const m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: c }), jets.length * n);
+  m.name = 'jets'; G.add(m);
+  return t => {
+    jets.forEach((j, k) => {
+      for (let i = 0; i < n; i++) {
+        const on = ((t / lasts[k] + i / n + hash2(k, 1)) % 1) * lasts[k], own = j.wide * hash2(i, k), a = i * JET.apart, r = JET.size * (.7 + .6 * hash2(k, i));
+        m.setMatrixAt(k * n + i, M.makeScale(r, Math.max(r, Math.abs(j.up - PHYS.g * on) * JET.streak), r) // a streak as long as it is fast
+          .setPosition(j.x + (j.out[0] + own * Math.cos(a)) * on, j.y + j.up * on - PHYS.g * on * on / 2, j.z + (j.out[1] + own * Math.sin(a)) * on));
+      }
+    });
+    m.instanceMatrix.needsUpdate = true;
+  };
+}
 // rubble laid in mortar, STONE_TILE_M of a wall to a picture that goes on round its edges: a pixel is of the stone whose
 // middle is nearest, and of the joint where two are as near
 const STONE_PX = 128, STONE_TILE_M = 2.4, STONE_COUNT = 30, STONE_JOINT_PX = 1.6, STONE_WALLS = new Map();
