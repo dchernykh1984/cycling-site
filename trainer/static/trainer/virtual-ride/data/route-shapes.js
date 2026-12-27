@@ -12,6 +12,7 @@ const ROUTE_SHAPES = {
   "flower-kitties": {"v":1,"fp":"bff0ae34bf3351bb13f3dfdc7a7727f4973a8cba8c71b33a8961b5474d42a40b"},
   "flower-kitties-reverse": {"v":1,"fp":"a3b1f8156da38fcf36aebb6963738f7212e5d7e493043a8cbcc4038224edc614"},
   "granfondo": {"v":1,"fp":"651dcf14d8e28763d045b19c025c0c24ca86828d73486c8c96b16e45fffccc87"},
+  "granfondo-big": {"v":1,"fp":"421e662539d77be6bc9044cc2a086745dcbdf45aa63da8887f4cb4f3a17a6e0c"},
   "industrialka": {"v":5,"fp":"27face6bc20db2187458a8b754cb5320a520b8ef6d217f076b131729bf0e45fb"},
   "institute": {"v":1,"fp":"4483eea69e225205f58bb18ce46d54366ced35e97e417aaf57985bcd302873d7"},
   "kosmostantsiya": {"v":1,"fp":"6342a7200a9f5d9e696357c56dced5bad0f471666796c523b9276fa114c655e7"},

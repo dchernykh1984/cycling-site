@@ -327,7 +327,7 @@ def test_the_road_onto_a_bridge_over_the_route_climbs_onto_its_deck(page: Page, 
           for (let i = 0; i < p.count; i++) {
             if (Math.hypot(p.getX(i) - e.x, p.getZ(i) - e.z) > Math.max(8, d.b.w / 2 + 1)) continue; // a ramp's corners
             near = true;
-            if (Math.abs(p.getY(i) - d.deck) < .3) on = true;
+            if (Math.abs(p.getY(i) - e.y) < .3) on = true;
           }
           if (near && !on) { out.push(r.id + ': a road meets its bridge under the deck'); return; }
         }
@@ -357,13 +357,15 @@ def test_a_road_s_bridge_over_the_route_ends_on_a_road_or_the_land_and_hangs_ove
         const at = p => r.id + ' km ' + (routeNearest(T, p.x, p.z).s / 1000).toFixed(2) + ': ';
         for (const d of decks) {
           for (const p of [d.q[0], d.q[d.q.length - 1]]) {
-            const up = d.deck - ground(p.x, p.z);
+            const up = p.y - ground(p.x, p.z);
             if (up > 1.5 && off(p, 3) && !ends.some(e => Math.hypot(e.x - p.x, e.z - p.z) < 2.5))
               out.push(at(p) + 'a bridge ends ' + up.toFixed(1) + ' m up in the air');
           }
           let bare = 0, worst = 0; // the deck's points are 2 m apart
           for (const p of d.q) {
-            const held = !off(p, 8) || onRoad(p.x, p.z, 1) || piers.some(v => Math.hypot(v.x - p.x, v.z - p.z) < 1.1);
+            const banked = d.b.pts[0].length > 2 && p.y - ground(p.x, p.z) < FLY_BANK_M + 1; // up from the land
+            const held = banked || !off(p, 8) || onRoad(p.x, p.z, 1)
+              || piers.some(v => Math.hypot(v.x - p.x, v.z - p.z) < 1.1);
             bare = held ? 0 : bare + 2; worst = Math.max(worst, bare);
           }
           if (worst > 40) out.push(at(d.q[0]) + 'a bridge hangs over ' + worst + ' m of land');
@@ -378,6 +380,49 @@ def test_a_road_s_bridge_over_the_route_ends_on_a_road_or_the_land_and_hangs_ove
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_flyover_the_route_turns_round_under_comes_up_from_the_land_and_clears_it(page: Page, live_server):
+    # Granfondo's big lap leaves the ring road before its flyover, turns round under it and comes back up beside it: a
+    # deck level from end to end, as a bridge over the route is, stood six metres over the ring road it is part of
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    _surroundings(page)
+    seen = page.evaluate(
+        """() => {
+          if (!scene) {
+            scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+          }
+          const { T } = buildWorld(ROUTES.find(r => r.id === 'granfondo-big')), W = T.route.width;
+          const kids = scenery.children, land = kids.find(m => m.name === 'land').userData.ground;
+          const { b, q } = overDecks(T, W, T.route.over).find(d => d.b.pts[0].length > 2);
+          const up = p => p.y - land(p.x, p.z), apart = (a, c) => Math.hypot(a.x - c.x, a.z - c.z);
+          const over = q.map(p => ({ p, n: routeNearest(T, p.x, p.z) })).filter(({ n }) => n.d < halfAt(T, n.s));
+          const m = new THREE.Matrix4(), v = new THREE.Vector3(), piers = kids.find(o => o.name === 'piers');
+          let stood = Infinity;
+          for (let i = 0; i < piers.count; i++) {
+            piers.getMatrixAt(i, m); v.setFromMatrixPosition(m);
+            const n = routeNearest(T, v.x, v.z); stood = Math.min(stood, n.d - halfAt(T, n.s));
+          }
+          // the ring road's halves going on past the exit and the way back come to its foot at its height
+          const near = T.onwardLines.map(l => {
+            const e = l.q[l.q.length - 1], f = q.reduce((a, p) => (apart(p, e) < apart(a, e) ? p : a));
+            return { off: apart(f, e), step: Math.abs(l.ys[l.q.length - 1] - f.y) };
+          });
+          const foot = near.filter(({ off }) => off < b.w).map(({ step }) => step);
+          // the exit's lane, never whole on the ring road going on, is drawn beside it from where that road begins
+          const cover = onwardCover(T, T.route.roads.filter(r => r.onward), W), lane = [];
+          for (let i = 0; i < T.N; i++) if (T.D[i] > 8165 && T.D[i] < 8260) lane.push(cover[i]);
+          return { clear: Math.min(...over.map(({ p, n }) => p.y - n.y)), ends: [q[0], q[q.length - 1]].map(up),
+            high: Math.max(...q.map(up)), stood, foot, gone: lane.filter(c => c === ON_ONWARD).length };
+        }"""
+    )
+    assert seen["clear"] > 5, seen  # a deck 1.2 m deep over a bus
+    assert all(end < 2 for end in seen["ends"]) and seen["high"] > 6, seen
+    assert seen["stood"] > 0.5, seen  # none of its piers on the route
+    assert len(seen["foot"]) == 2 and max(seen["foot"]) < 0.5, seen
+    assert seen["gone"] == 0, seen
 
 
 # A made-up loop, 1 km north on the flat and back 400 m east of it, with road bridges across its way north and roads
@@ -1082,6 +1127,7 @@ def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, 
         };
         // a bridge's and an underpass's edges open by design: the land falls away under them
         const bridges = (r.bridges || []).map(([a, b]) => [T.ptS[a] - 2, T.ptS[b] + 2]);
+        const going = roadsNear(T, (T.onwardLines || []).map(l => ({ w: l.r.w, q: l.q })));
         const under = roadsNear(T, r.under);
         const o = {}, tally = { all: [0, 0], top: [0, 0] }; let first = null;
         for (let i = 0; i < T.N; i += 2) {
@@ -1095,6 +1141,7 @@ def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, 
             const mx = o.x + o.rx * (h + 3) * k, mz = o.z + o.rz * (h + 3) * k;
             // another stretch's road -- a dual carriageway's other half across a median under 3 m -- or land up to it
             if (routeGap(T, fx, fz) < h || routeGap(T, mx, mz) < h) continue;
+            if (going(fx, fz, 0)) continue; // the asphalt of the road going on past a turn: a slip road parting from it
             if (under(fx, fz, 3) || drawn(fx, fz) > o.y - .3) continue;
             const past = h + besideAt(T, fx, fz, s) + .5;
             if (drawn(o.x + o.rx * past * k, o.z + o.rz * past * k) > o.y - .3) continue;

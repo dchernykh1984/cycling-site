@@ -3,6 +3,7 @@
 // Each from a route's own data (js/maps.js), in latitude and longitude, as OpenStreetMap maps it; drawn into the
 // scenery's group G of the track T, a road W metres wide, on the ground as drawn (ground(x, z)).
 const xzOf = (T, p) => proj(p[0], p[1], T.origin);
+const spotOf = (T, p) => (p[2] == null ? xzOf(T, p) : { ...xzOf(T, p), y: p[2] }); // a line's point with a number of its own: a height, a depth
 // a line of points every `step` metres along a polyline of { x, z }
 function along(q, step) {
   const out = [];
@@ -472,7 +473,7 @@ function turnOnWay(T, W, q) {
   return true;
 }
 function onwardUnder(T, W, r) {
-  const q = onLine(T, W, r, along(r.pts.map(p => xzOf(T, p)), 4)), cum = [0], crossings = [], s0 = routeNearest(T, q[0].x, q[0].z).s, o = {};
+  const q = onLine(T, W, r, along(r.pts.map(p => spotOf(T, p)), 4)), cum = [0], crossings = [], s0 = routeNearest(T, q[0].x, q[0].z).s, o = {};
   for (let i = 1; i < q.length; i++) cum.push(cum[i - 1] + Math.hypot(q[i].x - q[i - 1].x, q[i].z - q[i - 1].z));
   // the route over it, not the turn it goes on past -- a turn on the road reaches 25 m past where its road leaves it
   // -- nor the road it goes on as past a finish (Medeu's on to Shymbulak, which the route's nearest point runs on along)
@@ -552,6 +553,7 @@ function onwardProfile(T, W, r, ground, lines = []) {
   const ys = q.map((p, i) => {
     if (i <= last) { if (own[i] != null) from = own[i]; was = from; return Math.min(floor[i], from); }
     const k = clamp((cum[i] - cum[last]) / ONWARD_BLEND_M, 0, 1), step = ONWARD_GRADE * (cum[i] - cum[i - 1]);
+    if (p.y != null) { was = from + (p.y - from) * k; return was; } // heights of its own: up to the foot of a flyover
     was = clamp(from + ((halfBeside(lines, r.w, q, i) ?? ground(p.x, p.z) + ROAD_OVER_LAND_M) - from) * k * k * (3 - 2 * k), was - step, was + step);
     return Math.min(floor[i], was);
   });
@@ -837,7 +839,8 @@ function onwardCover(T, roads, W) {
     for (const way of [-1, 1]) for (let i = 0; i < T.N; i++) {
       if (out[i] !== ON_ONWARD || !(off[i + way] >= r.w / 2)) continue;
       let j = i; while (out[j] === ON_ONWARD && off[j] + Math.max(edgeOn(T, 0, j), edgeOn(T, 1, j)) > r.w / 2 + WHOLE_ON_IT_M) j -= way;
-      if (out[j] === ON_ONWARD) for (let k = i; k !== j - way; k -= way) out[k] = UNDER_ONWARD;
+      const to = out[j] === ON_ONWARD ? j : j + way; // never whole on it, from where it begins on: an exit's lane beside the lanes going on
+      for (let k = i; k !== to - way; k -= way) out[k] = UNDER_ONWARD;
     }
   });
   return out;
@@ -878,7 +881,7 @@ function rampsOf(T, roads, decks, ground) {
   const lines = roads.map(r => roadLine(T, r)), out = roads.map(() => null);
   // the highest ramp yet that set off from each road's end: a lower one from the same end has nothing to add, and a
   // road between two bridges takes the ramp of each, from its own end
-  const best = new Map(), queue = decks.filter(d => !d.b.foot).flatMap(d => [d.q[0], d.q[d.q.length - 1]].map(p => ({ x: p.x, z: p.z, y: d.deck })));
+  const best = new Map(), queue = decks.filter(d => !d.b.foot).flatMap(d => [d.q[0], d.q[d.q.length - 1]].map(p => ({ x: p.x, z: p.z, y: p.y })));
   while (queue.length) {
     const end = queue.shift();
     lines.forEach((q, k) => [0, q.length - 1].forEach(e => {
@@ -904,46 +907,66 @@ function rampsOf(T, roads, decks, ground) {
 
 // --- what crosses over the route: a footbridge or a road's bridge, its deck clear of the route's road
 // Each bridge's deck: its line, 2 m apart, and its height -- clear of the highest of the road under it, across its
-// whole width (a wide one crossing a road that climbs spans a stretch of it); none for one not over the road
+// whole width (a wide one crossing a road that climbs spans a stretch of it); none for one not over the road. One whose
+// points have heights of their own lies by them: a street's flyover the route turns round under
 function overDecks(T, W, list) {
   return list.flatMap(b => {
-    const q = along(b.pts.map(p => xzOf(T, p)), 2), h = b.w / 2;
+    const q = along(b.pts.map(p => spotOf(T, p)), 2), h = b.w / 2;
     let top = -Infinity;
     q.forEach((p, i) => {
       const a = q[Math.max(0, i - 1)], c = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(c.x - a.x, c.z - a.z) || 1;
       for (const k of [-1, 0, 1]) { const n = routeNearest(T, p.x - (c.z - a.z) / L * h * k, p.z + (c.x - a.x) / L * h * k); if (n.d < W / 2 + 1.5) top = Math.max(top, n.y); }
     });
-    return Number.isFinite(top) ? [{ b, q, deck: top + (b.kind ? FOOTBRIDGE.clear + FOOTBRIDGES[b.kind].deep : b.foot ? 5.4 : 6) }] : [];
+    if (!Number.isFinite(top)) return [];
+    const deck = top + (b.kind ? FOOTBRIDGE.clear + FOOTBRIDGES[b.kind].deep : b.foot ? 5.4 : 6);
+    return [{ b, q: q.map(p => ({ ...p, y: p.y ?? deck })), deck }];
   });
 }
 // what is built of concrete by a route: "concrete", its colour, or the thing's own
 const concreteOf = (T, c) => new THREE.MeshLambertMaterial({ color: T.route.concrete || c, side: THREE.DoubleSide });
 const PIER_EVERY = 15; // of a deck's points, 2 m apart
+// a row of piers across under a flyover's deck, FLY_ACROSS_M apart: none on a road, the route's among them, or down a cutting
+function rowUnder(T, sides, i, p, th, ground, onRoad) {
+  const [l, r] = sides.map(rail => rail[i]), n = Math.max(1, Math.floor(Math.hypot(r.x - l.x, r.z - l.z) / FLY_ACROSS_M)), out = [];
+  for (let j = 0; j < n; j++) {
+    const f = (j + .5) / n, x = l.x + (r.x - l.x) * f, z = l.z + (r.z - l.z) * f, y = ground(x, z) - ROOT_M;
+    if (pastRoad(T, x, z, routeNearest(T, x, z)) > 1.5 && !onRoad(x, z, 1) && !overHole(T, x, z)) out.push({ x, z, y, h: p.y - th - y, w: 1.2 });
+  }
+  return out;
+}
 function addOverpasses(G, T, W, decks, ground, onRoad) {
   const RP = [], RI = [], light = { P: [], I: [], piers: [], mat: new THREE.MeshLambertMaterial({ color: 0xb9b6ae, side: THREE.DoubleSide }) };
   const own = T.route.concrete ? { P: [], I: [], piers: [], mat: concreteOf(T) } : light; // a road's bridges; footbridges stay light
-  decks.forEach(({ b, q, deck }) => {
-    const h = b.w / 2, th = b.foot ? .6 : 1.2, { P, I, piers } = b.foot ? light : own;
+  const rails = { P: [], I: [], piers: [], mat: new THREE.MeshLambertMaterial({ color: FLY_RAIL.color }) }; // a flyover's, over its low kerb
+  decks.forEach(({ b, q }) => {
+    const h = b.w / 2, th = b.foot ? .6 : 1.2, { P, I, piers } = b.foot ? light : own, rises = b.pts[0].length > 2;
+    // a flyover coming up from the land: a bank between its sides till it is FLY_BANK_M over that, a wall across where its deck begins
+    const bank = q.map(p => rises && p.y - ground(p.x, p.z) < FLY_BANK_M), foot = p => Math.min(ground(p.x, p.z), p.y) - .3;
+    const side = k => q.map((p, i) => {
+      const a = q[Math.max(0, i - 1)], c = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(c.x - a.x, c.z - a.z) || 1, e = { x: p.x - (c.z - a.z) / L * h * k, z: p.z + (c.x - a.x) / L * h * k };
+      return { ...e, y0: bank[i] ? foot({ ...e, y: p.y }) : p.y - th, y1: p.y + (rises ? FLY_RAIL.kerb : 1.1) };
+    });
     // the deck -- a road's in the asphalt of the roads that climb onto it -- its underside and its two parapets
-    if (b.foot) band(P, I, q, h, () => deck); else band(RP, RI, q, h, () => deck);
-    band(P, I, q, h, () => deck - th);
-    for (const k of [-1, 1]) {
-      const rail = q.map((p, i) => {
-        const a = q[Math.max(0, i - 1)], c = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(c.x - a.x, c.z - a.z) || 1;
-        return { x: p.x - (c.z - a.z) / L * h * k, z: p.z + (c.x - a.x) / L * h * k, y0: deck - th, y1: deck + 1.1 };
-      });
-      wallOf(P, I, rail, .2);
-    }
+    if (b.foot) band(P, I, q, h, (p, i) => q[i].y); else band(RP, RI, q, h, (p, i) => q[i].y);
+    band(P, I, q, h, (p, i) => q[i].y - th);
+    const sides = [-1, 1].map(side);
+    sides.forEach(rail => wallOf(P, I, rail, .2));
+    if (rises) sides.forEach(rail => {
+      FLY_RAIL.bars.forEach(up => wallOf(rails.P, rails.I, rail.map((e, i) => ({ x: e.x, z: e.z, y0: q[i].y + up - .04, y1: q[i].y + up + .04 })), .06));
+      rail.forEach((e, i) => rails.piers.push({ x: e.x, z: e.z, y: q[i].y + FLY_RAIL.kerb, h: Math.max(...FLY_RAIL.bars) - FLY_RAIL.kerb, w: .09 }));
+    });
+    q.forEach((p, i) => { if (i && bank[i] !== bank[i - 1]) wallOf(P, I, sides.map(rail => ({ ...rail[i], y0: foot(p), y1: p.y - .1 })), .35); });
     // piers beside the road and at the ends, where a bridge stands on the ground, and all along a deck between, on no road
     // under it: decks of the Small Ring's interchanges hung over 100-335 m of land (review, 2026-12-26)
     let mid = false; // one pier on a median, not two 2 m apart
     q.forEach((p, i) => {
+      if (rises) return i % (FLY_SPAN_M / 2) || bank[i] ? undefined : piers.push(...rowUnder(T, sides, i, p, th, ground, onRoad));
       const n = routeNearest(T, p.x, p.z), end = i === 0 || i === q.length - 1, past = pastRoad(T, p.x, p.z, n), was = mid; mid = inMedian(T, p.x, p.z, n);
       if (b.span) return; // from bank to bank, on its abutments alone
-      if ((end && !onOther(T, p.x, p.z)) || (past > 1.2 && past < 3.2 && i % 2 === 0) || (mid && !was) || (i % PIER_EVERY === 7 && past > 8 && !onRoad(p.x, p.z, 1))) piers.push({ x: p.x, z: p.z, y: ground(p.x, p.z) - ROOT_M, h: deck - th - ground(p.x, p.z) + ROOT_M, w: end && b.foot ? 3 : 1 });
+      if ((end && !onOther(T, p.x, p.z)) || (past > 1.2 && past < 3.2 && i % 2 === 0) || (mid && !was) || (i % PIER_EVERY === 7 && past > 8 && !onRoad(p.x, p.z, 1))) piers.push({ x: p.x, z: p.z, y: ground(p.x, p.z) - ROOT_M, h: p.y - th - ground(p.x, p.z) + ROOT_M, w: end && b.foot ? 3 : 1 });
     });
   });
-  const kinds = [...new Set([light, own])], bg = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(); bg.translate(0, .5, 0);
+  const kinds = [...new Set([light, own, rails])], bg = new THREE.BoxGeometry(1, 1, 1), M = new THREE.Matrix4(); bg.translate(0, .5, 0);
   kinds.forEach(({ P, I, mat }) => meshOf(G, P, I, mat, 'overpasses'));
   meshOf(G, RP, RI, new THREE.MeshLambertMaterial({ color: 0x55575b, side: THREE.DoubleSide }), 'overpass-roads');
   kinds.filter(b => b.piers.length).forEach(({ piers, mat }) => {
@@ -1091,7 +1114,9 @@ function addRouteStructures(G, T, W, ground, onRoad) {
 }
 // The other half's own flyovers ("other"'s up): a bank between walls as far as it is under FLY_BANK_M high, over that a deck
 // on columns, a wall across under either end of it
-const FLY_BANK_M = 2.5;
+const FLY_BANK_M = 4;
+// a street's flyover the route turns under: metres up from its deck to the kerb its rail stands on, and to the rail's bars
+const FLY_RAIL = { kerb: .35, bars: [.62, .86, 1.1], color: 0x969c9f };
 function otherFlyovers(T, P, I, ground, columns) {
   const O = otherOf(T), o = {}; if (!O) return;
   const up = i => O.up[i] > 0, high = i => O.up[i] > FLY_BANK_M;
@@ -1134,7 +1159,7 @@ function underCuts(T, W, route, ground) {
   const byOnward = alongOnward(T, (route.roads || []).filter(r => r.onward)), out = [];
   const on = (p, q) => { const L = Math.hypot(p.x - q.x, p.z - q.z) || 1; return { x: p.x + (p.x - q.x) / L * UNDER_RUN_M, z: p.z + (p.z - q.z) / L * UNDER_RUN_M }; };
   (route.under || []).filter(u => !byOnward(u)).forEach(u => {
-    const own = u.pts[0].length > 2, q0 = u.pts.map(p => own ? { ...xzOf(T, p), y: p[2] } : xzOf(T, p)), n = q0.length;
+    const own = u.pts[0].length > 2, q0 = u.pts.map(p => spotOf(T, p)), n = q0.length;
     const q = along(own ? q0 : [on(q0[0], q0[1]), ...q0, on(q0[n - 1], q0[n - 2])], 3);
     let cross = null;
     q.forEach(p => { const n = routeNearest(T, p.x, p.z); if (!cross || n.d < cross.d) cross = { d: n.d, y: n.y, x: p.x, z: p.z }; });
@@ -1222,6 +1247,23 @@ function outOfCuttings(T, cuts) {
 }
 const UNDER_BY_M = 3, UNDER_LOW_M = 1.6; // how near the route's road a cutting's wall goes by its asphalt, and the land how far under it
 const WALL_STEPS = 12, DECK_EDGE_M = .15, UNDER_DECK_M = .3; // WALL_STEPS: between two points of a wall, 25 cm each
+// a cutting's wall in pieces, each ending where it goes in under the route's road (its points' `low`): sloping down from
+// one point to the next, 3 m on, its top lay across the road's parapet, a white plank on the asphalt (Granfondo's big lap)
+function wallsBy(T, pts) {
+  const runs = [[]], last = () => runs[runs.length - 1];
+  pts.forEach((p, i) => {
+    const a = pts[i - 1];
+    if (a && a.low !== p.low) {
+      const at = f => ({ x: a.x + (p.x - a.x) * f, z: a.z + (p.z - a.z) * f, y0: a.y0 + (p.y0 - a.y0) * f });
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 6; k++) { const f = (lo + hi) / 2, q = at(f); if (pastRoad(T, q.x, q.z, routeNearest(T, q.x, q.z)) < UNDER_SIDE_M === a.low) lo = f; else hi = f; }
+      last().push({ ...at(lo), y1: a.y1 });
+      runs.push([{ ...at(lo), y1: p.y1 }]);
+    }
+    last().push(p);
+  });
+  return runs;
+}
 function addUnderpasses(G, T, cuts, ground, crossings) {
   const P = [], I = [], W2 = [], WI = [];
   cuts.forEach(({ u, deep, road, floor, x0, x1, z0, z1 }) => {
@@ -1249,10 +1291,10 @@ function addUnderpasses(G, T, cuts, ground, crossings) {
         // and on a slope the asphalt lies some centimetres under its nearest sample
         const n = routeNearest(T, x, z), past = pastRoad(T, x, z, n), i0 = sampleOf(T, n.s), land = ground(x, z);
         const by = past >= UNDER_SIDE_M && past < UNDER_BY_M && n.y - land < UNDER_LOW_M && Math.abs(T.TX[i0] * (c1.x - c0.x) + T.TZ[i0] * (c1.z - c0.z)) > .8 * LL;
-        const y = (by ? Math.max(land, n.y) : land) + .9;
-        return { x, z, y0: floor(p) - .2, y1: T.route.fine && past < UNDER_SIDE_M ? Math.min(y, n.y - .25) : y };
+        const y = (by ? Math.max(land, n.y) : land) + .9, low = T.route.fine != null && past < UNDER_SIDE_M;
+        return { x, z, y0: floor(p) - .2, y1: low ? Math.min(y, n.y - .25) : y, low };
       });
-      wallOf(W2, WI, underStreets(pts), .35);
+      wallsBy(T, pts).forEach(run => wallOf(W2, WI, underStreets(run), .35));
     }
   });
   meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0x55575b, side: THREE.DoubleSide }), 'underpasses');
