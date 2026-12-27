@@ -699,6 +699,26 @@ class MapsTests(SimpleTestCase):
                 self.assertTrue(road["onward"] and road["lanes"] >= 3, name)
                 self.assertGreater(math.hypot((end[1] - lon) * kx, (end[0] - lat) * 111195), metres)
 
+    def test_the_industrial_zone_rides_momyshuly_both_ways_on_one_line_and_its_streets_go_on(self):
+        # ridden down and up again, the street is one road on the page only where the way back has the way out's own
+        # points and widths: up to 15 m out of step, its lines bent and its junctions stood apart (2026-12-27)
+        route = next(r for r in _routes() if r["id"] == "industrialka")
+        passes = {}
+        for i, p in enumerate(route["pts"]):
+            passes.setdefault(tuple(p[:3]), []).append(i)
+        twice = [at for at in passes.values() if len(at) == 2]
+        back = twice[0][1]
+        self.assertEqual([at[1] for at in twice], [back - k for k in range(len(twice))])
+        out = [route["pts"][at[0]] for at in twice]
+        self.assertGreater(sum(_km({"lat": a[0], "lon": a[1]}, b) for a, b in itertools.pairwise(out)), 2.4)
+        wide = {i: row[2:4] for row in route["narrow"] for i in range(round(row[0]), round(row[1]) + 1)}
+        self.assertEqual([wide.get(a) for a, _ in twice], [wide.get(b) for _, b in twice])
+        # every street it turns off goes on past the turn, none the length of a yard's drive
+        ahead = [r for r in route["roads"] if r.get("ahead")]
+        self.assertEqual(len(ahead), 6)
+        for road in ahead:
+            self.assertGreater(_km({"lat": road["pts"][0][0], "lon": road["pts"][0][1]}, road["pts"][-1]), 0.2)
+
     def test_nothing_stands_over_the_central_loop_s_descent(self):
         # (the maintainer, 2026-12-15) a road bridge and its two footbridges over Seyfullin Avenue, in the cutting's
         # walls, read from the saddle as a block across the road; surroundings.py brings them back on a rebuild

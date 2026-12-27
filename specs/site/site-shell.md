@@ -1112,7 +1112,10 @@ the crossroads up to a dacha's checkpoint -- a gate, a guard's booth and a devil
 through Shirokaya Shchel, past the restaurant on its ridge -- a blank wall with its name at the bend, a glazed floor and a
 balcony over it --, on to Al-Farabi as cars are led and not under its bridge, and the Small Ring round the city,
 on one half of its dual roads, past the filling station where cyclists meet; on a map of its own, Cyprus, the
-climb to Olympus and back, and the ring from Polis, closed along its own road. Such a route keeps its heavy
+climb to Olympus and back, and the ring from Polis, closed along its own road. In Almaty too, the Industrial Zone's lap of the
+city's races (the maintainer, 2026-12-27): up 2nd Line, down wide Momyshuly Street along a steppe hill, round among the
+warehouses past the roundabout and back up Momyshuly, one road ridden both ways, as the maintainer's film of a race
+there and the satellite show it, the newer of the two where they differ (`tests/test_virtual_ride_maps.py`). Such a route keeps its heavy
 surroundings -- buildings, roads, woods, water, a relief of its own with the ground along its road every few tens of
 metres -- in a file beside its map's, fetched as a ride on it starts; where the file does not come within 20 s the ride
 goes on without them, and the next start asks again (`tests/e2e/test_virtual_ride_apart.py`). Its land takes the place's
