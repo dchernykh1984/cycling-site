@@ -9,6 +9,8 @@ from playwright.sync_api import Page
 
 from tests.e2e.test_virtual_ride_fairyland import _page
 
+pytestmark = pytest.mark.scenes
+
 # a world built with the scenery `wide` times as far: its plants and trunks where they stand, its animals, its stars
 _BUILT = """async ([id, seed, wide]) => {
     const r = ROUTES.find(x => x.id === id); await surroundingsOf(r); appHooks.wide = wide;

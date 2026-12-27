@@ -6,6 +6,8 @@ from playwright.sync_api import Page
 
 from tests.e2e.test_virtual_ride_dual_road import _built
 
+pytestmark = pytest.mark.scenes
+
 
 def _houses(page: Page, live_server, route: str) -> dict:
     """The corners of a route's houses, by their place, and each one's colour; a corner of two houses is left out"""

@@ -4,6 +4,8 @@ relief says, meets the coarser land and the map's relief round it with no step, 
 import pytest
 from playwright.sync_api import Page
 
+pytestmark = pytest.mark.scenes
+
 # A loop on a hill of its own, on Almaty's map: its relief a grid 300 m fine whose heights the function `hill` gives,
 # with a detail 60 m fine along the road alone, a metre and a half over it so that a height read off it shows
 HILL = """() => {

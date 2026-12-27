@@ -6,6 +6,8 @@ import itertools
 import pytest
 from playwright.sync_api import Page
 
+pytestmark = pytest.mark.scenes
+
 # A road 1200 m long ridden out and back round a circle at its far end, on a slope of its own. Its points stand every
 # 60 m; the last two before the circle are a metre and a half apart, as a road's end may have them. `more` is what the
 # test says of it

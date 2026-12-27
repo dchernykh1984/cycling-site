@@ -7,6 +7,8 @@ from playwright.sync_api import Page
 
 from tests.e2e.test_virtual_ride_roadside import _road
 
+pytestmark = pytest.mark.scenes
+
 # A ring 2.5 km round, ridden clockwise: 800 m east along its north side, half a circle, back along its south side, half
 # a circle; a point every 20 m, so a place on the north side is a point's number times 20 m. Its road lies a metre over
 # the land's slope and, `up` metres at each point, over that. Its other half is outside it, on the rider's left

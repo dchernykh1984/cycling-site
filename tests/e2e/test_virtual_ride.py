@@ -2142,6 +2142,22 @@ def _surroundings(page: Page) -> None:
     page.evaluate("() => Promise.all(ROUTES.map(surroundingsOf))")
 
 
+@pytest.mark.django_db(transaction=True)
+def test_this_browser_builds_the_world_of_every_route(page: Page, live_server):
+    # what stands in each is checked in one browser alone (the tests marked scenes): here, that every one builds them
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    _surroundings(page)
+    bare = page.evaluate("""() => {
+      if (!scene) { // a browser without 3D builds them all the same
+        scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+      }
+      const landless = r => { buildWorld(r); return !scenery.children.some(m => m.name === 'land'); };
+      return ROUTES.filter(landless).map(r => r.id);
+    }""")
+    assert not bare, bare
+
+
 def came_to_its_menu(trainer: Page | Frame | Locator) -> None:
     """The trainer's page started. A browser that draws no 3D, as a headless Firefox on CI, is let off; in any other the
     test fails with the words the page left on the screen: let off too, a page that started nowhere passed every test

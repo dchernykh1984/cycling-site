@@ -7,6 +7,8 @@ from playwright.sync_api import Page
 
 from tests.e2e.test_virtual_ride import _surroundings
 
+pytestmark = pytest.mark.scenes
+
 # a browser without 3D builds the scene all the same
 _SCENE = """() => {
   // a route's world under the sky of day d (days since 1970, UTC) as a ride that day draws it: every sky a rider sees

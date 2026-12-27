@@ -6,6 +6,8 @@ from playwright.sync_api import Page
 
 from tests.e2e.test_virtual_ride_roadside import _road
 
+pytestmark = pytest.mark.scenes
+
 # A sight by its data beside the test's road, `off` metres to the right of its middle at `s`: how high over its foot
 # something of it stands at a place of its own frame (null: the sky), and whether the way between two such places is
 # free. Its data may be made of places on the map: `at` a place metres east and south of it, `ring` an oblong there
