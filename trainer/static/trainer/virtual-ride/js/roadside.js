@@ -601,6 +601,7 @@ const GROWS = {
   bush: { shape: 'round', across: 1.1, up: 1.2, foot: -.15, trunk: 0, c: '#5d6638' },
   vine: { shape: 'row', across: .45, up: 1.25, foot: 0, trunk: 0, c: '#5f7a30' }, // a piece of a vineyard's row, VINE_M long
   rock: { shape: 'rock', across: .8, up: 1, foot: -.3, trunk: 0, c: '#8b857a' },
+  stone: { shape: 'rock', across: .8, up: .9, foot: -.4, trunk: 0, c: '#8b857a' }, // half out of the ground, in an earth bank's face too, where no rock lies
 };
 const VINE_M = 3;
 // the crowns of all of them, the web's own three too (js/world.js addTrees), and how far out from its stem one's leaves come

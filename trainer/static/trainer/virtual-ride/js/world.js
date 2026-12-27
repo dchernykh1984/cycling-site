@@ -799,8 +799,14 @@ function buildWorld(route, seed) {
   const rise = (x, z, y, i, j) => Math.max(...[-1, 1].map(k => Math.abs(y - (rock(x + k * i, z + k * j) ?? y))));
   // more than one up for one along, either way: a stone stuck in the foot of a face; a stone hung on one half as steep (review, 2026-12-27)
   const steep = (x, z, y, k) => Math.hypot(rise(x, z, y, 1, 0), rise(x, z, y, 0, 1)) > (k === 'rock' ? .5 : 1);
+  const overLand = (x, z) => Math.max(...[bankTop, rock, lawn].map(top => top(x, z) ?? -Infinity)), fourWays = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   trees.forEach(t => {
-    const y = Math.max(...[bankTop, rock, lawn].map(top => top(t.x, t.z) ?? -Infinity)); if (y - ROOT_M <= t.y) return;
+    const y = overLand(t.x, t.z);
+    if (t.k === 'stone') { // on any slope, its foot in the ground on its lower side too: a bank's stones, by the maintainer's film (2026-12-28)
+      const r = t.s / 2, low = Math.min(...fourWays.map(([i, j]) => { const x = t.x + i * r, z = t.z + j * r; return Math.max(ground(x, z), overLand(x, z)); }));
+      t.y = Math.min(Math.max(y, ground(t.x, t.z)), low + t.s / 4); return;
+    }
+    if (y - ROOT_M <= t.y) return;
     if (y === rock(t.x, t.z) && steep(t.x, t.z, y, t.k)) bare.add(t); else t.y = y - ROOT_M;
   });
   // a route's own leaves ("leaves", js/maps.js): each tree with no colour of its own in one of its kind's, by its place
