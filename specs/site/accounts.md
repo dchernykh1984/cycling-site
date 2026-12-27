@@ -153,7 +153,9 @@ once; confirming the address unlocks everything that writes.
    that says the password is changed has a button to log in (the maintainer, 2026-12-24). The reset ends what was
    connected before it, as it ends the browsers' sessions: the API token, the desktop app on every computer, the
    tracker's phones; the page says so to a member who had any. A phone signed in again gets its key for an entry
-   again, unless it had been taken back by hand. A password changed by a member who knows it leaves them.
+   again, unless it had been taken back by hand. A password changed by a member who knows it leaves them. A reset's
+   mail that cannot be sent is said on the page, which stays for another try, in the same words for an address without
+   an account (2026-12-27).
    **Given** a password is changed, set or reset, or an address changed or removed, **Then** the member
    is told by mail -- of an address change, at the old address -- with the visitor's address, browser and
    time; a notice that cannot be sent does not stop the change (2026-12-27). A service connected or disconnected
