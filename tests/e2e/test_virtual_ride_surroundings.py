@@ -1905,6 +1905,31 @@ def test_a_road_going_on_past_a_turn_lays_its_shoulder_over_no_other_one(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_lawn_by_the_road_begins_where_the_one_before_it_ends(page: Page, live_server):
+    # one ended at a point of the track and the next begun at the point after it left 2 to 5 m of bare land between two
+    # lawns raised over the road, a trench with upright ends (Granfondo's big lap by a footbridge; review, 2026-12-28).
+    # But where a road comes in between
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const lawns = (r.edges || []).filter(e => e.k === 'path' && e.lawn), o = {};
+        const roads = roadsNear(T, r.roads || []), end = e => e.off + e.w;
+        if (lawns.length) out.push('seen:' + r.id);
+        for (const a of lawns) for (const b of lawns) {
+          const s0 = routeAt(T, a.to), s1 = routeAt(T, b.from);
+          if (a.side !== b.side || s1 - s0 < .1 || s1 - s0 > 6) continue;
+          if (Math.max(a.off, b.off) >= Math.min(end(a), end(b))) continue;
+          sampleAt(T, (s0 + s1) / 2, o);
+          if ([4, 7, 10, 13].some(d => roads(o.x + o.rx * d * a.side, o.z + o.rz * d * a.side, 1))) continue;
+          out.push(`${r.id}: ${(s1 - s0).toFixed(1)} m between two lawns at ${s0 | 0}`);
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_bank_lies_over_a_road_going_on_past_a_turn(page: Page, live_server):
     # where two of them cross, the bank of one lay at the other's asphalt, a line of grass through it across the
     # crossroads (the Industrial Zone's 8th Line, 2026-12-27). Every half metre of the first 300 of each, five places
