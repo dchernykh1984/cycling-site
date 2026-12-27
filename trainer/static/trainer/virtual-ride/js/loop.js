@@ -14,6 +14,9 @@ let lapSaidTo = -Infinity;
 // how long a sight is said, and when the one said last is over
 const SIGHT_SAID_S = 4.5;
 let sightSaidTo = -Infinity;
+// how long the words of a browser that froze are said, and until when they last were
+const FROZEN_SAID_S = 6;
+let frozenSaidTo = -Infinity;
 Object.assign(rideHooks, {
   // the pause stays open over a group's start, which it does not stop: its Save comes alive with it
   go: () => { updateModeUI(); pauseButtons(); },
@@ -26,16 +29,17 @@ Object.assign(rideHooks, {
     lapSaidTo = clockT + (along ? SEG_SAID_S : LAP_SAID_S);
     toast(along ? el.textContent + '\n' + said : said, along ? SEG_SAID_S : LAP_SAID_S);
   },
-  // a sight is said once the lap's number and the sight before it have been: said at once, it took their place before
-  // anyone read them (two by Al-Farabi's tunnel, told together before its cutting)
+  // a sight is said once the lap's number, the sight before it and a frozen browser's words have been: said at once, it
+  // took their place before anyone read them (two by Al-Farabi's tunnel, told together before its cutting)
   sight: l => {
     if (Watch.who) return; // what stands beside the watcher's own road, another's on the screen (js/watch.js)
     const name = l.name, text = l.said === 'ahead' ? t('sight.ahead', { name }) : l.said === 'mountains' ? t('sight.mountains', { name })
       : l.side === 'right' ? t('sight.right', { name }) : t('sight.left', { name });
-    const at = Math.max(clockT, lapSaidTo, sightSaidTo), said = () => toast(text, SIGHT_SAID_S);
+    const at = Math.max(clockT, lapSaidTo, sightSaidTo, frozenSaidTo), froze = frozenSaidTo, said = () => toast(text, SIGHT_SAID_S);
     sightSaidTo = at + SIGHT_SAID_S;
-    // one still waiting when the ride ends is not said over its results
-    if (at > clockT) setTimeout(() => { if (phase === 'race') said(); }, (at - clockT) * 1000); else said();
+    // one still waiting when the ride ends is not said over its results; when the browser froze meanwhile, it waits anew
+    const turn = () => { if (phase !== 'race') return; if (froze === frozenSaidTo) said(); else rideHooks.sight(l); };
+    if (at > clockT) setTimeout(turn, (at - clockT) * 1000); else said();
   },
   finish: () => finishRace(),
   crossing: (point, last, ago) => mpCrossing(point, last, ago),
@@ -97,12 +101,11 @@ function rideStep(now) {
 // The browser frozen whole for gap s in a ride -- the lid closed, the system asleep: its time runs on and its rider
 // stood where they were, no reading having come (the maintainer, 2026-12-05: "1a", every ride) -- a stop in its track
 // and its files, each second of it a zero in its power log so that no peak spans it, and said on the way back
-const FROZEN_SAID_S = 6;
 function standStill(gap) {
   if (phase === 'race') { raceT += gap; for (let i = 0; i < Math.floor(gap); i++) me.powerLog.push(0); }
   me.v = 0;
   toast(t('ride.frozen', { t: fmtTime(gap) }), FROZEN_SAID_S);
-  sightSaidTo = Math.max(sightSaidTo, clockT + FROZEN_SAID_S); // the sights wait: one by the line took its place in the same step
+  frozenSaidTo = clockT + FROZEN_SAID_S;
 }
 // While the page is hidden its frames stop -- another app over a full-screen browser, a window minimised: the ride goes
 // on from a worker's ticks (js/ticker-worker.js), nothing drawn, and the site hears from it as often as before -- a
