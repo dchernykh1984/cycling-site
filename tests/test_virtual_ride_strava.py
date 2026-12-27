@@ -524,9 +524,12 @@ class StravaGrantTests(TestCase):
     def test_a_newcomer_is_asked_for_an_address_in_the_language_of_the_page(self):
         """(#770 review) Strava's way back names no language: the form, then the letter, came in the browser's."""
         self.client.logout()
-        started = self.client.post("/accounts/strava/login/", {"process": "login", "next": "/kk/calendar/"})
-        back = _way_back(self.client, started, EVERYTHING, athlete={"id": 8, "firstname": "New", "lastname": "Rider"})
-        self.assertRedirects(back, "/kk/accounts/3rdparty/signup/", fetch_redirect_response=False)
+        for way in ("/accounts/strava/login/?next=/kk/calendar/", "/kk/accounts/strava/login/"):
+            with self.subTest(way):
+                started = self.client.post(way, {"process": "login"})
+                athlete = {"id": 8, "firstname": "New", "lastname": "Rider"}
+                back = _way_back(self.client, started, EVERYTHING, athlete=athlete)
+                self.assertRedirects(back, "/kk/accounts/3rdparty/signup/", fetch_redirect_response=False)
 
     @mock.patch("trainer.strava.requests.post")
     def test_coming_back_connects_signing_in_and_the_rides_at_once(self, post):

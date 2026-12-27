@@ -364,7 +364,7 @@
                             {% include "accounts/_strava_connect.html" %}
                             {% else %}
                             {% provider_login_url provider.id process="connect" next=services.back auth_params=provider.connect_params as connect_url %}
-                            <a href="{{ connect_url }}" class="btn btn-sm btn-outline-primary">{% trans "Connect" %}<span class="visually-hidden"> {{ provider.name }}</span></a>
+                            <a href="/{{ CURRENT_LANGUAGE }}{{ connect_url }}" class="btn btn-sm btn-outline-primary">{% trans "Connect" %}<span class="visually-hidden"> {{ provider.name }}</span></a>
                             {% endif %}
                         </div>
                         {% endfor %}

@@ -8,12 +8,15 @@ signing in, so all three were addresses nobody had registered and everyone got
 the callback *domain* rather than the path.
 """
 
+import html
 import re
 import urllib.parse
 
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import resolve, reverse
 from django.utils import translation
+
+from accounts.models import User
 
 LANGUAGES = ("ru", "kk", "en")
 PROVIDERS = ("google", "github", "strava")
@@ -89,12 +92,9 @@ class AddressSentToTheProviderTests(TestCase):
                     self.assertEqual(urllib.parse.urlsplit(uri).path, f"/accounts/{provider}/login/callback/")
 
     def test_the_language_free_entry_point_works(self):
-        """The one the buttons now point at.
-
-        Moving the provider routes out from under the language prefix moved the sign-in entry
-        point with them: {% provider_login_url %} reverses to /accounts/<provider>/login/ now, and
-        that is the address every "Sign in with" button posts to. If it did not answer, sign-in
-        would be broken for everybody -- which is the failure this whole change exists to end.
+        """The one {% provider_login_url %} gives: moving the provider routes out from under the language prefix
+        moved the sign-in entry point with them. Every "Sign in with" button puts the page's language before it
+        (LanguageOnTheWayTests); a page opened before that, or a link kept, still leads here.
         """
         for provider in PROVIDERS:
             with self.subTest(provider=provider):
@@ -109,3 +109,33 @@ class AddressSentToTheProviderTests(TestCase):
             with self.subTest(provider=provider):
                 sent = {self._redirect_uri(provider, code) for code in LANGUAGES}
                 self.assertEqual(len(sent), 1, f"{provider} still sends {sent}")
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=FAKE_APPS)
+class LanguageOnTheWayTests(TestCase):
+    """The addresses on the way to a provider and back name no language, and their pages came in the browser's."""
+
+    def setUp(self):
+        self.client = Client(headers={"accept-language": "ru"})
+
+    def _button(self, page, provider):
+        found = re.search(rf'href="([^"]*/accounts/{provider}/login/[^"]*)"', self.client.get(page).content.decode())
+        return html.unescape(found.group(1))
+
+    def test_the_pages_of_a_sign_in_keep_the_language_it_began_in(self):
+        for page in ("/kk/accounts/login/", "/kk/accounts/login/?next=/kk/calendar/"):
+            for provider in PROVIDERS:
+                button = self._button(page, provider)
+                with self.subTest(page=page, provider=provider):
+                    self.assertContains(self.client.get(button), '<html lang="kk"')  # "Continue"
+                    for error, status in (("access_denied", 200), ("server_error", 401)):
+                        sent = urllib.parse.urlsplit(self.client.post(button)["Location"]).query
+                        answer = {"state": urllib.parse.parse_qs(sent)["state"][0], "error": error}
+                        back = self.client.get(f"/accounts/{provider}/login/callback/", answer, follow=True)
+                        self.assertContains(back, '<html lang="kk"', status_code=status)
+
+    def test_so_does_connecting_from_the_profile_whatever_language_the_member_prefers(self):
+        member = User.objects.create_user(username="m", email="m@example.com", password="x", preferred_language="ru")
+        self.client.force_login(member)
+        button = self._button("/en/accounts/profile/", "github")
+        self.assertContains(self.client.get(button), '<html lang="en"')
