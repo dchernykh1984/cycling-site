@@ -132,7 +132,8 @@ once; confirming the address unlocks everything that writes.
    in place of the button.
 3. **Given** a provider callback, **Then** the address sent to and received from the provider has
    no language prefix, whatever language the sign-in started from; what follows it -- the form that asks for an
-   address, the mail, the messages -- is in the language of the page it leads back to (2026-12-27).
+   address, the mail, the messages, the page of a sign-in cancelled or failed -- is in the language of the page it
+   leads back to, else of the page it began on, as the provider's "Continue" page before it is (2026-12-27).
 4. **Given** a member signs in on a page in one language without a page to return to,
    **Then** they land on the home page in that language, not in the one their browser asks for;
    a reader who chose a language -- in their profile or with the language buttons -- lands in that

@@ -44,6 +44,12 @@ def _with_language(url: str) -> str:
     return url
 
 
+def _way_back_language(state: dict) -> str | None:
+    """The language a service's way back, an address without one, goes on in: of the page it leads back to, else of the
+    page it began on."""
+    return get_language_from_path(state.get("next") or "") or state.get("language")
+
+
 def _in_page_language(url: str, request) -> str:
     """A path without a language, in the language of the page the member signed in on.
 
@@ -257,23 +263,28 @@ def linked_account(account) -> dict:
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
+    def generate_state_param(self, state):
+        state["language"] = get_language()  # what waits for the way back holds the page's (_way_back_language)
+        return super().generate_state_param(state)
+
     def on_authentication_error(self, request, provider, error=None, exception=None, extra_context=None):
         """A Strava connection cancelled on Strava's page, or failing, goes back to the page it started from and says so
-        in that page's language -- not to allauth's own page, in the site's default language, which says nothing of
-        Strava and loses the ride's page (the review of #592). A sign-in keeps allauth's pages."""
+        in that page's language -- not to allauth's own page, which says nothing of Strava and loses the ride's page
+        (the review of #592). A sign-in keeps allauth's pages, in the language it began in."""
         super().on_authentication_error(request, provider, error, exception, extra_context)
         state = (extra_context or {}).get("state") or {}
+        if language := _way_back_language(state):
+            activate(language)
         back = state.get("next")
         if provider.id != StravaProvider.id or state.get("process") != AuthProcess.CONNECT or not back:
             return
         cancelled = error == AuthError.CANCELLED
-        with override(get_language_from_path(back) or get_language()):
-            words = str(
-                _("Strava was not connected: your rides stay on this site.")
-                if cancelled
-                else _("Strava could not be reached. Try connecting again later.")
-            )
-        messages.add_message(request, messages.INFO if cancelled else messages.ERROR, words)
+        words = (
+            _("Strava was not connected: your rides stay on this site.")
+            if cancelled
+            else _("Strava could not be reached. Try connecting again later.")
+        )
+        messages.add_message(request, messages.INFO if cancelled else messages.ERROR, str(words))
         raise ImmediateHttpResponse(redirect(back))
 
     def send_notification_mail(self, *args, **kwargs):
@@ -303,9 +314,8 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
             )
 
     def pre_social_login(self, request, sociallogin):
-        # a service's way back names no language: the form for an address, the letter and the words that follow take the
-        # one of the page they lead back to
-        if language := get_language_from_path(sociallogin.state.get("next") or ""):
+        # the form for an address, the letter and the words that follow
+        if language := _way_back_language(sociallogin.state):
             activate(language)
         if sociallogin.account.provider == StravaProvider.id:
             _strava_grant(request, sociallogin)
