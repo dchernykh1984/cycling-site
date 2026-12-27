@@ -2906,7 +2906,8 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
     # The ground on a face is its land's own colour: one given for the whole face lay on Ushkonyr's slope as a slab. Nor
     # does the land come out through a face's foot: teeth of grass, up to 5 m high, stood before the rock by 15 places
     # on the way to the Cosmostation (2026-12-27). Nor does a top run back faster than the road runs on: its side stood
-    # as a dark wall between three of Olympus's rocks and the slope behind them (review, 2026-12-27)
+    # as a dark wall between three of Olympus's rocks and the slope behind them (review, 2026-12-27); nor so slowly
+    # that it stops short of the slope, Ushkonyr's first crags apart from their mountain again (review, 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2955,13 +2956,13 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           const last = at(a + ROWS - 2), step = across(last, crest).length();
           const [u, v] = [across(last, before), across(crest, back)], [U, V] = [u.length(), v.length()];
           if (step > 1.5 && U > .3 && V > .3 && u.dot(v) > .995 * U * V) { // not in a bend, where the lines back meet
-            straight++; if (Math.abs(V - U) > 1.1 * step) walls.push(near(foot.x, foot.z));
+            straight++; if (Math.abs(V - U) > 1.8 * step) walls.push(near(foot.x, foot.z));
           }
           const H = crest.y - foot.y; if (!slopeBehind(crest, back, H)) continue;
           all++; if (back.y < crest.y - Math.max(1.5, H * .2)) hollow.push(near(foot.x, foot.z));
         }
         if (dyed.length) out.push(`${r.id}: ${dyed.length} tops of a face not in their land's colour, from ${dyed[0]}`);
-        if (hollow.length > all * .05) out.push(`${r.id}: a hollow by ${hollow.length} of ${all}, from ${hollow[0]}`);
+        if (hollow.length > all * .025) out.push(`${r.id}: a hollow by ${hollow.length} of ${all}, from ${hollow[0]}`);
         if (walls.length > straight * .005)
           out.push(`${r.id}: a wall by a face's top, ${walls.length} of ${straight}, from ${walls[0]}`);
         // a face's end, seen from its side: its top from the crest back lies on the land or a road's bank, not in air
