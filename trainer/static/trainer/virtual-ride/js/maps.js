@@ -92,6 +92,7 @@
 //   plants  [{ from, to, side, grow: [[kind, how many to 100 m, nearest and farthest metres, size, in a row, colour], ...] }];
 //           "median": true: on a dual road's median, metres off its middle
 //   leaves  { a tree's kind: [colours], ... }   the colours of its trees that carry none of their own: an autumn's
+//   broad   the kind its mapped broadleaved trees are in place of "d": a city's old streets and parks are tall dark elms
 //   groves  [{ k, pts, rows, each, way }]  an orchard or a vineyard in rows; lone [[lat, lon, kind, size, colour], ...] trees
 //           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
 //           rings (trees) go by GROWS's names too

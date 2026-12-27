@@ -857,7 +857,7 @@ function wetAt(T) {
 function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
   const at = p => proj(p[0], p[1], T.origin), clear = T.route.scenery === 'racetrack' ? 30 : 4, gorge = T.route.scenery === 'gorge';
   // a tree's kind and size drawn from rr: the world's own numbers, or the more trees' own stream
-  const broad = (y, rr) => rr() < .75 ? 'd' : 'p';
+  const leafy = T.route.broad || 'd', broad = (y, rr) => rr() < .75 ? leafy : 'p';
   const add = (x, z, kind = broad, rr = r) => {
     const gap = routeGap(T, x, z);
     if (gap >= 1500 || tooClose(x, z, W / 2 + clear)) return;
@@ -874,7 +874,7 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
   });
   const kinds = {
     woods: gorge ? (y, rr) => y > TREES_TO_M ? null : y > FIRS_FROM_M ? 's' : broad(y, rr) : broad,
-    firs: () => 's', broad, leaf: () => 'd', mixed: (y, rr) => rr() < .5 ? 's' : broad(y, rr)
+    firs: () => 's', broad, leaf: () => leafy, mixed: (y, rr) => rr() < .5 ? 's' : broad(y, rr)
   };
   Object.keys(GROWS).forEach(k => { kinds[k] = () => k; }); // a warm country's (js/roadside.js)
   const most = T.route.fine ? clamp(T.L * TREES_A_M, OWN_TREES, LONG_TREES) : OWN_TREES;
