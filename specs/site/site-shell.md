@@ -1155,7 +1155,8 @@ sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyp
 over in life moves on every route (the maintainer, 2026-12-26 and 2026-12-27), by the site's time, so that every rider sees
 it in the same place: a cable car's cabins go round its two cables at the lift's own speed and turn inside its stations, a
 Ferris wheel turns with its cabins upright, a power station's chimneys smoke with the wind
-(`test_a_chimney_s_smoke_rises_and_goes_off_with_the_wind`), in the desktop app's own puffs on high, fountains play by the city's
+(`test_a_chimney_s_smoke_rises_and_goes_off_with_the_wind`), in the desktop app's own puffs on high, the Orites wind farm's 41
+rotors turn over the road to Olympus, seen from its second kilometre to its nineteenth, fountains play by the city's
 streets, flags wave, the wings over Ushkonyr's landing field circle and its windsock swings, a spring's water runs from its
 pipe (`tests/e2e/test_virtual_ride_moving.py`); the Zeus chair lift, a ski lift out of its season, stands. A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
 scenery's own ground as it is: the real ranges, hills and valleys, lowered by the Earth's curve as a rider sees
