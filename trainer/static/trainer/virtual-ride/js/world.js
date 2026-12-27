@@ -1030,7 +1030,10 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       // none out over a road going on past a turn: at Granfondo's far U-turn, made on the road, the bank lay over the
       // road going on ahead from it, the way between them grassed over (the maintainer, 2026-12-21); nor on its shoulder,
       // where the route's road comes out from under it (onwardCover)
-      if (!onOnward(i) && room[k][i] >= 1 && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)
+      // by a cutting's wall with no pavement up to it the bank ends at that wall: the frontage road's edge stood open over
+      // the land there (Granfondo at 1.32 km, 2026-12-28)
+      const wall = room.wall[k][i];
+      if (!onOnward(i) && (room[k][i] >= 1 || wall > 1) && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)
         && !onwardNear(first.x, first.z, T.onwardOn[i] === UNDER_ONWARD ? sideWide || 0 : 0)) {
         // where the land beside the road lies under it: under the shoulder's height, as before the shelf sank under
         // it -- measured from the shelf, the land 15 to 23 cm under the shoulder lost its bank (review)
@@ -1050,7 +1053,12 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
           // own neighbour, which roomBeside counts: not here
           for (let d = from + .5; d <= from + FILL_MAX_M && !end; d += d < from + 4 ? .5 : 1) {
             const q = at(d), y = top - (d - from) / FILL_SLOPE, g = ground(q.x, q.z), gap = routeGap(T, q.x, q.z);
-            if (g >= y) { const e = clear(d); if (e <= from) break; end = { ...at(e), y: g }; } // no room between the two: no bank
+            // down to a road going on that lies lower beside it, not over it: half a metre deep on the ring road's edge lane by
+            // Granfondo's big lap (review, 2026-12-28)
+            const road = onwardNear(q.x, q.z) ? onwardHeight(T, q.x, q.z) - MOUTH_UNDER_M : Infinity;
+            if (wall && d > edge + wall) { const e = at(edge + wall); end = { ...e, y: ground(e.x, e.z) }; }
+            else if (road < y) { let e = d; while (e > from && onwardNear(at(e).x, at(e).z)) e -= .1; end = { ...at(e), y: road }; }
+            else if (g >= y) { const e = clear(d); if (e <= from) break; end = { ...at(e), y: g }; } // no room between the two: no bank
             else if (gap < d - 1) {
               // another stretch's, not this one's own on the inside of its bend, nearer than straight out
               const n = routeNearest(T, q.x, q.z), along = Math.abs(n.s - s), own = Math.min(along, T.L - along) < 2 * d + W;
@@ -1096,10 +1104,13 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   }
   // a slope from (x, z) at top, out along (ux, uz) down to the land: [x, top, z, x', y', z']. Up to the route's own road
   // at most, as its own banks end by another stretch's: from the Eastern Bypass's median the grass lay over the edge line
-  // of the road turning off it (Shirokaya Shchel at 4.64 km, review, 2026-12-27)
-  const slopeOut = (x, z, top, ux, uz) => {
+  // of the road turning off it (Shirokaya Shchel at 4.64 km, review, 2026-12-27). And down to another road going on that
+  // lies lower, one of `others`: the ring road's one half had the other's bank on its edge lane (review, 2026-12-28)
+  const slopeOut = (x, z, top, ux, uz, others = () => false) => {
     for (let d = .5; ; d += .5) {
       const y = top - d / FILL_SLOPE, met = overRoute(x + ux * d, z + uz * d);
+      const road = others(x + ux * d, z + uz * d, 0) ? onwardHeight(T, x + ux * d, z + uz * d) - MOUTH_UNDER_M : Infinity;
+      if (road < y) { while (d > 0 && others(x + ux * d, z + uz * d, 0)) d -= .1; return [x, top, z, x + ux * d, road, z + uz * d]; }
       if (!met && ground(x + ux * d, z + uz * d) < y && d < FILL_MAX_M) continue;
       while (d > 0 && overRoute(x + ux * d, z + uz * d)) d -= .1;
       return [x, top, z, x + ux * d, ground(x + ux * d, z + uz * d), z + uz * d];
@@ -1142,7 +1153,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       });
       // from its shoulder's outer edge, with no shelf under the shoulder: at SHELF_UNDER_M a slit would open under it
       const edge = ({ x, z, rx, rz, low }, wide) => ({ x: x + rx * (r.w / 2 + wide), z: z + rz * (r.w / 2 + wide), top: low + (wide ? lift : .05) - BANK_UNDER_M, nx: rx, nz: rz });
-      const bank = ({ x, z, top, nx, nz }) => ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz) : null;
+      const bank = ({ x, z, top, nx, nz }) => ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz, others) : null;
       const over = p => { const e = edge(p, p.wide); return onRoad(e.x, e.z); }; // the route's own road where that is drawn, which has its own banks there
       const lines = pts.flatMap((p, i) => {
         if (p.none) return [null];
