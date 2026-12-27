@@ -1069,7 +1069,8 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
           for (let n = 0; n < 6; n++) { const f = (a + b) / 2, [x, z] = to(f); if (onRoadOf(T, x, z) || onwardNear(x, z)) b = f; else a = f; }
           return [to(a)[0], own[j + 1], to(a)[1]];
         });
-        join(...(fill ? [corner, fill] : [prev, corner]), s);
+        // but where its foot would hang over the land: a ledge lay across the shoulder inside the Cosmostation's hairpin at 24.33 km
+        if (ground(corner[6], corner[8]) > corner[7] - BANK_MIN_M) join(...(fill ? [corner, fill] : [prev, corner]), s);
       }
       prev = fill; was = r;
     }

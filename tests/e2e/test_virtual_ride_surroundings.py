@@ -1118,7 +1118,8 @@ def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, 
 @pytest.mark.django_db(transaction=True)
 def test_no_hollow_lies_by_the_road_s_edge_at_a_turn_off_its_own_road(page: Page, live_server):
     # by the Industrial Zone's last turn the avenue's bank ended some metres short of the corner: a dark hollow under
-    # the grass (2026-12-27). All round the lap something lies within half a metre under the asphalt's edges
+    # the grass (2026-12-27); by the centre's start one three metres long. Something lies within half a metre under
+    # the asphalt's edges, all round the lap and there
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     _surroundings(page)
@@ -1127,16 +1128,18 @@ def test_no_hollow_lies_by_the_road_s_edge_at_a_turn_off_its_own_road(page: Page
           if (!scene) {
             scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
           }
-          const { T } = buildWorld(ROUTES.find(r => r.id === 'industrialka')), o = {}, out = [];
-          const ground = /^(land|fills|cut|shoulders|lawn|path|road|onward)/;
-          const tops = scenery.children.filter(m => m.isMesh && !m.isInstancedMesh && ground.test(m.name))
-            .map(({ geometry: g }) => surfaceOf(g.attributes.position.array, g.index.array));
-          for (let s = 0; s < T.L; s += 1) for (const k of [0, 1]) {
-            sampleAt(T, s, o);
-            const d = (edgeOn(T, k, sampleOf(T, s)) + .3) * (k ? 1 : -1), x = o.x + o.rx * d, z = o.z + o.rz * d;
-            if (onRoadOf(T, x, z)) continue;
-            const deep = o.y - Math.max(...tops.map(f => f(x, z) ?? -1e9));
-            if (deep > .5) out.push([s, k, +deep.toFixed(2)]);
+          const o = {}, out = [], ground = /^(land|fills|cut|shoulders|lawn|path|road|onward)/;
+          for (const [id, to] of [['industrialka', 1e9], ['center', 50]]) {
+            const { T } = buildWorld(ROUTES.find(r => r.id === id));
+            const tops = scenery.children.filter(m => m.isMesh && !m.isInstancedMesh && ground.test(m.name))
+              .map(({ geometry: g }) => surfaceOf(g.attributes.position.array, g.index.array));
+            for (let s = 0; s < Math.min(T.L, to); s += 1) for (const k of [0, 1]) {
+              sampleAt(T, s, o);
+              const d = (edgeOn(T, k, sampleOf(T, s)) + .3) * (k ? 1 : -1), x = o.x + o.rx * d, z = o.z + o.rz * d;
+              if (onRoadOf(T, x, z)) continue;
+              const deep = o.y - Math.max(...tops.map(f => f(x, z) ?? -1e9));
+              if (deep > .5) out.push([id, s, k, +deep.toFixed(2)]);
+            }
           }
           return out;
         }"""
@@ -1149,7 +1152,8 @@ def test_the_shoulder_lies_over_the_shelf_under_it(page: Page, live_server):
     # (the maintainer, 2026-12-19) white sheets lay on the Cosmostation's shoulders: the bank's shelf under them, 2 cm
     # under, crossed them where the road tilts across, and the way back's shelf lay in the first way's shoulders --
     # white over the snow line. From above, a shoulder is what a ray meets first wherever one is drawn -- a lay-by too,
-    # which began inside a sharp bend: the bank of the road climbing round it lay over the gravel (review, 2026-12-27)
+    # which began inside a sharp bend: the bank of the road climbing round it lay over the gravel (review, 2026-12-27);
+    # nor does a bank's end hang in the air across the shoulder inside a hairpin (review, 2026-12-27)
     # built as every scene test builds one, a browser that draws no 3D included (Firefox in CI: review)
     found = _cosmostation(
         page,
@@ -1158,7 +1162,8 @@ def test_the_shoulder_lies_over_the_shelf_under_it(page: Page, live_server):
         const meshes = kids.filter(m => m.isMesh && (m.name === 'shoulders' || m.name === 'fills'));
         const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(), o = {};
         let looked = 0; const through = [];
-        for (const [a, b] of [[23466, 23560], [29436, 29456], [31236, 31252]]) for (let s = a; s <= b; s++) {
+        const parts = [[23466, 23560], [24320, 24350], [29436, 29456], [31236, 31252], [40236, 40262]];
+        for (const [a, b] of parts) for (let s = a; s <= b; s++) {
           sampleAt(T, s, o); const h = halfAt(T, s);
           for (const k of [-1, 1]) for (const d of [.6, 1.1, 1.6, 3, 5, 7].map(m => h + m)) {
             if (d > h + shoulderAt(T, s, k) - .1) continue; // past its edge the bank is what one sees
