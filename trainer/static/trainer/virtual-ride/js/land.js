@@ -198,12 +198,12 @@ function landColour(T, land) {
   const part = new THREE.Vector3(), share = s => mix(by, s, b => b.m, b => b.on, FADE, part).x;
   // "snow": over the stone in patches from its first height on, whole from its second, but none where it is too steep for
   // it: a range's ribs stand dark through it up to the tops. By the road itself -- by: 1 there, nought away from it -- from
-  // its fourth, and more slowly up to whole: on the way to the Cosmostation it lay white on the road's verges 250 m lower than
-  // the maintainer's films have it (2026-12-28). Gives the share of the snow laid
+  // its fourth, and more slowly up to whole, where it lies as anywhere: on the way to the Cosmostation it lay white on the road's
+  // verges 250 m lower than the maintainer's films have it (2026-12-28). Gives the share of the snow laid
   const snow = land.snow && { from: land.snow[0], whole: land.snow[1], c: col(land.snow[2]), road: land.snow[3] ?? land.snow[0] };
   const snowy = snow ? (x, z, h, steep, out, by = 0) => {
     const from = snow.from + (snow.road - snow.from) * by, k = clamp((h - from) / (snow.whole - from), 0, 1), ribs = 1 - Math.abs(2 * fbm(x * .006, z * .006, 4) - 1);
-    const lies = k && clamp(k * (SNOW_SOON - (SNOW_SOON - 1) * by) - clamp((steep - SNOW_LIES) / .5, 0, 1) * (.45 + ribs * 1.35), 0, 1);
+    const lies = k && clamp(k * (SNOW_SOON - (SNOW_SOON - 1) * by * (1 - k * k)) - clamp((steep - SNOW_LIES) / .5, 0, 1) * (.45 + ribs * 1.35), 0, 1);
     out.lerp(snow.c, lies); return lies;
   } : () => 0;
   return {

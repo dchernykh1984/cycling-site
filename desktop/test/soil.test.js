@@ -71,6 +71,10 @@ test('mountains with snow get ribs, gullies and snow of their own, the far ones 
   const by = withSoil(vertexShader, fragmentShader, false, { ...land, snow: [...land.snow, 3000] });
   assert.ok(by.fragment.includes('snowFrom = 2750.0000 + 250.0000 * vSnowed.x'), 'by the road its snow begins higher');
   assert.ok(by.vertex.startsWith('attribute vec2 snowed;') && by.vertex.includes('vSnowed = snowed;') && by.fragment.startsWith('varying vec2 vSnowed;'));
+  // thinner by the road half way up, as thick as anywhere at its whole height: the slopes over the Cosmostation's top went bare
+  const [, thick] = by.fragment.match(/float lies = (.+?) - soilUp\.z/), lies = new Function('high', 'vSnowed', 'mix', `return ${thick}`);
+  const at = (high, x) => lies(high, { x }, (a, b, k) => a + (b - a) * k);
+  assert.ok(at(.5, 1) < .8 * at(.5, 0) && at(1, 1) === at(1, 0), 'whole at its whole height by the road too');
   for (const [rock, of] of [[true, land], [false, { tones: land.tones }]]) {
     const { vertex, fragment } = withSoil(vertexShader, fragmentShader, rock, of);
     assert.ok(!/snowed/i.test(vertex + fragment), 'a corner with no snow told is not asked for it');
