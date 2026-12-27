@@ -9,6 +9,7 @@ delimiter is not on the same line, across every project template.
 """
 
 import pathlib
+import re
 
 import pytest
 
@@ -45,6 +46,15 @@ def test_no_multiline_django_template_comments():
         "Multi-line {# ... #} comments render as literal text (Django only strips single-line "
         "ones). Use {% comment %} ... {% endcomment %} instead. Offending sites:\n  " + "\n  ".join(violations)
     )
+
+
+def test_no_mistakes_of_a_field_run_together():
+    """``{% for e in field.errors %}{{ e }}{% endfor %}`` drew "Enter a valid URL.Ensure this value has at most ..."."""
+    together = re.compile(r"\{% for (\w+) in [\w.]*errors %\}\{\{ \1 \}\}\{% endfor %\}")
+    found = [
+        str(path.relative_to(_REPO_ROOT)) for path in _iter_templates() if together.search(path.read_text("utf-8"))
+    ]
+    assert not found, f"A space is wanted after each mistake: {found}"
 
 
 @pytest.mark.parametrize(

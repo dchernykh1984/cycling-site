@@ -17,20 +17,20 @@
             <div class="mb-3">
                 <label class="form-label fw-semibold" for="{{ form.locale.id_for_label }}">{{ form.locale.label }}</label>
                 {{ form.locale }}
-                {% if form.locale.errors %}<div class="text-danger small mt-1">{% for e in form.locale.errors %}{{ e }}{% endfor %}</div>{% endif %}
+                {% if form.locale.errors %}<div class="text-danger small mt-1">{% for e in form.locale.errors %}{{ e }} {% endfor %}</div>{% endif %}
             </div>
 
             <div class="mb-3">
                 <label class="form-label fw-semibold" for="{{ form.title.id_for_label }}">{{ form.title.label }} *</label>
                 {{ form.title }}
-                {% if form.title.errors %}<div class="text-danger small mt-1">{% for e in form.title.errors %}{{ e }}{% endfor %}</div>{% endif %}
+                {% if form.title.errors %}<div class="text-danger small mt-1">{% for e in form.title.errors %}{{ e }} {% endfor %}</div>{% endif %}
             </div>
 
             <div class="mb-3">
                 <label class="form-label fw-semibold">{% trans "Body" %} *</label>
                 <div id="quill-body" class="quill-editor" data-target="id_body" data-init="init-body"></div>
                 {{ form.body }}
-                {% if form.body.errors %}<div class="text-danger small mt-1">{% for e in form.body.errors %}{{ e }}{% endfor %}</div>{% endif %}
+                {% if form.body.errors %}<div class="text-danger small mt-1">{% for e in form.body.errors %}{{ e }} {% endfor %}</div>{% endif %}
             </div>
 
             <button type="submit" class="btn btn-primary">{% trans "Submit for review" %}</button>

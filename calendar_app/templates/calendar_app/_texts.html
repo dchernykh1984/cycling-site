@@ -19,18 +19,18 @@ mistake is shown instead, whether the site found it or the browser: a field out 
       <div class="mb-3">
         <label class="form-label fw-semibold" for="{{ title.id_for_label }}">{% trans "Title" %}{% if title.field.required %} *{% endif %}</label>
         {{ title }}
-        {% if title.errors %}<div class="text-danger small mt-1">{% for e in title.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if title.errors %}<div class="text-danger small mt-1">{% for e in title.errors %}{{ e }} {% endfor %}</div>{% endif %}
       </div>
       <div class="mb-0">
         <label class="form-label fw-semibold">{% trans "Description" %}</label>
         <div id="quill-desc-{{ code }}" class="quill-editor" data-target="{{ description.auto_id }}" data-init="init-desc-{{ code }}"></div>
         {{ description }}
-        {% if description.errors %}<div class="text-danger small mt-1">{% for e in description.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if description.errors %}<div class="text-danger small mt-1">{% for e in description.errors %}{{ e }} {% endfor %}</div>{% endif %}
       </div>
       <div class="mt-3">
         <label class="form-label fw-semibold" for="{{ preview.id_for_label }}">{% trans "Link preview text" %}</label>
         {{ preview }}
-        {% if preview.errors %}<div class="text-danger small mt-1">{% for e in preview.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if preview.errors %}<div class="text-danger small mt-1">{% for e in preview.errors %}{{ e }} {% endfor %}</div>{% endif %}
         <div class="form-text">{% trans "The line a chat shows under the title when somebody pastes a link to this event; only about the first 80 characters show, and the chat cuts off the rest. For example: meet at 6:15, start at 6:30, by the main entrance. Leave it empty to show the date and the place. Write it before the link goes round: messengers remember the text they first saw for a long time." %}</div>
       </div>
     </div>

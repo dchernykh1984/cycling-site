@@ -32,11 +32,11 @@ script; the full form, filled in as the card would publish it, is a link away fo
         </div>
         <label class="form-label fw-semibold" for="{{ form.date_start.id_for_label }}">{% trans "Start date" %}</label>
         {{ form.date_start }}
-        {% if form.date_start.errors %}<div class="text-danger small mt-1">{% for e in form.date_start.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.date_start.errors %}<div class="text-danger small mt-1">{% for e in form.date_start.errors %}{{ e }} {% endfor %}</div>{% endif %}
         {% if end %}<div class="form-text">{% blocktrans with day=end|date:"j E" %}Until {{ day }}: the event keeps its length.{% endblocktrans %}</div>{% endif %}
         <label class="form-label fw-semibold mt-3" for="{{ form.start_time.id_for_label }}">{% trans "Start time" %}</label>
         {{ form.start_time }}
-        {% if form.start_time.errors %}<div class="text-danger small mt-1">{% for e in form.start_time.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.start_time.errors %}<div class="text-danger small mt-1">{% for e in form.start_time.errors %}{{ e }} {% endfor %}</div>{% endif %}
         {% if refused %}
         <div class="alert alert-danger mt-3 mb-0" role="alert">
           {{ refused.message }}

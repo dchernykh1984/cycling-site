@@ -72,6 +72,14 @@ class FormFieldsDrawnOnceTests(_EventFormPages):
             self.assertContains(self.client.get(reverse("calendar_submit") + "?draft=1"), words)
 
 
+class MistakesTests(_EventFormPages):
+    def test_two_mistakes_of_one_field_are_told_apart(self):
+        self.client.force_login(self.organizer)
+        with translation.override("en"):
+            page = self.client.post(reverse("calendar_submit"), {"title_ru": "Race", "url_announcement": "x " * 150})
+        self.assertContains(page, "Enter a valid URL. Ensure this value has at most 200 characters")
+
+
 class LanguageTabsTests(_EventFormPages):
     def test_the_kazakh_tab_is_named_for_the_language_as_everywhere_else(self):
         """KK, the language, as the buttons in the header say it -- not KZ, the country."""

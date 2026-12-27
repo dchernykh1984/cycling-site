@@ -43,13 +43,13 @@
           <div class="mb-3">
             <label class="form-label fw-semibold" for="{{ form.title_ru.id_for_label }}">{% trans "Heading" %}</label>
             {{ form.title_ru }}
-            {% if form.title_ru.errors %}<div class="text-danger small mt-1">{% for e in form.title_ru.errors %}{{ e }}{% endfor %}</div>{% endif %}
+            {% if form.title_ru.errors %}<div class="text-danger small mt-1">{% for e in form.title_ru.errors %}{{ e }} {% endfor %}</div>{% endif %}
           </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">{% trans "Text" %}</label>
             <div id="quill-ru" class="quill-editor" data-target="id_body_ru" data-init="init-body-ru"></div>
             {{ form.body_ru }}
-            {% if form.body_ru.errors %}<div class="text-danger small mt-1">{% for e in form.body_ru.errors %}{{ e }}{% endfor %}</div>{% endif %}
+            {% if form.body_ru.errors %}<div class="text-danger small mt-1">{% for e in form.body_ru.errors %}{{ e }} {% endfor %}</div>{% endif %}
           </div>
         </div>
 
@@ -58,13 +58,13 @@
           <div class="mb-3">
             <label class="form-label fw-semibold" for="{{ form.title_kk.id_for_label }}">{% trans "Heading" %}</label>
             {{ form.title_kk }}
-            {% if form.title_kk.errors %}<div class="text-danger small mt-1">{% for e in form.title_kk.errors %}{{ e }}{% endfor %}</div>{% endif %}
+            {% if form.title_kk.errors %}<div class="text-danger small mt-1">{% for e in form.title_kk.errors %}{{ e }} {% endfor %}</div>{% endif %}
           </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">{% trans "Text" %}</label>
             <div id="quill-kk" class="quill-editor" data-target="id_body_kk" data-init="init-body-kk"></div>
             {{ form.body_kk }}
-            {% if form.body_kk.errors %}<div class="text-danger small mt-1">{% for e in form.body_kk.errors %}{{ e }}{% endfor %}</div>{% endif %}
+            {% if form.body_kk.errors %}<div class="text-danger small mt-1">{% for e in form.body_kk.errors %}{{ e }} {% endfor %}</div>{% endif %}
           </div>
         </div>
 
@@ -73,13 +73,13 @@
           <div class="mb-3">
             <label class="form-label fw-semibold" for="{{ form.title_en.id_for_label }}">{% trans "Heading" %}</label>
             {{ form.title_en }}
-            {% if form.title_en.errors %}<div class="text-danger small mt-1">{% for e in form.title_en.errors %}{{ e }}{% endfor %}</div>{% endif %}
+            {% if form.title_en.errors %}<div class="text-danger small mt-1">{% for e in form.title_en.errors %}{{ e }} {% endfor %}</div>{% endif %}
           </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">{% trans "Text" %}</label>
             <div id="quill-en" class="quill-editor" data-target="id_body_en" data-init="init-body-en"></div>
             {{ form.body_en }}
-            {% if form.body_en.errors %}<div class="text-danger small mt-1">{% for e in form.body_en.errors %}{{ e }}{% endfor %}</div>{% endif %}
+            {% if form.body_en.errors %}<div class="text-danger small mt-1">{% for e in form.body_en.errors %}{{ e }} {% endfor %}</div>{% endif %}
           </div>
         </div>
 
