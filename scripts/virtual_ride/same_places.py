@@ -344,6 +344,8 @@ def look_at(way, s):
     if way.kind == "half":
         gap, w, look, _ = half
         marks = {"lanes": look["lanes"], "oneway": True, **{k: look[k] for k in ("edge", "road") if k in look}}
+        if look.get("strip"):
+            marks["strip"] = look["strip"]
         return marks, (round(w * 2) / 2, look["lanes"]), (round(gap * 2) / 4, look.get("by", 0), look.get("c"))
     (w, lanes), marks = g.width(s), in_force(g, "marks", s)[0]
     marks = {**({"oneway": True} if g.r.get("oneway") else {}), **marks, "lanes": marks.get("lanes", lanes)}
@@ -632,7 +634,7 @@ def take_lamps(taker, ways):
         if w.exchange:
             return
         if w.kind == "half":  # its own half's lamps are not the giver's to tell: as they stood, on its right
-            mine += [(w.a, w.b, v) for a, b, v in lamps_of(taker) if a <= (w.a + w.b) / 2 <= b]
+            mine += [(max(a, w.a), min(b, w.b), v) for a, b, v in lamps_of(taker) if min(b, w.b) - max(a, w.a) > 1]
             continue
         for a, b, v in lamps_of(w.giver):
             x, y = max(a, w.lo), min(b, w.hi)

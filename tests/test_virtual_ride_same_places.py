@@ -165,6 +165,23 @@ class MadeUpStreetTests(SimpleTestCase):
         self.assertEqual([e["k"] for e in self.map.get("back", "edges")], ["wall"])
         self.assertEqual(self.map.get("back", "edges")[0]["side"], 1)
 
+    def test_the_other_half_has_the_paved_strip_the_giver_tells_and_the_rider_s_own_lamps(self):
+        # Al-Farabi by the race's film (2026-12-28): the strip past its last lane was lost on the way, and of the two
+        # rows of lamps along Granfondo's half only the one at its middle stayed, the flower baskets on the other gone
+        lamps = [{"every": 30, "side": 1, "to": 500}, {"every": 30, "side": 1, "baskets": "#c8507e"}]
+        half = [[0, 4, 12, {"lanes": 3, "edge": "#ffffff", "c": "#667744", "strip": 0.1}]]
+        routes = {
+            "giver": {**self.routes["giver"], "other": half},
+            "back": {**self.routes["back"], "lit": lamps},
+        }
+        self.map = self._map(routes)
+        tool.give(self.map, "back", "giver")
+        self.assertEqual(self.map.get("back", "marks")[0][1]["strip"], 0.1)
+        rows = self.map.get("back", "lit")
+        self.assertEqual(
+            [(r.get("to"), r.get("baskets")) for r in rows[:2]], [(500, None), (rows[1].get("to"), "#c8507e")]
+        )
+
     def test_of_two_routes_riding_a_half_each_either_tells_the_other_of_its_own(self):
         own = {"lanes": 2, "edge": "#dba23a", "road": "#505355", "strip": 0.1}
         facing = {
