@@ -24,8 +24,9 @@ function drawnAt(g, lat, lon) {
   return u + v <= 1 ? at(0, 0) + (at(1, 0) - at(0, 0)) * u + (at(0, 1) - at(0, 0)) * v : at(1, 1) + (at(0, 1) - at(1, 1)) * (1 - u) + (at(1, 0) - at(1, 1)) * (1 - v);
 }
 // The grids a route's ground is read off (js/maps.js): `far`, those drawn past the scenery -- its own relief, then its
-// map's round it --, and `all`, their details before them. Its own relief comes to its map's drawn surface over its
-// outer RELIEF_MEET cells, so the two meet there
+// map's round it --, and `all`, their details before them, a city's ground `evened` of its roofs before its map's coarser
+// details, which hold them for the ground: a hill 15 m high at the corner of Abay and Dostyk. Its own relief comes to its
+// map's drawn surface over its outer RELIEF_MEET cells, so the two meet there
 const RELIEF_MEET = 8, DETAIL_FADE = 3;
 function gridsOf(route) {
   if (route.grids) return route.grids;
@@ -38,7 +39,8 @@ function gridsOf(route) {
       return out == null ? h : out + (h - out) * e * e * (3 - 2 * e);
     });
   }
-  return route.grids = { far, all: far.flatMap(g => g.detail || []).concat(far) };
+  const details = far.flatMap(g => g.detail || []), coarser = d => own && own.evened && rel && (rel.detail || []).includes(d) && Math.abs(d.lat[1]) > Math.abs(own.lat[1]);
+  return route.grids = { far, all: [...details.filter(d => !coarser(d)), ...far.slice(0, -1), ...details.filter(coarser), ...far.slice(-1)] };
 }
 // A detail grid along a road alone ("spans": [[row, column, height, each next one less the last], ...]) unrolled: its
 // heights, NaN where it has none, and how many cells in from there each lies, up to DETAIL_FADE (`in`)
