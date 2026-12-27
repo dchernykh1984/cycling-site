@@ -1060,13 +1060,16 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       // where a dual road's other half goes its own way the edge comes in by its whole width at once: a band of bank lay
       // across its lanes there
       if (fill && prev && (k || !parts(i))) join(prev, fill, s);
-      // by a turn off the route's own road its end drawn in to the corner of the two, on from the last sample short of the
-      // other's asphalt: a dark hollow was left there under the avenue's grass (Industrial Zone at 8.72 km, review, 2026-12-27)
+      // by a turn off the route's own road it runs on along the edge, each of its lines up to the other stretch's asphalt:
+      // a dark hollow was left there under the avenue's grass (Industrial Zone at 8.72 km, review, 2026-12-27)
       const own = fill || prev, [off, on] = fill ? [r, was] : [was, r];
       if (was && !fill !== !prev && !onRoadOf(T, off.x, off.z) && onRoadOf(T, on.x, on.z) && Math.abs(routeNearest(T, on.x, on.z).y - own[1]) < CORNER_LEVEL_M) {
-        let a = 0, b = 1; const mix = f => [off.x + (on.x - off.x) * f, own[1], off.z + (on.z - off.z) * f];
-        for (let n = 0; n < 6; n++) { const f = (a + b) / 2, [x, , z] = mix(f); if (onRoadOf(T, x, z)) b = f; else a = f; }
-        const corner = [1, 2, 3].flatMap(() => mix(a)); join(...(fill ? [corner, fill] : [prev, corner]), s);
+        const corner = [0, 3, 6].flatMap(j => {
+          let a = 0, b = 1; const to = f => [own[j] + (on.x - off.x) * f, own[j + 2] + (on.z - off.z) * f];
+          for (let n = 0; n < 6; n++) { const f = (a + b) / 2, [x, z] = to(f); if (onRoadOf(T, x, z) || onwardNear(x, z)) b = f; else a = f; }
+          return [to(a)[0], own[j + 1], to(a)[1]];
+        });
+        join(...(fill ? [corner, fill] : [prev, corner]), s);
       }
       prev = fill; was = r;
     }
