@@ -76,9 +76,10 @@ export function bedsOf(pts, banks) {
   pts.forEach((p, i) => { if (i && beds[i] != null && beds[i - 1] == null && banks.some(top => (top(p.x, p.z) ?? -Infinity) > beds[i])) beds[i] = null; });
   return beds;
 }
-// The stones of a river's bed that keep off the road: each whole beside it, by its own size and a hand more, or under a
-// bridge of it. A stream comes up to its pipe under the road's shoulder (js/surroundings.js), and some lay on the asphalt
-export const offRoad = (stones, inside, level) => stones.filter(s => inside(s.x, s.z) < -s.size - 0.3 || s.y < level(s.x, s.z) - 1);
+// The stones of a river's bed that keep off the road and off the shoulder or path beside it (`beside`, how wide it is
+// there): each whole past them, by its own size and a hand more, or under a bridge. A stream comes up to its pipe under the
+// road's shoulder (js/surroundings.js): some lay on the asphalt, and one in the middle of a pavement
+export const offRoad = (stones, inside, beside, level) => stones.filter(s => inside(s.x, s.z) + beside(s.x, s.z) < -s.size - 0.3 || s.y < level(s.x, s.z) - 1);
 // A kids' river's middle in the road's own measure -- [metres along the route, metres right of the road's middle] --
 // as the web lays its band (js/fairy.js fairyWater): beside the road from `from` to `to`, or, crossing it `at`, beside
 // it, square across under the bridge and on along its other side -- the two corners rounded inside the band
@@ -268,7 +269,7 @@ export function startStreams(appSky) {
     if (!drawn || !page || !page.userData.streams.length) return;
     // the land as it is drawn, banks and cuttings over it
     const ground = (x, z) => { let y = drawn(x, z); for (const top of over) { const v = top(x, z); if (v != null && v > y) y = v; } return y; };
-    const keep = stones => offRoad(stones, (x, z) => inRoad(T, x, z), (x, z) => routeNearest(T, x, z).y);
+    const keep = stones => offRoad(stones, (x, z) => inRoad(T, x, z), (x, z) => besideAt(T, x, z, routeNearest(T, x, z).s), (x, z) => routeNearest(T, x, z).y);
     for (const stream of page.userData.streams) lay(eased(stream.pts.map(p => [p.x, p.z])), stream.half, 'stream', ground, bedsOf(stream.pts, over), keep);
     // the web's bands leave its mesh: its lakes and ponds stay
     const index = page.geometry.index.array, gone = page.userData.streams.map(s => s.index).sort((a, b) => a[0] - b[0]), kept = [];
