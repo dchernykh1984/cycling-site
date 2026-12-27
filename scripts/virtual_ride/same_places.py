@@ -46,6 +46,7 @@ SHARED = {  # a map's folder: (taker, giver), ...
         ("shirokaya-shchel", "medeu"),  # Dostyk, as two films of its descent show it
         ("small-ring", "shirokaya-shchel"),
         ("granfondo", "small-ring"),
+        ("center", "oldtown"),  # Abay Avenue, a half each
         ("center", "small-ring"),
         ("center", "granfondo"),
     ),
