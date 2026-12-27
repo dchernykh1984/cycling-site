@@ -4,6 +4,8 @@
 // the road is the web's.
 const TILE_M = 3; // the asphalt photo's side on the road, metres
 const ROADS = new Set(['road', 'onward']), SHOULDERS = new Set(['shoulders', 'onward shoulders']);
+// what has a shoulder's grain: a racetrack's gravel beds and yards too (js/racetrack.js "grounds"), but for what is painted there
+const grained = o => SHOULDERS.has(o.name) || (o.name === 'grounds' && !['green', 'blue'].includes(o.userData.of));
 // The shoulders on medium and high: a photo's grain over the web's own colour -- a town's pavement paving stones,
 // every other road's gravel, a kids' map's in each biome's colour (the maintainer, 2026-12-18: a shoulder was a strip
 // of one colour) -- laid by the ground's own metres, so the shoulders of the roads going on, which have no texture
@@ -62,7 +64,7 @@ export function startSurfaces() {
     // every shoulder, the roads' going on too, on a copy of its material: the web shares one among its worlds' roads
     const kind = detailOf(world.T.route.scenery), { side } = DETAILS[kind], detailed = new Map();
     scenery.traverse(o => {
-      if (!o.isMesh || !SHOULDERS.has(o.name) || Array.isArray(o.material) || !o.material.isMeshLambertMaterial || o.material.map) return;
+      if (!o.isMesh || !grained(o) || Array.isArray(o.material) || !o.material.isMeshLambertMaterial || o.material.map) return;
       if (!detailed.has(o.material)) {
         const copy = o.material.clone();
         copy.onBeforeCompile = shader => {

@@ -24,14 +24,16 @@ function markedRoad(T, route) {
 /* "edges": [{ k, side, from, to, off, ... }, ...]: what runs along the road, side 1 on its right and -1 on its left, off metres
    past its asphalt's edge -- on a dual road's left below nought: so far short of its other half, "past": true: beyond it --
    or, with pts ([[lat, lon], ...]) in place of side, from and to, along a line of its own:
-     rail    a guardrail on posts: c its colour, or two it is painted by turns; post its posts' (grey)
+     rail    a guardrail on posts: c its colour, or two it is painted by turns; post its posts' (grey); beams: so many, one over
+             another from the ground up, as a racetrack's (one, at a car's height)
      cut     the face of a slope cut away for the road, h metres high, uneven: c the rock's colour -- on it, its land's own;
              lean: so many metres back for one up (CUT_LEAN), an earth bank's more than a rock's
      blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
-             rows; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
+             rows, "tyres" of tyres piled up; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
              ends; level: its top even, h over the highest ground under it, and its foot deeper, as a spillway's step
-     fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards"
+     fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards";
+             bend: its top half metre leaning so many metres in over the road, as a racetrack's
      hedge   h metres high: c; of: "flowers", a low bed of them, c theirs over dark leaves
      pipe    a pipe d thick at h metres on posts w across: c, or two colours it is painted by turns; "arch": true: level over the
              road along its pts, a post at either end alone
@@ -47,7 +49,9 @@ function markedRoad(T, route) {
              back (-1), its back grey
      path    a path w metres wide behind a kerb: c its asphalt's colour, bank its bank's where the ground beside it is not
              bare -- a narrow one of a lawn's colours both is a kerb with the lawn right behind it. "lawn": true: the ground's
-             own grass there in place of asphalt, level so far out or to the first road */
+             own grass there in place of asphalt, level so far out or to the first road
+     paint   a band w metres wide painted on its shoulder, or on a racetrack's grounds along a line of its own: c (js/racetrack.js)
+     kerb    a racetrack's kerb w metres wide in blocks, a few centimetres high: c, their two colours */
 const EDGE_STEP_M = 2, BLOCK_M = 3;
 const PASSES_UNDER_M = 3; // the land so far under the road: a street there goes under it
 const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall, fence: edgeFence, hedge: edgeWall, pipe: edgePipe, screen: edgeScreen, vault: edgeVault, hatch: edgeHatch, posts: edgePosts, chevrons: edgeChevrons, path: edgePath };
@@ -75,7 +79,7 @@ function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
     if ((onRoad(x, z) && !(T.route.tunnels && cutGround(T, s) != null) && ground(x, z) > level - PASSES_UNDER_M) || routeGap(T, x, z) < Math.abs(off) - 1 || ((e.past || e.off < 0) && !out)) { run = null; continue; } // nor by the other half where there is none
     // on the shoulder, and on a path's far edge, it stands at the road's level -- by the other half at that one's --, past
     // it on the ground: a rail beyond Ushkonyr's bicycle path went down into the river the two cross on a bridge
-    const wide = O && O.w[i] ? otherOut(T, i) + Math.max(O.by[i], pathOut(T, e.side, s, s, true) + .3) : Math.max(shoulderAt(T, s, e.side), pathOut(T, e.side, s) + .3), p = { x, z, y: out + e.off <= wide + .2 ? level : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side };
+    const wide = O && O.w[i] ? otherOut(T, i) + Math.max(O.by[i], pathOut(T, e.side, s, s, true) + .3) : Math.max(shoulderAt(T, s, e.side), pathOut(T, e.side, s) + .3), p = { x, z, y: out + e.off <= wide + .2 ? level : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side, level: out + e.off <= wide + .2 };
     if (!run) runs.push(run = []); run.push(p);
   }
   return runs.filter(r => r.length > 1);
@@ -125,8 +129,11 @@ function edgeFence(bins, T, e, runs) {
   const own = colours.length > 1 ? new Map() : null;
   runs.forEach(run => {
     const tile = FENCE_TILE[of], c = own ? p => { const k = Math.round(p.s); if (!own.has(k)) own.set(k, piece(p.s)); return own.get(k); } : colours[0];
-    edgeBand(bin, run, [[0, -.3], [0, h]], c, tile[0], h + .3);
-    if (of === 'mesh' || of === 'bars') bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 2 === 0).map(p => ({ ...p, h: h + .05, w: .07, c: colours[0] })));
+    // bend: its top half metre leaning so far in over the road
+    edgeBand(bin, run, e.bend ? [[0, -.3], [0, h - .5], [-e.bend, h]] : [[0, -.3], [0, h]], c, tile[0], h + .3);
+    const posts = run.filter((_, i) => i % 2 === 0);
+    if (of === 'mesh' || of === 'bars') bin.posts = (bin.posts || []).concat(posts.map(p => ({ ...p, h: h + (e.bend ? -.5 : .05), w: .07, c: colours[0] })));
+    if (e.bend) posts.forEach(p => edgeBand(edgeBin(bins, 'posts', () => edgeMat()), [p, { ...p, y: p.y - .07 }], [[0, h - .5], [-e.bend, h]], colours[0]));
   });
 }
 function edgeWall(bins, T, e, runs) {
@@ -171,6 +178,11 @@ const FACE_M = 3, WALL_FACES = {
       const rest = w - x, len = rest < 60 ? rest : 26 + r() * 18 | 0, t = 205 + r() * 45 | 0; g.fillStyle = `rgb(${t},${t},${t - 4})`;
       g.fillRect(x + 1, j * h / rows + 1, len - 2, h / rows - 2); x += len;
     }
+  }),
+  // stacks of tyres, a pile .6 m wide
+  tyres: () => greys(256, 256, (g, w, h) => {
+    const r = rng(43), n = 5, rows = 15; g.fillStyle = '#4d4d4d'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) { const v = 150 + r() * 70 | 0, x = i * w / n, y = j * h / rows; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + 3, y + 1, w / n - 6, h / rows - 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 12, y + 3, w / n - 24, 3); }
   }),
   // smooth and of one colour a bed read as a yellow pipe along Dulati Street (review, 2026-12-27)
   flowers: () => greys(256, 256, (g, w, h) => {
@@ -250,13 +262,17 @@ function edgeChevrons(bins, T, e, runs) {
 }
 // the rails and their posts named as a mountain road's are (js/world.js addRails): the desktop app shades both (rails.js)
 function edgeRail(bins, T, e, runs) {
-  const c = [].concat(e.c || '#b9bec2'), bin = edgeBin(bins, 'rails ' + c.join(), () => edgeMat(greys(256, 32, (g, w, h) => {
+  const c = [].concat(e.c || '#b9bec2'), sky = e.beams > 1 ? litFromAbove : m => m, bin = edgeBin(bins, 'rails ' + c.join() + (e.beams > 1), () => sky(edgeMat(greys(256, 32, (g, w, h) => {
     g.fillStyle = c[0]; g.fillRect(0, 0, w, h); if (c[1]) { g.fillStyle = c[1]; g.fillRect(w / 2, 0, w / 2, h); }
-  }))), white = new THREE.Color(1, 1, 1), grey = new THREE.Color(e.post || 0x8d9296);
+  })))), white = new THREE.Color(1, 1, 1), grey = new THREE.Color(e.post || 0x8d9296);
   bin.name = 'rails'; bin.rail = c;
   runs.forEach(run => {
-    edgeBand(bin, run, [[0, .46], [0, .78]], white, 2, .32);
-    bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 2 === 0).map(p => ({ ...p, h: .72, w: .12, c: grey, out: .08 })));
+    const n = e.beams || 1, foot = n > 1 ? .1 : .46; // one beam, or so many from the ground up
+    for (let k = 0; k < n; k++) {
+      edgeBand(bin, run, [[0, foot + .34 * k], [0, foot + .34 * k + .32]], white, 2, .32);
+      if (n > 1) run.forEach(p => { for (let j = 0; j < 2; j++) (bin.N = bin.N || []).push(-.3 * p.rx, .95, -.3 * p.rz); }); // a beam's ridges shine with the sky: a flat strip's shaded side was black
+    }
+    bin.posts = (bin.posts || []).concat(run.filter((_, i) => i % 2 === 0).map(p => ({ ...p, h: foot + .34 * n - .08, w: .12, c: grey, out: .08 })));
   });
 }
 // a face of broken rock: its foot under the shoulder, stepping back as it climbs, each corner pushed in and out by the
@@ -406,8 +422,9 @@ function addEdges(grp, T, edges, ground, onRoad, turf, shoulderUp = 0) {
   bins.forEach((b, name) => {
     if (b.I.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2)); g.setIndex(b.I); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, b.make()); m.name = b.name || name.split(' ')[0]; if (b.rail) m.userData.rail = b.rail; grp.add(m);
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2)); g.setIndex(b.I);
+      if (b.N) g.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3)); else g.computeVertexNormals();
+      const m = new THREE.Mesh(g, b.make()); m.name = b.name || name.split(' ')[0]; if (b.rail) Object.assign(m.userData, { rail: b.rail, sky: !!b.N }); grp.add(m);
     }
     if (b.posts) {
       const im = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), b.posts.length);

@@ -65,10 +65,10 @@ resumes at the first unticked task that is not marked BLOCKED.
   `rails.posts`); the pipe is the web's (OpenStreetMap's HPP-1 line, `objects/pipe.js`) and the spruces its firs.
   Left: junipers (OpenStreetMap's scrub there), the station's buildings' colours, the old road's cracks and patches
   with no markings above the dam, the lake's turquoise
-- [ ] T046 Sokol from its photos and videos (stands, pit wall, run-off paint, kerbs); no people, no sponsors' logos
-  -- PARTIAL: the grandstand (`kind: "stand"` in the map, `desktop/page/stands.js`) as its rows of seats in red and white
-  sections with grey aisles on a dark concrete base, a glazed floor behind, and the light blue line on the track before
-  it, colours from the maintainer's photo of 2026-09-06; left: the pit wall's fence and kerbs as photographed
+- [x] T046 Sokol from its photos and videos (stands, pit wall, run-off paint, kerbs); no people, no sponsors' logos
+  -- done: drawn by the page itself for the web and the app alike (`js/racetrack.js`: stands, pit building and wall,
+  gravel, painted run-offs, kerbs), from the maintainer's photos of 2026-09-06; the app adds the gravel's grain and the
+  rails' shape (`desktop/page/surfaces.js`, `rails.js`)
 - [ ] T047 Post-processing on high: SMAA, bloom at night, ambient occlusion; shadows (CSM) -- done: bloom at night, the sun's shadows round the rider (the frame is multisampled already, so no SMAA); left: ambient occlusion, shadows further out
 - [x] T048 Licences: a list of every third-party asset with its source and licence, each confirmed before its file is committed -- desktop/CREDITS.txt, opened from the app's View menu; each vendored folder keeps its README and licence
 - [x] T049 Other riders: detailed figures, pedalling animation, teams' kits in high resolution -- done: on high the page's own

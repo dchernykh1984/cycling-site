@@ -8,14 +8,14 @@ const RAIL_TEX_M = 4; // one texture across 4 m: the web's 1 m stripes twice, on
 export function startRails() {
   if (quality() !== 'high') return;
   let built = null;
-  const made = new Map(), beamOf = c => made.get(c.join()) || made.set(c.join(), beamMaterial(c)).get(c.join());
+  const made = new Map(), beamOf = (c, sky, key = c.join() + (sky || '')) => made.get(key) || made.set(key, sky ? litFromAbove(beamMaterial(c)) : beamMaterial(c)).get(key); // js/world.js
   appHooks.frame.push(() => {
     if (built === world) return;
     built = world;
     const route = world && world.T.route, rails = route && (route.rails || (route.edges || []).some(e => e.k === 'rail') && {});
     if (!rails || !scenery) return;
     scenery.traverse(o => {
-      if (o.isMesh && o.name === 'rails') o.material = beamOf(o.userData.rail || PAINTED);
+      if (o.isMesh && o.name === 'rails') o.material = beamOf(o.userData.rail || PAINTED, o.userData.sky);
       if (o.isInstancedMesh && o.name === 'railPosts' && rails.posts) o.material = new window.THREE.MeshLambertMaterial({ color: rails.posts });
     });
   });

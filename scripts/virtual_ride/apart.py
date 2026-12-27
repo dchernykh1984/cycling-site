@@ -13,7 +13,22 @@ import sys
 from pathlib import Path
 
 what, map_path, rid = sys.argv[1:4]
-KEYS = ("relief", "fine", "land", "buildings", "roads", "over", "under", "lines", "water", "sea", "trees", "blocks")
+KEYS = (
+    "relief",
+    "fine",
+    "land",
+    "buildings",
+    "roads",
+    "over",
+    "under",
+    "lines",
+    "water",
+    "sea",
+    "trees",
+    "blocks",
+    "grounds",
+    "track",
+)
 src = Path(map_path).read_text(encoding="utf-8")
 beside = Path(map_path).with_name(f"{rid}.js")
 

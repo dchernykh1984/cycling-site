@@ -887,9 +887,8 @@ distances and a rider's track its coordinates; its mountains, when it has a rang
 its map's others, as a region's lie tens of kilometres apart, carries its own origin and mountains; its routes,
 each a key, a name and a description, the points (latitude, longitude, height in metres), whether it
 is a loop, the road's width and lanes (one lane, a racetrack's, has no centre line), the scenery drawn along it
-(`city`, `gorge`, `steppe`, or `racetrack`: the steppe with no tree along its edges), its own buildings, barriers and
-trees when it has them (footprints with a height; a guardrail and a catch fence a gap beyond each edge, broken at the
-buildings and where a road comes out onto the track; rows and woods instead of trees scattered at random -- in a
+(`city`, `gorge`, `steppe`, or `racetrack`: the steppe with no tree along its edges), its own buildings and
+trees when it has them (footprints with a height; rows and woods instead of trees scattered at random -- in a
 gorge only when its woods carry their leaves,
 spruces, broadleaved or mixed, the others spruces in the spruce belt -- all as OpenStreetMap maps them, none in a
 river or a lake, those within 150 m of the route planted first, up to 60 % of them; and the Cosmostation's spruce
@@ -1005,6 +1004,13 @@ description and its event's words those of `other_way` where the ring's own tell
 kilometre and last end, and riders going opposite ways, on two routes, do not see each other. One card stands for both in
 the list, as the way last chosen on that ring, kept with the settings; the records name the way back once it is ridden.
 The site names its rides by the page's own words, and an event made from it has the ring's venue and picture.
+A racetrack is drawn as the circuit is (the maintainer, 2026-12-27, of Sokol, by its photos, a film and the satellite;
+`js/racetrack.js`, `tests/e2e/test_virtual_ride_racetrack.py`): its land levelled round the road, the run-off flush with
+it; on the land its `grounds` -- the links' asphalt, the paddock's paving, gravel beds, beaten ground, run-offs painted
+green and blue --; kerbs at its corners and painted bands on its shoulders; rails of three beams, tyres piled before
+them, a catch fence leaning in, each where it stands and none across a link; and its `track`: a covered stand and an open
+one, their rows of seats in sections of two colours, the pit building's blocks, gantries, marshals' posts, braking boards
+read by who comes to the corner, floodlight masts. No race's banners and no sponsor's name are drawn.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
 the maintainer, 2026-11-29): from its start, from a kilometre the member types, or where they finished last time on
 that route, each route's end kept with the settings (and so with the account) as the ride finishes, goes back to the

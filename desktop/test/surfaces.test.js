@@ -69,12 +69,14 @@ test('every shoulder -- the roads\' going on too -- draws with a copy of its mat
     const meshes = [
       { isMesh: true, name: 'shoulders', material: shared }, { isMesh: true, name: 'onward shoulders', material: shared },
       { isMesh: true, name: 'shoulders', material: mapped }, { isMesh: true, name: 'shoulders', material: several },
-      { isMesh: true, name: 'land', material: lambert() },
+      { isMesh: true, name: 'land', material: lambert() }, { isMesh: true, name: 'grounds', userData: { of: 'gravel' }, material: lambert() },
+      { isMesh: true, name: 'grounds', userData: { of: 'blue' }, material: lambert() },
     ];
     globalThis.world = { T: { route: { scenery, width: 8 } } };
     globalThis.scenery = { traverse: f => meshes.forEach(f) };
     appHooks.frame.forEach(hook => hook());
-    const [a, b, c, d, land] = meshes.map(m => m.material);
+    const [a, b, c, d, land, bed, painted] = meshes.map(m => m.material);
+    assert.ok(bed.copy && !painted.copy, scenery); // a racetrack's gravel has the grain, what is painted on its run-off none
     // the two sharing one material share one copy; the web's own is left as it was
     assert.ok(a.copy && a === b && !shared.copy && shared.onBeforeCompile === undefined, scenery);
     assert.equal(a.customProgramCacheKey(), `shoulder:${kind}`, scenery);

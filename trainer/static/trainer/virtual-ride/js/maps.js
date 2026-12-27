@@ -13,10 +13,9 @@
 // -- the source track's way through a corner it took by the apex, the right lane elsewhere. A one-way carriageway is
 // "oneway": true, its lanes parted by dashes alone.
 // A route may also carry its own buildings ({ h: metres, pts: [[latitude, longitude], ...], c: "#rrggbb" where the
-// colour is known, kind: "stand" a grandstand's rectangle -- its rows of seats the desktop app's on high --, "hall" a
+// colour is known, kind: "hall" a
 // warehouse's or a works' of metal sheets, with no window }, drawn as
-// OpenStreetMap's are), barriers ({ gap: metres }: a guardrail and a catch fence that far
-// beyond each edge, broken at the buildings), trees ({ rows: [lines], woods: [rings], pts: [places] }, and woods by
+// OpenStreetMap's are), trees ({ rows: [lines], woods: [rings], pts: [places] }, and woods by
 // their leaves where OpenStreetMap gives them: firs, broad, mixed; leaf, broadleaved with no poplar) in place of the
 // scattered ones -- a gorge's only with firs --, traffic lights (signals: [[latitude, longitude], ...] on its road,
 // always green for its riders), a mountain road's guardrails and chevrons (rails: { from, to }: [latitude, longitude]
@@ -29,9 +28,9 @@
 //                                         scripts/virtual_ride/roads_ahead.py), marked as it is there; along it, by metres
 //                                         of it, edges, plants and "lit": [{ every, side, off, from, to, post, twin }], and between
 //                                         a dual road's halves both going on "median", its colour
-//   over    [{ w, pts, foot, kind }]      bridges over it, a footbridge's (foot) or a road's: the deck's line; a
+//   over    [{ w, pts, foot, kind, span }] bridges over it, a footbridge's (foot) or a road's: the deck's line; a
 //                                         footbridge of a kind of the city's as objects/footbridge.js draws them, plain
-//                                         without one
+//                                         without one; "span": true, no pier beside the road, from bank to bank
 //   under   [{ w, pts }]                  roads that go under it, down a cutting; a point's third number says how many
 //                                         metres under the land the road lies there, a street sunk below a flyover
 //   bridges [[i0, i1]]                    stretches of it on a bridge, as indexes of its points: parapets, "parapet"
@@ -71,7 +70,8 @@
 // lays the sea at nought over it, out to the horizon (js/land.js addSea).
 // A route whose surroundings weigh much -- its buildings, roads, trees, water, relief -- keeps them out of its map's
 // file: "apart": true, and maps/<map>/<route>.js beside it calls addSurroundings with them. The page carries every
-// route and is opened by everyone; these are fetched as a ride on the route starts (race.js).
+// route and is opened by everyone; these are fetched as a ride on the route starts (race.js). A phone's rider is told that
+// such a route may run slowly there, but of one that says "light": true: its houses and roads are few.
 // A street two routes of a map ride is one street: scripts/virtual_ride/same_places.py gives the one's road, trees,
 // lamps, ground and houses there to the other, and is run again after either is built anew.
 // What runs along such a route's road, and grows by it, goes by stretches too, a place on it a point's number, 12.5 half
@@ -95,6 +95,8 @@
 //           each in its own place. Kinds: "p" a poplar, "d" a broadleaf, "s" a spruce and roadside.js's GROWS; its woods'
 //           rings (trees) go by GROWS's names too
 // and a house of its own may have a pitched roof's colour ("roof", js/osm.js), h then its walls' height.
+// A racetrack (scenery "racetrack") lies on ground levelled round its road, its cells "fine": "grounds", what is laid on
+// it -- gravel, asphalt, painted run-offs --, and "track", its stands, pits, gantries and marshals' posts (js/racetrack.js).
 // A sight is { type, name, lat, lon, r } and what its object reads (objects/<type>.js): a sight is shown on a route
 // within its reach of it -- reach in metres, else 14 km for one seen from afar (far), else 1.3 km.
 // A sight is told of as it comes up, on the side of the road it will stand on, unless it is "told" "ahead" (a U-turn's

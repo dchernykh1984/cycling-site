@@ -939,6 +939,7 @@ function addOverpasses(G, T, W, decks, ground, onRoad) {
     let mid = false; // one pier on a median, not two 2 m apart
     q.forEach((p, i) => {
       const n = routeNearest(T, p.x, p.z), end = i === 0 || i === q.length - 1, past = pastRoad(T, p.x, p.z, n), was = mid; mid = inMedian(T, p.x, p.z, n);
+      if (b.span) return; // from bank to bank, on its abutments alone
       if ((end && !onOther(T, p.x, p.z)) || (past > 1.2 && past < 3.2 && i % 2 === 0) || (mid && !was) || (i % PIER_EVERY === 7 && past > 8 && !onRoad(p.x, p.z, 1))) piers.push({ x: p.x, z: p.z, y: ground(p.x, p.z) - ROOT_M, h: deck - th - ground(p.x, p.z) + ROOT_M, w: end && b.foot ? 3 : 1 });
     });
   });
