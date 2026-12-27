@@ -173,6 +173,7 @@ function groundPatches(T, land) {
 // of its own by its road alone, on the stretches of "by" that name them (own.on), and its map's elsewhere: a street
 // another route of the map rides too, looking there as it does on that one
 const SNOW_LIES = .3; // on a slope no steeper than this, a metre up to a metre along, snow lies whole; steeper, ribs of rock stand through it
+const SPOTS_M = 500;
 function landColour(T, land) {
   if (!land) return null;
   const col = c => new THREE.Color(c), tones = land.tones && land.tones.map(([h, c]) => [h, col(c)]);
@@ -216,7 +217,9 @@ function landColour(T, land) {
       const road = 1 - smooth((n.d - 90) / 420);
       if (road > 0) out.lerp(mix(by, n.s, b => b.m, b => b.ground, FADE, near), road);
       if (patches) patches(x, z, n.d, out);
-      out.multiplyScalar(1 + spots * .42 + fields * .2);
+      // a plain's spots far off, a cell each, are seen edge on, a pixel each: they drew a dashed line along the steppe's horizon
+      const far = smooth((n.d - SPOTS_M) / SPOTS_M) * (1 - clamp(steep / .12, 0, 1));
+      out.multiplyScalar(1 + spots * .42 * (1 - far) + fields * .2);
       const bare = clamp((steep - .85 + spots * .6) / .4, 0, 1); // steeper than a bank or a grassed slope
       if (bare > 0) out.lerp(mix(by, n.s, b => b.m, b => b.rock, FADE, rock).multiplyScalar(1 + spots * .7), bare);
       snowy(x, z, h, steep, out);
