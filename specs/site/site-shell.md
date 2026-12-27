@@ -951,7 +951,8 @@ sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road r
 3200 m. A route may say where its own snow begins and where it lies whole (`land.snow`): whole on a gentle slope there,
 down the gullies first on a steep one, its ribs bare, lower on the sides that look north; the app draws the far
 mountains so too (the maintainer's films of the Big Almaty Lake, 2026-12-26; `tests/e2e/test_virtual_ride_land.py`,
-`desktop/test/soil.test.js`).
+`desktop/test/soil.test.js`). By the road itself it may begin higher, in patches over the road's own ground, and lie
+whole only at its whole height: on the way to the Cosmostation from 3000 m, up the slopes round it from 2750 m.
 **The kids' map.** (the maintainer, 2026-12-06) Fairyland, a tab of its own after the region's, carries five routes for
 children -- Dragon Volcano, Flowers and Kitties and Thumbelina, as they were asked for, and two of the site's own,
 (Around the World in twelve lands, the Candy Kingdom in nine, a new one every 1 to 1.4 km)

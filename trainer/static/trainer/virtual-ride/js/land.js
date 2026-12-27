@@ -103,12 +103,13 @@ function fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) {
 const NEAR_PIECE = 60;
 function fineMesh(T, fine, land, colour, material) {
   const { cells, H, near, along, m, k, patch, xAt, zAt, ground, step } = fine, count = H.length, P = new Float32Array(count * 3), N = new Float32Array(count * 3), C = new Float32Array(count * 3);
-  const c = new THREE.Color();
+  const c = new THREE.Color(), snowed = T.route.land && T.route.land.snow && new Float32Array(count * 2), laid = [0, 0];
   cells.forEach(([ix, iz], p) => {
     for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) {
       const o = p * m * m + a + b * m, x = xAt(ix * k + a), z = zAt(iz * k + b), dx = (ground(x - step, z) - ground(x + step, z)) / 2 / step, dz = (ground(x, z - step) - ground(x, z + step)) / 2 / step, l = Math.hypot(dx, 1, dz);
       P[o * 3] = x; P[o * 3 + 1] = H[o]; P[o * 3 + 2] = z; N[o * 3] = dx / l; N[o * 3 + 1] = 1 / l; N[o * 3 + 2] = dz / l;
-      colour(x, z, H[o], { d: near[o], s: along[o] }, Math.hypot(dx, dz), c);
+      colour(x, z, H[o], { d: near[o], s: along[o] }, Math.hypot(dx, dz), c, laid);
+      if (snowed) snowed.set(laid, o * 2);
       C[o * 3] = c.r; C[o * 3 + 1] = c.g; C[o * 3 + 2] = c.b;
     }
   });
@@ -129,6 +130,7 @@ function fineMesh(T, fine, land, colour, material) {
     const n = Math.min(NEAR_PIECE, cells.length - from), g = new THREE.BufferGeometry(), I = new Uint32Array(n * one.length);
     for (let p = 0; p < n; p++) one.forEach((o, i) => { I[p * one.length + i] = p * m * m + o; });
     [['position', P], ['normal', N], ['color', C]].forEach(([name, all]) => g.setAttribute(name, new THREE.BufferAttribute(all.subarray(from * m * m * 3, (from + n) * m * m * 3), 3)));
+    if (snowed) g.setAttribute('snowed', new THREE.BufferAttribute(snowed.subarray(from * m * m * 2, (from + n) * m * m * 2), 2));
     g.setIndex(new THREE.BufferAttribute(I, 1));
     const mesh = new THREE.Mesh(g, material); mesh.name = 'land near'; meshes.push(mesh);
   }
@@ -172,6 +174,7 @@ function groundPatches(T, land) {
 // road the stretch's own ("by"), and bare rock where it is steep; null for a route without. One with no tones has colours
 // of its own by its road alone, on the stretches of "by" that name them (own.on), and its map's elsewhere: a street
 // another route of the map rides too, looking there as it does on that one
+const SNOW_SOON = 1.7; // whole on a gentle slope before its whole height, so many times sooner; by the road at it
 const SNOW_LIES = .3; // on a slope no steeper than this, a metre up to a metre along, snow lies whole; steeper, ribs of rock stand through it
 const SPOTS_M = 500;
 function landColour(T, land) {
@@ -194,18 +197,23 @@ function landColour(T, land) {
   const near = new THREE.Color(), rock = new THREE.Color(), FADE = 250, patches = (land.woods || land.fields) && groundPatches(T, land);
   const part = new THREE.Vector3(), share = s => mix(by, s, b => b.m, b => b.on, FADE, part).x;
   // "snow": over the stone in patches from its first height on, whole from its second, but none where it is too steep for
-  // it: a range's ribs stand dark through it up to the tops
-  const snow = land.snow && { from: land.snow[0], whole: land.snow[1], c: col(land.snow[2]) };
-  const snowy = snow ? (x, z, h, steep, out) => {
-    const k = clamp((h - snow.from) / (snow.whole - snow.from), 0, 1), ribs = 1 - Math.abs(2 * fbm(x * .006, z * .006, 4) - 1);
-    if (k) out.lerp(snow.c, clamp(k * 1.7 - clamp((steep - SNOW_LIES) / .5, 0, 1) * (.45 + ribs * 1.35), 0, 1));
-  } : () => {};
+  // it: a range's ribs stand dark through it up to the tops. By the road itself -- by: 1 there, nought away from it -- from
+  // its fourth, and more slowly up to whole: on the way to the Cosmostation it lay white on the road's verges 250 m lower than
+  // the maintainer's films have it (2026-12-28). Gives the share of the snow laid
+  const snow = land.snow && { from: land.snow[0], whole: land.snow[1], c: col(land.snow[2]), road: land.snow[3] ?? land.snow[0] };
+  const snowy = snow ? (x, z, h, steep, out, by = 0) => {
+    const from = snow.from + (snow.road - snow.from) * by, k = clamp((h - from) / (snow.whole - from), 0, 1), ribs = 1 - Math.abs(2 * fbm(x * .006, z * .006, 4) - 1);
+    const lies = k && clamp(k * (SNOW_SOON - (SNOW_SOON - 1) * by) - clamp((steep - SNOW_LIES) / .5, 0, 1) * (.45 + ribs * 1.35), 0, 1);
+    out.lerp(snow.c, lies); return lies;
+  } : () => 0;
   return {
     on: tones ? () => 1 : share,
     tone: tones ? (h, out) => mix(tones, h, t => t[0], t => t[1], 0, out) : null,
     snowy,
     side: (s, plain) => { const c = mix(by, s, b => b.m, b => b.side, FADE, new THREE.Color()); return tones ? c : new THREE.Color(plain).lerp(c, share(s)); },
-    at: (x, z, h, n, steep, out) => {
+    // laid: where given, how near the road the place is, 1 by it, and the share of the snow on it: a corner's "snowed", by
+    // which the desktop app lays its own there (desktop/page/soil.js)
+    at: (x, z, h, n, steep, out, laid) => {
       const spots = fbm(x * .02, z * .02, 3) - .44, fields = fbm(x * .0021 + 7, z * .0021, 2) - .38; // both about nought
       if (!tones) { // over its map's colour, in out
         const own = share(n.s) * (1 - smooth((n.d - 90) / 420)); if (own <= 0) return;
@@ -222,7 +230,8 @@ function landColour(T, land) {
       out.multiplyScalar(1 + spots * .42 * (1 - far) + fields * .2);
       const bare = clamp((steep - .85 + spots * .6) / .4, 0, 1); // steeper than a bank or a grassed slope
       if (bare > 0) out.lerp(mix(by, n.s, b => b.m, b => b.rock, FADE, rock).multiplyScalar(1 + spots * .7), bare);
-      snowy(x, z, h, steep, out);
+      const lies = snowy(x, z, h, steep, out, road);
+      if (laid) { laid[0] = road; laid[1] = lies; }
     },
   };
 }
