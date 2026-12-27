@@ -535,6 +535,7 @@ function leavesTo(k, s, h) {
 }
 const GROW_SHAPES = { // each a unit across either way from its middle, and one up from nought
   pine() { // three lumps, the widest above the middle
+  elm: { shape: 'round', across: 3.6, up: 9.4, foot: 3.3, trunk: 5, c: '#4d6730' }, // a street's tall tree, its trunk bare to over a rider's head
     const at = [[0, .62, 0, .8, .36], [.34, .34, .2, .62, .3], [-.36, .4, -.16, .6, .3]];
     return joined(at.map(([x, y, z, r, h]) => { const g = new THREE.IcosahedronGeometry(1, 0); g.scale(r, h, r); g.translate(x, y, z); return g; }));
   },
