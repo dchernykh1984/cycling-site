@@ -1764,6 +1764,40 @@ def test_a_road_going_on_past_a_turn_lays_its_shoulder_over_no_other_one(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_bank_lies_over_a_road_going_on_past_a_turn(page: Page, live_server):
+    # where two of them cross, the bank of one lay at the other's asphalt, a line of grass through it across the
+    # crossroads (the Industrial Zone's 8th Line, 2026-12-27). Every half metre of the first 300 of each, five places
+    # across it: its asphalt on top, a bank 5 cm under it at the least -- nearer, it shows through from afar
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.onwardLines || !T.onwardLines.length) return;
+        out.push('seen:' + r.id);
+        const surfaces = name => kids.filter(m => m.name === name)
+          .map(m => surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array));
+        const banks = surfaces('fills'), roads = surfaces('onward');
+        const top = (all, x, z) => Math.max(-Infinity, ...all.map(f => f(x, z) ?? -Infinity));
+        for (const l of T.onwardLines) {
+          const under = new Set();
+          for (let s = 1, i = 0; s < Math.min(300, l.cum[l.cum.length - 1]); s += .5) {
+            while (i + 2 < l.q.length && l.cum[i + 1] <= s) i++;
+            const a = l.q[i], b = l.q[i + 1], L = l.cum[i + 1] - l.cum[i], f = (s - l.cum[i]) / L;
+            const dx = (b.x - a.x) / L, dz = (b.z - a.z) / L;
+            for (const part of [-.4, -.2, 0, .2, .4]) {
+              const off = part * l.r.w, x = a.x + dx * L * f - dz * off, z = a.z + dz * L * f + dx * off;
+              const road = top(roads, x, z);
+              if (road > -Infinity && top(banks, x, z) > road - .05) under.add(s);
+            }
+          }
+          if (under.size) out.push(r.id + ': a bank over a road going on, at ' + [...under].join() + ' m of it');
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_road_going_on_past_a_turn_has_no_gap_between_its_edge_and_its_bank(page: Page, live_server):
     # where its shoulder was left out, for a road meeting it or another road going on, its bank still began a shoulder
     # out, and a dark gap showed between it and the asphalt (review, 2026-12-04). Over the first 400 m, a quarter of a

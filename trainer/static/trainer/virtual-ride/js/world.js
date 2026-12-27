@@ -1095,6 +1095,10 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const overRoute = (x, z) => inRoad(T, x, z) > -.5 && !onOnward(sampleOf(T, routeNearest(T, x, z).s)); // as wide as it is there: a slip road off an avenue is half as wide
   for (const r of onward) {
     const line = (T.onwardLines || []).find(l => l.r === r), { q, floor, ys } = line || onwardProfile(T, W, r, ground);
+    // nor on another road going on that it crosses: a centimetre or two higher there, the one's bank showed as a line
+    // of grass across the other's asphalt (Industrial Zone, the 8th Line)
+    const others = roadsNear(T, (T.onwardLines || []).filter(m => m.r !== r).map(m => ({ w: m.r.w, q: m.q })));
+    const onRoad = (x, z) => overRoute(x, z) || others(x, z, 0);
     for (const [k, side] of [[0, -1], [1, 1]]) {
       // by the points its shoulder is laid by (addOnwardShoulders): by its own alone, 4 m apart, a hole lay between the two
       // at a side street's mouth (review, 2026-12-26). None down its own cutting, between its walls, or on a deck
@@ -1106,7 +1110,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       // from its shoulder's outer edge, with no shelf under the shoulder: at SHELF_UNDER_M a slit would open under it
       const edge = ({ x, z, rx, rz, low }, wide) => ({ x: x + rx * (r.w / 2 + wide), z: z + rz * (r.w / 2 + wide), top: low + (wide ? lift : .05) - BANK_UNDER_M, nx: rx, nz: rz });
       const bank = ({ x, z, top, nx, nz }) => ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz) : null;
-      const over = p => { const e = edge(p, p.wide); return overRoute(e.x, e.z); }; // the route's own road where that is drawn, which has its own banks there
+      const over = p => { const e = edge(p, p.wide); return onRoad(e.x, e.z); }; // the route's own road where that is drawn, which has its own banks there
       const lines = pts.flatMap((p, i) => {
         if (p.none) return [null];
         const was = pts[i - 1], on = over(p), here = on ? null : bank(edge(p, p.wide));
@@ -1115,7 +1119,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
         // -- but by another road's, where the shoulder itself narrows to the asphalt's edge
         const { wide } = on ? was : p, [a, b] = [was, p].map(x => edge(x, was.mouth || p.mouth ? x.wide : wide)), mix = f => Object.fromEntries(Object.keys(a).map(key => [key, a[key] + (b[key] - a[key]) * f]));
         let off = on ? 0 : 1, up = 1 - off;
-        for (let n = 0; n < 6; n++) { const f = (off + up) / 2, m = mix(f); if (overRoute(m.x, m.z)) up = f; else off = f; }
+        for (let n = 0; n < 6; n++) { const f = (off + up) / 2, m = mix(f); if (onRoad(m.x, m.z)) up = f; else off = f; }
         return [bank(mix(off)), here];
       });
       runs(lines);
