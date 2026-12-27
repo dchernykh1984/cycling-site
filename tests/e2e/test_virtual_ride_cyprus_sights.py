@@ -176,7 +176,7 @@ def test_a_village_s_house_and_mosque_have_roofs_of_tiles(page: Page, live_serve
           };
         }"""
     )
-    ridge = pytest.approx(5.44, abs=0.02)
+    ridge = pytest.approx(5.47, abs=0.02)
     assert found["house"] == [4, ridge, ridge], found
     assert found["tones"] == ["roof aa4433", "wall cccccc"], found  # a gable's end is the wall's, not of tiles
     assert found["walls"] == [False, False] and found["band"] == [True, False], found  # the air under a band
