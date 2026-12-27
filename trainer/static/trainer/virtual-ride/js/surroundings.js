@@ -1558,6 +1558,7 @@ function roomBeside(T, W) {
 const CUT_BESIDE_M = 6;
 function cutBeside(T, lines, room) {
   const o = {}, sides = bridgeSides(T);
+  room.wall = [new Float32Array(T.N), new Float32Array(T.N)]; // metres to such a wall where no pavement is left for it, for the bank there
   (lines || []).forEach(l => l.q.forEach((p, j) => {
     if (!l.cut[j]) return;
     const n = routeNearest(T, p.x, p.z), i = sampleOf(T, n.s);
@@ -1569,7 +1570,10 @@ function cutBeside(T, lines, room) {
     // to its wall's outer face; nearer than a pavement's width, no pavement there at all -- narrowed from one sample to
     // the next it ran out in a point over the wall
     const free = Math.max(0, Math.abs(lat) - edgeOn(T, side, i) - l.w / 2 - .65), keep = free >= CUT_BESIDE_M ? 2 * free : 0;
-    for (let k = Math.max(0, i - 6); k <= Math.min(T.N - 1, i + 6); k++) room[side][k] = Math.min(room[side][k], keep);
+    for (let k = Math.max(0, i - 6); k <= Math.min(T.N - 1, i + 6); k++) {
+      room[side][k] = Math.min(room[side][k], keep);
+      if (!keep) room.wall[side][k] = Math.min(room.wall[side][k] || Infinity, free);
+    }
   }));
 }
 // a dual carriageway's narrow median, from half a metre to 4 m: a concrete barrier down its middle, broken where the
