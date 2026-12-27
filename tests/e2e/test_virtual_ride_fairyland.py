@@ -139,11 +139,16 @@ def test_a_route_of_any_other_map_is_built_alike_whatever_the_seed(page: Page, l
     alike = page.evaluate(
         """() => ['sokol', 'kyrbaltabay-tuganbay', 'institute'].map(id => {
           const r = ROUTES.find(x => x.id === id), m = new THREE.Matrix4();
+          // a steppe's trees are all elms, grown without the forest's trunks
           const trunks = () => {
-            const t = scenery.children.find(o => o.name === 'trunks'), out = [];
-            for (let i = 0; i < t.count; i++) {
-              t.getMatrixAt(i, m); out.push(m.elements.map(v => v.toFixed(3)).join());
-            }
+            const out = [];
+            scenery.traverse(t => {
+              if (!['trunks', 'grown'].includes(t.name)) return;
+              for (let i = 0; i < t.count; i++) {
+                t.getMatrixAt(i, m); out.push(m.elements.map(v => v.toFixed(3)).join());
+              }
+            });
+            if (!out.length) throw new Error(id + ' has no trees');
             return out.join(';');
           };
           const grounded = () => scenery.children.filter(o => o.name !== 'sky' && o.name !== 'cirrus').length;
