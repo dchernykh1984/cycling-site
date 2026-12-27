@@ -1103,6 +1103,23 @@ class ObjectsTests(SimpleTestCase):
             added = re.findall(r"^addObject\('([\w-]+)', ", path.read_text(encoding="utf-8"), re.MULTILINE)
             self.assertEqual(added, [path.stem])
 
+    def test_a_sight_of_some_routes_alone_is_shown_on_each_of_them(self):
+        """A sight is found by its one place, within its reach of the route (js/track.js nearLandmarks): eight bus stops
+        of the Eastern Bypass, in one group with the Small Ring's others, were left out of the Granfondo's big lap."""
+        origins, routes = _origins(), {route["id"]: route for route in _routes()}
+        unseen = []
+        for data in trainer_page.maps().values():
+            for sight in data.get("landmarks", []):
+                for name in sight.get("routes", []):
+                    kx = 111320 * math.cos(math.radians(origins[name]["lat"]))
+                    away = min(
+                        math.hypot((p[1] - sight["lon"]) * kx, (p[0] - sight["lat"]) * 111195)
+                        for p in routes[name]["pts"]
+                    )
+                    if away > sight.get("reach", 14000 if sight.get("far") else 1300):
+                        unseen.append((name, sight["type"], sight["name"]["en"], round(away)))
+        self.assertEqual(unseen, [])
+
     def test_a_route_s_points_name_its_map_s_sights_and_never_one_marked_no_point(self):
         """The mobile phone mast by Kyrbaltabay's line stood among its starts, finishes and checkpoints (the maintainer,
         2026-11-30): drawn still, a sight marked "point": false carries no id for a point to name."""
