@@ -211,8 +211,9 @@ def round_tree():
     return of_crowns([(0, 0, 4.3, 1.3, 0.85), (0, 0, 5.9, 1.2, 0.8), *ring], 5.3, 0.3, 0.12)
 
 
-def stem(points, radii, material, hold, sides=9):
-    """a trunk or a limb: a tube through points, as thick at each as radii say, its bark by the metre"""
+def stem(points, radii, material, hold, sides=9, grain=1.0):
+    """a trunk or a limb: a tube through points, as thick at each as radii say, its bark by the metre (grain: so many
+    times its picture to one)"""
     verts, faces, uvs, run = [], [], [], 0.0
     for i, (x, y, z) in enumerate(points):
         a, b = Vector(points[max(0, i - 1)]), Vector(points[min(len(points) - 1, i + 1)])
@@ -221,7 +222,7 @@ def stem(points, radii, material, hold, sides=9):
         for k in range(sides + 1):
             t = k * math.tau / sides
             verts.append(Vector((x, y, z)) + turn @ Vector((math.cos(t) * radii[i], math.sin(t) * radii[i], 0)))
-            uvs.append((k / sides, run))
+            uvs.append((k / sides, run * grain))
         if i:
             at = (i - 1) * (sides + 1)
             faces += [(at + k, at + k + 1, at + k + sides + 2, at + k + sides + 1) for k in range(sides)]
@@ -233,6 +234,48 @@ def stem(points, radii, material, hold, sides=9):
     tube = bpy.data.objects.new("stem", mesh)
     hold.objects.link(tube)
     return tube
+
+
+def elm(seed, tall=13.0, bare=3.4, wide=3.9):
+    """a street's tall tree, an elm or a maple: a trunk bare to over a rider's head, limbs climbing from it, and an egg
+    of leaves, the island tree's crowns in storeys at the limbs' ends"""
+    rnd = random.Random(seed)  # noqa: S311 -- a tree's shape, the same on every run
+    scene = clean()
+    tree = load("island_tree_02")[0]
+    crown, lo, hi = crown_of(tree)
+    bark, half = tree.data.materials[0], 2.5  # half a crown's width, metres
+    bend = [
+        Vector((0.25 * math.sin(2.4 * t + seed), 0.25 * math.sin(1.9 * t), t * (tall - 1.2)))
+        for t in (k / 8 for k in range(9))
+    ]
+    bend = [p - Vector((bend[0].x, bend[0].y, 0)) for p in bend]
+    made = [stem(bend, [0.25 * (1 - 0.85 * k / 8) for k in range(9)], bark, scene.collection, grain=0.12)]
+
+    def leaves(at, size, squeeze):
+        turn = Matrix.Rotation(rnd.uniform(0, math.tau), 4, "Z")
+        spot = Matrix.Translation(at) @ turn @ Matrix.Diagonal((size * squeeze, size * squeeze, size, 1))
+        made.append(
+            copy_of(crown, spot @ Matrix.Translation(-Vector((lo + hi) / 2)) @ tree.matrix_world, scene.collection)
+        )
+
+    z = bare + 1.1
+    while z < tall - 0.9:
+        share = (z - bare) / (tall - bare)
+        across, on = wide * math.sin(math.pi * (0.16 + 0.8 * share)) ** 0.6, bend[min(8, round(z / (tall - 1.2) * 8))]
+        size, turn = rnd.uniform(0.8, 1.0), rnd.uniform(0, math.tau)
+        out = max(0, across - half * size * 0.72)
+        for k in range(5 if out > 1 else 3 if out > 0.4 else 0):
+            a = turn + k * math.tau / (5 if out > 1 else 3) + rnd.uniform(-0.3, 0.3)
+            at = Vector((on.x + math.cos(a) * out, on.y + math.sin(a) * out, z + rnd.uniform(-0.45, 0.45)))
+            root = Vector((on.x * 0.8, on.y * 0.8, max(bare - 0.4, at.z - 1.2 - 0.5 * out)))
+            limb = [root.lerp(at, t) + Vector((0, 0, 0.25 * out * math.sin(math.pi * t))) for t in (0, 0.35, 0.7, 1)]
+            made.append(stem(limb, [0.085, 0.065, 0.045, 0.02], bark, scene.collection, 5))
+            leaves(at, size * rnd.uniform(0.9, 1.1), 0.72)
+        leaves(Vector((on.x, on.y, z)), 0.95, 0.6 if out > 1 else 0.5)
+        z += 1.35
+    leaves(Vector((bend[8].x, bend[8].y, tall - 1.1)), 0.85, 0.42)
+    tree.hide_render = True
+    return scene, made
 
 
 def pine(seed, tall, bare, limbs, reach, rise, shape, thick=0.17, lean=0.3, spray=1.1, lift=0.35, pale=(1, 1, 1)):
@@ -699,6 +742,8 @@ TREES: dict[str, tuple] = {
     "broadleaf_a": (lambda: whole("island_tree_02"), 640),
     "broadleaf_b": (round_tree, 512),
     "poplar": (poplar, 224),
+    "elm_a": (lambda: elm(2), 448, ("#4d6730", ("_leaves",), True)),
+    "elm_b": (lambda: elm(7, 12.6, 3.3, 4.2), 448, ("#4d6730", ("_leaves",), True)),
     # a Calabrian pine: a trunk bare to a third or half its height, an open, uneven, rounded crown
     "pine_a": (
         lambda: pine(

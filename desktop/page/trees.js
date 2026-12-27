@@ -104,6 +104,7 @@ export const GROWN = {
   pine: [{ file: 'pine_a', reach: 3.196 / 9.861, cuts: 1 }, { file: 'pine_b', reach: 3.427 / 10.637, cuts: 1 }],
   blackpine: [{ file: 'blackpine_a', reach: 3.966 / 12.801, cuts: 1 }, { file: 'blackpine_b', reach: 3.523 / 12.825, cuts: 1 }],
   cypress: [{ file: 'cypress', reach: 0.96 / 10.284, cuts: 1 }],
+  elm: [{ file: 'elm_a', reach: 4.16 / 12.765, cuts: 1 }, { file: 'elm_b', reach: 4.537 / 12.364, cuts: 1 }],
   olive: [{ file: 'olive', reach: 2.686 / 4.869, cuts: 1, trunk: [-0.11, -0.09] }],
   citrus: [{ file: 'citrus', reach: 1.916 / 2.872, cuts: 1 }],
   palm: [{ file: 'palm_date', reach: 2.751 / 8.443, cuts: 1 }, { file: 'palm_fan', reach: 2.531 / 8.199, cuts: 1 }],
