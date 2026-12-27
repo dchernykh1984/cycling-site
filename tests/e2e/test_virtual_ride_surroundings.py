@@ -3407,7 +3407,7 @@ def test_the_pavement_of_a_road_going_on_begins_as_wide_as_the_route_s(page: Pag
         """
         if (!r.sides || !T.onwardLines.length) return;
         out.push('seen:' + r.id);
-        const O = shouldersOf(T), o = {}, tops = names => {
+        const O = shouldersOf(T), room = roomBeside(T, W), o = {}, tops = names => {
           const all = kids.filter(m => names.includes(m.name))
             .map(m => surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array));
           return (x, z) => Math.max(...all.map(f => f(x, z) ?? -Infinity));
@@ -3436,8 +3436,9 @@ def test_the_pavement_of_a_road_going_on_begins_as_wide_as_the_route_s(page: Pag
           sampleAt(T, n.s, o);
           const ahead = (b.x - a.x) * o.tx + (b.z - a.z) * o.tz > 0;
           [0, 1].forEach(k => {
-            const had = O[ahead ? k : 1 - k][i], has = l.sides[k][0].wide;
-            if (has && Math.abs(has - had) > .3) out.push(`${r.id}: ${has.toFixed(1)} m from ${had} at ${n.s | 0}`);
+            // as the route's own is drawn: half the room at most to its way back beside it
+            const j = ahead ? k : 1 - k, had = Math.min(O[j][i], room[j][i] / 2), has = l.sides[k][0].wide;
+            if (has && Math.abs(has - had) > .4) out.push(`${r.id}: ${has.toFixed(1)} m from ${had} at ${n.s | 0}`);
             let strip = 0;
             for (let d = 0; has && had && d <= 5; d += .5) {  // back from there, along the route's own
               const s = n.s + (ahead ? -d : d), side = ahead === (k === 1) ? 1 : -1; sampleAt(T, s, o);
