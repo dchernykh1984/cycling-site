@@ -505,9 +505,10 @@ for e in ways:
             cur = []
     if cur:
         parts.append(cur)
-    for part in parts:
-        part = simplify(part, 0.7)
-        if len(part) < 2 or sum(dist(a, b) for a, b in itertools.pairwise(part)) < 8:
+    for cut in parts:
+        part = simplify(cut, 0.7)
+        # a scrap left of a longer way: a short one whole joins the two roads at its ends
+        if len(part) < 2 or (len(cut) < len(pts) and chainage(part)[-1] < 8):
             continue
         r = {"w": width_of(t), "pts": [ll(p) for p in part]}
         if t.get("lanes", "").isdigit():
