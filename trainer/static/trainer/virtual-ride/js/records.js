@@ -383,7 +383,7 @@ function renderRecords() {
   const tile = (v, u) => '<div class="stat"><div class="v">' + v + '</div><div class="u">' + u + '</div></div>';
   $('#recTotals').innerHTML = tile(T.rides, tn('rides', T.rides)) + tile(fmt1(T.dist) + ' ' + t('u.km'), t('rec.totalDist')) + tile(Math.round(T.gain) + ' ' + t('u.m'), t('rec.gain')) + tile(fmtTime(T.time), t('rec.saddle'));
   $('#recPeaks').innerHTML = PEAKS.map(([k, , label]) => { const p = D.peaks[k]; return tile(p ? p.w + ' ' + t('u.w') : '—', label + (p && p.est ? t('rec.estShort') : '')); }).join('') + tile(D.maxSpeed ? fmt1(D.maxSpeed.v) + ' ' + t('u.kmh') : '—', t('rec.topSpeed'));
-  $('#recRoutes').innerHTML = ROUTES.map(r => {
+  $('#recRoutes').innerHTML = ROUTES.filter(r => !r.of || D.routes[r.id]).map(r => { // a ring's other way round once ridden
     const x = D.routes[r.id];
     return '<div class="rrow"><div><b>' + r.name + '</b><small>' + (x && x.time ? fmtDate(x.date) + (x.demo ? t('rec.demo') : '') + t('rec.attempts', { n: x.attempts }) : t('rec.notYet')) + '</small></div><div class="rv">' + (x && x.time ? fmtTime(x.time) : '—') + (x && x.avgPower ? '<small>' + t('rec.avgW', { w: x.avgPower }) + '</small>' : '') + '</div></div>';
   }).join('');

@@ -27,7 +27,8 @@ PAGE = "http://127.0.0.1:8000/static/trainer/virtual-ride.html?lang=en"
 # within MERGE_M of each other are one, the closer -- the loop at the top of a climb passes its sign twice.
 FIND = """() => {
   const NEAR_M = 250, CLOSEST_PLUS_M = 60, MERGE_M = 1000;
-  return ROUTES.map(r => {
+  // a ring's other way round has its points of its own way's (js/reverse.js)
+  return ROUTES.filter(r => !r.of).map(r => {
     const T = buildTrack(r), end = T.L;
     const points = [];
     const told = lm => lm.point !== false && !quietOn(lm, r.id);

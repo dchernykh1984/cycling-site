@@ -717,8 +717,10 @@ function sendEventDraft(r, g, at) {
   (plan ? EVENT_TYPES_PLAN : EVENT_TYPES).forEach(n => put('event_type', n)); put('discipline', EVENT_DISCIPLINE[race ? g.mode : g.kind]);
   put('virtual_ride', g.id); // the ride or race the event is ridden in: its page opens it
   if (REPEAT) put('repeat', REPEAT.event); // the event it repeats: the site copies that by the rules of a repeat (#613)
-  // its start in the virtual world, named after the route in each language, for the event's venue
-  put('start_lat', r.pts[0][0]); put('start_lng', r.pts[0][1]); Object.keys(LOCALES).forEach(lang => put('route_name_' + lang, (r.names && r.names[lang]) || r.name));
+  // its start in the virtual world, named after the route in each language, for the event's venue: a ring's one either
+  // way round (js/reverse.js)
+  const own = ROUTES.find(x => x.id === baseId(r)); put('start_lat', own.pts[0][0]); put('start_lng', own.pts[0][1]);
+  Object.keys(LOCALES).forEach(lang => put('route_name_' + lang, own.names[lang] || own.name));
   put('track_name', r.id); put('track_gpx', routeGpx(r));
   // the picture a chat shows for the event, in the page's language: the route's view with the title and the route's
   // length and climb over it, and the day and time the site gives it at the event's place (calendar_app/ride_picture.py)

@@ -20,6 +20,7 @@ const MAX_CONTROLS = 10;
 // the route's points (the maps' "points"): the sights it passes, where a ride may start, finish or be timed, each named
 // as its sight and, on a road ridden there and back, by the way it is passed
 function routePoints(r) {
+  if (r.of && !r.points) startSpan(r); // a ring's other way round has its own once its track is measured (js/reverse.js)
   return (r.points || []).map(p => {
     const lm = LANDMARKS.find(l => l.city === r.city && l.id === p.id);
     return lm && { key: p.id + (p.way ? '@' + p.way : ''), m: p.m, way: p.way || '', name: lm.name, names: lm.names };
@@ -120,9 +121,24 @@ function inPlace(draw) {
   const moved = top() - was;
   if (moved && was < $('.setup').getBoundingClientRect().bottom) $('.setup').scrollTop += moved;
 }
+// The way round a ring that may be ridden either way (the maintainer, 2026-12-27; js/reverse.js): beside its start and
+// finish, each way with records of its own, told apart by the clock's hands. A linked ride's is its host's.
+function renderRouteWay(r, room) {
+  const both = !!(r.of || r.both_ways);
+  $('#routeWayField').classList.toggle('hidden', !both); $('#routeWayHint').classList.toggle('hidden', !both);
+  $('#routeWay').value = r.of ? 'reverse' : 'forward'; $('#routeWay').disabled = !!room;
+  if (both) $('#routeWayHint').textContent = clockwise(r) ? t('way.clockwise') : t('way.counter');
+}
+// a ring's way round as the map shows it, north up: by the area its points go round
+const clockwise = r => r.pts.reduce((a, p, i) => { const q = r.pts[(i + 1) % r.pts.length]; return a + (q[1] - p[1]) * (q[0] + p[0] - 2 * r.pts[0][0]); }, 0) > 0;
+function readRouteWay() {
+  const r = ROUTES.find(x => x.id === routeSel), ring = ROUTES.find(x => x.id === baseId(r));
+  inPlace(() => pickRoute(($('#routeWay').value === 'reverse' ? reverseOf(ring) : ring).id));
+}
 function renderStartAt() {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], c = startChoice(r), room = typeof MP !== 'undefined' && mpStartTarget();
   const points = routePoints(r).length > 0;
+  renderRouteWay(r, room);
   // a route with no points yet offers no start at one: where one was chosen, it starts at its beginning
   $('#startFrom').querySelector('option[value="point"]').hidden = !points;
   // the kilometre the member is typing is theirs: "2." stays as typed until it is a number

@@ -45,7 +45,7 @@ function fairyDay() {
 function rideSeed(route) {
   if (!route.biomes && !mapOf(route).sky) return null;
   fairyRideDay = fairyDay();
-  let h = 2166136261; for (const ch of route.id + '@' + fairyRideDay) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  let h = 2166136261; for (const ch of baseId(route) + '@' + fairyRideDay) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return h >>> 0;
 }
 // The time of the ride's day, seconds, that its animals, smoke and eggs go by: the site's time each frame, the same

@@ -638,7 +638,7 @@ function medianSize(k, size, near, head) {
   return leavesTo(k, s, head) > near + .4 ? Math.min(s, (near + .4) / CROWNS[k].across / CROWN_LEANS) : s;
 }
 function roadPlants(T, route, tooClose, ground, trees, room) {
-  const rr = rng(route.id.length * 977 + 4217), o = {}, ridden = medianOf(T);
+  const rr = rng(baseId(route).length * 977 + 4217), o = {}, ridden = medianOf(T);
   // the median's width at a sample: up to the dual road's other half, or up to the route's own way back where it rides both
   const median = i => { const O = otherOf(T); return O ? (O.w[i] ? O.gap[i] : 0) : !ridden || !ridden[i] ? 0 : room[0][i] < Infinity ? room[0][i] : 2 * shouldersOf(T)[0][i]; };
   // no leaves come through a fence of boards or of sheets: a bush by one stands clear of it, on its own side where there is

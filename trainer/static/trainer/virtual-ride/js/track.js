@@ -32,6 +32,7 @@ function buildTrack(r) {
   }
   let gain = 0, minY = 1e9, maxY = -1e9, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
   for (let i = 0; i < N; i++) { if (i && Y[i] > Y[i - 1]) gain += Y[i] - Y[i - 1]; minY = Math.min(minY, Y[i]); maxY = Math.max(maxY, Y[i]); minX = Math.min(minX, X[i]); maxX = Math.max(maxX, X[i]); minZ = Math.min(minZ, Z[i]); maxZ = Math.max(maxZ, Z[i]); }
+  if (r.of) layReversed(r, D[N - 1]); // a ring the other way round: what it tells by metres (js/reverse.js)
   // a kids' route's humpbacked bridges (js/fairy.js fairyHumps): the road arched over each after the smoothing, which
   // would spread a hump of a metre over 40 m into a swell of a few centimetres; its climb counted without them, its
   // coarse points taken with them, so that nearest() and routeNearest() agree -- taken before, the land under a bridge
@@ -570,12 +571,14 @@ function firstPassAt(T, x, z) {
   let i = 0; while (Math.sqrt(d2(i)) > Math.sqrt(best) + FIRST_PASS_M) i++;
   return i;
 }
+// the place off metres right of the road's middle at s
+const rightOfRoad = (T, s, off) => { const o = sampleAt(T, s, {}); return { x: o.x + o.rx * off, z: o.z + o.rz * off }; };
 const SIGHT_ACROSS = .7; // a road within 45 degrees of running across the mountains' way
 function nearLandmarks(T) {
   const out = [];
   // a map's own sights: two maps may show one each; one of some routes alone (a U-turn's sign) on those only
-  LANDMARKS.filter(lm => lm.city === T.route.city && (!lm.routes || lm.routes.includes(T.route.id))).forEach(lm => {
-    const q = proj(lm.lat, lm.lon, T.origin); let best = 1e18, bi = 0;
+  LANDMARKS.filter(lm => lm.city === T.route.city && (!lm.routes || lm.routes.includes(baseId(T.route)))).forEach(lm => {
+    const land = landOf(T.route, lm), q = land ? rightOfRoad(T, landSignM(land), T.route.width / 2 + LAND_SIGN.off) : proj(lm.lat, lm.lon, T.origin); let best = 1e18, bi = 0;
     for (let i = 0; i < T.N; i += 2) { const dx = T.X[i] - q.x, dz = T.Z[i] - q.z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
     // on a road ridden there and back, the first pass: the Cosmostation's Flow Park, on the left on the way up, was
     // told on the right at the end of the lap
@@ -639,7 +642,7 @@ const SIGHT_AHEAD_M = 220, SIGHT_CUE_SPAN_M = 60, SIGHT_OFF_AHEAD = 1.2;
 // a sight is "quiet" on every route of its map, or on those it names; the others near the road are the ones a ride, its
 // map and its route's list tell of
 const quietOn = (l, id) => l.quiet === true || (l.quiet || []).includes(id);
-const SIGHT_TOLD_M = 700, sightTold = (T, l) => l.dist <= SIGHT_TOLD_M && !quietOn(l, T.route.id);
+const SIGHT_TOLD_M = 700, sightTold = (T, l) => l.dist <= SIGHT_TOLD_M && !quietOn(l, baseId(T.route));
 const sightAhead = l => Math.max(SIGHT_AHEAD_M, l.dist * SIGHT_OFF_AHEAD);
 // a loop's cue before its start line comes on the lap before -- unless its road is ridden there and back (sightPasses)
 function sightCue(T, l) {

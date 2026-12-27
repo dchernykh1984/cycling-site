@@ -131,7 +131,8 @@ function soundBiomeZones(T) {
 }
 // a real route's own zones by its table (audio/zones.js routes "zones"); ridden out and back ("back"), the way back's are
 // the way out's from the last to the first
-function soundOwnZones({ L }, { zones, back }) {
+function soundOwnZones({ L, route }, { zones, back }) {
+  if (route && route.of) return soundStretches(turnedMetres(L).steps(zones), L); // a ring the other way round (js/reverse.js)
   const home = zones.map(([, zone], k) => [L - (k + 1 < zones.length ? zones[k + 1][0] : L / 2), zone]).reverse();
   return soundStretches(back ? zones.concat(home) : zones, L);
 }
@@ -139,7 +140,7 @@ function soundOwnZones({ L }, { zones, back }) {
 // buildings near the road rise
 function soundLandZones(T) {
   const route = T.route, land = SOUND_TABLE.land, base = land[route.scenery] || land.steppe, town = land.built;
-  const own = (SOUND_TABLE.routes || {})[route.id];
+  const own = (SOUND_TABLE.routes || {})[baseId(route)];
   if (own && own.zones) return soundOwnZones(T, own);
   const n = Math.max(1, Math.ceil(T.L / SOUND_STEP_M)), counts = new Float32Array(n + 1), o = {}, grid = new Map(), C = 100;
   (route.buildings || []).forEach(b => {
@@ -449,7 +450,7 @@ function soundStep() {
   if (riding && c.state === 'suspended') c.resume().catch(() => {});
   if (world !== Sound.world) { // another ride's world: none of the last one's goes on; heard at its route's scale
     soundStopAll(); Sound.world = world;
-    Sound.scale = world ? ((SOUND_TABLE.routes || {})[world.T.route.id] || {}).scale || 1 : 1;
+    Sound.scale = world ? ((SOUND_TABLE.routes || {})[baseId(world.T.route)] || {}).scale || 1 : 1;
   }
   soundCountdown();
   // let go of what nothing has asked for in a while, its memory with it: a bed's and a thing's loop's kept while they play

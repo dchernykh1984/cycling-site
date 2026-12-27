@@ -281,7 +281,7 @@ export function startSounds(sky) {
   // a thing standing still: its place once
   const still = (def, x, y, z, extra) => { const p = { x, y, z }; return { ...def, ...extra, at: () => p }; };
   function sourcesOf(w) {
-    const out = [], T = w.T, route = T.route, fair = w.fair, o = {}, own = (SOUND_TABLE.routes || {})[route.id] || {};
+    const out = [], T = w.T, route = T.route, fair = w.fair, o = {}, own = (SOUND_TABLE.routes || {})[baseId(route)] || {};
     const scale = own.scale || 1, heard = { ...animals, ...(own.animals || {}) };
     if (fair) {
       fair.animals.forEach(a => { const s = animalSource(a, bySize(heard[a.kind], a)); if (s) out.push(s); });

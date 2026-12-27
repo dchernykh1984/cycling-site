@@ -15,7 +15,7 @@ import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../trainer/static/trainer');
 const OUT = path.join(ROOT, 'virtual-ride/data/route-shapes.js');
 const SAMPLE_M = 5, ROUND_M = 0.1;
-const SHARED = ['virtual-ride/text/ru.js', 'virtual-ride/text/kk.js', 'virtual-ride/text/en.js', 'virtual-ride/js/page.js', 'virtual-ride/js/i18n.js', 'virtual-ride/js/maps.js'];
+const SHARED = ['virtual-ride/text/ru.js', 'virtual-ride/text/kk.js', 'virtual-ride/text/en.js', 'virtual-ride/js/page.js', 'virtual-ride/js/i18n.js', 'virtual-ride/js/maps.js', 'virtual-ride/js/reverse.js'];
 
 // the page's scripts in a context of their own: what they touch of a browser, stubbed
 function pageContext() {

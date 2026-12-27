@@ -64,7 +64,8 @@ def test_the_points_kept_are_where_the_page_finds_its_sights_on_today_s_routes(p
         for r in page.evaluate(script.FIND)
     }
     kept = page.evaluate(
-        "() => Object.fromEntries(ROUTES.map(r => [r.id, (r.points || []).map(p => [p.id, p.m, p.way || ''])]))"
+        """() => Object.fromEntries(ROUTES.filter(r => !r.of) // a ring's other way round has them of its own way's
+            .map(r => [r.id, (r.points || []).map(p => [p.id, p.m, p.way || ''])]))"""
     )
     assert {k: [tuple(p) for p in v] for k, v in kept.items()} == found
     # the Cosmostation's top by its sign; a road ridden there and back passes the others both ways

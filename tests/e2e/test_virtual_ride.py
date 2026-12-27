@@ -964,7 +964,8 @@ def test_the_track_puts_the_rider_back_on_the_map_where_the_route_is(page: Page)
 
 
 # The files a map is laid out with, apart from the scene and the page
-_MAP_ALONE = ("text/ru.js", "text/kk.js", "text/en.js", "js/page.js", "js/i18n.js", "js/maps.js", "js/track.js")
+_WORDS = ("text/ru.js", "text/kk.js", "text/en.js", "js/page.js", "js/i18n.js")
+_MAP_ALONE = (*_WORDS, "js/maps.js", "js/reverse.js", "js/track.js")
 
 
 def test_a_map_far_from_the_others_is_laid_out_from_its_own_origin(page: Page):

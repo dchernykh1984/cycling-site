@@ -387,6 +387,11 @@ class VirtualRaceDraftTests(TestCase):
             self.assertIsNone(ride_picture.draw("oldtown", "Sat 28 Nov, 18:00", "Virtual race", "15 km"))
         self.assertIsNotNone(ride_picture.draw("oldtown", "Sat 28 Nov, 18:00", "Virtual race", "15 km"))
 
+    def test_a_ring_s_other_way_round_has_the_ring_s_picture(self):
+        self.assertEqual(ride_picture.view_of("polis-reverse"), ride_picture.view_of("polis"))
+        self.assertIsNotNone(ride_picture.view_of("polis"))
+        self.assertIsNone(ride_picture.view_of("no-such-route-reverse"))
+
     def test_a_route_without_a_view_has_no_picture_and_a_draft_s_picture_is_its_own_member_s(self):
         self.draft(**{**PICTURE, "picture_route": "no-such-route"})
         self.assertEqual(self.form_page().context["draft_picture"], "")

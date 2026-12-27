@@ -32,7 +32,7 @@ function skySeed(id) { let h = 2166136261; for (const c of String(id)) h = Math.
 // seed the ride's day's (js/fairy.js rideSeed), else the route's own; sights the boxes of the route's sights as built
 // (THREE.Box3), which no cloud covers.
 function skyClouds(T, sky, land, grp, seed, sights = []) {
-  const rnd = rng(seed ?? skySeed(T.route.id)), list = [], puffs = [], o = {}, road = [];
+  const rnd = rng(seed ?? skySeed(baseId(T.route))), list = [], puffs = [], o = {}, road = [];
   for (let s = 0; s < T.L; s += 40) { sampleAt(T, s, o); road.push(o.x, o.y, o.z); }
   // whether a cloud's box ({ x0, x1, y0, y1, z0, z1 }, all its puffs within) keeps SKY_ROAD_M off the road -- a rider
   // 3 m over it

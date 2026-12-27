@@ -3,10 +3,14 @@
 // version and fingerprint, a route gone kept as removed. The page and the site both read it.
 const ROUTE_SHAPES = {
   "around-the-world": {"v":1,"fp":"0ea4d1983bc11e3362f54cc0bb29bc22d7b8a669eca24049c4b22c74e4362227"},
+  "around-the-world-reverse": {"v":1,"fp":"8ca5d2970fa57260cd96cb88bf280a0e90ee3c817e2bbcdb3c4cc5ce4d4b058b"},
   "candy-kingdom": {"v":1,"fp":"9361057f47b4c302726c3f5357aa5793fbd8f78ed49ccc48671de25ad14e6716"},
+  "candy-kingdom-reverse": {"v":1,"fp":"cb3102cffb860c3b30bb627b80b20c9d7f3cdf80025fba763f880c7aaed91033"},
   "center": {"v":1,"fp":"5956fd42af99bd01f1d577b722c1c488c4695320d52917c68f446e8471b0883a"},
   "dragon-volcano": {"v":1,"fp":"ee0bdb5d5f5435c07c98d6e1aacdecb8a7aabb8a250a7633cb9ac375e7ca282a"},
+  "dragon-volcano-reverse": {"v":1,"fp":"8c61191a5b20d045f631ba2d003d7a5d78b7fe2e01f3f14653385b93a35337b7"},
   "flower-kitties": {"v":1,"fp":"bff0ae34bf3351bb13f3dfdc7a7727f4973a8cba8c71b33a8961b5474d42a40b"},
+  "flower-kitties-reverse": {"v":1,"fp":"a3b1f8156da38fcf36aebb6963738f7212e5d7e493043a8cbcc4038224edc614"},
   "granfondo": {"v":1,"fp":"651dcf14d8e28763d045b19c025c0c24ca86828d73486c8c96b16e45fffccc87"},
   "industrialka": {"v":5,"fp":"27face6bc20db2187458a8b754cb5320a520b8ef6d217f076b131729bf0e45fb"},
   "institute": {"v":1,"fp":"4483eea69e225205f58bb18ce46d54366ced35e97e417aaf57985bcd302873d7"},
@@ -16,9 +20,12 @@ const ROUTE_SHAPES = {
   "oldtown": {"v":1,"fp":"9fb3616f8eec8e867cbc7a952d79aa14a0a00319628c60b73996cafd3996f428"},
   "olympus": {"v":7,"fp":"cdfbb931cde5406fb58882870ffb85462a3b377df2441459953ce4230acdf5bf"},
   "polis": {"v":4,"fp":"cb795f1e55f5fc1e958d3c925b46c7e17d45512c5d464ef1f618351ad059cf03"},
+  "polis-reverse": {"v":1,"fp":"f7d342f2be478ec606504cef7718cc6a90dc7366b2053722f10ab79f1d72b3bf"},
   "shirokaya-shchel": {"v":5,"fp":"f53b495a0109ae2a747d729396e1b727d45f4b123080529786ec817ba3b33944"},
   "small-ring": {"v":1,"fp":"8266e944900d539bdd3547e2044f4e28d665e29da55c66cd558f30f9cc050072"},
   "sokol": {"v":1,"fp":"6dee6918187cd232cd8e9d4b804c622b304ff57056a2914aedf260c67f204be8"},
+  "sokol-reverse": {"v":1,"fp":"508fbf5a5b0a23fdbc85c1d019adf603f266b6e23f1dd94270e8c1f564a0f57d"},
   "thumbelina": {"v":1,"fp":"fb6babe25ee34f6bb773df985d7720c705553fb06077d2db72f0530eb3eb71f3"},
+  "thumbelina-reverse": {"v":1,"fp":"a4f83d2ba53dd315528e9e92716b2e3413b0f229c87e1964206b6f22fb0dc68e"},
   "ushkonyr": {"v":4,"fp":"f737dda5c3a74046ec4d6edcb10c7eaf142cb5aae127e64eb60d3fcc8bb1d0b9"}
 };

@@ -223,7 +223,7 @@ export function startLamps(sky) {
     const list = lampPlaces(w);
     if (!list.length) return;
     group = new THREE.Group(); group.name = 'lamps';
-    const look = w.fair ? LANTERN_LOOKS[lanternOf(w.T.route.id)] : null;
+    const look = w.fair ? LANTERN_LOOKS[lanternOf(w.T.route.of || w.T.route.id)] : null;
     const pole = new THREE.CylinderGeometry(0.07, 0.1, 1, 6), arm = new THREE.BoxGeometry(1, 0.1, 0.1), lampHead = look ? shaped(look.lit) : new THREE.BoxGeometry(0.7, 0.16, 0.32);
     const metal = new THREE.MeshLambertMaterial(look ? { vertexColors: true } : {}), tone = new THREE.Color(), heads2 = list.length + list.filter(l => l.twin).length; let next = list.length; // the second arms and heads after the first ones
     // a kids' lantern is one figure on its post; a street lamp a pole as tall as its ground asks, an arm and a head

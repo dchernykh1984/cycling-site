@@ -57,7 +57,7 @@ def test_a_kids_route_grows_and_lives_anew_each_day_on_a_road_that_never_changes
           };
           const animals = () => world.fair.animals.map(a => a.kind + a.move + a.x.toFixed(1)).join();
           const road = w => Array.from(w.T.X).concat(Array.from(w.T.Y)).join();
-          return ROUTES.filter(r => r.biomes).map(r => {
+          return ROUTES.filter(r => r.biomes && !r.of).map(r => {
             const one = buildWorld(r, 1), way = road(one), p1 = plants(), a1 = animals();
             buildWorld(r, 1);
             const same = plants() === p1 && animals() === a1;
@@ -78,7 +78,8 @@ def test_a_kids_route_is_one_world_a_day_for_every_rider_drawn_anew_at_midnight_
     seeds = page.evaluate(
         """() => {
           // a route of a map with neither biomes nor a sky of its own (js/clouds.js) is drawn the same every day
-          const kids = ROUTES.filter(r => r.biomes), other = { id: 'plain', city: CITIES.find(c => !c.sky).id };
+          const kids = ROUTES.filter(r => r.biomes && !r.of);
+          const other = { id: 'plain', city: CITIES.find(c => !c.sky).id };
           const was = [groupRide, MP.offset];
           const day = 86400e3, now = Date.now() + MP.offset, toMidnight = day - now % day;
           groupRide = null; const a = rideSeed(kids[0]), b = rideSeed(kids[0]), c = rideSeed(kids[1]);
@@ -160,7 +161,7 @@ def test_a_route_of_any_other_map_is_built_alike_whatever_the_seed(page: Page, l
 def test_a_plant_grows_only_in_a_biome_that_has_it_and_off_the_road(page: Page, live_server):
     _page(page, live_server)
     faults = page.evaluate(
-        """() => ROUTES.filter(r => r.biomes).flatMap(r => {
+        """() => ROUTES.filter(r => r.biomes && !r.of).flatMap(r => {
           const T = buildWorld(r, 5).T, m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion();
           const k = new THREE.Vector3(), out = [];
           scenery.traverse(o => {
@@ -201,7 +202,7 @@ def test_the_kids_scene_stands_as_it_should(page: Page, live_server):
           const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3();
           const up = new THREE.Vector3(), ahead = new THREE.Vector3();
           const out = { ways: 0, leant: 0, houses: 0, facing: 0 };
-          for (const r of ROUTES.filter(r => r.biomes)) {
+          for (const r of ROUTES.filter(r => r.biomes && !r.of)) {
             const w = buildWorld(r, 4), T = w.T;
             scenery.traverse(o => {
               if (!o.isInstancedMesh || o.name !== 'plants') return;
@@ -269,7 +270,7 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
           const rides = [1, 2, 3, 4].map(there);
           // each moving one where its way has it now and a few seconds on; a flier high over the land
           const faults = [], still = ['stand', 'sleep'];
-          ROUTES.filter(x => x.biomes).forEach(x => buildWorld(x, 3).fair.animals.forEach(a => {
+          ROUTES.filter(x => x.biomes && !x.of).forEach(x => buildWorld(x, 3).fair.animals.forEach(a => {
             const p0 = FAIRY_MOVES[a.move](a, 0), what = x.id + ': ' + a.kind + ' ';
             // away from where it was at some time in three seconds: a bunny on a line of 8.7 m hopped to its end and
             // back to 5 cm of its start by the third
@@ -469,7 +470,7 @@ def test_a_kids_route_runs_across_hills_and_where_its_land_is_flat_so_is_the_lan
     _page(page, live_server)
     relief = {rid: shape["relief"] for rid, shape in _generator().SHAPES.items()}
     seen = page.evaluate(
-        """(relief) => ROUTES.filter(r => r.biomes).map(r => {
+        """(relief) => ROUTES.filter(r => r.biomes && !r.of).map(r => {
           buildWorld(r, 7);
           const T = world.T, stand = world.fair.stand, o = {}, B = r.biomes, share = relief[r.id];
           const across = B.map(() => 0), rise = B.map(() => 0);
@@ -595,7 +596,7 @@ def test_every_kids_route_has_clouds_over_its_land_and_none_over_a_clear_sky(pag
     # mountains too, and none overhead along a desert -- seen far off over the next lands
     _page(page, live_server)
     seen = page.evaluate(
-        """() => ROUTES.filter(r => r.biomes).map(r => {
+        """() => ROUTES.filter(r => r.biomes && !r.of).map(r => {
           buildWorld(r, 3);
           const T = world.T, mesh = scene.getObjectByName('clouds');
           const P = mesh && mesh.children[0].geometry.attributes.position;
@@ -649,7 +650,7 @@ def test_a_rainbow_stands_high_over_the_rider_on_a_slope_too(page: Page, live_se
     low = page.evaluate(
         """() => {
           let low = Infinity;
-          ROUTES.filter(r => r.biomes).forEach(r => {
+          ROUTES.filter(r => r.biomes && !r.of).forEach(r => {
             for (let seed = 1; seed <= 8; seed++) {
               const w = buildWorld(r, seed), W = r.width, inner = W / 2 + 7 - 6 * .55 - .3, o = {};
               w.fair.rainbows.forEach(({ s, g }) => {
@@ -764,7 +765,7 @@ def test_a_kids_house_stands_at_its_door_s_ground_on_a_plinth_down_its_slope(pag
             });
             if (low > -2.2) out.plinths.push(kind);
           }
-          for (const seed of [1, 4]) for (const r of ROUTES.filter(r => r.biomes)) {
+          for (const seed of [1, 4]) for (const r of ROUTES.filter(r => r.biomes && !r.of)) {
             const w = buildWorld(r, seed), stand = w.fair.stand;
             scenery.traverse(o => {
               if (!o.isInstancedMesh || o.name !== 'plants' || o.material !== w.fair.mats.inst) return;
@@ -813,7 +814,7 @@ def test_every_kids_plant_lies_within_its_chunk_s_view_sphere(page: Page, live_s
     past = page.evaluate(
         """() => {
           const v = new THREE.Vector3(), m = new THREE.Matrix4(), mid = new THREE.Vector3(), past = {};
-          for (const r of ROUTES.filter(r => r.biomes)) {
+          for (const r of ROUTES.filter(r => r.biomes && !r.of)) {
             buildWorld(r, 3).fair.chunks.forEach(c => {
               mid.set(c.x, c.y, c.z);
               c.meshes.forEach(o => {
@@ -894,7 +895,7 @@ def test_every_band_of_a_kids_rainbow_comes_down_to_the_land(page: Page, live_se
     worst = page.evaluate(
         """() => {
           const v = new THREE.Vector3(), feet = new THREE.Vector3(); let worst = -Infinity, n = 0;
-          ROUTES.filter(r => r.biomes).forEach(r => {
+          ROUTES.filter(r => r.biomes && !r.of).forEach(r => {
             for (let seed = 1; seed <= 4; seed++) {
               const w = buildWorld(r, seed), R = r.width / 2 + 7;
               w.fair.rainbows.forEach(({ g }) => {
