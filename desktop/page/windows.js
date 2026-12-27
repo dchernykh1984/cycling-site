@@ -7,7 +7,7 @@
 // stay as they are.
 const SHARE_LIT = 0.3, WARM = 'vec3(1.0, 0.78, 0.45)', GLOW = 0.95;
 // where a building's cap begins under its roof's edge and its plinth ends over its foot (which the page sinks 1.5 to
-// 2 m into the land), metres; a tower: taller than this, its walls glass
+// 2 m into the land), metres; a tower: taller than this, its walls glass, unless the route tells it a wall redder than blue
 export const CAP_M = 1.1, PLINTH_M = 2.7, TOWER_M = 47;
 // What each point of the page's buildings knows of its building, for the shader: [foot, roof's edge, 1 + a number of
 // its own under 1, by its place: one house has one front on every route that passes it; 2 + it for one of the houses "told", by
@@ -33,11 +33,12 @@ export function buildingsOf(position, normal, told) {
 }
 // the front's detail, in the page's own measures (u: metres along the wall, fl: up a floor, cl: along a window's bay,
 // win: 1 in a window); vBuild as buildingsOf gives it. Fine lines fade with distance: far off they would only shimmer.
-const FRONT = `
+export const FRONT = `
   vec3 wall = diffuseColor.rgb;
   float bKnown = step(1.0, vBuild.z), bTold = step(2.0, vBuild.z), bh = fract((vBuild.z - bTold) * 7.31), dist = length(cameraPosition - vWP);
   float fine = 1.0 - smoothstep(70.0, 220.0, dist), finest = 1.0 - smoothstep(25.0, 70.0, dist);
-  float tower = bKnown * step(${TOWER_M.toFixed(1)}, vBuild.y - vBuild.x), panels = bKnown * step(bh, .45) * (1.0 - tower), brick = bKnown * (1.0 - bTold) * step(.45, bh) * step(bh, .7) * (1.0 - tower);
+  // one told a wall's warm colour has that wall and its windows: Al-Farabi's cream blocks of flats stood as blue glass (2026-12-27)
+  float tower = bKnown * step(${TOWER_M.toFixed(1)}, vBuild.y - vBuild.x) * (1.0 - bTold * step(wall.b + .004, wall.r)), panels = bKnown * step(bh, .45) * (1.0 - tower), brick = bKnown * (1.0 - bTold) * step(.45, bh) * step(bh, .7) * (1.0 - tower);
   // a brick house: its colour, its courses seen from near -- never one whose colour the route tells
   wall = mix(wall, mix(vec3(.6, .36, .28), vec3(.76, .64, .46), step(.58, bh)), brick * .7);
   float course = floor(vWP.y / .3), mortar = max(step(fract(vWP.y / .3), .1), step(fract(u / .62 + .5 * mod(course, 2.0)), .05));

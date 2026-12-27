@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { buildingsOf } from '../page/windows.js';
+import { buildingsOf, FRONT } from '../page/windows.js';
 
 // a wall as the page packs it: two points at its foot, its top, its foot again, its top twice
 const wall = (foot, top, x = 0) => [[x, foot, 0], [x + 5, foot, 0], [x + 5, top, 0], [x, foot, 0], [x + 5, top, 0], [x, top, 0]];
@@ -41,6 +41,17 @@ test('a house whose colour the route tells is known by its number, the one it ha
   const [a, , b] = at(), [first, itsRoof, second] = at(new Set([9]));
   assert.deepEqual([first, itsRoof], [a, a]);
   assert.ok(second >= 2 && second < 3 && Math.abs(second - b - 1) < 1e-6);
+});
+
+// (2026-12-27: Al-Farabi's cream blocks of flats stood as blue glass)
+test('a tower is of glass unless the route tells a wall for it, redder than blue', () => {
+  const rule = /float tower = (.*?), panels/.exec(FRONT)[1].replaceAll('wall.', 'w.');
+  const step = (a, b) => (b < a ? 0 : 1), tower = new Function('step', 'bKnown', 'bTold', 'vBuild', 'w', `return ${rule}`);
+  const of = (colour, told, high = 60) => { const v = parseInt(colour, 16); return tower(step, 1, told, { x: 700, y: 700 + high }, { r: (v >> 16) / 255, b: (v & 255) / 255 }); };
+  assert.equal(of('d9cba4', 1), 0);
+  assert.equal(of('d9cba4', 0), 1);
+  assert.equal(of('b4b6c5', 1), 1);
+  assert.equal(of('b4b6c5', 1, 40), 0);
 });
 
 test('points that are no building of the page\'s are left unknown', () => {
