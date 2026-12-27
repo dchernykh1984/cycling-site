@@ -107,6 +107,21 @@ class ChangeEmailTests(TestCase):
         url, label = re.escape(reverse("account_email")), re.escape(gettext("Change email"))
         self.assertRegex(page, rf'href="{url}"[^>]*>\s*{label}\s*</a>')
 
+    def test_a_guest_with_no_address_is_asked_for_one_where_a_letter_would_be_sent_again(self):
+        """(#771 review) The button sent nothing, said nothing and left an empty address on file."""
+        guest = User.objects.create_user(username="strava-7", role=User.Role.GUEST)
+        self.client.force_login(guest)
+        add, send = f'<a href="{reverse("account_email")}" class="btn btn-sm btn-danger">', "resend-btn"
+        page = self.client.get(reverse("account_profile"))
+        self.assertContains(page, add)
+        self.assertNotContains(page, f'id="{send}"')
+        self.assertRedirects(self.client.post(reverse("account_resend_confirmation")), reverse("account_email"))
+        self.assertEqual((mail.outbox, self._addresses(guest)), ([], []))
+        EmailAddress.objects.create(user=guest, email="", primary=True)  # left by the button before
+        self.assertContains(self.client.get(reverse("account_profile")), add)
+        self._ask_for("new@example.com")
+        self.assertEqual(self._addresses(guest), [("new@example.com", False, False)])
+
     def test_the_page_names_the_waiting_address_apart_from_the_field_for_another(self):
         EmailAddress.objects.create(user=self.member, email="new@example.com", verified=False, primary=False)
         for language in ("ru", "kk", "en"):

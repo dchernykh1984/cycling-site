@@ -621,6 +621,8 @@ class ResendEmailConfirmationView(LoginRequiredMixin, View):
         user = request.user
         if EmailAddress.objects.filter(user=user, verified=True).exists():
             return redirect("account_profile")
+        if not user.has_email_address():
+            return redirect("account_email")
 
         now = timezone.now()
         cutoff = now - timedelta(seconds=_RESEND_COOLDOWN_SECONDS)

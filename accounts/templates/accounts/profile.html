@@ -10,6 +10,9 @@
         {% if not has_verified_email %}
         <div class="alert alert-danger border-danger" role="alert">
             <p class="fw-bold mb-2">{{ email_confirmation_required_message }}</p>
+            {% if not services.has_email %}
+            <a href="{% url 'account_email' %}" class="btn btn-sm btn-danger">{% trans "Add email" %}</a>
+            {% else %}
             <form method="post" action="{% url 'account_resend_confirmation' %}">
                 {% csrf_token %}
                 <button
@@ -22,6 +25,7 @@
                     {% trans "Resend confirmation email" %}
                 </button>
             </form>
+            {% endif %}
         </div>
         <script>
         (function () {
