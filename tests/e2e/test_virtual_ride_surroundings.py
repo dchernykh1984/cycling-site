@@ -811,10 +811,11 @@ def test_a_route_s_own_land_knows_all_of_its_road_through_its_bends(page: Page, 
         if (!land.past) return;
         out.push('seen:' + r.id);
         // on the asphalt and on its shoulder: metres past the edge, and how far off the road the land may say that
-        // is -- it goes by the road's nearest sample, a couple of metres along
+        // is -- it goes by the road's nearest sample, a couple of metres along; a lane split off beside the other
+        // way's lies right of its line
         for (let s = 0; s < T.L; s += 4) for (const side of [-1, 1]) for (const [by, most] of [[-.3, .25], [.7, .8]]) {
           if (by > shoulderAt(T, s, side)) continue;
-          const a = (halfAt(T, s) + by) * side; sampleAt(T, s, o);
+          const mid = T.mid ? T.mid[sampleOf(T, s)] : 0, a = mid + (halfAt(T, s) + by) * side; sampleAt(T, s, o);
           const past = land.past(o.x + o.rx * a, o.z + o.rz * a);
           if (past > Math.max(worst, most)) { worst = past; at = s; }
         }
