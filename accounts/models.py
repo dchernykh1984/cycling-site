@@ -143,7 +143,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
         """Whether any address is on file, on the user row or as an allauth email record."""
         from allauth.account.models import EmailAddress
 
-        return bool(self.email) or EmailAddress.objects.filter(user=self).exclude(email="").exists()
+        return bool(self.email) or EmailAddress.objects.filter(user=self).exists()
 
     def accept_privacy(self) -> None:
         """The member's yes to the privacy policy (issue #438): on the sign-up form, or at the first

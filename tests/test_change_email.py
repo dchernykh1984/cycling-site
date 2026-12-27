@@ -7,9 +7,11 @@ dropped as soon as another is asked for: nothing showed it was theirs.
 """
 
 import re
+from importlib import import_module
 from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
+from django.apps import apps
 from django.core import mail
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -149,6 +151,7 @@ class ChangeEmailTests(TestCase):
         self.assertRedirects(self.client.post(reverse("account_resend_confirmation")), reverse("account_email"))
         self.assertEqual((mail.outbox, self._addresses(guest)), ([], []))
         EmailAddress.objects.create(user=guest, email="", primary=True)  # left by the button before
+        import_module("accounts.migrations.0038_empty_addresses").drop_empty_addresses(apps, None)
         self.assertContains(self.client.get(reverse("account_profile")), add)
         self._ask_for("new@example.com")
         self.assertEqual(self._addresses(guest), [("new@example.com", False, False)])
