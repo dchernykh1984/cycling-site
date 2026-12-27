@@ -63,10 +63,18 @@ test('the pictures\' makers are credited in the app', () => {
 test('mountains with snow get ribs, gullies and snow of their own, the far ones too; a land without snow stays as it was', async () => {
   const { vertexShader, fragmentShader } = THREE.ShaderLib.lambert, land = { tones: [[900, '#6c6a43'], [3400, '#4b4e53']], snow: [2750, 3200, '#eef2f5'] };
   const high = withSoil(vertexShader, fragmentShader, false, land).fragment;
-  assert.ok(high.includes('cragAt(') && high.includes('(vSoilAt.y - 2750.0000) / 450.0000'), 'its snow begins and lies whole where the land says');
+  assert.ok(high.includes('cragAt(') && high.includes('snowFrom = 2750.0000 + 0.0000 * vSnowed.x') && high.includes('/ (3200.0000 - snowFrom)'), 'its snow begins and lies whole where the land says');
   assert.ok(high.indexOf('vec2 cragAt(') < high.indexOf('void main() {'), 'a function is made outside the shader\'s own');
   for (const plain of [{ tones: land.tones }, undefined]) assert.ok(!withSoil(vertexShader, fragmentShader, false, plain).fragment.includes('cragAt('));
   assert.ok(!withSoil(vertexShader, fragmentShader, true, land).fragment.includes('cragAt('), 'a cutting by the road has its own rock');
+  // by the road from the fourth height, over the road's own ground: a corner says how near it is (js/land.js own.at)
+  const by = withSoil(vertexShader, fragmentShader, false, { ...land, snow: [...land.snow, 3000] });
+  assert.ok(by.fragment.includes('snowFrom = 2750.0000 + 250.0000 * vSnowed.x'), 'by the road its snow begins higher');
+  assert.ok(by.vertex.startsWith('attribute vec2 snowed;') && by.vertex.includes('vSnowed = snowed;') && by.fragment.startsWith('varying vec2 vSnowed;'));
+  for (const [rock, of] of [[true, land], [false, { tones: land.tones }]]) {
+    const { vertex, fragment } = withSoil(vertexShader, fragmentShader, rock, of);
+    assert.ok(!/snowed/i.test(vertex + fragment), 'a corner with no snow told is not asked for it');
+  }
   const { soil } = start('high'), far = [lambert(), lambert()], on = [];
   await new Promise(done => setImmediate(() => setImmediate(done)));
   for (const [k, own] of [land, { tones: land.tones }].entries()) {

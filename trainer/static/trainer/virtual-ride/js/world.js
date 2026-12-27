@@ -463,12 +463,15 @@ function buildWorld(route, seed) {
   if (!gorge && !fair && water) channelRivers(T, water, ground);
   if (route.hills) fairyShade(pos, cols, nx, nz, (x1 - x0) / nx, (z1 - z0) / nz); // its slopes a shade darker (js/fairy.js)
   const steepAt = (x, z) => Math.hypot(ground(x + cell, z) - ground(x - cell, z), ground(x, z + cell) - ground(x, z - cell)) / 2 / cell;
+  const snowed = own && route.land.snow && new Float32Array(pos.count * 2), snowLies = [0, 0]; // js/land.js own.at
   if (own) for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
-    own.at(x, z, pos.getY(i), { d: off.d[i], s: off.s[i] }, steepAt(x, z), tmp.fromArray(cols, i * 3));
+    own.at(x, z, pos.getY(i), { d: off.d[i], s: off.s[i] }, steepAt(x, z), tmp.fromArray(cols, i * 3), snowLies);
+    if (snowed) snowed.set(snowLies, i * 2);
     cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b;
   }
   tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
+  if (snowed) tg.setAttribute('snowed', new THREE.BufferAttribute(snowed, 2));
   T.underCuts = underCuts(T, W, route, ground); // the land over them left out (holesOf), the roads in them too
   const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
   if (fine) grp.add(...fineMesh(T, fine, landMesh, own.at, landMesh.material));
@@ -681,7 +684,7 @@ function buildWorld(route, seed) {
   const underNear = roadsNear(T, route.under), palette = fair ? fair.palette : gorge ? { slope: new THREE.Color(0x3c5536).lerp(new THREE.Color(0x7c8a58), .6), edge: 0x7d7a5c, heights: true }
     : steppe ? { slope: new THREE.Color(0xa49b67).lerp(new THREE.Color(0x9a9684), .5), edge: 0x9a9684 }
     : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
-  if (own) palette.own = (s, x, z, y, c) => own.at(x, z, y, { d: 0, s: s ?? nearest(T, x, z).s }, 0, c);
+  if (own) palette.own = (s, x, z, y, c, laid) => own.at(x, z, y, { d: 0, s: s ?? nearest(T, x, z).s }, 0, c, laid);
   const bankTop = addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
     { edge: (k, i) => wholeEdge(T, k, i), shelf: (k, i) => !k && dual && dual.w[i] ? dual.by[i] : sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route), side: sideWide, mouths: atMouth, parts: i => !!dual && !dual.w[i] !== !dual.w[i - 1] });
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
@@ -982,11 +985,12 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   });
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
+  const snowed = palette.own && T.route.land.snow && [], laid = [0, 0];
   const fillColour = (y, edge, s, x, z) => {
     if (palette.at && s != null) { const v = palette.at(s, x, z, y); return [v.r, v.g, v.b]; } // a kids' map's: its biome's verge
     c.copy(slope).lerp(earth, edge ? .45 : 0);
     if (palette.heights) c.lerp(rock, clamp((y - ROCK_FROM_M) / (ROCK_WHOLE_M - ROCK_FROM_M), 0, 1)).lerp(snow, clamp((y - SNOW_FROM_M) / (SNOW_WHOLE_M - SNOW_FROM_M), 0, 1));
-    if (palette.own) palette.own(s, x, z, y, c); // the land's own colours (js/land.js)
+    if (palette.own) { palette.own(s, x, z, y, c, laid); if (snowed) snowed.push(...laid); } // the land's own colours (js/land.js)
     return [c.r, c.g, c.b];
   };
   // another stretch's shelf at s metres, on its side towards (x, z)
@@ -1162,6 +1166,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   faceUp(P, I);
   const m = meshOf(grp, P, I, litFromAbove(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), 'fills');
   if (m) m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  if (m && snowed) m.geometry.setAttribute('snowed', new THREE.Float32BufferAttribute(snowed, 2));
   return m ? surfaceOf(P, I) : () => null; // the banks' top, for what stands on them
 }
 // A mountain road's guardrail from rails.from to rails.to (each [latitude, longitude], on the route's first pass), on

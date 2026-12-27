@@ -199,6 +199,41 @@ def test_snow_lies_by_height_whole_on_a_gentle_slope_and_broken_by_ribs_on_a_ste
 
 
 @pytest.mark.django_db(transaction=True)
+def test_snow_begins_higher_by_the_road_than_up_the_slopes_where_the_route_says_so(page: Page, live_server):
+    """On the way to the Cosmostation snow lay on the road's verges 250 m lower than the maintainer's films have it, the
+    mountains round it white from where they should be (2026-12-28). Every corner of the ground says how near the road
+    it is and how much snow its colour has, by which the desktop app draws its own."""
+    _page(page, live_server)
+    page.evaluate(HILL)
+    found = page.evaluate("""() => {
+      const r = ROUTES.find(x => x.id === 'hill-test'), out = {};
+      r.land = { ...r.land, snow: [700, 1500, '#eef2f5', 1400] };
+      const { T, scenery: own } = { ...buildWorld(r), scenery }, colour = landColour(T, r.land), c = new THREE.Color();
+      own.traverse(m => {
+        if (!['land', 'land near', 'fills'].includes(m.name)) return;
+        const { position: p, snowed } = m.geometry.attributes;
+        const of = out[m.name] = out[m.name] || { told: true, by: 0, away: 0 };
+        of.told = of.told && !!snowed && snowed.count === p.count;
+        if (of.told) for (let i = 0; i < p.count; i += 7) {
+          const d = routeNearest(T, p.getX(i), p.getZ(i)).d;
+          if (p.getY(i) > 1390) continue;
+          if (d < 80) of.by = Math.max(of.by, snowed.getY(i), 1 - snowed.getX(i));
+          else if (d > 560) of.away = Math.max(of.away, snowed.getY(i), snowed.getX(i) ? 9 : 0);
+        }
+      });
+      // how white a gentle slope is by the road and away from it, a hundredth of the way up to whole at a time
+      const laid = by => [1390, 1410, 1450, 1500].map(h => +colour.snowy(0, 0, h, .1, c.set('#57534e'), by).toFixed(2));
+      return { ...out, laid: [laid(1), laid(0)] };
+    }""")
+    ground = [found[name] for name in ("land", "land near", "fills")]
+    assert all(part["told"] and part["by"] == 0 for part in ground), found
+    assert 0.3 < found["land"]["away"] <= 1, found
+    by_road, on_slope = found["laid"]
+    assert by_road[0] == 0 and 0 < by_road[1] < 0.2 and by_road[2] < 0.6 and by_road[3] == 1, found
+    assert on_slope == [1, 1, 1, 1], found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_route_s_leaves_colour_the_trees_that_have_no_colour_of_their_own(page: Page, live_server):
     _page(page, live_server)
     page.evaluate(HILL)
