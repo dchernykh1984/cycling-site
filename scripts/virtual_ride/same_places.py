@@ -33,6 +33,7 @@ from pathlib import Path
 
 STEP_M, STRETCH_M, GAP_M = 5, 250, 90  # along the taker; the shortest stretch shared, the longest break within one
 SAME_LINE_M, ON_LINE_M, HALF_SLACK_M = 6, 1, 5
+DRIFT_M = 2  # farther off the giver's middle at a stretch's end the taker is on a slip road of its own
 # a road going on past a turn takes over 6 m from its beginning (js/surroundings.js ONWARD_LEAD_M), and an other half is
 # drawn from a sample of the route to a sample, 4 m apart: ended at the 6, land showed across it in a strip
 LEAD_M = 6 + 4
@@ -49,6 +50,9 @@ SHARED = {  # a map's folder: (taker, giver), ...
         ("center", "oldtown"),  # Abay Avenue, a half each
         ("center", "small-ring"),
         ("center", "granfondo"),
+        ("granfondo-big", "granfondo"),  # Al-Farabi both ways; the ring road down and up is its other two givers'
+        ("granfondo-big", "shirokaya-shchel"),
+        ("granfondo-big", "small-ring"),
     ),
 }
 SHORT_M, TURN_M = 5, 30  # no width, marks or shoulders for less; so near an end the giver turns off the shared road
@@ -215,24 +219,32 @@ def runs(taker, giver, given=()):
     while s < taker.line.length:
         p, way = taker.line.at(s)
         near = None if any(w.a <= s <= w.b for w in given) else told_at(giver, p)
-        kind = None
+        kind, drift = None, 0.0
         if near:
             _, at, off, theirs = near
             along = way[0] * theirs[0] + way[1] * theirs[1]
             if abs(off) <= SAME_LINE_M and abs(along) > 0.9:
-                kind = "own" if along > 0 else "back"
+                kind, drift = "own" if along > 0 else "back", off
             elif along < -0.9 and off < 0 and (half := giver.half(at)):
                 edge = giver.width(at)[0] / 2 + half[0]
                 if edge - HALF_SLACK_M <= -off <= edge + half[1] + HALF_SLACK_M:
-                    kind = "half"
+                    kind, drift = "half", -off - edge - half[1] / 2
         if kind:
             last = found[-1] if found else None
             if last and last[0] == kind and s - last[2] <= GAP_M and abs(at - last[4]) <= 2 * GAP_M:
                 last[2], last[4] = s, at
             else:
-                found.append([kind, s, s, at, at])
+                found.append([kind, s, s, at, at, []])
+            found[-1][5].append((s, at, drift))
         s += STEP_M
-    return [r for r in found if r[2] - r[1] >= STRETCH_M]
+    return [on_the_road(*r) for r in found if r[2] - r[1] >= STRETCH_M]
+
+
+def on_the_road(kind, a, b, ga, gb, steps):
+    """a stretch without its ends where the taker drifts off the giver's middle: the ramp Granfondo's big lap leaves the
+    ring road by was drawn as the ring road for 70 m on"""
+    kept = [(s, at) for s, at, drift in steps if abs(drift) <= DRIFT_M]
+    return [kind, kept[0][0], kept[-1][0], kept[0][1], kept[-1][1]] if kept else [kind, a, b, ga, gb]
 
 
 class Way:
@@ -335,12 +347,12 @@ def look_at(way, s):
         return marks, (round(w * 2) / 2, look["lanes"]), (round(gap * 2) / 4, look.get("by", 0), look.get("c"))
     (w, lanes), marks = g.width(s), in_force(g, "marks", s)[0]
     marks = {**({"oneway": True} if g.r.get("oneway") else {}), **marks, "lanes": marks.get("lanes", lanes)}
-    left, right = in_force(g, "sides", s)[:2]
+    left, right, *median = in_force(g, "sides", s)  # its left one's own colour, where the giver rides both halves
     if way.kind == "back":
-        left, right = right, left
+        left, right, median = right, left, []
     elif half and way.both:  # the taker rides the other half too: each lays the median up to its middle
         return marks, (w, lanes), (round(half[0] * 2) / 4, right, half[2].get("c"))
-    return marks, (w, lanes), (left, right)
+    return marks, (w, lanes), (left, right, *median)
 
 
 def looks_given(ways):
