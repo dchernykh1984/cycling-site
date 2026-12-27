@@ -38,6 +38,9 @@ ROTORS = """
     const up = hub.y - lies(lm.x + hub.x, lm.z + hub.z);
     if (Math.abs(up - lm.h) > 6) out.push(i + ' its hub ' + up.toFixed(1) + ' m up');
   }
+  const far = { x: lm.x + 5000, z: lm.z };
+  const blade = t => { moveSights([tick], t, far); return spot(rotor, 0, V(0, lm.span / 2, 0)); };
+  if (blade(5000).distanceTo(blade(5000 + once / 4)) < lm.span / 2) out.push('still when seen from 5 km');
 """
 
 FOUNTAINS = """
@@ -53,6 +56,11 @@ FOUNTAINS = """
     if (over < -.5 || over > 1.5) out.push('its water ' + over.toFixed(1) + ' m over its ground');
   });
   const hangs = lowOver(T, G); if (hangs) out.push('on the road: ' + hangs);
+  const seen = off => { // half a second of it as a ride moves it, the camera so far off
+    tick(5000); moveSights([tick], 5000.5, { x: lm.x + off, z: lm.z });
+    return Math.max(...apart(wet, wet.map((_, i) => spot(jets, i))));
+  };
+  if (seen(300) < .05 || seen(400) > 0) out.push('played ' + seen(300) + ' m near by, ' + seen(400) + ' from afar');
 """
 
 WINGS = """

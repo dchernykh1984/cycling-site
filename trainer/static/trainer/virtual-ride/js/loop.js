@@ -134,6 +134,8 @@ function hiddenTick() {
   if (MP.status === 'on' && !MP.busy && Date.now() - (MP.askedAt || 0) > mpAskEvery()) mpPoll();
 }
 document.addEventListener('visibilitychange', () => hiddenTicks(document.hidden));
+// what moves on a real map, its lifts, wheels, flags; one too small to be seen moving from afar, a fountain's drops, only near
+const moveSights = (ticks, at, c) => ticks.forEach(tick => { if (!tick.near || Math.hypot(tick.x - c.x, tick.z - c.z) < tick.near) tick(at); });
 function frame(now) {
   requestAnimationFrame(frame);
   const step = rideStep(now);
@@ -154,8 +156,7 @@ function frame(now) {
   soundTick(); // the world heard from where the camera now stands (audio/sound.js)
   if (world.route.fine) showCells(now); // a long route's trees near the camera (js/roadside.js)
   if (world.fair) fairyTick(world, fairyClock(world)); // a kids' map's animals, eggs, smoke and stars, by its day's time (js/fairy.js)
-  // what moves on a real map, its lifts, wheels, flags; one too small to be seen moving from afar, a fountain's drops, only near
-  if (world.ticks.length) { const at = fairySiteNow() / 1000, c = camera.position; world.ticks.forEach(tick => { if (!tick.near || Math.hypot(tick.x - c.x, tick.z - c.z) < tick.near) tick(at); }); }
+  if (world.ticks.length) moveSights(world.ticks, fairySiteNow() / 1000, camera.position);
   // пост-обработка
   const u = postMat.uniforms;
   u.uTime.value = clockT; u.uDist.value = look.dist; u.uCA.value = look.ca; u.uGrain.value = look.grain; u.uVig.value = look.vig; u.uExp.value = look.exp; u.uSat.value = look.sat; u.uCon.value = look.con; u.uMono.value = look.mono; u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);
