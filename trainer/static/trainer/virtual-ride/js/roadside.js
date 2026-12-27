@@ -387,6 +387,8 @@ function edgePath(bins, T, e, runs) {
   runs.forEach(run => {
     edgeBand(bin, run, [[-.15, -.25], [-.15, up + .03], [0, up + .03]], kerb);
     if (e.lawn) { edgeLawn(bins, T, e, run); return; }
+    // one with a lawn before it, a bank down to the ground under the lawn: where that ends at a side street its kerb stood bare, a wall half a metre high
+    if (e.off > 1) edgeBand(bin, run, [[-1.05, up - .7], [-.15, up - .1]], bank);
     edgeBand(bin, run, [[0, up], [w, up]], p => c.copy(asphalt).multiplyScalar(.95 + .1 * vnoise(p.x * .2, p.z * .2)));
     if (e.line) edgeBand(bin, run, [[w - e.line - .06, up + .012], [w - e.line + .06, up + .012]], line);
     // its bank, but on a bridge, which carries it
