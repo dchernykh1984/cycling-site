@@ -1404,6 +1404,7 @@ def test_a_bank_ends_on_the_land_and_before_the_nearest_wall_of_a_cutting(page: 
         """
         const ground = kids.find(m => m.name === 'land')?.userData.ground, deep = [];
         if (!ground) return;
+        out.push('seen:' + r.id);
         for (const { geometry } of kids.filter(m => m.name === 'fills')) {
           const P = geometry.attributes.position;
           for (let v = 0; v < P.count; v++) {
