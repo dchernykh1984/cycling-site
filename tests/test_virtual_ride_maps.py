@@ -1069,6 +1069,20 @@ class LampsTests(SimpleTestCase):
         self.assertLess(lit_routes["kosmostantsiya"][-1], 8000)
         self.assertEqual(len(lit_routes["medeu"]), 4)
 
+    def test_a_village_s_ring_is_lit_between_its_houses_and_dark_between_its_fields(self):
+        """A road past the houses is dark (the maintainer, 2026-12-25): no lamp of the institute's ring stands further
+        from every house than its own gaps between them; the posts its film shows between the fields give no light."""
+        ring = next(route for route in _routes() if route["id"] == "institute")
+        corners = [corner for house in ring["buildings"] for corner in house["pts"]]
+        ends = [stretch.get("to", float("inf")) for stretch in ring["lit"]]
+        metre, lit, dark = 0.0, [], []
+        for last, point in itertools.pairwise(ring["pts"]):
+            metre += self._metres(last, point)
+            stretch = ring["lit"][next(i for i, end in enumerate(ends) if metre <= end)]
+            (lit if "every" in stretch else dark).append(min(self._metres(point, corner) for corner in corners))
+        self.assertLess(max(lit), 200)
+        self.assertGreater(max(dark), 400)
+
     def test_the_city_has_its_lamps_and_its_mountain_road_is_dark_at_the_top(self):
         data = trainer_page.maps()["almaty"]
         self.assertGreater(len(data["lamps"]), 500)
