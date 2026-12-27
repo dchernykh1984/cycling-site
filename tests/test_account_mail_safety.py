@@ -38,6 +38,20 @@ class ResetLinkTests(TestCase):
         self.assertTrue(self.opens(link, 59))
         self.assertFalse(self.opens(link, 61))
 
+    def test_a_letter_that_cannot_be_sent_is_said_and_the_page_stays(self):
+        """With the mail server down it was an error page; an address without an account is told the same."""
+        page = in_language(reverse("account_reset_password"), "en")
+        down = mock.patch("django.core.mail.backends.locmem.EmailBackend.send_messages", side_effect=OSError("no mail"))
+        for address in (ADDRESS, "nobody@example.com"):
+            with self.subTest(address), down, self.assertLogs("accounts.views", "ERROR"):
+                answer = self.client.post(page, {"email": address})
+                self.assertContains(answer, "Sorry, we could not send the email right now. Please try again later.")
+                self.assertContains(answer, f'value="{address}"')
+        self.assertRedirects(  # the mail server is back
+            self.client.post(page, {"email": ADDRESS}), in_language(reverse("account_reset_password_done"), "en")
+        )
+        self.assertEqual([letter.to for letter in mail.outbox], [[ADDRESS]])
+
 
 class ChangeNoticeTests(TestCase):
     def setUp(self):

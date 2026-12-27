@@ -9355,3 +9355,7 @@ msgstr "Лучше графика, настоящее небо, ночь с фа
 #: calendar_app/templates/calendar_app/_invite_only_box.html
 msgid "Its virtual ride is seen by them alone too."
 msgstr "Его виртуальный заезд тоже увидят только они."
+
+#: accounts/views.py
+msgid "Sorry, we could not send the email right now. Please try again later."
+msgstr "Извините, сейчас не получилось отправить письмо. Пожалуйста, попробуйте позже."

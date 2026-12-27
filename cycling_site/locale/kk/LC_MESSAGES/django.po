@@ -9338,3 +9338,7 @@ msgstr "Жақсырақ графика, шынайы аспан, фарамен
 #: calendar_app/templates/calendar_app/_invite_only_box.html
 msgid "Its virtual ride is seen by them alone too."
 msgstr "Оның виртуалды заездін де тек солар көреді."
+
+#: accounts/views.py
+msgid "Sorry, we could not send the email right now. Please try again later."
+msgstr "Кешіріңіз, қазір хатты жіберу мүмкін болмады. Кейінірек қайталап көріңіз."

@@ -12,6 +12,7 @@ urlpatterns = [
     path("signin/disconnect/", views.SigninDisconnectView.as_view(), name="account_signin_disconnect"),
     path("api-token/regenerate/", views.ApiTokenRegenerateView.as_view(), name="account_api_token_regenerate"),
     path("resend-confirmation/", views.ResendEmailConfirmationView.as_view(), name="account_resend_confirmation"),
+    path("password/reset/", views.PasswordResetView.as_view(), name="account_reset_password"),
     path("contact/", views.ContactOwnersView.as_view(), name="account_contact_owners"),
     path("role-request/", views.RequestRoleView.as_view(), name="account_request_role"),
     path("hints/<str:key>/dismiss/", views.DismissHintView.as_view(), name="account_dismiss_hint"),

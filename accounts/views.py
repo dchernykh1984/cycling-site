@@ -6,6 +6,7 @@ from http import HTTPStatus
 from types import SimpleNamespace
 from typing import ClassVar
 
+from allauth.account import views as allauth_views
 from allauth.account.models import EmailAddress
 from django import forms
 from django.conf import settings
@@ -600,6 +601,19 @@ class ProfileEditView(LoginRequiredMixin, View):
             form.save()
             return redirect("account_profile")
         return render(request, self.template_name, {"form": form, **self._picker_context(form)})
+
+
+class PasswordResetView(allauth_views.PasswordResetView):
+    """allauth's, which answers with an error page when the letter cannot be sent. An address without an account gets a
+    letter too, so what is said here tells nothing of accounts."""
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except Exception:
+            logger.exception("Failed to send the password reset email")
+            form.add_error(None, gettext("Sorry, we could not send the email right now. Please try again later."))
+            return self.form_invalid(form)
 
 
 class ResendEmailConfirmationView(LoginRequiredMixin, View):
