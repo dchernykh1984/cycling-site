@@ -364,8 +364,10 @@ def test_a_road_s_bridge_over_the_route_ends_on_a_road_or_the_land_and_hangs_ove
           let bare = 0, worst = 0; // the deck's points are 2 m apart
           for (const p of d.q) {
             const banked = d.b.pts[0].length > 2 && p.y - ground(p.x, p.z) < FLY_BANK_M + 1; // up from the land
+            // a flyover's stand in rows across it, none in its middle
+            const row = d.b.pts[0].length > 2 ? d.b.w / 2 : 1.1;
             const held = banked || !off(p, 8) || onRoad(p.x, p.z, 1)
-              || piers.some(v => Math.hypot(v.x - p.x, v.z - p.z) < 1.1);
+              || piers.some(v => Math.hypot(v.x - p.x, v.z - p.z) < row);
             bare = held ? 0 : bare + 2; worst = Math.max(worst, bare);
           }
           if (worst > 40) out.push(at(d.q[0]) + 'a bridge hangs over ' + worst + ' m of land');
