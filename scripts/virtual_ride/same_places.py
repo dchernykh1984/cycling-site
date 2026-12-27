@@ -436,6 +436,7 @@ def take_far_half(taker, ways):
             at = there(s + 0.5)
             (wide, lanes), marks = g.width(at), in_force(g, "marks", at)[0]
             look = {"lanes": marks.get("lanes", lanes), "edge": marks.get("edge"), "road": marks.get("road")}
+            look["strip"] = marks.get("strip", 0 if any("strip" in x[1] for x in g.m.get(g.rid, "marks")) else None)
             look |= {"c": (g.half(at) or (0, 0, {}))[2].get("c"), "by": in_force(g, "sides", at)[1]}
             mine = taker.half(s) or taker.half(s + 0.5)
             rows.append((s, mine[0], wide, {k: v for k, v in look.items() if v is not None or k == "edge"}, mine[3]))
@@ -546,6 +547,12 @@ def cut_out(items, ways, road, goes):
     return out
 
 
+def past_the_end(taker, w, place):
+    """whether what is given to the far half begins where the taker's road has none any more: the shared stretch goes on
+    past where the taker turns off it"""
+    return w.exchange and not taker.half(taker.metres(place["from"]) + 0.5)
+
+
 def take_edges(taker, ways):
     """the giver's rails, walls and kerbs by the shared road"""
     m, rid, giver = taker.m, taker.rid, ways[0].giver
@@ -555,7 +562,7 @@ def take_edges(taker, ways):
             continue
         for w in ways:
             place, taken = w.stretch(e), edge_as_taken(e, w)
-            if place and taken:
+            if place and taken and not (far_side(taken) and past_the_end(taker, w, place)):
                 edges.append({"k": taken.pop("k"), "side": taken.pop("side"), **place, **taken})
     m.set(rid, "edges", edges)
 
@@ -575,6 +582,8 @@ def take_plants(taker, ways):
         for w in ways:
             place = w.stretch(p)
             for side, grow in plants_as_taken(p, w) if place else []:
+                if side == -1 and past_the_end(taker, w, place):
+                    continue
                 where = {"median": True} if side == "median" else {"side": side} if side else {}
                 new = {**place, **where, "grow": grow}
                 if not (side == "median" and w.exchange and any(same_planting(new, q) for q in plants)):
