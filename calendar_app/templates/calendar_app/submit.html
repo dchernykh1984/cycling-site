@@ -32,7 +32,7 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
       <div class="mb-3">
         <label class="form-label fw-semibold" for="{{ form.preview_image.id_for_label }}">{% trans "Link preview image" %}</label>
         {{ form.preview_image }}
-        {% if form.preview_image.errors %}<div class="text-danger small mt-1">{% for e in form.preview_image.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.preview_image.errors %}<div class="text-danger small mt-1">{% for e in form.preview_image.errors %}{{ e }} {% endfor %}</div>{% endif %}
         {% if form.preview_image.field.disabled or form.preview_text_ru.field.disabled %}
         <div class="form-text" id="rides-words">{% trans "The line under the link and the picture follow the event's virtual rides: the site builds them from their start." %}</div>
         {% endif %}
@@ -60,7 +60,7 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
           <div class="form-text">{{ field.help_text }}</div>
           {% endif %}
           {% if field.errors %}
-          <div class="text-danger small mt-1">{% for error in field.errors %}{{ error }}{% endfor %}</div>
+          <div class="text-danger small mt-1">{% for error in field.errors %}{{ error }} {% endfor %}</div>
           {% endif %}
         </div>
         {% endif %}
@@ -89,21 +89,21 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
       <div class="mb-3">
         <label class="form-label fw-semibold" for="{{ form.url_announcement.id_for_label }}">{% trans "Announcement" %}</label>
         {{ form.url_announcement }}
-        {% if form.url_announcement.errors %}<div class="text-danger small mt-1">{% for e in form.url_announcement.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.url_announcement.errors %}<div class="text-danger small mt-1">{% for e in form.url_announcement.errors %}{{ e }} {% endfor %}</div>{% endif %}
         <label class="form-text d-block" for="{{ form.file_announcement.id_for_label }}"><span class="visually-hidden">{% trans "Announcement" %} </span>{% trans "or upload file" %}</label>
         {{ form.file_announcement }}
-        {% if form.file_announcement.errors %}<div class="text-danger small mt-1">{% for e in form.file_announcement.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.file_announcement.errors %}<div class="text-danger small mt-1">{% for e in form.file_announcement.errors %}{{ e }} {% endfor %}</div>{% endif %}
         {% include "calendar_app/_kept_file.html" with field=form.file_announcement file=repeat_files.file_announcement %}
       </div>
 
       <div class="mb-3">
         <label class="form-label fw-semibold" for="{{ form.url_route.id_for_label }}">{% trans "Route" %}</label>
         {{ form.url_route }}
-        {% if form.url_route.errors %}<div class="text-danger small mt-1">{% for e in form.url_route.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.url_route.errors %}<div class="text-danger small mt-1">{% for e in form.url_route.errors %}{{ e }} {% endfor %}</div>{% endif %}
         {# Not "or": the route's link and file are both offered, and only the file draws the track. #}
         <label class="form-text d-block" id="route-file-hint" for="{{ form.file_route.id_for_label }}"><span class="visually-hidden">{% trans "Route" %} </span>{% trans "and the track file, from which the map draws the track" %}</label>
         {{ form.file_route }}
-        {% if form.file_route.errors %}<div class="text-danger small mt-1">{% for e in form.file_route.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.file_route.errors %}<div class="text-danger small mt-1">{% for e in form.file_route.errors %}{{ e }} {% endfor %}</div>{% endif %}
         {% include "calendar_app/_kept_file.html" with field=form.file_route file=repeat_files.file_route %}
         {% if draft_track %}<div class="form-text" id="route-draft-track">{% trans "The route's track is attached when the event is saved, unless you choose a file of your own." %}</div>{% endif %}
       </div>
@@ -111,20 +111,20 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
       <div class="mb-3">
         <label class="form-label fw-semibold" for="{{ form.url_regulations.id_for_label }}">{% trans "Regulations" %}</label>
         {{ form.url_regulations }}
-        {% if form.url_regulations.errors %}<div class="text-danger small mt-1">{% for e in form.url_regulations.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.url_regulations.errors %}<div class="text-danger small mt-1">{% for e in form.url_regulations.errors %}{{ e }} {% endfor %}</div>{% endif %}
         <label class="form-text d-block" for="{{ form.file_regulations.id_for_label }}"><span class="visually-hidden">{% trans "Regulations" %} </span>{% trans "or upload file" %}</label>
         {{ form.file_regulations }}
-        {% if form.file_regulations.errors %}<div class="text-danger small mt-1">{% for e in form.file_regulations.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.file_regulations.errors %}<div class="text-danger small mt-1">{% for e in form.file_regulations.errors %}{{ e }} {% endfor %}</div>{% endif %}
         {% include "calendar_app/_kept_file.html" with field=form.file_regulations file=repeat_files.file_regulations %}
       </div>
 
       <div class="mb-3">
         <label class="form-label fw-semibold" for="{{ form.url_results.id_for_label }}">{% trans "External results link" %}</label>
         {{ form.url_results }}
-        {% if form.url_results.errors %}<div class="text-danger small mt-1">{% for e in form.url_results.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.url_results.errors %}<div class="text-danger small mt-1">{% for e in form.url_results.errors %}{{ e }} {% endfor %}</div>{% endif %}
         <label class="form-text d-block" for="{{ form.file_results.id_for_label }}"><span class="visually-hidden">{% trans "External results link" %} </span>{% trans "or upload file" %}</label>
         {{ form.file_results }}
-        {% if form.file_results.errors %}<div class="text-danger small mt-1">{% for e in form.file_results.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.file_results.errors %}<div class="text-danger small mt-1">{% for e in form.file_results.errors %}{{ e }} {% endfor %}</div>{% endif %}
       </div>
 
       {% include "calendar_app/_materials.html" %}

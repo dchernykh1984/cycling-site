@@ -5,7 +5,7 @@ the tick off brings it back.{% endcomment %}
 <div class="mb-3" id="registration-link">
   <label class="form-label fw-semibold" for="{{ form.url_registration.id_for_label }}">{% trans "External registration link" %}</label>
   {{ form.url_registration }}
-  {% if form.url_registration.errors %}<div class="text-danger small mt-1">{% for e in form.url_registration.errors %}{{ e }}{% endfor %}</div>{% endif %}
+  {% if form.url_registration.errors %}<div class="text-danger small mt-1">{% for e in form.url_registration.errors %}{{ e }} {% endfor %}</div>{% endif %}
 </div>
 {% if is_organizer_plus %}
 <div class="card mb-4">
