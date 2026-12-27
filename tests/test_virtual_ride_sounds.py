@@ -68,10 +68,8 @@ def test_a_real_route_s_own_zones_follow_one_another_from_its_start_to_its_end()
         assert set(zones) <= set(table["zones"]), (route_id, sorted(set(zones) - set(table["zones"])))
         assert all(zone != following for zone, following in itertools.pairwise(zones)), route_id
     routes = list(_routes())
-    # one whose surroundings lie in a file of their own, built since zones were, has them, not its scenery's zone alone
-    # -- or its table says where its town ends, as the Cosmostation's does (the maintainer, 2026-12-21)
-    heard = {route_id for route_id, own in table["routes"].items() if "zones" in own or "town" in own}
-    assert not {route["id"] for route in routes if route.get("apart")} - heard
+    # one whose surroundings lie in a file of their own has them, not its scenery's zone alone
+    assert not {route["id"] for route in routes if route.get("apart")} - set(told)
     measured = [route for route in routes if route["id"] in told]
     assert measured, "no route with zones of its own"
     for route in measured:
@@ -226,10 +224,6 @@ def test_a_route_heard_at_a_scale_of_its_own_is_a_route_and_its_own_animals_live
         kinds = {a["k"] for b in routes[route_id].get("biomes", []) for a in b.get("animals", [])}
         assert set(own.get("animals", {})) <= kinds, (route_id, sorted(set(own.get("animals", {})) - kinds))
     assert table["routes"]["thumbelina"]["scale"] < 1 and "butterfly" in table["routes"]["thumbelina"]["animals"]
-    # a route's own town runs to one of its points (Cosmostation's to the eco-post, the maintainer, 2026-12-21)
-    for route_id, own in table["routes"].items():
-        if "town" in own:
-            assert any(p["id"] == own["town"] and p.get("way") != "back" for p in routes[route_id]["points"]), route_id
 
 
 def test_every_source_of_a_sound_is_public_domain_cc0_or_cc_by_never_sa_nc_nd():

@@ -54,12 +54,12 @@ rides from one into the other. **A route is added with its sounds** -- a biome w
     beds and calls (the web's too) and the app's things sound an octave lower and twice as slow, the things heard twice
     as far, and its own `animals` sound there alone (a butterfly's wings as something big's, a snail, a bumblebee).
     Its zones are its own too (`tiny-*`: insects close and loud). A file is never pre-lowered for it: lowered twice.
-    A route's `town`, a point's id, makes it a town up to that point and from its way back's twin on, faded over
-    150 m: the Cosmostation's through the city to the eco-post, there and back.
     A real route's own `zones` (issue 741, 2026-12-25), `[[metres from the start line, zone], ...]`, each to the next, say
     the whole of what it hears -- its scenery's land and the town by its buildings are not heard beside them --, and
     `"back": true` a road ridden out and back: the zones of the way there, from the last to the first on the way back.
     A stretch shorter than 300 m, a spring passed, is never heard whole: at its middle its share is its length to 300.
+    A river 100 m off among trees is the wood's, one within 90 m the river's (the Cosmostation's, 2026-12-27); it stays a
+    town through the city to the eco-post, its blocks too far from the road to be counted (the maintainer, 2026-12-21).
   - `events`: a ride's moments, a quiet synthesized sound each on the web too -- the countdown, the start, a lap and
     a lap record (the lap's own window, `js/segments.js`), a segment and its best, a checkpoint, the finish, a workout's step, a star, a
     device away and back, a snapshot, a calibration. A new moment: its `rideEvent` or `soundEvent('name')` and its line.
