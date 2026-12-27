@@ -1966,7 +1966,8 @@ def test_a_lawn_by_the_road_begins_where_the_one_before_it_ends(page: Page, live
 def test_no_bank_lies_over_a_road_going_on_past_a_turn(page: Page, live_server):
     # where two of them cross, the bank of one lay at the other's asphalt, a line of grass through it across the
     # crossroads (the Industrial Zone's 8th Line, 2026-12-27). Every half metre of the first 300 of each, five places
-    # across it: its asphalt on top, a bank 5 cm under it at the least -- nearer, it shows through from afar
+    # across it: its asphalt on top, a bank 5 cm under it at the least -- nearer, it shows through from afar. Nor a wall
+    # of a street sunk under it: it stood 0.6 m high across Al-Farabi ahead of the Central loop (review, 2026-12-28)
     faults = _faults(
         page,
         live_server,
@@ -1975,7 +1976,7 @@ def test_no_bank_lies_over_a_road_going_on_past_a_turn(page: Page, live_server):
         out.push('seen:' + r.id);
         const surfaces = name => kids.filter(m => m.name === name)
           .map(m => surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array));
-        const banks = surfaces('fills'), roads = surfaces('onward');
+        const banks = ['fills', 'cuttings'].flatMap(surfaces), roads = surfaces('onward');
         const top = (all, x, z) => Math.max(-Infinity, ...all.map(f => f(x, z) ?? -Infinity));
         for (const l of T.onwardLines) {
           const under = new Set();
@@ -1989,7 +1990,7 @@ def test_no_bank_lies_over_a_road_going_on_past_a_turn(page: Page, live_server):
               if (road > -Infinity && top(banks, x, z) > road - .05) under.add(s);
             }
           }
-          if (under.size) out.push(r.id + ': a bank over a road going on, at ' + [...under].join() + ' m of it');
+          if (under.size) out.push(`${r.id}: a bank or a wall over a road going on, at ${[...under].join()} m of it`);
         }
         """,
     )
