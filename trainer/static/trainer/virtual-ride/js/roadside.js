@@ -17,7 +17,7 @@ function markedRoad(T, route) {
   for (let i = 0, k = 0; i < T.N; i++) { while (k + 1 < from.length && T.D[i] >= from[k + 1]) k++; of[i] = kinds.get(JSON.stringify(route.marks[k][1])).n; }
   return [...kinds.values()].map(({ n, m }) => {
     const tex = roadTexture(m.lanes || route.lanes, m.oneway ?? route.oneway, null, m); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
-    return { mat: new THREE.MeshLambertMaterial({ map: tex }), on: i => of[clamp(i, 0, T.N - 1)] === n };
+    return { m, mat: new THREE.MeshLambertMaterial({ map: tex }), on: i => of[clamp(i, 0, T.N - 1)] === n };
   });
 }
 
@@ -74,7 +74,8 @@ function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
   for (let k = 0; k <= n; k++) {
     const s = s0 + (s1 - s0) * k / n; sampleAt(T, s, o);
     const i = sampleOf(T, s), O = e.side < 0 && otherOf(T), out = O && O.w[i] ? (e.past ? otherOut(T, i) : e.off < 0 ? O.gap[i] : 0) : 0;
-    const off = (halfAt(T, s) + out + e.off) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off, level = o.y + (out ? O.up[i] : 0);
+    const edge = T.lane && T.lane[i] ? edgeOn(T, e.side > 0 ? 1 : 0, i) : halfAt(T, s); // a lane split off lies off the route's line
+    const off = (edge + out + e.off) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off, level = o.y + (out ? O.up[i] : 0);
     // a street over a cutting breaks nothing down in it, nor one under a flyover the rail up on it
     if ((onRoad(x, z) && !(T.route.tunnels && cutGround(T, s) != null) && ground(x, z) > level - PASSES_UNDER_M) || routeGap(T, x, z) < Math.abs(off) - 1 || ((e.past || e.off < 0) && !out)) { run = null; continue; } // nor by the other half where there is none
     // on the shoulder, and on a path's far edge, it stands at the road's level -- by the other half at that one's --, past
