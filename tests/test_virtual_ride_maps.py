@@ -198,9 +198,9 @@ class MapsTests(SimpleTestCase):
                 self.assertGreater(building["h"], 0, route["id"])
                 for part in {"c", "roof"} & set(building):  # its walls' colour, its pitched roof's
                     self.assertRegex(building[part], COLOUR, route["id"])
+                self.assertIn(building.get("kind", "hall"), {"stand", "hall"}, route["id"])
                 # a grandstand the desktop app draws as its rows of seats: a rectangle (desktop/page/stands.js)
-                if "kind" in building:
-                    self.assertEqual(building["kind"], "stand", route["id"])
+                if building.get("kind") == "stand":
                     corners = building["pts"][:-1] if building["pts"][0] == building["pts"][-1] else building["pts"]
                     self.assertEqual(len(corners), 4, route["id"])
             if "barriers" in route:
