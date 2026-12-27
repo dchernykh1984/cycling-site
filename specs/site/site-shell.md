@@ -1135,7 +1135,11 @@ it (`tests/test_virtual_ride_maps.py`); a route's trees may have the leaves of i
 way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
 in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, houses and trees by stretches, the lower
 mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains; past the
-border guards' checkpoint, where no film goes, by the map, the relief and its white top. No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
+border guards' checkpoint, where no film goes, by the map, the relief and its white top. Its first six kilometres, Dulati
+Street, are drawn as the maintainer's film of a ride down it shows them (2026-12-27): its lawns, paths and kerbs, elms, orchards,
+rails, private houses under pitched roofs, bus stops; and so is the piece of Al-Farabi Avenue that film goes on by, on the
+Granfondo and, across the median, on the Small Ring, the loop from the street under it among them. No car stands or drives
+on a route (the maintainer, 2026-12-27). No street lamp shines outside a settlement (the maintainer, 2026-12-25: none
 on Olympus, the Polis ring and in Shirokaya Shchel between the villages, none on Ushkonyr but at the checkpoint): its
 `lit` stretches say where they do. A building is whole from every side (the maintainer, 2026-12-27: one looked up under the
 roof of a mosque on the way up to the Cosmostation): a sight's domes stand within its walls

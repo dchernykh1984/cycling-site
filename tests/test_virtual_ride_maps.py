@@ -587,6 +587,22 @@ class MapsTests(SimpleTestCase):
         stops = [s for s in trainer_page.maps()["almaty"]["landmarks"] if s["type"] == "busstop"]
         self.assertGreaterEqual(sum(off(p) < 20 for s in stops for p in s["stops"]), 7)
 
+    def test_a_street_sunk_under_a_route_comes_up_onto_the_streets_it_goes_on_as(self):
+        # Rozybakiev Street under Al-Farabi ran on straight in its cutting, the loop it comes up by ending in the grass
+        # (2026-12-27)
+        curled = set()
+        for route in _routes():
+            for street in route.get("under") or []:
+                if len(street["pts"][0]) < 3:
+                    continue
+                curled.add(route["id"])
+                for end in (street["pts"][0], street["pts"][-1]):
+                    with self.subTest(route=route["id"], end=end):
+                        self.assertEqual(end[2], 0)
+                        near = {"lat": end[0], "lon": end[1]}
+                        self.assertTrue(self._within(20, near, (p for r in route["roads"] for p in r["pts"])))
+        self.assertLessEqual({"granfondo", "small-ring"}, curled)
+
     def test_an_unpaved_road_is_told_and_is_one_on_every_route_that_draws_it(self):
         # every track and dirt road but the Cosmostation's stood as asphalt with edge lines (2026-12-27)
         told = set()
@@ -715,7 +731,8 @@ class MapsTests(SimpleTestCase):
             self.assertRegex(look["edge"], COLOUR)
             self.assertTrue(1.5 < look["strip"] * wide < 2, (km, look))  # metres from the kerb to its edge line
         # the street lies between walls 5-6 m under the roundabout on the land, whose two bridges cross it there
-        (sunk,) = [road["pts"] for road in route["under"] if len(road["pts"][0]) == 3]
+        here = {"lat": route["pts"][i][0], "lon": route["pts"][i][1]}
+        (sunk,) = [u["pts"] for u in route["under"] if len(u["pts"][0]) == 3 and _km(here, u["pts"][0]) < 1]
         foot = [point for point in sunk if point[2] == max(p[2] for p in sunk)]
         self.assertTrue(5 < foot[0][2] < 6, foot)
         over = next(k for k, along in enumerate(cum) if along > 37.36)
