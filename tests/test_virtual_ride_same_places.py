@@ -112,7 +112,8 @@ class MadeUpStreetTests(SimpleTestCase):
         turns = {"pts": self._pts([(x, 0) for x in range(300, 1301, 50)] + [(1300, -800), (300, -800)])}
         turns["roads"] = [{"pts": self._pts([(1200, 0), (1900, 0)]), "w": 9, "lanes": 2, "onward": True, "ahead": True}]
         back = {"pts": self._pts([(x, 16) for x in range(1500, 299, -50)] + [(300, 700), (1500, 700)])}
-        self.map = self._map({"giver": giver, "turns": turns, "back": back})
+        self.routes = {"giver": giver, "turns": turns, "back": back}
+        self.map = self._map(self.routes)
 
     def _pts(self, places):
         lat, lon = self.origin["lat"], self.origin["lon"]
@@ -139,6 +140,28 @@ class MadeUpStreetTests(SimpleTestCase):
         self.assertEqual(self.map.get("back", "sides")[0][1:], [2, 0, "#667744"])  # to the median's middle on its left
         self.assertEqual([e["k"] for e in self.map.get("back", "edges")], ["wall"])
         self.assertEqual(self.map.get("back", "edges")[0]["side"], 1)
+
+    def test_of_two_routes_riding_a_half_each_either_tells_the_other_of_its_own(self):
+        own = {"lanes": 2, "edge": "#dba23a", "road": "#505355", "strip": 0.1}
+        facing = {
+            "pts": self._pts([(x, 16) for x in range(1500, 299, -50)] + [(300, 700), (1500, 700)]),
+            "marks": [[0, own]],
+            "sides": [[0, 1, 2]],
+            "other": [[0, 4, 12, {"lanes": 3}], [24, None]],
+            "edges": [{"k": "hatch", "side": 1, "from": 4, "to": 10, "off": 0.1}],
+        }
+        self.map = self._map({"giver": self.routes["giver"], "facing": facing})
+        tool.give(self.map, "facing", "giver")
+        past = {rid: [e for e in self.map.get(rid, "edges") if e.get("past")] for rid in ("giver", "facing")}
+        self.assertEqual([(e["k"], e["side"]) for e in past["facing"]], [("rail", -1)])
+        # the giver's own word on the far side, a wall, is left outside the stretch the other rides (300 to 1500 m)
+        self.assertEqual([e["k"] for e in past["giver"] if 2.9 < e["from"] and e["to"] < 15.1], ["hatch"])
+        self.assertTrue(
+            all(e["to"] < 3.1 or e["from"] > 14.9 for e in past["giver"] if e["k"] == "wall"), past["giver"]
+        )
+        look = next(r[3] for r in self.map.get("giver", "other") if len(r) > 3 and r[3].get("edge") == own["edge"])
+        self.assertEqual({k: look[k] for k in own}, own)
+        self.assertEqual(look["by"], 2)
 
     def test_a_road_going_on_is_lit_by_the_ridden_street_s_own_posts(self):
         row = {"every": 15, "side": 1, "off": 0.4, "post": "#a2a5a6", "twin": True, "to": 900}
