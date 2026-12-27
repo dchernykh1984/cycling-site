@@ -191,6 +191,28 @@ def test_a_group_start_passed_in_a_frozen_browser_finds_its_rider_on_the_line_on
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_sight_waits_for_the_words_of_a_frozen_browser_and_anew_for_those_of_one_frozen_again(
+    page: Page, live_server
+):
+    """Said as the browser came back, a sight took the place of the words that say why the ride's time jumped (CI);
+    still waiting for them when the browser froze again, it was said over the second freeze's (review)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    first, second, last = page.evaluate(
+        """() => { const was = window.setTimeout, waits = [], sight = world.lms.find(l => sightTold(world.T, l));
+            const said = () => [$('#toast').textContent, waits.at(-1)[1]];
+            window.setTimeout = (f, ms) => { waits.push([f, Math.round(ms)]); return 0; };
+            try {
+                drawFrame(60000); rideHooks.sight(sight); const first = said();
+                drawFrame(70000); waits.at(-1)[0](); const second = said();  // its turn comes over the second's words
+                waits.at(-1)[0](); return [first, second, $('#toast').textContent.includes(sight.name)];
+            } finally { window.setTimeout = was; } }"""
+    )
+    frozen = [page.evaluate("s => t('ride.frozen', { t: fmtTime(s) })", s) for s in (60, 70)]
+    assert [first, second, last] == [[frozen[0], 6000], [frozen[1], 6000], True]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_hidden_page_in_the_menu_asks_the_site_as_seldom_as_a_shown_one(page: Page, live_server):
     """Hidden in the menu, the ticks asked the site every second where the page asks every three (review,
     2026-12-05)."""
