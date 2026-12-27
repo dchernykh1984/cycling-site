@@ -989,6 +989,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     }
     return false;
   });
+  // just under a road going on there; where it bends past its own end it has no height to give: taken for nought, a bank's
+  // foot lay at the level of the sea (Granfondo at 1.44 km, review, 2026-12-28)
+  const underOnward = (x, z) => (onwardHeight(T, x, z) ?? Infinity) - MOUTH_UNDER_M;
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
   const snowed = palette.own && T.route.land.snow && [], laid = [0, 0];
@@ -1055,7 +1058,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
             const q = at(d), y = top - (d - from) / FILL_SLOPE, g = ground(q.x, q.z), gap = routeGap(T, q.x, q.z);
             // down to a road going on that lies lower beside it, not over it: half a metre deep on the ring road's edge lane by
             // Granfondo's big lap (review, 2026-12-28)
-            const road = onwardNear(q.x, q.z) ? onwardHeight(T, q.x, q.z) - MOUTH_UNDER_M : Infinity;
+            const road = onwardNear(q.x, q.z) ? underOnward(q.x, q.z) : Infinity;
             if (wall && d > edge + wall) { const e = at(edge + wall); end = { ...e, y: ground(e.x, e.z) }; }
             else if (road < y) { let e = d; while (e > from && onwardNear(at(e).x, at(e).z)) e -= .1; end = { ...at(e), y: road }; }
             else if (g >= y) { const e = clear(d); if (e <= from) break; end = { ...at(e), y: g }; } // no room between the two: no bank
@@ -1109,7 +1112,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const slopeOut = (x, z, top, ux, uz, others = () => false) => {
     for (let d = .5; ; d += .5) {
       const y = top - d / FILL_SLOPE, met = overRoute(x + ux * d, z + uz * d);
-      const road = others(x + ux * d, z + uz * d, 0) ? onwardHeight(T, x + ux * d, z + uz * d) - MOUTH_UNDER_M : Infinity;
+      const road = others(x + ux * d, z + uz * d, 0) ? underOnward(x + ux * d, z + uz * d) : Infinity;
       if (road < y) { while (d > 0 && others(x + ux * d, z + uz * d, 0)) d -= .1; return [x, top, z, x + ux * d, road, z + uz * d]; }
       if (!met && ground(x + ux * d, z + uz * d) < y && d < FILL_MAX_M) continue;
       while (d > 0 && overRoute(x + ux * d, z + uz * d)) d -= .1;
