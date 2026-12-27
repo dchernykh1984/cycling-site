@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { RIM_UNDER_M, STONE_OUT, bands, driftHeight, driftLies, fieldAt, keepOff, rimDrop, sharesAt, stoneShape, sunkBy } from '../page/rocks.js';
+import { RIM_UNDER_M, STONE_OUT, bands, driftHeight, driftLies, fieldAt, keepOff, rimDrop, sharesAt, startRocks, stoneShape, sunkBy } from '../page/rocks.js';
 
 const limits = { rockFrom: 2600, rockWhole: 2800, snowFrom: 3000, snowWhole: 3200 };
 
@@ -74,6 +74,32 @@ test('outcrops up a mountain road stand on past the band of the web, a third as 
   assert.deepEqual(bands(2, 1 / 3), { far: 960, past: 0 }); // medium: none past 480 m -- its stones as the web's scale
   assert.deepEqual(bands(4, 1 / 3), { far: 1500, past: 1 }); // high: to the land's edge, one more past 480 m
   assert.deepEqual(bands(4, 1), { far: 1500, past: 3 }); // as thick, three
+});
+
+test('by a serpentine\'s next bend no outcrop and no wide patch of snow stands: they are up the slope (2026-12-28)', () => {
+  // two legs of a road at 3,100 m, 300 m apart: what one has up its slope is by the other
+  const LONG = 600, APART = 300, W = 6, gap = (x, z) => Math.min(...[0, APART].map(at => Math.hypot(x - at, Math.max(0, -z, z - LONG))));
+  let added = null, a = 7;
+  Object.assign(globalThis, {
+    window: { THREE }, quality: () => 'high', appHooks: { frame: [], wide: 1 }, camera: { position: new THREE.Vector3() },
+    ROCK_FROM_M: limits.rockFrom, ROCK_WHOLE_M: limits.rockWhole, SNOW_FROM_M: limits.snowFrom, SNOW_WHOLE_M: limits.snowWhole,
+    rng: () => () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, OUTER_THICK: 1 / 3,
+    terrainH: () => 3100, roadsNear: () => () => false, wetAt: () => () => false, routeGap: (T, x, z) => gap(x, z),
+    sampleAt: (T, s, o) => Object.assign(o, s < LONG ? { x: 0, y: 3100, z: s, rx: 1, rz: 0 } : { x: APART, y: 3100, z: s - LONG, rx: 1, rz: 0 }),
+    scenery: { traverse: () => {}, add: group => { added = group; } },
+    world: { T: { route: { width: W }, L: 2 * LONG, N: 100 } },
+  });
+  startRocks();
+  appHooks.frame.forEach(f => f());
+  const m = new THREE.Matrix4(), at = new THREE.Vector3(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), near = [], big = [];
+  added.traverse(o => {
+    for (let i = 0; i < (o.count || 0); i++) {
+      o.getMatrixAt(i, m); m.decompose(at, turn, size);
+      (size.x >= 4 && (o.name === 'stones' || size.x >= 12) ? big : near).push(gap(at.x, at.z) - W / 2);
+    }
+  });
+  assert.ok(big.length > 20 && Math.min(...big) >= 130, `${big.length} large ones, the nearest ${Math.min(...big)} m off a leg`);
+  assert.ok(Math.min(...near) < 10, 'the scree lies by the road as before');
 });
 
 test('where a route\'s slopes carry their own snow a drift lies by the road on level land alone', () => {
