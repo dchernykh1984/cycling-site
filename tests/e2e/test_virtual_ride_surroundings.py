@@ -1117,7 +1117,8 @@ def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, 
 def test_the_shoulder_lies_over_the_shelf_under_it(page: Page, live_server):
     # (the maintainer, 2026-12-19) white sheets lay on the Cosmostation's shoulders: the bank's shelf under them, 2 cm
     # under, crossed them where the road tilts across, and the way back's shelf lay in the first way's shoulders --
-    # white over the snow line. From above, a shoulder is what a ray meets first wherever one is drawn
+    # white over the snow line. From above, a shoulder is what a ray meets first wherever one is drawn -- a lay-by too,
+    # which began inside a sharp bend: the bank of the road climbing round it lay over the gravel (review, 2026-12-27)
     # built as every scene test builds one, a browser that draws no 3D included (Firefox in CI: review)
     found = _cosmostation(
         page,
@@ -1126,15 +1127,15 @@ def test_the_shoulder_lies_over_the_shelf_under_it(page: Page, live_server):
         const meshes = kids.filter(m => m.isMesh && (m.name === 'shoulders' || m.name === 'fills'));
         const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(), o = {};
         let looked = 0; const through = [];
-        for (const [a, b] of [[29436, 29456], [31236, 31252]]) for (let s = a; s <= b; s++) {
+        for (const [a, b] of [[23466, 23560], [29436, 29456], [31236, 31252]]) for (let s = a; s <= b; s++) {
           sampleAt(T, s, o); const h = halfAt(T, s);
-          for (const k of [-1, 1]) for (const d of [h + .6, h + 1.1, h + 1.6]) {
+          for (const k of [-1, 1]) for (const d of [.6, 1.1, 1.6, 3, 5, 7].map(m => h + m)) {
             if (d > h + shoulderAt(T, s, k) - .1) continue; // past its edge the bank is what one sees
             from.set(o.x + o.rx * d * k, o.y + 5, o.z + o.rz * d * k); ray.set(from, down); ray.far = 10;
-            const hit = ray.intersectObjects(meshes, false)[0];
-            if (!hit) continue;
+            const hits = ray.intersectObjects(meshes, false), lies = hits.find(q => q.object.name === 'shoulders');
+            if (!lies) continue;
             looked++;
-            if (hit.object.name !== 'shoulders') through.push(s + ' ' + k + ' ' + d.toFixed(1));
+            if (lies.distance - hits[0].distance > .01) through.push(s + ' ' + k + ' ' + d.toFixed(1));
           }
         }
         return { looked, through };
