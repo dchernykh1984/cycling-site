@@ -152,9 +152,10 @@ export function startRocks() {
           // off the road by its own size -- this stretch's and any other's, a serpentine's next bend --, off the roads
           // that meet it, out of the water
           if (routeGap(T, x, z) < keepOff(half, reach) || roads(x, z, reach + 1) || wet(x, z)) continue;
-          // one past the web's scale no nearer any bend of the road than that reaches: by a serpentine's next bend a
-          // patch of snow 30 m across lay on the shoulder's slope (review, 2026-12-19)
-          if (k > per && routeGap(T, x, z) < half + FAR_M) continue;
+          // what is meant for up the slope no nearer any bend of the road than there: by a serpentine's next bend a patch of
+          // snow 30 m across lay on the shoulder's slope (review, 2026-12-19) and outcrops as big as a house stood at the
+          // roadside, where the maintainer's film of the way down has none (2026-12-28)
+          if (far && routeGap(T, x, z) < half + (k > per ? FAR_M : REACH_M)) continue;
           const y = ground(x, z), share = sharesAt(y, limits);
           if (stone) {
             if (pick >= share.rock * (far ? 0.7 : fieldAt(x, z))) continue;

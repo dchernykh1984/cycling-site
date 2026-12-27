@@ -458,7 +458,9 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-034**: In a group ride or race every rider in the app MUST see the same sky: the route's real time
   (default, to be confirmed by the maintainer). The web keeps its own fixed sky.
 - **FR-DSK-035**: Roadside snow banks MUST follow the same height rule as the web's snow (`SNOW_FROM_M` in
-  `js/world.js`), not a second rule.
+  `js/world.js`), not a second rule; none stands along a barrier the route's data tells, which it buried
+  (2026-12-28; `desktop/page/snowbanks.js`). Outcrops and wide patches of snow, meant for up the slope, keep 130 m off
+  every bend of the road (`desktop/page/rocks.js`).
 
 **Graphics**
 - **FR-DSK-040**: On high the app MUST draw: the fairy creatures as detailed textured models with today's behaviour,
