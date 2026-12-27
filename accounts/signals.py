@@ -31,6 +31,7 @@ def drop_the_other_addresses_waiting(sender, user, email_address, **kwargs):
     """A sign-up through a service may leave several addresses to confirm, and allauth drops one of them for the one
     asked for: the profile, and the letter asked for again, went on with another."""
     others = EmailAddress.objects.filter(user=user, verified=False).exclude(pk=email_address.pk)
+    user.refresh_from_db(fields=["email"])  # allauth, dropping one, has written it through another copy of the member
     if others.filter(email=user.email.lower()).exists():
         user.email = ""
         user.save(update_fields=["email"])

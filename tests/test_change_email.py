@@ -109,16 +109,19 @@ class ChangeEmailTests(TestCase):
 
     def test_a_guest_a_service_gave_several_addresses_waits_for_the_one_asked_for_alone(self):
         """(#771 review) allauth dropped one: the profile, and the letter asked for again, went on with another."""
-        guest = self._member("github", "first@example.com", verified=False)
-        EmailAddress.objects.create(user=guest, email="second@example.com")
-        self.client.force_login(guest)
-        self._ask_for("third@example.com")
-        guest.refresh_from_db()
-        self.assertEqual((guest.email, self._addresses(guest)), ("", [("third@example.com", False, False)]))
-        self.assertNotContains(self.client.get(reverse("account_profile")), "first@example.com")
-        User.objects.filter(pk=guest.pk).update(last_mail_action_at=None)  # a minute later
-        self.client.post(reverse("account_resend_confirmation"))
-        self.assertEqual([letter.to for letter in mail.outbox], [["third@example.com"], ["third@example.com"]])
+        for shown in ("first@example.com", "second@example.com"):
+            with self.subTest(shown=shown):
+                guest = User.objects.create_user(username=shown, email=shown, role=User.Role.GUEST)
+                for address in ("first@example.com", "second@example.com"):
+                    EmailAddress.objects.create(user=guest, email=address, primary=address == shown)
+                self.client.force_login(guest)
+                self._ask_for("third@example.com")
+                guest.refresh_from_db()
+                self.assertEqual((guest.email, self._addresses(guest)), ("", [("third@example.com", False, False)]))
+                self.assertNotContains(self.client.get(reverse("account_profile")), shown)
+                User.objects.filter(pk=guest.pk).update(last_mail_action_at=None)  # a minute later
+                self.client.post(reverse("account_resend_confirmation"))
+                self.assertEqual([letter.to for letter in mail.outbox[-2:]], [["third@example.com"]] * 2)
 
     def test_a_guest_with_no_address_is_asked_for_one_where_a_letter_would_be_sent_again(self):
         """(#771 review) The button sent nothing, said nothing and left an empty address on file."""
