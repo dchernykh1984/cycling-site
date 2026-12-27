@@ -8,7 +8,7 @@ const ROUTE_SHAPES = {
   "dragon-volcano": {"v":1,"fp":"ee0bdb5d5f5435c07c98d6e1aacdecb8a7aabb8a250a7633cb9ac375e7ca282a"},
   "flower-kitties": {"v":1,"fp":"bff0ae34bf3351bb13f3dfdc7a7727f4973a8cba8c71b33a8961b5474d42a40b"},
   "granfondo": {"v":1,"fp":"651dcf14d8e28763d045b19c025c0c24ca86828d73486c8c96b16e45fffccc87"},
-  "industrialka": {"v":4,"fp":"a5ea697595099943ff48e676cb664c96ea91842387e0b5b00b36986301726f4d"},
+  "industrialka": {"v":5,"fp":"27face6bc20db2187458a8b754cb5320a520b8ef6d217f076b131729bf0e45fb"},
   "institute": {"v":1,"fp":"4483eea69e225205f58bb18ce46d54366ced35e97e417aaf57985bcd302873d7"},
   "kosmostantsiya": {"v":1,"fp":"6342a7200a9f5d9e696357c56dced5bad0f471666796c523b9276fa114c655e7"},
   "kyrbaltabay-tuganbay": {"v":1,"fp":"a6b14cee51a5efb694c3849b69d53ecfc52409d9bbf9d2daf5a44b2008f5bd3d"},
