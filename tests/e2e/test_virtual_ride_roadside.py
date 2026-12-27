@@ -456,16 +456,16 @@ def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_u
         m.getMatrixAt(i, M); const [x, y, z] = M.elements.slice(12, 15), size = M.elements[5] / GROWS.olive.up;
         return by([x, y - GROWS.olive.foot * size + ROOT_M, z]).up;
       }));
-      // across the lawn's first end, just short of it: how far over the land or the bank it lies
+      // all across the foot of the lawn's first end: how far over the land or the bank it lies
       const tops = name => named(name).map(({ geometry: g }) => surfaceOf(g.attributes.position.array, g.index.array));
-      const [turf] = tops('lawn'), under = ['land', 'land near', 'fills'].flatMap(tops), o = sampleAt(T, 479.45, {});
-      const over = [];
+      const [turf] = tops('lawn'), under = ['land', 'land near', 'fills'].flatMap(tops), over = [];
+      const [foot] = named('lawn').flatMap(corners).sort((a, b) => a[0] - b[0]), o = sampleAt(T, 480, {});
       for (let a = .5; a < 8; a += .5) {
-        const d = halfAt(T, 479.45) + .15 + a, x = o.x + o.rx * d, z = o.z + o.rz * d;
-        over.push(turf(x, z) - Math.max(...under.map(f => f(x, z) ?? -1e9)));
+        const x = foot[0] + .03 + o.rx * a, z = foot[2] + o.rz * a;
+        over.push((turf(x, z) ?? 1e9) - Math.max(...under.map(f => f(x, z) ?? -1e9)));
       }
       return {
-        over: [over.length, Math.max(...over)], island: ['off', 'up'].map(k => range(on('hatch', 645, 692), k)),
+        over: over.map(d => Math.round(d * 100) / 100), island: ['off', 'up'].map(k => range(on('hatch', 645, 692), k)),
         tar: range(on('path', 645, 692), 'up'),
         pavement: range(on('shoulders', 130, 290), 'up'),
         path: range(on('path', 130, 290).filter(p => p.off > .3 && p.off < 2.2), 'up'),
@@ -478,7 +478,7 @@ def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_u
     assert found["free"] == [pytest.approx(0.15, abs=0.05), pytest.approx(8.15, abs=0.1)], found
     assert found["up"] == [pytest.approx(0.2, abs=slope)] * 2 and 3 < found["met"][1] < 6.5, found  # the street 6 m off
     assert found["ends"][0] < 0, found  # down to the ground at its end, not a sheet in the air
-    assert found["over"][0] == 15 and found["over"][1] < 0.3, found  # all across: by one line it hung half a metre up
+    assert len(found["over"]) == 15 and max(found["over"]) < 0.05, found["over"]  # by one line it hung in the air
     off, up = found["island"]  # at the road's level, short of the street, on asphalt down to the land
     assert off[1] < 6.5 and up == [pytest.approx(0.1, abs=slope)] * 2 and found["tar"][0] < -0.3, found
     assert found["rail"][0] > 0.4, found
