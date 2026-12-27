@@ -482,7 +482,10 @@ describe('a ride with the headlight', () => {
     });
     page = await app.firstWindow();
     await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true, null, { timeout: 60000 });
-    await page.evaluate(() => { settings.mode = 'free'; settings.bots = 0; settings.headlight = 'auto'; startRace(); });
+    // a runner draws in software, and a frame longer than FROZEN_S (js/ride.js, 5 s) stands the ride still: on the city's
+    // ring at night one took 6.7 s there, and its countdown never ended (2026-12-28). So a lit route that draws the least,
+    // and half as fine
+    await page.evaluate(() => { settings.mode = 'free'; settings.bots = 0; settings.headlight = 'auto'; renderer.setPixelRatio(0.5); onResize(); pickRoute('industrialka'); startRace(); });
     await page.waitForFunction(() => phase === 'countdown' && !!world, null, { timeout: 240000 });
   });
 
