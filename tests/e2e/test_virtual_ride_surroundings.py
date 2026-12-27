@@ -2317,6 +2317,35 @@ def test_a_gorge_s_river_beside_the_road_is_seen_over_its_land(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_gorge_s_river_comes_down_to_the_route_s_bridge_evenly(page: Page, live_server):
+    # as deep under its land by the bridge as the road there asks, it ran level over 70 m of the Cosmostation's and then
+    # 9 m down in 12: a wall of water stood in a frame before the bridge at 19.44 km, 5 m over the road, where the films
+    # show the river foaming by the road's own height (2026-12-27). Over the 120 m above a bridge no water stands over a
+    # line half as steep again as its mean fall there
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (r.scenery !== 'gorge') return;
+        T.rivers.forEach(river => {
+          const cum = [0], far = (p, q) => Math.hypot(q.x - p.x, q.z - p.z);
+          river.forEach((q, i) => i && cum.push(cum[i - 1] + far(river[i - 1], q)));
+          const at = river.findIndex(q => routeGap(T, q.x, q.z) < W / 2 + 2 && underBridge(T, q.x, q.z));
+          const top = cum.findIndex(c => cum[at] - c <= 120);
+          if (at < 0 || cum[at] - cum[top] < 60) return;
+          out.push('seen:' + r.id);
+          const fall = 1.5 * (river[top].y - river[at].y) / (cum[at] - cum[top]);
+          const line = i => river[at].y + fall * (cum[at] - cum[i]);
+          const over = Math.max(...river.slice(top, at).map((q, i) => q.y - line(top + i))).toFixed(1);
+          const km = (routeNearest(T, river[at].x, river[at].z).s / 1000).toFixed(2);
+          if (over > 1) out.push(r.id + ': a wall of water, ' + over + ' m, by the bridge at ' + km + ' km');
+        });
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_river_in_pieces_on_the_map_runs_as_one(page: Page, live_server):
     # the map cuts Granfondo's Big Almatinka in two at Al-Farabi's bridge, and draws its bed as an outline a kilometre
     # long: the piece under the bridge ran 3 m under the road, the one before it and the flat sheet of the outline level

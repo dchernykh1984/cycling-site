@@ -416,7 +416,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     land over it left out (`riverProfile`, `channelRivers`, `addChannels`; rivers cannot flow up). A gorge's river too,
     beside the bridge (`channelsOf`): taken down there it went under the land kept for the road, and the Cosmostation's
     and the Medeu road's bridges crossed a meadow (audit, 2026-12-24). The app's river lies at the channel's height,
-    not on the land left out over it (`desktop/page/streams.js`, a point's `bed`). The map cuts a river in two at a
+    not on the land left out over it (`desktop/page/streams.js`, a point's `bed`). And it comes down to the bridge
+    evenly (`GORGE_FALL`): level and then 9 m down in 12, a wall of water stood before the Cosmostation's at 19.44 km,
+    where the films show it foaming by the road's height (2026-12-27). The map cuts a river in two at a
     bridge: its pieces are one river (`wholeRivers`), or the one before the bridge stays level with the bank, a step
     of 3 m in Granfondo's (audit, 2026-12-24); where a fork's arms meet, their walls open (`addChannels`).
   - *Under the shoulder at a U-turn.* Where the route crosses over a road going on down its cutting, OSM marks no

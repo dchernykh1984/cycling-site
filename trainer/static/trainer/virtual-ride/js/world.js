@@ -241,6 +241,7 @@ const RIVER_BED_M = .3, RIVER_BANK_M = 1, RIVER_CUTS = 3; // the river follows t
 // Big Almatinka "on one level with Al-Farabi"); every real route's rivers are carved now, not a gorge's alone
 const RIVER_UNDER_M = 4.5, RIVER_UNDER_GRADE = .03; // in its channel: at 8 % it ran down a ramp to the bridge
 const GORGE_UNDER_GRADE = .1, RIVER_SEEN_M = 25; // a mountain stream falls so by itself, its channel a third as long; seen that far from its bridge
+const GORGE_FALL_M = 120, GORGE_FALL = 1.5; // how evenly it comes down to it: over so far above the bridge, no steeper than so many times its mean there
 // the route's own bridges as stretches of it, [from, to] metres
 function bridgeSpans(T) {
   if (!T.bridgeSpans) T.bridgeSpans = (T.route.bridges || []).map(([i0, i1]) => [T.ptS[i0] - 2, T.ptS[i1] + 2]);
@@ -271,7 +272,7 @@ function riverProfile(T, w, drawn) {
   const under = [];
   pts.forEach((p, i) => {
     const n = routeNearest(T, p.x, p.z);
-    if (n.d < T.route.width / 2 + 2 && underBridge(T, p.x, p.z)) under.push({ at: cum[i], dip: Math.max(0, drawn(p.x, p.z) - (n.y - RIVER_UNDER_M)) });
+    if (n.d < T.route.width / 2 + 2 && underBridge(T, p.x, p.z)) under.push({ i, at: cum[i], dip: Math.max(0, drawn(p.x, p.z) - (n.y - RIVER_UNDER_M)) });
   });
   // how far under its land the river runs: as deep under the bridge as its road asks, less by the grade away from it --
   // from its land, not a line from the road: a stream coming down faster than the grade sank under its land the
@@ -280,6 +281,13 @@ function riverProfile(T, w, drawn) {
   const dip = i => Math.max(0, ...under.map(u => u.dip - Math.abs(cum[i] - u.at) * grade));
   let y = Infinity;
   const profile = pts.map((p, i) => { y = Math.min(y, drawn(p.x, p.z) - dip(i)); return { x: p.x, z: p.z, y, byBridge: under.some(u => Math.abs(cum[i] - u.at) < RIVER_SEEN_M) }; });
+  // and evenly down to the bridge: level above it and then 9 m down in 12, a wall of water stood before the Cosmostation's
+  // bridge at 19.44 km, where the films show the river foaming by the road's own height
+  if (T.route.scenery === 'gorge') under.forEach(({ i: at }) => {
+    let top = at; while (top && cum[at] - cum[top] < GORGE_FALL_M) top--;
+    const fall = GORGE_FALL * (profile[top].y - profile[at].y) / (cum[at] - cum[top] || 1);
+    for (let i = top; i < at; i++) profile[i].y = Math.min(profile[i].y, profile[at].y + fall * (cum[at] - cum[i]));
+  });
   profile.under = under.length > 0;
   return profile;
 }
