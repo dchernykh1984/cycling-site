@@ -225,6 +225,8 @@ const SOUND_TABLE = {
     "highway": {"day": [["highway", 1]], "night": [["highway", 0.75]]},
     "highway-trees": {"day": [["highway", 0.8], ["leaves", 0.4]], "night": [["highway", 0.6], ["leaves", 0.3]], "spots": {"every": [14, 34], "day": ["magpie", "great-tit"]}},
     "cutting": {"day": [["highway", 1.25]], "night": [["highway", 0.95]]},
+    "industrial": {"day": [["town", 0.65], ["wind", 0.4]], "night": [["town", 0.45], ["wind", 0.3], ["crickets", 0.35]], "spots": {"every": [14, 34], "day": ["crow", "sparrow", "magpie"]}},
+    "industrial-road": {"day": [["highway", 0.6], ["wind", 0.4]], "night": [["highway", 0.45], ["crickets", 0.4]], "spots": {"every": [18, 42], "day": ["crow", "magpie"]}},
     "avenue": {"day": [["town", 0.8], ["leaves", 0.4]], "night": [["town", 0.55], ["crickets", 0.35]], "spots": {"every": [12, 30], "day": ["magpie", "great-tit", "crow"]}},
     "avenue-river": {"day": [["town", 0.7], ["creek", 0.55], ["leaves", 0.35]], "night": [["town", 0.5], ["creek", 0.5], ["crickets", 0.3]], "spots": {"every": [12, 30], "day": ["magpie", "great-tit"]}},
     "hamlet": {"day": [["village-birds", 0.5], ["leaves", 0.25], ["wind", 0.2]], "night": [["crickets", 0.9]], "spots": {"every": [12, 32], "day": ["rooster", "magpie", "crow"], "night": ["scops-owl"]}},
@@ -283,6 +285,8 @@ const SOUND_TABLE = {
       [7700, "highway"], [8350, "highway-trees"], [11900, "town"], [20150, "cutting"], [21000, "town"], [21550, "cutting"], [22700, "town"],
       [23400, "cutting"], [24450, "town"], [25650, "cutting"], [26350, "town"], [28400, "highway"], [32800, "highway-trees"], [34300, "highway"],
       [35700, "highway-trees"], [37080, "highway"], [37980, "highway-trees"]]},
+    "industrialka": {"zones": [
+      [0, "industrial"], [1160, "industrial-road"], [3970, "industrial"], [6200, "industrial-road"], [8720, "industrial"]]},
     "olympus": {"back": true, "zones": [
       [0, "april-fields"], [2700, "hamlet"], [3500, "april-fields"], [9400, "hamlet"], [9950, "april-fields"], [11000, "hamlet"], [11600, "april-fields"],
       [12650, "hamlet"], [13550, "april-fields"], [18100, "streamside"], [19500, "april-fields"], [20050, "hamlet"], [20400, "streamside"],
