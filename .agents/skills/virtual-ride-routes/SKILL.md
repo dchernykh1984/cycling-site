@@ -86,9 +86,16 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   from. Of two within 250 m along the road the second is told of late, after the first: the lesser may be `"quiet"`,
   drawn and no more, told nobody of and no point -- on the routes it names (`[ids]`) or everywhere (`true`). A new object that
   spreads over the land is put together with `sightParts` (`js/landmarks.js`), each part as deep as its ground asks.
-- **What moves in life moves.** A lift's cabins, a Ferris wheel (the maintainer, 2026-12-26: Kok-Tobe's cabins hung
-  still): its object sets `G.userData.tick(t)`, t the site's time in seconds (`js/loop.js`), and looks its speed and how
-  many there are up -- a lift's data carry them (`cabins`, `speed`). One that stands out of its season stands.
+- **What moves over and over in life moves.** Whatever by a route goes through the same movement again and again moves
+  in the model too: a chimney's smoke, a lift's cabins, a Ferris wheel, wind turbines, a fountain, a spring's water, a flag, a
+  windsock, wings over a landing field (the maintainer, 2026-12-26: Kok-Tobe's cabins hung still; 2026-12-27: "a smoking
+  chimney, a cable car and so on"). Look for them on the film and in OpenStreetMap before a route is called done:
+  `man_made=chimney|flagpole`, `aerialway`, `attraction=big_wheel`, `generator:source=wind`, `amenity=fountain`,
+  `aeroway=windsock`, `natural=spring` -- a tall thing kilometres away, not by the road alone: Olympus rode past 41 turbines
+  nobody had drawn, seen for 17 km. The object sets `G.userData.tick`, a function of the site's time in seconds
+  (`js/loop.js`), so that every rider sees the same; `sightFlag` and `sightJets` (`js/landmarks.js`) wave a flag and
+  run water; look the speed and the number up (`cabins`, `speed`, `rpm`). One that stands out of its season stands, and
+  a chimney nobody has seen smoke does not. Checked by `tests/e2e/test_virtual_ride_moving.py`: a new kind gets a check there.
 - **Footbridges as the city builds them.** One in a route's `over` is a plain deck; with a `kind` it is the city's
   own by its picture -- truss, arch, bow, cable or hanging (`objects/footbridge.js`).
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
@@ -602,6 +609,26 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     into the route that gives (`same_places.py` SHARED) and run that script; `lone` trees and edges with `pts` go by hand into both.
   - *No cars.* None stands or drives on a route, no bus at a stop (the maintainer, 2026-12-27); and no business by its name.
 
+- **An industrial zone's lap** (the Industrial Zone, 2026-12-27; the maintainer's film of a race of four laps, a ride's
+  track, the satellite):
+  - *A device's heights come late.* On the street ridden down and up again the two passes stood 3.7 m apart: the barometer's
+    heights were written 8 s after the places. Slide them back along the time until the passes agree (0.6 m), then build.
+  - *A street ridden both ways is one line.* Lay the way back on the way out's own points, turned round, heights and all, and
+    tell `narrow` for both passes at the same points: up to 15 m out of step, its lines bent where its width changed.
+  - *A junction is level.* The page evens a route's heights out over some tens of metres: falling 2 to 3.5 % through a crossing,
+    the lap put its rider 6 cm under the asphalt of the street going on. Level its heights for 24 to 50 m either side.
+  - *A street going on begins before the turn*, 10 to 25 m back under the lap's own road: from the turn itself its square end
+    showed, and a gap at the corner. One that comes out on the route again further on is a plain side road, not `onward`:
+    the page takes the second meeting for a crossing under the route.
+  - *Each corner from above, layer by layer.* The road, the streets, shoulders, banks and the land flat on one picture: bare
+    land between two of them is a hole a rider sees as a step.
+  - *Widths off the satellite.* Measure each street across the picture every few hundred metres: the map's lane count gave
+    14 m where the asphalt is 9. A kerb stops short of a turn's inner corner and at every mouth.
+  - *Halls and yards.* A warehouse or a works' hall is `"kind": "hall"`: sheets, no windows. A yard's ground is
+    `land.fields`, `[colour, ring]`: written flat, colour and points in one row, none was drawn and nothing said so. Run
+    `tests/test_virtual_ride_maps.py` after the first build, before looking.
+  - *Leave the race out.* Its fences, banners, marshals and parked cars are the day's, not the place's.
+
 ## Checks before calling a route done
 
 - The data tests: `tests/test_virtual_ride_maps.py` (names in three languages, origins within 50 km,
@@ -616,6 +643,7 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   banks lit from under (the Cosmostation), a slip road and a road between two bridges (a route made up for it). A thing
   of a new kind comes with a check of its own there, on every route, not at the one place it was seen: the audit of
   2026-12-24 found the same gap, ledge or buried river on the next route each time one had been mended.
+- What moves over and over in life moves (above), each thing of the film and the map gone through: `tests/e2e/test_virtual_ride_moving.py`.
 - A route on one half of a dual road, with flyovers, or with several roofs over a cutting:
   `tests/e2e/test_virtual_ride_dual_road.py`.
 - The app's own ground, water and buildings are other files (`desktop/page/`): ride the route in the app on Low,
