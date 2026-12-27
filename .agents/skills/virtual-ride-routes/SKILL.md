@@ -534,6 +534,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     service road's zigzag becomes a ramp straight up the smoothed relief: cut it where it is steeper than a road can be.
   - *A slope's foot.* A dam's sloping face comes nearer the road at the road's level than its crest does, and stood 0.7 m
     over the asphalt's edge: measure what clears the road there, not at the top.
+  - *The relief's hill under a yard.* Its points stand 45 m apart: a row of huts on level ground by the road stood half
+    in mounds. Where the film shows a yard, set the points round it to the yard's height.
   - *A bridge's side across a mouth.* A side runs on 6 m past its bridge: it ends before the road that comes in there.
   - *A row of junipers as a wall.* A hedge is a trimmed box; a loose row is little trees (`plants`, kind `s`, very dark).
   - *Snow by height alone.* It lay in soft waves: on steep ground it lies in the gullies, the ribs bare (`land.snow`).
