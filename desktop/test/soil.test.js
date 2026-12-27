@@ -52,7 +52,7 @@ test('only a route with a land in its own colours is dressed: its ground, its ba
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
   ground.onBeforeCompile(shader);
   assert.ok(shader.uniforms.soilGrass && shader.uniforms.soilRock && shader.fragmentShader.includes('soilRock'));
-  assert.deepEqual([...GROUNDS], ['land', 'land near', 'fills', 'cut']);
+  assert.deepEqual([...GROUNDS], ['land', 'land near', 'fills', 'cut', 'lawn']);
 });
 
 test('the pictures\' makers are credited in the app', () => {

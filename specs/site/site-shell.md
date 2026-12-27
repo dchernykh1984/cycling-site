@@ -1122,7 +1122,8 @@ too: how the road is marked -- its right edge line in from the kerb where it sta
 flyover (the maintainer's photo, 2026-12-26), each edge line of its own colour or none -- and what colour its asphalt is,
 how wide its shoulders are, rails, rock cut for the road and leaning back as it does there, walls and hedges closed at their ends, fences, posts,
 a pipe beside the road or over it, a bend's chevrons -- along its outside, or a board that faces the riders of its one way,
-its arrows to the road and its back grey, over the barrier --, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
+its arrows to the road and its back grey, over the barrier --, a path, over a town's pavement where it lies on one, a lawn level
+behind its kerb as far as it goes or to the first road, and pines, black pines, elms, cypresses, olives, citrus, palms, vines,
 bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). A rock face is part of the slope it is
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
 them): where the slope behind comes up as high its top runs on to it, turned the colour its land has there, and its ends turn into it, by a

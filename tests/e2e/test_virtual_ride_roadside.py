@@ -438,6 +438,55 @@ def test_an_edge_opens_where_a_road_meets_the_route_and_may_run_along_a_line_of_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_up_to_a_road(page: Page, live_server):
+    """Al-Farabi's paths and lawns lay under its pavement, the ground a metre down behind the kerb (2026-12-27)."""
+    paved = "{ k: 'path', side: 1, from: 2, to: 5, off: .15, w: 2, c: '#6a6c6e' }"
+    lawn = "{ k: 'path', side: 1, from: 8, to: 12, off: .15, w: 8, lawn: true }"
+    rail = "{ k: 'rail', side: 1, from: 8, to: 9.5, off: 4, c: '#ccc' }"
+    street = "roads: [{ w: 6, pts: line([600, 30], [660, 23.4], [735, 14]) }]"
+    olives = "plants: [{ from: 8.2, to: 9.8, side: 1, grow: [['olive', 12, 3, 6]] }]"
+    _road(
+        page,
+        live_server,
+        f"line => ({{ scenery: 'city', sides: [[0, 1, 1]], edges: [{paved}, {lawn}, {rail}], {street}, {olives} }})",
+    )
+    found = page.evaluate("""() => {
+      const all = name => named(name).flatMap(corners).map(by).filter(p => p.side === 1);
+      const on = (name, s0, s1) => all(name).filter(p => p.s > s0 && p.s < s1);
+      const grass = on('lawn', 490, 735), level = (s0, s1) => grass.filter(p => p.s > s0 && p.s < s1 && p.up > .1);
+      const M = new THREE.Matrix4(), feet = named('grown').flatMap(m => Array.from({ length: m.count }, (_, i) => {
+        m.getMatrixAt(i, M); const [x, y, z] = M.elements.slice(12, 15), size = M.elements[5] / GROWS.olive.up;
+        return by([x, y - GROWS.olive.foot * size + ROOT_M, z]).up;
+      }));
+      return {
+        pavement: range(on('shoulders', 130, 290), 'up'),
+        path: range(on('path', 130, 290).filter(p => p.off > .3 && p.off < 2.2), 'up'),
+        free: range(level(495, 585), 'off'), up: range(level(495, 585), 'up'), met: range(level(640, 700), 'off'),
+        ends: range(on('lawn', 470, 486), 'up'), rail: range(on('rails', 490, 570), 'up'), feet: [feet.length, ...feet],
+      };
+    }""")
+    slope = 0.045  # the road's own between a corner and its nearest sample
+    assert found["path"] == [pytest.approx(0.2, abs=slope)] * 2 and found["pavement"][1] < 0.19, found
+    assert found["free"] == [pytest.approx(0.15, abs=0.05), pytest.approx(8.15, abs=0.1)], found
+    assert found["up"] == [pytest.approx(0.2, abs=slope)] * 2 and 3 < found["met"][1] < 6.5, found  # the street 6 m off
+    assert found["ends"][0] < 0, found  # down to the ground at its end, not a sheet in the air
+    assert found["rail"][0] > 0.4, found
+    number, *feet = found["feet"]
+    assert number > 5 and all(foot == pytest.approx(0.2, abs=0.05) for foot in feet), found  # on the lawn, not under it
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ground_is_level_out_to_a_fence_past_a_dual_road_s_other_half(page: Page, live_server):
+    fence = "{ k: 'fence', of: 'sheet', side: -1, past: true, from: 8, to: 12, off: 6, h: 2, c: '#ccc' }"
+    _road(page, live_server, f"() => ({{ other: [[0, 2, 7, {{ by: 1 }}]], edges: [{fence}] }})")
+    under = page.evaluate("""() => [600, 200].map(s => {
+      const own = named('land')[0].userData;
+      const o = sampleAt(T, s, {}), a = -(halfAt(T, s) + 18); return own.ground(o.x + o.rx * a, o.z + o.rz * a) - o.y;
+    })""")
+    assert under[0] > -0.5 > under[1], under  # 3 m past the fence; and as far off where none stands
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_shoulder_is_as_wide_as_its_stretch_says_and_the_ground_begins_past_it_and_a_path(page: Page, live_server):
     path = "{ k: 'path', side: 1, from: 12, to: 16, off: .5, w: 4 }"
     _road(page, live_server, f"() => ({{ sides: [[0, .5, 1], [5, 6, 1], [10, .5, .5]], edges: [{path}] }})")
