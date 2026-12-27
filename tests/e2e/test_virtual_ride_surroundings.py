@@ -1145,6 +1145,26 @@ def test_the_shoulder_lies_over_the_shelf_under_it(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_ground_inside_the_dam_s_lowest_hairpin_is_level_and_the_face_falls_from_the_road_over_it(
+    page: Page, live_server
+):
+    # the mudflow dam's face was one even slope from its crest down past the lowest road: behind that road's blocks a
+    # bank stood 4 to 6 m high, where the maintainer's film has level ground (review, 2026-12-27)
+    found = _cosmostation(
+        page,
+        live_server,
+        """
+        const land = kids.find(m => m.name === 'land').userData.ground, over = (s, off) => {
+          const o = sampleAt(T, s, {}), q = halfAt(T, s) + off;
+          return Math.round((land(o.x + o.rx * q, o.z + o.rz * q) - o.y) * 10) / 10;
+        };
+        return { inside: [11460, 11480, 11500].map(s => over(s, 15)), face: [11600, 11620].map(s => over(s, 20)) };
+        """,
+    )
+    assert max(map(abs, found["inside"])) < 1.5 and max(found["face"]) < -4, found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_stands_on_the_road_as_drawn(page: Page, live_server):
     # the road is drawn 6 cm over the route's heights; the rider stood on the route's line, their tyres 7.6 cm into the
     # asphalt everywhere (the maintainer, 2026-12-01)

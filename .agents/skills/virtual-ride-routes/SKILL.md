@@ -253,8 +253,10 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   detail go down to the road's height, and a test holds them there.
 - **A dam SRTM does not know, or knows.** SRTM is from 2000: a dam built since (Ayusai's, 2023) is missing from the
   land -- draw its body, tapered at its ends onto the old valley (`taper`), its face kept off the route's road where
-  the road climbs it (`road`); an older one (Big Almaty Lake's) is in SRTM, smoothed: its crest goes a few metres
-  over SRTM's or it is not seen.
+  the road climbs it (`road`), and lying under each of that road's legs, compared leg by leg (`slope`, `crest`): an
+  even face that ran on past the lowest one was a bank 6 m high behind its blocks, where the film has level ground
+  (review, 2026-12-27); an older one (Big Almaty Lake's) is in SRTM, smoothed: its crest goes a few metres over
+  SRTM's or it is not seen.
 - **Coarse land on a long route.** 64 km out and back had the land in cells 50 by 85 m under a 260-cell cap: the
   serpentines lay on smooth mounds. The land keeps 40 m cells up to 200 000 points now; look at a serpentine from
   above after a change to the land.
