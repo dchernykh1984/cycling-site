@@ -469,12 +469,14 @@ def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_u
         tar: range(on('path', 645, 692), 'up'),
         pavement: range(on('shoulders', 130, 290), 'up'),
         path: range(on('path', 130, 290).filter(p => p.off > .3 && p.off < 2.2), 'up'),
+        foot: range(on('path', 100, 130).filter(p => p.off > .3 && p.off < 2.2), 'up'),
         free: range(level(495, 585), 'off'), up: range(level(495, 585), 'up'), met: range(level(640, 700), 'off'),
         ends: range(on('lawn', 470, 486), 'up'), rail: range(on('rails', 490, 570), 'up'), feet: [feet.length, ...feet],
       };
     }""")
     slope = 0.045  # the road's own between a corner and its nearest sample
     assert found["path"] == [pytest.approx(0.2, abs=slope)] * 2 and found["pavement"][1] < 0.19, found
+    assert found["foot"][0] < -0.3, found  # its end goes down to the ground: open, it showed dark under its corner
     assert found["free"] == [pytest.approx(0.15, abs=0.05), pytest.approx(8.15, abs=0.1)], found
     assert found["up"] == [pytest.approx(0.2, abs=slope)] * 2 and 3 < found["met"][1] < 6.5, found  # the street 6 m off
     assert found["ends"][0] < 0, found  # down to the ground at its end, not a sheet in the air

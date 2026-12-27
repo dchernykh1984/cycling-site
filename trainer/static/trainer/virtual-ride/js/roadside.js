@@ -345,33 +345,38 @@ function edgeCut(bins, T, e, runs) {
 }
 // paths lie PATH_UP_M over the road, and over a town's pavement where that is higher (e.lie, addEdges): under it Al-Farabi's
 // lawns and paths showed as one light pavement (2026-12-27)
-const PATH_UP_M = .1, PATH_OVER_M = .02;
+const PATH_UP_M = .1, PATH_OVER_M = .02, PATH_END_M = .6;
+// a run's two ends, each with the point PATH_END_M past it
+const endsOf = run => [[run[0], run[1]], [run[run.length - 1], run[run.length - 2]]].map(([p, q]) => {
+  const L = Math.hypot(p.x - q.x, p.z - q.z) || 1; return [p, { ...p, x: p.x + (p.x - q.x) / L * PATH_END_M, z: p.z + (p.z - q.z) / L * PATH_END_M }];
+});
 function edgePath(bins, T, e, runs) {
-  const w = e.w || 3, up = e.lie, bin = edgeBin(bins, 'path', () => edgeMat()), kerb = new THREE.Color(0xb4b2ab), asphalt = new THREE.Color(e.c || 0x55585c), line = new THREE.Color(MARK_WHITE), c = new THREE.Color();
+  const w = e.w || 3, up = e.lie, bank = new THREE.Color(e.bank || 0x8b8574), bin = edgeBin(bins, 'path', () => edgeMat()), kerb = new THREE.Color(0xb4b2ab), asphalt = new THREE.Color(e.c || 0x55585c), line = new THREE.Color(MARK_WHITE), c = new THREE.Color();
   runs.forEach(run => {
     edgeBand(bin, run, [[-.15, -.25], [-.15, up + .03], [0, up + .03]], kerb);
     if (e.lawn) { edgeLawn(bins, T, e, run); return; }
     edgeBand(bin, run, [[0, up], [w, up]], p => c.copy(asphalt).multiplyScalar(.95 + .1 * vnoise(p.x * .2, p.z * .2)));
     if (e.line) edgeBand(bin, run, [[w - e.line - .06, up + .012], [w - e.line + .06, up + .012]], line);
     // its bank, but on a bridge, which carries it
-    let bank = []; const bankTo = () => { if (bank.length > 1) edgeBand(bin, bank, [[w, up], [w + 1.2, up - 1]], new THREE.Color(e.bank || 0x8b8574)); bank = []; };
-    run.forEach(p => onBridge(T, p.s) ? bankTo() : bank.push(p)); bankTo();
+    let on = []; const bankTo = () => { if (on.length > 1) edgeBand(bin, on, [[w, up], [w + 1.2, up - 1]], bank); on = []; };
+    run.forEach(p => onBridge(T, p.s) ? bankTo() : on.push(p)); bankTo();
+    // and at its ends: one left open at a side street's mouth showed dark under its corner (review, 2026-12-27)
+    endsOf(run).forEach(([p, end], k) => { if (!onBridge(T, p.s)) edgeBand(bin, k ? [p, end] : [end, p], q => [[0, up], [w, up]].map(([a, h]) => [a, q === end ? h - PATH_END_M : h]).concat([[w + 1.2, up - 1]]), bank); });
   });
 }
 // the grass behind a kerb: level as far as it goes, short of any road there, then down to the ground as a road's bank is, at
-// its ends too, LAWN_END_M further on
-const LAWN_STEP_M = .5, LAWN_END_M = .6;
+// its ends too
+const LAWN_STEP_M = .5;
 const wideFrom = (e, p) => { let a = 0; while (a < e.w && !e.onRoad(p.x + p.rx * (a + LAWN_STEP_M), p.z + p.rz * (a + LAWN_STEP_M))) a += LAWN_STEP_M; return Math.min(a, e.w); };
 function edgeLawn(bins, T, e, run, name = 'lawn') {
-  const bin = edgeBin(bins, name, () => edgeMat()), grass = new THREE.Color(e.c || 0x6f7f3f), c = new THREE.Color(), n = run.length - 1;
+  const bin = edgeBin(bins, name, () => edgeMat()), grass = new THREE.Color(e.c || 0x6f7f3f), c = new THREE.Color();
   const under = (p, a) => e.floor(p.x + p.rx * a, p.z + p.rz * a) - p.y - .1;
   const across = p => { const a = wideFrom(e, p), low = Math.min(e.lie, under(p, a + LAWN_STEP_M)); return [[0, e.lie], [a, e.lie], [a + (a < e.w ? .1 : Math.max(.1, (e.lie - low) / FILL_SLOPE)), low]]; };
   const colour = p => { c.copy(grass); if (e.turf) e.turf(p.x + p.rx, p.z + p.rz, p.y, c); return c; };
   edgeBand(bin, run, across, colour);
   // an end down to the ground by the metre: the road's bank falls away under it in two, and by one line to the lawn's far
   // edge it hung half a metre over the land along Al-Farabi (review, 2026-12-27)
-  [[run[0], run[1]], [run[n], run[n - 1]]].forEach(([p, q], k) => {
-    const L = Math.hypot(p.x - q.x, p.z - q.z) || 1, end = { ...p, x: p.x + (p.x - q.x) / L * LAWN_END_M, z: p.z + (p.z - q.z) / L * LAWN_END_M };
+  endsOf(run).forEach(([p, end], k) => {
     const [, [a], [out, low]] = across(p), at = [...Array.from({ length: Math.ceil(a) }, (_, i) => i), a, out];
     edgeBand(bin, k ? [p, end] : [end, p], s => at.map(x => { const h = x > a ? low : e.lie; return [x, s === end ? Math.min(h, under(s, x)) : h]; }), colour);
   });
