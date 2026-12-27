@@ -57,11 +57,11 @@ test('a road stopping over the land is closed at its two ends, from edge to edge
   assert.deepEqual(C.slice(3 * own, 3 * own + 3), [0, 1, 2]); // in the colours of the points they stand at
 });
 
-test('an unpaved road keeps its own colour and gets no lines: its width is told below nought', async () => {
+test('an unpaved road keeps its own colour and gets no lines: its width is told below nought; an old asphalt of its own colour has them worn off', async () => {
   const js = readFileSync(new URL('../../trainer/static/trainer/virtual-ride/js/surroundings.js', import.meta.url), 'utf8');
-  const wide = { track: 3.5, street: 6 }, P = [], strips = [];
-  for (const [k, w] of Object.values(wide).entries()) { // two roads side by side, three rows of two points each
-    strips.push({ at: P.length / 3, n: 3, w, c: k ? undefined : '#75684f' });
+  const wide = { track: 3.5, street: 6, worn: 5 }, P = [], strips = [];
+  for (const [k, w] of Object.values(wide).entries()) { // three roads side by side, three rows of two points each
+    strips.push({ at: P.length / 3, n: 3, w, c: k ? undefined : '#75684f', a: k === 2 ? '#7d776c' : undefined });
     for (const z of [0, 10, 20]) P.push(40 * k - w / 2, 0.1, z, 40 * k + w / 2, 0.1, z);
   }
   const roads = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(P, 3)), new THREE.MeshLambertMaterial());
@@ -77,7 +77,9 @@ test('an unpaved road keeps its own colour and gets no lines: its width is told 
   await new Promise(done => setImmediate(() => setImmediate(done)));
   appHooks.frame.forEach(f => f());
   const { lane, color } = roads.geometry.attributes, at = i => new THREE.Color().fromBufferAttribute(color, i).getHexString();
-  assert.deepEqual([0, 6].map(i => [Number(lane.getY(i).toFixed(2)), at(i)]), [[-3.5, '75684f'], [6, '5c5e61']]);
+  assert.deepEqual([0, 6, 12].map(i => [Number(lane.getY(i).toFixed(2)), at(i)]), [[-3.5, '75684f'], [6, '5c5e61'], [5, '7d776c']]);
+  // half way along: how far its lines are from its end, where they stop -- the worn one is told it ends all along
+  assert.deepEqual([8, 14].map(i => lane.getZ(i)), [10, 0]);
   // a paved one's white lines are painted over that colour: before it, they were multiplied by the asphalt's grey
   const shader = { ...THREE.ShaderLib.lambert };
   roads.material.onBeforeCompile(shader);
