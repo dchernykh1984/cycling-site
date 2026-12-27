@@ -11,6 +11,8 @@ from playwright.sync_api import Page
 
 from tests.e2e.test_virtual_ride import _surroundings, _trainer_in_its_menu
 
+pytestmark = pytest.mark.scenes
+
 # Every route the maps carry, its scene built once (a browser without 3D builds it all the same), and what a check
 # finds wrong in it: `check` is the body of a function of (r, T, W, kids, out), out a list of faults to push to.
 SCENES = """(check) => {

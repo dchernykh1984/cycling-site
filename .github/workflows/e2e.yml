@@ -30,6 +30,11 @@ jobs:
             device: "Pixel 7"
           - browser: webkit
             device: "iPhone 15"
+          # What the virtual ride's scenes are built of, checked by its numbers (the mark "scenes"): the same in every
+          # browser, and half an hour of each. That each browser builds them is a test of its own, in the jobs above
+          - browser: chromium
+            device: ""
+            tests: scenes
 
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost/cycling_site_test
@@ -68,6 +73,7 @@ jobs:
         if: matrix.device == ''
         run: >
           uv run pytest tests/e2e/
+          -m "${{ matrix.tests || 'not scenes' }}"
           --browser ${{ matrix.browser }}
           --tracing=retain-on-failure
           --no-cov
@@ -78,6 +84,7 @@ jobs:
         if: matrix.device != ''
         run: >
           uv run pytest tests/e2e/
+          -m "not scenes"
           --browser ${{ matrix.browser }}
           --device "${{ matrix.device }}"
           --tracing=retain-on-failure
@@ -89,7 +96,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-traces-${{ matrix.browser }}-${{ matrix.device || 'desktop' }}
+          name: playwright-traces-${{ matrix.browser }}-${{ matrix.device || matrix.tests || 'desktop' }}
           path: test-results/
           retention-days: 7
 

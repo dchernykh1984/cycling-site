@@ -7,6 +7,8 @@ from playwright.sync_api import Page
 
 from tests.e2e.test_virtual_ride import _STILL, _trainer_in_its_menu
 
+pytestmark = pytest.mark.scenes
+
 # lowOver(T, o, mid): what of o hangs over the route's road under the 4.5 m a lorry takes, or stands within half a metre
 # of its edge, but for `mid` metres either side of its middle
 OPENED = """() => {
