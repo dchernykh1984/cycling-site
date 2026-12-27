@@ -51,11 +51,11 @@ def ll(x, y):
     return [round(origin[0] + y / KY, 6), round(origin[1] + x / KX, 6)]
 
 
-KINDS = {"motorway", "trunk", "primary", "secondary", "tertiary", *(at["highway"] for at in spec if "highway" in at)}
+THROUGH = {"motorway", "trunk", "primary", "secondary", "tertiary"}
 ways = [
     (f["tags"].get("name"), f["tags"]["highway"], [xy(p) for p in f["ll"]])
     for f in json.loads(Path(osm_path).read_text(encoding="utf-8"))
-    if f["t"] == "w" and f["tags"].get("highway") in KINDS
+    if f["t"] == "w" and f["tags"].get("highway") in THROUGH | {at.get("highway") for at in spec}
 ]
 
 
@@ -67,7 +67,7 @@ def nearest_way(start, toward, highway=None):
     ux, uy = tx - bx, ty - by
     best = None
     for k, (_, kind, line) in enumerate(ways):
-        if highway and kind != highway:
+        if kind not in ({highway} if highway else THROUGH):
             continue
         for i in range(len(line) - 1):
             (sx, sy), (ex, ey) = line[i], line[i + 1]
