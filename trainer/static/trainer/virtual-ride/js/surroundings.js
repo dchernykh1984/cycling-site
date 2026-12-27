@@ -69,7 +69,7 @@ function tunnelZones(T) {
   });
   return T.zones;
 }
-const CUT_RISE_M = 90;
+const CUT_RISE_M = 90, PIER_M = 4, CUT_BLOCK_M = .35; // the piers of a cutting's roof: so long, twice as far apart; the block between its two halves, over the higher
 const groundLine = (z, s) => z.y0 + (z.y1 - z.y0) * clamp((s - z.s0) / (z.s1 - z.s0 || 1), 0, 1) + (z.rise ? z.rise * smooth(Math.min((s - z.s0) / Math.min(CUT_RISE_M, z.p0 - z.s0), (z.s1 - s) / Math.min(CUT_RISE_M, z.s1 - z.p1))) : 0);
 // the ground line over a tunnel's ramps and the tunnel at s along the route, or null
 function cutGround(T, s, pad = 0) {
@@ -114,7 +114,23 @@ function overTunnel(T, s) {
 
 // how far from the route's line a tunnel's walls and a bridge's sides stand on side k (0 left, 1 right), but for their own
 // gap: at the road's edge, a dual road's (js/roadside.js "other") beyond its other half and by its own narrower stretches
+const CUT_WALL_M = .35; // a cutting's wall so far past the road's edge
 const wallAt = (T, k, s) => otherOf(T) ? wholeEdge(T, k, sampleOf(T, s)) : wideHalf(T, s);
+// A dual road's two halves go down one cutting: how far past the route's left edge the median's middle lies at s, and the other
+// half's height there; null where it goes down alone. The other half is its own way back, in a zone of its own, or the one its
+// data tells (js/roadside.js "other")
+const ONE_CUT_M = 5; // two cuttings nearer than that are one
+function cutMedian(T, z, s) {
+  const O = otherOf(T), i = sampleOf(T, s), p = sampleAt(T, s, {});
+  if (O) return O.w[i] && !O.up[i] ? { half: O.gap[i] / 2, y: p.y } : null;
+  const e = wideHalf(T, s), x = p.x - p.rx * e, y = p.z - p.rz * e; let best = null;
+  for (const b of tunnelZones(T)) if (b !== z) for (let j = sampleOf(T, b.s0); j < T.N && T.D[j] <= b.s1; j++) {
+    const dx = T.X[j] - x, dz = T.Z[j] - y, out = dx * T.TZ[i] - dz * T.TX[i], gap = out - wideHalf(T, T.D[j]);
+    // beside it, on its left, ridden the other way
+    if (T.TX[i] * T.TX[j] + T.TZ[i] * T.TZ[j] < -.9 && Math.abs(dx * T.TX[i] + dz * T.TZ[i]) < 4 && out > 0 && gap < (best ? best.half * 2 : ONE_CUT_M)) best = { half: Math.max(gap, 0) / 2, y: T.Y[j], first: z.s0 < b.s0 };
+  }
+  return best;
+}
 // The land is drawn in cells 40 m across: over a tunnel and its cutting it would span the road like a lid, and a cell
 // sloping down to the road would cut through the tunnel. So inside their walls, below a little over the ground line,
 // the land's shader leaves it out: the zone as boxes along the route, 50 m long at most, wide enough for the bend.
@@ -175,7 +191,7 @@ function holesOf(T, W) {
       // over: how far its ground line, risen between its ends, bulges over the line between the box's own
       let bend = 0, l = 0, r = 0, over = 0;
       const ga = cutGround(T, sa), gb = cutGround(T, sb);
-      for (let s = sa; s <= sb; s += 5) { sampleAt(T, s, m); bend = Math.max(bend, Math.abs((m.z - a.z) * ux - (m.x - a.x) * uz)); l = Math.max(l, wallAt(T, 0, s)); r = Math.max(r, wallAt(T, 1, s)); over = Math.max(over, groundLine(z, s) - ga - (gb - ga) * (s - sa) / (sb - sa)); }
+      for (let s = sa; s <= sb; s += 5) { sampleAt(T, s, m); bend = Math.max(bend, Math.abs((m.z - a.z) * ux - (m.x - a.x) * uz)); l = Math.max(l, wallAt(T, 0, s) + (otherOf(T) ? 0 : cutMedian(T, z, s)?.half || 0)); r = Math.max(r, wallAt(T, 1, s)); over = Math.max(over, groundLine(z, s) - ga - (gb - ga) * (s - sa) / (sb - sa)); }
       const off = (r - l) / 2; // the box's middle right of the route's line: left of it under a dual road
       // past its ends to the line across the road there, wall to wall: on a bend it slants from the box's end, and 22 m
       // out, at a dual road's far wall, a wedge of land was left lying over the other half between two boxes
@@ -1087,11 +1103,26 @@ function addRouteStructures(G, T, W, ground, onRoad) {
     });
   });
   tunnelZones(T).forEach(z => {
-    for (const k of [-1, 1]) edge(z.s0, z.s1, s => k * (wallAt(T, k > 0 ? 1 : 0, s) + .35), (s, p) => p.y - .3, s => cutGround(T, s) + 1);
+    const wall = (k, s0, s1) => edge(s0, s1, s => k * (wallAt(T, k > 0 ? 1 : 0, s) + CUT_WALL_M), (s, p) => p.y - .3, s => cutGround(T, s) + 1);
+    wall(1, z.s0, z.s1);
+    // between a road's two halves in one cutting no wall: a low block over the higher of the two, and piers under its roofs
+    const dual = otherOf(T), at = steps(z.s0, z.s1).map(s => ({ s, m: cutMedian(T, z, s) }));
+    for (let a = 0, b; a < at.length; a = b + 1) { for (b = a; (dual || !at[b].m) && b + 1 < at.length && (dual || !at[b + 1].m); b++); if (b > a) wall(-1, at[a].s, at[b].s); }
+    const between = (s, m, y0, y1) => { sampleAt(T, s, o); const a = edgeOn(T, 0, sampleOf(T, s)) + m.half; return { x: o.x - o.rx * a, z: o.z - o.rz * a, y0: y0(o.y), y1: y1(o.y) }; };
+    if (!dual) at.slice(1).forEach(({ s, m }, i) => {
+      const p = at[i]; if (!m || !m.first || !p.m || m.half < .15) return;
+      wallOf(P, I, [p, { s, m }].map(q => between(q.s, q.m, y => Math.min(y, q.m.y) - .3, y => Math.max(y, q.m.y) + CUT_BLOCK_M)), m.half + p.m.half - .1);
+    });
+    z.roofs.forEach(([p0, p1]) => {
+      for (let s = p0 + .5; s < p1 - 1; s += PIER_M * 3) {
+        const pier = steps(s, Math.min(s + PIER_M, p1)).map(v => ({ v, m: cutMedian(T, z, v) }));
+        if (pier.every(q => q.m && (dual || q.m.first))) wallOf(P, I, pier.map(q => between(q.v, q.m, y => y - .3, () => cutGround(T, q.v) - .1)), .5);
+      }
+    });
     // the roof over the tunnel, a metre thick, its face to the road under it
     z.roofs.forEach(([p0, p1]) => {
-      const roof = [];
-      for (let s = p0; s <= p1 + 1e-6; s += 2) roof.push(middle(s));
+      const roof = [], out = (k, s) => wallAt(T, k, s) + (k || dual ? 0 : Math.max(0, (cutMedian(T, z, s)?.half || 0) - .6)); // over the median up to its middle
+      for (let s = p0; s <= p1 + 1e-6; s += 2) roof.push(middle(s, out));
       band(P, I, roof, p => p.h + .7, p => cutGround(T, routeNearest(T, p.x, p.z).s) - 1);
       band(P, I, roof, p => p.h + .7, p => cutGround(T, routeNearest(T, p.x, p.z).s) - .05);
       // at each portal the roof's face over the road and the crossing street's parapet on it: a rider riding under it
@@ -1099,7 +1130,7 @@ function addRouteStructures(G, T, W, ground, onRoad) {
       for (const s of [p0, p1]) {
         sampleAt(T, s, o);
         const c = cutGround(T, s);
-        wallOf(P, I, [-1, 1].map(k => { const h = wallAt(T, k > 0 ? 1 : 0, s) + .7; return { x: o.x + o.rx * h * k, z: o.z + o.rz * h * k, y0: c - 1, y1: c + 1.05 }; }), .35);
+        wallOf(P, I, [-1, 1].map(k => { const h = out(k > 0 ? 1 : 0, s) + .7; return { x: o.x + o.rx * h * k, z: o.z + o.rz * h * k, y0: c - 1, y1: c + 1.05 }; }), .35);
       }
     });
   });
