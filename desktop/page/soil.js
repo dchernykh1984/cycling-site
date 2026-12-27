@@ -6,7 +6,7 @@
 import { DETAIL_MEAN } from './surfaces.js';
 
 const PICTURES = { soilGrass: { file: 'soil_grass.jpg' }, soilRock: { file: 'soil_rock.jpg' } };
-export const GROUNDS = new Set(['land', 'land near', 'fills', 'cut']);
+export const GROUNDS = new Set(['land', 'land near', 'fills', 'cut', 'lawn']);
 // A route that says where its snow lies (js/maps.js "snow") has its mountains seen from afar as they stand over Big Almaty
 // Lake in the maintainer's films: ribs and gullies -- the rock's photo laid hundreds of metres across, as light and as
 // height --, the snow down the gullies with a sharp edge, lower on the sides that look north. The web paints it corner by

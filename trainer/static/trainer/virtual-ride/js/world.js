@@ -777,19 +777,19 @@ function buildWorld(route, seed) {
   }
   // what runs along the route's road, and along it going on past a turn
   const edges = [...(route.edges || []), ...T.onwardLines.flatMap(l => (l.r.edges || []).map(e => ({ ...e, by: l })))];
-  if (edges.length) addEdges(grp, T, edges, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, (x, z) => onRoad(x, z, 0), own && ((x, z, y, c) => own.at(x, z, y, routeNearest(T, x, z), steepAt(x, z), c)));
+  if (edges.length) addEdges(grp, T, edges, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, (x, z) => onRoad(x, z, 0), own && ((x, z, y, c) => own.at(x, z, y, routeNearest(T, x, z), steepAt(x, z), c)), sideLift);
   // one planted where a road's bank lies over the land stands on the bank, as trees grow on a fill: on the land, it was
   // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03). So does one on the top of a
   // cutting's face of rock and on its ledges; on the steep of the face none grows: crowns came out of the stone (review, 2026-12-27)
   roadPlants(T, route, noTree, ground, trees, room);
   if (route.groves || route.lone) plantGroves(T, route, tooClose, ground, trees);
   if (route.sides) offShoulders(T, trees, ground, noTree);
-  const cut = grp.children.find(m => m.name === 'cut'), rock = cut ? surfaceOf(cut.geometry.attributes.position.array, cut.geometry.index.array) : () => null, bare = new Set();
+  const [rock, lawn] = ['cut', 'lawn'].map(name => { const m = grp.children.find(m => m.name === name); return m ? surfaceOf(m.geometry.attributes.position.array, m.geometry.index.array) : () => null; }), bare = new Set();
   const rise = (x, z, y, i, j) => Math.max(...[-1, 1].map(k => Math.abs(y - (rock(x + k * i, z + k * j) ?? y))));
   // more than one up for one along, either way: a stone stuck in the foot of a face; a stone hung on one half as steep (review, 2026-12-27)
   const steep = (x, z, y, k) => Math.hypot(rise(x, z, y, 1, 0), rise(x, z, y, 0, 1)) > (k === 'rock' ? .5 : 1);
   trees.forEach(t => {
-    const y = Math.max(bankTop(t.x, t.z) ?? -Infinity, rock(t.x, t.z) ?? -Infinity); if (y - ROOT_M <= t.y) return;
+    const y = Math.max(...[bankTop, rock, lawn].map(top => top(t.x, t.z) ?? -Infinity)); if (y - ROOT_M <= t.y) return;
     if (y === rock(t.x, t.z) && steep(t.x, t.z, y, t.k)) bare.add(t); else t.y = y - ROOT_M;
   });
   // a route's own leaves ("leaves", js/maps.js): each tree with no colour of its own in one of its kind's, by its place
