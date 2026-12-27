@@ -559,10 +559,11 @@ function buildWorld(route, seed) {
   // a lane split off, from the sample before it to the one after it, over the road ridden again too: the road the
   // earlier way drew whole ends at its first sample, under the two lanes
   if (T.lane) {
-    const tex = laneTexture(); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
-    const at = i => T.laneMid[i] || 0;
-    ribbon(i => at(i) - T.laneW[i] / 2 - T.laneSeam[i], i => at(i) + T.laneW[i] / 2, ROAD_LIFT_M, new THREE.MeshLambertMaterial({ map: tex }), 9, null,
-      i => (lane(i) || lane(i + 1)) && !onOnward(i) && !onOnward(i + 1)).name = 'road';
+    const at = i => T.laneMid[i] || 0, laneOn = i => (lane(i) || lane(i + 1)) && !onOnward(i) && !onOnward(i + 1);
+    (marked || [{ on: () => true }]).filter(({ on }) => T.lane.some((l, i) => l && on(i))).forEach(({ m, on }) => {
+      const tex = laneTexture(m); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
+      ribbon(i => at(i) - T.laneW[i] / 2 - T.laneSeam[i], i => at(i) + T.laneW[i] / 2, ROAD_LIFT_M, new THREE.MeshLambertMaterial({ map: tex }), 9, null, i => laneOn(i) && on(i)).name = 'road';
+    });
   }
   // what lies beside the road on each side: as wide as the land the route leaves -- half the strip between a dual
   // carriageway's two halves -- broken where a road round it meets it, as drawn: not where a road going on draws over

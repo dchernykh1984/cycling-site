@@ -275,6 +275,32 @@ def test_a_wall_and_a_fence_are_turned_to_the_road_on_either_side_of_it(page: Pa
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_lane_split_off_is_marked_as_its_stretch_is_and_what_stands_by_it_follows_it(page: Page, live_server):
+    """Medeu's split lanes were drawn in the old asphalt between white lines wherever its data said the new one between
+    yellow lines, and a rail stood by the route's line, not by the lane, where that lies off it (2026-12-27)."""
+    rail = (
+        "{ k: 'rail', from: 6, to: 11, off: .5, c: '#888', side: 1 }, { k: 'rail', from: 6, to: 11, off: .5, side: -1 }"
+    )
+    marks = "[[0, {}], [5, { road: '#707070', edge: '#c0a030' }]]"
+    _road(page, live_server, f"() => ({{ narrow: [[5, 12, 4, 1]], marks: {marks}, edges: [{rail}] }})")
+    found = page.evaluate("""() => {
+      const lanes = T.lane ? [...T.lane].filter(Boolean).length : 0, colours = [];
+      for (const m of named('road')) {
+        const im = m.material.map && m.material.map.image; if (!im || !im.getContext || im.width > 200) continue;
+        const [r, g, b] = im.getContext('2d').getImageData(5, 9, 1, 1).data; colours.push([r, g, b]);
+      }
+      const off = named('rail').flatMap(corners).map(p => {
+        const n = routeNearest(T, p[0], p[2]), i = sampleOf(T, n.s), o = sampleAt(T, n.s, {});
+        const out = (p[0] - o.x) * o.rx + (p[2] - o.z) * o.rz; return Math.abs(out - T.mid[i]) - T.laneW[i] / 2;
+      });
+      return { lanes, colours, off: [Math.min(...off), Math.max(...off)] };
+    }""")
+    assert found["lanes"] > 20, found
+    assert found["colours"] and all(c == [0xC0, 0xA0, 0x30] for c in found["colours"]), found
+    assert 0.2 < found["off"][0] and found["off"][1] < 1.1, found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_houses_whose_colour_a_route_tells_are_known_to_the_app(page: Page, live_server):
     """The desktop app drew every fourth house of brick, a grey kiosk on the way to the Cosmostation too (review)."""
     house = """(x, c) => ({ h: 6, pts: line([x, 60], [x + 8, 60], [x + 8, 68], [x, 68]), ...(c ? { c } : null) })"""
