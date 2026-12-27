@@ -120,7 +120,8 @@ function fineMesh(T, fine, land, colour, material) {
   land.userData.ground = ground;
   land.userData.past = (x, z) => {
     const n = routeNearest(T, x, z), past = n.d - halfAt(T, n.s) - besideAt(T, x, z, n.s);
-    return T.lane ? Math.min(past, pastLanes(T, x, z, j => besideAt(T, x, z, T.D[j]))) : past;
+    // of two stretches side by side the nearest line may be the narrower one's: on the other's shoulder, not past it
+    return T.half ? Math.min(past, pastLanes(T, x, z, j => besideAt(T, x, z, T.D[j]))) : past;
   };
   land.userData.colour = (x, z, out) => { const dx = (ground(x + step, z) - ground(x - step, z)) / 2 / step, dz = (ground(x, z + step) - ground(x, z - step)) / 2 / step; colour(x, z, ground(x, z), nearest(T, x, z), Math.hypot(dx, dz), out); return out; };
   const one = []; // a cell's own triangles
