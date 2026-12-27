@@ -1,6 +1,8 @@
 """The sights of the routes round Almaty (#741, objects/): the devil by the checkpoint that ends Ushkonyr's road and the
 gate beside him, the filling station the city's cyclists meet at, its footbridges by their kinds, a sight that is drawn
-and told nobody of, and what moves in life: a lift's cabins, a Ferris wheel."""
+and told nobody of, and what moves in life: a lift's cabins, a Ferris wheel, a chimney's smoke."""
+
+import math
 
 import pytest
 from playwright.sync_api import Page
@@ -305,6 +307,43 @@ def test_a_lift_s_cabins_go_round_on_its_cables_and_a_ferris_wheel_turns(page: P
     )  # inside a station off the cables' ends by 2.6 m
     assert max(got["next"]) - sorted(got["next"])[4] < 6, got
     assert got["upright"] and 1.5 < got["round"] < 2.5 and got["back"] < 0.1, got
+
+
+# the power station's chimneys over the Industrial Zone and the smoke out of each: where every puff is t seconds on and
+# how large, [x, y, z, half] from its own chimney's mouth, metres
+SMOKE = """() => {
+  const { lms, ticks } = buildWorld(ROUTES.find(r => r.id === 'industrialka')), M = new THREE.Matrix4();
+  const lm = lms.find(l => l.type === 'chimneys' && l.smoke);
+  const G = scenery.children.find(o => o.isGroup && o.position.x === lm.x && o.position.z === lm.z);
+  const { mouths } = G.userData.smoke, puffs = G.children.filter(m => m.name === 'smoke');
+  const at = t => {
+    ticks.forEach(tick => tick(t));
+    return puffs.map(m => mouths.map(([x, y, z], k) => {
+      m.getMatrixAt(k, M); const e = M.elements; return [e[12] - x, e[13] - y, e[14] - z, e[0]];
+    }));
+  };
+  const now = at(5000), then = at(5001);
+  return { stacks: lm.stacks.length, wind: lm.smoke, each: puffs.map(m => m.count), now, then, again: at(5000) };
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_chimney_s_smoke_rises_and_goes_off_with_the_wind(page: Page, live_server):
+    """What moves over and over in life moves in the ride (the maintainer, 2026-12-27: a chimney that smokes). Out of
+    every mouth all along, up and with the wind it is told, swelling, by the site's time: the same for every rider."""
+    _opened(page, live_server)
+    got = page.evaluate(SMOKE)
+    assert got["again"] == got["now"] and got["each"] == [got["stacks"]] * len(got["each"]), got
+    east, south = got["wind"]
+    for k in range(got["stacks"]):
+        now, then = ([puff[k] for puff in at] for at in (got["now"], got["then"]))
+        assert min(math.hypot(x, y, z) for x, y, z, _ in now) < 12, "a puff by the mouth at any moment"
+        far = max(now, key=lambda p: p[0] * east + p[2] * south)
+        assert far[1] > 25 and math.hypot(far[0], far[2]) > 40, far
+        went = [(a, b) for a, b in zip(now, then, strict=True) if b[1] > a[1]]  # but one born anew meanwhile
+        assert len(went) >= len(now) - 1, (now, then)
+        for a, b in went:
+            assert (b[0] - a[0]) * east + (b[2] - a[2]) * south > 0 and b[3] > a[3], (a, b)
 
 
 @pytest.mark.django_db(transaction=True)

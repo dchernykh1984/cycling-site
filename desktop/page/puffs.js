@@ -6,6 +6,8 @@
 import { TILE, noiseTile } from './clouds.js';
 import { asAddedLight } from './glow.js';
 
+const STACK_PUFFS = 30; // over a chimney at once: one follows another so near that they are one plume
+
 // where a puff is in its life, 0 (born) to 1 (gone), at a time: each a turn of `life` seconds, begun at its own moment
 export const ageAt = (time, life, phase) => ((time / life + phase) % 1 + 1) % 1;
 // how much of itself a puff shows through its life: in at once, whole a while, thinning from `from` to nothing
@@ -109,5 +111,19 @@ export function startPuffs() {
     mesh.name = look.flame ? 'flame' : 'smoke'; mesh.frustumCulled = false; mesh.renderOrder = look.flame ? 4 : 3;
     return mesh;
   }
+  // what smokes on the web, a chimney's mouths in the wind (its userData.smoke, objects/chimneys.js), smokes in puffs
+  // here, the web's balls put away
+  let built = null;
+  appHooks.frame.push(() => {
+    if (built === world) return;
+    built = world;
+    if (!world || !scenery) return;
+    const found = []; scenery.traverse(o => { if (o.userData.smoke) found.push(o); });
+    for (const G of found) {
+      const { mouths, wind, life, up, size, c } = G.userData.smoke, r = Math.max(...mouths.map(m => m[3]));
+      G.children.forEach(o => { if (o.name === 'smoke') o.visible = false; });
+      G.add(puffs(mouths.flatMap(m => m.slice(0, 3)), STACK_PUFFS, { life, rise: [wind[0], up / life, wind[1]], wander: r * 2, size: size.map(v => v * r), young: c, old: 0xdcdad6, dense: 0.7, fade: 0.25 }, 11));
+    }
+  });
   return { puffs };
 }
