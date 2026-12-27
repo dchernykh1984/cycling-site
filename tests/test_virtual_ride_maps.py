@@ -570,6 +570,23 @@ class MapsTests(SimpleTestCase):
         bend = {"lat": 43.10115, "lon": 76.93451}
         self.assertFalse(self._within(30, bend, (p for r in route["roads"] for p in r["pts"])))
 
+    def test_the_way_up_dulati_street_has_the_film_s_elms_private_houses_and_stops(self):
+        # the maintainer's film of a ride down it (2026-12-27): it ran between bare lawns and flat-roofed boxes
+        route, below = next(r for r in _routes() if r["id"] == "kosmostantsiya"), 300  # its first 300 points, 5.7 km
+        elms = [p for p in route["plants"] if p["from"] < below and any(g[0] == "elm" for g in p["grow"])]
+        self.assertEqual({-1, 1}, {p.get("side") for p in elms} - {None})
+        self.assertGreater(sum(p["to"] - p["from"] for p in elms), 200)
+        kx, street = 111320 * math.cos(math.radians(route["pts"][0][0])), route["pts"][:below]
+
+        def off(place):
+            return min(math.hypot((p[1] - place[1]) * kx, (p[0] - place[0]) * 111195) for p in street)
+
+        low = [b for b in route["buildings"] if b["h"] <= 7 and off(b["pts"][0]) < 60]
+        self.assertGreater(len(low), 100)
+        self.assertGreater(sum("roof" in b for b in low), 0.6 * len(low))
+        stops = [s for s in trainer_page.maps()["almaty"]["landmarks"] if s["type"] == "busstop"]
+        self.assertGreaterEqual(sum(off(p) < 20 for s in stops for p in s["stops"]), 7)
+
     def test_an_unpaved_road_is_told_and_is_one_on_every_route_that_draws_it(self):
         # every track and dirt road but the Cosmostation's stood as asphalt with edge lines (2026-12-27)
         told = set()
