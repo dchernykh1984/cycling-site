@@ -1296,17 +1296,18 @@ function wallsBy(T, pts) {
   return runs;
 }
 function addUnderpasses(G, T, cuts, ground, crossings) {
-  const P = [], I = [], W2 = [], WI = [];
+  const P = [], I = [], W2 = [], WI = [], onward = T.onwardLines || [], onOnward = roadsNear(T, onward.map(l => ({ w: l.r.w, q: l.q })));
   cuts.forEach(({ u, deep, road, floor, x0, x1, z0, z1 }) => {
     // where a street lies across a wall on its deck (crossings: addRoads) the wall's top is under its asphalt, from one
-    // parapet to the other: it stood 0.9 m high across the roundabout's bridges over Zhansugurov (review, 2026-12-26)
+    // parapet to the other: it stood 0.9 m high across the roundabout's bridges over Zhansugurov (review, 2026-12-26),
+    // and across Al-Farabi going on ahead of the Central loop (review, 2026-12-28)
     const over = crossings.filter(ring => ring.some(([x, z]) => x > x0 && x < x1 && z > z0 && z < z1));
     const underStreets = pts => {
-      if (!over.length) return pts;
+      if (!over.length && !onward.length) return pts;
       const fine = pts.flatMap((a, i) => (pts[i + 1] ? Array.from({ length: WALL_STEPS }, (_, j) => {
         const at = k => a[k] + (pts[i + 1][k] - a[k]) * j / WALL_STEPS;
         return { x: at('x'), z: at('z'), y0: at('y0'), y1: at('y1') };
-      }) : [a])), low = fine.map(p => over.some(ring => insideRing(ring, p.x, p.z) || ringGap(ring, p.x, p.z) < DECK_EDGE_M));
+      }) : [a])), low = fine.map(p => over.some(ring => insideRing(ring, p.x, p.z) || ringGap(ring, p.x, p.z) < DECK_EDGE_M) || onOnward(p.x, p.z, DECK_EDGE_M));
       return fine.map((p, i) => (low[i] ? { ...p, y1: Math.min(p.y1, ground(p.x, p.z) - UNDER_DECK_M) } : p))
         .filter((p, i) => i % WALL_STEPS === 0 || low[i] !== low[i - 1] || low[i] !== low[i + 1]);
     };
