@@ -1393,6 +1393,30 @@ def _cosmostation(page: Page, live_server, check: str):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_bank_ends_on_the_land_and_never_under_it(page: Page, live_server):
+    # a road going on that bends past its own end gave no height there, which was taken for nought: the bank beside it
+    # went down 980 m, to the level of the sea (Granfondo at 1.44 km) (review,
+    # 2026-12-28)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const ground = kids.find(m => m.name === 'land')?.userData.ground, deep = [];
+        if (!ground) return;
+        for (const { geometry } of kids.filter(m => m.name === 'fills')) {
+          const P = geometry.attributes.position;
+          for (let v = 0; v < P.count; v++) {
+            const x = P.getX(v), z = P.getZ(v), down = ground(x, z) - P.getY(v);
+            if (down > 1) deep.push(`${Math.round(down)} m by ${Math.round(routeNearest(T, x, z).s)} m`);
+          }
+        }
+        if (deep.length) out.push(`${r.id}: a bank goes down under the land: ${deep.slice(0, 5).join(', ')}`);
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_serpentine_s_upper_bank_keeps_off_the_road_and_shoulder_below(page: Page, live_server):
     # the upper loop's bank came down over the shoulder and the road of the loop below on the Cosmostation's
     # serpentines (the maintainer, 2026-12-02): 3280 points of its road and shoulders under a bank, every 4 m and
