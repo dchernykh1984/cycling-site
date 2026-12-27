@@ -3294,7 +3294,8 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
           if (shown < .35) out.push(`${r.id}: a face under its slope but for a piece, at ${rows[0].s} m`);
           const areas = tops.filter(t => t.run === k).flatMap(t => t.turned);
           const way = Math.sign(areas.reduce((a, b) => a + b, 0));
-          const folded = areas.filter(a => a * way < -8).length; // four square metres, no more, in a hairpin's crook
+          // four square metres, no more, in a hairpin's crook: three, but for one place on Polis in reverse
+          const folded = areas.filter(a => a * way < -8).length;
           if (folded) out.push(`${r.id}: the top of face ${k} of ${run} folded under itself, ${folded} times`);
         }
         const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
