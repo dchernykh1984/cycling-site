@@ -607,7 +607,10 @@ function onwardLand(T, x, z, h, n) {
   }
   if (!best || best.d >= n.d || best.l.cut[best.i]) return h;
   const t = clamp((best.d - best.l.r.w / 2 - ONWARD_LAND_FROM_M) / ONWARD_LAND_OVER_M, 0, 1), k = t * t * (3 - 2 * t);
-  const under = best.l.ys[best.i] - ROAD_OVER_LAND_M;
+  // by a route with a finely cut land as near under it as under the route's own road (BENCH_UNDER_M), while its cells are
+  // small there: a metre lower, the two roads' banks met at none of the Industrial Zone's corners, the land bare between
+  const fine = T.route.fine ? 1 - smooth((n.d - FINE_FULL_M) / (FINE_REACH_M - FINE_FULL_M)) : 0;
+  const under = best.l.ys[best.i] - ROAD_OVER_LAND_M + (ROAD_OVER_LAND_M - BENCH_UNDER_M) * fine;
   return under + (h - under) * k;
 }
 // Its shoulders, as wide and as high as the route's road has them: the route's ended square at the turn and the road

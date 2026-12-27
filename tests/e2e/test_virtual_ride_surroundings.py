@@ -1854,8 +1854,10 @@ def test_a_road_going_on_past_a_turn_has_no_hole_at_the_mouth_of_a_road_meeting_
             const y = l.ys[i] + (l.ys[i + 1] - l.ys[i]) * f, dx = (b.x - a.x) / L, dz = (b.z - a.z) / L;
             for (const side of [-1, 1]) for (const past of [.25, .75, 1.5]) {
               const off = side * (l.r.w / 2 + past), x = a.x + dx * L * f - dz * off, z = a.z + dz * L * f + dx * off;
-              const low = ground(x, z);  // the land bare, well under the road: no bank, shoulder or road over it there
-              if (low < y - .6 && !tops.some(top => top(x, z) > low)) holes.add(s);
+              // the land bare, well under the road: no bank, shoulder or road over it there -- and under where a bank
+              // from the asphalt's edge has come down to: past a narrow shoulder's bank that met the land it is bare
+              const low = ground(x, z);
+              if (low < y - Math.max(.6, past / FILL_SLOPE) && !tops.some(top => top(x, z) > low)) holes.add(s);
             }
           }
           if (holes.size) out.push(r.id + ': a hole beside a road going on, at ' + [...holes].join() + ' m of it');
