@@ -245,6 +245,36 @@ def test_a_rock_face_is_turned_out_on_either_side_of_the_road(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_wall_and_a_fence_are_turned_to_the_road_on_either_side_of_it(page: Page, live_server):
+    """The desktop app moves a point along its face's normal before it asks for its shade: on the road's right every
+    wall, hedge and fence stood dark in its own (2026-12-27)."""
+    kinds = {"wall": "h: 2, thick: .6, c: '#999'", "hedge": "h: 1.5, thick: .8, c: '#465'", "fence": "h: 2, c: '#777'"}
+    edges = ", ".join(
+        f"{{ k: '{kind}', side: {side}, from: 4 + {i} * 4, to: 7 + {i} * 4, off: 2, {how} }}"
+        for i, (kind, how) in enumerate(kinds.items())
+        for side in (1, -1)
+    )
+    _road(page, live_server, f"() => ({{ edges: [{edges}] }})")
+    turned = page.evaluate("""() => {
+      const out = {}, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      for (const name of ['wall', 'hedge', 'fence']) {
+        const m = named(name)[0], p = m.geometry.attributes.position, I = m.geometry.index.array, all = [0, 0, 0, 0];
+        for (let t = 0; t < I.length; t += 3) {
+          a.fromBufferAttribute(p, I[t]); b.fromBufferAttribute(p, I[t + 1]); c.fromBufferAttribute(p, I[t + 2]);
+          const mid = a.clone().add(b).add(c).divideScalar(3), n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+          const at = by(mid.toArray()), road = sampleAt(T, at.s, {}), away = (n.x * road.rx + n.z * road.rz) * at.side;
+          if (Math.abs(away) < .9) continue; // a top, an end
+          const near = name === 'fence' || at.off < 2; // a fence is one sheet, turned to the road
+          all[(at.side > 0 ? 0 : 2) + (near === away < 0 ? 0 : 1)]++;
+        }
+        out[name] = all; // on the right those turned out and in, on the left the same
+      }
+      return out;
+    }""")
+    assert all(right > 20 and left > 20 and not (a or b) for right, a, left, b in turned.values()), turned
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_houses_whose_colour_a_route_tells_are_known_to_the_app(page: Page, live_server):
     """The desktop app drew every fourth house of brick, a grey kiosk on the way to the Cosmostation too (review)."""
     house = """(x, c) => ({ h: 6, pts: line([x, 60], [x + 8, 60], [x + 8, 68], [x, 68]), ...(c ? { c } : null) })"""

@@ -102,13 +102,17 @@ function edgeBin(bins, name, make) {
 // colour or a point's own), u metres along and v across it in the picture's measure
 function edgeBand(bin, run, prof, c, u = 1, v = 1) {
   const at = typeof prof === 'function' ? prof : () => prof, n = at(run[0]).length; let first = bin.P.length / 3;
+  // turned to the road, a wall's every face out: the app moves a point along its face's normal before it asks for its shade,
+  // and on the road's right every wall stood in its own (2026-12-27)
+  const k = run.findIndex((p, i) => i && Math.hypot(p.x - run[i - 1].x, p.z - run[i - 1].z) > .01), p0 = run[k - 1], p1 = run[k];
+  const right = k > 0 && (p1.x - p0.x) * p1.rz - (p1.z - p0.z) * p1.rx > 0;
   run.forEach((p, i) => {
     const col = typeof c === 'function' ? c(p, i) : c, sec = at(p); let w = 0;
     sec.forEach(([a, h], j) => {
       if (j) w += Math.hypot(a - sec[j - 1][0], h - sec[j - 1][1]);
       bin.P.push(p.x + p.rx * a, p.y + h, p.z + p.rz * a); bin.C.push(col.r, col.g, col.b); bin.U.push(p.s / u, w / v);
     });
-    if (i) for (let j = 0; j + 1 < n; j++) { const b = first + i * n + j, a = b - n; bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
+    if (i) for (let j = 0; j + 1 < n; j++) { const b = first + i * n + j, a = b - n; if (right) bin.I.push(a, a + 1, b, a + 1, b + 1, b); else bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
   });
 }
 const edgeMat = (map, more) => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: map || null, ...more });
