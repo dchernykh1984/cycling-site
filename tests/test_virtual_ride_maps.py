@@ -973,6 +973,23 @@ class ObjectsTests(SimpleTestCase):
         self.assertTrue([sight for sight in named if sight["type"] == "lake"])
         self.assertEqual([sight["name"]["en"] for sight in named if sight["type"] == "place"], [])
 
+    def test_a_mosque_s_domes_stand_within_its_walls(self):
+        """A drum wider than its hall's notched plan hung over the yard, and one looked up under it from the road (the
+        maintainer, 2026-12-27): under a dome's whole foot there is a roof, no lower than under its middle."""
+        sights = [sight for data in trainer_page.maps().values() for sight in data.get("landmarks", [])]
+        great = [sight for sight in sights if sight.get("blocks")]
+        self.assertTrue(great)
+        for sight in great:
+
+            def roof(x: float, z: float, blocks=sight["blocks"]) -> float:
+                over = [h for bx, bz, w, d, h in blocks if abs(x - bx) <= w / 2 and abs(z - bz) <= d / 2]
+                return max(over, default=0)
+
+            for x, z, r in [[*sight["blocks"][0][:2], sight["dome"]["r"]], *sight["domes"]]:
+                ring = [(x + r * math.cos(k * math.pi / 8), z + r * math.sin(k * math.pi / 8)) for k in range(16)]
+                self.assertGreater(roof(x, z), 0, (sight["id"], x, z))
+                self.assertGreaterEqual(min(roof(*p) for p in ring), roof(x, z), (sight["id"], x, z))
+
     def test_an_old_road_s_asphalt_is_grey_in_the_sun_not_white(self):
         """The ride's sun lifts a colour by a third in the app at noon: told as pale as a picture shows it, sunlit
         already, Olympus's road came out white (2026-12-26)."""
