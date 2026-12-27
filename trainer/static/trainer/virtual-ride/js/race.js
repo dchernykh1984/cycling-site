@@ -141,7 +141,7 @@ function renderStartSum() {
 // A route this full of buildings and streets may draw slowly on a phone, which is told so (specs/495-virtual-race):
 // Granfondo 2026, the Medeu climb and the centre's loop have 1000 to 1400 of them, the others under 700; a route whose
 // surroundings are fetched apart (maps.js) has more
-const HEAVY_SCENERY = 800, heavyRoute = r => r.apart != null || (r.buildings || []).length + (r.roads || []).length > HEAVY_SCENERY;
+const HEAVY_SCENERY = 800, heavyRoute = r => !r.light && (r.apart != null || (r.buildings || []).length + (r.roads || []).length > HEAVY_SCENERY);
 // страница 2: заезд
 let starts = 0; // each start's own number: one still waiting for its route's file when another was made is called off
 function startRace() {

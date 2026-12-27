@@ -73,7 +73,7 @@ way only is seen from behind there.
 - **Lines seen from the road.** Railways and their level crossings, power lines, canals, walls and
   fences (OSM `railway`, `power=line`, `barrier`).
 - **What marks the road.** Signals at junctions, bus stops, kilometre posts; on a circuit its kerbs,
-  painted run-offs, guardrails and catch fences (a route's `barriers` field).
+  painted run-offs, gravel, rails, catch fences, stands and pits (`js/racetrack.js`; "A circuit" below).
 - **A point at the far turn.** A road ridden there and back has a point a ride can finish or be timed at
   where it turns: a sight within 100 m of the turn, else a sign of the route's own (`"type": "sign"`,
   `"routes": [its id]`, the text `{ru, kk, en}` "U-turn") on the rider's side of the way there, 15 m before it.
@@ -133,8 +133,7 @@ way only is seen from behind there.
 - Tracks are never pulled from Strava's API: its terms forbid it. A track the maintainer gives is fine.
 - A ride's power and speed from a bunch are not the road's physics (drafting): take its line and its
   barometer only.
-- Every value that is not from a source is a guess, and the map file's comment says so: the Sokol
-  Racetrack's heights of buildings and its barrier distance are the model.
+- Every value that is not from a source is a guess: say so where the route's sources are told, in its pull request.
 
 ## Building a route from a ride's laps (`scripts/virtual_ride/`)
 
@@ -650,15 +649,26 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     `tests/test_virtual_ride_maps.py` after the first build, before looking.
   - *Leave the race out.* Its fences, banners, marshals and parked cars are the day's, not the place's.
 
+- **A circuit** (Sokol, 2026-12-27) is a place of its own, not a road with a fence on either side: `"scenery": "racetrack"`
+  levels the land round its road, `grounds` is what is laid on it and `track` what stands by it (`js/racetrack.js`).
+  - *Each barrier where it stands.* Rails and fences drawn a set distance off the asphalt's edge ran across the links and
+    stood in the pit lane. Trace each on the satellite, lay the drawn data over the satellite's picture and look, corner by
+    corner; then `tests/e2e/test_virtual_ride_racetrack.py`: it found three the eye had passed.
+  - *Three sources, each for its own thing*: the satellite for where, photos for the colours and heights, a film or a game's
+    render for what a rider sees from the saddle. Read a colour off several photos: one taken against the sun is no colour.
+  - *Asphalt is seldom grey*: Sokol's is a warm brown, its paddock paler, its run-offs green and blue, its kerbs red and white.
+  - *Flat things flicker far off*: what lies on the land a few centimetres up takes `laidOver` with its layer.
+  - *A race is not the circuit*: no banners, sponsors' names, tents, cars or people off its photos.
+
 ## Checks before calling a route done
 
 - The data tests: `tests/test_virtual_ride_maps.py` (names in three languages, origins within 50 km,
-  keys, shapes of buildings, barriers and trees).
+  keys, shapes of buildings and trees, a circuit's grounds and stands).
 - After any change of a route's points, a mend of its heights too: `node scripts/virtual_ride/route_shapes.mjs`, then every
   `tests/test_virtual_ride*.py`. The page and the site know a route by its shape (`data/route-shapes.js`), and that file, not
   written anew after the last mend of the Industrial Zone's heights, failed the pipeline (2026-12-27).
 - The scene tests: `tests/e2e/test_virtual_ride.py` -- trees, houses and sights in the ground, a tree on a road's bank rather than buried in it, nothing
-  on the road or its shoulder, road ridden twice drawn once, barriers beyond the edges -- and
+  on the road or its shoulder, road ridden twice drawn once -- and
   `tests/e2e/test_virtual_ride_surroundings.py`: roads under the route where they cross it, bridges clear of it and the roads onto them climbing onto their decks,
   a tunnel's roof over it and no land left in it or its cutting, a median's barrier and power lines off it, the rider's line on the road,
   a bank at every edge over low land. A check that calls `_faults` goes over every route of the list, so a route added

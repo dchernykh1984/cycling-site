@@ -107,7 +107,8 @@ function routeLand(T, x, z, n) {
   if (cut != null) h = cut - 1.2 * (1 - cover);
   const low = T.route.flyovers ? flyGround(T, n.s) : null; // under a flyover the ground goes on as it was (js/surroundings.js)
   if (low != null) h = low - 1.2;
-  if (T.route.fine) return cutLand(T, x, z, n, h, cover); // cut into its slope (js/land.js)
+  if (T.route.scenery === 'racetrack') h = trackLevel(T, x, z, n); // js/racetrack.js
+  else if (T.route.fine) return cutLand(T, x, z, n, h, cover); // cut into its slope (js/land.js)
   if (T.route.scenery !== 'gorge') {
     const far = n.d > T.route.width / 2 + RELIEF_FROM ? reliefAt(T, x, z) : null;
     if (far != null) { const k = clamp((n.d - T.route.width / 2 - RELIEF_FROM) / RELIEF_OVER, 0, 1); h += (far - 1.2 - h) * k * k * (3 - 2 * k); }
@@ -799,13 +800,6 @@ function buildWorld(route, seed) {
   if (route.leaves) trees.forEach(t => { const of = !t.c && route.leaves[t.k]; if (of) t.c = of[Math.floor(hash2(t.x, t.z) * of.length)]; });
   const plant = (g, list) => { addTrees(g, list.filter(t => !GROWS[t.k]), !!route.fine); addGrown(g, list); };
   const planted = trees.filter(t => lies(t, ground) && !bare.has(t)); if (route.fine) inCells(grp, planted, plant); else plant(grp, planted);
-  if (route.barriers) {
-    // open where a road comes out onto the track, as a mountain road's rails are: one with an end inside the barrier
-    // runs through it, one that only runs along it does not (Sokol's service road)
-    const inside = p => { const q = xzOf(T, p); return routeGap(T, q.x, q.z) < W / 2 + route.barriers.gap; };
-    const through = roadsNear(T, drawn.filter(r => inside(r.pts[0]) || inside(r.pts[r.pts.length - 1])));
-    addBarriers(grp, T, W, route.barriers.gap, ground, (x, z) => (!!osmB && osmB.near(x, z, 2)) || through(x, z, 0));
-  }
   if (route.signals) addSignals(grp, T, W, route.signals, ground, (x, z) => onRoad(x, z, .5) || inRoad(T, x, z) > -.5);
   if (route.rails) addRails(grp, T, W, route.rails, ground, (x, z) => onRoad(x, z, 0));
 
@@ -1278,42 +1272,6 @@ function addSignals(grp, T, W, list, ground, onRoad) {
       g.position.set(x, y, z); g.rotation.y = Math.atan2(-o.tx * side * T.hand, -o.tz * side * T.hand); g.name = 'signal'; grp.add(g);
     });
   });
-}
-// A racetrack's guardrail along both edges, gap metres beyond the road, and its catch fence of mesh on posts a metre
-// behind it: broken where a building stands or a road comes out onto the track (broken), and where the line would come
-// nearer another stretch of the track than its own -- inside a hairpin tighter than the gap
-function addBarriers(grp, T, W, gap, ground, broken) {
-  const STEP = 2, o = {}, rail = [], mesh = [], posts = [];
-  const line = (off, side, out, postEvery) => {
-    let prev = null;
-    for (let s = 0, i = 0; s <= T.L; s += STEP, i++) {
-      sampleAt(T, s, o);
-      const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side;
-      if (broken(x, z) || routeGap(T, x, z) < off - 1) { prev = null; continue; }
-      const p = { x, z, y: ground(x, z) };
-      if (prev) out.push(prev, p);
-      if (postEvery && i % postEvery === 0) posts.push(p);
-      prev = p;
-    }
-  };
-  for (const side of [-1, 1]) { line(W / 2 + gap, side, rail, 0); line(W / 2 + gap + 1, side, mesh, 3); }
-  const strip = (pairs, y0, y1, mat, name) => { // a band standing on the ground between y0 and y1 above it
-    if (!pairs.length) return;
-    const P = new Float32Array(pairs.length * 9);
-    for (let i = 0; i < pairs.length; i += 2) {
-      const a = pairs[i], b = pairs[i + 1];
-      P.set([a.x, a.y + y0, a.z, b.x, b.y + y0, b.z, b.x, b.y + y1, b.z, a.x, a.y + y0, a.z, b.x, b.y + y1, b.z, a.x, a.y + y1, a.z], i * 9);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, mat); m.name = name; grp.add(m);
-  };
-  strip(rail, .45, .8, new THREE.MeshLambertMaterial({ color: 0xc3c8cc, side: THREE.DoubleSide }), 'rail');
-  strip(mesh, 0, 3.6, new THREE.MeshLambertMaterial({ color: 0x7d838a, side: THREE.DoubleSide, transparent: true, opacity: .25, depthWrite: false }), 'fence');
-  if (!posts.length) return;
-  const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, .5, 0);
-  const im = new THREE.InstancedMesh(bg, new THREE.MeshLambertMaterial({ color: 0x5b6066 }), posts.length), M = new THREE.Matrix4();
-  posts.forEach((p, i) => im.setMatrixAt(i, M.makeScale(.1, 4.2, .1).setPosition(p.x, p.y - ROOT_M, p.z)));
-  im.name = 'posts'; grp.add(im);
 }
 function addTrees(grp, list, many = false) { // many: a new route's thousands, their poplars of fewer faces
   // a kids' map's tree ('fairy') is its trunk alone here, its own model drawn over it (js/fairy.js)

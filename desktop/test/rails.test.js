@@ -15,5 +15,9 @@ test('a route\'s rail is drawn in the colours its data gives it, a mountain road
   });
   startRails(); appHooks.frame.forEach(f => f());
   assert.deepEqual([red, steel, plain].map(m => [...new Set(m.material.map.userData.colours)]), [['#a8322a', '#e8e6e0'], ['#9aa0a4'], ['#f2f2ee', '#1d1f22']]);
-  ['quality', 'appHooks', 'scenery', 'window', 'world', 'canvasTex'].forEach(k => delete globalThis[k]);
+  // a racetrack's three beams of steel, their normals turned up to the sky (js/roadside.js), are lit by them from either side
+  const sky = rail(['#9aa0a4']); sky.userData.sky = true; globalThis.litFromAbove = m => { m.userData.fromAbove = true; return m; }; globalThis.world = { ...world };
+  appHooks.frame.forEach(f => f());
+  assert.deepEqual([steel, sky].map(m => !!m.material.userData.fromAbove), [false, true]);
+  ['quality', 'appHooks', 'scenery', 'window', 'world', 'canvasTex', 'litFromAbove'].forEach(k => delete globalThis[k]);
 });

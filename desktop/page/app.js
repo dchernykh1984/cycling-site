@@ -21,7 +21,6 @@ import { startSky } from './sky.js';
 import { startSkyTime } from './sky-time.js';
 import { startSnowBanks } from './snowbanks.js';
 import { startSounds } from './sounds.js';
-import { startStands } from './stands.js';
 import { startGround } from './ground.js';
 import { startSoil } from './soil.js';
 import { startSideRoads } from './sideroads.js';
@@ -37,7 +36,6 @@ startScenery(); // first of all: how wide the scenery stands is read as a world 
 startCreatures(); // first: the kids' creatures are cut as their world is built
 startDragons(); // and its dragons dressed as the creatures pack's models
 window.appProps = startProps(); // and its cupcakes, cactuses and palms as the pack's
-startStands(); // and a circuit's stands taken out of the buildings the web draws
 startKits(); // and the riders' kits painted finer, before any rider is made
 window.appRiders = startRiders(); // and near the camera a rider a figure on a road bike, once the models have come
 window.appSky = startSky();

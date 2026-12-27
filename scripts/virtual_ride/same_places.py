@@ -83,7 +83,7 @@ class Map:
         return (p[1] - self.o["lon"]) * self.kx, (p[0] - self.o["lat"]) * self.ky
 
     def write(self):
-        first = ("id", "apart", "name", "loop", "width", "lanes", "oneway", "scenery", "origin", "mountains")
+        first = ("id", "apart", "light", "name", "loop", "width", "lanes", "oneway", "scenery", "origin", "mountains")
         src, decoder = self.src, json.JSONDecoder()
         for rid, entry in self.routes.items():
             start = src.index(f'{{"id": "{rid}"')

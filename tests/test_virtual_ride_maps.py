@@ -64,6 +64,10 @@ def _roadside() -> str:
     return (trainer_page.PAGE.parent / "virtual-ride" / "js" / "roadside.js").read_text(encoding="utf-8")
 
 
+def _racetrack() -> str:
+    return (trainer_page.PAGE.parent / "virtual-ride" / "js" / "racetrack.js").read_text(encoding="utf-8")
+
+
 def _grown() -> set[str]:
     """What the page can grow besides its own three kinds of trees."""
     return set(re.findall(r"^  (\w+): { shape:", _roadside(), re.M))
@@ -129,6 +133,8 @@ class MapsTests(SimpleTestCase):
             for key, route in apart.items():
                 self.assertIs(route["apart"], True, key)
                 parts = trainer_page.surroundings(path / f"{key}.js")
+                if "light" in route:  # a phone draws it without trouble: js/race.js heavyRoute says nothing of it
+                    self.assertLess(len(parts["buildings"]) + len(parts["roads"]), 400, key)
                 self.assertTrue(parts, key)
                 self.assertFalse(set(parts) & set(route), key)
 
@@ -188,10 +194,10 @@ class MapsTests(SimpleTestCase):
             self.assertEqual(set(mountains), {"south"}, where)
             self.assertGreater(mountains["south"], 0, where)
 
-    def test_a_route_s_own_buildings_barriers_and_trees_have_their_shape(self):
-        # a racetrack's scenery from OpenStreetMap (js/world.js): footprints with a height, a barrier's gap beyond the
-        # road, rows and woods of trees -- every point a place near the route's origin
-        owned = [route for route in _routes() if {"buildings", "barriers", "trees"} & set(route)]
+    def test_a_route_s_own_buildings_and_trees_have_their_shape(self):
+        # a route's scenery from OpenStreetMap (js/world.js): footprints with a height, rows and woods of trees -- every
+        # point a place near the route's origin
+        owned = [route for route in _routes() if {"buildings", "trees"} & set(route)]
         self.assertTrue(owned)
         origins = _origins()
         for route in owned:
@@ -199,14 +205,7 @@ class MapsTests(SimpleTestCase):
                 self.assertGreater(building["h"], 0, route["id"])
                 for part in {"c", "roof"} & set(building):  # its walls' colour, its pitched roof's
                     self.assertRegex(building[part], COLOUR, route["id"])
-                self.assertIn(building.get("kind", "hall"), {"stand", "hall"}, route["id"])
-                # a grandstand the desktop app draws as its rows of seats: a rectangle (desktop/page/stands.js)
-                if building.get("kind") == "stand":
-                    corners = building["pts"][:-1] if building["pts"][0] == building["pts"][-1] else building["pts"]
-                    self.assertEqual(len(corners), 4, route["id"])
-            if "barriers" in route:
-                self.assertEqual(set(route["barriers"]), {"gap"}, route["id"])
-                self.assertGreater(route["barriers"]["gap"], 0, route["id"])
+                self.assertEqual(building.get("kind", "hall"), "hall", route["id"])
             trees = route.get("trees", {})
             # woods by their leaves where OpenStreetMap gives them, or by what grows there (js/roadside.js GROWS)
             woods = ("woods", "firs", "broad", "leaf", "mixed", *_grown())
@@ -220,6 +219,43 @@ class MapsTests(SimpleTestCase):
                 for point in line:
                     self.assertEqual(len(point), 2, route["id"])
                     self.assertLess(_km(origins[route["id"]], point), 50, route["id"])
+
+    def test_a_racetrack_says_what_is_laid_on_it_and_what_stands_beside_it(self):
+        # js/racetrack.js: rings of ground of a kind it draws, and each thing on a spot of its own by the circuit
+        looks = set(re.findall(r"(\w+): \['#", re.search(r"GROUND_LOOKS = {(.*)};", _racetrack())[1]))
+        self.assertLessEqual({"asphalt", "gravel"}, looks)
+        circuits = [route for route in _routes() if {"grounds", "track"} & set(route)]
+        self.assertTrue(circuits)
+        for route in circuits:
+            what, track = route["id"], route.get("track", {})
+            self.assertEqual(route["scenery"], "racetrack", what)  # its land is levelled for them (js/world.js)
+            self.assertIn("fine", route, what)  # its cells small enough for what is laid on them
+            self.assertLessEqual({ground["of"] for ground in route.get("grounds", [])}, looks, what)
+            places = [ground["pts"] for ground in route.get("grounds", [])]
+            self.assertTrue(all(len(ring) > 2 for ring in places), what)
+            self.assertLessEqual(set(track), {"stands", "pits", "gantries", "posts", "boards", "masts", "slopes"}, what)
+            lines = [part["line"] for part in [*track.get("stands", []), *track.get("gantries", [])]]
+            lines += [track["pits"]["line"]] if "pits" in track else []
+            self.assertTrue(all(len(line) == 2 for line in lines), what)
+            places += [*lines, track.get("posts", []), track.get("masts", [])]
+            places += [[board[:2] for board in track.get("boards", [])]]
+            places += [[corner[:2] for corner in fan] for fan in track.get("slopes", [])]
+            origin = _origins()[what]
+            self.assertLess(max(_km(origin, place) for place in itertools.chain.from_iterable(places)), 3, what)
+            self._stands_and_pits(what, track)
+            self.assertTrue(all(gantry.get("h", 7.2) > 5 for gantry in track.get("gantries", [])), what)
+            self.assertTrue(all(text and 0 <= bearing < 360 for *_, text, bearing in track.get("boards", [])), what)
+            self.assertTrue(all(len(fan) > 2 for fan in track.get("slopes", [])), what)
+
+    def _stands_and_pits(self, what, track):
+        for stand in track.get("stands", []):
+            self.assertTrue(stand["base"] > 0 and stand["rows"] > 0 and min(stand["step"]) > 0, what)
+            self.assertTrue(stand["section"] > 5 and all(re.fullmatch(COLOUR, c) for c in stand["seats"]), what)
+            self.assertEqual(len({"roof", "bank"} & set(stand)), 1, what)  # covered, or before a bank of earth
+        blocks = sorted(track.get("pits", {}).get("blocks", []), key=lambda block: block["from"])
+        self.assertLessEqual({block["look"] for block in blocks}, {"wing", "tall", "decks", "tower"}, what)
+        self.assertTrue(all(a["to"] <= b["from"] for a, b in itertools.pairwise(blocks)), what)  # none in another
+        self.assertTrue(all(b["from"] < b["to"] and b["deep"] > 0 and b["h"] > 4 for b in blocks), what)
 
     def test_what_stands_round_a_route_has_its_shape(self):
         # roads round it, bridges over it and roads under it, power lines and railways, water (js/surroundings.js):
@@ -272,7 +308,8 @@ class MapsTests(SimpleTestCase):
         the wrong way round or past the last point would stand along the whole route."""
         places = (item["from"], item["to"])
         self.assertTrue(all(isinstance(place, Real) for place in places), (route["id"], item))
-        self.assertTrue(0 <= places[0] < places[1] <= len(route["pts"]) - 1, (route["id"], item))
+        last = len(route["pts"]) - (0 if route["loop"] else 1)  # a loop closes past its last point
+        self.assertTrue(0 <= places[0] < places[1] <= last, (route["id"], item))
 
     def test_a_road_s_marks_and_shoulders_are_said_from_its_start_on(self):
         for route in _routes():
@@ -291,7 +328,9 @@ class MapsTests(SimpleTestCase):
                 self.assertTrue(all(0 <= wide <= 8 for wide in row[1:3]), (route["id"], row))
                 self.assertRegex(row[3] if len(row) > 3 else "#000000", COLOUR, (route["id"], row))
             # what a land of its own is cut finer on, and coloured by (js/land.js), under its woods too
-            self.assertTrue("fine" not in route or {"land", "relief"} <= set(route), route["id"])
+            # (a racetrack's own ground is level: no relief of its own)
+            relief = {"land"} if route["scenery"] == "racetrack" else {"land", "relief"}
+            self.assertTrue("fine" not in route or relief <= set(route), route["id"])
             under = route.get("land", {}).get("woods", {})
             self.assertLessEqual(set(under), set(route.get("trees", {})) - {"rows", "pts"}, route["id"])
             fields = route.get("land", {}).get("fields", [])
@@ -322,8 +361,9 @@ class MapsTests(SimpleTestCase):
                 self.assertLessEqual(set(look or {}), {"lanes", "edge", "centre", "road", "c", "by"}, route["id"])
 
     def test_what_runs_along_a_route_s_road_is_of_a_kind_the_page_draws(self):
-        kinds = set(re.findall(r"(\w+): edge", re.search(r"const EDGES = {(.*)};", _roadside())[1]))
-        self.assertLessEqual({"rail", "cut", "blocks", "fence", "path"}, kinds)
+        lists = re.findall(r"EDGES(?: = |, ){(.*)}", _roadside() + _racetrack())
+        kinds = {kind for each in lists for kind in re.findall(r"(\w+): edge", each)}
+        self.assertLessEqual({"rail", "cut", "blocks", "fence", "path", "paint", "kerb"}, kinds)
         origins = _origins()
         for route in _routes():
             for edge in route.get("edges", []):
@@ -343,7 +383,7 @@ class MapsTests(SimpleTestCase):
             return set(re.findall(r"^  (\w+): \(\) =>", body, re.M))
 
         faces = {"wall": named("WALL_FACES"), "fence": named("FENCES"), "hedge": {"flowers"} & named("WALL_FACES")}
-        self.assertLessEqual({"stone", "ashlar", "flowers"}, faces["wall"])
+        self.assertLessEqual({"stone", "ashlar", "flowers", "tyres"}, faces["wall"])
         self.assertLessEqual({"sheet", "mesh", "bars", "boards"}, faces["fence"])
         for route in _routes():
             for edge in route.get("edges", []):
@@ -354,6 +394,9 @@ class MapsTests(SimpleTestCase):
                     self.assertTrue(any(r0 <= edge["from"] < edge["to"] <= r1 for r0, r1 in cuttings), what)
                 if edge["k"] == "hatch":
                     self.assertTrue(len(edge["c"]) == 2 and edge["w"] > 0, what)
+                if edge["k"] in ("paint", "kerb"):  # on the road's shoulder, never on the road itself
+                    self.assertTrue(edge["w"] > 0 and edge.get("off", 0) >= 0, what)
+                    self.assertEqual(isinstance(edge["c"], list), edge["k"] == "kerb", what)  # a kerb's two by turns
                 if edge["k"] == "vault":
                     self.assertTrue(edge["w"] > 0 and edge["h"] > 0, what)
 
