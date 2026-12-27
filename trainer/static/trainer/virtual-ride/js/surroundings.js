@@ -1572,7 +1572,7 @@ function cutBeside(T, lines, room) {
     const free = Math.max(0, Math.abs(lat) - edgeOn(T, side, i) - l.w / 2 - .65), keep = free >= CUT_BESIDE_M ? 2 * free : 0;
     for (let k = Math.max(0, i - 6); k <= Math.min(T.N - 1, i + 6); k++) {
       room[side][k] = Math.min(room[side][k], keep);
-      if (!keep) room.wall[side][k] = Math.min(room.wall[side][k] || Infinity, free);
+      if (!keep) room.wall[side][k] = Math.min(room.wall[side][k] || Infinity, Math.max(free, .01)); // 0: no wall, not one at the edge
     }
   }));
 }

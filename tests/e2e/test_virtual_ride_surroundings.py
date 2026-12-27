@@ -1393,10 +1393,11 @@ def _cosmostation(page: Page, live_server, check: str):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_bank_ends_on_the_land_and_never_under_it(page: Page, live_server):
+def test_a_bank_ends_on_the_land_and_before_the_nearest_wall_of_a_cutting(page: Page, live_server):
     # a road going on that bends past its own end gave no height there, which was taken for nought: the bank beside it
-    # went down 980 m, to the level of the sea (Granfondo at 1.44 km) (review,
-    # 2026-12-28)
+    # went down 980 m, to the level of the sea (Granfondo at 1.44 km). And a cutting's wall right at the road's edge was
+    # taken for none when the next one stood a metre off: a strip of grass lay across the mouth of the U-turn there
+    # (review, 2026-12-28). The nearest wall is the same whichever way the cutting's points are gone through
     faults = _faults(
         page,
         live_server,
@@ -1411,6 +1412,14 @@ def test_a_bank_ends_on_the_land_and_never_under_it(page: Page, live_server):
           }
         }
         if (deep.length) out.push(`${r.id}: a bank goes down under the land: ${deep.slice(0, 5).join(', ')}`);
+        const lines = cuttingLines(T), back = a => Array.from(a).reverse();
+        const walls = all => {
+          const room = [0, 1].map(() => new Float32Array(T.N).fill(9)); cutBeside(T, all, room); return room.wall;
+        };
+        const one = walls(lines), other = walls(back(lines).map(l => ({ ...l, q: back(l.q), cut: back(l.cut) })));
+        const unlike = [];
+        for (const k of [0, 1]) one[k].forEach((d, i) => { if (d !== other[k][i]) unlike.push(Math.round(T.D[i])); });
+        if (unlike.length) out.push(`${r.id}: a nearer wall of a cutting is passed over, at ${unlike.slice(0, 5)} m`);
         """,
     )
     assert not faults, faults
