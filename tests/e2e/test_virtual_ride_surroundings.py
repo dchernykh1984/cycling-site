@@ -1147,8 +1147,9 @@ def test_the_shoulder_lies_over_the_shelf_under_it(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_the_ground_by_the_mudflow_dam_and_the_holiday_huts_below_it_lies_as_in_the_film(page: Page, live_server):
     # the mudflow dam's face was one even slope from its crest down past the lowest road: behind that road's blocks a
-    # bank stood 4 to 6 m high, where the maintainer's film has level ground (review, 2026-12-27). And the
-    # holiday huts a kilometre below stood half in mounds up to 6 m high (review)
+    # bank stood 4 to 6 m high, where the maintainer's film has level ground (review, 2026-12-27). The steps of the
+    # spillway beside it are level across, whatever the ground under them does: four leaned like ski jumps, an end up
+    # to 2.7 m over the other. And the holiday huts a kilometre below stood half in mounds up to 6 m high (review)
     found = _cosmostation(
         page,
         live_server,
@@ -1157,15 +1158,26 @@ def test_the_ground_by_the_mudflow_dam_and_the_holiday_huts_below_it_lies_as_in_
           const o = sampleAt(T, s, {}), q = halfAt(T, s) + off;
           return Math.round((land(o.x + o.rx * q, o.z + o.rz * q) - o.y) * 10) / 10;
         };
+        const walls = kids.filter(m => m.name === 'wall').map(m => m.geometry.attributes.position.array);
+        const steps = T.route.edges.filter(e => e.level).map(e => {
+          const [a, b] = e.pts.map(p => xzOf(T, p)), tops = [];
+          for (const P of walls) for (let i = 0; i < P.length; i += 3) {
+            const [x, y, z] = P.slice(i, i + 3), up = y - land(x, z);
+            if (up > .5 && segDist(x, z, a.x, a.z, b.x, b.z) < e.thick / 2 + .2) tops.push([y, up]);
+          }
+          const [ys, ups] = [0, 1].map(k => tops.map(t => t[k]));
+          return [Math.max(...ys) - Math.min(...ys), Math.max(...ups)];
+        });
         const huts = T.route.buildings.filter(b => b.h === 2.6).flatMap(b => b.pts).map(p => {
           const { x, z } = xzOf(T, p), n = routeNearest(T, x, z), s = Math.min(n.s, T.L - n.s); // there or back
           return s > 10300 && s < 10420 ? land(x, z) - n.y : null;
         }).filter(v => v != null);
         return { inside: [11460, 11480, 11500].map(s => over(s, 15)), face: [11600, 11620].map(s => over(s, 20)),
-          huts };
+          steps, huts };
         """,
     )
     assert max(map(abs, found["inside"])) < 1.5 and max(found["face"]) < -4, found
+    assert len(found["steps"]) == 13 and all(lean < 0.1 and high < 3.6 for lean, high in found["steps"]), found
     assert len(found["huts"]) >= 8 and max(found["huts"]) < 3.5, found
 
 

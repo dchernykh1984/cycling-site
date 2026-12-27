@@ -30,7 +30,7 @@ function markedRoad(T, route) {
      blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
              rows; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
-             ends
+             ends; level: its top even, h over the highest ground under it, and its foot deeper, as a spillway's step
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards"
      hedge   h metres high: c
      pipe    a pipe d thick at h metres on posts w across: c, or two colours it is painted by turns; "arch": true: level over the
@@ -122,7 +122,8 @@ function edgeWall(bins, T, e, runs) {
   // a hedge's top is uneven, a wall's level; either a little lighter and darker along it
   const face = !hedge && WALL_FACES[e.of], bin = edgeBin(bins, hedge ? 'hedge' : face ? 'wall ' + e.of : 'wall', () => edgeMat(face ? face() : null, { flatShading: !hedge })), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
   const uneven = p => c.copy(colour).multiplyScalar(.9 + .2 * vnoise(p.x * .35, p.z * .35));
-  const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : h;
+  const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : e.level ? h + Math.max(...run.map(q => q.y)) - p.y : h;
+  const foot = e.level ? -.6 - thick : -.6; // a step lies across a slope: its lower side goes down to the ground too
   // cap: so many metres of its top stand out from the rest
   const head = top => e.cap ? [[-thick, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, top]] : [[-thick, top]];
   // closed at each end, its section drawn in to its far side there: past a step down to a lower wall one saw into the taller
@@ -131,7 +132,7 @@ function edgeWall(bins, T, e, runs) {
   runs.forEach(run => {
     const line = hedge ? run.map(p => ({ ...p, y: p.y + .18 * (vnoise(p.x * .7, p.z * .7) - .5) })) : run;
     edgeBand(bin, [end(line[0], -1), ...line, end(line[line.length - 1], 1)], p => {
-      const top = rise(p.of || p, run), section = [[-thick, -.6], ...head(top), [thick, top], [thick, -.6]];
+      const top = rise(p.of || p, run), section = [[-thick, foot], ...head(top), [thick, top], [thick, foot]];
       return p.of ? section.map(([, up]) => [thick, up]) : section;
     }, uneven, tile, tile);
   });
