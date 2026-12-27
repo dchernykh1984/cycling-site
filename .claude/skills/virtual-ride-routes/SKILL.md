@@ -530,8 +530,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A stream in a pipe.* The map's piece in a culvert is left out with the tunnels: the stream ended in the grass and
     began again across the road. Let the upper piece run on to where the lower one begins, and the page draws one river
     up to the road on both sides.
-  - *Every track of asphalt.* OpenStreetMap's `surface` and `highway=track` say which are not: tell their colour (`c`). A
-    service road's zigzag becomes a ramp straight up the smoothed relief: cut it where it is steeper than a road can be.
+  - *Every track of asphalt.* OpenStreetMap's `surface` and `highway=track` say which are not: `surroundings.py` tells
+    their colour (`c`), the place's own by its `"unpaved"` -- the satellite's hue of its bare tracks, as much brighter
+    than the route's ground as there --, one on every route of the map that draws the road (half the side roads by Polis
+    were asphalt with edge lines until 2026-12-27). A service road's zigzag becomes a ramp straight up the smoothed
+    relief: cut it where it is steeper than a road can be.
   - *A slope's foot.* A dam's sloping face comes nearer the road at the road's level than its crest does, and stood 0.7 m
     over the asphalt's edge: measure what clears the road there, not at the top.
   - *What stood on the ground that was moved.* The dam's face was laid anew for the level ground at its foot, and its

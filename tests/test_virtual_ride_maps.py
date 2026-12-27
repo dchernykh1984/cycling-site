@@ -562,6 +562,22 @@ class MapsTests(SimpleTestCase):
         bend = {"lat": 43.10115, "lon": 76.93451}
         self.assertFalse(self._within(30, bend, (p for r in route["roads"] for p in r["pts"])))
 
+    def test_an_unpaved_road_is_told_and_is_one_on_every_route_that_draws_it(self):
+        # every track and dirt road but the Cosmostation's stood as asphalt with edge lines (2026-12-27)
+        told = set()
+        for data in trainer_page.maps().values():
+            colours = {}
+            for route in data["routes"]:
+                for road in route.get("roads") or []:
+                    if "c" in road:
+                        self.assertRegex(road["c"], COLOUR)
+                        told.add(route["id"])
+                    for a, b in itertools.pairwise(tuple(p[:2]) for p in road["pts"]):
+                        colours.setdefault(frozenset((a, b)), {})[route["id"]] = road.get("c")
+            self.assertEqual([at for at in colours.values() if len(set(at.values())) > 1], [])
+        rural = {"medeu", "kosmostantsiya", "shirokaya-shchel", "ushkonyr", "polis", "olympus"}
+        self.assertLessEqual(rural | {"small-ring", "institute", "kyrbaltabay-tuganbay"}, told)
+
     def _within(self, reach, at, places):
         kx = 111320 * math.cos(math.radians(at["lat"]))
         return [p for p in places if math.hypot((p[1] - at["lon"]) * kx, (p[0] - at["lat"]) * 111195) < reach]

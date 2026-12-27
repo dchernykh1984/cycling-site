@@ -1128,8 +1128,8 @@ them): where the slope behind comes up as high its top runs on to it, turned the
 valley both ends go down under the ground, the road's level ground goes on under its foot, so that no slope comes out through it, and no
 river or road runs under it; below the next stretch of the road it keeps a metre and a half off that
 one's asphalt, no higher than it; nothing grows and no stone lies in its foot (`tests/e2e/test_virtual_ride_surroundings.py`). An unpaved road
-beside the route may have a colour of its own, two ruts and no lines, as those on the way to the Cosmostation do; its
-trees may have the leaves of its season (`leaves`). The
+beside any real route has its place's colour of bare ground, two ruts and no lines, one colour on every route that draws
+it (`tests/test_virtual_ride_maps.py`); a route's trees may have the leaves of its season (`leaves`). The
 way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
 in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, houses and trees by stretches, the lower
 mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains; past the
