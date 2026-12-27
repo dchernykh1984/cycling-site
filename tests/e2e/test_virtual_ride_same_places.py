@@ -48,17 +48,19 @@ def test_a_wide_shed_s_roof_is_the_flatter(page: Page, live_server):
 
 @pytest.mark.django_db(transaction=True)
 def test_a_route_has_a_shared_street_s_ground_along_it_and_its_map_s_elsewhere(page: Page, live_server):
-    # Medeu goes out and back along Dostyk, which Shirokaya Shchel rides down
+    # Medeu goes out and back along Dostyk, which Shirokaya Shchel rides down; the Central loop has a ground of its own
+    # on Al-Farabi alone
     look = """places => {
       const own = landColour(T, T.route.land);
       return places.map(s => [own.on(s), own.side(s, '#ff0000').getHexString()]);
     }"""
     _built(page, live_server, "medeu")
-    (out, out_side), (up, up_side), (back, back_side) = page.evaluate(look, [1000, 12000, 24000])
+    out, back = page.evaluate(look, [1000, 24000])
     _built(page, live_server, "shirokaya-shchel")
-    (_, by_out), (_, by_back) = page.evaluate(look, [32300, 31820])
-    assert (out, up, back) == (1, 0, 1)
-    assert (out_side, up_side, back_side) == (by_out, "ff0000", by_back)
+    assert page.evaluate(look, [32300, 31820]) == [out, back] and out[0] == back[0] == 1, (out, back)
+    _built(page, live_server, "center")
+    shared, elsewhere = page.evaluate(look, [4200, 1000])
+    assert shared[0] == 1 and elsewhere == [0, "ff0000"], (shared, elsewhere)
 
 
 @pytest.mark.django_db(transaction=True)

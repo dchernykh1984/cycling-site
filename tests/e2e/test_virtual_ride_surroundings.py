@@ -2055,7 +2055,7 @@ def test_a_lane_split_off_keeps_its_outer_shoulder_over_the_road_ridden_again(pa
         live_server,
         """
         if (!T.lane) return;
-        const side = kids.filter(m => m.name === 'shoulders'), ray = new THREE.Raycaster();
+        const side = kids.filter(m => ['shoulders', 'roads'].includes(m.name)), ray = new THREE.Raycaster();
         const down = new THREE.Vector3(0, -1, 0), o = {};
         let all = 0, bare = [];
         for (let i = 0; i + 1 < T.N; i++) {
@@ -2066,7 +2066,7 @@ def test_a_lane_split_off_keeps_its_outer_shoulder_over_the_road_ridden_again(pa
           if (!ray.intersectObjects(side).length) bare.push(Math.round(s));
         }
         if (all) out.push('seen:' + r.id);
-        // a road meeting the lane takes its shoulder there, as anywhere
+        // a road or a yard meeting the lane takes its shoulder there, as anywhere: its own asphalt lies there, or ends
         if (bare.length > all / 5) {
           out.push(r.id + ': no shoulder at ' + bare.length + ' of ' + all + ': ' + bare.slice(0, 8));
         }
@@ -2713,7 +2713,8 @@ def test_the_medeu_road_s_mudflow_dam_stands_past_the_turn_to_butakovka_its_rows
     page: Page, live_server
 ):
     # (the maintainer, 2026-12-08) "two rows of through-type metal mudflow catchers 6 m high" across the Malaya
-    # Almatinka past the turn to Butakovka: steel posts 6 m over the land, none on the road, a sight the ride passes
+    # Almatinka past the turn to Butakovka: steel posts over the land, each with a leg behind it as the satellite and
+    # two films show (2026-12-27), none on the road, by its very edges though, a sight the ride passes
     faults = _faults(
         page,
         live_server,
@@ -2724,15 +2725,20 @@ def test_the_medeu_road_s_mudflow_dam_stands_past_the_turn_to_butakovka_its_rows
         if (built !== 1) out.push(r.id + ': the dam built ' + built + ' times'); // once, though passed both ways
         const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
         const up = new THREE.Vector3(), at = mesh.parent.position;
-        let posts = 0;
+        const dams = nearLandmarks(T).find(l => l.type === 'catcher'), tall = dams.h + .5, gaps = [];
+        let posts = 0, legs = 0;
         for (let i = 0; i < mesh.count; i++) {
           mesh.getMatrixAt(i, M); M.decompose(P, Q, S); up.set(0, 1, 0).applyQuaternion(Q);
-          if (up.y < .999) continue; // a rail or a brace
-          posts++;
-          if (Math.abs(S.y - 6.5) > .01) out.push(r.id + ': a post ' + S.y.toFixed(1) + ' m long');
-          if (routeGap(T, P.x + at.x, P.z + at.z) < W / 2 + 1) out.push(r.id + ': a post on the road');
+          const x = P.x + at.x, z = P.z + at.z;
+          if (up.y < .999) { if (Math.abs(up.y) > .7 && S.y > tall) legs++; continue; } // a rail, a brace or a leg
+          posts++; gaps.push(routeGap(T, x, z));
+          if (Math.abs(S.y - tall) > .01) out.push(r.id + ': a post ' + S.y.toFixed(1) + ' m long');
+          if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => onRoadOf(T, x + a, z + b)))
+            out.push(r.id + ': a post on the road');
         }
         if (posts < 40) out.push(r.id + ': ' + posts + ' posts in two rows');
+        if (legs < posts) out.push(r.id + ': ' + legs + ' legs behind ' + posts + ' posts');
+        const gap = Math.min(...gaps); if (gap > 7) out.push(r.id + ': the rows end ' + gap.toFixed(1) + ' m off');
         const order = (r.points || []).filter(p => p.way !== 'back').map(p => p.id);
         const dam = order.indexOf('steel-lattice-mudflow-dam');
         if (r.id === 'medeu' && !(dam > order.indexOf('turn-to-butakovka') && order.indexOf('turn-to-butakovka') >= 0))

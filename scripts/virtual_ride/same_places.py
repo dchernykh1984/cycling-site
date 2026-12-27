@@ -43,8 +43,8 @@ WHOLE = 0.8
 ROUNDS = 8
 SHARED = {  # a map's folder: (taker, giver), ...
     "almaty": (
+        ("shirokaya-shchel", "medeu"),  # Dostyk, as two films of its descent show it
         ("small-ring", "shirokaya-shchel"),
-        ("medeu", "shirokaya-shchel"),
         ("granfondo", "small-ring"),
         ("center", "small-ring"),
         ("center", "granfondo"),
@@ -200,13 +200,20 @@ class Road:
         return ([(a, before[-1])] if before else []) + [(at, v) for at, v in rows if a < at < b]
 
 
+def told_at(road, p):
+    """where a place lies by a road: on its first pass where it is ridden out and back, which alone tells its look"""
+    near = road.line.near(p)
+    before = near and road.line.near(p, hi=near[1] - STRETCH_M)
+    return before if before and before[0] <= SAME_LINE_M else near
+
+
 def runs(taker, giver, given=()):
     """the stretches of the taker on the giver's street: (kind, from, to, the giver's metres at each end); not those
     another has given it"""
     found, s = [], 0.0
     while s < taker.line.length:
         p, way = taker.line.at(s)
-        near = None if any(w.a <= s <= w.b for w in given) else giver.line.near(p)
+        near = None if any(w.a <= s <= w.b for w in given) else told_at(giver, p)
         kind = None
         if near:
             _, at, off, theirs = near
