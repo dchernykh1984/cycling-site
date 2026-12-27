@@ -409,7 +409,7 @@ function onRoadOf(T, x, z) {
   }
   return false;
 }
-// how far (x, z) is past the asphalt's edge and what lies beside it, by(i) wide, on a route with a lane split off: the
+// how far (x, z) is past the asphalt's edge and what lies beside it, by(i) wide, on a route not of one width all along: the
 // least by either way's samples beside it, each by its own edges. A lane lies aside of its way's line, and where two
 // ways part or meet the nearest sample may be the other's, its road half as wide: the grass came up to .5 m onto the
 // asphalt at the ends of Medeu's two carriageways (2026-12-27)
@@ -417,7 +417,7 @@ function pastLanes(T, x, z, by) {
   let least = Infinity;
   nearSamples(T, x, z).forEach(j => {
     const dx = x - T.X[j], dz = z - T.Z[j], lat = -dx * T.TZ[j] + dz * T.TX[j];
-    if (Math.abs(dx * T.TX[j] + dz * T.TZ[j]) <= 2.5) least = Math.min(least, Math.abs(lat - T.mid[j]) - T.asphalt[j] - by(j));
+    if (Math.abs(dx * T.TX[j] + dz * T.TZ[j]) <= 2.5) least = Math.min(least, Math.abs(lat - (T.mid ? T.mid[j] : 0)) - T.asphalt[j] - by(j));
   });
   return least;
 }
