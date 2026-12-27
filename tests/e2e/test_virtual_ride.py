@@ -2324,6 +2324,33 @@ def test_the_far_relief_is_left_out_over_the_scenery_s_own_ground(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_route_s_own_ground_is_read_before_its_map_s_coarser_details(page: Page, live_server):
+    """Almaty's details take its roofs and crowns for the ground: a hill 15 m high stood at the corner of Abay and
+    Dostyk, where the Central loop's own ground, evened, has none (2026-12-27)."""
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof reliefAt === 'function'")
+    worst = page.evaluate(
+        """() => {
+            const worst = {}, step = g => Math.abs(g.lat[1]);
+            for (const r of ROUTES.filter(r => r.relief && r.relief.evened)) {
+                const g = r.relief, [la, dla, nr] = g.lat, [lo, dlo, nc] = g.lon, T = buildTrack(r);
+                const details = (mapOf(r).relief || {}).detail || [], finer = details.filter(d => step(d) <= step(g));
+                gridsOf(r); worst[r.id] = 0;
+                for (let k = 0; k < nr * nc; k++) {
+                    const i = Math.floor(k / nc), j = k % nc, lat = la + i * dla, lon = lo + j * dlo;
+                    if (Math.min(i, j, nr - 1 - i, nc - 1 - j) < DETAIL_FADE) continue;
+                    const q = proj(lat, lon, T.origin);
+                    if (finer.concat(g.detail || []).some(d => gridAt(d, lat, lon) != null)) continue;
+                    worst[r.id] = Math.max(worst[r.id], Math.abs(reliefAt(T, q.x, q.z) - g.h[i * nc + j]));
+                }
+            }
+            return worst;
+        }"""
+    )
+    assert {"center", "oldtown"} <= set(worst) and max(worst.values()) < 0.1, worst
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_detail_grid_of_the_relief_gives_way_to_the_grid_under_it_without_a_step(page: Page, live_server):
     """Medeu's fine grid ended inside four city sceneries in a step of up to 34 m: across every detail grid's edge
     the land now goes on within a metre."""

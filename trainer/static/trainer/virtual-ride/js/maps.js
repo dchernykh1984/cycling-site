@@ -61,7 +61,8 @@
 // grid smooths away, such as one a sight stands on, or the ground along a road alone ("spans": [[row, column, height,
 // each next one less the last], ...] in place of h).
 // A route may carry a relief of its own over its map's, on a finer step -- the mountains it is ridden among --, with
-// details of its own; and its land's cells by the road as many metres across as "fine" says, in the land's own colours
+// details of its own, or ("evened": true) a city's ground with its roofs and trees smoothed out, which its map's coarser
+// details take for the ground; and its land's cells by the road as many metres across as "fine" says, in the land's own colours
 // ("land": { tones: [[metres over the sea, colour], ...], by: [[metres from the start line where a stretch begins, its
 // ground's, its bare rock's and its shoulders' colour], ...], woods: { a kind of its trees' rings: the ground's colour
 // under them, ... }, fields: [[a colour, a ring of ground that has it], ...], snow: [metres over the sea where it begins
