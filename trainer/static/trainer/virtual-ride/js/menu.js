@@ -8,8 +8,9 @@ function sparkline(cv, route) {
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--apple').trim() || '#C3323B'; g.globalAlpha = .85; g.fill();
   return T;
 }
-// a ring's route as its way round was chosen, and so kept with the settings, each ring its own (js/reverse.js)
-const wayChosen = r => (settings.reverse && settings.reverse[r.id] && reverseOf(r)) || r;
+// a ring's route as its way round was chosen, and so kept with the settings, each ring its own (js/reverse.js); the chosen
+// route's own ring as that route goes: a ride together is on its host's way round (js/group-ride.js)
+const wayChosen = r => ROUTES.find(x => x.id === routeSel && baseId(x) === r.id) || (settings.reverse && settings.reverse[r.id] && reverseOf(r)) || r;
 function pickRoute(id) {
   const r = ROUTES.find(x => x.id === id);
   if (r && (r.of || r.both_ways)) settings.reverse = Object.assign({}, settings.reverse, { [baseId(r)]: !!r.of });
