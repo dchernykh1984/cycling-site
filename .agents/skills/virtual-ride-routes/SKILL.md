@@ -600,6 +600,18 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     grey came out in red brick. A house with a `c` of its own is never of brick (`windows.js`); look at each on High.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
     page (`shouldersOf`, `edgeOn`), and walk the whole scene.
+  - *A look the maintainer approved, a film of another season.* The Cosmostation's top is white by their own word
+    (2026-11-27); a June film of the way down from it has hardly any snow. The film gave the barriers, the stony banks, the
+    poles, the grass under 3000 m, and the top kept its snow. Look for their words on the place before changing its look,
+    and ask in the report.
+  - *A second film's stretch goes on in the first one's season and tones* (`land.by`, `leaves`): look at the last kilometre
+    of the one and the first of the other, both ways.
+  - *A mountain road's uphill side is a bank leaning back, stones set in it*: a `cut` with its `lean` and plants of `stone`,
+    which sit half in any slope (a `rock` lies on none so steep). Its barrier stands where the film shows it (`edges`, with
+    `rails` told `"beam": false`), not wherever the land falls away, and no bank of snow over it.
+  - *Snow by the road begins higher than up the slopes* (`land.snow`'s fourth number), the road's own ground under it, not
+    the range's bare slate.
+  - *A film's own counter* may run 12 % long: tie it by its coordinates and check it at every hairpin.
 
 - **A city street drawn from a film** (Dulati Street up to the lower mudflow dam and a piece of Al-Farabi, 2026-12-27; the
   maintainer's film of a ride down), besides what a mountain road asks for:
@@ -625,6 +637,38 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *One half of an avenue, two routes.* What is filmed on one half is seen from the other one's route across the median: write it
     into the route that gives (`same_places.py` SHARED) and run that script; `lone` trees and edges with `pts` go by hand into both.
   - *No cars.* None stands or drives on a route, no bus at a stop (the maintainer, 2026-12-27); and no business by its name.
+
+- **A dual road, a bypass, a race's laps** (Al-Farabi Avenue, the Eastern Bypass, Granfondo 2026's big lap and small one,
+  Medeu, the old town and the centre, 2026-12-28; the maintainer's films, a race's film and track, the satellite):
+  - *The newest film wins* where two disagree on a look -- a rail's colour, flower boxes, a wall painted since --, the
+    satellite on a place or a width. A race's film is cut: tie each piece by its counter, then check at the crossings.
+  - *A street two routes share is changed where it is given.* `same_places.py`, the last step after any route of the map is
+    built anew (never cut its output short), lays the giver's stretch over the taker's: a thing changed in the taker alone
+    comes back as it was. Bridges, flyovers, streets and points it does not carry: by hand into both.
+  - *A route that rides both halves* takes the second from the giver's other half, its things past the median on side -1.
+    Only two routes that ride a half each describe each its own.
+  - *Two halves lie clear of each other*: half their widths together at least .6 m short of the distance between their lines,
+    measured all along. A narrow median has one rail; two halves in one cutting have piers between them, not a wall; the
+    other half is marked as its own riders see it.
+  - *Rows of `narrow` abut*: each is eased over 20 m outside itself, and of two the wider wins.
+  - *A ramp by its kerb, a junction from straight above*, the app's picture beside the satellite's of the same place and size;
+    what is tall leans on the satellite's. A lane that splits off takes its marks and edges with it.
+  - *A road going on to a flyover has heights of its own* up to the deck's foot, and begins under the route's own road. A lane
+    or a bay beside a ramp is a road of its own along the ramp's edge; a yard over 12 m wide is laid in strips of 9 m, 6 on a slope.
+  - *A row of trees by a kerb is elms*: a `d` is pale in the app whatever its colour, several stems from the ground. `broad`
+    says what the mapped broadleaved trees of a city are. A pine on a median stands in its middle.
+  - *Concrete in the shade* shows at less than half its colour in the app: a cutting's is told pale (`concrete`), its facing is
+    `ashlar`; a white board fence is a thin `wall`, for a `fence` of sheets is dark on the rider's side.
+  - *Posts past the stretch the maintainer lit* are `posts` with an arm and no light: `lit` is theirs, not a film's.
+  - *A city's relief sees roofs and crowns* (SRTM): open it, even it out, bring it to the road's heights and mark it `"evened"`,
+    or the map's coarser details lie over it. Under a road drawn `fine` a pit at a gap shows at once.
+  - *What is there already.* List the sights within 100 m before adding one. Bus stops come from OpenStreetMap, within 60 m,
+    on neither half's asphalt, no tree in them. A route kept in a file of its own needs its own zones of sound, and its id in the
+    `routes` of every sight it passes.
+  - *Whole numbers.* `bridges` and the two ends of a tunnel's ramps are numbers of points with no fraction,
+    unlike an edge's `from` and `to`.
+  - *A kerb runs through a crossing and is cut there by itself*; a pavement behind a lawn lies on a bank of its own.
+  - *Look from the rider's own line*, and at the horizon through a long lens: the middle of the road hides what stands by it.
 
 - **An industrial zone's lap** (the Industrial Zone, 2026-12-27; the maintainer's film of a race of four laps, a ride's
   track, the satellite):
