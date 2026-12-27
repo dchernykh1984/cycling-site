@@ -556,6 +556,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A bank of rock told in short pieces.* A film's rocky bank written down piece by piece, some of 20 to 40 m, left loose
     teeth of rock in grass slopes that rise as steeply themselves: such a face is under its slope but for a corner or a
     dark panel. Tell a face where the film shows bare rock, let a long one run through, and look at each short one.
+  - *A board seen from behind.* The boards of arrows stood along the bend's edge, read by both ways: half of them pointed
+    against the turn. Note in the film which way each one faces: `way` 1 as the route's points run, -1 back, `h` the
+    height of its top -- in the films it stands over the barrier. Along a bend's outside with no `way`, both ways read it.
+  - *A told colour lost in the app.* The app picks a house's front, brick among them, by the house itself: a kiosk told
+    grey came out in red brick. A house with a `c` of its own is never of brick (`windows.js`); look at each on High.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
     page (`shouldersOf`, `edgeOn`), and walk the whole scene.
 

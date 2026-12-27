@@ -139,7 +139,8 @@ export function lampPlaces(w) {
       let at = cut ? { x: o.x + o.rx * top, z: o.z + o.rz * top, k: 1, past: 0 } : null;
       for (let past = 0; !at && past <= LAMP.past; past += LAMP.pastStep) for (const k of [side, -side]) {
         const off = edgeOn(T, k > 0 ? 1 : 0, i) + (deck ? LAMP.parapet : past0 + past), x = o.x + o.rx * off * k, z = o.z + o.rz * off * k;
-        if (deck || free(x, z)) { at = { x, z, k, past }; break; }
+        // -- nor on a road coming in at the deck's level, where its parapet ends before it (the small ring's km 18.2)
+        if (deck ? !(beside(x, z, .2) && terrainH(T, x, z) > o.y - 1) : free(x, z)) { at = { x, z, k, past }; break; }
       }
       if (!at) continue; // a crossroads: roads either side as far as a lamp would reach
       // lit already, a road ridden again: a lamp stands near, and much nearer than the road runs between the two -- of

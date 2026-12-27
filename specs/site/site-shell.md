@@ -1120,7 +1120,8 @@ surf along the shore (`tests/e2e/test_virtual_ride_land.py`). What runs along it
 too: how the road is marked -- its right edge line in from the kerb where it stands so, 1.8 m on the Small Ring's
 flyover (the maintainer's photo, 2026-12-26), each edge line of its own colour or none -- and what colour its asphalt is,
 how wide its shoulders are, rails, rock cut for the road and leaning back as it does there, walls and hedges closed at their ends, fences, posts,
-a pipe beside the road or over it, a bend's chevrons, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
+a pipe beside the road or over it, a bend's chevrons -- along its outside, or a board that faces the riders of its one way,
+its arrows to the road and its back grey, over the barrier --, a path, and pines, black pines, cypresses, olives, citrus, palms, vines,
 bushes and boulders (`js/roadside.js`, `tests/e2e/test_virtual_ride_roadside.py`). A rock face is part of the slope it is
 cut from (the maintainer, 2026-12-26: Ushkonyr's first crags stood apart from their mountain, the river running into
 them): where the slope behind comes up as high its top runs on to it, turned the colour its land has there, and its ends turn into it, by a
@@ -1173,7 +1174,7 @@ a fold of it between their points -- and rising onto its road where they meet it
 the valley drawn on past a finish), under it where they cross; footbridges and road bridges over it, clear of its road on
 piers beside it and every 30 m along a deck over land, the roads onto a road bridge climbing onto its deck up ramps
 between retaining walls, however far from the route the bridge ends: none ends in the air; roads
-under it down a cutting between walls, a street sunk below a flyover as deep as its points say, those on the land
+under it down a cutting between walls, with a parapet over the asphalt where one runs along right by the road, a street sunk below a flyover as deep as its points say, those on the land
 crossing it on decks and the flyover's shoulders whole over both (Zhansugurov by the Small Ring;
 `test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_says`); parapets along its own bridges, ending
 before the mouth of a road that comes in by one; its tunnels, the road

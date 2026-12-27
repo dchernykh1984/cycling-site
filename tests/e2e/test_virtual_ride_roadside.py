@@ -193,6 +193,69 @@ def test_what_runs_along_a_road_stands_on_its_side_between_its_two_points(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_bend_s_board_has_its_front_to_the_riders_of_its_way_and_its_arrows_to_the_road(page: Page, live_server):
+    """Along the road and seen from both sides, the boards pointed against the turn on the way back from the Big Almaty
+    Lake (review, 2026-12-27). A board for those riding out on their right, one for those riding back on theirs."""
+    board = "k: 'chevrons', off: 1.2, h: 1.5"
+    _road(
+        page,
+        live_server,
+        f"""() => ({{ edges: [{{ {board}, side: 1, from: 9, to: 9.01, way: 1 }},
+          {{ {board}, side: -1, from: 14, to: 14.01, way: -1 }}] }})""",
+    )
+    found = page.evaluate("""() => {
+      const [m] = named('chevrons'), uv = m.geometry.attributes.uv, ray = new THREE.Raycaster();
+      const boards = [...named('chevrons'), ...named('posts')];
+      return [0, 4].map(at => { // its four corners: the lower and the upper one of either end
+        const all = corners(m).slice(at, at + 4), ends = [all[0], all[2]].map(p => by(p)), way = at ? -1 : 1;
+        const mid = [0, 1, 2].map(k => (all[0][k] + all[3][k]) / 2), seen = d => {
+          const o = sampleAt(T, ends[0].s - d * way, {}), eye = new THREE.Vector3(o.x, mid[1], o.z);
+          ray.set(eye, new THREE.Vector3(...mid).sub(eye).normalize());
+          return ray.intersectObjects(boards)[0].object.name;
+        };
+        const near = ends[0].off < ends[1].off ? 0 : 1; // the arrow's tip is at u .9 of its picture
+        return { before: seen(15), past: seen(-15), tip: uv.getX(at + 2 * near) - uv.getX(at + 2 - 2 * near),
+          up: range(all.map(by), 'up') };
+      });
+    }""")
+    for board in found:
+        assert (board["before"], board["past"]) == ("chevrons", "posts"), found
+        assert board["tip"] == pytest.approx(1), found
+        assert board["up"] == [pytest.approx(1, abs=0.1), pytest.approx(1.5, abs=0.1)], found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rock_face_is_turned_out_on_either_side_of_the_road(page: Page, live_server):
+    """The desktop app sets a shadow off along a face: turned in, the rocks on the road's right shaded themselves in
+    stripes (review, 2026-12-27)."""
+    cut = "k: 'cut', from: 5, to: 8, off: 2, h: 6, c: '#876'"
+    _road(page, live_server, f"() => ({{ edges: [{{ {cut}, side: 1 }}, {{ {cut}, side: -1 }}] }})")
+    turned = page.evaluate("""() => {
+      const [m] = named('cut'), p = m.geometry.attributes.position, n = m.geometry.attributes.normal, out = [[], []];
+      for (let i = 0; i < p.count; i += 9) { // nine corners across it: one half way up its face
+        const at = [p.getX(i + 3), p.getY(i + 3), p.getZ(i + 3)], o = by(at), road = sampleAt(T, o.s, {});
+        const to = (n.getX(i + 3) * road.rx + n.getZ(i + 3) * road.rz) * -o.side; // towards the road
+        out[o.side > 0 ? 0 : 1].push(to);
+      }
+      return out.map(all => [all.length, Math.min(...all.slice(5, -5))]); // its ends go down into the ground
+    }""")
+    assert all(count > 40 and least > 0 for count, least in turned), turned
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_houses_whose_colour_a_route_tells_are_known_to_the_app(page: Page, live_server):
+    """The desktop app drew every fourth house of brick, a grey kiosk on the way to the Cosmostation too (review)."""
+    house = """(x, c) => ({ h: 6, pts: line([x, 60], [x + 8, 60], [x + 8, 68], [x, 68]), ...(c ? { c } : null) })"""
+    three = "[house(300), house(400, '#bdbdc0'), house(500)]"
+    _road(page, live_server, f"line => {{ const house = {house}; return {{ buildings: {three} }}; }}")
+    first = page.evaluate("""() => scenery.children.filter(m => m.material === osmMat).map(m => {
+      const c = m.geometry.attributes.color, at = new THREE.Color();
+      return [...m.userData.told].map(i => at.fromBufferAttribute(c, i).getHexString());
+    })""")
+    assert first == [["bdbdc0"]], first
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_wall_and_a_hedge_are_closed_at_their_ends(page: Page, live_server):
     """Past a step down to a lower wall one saw into the hollow of the taller one, on the way to the Cosmostation at
     19.10 and 45.53 km (2026-12-27)."""

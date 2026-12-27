@@ -1214,6 +1214,7 @@ function outOfCuttings(T, cuts) {
       .map(k => ({ ...r, pts: k.map(p => { const ll = unproj(p.x, p.z, T.origin); return [ll.lat, ll.lon]; }) }));
   }
 }
+const UNDER_BY_M = 3, UNDER_LOW_M = 1.6; // how near the route's road a cutting's wall goes by its asphalt, and the land how far under it
 const WALL_STEPS = 12, DECK_EDGE_M = .15, UNDER_DECK_M = .3; // WALL_STEPS: between two points of a wall, 25 cm each
 function addUnderpasses(G, T, cuts, ground, crossings) {
   const P = [], I = [], W2 = [], WI = [];
@@ -1236,10 +1237,14 @@ function addUnderpasses(G, T, cuts, ground, crossings) {
       const pts = deep.map((p, i) => {
         const c0 = deep[Math.max(0, i - 1)], c1 = deep[Math.min(deep.length - 1, i + 1)], LL = Math.hypot(c1.x - c0.x, c1.z - c0.z) || 1;
         const x = p.x - (c1.z - c0.z) / LL * (u.w / 2 + .3) * k, z = p.z + (c1.x - c0.x) / LL * (u.w / 2 + .3) * k;
-        // under the route's road below it: on a land cut fine by the road the ground there is right under the asphalt, and
-        // on a slope the asphalt lies some centimetres under its nearest sample
-        const n = T.route.fine && routeNearest(T, x, z), y = ground(x, z) + .9;
-        return { x, z, y0: floor(p) - .2, y1: n && pastRoad(T, x, z, n) < UNDER_SIDE_M ? Math.min(y, n.y - .25) : y };
+        // running along right by the route's road its top is over the asphalt, not over the land up to UNDER_LOW_M under it:
+        // a cutting lay open beside the Central loop at km 5.1 (review, 2026-12-27) -- not by a flyover's, far over the land.
+        // And under the route's road below it: on a land cut fine by the road the ground there is right under the asphalt,
+        // and on a slope the asphalt lies some centimetres under its nearest sample
+        const n = routeNearest(T, x, z), past = pastRoad(T, x, z, n), i0 = sampleOf(T, n.s), land = ground(x, z);
+        const by = past >= UNDER_SIDE_M && past < UNDER_BY_M && n.y - land < UNDER_LOW_M && Math.abs(T.TX[i0] * (c1.x - c0.x) + T.TZ[i0] * (c1.z - c0.z)) > .8 * LL;
+        const y = (by ? Math.max(land, n.y) : land) + .9;
+        return { x, z, y0: floor(p) - .2, y1: T.route.fine && past < UNDER_SIDE_M ? Math.min(y, n.y - .25) : y };
       });
       wallOf(W2, WI, underStreets(pts), .35);
     }

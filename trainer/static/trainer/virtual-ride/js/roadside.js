@@ -41,7 +41,9 @@ function markedRoad(T, route) {
      hatch   a band w metres wide painted on its shoulder or its median in slanting stripes: c, their two colours
      posts   h metres high, every so many metres: c; arm: a street lamp's arm so many metres long toward the road at
              its top, and the lamp's head (it gives no light: a lit road's lamps are the route's "lit", js/maps.js)
-     chevrons a sharp bend's boards, end to end on low posts: c, their arrows' colour and the ground's
+     chevrons a sharp bend's boards, end to end on posts, their tops h metres high (1.05): c, their arrows' colour and the
+             ground's; "way": one board across the road, its front to the riders going as the route's points run (1) or
+             back (-1), its back grey
      path    a path w metres wide behind a kerb: c its asphalt's colour */
 const EDGE_STEP_M = 2, BLOCK_M = 3;
 const PASSES_UNDER_M = 3; // the land so far under the road: a street there goes under it
@@ -206,14 +208,23 @@ function edgePosts(bins, T, e, runs) {
   const across = (p, thick, prof, colour) => edgeBand(bin, [p, { ...p, y: p.y - thick }], prof, colour), head = new THREE.Color(0x6f7679);
   runs.flat().forEach(p => { across(p, .09, [[0, e.h - .3], [-e.arm, e.h + .1]], c); across(p, .16, [[-e.arm, e.h + .16], [-e.arm - .6, e.h + .26]], head); });
 }
+const ARROW_M = .6, BOARD_SEEN_M = 15; // a board's arrow; how far before a board its riders see it straight on
 function edgeChevrons(bins, T, e, runs) {
   const c = [].concat(e.c || ['#c3323b', '#f1f1ec']), bin = edgeBin(bins, 'chevrons ' + c.join(), () => edgeMat(greys(64, 64, (g, w, h) => {
     g.fillStyle = c[1]; g.fillRect(0, 0, w, h); g.fillStyle = c[0]; g.beginPath();
     [[.1, 0], [.5, 0], [.9, .5], [.5, 1], [.1, 1], [.5, .5]].forEach(([x, y]) => g.lineTo(x * w, y * h)); g.fill();
-  }))), white = new THREE.Color(1, 1, 1), grey = new THREE.Color(0x8d9296);
+  }))), white = new THREE.Color(1, 1, 1), grey = new THREE.Color(0x8d9296), h = e.h || 1.05, high = [[0, h - .5], [0, h]], posts = bin.posts = bin.posts || [];
   runs.forEach(run => {
-    edgeBand(bin, run, [[0, .55], [0, 1.05]], white, .6, .5);
-    bin.posts = (bin.posts || []).concat(run.map(p => ({ ...p, h: 1, w: .07, c: grey, out: .06 })));
+    if (!e.way) { edgeBand(bin, run, high, white, ARROW_M, .5); posts.push(...run.map(p => ({ ...p, h: h - .05, w: .07, c: grey, out: .06 }))); return; }
+    // square to its riders BOARD_SEEN_M before it, from off out, its arrows towards the road: the boards along the road
+    // pointed against the turn on the way back from the lake (review, 2026-12-27)
+    const p = run[0], q = run[run.length - 1], x = (p.x + q.x) / 2, z = (p.z + q.z) / 2, w = ARROW_M * Math.max(1, Math.round((q.s - p.s) / ARROW_M));
+    const eye = sampleAt(T, clamp((p.s + q.s) / 2 - e.way * BOARD_SEEN_M, 0, T.L), {}), L = Math.hypot(x - eye.x, z - eye.z), dx = (x - eye.x) / L, dz = (z - eye.z) / L;
+    const out = -dz * p.rx + dx * p.rz < 0 ? -1 : 1; // on their right, or on their left
+    const at = (a, back) => ({ x: x - dz * a * out + dx * back, z: z + dx * a * out + dz * back, y: p.y, rx: 0, rz: 0, s: w - a }), ends = back => [at(0, back), at(w, back)];
+    const [front, behind] = out > 0 ? [ends(0), ends(.03).reverse()] : [ends(0).reverse(), ends(.03)]; // each turned out (js/surroundings.js wallOf)
+    edgeBand(bin, front, high, white, ARROW_M, .5); edgeBand(edgeBin(bins, 'posts', () => edgeMat()), behind, high, grey);
+    (w > ARROW_M ? [.1, w - .1] : [w / 2]).map(a => at(a, .07)).forEach(o => { const y = Math.min(o.y, e.floor(o.x, o.z)); posts.push({ ...o, y, h: o.y + h - .05 - y, w: .07, c: grey }); });
   });
 }
 // the rails and their posts named as a mountain road's are (js/world.js addRails): the desktop app shades both (rails.js)
@@ -306,7 +317,8 @@ function edgeCut(bins, T, e, runs) {
       });
       const edge = at(n - 2, crest), h = p.y + H + .15 * Math.min(1, H), back = at(n - 1, crest + top), low = e.floor(...back) - .4;
       put(edge, h, turf(edge, h)); put(back, low, turf(back, low));
-      if (i) for (let j = 0; j + 1 < n; j++) { const b = start + i * n + j, a = b - n; bin.I.push(a, b, a + 1, a + 1, b, b + 1); }
+      // turned out on either side of the road, as a wall (js/surroundings.js wallOf): on its right the app's shadows striped the rock (review, 2026-12-27)
+      if (i) for (let j = 0; j + 1 < n; j++) { const b = start + i * n + j, a = b - n; bin.I.push(...((e.side || 1) > 0 ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1])); }
     });
   });
 }
@@ -339,7 +351,7 @@ function edgeBlocks(bins, T, e, runs) {
 function addEdges(grp, T, edges, ground, onRoad, turf) {
   const bins = new Map(), M = new THREE.Matrix4(), box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
   box.setIndex([...box.index.array].filter((_, i) => i < 18 || i > 23)); // a post without its lower end, in the ground
-  edges.forEach(e => EDGES[e.k](bins, T, e.k === 'cut' ? { ...e, floor: ground, onRoad, turf } : e, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
+  edges.forEach(e => EDGES[e.k](bins, T, { ...e, floor: ground, onRoad, turf }, edgeRuns(T, e, ground, onRoad, e.k === 'blocks' ? BLOCK_M : e.every)));
   bins.forEach((b, name) => {
     if (b.I.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.C, 3));
