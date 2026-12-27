@@ -9,7 +9,7 @@ import math
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
 
-from tests.e2e.test_virtual_ride import _REACH, _in_a_ride_paused, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _REACH, _in_a_ride_paused, _surroundings, _trainer_in_its_menu
 
 _COMPUTER: ViewportSize = {"width": 1280, "height": 720}
 _PHONE: ViewportSize = {"width": 390, "height": 844}
@@ -176,6 +176,7 @@ def test_a_kids_route_is_heard_in_its_biome_s_zone_and_round_a_border_in_both(pa
 @pytest.mark.django_db(transaction=True)
 def test_a_real_route_is_heard_by_its_land_and_a_town_rises_with_its_buildings(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
+    _surroundings(page)
     # a city route is a town all along, its streets' traffic -- as a park it heard jungle birds (the maintainer,
     # 2026-12-21)
     centre = page.evaluate(_ZONES, ["center", list(range(0, 6000, 250))])
