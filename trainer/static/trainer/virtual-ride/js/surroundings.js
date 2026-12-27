@@ -419,8 +419,8 @@ function addRoads(G, T, W, roads, ground, decks = []) {
         const deck = (i === 0 || i === q.length - 1) && atDeck(p);
         if (deck) Object.assign(e, corner(deck, e.x, e.z));
         const y = height(e, i), g = ground(e.x, e.z);
-        // none on a dual road's lanes, which a link joining its other half runs onto
-        if (y > g + .3 && !(otherOf(T) && pastRoad(T, e.x, e.z, routeNearest(T, e.x, e.z)) < 0)) run.push({ x: e.x, z: e.z, y0: g - ROOT_M, y1: y + .9 });
+        // none on the route's lanes, which a link joining it runs onto: across Granfondo's big lap one's parapet came in 2 m
+        if (y > g + .3 && pastRoad(T, e.x, e.z, routeNearest(T, e.x, e.z)) >= 0) run.push({ x: e.x, z: e.z, y0: g - ROOT_M, y1: y + .9 });
         else { if (run.length > 1) wallOf(WP, WI, run, .3); run = []; }
       });
       if (run.length > 1) wallOf(WP, WI, run, .3);
