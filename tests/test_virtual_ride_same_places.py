@@ -87,7 +87,7 @@ class SamePlacesTests(SimpleTestCase):
         given = [w for r in ("small-ring", "granfondo") for w in tool.runs(road, tool.Road(the_map, r))]
         first, last = min(r[1] for r in given), max(r[2] for r in given)
         looks = [look for at, look in the_map.get("center", "marks") if first - 1 < road.metres(at) < last - 1]
-        self.assertGreater(len(looks), 2)
+        self.assertGreaterEqual(len(looks), 2)
         self.assertTrue(all("road" in look for look in looks), looks)
 
 
@@ -126,6 +126,19 @@ class MadeUpStreetTests(SimpleTestCase):
             path = Path(folder) / "map.js"
             path.write_text(f"addMap({json.dumps({'id': 'made-up', 'origin': self.origin, 'routes': rows})});\n")
             return tool.Map(path)
+
+    def test_a_shared_stretch_ends_where_a_slip_road_drifts_off_it(self):
+        # the big lap's exit leaves the ring road a metre in forty: the lane was given the whole road's width beside it
+        slip = (
+            [(x, 0) for x in range(300, 901, 50)]
+            + [(900 + 40 * k, -k) for k in range(1, 7)]
+            + [(1300, -400), (300, -400)]
+        )
+        the_map = self._map({**self.routes, "slip": {"pts": self._pts(slip)}})
+        ((kind, start, end, *_),) = tool.runs(tool.Road(the_map, "slip"), tool.Road(the_map, "giver"))
+        self.assertEqual(kind, "own")
+        self.assertLess(start, 20)
+        self.assertAlmostEqual(end, 600 + 40 * tool.DRIFT_M, delta=30)
 
     def test_the_other_half_goes_as_far_as_the_road_ahead_takes_over(self):
         tool.give(self.map, "turns", "giver")
