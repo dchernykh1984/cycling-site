@@ -681,8 +681,8 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onStreet, onOnward, ke
     // road, 5 cm at a time from either end, rather than left out whole -- by quarter metres it stopped short of the
     // road's edge at the Cosmostation's top, the land showing between
     const section = (px, pz, rx, rz, most = wide) => {
-      let room = Infinity;
-      for (let d = 0; d <= 2 * most && room === Infinity; d += .5) if (others(px + rx * (h + d), pz + rz * (h + d), 0)) room = d;
+      let room = Infinity; // by ten centimetres: by half metres it lay on the asphalt of a half a hand's breadth away (2026-12-28)
+      for (let d = 0; d <= 2 * most && room === Infinity; d += .1) if (others(px + rx * (h + d), pz + rz * (h + d), 0)) room = d;
       const w = Math.min(most, room / 2), at = d => overRoute(px + rx * (h + d), pz + rz * (h + d));
       let from = 0, to = w;
       while (from < to && at(from + .02)) from += .05;
