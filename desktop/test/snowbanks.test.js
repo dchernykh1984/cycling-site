@@ -75,3 +75,17 @@ test("a world's banks stand with their outer foot under its fill where an embank
   }
   assert.ok(feet > 100, `${feet} feet`);
 });
+
+test('no bank of snow stands along a rail the route tells: it buried the barrier (2026-12-28)', () => {
+  // the last test's road; a rail on its right from the 60th metre to the 140th
+  const T = edges => ({ route: { width: 7, roads: [], edges }, L: 200, D: Array.from({ length: 201 }, (_, i) => i) });
+  globalThis.routeAt = (track, i) => i;
+  const crest = track => { // the metres of the road with a bank, on its right and on its left
+    const P = banksOf(track, () => 3149.5).geometry.attributes.position, on = { 1: new Set(), [-1]: new Set() };
+    for (let i = 0; i < P.count; i++) if (P.getY(i) > 3150.1) on[Math.sign(P.getX(i))].add(Math.round(P.getZ(i)));
+    return [1, -1].map(side => [...on[side]].filter(z => z > 62 && z < 138).length);
+  };
+  const [right, left] = crest(T([])), railed = crest(T([{ k: 'rail', side: 1, from: 60, to: 140, off: 0.4 }]));
+  assert.ok(right > 10 && left > 10, `${right}, ${left}`);
+  assert.deepEqual(railed, [0, left]);
+});

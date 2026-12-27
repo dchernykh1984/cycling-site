@@ -910,6 +910,37 @@ def test_a_guardrail_stands_on_a_post_every_4_m(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_mountain_road_s_boards_have_the_colours_its_data_names_and_its_beams_are_left_to_its_edges(
+    page: Page, live_server
+):
+    # above Big Almaty Lake the chevrons are black on yellow and the barrier stands where the maintainer's film has it,
+    # not wherever the land falls away (2026-12-28)
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof addRails === 'function'")
+    drawn = page.evaluate(
+        """() => {
+          if (!scene) { // a browser without 3D (Firefox headless) makes no renderer, which the rails' texture asks
+            scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+          }
+          const r = ROUTES.find(x => x.rails), T = buildTrack(r), { beam, boards, ...plain } = r.rails;
+          const look = rails => {
+            const grp = new THREE.Group(); addRails(grp, T, r.width, rails, () => -1e9, () => false);
+            const board = grp.children.find(c => c.name === 'chevron'), face = [];
+            board.traverse(o => [o.material].flat().forEach(m => { if (m && m.map) face.push(m.map.image); }));
+            const px = (x, y) => [...face[0].getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3);
+            return { posts: grp.children.filter(c => c.name === 'railPosts').length, boards: [px(83, 48), px(4, 4)],
+                     signs: grp.children.filter(c => c.name === 'chevron').length };
+          };
+          return [look(plain), look({ ...plain, beam: false, boards: ['#102030', '#d0a020'] })];
+        }"""
+    )
+    usual, told = drawn
+    assert usual["posts"] == 1 and usual["boards"] == [[255, 255, 255], [210, 58, 47]], drawn
+    assert told["posts"] == 0 and told["boards"] == [[16, 32, 48], [208, 160, 32]], drawn
+    assert told["signs"] == usual["signs"] >= 8, drawn
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_hairpin_s_chevrons_stand_as_the_traffic_rules_place_them(page: Page, live_server):
     """(the maintainer, 2026-12-03) The chevrons on the way to the Cosmostation, signs 1.34.1 and 1.34.2, stand as GOST
     R 52289-2019 places them (5.2.36, 5.1.5, 5.1.7): for the riders coming each way, on the curve's outside, at least
@@ -3261,6 +3292,42 @@ def test_no_boulder_hangs_on_a_wall_by_the_road(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_stone_set_in_a_bank_is_half_in_it_and_hangs_nowhere(page: Page, live_server):
+    # the stony banks above Big Almaty Lake were bare earth: a rock lies on no face as steep. A stone is set in one --
+    # seen, its top out of the ground, its foot in it on the side where the ground falls too (2026-12-28)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const stones = kids.flatMap(m => [m, ...m.children]).filter(m => m.userData.grows === 'stone');
+        if (!stones.length) return;
+        const all = stones.reduce((n, m) => n + m.count, 0);
+        out.push('seen:' + r.id);
+        const top = mesh => surfaceOf(mesh.geometry.attributes.position.array, mesh.geometry.index.array);
+        const over = kids.filter(m => ['cut', 'fills'].includes(m.name)).map(top), land = drawnLand(kids);
+        const ground = (x, z) => Math.max(land(x, z), ...over.map(f => f(x, z) ?? -Infinity));
+        const { up, across } = GROWS.stone, m = new THREE.Matrix4(), v = new THREE.Vector3();
+        const hung = [], lost = [], round = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        stones.forEach(im => {
+          for (let i = 0; i < im.count; i++) {
+            im.getMatrixAt(i, m); const { x, y, z } = v.setFromMatrixPosition(m);
+            const high = m.elements[5], size = high / up;
+            const reach = .6 * across * size;
+            const low = Math.min(...round.map(([a, b]) => ground(x + a * reach, z + b * reach)));
+            // its foot and its top against the ground on its lower side
+            if (y > low + .1 * size) hung.push(Math.round(routeNearest(T, x, z).s));
+            if (y + high < low + .3 * size) lost.push(Math.round(routeNearest(T, x, z).s));
+          }
+        });
+        const say = (them, how) => `${r.id}: ${them.length} of ${all} stones ${how}, at ${them.slice(0, 5)} m`;
+        if (hung.length) out.push(say(hung, 'hang'));
+        if (lost.length > all / 1000) out.push(say(lost, 'are lost')); // one in a hollow of its own is
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_server):
     # both lights of Dostyk at Al-Farabi stood in the middle of it before Medeu's finish, put across from the little
     # turn the route makes there and not by the road going on; a house by a shoulder of half a metre came 0.45 m in over
@@ -3295,42 +3362,6 @@ def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_serv
             }
           }
         }
-        """,
-    )
-    assert not faults, faults
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_stone_set_in_a_bank_is_half_in_it_and_hangs_nowhere(page: Page, live_server):
-    # the stony banks above Big Almaty Lake were bare earth: a rock lies on no face as steep. A stone is set in one --
-    # seen, its top out of the ground, its foot in it on the side where the ground falls too (2026-12-28)
-    faults = _faults(
-        page,
-        live_server,
-        """
-        const stones = kids.flatMap(m => [m, ...m.children]).filter(m => m.userData.grows === 'stone');
-        if (!stones.length) return;
-        const all = stones.reduce((n, m) => n + m.count, 0);
-        out.push('seen:' + r.id);
-        const top = mesh => surfaceOf(mesh.geometry.attributes.position.array, mesh.geometry.index.array);
-        const over = kids.filter(m => ['cut', 'fills'].includes(m.name)).map(top), land = drawnLand(kids);
-        const ground = (x, z) => Math.max(land(x, z), ...over.map(f => f(x, z) ?? -Infinity));
-        const { up, across } = GROWS.stone, m = new THREE.Matrix4(), v = new THREE.Vector3();
-        const hung = [], lost = [], round = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-        stones.forEach(im => {
-          for (let i = 0; i < im.count; i++) {
-            im.getMatrixAt(i, m); const { x, y, z } = v.setFromMatrixPosition(m);
-            const high = m.elements[5], size = high / up;
-            const reach = .6 * across * size;
-            const low = Math.min(...round.map(([a, b]) => ground(x + a * reach, z + b * reach)));
-            // its foot and its top against the ground on its lower side
-            if (y > low + .1 * size) hung.push(Math.round(routeNearest(T, x, z).s));
-            if (y + high < low + .3 * size) lost.push(Math.round(routeNearest(T, x, z).s));
-          }
-        });
-        const say = (them, how) => `${r.id}: ${them.length} of ${all} stones ${how}, at ${them.slice(0, 5)} m`;
-        if (hung.length) out.push(say(hung, 'hang'));
-        if (lost.length > all / 1000) out.push(say(lost, 'are lost')); // one in a hollow of its own is
         """,
     )
     assert not faults, faults
