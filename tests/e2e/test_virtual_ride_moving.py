@@ -1,6 +1,7 @@
 """What moves over and over in life moves in the ride, by the site's time, the same for every rider (the maintainer,
-2026-12-26 and 2026-12-27; G.userData.tick, js/loop.js): the wings over a landing field and
-its windsock, flags, a spring. A lift, a Ferris wheel, a chimney's smoke: test_virtual_ride_sights.py.
+2026-12-26 and 2026-12-27; G.userData.tick, js/loop.js): a fountain's water, the wings over
+a landing field and its windsock, flags, a spring. A lift, a Ferris wheel, a chimney's smoke:
+test_virtual_ride_sights.py.
 """
 
 import pytest
@@ -24,6 +25,21 @@ PARTS = """
     if (Math.max(...back) > 1e-4) out.push('not the same at the same moment');
     return a;
   };
+"""
+
+FOUNTAINS = """
+  const xz = p => { const q = xzOf(T, p); return [q.x, q.z]; }, ring = (lm.ring || []).map(xz);
+  const [jets] = all('jets'), [streams] = all('streams'), wet = flows(jets), n = wet.length / lm.jets.length;
+  const ground = Math.max(...ring.map(([x, z]) => terrainH(T, x, z)));
+  if (streams.count !== lm.jets.length) out.push('jets ' + streams.count);
+  lm.jets.forEach((jet, k) => {
+    const own = wet.slice(k * n, k * n + n), ys = own.map(p => p.y), low = Math.min(...ys);
+    if (Math.max(...ys) - low > jet[2] + .1) out.push('higher than it throws');
+    if (ring.length && own.some(p => !insideRing(ring, lm.x + p.x, lm.z + p.z))) out.push('falls out of its basin');
+    const over = low - (ring.length ? ground : terrainH(T, ...xz(jet))); // a dry one's each straight out of the paving
+    if (over < -.5 || over > 1.5) out.push('its water ' + over.toFixed(1) + ' m over its ground');
+  });
+  const hangs = lowOver(T, G); if (hangs) out.push('on the road: ' + hangs);
 """
 
 WINGS = """
@@ -62,6 +78,11 @@ SPRINGS = """
   const [jets] = all('jets'), ys = flows(jets).map(p => p.y), low = Math.min(...ys), top = Math.max(...ys);
   if (top > .75 || top < .65 || low < .1 || low > .3) out.push('from ' + top + ' to ' + low);
 """
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_fountain_plays_and_its_water_falls_back_into_its_basin(page: Page, live_server):
+    _check(page, live_server, "fountain", PARTS + FOUNTAINS)
 
 
 @pytest.mark.django_db(transaction=True)
