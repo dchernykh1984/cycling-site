@@ -952,7 +952,8 @@ def as_ridden(v, g):
 
 def lamps_ahead(row, side, **where):
     """a stretch of a route's lamps along a road going on past a turn"""
-    return {**{k: row[k] for k in ("every", "off") if k in row}, **({"side": side} if side else {}), **where}
+    look = {k: row[k] for k in ("every", "off", "post", "twin") if k in row}
+    return {**look, **({"side": side} if side else {}), **where}
 
 
 def seen_ahead(m, givers):

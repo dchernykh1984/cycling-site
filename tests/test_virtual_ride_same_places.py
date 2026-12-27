@@ -140,6 +140,10 @@ class MadeUpStreetTests(SimpleTestCase):
         self.assertEqual([e["k"] for e in self.map.get("back", "edges")], ["wall"])
         self.assertEqual(self.map.get("back", "edges")[0]["side"], 1)
 
+    def test_a_road_going_on_is_lit_by_the_ridden_street_s_own_posts(self):
+        row = {"every": 15, "side": 1, "off": 0.4, "post": "#a2a5a6", "twin": True, "to": 900}
+        self.assertEqual(tool.lamps_ahead(row, -1, to=300), {**row, "side": -1, "to": 300})
+
     def test_a_road_going_on_has_what_stands_by_its_half_on_the_side_it_stands(self):
         # its own half ridden the giver's way and against it, and the far one either way
         giver, seen = tool.Road(self.map, "giver"), []

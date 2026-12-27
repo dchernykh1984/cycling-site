@@ -718,6 +718,9 @@ class MapsTests(SimpleTestCase):
         self.assertEqual(len(ahead), 6)
         for road in ahead:
             self.assertGreater(_km({"lat": road["pts"][0][0], "lon": road["pts"][0][1]}, road["pts"][-1]), 0.2)
+            # lit by the ridden street's own pale posts, not by the dark ones a post is without a colour
+            posts = [{row["post"] for row in rows if "every" in row} for rows in (road["lit"], route["lit"])]
+            self.assertEqual(*posts)
 
     def test_nothing_stands_over_the_central_loop_s_descent(self):
         # (the maintainer, 2026-12-15) a road bridge and its two footbridges over Seyfullin Avenue, in the cutting's
