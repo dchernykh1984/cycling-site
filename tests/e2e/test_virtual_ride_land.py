@@ -286,3 +286,25 @@ def test_the_sea_covers_what_lies_under_it_and_nothing_else_with_its_surf_along_
     assert -190 < found["off"] < -150, found  # 50 km: d2 / 2R, the air's bending taken off
     assert found["crossings"] > 300 and found["surf"] < 0.3, found
     assert found["road"] > 0, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_plain_s_fine_spots_fade_far_from_the_road_and_a_slope_s_stay(page: Page, live_server):
+    """Seen edge on, the spots of a plain kilometres off are a pixel each: a dashed line lay along the steppe's horizon
+    (2026-12-27)."""
+    _page(page, live_server)
+    near, far, slope = page.evaluate("""() => {
+      const grey = '#808080', land = { tones: [[0, grey], [9000, grey]], by: [[0, grey, grey, grey]] };
+      const own = landColour(null, land), c = new THREE.Color();
+      const rough = (d, steep) => { // how much its colour differs from cell to cell, 40 m apart
+        let sum = 0, was = null;
+        for (let i = 0; i < 400; i++) {
+          own.at(i * 40, 5000, 600, { s: 100, d }, steep, c.set(grey));
+          if (was != null) sum += Math.abs(c.r - was);
+          was = c.r;
+        }
+        return sum / 400;
+      };
+      return [rough(100, 0), rough(3000, 0), rough(3000, .5)];
+    }""")
+    assert far < near / 4 and slope == pytest.approx(near, rel=0.05), (near, far, slope)
