@@ -379,8 +379,9 @@ def take_road(taker, ways, whole, given):
     m.set(rid, "narrow", [[whole_number(taker, a, mine), whole_number(taker, b, mine), *v] for a, b, v in rows])
     m.set(rid, "sides", rows_of(taker, sides + outside(spans_of(taker, "sides", (5, 5) if town else (2.5, 2.5)), ways)))
     halves = [row for w in ways if w.kind == "own" and not w.both for row in half_given(w)]
-    if any(gap is not None for _, gap, *_ in halves):
-        m.set(rid, "other", half_rows(taker, halves))
+    if any(gap is not None for _, gap, *_ in halves):  # and its own rows elsewhere, as they were
+        elsewhere = [o for o in taker.other if not any(w.a - 1 <= o[0] <= w.b + 1 for w in ways)]
+        m.set(rid, "other", half_rows(taker, sorted(halves + elsewhere, key=lambda o: o[0])))
 
 
 def on_the_line(w):

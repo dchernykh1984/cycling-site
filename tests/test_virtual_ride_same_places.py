@@ -134,6 +134,17 @@ class MadeUpStreetTests(SimpleTestCase):
         self.assertEqual(road.width(500), (12, 3))
         self.assertEqual(self.map.get("turns", "marks")[0][1], {"lanes": 3, "oneway": True})
 
+    def test_a_route_s_own_dual_road_elsewhere_stays_as_it_was(self):
+        # given Al-Farabi's other half, the Central loop lost its own ones on Abay and Seyfullin (2026-12-27)
+        pts = self._pts([(x, 0) for x in range(300, 1301, 50)] + [(1300, -100 * i) for i in range(1, 11)])
+        around = {"pts": pts, "other": [[23, 3, 9, {"lanes": 2, "edge": None}], [27, None]]}
+        self.map = self._map({"giver": self.routes["giver"], "around": around})
+        tool.give(self.map, "around", "giver")
+        rows = self.map.get("around", "other")
+        self.assertEqual((rows[-2][:3], rows[-1]), ([23, 3, 9], [27, None]))
+        self.assertEqual({k: rows[-2][3][k] for k in ("lanes", "edge")}, {"lanes": 2, "edge": None})
+        self.assertEqual(rows[0][1:3], [4, 12])  # and the given one where the two share their road
+
     def test_a_road_ridden_the_other_way_by_its_other_half_looks_as_the_giver_says(self):
         tool.give(self.map, "back", "giver")
         self.assertEqual(self.map.get("back", "marks")[0][1], {"lanes": 3, "oneway": True, "edge": "#ffffff"})
