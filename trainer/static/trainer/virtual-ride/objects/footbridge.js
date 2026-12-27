@@ -2,18 +2,20 @@
 /* A footbridge over the road as the city builds them, by lm.kind, from lm.pts' first place to its last, lm.w wide:
    'truss', a steel truss under its deck on concrete piers; 'arch', hung from two steel ribs between concrete towers;
    'bow', one span of a deep girder arched a little; 'cable', hung by cables from a mast (lm.mast, how far along it, 0 to
-   1) that opens upwards like a V, with hoops over the walkway. Its stairs go down from both ends: straight on, or to the
-   bearings of lm.stairs ([[the first end's], [the last's]], degrees); under a vault of the colour lm.cover, if any. A bridge of a route's own (route.over,
+   1) that opens upwards like a V, with hoops over the walkway; 'hanging', a thin deck on rods from two cables slung between
+   lattice masts at its ends. Its stairs go down from both ends: straight on, or to the
+   bearings of lm.stairs ([[the first end's], [the last's]], degrees; none where a list is empty); under a vault of the colour lm.cover, if any. A bridge of a route's own (route.over,
    js/surroundings.js) that gives a kind is drawn by the same footbridgeOver, and is no sight: nobody is told of it. */
 // deep: how far its lowest part hangs under its deck's top; c its steel's colour, floor its deck's, leg its end posts'
-// where they are not of concrete; rise: an arch's, a share of its length, a bow's, metres
+// where they are not of concrete; rise: an arch's, a share of its length, a bow's and a hanging one's, metres
 const FOOTBRIDGES = {
   truss: { deep: 1.5, c: 0x9a9d9c, floor: 0x8f8d87 },
   arch: { deep: .6, c: 0x7f8584, floor: 0x77797a, rise: .19 },
   bow: { deep: 1.2, c: 0xb9c1c6, floor: 0xa3a5a4, leg: 0x4c5357, rise: 1.3 },
-  cable: { deep: .9, c: 0x6f7675, floor: 0x65605a }
+  cable: { deep: .9, c: 0x6f7675, floor: 0x65605a },
+  hanging: { deep: .3, c: 0x8d9096, floor: 0x857f74, rise: .5 }
 };
-const FOOTBRIDGE = { clear: 5, piece: 3, rail: 1.15, concrete: 0xb9b6ae, stair: 2.1, slope: .5, vault: 2.3, mast: 6.6, open: 3.4, lamp: 0xf3f1e6 };
+const FOOTBRIDGE = { clear: 5, piece: 3, rail: 1.15, concrete: 0xb9b6ae, stair: 2.1, slope: .5, vault: 2.3, mast: 6.6, open: 3.4, leg: .3, stay: 11, lamp: 0xf3f1e6 };
 // the bridge b over the points q (js/surroundings.js overDecks), its deck's top at `deck`: its place on the route's metres,
 // its turn and its shapes, for sightParts' part
 function footbridgeOver(T, W, b, q, deck, ground) {
@@ -21,13 +23,13 @@ function footbridgeOver(T, W, b, q, deck, ground) {
   const steel = b.c ? new THREE.Color(b.c).getHex() : kind.c, { deep } = kind;
   // its own metres: x along it from its first end, z to the right of that, y over its deck; the land under a place there
   const low = (x, z = 0) => ground(a.x + ux * x - uz * z, a.z + uz * x + ux * z) - deck;
-  const lift = x => b.kind === 'bow' ? kind.rise * 4 * (x / L) * (1 - x / L) : 0;
+  const bowed = b.kind === 'bow' || b.kind === 'hanging', lift = x => bowed ? kind.rise * 4 * (x / L) * (1 - x / L) : 0;
   const rib = x => kind.rise * L * 4 * (x / L) * (1 - x / L);
   return [{ x: a.x, y: deck, z: a.z }, Math.atan2(-uz, ux), (k, root) => {
     const post = (x, z, thick, wide, top, c = F.concrete) => k.box(thick, top - low(x, z) + root, wide, c, x, low(x, z) - root, z);
     const n = Math.max(4, Math.round(L / F.piece)), X = i => L * i / n, zigzag = b.kind === 'truss' || b.kind === 'cable';
     // the deck, its rails, and under its edges a girder or a truss' lower chord: straight from end to end but on a bow
-    (b.kind === 'bow' ? Array.from({ length: n }, (_, i) => [X(i), X(i + 1)]) : [[0, L]]).forEach(([x0, x1]) => {
+    (bowed ? Array.from({ length: n }, (_, i) => [X(i), X(i + 1)]) : [[0, L]]).forEach(([x0, x1]) => {
       const along = (y, z, wide, thick, c) => k.bar([x0, lift(x0) + y, z], [x1, lift(x1) + y, z], wide, thick, c);
       along(-.15, 0, w, .3, kind.floor);
       [-1, 1].forEach(s => {
@@ -75,6 +77,19 @@ function footbridgeOver(T, W, b, q, deck, ground) {
         [0, .8].forEach(d => k.bar([tips[0][0] + d * .4, F.mast - d, z], [tips[1][0] - d * .4, F.mast - d, z], .16, .16, steel));
       });
       [-1, 1].forEach(d => k.bar([x + d * F.open, F.mast, -w / 2 - .35], [x + d * F.open, F.mast, w / 2 + .35], .16, .16, steel));
+    }
+    if (b.kind === 'hanging') { // its cables, from the masts' tops down nearly to the rails and on to the land behind; its rods
+      const sag = x => F.rail + .4 + (F.mast - F.rail - .4) * (2 * x / L - 1) ** 2;
+      [-1, 1].forEach(s => {
+        const z = s * (w / 2 + .3), line = (p, q, thick) => k.bar([...p, z], [...q, z], thick, thick, steel);
+        for (let i = 0; i < n; i++) { line([X(i), sag(X(i))], [X(i + 1), sag(X(i + 1))], .1); if (i) line([X(i), lift(X(i))], [X(i), sag(X(i))], .05); }
+        [[0, -1], [L, 1]].forEach(([x, away]) => { // a mast's leg here: two uprights, a lattice between them
+          const y0 = low(x, z) - root, back = x + away * F.stay, to = d => x + d * F.leg;
+          line([x, F.mast], [back, low(back, z)], .1); [-1, 1].forEach(d => k.box(.12, F.mast - y0, .12, steel, to(d), y0, z));
+          for (let y = low(x, z), d = 1; y < F.mast - 1.2; y += 1.2, d = -d) line([to(d), y], [to(-d), y + 1.2], .07);
+        });
+      });
+      [0, L].forEach(x => [F.mast, F.mast - .9].forEach(y => k.bar([x, y, -w / 2 - .3], [x, y, w / 2 + .3], .12, .12, steel)));
     }
     // the stairs, down to the land from a landing at each end
     [[0, -1], [L, 1]].forEach(([x, away], end) => (b.stairs ? b.stairs[end] : [null]).forEach(bearing => {
