@@ -823,7 +823,7 @@ function buildWorld(route, seed) {
     if (built.has(lm.of || lm)) return;
     built.add(lm.of || lm);
     const G = addLandmark(grp, lm, T, ground, land); sightBoxes(G, sights);
-    if (G.userData.tick && !fair) course.ticks.push(G.userData.tick); // a real map's that move (js/loop.js); a kids' map's below
+    if (G.userData.tick && !fair) course.ticks.push(Object.assign(G.userData.tick, { x: lm.x, z: lm.z })); // a real map's that move (js/loop.js); a kids' map's below
   });
   // a kids' map's animals, its stars and rainbows, and what of it moves each frame (js/fairy.js fairyTick)
   if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyEggs(fair, grp, W); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
