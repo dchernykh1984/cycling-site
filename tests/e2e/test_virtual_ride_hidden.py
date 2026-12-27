@@ -182,7 +182,7 @@ def test_a_group_start_passed_in_a_frozen_browser_finds_its_rider_on_the_line_on
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.group')"))  # the start's own word said first
     assert page.evaluate("() => { setDemo(300); drawFrame(16); return phase; }") == phase
     got = page.evaluate(
-        """() => { const real = Date.now, line = me.s; Date.now = () => real() + 60000;  // a minute frozen
+        """() => { const back = Date.now() + 60000, line = me.s; Date.now = () => back;  // a minute frozen
             drawFrame(60000);
             return [phase, me.s === line, raceT, (Date.now() - groupRide.startAt) / 1000, $('#toast').textContent]; }"""
     )
