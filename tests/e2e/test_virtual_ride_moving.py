@@ -1,0 +1,82 @@
+"""What moves over and over in life moves in the ride, by the site's time, the same for every rider (the maintainer,
+2026-12-26 and 2026-12-27; G.userData.tick, js/loop.js): the wings over a landing field and
+its windsock, flags, a spring. A lift, a Ferris wheel, a chimney's smoke: test_virtual_ride_sights.py.
+"""
+
+import pytest
+from playwright.sync_api import Page
+
+from tests.e2e.test_virtual_ride_sights import _check
+
+pytestmark = pytest.mark.scenes
+
+# the sight's own moving parts: all of a name, one's instance i at a place, everything of it at a time
+PARTS = """
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M = new THREE.Matrix4(), tick = G.userData.tick;
+  const all = name => { const f = []; G.traverse(o => { if (o.name === name) f.push(o); }); return f; };
+  const spot = (m, i, p = V()) => { m.getMatrixAt(i, M); return p.applyMatrix4(M); };
+  const drops = (m, t) => { tick(t); return Array.from({ length: m.count }, (_, i) => spot(m, i)); };
+  const apart = (a, b) => a.map((p, i) => p.distanceTo(b[i]));
+  const lies = (x, z) => reliefAt(T, x, z) ?? terrainH(T, x, z);
+  const flows = m => { // its drops on their way, and where they were at the same moment of the site's time
+    const a = drops(m, 5000), went = apart(a, drops(m, 5000.05)), back = apart(a, drops(m, 5000));
+    if (went.filter(d => d > .004).length < a.length * .9) out.push('its drops hang still');
+    if (Math.max(...back) > 1e-4) out.push('not the same at the same moment');
+    return a;
+  };
+"""
+
+WINGS = """
+  const wings = all('paraglider'), [sock] = all('sock'), sockAt = t => { tick(t); return sock.quaternion.clone(); };
+  if (wings.length !== lm.air.length) out.push('wings ' + wings.length);
+  if (sockAt(5000).angleTo(sockAt(5002)) < .02) out.push('the windsock hangs still');
+  const now = (w, t) => {
+    tick(t); G.updateMatrixWorld(true);
+    return { at: w.getWorldPosition(V()), to: w.getWorldDirection(V()), up: V(0, 1).transformDirection(w.matrixWorld) };
+  };
+  wings.forEach((w, i) => {
+    const way = Array.from({ length: 180 }, (_, t) => now(w, t).at);
+    const low = Math.min(...way.map(p => p.y - lies(p.x, p.z)));
+    const middle = way.reduce((m, p) => m.add(p), V()).divideScalar(way.length);
+    if (low < 40) out.push(i + ' ' + low.toFixed(0) + ' m over the hill');
+    const a = now(w, 5000), on = now(w, 5000.5).at.sub(a.at), fast = on.length() / .5;
+    if (fast < 9 || fast > 11) out.push(i + ' flies at ' + fast.toFixed(1) + ' m/s');
+    if (on.normalize().dot(a.to) < .97) out.push(i + ' flies aside');
+    if (a.up.dot(middle.sub(a.at).setY(0).normalize()) < .1) out.push(i + ' not leant into its turn');
+  });
+"""
+
+FLAGS = """
+  const flags = all('flag'); if (!flags.length) return false;
+  flags.forEach(f => {
+    const p = f.geometry.attributes.position, corners = Array.from({ length: p.count }, (_, i) => i);
+    const at = t => { tick(t); return corners.map(i => V().fromBufferAttribute(p, i)); }, a = at(5000);
+    const later = [.2, .4, .6].map(t => apart(a, at(5000 + t))), went = i => Math.max(...later.map(l => l[i]));
+    const xs = a.map(q => q.x), hoist = Math.min(...xs), fly = Math.max(...xs);
+    if (corners.some(i => xs[i] === hoist && (a[i].z || went(i)))) out.push('off its pole');
+    if (Math.max(...corners.filter(i => xs[i] === fly).map(went)) < .02) out.push('hangs still');
+  });
+"""
+
+SPRINGS = """
+  const [jets] = all('jets'), ys = flows(jets).map(p => p.y), low = Math.min(...ys), top = Math.max(...ys);
+  if (top > .75 || top < .65 || low < .1 || low > .3) out.push('from ' + top + ' to ' + low);
+"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_wings_over_a_landing_field_circle_and_its_windsock_swings(page: Page, live_server):
+    """Three wings hung still in the sky by Ushkonyr's road. Each flies its circle at a wing's speed, the way it faces,
+    leant into the turn and clear of the hills all the way round."""
+    _check(page, live_server, "landing", PARTS + WINGS)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("type_", ["colonnade", "memorial"])
+def test_a_flag_waves_on_its_pole(page: Page, live_server, type_):
+    _check(page, live_server, type_, PARTS + FLAGS)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_spring_s_water_runs_from_its_pipe_into_the_pool(page: Page, live_server):
+    _check(page, live_server, "spring", PARTS + SPRINGS)

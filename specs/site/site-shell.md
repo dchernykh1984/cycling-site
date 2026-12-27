@@ -1151,12 +1151,12 @@ roof of a mosque on the way up to the Cosmostation): a sight's domes stand withi
 roof lies over its own footprint, not over the rectangle round it, its walls -- a gable's, a notch's -- going up to it
 (`test_a_pitched_roof_lies_over_its_house_s_walls_alone_and_they_go_up_to_it`).
 A sight may be drawn and told nobody of, `quiet`: a billboard, a bridge by a greater
-sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). What moves in life
-moves (the maintainer, 2026-12-26): a cable car's cabins go round its two cables at the lift's own speed and turn inside
-its stations, a Ferris wheel turns with its cabins upright, by the site's time, so that every rider sees them in the
-same places, and a chimney that smokes smokes with the wind (the maintainer, 2026-12-27;
-`test_a_chimney_s_smoke_rises_and_goes_off_with_the_wind`), in the desktop app's own puffs on high; the Zeus chair lift, a
-ski lift out of its season, stands. A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
+sight (`tests/e2e/test_virtual_ride_sights.py`, `tests/e2e/test_virtual_ride_cyprus_sights.py`). What moves over and
+over in life moves on every route (the maintainer, 2026-12-26 and 2026-12-27), by the site's time, so that every rider sees
+it in the same place: a cable car's cabins go round its two cables at the lift's own speed and turn inside its stations, a
+Ferris wheel turns with its cabins upright, a power station's chimneys smoke with the wind
+(`test_a_chimney_s_smoke_rises_and_goes_off_with_the_wind`), in the desktop app's own puffs on high, flags wave, the wings over Ushkonyr's landing field circle and its windsock swings, a spring's water runs from its
+pipe (`tests/e2e/test_virtual_ride_moving.py`); the Zeus chair lift, a ski lift out of its season, stands. A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
 scenery's own ground as it is: the real ranges, hills and valleys, lowered by the Earth's curve as a rider sees
 them, and not drawn over that ground; within 400 m of that ground's edge the ground comes to
 the relief's own surface, on the triangles the relief is drawn as, so they meet there within a metre. A map without one raises a range instead, which runs 150 km either
