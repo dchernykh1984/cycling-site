@@ -2830,7 +2830,8 @@ def test_a_group_rides_on_the_asphalt_both_ways_and_clear_of_a_wall_in_its_middl
 @pytest.mark.django_db(transaction=True)
 def test_no_plant_stands_in_a_cutting_s_rock(page: Page, live_server):
     # 1326 trees and bushes by the way to the Cosmostation stood on the slope as it was before the rock by the road was
-    # cut: crowns came out of the stone; and stones were stuck in the foot of its faces (review, 2026-12-27)
+    # cut: crowns came out of the stone; and stones were stuck in the foot of its faces, or hung on them (review,
+    # 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2848,13 +2849,16 @@ def test_no_plant_stands_in_a_cutting_s_rock(page: Page, live_server):
             const y = rock(v.x, v.z), s = () => Math.round(routeNearest(T, v.x, v.z).s);
             // a boulder lies partly in the ground
             if (of.userData.grows !== 'rock' && y > v.y + 1) at.push(s());
-            // on the rock, not on a bank or land as high as it, and the rock a metre higher a metre away
-            if (round.some(([i, j]) => rock(v.x + i, v.z + j) > y + 1.01) && lower.every(f => y > f(v.x, v.z) + .05))
+            // on the rock, not on a bank or land as high as it, and the rock a metre higher a metre away, half a one
+            // by a stone
+            const up = of.userData.grows === 'rock' ? .51 : 1.01;
+            if (round.some(([i, j]) => rock(v.x + i, v.z + j) > y + up) && lower.every(f => y > f(v.x, v.z) + .05))
               stuck.push(s());
           }
         });
         if (at.length) out.push(`${r.id}: ${at.length} plants in the rock, at ${at.slice(0, 5)} m`);
-        if (stuck.length) out.push(`${r.id}: ${stuck.length} things in the foot of a face, at ${stuck.slice(0, 5)} m`);
+        if (stuck.length)
+          out.push(`${r.id}: ${stuck.length} things in a face's foot or hung on it, at ${stuck.slice(0, 5)} m`);
         """,
     )
     assert not faults, faults

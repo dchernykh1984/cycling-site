@@ -777,10 +777,11 @@ function buildWorld(route, seed) {
   if (route.sides) offShoulders(T, trees, ground, noTree);
   const cut = grp.children.find(m => m.name === 'cut'), rock = cut ? surfaceOf(cut.geometry.attributes.position.array, cut.geometry.index.array) : () => null, bare = new Set();
   const rise = (x, z, y, i, j) => Math.max(...[-1, 1].map(k => Math.abs(y - (rock(x + k * i, z + k * j) ?? y))));
-  const steep = (x, z, y) => Math.hypot(rise(x, z, y, 1, 0), rise(x, z, y, 0, 1)) > 1; // more than one up for one along, either way: a stone stuck in the foot of a face (review, 2026-12-27)
+  // more than one up for one along, either way: a stone stuck in the foot of a face; a stone hung on one half as steep (review, 2026-12-27)
+  const steep = (x, z, y, k) => Math.hypot(rise(x, z, y, 1, 0), rise(x, z, y, 0, 1)) > (k === 'rock' ? .5 : 1);
   trees.forEach(t => {
     const y = Math.max(bankTop(t.x, t.z) ?? -Infinity, rock(t.x, t.z) ?? -Infinity); if (y - ROOT_M <= t.y) return;
-    if (y === rock(t.x, t.z) && steep(t.x, t.z, y)) bare.add(t); else t.y = y - ROOT_M;
+    if (y === rock(t.x, t.z) && steep(t.x, t.z, y, t.k)) bare.add(t); else t.y = y - ROOT_M;
   });
   // a route's own leaves ("leaves", js/maps.js): each tree with no colour of its own in one of its kind's, by its place
   if (route.leaves) trees.forEach(t => { const of = !t.c && route.leaves[t.k]; if (of) t.c = of[Math.floor(hash2(t.x, t.z) * of.length)]; });
