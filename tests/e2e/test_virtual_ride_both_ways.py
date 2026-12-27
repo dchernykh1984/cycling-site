@@ -207,3 +207,26 @@ def test_the_way_back_keeps_its_points_when_its_ring_s_surroundings_come(page: P
         addSurroundings('polis', {});
         return [before, told()]; }""")
     assert before and after == before
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_together_s_way_round_is_its_host_s_whatever_the_member_chose(page: Page, live_server):
+    """The direction beside the start is locked in a ride together, as the start and the finish are: it says the way
+    Start rides, and is not there where the ride's route has but one."""
+    _trainer_in_its_menu(page, live_server)
+    way, hint = page.locator("#routeWay"), page.locator("#routeWayHint")
+    gathered = """([own, route]) => {
+        pickRoute(own);
+        mpStartTarget = () => ({ id: 1, route, kind: 'race', start_m: 0, finish_m: null, controls: [] });
+        renderStartAt(); }"""
+    for own in ("polis", "sokol", "center"):
+        page.evaluate(gathered, [own, "polis-reverse"])
+        expect(way).to_have_value("reverse")
+        expect(way).to_be_disabled()
+        expect(hint).to_have_text("Anticlockwise.")
+    page.evaluate(gathered, ["polis-reverse", "polis"])
+    expect(way).to_have_value("forward")
+    expect(hint).to_have_text("Clockwise.")
+    page.evaluate(gathered, ["polis-reverse", "center"])
+    expect(way).to_be_hidden()
+    expect(hint).to_be_hidden()

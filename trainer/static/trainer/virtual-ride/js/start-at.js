@@ -122,12 +122,13 @@ function inPlace(draw) {
   if (moved && was < $('.setup').getBoundingClientRect().bottom) $('.setup').scrollTop += moved;
 }
 // The way round a ring that may be ridden either way (the maintainer, 2026-12-27; js/reverse.js): beside its start and
-// finish, each way with records of its own, told apart by the clock's hands. A linked ride's is its host's.
+// finish, each way with records of its own, told apart by the clock's hands. A linked ride's is its host's, whatever
+// route the member's own card shows.
 function renderRouteWay(r, room) {
-  const both = !!(r.of || r.both_ways);
+  const on = (room && ROUTES.find(x => x.id === room.route)) || r, both = !!(on.of || on.both_ways);
   $('#routeWayField').classList.toggle('hidden', !both); $('#routeWayHint').classList.toggle('hidden', !both);
-  $('#routeWay').value = r.of ? 'reverse' : 'forward'; $('#routeWay').disabled = !!room;
-  if (both) $('#routeWayHint').textContent = clockwise(r) ? t('way.clockwise') : t('way.counter');
+  $('#routeWay').value = on.of ? 'reverse' : 'forward'; $('#routeWay').disabled = !!room;
+  if (both) $('#routeWayHint').textContent = clockwise(on) ? t('way.clockwise') : t('way.counter');
 }
 // a ring's way round as the map shows it, north up: by the area its points go round
 const clockwise = r => r.pts.reduce((a, p, i) => { const q = r.pts[(i + 1) % r.pts.length]; return a + (q[1] - p[1]) * (q[0] + p[0] - 2 * r.pts[0][0]); }, 0) > 0;

@@ -1004,7 +1004,9 @@ at the same places with left and right changed over, a land's sign where the rid
 gathered and kept as any route: its key is the ring's with `-reverse` after it, its name the ring's with "(reverse)", its
 description and its event's words those of `other_way` where the ring's own tell an order. Each way has its own records,
 kilometre and last end, and riders going opposite ways, on two routes, do not see each other. One card stands for both in
-the list, as the way last chosen on that ring, kept with the settings; the records name the way back once it is ridden.
+the list, as the way last chosen on that ring, kept with the settings, or, after a ride together, the way that one went; the
+records name the way back once it is ridden. In a ride together the direction is its host's, as its start and finish are,
+said beside them and not to be changed there.
 The site names its rides by the page's own words, and an event made from it has the ring's venue and picture.
 A racetrack is drawn as the circuit is (the maintainer, 2026-12-27, of Sokol, by its photos, a film and the satellite;
 `js/racetrack.js`, `tests/e2e/test_virtual_ride_racetrack.py`): its land levelled round the road, the run-off flush with
