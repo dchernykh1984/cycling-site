@@ -341,8 +341,8 @@ class MapsTests(SimpleTestCase):
             body = re.findall(rf"\b{what} = {{\n(.*?)^}};", _roadside(), re.M | re.S)[0]
             return set(re.findall(r"^  (\w+): \(\) =>", body, re.M))
 
-        faces = {"wall": named("WALL_FACES"), "fence": named("FENCES")}
-        self.assertLessEqual({"stone", "ashlar"}, faces["wall"])
+        faces = {"wall": named("WALL_FACES"), "fence": named("FENCES"), "hedge": {"flowers"} & named("WALL_FACES")}
+        self.assertLessEqual({"stone", "ashlar", "flowers"}, faces["wall"])
         self.assertLessEqual({"sheet", "mesh", "bars", "boards"}, faces["fence"])
         for route in _routes():
             for edge in route.get("edges", []):
