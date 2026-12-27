@@ -349,15 +349,20 @@ function edgePath(bins, T, e, runs) {
 // the grass behind a kerb: level as far as it goes, short of any road there, then down to the ground as a road's bank is, at
 // its ends too, LAWN_END_M further on
 const LAWN_STEP_M = .5, LAWN_END_M = .6;
+const wideFrom = (e, p) => { let a = 0; while (a < e.w && !e.onRoad(p.x + p.rx * (a + LAWN_STEP_M), p.z + p.rz * (a + LAWN_STEP_M))) a += LAWN_STEP_M; return Math.min(a, e.w); };
 function edgeLawn(bins, T, e, run) {
   const bin = edgeBin(bins, 'lawn', () => edgeMat()), grass = new THREE.Color(e.c || 0x6f7f3f), c = new THREE.Color(), n = run.length - 1;
   const under = (p, a) => e.floor(p.x + p.rx * a, p.z + p.rz * a) - p.y - .1;
-  const wide = p => { let a = 0; while (a < e.w && !e.onRoad(p.x + p.rx * (a + LAWN_STEP_M), p.z + p.rz * (a + LAWN_STEP_M))) a += LAWN_STEP_M; return Math.min(a, e.w); };
-  const last = (p, q) => { const L = Math.hypot(p.x - q.x, p.z - q.z) || 1; return { ...p, x: p.x + (p.x - q.x) / L * LAWN_END_M, z: p.z + (p.z - q.z) / L * LAWN_END_M, end: p }; };
-  edgeBand(bin, [last(run[0], run[1]), ...run, last(run[n], run[n - 1])], p => {
-    const a = wide(p.end || p), low = Math.min(e.lie, under(p, a + LAWN_STEP_M)), out = a + (a < e.w ? .1 : Math.max(.1, (e.lie - low) / FILL_SLOPE));
-    return [[0, e.lie], [a, e.lie], [out, low]].map(([x, h]) => [x, p.end ? Math.min(h, under(p, x)) : h]);
-  }, p => { c.copy(grass); if (e.turf) e.turf(p.x + p.rx, p.z + p.rz, p.y, c); return c; });
+  const across = p => { const a = wideFrom(e, p), low = Math.min(e.lie, under(p, a + LAWN_STEP_M)); return [[0, e.lie], [a, e.lie], [a + (a < e.w ? .1 : Math.max(.1, (e.lie - low) / FILL_SLOPE)), low]]; };
+  const colour = p => { c.copy(grass); if (e.turf) e.turf(p.x + p.rx, p.z + p.rz, p.y, c); return c; };
+  edgeBand(bin, run, across, colour);
+  // an end down to the ground by the metre: the road's bank falls away under it in two, and by one line to the lawn's far
+  // edge it hung half a metre over the land along Al-Farabi (review, 2026-12-27)
+  [[run[0], run[1]], [run[n], run[n - 1]]].forEach(([p, q], k) => {
+    const L = Math.hypot(p.x - q.x, p.z - q.z) || 1, end = { ...p, x: p.x + (p.x - q.x) / L * LAWN_END_M, z: p.z + (p.z - q.z) / L * LAWN_END_M };
+    const [, [a], [out, low]] = across(p), at = [...Array.from({ length: Math.ceil(a) }, (_, i) => i), a, out];
+    edgeBand(bin, k ? [p, end] : [end, p], s => at.map(x => { const h = x > a ? low : e.lie; return [x, s === end ? Math.min(h, under(s, x)) : h]; }), colour);
+  });
 }
 // a block's own shape, a metre long along z, its section a road's concrete barrier's: a foot, a slope, a wall
 function blockShape(colours) {
