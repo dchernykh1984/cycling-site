@@ -62,6 +62,18 @@ test('a lit route\'s lamps stand just past its road\'s edge, facing it: across t
   assert.equal(lamps.length, 6, 'the way back adds none: 8 on the way out, less the tunnel\'s two');
 });
 
+// (review, 2026-12-27: a post stood in the mouth of the side road by the small ring's bridge at km 18.2)
+test('a bridge\'s lamp stands in no road that comes in at its level, across the road instead, and stays over a street under it', () => {
+  globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
+  globalThis.sampleOf = (T, s) => Math.round(s);
+  globalThis.edgeOn = () => 4;
+  globalThis.onRoadOf = (T, x, z) => Math.abs(z) < 4;
+  globalThis.roadsNear = () => (x, z) => x >= 30 && x <= 45 && z > 0;
+  const T = { L: 75, ptS: [0, 75], route: { lit: [{ every: 25, side: 1 }], bridges: [[0, 1]] } }, sides = land => { globalThis.terrainH = () => land; return lampPlaces({ T }).map(l => l.z); };
+  assert.deepEqual(sides(1.8), [4.3, -4.3, 4.3], 'the road comes in at the deck\'s level');
+  assert.deepEqual(sides(-6), [4.3, 4.3, 4.3], 'the street lies far below');
+});
+
 test('a dual road\'s lamp stands on its median or beyond its other half, never on it; a flyover\'s ramp has its lamps on its parapet, a cutting on its wall\'s top where its stretch says so', () => {
   globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
   globalThis.sampleOf = (T, s) => Math.round(s);

@@ -98,7 +98,7 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
     return Array.from({ length: n }, (_, k) => at(k)).some(([x, z], k) => onPaved(x, z) && !(k && roofed(x, z)));
   });
   const pal = [0xd8cfbf, 0xc9c2b5, 0xe2dccd, 0xb9b5ad, 0xd6c4a8, 0xc7cdd1, 0xe8e3d8, 0xb7a993, 0xcfc1a9], glass = 0x7f97ab;
-  const P = [], N = [], C = [], c = new THREE.Color(), roofs = { P: [], N: [], C: [] }; let kept = 0;
+  const P = [], N = [], C = [], c = new THREE.Color(), roofs = { P: [], N: [], C: [] }, told = new Set(); let kept = 0; // told: the first points of the houses with a colour of their own (desktop/page/windows.js)
   const push = (x, y, z, nx, ny, nz) => { P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b); };
   osmB.list.forEach(b => {
     if (lms.some(l => Math.hypot(l.x - b.cx, l.z - b.cz) < l.r + b.r * .5)) return;   // на месте наших достопримечательностей
@@ -108,6 +108,7 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
     let area = 0; const R0 = b.ring; for (let i = 0; i < R0.length; i++) { const p = R0[i], q = R0[(i + 1) % R0.length]; area += p[0] * q[1] - q[0] * p[1]; }
     const R = area > 0 ? R0.slice().reverse() : R0; // обход, при котором нормали стен смотрят наружу
     // by its place, not its number in the list: one house looks the same on every route that passes it (the maintainer, 2026-12-26)
+    if (b.c != null) told.add(P.length / 3);
     c.setHex(b.c != null ? b.c : b.h > 45 ? glass : pal[Math.floor(hash2(Math.round(b.cx), Math.round(b.cz)) * pal.length)]);
     for (let i = 0; i < R.length; i++) {
       const p = R[i], q = R[(i + 1) % R.length], ex = q[0] - p[0], ez = q[1] - p[1], L = Math.hypot(ex, ez) || 1, nx = -ez / L, nz = ex / L;
@@ -126,7 +127,7 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
   if (!P.length) return 0;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.computeBoundingSphere(); grp.add(new THREE.Mesh(g, osmMat));
+  g.computeBoundingSphere(); const houses = new THREE.Mesh(g, osmMat); houses.userData.told = told; grp.add(houses);
   if (roofs.P.length) {
     const rg2 = new THREE.BufferGeometry(); ['position', 'normal', 'color'].forEach((k, i) => rg2.setAttribute(k, new THREE.Float32BufferAttribute([roofs.P, roofs.N, roofs.C][i], 3)));
     const m = new THREE.Mesh(rg2, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'roofs'; grp.add(m);

@@ -10,16 +10,17 @@ const SHARE_LIT = 0.3, WARM = 'vec3(1.0, 0.78, 0.45)', GLOW = 0.95;
 // 2 m into the land), metres; a tower: taller than this, its walls glass
 export const CAP_M = 1.1, PLINTH_M = 2.7, TOWER_M = 47;
 // What each point of the page's buildings knows of its building, for the shader: [foot, roof's edge, 1 + a number of
-// its own under 1, by its place: one house has one front on every route that passes it] -- 0 for a point of none. The page packs a map's buildings in one mesh (js/osm.js addOSMBuildings):
+// its own under 1, by its place: one house has one front on every route that passes it; 2 + it for one of the houses "told", by
+// their first points, whose colour the route gives] -- 0 for a point of none. The page packs a map's buildings in one mesh (js/osm.js addOSMBuildings):
 // a wall is six points (two at its foot, then its top), a roof's are three with their normals up; a building's walls
 // come before its roof, so a wall after a roof begins the next building.
-export function buildingsOf(position, normal) {
+export function buildingsOf(position, normal, told) {
   const n = position.length / 3, out = new Float32Array(n * 3), own = i => 1 + (Math.abs(Math.sin(Math.round(position[i * 3]) * 12.9898 + Math.round(position[i * 3 + 2]) * 78.233 + 4.1) * 43758.5453) % 1) * 0.999;
   let building = 1, roofed = true;
   for (let i = 0; i < n;) {
     const wall = i + 5 < n && [0, 1, 2, 3, 4, 5].every(k => normal[(i + k) * 3 + 1] === 0) && position[i * 3 + 1] === position[(i + 1) * 3 + 1] && position[(i + 2) * 3 + 1] > position[i * 3 + 1];
     if (wall) {
-      if (roofed) { building = own(i); roofed = false; }
+      if (roofed) { building = own(i) + (told && told.has(i) ? 1 : 0); roofed = false; }
       for (let k = 0; k < 6; k++) out.set([position[i * 3 + 1], position[(i + 2) * 3 + 1], building], (i + k) * 3);
       i += 6;
     } else if (i + 2 < n && normal[i * 3 + 1] > 0.5) {
@@ -34,10 +35,10 @@ export function buildingsOf(position, normal) {
 // win: 1 in a window); vBuild as buildingsOf gives it. Fine lines fade with distance: far off they would only shimmer.
 const FRONT = `
   vec3 wall = diffuseColor.rgb;
-  float bKnown = step(1.0, vBuild.z), bh = fract(vBuild.z * 7.31), dist = length(cameraPosition - vWP);
+  float bKnown = step(1.0, vBuild.z), bTold = step(2.0, vBuild.z), bh = fract((vBuild.z - bTold) * 7.31), dist = length(cameraPosition - vWP);
   float fine = 1.0 - smoothstep(70.0, 220.0, dist), finest = 1.0 - smoothstep(25.0, 70.0, dist);
-  float tower = bKnown * step(${TOWER_M.toFixed(1)}, vBuild.y - vBuild.x), panels = bKnown * step(bh, .45) * (1.0 - tower), brick = bKnown * step(.45, bh) * step(bh, .7) * (1.0 - tower);
-  // a brick house: its colour, its courses seen from near
+  float tower = bKnown * step(${TOWER_M.toFixed(1)}, vBuild.y - vBuild.x), panels = bKnown * step(bh, .45) * (1.0 - tower), brick = bKnown * (1.0 - bTold) * step(.45, bh) * step(bh, .7) * (1.0 - tower);
+  // a brick house: its colour, its courses seen from near -- never one whose colour the route tells
   wall = mix(wall, mix(vec3(.6, .36, .28), vec3(.76, .64, .46), step(.58, bh)), brick * .7);
   float course = floor(vWP.y / .3), mortar = max(step(fract(vWP.y / .3), .1), step(fract(u / .62 + .5 * mod(course, 2.0)), .05));
   wall = mix(wall, wall * 1.22 + .03, brick * mortar * finest * .6);
@@ -88,7 +89,7 @@ const FRONT = `
 `.replace(/\n\s*\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
 // a roof: bitumen's grey or iron's red brown by the building's number, its sheets' seams seen from near
 const ROOF = `
-  float rh = fract(vBuild.z * 7.31);
+  float rh = fract((vBuild.z - step(2.0, vBuild.z)) * 7.31);
   float seams = step(fract(dot(vWP.xz, vec2(.8, .6)) / .7), .06) * (1.0 - smoothstep(40.0, 120.0, length(cameraPosition - vWP)));
   diffuseColor.rgb = mix(diffuseColor.rgb * .7, mix(vec3(.37, .36, .36), vec3(.46, .28, .23), step(.6, rh)), step(1.0, vBuild.z) * .8) * (1.0 - .22 * seams * step(.6, rh));
 `.replace(/\n\s*\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
@@ -129,7 +130,7 @@ export function startWindows(sky) {
       if (!o.isMesh || o.isInstancedMesh || o.material !== osmMat || o.geometry.attributes.aBuild || o.geometry.index) return;
       o.updateWorldMatrix(true, false);
       if (!o.matrixWorld.equals(ORIGIN)) return;
-      o.geometry.setAttribute('aBuild', new THREE.BufferAttribute(buildingsOf(o.geometry.attributes.position.array, o.geometry.attributes.normal.array), 3));
+      o.geometry.setAttribute('aBuild', new THREE.BufferAttribute(buildingsOf(o.geometry.attributes.position.array, o.geometry.attributes.normal.array, o.userData.told), 3));
     });
   });
   return { on: () => true, night: () => night.value };

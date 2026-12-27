@@ -34,6 +34,15 @@ test('a building\'s number is its place\'s, whatever stands before it in the lis
   assert.equal(new Set([a, b, c]).size, 3);
 });
 
+// (review, 2026-12-27: a kiosk told grey stood of brick on medium and high)
+test('a house whose colour the route tells is known by its number, the one it has else and one more', () => {
+  const house = x => [[wall(98, 110, x), false], [roof(110, x), true]], packing = packed([...house(0), ...house(60)]);
+  const at = told => { const b = buildingsOf(...packing, told); return [b[2], b[8 * 3 + 2], b[9 * 3 + 2]]; }; // the first's wall and roof, the second's wall
+  const [a, , b] = at(), [first, itsRoof, second] = at(new Set([9]));
+  assert.deepEqual([first, itsRoof], [a, a]);
+  assert.ok(second >= 2 && second < 3 && Math.abs(second - b - 1) < 1e-6);
+});
+
 test('points that are no building of the page\'s are left unknown', () => {
   // a slanted face: its normal neither level nor up
   const position = [0, 0, 0, 1, 0, 0, 1, 1, 1], normal = [0, 0.3, 0.9, 0, 0.3, 0.9, 0, 0.3, 0.9];

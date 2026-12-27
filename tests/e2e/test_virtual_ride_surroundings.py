@@ -1177,8 +1177,29 @@ def test_the_ground_by_the_mudflow_dam_and_the_holiday_huts_below_it_lies_as_in_
         """,
     )
     assert max(map(abs, found["inside"])) < 1.5 and max(found["face"]) < -4, found
-    assert len(found["steps"]) == 13 and all(lean < 0.1 and high < 3.6 for lean, high in found["steps"]), found
+    assert len(found["steps"]) == 13 and all(lean < 0.1 and 0.5 < high < 3.6 for lean, high in found["steps"]), found
     assert len(found["huts"]) >= 8 and max(found["huts"]) < 3.5, found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_cutting_running_along_right_by_the_road_has_a_parapet_over_its_asphalt(page: Page, live_server):
+    # its wall stood over the land there, a metre under the road: the street under the Central loop at km 5.1 lay open
+    # to the riders beside it (review, 2026-12-27)
+    _trainer_in_its_menu(page, live_server)
+    found = page.evaluate("""() => {
+      if (!scene) {
+        scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+      }
+      const { T } = buildWorld(ROUTES.find(r => r.id === 'center')), tops = new Map();
+      const P = scenery.children.find(m => m.name === 'cuttings').geometry.attributes.position.array;
+      for (let i = 0; i < P.length; i += 3) {
+        const [x, y, z] = P.slice(i, i + 3), n = routeNearest(T, x, z), past = pastRoad(T, x, z, n);
+        if (n.s < 5085 || n.s > 5120 || past < .8 || past > 2.5) continue;
+        const k = x.toFixed(2) + z.toFixed(2); tops.set(k, Math.max(tops.get(k) || -9, y - n.y));
+      }
+      return [...tops.values()];
+    }""")
+    assert len(found) > 10 and min(found) > 0.8, found
 
 
 @pytest.mark.django_db(transaction=True)
@@ -2970,7 +2991,7 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         let run = 0, all = 0, straight = 0; const hollow = [], ends = new Set(), walls = [];
         const across = (p, q) => new THREE.Vector2(q.x - p.x, q.z - p.z);
         for (let i = 0, was = -1; i < index.count; i += QUADS) {
-          const a = index.getX(i), b = index.getX(i + 1); if (a !== was) { run++; ends.add(was).add(a); } was = b;
+          const a = index.getX(i), b = a + ROWS; if (a !== was) { run++; ends.add(was).add(a); } was = b;
           const foot = at(b), crest = at(b + ROWS - 2), back = at(b + ROWS - 1), before = at(a + ROWS - 1);
           const under = [1, 2, 3, 4].map(j => at(b + j)).some(p => {
             const y = ground(p.x, p.z); return y > p.y + .25 && y > foot.y + 1.5;
@@ -2995,7 +3016,7 @@ def test_a_rock_face_grows_out_of_the_slope_behind_it_and_no_river_or_road_runs_
         if (walls.length > straight * .005)
           out.push(`${r.id}: a wall by a face's top, ${walls.length} of ${straight}, from ${walls[0]}`);
         // a face's end, seen from its side: its top from the crest back lies on the land or a road's bank, not in air
-        ends.add(index.getX(index.count - QUADS + 1)); ends.delete(-1);
+        ends.add(index.getX(index.count - QUADS) + ROWS); ends.delete(-1);
         const hang = [...ends].map(i => {
           const crest = at(i + ROWS - 2), back = at(i + ROWS - 1), foot = at(i);
           const gaps = [.2, .35, .5, .65, .8, .95].map(f => crest.clone().lerp(back, f)).map(p => p.y - lies(p));
