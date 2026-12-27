@@ -1175,7 +1175,8 @@ piers beside it and every 30 m along a deck over land, the roads onto a road bri
 between retaining walls, however far from the route the bridge ends: none ends in the air; roads
 under it down a cutting between walls, a street sunk below a flyover as deep as its points say, those on the land
 crossing it on decks and the flyover's shoulders whole over both (Zhansugurov by the Small Ring;
-`test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_says`); parapets along its own bridges; its tunnels, the road
+`test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_says`); parapets along its own bridges, ending
+before the mouth of a road that comes in by one; its tunnels, the road
 down a ramp between walls under a roof the crossing street runs over, closed at each portal by its face and the
 street's parapet, the land at the ground line up to the walls and
 none inside them; power lines on towers or poles, their wires sagging high over the road, and railways and rivers,

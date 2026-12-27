@@ -2501,7 +2501,9 @@ def test_a_channel_s_wall_stays_under_the_route_s_road(page: Page, live_server):
 def test_a_bridge_s_sides_stand_once_and_the_land_is_left_out_no_further_than_by_its_channel(page: Page, live_server):
     # the channels under the bridges drew the sides of seven once more on the way back, some centimetres higher, a dark
     # line along their top, and at a channel's bends the land was left out up to 3.3 m past its wall (audit,
-    # 2026-12-24); a mountain river's keeps to its walls: the sky showed through the grass by one (review, 2026-12-27)
+    # 2026-12-24); a mountain river's keeps to its walls: the sky showed through the grass by one (review, 2026-12-27).
+    # Nor does a side, going on past its bridge, cross the mouth of a road that comes in there: a kerb lay across one
+    # by the Cosmostation's bridge at 24.14 km (review, 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2527,6 +2529,16 @@ def test_a_bridge_s_sides_stand_once_and_the_land_is_left_out_no_further_than_by
           twice.add(Math.round(routeNearest(T, m.x, m.z).s));
         }
         if (twice.size) out.push(r.id + ': sides twice at ' + [...twice].slice(0, 5).join(', ') + ' m');
+        const comesIn = roadsNear(T, (r.roads || []).filter(q => !q.onward)
+          .map(q => ({ w: q.w, q: q.pts.map(p => xzOf(T, p)) })));
+        const lies = drawnLand(kids), ends = bridgeSides(T), shut = new Set();
+        for (const { a, b, m } of tops) for (const p of [a, m, b]) {
+          const n = routeNearest(T, p.x, p.z), past = Math.min(...ends.map(([s0, s1]) =>
+            n.s > s0 - .5 && n.s < s1 + .5 ? Math.min(n.s - s0, s1 - n.s) : 1e9));
+          if (past > BRIDGE_SIDES_M || n.d > W / 2 + 2 || p.y > n.y + 1.3) continue; // the bridge itself, or another's
+          if (comesIn(p.x, p.z, -.2) && lies(p.x, p.z) > n.y - 1) shut.add(Math.round(n.s));
+        }
+        if (shut.size) out.push(r.id + ': a side across a mouth at ' + [...shut].slice(0, 5).join(', ') + ' m');
         const past = (x, z) => Math.min(...lines.map(([q, half]) => {
           let d = 1e9;
           for (let i = 0; i + 1 < q.length; i++) d = Math.min(d, segDist(x, z, q[i].x, q[i].z, q[i + 1].x, q[i + 1].z));

@@ -691,7 +691,7 @@ function buildWorld(route, seed) {
   if (plainDecks.length) addOverpasses(grp, T, W, plainDecks, ground, others);
   if (cityBridges.length) addFootbridges(grp, T, W, cityBridges, ground); // footbridges of the city's kinds
   if (T.underCuts.length) addUnderpasses(grp, T, T.underCuts, ground, crossings);
-  if (route.bridges || route.tunnels || dual || (T.onwardLines && T.onwardLines.length) || T.underCuts.length) addRouteStructures(grp, T, W, ground);
+  if (route.bridges || route.tunnels || dual || (T.onwardLines && T.onwardLines.length) || T.underCuts.length) addRouteStructures(grp, T, W, ground, onRoad);
   if (route.lines) addLines(grp, T, route.lines, ground);
   if (water) { addWater(grp, T, water, ground); addChannels(grp, T, ground); }
 

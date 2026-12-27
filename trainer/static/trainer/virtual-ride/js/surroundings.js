@@ -1005,7 +1005,7 @@ function overCuts(T) {
   return T.overCuts;
 }
 const overCut = (T, s) => overCuts(T).some(([a, b]) => s >= a && s <= b);
-function addRouteStructures(G, T, W, ground) {
+function addRouteStructures(G, T, W, ground, onRoad) {
   const P = [], I = [], o = {}, columns = [];
   // every 2 m from s0, and s1 itself: a bridge over a cutting cut short at the route's own stopped up to 2 m before it,
   // a slit in both its parapets and its deck (review, 2026-12-21)
@@ -1018,7 +1018,14 @@ function addRouteStructures(G, T, W, ground) {
   // the middle between its two sides at s, and half the way from one to the other
   const middle = s => { const l = wallAt(T, 0, s), r = wallAt(T, 1, s); sampleAt(T, s, o); return { x: o.x + o.rx * (r - l) / 2, z: o.z + o.rz * (r - l) / 2, y: o.y, s, h: (l + r) / 2 }; };
   bridgeSides(T).forEach(([s0, s1]) => {
-    for (const k of [-1, 1]) edge(s0, s1, s => k * (wallAt(T, k > 0 ? 1 : 0, s) + .3), (s, p) => p.y - .6, (s, p) => p.y + (T.route.parapet ?? 1.05));
+    for (const k of [-1, 1]) {
+      const off = s => k * (wallAt(T, k > 0 ? 1 : 0, s) + .3);
+      // past the bridge a side ends before the mouth of a road that comes in there: a kerb of concrete ran across one by
+      // the Cosmostation's bridge at 24.14 km (review, 2026-12-27)
+      const mouth = s => { sampleAt(T, s, o); const x = o.x + o.rx * off(s), z = o.z + o.rz * off(s); return onRoad(x, z, .2) && ground(x, z) > o.y - 1; };
+      const end = (from, way) => { let s = from, on = false; for (let d = 0; d < (s1 - s0) / 2 && (on || d <= BRIDGE_SIDES_M); d += .5) if ((on = mouth(from + way * d))) s = from + way * (d + .5); return s; };
+      edge(end(s0, 1), end(s1, -1), off, (s, p) => p.y - .6, (s, p) => p.y + (T.route.parapet ?? 1.05));
+    }
     // its deck's underside, the river or the road under it in sight from below (its land cut away under it, carveRivers)
     const deck = steps(s0, s1).map(middle);
     band(P, I, deck, p => p.h + .3, (e, i) => deck[i].y - .6);
