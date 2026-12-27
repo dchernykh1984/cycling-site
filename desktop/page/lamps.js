@@ -11,6 +11,8 @@ export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0
 // side to side, to light its whole road with no dark stretch between them. rim: a post past the wall of a cutting; over:
 // its head over the land there, at the least
 const LAMP = { metal: 0x4a4f55, pole: 8.5, sunk: 1.5, arm: 1.6, pool: 14, near: 6, light: 26, every: 1000, side: 1.5, apart: 0.8, parapet: 0.3, rim: 0.8, over: 4, past: 20, pastStep: 2, meet: 8 };
+// flowers in four baskets hung round a post, from the road's level: metres up and out, their colour the lit stretch's own
+const basketsOf = colour => [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]].flatMap(([x, z]) => [['ball', colour, x, 3.55, z, 0.38, 0.75], ['post', 0x53663a, x, 0, z, 0.14, 0.34, 3.15, 3.5]]);
 const LANTERN = { step: 45, side: 2.5, pool: 5.4 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
 // what a pool of light lies on besides the land: by the meshes' names (lamplight.js lights them where it falls) -- looked
@@ -82,15 +84,16 @@ export function lanternsAlong(length, step = LANTERN.step) {
 // metre at its middle as at its end: side to side on a two-way road, on the right of a one-way one, or all on the side
 // the stretch names (1 right, -1 left), its "off" metres past the road's edge -- behind a path beside it. A stretch
 // with no "every" is dark, between a village and the next. "rim": down a cutting too, on its wall's top. "post": its posts'
-// colour, where they are no dark ones; "twin": an arm and a head away from the road too.
+// colour, where they are no dark ones; "twin": an arm and a head away from the road too; "baskets": flowers of this
+// colour hung round each post.
 export function litAlong(route, length) {
   const out = [], metres = to => (to == null ? length : typeof to === 'number' ? to : ((route.points || []).find(p => p.id === to && p.way !== 'back') || {}).m);
   let from = 0, side = 1;
-  for (const { to, every, side: own, off, rim, post, twin } of route.lit || []) {
+  for (const { to, every, side: own, off, rim, post, twin, baskets } of route.lit || []) {
     const end = Math.min(metres(to) ?? from, length), [a, b] = Array.isArray(every) ? every : [every, every];
     for (let s = from + a / 2, step = a; every && s < end; s += step) {
       step = 1 / (1 / a + (1 / b - 1 / a) * (s - from) / (end - from)); // the lamps a metre thin out evenly along it
-      out.push({ s, side: own || side, step, ...(off ? { off } : null), ...(rim ? { rim } : null), ...(post ? { post } : null), ...(twin ? { twin } : null) });
+      out.push({ s, side: own || side, step, ...(off ? { off } : null), ...(rim ? { rim } : null), ...(post ? { post } : null), ...(twin ? { twin } : null), ...(baskets ? { baskets } : null) });
       if (!route.oneway) side = -side;
     }
     from = Math.max(from, end);
@@ -124,7 +127,7 @@ export function lampPlaces(w) {
   const beside = roadsNear(T, [...(T.route.roads || []), ...drawn, ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5) && !(T.route.other && onOther(T, x, z, 0.3));
   if (T.route.lit) {
     const spans = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - 6, T.ptS[b] + 6]), along = [];
-    for (const { s, side, step, off: past0 = LAMP.side, rim, post, twin } of litAlong(T.route, T.L)) {
+    for (const { s, side, step, off: past0 = LAMP.side, rim, post, twin, baskets } of litAlong(T.route, T.L)) {
       // a tunnel and its ramps: walls where the posts would be. Dark, but where the stretch has them on the walls' tops
       // ("rim"): on the wall by the route's own half, its head LAMP.over over the land there at the least -- the small
       // ring's wall is 10 m high at km 20.3 --, its light on the road below; none on a roof
@@ -152,7 +155,7 @@ export function lampPlaces(w) {
       if (out.some(near)) continue;
       along.push(s);
       const base = deck ? o.y : terrainH(T, at.x, at.z), tall = cut ? Math.max(LAMP.pole, base - o.y + LAMP.over) : LAMP.pole;
-      out.push({ x: at.x, z: at.z, y: o.y, base, tx: -o.rx * at.k, tz: -o.rz * at.k, kid: false, ...(at.past ? { past: at.past } : null), ...(tall > LAMP.pole ? { tall } : null), ...(post ? { post } : null), ...(twin ? { twin } : null) });
+      out.push({ x: at.x, z: at.z, y: o.y, base, tx: -o.rx * at.k, tz: -o.rz * at.k, kid: false, ...(at.past ? { past: at.past } : null), ...(tall > LAMP.pole ? { tall } : null), ...(post ? { post } : null), ...(twin ? { twin } : null), ...(baskets ? { baskets } : null) });
     }
     // and along the road going on past where the route turns off it, as far as that is lit (js/surroundings.js): on its
     // "side", or side to side; none within LAMP.meet of the route's own, where the two rows meet (two posts stood 3 m
@@ -257,6 +260,12 @@ export function startLamps(sky) {
     });
     group.add(poles, heads); if (arms) group.add(arms);
     group.userData.own = [metal];
+    const hung = list.filter(l => l.baskets);
+    if (hung.length) {
+      const leaves = new THREE.MeshLambertMaterial({ vertexColors: true }), im = new THREE.InstancedMesh(shaped(basketsOf(hung[0].baskets)), leaves, hung.length);
+      hung.forEach((l, i) => im.setMatrixAt(i, M.makeTranslation(l.x, l.y, l.z)));
+      im.name = 'baskets'; group.add(im); group.userData.own.push(leaves);
+    }
     (typeof scenery !== 'undefined' && scenery ? scenery : scene).add(group);
   }
 

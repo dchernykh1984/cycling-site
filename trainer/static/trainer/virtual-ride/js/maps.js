@@ -50,7 +50,8 @@
 // start on, each to a point of it (the point's id, on its way there), to a metre of it or, the last one with no "to",
 // to its end; a lamp every "every" metres at the road's edge, or [from, to]: ever further apart along the stretch,
 // where the lighting fades; side to side, or all on one ("side": 1 right, -1 left), "off" metres past the edge, "post" its
-// posts' colour where not the dark one, "twin" with a second head away from the road. A
+// posts' colour where not the dark one, "twin" with a second head away from the road, "baskets" the colour of flowers hung
+// round them. A
 // stretch with no "every" is dark, as the road past the last one is, and so is a cutting, but on a stretch with "rim":
 // its lamps stand on the wall's top there, over the road below. Such a route's lamps are these alone; a route
 // without "lit" has its map's "lamps" (OpenStreetMap's) that stand beside it.

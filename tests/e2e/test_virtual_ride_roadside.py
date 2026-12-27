@@ -335,6 +335,60 @@ def test_a_wall_and_a_hedge_are_closed_at_their_ends(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_bed_of_flowers_hangs_on_a_rail_in_boxes_so_many_steps_apart(page: Page, live_server):
+    """The eastern ring road's median (a race's film, 2026-12-27): a box a step long, then "skip" steps without one, its
+    foot "up" over the ground."""
+    _road(
+        page,
+        live_server,
+        """() => ({ sides: [[0, 3, 3]], edges: [
+          { k: 'hedge', side: 1, from: 3, to: 5, off: 1, of: 'flowers', up: .6, h: .5, thick: .4, skip: 3, c: '#e7a' },
+        ] })""",
+    )
+    boxes = page.evaluate("""() => {
+      const out = [];
+      corners(named('hedge')[0]).forEach(p => {
+        const last = out.length && out[out.length - 1];
+        if (last && Math.hypot(p[0] - last[0][0], p[2] - last[0][2]) < 4) last.push(p); else out.push([p]);
+      });
+      return out.map(b => {
+        const up = range(b.map(by), 'up');
+        return { long: Math.max(...b.map(p => Math.hypot(p[0] - b[0][0], p[2] - b[0][2]))), up };
+      });
+    }""")
+    assert len(boxes) == 15, len(boxes)  # 120 m, a box of 2 m to every 8
+    for box in boxes:
+        assert 1.8 < box["long"] < 2.3, box
+        assert box["up"] == [pytest.approx(0.6, abs=0.15), pytest.approx(1.1, abs=0.15)], box
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_painted_wall_is_of_its_own_colours_and_each_paint_is_drawn_apart(page: Page, live_server):
+    _road(
+        page,
+        live_server,
+        """() => ({ sides: [[0, 3, 3]], edges: [
+          { k: 'wall', side: 1, from: 3, to: 5, off: 1, h: 4, of: 'mural', c: ['#336699', '#ffffff', '#cc3333'] },
+          { k: 'wall', side: -1, from: 3, to: 5, off: 1, h: 3, of: 'mural', c: ['#115522', '#eeee00'] },
+        ] })""",
+    )
+    walls = page.evaluate("""() => named('wall').map(m => {
+      const im = m.material.map.image, d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data, n = {};
+      for (let i = 0; i < d.length; i += 4) {
+        const k = [d[i], d[i + 1], d[i + 2]].join(); n[k] = (n[k] || 0) + 4 / d.length;
+      }
+      const { color: c, uv } = m.geometry.attributes, v = Array.from({ length: uv.count }, (_, i) => uv.getY(i));
+      return { of: n, tint: Math.min(...c.array), side: by(corners(m)[0]).side, high: Math.max(...v) - Math.min(...v) };
+    })""")
+    assert sorted(w["side"] for w in walls) == [-1, 1], len(walls)
+    for wall in walls:
+        ground = {1: "51,102,153", -1: "17,85,34"}[wall["side"]]
+        assert 0.1 < wall["of"][ground] < 0.9, wall["of"][ground]  # its first colour under the patches of the others
+        assert wall["tint"] == 1, wall["tint"]  # and none of them tinted
+        assert wall["high"] == pytest.approx(1, abs=0.2), wall["high"]  # its picture once from its foot to its top
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_piece_of_a_cutting_shorter_than_it_is_high_is_left_out(page: Page, live_server):
     """Between the two mouths of a side road one 4 m long stood 7 m high: a spike of rock alone by the road (review)."""
     cut = "k: 'cut', side: 1, off: 1.5, h: 6, c: '#876'"

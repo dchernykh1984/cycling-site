@@ -156,7 +156,7 @@ test('where the lamps of a road going on meet the route\'s own, no two stand wit
   assert.deepEqual(lamps.map(l => l.x), [97, 130, 160]);
 });
 
-test('a lamp told so has a second arm and head away from the road, and its post its own colour', () => {
+test('a lamp told so has a second arm and head away from the road, its post its own colour and flowers hung round it', () => {
   globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
   globalThis.sampleOf = (T, s) => Math.round(s);
   globalThis.edgeOn = () => 5;
@@ -166,7 +166,7 @@ test('a lamp told so has a second arm and head away from the road, and its post 
   const field = { classList: { toggle() {} }, addEventListener() {} }, scenery = new THREE.Group();
   Object.assign(globalThis, {
     window: { THREE }, $: () => field, settings: {}, quality: () => 'high', appHooks: { filled: [], frame: [] }, scene: new THREE.Scene(), scenery, camera: new THREE.PerspectiveCamera(),
-    world: { T: { L: 100, route: { lit: [{ to: 50, every: 50, side: 1 }, { every: 50, side: 1, post: '#8f979c', twin: true }] } } },
+    world: { T: { L: 100, route: { lit: [{ to: 50, every: 50, side: 1 }, { every: 50, side: 1, post: '#8f979c', twin: true, baskets: '#c8507e' }] } } },
   });
   startLamps({ light: () => ({ day: 1, dusk: 0 }) });
   appHooks.frame.forEach(f => f());
@@ -175,6 +175,10 @@ test('a lamp told so has a second arm and head away from the road, and its post 
   // at 25 m one head, over the road (z under 6.5); at 75 m one over it and one as far the other way
   assert.deepEqual([0, 1, 2].map(i => { heads.getMatrixAt(i, M); return [M.elements[12], M.elements[14]].map(v => Number(v.toFixed(1))); }), [[25, 4.9], [75, 4.9], [75, 8.1]]);
   assert.deepEqual([0, 1].map(i => { poles.getColorAt(i, c); return c.getHexString(); }), ['4a4f55', '8f979c']);
+  const hung = scenery.children.find(o => o.name === 'lamps').children.find(o => o.name === 'baskets');
+  hung.getMatrixAt(0, M); hung.geometry.computeBoundingBox();
+  assert.deepEqual([hung.count, M.elements[12]], [1, 75]); // round the second post alone, over a rider's head
+  assert.ok(hung.geometry.boundingBox.min.y > 2.5, hung.geometry.boundingBox.min.y);
   ['window', '$', 'settings', 'quality', 'appHooks', 'scene', 'scenery', 'camera', 'world'].forEach(name => delete globalThis[name]);
 });
 

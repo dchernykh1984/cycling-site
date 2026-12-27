@@ -30,11 +30,12 @@ function markedRoad(T, route) {
              lean: so many metres back for one up (CUT_LEAN), an earth bank's more than a rock's
      blocks  concrete blocks end to end: c its colour, or two, a block's middle and its ends
      wall    h metres high -- "rim": up to a cutting's --, thick (.3): c; of: "stone" of rough stones, "ashlar" of blocks in
-             rows, "tyres" of tyres piled up; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
+             rows, "tyres" of tyres piled up, "mural" painted all along, c its colours, the ground's first; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
              ends; level: its top even, h over the highest ground under it, and its foot deeper, as a spillway's step
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards";
              bend: its top half metre leaning so many metres in over the road, as a racetrack's
-     hedge   h metres high: c; of: "flowers", a low bed of them, c theirs over dark leaves
+     hedge   h metres high: c; of: "flowers", a low bed of them, c theirs over dark leaves; up: so high over the ground -- in
+             boxes hung on a rail; skip: a piece as long as its step ("every", 2 m), then so many steps without it
      pipe    a pipe d thick at h metres on posts w across: c, or two colours it is painted by turns; "arch": true: level over the
              road along its pts, a post at either end alone
      screen  a noise screen h metres high on posts: c its panels, its upper third clear, leaning over the road
@@ -142,12 +143,13 @@ function edgeFence(bins, T, e, runs) {
   });
 }
 function edgeWall(bins, T, e, runs) {
-  const hedge = e.k === 'hedge', thick = (e.thick || (hedge ? 1 : .3)) / 2, h = e.h || 1, colour = new THREE.Color(e.c), c = new THREE.Color();
+  const hedge = e.k === 'hedge', mural = e.of === 'mural', thick = (e.thick || (hedge ? 1 : .3)) / 2, h = e.h || 1, colour = new THREE.Color(mural ? 0xffffff : e.c), c = new THREE.Color();
   // a hedge's top is uneven, a wall's level; either a little lighter and darker along it
-  const face = WALL_FACES[e.of], bin = edgeBin(bins, (hedge ? 'hedge' : 'wall') + (face ? ' ' + e.of : ''), () => edgeMat(face ? face() : null, { flatShading: !hedge })), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
+  const face = WALL_FACES[e.of], bin = edgeBin(bins, (hedge ? 'hedge' : 'wall') + (face ? ' ' + e.of : '') + (mural ? ' ' + e.c.join() : ''), () => edgeMat(face ? face(e.c) : null, { flatShading: !hedge })), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
+  if (e.skip) runs = runs.flatMap(run => run.slice(1).flatMap((q, i) => (i % (e.skip + 1) ? [] : [[run[i], q]])));
   const uneven = p => c.copy(colour).multiplyScalar(.9 + .2 * vnoise(p.x * .35, p.z * .35));
   const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : e.level ? h + Math.max(...run.map(q => q.y)) - p.y : h;
-  const foot = e.level ? -.6 - thick : -.6; // a step lies across a slope: its lower side goes down to the ground too
+  const foot = e.up || (e.level ? -.6 - thick : -.6), top0 = e.up || 0; // a step lies across a slope: its lower side goes down to the ground too
   // cap: so many metres of its top stand out from the rest
   const head = top => e.cap ? [[-thick, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, Math.max(0, top - e.cap)], [-thick - CAP_OUT_M, top]] : [[-thick, top]];
   // closed at each end, its section drawn in to its far side there: past a step down to a lower wall one saw into the taller
@@ -156,12 +158,12 @@ function edgeWall(bins, T, e, runs) {
   runs.forEach(run => {
     const line = hedge ? run.map(p => ({ ...p, y: p.y + .18 * (vnoise(p.x * .7, p.z * .7) - .5) })) : run;
     edgeBand(bin, [end(line[0], -1), ...line, end(line[line.length - 1], 1)], p => {
-      const top = rise(p.of || p, run), section = [[-thick, foot], ...head(top), [thick, top], [thick, foot]];
+      const top = top0 + rise(p.of || p, run), section = [[-thick, foot], ...head(top), [thick, top], [thick, foot]];
       return p.of ? section.map(([, up]) => [thick, up]) : section;
-    }, uneven, tile, tile);
+    }, mural ? colour : uneven, mural ? MURAL_M : tile, mural ? h + .6 : tile);
   });
 }
-const CAP_OUT_M = .15;
+const CAP_OUT_M = .15, MURAL_M = 24; // a painted wall's picture is so long, and as high as the wall
 // a wall's face, FACE_M metres of it either way, in greys its colour tints: "stone", rough stones of every shape, or
 // "ashlar", rough-faced blocks in rows; their joints dark
 const FACE_M = 3, WALL_FACES = {
@@ -189,6 +191,15 @@ const FACE_M = 3, WALL_FACES = {
     const r = rng(43), n = 5, rows = 15; g.fillStyle = '#4d4d4d'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) { const v = 150 + r() * 70 | 0, x = i * w / n, y = j * h / rows; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x + 3, y + 1, w / n - 6, h / rows - 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 12, y + 3, w / n - 24, 3); }
   }),
+  // patches of its colours one over another, in waves: no real wall's picture is copied
+  mural: colours => { const t = canvasTex(1024, 192, (g, w, h) => {
+    const r = rng(53); g.fillStyle = colours[0]; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 150; i++) {
+      const x = r() * w, y = r() * h, a = 10 + r() * 38, b = a * (.25 + r() * .5), turn = r() * 3; g.fillStyle = colours[1 + i % (colours.length - 1)]; g.globalAlpha = .55 + .45 * r();
+      for (const at of [x - w, x, x + w]) { g.beginPath(); g.ellipse(at, y, a, b, turn, 0, 2 * Math.PI); g.fill(); }
+    }
+    g.globalAlpha = 1;
+  }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; },
   // smooth and of one colour a bed read as a yellow pipe along Dulati Street (review, 2026-12-27)
   flowers: () => greys(256, 256, (g, w, h) => {
     const r = rng(41); g.fillStyle = '#5c7a44'; g.fillRect(0, 0, w, h);
