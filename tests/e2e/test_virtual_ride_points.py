@@ -474,7 +474,8 @@ def test_sights_told_together_are_said_one_after_another(page: Page, live_server
     waits, said = page.evaluate(
         """() => { const c = buildCourse(ROUTES.find(r => r.id === 'center')), waits = [], said = [];
             const was = [toast, setTimeout], cue = l => Math.round(sightCue(c.T, l));
-            const two = c.lms.filter(l => c.lms.some(m => m !== l && cue(m) === cue(l)));
+            const told = c.lms.filter(l => sightTold(c.T, l));
+            const two = told.filter(l => told.some(m => m !== l && cue(m) === cue(l)));
             toast = text => said.push(text); setTimeout = (f, ms) => { waits.push(Math.round(ms)); f(); };
             try { phase = 'race'; sightSaidTo = -Infinity; lapSaidTo = clockT + LAP_SAID_S;
                   two.forEach(l => rideHooks.sight(l)); }
