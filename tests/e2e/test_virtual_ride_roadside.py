@@ -377,15 +377,18 @@ def test_a_painted_wall_is_of_its_own_colours_and_each_paint_is_drawn_apart(page
       for (let i = 0; i < d.length; i += 4) {
         const k = [d[i], d[i + 1], d[i + 2]].join(); n[k] = (n[k] || 0) + 4 / d.length;
       }
-      const { color: c, uv } = m.geometry.attributes, v = Array.from({ length: uv.count }, (_, i) => uv.getY(i));
-      return { of: n, tint: Math.min(...c.array), side: by(corners(m)[0]).side, high: Math.max(...v) - Math.min(...v) };
+      const { color: c, uv } = m.geometry.attributes, at = corners(m).map(by), face = Math.min(...at.map(p => p.off));
+      const v = at.map((p, i) => [p.off, uv.getY(i)]).filter(([off]) => off < face + .05).map(([, y]) => y);
+      return { of: n, tint: Math.min(...c.array), side: at[0].side, high: Math.max(...v) - Math.min(...v) };
     })""")
     assert sorted(w["side"] for w in walls) == [-1, 1], len(walls)
     for wall in walls:
         ground = {1: "51,102,153", -1: "17,85,34"}[wall["side"]]
         assert 0.1 < wall["of"][ground] < 0.9, wall["of"][ground]  # its first colour under the patches of the others
         assert wall["tint"] == 1, wall["tint"]  # and none of them tinted
-        assert wall["high"] == pytest.approx(1, abs=0.2), wall["high"]  # its picture once from its foot to its top
+        assert wall["high"] == pytest.approx(1, abs=0.2), wall[
+            "high"
+        ]  # its picture once from its foot to its top, on the road's side
 
 
 @pytest.mark.django_db(transaction=True)
