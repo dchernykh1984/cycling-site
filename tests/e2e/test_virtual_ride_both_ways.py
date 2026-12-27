@@ -179,3 +179,18 @@ def test_the_way_back_is_ridden_from_the_same_line_with_a_record_of_its_own(page
     )
     # the list of records: of the ways back the one ridden alone
     assert kept["own"] is None and kept["back"] == 1500 and kept["rows"] == [kept["named"]], kept
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ring_s_card_is_the_way_round_last_ridden_together(page: Page, live_server):
+    """A ride together is on its host's way round, whatever the member chose for themselves: back in the menu the ring's
+    card is that way's, chosen, as the direction beside the start says and Start rides."""
+    _trainer_in_its_menu(page, live_server)
+    names = page.evaluate("""() => {
+        pickRoute('sokol'); routeSel = 'sokol-reverse'; renderMenu();
+        return ['sokol', 'sokol-reverse'].map(id => ROUTES.find(r => r.id === id).name); }""")
+    card = page.locator('#routes .route[aria-pressed="true"] b')
+    expect(card).to_have_text(names[1])
+    expect(page.locator("#routeWay")).to_have_value("reverse")
+    page.evaluate("() => { pickRoute('sokol-reverse'); routeSel = 'sokol'; renderMenu(); }")
+    expect(card).to_have_text(names[0])
