@@ -358,7 +358,9 @@ class MapsTests(SimpleTestCase):
                     continue
                 wide, look, up = rest[0], rest[1] if len(rest) > 1 else None, rest[2] if len(rest) > 2 else 0
                 self.assertTrue(0 <= gap <= 60 and 3 <= wide <= 30 and 0 <= up <= 12, (route["id"], rest))
-                self.assertLessEqual(set(look or {}), {"lanes", "edge", "centre", "road", "c", "by"}, route["id"])
+                self.assertLessEqual(
+                    set(look or {}), {"lanes", "edge", "strip", "centre", "road", "c", "by"}, route["id"]
+                )
 
     def test_what_runs_along_a_route_s_road_is_of_a_kind_the_page_draws(self):
         lists = re.findall(r"EDGES(?: = |, ){(.*)}", _roadside() + _racetrack())
@@ -380,10 +382,10 @@ class MapsTests(SimpleTestCase):
     def test_an_edge_says_what_its_kind_is_drawn_by(self):
         def named(what: str) -> set[str]:
             body = re.findall(rf"\b{what} = {{\n(.*?)^}};", _roadside(), re.M | re.S)[0]
-            return set(re.findall(r"^  (\w+): \(\) =>", body, re.M))
+            return set(re.findall(r"^  (\w+): (?:\(\)|colours) =>", body, re.M))
 
         faces = {"wall": named("WALL_FACES"), "fence": named("FENCES"), "hedge": {"flowers"} & named("WALL_FACES")}
-        self.assertLessEqual({"stone", "ashlar", "flowers", "tyres"}, faces["wall"])
+        self.assertLessEqual({"stone", "ashlar", "flowers", "tyres", "mural"}, faces["wall"])
         self.assertLessEqual({"sheet", "mesh", "bars", "boards"}, faces["fence"])
         for route in _routes():
             for edge in route.get("edges", []):
@@ -394,6 +396,8 @@ class MapsTests(SimpleTestCase):
                     self.assertTrue(any(r0 <= edge["from"] < edge["to"] <= r1 for r0, r1 in cuttings), what)
                 if edge["k"] == "hatch":
                     self.assertTrue(len(edge["c"]) == 2 and edge["w"] > 0, what)
+                if edge.get("of") == "mural":  # its ground's colour and at least one more
+                    self.assertTrue(isinstance(edge["c"], list) and len(edge["c"]) > 1, what)
                 if edge["k"] in ("paint", "kerb"):  # on the road's shoulder, never on the road itself
                     self.assertTrue(edge["w"] > 0 and edge.get("off", 0) >= 0, what)
                     self.assertEqual(isinstance(edge["c"], list), edge["k"] == "kerb", what)  # a kerb's two by turns
@@ -1000,7 +1004,8 @@ class LampsTests(SimpleTestCase):
                 continue
             ends = []
             for stretch in route["lit"]:
-                self.assertLessEqual(set(stretch), {"to", "every", "side", "off", "rim", "post", "twin"}, route["id"])
+                known = {"to", "every", "side", "off", "rim", "post", "twin", "baskets"}
+                self.assertLessEqual(set(stretch), known, route["id"])
                 self.assertRegex(stretch.get("post", "#000000"), COLOUR, route["id"])  # its posts' colour
                 self.assertIn(stretch.get("twin"), (None, True), route["id"])  # a second head away from the road
                 self.assertIn(stretch.get("rim"), (None, True), route["id"])
