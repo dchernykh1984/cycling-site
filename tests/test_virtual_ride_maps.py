@@ -275,12 +275,6 @@ class MapsTests(SimpleTestCase):
                 self.assertTrue(0 < wide <= 60, route["id"])
                 for point in line:
                     self.assertLess(_km(near, point), 50, route["id"])
-            # a road under it may say at each of its points how many metres under the land it lies there
-            sunk = [road["pts"] for road in route.get("under", []) if len(road["pts"][0]) == 3]
-            for line in sunk:
-                self.assertTrue(all(len(point) == 3 and 0 <= point[2] <= 10 for point in line), route["id"])
-                self.assertEqual((line[0][2], line[-1][2]), (0, 0), route["id"])
-            self.assertEqual({len(point) for line, _ in lines if line not in sunk for point in line}, {2}, route["id"])
             self.assertLessEqual(
                 {item["k"] for item in route.get("lines", [])}, {"power", "minor", "rail"}, route["id"]
             )
@@ -303,6 +297,21 @@ class MapsTests(SimpleTestCase):
             for key in {"concrete", "kerb"} & set(route):
                 self.assertRegex(route[key], COLOUR, route["id"])
             self.assertTrue(0 <= route.get("parapet", 0) <= 3, route["id"])
+
+    def test_a_road_s_place_says_a_third_number_only_where_its_height_is_told(self):
+        # a road under the route may say at each of its points how many metres under the land it lies there; a street's
+        # flyover the route turns under, and a road going on to its foot, their heights above the sea
+        for route in _routes():
+            deep = [road["pts"] for road in route.get("under", []) if len(road["pts"][0]) == 3]
+            high = [road["pts"] for road in route.get("over", []) if len(road["pts"][0]) == 3]
+            high += [road["pts"] for road in route.get("roads", []) if road.get("ahead") and len(road["pts"][0]) == 3]
+            heights = [point[2] for point in route["pts"]]
+            for told, (low, top) in ((deep, (0, 10)), (high, (min(heights) - 20, max(heights) + 20))):
+                self.assertTrue(all(len(p) == 3 and low <= p[2] <= top for pts in told for p in pts), route["id"])
+            lines = [item["pts"] for key in ("roads", "over", "under", "lines") for item in route.get(key, [])]
+            lines += [item["pts"] for item in route.get("water", []) if "pts" in item]
+            plain = {len(point) for line in lines if line not in deep and line not in high for point in line}
+            self.assertLessEqual(plain, {2}, route["id"])
 
     def _stretch(self, route: dict, item: dict) -> None:
         """A stretch's two places are numbers of the route's points (js/roadside.js), the first before the second: one
@@ -663,17 +672,20 @@ class MapsTests(SimpleTestCase):
 
     def test_a_street_sunk_under_a_route_comes_up_onto_the_streets_it_goes_on_as(self):
         # Rozybakiev Street under Al-Farabi ran on straight in its cutting, the loop it comes up by ending in the grass
-        # (2026-12-27)
+        # (2026-12-27). A branch may leave another street down in its cutting, as deep as that lies: Khaliullin Street's
+        # under the big lap's turn
         curled = set()
         for route in _routes():
-            for street in route.get("under") or []:
-                if len(street["pts"][0]) < 3:
-                    continue
+            sunk = [street["pts"] for street in route.get("under") or [] if len(street["pts"][0]) == 3]
+            for line in sunk:
                 curled.add(route["id"])
-                for end in (street["pts"][0], street["pts"][-1]):
+                others = [p for other in sunk if other is not line for p in other]
+                for end in (line[0], line[-1]):
+                    near = {"lat": end[0], "lon": end[1]}
+                    if end[2] and any(abs(p[2] - end[2]) < 0.5 and _km(near, p) < 0.012 for p in others):
+                        continue
                     with self.subTest(route=route["id"], end=end):
                         self.assertEqual(end[2], 0)
-                        near = {"lat": end[0], "lon": end[1]}
                         self.assertTrue(self._within(20, near, (p for r in route["roads"] for p in r["pts"])))
         self.assertLessEqual({"granfondo", "small-ring"}, curled)
 
@@ -815,6 +827,26 @@ class MapsTests(SimpleTestCase):
         width = 7.5
         self.assertTrue(all(p[3] <= width / 2 - 1.5 for p in route["pts"][i0 : i1 + 1]))
         self.assertEqual(len([r for r in route["roads"] if r.get("ahead")]), 4)
+
+    def test_granfondo_s_big_lap_rides_the_ring_road_down_and_back_and_turns_under_its_flyover(self):
+        # the race's first lap (the maintainer, 2026-12-27), 29.4 km by its film: Al-Farabi's small lap and, once, the
+        # ring road down to the turn under the flyover the Small Ring rides over
+        routes = {route["id"]: route for route in _routes()}
+        small, big, ring = routes["granfondo"], routes["granfondo-big"], routes["small-ring"]
+        self.assertTrue(big["loop"] and big["apart"])
+        kx = 111320 * math.cos(math.radians(big["pts"][0][0]))
+
+        def line(route):
+            return [(p[1] * kx, p[0] * 111195, p[2]) for p in route["pts"]]
+
+        way, theirs, over = line(big), line(small), line(ring)
+        self.assertAlmostEqual(sum(math.dist(a[:2], b[:2]) for a, b in itertools.pairwise(way)) / 1000, 29.4, delta=0.2)
+        near = [min(math.dist(p[:2], q[:2]) for q in theirs) < 20 for p in way]
+        self.assertGreater(sum(near) / len(near), 0.4)
+        self.assertGreater(min(p[1] for p in theirs) - min(p[1] for p in way), -1)  # both keep north of the mountains
+        self.assertGreater(max(p[1] for p in way) - max(p[1] for p in theirs), 4000)  # and it goes down to the flyover
+        below = [(p, q) for p in way for q in over if math.dist(p[:2], q[:2]) < 8 and q[2] - p[2] > 5]
+        self.assertTrue(below)
 
     def test_the_small_ring_s_flyover_over_zhansugurov_is_as_the_maintainer_s_photos_show_it(self):
         # the street under it lay on the land and its road had no line by its right edge (the maintainer, 2026-12-26)

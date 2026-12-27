@@ -27,10 +27,13 @@
 //                                         its own road going on past where it turns back or off ("ahead":
 //                                         scripts/virtual_ride/roads_ahead.py), marked as it is there; along it, by metres
 //                                         of it, edges, plants and "lit": [{ every, side, off, from, to, post, twin }], and between
-//                                         a dual road's halves both going on "median", its colour
+//                                         a dual road's halves both going on "median", its colour; a point's third number
+//                                         is the road's height above the sea there, up to the foot of a flyover
 //   over    [{ w, pts, foot, kind, span }] bridges over it, a footbridge's (foot) or a road's: the deck's line; a
 //                                         footbridge of a kind of the city's as objects/footbridge.js draws them, plain
-//                                         without one; "span": true, no pier beside the road, from bank to bank
+//                                         without one; "span": true, no pier beside the road, from bank to bank; a
+//                                         point's third number is the deck's height above the sea there: a flyover the
+//                                         route turns under, up off its bank, over it on columns and down
 //   under   [{ w, pts }]                  roads that go under it, down a cutting; a point's third number says how many
 //                                         metres under the land the road lies there, a street sunk below a flyover
 //   bridges [[i0, i1]]                    stretches of it on a bridge, as indexes of its points: parapets, "parapet"

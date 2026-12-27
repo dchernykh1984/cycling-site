@@ -291,6 +291,9 @@ const SOUND_TABLE = {
       [7700, "highway"], [8350, "highway-trees"], [11900, "town"], [20150, "cutting"], [21000, "town"], [21550, "cutting"], [22700, "town"],
       [23400, "cutting"], [24450, "town"], [25650, "cutting"], [26350, "town"], [28400, "highway"], [32800, "highway-trees"], [34300, "highway"],
       [35700, "highway-trees"], [37080, "highway"], [37980, "highway-trees"]]},
+    "granfondo-big": {"zones": [
+      [0, "town"], [1900, "highway-trees"], [5500, "highway"], [6150, "highway-trees"], [8150, "highway"], [9300, "highway-trees"], [11230, "highway"],
+      [11880, "highway-trees"], [15430, "town"]]},
     "industrialka": {"zones": [
       [0, "industrial"], [1160, "industrial-road"], [3970, "industrial"], [6200, "industrial-road"], [8720, "industrial"]]},
     "olympus": {"back": true, "zones": [

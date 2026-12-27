@@ -1138,7 +1138,12 @@ on one half of its dual roads, past the filling station where cyclists meet; on 
 climb to Olympus and back, and the ring from Polis, closed along its own road. In Almaty too, the Industrial Zone's lap of the
 city's races (the maintainer, 2026-12-27): up 2nd Line, down wide Momyshuly Street along a steppe hill, round among the
 warehouses past the roundabout and back up Momyshuly, one road ridden both ways, as the maintainer's film of a race
-there and the satellite show it, the newer of the two where they differ (`tests/test_virtual_ride_maps.py`). Such a route keeps its heavy
+there and the satellite show it, the newer of the two where they differ (`tests/test_virtual_ride_maps.py`). In Almaty
+too, the big lap of the race Granfondo 2026 is ridden once, its small lap being the route of that name (the maintainer,
+2026-12-27): Al-Farabi, down the Eastern Bypass, off it before its flyover, round under it and back up beside it, and
+Al-Farabi to the far turn and back -- the streets its neighbours ride drawn as theirs are, the turn as the film of the
+race and the satellite show it: the flyover coming up from the land on a bank between walls to a deck the riders pass
+under (`tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride_surroundings.py`). Such a route keeps its heavy
 surroundings -- buildings, roads, woods, water, a relief of its own with the ground along its road every few tens of
 metres -- in a file beside its map's, fetched as a ride on it starts; where the file does not come within 20 s the ride
 goes on without them, and the next start asks again (`tests/e2e/test_virtual_ride_apart.py`). Its land takes the place's
