@@ -523,6 +523,22 @@ def test_a_rider_turns_through_every_corner_smoothly(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_road_ridden_again_lies_where_its_first_pass_drew_it(page: Page, live_server):
+    # the asphalt is the first pass's: the Industrial Zone's lap left its avenue downhill the second time round, its
+    # heights evened out over the corner, and the rider rode up to 1.2 m under the road (2026-12-27)
+    _trainer_in_its_menu(page, live_server)
+    off = page.evaluate(
+        """() => ROUTES.flatMap(r => {
+          const { T } = buildCourse(r), again = [...T.again.keys()].filter(i => T.again[i]);
+          const [most, i] = again.map(i => [Math.abs(T.Y[i] - T.Y[T.first[i]]), i])
+            .reduce((a, b) => (b[0] > a[0] ? b : a), [0, 0]);
+          return most > .3 ? [r.id + ': ' + most.toFixed(2) + ' m apart at ' + Math.round(T.D[i])] : [];
+        })"""
+    )
+    assert not off, off
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_route_out_and_back_turns_round_at_its_start_and_is_ridden_lap_after_lap(page: Page, live_server):
     """Kyrbaltabay-Tuganbay, out and back, turns round at its start as at Tuganbay and is ridden lap after lap."""
     _trainer_in_its_menu(page, live_server)

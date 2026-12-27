@@ -701,11 +701,12 @@ class MapsTests(SimpleTestCase):
 
     def test_the_industrial_zone_rides_momyshuly_both_ways_on_one_line_and_its_streets_go_on(self):
         # ridden down and up again, the street is one road on the page only where the way back has the way out's own
-        # points and widths: up to 15 m out of step, its lines bent and its junctions stood apart (2026-12-27)
+        # points and widths: up to 15 m out of step, its lines bent and its junctions stood apart (2026-12-27). Its
+        # heights, as the page evens them out, are tests/e2e/test_virtual_ride.py's
         route = next(r for r in _routes() if r["id"] == "industrialka")
         passes = {}
         for i, p in enumerate(route["pts"]):
-            passes.setdefault(tuple(p[:3]), []).append(i)
+            passes.setdefault(tuple(p[:2]), []).append(i)
         twice = [at for at in passes.values() if len(at) == 2]
         back = twice[0][1]
         self.assertEqual([at[1] for at in twice], [back - k for k in range(len(twice))])

@@ -617,6 +617,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     tell `narrow` for both passes at the same points: up to 15 m out of step, its lines bent where its width changed.
   - *A junction is level.* The page evens a route's heights out over some tens of metres: falling 2 to 3.5 % through a crossing,
     the lap put its rider 6 cm under the asphalt of the street going on. Level its heights for 24 to 50 m either side.
+  - *A street ridden twice has one height.* Evened out the same way, the pass that turns off downhill lay 1.2 m under the other's
+    asphalt by the corner. Fit both passes' heights together until they lie within some centimetres, the descent begun past the
+    corner (`test_a_road_ridden_again_lies_where_its_first_pass_drew_it`).
   - *A street going on begins before the turn*, 10 to 25 m back under the lap's own road: from the turn itself its square end
     showed, and a gap at the corner. One that comes out on the route again further on is a plain side road, not `onward`:
     the page takes the second meeting for a crossing under the route.
