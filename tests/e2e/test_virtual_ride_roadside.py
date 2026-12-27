@@ -559,7 +559,8 @@ def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_u
     street = "roads: [{ w: 6, pts: line([600, 30], [660, 23.4], [735, 14]) }]"
     olives = "plants: [{ from: 8.2, to: 9.8, side: 1, grow: [['olive', 12, 3, 6]] }]"
     island = "{ k: 'hatch', side: 1, from: 10.7, to: 11.6, off: .1, w: 8, c: ['#a01010', '#f0f0f0'], flat: true }"
-    edges = f"edges: [{paved}, {lawn}, {rail}, {island}]"
+    behind = "{ k: 'path', side: 1, from: 6, to: 7.5, off: 3, w: 2, c: '#6a6c6e' }"
+    edges = f"edges: [{paved}, {lawn}, {rail}, {island}, {behind}]"
     _road(page, live_server, f"line => ({{ scenery: 'city', sides: [[0, 1, 1]], {edges}, {street}, {olives} }})")
     found = page.evaluate("""() => {
       const all = name => named(name).flatMap(corners).map(by).filter(p => p.side === 1);
@@ -583,6 +584,7 @@ def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_u
         pavement: range(on('shoulders', 130, 290), 'up'),
         path: range(on('path', 130, 290).filter(p => p.off > .3 && p.off < 2.2), 'up'),
         foot: range(on('path', 100, 130).filter(p => p.off > .3 && p.off < 2.2), 'up'),
+        kerb: range(on('path', 365, 445).filter(p => p.off < 2.95), 'up'),
         free: range(level(495, 585), 'off'), up: range(level(495, 585), 'up'), met: range(level(640, 700), 'off'),
         ends: range(on('lawn', 470, 486), 'up'), rail: range(on('rails', 490, 570), 'up'), feet: [feet.length, ...feet],
       };
@@ -590,6 +592,7 @@ def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_u
     slope = 0.045  # the road's own between a corner and its nearest sample
     assert found["path"] == [pytest.approx(0.2, abs=slope)] * 2 and found["pavement"][1] < 0.19, found
     assert found["foot"][0] < -0.3, found  # its end goes down to the ground: open, it showed dark under its corner
+    assert found["kerb"][0] < -0.4 and found["kerb"][1] > 0.05, found  # a pavement 3 m off: a bank up to its bare kerb
     assert found["free"] == [pytest.approx(0.15, abs=0.05), pytest.approx(8.15, abs=0.1)], found
     assert found["up"] == [pytest.approx(0.2, abs=slope)] * 2 and 3 < found["met"][1] < 6.5, found  # the street 6 m off
     assert found["ends"][0] < 0, found  # down to the ground at its end, not a sheet in the air
