@@ -2387,17 +2387,20 @@ def test_a_detail_grid_of_the_relief_gives_way_to_the_grid_under_it_without_a_st
 def test_a_map_s_relief_stands_where_srtm_has_it(page: Page, live_server):
     """The land beyond the scenery is the map's SRTM relief: the snowy range where it really rises, south of
     Kyrbaltabay, lowered by the Earth's curve, going on past where the view reaches (over the scenery's own ground
-    it is not drawn: test_the_far_relief_is_left_out_over_the_scenery_s_own_ground)."""
+    it is not drawn: test_the_far_relief_is_left_out_over_the_scenery_s_own_ground). The route's own finer relief, a
+    dozen kilometres across, lies inside it."""
     _trainer_in_its_menu(page, live_server)
     seen = page.evaluate(
         """() => {
             buildWorld(ROUTES.find(r => r.id === 'kyrbaltabay-tuganbay'));
-            const relief = scenery.children.find(o => o.name === 'relief'), a = relief.geometry.attributes.position;
             let top = { y: -1e9, z: 0 }, minX = 1e9, maxX = -1e9;
-            for (let i = 0; i < a.count; i++) {
-                const x = a.getX(i), y = a.getY(i), z = a.getZ(i);
-                if (y > top.y) top = { y, z };
-                minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+            for (const { geometry } of scenery.children.filter(o => o.name === 'relief')) {
+                const a = geometry.attributes.position;
+                for (let i = 0; i < a.count; i++) {
+                    const x = a.getX(i), y = a.getY(i), z = a.getZ(i);
+                    if (y > top.y) top = { y, z };
+                    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+                }
             }
             const ranges = scenery.children.filter(o => o.name === 'range').length;
             return { top: Math.round(top.y), south: Math.round(top.z / 1000),

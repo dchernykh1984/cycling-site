@@ -181,7 +181,9 @@ def test_a_real_route_is_heard_by_its_land_and_a_town_rises_with_its_buildings(p
     # 2026-12-21)
     centre = page.evaluate(_ZONES, ["center", list(range(0, 6000, 250))])
     assert all(place == {"town": 1} for place in centre), centre
-    # Medeu's gorge: the mountains', a town rising here and there with the buildings by the road
+    # Medeu's gorge, as a route with no table of its own hears it: the mountains', a town rising here and there with the
+    # buildings by the road
+    page.evaluate("delete SOUND_TABLE.routes.medeu")
     up = page.evaluate(_ZONES, ["medeu", list(range(0, 12000, 250))])
     assert any(0.05 < place.get("town", 0) < 0.95 for place in up), up
     assert any(place == {"mountain": 1} for place in up), up
