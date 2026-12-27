@@ -240,8 +240,9 @@ const CUT_LONG = 3;
 // the land beside it -- CUT_SINK_M under the road's height, for the land falls away beside it: laid at that height, an end
 // stood open like a pipe's (review, 2026-12-27). No top goes farther back than the one beside it by CUT_SPREAD of
 // the way between them: past that it hung over the hollow its neighbour went down in, and at three metres for one its side
-// stood as a dark wall between three of Olympus's rocks and the slope behind them (review, 2026-12-27)
-const CUT_BACK = 3.5, CUT_END_M = 18, CUT_TURN = .7, CUT_SPREAD = .8, CUT_SINK_M = 1;
+// stood as a dark wall between three of Olympus's rocks and the slope behind them; at .8 Ushkonyr's first crags stopped short
+// of their mountain again (review, 2026-12-27)
+const CUT_BACK = 3.5, CUT_END_M = 18, CUT_TURN = .7, CUT_SPREAD = 1.5, CUT_SINK_M = 1;
 const CUT_LEAN = .42, cutCrest = (H, lean) => H * lean + 1.2; // lean: so many metres back for one up
 // Under another stretch of the road a face has the room left before it, CUT_CLEAR_M off its asphalt, and stands no higher than
 // it: leaning back as far as it would, a face's green crest lay on the middle of the road above, in the Cosmostation's hairpin
