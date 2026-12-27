@@ -509,8 +509,9 @@ function medianOf(T) {
 
 /* "other": [[at, gap, w, look, up] | [at, null], ...]: the other half of a dual road, on the left of a one-way route: at each
    place its gap past the route's own edge -- the median -- and its width, metres, going evenly to the next place's; null where
-   it runs apart from there on. look (null or none: the last one's): how it is marked ("marks"), c its median's colour, by its
-   far shoulder's width. It lies at the route's height, down its tunnels and over its bridges with it: they are as wide as
+   it runs apart from there on. look (null or none: the last one's): how it is marked ("marks"), as
+   its own riders see it: its left edge line by the median, its strip on its far side; c its median's colour, by its far
+   shoulder's width. It lies at the route's height, down its tunnels and over its bridges with it: they are as wide as
    both; up: so many metres over it, evenly to the next place's too, on a flyover of its own (js/surroundings.js) */
 function otherOf(T) {
   if (T.other !== undefined) return T.other;
@@ -575,6 +576,7 @@ function addOther(T, ribbon, across, lift, sideMat, verge, kerb) {
   }
   O.looks.forEach((look, n) => {
     const tex = roadTexture(look.lanes || T.route.lanes, true, null, look); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
+    tex.center.set(.5, .5); tex.rotation = Math.PI; // as those who ride it see it: its strip past the lanes' end lay along the median
     ribbon(far, near, i => ROAD_LIFT_M + O.up[i], new THREE.MeshLambertMaterial({ map: tex }), 9, null, i => own(i) && O.look[i] === n).name = 'road';
   });
   const strip = new THREE.MeshLambertMaterial({ vertexColors: true });

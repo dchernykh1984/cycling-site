@@ -371,6 +371,34 @@ def test_no_bank_runs_down_through_a_cutting_s_wall_from_the_half_beside_it(page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_other_half_s_paved_strip_and_edge_lines_lie_as_its_own_riders_see_them(page: Page, live_server):
+    # yellow by the median and white by its right, a paved strip beyond: drawn as the route's own they lay the other way
+    # round, the strip along the median (Al-Farabi, 2026-12-28)
+    look = "{ lanes: 3, c: '#667744', road: '#101010', edge: ['#ff0000', '#00ff00'], strip: .2 }"
+    _ring(page, live_server, f"() => ({{ other: [[0, 2, 14, {look}]] }})")
+    found = page.evaluate("""() => {
+      const m = named('road').find(r => corners(r).map(by).some(p => p.side < 0 && p.off > 5));
+      const map = m.material.map, { position: p, uv } = m.geometry.attributes; map.updateMatrix();
+      const pic = map.image, ink = pic.getContext('2d');
+      // the picture's colour at each place across it, by how far it lies past the route's edge
+      const ends = [m.geometry.index.array[0], m.geometry.index.array[1]].map(i => {
+        const v = new THREE.Vector2(uv.getX(i), uv.getY(i)).applyMatrix3(map.matrix);
+        return { off: by([p.getX(i), p.getY(i), p.getZ(i)]).off, u: v.x };
+      });
+      const [a, b] = ends[0].off < ends[1].off ? ends : [ends[1], ends[0]], at = {};
+      for (let k = 0; k <= 200; k++) {
+        const f = k / 200, x = Math.min(pic.width - 1, Math.max(0, Math.floor((a.u + (b.u - a.u) * f) * pic.width)));
+        const [r, g] = ink.getImageData(x, 5, 1, 1).data;
+        if (r > 200 && g < 90) at.left = at.left ?? a.off + (b.off - a.off) * f;
+        if (g > 200 && r < 90) at.right = at.right ?? a.off + (b.off - a.off) * f;
+      }
+      return { ...at, from: a.off, to: b.off };
+    }""")
+    assert (found["from"], found["to"]) == (_near(2), _near(16)), found
+    assert found["left"] < 3 and 12 < found["right"] < 14, found  # its strip, a fifth of it, past the white line
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_ground_stands_over_a_road_that_goes_on_level_into_a_cutting(page: Page, live_server):
     wall = "{ k: 'wall', side: 1, from: 13, to: 24, off: .1, h: 'rim', of: 'ashlar', c: '#8f8a72' }"
     tunnels = "[[6, 17, 18, 30, [], 5], [70, 72, 90, 96, [], 5]]"
