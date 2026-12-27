@@ -522,6 +522,26 @@ class RideHistoryTests(MemberClientMixin, TestCase):
         VirtualRide.objects.create(user=self.user, route="nameless", duration_s=1500, distance_m=10600)
         self.assertContains(self.client_a.get(url, {"q": "namel"}), "nameless")
 
+    def test_a_ring_s_other_way_round_is_a_route_with_its_own_name_and_records(self):
+        """(the maintainer, 2026-12-27) The page names the way back after the ring, in its own words, and so does the
+        site."""
+        names = records.route_names_by_language()
+        self.assertEqual(names["polis-reverse"]["en"], f"{names['polis']['en']} (reverse)")
+        self.assertEqual(set(names["polis-reverse"]), {"ru", "kk", "en"})
+        self.assertNotIn("center-reverse", names)  # one-way streets: no way back
+        for route, seconds in (("polis", 9000), ("polis-reverse", 9900)):
+            VirtualRide.objects.create(
+                user=self.user, route=route, route_name=names[route]["en"], duration_s=seconds, distance_m=87000
+            )
+        with translation_override("en"):
+            url = reverse("account_virtual_rides")
+        found = self.client_a.get(url, {"q": "polis reverse"})
+        self.assertContains(found, names["polis-reverse"]["en"])
+        self.assertNotContains(found, f"{names['polis']['en']}, ")
+        both = self.client_a.get(url, {"q": "polis"})  # the ring's name is in both
+        self.assertContains(both, names["polis-reverse"]["en"])
+        self.assertContains(both, f"{names['polis']['en']}, ")
+
     def test_the_pager_keeps_the_search_and_the_box(self):
         self.rides(self.user, 21)
         # the newest two: one the search leaves out, and a demo ride only the box lets in

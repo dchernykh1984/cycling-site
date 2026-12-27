@@ -993,6 +993,18 @@ the map -- on a phone held sideways under the grade, the demo power panel lying 
 ride's results, and rainbows at new places each day. A plant keeps its spread on the ground off the shoulder --
 Thumbelina's giant grass and flowers may lean over the road high above it --; houses face the road, each at its door's ground on a plinth reaching the land behind it. Plants are drawn within their kind's distance of the camera, animals within theirs. Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride_fairyland.py`.
+A ring that may be ridden either way round is offered both ways (the maintainer, 2026-12-27; `js/reverse.js`,
+`tests/e2e/test_virtual_ride_both_ways.py`): a loop whose map says `both_ways` -- the kids' five, Polis and Sokol, every
+road of them open both ways and every crossing passed the same going back -- has a choice of its direction over its start
+and its finish, forward or reverse, the line under it saying whether that is clockwise. The way back has no data of its
+own: the page works it out of the ring's -- its points from the last to the first, from the same start line; its streets,
+marks, widths, shoulders, bridges, rails, plants, lamps and sounds, and a kids' map's lands with their ponds and rivers,
+at the same places with left and right changed over, a land's sign where the rider comes into it. It is laid, ridden,
+gathered and kept as any route: its key is the ring's with `-reverse` after it, its name the ring's with "(reverse)", its
+description and its event's words those of `other_way` where the ring's own tell an order. Each way has its own records,
+kilometre and last end, and riders going opposite ways, on two routes, do not see each other. One card stands for both in
+the list, as the way last chosen on that ring, kept with the settings; the records name the way back once it is ridden.
+The site names its rides by the page's own words, and an event made from it has the ring's venue and picture.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
 the maintainer, 2026-11-29): from its start, from a kilometre the member types, or where they finished last time on
 that route, each route's end kept with the settings (and so with the account) as the ride finishes, goes back to the

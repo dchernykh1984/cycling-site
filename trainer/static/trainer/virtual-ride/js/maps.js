@@ -125,6 +125,10 @@
 // on the left half of the road and pass on the right -- a point's fourth value is then metres left of the middle.
 // A map's sky ("sky": { cumulus: { n, base: [lowest, highest metres over the sea], towers, byRoad }, altocumulus: { n,
 // h: [metres] }, cirrus: { n, h } }): its clouds as real ones are, at their levels, the same on every ride (js/clouds.js).
+// A loop that may be ridden either way by the rules of the road says "both_ways": true (the maintainer, 2026-12-27): every road
+// of it open both ways and every crossing passed the same going back -- no interchange, no one-way road, no roundabout
+// ridden there by another arc. The page then has it the other way round too, worked out of this data (js/reverse.js), and
+// the rider chooses the way beside the start; "other_way": { desc, event }, its words where the route's own tell an order.
 // A new map: a folder like maps/almaty/ and its line in virtual-ride.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
@@ -132,12 +136,19 @@ function addMap(map) {
   // lamps: the street lamps the desktop app lights at night (scripts/virtual_ride/lamps.py); the web draws none
   CITIES.push({ id: map.id, name: L(map.name), origin: map.origin, mountains: map.mountains || null, relief: map.relief || null, sky: map.sky || null, lamps: map.lamps || null, left: map.drive === 'left' });
   // its name in the page's language, and in every language for what is written for all of them (an event)
-  map.routes.forEach(r => ROUTES.push(Object.assign({}, r, { city: map.id, name: L(r.name), names: r.name, desc: L(r.desc) })));
+  map.routes.forEach(r => {
+    const own = Object.assign({}, r, { city: map.id, name: L(r.name), names: r.name, desc: L(r.desc) });
+    ROUTES.push(own); if (r.both_ways) ROUTES.push(reversedRoute(own)); // js/reverse.js
+  });
   // a sight's name in the page's language, and in every language for an event's words (a ride's finish at it)
   (map.landmarks || []).forEach(l => LANDMARKS.push(Object.assign({}, l, { city: map.id, name: L(l.name), names: l.name })));
 }
 const mapOf = route => CITIES.find(c => c.id === route.city);
-function addSurroundings(id, parts) { Object.assign(ROUTES.find(r => r.id === id), parts, { apart: false, grids: null }); } // grids: js/world.js gridsOf
+function addSurroundings(id, parts) {
+  const r = ROUTES.find(x => x.id === id), back = reverseOf(r);
+  Object.assign(r, parts, { apart: false, grids: null }); // grids: js/world.js gridsOf
+  if (back) Object.assign(back, reversedRoute(r));
+}
 // A promise of the route's surroundings: true once they are there, false where their file did not come -- the ride goes
 // on without them, and the next start asks again. Not waited for longer than SURROUNDINGS_WAIT_MS: a ride together starts by the clock
 const SURROUNDINGS_WAIT_MS = 20000;
@@ -145,7 +156,7 @@ function surroundingsOf(route) {
   if (!route.apart) return Promise.resolve(true);
   return new Promise(done => {
     const s = document.createElement('script'), end = () => done(!route.apart);
-    s.src = 'virtual-ride/maps/' + route.city + '/' + route.id + '.js';
+    s.src = 'virtual-ride/maps/' + route.city + '/' + baseId(route) + '.js';
     s.onload = end; s.onerror = () => { s.remove(); end(); };
     setTimeout(end, SURROUNDINGS_WAIT_MS);
     document.head.appendChild(s);

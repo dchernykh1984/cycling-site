@@ -40,6 +40,9 @@ PEAK_FIELDS = tuple(peak_field(seconds) for seconds in PEAK_SECONDS)
 QUERY_MAX = 100
 # the trainer page's maps, a folder each: its map.js hands addMap() the map's data, its routes' names among it
 MAPS = Path(__file__).resolve().parent / "static" / "trainer" / "virtual-ride" / "maps"
+# a ring its map lets be ridden either way is two routes to the page and so in the rides kept: the second's id is the
+# first's with this after it (js/reverse.js)
+REVERSE = "-reverse"
 
 
 # The strongest wind a ride's time on its route counts in, m/s (the maintainer, 2026-12-13). Every route is a loop, and
@@ -274,16 +277,26 @@ def history(user):
     )
 
 
+def _reverse_words() -> dict[str, str]:
+    """What the page writes after a ring's name for the other way round, by language: its own words ("way.name")."""
+    texts = {path.stem: path.read_text(encoding="utf-8") for path in (MAPS.parent / "text").glob("*.js")}
+    found = {lang: re.search(r'"way\.name": ("[^"]*")', text) for lang, text in texts.items()}
+    return {lang: json.loads(word.group(1)) for lang, word in found.items() if word}
+
+
 @lru_cache(maxsize=1)
 def route_names_by_language() -> dict[str, dict[str, str]]:
     """Each route's names by language, as its map gives them, by the route's id: an event's schedule names a ride's
-    route in its reader's language (issue #614)."""
-    names = {}
+    route in its reader's language (issue #614). A ring that may be ridden either way is there twice, as on the page."""
+    names, reverse = {}, _reverse_words()
     for path in sorted(MAPS.glob("*/map.js")):
         data = re.search(r"addMap\((\{.*\})\);", path.read_text(encoding="utf-8"), re.DOTALL)
         for route in json.loads(data.group(1)).get("routes", []) if data else ():
             given = route.get("name", {})
             names[route["id"]] = {lang: name for lang, name in given.items() if isinstance(name, str)}
+            if route.get("both_ways"):
+                back = {lang: f"{name} ({reverse[lang]})" for lang, name in names[route["id"]].items()}
+                names[route["id"] + REVERSE] = back
     return names
 
 

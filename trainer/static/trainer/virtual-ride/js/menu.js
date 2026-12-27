@@ -8,24 +8,31 @@ function sparkline(cv, route) {
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--apple').trim() || '#C3323B'; g.globalAlpha = .85; g.fill();
   return T;
 }
-function pickRoute(id) { routeSel = id; store.set('route', id); settings.route = id; saveSettings(); renderMenu(); if (MP.status === 'on') mpSchedule(200); }
+// a ring's route as its way round was chosen, and so kept with the settings, each ring its own (js/reverse.js)
+const wayChosen = r => (settings.reverse && settings.reverse[r.id] && reverseOf(r)) || r;
+function pickRoute(id) {
+  const r = ROUTES.find(x => x.id === id);
+  if (r && (r.of || r.both_ways)) settings.reverse = Object.assign({}, settings.reverse, { [baseId(r)]: !!r.of });
+  routeSel = id; store.set('route', id); settings.route = id; saveSettings(); renderMenu(); if (MP.status === 'on') mpSchedule(200);
+}
 function renderMenu() {
   const city = (ROUTES.find(r => r.id === routeSel) || ROUTES[0]).city; // the map of the chosen route: its routes are listed
   $('#cities').innerHTML = '';
   CITIES.forEach(c => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'city'; b.textContent = c.name; b.setAttribute('aria-pressed', c.id === city ? 'true' : 'false');
-    b.onclick = () => { if (c.id !== city) pickRoute(ROUTES.find(r => r.city === c.id).id); }; // another city: its first route
+    b.onclick = () => { if (c.id !== city) pickRoute(wayChosen(ROUTES.find(r => r.city === c.id)).id); }; // another city: its first route
     $('#cities').appendChild(b);
   });
   const box = $('#routes'); box.innerHTML = '';
-  ROUTES.filter(r => r.city === city).forEach(r => {
+  ROUTES.filter(r => r.city === city && !r.of).map(wayChosen).forEach(r => { // a ring's two ways round are one card
     const b = document.createElement('button'); b.type = 'button'; b.className = 'route'; b.setAttribute('aria-pressed', r.id === routeSel ? 'true' : 'false');
     const cv = document.createElement('canvas'); const T = sparkline(cv, r);
     const pb = Records.best(r.id);
     b.innerHTML = '<b></b><span class="meta"></span><span class="desc"></span>';
     b.querySelector('b').textContent = r.name;
     b.querySelector('.meta').textContent = t('route.meta', { d: fmt1(T.L / 1000), g: Math.round(T.gain) }) + (pb ? ', ' + t('route.record', { t: fmtTime(pb) }) : '');
-    const sights = nearLandmarks(T).filter(l => sightTold(T, l)).map(l => l.name); b.querySelector('.desc').textContent = r.desc + (sights.length ? t('route.sights', { list: sights.join(', ') }) : ''); b.appendChild(cv);
+    const near = nearLandmarks(T); if (r.of) near.sort((a, c) => a.s - c.s); // the maps list them as the first way passes them
+    const sights = near.filter(l => sightTold(T, l)).map(l => l.name); b.querySelector('.desc').textContent = r.desc + (sights.length ? t('route.sights', { list: sights.join(', ') }) : ''); b.appendChild(cv);
     b.onclick = () => pickRoute(r.id);
     box.appendChild(b);
   });

@@ -403,7 +403,7 @@ function sightBoxes(G, out) {
 // ride's (js/fairy.js rideSeed)
 function buildWorld(route, seed) {
   disposeWorld();
-  const course = buildCourse(route), { T, S0, lms } = course, grp = new THREE.Group(), r = rng(route.id.length * 977 + 13);
+  const course = buildCourse(route), { T, S0, lms } = course, grp = new THREE.Group(), r = rng(baseId(route).length * 977 + 13);
   // a kids' map's route: its biomes and what lives in them, for this day (js/fairy.js); null for any other route
   const fair = route.biomes ? fairyWorld(T, route, seed) : null;
   // a racetrack lies in the steppe, its edges run-off and barriers: no tree stands along it
@@ -765,16 +765,19 @@ function buildWorld(route, seed) {
     // where a gorge's road is a street of its map's city too, in that street's own colours (js/land.js): the trees mapped
     // there, and no spruce
     const city = s => !!own && own.on(s) > .5;
-    if (own && route.trees) plantOwnTrees(T, route.trees, rng((route.id.length * 977 + 13) ^ 0x2c1b3c6d), (x, z, m) => !city(nearest(T, x, z).s) || tooClose(x, z, m), ground, W, trees);
+    if (own && route.trees) plantOwnTrees(T, route.trees, rng((baseId(route).length * 977 + 13) ^ 0x2c1b3c6d), (x, z, m) => !city(nearest(T, x, z).s) || tooClose(x, z, m), ground, W, trees);
     // a spruce at random: its place's distance off the road from offOf, its numbers from rr; one past the band no
     // nearer any leg of the road than the band reaches -- by a serpentine's next bend it stood among the web's
     const spruce = (rr, offOf, past) => { const s = rr() * T.L, o = sampleAt(T, s, {}), side = rr() < .5 ? -1 : 1, off = W / 2 + 7 + offOf(rr), x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; const h = ground(x, z); if (h > 2700 || tooClose(x, z, W / 2 + 5) || (past && routeGap(T, x, z) < W / 2 + 7 + 650)) return; const t = { x, z, y: h - ROOT_M, k: s < 2500 && rr() < .6 ? 'd' : 's', s: .7 + rr() * .7 }; if (!city(s)) trees.push(t); };
     for (let i = 0; i < 5200; i++) spruce(r, rr => Math.pow(rr(), 1.6) * 650);
     // on past 650 m on the desktop app's higher presets (appHooks.wide), OUTER_THICK as thick, short of the land's
     // edge, from a stream of their own: the web's spruces stay, the same for every rider
-    const band = Math.min(650 * (appHooks.wide || 1), 1490), past = Math.round(5200 * OUTER_THICK * (band - 650) / 650), rr = rng((route.id.length * 977 + 13) ^ 0x5bd1e995);
+    const band = Math.min(650 * (appHooks.wide || 1), 1490), past = Math.round(5200 * OUTER_THICK * (band - 650) / 650), rr = rng((baseId(route).length * 977 + 13) ^ 0x5bd1e995);
     for (let i = 0; i < past; i++) spruce(rr, q => 650 + q() * (band - 650), true);
   }
+  // a racetrack's run-offs and what stands by it (js/racetrack.js)
+  if (route.grounds) { const by = fine || { nx, nz }; layGrounds(grp, T, route.grounds, ground, { x0, z0, cw: (x1 - x0) / by.nx, ch: (z1 - z0) / by.nz }); }
+  if (route.track) addTrackside(grp, T, route.track, ground);
   // what runs along the route's road, and along it going on past a turn
   const edges = [...(route.edges || []), ...T.onwardLines.flatMap(l => (l.r.edges || []).map(e => ({ ...e, by: l })))];
   if (edges.length) addEdges(grp, T, edges, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, (x, z) => onRoad(x, z, 0), own && ((x, z, y, c) => own.at(x, z, y, routeNearest(T, x, z), steepAt(x, z), c)), sideLift);
@@ -907,7 +910,7 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
   const wide = appHooks.wide || 1;
   if (wide > 1 && keepFar < 1) {
     const more = clamp((most - nearOnes) * (1 + OUTER_THICK * (wide - 1)) / Math.max(1, far), 0, 1), also = (more - keepFar) / (1 - keepFar);
-    const rr = rng((T.route.id.length * 977 + 13) ^ 0x68e31da4);
+    const rr = rng((baseId(T.route).length * 977 + 13) ^ 0x68e31da4);
     places.forEach(p => { if (!p.near && !p.kept && rr() < also) add(p.x, p.z, p.kind, rr); });
   }
 }

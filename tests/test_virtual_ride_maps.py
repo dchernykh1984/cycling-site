@@ -21,6 +21,7 @@ from django.test import SimpleTestCase
 from api.endpoints.virtual_ride import _ROUTE
 from tests import trainer_page
 from trainer.models import VirtualRide
+from trainer.records import REVERSE, route_names_by_language
 
 # The members' saved rides and group races keep the key of the route they were ridden on; Al-Farabi's sprint went on
 # purpose (the maintainer, 2026-12-05) -- its rides keep their route's name on the site
@@ -457,8 +458,33 @@ class MapsTests(SimpleTestCase):
         # lap after lap -- the page knows no other kind
         self.assertEqual([route["id"] for route in _routes() if route.get("loop") is not True], [])
 
+    def test_a_ring_ridden_either_way_is_one_road_both_ways_and_says_its_order_in_every_language(self):
+        """(the maintainer, 2026-12-27) A ring "both_ways" (js/maps.js) is the same road ridden either way round: none
+        that goes out and back, by a one-way road or a dual one's half, whose way back runs elsewhere. Its words for the
+        other way, where its own tell an order, are as whole: every language, its length and climb put in."""
+        both = {route["id"]: route for route in _routes() if route.get("both_ways")}
+        self.assertEqual(
+            set(both),
+            {r["id"] for r in _kids()} | {"polis", "sokol"},
+            "a ring more: its crossings looked at either way?",
+        )
+        for key, route in both.items():
+            with self.subTest(route=key):
+                self.assertIs(route["loop"], True)
+                self.assertFalse(route.get("oneway") or route.get("other"))
+                self.assertFalse([look for _, look in route.get("marks", []) if look.get("oneway")])
+                self.assertFalse([point for point in route.get("points", []) if point.get("way")])
+                other = route.get("other_way", {})
+                self.assertLessEqual(set(other), {"desc", "event"})
+                said = [(other.get("desc"), route["desc"]), (other.get("event", {}).get("way"), route["event"]["way"])]
+                for text, own in [pair for pair in said if pair[0]]:
+                    self.assertEqual(set(text), {"ru", "kk", "en"})
+                    for lang, words in text.items():
+                        self.assertNotEqual(words, own[lang])
+                        self.assertEqual(set(re.findall(r"\{(\w+)\}", words)), set(re.findall(r"\{(\w+)\}", own[lang])))
+
     def test_a_route_s_key_is_its_own_across_every_map_and_one_the_site_takes(self):
-        keys = [route["id"] for route in _routes()]
+        keys = [key for r in _routes() for key in ([r["id"], r["id"] + REVERSE] if r.get("both_ways") else [r["id"]])]
         self.assertEqual(len(keys), len(set(keys)))
         self.assertLessEqual(RIDDEN, set(keys), "a route already ridden lost its key, and its records with it")
         # the API saves a ride, a group race and a position only under a key like these
@@ -890,8 +916,8 @@ class MapsTests(SimpleTestCase):
     def test_a_route_s_name_fits_the_site_in_every_language(self):
         # the page sends the name it shows with a saved ride and a group race, as it is
         longest = VirtualRide._meta.get_field("route_name").max_length
-        names = [text for route in _routes() for text in route["name"].values()]
-        self.assertTrue(names)
+        names = [text for names in route_names_by_language().values() for text in names.values()]
+        self.assertGreater(len(names), 3 * len(_routes()))  # a ring's other way round among them
         self.assertEqual([name for name in names if len(name) > longest], [])
 
 

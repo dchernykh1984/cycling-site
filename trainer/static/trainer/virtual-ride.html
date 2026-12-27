@@ -40,6 +40,12 @@
         <div class="fold-body" id="fRoute">
         <div class="cities" id="cities"></div>
         <div class="routes" id="routes"></div>
+        <!-- which way round a ring is ridden, where it may be either (js/start-at.js) -->
+        <div class="cols start-at hidden" id="routeWayField">
+          <div class="field"><label for="routeWay" data-t="way.label"></label>
+            <select id="routeWay" aria-describedby="routeWayHint"><option value="forward" data-t="way.forward"></option><option value="reverse" data-t="way.reverse"></option></select></div>
+        </div>
+        <p class="hint hidden" id="routeWayHint" role="status"></p>
         <!-- where the ride starts along the route (js/start-at.js) -->
         <div class="cols start-at">
           <div class="field"><label for="startFrom" data-t="start.label"></label>
@@ -524,6 +530,7 @@
 <script defer src="virtual-ride/js/i18n.js"></script>
 <script defer src="virtual-ride/js/helpers.js"></script>
 <script defer src="virtual-ride/js/maps.js"></script>
+<script defer src="virtual-ride/js/reverse.js"></script>
 <!-- Maps: a folder of virtual-ride/maps/ each, a line here each, in the order the menu shows them -->
 <script defer src="virtual-ride/maps/almaty/map.js"></script>
 <script defer src="virtual-ride/maps/almaty-region/map.js"></script>

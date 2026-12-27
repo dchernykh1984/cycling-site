@@ -39,10 +39,12 @@ _FACE = re.compile(r"@font-face\s*\{(?P<body>[^}]*)\}")
 
 
 def view_of(route: str) -> Path | None:
-    """The route's view in the virtual world, or None for a route without one."""
+    """The route's view in the virtual world -- a ring's own either way round --, or None for a route without one."""
+    from trainer.records import REVERSE
+
     if not _ROUTE.match(route or ""):
         return None
-    return next(iter(sorted(_MAPS.glob(f"*/views/{route}.jpg"))), None)
+    return next(iter(sorted(_MAPS.glob(f"*/views/{route.removesuffix(REVERSE)}.jpg"))), None)
 
 
 @cache

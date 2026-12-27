@@ -19,6 +19,19 @@ ends (`turn_on_road.py`). No route from one place to another is added -- the pag
 the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a finish (a sight of type `place`, marked
 `"way": "there"` where only one pass of it is the stretch).
 
+**A ring that can be ridden either way says so** (`"both_ways": true` in its map; the maintainer, 2026-12-27), and the
+page then offers its other way round beside the start and the finish. A ring is one when the way back is the same road by
+the rules of the road there: no way of it is `oneway` on OpenStreetMap, it is one carriageway all along, and every
+crossing is passed the same going back -- no interchange or ramp (Small ring leaves for the ring road by one road and
+would come back by another), no roundabout, no stretch ridden twice, no place where a rider would not know which way to
+go. Check it way by way on the map for every new ring; where one does not hold, leave the mark out and say why. A road
+ridden out and back is never one. Nothing else is laid or drawn for the way back: `js/reverse.js` works it out of the
+ring's data (sides changed over, the same start line), so a new kind of data told by the points, by metres or by a side
+is turned there too, and `tests/e2e/test_virtual_ride_both_ways.py` compares the two ways place by place. Where the
+ring's description or its event's words tell an order, `"other_way": {"desc", "event"}` tells the other one. Run
+`scripts/virtual_ride/route_shapes.mjs`, and look at the way back in the app: a sign, a board or a stand that faces one
+way only is seen from behind there.
+
 ## What every route carries
 
 1. **Buildings.** Where each one stands, how many floors it has (about 3 m a floor; a shop's or a

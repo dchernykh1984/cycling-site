@@ -13,6 +13,7 @@ $('#btnFind').onclick = () => Sensors.find();
 $('#btAuto').onchange = e => Sensors.setAuto(e.target.checked);
 // "Write HRV", kept with the settings and so with the account
 $('#hrvOn').addEventListener('change', e => { settings.hrv = e.target.checked; saveSettings(); });
+$('#routeWay').addEventListener('change', readRouteWay);
 $('#startFrom').addEventListener('change', readStartAt);
 // a page closed in the middle of a ride: where it was, for the next one to start there; and any change not sent yet
 // goes to the account as the page closes
