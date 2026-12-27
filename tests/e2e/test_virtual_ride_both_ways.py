@@ -194,3 +194,16 @@ def test_a_ring_s_card_is_the_way_round_last_ridden_together(page: Page, live_se
     expect(page.locator("#routeWay")).to_have_value("reverse")
     page.evaluate("() => { pickRoute('sokol-reverse'); routeSel = 'sokol'; renderMenu(); }")
     expect(card).to_have_text(names[0])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_way_back_keeps_its_points_when_its_ring_s_surroundings_come(page: Page, live_server):
+    """What stands round a long ring comes in a file of its own once its ride begins: the way back is worked out anew
+    then, its points with it."""
+    _trainer_in_its_menu(page, live_server)
+    before, after = page.evaluate("""() => {
+        const back = ROUTES.find(r => r.id === 'polis-reverse');
+        const told = () => routePoints(back).map(p => p.key + ' ' + p.m), before = told();
+        addSurroundings('polis', {});
+        return [before, told()]; }""")
+    assert before and after == before
