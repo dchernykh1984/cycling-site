@@ -1016,10 +1016,12 @@ function addRouteStructures(G, T, W, ground, onRoad) {
     wallOf(P, I, pts, .35);
   };
   // the middle between its two sides at s, and half the way from one to the other
-  const middle = s => { const l = wallAt(T, 0, s), r = wallAt(T, 1, s); sampleAt(T, s, o); return { x: o.x + o.rx * (r - l) / 2, z: o.z + o.rz * (r - l) / 2, y: o.y, s, h: (l + r) / 2 }; };
+  const middle = (s, at = (k, s) => wallAt(T, k, s)) => { const l = at(0, s), r = at(1, s); sampleAt(T, s, o); return { x: o.x + o.rx * (r - l) / 2, z: o.z + o.rz * (r - l) / 2, y: o.y, s, h: (l + r) / 2 }; };
   bridgeSides(T).forEach(([s0, s1]) => {
+    // the path along all of it is carried too: its side past that, not between the two
+    const carried = (k, s) => Math.max(wallAt(T, k, s), halfAt(T, s) + pathOut(T, k ? 1 : -1, s0, s1));
     for (const k of [-1, 1]) {
-      const off = s => k * (wallAt(T, k > 0 ? 1 : 0, s) + .3);
+      const off = s => k * (carried(k > 0 ? 1 : 0, s) + .3);
       // past the bridge a side ends before the mouth of a road that comes in there: a kerb of concrete ran across one by
       // the Cosmostation's bridge at 24.14 km (review, 2026-12-27)
       const mouth = s => { sampleAt(T, s, o); const x = o.x + o.rx * off(s), z = o.z + o.rz * off(s); return onRoad(x, z, .2) && ground(x, z) > o.y - 1; };
@@ -1027,7 +1029,7 @@ function addRouteStructures(G, T, W, ground, onRoad) {
       edge(end(s0, 1), end(s1, -1), off, (s, p) => p.y - .6, (s, p) => p.y + (T.route.parapet ?? 1.05));
     }
     // its deck's underside, the river or the road under it in sight from below (its land cut away under it, carveRivers)
-    const deck = steps(s0, s1).map(middle);
+    const deck = steps(s0, s1).map(s => middle(s, carried));
     band(P, I, deck, p => p.h + .3, (e, i) => deck[i].y - .6);
     if (flyGround(T, (s0 + s1) / 2) != null) columns.push(...flyColumns(T, s0, s1, middle, ground));
   });

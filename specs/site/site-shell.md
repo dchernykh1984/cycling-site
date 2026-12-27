@@ -1177,8 +1177,8 @@ piers beside it and every 30 m along a deck over land, the roads onto a road bri
 between retaining walls, however far from the route the bridge ends: none ends in the air; roads
 under it down a cutting between walls, with a parapet over the asphalt where one runs along right by the road, a street sunk below a flyover as deep as its points say, those on the land
 crossing it on decks and the flyover's shoulders whole over both (Zhansugurov by the Small Ring;
-`test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_says`); parapets along its own bridges, ending
-before the mouth of a road that comes in by one; its tunnels, the road
+`test_a_street_sunk_under_a_flyover_lies_between_walls_as_deep_as_its_data_says`); parapets along its own bridges -- past the
+path one carries beside the road, none where its rails stand alone --, ending before the mouth of a road that comes in by one; its tunnels, the road
 down a ramp between walls under a roof the crossing street runs over, closed at each portal by its face and the
 street's parapet, the land at the ground line up to the walls and
 none inside them; power lines on towers or poles, their wires sagging high over the road, and railways and rivers,
@@ -1191,7 +1191,8 @@ where the land kept for the road would hide it, in a channel between walls as a 
 evenly (`test_a_gorge_s_river_comes_down_to_the_route_s_bridge_evenly`), in a pipe under it right up to
 the road's shoulder on both sides; a river
 the map cuts in pieces runs as one
-(`test_a_river_in_pieces_on_the_map_runs_as_one`), and a river's
+(`test_a_river_in_pieces_on_the_map_runs_as_one`), a river crosses the route's road under a bridge, nowhere on its
+level (the maintainer, 2026-12-27; `test_a_river_crosses_a_route_s_road_under_a_bridge`), and a river's
 water that falls down a slope is drawn by its line, not as a flat sheet --; canals and ponds; trees in rows, woods,
 parks and alone.
 Every route carries them, the

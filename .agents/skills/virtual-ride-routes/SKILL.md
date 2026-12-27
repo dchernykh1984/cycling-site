@@ -421,6 +421,13 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     where the films show it foaming by the road's height (2026-12-27). The map cuts a river in two at a
     bridge: its pieces are one river (`wholeRivers`), or the one before the bridge stays level with the bank, a step
     of 3 m in Granfondo's (audit, 2026-12-24); where a fork's arms meet, their walls open (`addChannels`).
+  - *A river is crossed on a bridge above it.* The page takes a river down under the route's `bridges` alone. Where
+    OSM marks the river's culvert (`tunnel=culvert`) and nothing of the road, the builder finds no bridge, and the
+    river came up to the asphalt on both sides: Ushkonyr's first (the maintainer, 2026-12-27). Tell a bridge at
+    every river that crosses the road, its `parapet` as the place has it (0: rails alone), unless the road really
+    goes through the water, a ford. A stream under 4 m wide goes in a pipe. The path along the road goes over the
+    bridge with it, the rail past the path. `test_a_river_crosses_a_route_s_road_under_a_bridge` asks every route;
+    look at each crossing from the road both ways and from beside it.
   - *Under the shoulder at a U-turn.* Where the route crosses over a road going on down its cutting, OSM marks no
     bridge: it is drawn as one, its sides and deck, its pavement ending 6 m short of the cutting's wall, the wall a
     parapet (`overCuts`, `cutBeside`).

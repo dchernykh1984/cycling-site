@@ -2262,7 +2262,8 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
     # short of it, and no run of its water goes on under it (review, 2026-12-27). A gorge's comes down to its bridge
     # with no land across it: between its last point on the land and its channel's first, grass lay up to 2.4 m over it,
     # in wedges, by four of the Cosmostation's bridges, and on one side of it alone below that at 19.44 km (review,
-    # 2026-12-27)
+    # 2026-12-27). And a river crosses the route's road nowhere on its level, only well under it: Ushkonyr's first came
+    # up to both edges of the asphalt (the maintainer, 2026-12-27)
     faults = _faults(
         page,
         live_server,
@@ -2304,6 +2305,12 @@ def test_a_river_under_the_route_s_bridge_is_seen_beside_it(page: Page, live_ser
           const most = Math.max(...covers).toFixed(1);
           if (most > .6) out.push(r.id + ': ' + most + ' m of land over the river past its channel at ' + km(p));
         }));
+        r.water.filter(w => w.pts && w.w >= 4).forEach(w => {
+          const all = along(w.pts.map(q => xzOf(T, q)), 1), under = all.filter(q => inRoad(T, q.x, q.z) > 0);
+          const by = all.filter(q => inRoad(T, q.x, q.z) < 0 && under.some(p => far(p, q) < 8));
+          const high = by.map(q => [wet(q.x, q.z), routeNearest(T, q.x, q.z).y, q]).find(([y, road]) => y > road - 2);
+          if (high) out.push(r.id + ': a river crosses the road on its level at ' + km(high[2]));
+        });
         for (const [a, b] of bridgeSpans(T)) {
           const at = Math.round((a + b) / 2), deck = [];
           for (let s = a; s <= b; s += 1) deck.push(sampleAt(T, s, {}));

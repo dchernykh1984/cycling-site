@@ -35,6 +35,7 @@ REACTIONS = {"look", "wave", "flee", "takeoff", "cross"}
 # The empty steppe its routes lie in (scripts/virtual_ride/fairyland.py): no road, track or place on OpenStreetMap
 EMPTY_STEPPE = ((45.55, 45.80), (71.28, 71.85))
 COLOUR = r"^#[0-9a-f]{6}$"
+RIVER_M = 4  # a river, not a stream, by its width
 
 
 def _listed() -> list[str]:
@@ -45,6 +46,13 @@ def _km(origin: dict, point) -> float:
     lat1, lon1, lat2, lon2 = map(math.radians, (origin["lat"], origin["lon"], point[0], point[1]))
     a = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     return 2 * 6371 * math.asin(math.sqrt(a))
+
+
+def _off(p, a, b) -> float:
+    """How far p is from the stretch from a to b, on a plane."""
+    ux, uy = b[0] - a[0], b[1] - a[1]
+    t = max(0, min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / (ux * ux + uy * uy or 1)))
+    return math.hypot(p[0] - a[0] - ux * t, p[1] - a[1] - uy * t)
 
 
 def _routes():
@@ -577,6 +585,46 @@ class MapsTests(SimpleTestCase):
             self.assertEqual([at for at in colours.values() if len(set(at.values())) > 1], [])
         rural = {"medeu", "kosmostantsiya", "shirokaya-shchel", "ushkonyr", "polis", "olympus"}
         self.assertLessEqual(rural | {"small-ring", "institute", "kyrbaltabay-tuganbay"}, told)
+
+    def test_a_river_crosses_a_route_s_road_under_a_bridge(self):
+        # the page takes a river down under the bridges a route tells alone: Ushkonyr's first lay level with the road,
+        # the map marking the river's culvert there and no bridge (the maintainer, 2026-12-27). A stream under RIVER_M
+        # wide goes through a pipe
+        crossed = set()
+        for route in _routes():
+            lat, lon = route["pts"][0][:2]
+            kx = 111320 * math.cos(math.radians(lat))
+            road = [((p[1] - lon) * kx, (p[0] - lat) * 111195) for p in route["pts"]]
+            deck = [i for i0, i1 in route.get("bridges", []) for i in range(i0, i1)]
+            cells = {}
+            for i, (a, b) in enumerate(itertools.pairwise(road)):
+                for cell in self._cells(a, b):
+                    cells.setdefault(cell, []).append(i)
+            for river in [w["pts"] for w in route.get("water", []) if w.get("w", 0) >= RIVER_M]:
+                for c, d in itertools.pairwise(((p[1] - lon) * kx, (p[0] - lat) * 111195) for p in river):
+                    for i in sorted({i for cell in self._cells(c, d) for i in cells.get(cell, [])}):
+                        at = self._crossing(road[i], road[i + 1], c, d)
+                        if at:
+                            crossed.add(route["id"])
+                            # as far from the deck as the page looks for it (js/world.js underBridge)
+                            off = min((_off(at, road[k], road[k + 1]) for k in deck), default=math.inf)
+                            self.assertLess(off, route["width"] / 2 + 4, (route["id"], "no bridge over a river", i))
+        self.assertLessEqual({"kosmostantsiya", "medeu", "granfondo", "small-ring", "ushkonyr", "olympus"}, crossed)
+
+    def _cells(self, a, b, size=100):
+        """The squares of a grid the box round a stretch lies on."""
+        (x0, x1), (y0, y1) = (sorted(int(v // size) for v in pair) for pair in zip(a, b, strict=True))
+        return itertools.product(range(x0, x1 + 1), range(y0, y1 + 1))
+
+    def _crossing(self, a, b, c, d):
+        """Where a stretch from a to b and one from c to d cross, if they do."""
+        ux, uy, vx, vy = b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]
+        turn = ux * vy - uy * vx
+        if not turn:
+            return None
+        t = ((c[0] - a[0]) * vy - (c[1] - a[1]) * vx) / turn
+        u = ((c[0] - a[0]) * uy - (c[1] - a[1]) * ux) / turn
+        return (a[0] + ux * t, a[1] + uy * t) if 0 <= t <= 1 and 0 <= u <= 1 else None
 
     def _within(self, reach, at, places):
         kx = 111320 * math.cos(math.radians(at["lat"]))
