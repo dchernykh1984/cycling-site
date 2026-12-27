@@ -53,7 +53,8 @@ export function startSideRoads() {
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping; normals.colorSpace = THREE.NoColorSpace; normals.anisotropy = 8;
   // the road: the web's grey a little worn, the asphalt's grain, its lines painted by where a point is across and
   // along it -- no lines over a road's first and last metres, where it runs into another
-  // -- an unpaved one of its own colour, its width told below nought: no lines, two ruts worn along it
+  // -- an unpaved one of its own colour, its width told below nought: no lines, two ruts worn along it; an old asphalt of
+  // its own colour ("a"): its lines worn off, told as all end
   const asphalt = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, normalMap: normals });
   asphalt.normalScale.set(0.7, 0.7);
   asphalt.customProgramCacheKey = () => 'side-road';
@@ -93,7 +94,7 @@ export function startSideRoads() {
         const l = strip.at + 2 * i, r = l + 1, m = mid(p, l);
         if (before) along += m.distanceTo(before);
         before = m;
-        const wide = Math.hypot(p.getX(r) - p.getX(l), p.getZ(r) - p.getZ(l)), ends = Math.min(along, total - along);
+        const wide = Math.hypot(p.getX(r) - p.getX(l), p.getZ(r) - p.getZ(l)), ends = strip.a ? 0 : Math.min(along, total - along);
         uv.set([0, along / TILE_M], 2 * l); uv.set([wide / TILE_M, along / TILE_M], 2 * r);
         const told = strip.c ? -wide : wide;
         lane.set([-wide / 2, told, ends], 3 * l); lane.set([wide / 2, told, ends], 3 * r);

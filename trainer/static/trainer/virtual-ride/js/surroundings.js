@@ -278,8 +278,8 @@ function roadLine(T, r) {
   return q.flatMap((p, i) => (i && (by[i] || by[i - 1]) ? [{ x: (p.x + q[i - 1].x) / 2, z: (p.z + q[i - 1].z) / 2 }, p] : [p]));
 }
 const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1;
-// the colour of every point of the roads' bands: an unpaved road's own, else the asphalt's
-const roadColours = (strips, asphalt) => strips.flatMap(s => Array(2 * s.n).fill(new THREE.Color(s.c || asphalt).toArray()).flat());
+// the colour of every point of the roads' bands: an unpaved road's own, else its asphalt's, told ("a") or any street's
+const roadColours = (strips, asphalt) => strips.flatMap(s => Array(2 * s.n).fill(new THREE.Color(s.c || s.a || asphalt).toArray()).flat());
 // --- the roads round the route: on the ground, rising onto the route's own road where they meet it
 // -- giving the outline of each one's asphalt where it crosses a cutting on a deck: that cutting's walls stand under it
 function addRoads(G, T, W, roads, ground, decks = []) {
@@ -363,7 +363,7 @@ function addRoads(G, T, W, roads, ground, decks = []) {
     const onRoute = cornerOn((x, z) => { const n = routeNearest(T, x, z); return pastRoad(T, x, z, n) < 0 && flyGround(T, n.s) == null; });
     const onIt = cornerOn((x, z) => onto.some(l => { const n = l && nearestOn(l.q, x, z); return n && n.d < l.r.w / 2; }));
     const by = (on, i) => [i - 1, i, i + 1].some(j => on[j]);
-    strips.push({ at: P.length / 3, n: q.length, w: r.w, c: r.c, ramp: !!up }); // where its band's points are, kept for the app (desktop/page/sideroads.js)
+    strips.push({ at: P.length / 3, n: q.length, w: r.w, c: r.c, a: r.a, ramp: !!up }); // where its band's points are, kept for the app (desktop/page/sideroads.js)
     band(P, I, q, half, height);
     for (const i of [0, q.length - 1]) {
       const deck = up && atDeck(q[i]), v = 3 * (strips[strips.length - 1].at + 2 * i);

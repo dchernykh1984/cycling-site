@@ -22,8 +22,9 @@
 // always green for its riders), a mountain road's guardrails and chevrons (rails: { from, to }: [latitude, longitude]
 // each, on its first pass; posts: their colour, the desktop app's on high) and
 // what stands round it (js/surroundings.js) -- each where OpenStreetMap maps it:
-//   roads   [{ w: metres, pts, lanes, c }]   the roads it meets and passes, on the ground, rising onto its own; c: an
-//                                         unpaved one's colour, with no asphalt nor lines; "onward":
+//   roads   [{ w: metres, pts, lanes, c, a }]   the roads it meets and passes, on the ground, rising onto its own; c: an
+//                                         unpaved one's colour, with no asphalt nor lines; a: an old dusty
+//                                         asphalt's own, its lines worn off; "onward":
 //                                         its own road going on past where it turns back or off ("ahead":
 //                                         scripts/virtual_ride/roads_ahead.py), marked as it is there; along it, by metres
 //                                         of it, edges, plants and "lit": [{ every, side, off, from, to, post, twin }], and between
