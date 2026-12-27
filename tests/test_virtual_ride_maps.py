@@ -209,6 +209,7 @@ class MapsTests(SimpleTestCase):
             trees = route.get("trees", {})
             # woods by their leaves where OpenStreetMap gives them, or by what grows there (js/roadside.js GROWS)
             woods = ("woods", "firs", "broad", "leaf", "mixed", *_grown())
+            self.assertIn(route.get("broad", "elm"), _grown(), route["id"])  # what its mapped broadleaved trees are
             self.assertLessEqual(set(trees), {"rows", "pts", *woods}, route["id"])
             lines = [(row, 2) for row in trees.get("rows", [])]
             lines += [(wood, 3) for key in woods for wood in trees.get(key, [])]
