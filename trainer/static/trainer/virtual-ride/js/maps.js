@@ -33,7 +33,8 @@
 //   under   [{ w, pts }]                  roads that go under it, down a cutting; a point's third number says how many
 //                                         metres under the land the road lies there, a street sunk below a flyover
 //   bridges [[i0, i1]]                    stretches of it on a bridge, as indexes of its points: parapets, "parapet"
-//                                         metres high (1.05)
+//                                         metres high (1.05), 0 for none, its "edges" rails alone; a river runs well under
+//                                         the road at one, and level with it where none is told
 //   flyovers [[r0, r1]]                   up from r0, over a bridge of its own within and down to r1: the land under it, and
 //                                         the streets on that, keep the line between the two, the bridge on columns
 //   tunnels [[r0, i0, i1, r1, more, rise]] a stretch in a tunnel between i0 and i1, its ramps from r0 and to r1; more: other

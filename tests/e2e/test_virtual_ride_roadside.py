@@ -332,6 +332,27 @@ def test_a_pipe_over_the_road_lies_level_on_a_post_at_either_side(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_bridge_carries_the_path_beside_its_road_and_the_rail_past_it(page: Page, live_server):
+    """Ushkonyr's bicycle path crosses the river with the road: the bridge's side stood between the two, the path's bank
+    hung over the water, and the rail beyond it went down to the river and up again (2026-12-27)."""
+    path = "{ k: 'path', side: 1, from: 1, to: 8, off: 0, w: 4 }"
+    rail = "{ k: 'rail', side: 1, from: 3, to: 4, off: 4.3, c: '#ccc' }"
+    river = "water: [{ w: 5, pts: line([210, -70], [210, 120]) }]"
+    _road(page, live_server, f"line => ({{ bridges: [[3, 4]], parapet: 0, edges: [{path}, {rail}], {river} }})")
+    found = page.evaluate("""() => {
+      const on = name => named(name).flatMap(corners).map(by).filter(p => p.s > 186 && p.s < 236 && p.off < 9);
+      const deck = on('structures').filter(p => p.up > -.7), sides = [-1, 1].map(k => deck.filter(p => p.side === k));
+      return {
+        sides: sides.map(all => range(all.filter(p => p.off > 0), 'off')), deck: range(deck, 'up'),
+        rail: range(on('rails'), 'up'), path: range(on('path'), 'up'), water: range(on('water'), 'up'),
+      };
+    }""")
+    assert found["sides"] == [[_near(near - 0.18), _near(near + 0.18)] for near in (0.3, 4.3)], found
+    assert found["deck"][1] < 0.05 and 0.4 < found["rail"][0] < found["rail"][1] < 0.9, found
+    assert -0.3 < found["path"][0] and found["water"][1] < -3, found
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_unpaved_road_beside_the_route_has_its_own_colour(page: Page, live_server):
     """Every track in the mountains was drawn of asphalt, a ramp up the slope (the maintainer's films of the way to the
     Big Almaty Lake, 2026-12-26)."""

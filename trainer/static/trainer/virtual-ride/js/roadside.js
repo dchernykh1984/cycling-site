@@ -48,6 +48,12 @@ function markedRoad(T, route) {
 const EDGE_STEP_M = 2, BLOCK_M = 3;
 const PASSES_UNDER_M = 3; // the land so far under the road: a street there goes under it
 const EDGES = { rail: edgeRail, cut: edgeCut, blocks: edgeBlocks, wall: edgeWall, fence: edgeFence, hedge: edgeWall, pipe: edgePipe, screen: edgeScreen, vault: edgeVault, hatch: edgeHatch, posts: edgePosts, chevrons: edgeChevrons, path: edgePath };
+// How far past its asphalt's edge the paths beside the road reach at s, on its right (side 1) or its left; from s to s1 where
+// that is given, a path that runs on along all of it alone
+function pathOut(T, side, s, s1 = s) {
+  if (!T.paths) T.paths = (T.route.edges || []).filter(e => e.k === 'path' && e.side).map(e => ({ side: e.side, out: e.off + (e.w || 3), s0: routeAt(T, e.from), s1: routeAt(T, e.to) }));
+  return Math.max(0, ...T.paths.filter(p => p.side === side && p.s0 <= s && p.s1 >= s1).map(p => p.out));
+}
 // The line an edge runs along: runs of { x, z, y, s, rx, rz } every EDGE_STEP_M, broken where a road meets the route there and
 // where the line would come nearer another stretch of the road than its own, inside a hairpin
 function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
@@ -64,8 +70,9 @@ function edgeRuns(T, e, ground, onRoad, step = EDGE_STEP_M) {
     const off = (halfAt(T, s) + out + e.off) * e.side, x = o.x + o.rx * off, z = o.z + o.rz * off, level = o.y + (out ? O.up[i] : 0);
     // a street over a cutting breaks nothing down in it, nor one under a flyover the rail up on it
     if ((onRoad(x, z) && !(T.route.tunnels && cutGround(T, s) != null) && ground(x, z) > level - PASSES_UNDER_M) || routeGap(T, x, z) < Math.abs(off) - 1 || ((e.past || e.off < 0) && !out)) { run = null; continue; } // nor by the other half where there is none
-    // on the shoulder it stands at the road's level -- by the other half at that one's --, past it on the ground
-    const wide = O && O.w[i] ? otherOut(T, i) + O.by[i] : shoulderAt(T, s, e.side), p = { x, z, y: out + e.off <= wide + .2 ? level : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side };
+    // on the shoulder, and on a path's far edge, it stands at the road's level -- by the other half at that one's --, past
+    // it on the ground: a rail beyond Ushkonyr's bicycle path went down into the river the two cross on a bridge
+    const wide = O && O.w[i] ? otherOut(T, i) + O.by[i] : Math.max(shoulderAt(T, s, e.side), pathOut(T, e.side, s) + .3), p = { x, z, y: out + e.off <= wide + .2 ? level : ground(x, z), s, rx: o.rx * e.side, rz: o.rz * e.side };
     if (!run) runs.push(run = []); run.push(p);
   }
   return runs.filter(r => r.length > 1);
@@ -328,7 +335,9 @@ function edgePath(bins, T, e, runs) {
     edgeBand(bin, run, [[-.15, -.25], [-.15, .13], [0, .13]], kerb);
     edgeBand(bin, run, [[0, .1], [w, .1]], p => c.copy(asphalt).multiplyScalar(.95 + .1 * vnoise(p.x * .2, p.z * .2)));
     if (e.line) edgeBand(bin, run, [[w - e.line - .06, .112], [w - e.line + .06, .112]], line);
-    edgeBand(bin, run, [[w, .1], [w + 1.2, -.9]], new THREE.Color(0x8b8574));
+    // its bank, but on a bridge, which carries it
+    let bank = []; const bankTo = () => { if (bank.length > 1) edgeBand(bin, bank, [[w, .1], [w + 1.2, -.9]], new THREE.Color(0x8b8574)); bank = []; };
+    run.forEach(p => onBridge(T, p.s) ? bankTo() : bank.push(p)); bankTo();
   });
 }
 // a block's own shape, a metre long along z, its section a road's concrete barrier's: a foot, a slope, a wall
