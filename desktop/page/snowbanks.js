@@ -1,7 +1,8 @@
 // Snow banks on high (issue #618, T045): where a route's road climbs over the web's snow line (js/world.js SNOW_FROM_M),
 // ploughed walls of snow stand on its roadsides and the road itself is dry, as the maintainer's photos of the
 // Cosmostation's top show them. None where the land drops away beside the road (the web's rails stand there,
-// RAIL_DROP_M), across a road meeting it or round a turning circle, and one bank for a road ridden twice. Their heights
+// RAIL_DROP_M) nor along a rail the route's "edges" tell, which one buried, across a road meeting it or round a turning
+// circle, and one bank for a road ridden twice. Their heights
 // along the road are a guess: the photos show walls of about half a metre to two.
 import { drawnGround } from './rocks.js';
 
@@ -95,6 +96,7 @@ export function banksOf(T, given = null) {
     if (s - passAt >= PASS_CHECK_M) { passAt = s; first = Math.abs(T.D[firstPassAt(T, o.x, o.z)] - s) < PASS_SLACK_M; }
     return first;
   };
+  const rails = (route.edges || []).filter(e => e.k === 'rail' && e.side).map(e => [e.side, routeAt(T, e.from), routeAt(T, e.to)]);
   const free = (x, z) => !meets(x, z, 2) && !circles.some(c => Math.hypot(x - c.x, z - c.z) < c.r + 4);
   for (const side of [-1, 1]) {
     // where a bank stands on this side, then each run of them built with its ends tapering to nothing
@@ -104,7 +106,8 @@ export function banksOf(T, given = null) {
       const snowy = clamp((o.y - SNOW_FROM_M) / (SNOW_WHOLE_M - SNOW_FROM_M), 0, 1), h = bankHeight(s, side) * snowy;
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side });
       const look = at(W / 2 + RAIL_LOOK_M), edge = at(W / 2 + .35), out = at(W / 2 + BANK_OUT_M);
-      const stands = h > .15 && terrainH(T, look.x, look.z) >= o.y - RAIL_DROP_M && free(edge.x, edge.z) && free(out.x, out.z) && firstPass(s);
+      const stands = h > .15 && terrainH(T, look.x, look.z) >= o.y - RAIL_DROP_M && free(edge.x, edge.z) && free(out.x, out.z) && firstPass(s)
+        && !rails.some(([on, from, to]) => on === side && s >= from && s <= to);
       // the ground as drawn under its outer foot: an embankment's fill past the shoulder, a cutting's slope
       spots.push(stands ? { s, h, y: o.y, x: o.x, z: o.z, rx: o.rx * side, rz: o.rz * side, land: ground(out.x, out.z) } : null);
     }
