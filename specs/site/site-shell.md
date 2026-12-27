@@ -1169,8 +1169,10 @@ it (`tests/test_virtual_ride_maps.py`); an old dusty asphalt has its own colour,
 (`desktop/test/sideroads.test.js`); a route's trees may have the leaves of its season (`leaves`). The
 way to the Cosmostation is drawn as the maintainer's films of a ride up to the Big Almaty Lake and down from it show it
 in early October (2026-12-26): its lines, shoulders, barriers, rock, pipes, houses and trees by stretches, the lower
-mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains; past the
-border guards' checkpoint, where no film goes, by the map, the relief and its white top. Its first six kilometres, Dulati
+mudflow dam the road goes through by two openings, a lane to each, no rider in the wall between them, the new dam, the lake under its mountains; from the
+border guards' checkpoint to within half a kilometre of the station as their film of a ride down from it shows it
+(2026-12-28) -- its barriers, stony banks and screes, poles, bushes, grass up to 3000 m --, in the same autumn, the top
+white as the maintainer likes it; the last half kilometre, where no film goes, by the map and the relief. Its first six kilometres, Dulati
 Street, are drawn as the maintainer's film of a ride down it shows them (2026-12-27): its lawns, paths and kerbs, elms, orchards,
 rails, private houses under pitched roofs, bus stops; and so is the piece of Al-Farabi Avenue that film goes on by, on the
 Granfondo and, across the median, on the Small Ring, the loop from the street under it among them. No car stands or drives
