@@ -1,21 +1,23 @@
 'use strict';
 /* A footbridge over the road as the city builds them, by lm.kind, from lm.pts' first place to its last, lm.w wide:
    'truss', a steel truss under its deck on concrete piers; 'arch', hung from two steel ribs between concrete towers;
-   'bow', one span of a deep girder arched a little; 'cable', hung by cables from a mast (lm.mast, how far along it, 0 to
+   'bow', one span of a deep girder arched a little, clad in dark ribbed sheet, on splayed legs (the eastern ring
+   road's, as a race's film of 2026 shows them); 'cable', hung by cables from a mast (lm.mast, how far along it, 0 to
    1) that opens upwards like a V, with hoops over the walkway; 'hanging', a thin deck on rods from two cables slung between
    lattice masts at its ends. Its stairs go down from both ends: straight on, or to the
    bearings of lm.stairs ([[the first end's], [the last's]], degrees; none where a list is empty); under a vault of the colour lm.cover, if any. A bridge of a route's own (route.over,
    js/surroundings.js) that gives a kind is drawn by the same footbridgeOver, and is no sight: nobody is told of it. */
 // deep: how far its lowest part hangs under its deck's top; c its steel's colour, floor its deck's, leg its end posts'
-// where they are not of concrete; rise: an arch's, a share of its length, a bow's and a hanging one's, metres
+// where they are not of concrete, rails its rails' where not its steel's; rise: an arch's, a share of its length, a bow's and
+// a hanging one's, metres; ribs: its girders' ribs, their colour
 const FOOTBRIDGES = {
   truss: { deep: 1.5, c: 0x9a9d9c, floor: 0x8f8d87 },
   arch: { deep: .6, c: 0x7f8584, floor: 0x77797a, rise: .19 },
-  bow: { deep: 1.2, c: 0xb9c1c6, floor: 0xa3a5a4, leg: 0x4c5357, rise: 1.3 },
+  bow: { deep: 1.6, c: 0x5b5c60, floor: 0x8f8d87, leg: 0x5c6064, rise: 1.3, rails: 0xa6aaad, ribs: 0x7b7c80 },
   cable: { deep: .9, c: 0x6f7675, floor: 0x65605a },
   hanging: { deep: .3, c: 0x8d9096, floor: 0x857f74, rise: .5 }
 };
-const FOOTBRIDGE = { clear: 5, piece: 3, rail: 1.15, concrete: 0xb9b6ae, stair: 2.1, slope: .5, vault: 2.3, mast: 6.6, open: 3.4, leg: .3, stay: 11, lamp: 0xf3f1e6 };
+const FOOTBRIDGE = { clear: 5, piece: 3, rail: 1.15, concrete: 0xb9b6ae, stair: 2.1, slope: .5, vault: 2.3, mast: 6.6, open: 3.4, leg: .3, stay: 11, lamp: 0xf3f1e6, rib: 1, head: 1.3 };
 // the bridge b over the points q (js/surroundings.js overDecks), its deck's top at `deck`: its place on the route's metres,
 // its turn and its shapes, for sightParts' part
 function footbridgeOver(T, W, b, q, deck, ground) {
@@ -33,14 +35,14 @@ function footbridgeOver(T, W, b, q, deck, ground) {
       const along = (y, z, wide, thick, c) => k.bar([x0, lift(x0) + y, z], [x1, lift(x1) + y, z], wide, thick, c);
       along(-.15, 0, w, .3, kind.floor);
       [-1, 1].forEach(s => {
-        const z = s * (w / 2 - .06); [F.rail, F.rail / 2].forEach(h => along(h, z, .07, .07, steel));
+        const z = s * (w / 2 - .06); [F.rail, F.rail / 2].forEach(h => along(h, z, .07, .07, kind.rails || steel));
         if (zigzag) along(.1 - deep, z, .18, .18, steel); else along(-deep / 2, z, .22, deep - .1, steel);
       });
     });
     for (let i = 0; i < n; i++) {
       const x0 = X(i), x1 = X(i + 1), mid = (x0 + x1) / 2;
       [-1, 1].forEach(s => {
-        const z = s * (w / 2 - .06); k.box(.08, F.rail, .08, steel, x0, lift(x0), z);
+        const z = s * (w / 2 - .06); k.box(.08, F.rail, .08, kind.rails || steel, x0, lift(x0), z);
         if (zigzag) { k.bar([x0, -.25, z], [mid, .1 - deep, z], .11, .11, steel); k.bar([mid, .1 - deep, z], [x1, -.25, z], .11, .11, steel); }
         if (b.kind === 'arch') {
           const out = s * (w / 2 + .3), r0 = rib(x0), r1 = rib(x1);
@@ -54,10 +56,13 @@ function footbridgeOver(T, W, b, q, deck, ground) {
         if (i % 2) k.ball(.2, F.lamp, x0, F.rail + .2, w / 2 - .06, 1, 1, 1, 6);
       }
     }
-    // what carries it: a pier at each end, and under a truss one either side of the road, of both halves of a dual one, and
+    if (kind.ribs) for (let x = F.rib / 2; x < L; x += F.rib) [-1, 1].forEach(s => k.box(.3, deep - .2, .06, kind.ribs, x, lift(x) - deep + .1, s * (w / 2 + .06)));
+    // what carries it: a pier at each end -- a bow's a block on two legs that part as they rise --, and under a truss one either side of the road, of both halves of a dual one, and
     // on its median
     [0, L].forEach(x => {
-      if (b.kind === 'arch') { post(x, 0, 1.5, w + 1.5, -.3); [-1, 1].forEach(s => k.box(1.1, 2, .6, F.concrete, x, -.3, s * (w / 2 + .35))); } else post(x, 0, 1, w * .75, -deep + .05, kind.leg);
+      if (b.kind === 'arch') { post(x, 0, 1.5, w + 1.5, -.3); [-1, 1].forEach(s => k.box(1.1, 2, .6, F.concrete, x, -.3, s * (w / 2 + .35))); }
+      else if (b.kind === 'bow') { k.box(2.6, F.head, w, kind.leg, x, -deep - F.head + .3, 0); [-1, 1].forEach(d => k.bar([x + d * .35, low(x) - root, 0], [x + d, -deep - F.head + .4, 0], w * .55, .7, kind.leg)); }
+      else post(x, 0, 1, w * .75, -deep + .05, kind.leg);
     });
     if (b.kind === 'truss') {
       let was = null;
@@ -99,7 +104,7 @@ function footbridgeOver(T, W, b, q, deck, ground) {
       let run = 1; while (run < 40 && -run * F.slope > low(start[0] + dx * run, start[1] + dz * run)) run += .5;
       const P = r => [start[0] + dx * r, -r * F.slope, start[1] + dz * r], side = (p, o, up) => [p[0] - dz * o, p[1] + up, p[2] + dx * o], foot = P(run);
       k.bar([P(0)[0], -.15, P(0)[2]], [foot[0], foot[1] - .15, foot[2]], F.stair, .3, F.concrete);
-      [-1, 1].forEach(s => k.bar(side(P(0), s * F.stair / 2, 1), side(foot, s * F.stair / 2, 1), .07, .07, steel));
+      [-1, 1].forEach(s => k.bar(side(P(0), s * F.stair / 2, 1), side(foot, s * F.stair / 2, 1), .07, .07, kind.rails || steel));
       if (run > 7) { const [px, py, pz] = P(run / 2); post(px, pz, .5, .5, py - .3); }
       if (!b.cover) return;
       const arc = [[-1.15, 0], [-1.15, F.vault - .7], [-.6, F.vault], [.6, F.vault], [1.15, F.vault - .7], [1.15, 0]], hoops = Math.max(2, Math.round(run / 2.4)), roof = new THREE.Color(b.cover).getHex();
