@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LANTERNS, LANTERN_LOOKS, facing, lampGlow, lampPlaces, lanternOf, lanternsAlong, litAlong } from '../page/lamps.js';
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
+import { LANTERNS, LANTERN_LOOKS, facing, lampGlow, lampPlaces, lanternOf, lanternsAlong, litAlong, startLamps } from '../page/lamps.js';
 
 test('a kids\' route\'s lanterns stand every 45 m, side to side, none past its end', () => {
   const lanterns = lanternsAlong(200);
@@ -41,6 +42,8 @@ test('a lit route has a lamp every so many metres of each stretch, side to side 
   assert.deepEqual(litAlong({ lit: [{ to: 40, every: 20 }, { to: 200 }, { every: 20 }] }, 240).map(l => l.s), [10, 30, 210, 230]);
   // all on the side a stretch names, behind a path beside the road
   assert.deepEqual(litAlong({ lit: [{ to: 60, every: 20, side: -1, off: 5.3 }] }, 300), [10, 30, 50].map(s => ({ s, side: -1, step: 20, off: 5.3 })));
+  // its posts of their own colour, with a second arm
+  assert.deepEqual(litAlong({ lit: [{ to: 60, every: 40, side: 1, post: '#8f979c', twin: true }] }, 300), [{ s: 20, side: 1, step: 40, post: '#8f979c', twin: true }]);
 });
 
 test('a lit route\'s lamps stand just past its road\'s edge, facing it: across the road where a road meets it, on a bridge\'s parapet, none in a tunnel or where the road is ridden again', () => {
@@ -136,6 +139,7 @@ test('the road going on past where a lit route turns off it has its lamps on the
   globalThis.alongRoadOn = (l, side, off, step, from, to) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => ({ x: 1000 + from + i * step, z: side * (5 + off), y: 7, rx: 0, rz: side }));
   const on = lit => lampPlaces({ T: { L: 10, onwardLines: [{ r: { lit } }, { r: {} }], route: { lit: [] } } }).map(l => [l.x, l.z, l.base, l.tz]);
   assert.deepEqual(on([{ every: 30, side: 1, off: .4, from: 0, to: 90 }]), [[1000, 5.4, 7, -1], [1030, 5.4, 7, -1], [1090, 5.4, 7, -1]]);
+  assert.deepEqual(lampPlaces({ T: { L: 10, onwardLines: [{ r: { lit: [{ every: 30, side: 1, from: 0, to: 30, post: '#8f979c', twin: true }] } }], route: { lit: [] } } }).map(l => [l.post, l.twin]), [['#8f979c', true], ['#8f979c', true]]);
   assert.deepEqual(on([{ every: 20, off: 1, from: 0, to: 70 }]).sort((a, b) => a[0] - b[0]).map(l => l.slice(0, 2)), [[1000, 6], [1020, -6], [1040, 6], [1060, -6]]);
 });
 
@@ -150,6 +154,28 @@ test('where the lamps of a road going on meet the route\'s own, no two stand wit
   globalThis.alongRoadOn = (l, side, off, step, from, to) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => ({ x: 100 + from + i * step, z: side * (5 + off), y: 7, rx: 0, rz: side }));
   const lamps = lampPlaces({ T: { L: 110, onwardLines: [{ r: { lit: [{ every: 30, side: 1, from: 0, to: 60 }] } }], route: { lit: [{ to: 110, every: 194, side: 1 }] } } });
   assert.deepEqual(lamps.map(l => l.x), [97, 130, 160]);
+});
+
+test('a lamp told so has a second arm and head away from the road, and its post its own colour', () => {
+  globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
+  globalThis.sampleOf = (T, s) => Math.round(s);
+  globalThis.edgeOn = () => 5;
+  globalThis.terrainH = () => 1;
+  globalThis.onRoadOf = (T, x, z) => Math.abs(z) < 5;
+  globalThis.roadsNear = () => () => false;
+  const field = { classList: { toggle() {} }, addEventListener() {} }, scenery = new THREE.Group();
+  Object.assign(globalThis, {
+    window: { THREE }, $: () => field, settings: {}, quality: () => 'high', appHooks: { filled: [], frame: [] }, scene: new THREE.Scene(), scenery, camera: new THREE.PerspectiveCamera(),
+    world: { T: { L: 100, route: { lit: [{ to: 50, every: 50, side: 1 }, { every: 50, side: 1, post: '#8f979c', twin: true }] } } },
+  });
+  startLamps({ light: () => ({ day: 1, dusk: 0 }) });
+  appHooks.frame.forEach(f => f());
+  const [poles, heads, arms] = scenery.children.find(o => o.name === 'lamps').children, M = new THREE.Matrix4(), c = new THREE.Color();
+  assert.deepEqual([poles.count, heads.count, arms.count], [2, 3, 3]);
+  // at 25 m one head, over the road (z under 6.5); at 75 m one over it and one as far the other way
+  assert.deepEqual([0, 1, 2].map(i => { heads.getMatrixAt(i, M); return [M.elements[12], M.elements[14]].map(v => Number(v.toFixed(1))); }), [[25, 4.9], [75, 4.9], [75, 8.1]]);
+  assert.deepEqual([0, 1].map(i => { poles.getColorAt(i, c); return c.getHexString(); }), ['4a4f55', '8f979c']);
+  ['window', '$', 'settings', 'quality', 'appHooks', 'scene', 'scenery', 'camera', 'world'].forEach(name => delete globalThis[name]);
 });
 
 test('the lamps glow by the night on auto, fully when on at noon too, and not at all when off', () => {

@@ -436,7 +436,8 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-031**: The place's local time MUST be worked out from the route's coordinates, not stored (principle VIII).
 - **FR-DSK-032**: Street lights MUST come from map data: a route's own lit stretches (`lit` -- from its start to a
   point or a metre of it, a lamp every so many metres at the road's edge, side to side on a two-way road and on the
-  right of a one-way one, ever further apart where the lighting fades, none past the last stretch), else the map's
+  right of a one-way one, ever further apart where the lighting fades, none past the last stretch, its posts of
+  their own colour and with a second arm away from the road where the route says so), else the map's
   OpenStreetMap street lamps beside it; a route without either has none. No lamp stands on a road -- the route's
   own, one that meets it or one under it --, in a tunnel or twice where a road is ridden again; on a bridge it
   stands on the parapet. A street lamp's pool of light is wide enough for a lit street's lamps to leave no dark
