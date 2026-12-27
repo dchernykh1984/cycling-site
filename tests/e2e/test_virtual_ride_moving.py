@@ -1,7 +1,6 @@
 """What moves over and over in life moves in the ride, by the site's time, the same for every rider (the maintainer,
-2026-12-26 and 2026-12-27; G.userData.tick, js/loop.js): a fountain's water, the wings over
-a landing field and its windsock, flags, a spring. A lift, a Ferris wheel, a chimney's smoke:
-test_virtual_ride_sights.py.
+2026-12-26 and 2026-12-27; G.userData.tick, js/loop.js): a wind farm's rotors, a fountain's water, the wings over a
+landing field and its windsock, flags, a spring. A lift, a Ferris wheel, a chimney's smoke: test_virtual_ride_sights.py.
 """
 
 import pytest
@@ -25,6 +24,20 @@ PARTS = """
     if (Math.max(...back) > 1e-4) out.push('not the same at the same moment');
     return a;
   };
+"""
+
+ROTORS = """
+  const [rotor] = all('rotor'), a = lm.wind * Math.PI / 180, wind = V(Math.sin(a), 0, -Math.cos(a)), once = 60 / lm.rpm;
+  if (rotor.count !== lm.stands.length) out.push('rotors ' + rotor.count);
+  for (let i = 0; i < rotor.count; i++) {
+    const tip = t => { tick(t); return spot(rotor, i, V(0, lm.span / 2, 0)).sub(spot(rotor, i)); };
+    const p = tip(5000), q = tip(5001), hub = spot(rotor, i), axis = p.clone().cross(q).normalize();
+    if (Math.abs(p.angleTo(q) - 2 * Math.PI / once) > .01) out.push(i + ' turned ' + p.angleTo(q));
+    if (axis.dot(wind) > -.999) out.push(i + ' turned about ' + axis.toArray()); // clockwise to who stands in the wind
+    if (p.distanceTo(tip(5000 + once)) > .1) out.push(i + ' not round in ' + once + ' s');
+    const up = hub.y - lies(lm.x + hub.x, lm.z + hub.z);
+    if (Math.abs(up - lm.h) > 6) out.push(i + ' its hub ' + up.toFixed(1) + ' m up');
+  }
 """
 
 FOUNTAINS = """
@@ -78,6 +91,11 @@ SPRINGS = """
   const [jets] = all('jets'), ys = flows(jets).map(p => p.y), low = Math.min(...ys), top = Math.max(...ys);
   if (top > .75 || top < .65 || low < .1 || low > .3) out.push('from ' + top + ' to ' + low);
 """
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_wind_farm_s_rotors_turn_at_their_pace_faced_into_the_wind(page: Page, live_server):
+    _check(page, live_server, "windfarm", PARTS + ROTORS)
 
 
 @pytest.mark.django_db(transaction=True)
