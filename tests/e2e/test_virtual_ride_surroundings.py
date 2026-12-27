@@ -1454,7 +1454,8 @@ def test_no_tree_and_no_pole_stands_in_a_river_or_a_lake(page: Page, live_server
         """
         const water = r.water || [], things = [];
         kids.forEach(k => k.traverse(o => { // a long route's trees stand in cells
-          const tree = o.name === 'trunks' || o.name === 'grown' && !['bush', 'rock'].includes(o.userData.grows);
+          const low = ['bush', 'rock', 'stone'], tree = o.name === 'trunks'
+            || o.name === 'grown' && !low.includes(o.userData.grows);
           if (tree || o.name === 'edgePosts') things.push(o);
         }));
         if (!water.length || !things.length) return;
@@ -3080,7 +3081,8 @@ def test_no_plant_stands_in_a_cutting_s_rock(page: Page, live_server):
         const m = new THREE.Matrix4(), v = new THREE.Vector3(), round = [[1, 0], [-1, 0], [0, 1], [0, -1]];
         const at = [], stuck = [];
         scenery.traverse(of => {
-          if (!['trunks', 'grown'].includes(of.name)) return;
+          // a stone is set in a face (test_a_stone_set_in_a_bank_is_half_in_it_and_hangs_nowhere)
+          if (!['trunks', 'grown'].includes(of.name) || of.userData.grows === 'stone') return;
           for (let k = 0; k < of.count; k++) {
             of.getMatrixAt(k, m); v.setFromMatrixPosition(m);
             const y = rock(v.x, v.z), s = () => Math.round(routeNearest(T, v.x, v.z).s);
@@ -3293,6 +3295,42 @@ def test_a_traffic_light_and_a_house_stand_off_the_asphalt(page: Page, live_serv
             }
           }
         }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_stone_set_in_a_bank_is_half_in_it_and_hangs_nowhere(page: Page, live_server):
+    # the stony banks above Big Almaty Lake were bare earth: a rock lies on no face as steep. A stone is set in one --
+    # seen, its top out of the ground, its foot in it on the side where the ground falls too (2026-12-28)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const stones = kids.flatMap(m => [m, ...m.children]).filter(m => m.userData.grows === 'stone');
+        if (!stones.length) return;
+        const all = stones.reduce((n, m) => n + m.count, 0);
+        out.push('seen:' + r.id);
+        const top = mesh => surfaceOf(mesh.geometry.attributes.position.array, mesh.geometry.index.array);
+        const over = kids.filter(m => ['cut', 'fills'].includes(m.name)).map(top), land = drawnLand(kids);
+        const ground = (x, z) => Math.max(land(x, z), ...over.map(f => f(x, z) ?? -Infinity));
+        const { up, across } = GROWS.stone, m = new THREE.Matrix4(), v = new THREE.Vector3();
+        const hung = [], lost = [], round = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        stones.forEach(im => {
+          for (let i = 0; i < im.count; i++) {
+            im.getMatrixAt(i, m); const { x, y, z } = v.setFromMatrixPosition(m);
+            const high = m.elements[5], size = high / up;
+            const reach = .6 * across * size;
+            const low = Math.min(...round.map(([a, b]) => ground(x + a * reach, z + b * reach)));
+            // its foot and its top against the ground on its lower side
+            if (y > low + .1 * size) hung.push(Math.round(routeNearest(T, x, z).s));
+            if (y + high < low + .3 * size) lost.push(Math.round(routeNearest(T, x, z).s));
+          }
+        });
+        const say = (them, how) => `${r.id}: ${them.length} of ${all} stones ${how}, at ${them.slice(0, 5)} m`;
+        if (hung.length) out.push(say(hung, 'hang'));
+        if (lost.length > all / 1000) out.push(say(lost, 'are lost')); // one in a hollow of its own is
         """,
     )
     assert not faults, faults

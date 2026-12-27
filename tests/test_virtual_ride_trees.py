@@ -33,7 +33,7 @@ def _picture(file):
 
 def test_every_picture_is_looked_at():
     assert len(PICTURES) > len(COLOURS)
-    assert {kind for kind, *_ in PICTURES} == set(COLOURS) - {"rock"}  # a rock is a boulder, no picture
+    assert {kind for kind, *_ in PICTURES} == set(COLOURS) - {"rock", "stone"}  # these are boulders, no pictures
 
 
 @pytest.mark.parametrize(("kind", "file"), [(kind, file) for kind, file, _ in PICTURES])

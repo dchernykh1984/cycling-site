@@ -98,7 +98,7 @@ export const FRAMES = {
 // The kinds a route's data plants (js/roadside.js GROWS), on medium and high alike (issue #741): pictures by the same
 // baker, each standing in the web's frame of its kind, its leaves of that kind's colour in the mean -- a tree far off,
 // still the web's, and one near by are of one colour. A vineyard's piece of a row is drawn along it and across it
-// (rowOf); a rock is a boulder (rockShape). cuts: one with a trunk seen bare, or a dense crown, is whole in each of its
+// (rowOf); a rock or a stone is a boulder (rockShape). cuts: one with a trunk seen bare, or a dense crown, is whole in each of its
 // pictures, the three crossing at the trunk: cut into two slabs as the others are, it stood there twice, its cut side dark
 export const GROWN = {
   pine: [{ file: 'pine_a', reach: 3.196 / 9.861, cuts: 1 }, { file: 'pine_b', reach: 3.427 / 10.637, cuts: 1 }],
@@ -111,6 +111,7 @@ export const GROWN = {
   bush: [{ file: 'bush_a', reach: 1.148 / 1.006 }, { file: 'bush_b', reach: 1.219 / 1.098 }],
   vine: [{ file: 'vine', row: true }],
   rock: [{ boulders: 4 }],
+  stone: [{ boulders: 4 }],
 };
 // one of these stands in its picture so many metres off for each metre it is tall, SLICED_M at most: from there on it is a
 // few pixels, the web's shape of its colour
