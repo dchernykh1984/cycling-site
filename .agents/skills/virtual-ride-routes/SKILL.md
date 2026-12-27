@@ -582,6 +582,26 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the
     page (`shouldersOf`, `edgeOn`), and walk the whole scene.
 
+- **A city street drawn from a film** (Dulati Street up to the lower mudflow dam and a piece of Al-Farabi, 2026-12-27; the
+  maintainer's film of a ride down), besides what a mountain road asks for:
+  - *Tie it to the satellite, not to the distance ridden.* The film's own kilometres lagged 15 to 45 m behind. Lay the satellite
+    picture out along the route -- metres along, metres across --, find each crossing, arch and stop line on both and tie
+    seconds to metres by them. The satellite gives places and widths, the film the looks; where the two differ, the newer.
+  - *Behind a kerb is a lawn or a path, not a paved shoulder.* `path` with `"lawn": true` is level grass as far as it is told or to the
+    first road, and trees, rails and fences stand on it; a path of asphalt or slabs is told its width and colour. The town's
+    pavement (`sides`, `by`) is then as wide as the paving, or .2 m under a lawn: the kerb's own top.
+  - *A street's tall trees are `elm`s.* A `d` scaled up to a street's height is a pale gnarled tree on High; an elm is dense and dark,
+    its trunk bare to over a rider's head. A great round one is three elms standing close, bushes at their foot.
+  - *Private houses.* OpenStreetMap's low houses with no height stood as flat boxes of two storeys: 3.4 m under a pitched roof of
+    the colour the satellite shows there, a shed 2.6.
+  - *Towers.* Over 47 m a house is of glass on medium and high unless the route tells it a warm colour: tell each one the film shows.
+  - *A street under the avenue comes up by its own ramps.* `under` with two points goes straight on for 110 m; its curls ended as
+    a slab in the grass. Give each point its depth, from the map's ways past the tunnel's mouths, to 0 a few metres over the
+    street that goes on (`test_a_street_sunk_under_a_route_comes_up_onto_the_streets_it_goes_on_as`).
+  - *One half of an avenue, two routes.* What is filmed on one half is seen from the other one's route across the median: write it
+    into the route that gives (`same_places.py` SHARED) and run that script; `lone` trees and edges with `pts` go by hand into both.
+  - *No cars.* None stands or drives on a route, no bus at a stop (the maintainer, 2026-12-27); and no business by its name.
+
 ## Checks before calling a route done
 
 - The data tests: `tests/test_virtual_ride_maps.py` (names in three languages, origins within 50 km,
