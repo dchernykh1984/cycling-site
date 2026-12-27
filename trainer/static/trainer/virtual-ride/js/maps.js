@@ -13,7 +13,8 @@
 // -- the source track's way through a corner it took by the apex, the right lane elsewhere. A one-way carriageway is
 // "oneway": true, its lanes parted by dashes alone.
 // A route may also carry its own buildings ({ h: metres, pts: [[latitude, longitude], ...], c: "#rrggbb" where the
-// colour is known, kind: "stand" a grandstand's rectangle -- its rows of seats the desktop app's on high }, drawn as
+// colour is known, kind: "stand" a grandstand's rectangle -- its rows of seats the desktop app's on high --, "hall" a
+// warehouse's or a works' of metal sheets, with no window }, drawn as
 // OpenStreetMap's are), barriers ({ gap: metres }: a guardrail and a catch fence that far
 // beyond each edge, broken at the buildings), trees ({ rows: [lines], woods: [rings], pts: [places] }, and woods by
 // their leaves where OpenStreetMap gives them: firs, broad, mixed; leaf, broadleaved with no poplar) in place of the

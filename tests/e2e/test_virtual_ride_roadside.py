@@ -689,6 +689,29 @@ def test_a_house_with_a_roof_s_colour_has_it_pitched_and_one_with_wings_keeps_it
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_hall_stands_in_plain_sheets_with_none_of_a_house_s_windows(page: Page, live_server):
+    """The Industrial Zone's warehouses stood with a block of flats' windows and balconies (2026-12-27): "kind": "hall"
+    (js/maps.js) stands apart from the houses, whose fronts are drawn with them, a plinth at its foot."""
+    built = "(x, more) => ({ h: 8, pts: line([x, 60], [x + 30, 60], [x + 30, 80], [x, 80]), ...more })"
+    two = "[built(300, { kind: 'hall' }), built(500)]"
+    _road(page, live_server, f"line => {{ const built = {built}; return {{ buildings: {two} }}; }}")
+    got = page.evaluate("""() => {
+      const [hall, ...more] = named('halls'), houses = scenery.children.filter(m => m.material === osmMat);
+      const v = hall.geometry.attributes.uv, heights = Array.from({ length: v.count }, (_, i) => v.getY(i));
+      return {
+        halls: 1 + more.length, sheets: !!hall.material.map, windows: hall.material === osmMat,
+        at: [hall, ...houses].map(m => range(corners(m).map(by), 's')), tall: range(corners(hall).map(by), 'up'),
+        picture: [Math.min(...heights), Math.max(...heights)],
+      };
+    }""")
+    assert (got["halls"], got["sheets"], got["windows"], len(got["at"])) == (1, True, False, 2), got
+    (a, b), (c, d) = got["at"]
+    assert 280 < a < b < 380 and 480 < c < d < 600, got  # each stands in its own mesh alone
+    assert got["picture"][0] <= 0 and got["picture"][1] > 5, got  # its plinth lies in the picture's lowest piece
+    assert 8 <= got["tall"][1] - got["tall"][0] < 11, got
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_pitched_roof_lies_over_its_house_s_walls_alone_and_they_go_up_to_it(page: Page, live_server):
     # over the whole rectangle round a house with a notch it hung metres out over that, and one looked up under it
     # (the maintainer, 2026-12-27, of a mosque's dome)

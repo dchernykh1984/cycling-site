@@ -1180,7 +1180,8 @@ its top, ridden past (`tests/e2e/test_virtual_ride_clouds.py`).
 Outside a tunnel's cutting the ground as drawn keeps 10 cm under the road and what lies beside it: where a plane of
 it leaning on a wall would rise over them, its vertices go down as far. What a route carries from OpenStreetMap
 stands round it: the
-buildings with their heights and, where known, colours; the roads it meets and passes, on the ground -- never under
+buildings with their heights and, where known, colours -- a warehouse's or a works' hall in plain metal sheets, with none of
+a house's windows (`test_a_hall_stands_in_plain_sheets_with_none_of_a_house_s_windows`); the roads it meets and passes, on the ground -- never under
 a fold of it between their points -- and rising onto its road where they meet it (not down a tunnel's ramp, nor to
 the valley drawn on past a finish), under it where they cross; footbridges and road bridges over it, clear of its road on
 piers beside it and every 30 m along a deck over land, the roads onto a road bridge climbing onto its deck up ramps

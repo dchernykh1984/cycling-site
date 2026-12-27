@@ -1,7 +1,7 @@
 'use strict';
 /* ---------------- Настоящие здания из OpenStreetMap (map.js маршрута) ---------------- */
 // Подготовка зданий: метры, центр, радиус и сетка для быстрых проверок
-function prepOSM(arr, colours, roofs) {
+function prepOSM(arr, colours, roofs, kinds) {
   const list = [], g = new Map(), cell = 40;
   (arr || []).forEach((a, ai) => {
     if (!Array.isArray(a) || a.length < 8) return;
@@ -10,7 +10,7 @@ function prepOSM(arr, colours, roofs) {
     if (ring.length < 3) return;
     let cx = 0, cz = 0; ring.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= ring.length; cz /= ring.length;
     let r = 0; ring.forEach(p => { r = Math.max(r, Math.hypot(p[0] - cx, p[1] - cz)); });
-    const b = { ring, h: clamp(h, 2.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null, roof: roofs && roofs[ai] || null }; list.push(b);
+    const b = { ring, h: clamp(h, 2.5, 320), cx, cz, r, c: colours && colours[ai] ? parseInt(colours[ai].slice(1), 16) : null, roof: roofs && roofs[ai] || null, hall: !!kinds && kinds[ai] === 'hall' }; list.push(b);
     const k = Math.floor(cx / cell) + ',' + Math.floor(cz / cell); (g.get(k) || g.set(k, []).get(k)).push(b);
   });
   return {
@@ -34,7 +34,7 @@ function ringGap(ring, x, z) {
 // a route's own buildings -- footprints in latitude and longitude with a height each and a colour where OpenStreetMap
 // gives one, a map's data -- packed as prepOSM reads a file's, in the route's metres
 function routeBuildings(route, T) {
-  return prepOSM(route.buildings.map(b => [b.h * 10, 0].concat(...b.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x * 10, q.z * 10]; }))), route.buildings.map(b => b.c), route.buildings.map(b => b.roof));
+  return prepOSM(route.buildings.map(b => [b.h * 10, 0].concat(...b.pts.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x * 10, q.z * 10]; }))), route.buildings.map(b => b.c), route.buildings.map(b => b.roof), route.buildings.map(b => b.kind));
 }
 // A house's pitched roof ("roof": its colour, js/maps.js): the slopes of the smallest rectangle round its footprint, the
 // ridge along the longer side, hipped where the house is near square, over the footprint alone: its eaves ROOF_EAVES_M out
@@ -92,6 +92,18 @@ function pitchedRoof(ring, area, top, push) {
 }
 // whether a face of it is a wall's under it, by its normal: it is of the walls' colour, not of tiles
 const gableWall = n => Math.abs(n[1]) < .05;
+// a hall's walls: HALL_PIECE_M of them on the picture, a joint between two sheets at every metre, and a plinth darker than they
+// are for the lower half of HALL_FOOT_M over the ground, one row of the picture up from there
+const HALL_PIECE_M = 4, HALL_FOOT_M = 1.4;
+function hallSheets() {
+  const t = canvasTex(128, 32, (g, w, h) => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,.035)'; for (let x = 4; x < w; x += 8) g.fillRect(x, 0, 3, h);
+    g.fillStyle = 'rgba(0,0,0,.2)'; for (let x = 15; x < w; x += 32) g.fillRect(x, 0, 1, h);
+    g.fillStyle = 'rgba(40,38,34,.42)'; g.fillRect(0, h / 2, w, h / 2);
+  });
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; return t;
+}
 // Все здания маршрута — одна геометрия: стены, крыша, цвет фасада в вершинах
 // ground(x, z): the land as drawn (js/world.js groundOf); a building goes down to the lowest of it under its walls,
 // every BUILDING_FOOT_STEP metres along them, its roof as high over the land at its middle as it was
@@ -122,7 +134,13 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
   });
   const pal = [0xd8cfbf, 0xc9c2b5, 0xe2dccd, 0xb9b5ad, 0xd6c4a8, 0xc7cdd1, 0xe8e3d8, 0xb7a993, 0xcfc1a9], glass = 0x7f97ab;
   const P = [], N = [], C = [], c = new THREE.Color(), roofs = { P: [], N: [], C: [] }, told = new Set(); let kept = 0; // told: the first points of the houses with a colour of their own (desktop/page/windows.js)
-  const push = (x, y, z, nx, ny, nz) => { P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b); };
+  // a warehouse's or a works' hall ("kind": "hall", js/maps.js) stands in a mesh of its own, its walls of sheets, with no window
+  // in them: an industrial zone's stood as blocks of flats, balconies and all (Industrialka, 2026-12-27)
+  const halls = { P: [], N: [], C: [], U: [] }; let hall = false;
+  const push = (x, y, z, nx, ny, nz, u = 0, up = 1) => {
+    if (hall) { halls.P.push(x, y, z); halls.N.push(nx, ny, nz); halls.C.push(c.r, c.g, c.b); halls.U.push(u / HALL_PIECE_M, up); return; }
+    P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r, c.g, c.b);
+  };
   osmB.list.forEach(b => {
     if (lms.some(l => Math.hypot(l.x - b.cx, l.z - b.cz) < l.r + b.r * .5)) return;   // на месте наших достопримечательностей
     if (onWay(b)) return; // ничего на проезжей части и тротуаре
@@ -131,12 +149,13 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
     let area = 0; const R0 = b.ring; for (let i = 0; i < R0.length; i++) { const p = R0[i], q = R0[(i + 1) % R0.length]; area += p[0] * q[1] - q[0] * p[1]; }
     const R = area > 0 ? R0.slice().reverse() : R0; // обход, при котором нормали стен смотрят наружу
     // by its place, not its number in the list: one house looks the same on every route that passes it (the maintainer, 2026-12-26)
-    if (b.c != null) told.add(P.length / 3);
+    hall = b.hall; if (b.c != null && !hall) told.add(P.length / 3);
     c.setHex(b.c != null ? b.c : b.h > 45 ? glass : pal[Math.floor(hash2(Math.round(b.cx), Math.round(b.cz)) * pal.length)]);
     for (let i = 0; i < R.length; i++) {
       const p = R[i], q = R[(i + 1) % R.length], ex = q[0] - p[0], ez = q[1] - p[1], L = Math.hypot(ex, ez) || 1, nx = -ez / L, nz = ex / L;
-      push(p[0], base, p[1], nx, 0, nz); push(q[0], base, q[1], nx, 0, nz); push(q[0], top, q[1], nx, 0, nz);
-      push(p[0], base, p[1], nx, 0, nz); push(q[0], top, q[1], nx, 0, nz); push(p[0], top, p[1], nx, 0, nz);
+      const foot = (base - mid) / HALL_FOOT_M, eaves = b.h / HALL_FOOT_M;
+      push(p[0], base, p[1], nx, 0, nz, 0, foot); push(q[0], base, q[1], nx, 0, nz, L, foot); push(q[0], top, q[1], nx, 0, nz, L, eaves);
+      push(p[0], base, p[1], nx, 0, nz, 0, foot); push(q[0], top, q[1], nx, 0, nz, L, eaves); push(p[0], top, p[1], nx, 0, nz, 0, eaves);
     }
     if (b.roof) { const wall = c.clone(); c.set(b.roof); pitchedRoof(R, Math.abs(area) / 2, top, (p, n) => { roofs.P.push(...p); roofs.N.push(...n); roofs.C.push(...(gableWall(n) ? wall : c)); }); }
     let tris = []; try { tris = THREE.ShapeUtils.triangulateShape(R.map(p => new THREE.Vector2(p[0], p[1])), []); } catch (e) {}
@@ -147,10 +166,15 @@ function addOSMBuildings(grp, T, lms, osmB, ground) {
     });
     kept++;
   });
-  if (!P.length) return 0;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.computeBoundingSphere(); const houses = new THREE.Mesh(g, osmMat); houses.userData.told = told; grp.add(houses);
+  if (P.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.computeBoundingSphere(); const houses = new THREE.Mesh(g, osmMat); houses.userData.told = told; grp.add(houses);
+  }
+  if (halls.P.length) {
+    const hg = new THREE.BufferGeometry(); [['position', 'P', 3], ['normal', 'N', 3], ['color', 'C', 3], ['uv', 'U', 2]].forEach(([k, of, n]) => hg.setAttribute(k, new THREE.Float32BufferAttribute(halls[of], n)));
+    const m = new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ vertexColors: true, map: hallSheets() })); m.name = 'halls'; grp.add(m);
+  }
   if (roofs.P.length) {
     const rg2 = new THREE.BufferGeometry(); ['position', 'normal', 'color'].forEach((k, i) => rg2.setAttribute(k, new THREE.Float32BufferAttribute([roofs.P, roofs.N, roofs.C][i], 3)));
     const m = new THREE.Mesh(rg2, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'roofs'; grp.add(m);
