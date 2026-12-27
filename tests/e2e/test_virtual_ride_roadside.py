@@ -445,7 +445,8 @@ def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_u
     rail = "{ k: 'rail', side: 1, from: 8, to: 9.5, off: 4, c: '#ccc' }"
     street = "roads: [{ w: 6, pts: line([600, 30], [660, 23.4], [735, 14]) }]"
     olives = "plants: [{ from: 8.2, to: 9.8, side: 1, grow: [['olive', 12, 3, 6]] }]"
-    edges = f"edges: [{paved}, {lawn}, {rail}]"
+    island = "{ k: 'hatch', side: 1, from: 10.7, to: 11.6, off: .1, w: 8, c: ['#a01010', '#f0f0f0'], flat: true }"
+    edges = f"edges: [{paved}, {lawn}, {rail}, {island}]"
     _road(page, live_server, f"line => ({{ scenery: 'city', sides: [[0, 1, 1]], {edges}, {street}, {olives} }})")
     found = page.evaluate("""() => {
       const all = name => named(name).flatMap(corners).map(by).filter(p => p.side === 1);
@@ -464,7 +465,8 @@ def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_u
         over.push(turf(x, z) - Math.max(...under.map(f => f(x, z) ?? -1e9)));
       }
       return {
-        over: [over.length, Math.max(...over)],
+        over: [over.length, Math.max(...over)], island: ['off', 'up'].map(k => range(on('hatch', 645, 692), k)),
+        tar: range(on('path', 645, 692), 'up'),
         pavement: range(on('shoulders', 130, 290), 'up'),
         path: range(on('path', 130, 290).filter(p => p.off > .3 && p.off < 2.2), 'up'),
         free: range(level(495, 585), 'off'), up: range(level(495, 585), 'up'), met: range(level(640, 700), 'off'),
@@ -477,6 +479,8 @@ def test_a_town_s_path_lies_over_its_pavement_and_a_lawn_level_behind_the_kerb_u
     assert found["up"] == [pytest.approx(0.2, abs=slope)] * 2 and 3 < found["met"][1] < 6.5, found  # the street 6 m off
     assert found["ends"][0] < 0, found  # down to the ground at its end, not a sheet in the air
     assert found["over"][0] == 15 and found["over"][1] < 0.3, found  # all across: by one line it hung half a metre up
+    off, up = found["island"]  # at the road's level, short of the street, on asphalt down to the land
+    assert off[1] < 6.5 and up == [pytest.approx(0.1, abs=slope)] * 2 and found["tar"][0] < -0.3, found
     assert found["rail"][0] > 0.4, found
     number, *feet = found["feet"]
     assert number > 5 and all(foot == pytest.approx(0.2, abs=0.05) for foot in feet), found  # on the lawn, not under it

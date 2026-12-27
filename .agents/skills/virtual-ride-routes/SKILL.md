@@ -601,6 +601,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     its trunk bare to over a rider's head. A great round one is three elms standing close, bushes at their foot.
   - *Private houses.* OpenStreetMap's low houses with no height stood as flat boxes of two storeys: 3.4 m under a pitched roof of
     the colour the satellite shows there, a shed 2.6.
+  - *A striped island before a slip road* is paint on asphalt: a `hatch` with `"flat": true`. Told as a shoulder's, it hung a metre
+    over the bank, for no shoulder is laid at a road's mouth.
   - *Towers.* Over 47 m a house is of glass on medium and high unless the route tells it a warm colour: tell each one the film shows.
   - *A street under the avenue comes up by its own ramps.* `under` with two points goes straight on for 110 m; its curls ended as
     a slab in the grass. Give each point its depth, from the map's ways past the tunnel's mouths, to 0 a few metres over the

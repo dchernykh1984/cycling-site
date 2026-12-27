@@ -38,7 +38,8 @@ function markedRoad(T, route) {
      screen  a noise screen h metres high on posts: c its panels, its upper third clear, leaning over the road
      vault   a half-round roof of ribbed sheet w metres wide and h high over a way beside the road, a tunnel's ramp: c;
              dark inside, seen into at its ends
-     hatch   a band w metres wide painted on its shoulder or its median in slanting stripes: c, their two colours
+     hatch   a band w metres wide painted on its shoulder or its median in slanting stripes: c, their two colours; "flat": true:
+             on asphalt of its own at the road's level, where a slip road leaves it and it has no shoulder, up to that road
      posts   h metres high, every so many metres: c; arm: a street lamp's arm so many metres long toward the road at
              its top, and the lamp's head (it gives no light: a lit road's lamps are the route's "lit", js/maps.js)
      chevrons a sharp bend's boards, end to end on posts, their tops h metres high (1.05): c, their arrows' colour and the
@@ -207,8 +208,14 @@ function edgeHatch(bins, T, e, runs) {
     g.fillStyle = c[0]; g.fillRect(0, 0, w, h); g.fillStyle = c[1]; // the second colour's stripes a third as wide as the first's
     for (const x of [-w, 0]) { g.beginPath(); [[0, h], [.27 * w, h], [1.27 * w, 0], [w, 0]].forEach(([a, y]) => g.lineTo(x + a, y)); g.fill(); }
   }))), white = new THREE.Color(1, 1, 1);
-  runs.forEach(run => edgeBand(bin, run, [[0, HATCH_UP_M], [e.w || 2, HATCH_UP_M]], white, HATCH_M, e.w || 2));
+  // "flat": painted on asphalt between the road and a slip road off it, no shoulder there: level with the road, up to the slip
+  // road's edge, asphalt under it down to the land: over the bank it hung a metre up (Al-Farabi, review, 2026-12-27)
+  runs.forEach(run => {
+    const w = e.w || 2; edgeBand(bin, run, e.flat ? p => [[0, FLAT_UP_M], [wideFrom(e, p), FLAT_UP_M]] : [[0, HATCH_UP_M], [w, HATCH_UP_M]], white, HATCH_M, w);
+    if (e.flat) edgeLawn(bins, T, { ...e, w, c: 0x55585c, turf: null, lie: FLAT_UP_M - .06 }, run, 'path');
+  });
 }
+const FLAT_UP_M = .1; // over a town road's bank, which begins 8 cm over the asphalt (SHELF_UNDER_M)
 function edgePosts(bins, T, e, runs) {
   const bin = edgeBin(bins, 'posts', () => edgeMat()), c = new THREE.Color(e.c); // every: the runs' own step (addEdges)
   bin.posts = (bin.posts || []).concat(runs.flatMap(run => run.map(p => ({ ...p, h: e.h || .8, w: e.w || .14, c }))));
@@ -350,8 +357,8 @@ function edgePath(bins, T, e, runs) {
 // its ends too, LAWN_END_M further on
 const LAWN_STEP_M = .5, LAWN_END_M = .6;
 const wideFrom = (e, p) => { let a = 0; while (a < e.w && !e.onRoad(p.x + p.rx * (a + LAWN_STEP_M), p.z + p.rz * (a + LAWN_STEP_M))) a += LAWN_STEP_M; return Math.min(a, e.w); };
-function edgeLawn(bins, T, e, run) {
-  const bin = edgeBin(bins, 'lawn', () => edgeMat()), grass = new THREE.Color(e.c || 0x6f7f3f), c = new THREE.Color(), n = run.length - 1;
+function edgeLawn(bins, T, e, run, name = 'lawn') {
+  const bin = edgeBin(bins, name, () => edgeMat()), grass = new THREE.Color(e.c || 0x6f7f3f), c = new THREE.Color(), n = run.length - 1;
   const under = (p, a) => e.floor(p.x + p.rx * a, p.z + p.rz * a) - p.y - .1;
   const across = p => { const a = wideFrom(e, p), low = Math.min(e.lie, under(p, a + LAWN_STEP_M)); return [[0, e.lie], [a, e.lie], [a + (a < e.w ? .1 : Math.max(.1, (e.lie - low) / FILL_SLOPE)), low]]; };
   const colour = p => { c.copy(grass); if (e.turf) e.turf(p.x + p.rx, p.z + p.rz, p.y, c); return c; };
