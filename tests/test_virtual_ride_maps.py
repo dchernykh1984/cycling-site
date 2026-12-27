@@ -907,7 +907,9 @@ class LampsTests(SimpleTestCase):
                 continue
             ends = []
             for stretch in route["lit"]:
-                self.assertLessEqual(set(stretch), {"to", "every", "side", "off", "rim"}, route["id"])
+                self.assertLessEqual(set(stretch), {"to", "every", "side", "off", "rim", "post", "twin"}, route["id"])
+                self.assertRegex(stretch.get("post", "#000000"), COLOUR, route["id"])  # its posts' colour
+                self.assertIn(stretch.get("twin"), (None, True), route["id"])  # a second head away from the road
                 self.assertIn(stretch.get("rim"), (None, True), route["id"])
                 self.assertTrue("tunnels" in route or "rim" not in stretch, route["id"])
                 self.assertIn(stretch.get("side"), (None, 1, -1), route["id"])
