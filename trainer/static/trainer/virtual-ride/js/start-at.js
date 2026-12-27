@@ -20,7 +20,7 @@ const MAX_CONTROLS = 10;
 // the route's points (the maps' "points"): the sights it passes, where a ride may start, finish or be timed, each named
 // as its sight and, on a road ridden there and back, by the way it is passed
 function routePoints(r) {
-  if (r.of && !r.points) startSpan(r); // a ring's other way round has its own once its track is measured (js/reverse.js)
+  if (r.of && !r.points) buildTrack(r); // a ring's other way round has its own once its track is measured (js/reverse.js)
   return (r.points || []).map(p => {
     const lm = LANDMARKS.find(l => l.city === r.city && l.id === p.id);
     return lm && { key: p.id + (p.way ? '@' + p.way : ''), m: p.m, way: p.way || '', name: lm.name, names: lm.names };
