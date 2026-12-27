@@ -32,7 +32,7 @@ function markedRoad(T, route) {
              rows; cap: so many metres of its top standing out a little; taper: rising from nothing over so many metres at its
              ends; level: its top even, h over the highest ground under it, and its foot deeper, as a spillway's step
      fence   h metres high: c, colours it changes between; of: "sheet" of ribbed steel, "mesh", "bars", "boards"
-     hedge   h metres high: c
+     hedge   h metres high: c; of: "flowers", a low bed of them, c theirs over dark leaves
      pipe    a pipe d thick at h metres on posts w across: c, or two colours it is painted by turns; "arch": true: level over the
              road along its pts, a post at either end alone
      screen  a noise screen h metres high on posts: c its panels, its upper third clear, leaning over the road
@@ -132,7 +132,7 @@ function edgeFence(bins, T, e, runs) {
 function edgeWall(bins, T, e, runs) {
   const hedge = e.k === 'hedge', thick = (e.thick || (hedge ? 1 : .3)) / 2, h = e.h || 1, colour = new THREE.Color(e.c), c = new THREE.Color();
   // a hedge's top is uneven, a wall's level; either a little lighter and darker along it
-  const face = !hedge && WALL_FACES[e.of], bin = edgeBin(bins, hedge ? 'hedge' : face ? 'wall ' + e.of : 'wall', () => edgeMat(face ? face() : null, { flatShading: !hedge })), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
+  const face = WALL_FACES[e.of], bin = edgeBin(bins, (hedge ? 'hedge' : 'wall') + (face ? ' ' + e.of : ''), () => edgeMat(face ? face() : null, { flatShading: !hedge })), tile = face ? FACE_M : 1; // a wall's top meets its face at an edge
   const uneven = p => c.copy(colour).multiplyScalar(.9 + .2 * vnoise(p.x * .35, p.z * .35));
   const rise = (p, run) => e.h === 'rim' ? Math.max(0, (cutGround(T, p.s) ?? p.y) + 1 - p.y) : e.taper ? h * smooth(Math.min(p.s - run[0].s, run[run.length - 1].s - p.s) / e.taper) : e.level ? h + Math.max(...run.map(q => q.y)) - p.y : h;
   const foot = e.level ? -.6 - thick : -.6; // a step lies across a slope: its lower side goes down to the ground too
@@ -171,6 +171,11 @@ const FACE_M = 3, WALL_FACES = {
       const rest = w - x, len = rest < 60 ? rest : 26 + r() * 18 | 0, t = 205 + r() * 45 | 0; g.fillStyle = `rgb(${t},${t},${t - 4})`;
       g.fillRect(x + 1, j * h / rows + 1, len - 2, h / rows - 2); x += len;
     }
+  }),
+  // smooth and of one colour a bed read as a yellow pipe along Dulati Street (review, 2026-12-27)
+  flowers: () => greys(256, 256, (g, w, h) => {
+    const r = rng(41); g.fillStyle = '#5c7a44'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1500; i++) { const v = 175 + r() * 80 | 0, q = 3 + r() * 4; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * (w - q), r() * (h - q), q, q * .8); }
   }),
 };
 const PIPE_THIN_M = .12; // a thinner one has four faces round it, not six: no eye on the road tells them, a long route has kilometres of it

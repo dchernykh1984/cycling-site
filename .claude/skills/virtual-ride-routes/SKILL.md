@@ -599,6 +599,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
     pavement (`sides`, `by`) is then as wide as the paving, or .2 m under a lawn: the kerb's own top.
   - *A street's tall trees are `elm`s.* A `d` scaled up to a street's height is a pale gnarled tree on High; an elm is dense and dark,
     its trunk bare to over a rider's head. A great round one is three elms standing close, bushes at their foot.
+  - *Flower beds are not a hedge.* Behind a path lie many short low beds, each of its colour, grass between them: a `hedge` with
+    `"of": "flowers"` for each. Told as one long smooth one they read as a yellow pipe along the kerb (review, 2026-12-27). Cut
+    the film into a strip of what passes behind the path, two frames a second, each marked with its metre, and read them off.
   - *Private houses.* OpenStreetMap's low houses with no height stood as flat boxes of two storeys: 3.4 m under a pitched roof of
     the colour the satellite shows there, a shed 2.6.
   - *A striped island before a slip road* is paint on asphalt: a `hatch` with `"flat": true`. Told as a shoulder's, it hung a metre
