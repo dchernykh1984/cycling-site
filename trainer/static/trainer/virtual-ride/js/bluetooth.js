@@ -71,6 +71,11 @@ function parseCSC(dv) {
 // the pulse before it stands; 0 is a strap off the chest, its way of saying nothing
 const LEAST_PULSE = 25;
 const aPulse = v => v === 0 || v >= LEAST_PULSE;
+// Watts a sensor gives, taken or not: more than MOST_WATTS, the most the site keeps, are no rider's but the meter's own
+// error (the maintainer's ride of 2026-12-27: some 12 000 W at 7 rpm for a second and a half, a peak of 3434 W over 5 s
+// and a top speed of 76 km/h kept as records), and the watts before them stand
+const MOST_WATTS = 3000;
+const aPower = w => w <= MOST_WATTS;
 function parseHR(dv) { const f = dv.getUint8(0); return (f & 1) ? dv.getUint16(1, true) : dv.getUint8(1); }
 // the RR intervals a heart rate measurement carries, ms: after the pulse (one byte or two) and the energy spent (two
 // bytes, when there), each in 1/1024 s -- what "Write HRV" keeps
@@ -294,13 +299,13 @@ class BLEDev {
       if (this.halted || now - this.turnedAt > REST_MS) { this.halted = false; this.restart = true; }
       this.turnedAt = now;
     }
-    if (r.power != null) { this.powerV = Math.max(0, r.power); this.at.p = now; }
+    if (r.power != null && aPower(r.power)) { this.powerV = Math.max(0, r.power); this.at.p = now; }
     if (r.cad != null) { this.crankRpm = r.cad; this.at.c = now; this.role('cadence'); }
     if (r.hr >= LEAST_PULSE) { this.hrV = r.hr; this.at.h = now; this.role('hr'); }
   }
   onCP(dv) {
     const r = parseCP(dv), now = performance.now();
-    this.powerV = Math.max(0, r.power); this.at.p = now;
+    if (aPower(r.power)) { this.powerV = Math.max(0, r.power); this.at.p = now; }
     if (r.cr != null) { this.role('cadence'); this.crankFrom(r.cr, r.ct, now); }
   }
   crankFrom(cr, ct, now) {
@@ -1272,7 +1277,7 @@ function renderDevs() {
 }
 // set, not declared: a name the browser has taken is no error so
 Object.assign(window, {
-  AVG_CHOICES, BLEDev, Calib, ErgMatch, METRICS, READING_UNIT, RR_QUEUE, Sensors, Shown, Trainer, ZERO_WAIT_MS, aPulse, btFirstHint,
+  AVG_CHOICES, BLEDev, Calib, ErgMatch, METRICS, READING_UNIT, RR_QUEUE, Sensors, Shown, Trainer, ZERO_WAIT_MS, aPower, aPulse, btFirstHint,
   btHint, btSay, errWords, isIOS, pauseFind, readingText, renderDevs, renderPauseZero, renderSources, showNoRR, showReadings, sourcesOf, whyWords
 });
 }

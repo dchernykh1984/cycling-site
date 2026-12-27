@@ -103,9 +103,9 @@ def _beat(count: int, time: int, before: int, bpm: int, page: int = 4) -> list[i
     return [page, 0xFF, before & 255, before >> 8, time & 255, time >> 8, count, bpm]
 
 
-def _power(watts: int, cadence: int) -> list[int]:
-    """A power meter's standard power-only page (0x10); cadence 0xFF where it counts none."""
-    return [0x10, 1, 0xFF, cadence, 0, 0, watts & 255, watts >> 8]
+def _power(watts: int, cadence: int, count: int = 1) -> list[int]:
+    """A power meter's standard power-only page (0x10); cadence 0xFF where it counts none; `count`, of its readings."""
+    return [0x10, count, 0xFF, cadence, 0, 0, watts & 255, watts >> 8]
 
 
 def _turns(crank: int, crank_time: int, wheel: int, wheel_time: int) -> list[int]:
@@ -824,6 +824,31 @@ def _with_a_meter(page: Page, live_server) -> None:
     _hear(page, 11, METER, _power(180, 85))
     page.locator("#antList li button").click()
     page.click("#btnAntClose")
+
+
+_LEGS = "[Sensors.power(), Math.round(Sensors.crank())]"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_watts_no_rider_gives_are_not_taken_and_the_ones_before_them_stand(page: Page, live_server):
+    """(the maintainer's ride of 2026-12-27) A meter sent some 12 000 W at 7 rpm for a second and a half: 3434 W over
+    5 s and a top speed of 76 km/h were kept as records. A Bluetooth meter's and a smart trainer's are read alike."""
+    _with_a_meter(page, live_server)
+    # below nothing too, which an ANT+ page's two bytes read as 65 000 and more
+    for count, watts in enumerate((12000, 3001, 65535), 2):
+        _hear(page, 11, METER, _power(watts, 7, count))
+    page.wait_for_function("!fakeStick.inbox.length", polling=_POLL)
+    assert page.evaluate(_LEGS) == [180, 85]
+    _hear(page, 11, METER, _power(3000, 110, 5))
+    page.wait_for_function(f"{_LEGS}.join() === '3000,110'", polling=_POLL)
+    read = page.evaluate(
+        """() => { const packet = bytes => new DataView(new Uint8Array(bytes).buffer);
+            const word = w => [w & 255, (w >> 8) & 255];
+            const meter = new BLEDev({ id: 'm' }), trainer = new BLEDev({ id: 't' });
+            return [200, 12000, 210].map(w => { meter.onCP(packet([0, 0, ...word(w)]));
+              trainer.onIBD(packet([65, 0, ...word(w)])); return [meter.powerV, trainer.powerV]; }); }"""
+    )
+    assert read == [[200, 200], [200, 200], [210, 210]], read
 
 
 # the wait before a meter that heard the request is asked again, cut short

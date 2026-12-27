@@ -133,7 +133,7 @@ class AntDev extends BLEDev {
   // (0xFF where it does not); its calibration page, how a zero asked for went; its other pages carry torque
   powerFrom(b, now) {
     if (b[0] === ANT_ZERO_PAGE && (b[1] === ANT_ZERO_DONE || b[1] === ANT_ZERO_FAILED)) this.zeroHeard(b, now);
-    if (b[0] !== 0x10) return;
+    if (b[0] !== 0x10 || !aPower(antWord(b, 6))) return; // no rider's watts: the cadence beside them is not read either
     this.powerV = antWord(b, 6); this.at.p = now;
     if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = b[3]; this.at.c = now; }
   }

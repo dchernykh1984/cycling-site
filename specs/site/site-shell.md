@@ -179,6 +179,9 @@ with none of the services the page uses answers with the first service's refusal
 A pulse under 25 bpm from any sensor is no heart's -- a strap's dropout, something else read as a pulse -- and is not
 taken, the pulse before it standing; 0 is a strap off the chest (the maintainer's ride of 2026-12-12: 1-2 bpm for a
 second every two minutes in its track).
+Watts over 3000 from any sensor, the most a ride keeps, are no rider's -- a meter's own error -- and are not taken, the
+watts before them standing (the maintainer's ride of 2026-12-27: some 12 000 W at 7 rpm for a second and a half, a 5 s
+power and a top speed no rider has kept as records).
 
 A power meter connected over Bluetooth that has a control point (Cycling Power Control Point) is calibrated as a bike
 computer does it, in a window of its own -- on the web and in the desktop app alike: what to do -- cranks upright, feet
