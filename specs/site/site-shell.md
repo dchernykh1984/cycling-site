@@ -399,8 +399,8 @@ ten a second (`js/ticker-worker.js`, `js/loop.js` `rideStep`) -- its devices rea
 written, the site told where its rider is -- and pauses for no one; a browser frozen whole for more than 5 s -- the lid
 closed, the system asleep -- has its ride's time run on through it, its rider stood where they were, a stop in its
 track and zeros in its power log, and says so on the way back ("The browser froze for 1:30: the clock ran on, you
-stood still"); a ride or race together's time is the real time from its start, whatever its page went through
-(`tests/e2e/test_virtual_ride_hidden.py`). Production names each file after a hash of
+stood still"), the sights waiting for it; a ride or race together's time is the real time from its start, whatever
+its page went through (`tests/e2e/test_virtual_ride_hidden.py`). Production names each file after a hash of
 its content, as it names the page, and the page links those names (`cycling_site/storage.py`), so the
 page and its files are cached together. The ride
 runs in the browser: the page talks to the site only through `Site.req` (`js/site.js`), to

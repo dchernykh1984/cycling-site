@@ -97,10 +97,12 @@ function rideStep(now) {
 // The browser frozen whole for gap s in a ride -- the lid closed, the system asleep: its time runs on and its rider
 // stood where they were, no reading having come (the maintainer, 2026-12-05: "1a", every ride) -- a stop in its track
 // and its files, each second of it a zero in its power log so that no peak spans it, and said on the way back
+const FROZEN_SAID_S = 6;
 function standStill(gap) {
   if (phase === 'race') { raceT += gap; for (let i = 0; i < Math.floor(gap); i++) me.powerLog.push(0); }
   me.v = 0;
-  toast(t('ride.frozen', { t: fmtTime(gap) }), 6);
+  toast(t('ride.frozen', { t: fmtTime(gap) }), FROZEN_SAID_S);
+  sightSaidTo = Math.max(sightSaidTo, clockT + FROZEN_SAID_S); // the sights wait: one by the line took its place in the same step
 }
 // While the page is hidden its frames stop -- another app over a full-screen browser, a window minimised: the ride goes
 // on from a worker's ticks (js/ticker-worker.js), nothing drawn, and the site hears from it as often as before -- a
