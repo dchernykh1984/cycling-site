@@ -2,7 +2,8 @@
 
 Adds to the route (lat/lon rounded to ~0.1 m):
   buildings  [{h, pts, c?}]       footprints within NEAR[buildings] of the road; h from height, levels, else the kind
-  roads      [{w, pts, lanes?}]   drivable ways within NEAR[roads], cut where they run along the route itself
+  roads      [{w, pts, lanes?, c?}] drivable ways within NEAR[roads], cut where they run along the route itself; c: an
+                                  unpaved one's colour
   over       [{w, pts, foot?}]    bridges over the route: a footbridge or a road, its deck's line where it crosses
   under      [{w, pts}]           roads that go under the route in a tunnel or a cutting
   bridges    [[i0, i1]]           stretches of the route on a bridge, as indexes of its points
@@ -15,7 +16,8 @@ Adds to the route (lat/lon rounded to ~0.1 m):
   signals    [[lat, lon]]         traffic lights on the route's road (OSM highway=traffic_signals)
 
 The fourth argument, JSON, sets the distances above, "kinds": {kind: metres} -- the heights of houses with neither a
-height nor floors where the table's are not the place's (a hotel is 30 m in Almaty, two floors in a Cypriot village) --
+height nor floors where the table's are not the place's (a hotel is 30 m in Almaty, two floors in a Cypriot village) --,
+"unpaved": "#rrggbb", the colour of the place's unpaved roads as the satellite shows them, some darker,
 and "own_rest": 1 -- the route's own ways drawn where it does not ride them, a dual carriageway's other half beside a
 stretch ridden one way (the Institute of Nuclear Physics' Alatau road); without it a way the route rides is left out
 whole.
@@ -35,9 +37,11 @@ osm = json.loads(Path(osm_path).read_text(encoding="utf-8"))
 LEAF = {"needleleaved": "firs", "broadleaved": "broad", "mixed": "mixed"}  # a wood by its leaves, else woods
 NEAR = {"buildings": 250, "roads": 400, "side": 150, "lines": 2500, "water": 1500, "trees": 500}
 KINDS: dict[str, float] = {}
+BARE_C = "#75684f"
 if len(sys.argv) > 4:
     given = json.loads(sys.argv[4])
     KINDS = given.pop("kinds", {})
+    BARE_C = given.pop("unpaved", BARE_C)
     NEAR.update(given)
 W = route["width"]
 LAT0 = route["pts"][0][0]
@@ -370,6 +374,29 @@ def width_of(t):
     return CLASS_W.get(t.get("highway"), 5)
 
 
+# An unpaved road: by its surface, or a track with none told -- each stood as asphalt with edge lines, the vineyards'
+# tracks by Polis too (2026-12-27)
+BARE = {
+    "unpaved",
+    "compacted",
+    "gravel",
+    "fine_gravel",
+    "pebblestone",
+    "ground",
+    "dirt",
+    "earth",
+    "mud",
+    "sand",
+    "grass",
+    "rock",
+}
+
+
+def unpaved(t):
+    surface = t.get("surface", "").split(";")[0].strip()
+    return surface in BARE or (not surface and t.get("highway") == "track" and t.get("tracktype") != "grade1")
+
+
 def layer(t):
     v = t.get("layer", "0").strip()
     return int(v) if v.lstrip("-").isdigit() else 0
@@ -485,6 +512,8 @@ for e in ways:
         r = {"w": width_of(t), "pts": [ll(p) for p in part]}
         if t.get("lanes", "").isdigit():
             r["lanes"] = int(t["lanes"])
+        if unpaved(t):
+            r["c"] = BARE_C
         out["roads"].append(r)
 
 # ---------------------------------------------------------------- the route's own bridges and tunnels, as point indexes

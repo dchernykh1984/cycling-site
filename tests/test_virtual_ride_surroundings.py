@@ -57,3 +57,16 @@ class SurroundingsTests(SimpleTestCase):
         street = [("2", 100, 60), ("4", 60, -60), ("2", -60, -100)]
         made = _made([({"highway": "secondary", "lanes": n}, [(400, a), (400, b)]) for n, a, b in street])
         self.assertIn(13.7, {road["w"] for road in made["roads"]})
+
+    def test_an_unpaved_road_has_a_colour_of_its_own_and_a_paved_track_none(self):
+        # every track by Polis and Olympus was drawn as asphalt, their edge lines and all (the maintainer, 2026-12-27)
+        kinds = [
+            ({"highway": "track"}, True),
+            ({"highway": "track", "surface": "asphalt"}, False),
+            ({"highway": "track", "tracktype": "grade1"}, False),
+            ({"highway": "residential", "surface": "gravel"}, True),
+            ({"highway": "residential"}, False),
+        ]
+        made = _made([(tags, [(100 + 100 * i, 60), (100 + 100 * i, 20)]) for i, (tags, _) in enumerate(kinds)])
+        told = {round((r["pts"][0][1] - LON) * KX / 100) - 1: r.get("c") for r in made["roads"]}
+        self.assertEqual(told, {i: "#75684f" if bare else None for i, (_, bare) in enumerate(kinds)})
