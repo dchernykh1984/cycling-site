@@ -217,8 +217,8 @@ def test_a_footbridge_of_every_kind_goes_over_the_road_and_leaves_it_free(page: 
     }"""
     )
     assert not faults, faults
-    kinds = [f"{kind}, {what}" for kind in ("arch", "bow", "cable", "truss") for what in ("a sight", "the route's")]
-    assert drawn == dict.fromkeys(kinds, 4), drawn
+    kinds, ways = ("arch", "bow", "cable", "hanging", "truss"), ("a sight", "the route's")
+    assert drawn == {f"{kind}, {way}": 4 for kind in kinds for way in ways}, drawn
 
 
 @pytest.mark.django_db(transaction=True)

@@ -90,7 +90,7 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   still): its object sets `G.userData.tick(t)`, t the site's time in seconds (`js/loop.js`), and looks its speed and how
   many there are up -- a lift's data carry them (`cabins`, `speed`). One that stands out of its season stands.
 - **Footbridges as the city builds them.** One in a route's `over` is a plain deck; with a `kind` it is the city's
-  own by its picture -- truss, arch, bow or cable (`objects/footbridge.js`).
+  own by its picture -- truss, arch, bow, cable or hanging (`objects/footbridge.js`).
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
   first point of a line.
 - **The sky.** A map's clouds (`sky`, `js/clouds.js`) as the place's climate has them: their kinds by its climate table,
