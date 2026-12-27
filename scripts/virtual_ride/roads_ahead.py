@@ -8,9 +8,10 @@ python -I roads_ahead.py map.js osm.json route_id \
 - each road: from the OpenStreetMap way nearest ``from`` that runs toward ``toward`` (either way along it: a one-way
   carriageway coming toward the turn is drawn back from it), of the OpenStreetMap class ``highway`` where given -- a
   side road leaving the avenue from the same point, as the frontage road Granfondo leaves it for at its near turn,
-  is not it --, AHEAD_M on along it (``m`` where given: Medeu's Dostyk Avenue on 1500 m past the turn at its start, the
-  road going off into the distance as Kyrbaltabay's does -- the maintainer, 2026-12-04) and the ways that go on from
-  its end with its class and its name, or no name to one of them, the straightest where there are several
+  is not it; a lesser class than a city's through streets, as Industrialka's 8th Line, only where given --,
+  AHEAD_M on along it (``m`` where given: Medeu's Dostyk Avenue on 1500 m past the turn at its start, the road going
+  off into the distance as Kyrbaltabay's does -- the maintainer, 2026-12-04) and the ways that go on from its end with
+  its class and its name, or no name to one of them, the straightest where there are several
 - written as the route's roads marked "onward" and "ahead", of the route's width and lanes or its own ("w", "lanes":
   Ryskulov past the Small Ring's turn off it), marked as the route is where they begin (js/surroundings.js draws them
   as its own road); the ones a run before wrote are replaced, and so is an onward road one of them runs over its whole
@@ -50,10 +51,11 @@ def ll(x, y):
     return [round(origin[0] + y / KY, 6), round(origin[1] + x / KX, 6)]
 
 
+KINDS = {"motorway", "trunk", "primary", "secondary", "tertiary", *(at["highway"] for at in spec if "highway" in at)}
 ways = [
     (f["tags"].get("name"), f["tags"]["highway"], [xy(p) for p in f["ll"]])
     for f in json.loads(Path(osm_path).read_text(encoding="utf-8"))
-    if f["t"] == "w" and f["tags"].get("highway") in ("motorway", "trunk", "primary", "secondary", "tertiary")
+    if f["t"] == "w" and f["tags"].get("highway") in KINDS
 ]
 
 
