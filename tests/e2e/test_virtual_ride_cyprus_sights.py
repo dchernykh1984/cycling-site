@@ -295,6 +295,6 @@ def test_no_sight_of_cyprus_stands_over_the_asphalt_and_no_two_are_told_together
           return { id: r.id, told: told.length, over, close };
         })"""
     )
-    assert sorted(route["id"] for route in found) == ["olympus", "polis"], found
+    assert sorted(route["id"] for route in found) == ["olympus", "polis", "polis-reverse"], found
     for route in found:
         assert route["over"] == [] and route["close"] == [] and route["told"] >= 14, route
