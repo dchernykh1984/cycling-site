@@ -1,4 +1,5 @@
-from allauth.account.signals import email_confirmed, password_reset
+from allauth.account.models import EmailAddress
+from allauth.account.signals import email_added, email_confirmed, password_reset
 from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 from django.contrib import messages
@@ -23,6 +24,17 @@ def assign_participant_on_email_confirmed(sender, request, email_address, **kwar
     if user.role == User.Role.GUEST:
         user.role = User.Role.PARTICIPANT
         user.save(update_fields=["role"])  # post_save triggers _sync_user_group
+
+
+@receiver(email_added)
+def drop_the_other_addresses_waiting(sender, user, email_address, **kwargs):
+    """A sign-up through a service may leave several addresses to confirm, and allauth drops one of them for the one
+    asked for: the profile, and the letter asked for again, went on with another."""
+    others = EmailAddress.objects.filter(user=user, verified=False).exclude(pk=email_address.pk)
+    if others.filter(email=user.email.lower()).exists():
+        user.email = ""
+        user.save(update_fields=["email"])
+    others.delete()
 
 
 @receiver(password_reset)

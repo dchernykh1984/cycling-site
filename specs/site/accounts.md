@@ -147,8 +147,8 @@ once; confirming the address unlocks everything that writes.
 6. **Given** a member with an address opens the profile, **Then** a button beside the address opens
    its change: the new address is sent a link and replaces the old one only once confirmed. Until
    then a confirmed old address still signs in and the change can be cancelled, while an unconfirmed
-   one -- a guest's -- is dropped at once: the profile shows the address waiting, marked so, and the
-   button stays; a link sent for a change asked for
+   one -- a guest's, every one if a provider gave several (2026-12-27) -- is dropped at once: the profile shows the
+   address waiting, marked so, and the button stays; a link sent for a change asked for
    again confirms nothing; an address another account has confirmed is never taken over, and a guest
    who confirms the new one becomes a participant.
 7. **Given** a member asks for a password reset, **Then** the link mailed to them works for an hour, and the page
