@@ -944,6 +944,7 @@ function circleMat(road) {
 // line: flat white sheets on the shoulder (the maintainer, 2026-12-19). At a road's mouth, where no shoulder is, its
 // own height (MOUTH_UNDER_M).
 const SHELF_UNDER_M = .1;
+const CORNER_LEVEL_M = .5; // two of the route's stretches no further apart in height meet at a turn, not one above the other
 const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2, KEEP_CLEAR_M = .3, MOUTH_UNDER_M = .07, MOUTH_NEAR_M = .5, MOUTH_OUT_M = 8, MOUTH_ALONG_M = 60;
 // The mouths of the roads round the route that end on it (within half its road and 3 m, as addRoads joins them), as
 // roadsNear takes them: each one from where it leaves the route's road out to MOUTH_OUT_M past its edge, MOUTH_ALONG_M
@@ -994,9 +995,15 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     sampleAt(T, T.D[lo], o2);
     return shelf((x - o2.x) * o2.rx + (z - o2.z) * o2.rz > 0 ? 1 : 0, lo);
   };
+  // from one sample's bank to the next one's: the shelf, then the slope
+  const join = (p, q, s) => {
+    const b = P.length / 3; P.push(...p, ...q);
+    I.push(b, b + 1, b + 4, b, b + 4, b + 3, b + 1, b + 2, b + 5, b + 1, b + 5, b + 4);
+    [[p, 0, 1], [p, 3, 1], [p, 6, 0], [q, 0, 1], [q, 3, 1], [q, 6, 0]].forEach(([v, j, e]) => C.push(...fillColour(v[j + 1], e, s, v[j], v[j + 2])));
+  };
   for (const k of [0, 1]) {
     const side = k ? 1 : -1;
-    let prev = null;
+    let prev = null, was = null;
     for (let i = 0; i < T.N; i++) {
       const s = T.D[i];
       sampleAt(T, s, o);
@@ -1052,13 +1059,16 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       }
       // where a dual road's other half goes its own way the edge comes in by its whole width at once: a band of bank lay
       // across its lanes there
-      if (fill && prev && (k || !parts(i))) {
-        // the shelf, then the slope: prev's three points, then this one's
-        const b = P.length / 3; P.push(...prev, ...fill);
-        I.push(b, b + 1, b + 4, b, b + 4, b + 3, b + 1, b + 2, b + 5, b + 1, b + 5, b + 4);
-        [[prev, 0, 1], [prev, 3, 1], [prev, 6, 0], [fill, 0, 1], [fill, 3, 1], [fill, 6, 0]].forEach(([q, j, e]) => C.push(...fillColour(q[j + 1], e, s, q[j], q[j + 2])));
+      if (fill && prev && (k || !parts(i))) join(prev, fill, s);
+      // by a turn off the route's own road its end drawn in to the corner of the two, on from the last sample short of the
+      // other's asphalt: a dark hollow was left there under the avenue's grass (Industrial Zone at 8.72 km, review, 2026-12-27)
+      const own = fill || prev, [off, on] = fill ? [r, was] : [was, r];
+      if (was && !fill !== !prev && !onRoadOf(T, off.x, off.z) && onRoadOf(T, on.x, on.z) && Math.abs(routeNearest(T, on.x, on.z).y - own[1]) < CORNER_LEVEL_M) {
+        let a = 0, b = 1; const mix = f => [off.x + (on.x - off.x) * f, own[1], off.z + (on.z - off.z) * f];
+        for (let n = 0; n < 6; n++) { const f = (a + b) / 2, [x, , z] = mix(f); if (onRoadOf(T, x, z)) b = f; else a = f; }
+        const corner = [1, 2, 3].flatMap(() => mix(a)); join(...(fill ? [corner, fill] : [prev, corner]), s);
       }
-      prev = fill;
+      prev = fill; was = r;
     }
   }
   // a slope from (x, z) at top, out along (ux, uz) down to the land: [x, top, z, x', y', z']. Up to the route's own road
