@@ -1184,7 +1184,8 @@ beside the road no lower than the road's own bank goes, so that its water shows
 (`test_a_gorge_s_river_beside_the_road_is_seen_over_its_land`), its edges never over the land beside it, a point every
 2 m (no underside of its water to be seen: `test_no_river_s_edge_hangs_over_its_land`), and by the route's bridge,
 where the land kept for the road would hide it, in a channel between walls as a city's
-(`test_a_river_under_the_route_s_bridge_is_seen_beside_it`) on to where no bank stands over it, in a pipe under it right up to
+(`test_a_river_under_the_route_s_bridge_is_seen_beside_it`) on to where no bank stands over it, coming down to it
+evenly (`test_a_gorge_s_river_comes_down_to_the_route_s_bridge_evenly`), in a pipe under it right up to
 the road's shoulder on both sides; a river
 the map cuts in pieces runs as one
 (`test_a_river_in_pieces_on_the_map_runs_as_one`), and a river's
