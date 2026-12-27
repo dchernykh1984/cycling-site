@@ -1272,9 +1272,10 @@ function addChannels(G, T, ground) {
       const pts = line.map((p, i) => {
         const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         const x = p.x - (b.z - a.z) / L * (c.half + .3) * k, z = p.z + (b.x - a.x) / L * (c.half + .3) * k;
-        // under the route's road its top stays below the asphalt: on a climb the land kept for it lies half a metre down
-        const g = ground(x, z), n = routeNearest(T, x, z), under = pastRoad(T, x, z, n) < CHANNEL_STEP_M;
-        return { x, z, y0: p.y - .5, y1: under ? clamp(n.y - .4, g + .05, g + .6) : g + .6 };
+        // under the route's road its top stays below the asphalt: on a climb the land kept for it lies half a metre down,
+        // and right under the asphalt where the land is cut fine by the road: there the wall ends lower than that land
+        const g = ground(x, z), n = routeNearest(T, x, z), past = pastRoad(T, x, z, n), least = T.route.fine && past < 0 ? -Infinity : g + .05;
+        return { x, z, y0: p.y - .5, y1: past < CHANNEL_STEP_M ? clamp(n.y - .4, least, g + .6) : g + .6 };
       });
       let run = [];
       for (const p of [...pts, null]) if (p && !inAnother(c, p)) run.push(p); else { if (run.length > 1) wallOf(P, I, run, .35); run = []; }
