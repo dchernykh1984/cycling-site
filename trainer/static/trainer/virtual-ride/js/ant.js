@@ -9,6 +9,8 @@ const ANT_RF = 57;
 const ANT_ANSWER_MS = 1000; // how long the stick may take to answer a command
 // a sensor not heard this long is out of reach: asleep, off the chest, the stick pulled out
 const ANT_SILENT_MS = 5000;
+// a power meter's same page over and over for so long: its pedals stand still
+const ANT_STILL_MS = 3000;
 const ANT_LONGEST = 40; // bytes in the longest message a stick sends: a longer length is no message's
 // Reads kept waiting on the stick, each answered with one message. With one alone a ride drawn slowly took one message a
 // frame, 15 a second where its sensors sent 32: they queued, and a shift showed seconds late (the maintainer, 2026-12-24)
@@ -134,8 +136,12 @@ class AntDev extends BLEDev {
   powerFrom(b, now) {
     if (b[0] === ANT_ZERO_PAGE && (b[1] === ANT_ZERO_DONE || b[1] === ANT_ZERO_FAILED)) this.zeroHeard(b, now);
     if (b[0] !== 0x10 || !aPower(antWord(b, 6))) return; // no rider's watts: the cadence beside them is not read either
-    this.powerV = antWord(b, 6); this.at.p = now;
-    if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = b[3]; this.at.c = now; }
+    // Its pedals still, a meter goes on sending its last page whole, the count of its readings (byte 1) with it: the last
+    // watts of a rider off the bike were shown and ridden on (the maintainer, 2026-12-27)
+    const page = b.join(); if (page !== this.powerPage) { this.powerPage = page; this.powerNewAt = now; }
+    const still = now - this.powerNewAt > ANT_STILL_MS;
+    this.powerV = still ? 0 : antWord(b, 6); this.at.p = now;
+    if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = still ? 0 : b[3]; this.at.c = now; }
   }
   // The meter's word of a zero: the one asked for here, or one asked of it by a bike computer or by its own pedals, which
   // every display near hears -- on the meter's card too (the maintainer, 2026-12-24). A meter says it over and over for

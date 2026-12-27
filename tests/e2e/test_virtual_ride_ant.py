@@ -851,6 +851,23 @@ def test_watts_no_rider_gives_are_not_taken_and_the_ones_before_them_stand(page:
     assert read == [[200, 200], [200, 200], [210, 210]], read
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_meter_whose_pedals_stand_still_reads_0_though_it_goes_on_sending_its_last_page(page: Page, live_server):
+    """(the maintainer, 2026-12-27) Off the bike, 70-80 W went on being shown; their ride ended in a minute of 39 W at
+    31 rpm."""
+    _with_a_meter(page, live_server)
+    page.evaluate("takeTime(2900)")
+    _hear(page, 11, METER, _power(180, 85))
+    page.wait_for_function("!fakeStick.inbox.length", polling=_POLL)
+    assert page.evaluate(_LEGS) == [180, 85]  # a slow turn of the pedals is no stop
+    page.evaluate("takeTime(200)")
+    _hear(page, 11, METER, _power(180, 85))
+    page.wait_for_function(f"{_LEGS}.join() === '0,0'", polling=_POLL)
+    # the same watts again, a new reading by its count: ridden at once
+    _hear(page, 11, METER, _power(180, 85, 2))
+    page.wait_for_function(f"{_LEGS}.join() === '180,85'", polling=_POLL)
+
+
 # the wait before a meter that heard the request is asked again, cut short
 _ASKED_AGAIN_SOON = """() => { const real = setTimeout;
   window.setTimeout = (f, ms) => real(f, ms === ANT_ZERO_AGAIN_MS ? 100 : ms); }"""
