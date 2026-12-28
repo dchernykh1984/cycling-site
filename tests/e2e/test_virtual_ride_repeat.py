@@ -186,6 +186,10 @@ def test_any_member_repeats_a_ride_together_as_a_free_ride_whose_event_repeats_i
     rider = _member("e2e_vr_repeat_rider", User.Role.PARTICIPANT)
     # the organizer's weekly ride together, in a north wind, from the route's line to the Museum of Arts
     event, ride = _ride_event(organizer, kind=GroupRide.Kind.RIDE, wind_ms=4, wind_from_deg=0, finish_m=4301)
+    # the member last rode a race: the free ride is the event's doing and not the mode a new page opens in
+    page.add_init_script(
+        "localStorage.setItem('virtual-ride:settings', JSON.stringify({ mode: 'race', freeFirst: true }))"
+    )
     trainer = _open_repeat(page, live_server, rider, event)
     # a free ride gathers a ride together, whose event anyone adds: the calendar box offered and ticked
     expect(trainer.locator("#modeSeg [data-mode='free']")).to_have_attribute("aria-pressed", "true")
