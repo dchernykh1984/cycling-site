@@ -438,6 +438,9 @@ class MapsTests(SimpleTestCase):
                 if edge["k"] == "hatch":
                     wide = edge["w"] if isinstance(edge["w"], list) else [edge["w"]]  # or a list of them along it
                     self.assertTrue(len(edge["c"]) == 2 and min(wide) > 0, what)
+                    first, second = (int(c[1:3], 16) for c in edge["c"])
+                    if first > 180 > 130 > second:  # white paint on asphalt: half of it at most, as on film
+                        self.assertGreaterEqual(edge.get("part", 0.27), 0.5, what)
                 if edge.get("of") == "mural":  # its ground's colour and at least one more
                     self.assertTrue(isinstance(edge["c"], list) and len(edge["c"]) > 1, what)
                 if edge["k"] in ("paint", "kerb", "rubber"):
