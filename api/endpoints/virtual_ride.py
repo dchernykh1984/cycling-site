@@ -27,6 +27,7 @@ from pydantic import SecretStr, ValidationError, field_validator
 
 from accounts import roles
 from accounts.access import needs_email_confirmation
+from accounts.adapters import user_display
 from accounts.models import User
 from api.auth import AppTokenAuth, OptionalApiTokenAuth, virtual_ride_auth
 from api.schemas import LocalizedStr, localize_field
@@ -144,6 +145,9 @@ class MeOut(Schema):
     unconfirmed: bool = False
     user_id: int | None = None
     name: str = ""
+    # how the member is named to themselves, by their address where the profile gives no name: the page asks whose a
+    # guest's ride is, on a computer that may be shared
+    signed_in_as: str = ""
     # the language the account speaks, "" while it follows the page's: the desktop app speaks it too (issue #618)
     language: str = ""
     profile_url: str = ""
@@ -1201,6 +1205,7 @@ def me(request):
         authenticated=True,
         user_id=user.pk,
         name=user.public_display_name,
+        signed_in_as=user_display(user),
         language=request.user.preferred_language,
         profile_url=reverse("account_profile"),
         training_url=reverse("training_records"),

@@ -187,6 +187,13 @@ class SignedInBesideTheRideTests(TestCase):
                 self.client.force_login(user)
             self.assertEqual(self.client.get("/api/v1/virtual-ride/me").json()["signed_in_url"], told, user)
 
+    def test_the_trainer_page_names_its_member_by_their_address_where_they_gave_no_name(self):
+        member = make_user("nameless")
+        self.client.force_login(member)
+        self.assertEqual(self.client.get("/api/v1/virtual-ride/me").json()["signed_in_as"], member.email)
+        User.objects.filter(pk=member.pk).update(first_name="Aida", last_name="Example")
+        self.assertEqual(self.client.get("/api/v1/virtual-ride/me").json()["signed_in_as"], "Aida Example")
+
 
 class VirtualRideNavigationTests(TestCase):
     def test_every_skin_links_the_tab_in_its_navbar(self):

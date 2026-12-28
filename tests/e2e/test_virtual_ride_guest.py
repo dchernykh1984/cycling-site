@@ -231,7 +231,7 @@ def test_one_who_signed_in_elsewhere_is_asked_whose_rides_they_are(page: Page, l
     window = page.locator("#keepM")
     expect(window).to_be_visible()
     expect(page.locator("#keepSaid")).to_have_text(
-        page.evaluate("name => t('guest.askMany', { name })", member.public_display_name)
+        page.evaluate("name => t('guest.askMany', { name })", member.email)  # they gave no name
     )
     expect(page.locator("#keepList li")).to_have_count(2)
     page.keyboard.press("Escape")  # no key loses the rides
@@ -406,7 +406,7 @@ def test_what_a_guest_is_told_fits_a_phone_and_its_controls_take_a_finger(page: 
         _ridden(page)
     fits("#resM", "#btnRideFile", "#resSignIn")
     page.evaluate(
-        """() => { const me = { authenticated: true, user_id: 5, name: 'A'.repeat(40) };
+        """() => { const me = { authenticated: true, user_id: 5, signed_in_as: 'A'.repeat(40) };
             Object.assign(Records, { synced: true, me }); Guest.draw(); }"""
     )
     fits("#keepM", "#btnKeep", "#btnKeepNot")
