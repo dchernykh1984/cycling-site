@@ -857,6 +857,12 @@ describe('a newer version of the app', () => {
   // a press that closes the window it is made in: the window may be gone before Playwright hears that the click was made
   const pressAway = (win, closed = win.waitForEvent('close')) => Promise.all([win.click('#buttons button').catch(() => {}), closed]);
   const says = (win, title) => win.waitForFunction(words => document.getElementById('title').textContent === words, title, { timeout: 30000 });
+  // what waits for `page`'s window to be gone for the app itself: Playwright hears of it as the page ends, a moment before,
+  // and the app asked in between finds the window that is going still there (CI, Linux, 2026-12)
+  const endOf = async (app, page) => {
+    const end = await (await app.browserWindow(page)).evaluateHandle(win => ({ closed: new Promise(done => { win.once('closed', () => done()); }) }));
+    return () => end.evaluate(({ closed }) => closed);
+  };
   // the app as Guest, version 99.0.0 of it out, its zip `bytes` sent as far as `wait` lets it; `args` it is started with,
   // `before` what it noted then; it goes with its test `t`, whatever came of that
   async function start(t, bytes, sha256, { wait = Promise.resolve(), args = [], before: noted = {} } = {}) {
@@ -880,10 +886,15 @@ describe('a newer version of the app', () => {
     t.after(() => { site.close(); running.kill('SIGKILL'); }); // not closed: a page left holding its ride would keep the app
     const list = await app.firstWindow();
     await list.click('#list li:first-child button');
-    const window = async () => { let win; await until(() => (win = app.windows().find(page => /update\.html$/.test(page.url())))); await win.waitForFunction(() => document.getElementById('title').textContent); return win; };
+    let ended;
+    const window = async () => {
+      let win; await until(() => (win = app.windows().find(page => /update\.html$/.test(page.url()))));
+      ended = await endOf(app, win); await win.waitForFunction(() => document.getElementById('title').textContent); return win;
+    };
     const win = await window();
     const { title } = await shown(win), words = Object.values(TEXT).find(said => [said.updateAsk.replace('{v}', '99.0.0'), said.updateFailed].includes(title)); // in the computer's language
     const asked = async () => { // by the menu, in one of its lists: a Mac's bar itself takes submenus alone
+      await ended();
       await app.evaluate(({ Menu }, label) => { Menu.getApplicationMenu().items.flatMap(item => item.submenu ? item.submenu.items : []).find(item => item.label === label).click(); }, words.update.replace('{v}', '99.0.0'));
       return window();
     };
@@ -910,7 +921,8 @@ describe('a newer version of the app', () => {
     assert.ok(loading.done > 0.3 && loading.done < 0.6, loading.done);
     // the ride's window closed meanwhile and the app opened again: there is one to ride in, beside the update's
     const ridden = () => app.windows().find(one => /virtual-ride\.html/.test(one.url()));
-    await until(ridden); await ridden().close(); assert.equal(ridden(), undefined);
+    const rideEnded = await endOf(app, await until(ridden));
+    await ridden().close(); await rideEnded(); assert.equal(ridden(), undefined);
     await app.evaluate(({ app: main }, event) => { main.emit(event); }, process.platform === 'darwin' ? 'activate' : 'second-instance');
     assert.ok(await until(ridden));
     go();
