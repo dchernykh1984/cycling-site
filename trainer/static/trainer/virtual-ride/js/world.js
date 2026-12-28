@@ -458,7 +458,7 @@ function buildWorld(route, seed) {
   };
   settle(pos, nx, nz);
   const fine = route.fine ? fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) : null;
-  if (fine) settle(fine.grid, fine.nx, fine.nz);
+  if (fine) { settle(fine.grid, fine.nx, fine.nz); fine.meet(); }
   const ground = fine ? fine.ground : groundOf(pos, x0, z0, x1, z1, nx, nz);
   if (!gorge && !fair && water) channelRivers(T, water, ground);
   if (route.hills) fairyShade(pos, cols, nx, nz, (x1 - x0) / nx, (z1 - z0) / nz); // its slopes a shade darker (js/fairy.js)

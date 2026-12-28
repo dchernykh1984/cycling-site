@@ -86,6 +86,11 @@ def test_the_land_cut_finer_by_the_road_has_no_gap_and_never_stands_through_the_
     _page(page, live_server)
     page.evaluate(HILL)
     found = page.evaluate("""() => {
+      // a rink whose level ground reaches out past the fine cells: by Medeu's the land had a slit 21 m high to the sky
+      const ice = Array.from({ length: 12 }, (_, k) => k / 6 * Math.PI)
+        .map(a => [43.29 + .0004 * Math.sin(a), 76.7972 + .0008 * Math.cos(a)]);
+      LANDMARKS.push({ id: 'rink-test', type: 'rink', city: 'almaty', name: 'rink', names: { en: 'rink' }, ice,
+        lat: 43.29, lon: 76.7972, r: 70, routes: ['hill-test'] });
       const T = buildWorld(ROUTES.find(x => x.id === 'hill-test')).T;
       const land = scenery.children.find(o => o.name === 'land'), ground = land.userData.ground;
       const near = scenery.children.filter(o => o.name === 'land near');
