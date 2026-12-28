@@ -615,6 +615,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   - *A board seen from behind.* The boards of arrows stood along the bend's edge, read by both ways: half of them pointed
     against the turn. Note in the film which way each one faces: `way` 1 as the route's points run, -1 back, `h` the
     height of its top -- in the films it stands over the barrier. Along a bend's outside with no `way`, both ways read it.
+    Its arrows are red and white, as the rules have them, on every route, even where a film shows black on yellow: painted
+    by the film, the Cosmostation's top looked wrong to the maintainer (2026-12-28).
   - *A told colour lost in the app.* The app picks a house's front, brick among them, by the house itself: a kiosk told
     grey came out in red brick. A house with a `c` of its own is never of brick (`windows.js`); look at each on High.
   - *A check that knew one width.* Two tests took every shoulder for 2.5 m and missed trees standing in cells: ask the

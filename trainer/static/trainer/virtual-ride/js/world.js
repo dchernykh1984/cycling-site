@@ -1195,9 +1195,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
 // wide on a land drawn finer by the road (js/land.js): 2.5 m in 6 left 150 m of the 3.3 km of rail above the lake
 // (review, 2026-12-26) --: a beam in black and white on posts on the
 // shoulder; and at a turn tighter than RAIL_TURN_DEG in 40 m, red and white chevrons -- signs 1.34.1 and 1.34.2,
-// "direction of the turn" -- the road from Big Almaty Lake up to the Cosmostation, as the maintainer's photograph has it;
-// boards: their arrows' colour and their ground's, black on yellow in the maintainer's films. Its beams alone left out where
-// "beam" is false: the route's "edges" tell them, by a film.
+// "direction of the turn" -- the road from Big Almaty Lake up to the Cosmostation, as the maintainer's photograph has it,
+// whatever a film shows (the maintainer, 2026-12-28: black on yellow for a while, they are red again). Its beams alone left
+// out where "beam" is false: the route's "edges" tell them, by a film.
 // Placed as GOST R 52289-2019, 5.2.36 has them (the maintainer, 2026-12-03): on the curve's outside, where the lane
 // leading into it runs on straight, at least four over the curve, at most 20 m apart, 1.5 to 2.0 m up; their fronts to
 // the riders coming (5.1.5), their nearest edge 0.5 to 2.5 m off the carriageway (5.1.7). Two on one post, each turned
@@ -1243,8 +1243,8 @@ function addRails(grp, T, W, rails, ground, onRoad) {
     im.name = 'railPosts'; grp.add(im);
   }
   // chevrons on the outside of the tight turns, for the riders coming each way
-  const [arrow, field] = rails.boards || ['#ffffff', '#d23a2f'], chev = canvasTex(256, 96, (c, w, h) => {
-    c.fillStyle = field; c.fillRect(0, 0, w, h); c.fillStyle = arrow;
+  const chev = canvasTex(256, 96, (c, w, h) => {
+    c.fillStyle = '#d23a2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff';
     for (let k = 0; k < 3; k++) { const x = 40 + k * 72; c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 34, h / 2); c.lineTo(x, h - 10); c.lineTo(x + 18, h - 10); c.lineTo(x + 52, h / 2); c.lineTo(x + 18, 10); c.fill(); }
   });
   const c = {}, grey = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), face = printed(new THREE.MeshBasicMaterial({ map: chev }));

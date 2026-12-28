@@ -943,11 +943,9 @@ def test_a_guardrail_stands_on_a_post_every_4_m(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_mountain_road_s_boards_have_the_colours_its_data_names_and_its_beams_are_left_to_its_edges(
-    page: Page, live_server
-):
-    # above Big Almaty Lake the chevrons are black on yellow and the barrier stands where the maintainer's film has it,
-    # not wherever the land falls away (2026-12-28)
+def test_a_mountain_road_s_boards_are_red_and_its_beams_are_left_to_its_edges(page: Page, live_server):
+    # above Big Almaty Lake the barrier stands where the maintainer's film has it, not wherever the land falls away; the
+    # chevrons are white on red, black on yellow though that film shows them (the maintainer, 2026-12-28)
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof addRails === 'function'")
     drawn = page.evaluate(
@@ -955,7 +953,7 @@ def test_a_mountain_road_s_boards_have_the_colours_its_data_names_and_its_beams_
           if (!scene) { // a browser without 3D (Firefox headless) makes no renderer, which the rails' texture asks
             scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
           }
-          const r = ROUTES.find(x => x.rails), T = buildTrack(r), { beam, boards, ...plain } = r.rails;
+          const r = ROUTES.find(x => x.rails), T = buildTrack(r), { beam, ...plain } = r.rails;
           const look = rails => {
             const grp = new THREE.Group(); addRails(grp, T, r.width, rails, () => -1e9, () => false);
             const board = grp.children.find(c => c.name === 'chevron'), face = [];
@@ -964,12 +962,12 @@ def test_a_mountain_road_s_boards_have_the_colours_its_data_names_and_its_beams_
             return { posts: grp.children.filter(c => c.name === 'railPosts').length, boards: [px(83, 48), px(4, 4)],
                      signs: grp.children.filter(c => c.name === 'chevron').length };
           };
-          return [look(plain), look({ ...plain, beam: false, boards: ['#102030', '#d0a020'] })];
+          return [look(plain), look({ ...plain, beam: false })];
         }"""
     )
     usual, told = drawn
-    assert usual["posts"] == 1 and usual["boards"] == [[255, 255, 255], [210, 58, 47]], drawn
-    assert told["posts"] == 0 and told["boards"] == [[16, 32, 48], [208, 160, 32]], drawn
+    assert (usual["posts"], told["posts"]) == (1, 0), drawn
+    assert usual["boards"] == told["boards"] == [[255, 255, 255], [210, 58, 47]], drawn
     assert told["signs"] == usual["signs"] >= 8, drawn
 
 

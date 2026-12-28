@@ -21,7 +21,7 @@
 // scattered ones -- a gorge's only with firs --, traffic lights (signals: [[latitude, longitude], ...] on its road,
 // always green for its riders), a mountain road's guardrails and chevrons (rails: { from, to }: [latitude, longitude]
 // each, on its first pass; posts: their colour, the desktop app's on high; beam: false where its "edges" tell the
-// barrier, by a film; boards: [the chevrons' arrows' colour, their ground's], white on red without) and
+// barrier, by a film) and
 // what stands round it (js/surroundings.js) -- each where OpenStreetMap maps it:
 //   roads   [{ w: metres, pts, lanes, c, a }]   the roads it meets and passes, on the ground, rising onto its own; c: an
 //                                         unpaved one's colour, with no asphalt nor lines; a: an old dusty
