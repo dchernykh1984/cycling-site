@@ -83,10 +83,11 @@ function intervalsShow(rideId, s) {
 }
 
 /* ---------------- a ride's results: the services not connected yet ---------------- */
-// Offered in its results after every ride a service could take (rideFile: none in demo mode nor without a track), a
-// guest asked to sign in first, until connected or "Do not show again" -- the guest's and the member's each kept with
-// the settings (the maintainer, 2026-12-26). `sent`: the site's answer taking the ride; null till it comes, the offer's
-// room held empty; false: not taken, nothing offered. Left out: as it was last.
+// Offered in its results after every ride a service could take (rideFile: none in demo mode nor without a track), the
+// app's Guest asked to sign in first -- a guest on the web is beside the ride's file (js/guest.js) --, until connected or
+// "Do not show again" -- the guest's and the member's each kept with the settings (the maintainer, 2026-12-26). `sent`:
+// the site's answer taking the ride; null till it comes, the offer's room held empty; false: not taken, nothing offered.
+// Left out: as it was last.
 // A service opens in a tab of its own: the results, with the snapshots and the file, stay.
 let hintSent = null;
 function connectHint(sent = hintSent) {
@@ -94,7 +95,7 @@ function connectHint(sent = hintSent) {
   const who = Records.me, guest = !!who && !who.authenticated, member = !!who && who.authenticated, went = sent || {};
   const onStrava = member && (who.strava_connected || !!went.strava), onIcu = member && (who.intervals_connected || !!went.intervals);
   const strava = member && who.strava_available && !onStrava, icu = member && who.intervals_available && !onIcu;
-  const on = !!rideFile && (guest ? !settings.signInHintOff : sent !== false && (strava || icu) && !settings.servicesHintOff);
+  const on = !!rideFile && (guest ? !!window.desktop && !settings.signInHintOff : sent !== false && (strava || icu) && !settings.servicesHintOff);
   $('#resConnect').classList.toggle('hidden', !on); $('#resConnect').classList.toggle('held', !guest && !sent); if (!on) return;
   $('#connectSaid').textContent = guest ? Site.guestWords(t('connect.guest')) : onStrava || onIcu ? t('connect.more', { name: strava ? 'Strava' : 'intervals.icu' }) : t('connect.none');
   $('#connectStrava').classList.toggle('hidden', !strava); $('#connectIcu').classList.toggle('hidden', !icu); $('#connectSignIn').classList.toggle('hidden', !guest);
@@ -108,7 +109,7 @@ $('#btnConnectOff').onclick = () => {
   $('#resConnect').classList.add('hidden');
 };
 
-/* ---------------- the ride as a file: for anyone, a guest too, whose ride goes nowhere else ---------------- */
+/* ---------------- the ride as a file: for anyone, a guest too ---------------- */
 // (the maintainer, 2026-12-14) "Save to a file" beside the services' words in a ride's results. The page builds the
 // file itself from the ride's track -- a TCX, as the site builds one for the services (trainer/strava.py tcx: a lap of
 // trackpoints with position, height, power, cadence, pulse) -- so it is there with no account and no network. Offered
@@ -135,7 +136,7 @@ let rideFile = null;
 function rideFileOffer(ride) {
   const points = !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null;
   rideFile = points && { points, end: Date.now(), maxSpeed: ride.maxSpeed || 0, route: ride.route };
-  $('#resFile').classList.toggle('hidden', !points);
+  for (const id of ['#resFile', '#btnRideFile']) $(id).classList.toggle('hidden', !points);
 }
 // the file's name: the route and when the ride began, by the rider's own clock
 function rideFileName(route, startMs) {
@@ -144,6 +145,7 @@ function rideFileName(route, startMs) {
 }
 function rideFileSave() {
   if (!rideFile) return;
+  if (Records.onScreen) Guest.filed.add(Records.onScreen.id); // closing the page loses it no more (js/guest.js)
   const { points, end, maxSpeed, route } = rideFile, a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([rideTcx(points, end, maxSpeed)], { type: 'application/vnd.garmin.tcx+xml' }));
   a.download = rideFileName(route, end - points[points.length - 1][0] * 1000);

@@ -106,11 +106,14 @@ $('#ergBy').addEventListener('change', () => { settings.ergBy = $('#ergBy').valu
 // waits for its member again; a ride together takes them back.
 function pauseButtons() {
   notLeaving(); // opened anew, or its start passing: whatever was pressed before is asked again
-  const nothing = phase !== 'race', save = $('#btnFinish');
+  const nothing = phase !== 'race', guest = Guest.here(), save = $('#btnFinish');
   save.disabled = nothing;
-  // the line saying why describes the button only while it is greyed out: hidden, it was still read out with it
-  if (nothing) save.setAttribute('aria-describedby', 'pauseNothing'); else save.removeAttribute('aria-describedby');
+  // the lines on saving -- a guest's ride is the open page's alone (js/guest.js), nothing ridden yet -- describe the
+  // button only while they stand: hidden, one was still read out with it
+  const said = [guest && 'pauseGuest', nothing && 'pauseNothing'].filter(Boolean).join(' ');
+  if (said) save.setAttribute('aria-describedby', said); else save.removeAttribute('aria-describedby');
   $('#pauseNothing').classList.toggle('hidden', !nothing);
+  $('#pauseGuest').classList.toggle('hidden', !guest); Guest.draw();
 }
 // leaving now leaves a group race for good: past one's own start, its line not crossed yet
 const leavesRace = () => !!groupRide && groupRide.kind === 'race' && phase === 'race' && me.finishT == null;
@@ -172,26 +175,29 @@ $('#stepBack').onclick = () => planStepBy(-1); $('#stepNext').onclick = () => pl
 // a German + typed where [ ] stand, a Japanese [ typed where ] stands, pressed a gear (review, 2026-12-19)
 const KEY_PLACES = { KeyW: 'w', KeyS: 's', KeyV: 'v', KeyP: 'p', BracketLeft: '[', BracketRight: ']' };
 const keyLetter = e => /^[a-z[\]]$/i.test(e.key) ? e.key.toLowerCase() : /^\p{L}$/u.test(e.key) ? KEY_PLACES[e.code] || null : null;
+// a window that holds the focus (aria-modal): Tab goes round its controls, not on to the page under it
+function tabRound(e, keys) {
+  const at = keys.indexOf(document.activeElement);
+  e.preventDefault(); keys[(at + (e.shiftKey ? keys.length - 1 : 1)) % keys.length].focus();
+}
 window.addEventListener('keydown', e => {
+  // the window on a guest's rides (js/guest.js), over any other
+  if (!$('#keepM').classList.contains('hidden')) {
+    if (e.key === 'Tab') tabRound(e, [...document.querySelectorAll('#keepM .btn')].filter(b => b.offsetParent));
+    return;
+  }
   // the window asking a workout together's FTP: Escape closes it, Enter in its field saves it, and Tab goes round it
   // (aria-modal), as the calibration's does
   if (!$('#ftpM').classList.contains('hidden')) {
     if (e.key === 'Escape') mpCloseFtp();
     else if (e.key === 'Enter' && document.activeElement === $('#ftpW')) { e.preventDefault(); mpSaveFtp(); }
-    else if (e.key === 'Tab') {
-      const keys = [$('#ftpW'), $('#btnFtpSave'), $('#btnFtpClose')], at = keys.indexOf(document.activeElement);
-      e.preventDefault(); keys[(at + (e.shiftKey ? keys.length - 1 : 1)) % keys.length].focus();
-    }
+    else if (e.key === 'Tab') tabRound(e, [$('#ftpW'), $('#btnFtpSave'), $('#btnFtpClose')]);
     return;
   }
   if (!$('#zeroM').classList.contains('hidden')) {
     if (e.key === 'Escape') Calib.close();
-    // the window holds the focus (aria-modal): Tab goes round its buttons, not on to the page under it, where its
-    // meter could be disconnected behind it (review, 2026-12-16)
-    else if (e.key === 'Tab') {
-      const keys = [$('#btnZeroGo'), $('#btnZeroClose')].filter(b => !b.disabled), at = keys.indexOf(document.activeElement);
-      e.preventDefault(); keys[(at + (e.shiftKey ? keys.length - 1 : 1)) % keys.length].focus();
-    }
+    // not on to the page under it, where its meter could be disconnected behind it (review, 2026-12-16)
+    else if (e.key === 'Tab') tabRound(e, [$('#btnZeroGo'), $('#btnZeroClose')].filter(b => !b.disabled));
     return;
   }
   // a text field or a list keeps its keys; the demo's slider in hand keeps the ride's -- its W, S and the rest did

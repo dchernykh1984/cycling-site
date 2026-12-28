@@ -423,7 +423,8 @@ first; a page the site refused (401, 403) asks it again in 30 s; a ride the site
 in the browser under its member (`virtual-ride:unsent:<id>:<client id>`, the page naming its member on its calls) and sent by itself, never twice (its client id) --
 with the site's answers to the page, as the page opens, or by the results' "Send again" -- its results saying
 why and the history "not sent to the site yet"; one the browser could not keep says not to close the page, and
-closing it asks first (`tests/e2e/test_virtual_ride_unsent.py`, `test_virtual_ride_hidden.py`). A member's page records the ride's track, a point a second, each at the real time
+closing it asks first (`tests/e2e/test_virtual_ride_unsent.py`, `test_virtual_ride_hidden.py`). A guest's ride on the web is
+the open page's alone (below). A member's page records the ride's track, a point a second, each at the real time
 it was ridden -- its pauses in, so a pause is a stop in it, the ride's own time leaving them out; on a pause nothing is
 ridden or written, and the plates still show what the devices read, the demo alone standing with the ride (the
 maintainer, 2026-12-12); a rider who stops is a cadence of 0 in the ride's files where its cranks were read at all,
@@ -526,8 +527,7 @@ together, they may come back. It offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
 there, with a link to Strava's row on the profile's card of connected services (`tests/e2e/test_virtual_ride.py`);
 the results say when the ride is on Strava ("View on Strava") or why not, with "Send again", and beside the
-services' words offer "Save to a file" to anyone, a guest too, whose ride goes nowhere else (the maintainer,
-2026-12-14): a TCX the page builds itself from the ride's track, as the site builds one for the services -- so it is
+services' words offer "Save to a file" to anyone, a guest too (the maintainer, 2026-12-14): a TCX the page builds itself from the ride's track, as the site builds one for the services -- so it is
 there with no account and no network, in the desktop app too --, named by its route and when it began; a ride in demo
 mode or with no track is offered none (`js/strava.js` rideTcx, `tests/e2e/test_virtual_ride_kinds.py`,
 `desktop/smoke/start.test.js`); a ride
@@ -538,9 +538,9 @@ there (`tests/e2e/test_virtual_ride.py`). What waits for a service -- a ride sav
 one it refused, one its limits held back -- the site sends itself ([accounts](accounts.md), story 6). So after every
 ride a service could take the results offer, under the ride's figures, the services the member has not connected, each
 with what else it can give -- the segments on the route from Strava, the planned workouts from intervals.icu --, its
-room held empty until the site has the ride, so nothing moves under a finger; a guest is asked to sign in first. A
-service opens in a tab of its own: the results stay, and lose what the rider comes back with connected. "Do not show
-again" puts the offer away, a guest's and a member's each kept with their settings (the maintainer, 2026-12-26;
+room held empty until the site has the ride, so nothing moves under a finger; the desktop app's Guest is asked to sign in
+first, as a guest on the web is beside the ride's file (below). A service opens in a tab of its own: the results stay, and lose what the rider comes back with connected. "Do not show
+again" puts the offer away, the app's Guest's and a member's each kept with their settings (the maintainer, 2026-12-26;
 `js/strava.js` connectHint, `tests/e2e/test_virtual_ride_connect_hint.py`).
 A ride sent to Strava or intervals.icu goes under the name of
 the event it was ridden in -- the one its race holds the timing of, else one made from its ride or race on the
@@ -551,15 +551,28 @@ address. An event's name, the invitation and the address are in the
 rider's language (an event with no name in it goes under another of its names) -- their profile's choice, else the
 language of the page they rode on -- the club named by
 `ORGANIZATION_SHORT_NAME`, else `ORGANIZATION_NAME`, else the site's name (`trainer/invitation.py`,
-`tests/test_ride_invitation.py`). A
-guest's progress stays in their
-browser, as does an unconfirmed account's: wherever the ride asks a guest to sign in, one signed in already is told to
-confirm the address instead, with a link to the profile, which sends the letter again (the maintainer, 2026-12-26;
-`unconfirmed` of `/me`, `js/site.js` guestWords). For a confirmed member the page saves every finished ride through `/api/v1/virtual-ride/`
+`tests/test_ride_invitation.py`).
+On the web a guest's rides, records and history are the open page's alone, and nothing of them stays in the browser (the
+maintainer, 2026-12-28: a rider's race was gone once they had signed in, and a computer may be anyone's). The page says so
+in red, in the pause with "Sign in" beside it and in the results over "Save to a file" and "Sign in", and closing it asks
+first, but for a ride in a file or in demo mode. While the page holds a ride, or one is under
+way, "Sign in" opens on a tab of its own, which ends on a page of the site saying to go back to the ride's tab
+(`/virtual-ride/signed-in/`), and so do the site's own "Log in" and "Create account" over the ride, in its menu and its
+hint; looked at again, the ride's page finds out who signed in. The ride whose results or pause
+"Sign in" was pressed in goes to their account by itself, if that was within half an hour; anyone who signed in otherwise
+is first asked, by the name they signed in under, whether the rides held are theirs -- "This is not my ride" lets them
+go --, off a ride alone; a ride under way is the member's from then on. From the press of "Sign in" the tab's own memory
+(`sessionStorage`, gone with the tab) keeps a copy, a paused ride as it stands too: a phone may put away a page out of
+sight, and an app's own browser with no tabs opens the sign-in over it (`js/guest.js`,
+`tests/e2e/test_virtual_ride_guest.py`). The desktop app keeps its Guest's rides as files instead
+([the desktop client](../618-desktop-client/spec.md)). An account whose address is not confirmed is a guest too: wherever
+the ride asks a guest to sign in, one signed in already is told to confirm the address instead, with a link to the
+profile, which sends the letter again (the maintainer, 2026-12-26; `unconfirmed` of `/me`, `js/site.js` guestWords). For a
+confirmed member the page saves every finished ride through `/api/v1/virtual-ride/`
 (see [the API](api.md)), and their records -- best time per route, peak power, top speed, totals --
 are derived from those rides and shown on Training's Records, the profile keeping a summary ([accounts](accounts.md));
 the ride's records window leads there; rides in demo mode
-are kept but never count, in a guest's totals in the browser too (the maintainer, 2026-12-09). The page's own list of the member's rides names each as the profile does -- a workout, a free ride,
+are kept but never count, in a guest's totals on the page too (the maintainer, 2026-12-09). The page's own list of the member's rides names each as the profile does -- a workout, a free ride,
 a ride together, a group race, a time trial; a race alone by its route and place -- marks wind and the kilometre a
 ride from further on started at (`tests/e2e/test_virtual_ride_kinds.py`). The mode's box "Wind" sets a wind -- the bearing it blows from, one of
 eight, and its speed, 1-30 m/s, the most a smart trainer can be told -- kept with the other settings (in the
@@ -1341,7 +1354,8 @@ level under the water before and its 40 m cells cut the shore into squares (the 
    2026-12-26), then the data a race entry needs, then a second way to sign in, then Strava;
    nothing once everything is set; members get none on the account pages (profile, sign-in methods
    and the like), on the race entry form, which says itself what is missing, or on a page that hands
-   them over to an app of the site (the tracker's sign-in and its link's page, the desktop app's "Allow").
+   them over to an app of the site (the tracker's sign-in and its link's page, the desktop app's "Allow") or sends them back
+   to the tab with their virtual ride.
 3. **Given** a member turns a hint off (after confirming), **Then** the next one appears; an unknown
    hint is not stored and a foreign return address is not followed.
 4. **Given** a refused entry of theirs or of a person without an account they added, **Then** the line names the event,

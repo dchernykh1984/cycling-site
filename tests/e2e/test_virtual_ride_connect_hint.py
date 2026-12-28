@@ -1,8 +1,9 @@
-"""After a ride its results offer the services not connected yet, and a guest signing in, until they are or "Do not show
-again" is pressed (the maintainer, 2026-12-26: nobody learnt that rides go to Strava and intervals.icu)."""
+"""After a ride its results offer the services not connected yet, and the desktop app's Guest signing in, until they are
+or "Do not show again" is pressed (the maintainer, 2026-12-26: nobody learnt that rides go to Strava and intervals.icu).
+A guest on the web is offered it with their ride (tests/e2e/test_virtual_ride_guest.py)."""
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Frame, Page, expect
 
 from accounts.models import User
 from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _member_on_the_trainer, _trainer_in_its_menu
@@ -36,7 +37,7 @@ _BACK = """() => { const get = Site.get; window.asked = [];
     document.dispatchEvent(new Event('visibilitychange')); }"""
 
 
-def _ridden(page: Page, mode: str = "power") -> None:
+def _ridden(page: Page | Frame, mode: str = "power") -> None:
     """A free ride of ten seconds at 36 km/h, its power measured or a demo's, ended: its results on the screen."""
     page.evaluate(
         "() => { phase = 'menu'; startMenu(); pickRoute('sokol'); settings.mode = 'free'; settings.bots = 0;"
@@ -158,9 +159,10 @@ def test_a_ride_no_service_takes_is_offered_none_and_one_kept_here_once_the_site
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_guest_is_asked_to_sign_in_first_and_what_they_put_away_is_not_the_services(page: Page, live_server):
+def test_the_app_s_guest_is_asked_to_sign_in_first_and_what_they_put_away_is_not_the_services(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _ridden(page)
+    page.evaluate("() => { window.desktop = {}; connectHint(null); }")
     expect(page.locator("#connectSaid")).to_have_text(page.evaluate("t('connect.guest')"))
     sign_in = page.locator("#connectSignIn a")
     expect(sign_in).to_have_attribute("href", page.evaluate("Site.loginHref()"))
@@ -168,8 +170,9 @@ def test_a_guest_is_asked_to_sign_in_first_and_what_they_put_away_is_not_the_ser
     for row in ("#connectStrava", "#connectIcu"):
         expect(page.locator(row)).to_be_hidden()
     page.click("#btnConnectOff")
-    _ridden(page)
+    page.evaluate("() => connectHint(null)")
     expect(page.locator("#resConnect")).to_be_hidden()
+    page.evaluate("() => { delete window.desktop; }")
     # the same browser's rider signed in: the services were not what they put away
     page.evaluate(_SITE, [False, False])
     _ridden(page)
@@ -203,8 +206,8 @@ def test_one_whose_address_is_not_confirmed_is_asked_to_confirm_it_not_to_sign_i
     led("#mpStatus a", "#segState a")
     page.click("#btnRecords")
     _ridden(page)
-    asked("#recSync", "#connectSaid")
-    led("#recSync a", "#connectSignIn a")
+    asked("#recSync", "#resGuest")
+    led("#recSync a", "#resSignIn")
 
 
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
@@ -218,8 +221,10 @@ def test_the_offer_fits_a_phone_and_its_controls_take_a_finger(page: Page, live_
         ("a member", both, 3),
         ("a site with no intervals.icu", both | {"intervals_available": False}, 2),
         ("a site with no Strava", both | {"strava_available": False}, 2),
-        ("a guest", {"authenticated": False}, 2),
+        ("the app's Guest", {"authenticated": False}, 2),
     ):
+        if who == "the app's Guest":
+            page.evaluate("() => { window.desktop = {}; }")
         page.evaluate("me => { Object.assign(Records.me, me); connectHint(); }", me)
         for width in (320, 360, 1280):
             page.set_viewport_size({"width": width, "height": 740})

@@ -315,8 +315,8 @@ _TPX = "{http://www.garmin.com/xmlschemas/ActivityExtension/v2}"
 
 @pytest.mark.django_db(transaction=True)
 def test_a_guest_saves_their_ride_to_a_file_from_its_results_and_a_demo_ride_has_none(page: Page, live_server):
-    """(the maintainer, 2026-12-14) "Save to a file" beside the services' words, for anyone: a guest's ride goes
-    nowhere else. The page builds the file itself, a TCX as the site's own."""
+    """(the maintainer, 2026-12-14) "Save to a file" beside the services' words, for anyone, a guest too. The page
+    builds the file itself, a TCX as the site's own."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { pickRoute('sokol'); settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown' && !!world", polling=100)

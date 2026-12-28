@@ -16,9 +16,12 @@ const tooOld = () => !(window.HTMLScriptElement && HTMLScriptElement.supports &&
     renderDevs(); // the devices come once the site says whose they are (Records.known)
     // the city file the page once took (its loader long gone) was kept in a database under the page's old name: gone
     try { indexedDB.deleteDatabase('alatau'); } catch (e) {}
-    startMenu(); showLoading(false); Records.connect().then(mpInit); requestAnimationFrame(t => { last = t; frame(t); });
+    startMenu(); showLoading(false); Guest.takeBack(); Records.connect().then(mpInit); requestAnimationFrame(t => { last = t; frame(t); });
     if (window.desktop) window.desktop.onFocus(() => Records.refreshMe());
-    else document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#resConnect').offsetParent) Records.refreshMe(); });
+    else {
+      document.addEventListener('visibilitychange', () => { if (document.hidden) return; if ($('#resConnect').offsetParent) Records.refreshMe(); Guest.look(); });
+      addEventListener('focus', () => Guest.look()); // back from another window beside this one, which was never out of sight
+    }
   } catch (e) {
     console.error(e);
     const first = window.scriptFailed; // what broke before this, and so broke it (js/failed.js)

@@ -1,0 +1,144 @@
+'use strict';
+/* ---------------- A guest's rides on the web: the open page's alone, till their rider signs in ---------------- */
+// (the maintainer, 2026-12-28) Nothing of a guest's stays on the computer, which may be anyone's: the rides they finish
+// are held by the open page alone. It says so -- in the pause, in the results beside their file -- and asks before it is
+// closed. Signing in opens on a tab of its own, the page staying; looked at again, the page finds out who signed in. The
+// ride in whose results "Sign in" was pressed goes to their cabinet by itself; about any other they are asked first, for
+// on a shared computer it may be someone else's. The desktop app keeps its Guest's rides as files (desktop/main.js).
+const GUEST_KEY = STORE_PREFIX + 'guest-rides';
+// "Sign in" pressed longer ago than this, whoever has signed in since is asked all the same
+const GUEST_GOES_MS = 30 * 60e3;
+const Guest = {
+  rides: [], // the finished rides the page holds, as the site takes them (Records.bodyOf)
+  goes: null, // the rides "Sign in" was pressed for, by their ids, and when
+  filed: new Set(), // the rides saved to a file: closing the page does not lose them
+  told: {}, // what came of the rides sent: `results`, said in the results of the ride named, and `window`, in the window
+  back: false, // the rides are of this tab's page before this one, which the browser put away: said as it opens
+  copied: false, looking: false,
+  // a guest's page on the web, the site having said so; one signed in with an address not confirmed is a guest too
+  here() { return !window.desktop && !!Records.me && !Records.me.authenticated; },
+  notIn() { return Site.unconfirmed() ? '' : t('guest.notIn') + ' '; },
+  // whether leaving the page loses a ride, one under way too: "Sign in" opens on a tab of its own then (Site.guestLink)
+  staying() { return !window.desktop && (this.rides.length > 0 || (phase !== 'menu' && phase !== 'loading')); },
+  // closing the page asks first; not for a demo ride, which nobody rode
+  atRisk() { return this.rides.some(b => b.power_source !== 'demo' && !this.filed.has(b.client_id)); },
+  hold(body) { this.rides.push(body); this.changed(); },
+  // the rides held are others now: the tab's copy of them, if there is one, and what the page says
+  changed() { if (this.copied) this.copy(); this.draw(); },
+  // "Sign in" pressed under the words on these rides: they go by themselves after it. The tab's own memory, gone with the
+  // tab, takes a copy of what the page holds, a paused ride as it stands too: a phone may put away a page out of sight,
+  // and a browser with no tabs opens the sign-in over it
+  pressed(ids) {
+    const paused = phase === 'race' ? [this.asItStands()] : [];
+    this.goes = { ids: [...ids, ...paused.map(b => b.client_id)], at: Date.now() };
+    this.copy(paused);
+  },
+  asItStands() {
+    const log = me.powerLog || [];
+    if (me.cooling) return Records.bodyOf(world.result.ride, bestPeaks(log.slice(0, world.result.logAtLine)));
+    return Records.bodyOf(rideMode === 'race' ? raceLeft() : rideNow({ kind: rideMode }), bestPeaks(log));
+  },
+  copy(more = []) {
+    const all = [...this.rides, ...more], last = all.slice(-1);
+    // all of them; no room, the last alone, then without the heart's RR intervals (as Unsent.keep)
+    for (const rides of all.length ? [all, last, last.map(b => ({ ...b, rr: null }))] : []) {
+      try { sessionStorage.setItem(GUEST_KEY, JSON.stringify({ rides, goes: this.goes, back: topPath() })); this.copied = true; return; } catch (e) {}
+    }
+    try { sessionStorage.removeItem(GUEST_KEY); } catch (e) {}
+    this.copied = false;
+  },
+  takeBack() {
+    try {
+      const kept = JSON.parse(sessionStorage.getItem(GUEST_KEY));
+      if (kept) { this.rides = kept.rides; this.goes = kept.goes; this.copied = this.back = true; }
+    } catch (e) {}
+  },
+  // the page looked at again: its rider may have signed in meanwhile, or confirmed the address they had
+  async look() {
+    if (!this.here() || this.looking) return;
+    if (this.copied) this.copy(); // still here: a paused ride is the page's own again, not one to take back
+    this.looking = true;
+    try {
+      const me = await Site.get('/me');
+      if (me.authenticated || !!me.unconfirmed !== Site.unconfirmed()) { await Records.connect(me); mpInit(); }
+    } catch (e) { /* the site away: asked at the next look */ } finally { this.looking = false; }
+  },
+  due() { return this.goes && Date.now() - this.goes.at < GUEST_GOES_MS ? this.rides.filter(b => this.goes.ids.includes(b.client_id)) : []; },
+  // the page's rider is a member (Records.connect)
+  signedIn() {
+    if (!Records.synced) return;
+    const due = this.due(); this.goes = null; this.back = false;
+    if (due.length) this.send(due, due.some(b => Records.showing(b.client_id)) ? 'results' : 'window'); else this.draw();
+  },
+  // The member's from now, as a ride of theirs the site has not taken yet: kept in the browser under them, sent till taken.
+  // What came of it is said in the ride's results or in the window, unless closed meanwhile
+  async send(rides, where) {
+    const uid = Records.me.user_id, these = b => rides.some(r => r.client_id === b.client_id);
+    const say = words => { this.told[where] = words && { words, ride: Records.onScreen && Records.onScreen.id }; this.draw(); return this.told[where]; };
+    rides.forEach(b => { if (!Unsent.keep(uid, b)) Records.unkept.push(b); });
+    this.rides = this.rides.filter(b => !these(b)); this.changed();
+    const sending = say(t('rec.sending'));
+    await Records.sendWaiting(true);
+    if (this.told[where] !== sending) return;
+    const refused = Unsent.refused(uid).find(these), waits = [...Unsent.all(uid), ...Records.unkept].some(these);
+    // the results say themselves why the ride they show is not on the site (Records.notSaved)
+    if (where === 'results' && (waits || refused)) say(null);
+    else if (waits) say(t('rec.notOnSite') + '. ' + (Records.unkept.some(these) ? t('rec.notKept') : t('rec.keptHere')));
+    else say(refused ? t('rec.notSaved') + ': ' + refused.refused : rides.length > 1 ? t('guest.savedMany') : t('guest.saved'));
+  },
+  // the rides a member is asked about, and what they answer
+  asked() { const due = this.due(); return Records.synced ? this.rides.filter(b => !due.includes(b)) : []; },
+  answer(mine) {
+    const rides = this.asked();
+    if (mine) this.send(rides, 'window'); else { this.rides = this.rides.filter(b => !rides.includes(b)); this.changed(); }
+  },
+  close() { this.told.window = null; this.back = false; this.draw(); },
+  // what the page says of its guest's rides at this moment
+  draw() { if (!window.desktop) { this.drawPause(); this.drawResults(); this.drawWindow(); } },
+  // in the pause, shown to a guest (js/events.js pauseButtons), who may have signed in with it open
+  drawPause() {
+    const guest = this.here(), said = $('#pauseGuest span'), link = $('#pauseGuest a');
+    said.textContent = !guest ? t('pause.signedIn') : Site.unconfirmed() ? t('pause.unconfirmed') : t('pause.guest');
+    said.classList.toggle('warn', guest); link.classList.toggle('hidden', !guest); if (guest) Site.guestLink(link);
+  },
+  // beside the file of the ride the results show: it is the page's alone, or what came of it
+  drawResults() {
+    const id = Records.onScreen && Records.onScreen.id, held = this.rides.some(b => b.client_id === id), alone = held && this.here();
+    const said = $('#resGuest'), told = this.told.results, link = $('#resSignIn');
+    said.textContent = alone ? this.notIn() + t('guest.held') + ' ' + Site.guestWords(rideFile ? t('guest.goesOrFile') : t('guest.goes'))
+      : told && told.ride === id ? told.words : held && this.due().length ? t('rec.sending') : '';
+    said.classList.toggle('hidden', !said.textContent); said.classList.toggle('warn', alone);
+    link.classList.toggle('hidden', !alone); if (alone) Site.guestLink(link, [id]);
+    $('#resFile').classList.toggle('hidden', !rideFile && !alone);
+  },
+  // Off the ride, a window: what came of the rides sent; else the question about those held; else, to a guest, that the
+  // ride of the page before this one is still there
+  drawWindow() {
+    const box = $('#keepM'), free = phase === 'menu' || phase === 'done', told = this.told.window;
+    const asked = told ? [] : this.asked(), back = !told && this.back && this.here(), rides = back ? this.rides : asked, many = rides.length > 1;
+    box.classList.toggle('hidden', !free || !(told || rides.length)); if (box.classList.contains('hidden')) return;
+    $('#keepSaid').textContent = told ? told.words
+      : back ? this.notIn() + (many ? t('guest.heldMany') : t('guest.held')) + ' ' + Site.guestWords(many ? t('guest.goesMany') : t('guest.goes'))
+      : many ? t('guest.askMany', { name: Records.me.name }) : t('guest.ask', { name: Records.me.name });
+    $('#keepList').innerHTML = rides.map(b => rideLine(historyEntry(b))).join('');
+    $('#btnKeepNot').textContent = many ? t('guest.noMany') : t('guest.no');
+    for (const id of ['#btnKeep', '#btnKeepNot']) $(id).classList.toggle('hidden', !asked.length);
+    $('#keepSignIn').classList.toggle('hidden', !back); if (back) Site.guestLink($('#keepSignIn'), rides.map(b => b.client_id));
+    $('#btnKeepClose').classList.toggle('hidden', !!asked.length);
+    // the window holds the focus (aria-modal), a button pressed in it gone too
+    const at = document.activeElement; if (!box.contains(at) || !at.offsetParent) $('#keepM .card').focus();
+  }
+};
+// The site's own "Log in" and "Create account" over the ride, in its menu and its hint, do as the page's "Sign in" does:
+// on a tab of their own while the page holds a ride, which goes after them as after it
+try {
+  if (window.top !== window) window.top.document.addEventListener('click', e => {
+    const a = e.target.closest('a'), shown = Records.onScreen && Records.onScreen.id;
+    if (!a || !/\/accounts\/(login|signup)\/$/.test(a.pathname) || !Guest.here() || !Guest.staying()) return;
+    e.preventDefault(); Guest.pressed(shown && Records.showing(shown) ? [shown] : []);
+    window.top.open(a.pathname + '?next=' + encodeURIComponent(langPath(Records.me.signed_in_url)), '_blank', 'noopener');
+  });
+} catch (e) { /* framed by another site */ }
+$('#btnKeep').onclick = () => Guest.answer(true);
+$('#btnKeepNot').onclick = () => Guest.answer(false);
+$('#btnKeepClose').onclick = () => Guest.close();

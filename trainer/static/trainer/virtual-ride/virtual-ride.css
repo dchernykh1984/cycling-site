@@ -420,7 +420,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 /* a phone: a modal's card wider and its buttons' words smaller, so the pause's three keep one row at 360 px in every
    language -- "Back to the menu" was cut off at the card's edge -- and on the narrowest take two rows rather than cut a
    word (the interface skill's rule 10) */
-@media (max-width:420px){.modal{padding:12px}.modal .card{padding:16px}#antM .row2{bottom:-16px;padding-bottom:16px;margin-bottom:-16px}.row2 .btn,.connect .btn{font-size:13px;padding-left:8px;padding-right:8px}}
+@media (max-width:420px){.modal{padding:12px}.modal .card{padding:16px}#antM .row2{bottom:-16px;padding-bottom:16px;margin-bottom:-16px}.row2 .btn,.connect .btn,#pauseGuest .btn{font-size:13px;padding-left:8px;padding-right:8px}}
 @media (max-width:340px){.row2{flex-wrap:wrap}.row2 .btn{flex:1 1 40%}}
 .strava-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:10px 14px;margin:16px 0 0;max-width:760px}
 /* Strava's brand: the "Connect with Strava" button and the orange "View on Strava" link */
@@ -430,6 +430,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-align:c
 /* a service offered in a ride's results: its button and what else it gives; putting the offer away, quieter, under it */
 .svc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0 0}
 .svc-row .hint{flex:1 1 130px;margin:0}
+/* a guest's ride (js/guest.js): its file and signing in side by side; the window's words, read before its buttons */
+#resFile{display:flex;flex-wrap:wrap;gap:8px}
+#keepM .card:focus{outline:none}#keepSaid{margin:0 0 8px;overflow-wrap:anywhere} /* a long name breaks, not the card */
 #resConnect.held{visibility:hidden}
 #connectSaid{margin:0}#connectSaid ~ .hint{margin-top:12px}
 
