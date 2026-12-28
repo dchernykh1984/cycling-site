@@ -384,13 +384,23 @@ def test_the_ftp_proposed_is_accepted_and_the_curves_turn_to_3d(page: Page, live
 def test_a_record_says_the_day_and_the_time_it_was_set(page: Page, live_server, member):
     at = timezone.make_aware(datetime.datetime(2026, 6, 1, 18, 32))  # the site's zone, and the page's in the tests
     VirtualRide.objects.create(
-        user=member, route="center", route_name="Centre", duration_s=1933, route_time_s=1933, route_laps=1,
-        distance_m=10000, finished_at=at, ridden_on=at.date(), power_source="measured", avg_power_w=201, peak_5s_w=800,
+        user=member, route="kosmostantsiya", route_name="Kosmostantsiya", duration_s=1933, route_time_s=1933,
+        route_laps=1, distance_m=10000, finished_at=at, ridden_on=at.date(), power_source="measured", avg_power_w=201,
+        peak_5s_w=800,
     )  # fmt: skip
     _open(page, live_server, member, "records/")
     rows = page.locator("#training-main tbody tr")
-    expect(rows.nth(0).locator("td")).to_have_text(["Centre", "32:13", "01.06.2026, 18:32", "1", "201"])
-    expect(rows.nth(1).locator("td")).to_have_text(["5 s", "800", "01.06.2026, 18:32"])
+    # the day and the time on a line of their own, under what the record is of
+    said = [["Kosmostantsiya 01.06.2026, 18:32", "32:13", "1", "201"], ["5 s 01.06.2026, 18:32", "800"]]
+    for n, cells in enumerate(said):
+        expect(rows.nth(n).locator("td")).to_have_text(cells, use_inner_text=True)
+    # and none of a phone's width: with a column of their own the best power was past its edge (#778 review)
+    wide, bare = page.locator("#training-main table").first.evaluate("""table => {
+        const wide = table.offsetWidth;
+        table.querySelectorAll('td .small').forEach(line => line.remove());
+        return [wide, table.offsetWidth];
+    }""")
+    assert wide == bare, f"the day and the time make the table {wide - bare} px wider"
     _nothing_off_the_edge(page)
 
 
