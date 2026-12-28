@@ -1,8 +1,7 @@
 'use strict';
 /* ---------------- What runs along a route's road by its data: its marks, rails, walls and fences, and what grows there ---------------- */
 // A route says these by stretches of its own points (js/maps.js): a place on it is a point's number, 12.5 half way from its
-// 13th point to the next, on the first pass of a road ridden out and back. All of it is drawn once, for both ways.
-const routeAt = (T, i) => { const k = Math.min(Math.floor(i), T.ptS.length - 1), a = T.ptS[k], b = k + 1 < T.ptS.length ? T.ptS[k + 1] : T.L; return a + (b - a) * (i - k); };
+// 13th point to the next (js/track.js routeAt), on the first pass of a road ridden out and back. All of it is drawn once, for both ways.
 
 /* "marks": [[from, { lanes, oneway, edge, strip, centre }], ...]: how the road is marked from each place on. lanes and oneway
    are the route's own where it says neither; edge: its edge lines' colour, null for none, or [the left one's, the right one's]; strip: the share of a one-way road's

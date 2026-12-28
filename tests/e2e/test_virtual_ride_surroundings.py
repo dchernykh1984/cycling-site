@@ -130,8 +130,8 @@ def test_a_rider_rides_the_route_s_line_through_its_corners_and_stays_on_its_roa
         page,
         live_server,
         """
-        const lined = r.pts.every(p => p.length > 3), o = {}, keep = keepLane(W);
-        if (lined) out.push('seen:' + r.id);
+        const o = {}, keep = keepLane(W);
+        if (T.share) out.push('seen:' + r.id);
         world = buildCourse(r); // laneOf reads the course being ridden
         for (let s = 0; s < T.L; s += 5) {
           sampleAt(T, s, o); const { lo, hi } = roadSpan(T, s); // the road as wide as it is there
@@ -142,19 +142,50 @@ def test_a_rider_rides_the_route_s_line_through_its_corners_and_stays_on_its_roa
               out.push(r.id + ': off the road at ' + Math.round(s) + ' m'); return;
             }
           }
-          // the rider keeping the right lane rides the route's own line where it has one: a line of 2.5 m comes in to
-          // 2.4 where the road's half is 3; where traffic keeps left (T.hand) it lies left of the middle
-          const line = lined ? clamp(T.hand * o.line, lo + .6, hi - .6) : null;
-          if (lined && Math.abs(laneOf({ lane: keep }, o, s) - line) > 1e-6) {
+          // the rider keeping their lane rides the route's line; where traffic keeps left (T.hand), left of the middle
+          if (Math.abs(laneOf({ lane: keep }, o, s) - clamp(T.hand * o.line, lo + .6, hi - .6)) > 1e-6) {
             out.push(r.id + ': off its line at ' + Math.round(s) + ' m'); return;
-          }
-          if (!lined && laneOf({ lane: keep }, o, s) !== clamp(T.hand * keep, lo + .6, hi - .6)) {
-            out.push(r.id + ': a lane moved without a line'); return;
           }
         }
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_alone_keeps_along_the_edge_of_the_carriageway(page: Page, live_server):
+    # they rode 3.2 m right of the middle at most, whatever the road: by the edge of Medeu's second lane, 3.4 m off its
+    # edge (the maintainer, 2026-12-28). By the edge on their country's side on every route, 1.5 m in from it or half a
+    # metre from the line of a paved strip, and never nearer -- a lane split off aside, its edges its own --; farther
+    # in where the road narrows, round a bend to that side, by a corner's apex and round a turn on the road
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
+    rows = page.evaluate(
+        """() => ROUTES.map(r => {
+          world = buildCourse(r); // laneOf reads the course being ridden
+          const T = world.T, o = {}, rider = { lane: keepLane(r.width) }, marks = r.marks || [];
+          const strip = s => (marks.filter(([k]) => routeAt(T, k) <= s).pop() || [0, {}])[1].strip || 0;
+          const from = s => { // metres from the edge on the rider's side, and from where their line would have them
+            const { lo, hi } = roadSpan(T, s), at = laneOf(rider, sampleAt(T, s, o), s);
+            const edge = T.hand > 0 ? hi - at : at - lo;
+            return [edge, edge - Math.max(1.5, T.hand > 0 ? strip(s) * (hi - lo) + .5 : 0)];
+          };
+          let n = 0, by = 0, near = [9, 0];
+          for (let s = 2; s < T.L; s += 5) {
+            const i = sampleOf(T, s), [edge, off] = from(s);
+            if (T.lane && [-2, -1, 0, 1, 2].some(k => T.lane[clamp(i + k, 0, T.N - 1)])) continue;
+            if (edge < near[0]) near = [edge, Math.round(s)];
+            if (T.share && T.share[i] < .98) continue; // by an apex, round a turn on the road
+            n++; if (off < .7) by++;
+          }
+          return [r.id, r.city, by / n, ...near, r.id === 'medeu' ? from(2300)[0] : null];
+        })"""
+    )
+    assert {row[1] == "cyprus" for row in rows} == {True, False}, "a route on each side"
+    for route, _, by_the_edge, nearest, where, _ in rows:
+        assert by_the_edge > 0.85, (route, by_the_edge)
+        assert nearest > 1.45, (route, nearest, where)
+    assert next(row[-1] for row in rows if row[0] == "medeu") == pytest.approx(1.5, abs=0.05)
 
 
 @pytest.mark.django_db(transaction=True)

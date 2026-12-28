@@ -6,8 +6,9 @@ A route made before the tools (Medeu's) had points up to 800 m apart on a straig
 the whole route at two steps a metre, spread evenly over the points (three.js's arc-length table): on a stretch of
 hundreds of metres a step was 8 m, and samples meant to lie 4 m apart came 3.4 to 4.6 m apart where it met a short
 one. Points go in on each stretch longer than `metres`, evenly, on the line between its two ends -- their heights and
-the rider's line too --, and every field that counts the route's points (bridges, flyovers, tunnels, narrow, streets) is
-moved on with them. Nothing else changes: the curve runs through the same points and is as straight between them.
+the rider's share of their lane too --, and every field that counts the route's points (bridges, flyovers, tunnels,
+narrow, streets) is moved on with them. Nothing else changes: the curve runs through the same points and is as
+straight between them.
 A route whose surroundings lie in a file of their own ("apart") is refused: they count its points too.
 """
 
@@ -33,13 +34,19 @@ def apart(a, b):
     return math.hypot((b[1] - a[1]) * KX, (b[0] - a[0]) * KY)
 
 
+def share(p):
+    return p[3] if len(p) > 3 else 1  # of the way out to the lane a rider keeps (js/maps.js)
+
+
 out, moved = [pts[0]], [0]  # moved[i]: where point i is now
 for a, b in itertools.pairwise(pts):
     n = math.ceil(apart(a, b) / step)
     for k in range(1, n):
         f = k / n
         p = [round(a[0] + (b[0] - a[0]) * f, 6), round(a[1] + (b[1] - a[1]) * f, 6)]
-        p += [round(a[j] + (b[j] - a[j]) * f, 2) for j in range(2, len(a))]
+        p += [round(a[2] + (b[2] - a[2]) * f, 2)]
+        own = round(share(a) + (share(b) - share(a)) * f, 2)
+        p += [own] if own < 1 else []
         out.append(p)
     out.append(b)
     moved.append(len(out) - 1)

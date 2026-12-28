@@ -55,26 +55,28 @@ function buildTrack(r) {
     }
     ptS[k] = D[bj]; j = bj;
   }
-  // a point's fourth value is the rider's line: metres right of the road's middle, the source track's way through
-  // a corner it took by the apex (js/maps.js)
-  let line = null;
-  if (src.every(p => p.length > 3)) {
-    line = new Float32Array(N);
+  // a point's fourth value: how much of the lane they keep a rider rides out to there, by a corner's apex or round a turn
+  // on the road (js/maps.js)
+  let share = null;
+  if (src.some(p => p.length > 3)) {
+    share = new Float32Array(N); const own = p => p.length > 3 ? p[3] : 1;
     for (let i = 0, k = 0; i < N; i++) {
       while (k + 1 < src.length && ptS[k + 1] <= D[i]) k++;
       const k2 = k + 1 < src.length ? k + 1 : 0, s1 = k2 > k ? ptS[k2] : L, f = s1 > ptS[k] ? clamp((D[i] - ptS[k]) / (s1 - ptS[k]), 0, 1) : 0;
-      line[i] = src[k][3] + (src[k2][3] - src[k][3]) * f;
+      share[i] = own(src[k]) + (own(src[k2]) - own(src[k])) * f;
     }
   }
   // the streets it rides, each from the point where it begins (maps.js): { s, n: its names, null where none } -- on a
   // kids' map's route its biomes, each from where it begins
   const streets = r.streets ? r.streets.map(([k, nm]) => ({ s: ptS[k] || 0, n: nm })) : (r.biomes || []).map(b => ({ s: b.m, n: b.name }));
-  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, first, over, ptS, line, hump: null, Yroad };
+  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, first, over, ptS, share, hump: null, Yroad };
   T.hand = (mapOf(r) || {}).left ? -1 : 1; // the half of the road its riders keep to: the right one, the left where traffic keeps left
   // the arch at s as the road is drawn -- between its points as sampleAt lays it --, and the road's own height without
   // it: what a trainer and the climb read (gradeAt, js/ride.js), so that nothing of it is felt (review, 2026-12-06)
   if (hump) { T.hump = s => sampleAt(T, s, _hs).y - trackAlong(T, Yroad, s); T.hump.spans = hump.spans; }
   T.half = narrowHalves(T, r);
+  T.line = keptLine(T);
+  if (T.lane) laneLines(T);
   return T;
 }
 // Where a route comes back onto road it rode before -- out and back along one road, a loop round a turn: again[i]
@@ -120,6 +122,8 @@ function ridden(X, Z, D, L, W) {
 // lanes part where the road does. Where the later of the two ways comes off the road the earlier one drew whole, or
 // back onto it, its lane runs LANE_ON_M over that road, so the earlier's road ends under the two lanes
 const NARROW_EASE_M = 20, LANE_ON_M = 8;
+// a place on a route by its points, 12.5 half way from its 13th to the next: its metres
+const routeAt = (T, i) => { const k = Math.min(Math.floor(i), T.ptS.length - 1), a = T.ptS[k], b = k + 1 < T.ptS.length ? T.ptS[k + 1] : T.L; return a + (b - a) * (i - k); };
 // a later way's lane runs this far over the earlier's beside it: the two meet at the earlier's samples, 4 m apart, and
 // the straight edges between them parted by a few centimetres where the lanes bend apart
 const LANE_SEAM_M = .15;
@@ -134,9 +138,8 @@ function narrowHalves(T, r) {
     T.mid = new Float32Array(T.N); T.lane = new Uint8Array(T.N);
     T.laneMid = new Float32Array(T.N).fill(NaN); T.laneW = new Float32Array(T.N); T.laneSeam = new Float32Array(T.N);
   }
-  const at = i => { const k = Math.floor(i), a = T.ptS[k]; return a + ((k + 1 < T.ptS.length ? T.ptS[k + 1] : T.L) - a) * (i - k); };
   r.narrow.forEach(([i0, i1, w, lanes]) => {
-    const s0 = at(i0), s1 = i1 === T.ptS.length - 1 ? T.L : at(i1); // one to the last point goes on to the line itself
+    const s0 = routeAt(T, i0), s1 = i1 === T.ptS.length - 1 ? T.L : routeAt(T, i1); // one to the last point goes on to the line itself
     if (lanes === 1) {
       const zone = [];
       for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1) zone.push(i);
@@ -176,7 +179,7 @@ function narrowHalves(T, r) {
     if (l.y != null) seamY.set(i, l.y);
   });
   if (T.lane) for (let i = 0; i < T.N; i++) if (T.lane[i]) T.mid[i] = T.laneMid[i];
-  if (zones.length) { laneHeights(T, zones, seamY); laneLines(T); }
+  if (zones.length) laneHeights(T, zones, seamY);
   return out;
 }
 // the other way's line nearest sample i -- the route more than two road widths along from it --: how far (d), how far
@@ -264,19 +267,47 @@ function laneHeights(T, zones, seamY) {
   });
   for (let i = 0; i < T.N; i++) T.Y[i] += dy[i];
 }
+// The line a rider keeps with nobody by: along the edge of the carriageway on their own side, wherever the road is as wide as
+// it is there -- KEEP_EDGE_M in from its asphalt's edge, KEEP_LINE_M in from its edge line where a paved strip goes on past
+// that --, so many metres into their half of the road at each sample. 3.2 m from the middle at most, whatever the road, they
+// rode by the edge of Medeu's second lane (the maintainer, 2026-12-28). The narrowest of KEEP_EASE samples either side, then the
+// mean of as many: never nearer the edge than a place allows, in before the road narrows, and straight on past a bus bay
+// or a crossing's mouth. Round a bend to their own side no nearer its middle than BEND_M. A corner taken by its apex and a
+// turn on the road: so much of all that as the route says there (T.share)
+const KEEP_EDGE_M = 1.5, KEEP_LINE_M = .5, KEEP_EASE = 15, BEND_M = 5, BEND_EASE = 5, BEND_HELD = 3;
+function keptLine(T) {
+  const { N, TX, TZ, hand, route } = T, W = route.width || 8, M = N - 1, at = i => ((i % M) + M) % M;
+  const eased = (A, n, reach = n) => {
+    const low = A.map((_, i) => { let v = Infinity; for (let k = -reach; k <= reach; k++) v = Math.min(v, A[at(i + k)]); return v; });
+    return A.map((_, i) => { let v = 0; for (let k = -n; k <= n; k++) v += low[at(i + k)]; return v / (2 * n + 1); });
+  };
+  const half = new Float32Array(N).map((_, i) => T.asphalt && !(T.lane && T.lane[i]) ? T.asphalt[i] : W / 2); // a lane split off has a line of its own (laneLines)
+  T.widest = 2 * half.reduce((a, b) => Math.max(a, b));
+  const strips = hand > 0 && route.marks ? route.marks.map(([k, m]) => [routeAt(T, k), m.strip || 0]) : [[0, 0]];
+  let k = 0, keep = half.map((h, i) => {
+    while (k + 1 < strips.length && T.D[i] >= strips[k + 1][0]) k++;
+    return h - Math.max(KEEP_EDGE_M, 2 * h * strips[k][1] + KEEP_LINE_M);
+  });
+  if (keep.some(v => v !== keep[0])) keep = eased(keep, KEEP_EASE);
+  const bend = i => { // how far in from its middle a bend to the rider's own side lets them
+    const a = at(i - 1), b = at(i + 1), turn = hand * Math.atan2(TX[a] * TZ[b] - TZ[a] * TX[b], TX[a] * TX[b] + TZ[a] * TZ[b]) / (2 * T.L / M);
+    return turn > 0 ? Math.max(keepLane(W), 1 / turn - BEND_M) : Infinity;
+  };
+  if (keep.some((v, i) => bend(i) < v)) keep = eased(keep.map((v, i) => Math.min(v, bend(i))), BEND_EASE, BEND_EASE + BEND_HELD);
+  return T.share ? keep.map((v, i) => v * T.share[i]) : keep;
+}
 // the rider's line on a lane split off: its right lane, 1.5 m in from its edge -- 3 m right of the road's middle where
 // it runs beside the other way's, as on the road before it -- and eased into from the road's own line over
 // LANE_LINE_M either side: where a carriageway's line began apart from the other's, the rider turned 37 degrees in half
 // a metre at Medeu's lower fork
 const LANE_LINE_M = 15;
 function laneLines(T) {
-  if (!T.line) return;
   // a turn on the road beside a lane -- Medeu's at its top, where its carriageways come together -- keeps the line its
   // points give: the route there runs from the road's middle out to its edge and round, and a line off the right lane
   // is the turn's own. Taken into the mean of the lanes' lines either side, it came to 1.5 m all round the turn, and the
   // rider rode 5.6 m off the road's middle, on its shoulder (review, 2026-12-04): neither eased nor counted in a mean
   const held = T.held = turnHeld(T);
-  for (let i = 0; i < T.N; i++) if (T.lane[i]) T.line[i] = T.mid[i] + keepLane(T.laneW[i]);
+  for (let i = 0; i < T.N; i++) if (T.lane[i]) T.line[i] = T.mid[i] + T.laneW[i] / 2 - KEEP_EDGE_M;
   for (let i = 0; i < T.N; i++) {
     if (!T.lane[i]) continue;
     for (const d of [-1, 1]) {
@@ -293,9 +324,9 @@ function laneLines(T) {
   // turned 40 degrees, and the rider turned 23 degrees a metre (review, 2026-12-04)
   // -- each pass kept within the road where it is, as laneOf keeps the rider: held there after, the line bent where its
   // mean ran past a lane's edge
-  const near = new Uint8Array(T.N), at = j => clamp(j, 0, T.N - 1), W = T.route.width;
+  const near = new Uint8Array(T.N), at = j => clamp(j, 0, T.N - 1);
   for (let i = 0; i < T.N; i++) if (T.lane[i]) for (let j = Math.max(0, i - RIDE_REACH); j <= Math.min(T.N - 1, i + RIDE_REACH); j++) near[j] = 1;
-  const edge = (i, k) => T.lane[i] ? T.mid[i] + (k ? 1 : -1) * T.laneW[i] / 2 : (k ? 1 : -1) * W / 2;
+  const edge = (i, k) => T.lane[i] ? T.mid[i] + (k ? 1 : -1) * T.laneW[i] / 2 : (k ? 1 : -1) * T.asphalt[i];
   // -- within bounds eased themselves: the nearest of each edge over BOUND_EASE samples either side, then their mean, so
   // never past the edge. Held at the edge itself, the line bent where a lane's middle stepped from one sample to the
   // next as it parted: 4.6 degrees a metre more than the road (review, 2026-12-04)
@@ -343,7 +374,7 @@ function laneLines(T) {
 // turned so far, it was eased, and the rider swung 21 degrees a metre into the turn (review, 2026-12-04)
 const TURN_HELD_K = 15, TURN_HELD_ON_M = 20;
 function turnHeld(T) {
-  const out = new Uint8Array(T.N), keep = keepLane(T.route.width), off = i => !T.lane[i] && Math.abs(T.line[i] - keep) > .05;
+  const out = new Uint8Array(T.N), off = i => !T.lane[i] && !!T.share && T.share[i] < .98;
   const way = i => Math.atan2(T.Z[i + 1] - T.Z[i], T.X[i + 1] - T.X[i]);
   for (let i = TURN_HELD_K; i + TURN_HELD_K + 1 < T.N; i++) {
     if (out[i] || !off(i)) continue;
@@ -541,11 +572,11 @@ function streetAt(T, s) {
   let at = null; for (const st of T.streets) { if (st.s > s) break; at = st.n; }
   return at;
 }
-// The lane a rider keeps on a road this wide: the right one, a metre and a half in from the edge
+// Where a rider's own lane (R.lane) lies on their road when they ride the line they keep (T.line): another's, farther right or left
+// of that by the difference. As every page sends it to the others (js/group-ride.js), older ones among them
 const keepLane = W => Math.min(3.2, W / 2 - 1.5);
-// how far right of the road's middle a rider rides at the place o (a sample of the track): their lane; on a route
-// that carries its rider's line, that line -- the apex of a corner taken by it -- with a bunch spread round it as round
-// the right lane, all within the road's edges. A rider's lane and that line are metres into their own half of the road:
+// how far right of the road's middle a rider rides at the place o (a sample of the track): the line they keep there, with a
+// bunch spread round it, all within the road's edges. A rider's lane and that line are metres into their own half of the road:
 // where traffic keeps left (T.hand) they lie left of the middle, below nought here
 function laneOf(R, o, s = R.s) {
   const { hand, half, route } = world.T;

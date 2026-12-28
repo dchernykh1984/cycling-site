@@ -25,7 +25,9 @@ const LATE_RANK = 1e6;
 // within its right half -- a one-way road's whole width -- clear of the edge and of the middle; those towards the middle
 // first, so that of two lanes as good a rider passes on the left, as a rider does
 function packLanes(T) {
-  const h = T.route.width / 2, inner = T.route.oneway ? -h + PACK.edge : PACK.centre, outer = h - PACK.edge;
+  // told from the lane they keep, which lies by the road's edge: as far left of it as the road goes where it is widest
+  const h = (T.widest || T.route.width) / 2, shift = h - KEEP_EDGE_M - keepLane(T.route.width);
+  const inner = (T.route.oneway ? -h + PACK.edge : PACK.centre) - shift, outer = h - PACK.edge - shift;
   const own = clamp(keepLane(T.route.width), Math.min(inner, outer), Math.max(inner, outer)), lanes = [own];
   for (let x = own - PACK.lat; x >= inner - 1e-6; x -= PACK.lat) lanes.push(x);
   for (let x = own + PACK.lat; x <= outer + 1e-6; x += PACK.lat) lanes.push(x);
@@ -64,7 +66,7 @@ function packRiders(riders, lanes, held) {
 }
 // a drawn lane kept on the road where the rider is drawn: a route narrower there than its width at the start -- a
 // lane, a bridge -- holds its riders within its own edges, clear of its middle on a two-way road. The packing's lanes
-// are the riders' own, which laneOf moves by their line's shift from the right lane: the road's edges are taken back by
+// are the riders' own, which laneOf moves by how far their line lies past keepLane: the road's edges are taken back by
 // that shift -- held where the road itself has them, the riders on a lane apart were drawn 1.35 m left of their line,
 // on the island's side, all in one another (review, 2026-12-04). By a wall in the road's middle (T.walls: a dam's, between
 // its two openings) they keep off it as off the road's edge: the innermost rode into it (review, 2026-12-27)
@@ -73,7 +75,7 @@ function onTheRoad(T, s, lane) {
   const { lo, hi, lane: own } = roadSpan(T, s), line = T.line ? sampleAt(T, s, _packAt).line : null;
   const shift = line == null ? 0 : line - keepLane(T.route.width), a = lo - shift, b = hi - shift;
   const p = T.walls && sampleAt(T, s, _packAt), wall = T.walls && T.walls.find(w => Math.hypot(p.x - w.x, p.z - w.z) < w.reach);
-  const inner = T.route.oneway || own ? a + PACK.edge : Math.min(wall ? wall.half + PACK.edge : PACK.centre, b - PACK.edge);
+  const inner = T.route.oneway || own ? a + PACK.edge : Math.min((wall ? wall.half + PACK.edge : PACK.centre) - shift, keepLane(T.route.width), b - PACK.edge);
   return clamp(lane, inner, Math.max(inner, b - PACK.edge));
 }
 // Each frame: the riders' drawn places eased towards where the packing puts them -- at once before the start, while

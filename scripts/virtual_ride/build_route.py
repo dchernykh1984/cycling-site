@@ -17,7 +17,7 @@ config (JSON):
                             where the asphalt ends, the ride going on from there on foot -- not at its furthest point
   twice                     optional false: the lap rides no road twice, so a stretch passing near itself is a mountain
                             road's zigzag, its legs one above another, each with a height of its own
-  apex                      optional false: the rider keeps the right lane through every corner. One lap's GPS strays as
+  apex                      optional false: the rider keeps by the edge through every corner. One lap's GPS strays as
                             far as a lane is wide, and where traffic keeps left its line runs on the road's other side:
                             taken for apexes, either threw the rider across the road at corner after corner
   against_oneway            optional true: the course rides one-way carriageways against their direction (the
@@ -28,7 +28,7 @@ The road is the OSM ways the median lap ran on (map-matched with Viterbi: distan
 continuity), corners rounded to the road's width, gaps OSM does not cover (a turn across a median) from the laps' own
 mean track. Heights: the barometer, each lap's mean taken off, the laps averaged by place along the lap, smoothed over
 100 m and set on SRTM's mean height along the route. The rider's line: the laps' mean offset from the road's middle
-(+ right), smoothed over 30 m, used where the road turns and the right lane elsewhere.
+(+ right), smoothed over 30 m, used where the road turns, and along the road's edge elsewhere (js/track.js keptLine).
 """
 
 import itertools
@@ -454,8 +454,8 @@ def srtm(lat, lon):
 shift = sum(srtm(*ll(p)) - at(rel_h, cum[i]) for i, p in enumerate(line)) / len(line)
 print(f"heights: the barometer's profile set on SRTM's mean {shift:.0f} m", file=sys.stderr)
 
-# the rider's line: the laps' own where the road turns, the right lane elsewhere
-KEEP = max(0.0, min(3.2, WIDTH / 2 - 1.5))
+# the rider's line: the laps' own where the road turns, along the road's edge elsewhere (js/track.js keptLine)
+KEEP = max(0.0, WIDTH / 2 - 1.5)
 turning = []
 for i in range(len(line)):
     s = cum[i]
@@ -475,7 +475,6 @@ for i in range(n):
         if d < 30 and abs(turning[j]) * (1 - d / 30) > abs(m):
             m = turning[j] * (1 - d / 30)
     wgt.append(m)
-lim = WIDTH / 2 - 0.8
 # One road ridden twice -- a dual carriageway's two halves, a crossing passed on each loop, a road out and back -- has
 # one height. The barometer reads late, by its lag times the slope, high one way and low the other: their mean is the
 # road's. Points within the road's width and 30 m of another stretch take the mean of the two, near ones fully.
@@ -531,7 +530,8 @@ for i, p in enumerate(line):
     dev = at(offs, cum[i]) - KEEP if cfg.get("apex", True) else 0.0
     # only a line toward the turn's inside is an apex; one outside is GPS and the map apart, and keeps right
     lane = KEEP + abs(wgt[i]) * dev if dev * wgt[i] < 0 else KEEP
-    out_pts.append([round(lat, 6), round(lon, 6), round(h, 1), round(max(-lim, min(lim, lane)), 1)])
+    share = round(max(-1.0, lane / KEEP), 2) if KEEP else 1.0  # of the way out from the road's middle to that line
+    out_pts.append([round(lat, 6), round(lon, 6), round(h, 1), *([share] if share < 1 else [])])
 # thin the straights to about 10 m, keep every corner point
 thin = [out_pts[0]]
 for i in range(1, len(out_pts)):
@@ -540,7 +540,7 @@ for i in range(1, len(out_pts)):
         thin.append(out_pts[i])
 print(
     f"points {len(thin)}; heights {min(p[2] for p in thin):.0f}..{max(p[2] for p in thin):.0f} m; "
-    f"line {min(p[3] for p in thin)}..{max(p[3] for p in thin)} m (keep {KEEP:.1f})",
+    f"{sum(len(p) > 3 for p in thin)} of them by an apex, off the line {KEEP:.1f} m from the road's middle",
     file=sys.stderr,
 )
 
@@ -617,9 +617,9 @@ if cfg.get("out_and_back"):
     for _ in range(3):  # smoothed over about 60 m: the points are 20 m apart
         hs_out = [sum(hs_out[max(0, i - 1) : i + 2]) / len(hs_out[max(0, i - 1) : i + 2]) for i in range(len(hs_out))]
     hs_out = eased(hs_out, [dist(a, b) or 1.0 for a, b in itertools.pairwise(there)])
-    first = out_pts[k][3]
+    begin_share = out_pts[k][3:]
     out_pts = [
-        [round(ll(q)[0], 6), round(ll(q)[1], 6), round(h, 1), out_pts[i][3] if i >= 0 else first]
+        [round(ll(q)[0], 6), round(ll(q)[1], 6), round(h, 1), *(out_pts[i][3:] if i >= 0 else begin_share)]
         for q, h, i in zip(there, hs_out, keep, strict=True)
     ]
     wgt = [wgt[i] if i >= 0 else 0.0 for i in keep]

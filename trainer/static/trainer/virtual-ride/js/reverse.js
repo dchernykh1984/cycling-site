@@ -31,7 +31,8 @@ const otherSide = e => ({ ...e, ...(e.side && { side: -e.side }), ...(e.way && {
 
 // The route r the other way round, all of it but what is told by metres
 function reversedRoute(r) {
-  const P = r.pts, n = P.length, far = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * Math.cos(a[0] * Math.PI / 180)) * 111195;
+  const P = r.pts.map(p => p.slice(0, 3)), n = P.length, // a corner's apex is the first way's
+     far = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * Math.cos(a[0] * Math.PI / 180)) * 111195;
   let k = 0, left = REVERSE_FROM_M;
   for (let d; left > (d = far(P[k], P[k + 1])); k++) left -= d;
   const share = left / far(P[k], P[k + 1]), mark = k + share, first = P[k].map((v, j) => v + (P[k + 1][j] - v) * share);

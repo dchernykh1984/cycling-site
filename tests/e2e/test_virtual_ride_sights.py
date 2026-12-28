@@ -423,9 +423,9 @@ def test_the_lower_mudflow_dam_lets_a_lane_through_on_either_side_of_its_middle_
     const HALF = .9, low = lowOver(T, G, HALF), wall = lowOver(T, G), at = new THREE.Vector3(), o = {};
     if (low) out.push('over a lane: ' + low);
     if (!wall) out.push('no wall between the lanes');
-    const rider = keepLane(T.route.width) - HALF;
-    if (rider < .8) out.push('a rider ' + rider.toFixed(2) + ' m from the wall');
     const [mid] = T.walls, opening = halfAt(T, routeNearest(T, mid.x, mid.z).s) - mid.half;
+    const rider = sampleAt(T, routeNearest(T, mid.x, mid.z).s, o).line - HALF;
+    if (rider < .8) out.push('a rider ' + rider.toFixed(2) + ' m from the wall');
     if (Math.abs(opening - 6) > .5) out.push('an opening ' + opening.toFixed(1) + ' m wide');
     const sign = G.getObjectByName('keepRight'); sign.getWorldPosition(at);
     sampleAt(T, routeNearest(T, at.x, at.z).s, o);
