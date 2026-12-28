@@ -80,7 +80,7 @@ const Guest = {
     const uid = Records.me.user_id, these = b => rides.some(r => r.client_id === b.client_id);
     // of the ride the results show now: another may have taken its place by the time the site answers
     const ride = Records.onScreen && Records.onScreen.id;
-    const say = words => { this.told[where] = words && { words, ride }; this.draw(); return this.told[where]; };
+    const say = words => { this.told[where] = words && { words, ride, rides }; this.draw(); return this.told[where]; };
     rides.forEach(b => { if (!Unsent.keep(uid, b)) Records.unkept.push(b); });
     this.rides = this.rides.filter(b => !these(b)); this.changed();
     const sending = say(t('rec.sending'));
@@ -120,12 +120,12 @@ const Guest = {
     link.classList.toggle('hidden', !alone); if (alone) Site.guestLink(link, [id]);
     $('#resFile').classList.toggle('hidden', !rideFile && !alone);
   },
-  // Off the ride, a window: what came of the rides sent; else the question about those held; else, to a guest, that the
-  // ride of the page before this one is still there
+  // Off the ride, a window, naming the rides it speaks of: what came of those sent; else the question about those held;
+  // else, to a guest, that the ride of the page before this one is still there
   drawWindow() {
     const box = $('#keepM'), free = phase === 'menu' || phase === 'done', told = this.told.window;
-    const asked = told ? [] : this.asked(), back = !told && this.back && this.here(), rides = back ? this.rides : asked, many = rides.length > 1;
-    const was = !box.classList.contains('hidden'), on = free && !!(told || rides.length);
+    const asked = told ? [] : this.asked(), back = !told && this.back && this.here(), rides = told ? told.rides : back ? this.rides : asked, many = rides.length > 1;
+    const was = !box.classList.contains('hidden'), on = free && rides.length > 0;
     box.classList.toggle('hidden', !on);
     if (on && !was) this.from = document.activeElement; // where the focus goes back as it closes
     if (!on) { if (was && this.from && this.from.isConnected) this.from.focus(); return; }

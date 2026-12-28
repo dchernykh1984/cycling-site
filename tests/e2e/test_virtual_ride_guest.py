@@ -240,6 +240,7 @@ def test_one_who_signed_in_elsewhere_is_asked_whose_rides_they_are(page: Page, l
     page.click("#btnKeep" if theirs else "#btnKeepNot")
     if theirs:
         expect(page.locator("#keepSaid")).to_have_text(_words(page, "guest.savedMany"))
+        expect(page.locator("#keepList li")).to_have_count(2)  # which ones: another may have been ridden since
         page.keyboard.press("Escape")
     expect(window).to_be_hidden()
     assert page.evaluate("document.activeElement.id") == "btnMenu"
