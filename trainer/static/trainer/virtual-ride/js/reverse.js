@@ -25,8 +25,9 @@ function turnedRing(at, mark, whole, end) {
 }
 const turnedMetres = L => turnedRing(m => (m <= REVERSE_FROM_M ? REVERSE_FROM_M - m : REVERSE_FROM_M + L - m), REVERSE_FROM_M, L, L);
 
-// what stands by the road, met from its other side; a bend's board ("way") faces the riders it faced
-const otherSide = e => ({ ...e, ...(e.side && { side: -e.side }), ...(e.way && { way: -e.way }) });
+// what stands by the road, met from its other side; a bend's board ("way") faces the riders it faced, and a band of two widths
+// (js/roadside.js "paint") begins with its second
+const otherSide = e => ({ ...e, ...(e.side && { side: -e.side }), ...(e.way && { way: -e.way }), ...(Array.isArray(e.w) && { w: e.w.slice().reverse() }) });
 
 // The route r the other way round, all of it but what is told by metres
 function reversedRoute(r) {

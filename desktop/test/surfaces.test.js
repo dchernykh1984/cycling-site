@@ -40,8 +40,9 @@ test('the app\'s asphalt is the file the surfaces pack pins: Poly Haven\'s, unde
   assert.deepEqual([own, pinned.licence], [pinned.sha256, 'CC0-1.0']);
 });
 
-test('a town\'s shoulders are its pavement\'s paving stones, every other road\'s gravel (2026-12-18)', () => {
-  assert.deepEqual(['gorge', 'steppe', 'racetrack', 'city', undefined].map(detailOf), ['gravel', 'gravel', 'gravel', 'pavers', 'pavers']);
+test('a town\'s shoulders are its pavement\'s paving stones, a racetrack\'s a fine even grain but for its pebbles and yards, every other road\'s gravel (2026-12-18, 2026-12-28)', () => {
+  assert.deepEqual(['gorge', 'steppe', 'racetrack', 'city', undefined].map(s => detailOf(s)), ['gravel', 'gravel', 'fine', 'pavers', 'pavers']);
+  assert.deepEqual(['gravel', 'paving', 'runoff', 'concrete'].map(of => detailOf('racetrack', of)), ['gravel', 'gravel', 'fine', 'fine']);
 });
 
 test('a shoulder\'s grain lies by the ground\'s metres and keeps its colour, a biome\'s verge too', () => {
@@ -50,7 +51,8 @@ test('a shoulder\'s grain lies by the ground\'s metres and keeps its colour, a b
   // its place on the ground, not its texture coordinates: the roads going on have none
   assert.ok(v.startsWith('varying vec2 vDetailAt;') && v.includes('vDetailAt = (modelMatrix * vec4(transformed, 1.0)).xz / 2.000;'), v);
   // after the colour, vertex colours and all, times the shade over its mean: the web's colour on average
-  assert.ok(f.includes(`#include <color_fragment>\n  diffuseColor.rgb *= texture2D(detailMap, vDetailAt).r / ${DETAIL_MEAN.toFixed(3)};`), f);
+  assert.ok(f.includes(`#include <color_fragment>\n  diffuseColor.rgb *= mix(1.0, texture2D(detailMap, vDetailAt).r / ${DETAIL_MEAN.toFixed(3)}, 1.000);`), f);
+  assert.ok(withDetail(vertex, fragment, 2, .3).fragment.includes(', 0.300);')); // a part of the shade, where the grain is faint
   assert.ok(f.startsWith('uniform sampler2D detailMap;\nvarying vec2 vDetailAt;'));
   // a shader with nowhere to put it is left as it is -- the shoulder the web's colour -- rather than failing each frame
   assert.equal(withDetail('void main() {}', fragment, 2), null);
@@ -61,17 +63,15 @@ test('the shoulders\' grain has its place in three\'s own Lambert shader, the on
   assert.ok(withDetail(vertexShader, fragmentShader, 2));
 });
 
-test('every shoulder -- the roads\' going on too -- draws with a copy of its material, a town\'s paving stones, else gravel', () => {
+test('every shoulder -- the roads\' going on too -- draws with a copy of its material, a town\'s paving stones, a racetrack\'s fine grain, else gravel', () => {
   const lambert = () => ({ isMeshLambertMaterial: true, clone() { return { ...this, copy: true }; } });
-  for (const [scenery, kind] of [['city', 'pavers'], ['steppe', 'gravel'], ['racetrack', 'gravel']]) {
+  for (const [scenery, kind] of [['city', 'pavers'], ['steppe', 'gravel'], ['racetrack', 'fine']]) {
     start('high');
     const shared = lambert(), mapped = { ...lambert(), map: {} }, several = [lambert()];
     const meshes = [
-      { isMesh: true, name: 'shoulders', material: shared }, { isMesh: true, name: 'onward shoulders', material: shared },
-      { isMesh: true, name: 'shoulders', material: mapped }, { isMesh: true, name: 'shoulders', material: several },
-      { isMesh: true, name: 'land', material: lambert() }, { isMesh: true, name: 'grounds', userData: { of: 'gravel' }, material: lambert() },
-      { isMesh: true, name: 'grounds', userData: { of: 'blue' }, material: lambert() },
-    ];
+      { name: 'shoulders', material: shared }, { name: 'onward shoulders', material: shared }, { name: 'shoulders', material: mapped }, { name: 'shoulders', material: several },
+      { name: 'land', material: lambert() }, { name: 'grounds', userData: { of: 'gravel' }, material: lambert() }, { name: 'grounds', userData: { of: 'blue' }, material: lambert() },
+    ].map(mesh => ({ isMesh: true, userData: {}, ...mesh }));
     globalThis.world = { T: { route: { scenery, width: 8 } } };
     globalThis.scenery = { traverse: f => meshes.forEach(f) };
     appHooks.frame.forEach(hook => hook());

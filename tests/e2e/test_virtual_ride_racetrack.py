@@ -33,7 +33,9 @@ _CIRCUIT = """const circuit = id => {
         .map(g => surfaceOf(g.attributes.position.array, g.index.array));
     const land = (x, z) => Math.max(...tops.map(top => top(x, z) ?? -Infinity));
     const gap = p => routeNearest(T, p.x, p.z).d, over = p => p.y - routeNearest(T, p.x, p.z).y;
-    return { T, named, corners, land, gap, over };
+    // how far past the road's own edge there
+    const past = p => { const n = routeNearest(T, p.x, p.z); return n.d - halfAt(T, n.s); };
+    return { T, named, corners, land, gap, over, past };
 };"""
 
 
@@ -65,7 +67,7 @@ def test_a_racetrack_lies_level_and_the_land_comes_through_nothing_laid_on_it(pa
         }}); }}"""
     )
     for way in seen:
-        assert way["kinds"] == ["asphalt", "blue", "concrete", "gravel", "green", "paving"], seen
+        assert way["kinds"] == ["asphalt", "blue", "concrete", "gravel", "green", "paving", "runoff"], seen
         assert way["places"] > 1000 and -0.4 < way["low"] and way["high"] < 0, seen
         assert way["pieces"] > 5000 and way["under"] > 0.01 and way["over"] < 0.12, seen
 
@@ -73,31 +75,37 @@ def test_a_racetrack_lies_level_and_the_land_comes_through_nothing_laid_on_it(pa
 @pytest.mark.django_db(transaction=True)
 def test_nothing_stands_on_a_racetrack_s_road_or_on_its_links(page: Page, live_server):
     """What stands beside the circuit -- its rails, fences and tyres, its stands, pits, posts and boards -- leaves the
-    road and a strip past its edge clear, as high as a rider goes under it; no barrier runs across the links between two
-    of its stretches: Sokol's posts once stood in the middle of their asphalt."""
+    road and a strip past its edge clear, as high as a rider is -- the wall by the pits stands right at the asphalt --,
+    and no barrier runs across the links between two of its stretches: Sokol's posts once stood in the middle of their
+    asphalt."""
     _trainer_in_its_menu(page, live_server)
     _surroundings(page)
     seen = page.evaluate(
         f"""() => {{ {_CIRCUIT}
         return ['sokol', 'sokol-reverse'].map(id => {{
-            const {{ T, named, corners, gap, over }} = circuit(id), CLEAR_M = 4.5, out = {{}};
+            const {{ T, named, corners, past, over }} = circuit(id), CLEAR_M = 2.5, out = {{}};
             const parts = ['rails', 'railPosts', 'fence', 'edgePosts', 'posts', 'wall', 'stand', 'pits', 'gantry',
-                           'post', 'board', 'mast', 'slopes'];
+                           'post', 'board', 'mast', 'mound', 'slopes'];
             const rings = T.route.grounds.filter(g => g.of === 'asphalt').map(g => g.pts.map(p => {{
                 const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; }}));
-            const onLink = (x, z) => rings.some(ring => insideRing(ring, x, z) && ringGap(ring, x, z) > 1.5);
+            // but for the pit lane's asphalt, whose wall divides it from the road: the ring by the pits' front
+            const pits = T.route.track.pits.line.map(p => proj(p[0], p[1], T.origin));
+            const [px, pz] = [(pits[0].x + pits[1].x) / 2, (pits[0].z + pits[1].z) / 2];
+            const links = rings.filter(ring => !insideRing(ring, px, pz) && ringGap(ring, px, pz) > 25);
+            const onLink = (x, z) => links.some(ring => insideRing(ring, x, z) && ringGap(ring, x, z) > 1.5);
             for (const name of parts) {{
                 const all = named(name).flatMap(corners), low = all.filter(p => over(p) < CLEAR_M);
-                out[name] = {{ corners: all.length, nearest: Math.min(...low.map(gap)),
+                out[name] = {{ corners: all.length, nearest: Math.min(...low.map(past)),
                               onLink: low.filter(p => onLink(p.x, p.z)).length }};
             }}
-            return out;
+            return {{ links: links.length, out }};
         }}); }}"""
     )
     for way in seen:
-        assert all(part["corners"] for part in way.values()), seen
-        assert min(part["nearest"] for part in way.values()) > 7.5 + 1.5, seen  # the road is 15 m wide
-        assert sum(part["onLink"] for part in way.values()) == 0, seen
+        parts = way["out"].values()
+        assert way["links"] == 2 and all(part["corners"] for part in parts), seen
+        assert min(part["nearest"] for part in parts) > 0.4, seen
+        assert sum(part["onLink"] for part in parts) == 0, seen
 
 
 @pytest.mark.django_db(transaction=True)
@@ -150,10 +158,10 @@ def test_a_racetrack_s_kerbs_and_paint_lie_on_its_edge_and_not_on_its_road(page:
     seen = page.evaluate(
         f"""() => {{ {_CIRCUIT}
         return ['sokol', 'sokol-reverse'].map(id => {{
-            const {{ named, corners, land, gap }} = circuit(id);
+            const {{ named, corners, land, past }} = circuit(id);
             const tell = name => {{
                 const list = named(name).flatMap(corners), up = list.map(p => p.y - land(p.x, p.z));
-                return {{ corners: list.length, nearest: Math.min(...list.map(gap)),
+                return {{ corners: list.length, nearest: Math.min(...list.map(past)),
                          up: Math.min(...up), high: Math.max(...up) }};
             }};
             return {{ kerb: tell('kerb'), paint: tell('paint') }};
@@ -161,8 +169,62 @@ def test_a_racetrack_s_kerbs_and_paint_lie_on_its_edge_and_not_on_its_road(page:
     )
     for way in seen:
         for part in way.values():
-            assert part["corners"] > 1000 and part["nearest"] > 7.5 - 0.15, seen
+            assert part["corners"] > 1000 and part["nearest"] > -0.15, seen
             assert part["up"] > 0.02 and part["high"] < 0.5, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_tyre_marks_lie_over_a_racetrack_s_asphalt(page: Page, live_server):
+    """Tyre marks go along the line cars take, over the road and over its shoulder: never under the asphalt, and never
+    so high that a rider would see them in the air."""
+    _trainer_in_its_menu(page, live_server)
+    _surroundings(page)
+    seen = page.evaluate(
+        f"""() => {{ {_CIRCUIT}
+        return ['sokol', 'sokol-reverse'].map(id => {{
+            const {{ named, corners, over, past }} = circuit(id), all = named('rubber').flatMap(corners);
+            const tell = list => ({{ corners: list.length, low: Math.min(...list), high: Math.max(...list) }});
+            const on = all.filter(p => past(p) < 0), off = all.filter(p => past(p) >= 0);
+            return {{ on: tell(on.map(over)), off: tell(off.map(over)) }};
+        }}); }}"""
+    )
+    for way in seen:
+        assert way["on"]["corners"] > 100 and 0.06 < way["on"]["low"] and way["on"]["high"] < 0.12, seen
+        assert way["off"]["corners"] == 0 or (0.02 < way["off"]["low"] and way["off"]["high"] < 0.3), seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_arch_over_a_racetrack_stands_on_both_sides_of_its_road(page: Page, live_server):
+    """An arch has two towers, one on each side of the road, each standing in the ground and as high as its beam's top,
+    and the beam closes square on both: Sokol's stood on one leg, crooked where it met the beam (the maintainer,
+    2026-12-28)."""
+    _trainer_in_its_menu(page, live_server)
+    _surroundings(page)
+    seen = page.evaluate(
+        f"""() => {{ {_CIRCUIT}
+        const {{ T, named, corners, land }} = circuit('sokol');
+        return named('gantry').map(arch => {{
+            // each corner by the arch's own line: x along it from its first tower, across it z
+            const own = corners(arch).map(p => ({{ ...arch.worldToLocal(p.clone()), at: p }}));
+            const L = Math.max(...own.map(p => p.x)) - .555, side = p => {{ // its last post's outer face
+                const n = routeNearest(T, p.x, p.z), o = sampleAt(T, n.s, {{}});
+                return Math.sign((p.x - o.x) * o.rx + (p.z - o.z) * o.rz); }};
+            const top = Math.max(...own.map(p => p.y)), towers = [0, L].map(x => {{
+                const tower = own.filter(p => Math.abs(p.x - x) < .6 && Math.abs(p.z) < .6);
+                const foot = tower.reduce((a, b) => (a.y < b.y ? a : b)), head = Math.max(...tower.map(p => p.y));
+                return {{ side: side(foot.at), foot: foot.at.y - land(foot.at.x, foot.at.z), top: top - head,
+                         corners: tower.length }};
+            }});
+            const beam = own.filter(p => p.y > top - .05).map(p => p.x); // the beam's upper rods, from tower to tower
+            return {{ towers, beam: [Math.min(...beam), Math.max(...beam) - L] }};
+        }}); }}"""
+    )
+    assert seen, seen
+    for arch in seen:
+        assert {tower["side"] for tower in arch["towers"]} == {-1, 1}, seen
+        for tower in arch["towers"]:
+            assert tower["corners"] > 50 and tower["foot"] < 0 and tower["top"] < 0.1, seen
+        assert arch["beam"][0] < -0.45 and arch["beam"][1] > 0.45, seen
 
 
 @pytest.mark.django_db(transaction=True)

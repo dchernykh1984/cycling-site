@@ -4,28 +4,32 @@
 // the road is the web's.
 const TILE_M = 3; // the asphalt photo's side on the road, metres
 const ROADS = new Set(['road', 'onward']), SHOULDERS = new Set(['shoulders', 'onward shoulders']);
-// what has a shoulder's grain: a racetrack's gravel beds and yards too (js/racetrack.js "grounds"), but for what is painted there
+// what has a shoulder's grain: a racetrack's grounds too (js/racetrack.js "grounds"), but for what is painted there
 const grained = o => SHOULDERS.has(o.name) || (o.name === 'grounds' && !['green', 'blue'].includes(o.userData.of));
 // The shoulders on medium and high: a photo's grain over the web's own colour -- a town's pavement paving stones,
 // every other road's gravel, a kids' map's in each biome's colour (the maintainer, 2026-12-18: a shoulder was a strip
 // of one colour) -- laid by the ground's own metres, so the shoulders of the roads going on, which have no texture
 // coordinates, have it too. The photo's brightness alone, its mean DETAIL_MEAN: the shoulder keeps the web's colour,
 // and no relief -- a pebble's shimmered on a long straight road at a low sun (the maintainer on Kyrbaltabay,
-// 2026-12-12). Poly Haven's (CC0, desktop/CREDITS.txt), carried by the app; side: the photo's side on the ground.
-export const DETAILS = { gravel: { file: 'shoulder_gravel.jpg', side: 2 }, pavers: { file: 'shoulder_pavers.jpg', side: 1.8 } };
+// 2026-12-12). Poly Haven's (CC0, desktop/CREDITS.txt), carried by the app; side: the photo's side on the ground; deep:
+// how much of its shade is taken, all of it where not told.
+export const DETAILS = { gravel: { file: 'shoulder_gravel.jpg', side: 2 }, pavers: { file: 'shoulder_pavers.jpg', side: 1.8 }, fine: { file: 'shoulder_gravel.jpg', side: 2, deep: .3 } };
 export const DETAIL_MEAN = 0.8;
-// which a route's shoulders have: a town's its pavement's, every other road's -- a mountain's, a steppe's, a
-// racetrack's run-off, a kids' path's -- gravel (js/world.js: a town is no gorge and no steppe, a racetrack a steppe)
-export const detailOf = scenery => (['gorge', 'steppe', 'racetrack'].includes(scenery) ? 'gravel' : 'pavers');
+// which a route's shoulders have: a town's its pavement's, every other road's -- a mountain's, a steppe's, a kids'
+// path's -- gravel (js/world.js: a town is no gorge and no steppe, a racetrack a steppe); a racetrack's are smooth
+// asphalt's, a fine grain, and so is all its ground (`of`) but the pebbles and the yards
+export const detailOf = (scenery, of) => (scenery === 'racetrack' && !['gravel', 'paving'].includes(of) ? 'fine' : ['gorge', 'steppe', 'racetrack'].includes(scenery) ? 'gravel' : 'pavers');
+// how deep the asphalt's grain and cracks: an old road's, and a racetrack's, laid even and kept so
+const ROUGH = 0.8, SMOOTH = 0.2;
 // a shader's source with the detail: each point's place on the ground in the photo's sides, its colour -- vertex
 // colours too, a biome's verge -- times the photo's shade there over its mean; null where three's shader has no place
 // for it (its chunks renamed): the shoulder then keeps the web's colour rather than the frame failing
-export function withDetail(vertex, fragment, side) {
+export function withDetail(vertex, fragment, side, deep = 1) {
   const v = '#include <begin_vertex>', f = '#include <color_fragment>';
   if (!vertex.includes(v) || !fragment.includes(f)) return null;
   return {
     vertex: 'varying vec2 vDetailAt;\n' + vertex.replace(v, `${v}\n  vDetailAt = (modelMatrix * vec4(transformed, 1.0)).xz / ${side.toFixed(3)};`),
-    fragment: 'uniform sampler2D detailMap;\nvarying vec2 vDetailAt;\n' + fragment.replace(f, `${f}\n  diffuseColor.rgb *= texture2D(detailMap, vDetailAt).r / ${DETAIL_MEAN.toFixed(3)};`),
+    fragment: 'uniform sampler2D detailMap;\nvarying vec2 vDetailAt;\n' + fragment.replace(f, `${f}\n  diffuseColor.rgb *= mix(1.0, texture2D(detailMap, vDetailAt).r / ${DETAIL_MEAN.toFixed(3)}, ${deep.toFixed(3)});`),
   };
 }
 
@@ -57,18 +61,18 @@ export function startSurfaces() {
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (done.has(m) || !m.isMeshLambertMaterial) continue;
         done.add(m);
-        m.normalMap = normals.clone(); m.normalMap.repeat.set(across, along); m.normalScale.set(0.8, 0.8); m.needsUpdate = true;
+        m.normalMap = normals.clone(); m.normalMap.repeat.set(across, along); m.normalScale.setScalar(world.T.route.scenery === 'racetrack' ? SMOOTH : ROUGH); m.needsUpdate = true;
         on = true;
       }
     });
     // every shoulder, the roads' going on too, on a copy of its material: the web shares one among its worlds' roads
-    const kind = detailOf(world.T.route.scenery), { side } = DETAILS[kind], detailed = new Map();
+    const detailed = new Map();
     scenery.traverse(o => {
       if (!o.isMesh || !grained(o) || Array.isArray(o.material) || !o.material.isMeshLambertMaterial || o.material.map) return;
       if (!detailed.has(o.material)) {
-        const copy = o.material.clone();
+        const kind = detailOf(world.T.route.scenery, o.userData.of), { side, deep } = DETAILS[kind], copy = o.material.clone();
         copy.onBeforeCompile = shader => {
-          const detail = withDetail(shader.vertexShader, shader.fragmentShader, side);
+          const detail = withDetail(shader.vertexShader, shader.fragmentShader, side, deep);
           if (!detail) return;
           shader.uniforms.detailMap = { value: details[kind] };
           shader.vertexShader = detail.vertex; shader.fragmentShader = detail.fragment;

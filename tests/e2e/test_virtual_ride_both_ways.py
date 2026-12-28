@@ -32,12 +32,11 @@ _COMPARED = """() => ROUTES.filter(r => r.of).map(back => {
         plants: (T, r, s, way) => along(T, r.plants, s, way)?.sort(),
         bridges: (T, r, s) => r.bridges.flat().some(i => near(T, i, s)) ? null : r.bridges.some(b => on(T, ...b, s)),
     };
-    const half = (T, s) => { let i = 0; while (i + 1 < T.N && T.D[i + 1] <= s) i++; return T.half ? T.half[i] : 0; };
     let apart = 0, higher = 0, wider = 0;
     for (let s = 3; s < A.L; s += 7) {
         const b = turned(s), o = sampleAt(A, s, {}), q = sampleAt(B, b, {});
         apart = Math.max(apart, Math.hypot(o.x - q.x, o.z - q.z)); higher = Math.max(higher, Math.abs(o.y - q.y));
-        if (s % 35 < 7) wider = Math.max(wider, Math.abs(half(A, s) - half(B, b)));
+        if (s % 35 < 7) wider = Math.max(wider, Math.abs(halfAt(A, s) - halfAt(B, b)));
         for (const [kind, say] of Object.entries(said)) {
             if (!own[kind]) continue;
             const x = say(A, own, s, 1), y = say(B, back, b, -1);

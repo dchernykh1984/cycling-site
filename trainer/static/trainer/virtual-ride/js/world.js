@@ -869,7 +869,7 @@ function wetAt(T) {
 function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
   const at = p => proj(p[0], p[1], T.origin), clear = T.route.scenery === 'racetrack' ? 30 : 4, gorge = T.route.scenery === 'gorge';
   // a tree's kind and size drawn from rr: the world's own numbers, or the more trees' own stream
-  const leafy = T.route.broad || 'd', broad = (y, rr) => rr() < .75 ? leafy : 'p';
+  const leafy = T.route.broad || 'd', broad = (y, rr) => (rr() < .75 || T.route.poplars === false ? leafy : 'p');
   const add = (x, z, kind = broad, rr = r) => {
     const gap = routeGap(T, x, z);
     if (gap >= 1500 || tooClose(x, z, W / 2 + clear)) return;
