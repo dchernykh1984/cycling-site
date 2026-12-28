@@ -107,8 +107,6 @@ const Records = {
     try { me = me || await Site.get('/me'); } catch (e) {
       // the site away as the page opened -- deployed between the page and this call, the network down --: the member
       // asked for again in a while, so they are known and their ride kept and sent (review, cycle 2)
-      // shortcut: the devices started as no one's stay as they are when the rider is known (known lets them in, its
-      // records and settings); start them anew if a page ever opens on another member's browser in a deploy's minute
       this.me = null; this.known(); renderBoardBehind(); setTimeout(() => this.connect().then(mpInit), RECONNECT_MS); return;
     }
     try {
@@ -143,9 +141,13 @@ const Records = {
   // whose settings this browser keeps.
   known(who) {
     // the rider the site names once it answers after it did not as the page opened (connect's retry), and a guest who
-    // has signed in on another tab: let in now, the devices left as they were started (review, cycle 3: a guest kept
-    // the last member's records and settings)
-    if (this.started) { if (who !== undefined && this.rider == null && who !== this.rider) this.letIn(who); return; }
+    // has signed in on another tab: let in now (review, cycle 3: a guest kept the last member's records and settings),
+    // their devices at the menu
+    if (this.started) {
+      if (who === undefined || this.rider != null || who === this.rider) return;
+      this.letIn(who); if (Sensors.rider !== who) whenMenu(() => Sensors.change(who));
+      return;
+    }
     this.started = true;
     if (who !== undefined) this.letIn(who);
     Sensors.start(who !== undefined ? who : settings.owner ?? null);
