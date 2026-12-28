@@ -7,11 +7,11 @@ import json
 
 import pytest
 from allauth.account.models import EmailAddress
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Frame, Page, Route, expect
 
 from accounts.models import User
 from tests.e2e.conftest import inject_session, open_navbar_if_collapsed
-from tests.e2e.test_virtual_ride import _bluetooth, _devices_of, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _bluetooth, _devices_of, _trainer_in_its_menu, came_to_its_menu
 from tests.e2e.test_virtual_ride_connect_hint import _ridden
 from tests.e2e.test_virtual_ride_hidden import _SHOWN, _riding
 from trainer.models import TrainerSettings, VirtualRide
@@ -60,6 +60,17 @@ def _filled_in(tab: Page, user: User) -> Page:
     tab.locator("input[name='password']").fill(_PASSWORD)
     tab.locator("form button[type='submit']").last.click()
     return tab
+
+
+def _ridden_in_the_site_s_page(page: Page, live_server) -> Frame:
+    """A guest's ride over, in the trainer's frame in the site's own page: that frame."""
+    page.goto(f"{live_server.url}/en/virtual-ride/")
+    ride = page.frame(url="**/trainer/virtual-ride.html*")
+    assert ride
+    came_to_its_menu(ride)
+    ride.wait_for_function("Guest.here()", polling=100)
+    _ridden(ride)
+    return ride
 
 
 def _words(page: Page, *keys: str, **said) -> str:
@@ -308,11 +319,7 @@ def test_a_guest_leaves_nothing_in_the_browser(page: Page, live_server):
 def test_the_site_s_own_log_in_over_the_ride_keeps_it_too(page: Page, live_server, link: str):
     """It led away from the page, and the ride went with it: the nearest "Log in" to a guest who has just ridden."""
     member = _member()
-    page.goto(f"{live_server.url}/en/virtual-ride/")
-    ride = page.frame(url="**/trainer/virtual-ride.html*")
-    assert ride
-    ride.wait_for_function("window.appReady !== 0 && typeof Guest !== 'undefined' && Guest.here() && phase === 'menu'")
-    _ridden(ride)
+    ride = _ridden_in_the_site_s_page(page, live_server)
     open_navbar_if_collapsed(page)
     tab = _signs_in(page, link, member)
     expect(tab).to_have_url(f"{live_server.url}/en/virtual-ride/signed-in/")
@@ -327,11 +334,7 @@ def test_the_site_s_own_log_in_over_the_ride_keeps_it_too(page: Page, live_serve
 @pytest.mark.site_pages
 def test_the_site_s_hint_to_confirm_the_address_over_the_ride_keeps_it_too(page: Page, live_server):
     inject_session(page, live_server, _member(confirmed=False))
-    page.goto(f"{live_server.url}/en/virtual-ride/")
-    ride = page.frame(url="**/trainer/virtual-ride.html*")
-    assert ride
-    ride.wait_for_function("window.appReady !== 0 && typeof Guest !== 'undefined' && Guest.here() && phase === 'menu'")
-    _ridden(ride)
+    ride = _ridden_in_the_site_s_page(page, live_server)
     with page.context.expect_page() as opened:
         page.click("#setup-hint a")
     expect(opened.value).to_have_url(f"{live_server.url}/en/accounts/profile/")
