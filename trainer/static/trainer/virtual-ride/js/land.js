@@ -99,7 +99,14 @@ function fineGrid(T, pos, x0, z0, x1, z1, nx, nz, shape) {
     setY: (i, y) => places(i, o => { H[o] = y; }),
     each: fn => cells.forEach(([ix, iz]) => { for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) fn(ix * k + a + (iz * k + b) * w); }),
   };
-  return { grid, ground, cells, patch, H, near, along, k, m, nx: nx * k, nz: nz * k, xAt, zAt, step: Math.min(cw, ch) / k };
+  // the corners by a cell left coarse on its plane again, whatever let them down (world.js settle): where the rink's level
+  // ground at Medeu runs past the fine cells, a slit 21 m high stood open to the sky (2026-12-28)
+  const meet = () => grid.each(i => {
+    const fx = i % w, fz = Math.floor(i / w); if (fx % k && fz % k) return;
+    let fine = 0; places(i, () => { fine++; });
+    if (fine < (fx % k ? 1 : 2) * (fz % k ? 1 : 2)) grid.setY(i, coarse(xAt(fx), zAt(fz)));
+  });
+  return { grid, meet, ground, cells, patch, H, near, along, k, m, nx: nx * k, nz: nz * k, xAt, zAt, step: Math.min(cw, ch) / k };
 }
 // the fine cells as drawn, over the land's own mesh, whose cells under them are left out of it; colour: (x, z, h, n, steep,
 // out) => the land's colour there, steep its slope (js/land.js landColour). In meshes of NEAR_PIECE cells one after another
