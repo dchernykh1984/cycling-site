@@ -176,6 +176,7 @@ def test_one_who_signed_in_elsewhere_is_asked_whose_rides_they_are(page: Page, l
     _ridden(page)
     inject_session(page, live_server, member)  # "Sign in" never pressed here: it may be another person
     page.request.get(f"{live_server.url}/en/accounts/profile/")  # the site's CSRF cookie, as its sign-in page gives it
+    page.focus("#btnMenu")
     page.evaluate(_LOOK)
     window = page.locator("#keepM")
     expect(window).to_be_visible()
@@ -189,8 +190,9 @@ def test_one_who_signed_in_elsewhere_is_asked_whose_rides_they_are(page: Page, l
     page.click("#btnKeep" if theirs else "#btnKeepNot")
     if theirs:
         expect(page.locator("#keepSaid")).to_have_text(_words(page, "guest.savedMany"))
-        page.click("#btnKeepClose")
+        page.keyboard.press("Escape")
     expect(window).to_be_hidden()
+    assert page.evaluate("document.activeElement.id") == "btnMenu"
     assert VirtualRide.objects.filter(user=member).count() == (2 if theirs else 0)
     assert page.evaluate("Guest.rides.length") == 0 and page.evaluate(_CLOSING_ASKS) is False
 

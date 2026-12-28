@@ -183,7 +183,8 @@ function tabRound(e, keys) {
 window.addEventListener('keydown', e => {
   // the window on a guest's rides (js/guest.js), over any other
   if (!$('#keepM').classList.contains('hidden')) {
-    if (e.key === 'Tab') tabRound(e, [...document.querySelectorAll('#keepM .btn')].filter(b => b.offsetParent));
+    if (e.key === 'Escape' && $('#btnKeepClose').offsetParent) Guest.close(); // a question waits for its answer
+    else if (e.key === 'Tab') tabRound(e, [...document.querySelectorAll('#keepM .btn')].filter(b => b.offsetParent));
     return;
   }
   // the window asking a workout together's FTP: Escape closes it, Enter in its field saves it, and Tab goes round it
