@@ -272,6 +272,10 @@ def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asph
     seen = page.evaluate(
         f"""() => {{ {_CIRCUIT}
         const {{ T, named, corners, gap }} = circuit('medeu'), hard = (x, z, m = 0) => onSquare(T, x, z, m, true);
+        // a tree told alone may stand on paving, as the firs round the fountain do, never on asphalt
+        const told = T.route.lone.map(([lat, lon]) => proj(lat, lon, T.origin)), stand = [];
+        const alone = q => told.some(t => Math.hypot(t.x - q.x, t.z - q.z) < .3);
+        const slabs = q => T.laidRings.some(g => g.of === 'slabs' && insideRing(g.ring, q.x, q.z));
         const tops = named('grounds').map(o => o.geometry.attributes.position.array)
             .map(P => surfaceOf(P, Array.from({{ length: P.length / 3 }}, (_, i) => i)));
         const top = (x, z) => Math.max(...tops.map(t => t(x, z) ?? -Infinity)), beside = [], over = {{}}, trees = [];
@@ -290,10 +294,13 @@ def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asph
         }}
         for (const o of named('trunks', 'grown')) for (let k = 0; k < o.count; k++) {{
             o.getMatrixAt(k, m); v.setFromMatrixPosition(m);
-            if (hard(v.x, v.z)) trees.push(o.name + ' ' + Math.round(routeNearest(T, v.x, v.z).s));
+            const bad = hard(v.x, v.z) && !(alone(v) && slabs(v));
+            if (bad) trees.push(o.name + ' ' + Math.round(routeNearest(T, v.x, v.z).s));
+            stand.push([v.x, v.z]);
         }}
-        // what is painted across the road lies on its asphalt, on a climb too, and goes to its very end: a crossing's
-        // stripes came out half as long as told, every second one
+        // each tree told alone is drawn, and what is painted across the road lies on its asphalt, on a climb too, and
+        // goes to its very end: a crossing's stripes came out half as long as told, every second one
+        const lost = told.filter(q => !stand.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < .3)).length;
         const laid = named('paint').flatMap(corners);
         const cut = T.route.edges.filter(e => e.k === 'paint' && e.pts).map(e => proj(...e.pts.at(-1), T.origin))
             .filter(q => !laid.some(p => Math.hypot(p.x - q.x, p.z - q.z) < .1)).length;
@@ -303,7 +310,7 @@ def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asph
         beside.sort((a, b) => a[0] - b[0]);
         const low = beside[0], most = beside[Math.round(beside.length / 20)]; // lower than all, and than all but a 20th
         const high = beside[beside.length - 1];
-        return {{ beside: beside.length, low, most, high, over, trees, painted }};
+        return {{ beside: beside.length, low, most, high, over, trees, lost, painted }};
         }}"""
     )
     # against the middle of the road, whose own asphalt lies 6 cm over it
@@ -311,4 +318,4 @@ def test_a_square_lies_level_with_the_road_over_it_and_nothing_grows_on_its_asph
     assert seen["low"][0] > -0.35, seen  # where the other way runs close by, a metre lower
     assert seen["over"]["fills"] < 0.12 and seen["over"]["roads"] < 0.25 and not seen["trees"], seen
     painted = seen["painted"]
-    assert painted["corners"] > 20 and painted["high"] < 0.1 and painted["cut"] == 0, seen
+    assert seen["lost"] == 0 and painted["corners"] > 20 and painted["high"] < 0.1 and painted["cut"] == 0, seen
