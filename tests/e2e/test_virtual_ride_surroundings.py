@@ -518,8 +518,8 @@ def test_a_road_between_two_bridges_meets_each_at_its_deck(page: Page, live_serv
 def test_the_ground_keeps_under_the_road_and_its_sides(page: Page, live_server):
     # between the ground's vertices, tens of metres apart, the drawn ground is a plane: one leaning on Medeu's gorge
     # wall rose over its road by up to 4 m. Outside a tunnel's cutting, it lies 10 cm under the road and a gorge's
-    # gravel beside it, every 2 m along the route and every metre across; half as deep under a square's asphalt, which
-    # covers it by the road too
+    # gravel beside it, every 2 m along the route and every metre across. On a square, whose asphalt lies 10 cm over it,
+    # half as deep under the road, whose own asphalt lies over the square's, and under the road's level beside it
     faults = _faults(
         page,
         live_server,
@@ -531,7 +531,8 @@ def test_the_ground_keeps_under_the_road_and_its_sides(page: Page, live_server):
           sampleAt(T, s, o);
           for (let off = -wide / 2; off <= wide / 2; off += 1) {
             const x = o.x + o.rx * off, z = o.z + o.rz * off, over = drawn(x, z) - o.y;
-            if (over > (onSquare(T, x, z, 2.5 * (r.fine || 0)) ? -.05 : -.09)) { // two cells and a half of it
+            const square = onSquare(T, x, z, 2.5 * (r.fine || 0)); // two cells and a half round it
+            if (over > (!square ? -.09 : Math.abs(off) <= halfAt(T, s) ? -.05 : -.02)) {
               const cm = Math.round(Math.abs(over) * 100), where = over > 0 ? ' cm over' : ' cm under';
               out.push(r.id + ': the ground ' + cm + where + ' the road at ' + Math.round(s) + ' m');
               return;
