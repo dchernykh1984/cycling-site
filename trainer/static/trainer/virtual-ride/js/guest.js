@@ -14,7 +14,7 @@ const Guest = {
   filed: new Set(), // the rides saved to a file: closing the page does not lose them
   told: {}, // what came of the rides sent: `results`, said in the results of the ride named, and `window`, in the window
   back: false, // the rides are of this tab's page before this one, which the browser put away: said as it opens
-  copied: false, looking: false,
+  copied: false, looking: false, again: 0,
   // a guest's page on the web, the site having said so; one signed in with an address not confirmed is a guest too
   here() { return !window.desktop && !!Records.me && !Records.me.authenticated; },
   notIn() { return Site.unconfirmed() ? '' : t('guest.notIn') + ' '; },
@@ -65,7 +65,8 @@ const Guest = {
     try {
       const me = await Site.get('/me');
       if (me.authenticated || !!me.unconfirmed !== Site.unconfirmed()) { await Records.connect(me); mpInit(); }
-    } catch (e) { /* the site away: asked at the next look */ } finally { this.looking = false; }
+    // the site away for a moment: asked again in a while, as when the page opens (Records.connect)
+    } catch (e) { clearTimeout(this.again); this.again = setTimeout(() => this.look(), RECONNECT_MS); } finally { this.looking = false; }
   },
   due() { return this.goes && Date.now() - this.goes.at < GUEST_GOES_MS ? this.rides.filter(b => this.goes.ids.includes(b.client_id)) : []; },
   // the page's rider is a member (Records.connect)
